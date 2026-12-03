@@ -8,9 +8,9 @@ afterEach(() => setMesUpstreamTestMode(true))
 
 describe('applyMesBrand', () => {
   it('renames the upstream product in copy', () => {
-    expect(applyMesBrand('Open Orca')).toBe('Open APIMes')
-    expect(applyMesBrand("Orca's bots")).toBe("APIMes's bots")
-    expect(applyMesBrand('打开 Orca 设置')).toBe('打开 APIMes 设置')
+    expect(applyMesBrand('Open Orca')).toBe('Open APIMes Studio')
+    expect(applyMesBrand("Orca's bots")).toBe("APIMes Studio's bots")
+    expect(applyMesBrand('打开 Orca 设置')).toBe('打开 APIMes Studio 设置')
   })
 
   it('keeps identifiers that are not brand copy', () => {
@@ -26,9 +26,9 @@ describe('Mes brand post-processor', () => {
       loadCatalog: () => undefined,
       englishResources: { greeting: 'Welcome to Orca' }
     })
-    expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to APIMes')
-    expect(translate('missing.key', 'Orca is ready')).toBe('APIMes is ready')
-    expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 APIMes bots')
+    expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to APIMes Studio')
+    expect(translate('missing.key', 'Orca is ready')).toBe('APIMes Studio is ready')
+    expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 APIMes Studio bots')
   })
 })
 

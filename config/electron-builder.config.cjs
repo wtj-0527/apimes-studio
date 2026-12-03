@@ -1027,7 +1027,7 @@ module.exports = {
   publish: {
     provider: 'github',
     owner: 'wtj-0527',
-    repo: devChannelRepo ?? 'mes',
+    repo: devChannelRepo ?? 'apimes-studio',
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',
     ...getWindowsUpdateChannelPublishOptions()

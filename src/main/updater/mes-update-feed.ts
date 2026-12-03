@@ -9,7 +9,7 @@ export function mesUpdatesAvailable(): boolean {
 export function mesUpdateFeedUrl(): string {
   const url = mesCloud().updateFeedUrl
   if (!url) {
-    throw new Error('APIMes has no update feed configured.')
+    throw new Error('APIMes Studio has no update feed configured.')
   }
   return url
 }
