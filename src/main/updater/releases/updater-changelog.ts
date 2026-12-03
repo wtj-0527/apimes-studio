@@ -1,6 +1,7 @@
 import { net } from 'electron'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
+import { mesCloud } from '../../../shared/branding/mes-cloud'
 
 type ChangelogEntry = {
   version: string
@@ -29,7 +30,11 @@ export async function fetchChangelog(
   incomingVersion: string,
   localVersion: string
 ): Promise<ChangelogData | null> {
-  const res = await net.fetch('https://orca.dev/whats-new/changelog.json', {
+  const whatsNew = mesCloud().whatsNewBaseUrl
+  if (!whatsNew) {
+    return null
+  }
+  const res = await net.fetch(`${whatsNew}/changelog.json`, {
     signal: AbortSignal.timeout(5000)
   })
   if (!res.ok) {

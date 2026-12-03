@@ -230,7 +230,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
                   {status.codexRouted
                     ? t(
                         'mes.apimes.routed',
-                        'Claude Code and Codex started by Mes use this key. See Settings > Agents for the exact variables.'
+                        'Claude Code and Codex started here use this key. See Settings > Agents for the exact variables.'
                       )
                     : t(
                         'mes.apimes.claudeOnly',
@@ -246,7 +246,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 <p className="text-xs text-muted-foreground">
                   {t(
                     'mes.apimes.signInHint',
-                    'Sign in opens the APIMes page in your browser. Confirm the code shown here and Mes connects automatically.'
+                    'Sign in opens the APIMes page in your browser. Confirm the code shown here and you are connected automatically.'
                   )}
                 </p>
               </>

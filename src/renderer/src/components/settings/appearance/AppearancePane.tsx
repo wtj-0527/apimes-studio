@@ -35,8 +35,10 @@ import { TerminalAppearanceSection } from '../terminal/appearance/TerminalAppear
 import type { UseTerminalConfigImportReturn } from '../terminal/configuration/useTerminalConfigImport'
 import type { UseWarpThemeImportReturn } from '../terminal/themes/useWarpThemeImport'
 import { AppIconSelector } from './AppIconSelector'
+import { getWindowControlStyleEntry } from './MesWindowControlStyleSetting'
 import { normalizeAppIconId } from '../../../../../shared/app-lifecycle/identity/app-icon'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
+import { supportsLinuxTilingWindowMode } from '@/app-shell/chrome/app-window-chrome'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SHOW_UI_LANGUAGE_SETTING } from '@/i18n/supported-languages'
 import { useTranslate } from '@/i18n/use-translate'
@@ -80,8 +82,15 @@ export function AppearancePane({
   // Windows web clients have no local system tray; require desktop Electron.
   const isDesktopWindows = getRendererAppPlatform() === 'win32' && !isWebClient
   const isDesktopMac = getRendererAppPlatform() === 'darwin' && !isWebClient
-  const tilingWindowModeEntry =
-    getRendererAppPlatform() === 'linux' && !isWebClient ? getTilingWindowModeEntry(t) : undefined
+  // Mes: tiling mode trims the classic right-hand buttons, so it only applies to that style.
+  const tilingWindowModeEntry = supportsLinuxTilingWindowMode
+    ? getTilingWindowModeEntry(t)
+    : undefined
+  // Mes: window buttons (macOS / classic / system), desktop Windows and Linux only.
+  const windowControlStyleEntry =
+    (getRendererAppPlatform() === 'linux' || isDesktopWindows) && !isWebClient
+      ? getWindowControlStyleEntry(t)
+      : undefined
   // The new card style ignores the layout, and switching it would reset the user's card picks.
   const drawsNewWorktreeCards = useAppStore(selectDrawsNewWorktreeCards)
   const workspaceCardLayoutEntry = drawsNewWorktreeCards ? undefined : getWorkspaceCardLayoutEntry()
@@ -137,6 +146,7 @@ export function AppearancePane({
     ...getStatusBarEntries(),
     ...getSidebarEntries(),
     ...getLayoutEntries(),
+    ...(windowControlStyleEntry ? [windowControlStyleEntry] : []),
     ...(tilingWindowModeEntry ? [tilingWindowModeEntry] : []),
     getLeftSidebarAppearanceEntry(),
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : [])
@@ -191,6 +201,7 @@ export function AppearancePane({
           <AppearanceWindowSidebarSection
             settings={settings}
             updateSettings={updateSettings}
+            windowControlStyleEntry={windowControlStyleEntry}
             tilingWindowModeEntry={tilingWindowModeEntry}
             workspaceCardLayoutEntry={workspaceCardLayoutEntry}
             forceVisiblePrimary={windowLabelMatches}

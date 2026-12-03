@@ -31,6 +31,7 @@ import { openAgentSettingsAction } from '@/components/settings/navigation/open-a
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { type MesChatSignInCopy, useMesApimesChatSignIn } from './mes-apimes-chat-sign-in'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -64,7 +65,7 @@ export function isNativeChatFailureRowResolved(
   )
 }
 
-export type NativeChatSignIn = {
+export type NativeChatSignIn = MesChatSignInCopy & {
   signingIn: boolean
   /** Signed in since this failure; nothing to press until the user sends again. */
   signedIn?: boolean
@@ -238,7 +239,8 @@ function useNativeChatSignIn(
     [agent, command, displayCommand, terminal]
   )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
-  return accountId ? managed : (antigravity ?? viaTerminal)
+  // Mes: APIMes signs Claude Code and Codex in, ahead of every upstream route.
+  return useMesApimesChatSignIn(input.agent) ?? (accountId ? managed : (antigravity ?? viaTerminal))
 }
 
 function useNativeChatInstall(

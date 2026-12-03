@@ -6,6 +6,10 @@ import { mainProcessState as state } from '../main-process-state'
 // Push authenticates by host keypair, so accountless hosts must register phones too; shared startup state supplies the runtime in both modes.
 export function startDesktopPushService(runtimeRpc: OrcaRuntimeRpcServer): void {
   const runtime: OrcaRuntimeService | null = state.core.runtime
+  const gatewayUrl = getOrcaPushGatewayUrl()
+  if (!gatewayUrl) {
+    return
+  }
   if (!runtime) {
     console.warn('[push] Background push startup skipped: runtime not started')
     return
@@ -21,7 +25,7 @@ export function startDesktopPushService(runtimeRpc: OrcaRuntimeRpcServer): void 
       const pushService = DesktopPushService.create({
         runtime,
         runtimeRpc,
-        gatewayUrl: getOrcaPushGatewayUrl(),
+        gatewayUrl,
         coverage: executionHostPushCoverage
       })
       pushService?.start()

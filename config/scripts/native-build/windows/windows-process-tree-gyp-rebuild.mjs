@@ -1,7 +1,17 @@
 // Run node-gyp from physical package dir: node-addon-api probe returns store-relative hop, which escapes store and fails configure from pnpm link cwd (32999886072).
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { loadedNativeBuildDir } from '../node-addons/native-build-entry.cjs'
 
@@ -53,10 +63,37 @@ export function nodeGypRebuildInvocation(
   packageDir = WINDOWS_PROCESS_TREE_PACKAGE_DIR,
   nodeGypEntry = join(ROOT, 'node_modules', 'node-gyp', 'bin', 'node-gyp.js')
 ) {
-  return {
-    args: [nodeGypEntry, 'rebuild', `--arch=${arch}`],
-    cwd: realpathSync(packageDir)
+  const cwd = realpathSync(packageDir)
+  const args = [nodeGypEntry, 'rebuild', `--arch=${arch}`]
+  if (process.platform === 'win32') {
+    // Arguments after `--` reach gyp through node-gyp's configure step.
+    args.push('--', '-I', writeShortIntermediateDirGypi(cwd))
   }
+  return { args, cwd }
+}
+
+/**
+ * MSBuild's tracked tasks still fail past MAX_PATH, and the default intermediates
+ * (build\Release\obj\<project>\<project>.tlog) under a pnpm store dir already sit near it:
+ * a checkout at D:\a\<repo>\<repo> with a longer repo name failed windows-process-tree's link
+ * step. Point intermediates at a short per-package temp dir instead; the .node output
+ * stays in build\Release. The dir is emptied first so a rebuild never links stale objects.
+ */
+function writeShortIntermediateDirGypi(packageDir) {
+  const dir = join(
+    tmpdir(),
+    `ngyp-${createHash('sha256').update(packageDir).digest('hex').slice(0, 12)}`
+  )
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+  const gypi = join(dir, 'intermediate-dir.gypi')
+  const config = {
+    target_defaults: {
+      msvs_configuration_attributes: { IntermediateDirectory: `${dir}\\obj\\$(ProjectName)\\` }
+    }
+  }
+  writeFileSync(gypi, JSON.stringify(config))
+  return gypi
 }
 
 export function nodeGypRebuildTimeoutMs(

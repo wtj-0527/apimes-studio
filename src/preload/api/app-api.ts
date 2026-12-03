@@ -1,5 +1,6 @@
 import type { UiLanguageDetection } from '../../shared/i18n/ui-locale'
 import type { WindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
+import type { WindowControlStyle } from '../../shared/app-lifecycle/windows/mes-window-controls'
 import type { AppIdentity } from '../../shared/app-lifecycle/identity/app-identity'
 import type { MacosUpgradeSupport } from '../../shared/updater/requirements/macos-upgrade-support'
 import type { E2EConfig } from '../../shared/app-lifecycle/launch/e2e-config'
@@ -97,6 +98,8 @@ export type PlatformApi = {
     displayServer: 'wayland' | 'x11' | null
     /** Material this window was created with; secondary windows and the web client are 'off'. */
     windowMaterial: WindowMaterial
+    /** Mes: window buttons this window was created with; 'classic' when not set (upstream). */
+    windowControlStyle?: WindowControlStyle
   }
 }
 

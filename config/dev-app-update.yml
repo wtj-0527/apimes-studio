@@ -1,4 +1,4 @@
 provider: github
-owner: stablyai
-repo: orca
+owner: wtj-0527
+repo: apimes-studio
 updaterCacheDirName: orca-updater

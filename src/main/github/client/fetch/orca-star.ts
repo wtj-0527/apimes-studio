@@ -1,3 +1,4 @@
+import { mesShowsUpstreamCommunity } from '../../../../shared/branding/mes-links'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { acquire, release } from '../../execution/github-operation-slots'
 import { runAsDefaultWslCliUserAct } from '../../../git/command-runner/hosted-cli/default-wsl-cli-fallback'
@@ -68,6 +69,10 @@ async function runOrcaStarredCheck(): Promise<boolean | null> {
 }
 
 export async function starOrca(): Promise<boolean> {
+  // Mes: never stars Orca's repository from the user's GitHub account.
+  if (!mesShowsUpstreamCommunity()) {
+    return false
+  }
   await acquire()
   try {
     // Starring is always a click, so it may start the stopped distro its gh lives in (E9).
