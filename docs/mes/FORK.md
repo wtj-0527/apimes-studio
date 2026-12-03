@@ -8,13 +8,22 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 - Only the capitalised word is replaced. The `orca` CLI, `orca://` links, file and folder names and domains are identifiers and stay unchanged.
 - Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
 
-Not renamed yet, because the packaging, signing and macOS helper scripts hardcode them:
+## Release packaging (`config/apimes-builder.config.cjs`, `.github/workflows/apimes-release.yml`)
 
-- `productName` (`Orca.app`, `Orca.exe`)
-- `appId` `com.stablyai.orca`
-- the `orca` CLI and data folders
+Release builds wrap upstream's electron-builder config instead of editing it, so PR CI keeps packaging and smoke-testing upstream's "Orca" layout and upstream merges stay conflict-free.
 
-Rename these with the release pipeline, where all three platforms can be verified.
+| | Upstream | APIMes release |
+|---|---|---|
+| App name, Dock, Start menu, `.app`, `.exe` | Orca | APIMes |
+| appId / bundle id | `com.stablyai.orca` | `com.apimes.desktop` |
+| Linux package / install folder | `orca-ide`, `/opt/Orca` | `apimes`, `/opt/APIMes` |
+| Installers | `orca-*` | `apimes-windows-x64-setup.exe`, `apimes-macos-{arm64,x64}.dmg`, `apimes-linux-x86_64.AppImage`, `apimes-linux-amd64.deb` |
+
+Kept, because upstream code and the bundled CLI find each other by them: data folders (`~/.config/orca`, `~/.orca`), the `orca` / `orca-ide` CLI, `orca://` links, the Linux binary name and WM_CLASS, and the macOS helper apps (`Orca Menu Bar.app`, `Orca Computer Use.app`).
+
+Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/mes-package-identity.ts`.
+
+The workflow builds on every push to main (rolling `apimes-nightly` prerelease), on `apimes-v*` tags and on manual dispatch with a version. Builds are unsigned until APIMes has Apple and Windows certificates.
 
 ## Hosted services (`src/shared/branding/mes-cloud.ts`)
 
