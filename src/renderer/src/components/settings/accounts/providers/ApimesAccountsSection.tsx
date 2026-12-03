@@ -159,11 +159,12 @@ export function ApimesAccountsSection(): React.JSX.Element {
 
   const settle = (request: Promise<void>): void => {
     setBusy(true)
-    void request.catch((caught: unknown) => setError(messageOf(caught))).finally(() => setBusy(false))
+    void request
+      .catch((caught: unknown) => setError(messageOf(caught)))
+      .finally(() => setBusy(false))
   }
 
-  const connectKey = (): void =>
-    settle(window.api.mesApimes.connectKey(keyDraft).then(connected))
+  const connectKey = (): void => settle(window.api.mesApimes.connectKey(keyDraft).then(connected))
 
   const signOut = (): void =>
     settle(
@@ -256,7 +257,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
               <Button
                 variant="outline"
                 size="xs"
-                                disabled={usageLoading}
+                disabled={usageLoading}
                 onClick={() => void refreshUsage()}
               >
                 {usageLoading ? (
@@ -266,23 +267,13 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 )}
                 {t('mes.apimes.refresh', 'Refresh usage')}
               </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                                disabled={busy}
-                onClick={signOut}
-              >
+              <Button variant="outline" size="xs" disabled={busy} onClick={signOut}>
                 <LogOut className="size-3" />
                 {t('mes.apimes.signOut', 'Sign out')}
               </Button>
             </div>
           ) : status ? (
-            <Button
-              size="xs"
-              className="shrink-0"
-              disabled={busy}
-              onClick={signIn}
-            >
+            <Button size="xs" className="shrink-0" disabled={busy} onClick={signIn}>
               {busy && login ? <Loader2 className="size-3 animate-spin" /> : null}
               {t('mes.apimes.signIn', 'Sign in with APIMes')}
             </Button>
