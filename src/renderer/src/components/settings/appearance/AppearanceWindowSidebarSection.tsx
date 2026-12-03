@@ -24,8 +24,6 @@ import {
 } from './appearance-usage-percentage-search'
 
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
-import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-format-search'
-import { StatusBarUsageFormatSetting } from './StatusBarUsageFormatSetting'
 import { AppearanceStatusBarToggles } from './AppearanceStatusBarToggles'
 
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,9 +61,6 @@ export function AppearanceWindowSidebarSection({
   const setWorktreeCardMode = useAppStore((state) => state.setWorktreeCardMode)
   const visibleStatusBarToggles = useAvailableStatusBarToggles(getStatusBarToggles())
   const usagePercentageDisplayEntry = getUsagePercentageDisplayEntry()
-  const statusBarUsageFormatEntry = getStatusBarUsageFormatEntry()
-  const statusBarUsageFormat = useAppStore((state) => state.statusBarUsageFormat)
-  const setStatusBarUsageFormat = useAppStore((state) => state.setStatusBarUsageFormat)
   const leftSidebarAppearanceEntry = getLeftSidebarAppearanceEntry()
   const sidebarEntries = getSidebarEntries()
   const layoutEntries = getLayoutEntries()
@@ -168,18 +163,7 @@ export function AppearanceWindowSidebarSection({
               />
             </SearchableSetting>
 
-            <SearchableSetting
-              title={statusBarUsageFormatEntry.title}
-              description={statusBarUsageFormatEntry.description}
-              keywords={statusBarUsageFormatEntry.keywords}
-              className="space-y-2"
-            >
-              <StatusBarUsageFormatSetting
-                format={statusBarUsageFormat}
-                onChange={setStatusBarUsageFormat}
-              />
-            </SearchableSetting>
-
+            {/* Mes: no usage-format template; the APIMes usage segment has one fixed form. */}
             <AppearanceStatusBarToggles
               toggles={visibleStatusBarToggles}
               statusBarItems={statusBarItems}

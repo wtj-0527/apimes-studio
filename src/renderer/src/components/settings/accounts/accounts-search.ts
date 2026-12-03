@@ -262,14 +262,12 @@ export const getAccountsZcodePlanSearchEntries = createLocalizedCatalog(() => [
   }
 ])
 
+// Mes: the pane holds only APIMes (ApimesAccountsSection), so other providers' entries would
+// lead search to sections that are not there.
 export const getAccountsPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
-  ...getAccountsLocationSearchEntries(),
-  ...getAccountsClaudeSearchEntries(),
-  ...getAccountsCodexSearchEntries(),
-  ...getAccountsOpencodeSearchEntries(),
-  ...getAccountsMiniMaxSearchEntries(),
-  ...getAccountsGrokSearchEntries(),
-  ...getAccountsAntigravitySearchEntries(),
-  ...getAccountsCursorSearchEntries(),
-  ...getAccountsZcodePlanSearchEntries()
+  {
+    title: 'APIMes',
+    description: translate('mes.apimes.description', 'Your Token Plan key and usage.'),
+    keywords: ['apimes', 'token plan', 'key', 'usage', 'sign in', 'login', '用量', '登录']
+  }
 ])

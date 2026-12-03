@@ -10,7 +10,7 @@ import { getZcodeStatusBarToggleSearchEntry } from './appearance-status-bar-zcod
 import { getMuseStatusBarToggleSearchEntry } from './appearance-status-bar-muse-toggle-search'
 import { getGitBlameStatusBarToggleSearchEntry } from './appearance-status-bar-git-blame-toggle-search'
 
-export const getStatusBarToggles = createLocalizedCatalog(
+const getUpstreamStatusBarToggles = createLocalizedCatalog(
   (): readonly {
     id: StatusBarItem
     title: string
@@ -243,4 +243,22 @@ export const getStatusBarToggles = createLocalizedCatalog(
     },
     getGitBlameStatusBarToggleSearchEntry()
   ]
+)
+
+// Mes: usage shows the APIMes Token Plan (ApimesStatusBarUsage), never other providers' accounts.
+const MES_HIDDEN_STATUS_BAR_TOGGLES: ReadonlySet<StatusBarItem> = new Set<StatusBarItem>([
+  'claude',
+  'codex',
+  'opencode-go',
+  'kimi',
+  'minimax',
+  'antigravity',
+  'grok',
+  'cursor',
+  'zcode',
+  'muse'
+])
+
+export const getStatusBarToggles = createLocalizedCatalog(() =>
+  getUpstreamStatusBarToggles().filter((toggle) => !MES_HIDDEN_STATUS_BAR_TOGGLES.has(toggle.id))
 )
