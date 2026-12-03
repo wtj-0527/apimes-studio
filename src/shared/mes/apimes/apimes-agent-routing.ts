@@ -89,36 +89,54 @@ export type ApimesDevicePoll =
 
 export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: string | null }
 
+export type ApimesUsageSeat = { name: string; windows: ApimesUsageWindow[] }
+
 export type ApimesUsage = {
   planName: string | null
   valid: boolean
+  /** Per window, the tightest of the user's seats. */
   windows: ApimesUsageWindow[]
-  today: { requests: number; totalTokens: number; cost: number } | null
+  /** The unified key's seats (Claude, Codex, ...); empty for a single-seat key. */
+  seats: ApimesUsageSeat[]
+  /** Only a single-seat key reports today's requests and tokens. */
+  today: { requests: number; totalTokens: number } | null
 }
 
-/** Narrows APIMes `GET /v1/usage` to what the settings card shows. */
+/**
+ * Narrows APIMes `GET /v1/usage`. The unified key (what sign-in hands out) answers with an owner
+ * summary: `rate_limits` (5h / 7d, tightest seat) and `token_plan_summary.seats`. A single-seat
+ * key answers with `token_plan.windows` and `usage.today`. See APIMes
+ * backend/internal/modules/tokenplan/reads.go.
+ */
 export function parseApimesUsage(body: unknown): ApimesUsage {
   const root = isRecord(body) ? body : {}
+  const summary = isRecord(root.token_plan_summary) ? root.token_plan_summary : null
   const plan = isRecord(root.token_plan) ? root.token_plan : {}
-  const windows = Array.isArray(plan.windows) ? plan.windows : []
   const usage = isRecord(root.usage) ? root.usage : {}
   const today = isRecord(usage.today) ? usage.today : null
   return {
     planName: typeof root.planName === 'string' ? root.planName : null,
     valid: root.isValid !== false,
-    windows: windows.filter(isRecord).map((entry) => ({
-      window: typeof entry.window === 'string' ? entry.window : '',
-      usedPercent: clampPercent(entry.used_percent),
-      resetAt: typeof entry.reset_at === 'string' ? entry.reset_at : null
-    })),
+    windows: parseWindows(Array.isArray(root.rate_limits) ? root.rate_limits : plan.windows),
+    seats: (summary && Array.isArray(summary.seats) ? summary.seats : [])
+      .filter(isRecord)
+      .map((seat) => ({
+        name: typeof seat.name === 'string' ? seat.name : '',
+        windows: parseWindows(seat.windows)
+      })),
     today: today
-      ? {
-          requests: toNumber(today.requests),
-          totalTokens: toNumber(today.total_tokens),
-          cost: toNumber(today.cost)
-        }
+      ? { requests: toNumber(today.requests), totalTokens: toNumber(today.total_tokens) }
       : null
   }
+}
+
+function parseWindows(value: unknown): ApimesUsageWindow[] {
+  return (Array.isArray(value) ? value : []).filter(isRecord).map((entry) => ({
+    window: typeof entry.window === 'string' ? entry.window : '',
+    // Seat windows say used_percent; the summary's rate_limits say used (unit percent).
+    usedPercent: clampPercent(entry.used_percent ?? entry.used),
+    resetAt: typeof entry.reset_at === 'string' ? entry.reset_at : null
+  }))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

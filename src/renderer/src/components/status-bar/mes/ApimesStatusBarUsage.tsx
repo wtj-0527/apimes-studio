@@ -72,8 +72,12 @@ function useApimesUsageSnapshot(): Snapshot {
 }
 
 /** "5h 23% · 7d 41%": each Token Plan window, used or remaining as the user prefers. */
-function windowsLabel(usage: ApimesUsage, remaining: boolean, numbers: Intl.NumberFormat): string {
-  return usage.windows
+function windowsLabel(
+  windows: ApimesUsage['windows'],
+  remaining: boolean,
+  numbers: Intl.NumberFormat
+): string {
+  return windows
     .map((entry) => {
       const percent = Math.round(remaining ? 100 - entry.usedPercent : entry.usedPercent)
       return `${entry.window} ${numbers.format(percent)}%`
@@ -97,7 +101,7 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
     : usage && !usage.valid
       ? t('mes.apimes.statusBar.inactive', 'APIMes key inactive')
       : usage && usage.windows.length > 0
-        ? `APIMes ${windowsLabel(usage, remaining, numbers)}`
+        ? `APIMes ${windowsLabel(usage.windows, remaining, numbers)}`
         : 'APIMes'
   const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   return (
@@ -138,6 +142,13 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
                   : ''}
               </div>
             ))}
+            {usage.seats.length > 1
+              ? usage.seats.map((seat) => (
+                  <div key={seat.name} className="text-muted-foreground">
+                    {seat.name}: {windowsLabel(seat.windows, remaining, numbers)}
+                  </div>
+                ))
+              : null}
             {usage.today ? (
               <div>
                 {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
