@@ -50,9 +50,6 @@ describe('account-deletion-service', () => {
     vi.useFakeTimers()
     vi.setSystemTime(FIXED_NOW_MS)
     installFakeAppEnvironment({ isPackaged: () => true })
-    // Mes ships no default account service; point the packaged host at one explicitly.
-    vi.stubEnv('ORCA_CLOUD_API_URL', 'https://login.onorca.dev')
-    vi.stubEnv('ORCA_CLOUD_CLIENT_ID', 'orca-desktop')
     state.profile = {
       id: 'local-default',
       name: 'Personal',
@@ -79,7 +76,6 @@ describe('account-deletion-service', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    vi.unstubAllEnvs()
     installFakeAppEnvironment()
   })
 

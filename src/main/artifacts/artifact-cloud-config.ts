@@ -1,7 +1,6 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { MES_CLOUD, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
+import { mesCloud, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
 
-const PRODUCTION_ARTIFACTS_API_URL = MES_CLOUD.artifactsApiUrl
 
 function isPackaged(): boolean {
   try {
@@ -17,7 +16,7 @@ export function resolveArtifactCloudApiUrl(
   packaged = isPackaged()
 ): string {
   const candidate = override?.trim() || env.ORCA_ARTIFACTS_API_URL?.trim()
-  const configured = candidate || PRODUCTION_ARTIFACTS_API_URL
+  const configured = candidate || mesCloud().artifactsApiUrl
   if (!configured) {
     throw new MesCloudServiceUnavailableError('Sharing')
   }

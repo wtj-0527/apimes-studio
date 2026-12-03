@@ -4,11 +4,11 @@ import type {
   FeedbackImageAttachment,
   FeedbackRequestFailure
 } from '../../../shared/feedback/feedback-submit-contract'
-import { MES_CLOUD } from '../../../shared/branding/mes-cloud'
+import { mesCloud } from '../../../shared/branding/mes-cloud'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
 // Mes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
-export const FEEDBACK_API_URL = MES_CLOUD.feedbackUrl ?? ''
+export const FEEDBACK_API_URL = mesCloud().feedbackUrl ?? ''
 const FEEDBACK_REQUEST_TIMEOUT_MS = 10_000
 const DIAGNOSTIC_BUNDLE_CONTENT_TYPE = 'application/x-ndjson'
 

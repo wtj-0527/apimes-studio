@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createOrcaI18n } from '../i18n/orca-i18n-instance'
 import { applyMesBrand } from './mes-brand'
+import { setMesUpstreamTestMode } from './mes-fork-mode'
+
+beforeEach(() => setMesUpstreamTestMode(false))
+afterEach(() => setMesUpstreamTestMode(true))
 
 describe('applyMesBrand', () => {
   it('renames the upstream product in copy', () => {
@@ -25,5 +29,12 @@ describe('Mes brand post-processor', () => {
     expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to Mes')
     expect(translate('missing.key', 'Orca is ready')).toBe('Mes is ready')
     expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 Mes bots')
+  })
+})
+
+describe('upstream test mode', () => {
+  it('leaves upstream copy untouched so upstream suites keep their assertions', () => {
+    setMesUpstreamTestMode(true)
+    expect(applyMesBrand('Open Orca')).toBe('Open Orca')
   })
 })

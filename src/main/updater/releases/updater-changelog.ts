@@ -1,7 +1,7 @@
 import { net } from 'electron'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
-import { MES_CLOUD } from '../../../shared/branding/mes-cloud'
+import { mesCloud } from '../../../shared/branding/mes-cloud'
 
 type ChangelogEntry = {
   version: string
@@ -30,10 +30,11 @@ export async function fetchChangelog(
   incomingVersion: string,
   localVersion: string
 ): Promise<ChangelogData | null> {
-  if (!MES_CLOUD.whatsNewBaseUrl) {
+  const whatsNew = mesCloud().whatsNewBaseUrl
+  if (!whatsNew) {
     return null
   }
-  const res = await net.fetch(`${MES_CLOUD.whatsNewBaseUrl}/changelog.json`, {
+  const res = await net.fetch(`${whatsNew}/changelog.json`, {
     signal: AbortSignal.timeout(5000)
   })
   if (!res.ok) {
