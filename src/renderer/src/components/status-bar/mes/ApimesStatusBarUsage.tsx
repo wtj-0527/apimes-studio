@@ -144,7 +144,7 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
             ))}
             {usage.seats.length > 1
               ? usage.seats.map((seat) => (
-                  <div key={seat.name} className="text-muted-foreground">
+                  <div key={seat.id} className="text-muted-foreground">
                     {seat.name}: {windowsLabel(seat.windows, remaining, numbers)}
                   </div>
                 ))
