@@ -176,7 +176,11 @@ export async function submitFeedback(
   args: InternalFeedbackSubmitArgs
 ): Promise<FeedbackSubmitResult> {
   if (!FEEDBACK_API_URL) {
-    return { ok: false, status: null, error: `Feedback is not available in this ${MES_PRODUCT_NAME} build.` }
+    return {
+      ok: false,
+      status: null,
+      error: `Feedback is not available in this ${MES_PRODUCT_NAME} build.`
+    }
   }
   // Ignore discarded crash-lane images instead of rejecting over unused attachments.
   if (args.submissionType !== 'crash' && args.images !== undefined) {
