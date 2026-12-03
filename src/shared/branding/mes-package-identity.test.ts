@@ -9,11 +9,11 @@ beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
 
 describe('packaged product identity', () => {
-  it('is APIMes in Mes builds', () => {
+  it('is APIMes Studio in Mes builds', () => {
     expect(packagedProductIdentity()).toEqual({
-      productName: 'APIMes',
-      bundleId: 'com.apimes.desktop',
-      linuxPackageName: 'apimes'
+      productName: 'APIMes Studio',
+      bundleId: 'com.apimes.studio',
+      linuxPackageName: 'apimes-studio'
     })
   })
 
@@ -22,7 +22,7 @@ describe('packaged product identity', () => {
     expect(packagedProductIdentity().productName).toBe('Orca')
   })
 
-  it('matches what the APIMes release config packages', () => {
+  it('matches what the APIMes Studio release config packages', () => {
     const config = require('../../../config/apimes-builder.config.cjs')
     expect(config.productName).toBe(APIMES_PACKAGE_IDENTITY.productName)
     expect(config.appId).toBe(APIMES_PACKAGE_IDENTITY.bundleId)

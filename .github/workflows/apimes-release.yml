@@ -1,10 +1,10 @@
-name: APIMes Release
+name: APIMes Studio Release
 
-# Mes fork layer (docs/mes/FORK.md): unsigned APIMes installers for Linux, Windows and macOS,
+# Mes fork layer (docs/mes/FORK.md): unsigned APIMes Studio installers for Linux, Windows and macOS,
 # packaged with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and
 # notarization secrets, so it never runs here.
 # - push to main: rebuilds the rolling "apimes-nightly" prerelease.
-# - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes <version>".
+# - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
 
 on:
   push:
@@ -32,7 +32,7 @@ env:
 
 jobs:
   meta:
-    if: github.repository == 'wtj-0527/mes'
+    if: github.repository == 'wtj-0527/apimes-studio'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -65,7 +65,7 @@ jobs:
             echo "tag=$tag"
             echo "nightly=$nightly"
           } >>"$GITHUB_OUTPUT"
-          echo "Building APIMes $version -> $tag"
+          echo "Building APIMes Studio $version -> $tag"
 
   linux:
     needs: meta
@@ -105,24 +105,24 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
-          # The AppImage contract only accepts upstream's file name; publish it under APIMes's.
-          mv dist/orca-linux.AppImage dist/apimes-linux-x86_64.AppImage
+          # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
+          mv dist/orca-linux.AppImage dist/apimes-studio-linux-x86_64.AppImage
           ls -l dist/apimes-*
 
-      - name: Check the deb installs as APIMes
+      - name: Check the deb installs as APIMes Studio
         run: |
           set -euo pipefail
-          deb="$(ls dist/apimes-linux-*.deb)"
-          test "$(dpkg-deb -f "$deb" Package)" = apimes
-          dpkg-deb -c "$deb" | grep -F './opt/APIMes/orca-ide'
-          dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/orca-ide.desktop | grep -x 'Name=APIMes'
+          deb="$(ls dist/apimes-studio-linux-*.deb)"
+          test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
+          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/orca-ide'
+          dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/orca-ide.desktop | grep -x 'Name=APIMes Studio'
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apimes-linux
+          name: apimes-studio-linux
           path: |
-            dist/apimes-linux-x86_64.AppImage
-            dist/apimes-linux-*.deb
+            dist/apimes-studio-linux-x86_64.AppImage
+            dist/apimes-studio-linux-*.deb
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -180,13 +180,13 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
-          test -f dist/win-unpacked/APIMes.exe
-          ls -l dist/apimes-windows-*
+          test -f "dist/win-unpacked/APIMes Studio.exe"
+          ls -l dist/apimes-studio-windows-*
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apimes-windows
-          path: dist/apimes-windows-x64-setup.exe
+          name: apimes-studio-windows
+          path: dist/apimes-studio-windows-x64-setup.exe
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -234,12 +234,12 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg --arm64 --x64 --publish never
-          ls -l dist/apimes-macos-*
+          ls -l dist/apimes-studio-macos-*
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apimes-macos
-          path: dist/apimes-macos-*.dmg
+          name: apimes-studio-macos
+          path: dist/apimes-studio-macos-*.dmg
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -253,7 +253,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: apimes-*
+          pattern: apimes-studio-*
           path: dist
           merge-multiple: true
 
@@ -268,30 +268,30 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum apimes-* > SHA256SUMS.txt
+          sha256sum apimes-studio-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           if [ "$NIGHTLY" = true ]; then
-            title="APIMes nightly (${SHA:0:7})"
+            title="APIMes Studio nightly (${SHA:0:7})"
             # The rolling nightly always points at the newest main build.
             gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
           else
-            title="APIMes $VERSION"
+            title="APIMes Studio $VERSION"
           fi
           cat > notes.md <<NOTES
-          APIMes $VERSION, built from ${SHA:0:12}.
+          APIMes Studio $VERSION, built from ${SHA:0:12}.
 
           | System | Download |
           | --- | --- |
-          | Windows 10/11 (x64) | \`apimes-windows-x64-setup.exe\` |
-          | macOS, Apple Silicon | \`apimes-macos-arm64.dmg\` |
-          | macOS, Intel | \`apimes-macos-x64.dmg\` |
-          | Linux (any distro) | \`apimes-linux-x86_64.AppImage\` |
-          | Debian / Ubuntu | \`apimes-linux-amd64.deb\` |
+          | Windows 10/11 (x64) | \`apimes-studio-windows-x64-setup.exe\` |
+          | macOS, Apple Silicon | \`apimes-studio-macos-arm64.dmg\` |
+          | macOS, Intel | \`apimes-studio-macos-x64.dmg\` |
+          | Linux (any distro) | \`apimes-studio-linux-x86_64.AppImage\` |
+          | Debian / Ubuntu | \`apimes-studio-linux-amd64.deb\` |
 
           These builds are not code-signed yet:
           - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
-          - macOS: after dragging APIMes to Applications, run \`xattr -cr /Applications/APIMes.app\` once, then open it.
-          - Linux AppImage: \`chmod +x apimes-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-linux-amd64.deb\`.
+          - macOS: after dragging APIMes Studio to Applications, run \`xattr -cr "/Applications/APIMes Studio.app"\` once, then open it.
+          - Linux AppImage: \`chmod +x apimes-studio-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-linux-amd64.deb\`.
           NOTES
-          gh release create "$TAG" apimes-* SHA256SUMS.txt \
+          gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
             --target "$SHA" --prerelease --title "$title" --notes-file notes.md

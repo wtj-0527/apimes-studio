@@ -12,18 +12,18 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 
 Release builds wrap upstream's electron-builder config instead of editing it, so PR CI keeps packaging and smoke-testing upstream's "Orca" layout and upstream merges stay conflict-free.
 
-| | Upstream | APIMes release |
+| | Upstream | APIMes Studio release |
 |---|---|---|
-| App name, Dock, Start menu, `.app`, `.exe` | Orca | APIMes |
-| appId / bundle id | `com.stablyai.orca` | `com.apimes.desktop` |
-| Linux package / install folder | `orca-ide`, `/opt/Orca` | `apimes`, `/opt/APIMes` |
-| Installers | `orca-*` | `apimes-windows-x64-setup.exe`, `apimes-macos-{arm64,x64}.dmg`, `apimes-linux-x86_64.AppImage`, `apimes-linux-amd64.deb` |
+| App name, Dock, Start menu, `.app`, `.exe` | Orca | APIMes Studio |
+| appId / bundle id | `com.stablyai.orca` | `com.apimes.studio` |
+| Linux package / install folder | `orca-ide`, `/opt/Orca` | `apimes-studio`, `/opt/APIMes Studio` |
+| Installers | `orca-*` | `apimes-studio-windows-x64-setup.exe`, `apimes-studio-macos-{arm64,x64}.dmg`, `apimes-studio-linux-x86_64.AppImage`, `apimes-studio-linux-amd64.deb` |
 
 Kept, because upstream code and the bundled CLI find each other by them: data folders (`~/.config/orca`, `~/.orca`), the `orca` / `orca-ide` CLI, `orca://` links, the Linux binary name and WM_CLASS, and the macOS helper apps (`Orca Menu Bar.app`, `Orca Computer Use.app`).
 
 Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/mes-package-identity.ts`.
 
-The workflow builds on every push to main (rolling `apimes-nightly` prerelease), on `apimes-v*` tags and on manual dispatch with a version. Builds are unsigned until APIMes has Apple and Windows certificates.
+The workflow builds on every push to main (rolling `apimes-nightly` prerelease), on `apimes-v*` tags and on manual dispatch with a version. Builds are unsigned until APIMes Studio has Apple and Windows certificates.
 
 ## Hosted services (`src/shared/branding/mes-cloud.ts`)
 

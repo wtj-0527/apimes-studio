@@ -1,4 +1,4 @@
-// APIMes release packaging (Mes fork layer, see docs/mes/FORK.md and
+// APIMes Studio release packaging (Mes fork layer, see docs/mes/FORK.md and
 // .github/workflows/apimes-release.yml). It wraps upstream's config instead of editing it, so PR CI
 // keeps packaging and smoke-testing the upstream "Orca" layout unchanged and upstream merges stay
 // conflict-free. Packaging hooks read names from context.packager.appInfo, so they follow along.
@@ -10,9 +10,9 @@ const upstream = require('./electron-builder.config.cjs')
 
 // Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
 const APIMES_PACKAGE_IDENTITY = {
-  productName: 'APIMes',
-  bundleId: 'com.apimes.desktop',
-  linuxPackageName: 'apimes'
+  productName: 'APIMes Studio',
+  bundleId: 'com.apimes.studio',
+  linuxPackageName: 'apimes-studio'
 }
 
 const UPSTREAM_BRAND = /\bOrca\b/g
@@ -45,13 +45,13 @@ module.exports = {
     signtoolOptions: { sign: upstream.win.signtoolOptions.sign },
     verifyUpdateCodeSignature: false
   },
-  nsis: { ...upstream.nsis, artifactName: 'apimes-windows-x64-setup.${ext}' },
+  nsis: { ...upstream.nsis, artifactName: 'apimes-studio-windows-x64-setup.${ext}' },
   mac: {
     ...upstream.mac,
     extendInfo: rebrandStrings(upstream.mac.extendInfo),
     target: [{ target: 'dmg', arch: ['arm64', 'x64'] }]
   },
-  dmg: { ...upstream.dmg, artifactName: 'apimes-macos-${arch}.${ext}' },
+  dmg: { ...upstream.dmg, artifactName: 'apimes-studio-macos-${arch}.${ext}' },
   linux: {
     ...upstream.linux,
     maintainer: 'APIMes',
@@ -62,7 +62,7 @@ module.exports = {
   deb: {
     ...upstream.deb,
     packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
-    artifactName: 'apimes-linux-${arch}.${ext}'
+    artifactName: 'apimes-studio-linux-${arch}.${ext}'
   },
-  publish: { provider: 'github', owner: 'wtj-0527', repo: 'mes', releaseType: 'prerelease' }
+  publish: { provider: 'github', owner: 'wtj-0527', repo: 'apimes-studio', releaseType: 'prerelease' }
 }
