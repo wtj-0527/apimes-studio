@@ -3,6 +3,7 @@
 // entry is the Mes-hosted replacement; null switches the feature off, matching how upstream
 // behaves in a build where that service is not configured. Development env overrides
 // (ORCA_CLOUD_API_URL, ORCA_PUSH_GATEWAY_URL, ...) keep working for self-hosted testing.
+import { MES_PRODUCT_NAME } from './mes-brand'
 import { isMesForkActive } from './mes-fork-mode'
 
 export type MesCloudServices = {
@@ -53,7 +54,7 @@ export function mesCloud(): Readonly<MesCloudServices> {
 
 export class MesCloudServiceUnavailableError extends Error {
   constructor(service: string) {
-    super(`${service} is not available in this Mes build.`)
+    super(`${service} is not available in this ${MES_PRODUCT_NAME} build.`)
     this.name = 'MesCloudServiceUnavailableError'
   }
 }

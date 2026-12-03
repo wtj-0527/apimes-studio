@@ -34,7 +34,7 @@ describe('Mes hosted services in a packaged build', () => {
 
   it('reports sharing as unavailable instead of share.onorca.dev', () => {
     expect(() => resolveArtifactCloudApiUrl(undefined, {}, true)).toThrow(
-      'Sharing is not available in this Mes build.'
+      'Sharing is not available in this APIMes build.'
     )
   })
 

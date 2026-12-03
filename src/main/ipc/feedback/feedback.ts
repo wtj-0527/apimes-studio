@@ -1,5 +1,6 @@
 import os from 'node:os'
 import { app, ipcMain } from 'electron'
+import { MES_PRODUCT_NAME } from '../../../shared/branding/mes-brand'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { readFeedbackImagesDelivered, validateFeedbackImages } from './feedback-image-attachments'
 import type {
@@ -175,7 +176,7 @@ export async function submitFeedback(
   args: InternalFeedbackSubmitArgs
 ): Promise<FeedbackSubmitResult> {
   if (!FEEDBACK_API_URL) {
-    return { ok: false, status: null, error: 'Feedback is not available in this Mes build.' }
+    return { ok: false, status: null, error: `Feedback is not available in this ${MES_PRODUCT_NAME} build.` }
   }
   // Ignore discarded crash-lane images instead of rejecting over unused attachments.
   if (args.submissionType !== 'crash' && args.images !== undefined) {

@@ -5,7 +5,7 @@
 
 import { isMesForkActive } from './mes-fork-mode'
 
-export const MES_PRODUCT_NAME = 'Mes'
+export const MES_PRODUCT_NAME = 'APIMes'
 
 const UPSTREAM_BRAND = /\bOrca\b/g
 
