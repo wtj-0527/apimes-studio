@@ -1,0 +1,58 @@
+# Mes fork layers
+
+Mes is a fork of [Orca](https://github.com/stablyai/orca) (MIT; see `LICENSE`, which stays as upstream wrote it). Mes changes stay in thin, named layers so `upstream/main` can be merged with few conflicts.
+
+## Brand (`src/shared/branding/mes-brand.ts`)
+
+- An i18next post-processor, registered in `src/shared/i18n/orca-i18n-instance.ts`, renames "Orca" to "Mes" in every translated string, in main and renderer. Locale catalogs stay identical to upstream.
+- Only the capitalised word is replaced. The `orca` CLI, `orca://` links, file and folder names and domains are identifiers and stay unchanged.
+- Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
+
+Not renamed yet, because the packaging, signing and macOS helper scripts hardcode them:
+
+- `productName` (`Orca.app`, `Orca.exe`)
+- `appId` `com.stablyai.orca`
+- the `orca` CLI and data folders
+
+Rename these with the release pipeline, where all three platforms can be verified.
+
+## Hosted services (`src/shared/branding/mes-cloud.ts`)
+
+Upstream packaged builds fall back to Orca's hosted services. In Mes every fallback reads from `MES_CLOUD`, and `null` means the feature is off. This is the same state as an upstream build where the service is not configured.
+
+| Service | Upstream default | Mes with `null` |
+|---|---|---|
+| Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`, `relay.onorca.dev` | "not configured"; sign-in, connectors and the relay stay off |
+| Phone push | `push.onorca.dev` | push service is not started |
+| Bot, skill and artifact sharing | `share.onorca.dev` | sharing reports "not available in this Mes build" |
+| Feedback and crash reports | `orca.dev/v1/feedback` | submit returns "not available"; nothing is sent |
+| Auto-update | `github.com/stablyai/orca/releases` | behaves like an unpackaged build: no checks, "not available" |
+| What's new and update nudges | `orca.dev/whats-new` | not fetched |
+
+Release publishing targets `wtj-0527/mes`.
+
+Telemetry (PostHog) needs no change: it only runs when official CI injects `ORCA_POSTHOG_WRITE_KEY`.
+
+Development env overrides (`ORCA_CLOUD_API_URL`, `ORCA_PUSH_GATEWAY_URL`, `ORCA_ARTIFACTS_API_URL`, ...) still work for self-hosted testing.
+
+Left for later:
+
+- Documentation links to `orca.dev/docs`.
+- The plugin catalog, kill list and stats on `orca.dev/plugins`.
+- Bundled skill guides that mention Orca's hosting.
+- The inherited `.github/workflows`.
+
+## Tests
+
+Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-mes-upstream-mode.ts` puts the Mes layers in "upstream mode" for them (`src/shared/branding/mes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. Mes tests (`src/shared/branding/*.test.ts`) switch it off and assert Mes behavior.
+
+The persistence workflow fetches an older commit; on this private repo that fetch sends the job token (`.github/workflows/node-server-tests.yml`).
+
+## Syncing upstream
+
+```bash
+git fetch upstream
+git merge upstream/main
+```
+
+Conflicts should only appear in the files listed above.
