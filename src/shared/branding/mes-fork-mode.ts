@@ -6,18 +6,16 @@
 
 const UPSTREAM_TEST_MODE = Symbol.for('mes.upstreamTestMode')
 
-type FlagHost = { [UPSTREAM_TEST_MODE]?: boolean }
-
 function runningUnderVitest(): boolean {
   return typeof process !== 'undefined' && Boolean(process.env?.VITEST)
 }
 
 /** True when Mes branding and hosted-service replacements apply (always, outside tests). */
 export function isMesForkActive(): boolean {
-  return !(runningUnderVitest() && (globalThis as FlagHost)[UPSTREAM_TEST_MODE] === true)
+  return !(runningUnderVitest() && Reflect.get(globalThis, UPSTREAM_TEST_MODE) === true)
 }
 
 /** Test-only: upstream suites run with the Mes layers off; Mes suites turn them back on. */
 export function setMesUpstreamTestMode(on: boolean): void {
-  ;(globalThis as FlagHost)[UPSTREAM_TEST_MODE] = on
+  Reflect.set(globalThis, UPSTREAM_TEST_MODE, on)
 }
