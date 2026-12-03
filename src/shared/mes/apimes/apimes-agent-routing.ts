@@ -91,14 +91,9 @@ export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: 
 
 /**
  * `name` is the seat's card title on the APIMes Token Plan page (APIMes names internal seats by
- * account). Titles can repeat; the order number tells them apart.
+ * account). `id` is the order number, only for keying: titles can repeat.
  */
-export type ApimesUsageSeat = {
-  id: string
-  name: string
-  orderNo: string | null
-  windows: ApimesUsageWindow[]
-}
+export type ApimesUsageSeat = { id: string; name: string; windows: ApimesUsageWindow[] }
 
 export type ApimesUsage = {
   planName: string | null
@@ -130,13 +125,10 @@ export function parseApimesUsage(body: unknown): ApimesUsage {
     seats: (summary && Array.isArray(summary.seats) ? summary.seats : [])
       .filter(isRecord)
       .map((seat, index) => {
-        const rawOrderNo = typeof seat.order_no === 'string' ? seat.order_no : ''
-        // Shown like the APIMes Token Plan page shows it: without the apm_ prefix.
-        const orderNo = rawOrderNo.replace(/^apm_/, '') || null
+        const orderNo = typeof seat.order_no === 'string' ? seat.order_no : ''
         return {
-          id: rawOrderNo || `seat-${index}`,
+          id: orderNo || `seat-${index}`,
           name: typeof seat.name === 'string' ? seat.name : '',
-          orderNo,
           windows: parseWindows(seat.windows)
         }
       }),

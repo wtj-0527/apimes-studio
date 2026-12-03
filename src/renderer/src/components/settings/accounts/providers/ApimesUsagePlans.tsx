@@ -56,7 +56,6 @@ export function ApimesUsagePlans({ usage, numbers, formatReset }: Props): React.
           {
             id: 'key',
             name: usage.planName ?? t('mes.apimes.plan', 'Token Plan'),
-            orderNo: null,
             windows: usage.windows
           }
         ]
@@ -64,12 +63,7 @@ export function ApimesUsagePlans({ usage, numbers, formatReset }: Props): React.
     <div className="space-y-3">
       {plans.map((plan) => (
         <div key={plan.id} className="space-y-2">
-          <div className="flex items-baseline gap-2 text-xs">
-            <span className="font-medium">{plan.name}</span>
-            {plan.orderNo ? (
-              <span className="font-mono text-[11px] text-muted-foreground">{plan.orderNo}</span>
-            ) : null}
-          </div>
+          <div className="text-xs font-medium">{plan.name}</div>
           {plan.windows.map((window) => (
             <WindowBar
               key={window.window}

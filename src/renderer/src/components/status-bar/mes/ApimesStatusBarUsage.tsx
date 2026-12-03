@@ -185,12 +185,7 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
             {usage.seats.length > 0 ? (
               usage.seats.map((seat) => (
                 <div key={seat.id}>
-                  <div>
-                    {seat.name}
-                    {seat.orderNo ? (
-                      <span className="ml-1 font-mono text-muted-foreground">{seat.orderNo}</span>
-                    ) : null}
-                  </div>
+                  <div>{seat.name}</div>
                   <WindowLines windows={seat.windows} remaining={remaining} />
                 </div>
               ))
