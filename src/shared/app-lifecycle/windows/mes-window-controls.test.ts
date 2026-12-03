@@ -3,7 +3,8 @@ import {
   formatWindowControlsArgument,
   parseWindowControlsArgument,
   resolveWindowControlStyle,
-  selectableWindowControlStyles
+  selectableWindowControlStyles,
+  type MesWindowControlSettings
 } from './mes-window-controls'
 
 describe('Mes window controls', () => {
@@ -24,7 +25,9 @@ describe('Mes window controls', () => {
     expect(resolveWindowControlStyle({ windowControlStyle: 'classic' }, 'win32')).toBe('classic')
     // A Linux profile opened on Windows has no system frame to fall back to.
     expect(resolveWindowControlStyle({ windowControlStyle: 'system' }, 'win32')).toBe('mac')
-    expect(resolveWindowControlStyle({ windowControlStyle: 'bogus' as never }, 'linux')).toBe('mac')
+    // A profile written by a newer build can hold a value this build does not know.
+    const unknown: MesWindowControlSettings = JSON.parse('{"windowControlStyle":"bogus"}')
+    expect(resolveWindowControlStyle(unknown, 'linux')).toBe('mac')
   })
 
   it('round-trips through the launch argument and keeps upstream chrome without it', () => {

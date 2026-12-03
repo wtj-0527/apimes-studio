@@ -1,18 +1,15 @@
 // Mes fork layer (see docs/mes/FORK.md): choose the Windows/Linux window buttons, like Chrome's
 // "GTK / Classic" choice. The window is created with its chrome, so a change needs a restart.
-import { useState } from 'react'
-import { RotateCw } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   resolveWindowControlStyle,
   selectableWindowControlStyles,
   type WindowControlStyle
 } from '../../../../../shared/app-lifecycle/windows/mes-window-controls'
-import { Button } from '../../ui/button'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
+import { RestartBanner } from './WindowMaterialSetting'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { useMountedRef } from '@/hooks/useMountedRef'
 import { windowControlStyle as activeStyle } from '@/app-shell/chrome/app-window-chrome'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { translate } from '@/i18n/i18n'
@@ -44,54 +41,6 @@ function styleLabel(style: WindowControlStyle, t: Translate): string {
     return t('settings.appearance.windowControlStyle.classic', 'Classic')
   }
   return t('settings.appearance.windowControlStyle.system', 'System title bar')
-}
-
-function RestartBanner(): React.JSX.Element {
-  const t = useTranslate()
-  const [relaunching, setRelaunching] = useState(false)
-  const mountedRef = useMountedRef()
-
-  const relaunch = async (): Promise<void> => {
-    if (relaunching) {
-      return
-    }
-    setRelaunching(true)
-    try {
-      await window.api.app.relaunch()
-    } catch {
-      if (mountedRef.current) {
-        setRelaunching(false)
-      }
-    }
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-yellow-500/50 bg-yellow-500/10 px-3 py-2.5">
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
-          {t('auto.components.settings.TerminalWindowSection.c65bb9ce63', 'Restart required')}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.appearance.windowControlStyle.restartDescription',
-            'Restart to apply the window button change.'
-          )}
-        </p>
-      </div>
-      <Button
-        size="sm"
-        variant="default"
-        className="shrink-0 gap-1.5"
-        disabled={relaunching}
-        onClick={() => void relaunch()}
-      >
-        <RotateCw className={`size-3 ${relaunching ? 'animate-spin' : ''}`} />
-        {relaunching
-          ? t('auto.components.settings.TerminalWindowSection.907131d741', 'Restarting…')
-          : t('auto.components.settings.TerminalWindowSection.8abdab9f7c', 'Restart now')}
-      </Button>
-    </div>
-  )
 }
 
 /** Desktop Windows/Linux only; the web client cannot recreate the host's window. */
@@ -127,7 +76,14 @@ export function MesWindowControlStyleSetting({
           />
         }
       />
-      {selected !== activeStyle ? <RestartBanner /> : null}
+      {selected !== activeStyle ? (
+        <RestartBanner
+          description={t(
+            'settings.appearance.windowControlStyle.restartDescription',
+            'Restart to apply the window button change.'
+          )}
+        />
+      ) : null}
     </>
   )
 }
