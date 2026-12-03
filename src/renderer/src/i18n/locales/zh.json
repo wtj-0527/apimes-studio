@@ -280,6 +280,14 @@
       "uiZoom": {
         "zoomOut": "缩小",
         "zoomIn": "放大"
+      },
+      "windowControlStyle": {
+        "title": "窗口按钮",
+        "description": "关闭、最小化和最大化按钮的样式。需要重启。",
+        "mac": "macOS",
+        "classic": "经典",
+        "system": "系统标题栏",
+        "restartDescription": "重启后应用窗口按钮更改。"
       }
     },
     "browser": {

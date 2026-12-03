@@ -988,6 +988,14 @@
       "uiZoom": {
         "zoomOut": "縮小",
         "zoomIn": "放大"
+      },
+      "windowControlStyle": {
+        "title": "視窗按鈕",
+        "description": "關閉、最小化和最大化按鈕的樣式。需要重新啟動。",
+        "mac": "macOS",
+        "classic": "經典",
+        "system": "系統標題列",
+        "restartDescription": "重新啟動後套用視窗按鈕變更。"
       }
     },
     "browser": {
