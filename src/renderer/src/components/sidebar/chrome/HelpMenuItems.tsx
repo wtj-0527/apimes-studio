@@ -23,6 +23,7 @@ import {
   getUpdateCheckHint
 } from '@/app-shell/updates/update-check-click-options'
 import { openHelpLink } from './help-link-open'
+import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 
 const DOCS_URL = 'https://orca.dev/docs'
@@ -175,6 +176,9 @@ export function HelpMenuItems({
         <School className="size-3.5" />
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.b7e4d2a19c', 'Onboarding')}
       </DropdownMenuItem>
+      {/* Mes: Orca's docs, changelog and community are hidden; see mes-links.ts. */}
+      {mesShowsUpstreamCommunity() ? (
+        <>
       <ExternalMenuItem
         label={t('auto.components.sidebar.SidebarSettingsHelpMenu.cdc87f897e', 'Docs')}
         url={DOCS_URL}
@@ -201,6 +205,8 @@ export function HelpMenuItems({
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.c4f8e1b72a', 'X')}
         <ExternalLink className="ml-auto size-3 text-muted-foreground" />
       </DropdownMenuItem>
+        </>
+      ) : null}
       <DropdownMenuSeparator />
       <DropdownMenuItem
         disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}

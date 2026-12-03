@@ -6,6 +6,7 @@ import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
 import { GeneralSupportStarAction } from './GeneralSupportSection'
+import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
 import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
 import {
   GeneralWorkspaceSettingsSection,
@@ -295,7 +296,10 @@ function GeneralRootSettings({
         />
       ) : null}
       {aboutMatches ? (
-        <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
+        <GeneralUpdateSettingsSection
+          // Mes: the action stars Orca's GitHub repository, so it is hidden.
+          headerAction={mesShowsUpstreamCommunity() ? <GeneralSupportStarAction /> : undefined}
+        />
       ) : null}
     </>
   )

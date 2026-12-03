@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
 import { AlertTriangle, ExternalLink, FolderPlus, GitBranchPlus, Star, X } from 'lucide-react'
 import { cn } from '../../../lib/class-names'
 import { useAppStore } from '../../../store/index'
@@ -79,7 +80,8 @@ function GitHubStarButton({
     await window.api.starNag.complete()
   }
 
-  if (state === 'hidden' || (state === 'starred' && hasRepos)) {
+  // Mes: the button stars Orca's GitHub repository, so it is hidden.
+  if (!mesShowsUpstreamCommunity() || state === 'hidden' || (state === 'starred' && hasRepos)) {
     return null
   }
 
