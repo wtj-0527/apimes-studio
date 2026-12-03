@@ -1,5 +1,6 @@
 // Mes fork layer: Settings > AI provider accounts > APIMes (see main/mes/apimes/apimes-service.ts).
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 import type { Store } from '../persistence/loading-store/store'
 
@@ -12,7 +13,7 @@ export const MES_APIMES_IPC_CHANNELS = [
   'mesApimes:getUsage'
 ] as const
 
-const Text = z.string().trim().min(1).max(4096)
+const Text = lazyZodSchema(() => z.string().trim().min(1).max(4096))
 
 export function registerMesApimesHandlers(store: Store): void {
   registerLazyIpcHandleGroup(MES_APIMES_IPC_CHANNELS, async (lazy) => {

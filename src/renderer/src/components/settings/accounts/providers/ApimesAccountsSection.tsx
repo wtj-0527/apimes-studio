@@ -6,6 +6,7 @@ import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, ShieldCheck } from 
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { cn } from '@/lib/class-names'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
@@ -34,6 +35,44 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
+/** The device flow: show the code, open the APIMes page, poll until a decision. Null when cancelled. */
+async function runDeviceLogin(
+  signal: AbortSignal,
+  t: ReturnType<typeof useTranslate>,
+  onCode: (code: ApimesDeviceCode) => void
+): Promise<ApimesStatus | null> {
+  const code = await window.api.mesApimes.startDeviceLogin()
+  onCode(code)
+  openApimesSignInPage(code.verificationUriComplete)
+  let interval = code.interval * 1000
+  const deadline = Date.now() + code.expiresIn * 1000
+  while (Date.now() < deadline) {
+    await wait(interval, signal)
+    if (signal.aborted) {
+      return null
+    }
+    const poll = await window.api.mesApimes.pollDeviceLogin(code.deviceCode)
+    if (poll.state === 'approved') {
+      return poll.status
+    }
+    if (poll.state === 'denied') {
+      throw new Error(t('mes.apimes.denied', 'Sign-in was declined on the APIMes page.'))
+    }
+    if (poll.state === 'expired') {
+      break
+    }
+    if (poll.state === 'slow_down') {
+      interval += 5000
+    }
+  }
+  throw new Error(t('mes.apimes.expired', 'The sign-in code expired. Start again.'))
+}
+
+/** The APIMes sign-in page opens in the system browser, where the user is signed in to APIMes. */
+function openApimesSignInPage(url: string): void {
+  void window.api.shell.openUrl(url)
+}
+
 export function ApimesAccountsSection(): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -46,16 +85,18 @@ export function ApimesAccountsSection(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const loginAbort = useRef<AbortController | null>(null)
 
-  const refreshUsage = useCallback(async (): Promise<void> => {
+  const refreshUsage = useCallback((): Promise<void> => {
     setUsageLoading(true)
-    try {
-      setUsage(await window.api.mesApimes.getUsage())
-      setError(null)
-    } catch (caught) {
-      setError(messageOf(caught))
-    } finally {
-      setUsageLoading(false)
-    }
+    return window.api.mesApimes
+      .getUsage()
+      .then(
+        (next) => {
+          setUsage(next)
+          setError(null)
+        },
+        (caught: unknown) => setError(messageOf(caught))
+      )
+      .finally(() => setUsageLoading(false))
   }, [])
 
   useEffect(() => {
@@ -85,50 +126,28 @@ export function ApimesAccountsSection(): React.JSX.Element {
     void refreshUsage()
   }
 
-  const signIn = async (): Promise<void> => {
+  const signIn = (): void => {
     loginAbort.current?.abort()
     const abort = new AbortController()
     loginAbort.current = abort
     setError(null)
     setBusy(true)
-    try {
-      const code = await window.api.mesApimes.startDeviceLogin()
-      setLogin({ code, startedAt: Date.now() })
-      void window.api.shell.openUrl(code.verificationUriComplete)
-      let interval = code.interval * 1000
-      const deadline = Date.now() + code.expiresIn * 1000
-      while (!abort.signal.aborted && Date.now() < deadline) {
-        await wait(interval, abort.signal)
-        if (abort.signal.aborted) {
-          return
+    void runDeviceLogin(abort.signal, t, (code) => setLogin({ code, startedAt: Date.now() }))
+      .then(
+        (next) => next && connected(next),
+        (caught: unknown) => {
+          if (!abort.signal.aborted) {
+            setError(messageOf(caught))
+            setLogin(null)
+          }
         }
-        const poll = await window.api.mesApimes.pollDeviceLogin(code.deviceCode)
-        if (poll.state === 'approved') {
-          connected(poll.status)
-          return
+      )
+      .finally(() => {
+        if (loginAbort.current === abort) {
+          loginAbort.current = null
+          setBusy(false)
         }
-        if (poll.state === 'slow_down') {
-          interval += 5000
-        } else if (poll.state === 'denied') {
-          throw new Error(t('mes.apimes.denied', 'Sign-in was declined on the APIMes page.'))
-        } else if (poll.state === 'expired') {
-          break
-        }
-      }
-      if (!abort.signal.aborted) {
-        throw new Error(t('mes.apimes.expired', 'The sign-in code expired. Start again.'))
-      }
-    } catch (caught) {
-      if (!abort.signal.aborted) {
-        setError(messageOf(caught))
-        setLogin(null)
-      }
-    } finally {
-      if (loginAbort.current === abort) {
-        loginAbort.current = null
-        setBusy(false)
-      }
-    }
+      })
   }
 
   const cancelSignIn = (): void => {
@@ -138,30 +157,22 @@ export function ApimesAccountsSection(): React.JSX.Element {
     setBusy(false)
   }
 
-  const connectKey = async (): Promise<void> => {
+  const settle = (request: Promise<void>): void => {
     setBusy(true)
-    setError(null)
-    try {
-      connected(await window.api.mesApimes.connectKey(keyDraft))
-    } catch (caught) {
-      setError(messageOf(caught))
-    } finally {
-      setBusy(false)
-    }
+    void request.catch((caught: unknown) => setError(messageOf(caught))).finally(() => setBusy(false))
   }
 
-  const signOut = async (): Promise<void> => {
-    setBusy(true)
-    try {
-      setStatus(await window.api.mesApimes.disconnect())
-      setUsage(null)
-      setError(null)
-    } catch (caught) {
-      setError(messageOf(caught))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const connectKey = (): void =>
+    settle(window.api.mesApimes.connectKey(keyDraft).then(connected))
+
+  const signOut = (): void =>
+    settle(
+      window.api.mesApimes.disconnect().then((next) => {
+        setStatus(next)
+        setUsage(null)
+        setError(null)
+      })
+    )
 
   const formatReset = (iso: string | null): string => {
     if (!iso) {
@@ -187,7 +198,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
         action={
           <button
             type="button"
-            onClick={() => void window.api.shell.openUrl(APIMES_PURCHASE_URL)}
+            onClick={() => openAppHttpLink(APIMES_PURCHASE_URL)}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
             {t('mes.apimes.buy', 'Buy or renew Token Plan')}
@@ -245,8 +256,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
               <Button
                 variant="outline"
                 size="xs"
-                className="gap-1"
-                disabled={usageLoading}
+                                disabled={usageLoading}
                 onClick={() => void refreshUsage()}
               >
                 {usageLoading ? (
@@ -259,9 +269,8 @@ export function ApimesAccountsSection(): React.JSX.Element {
               <Button
                 variant="outline"
                 size="xs"
-                className="gap-1"
-                disabled={busy}
-                onClick={() => void signOut()}
+                                disabled={busy}
+                onClick={signOut}
               >
                 <LogOut className="size-3" />
                 {t('mes.apimes.signOut', 'Sign out')}
@@ -270,9 +279,9 @@ export function ApimesAccountsSection(): React.JSX.Element {
           ) : status ? (
             <Button
               size="xs"
-              className="shrink-0 gap-1"
+              className="shrink-0"
               disabled={busy}
-              onClick={() => void signIn()}
+              onClick={signIn}
             >
               {busy && login ? <Loader2 className="size-3 animate-spin" /> : null}
               {t('mes.apimes.signIn', 'Sign in with APIMes')}
@@ -295,7 +304,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
               <Button
                 variant="outline"
                 size="xs"
-                onClick={() => void window.api.shell.openUrl(login.code.verificationUriComplete)}
+                onClick={() => openApimesSignInPage(login.code.verificationUriComplete)}
               >
                 {t('mes.apimes.openPage', 'Open the page again')}
               </Button>
@@ -314,14 +323,14 @@ export function ApimesAccountsSection(): React.JSX.Element {
               value={keyDraft}
               onChange={(event) => setKeyDraft(event.target.value)}
               placeholder={t('mes.apimes.keyPlaceholder', 'Or paste your Token Plan unified key')}
-              className="h-8 text-xs"
+              variant="code"
               aria-label={t('mes.apimes.keyPlaceholder', 'Or paste your Token Plan unified key')}
             />
             <Button
               variant="outline"
               size="xs"
               disabled={busy || keyDraft.trim().length === 0}
-              onClick={() => void connectKey()}
+              onClick={connectKey}
             >
               {t('mes.apimes.connect', 'Connect')}
             </Button>

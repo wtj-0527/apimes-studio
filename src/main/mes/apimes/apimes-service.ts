@@ -163,15 +163,21 @@ async function request(
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {}
+}
+
 function errorMessage(body: unknown, text: string, status: number): string {
   if (body && typeof body === 'object') {
-    const record = body as Record<string, unknown>
+    const record = asRecord(body)
     const nested = record.error
     if (typeof record.error_description === 'string' && record.error_description) {
       return record.error_description
     }
     if (nested && typeof nested === 'object') {
-      const message = (nested as Record<string, unknown>).message
+      const message = asRecord(nested).message
       if (typeof message === 'string' && message) {
         return message
       }
@@ -192,7 +198,7 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
     headers: JSON_HEADERS,
     body: JSON.stringify({ client_name: 'Mes', device_name: hostname().slice(0, 64) })
   })
-  const record = (body ?? {}) as Record<string, unknown>
+  const record = asRecord(body)
   if (status < 200 || status >= 300) {
     throw new Error(errorMessage(body, text, status))
   }
@@ -223,7 +229,7 @@ export async function pollApimesDeviceLogin(
     headers: JSON_HEADERS,
     body: JSON.stringify({ device_code: deviceCode })
   })
-  const record = (body ?? {}) as Record<string, unknown>
+  const record = asRecord(body)
   if (status >= 200 && status < 300) {
     const key = typeof record.api_key === 'string' ? record.api_key : ''
     if (!key) {
