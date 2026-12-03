@@ -104,7 +104,7 @@ export function renderAccountsSettingsSection(
       // Mes: APIMes is the only provider (see ApimesAccountsSection).
       description={t(
         'mes.apimes.paneDescription',
-        'Mes runs Claude Code and Codex on APIMes. Sign in once on this computer.'
+        'Claude Code and Codex run on your APIMes plan. Sign in once on this computer.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
     >
