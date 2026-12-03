@@ -78,7 +78,7 @@ describe('APIMes agent routing', () => {
           seats: [
             {
               name: 'Claude Max',
-              order_no: 'TP-1',
+              order_no: 'apm_TP-1',
               windows: [{ window: '5h', used_percent: 23, reset_at: '2026-12-03T15:00:00Z' }]
             }
           ]
@@ -97,7 +97,7 @@ describe('APIMes agent routing', () => {
       ],
       seats: [
         {
-          id: 'TP-1',
+          id: 'apm_TP-1',
           name: 'Claude Max',
           orderNo: 'TP-1',
           windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }]

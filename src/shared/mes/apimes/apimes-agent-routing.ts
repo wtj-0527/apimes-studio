@@ -89,7 +89,10 @@ export type ApimesDevicePoll =
 
 export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: string | null }
 
-/** Names repeat when a user holds two seats of one kind; the order number tells them apart. */
+/**
+ * `name` is the seat's card title on the APIMes Token Plan page (APIMes names internal seats by
+ * account). Titles can repeat; the order number tells them apart.
+ */
 export type ApimesUsageSeat = {
   id: string
   name: string
@@ -127,9 +130,11 @@ export function parseApimesUsage(body: unknown): ApimesUsage {
     seats: (summary && Array.isArray(summary.seats) ? summary.seats : [])
       .filter(isRecord)
       .map((seat, index) => {
-        const orderNo = typeof seat.order_no === 'string' && seat.order_no ? seat.order_no : null
+        const rawOrderNo = typeof seat.order_no === 'string' ? seat.order_no : ''
+        // Shown like the APIMes Token Plan page shows it: without the apm_ prefix.
+        const orderNo = rawOrderNo.replace(/^apm_/, '') || null
         return {
-          id: orderNo ?? `seat-${index}`,
+          id: rawOrderNo || `seat-${index}`,
           name: typeof seat.name === 'string' ? seat.name : '',
           orderNo,
           windows: parseWindows(seat.windows)
