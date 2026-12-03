@@ -2111,11 +2111,6 @@
     "artifacts": {
       "teamDisabled": "Das Teilen von Artefakten ist vom Team ausgeschaltet."
     },
-    "navigation": {
-      "accounts": {
-        "description": "Optionaler Kontowechsel und Nutzungseinrichtung für Claude, Codex, Antigravity, OpenCode Go, MiniMax und Grok."
-      }
-    },
     "updateDelay": {
       "1b4d825e0e": "Update-Verzögerung",
       "teamManaged": "Vom Team festgelegt",
@@ -3591,7 +3586,6 @@
         "b35e92364b": "Computersteuerung",
         "cd50cec5d7": "Mehrere Coding-Agenten über Orca koordinieren.",
         "58a868e8e4": "Orchestrierung",
-        "7c79d3b7bf": "Optional",
         "f70ac54d38": "Konten bei KI-Anbietern",
         "4121f7a0a2": "KI-Agenten verwalten, einen Standard festlegen und Befehle anpassen.",
         "b49abbd2f7": "Agenten",
@@ -10568,7 +10562,6 @@
           "7118953f14": "Agenten die Steuerung beliebiger Apps auf dem Computer ermöglichen.",
           "475980f53d": "Mehrere Coding-Agenten über Orca koordinieren.",
           "00c3a7950d": "Orchestrierung",
-          "21f09426ea": "Optional. Orca nutzt vorhandene Anmeldungen bei Anbietern. Konten nur hinzufügen, wenn Orca beim Wechsel zwischen ihnen helfen soll.",
           "ec1ba547f7": "KI-Agenten verwalten, einen Standard festlegen und Befehle anpassen.",
           "8afa676615": "Agenten",
           "c7ad095d96": "Einstellungen werden geladen…",

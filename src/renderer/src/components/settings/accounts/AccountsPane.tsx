@@ -66,6 +66,7 @@ import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
+import { mesProviderSections } from './providers/ApimesAccountsSection'
 
 export function AccountsPane({
   settings,
@@ -416,7 +417,7 @@ export function AccountsPane({
     <div className="space-y-8">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <AccountRenameDialog model={model} target={renameTarget} />
-      <SettingsSectionStack sections={visibleSections} />
+      <SettingsSectionStack sections={mesProviderSections(visibleSections)} />
     </div>
   )
 }

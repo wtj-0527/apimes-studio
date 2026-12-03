@@ -2213,11 +2213,6 @@
     "artifacts": {
       "teamDisabled": "Artifact sharing is turned off by your team."
     },
-    "navigation": {
-      "accounts": {
-        "description": "Optional account switching and usage setup for Claude, Codex, Antigravity, OpenCode Go, MiniMax, and Grok."
-      }
-    },
     "mcpServers": {
       "custom": {
         "noneChecked": "Check a server to add.",
@@ -3866,7 +3861,6 @@
         "b35e92364b": "Computer Use",
         "cd50cec5d7": "Coordinate multiple coding agents through Orca.",
         "58a868e8e4": "Orchestration",
-        "7c79d3b7bf": "Optional",
         "f70ac54d38": "AI Provider Accounts",
         "4121f7a0a2": "Manage AI agents, set a default, and customize commands.",
         "b49abbd2f7": "Agents",
@@ -10890,7 +10884,6 @@
           "7118953f14": "Enable agents to control any app on your computer.",
           "475980f53d": "Coordinate multiple coding agents through Orca.",
           "00c3a7950d": "Orchestration",
-          "21f09426ea": "Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.",
           "ec1ba547f7": "Manage AI agents, set a default, and customize commands.",
           "8afa676615": "Agents",
           "c7ad095d96": "Loading settings...",
@@ -32250,6 +32243,36 @@
   "workspaceCleanup": {
     "removal": {
       "replacementCheckoutKept": "A new checkout now uses this folder, so it was kept"
+    }
+  },
+  "mes": {
+    "apimes": {
+      "denied": "Sign-in was declined on the APIMes page.",
+      "expired": "The sign-in code expired. Start again.",
+      "title": "APIMes",
+      "description": "Your Token Plan key and usage.",
+      "buy": "Buy or renew Token Plan",
+      "loading": "Loading…",
+      "signedIn": "Signed in",
+      "routed": "Claude Code and Codex started by Mes use this key. See Settings > Agents for the exact variables.",
+      "claudeOnly": "Claude Code uses this key. Sign in again to route Codex too.",
+      "signedOut": "Not signed in to APIMes",
+      "signInHint": "Sign in opens the APIMes page in your browser. Confirm the code shown here and Mes connects automatically.",
+      "refresh": "Refresh usage",
+      "signOut": "Sign out",
+      "signIn": "Sign in with APIMes",
+      "confirmCode": "Confirm this code on the APIMes page. Waiting for approval…",
+      "openPage": "Open the page again",
+      "cancel": "Cancel",
+      "keyPlaceholder": "Or paste your Token Plan unified key",
+      "connect": "Connect",
+      "used": "{{percent}}% used",
+      "resets": "resets {{time}}",
+      "today": "Today: {{requests}} requests, {{tokens}} tokens",
+      "invalid": "This key is not active. Renew your Token Plan or sign in again.",
+      "plan": "Token Plan",
+      "navDescription": "Sign in with APIMes; Claude Code and Codex run on your Token Plan.",
+      "paneDescription": "Mes runs Claude Code and Codex on APIMes. Sign in once on this computer."
     }
   }
 }

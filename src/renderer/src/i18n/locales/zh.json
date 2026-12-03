@@ -1515,11 +1515,6 @@
         "open": "打开 {{file}}"
       }
     },
-    "navigation": {
-      "accounts": {
-        "description": "可以选择为 Claude、Codex、Antigravity、OpenCode Go、MiniMax 和 Grok 配置账户切换和用量"
-      }
-    },
     "about": {
       "star": {
         "starred": "已加星标"
@@ -2834,7 +2829,6 @@
         "b35e92364b": "计算机控制",
         "cd50cec5d7": "通过 Orca 协调多个编码代理",
         "58a868e8e4": "编排",
-        "7c79d3b7bf": "可选",
         "f70ac54d38": "AI 提供商账户",
         "4121f7a0a2": "管理代理、默认项与命令",
         "b49abbd2f7": "代理",
@@ -9634,7 +9628,6 @@
           "7118953f14": "让代理控制本机应用",
           "475980f53d": "通过 Orca 协调多个编码代理",
           "00c3a7950d": "编排",
-          "21f09426ea": "Orca 可直接使用你现有的提供商登录，需要在账户间切换时再添加账户",
           "ec1ba547f7": "管理代理、默认项与命令",
           "8afa676615": "代理",
           "c7ad095d96": "正在加载设置...",
@@ -31221,5 +31214,35 @@
     "itemNeedsYou": "需要你",
     "accessContextExpires": "访问请求 · {{source}} · {{left}} 后过期",
     "toDo": "待办"
+  },
+  "mes": {
+    "apimes": {
+      "denied": "已在 APIMes 页面拒绝登录。",
+      "expired": "登录码已过期，请重新开始。",
+      "title": "APIMes",
+      "description": "你的 Token Plan Key 和用量。",
+      "buy": "购买或续费 Token Plan",
+      "loading": "加载中…",
+      "signedIn": "已登录",
+      "routed": "Mes 启动的 Claude Code 和 Codex 都使用这个 Key。具体变量见 设置 > 代理。",
+      "claudeOnly": "Claude Code 使用这个 Key。重新登录可让 Codex 也走 APIMes。",
+      "signedOut": "尚未登录 APIMes",
+      "signInHint": "登录会在浏览器中打开 APIMes 页面。核对这里显示的验证码并确认，Mes 会自动完成连接。",
+      "refresh": "刷新用量",
+      "signOut": "退出登录",
+      "signIn": "使用 APIMes 登录",
+      "confirmCode": "请在 APIMes 页面确认这个验证码，正在等待确认…",
+      "openPage": "重新打开页面",
+      "cancel": "取消",
+      "keyPlaceholder": "或粘贴你的 Token Plan 通用 Key",
+      "connect": "连接",
+      "used": "已用 {{percent}}%",
+      "resets": "{{time}} 重置",
+      "today": "今日：{{requests}} 次请求，{{tokens}} tokens",
+      "invalid": "这个 Key 未生效。请续费 Token Plan 或重新登录。",
+      "plan": "Token Plan",
+      "navDescription": "使用 APIMes 登录；Claude Code 和 Codex 使用你的 Token Plan 运行。",
+      "paneDescription": "Mes 通过 APIMes 运行 Claude Code 和 Codex。在这台电脑上登录一次即可。"
+    }
   }
 }

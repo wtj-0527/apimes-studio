@@ -2087,11 +2087,6 @@
         "open": "開啟 {{file}}"
       }
     },
-    "navigation": {
-      "accounts": {
-        "description": "選用的 Claude、Codex、Antigravity、OpenCode Go、MiniMax 與 Grok 帳戶切換及用量設定。"
-      }
-    },
     "general": {
       "openInMenu": {
         "keyword": {
@@ -3540,7 +3535,6 @@
         "b35e92364b": "電腦控制",
         "cd50cec5d7": "透過 Orca 協調多個程式開發代理程式。",
         "58a868e8e4": "編排",
-        "7c79d3b7bf": "可選",
         "f70ac54d38": "AI 供應商帳戶",
         "4121f7a0a2": "管理 AI 代理程式、設定預設值並自訂命令。",
         "b49abbd2f7": "代理程式",
@@ -10407,7 +10401,6 @@
           "7118953f14": "使代理程式能夠控制你電腦上的任何應用程式。",
           "475980f53d": "透過 Orca 協調多個程式開發代理程式。",
           "00c3a7950d": "編排",
-          "21f09426ea": "可選。Orca 可與你現有的供應商登入配合使用；僅當你希望 Orca 幫助在帳戶之間切換時才新增帳戶。",
           "ec1ba547f7": "管理 AI 代理程式、設定預設代理程式並自訂命令。",
           "8afa676615": "代理程式",
           "c7ad095d96": "正在載入設定...",
@@ -30759,5 +30752,35 @@
     "itemNeedsYou": "需要你",
     "accessContextExpires": "存取要求 · {{source}} · 將於 {{left}} 後過期",
     "toDo": "待辦"
+  },
+  "mes": {
+    "apimes": {
+      "denied": "已在 APIMes 頁面拒絕登入。",
+      "expired": "登入碼已過期，請重新開始。",
+      "title": "APIMes",
+      "description": "你的 Token Plan Key 和用量。",
+      "buy": "購買或續費 Token Plan",
+      "loading": "載入中…",
+      "signedIn": "已登入",
+      "routed": "Mes 啟動的 Claude Code 和 Codex 都使用這個 Key。具體變數見 設定 > 代理。",
+      "claudeOnly": "Claude Code 使用這個 Key。重新登入可讓 Codex 也走 APIMes。",
+      "signedOut": "尚未登入 APIMes",
+      "signInHint": "登入會在瀏覽器中開啟 APIMes 頁面。核對這裡顯示的驗證碼並確認，Mes 會自動完成連線。",
+      "refresh": "重新整理用量",
+      "signOut": "登出",
+      "signIn": "使用 APIMes 登入",
+      "confirmCode": "請在 APIMes 頁面確認這個驗證碼，正在等待確認…",
+      "openPage": "重新開啟頁面",
+      "cancel": "取消",
+      "keyPlaceholder": "或貼上你的 Token Plan 通用 Key",
+      "connect": "連線",
+      "used": "已用 {{percent}}%",
+      "resets": "{{time}} 重設",
+      "today": "今日：{{requests}} 次請求，{{tokens}} tokens",
+      "invalid": "這個 Key 未生效。請續費 Token Plan 或重新登入。",
+      "plan": "Token Plan",
+      "navDescription": "使用 APIMes 登入；Claude Code 和 Codex 使用你的 Token Plan 執行。",
+      "paneDescription": "Mes 透過 APIMes 執行 Claude Code 和 Codex。在這台電腦上登入一次即可。"
+    }
   }
 }
