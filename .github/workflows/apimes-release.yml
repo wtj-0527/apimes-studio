@@ -1,0 +1,297 @@
+name: APIMes Studio Release
+
+# Mes fork layer (docs/mes/FORK.md): unsigned APIMes Studio installers for Linux, Windows and macOS,
+# packaged with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and
+# notarization secrets, so it never runs here.
+# - push to main: rebuilds the rolling "apimes-nightly" prerelease.
+# - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
+
+on:
+  push:
+    branches: [main]
+    tags: ['apimes-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v", e.g. 0.1.0. Leave empty for a nightly build of the selected branch.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apimes-release-${{ github.ref }}-${{ inputs.version || 'auto' }}
+  # A newer main push supersedes an unfinished nightly; versioned builds always finish.
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+  ORCA_CI_MAIN_SOURCEMAPS: '0'
+
+jobs:
+  meta:
+    if: github.repository == 'wtj-0527/apimes-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      nightly: ${{ steps.version.outputs.nightly }}
+    steps:
+      - name: Resolve version and release tag
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"; tag="apimes-v$INPUT_VERSION"; nightly=false
+          elif [ "$REF_TYPE" = tag ]; then
+            version="${REF_NAME#apimes-v}"; tag="$REF_NAME"; nightly=false
+          else
+            version="0.0.0-nightly.$RUN_NUMBER"; tag=apimes-nightly; nightly=true
+          fi
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a semantic version (expected e.g. 0.1.0)."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "nightly=$nightly"
+          } >>"$GITHUB_OUTPUT"
+          echo "Building APIMes Studio $version -> $tag"
+
+  linux:
+    needs: meta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - uses: ./.github/actions/prepare-wayland-clipboard
+
+      - uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build app
+        run: |
+          set -euo pipefail
+          pnpm run build:packages
+          node config/scripts/cli-build/build-cli.mjs
+          pnpm run prepare:cli-output
+          node config/scripts/development/launch/run-electron-vite-targets-in-parallel.mjs
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/remote-host-build/wsl-guest/build-wsl-guest.mjs
+          node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs
+          pnpm run build:web-from-renderer
+
+      - name: Package AppImage and deb
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          set -euo pipefail
+          pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
+          # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
+          mv dist/orca-linux.AppImage dist/apimes-studio-linux-x86_64.AppImage
+          ls -l dist/apimes-*
+
+      - name: Check the deb installs as APIMes Studio
+        run: |
+          set -euo pipefail
+          deb="$(ls dist/apimes-studio-linux-*.deb)"
+          test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
+          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/orca-ide'
+          dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/orca-ide.desktop | grep -x 'Name=APIMes Studio'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apimes-studio-linux
+          path: |
+            dist/apimes-studio-linux-x86_64.AppImage
+            dist/apimes-studio-linux-*.deb
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  windows:
+    needs: meta
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Parallelize Windows checkout
+        run: git config --global checkout.workers 0
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-node-dependencies
+        id: deps
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/prepare-windows-package-rust
+
+      - name: Build host and CLI
+        run: pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli
+
+      - name: Build app
+        run: |
+          set -euo pipefail
+          pnpm run build:electron-vite:parallel
+          pnpm run verify:built-skills-cli
+          pnpm run build:web-from-renderer
+          node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs
+
+      - uses: ./.github/actions/prepare-native-runtime
+        with:
+          native-runtime: electron
+          node-version: ${{ steps.deps.outputs.node-version }}
+
+      - name: Package installer
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          set -euo pipefail
+          pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
+          test -f "dist/win-unpacked/APIMes Studio.exe"
+          ls -l dist/apimes-studio-windows-*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apimes-studio-windows
+          path: dist/apimes-studio-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  macos:
+    needs: meta
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --cpu=current,x64,arm64
+
+      - uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Add the x64 Rust target
+        run: rustup target add x86_64-apple-darwin
+
+      - name: Build app
+        run: pnpm run build:release
+
+      - name: Package dmg (arm64 + x64)
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+          # No Developer ID yet: electron-builder ad-hoc signs, which Apple Silicon requires to launch.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg --arm64 --x64 --publish never
+          ls -l dist/apimes-studio-macos-*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apimes-studio-macos
+          path: dist/apimes-studio-macos-*.dmg
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    needs: [meta, linux, windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: apimes-studio-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          NIGHTLY: ${{ needs.meta.outputs.nightly }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum apimes-studio-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if [ "$NIGHTLY" = true ]; then
+            title="APIMes Studio nightly (${SHA:0:7})"
+            # The rolling nightly always points at the newest main build.
+            gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          else
+            title="APIMes Studio $VERSION"
+          fi
+          cat > notes.md <<NOTES
+          APIMes Studio $VERSION, built from ${SHA:0:12}.
+
+          | System | Download |
+          | --- | --- |
+          | Windows 10/11 (x64) | \`apimes-studio-windows-x64-setup.exe\` |
+          | macOS, Apple Silicon | \`apimes-studio-macos-arm64.dmg\` |
+          | macOS, Intel | \`apimes-studio-macos-x64.dmg\` |
+          | Linux (any distro) | \`apimes-studio-linux-x86_64.AppImage\` |
+          | Debian / Ubuntu | \`apimes-studio-linux-amd64.deb\` |
+
+          These builds are not code-signed yet:
+          - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
+          - macOS: after dragging APIMes Studio to Applications, run \`xattr -cr "/Applications/APIMes Studio.app"\` once, then open it.
+          - Linux AppImage: \`chmod +x apimes-studio-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-linux-amd64.deb\`.
+          NOTES
+          gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
+            --target "$SHA" --prerelease --title "$title" --notes-file notes.md
