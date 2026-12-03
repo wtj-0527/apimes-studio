@@ -1,7 +1,6 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { mesCloud, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
 
-
 function isPackaged(): boolean {
   try {
     return getAppEnvironment().isPackaged()
