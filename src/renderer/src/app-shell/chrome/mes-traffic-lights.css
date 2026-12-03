@@ -1,0 +1,74 @@
+/* Mes fork layer: macOS traffic lights drawn for Windows/Linux (MesTrafficLights.tsx).
+   Sizes are window pixels, like the native lights: divide by the UI zoom the renderer applies. */
+.mes-traffic-lights {
+  --mes-tl-unit: calc(1px / var(--ui-zoom-factor, 1));
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--mes-tl-unit));
+  height: 100%;
+  padding-left: calc(16 * var(--mes-tl-unit));
+}
+
+.mes-traffic-light {
+  -webkit-app-region: no-drag;
+  width: calc(12 * var(--mes-tl-unit));
+  height: calc(12 * var(--mes-tl-unit));
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  /* Unfocused windows show grey lights, as on macOS. */
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.mes-traffic-light svg {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.mes-traffic-light svg .mes-traffic-light-fill {
+  fill: rgb(0 0 0 / 0.55);
+  stroke: none;
+}
+
+.mes-traffic-lights[data-focused] .mes-traffic-light-close,
+.mes-traffic-lights:hover .mes-traffic-light-close {
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px #e0443e;
+}
+
+.mes-traffic-lights[data-focused] .mes-traffic-light-minimize,
+.mes-traffic-lights:hover .mes-traffic-light-minimize {
+  background: #febc2e;
+  box-shadow: inset 0 0 0 0.5px #dea123;
+}
+
+.mes-traffic-lights[data-focused] .mes-traffic-light-maximize,
+.mes-traffic-lights:hover .mes-traffic-light-maximize {
+  background: #28c840;
+  box-shadow: inset 0 0 0 0.5px #1aab29;
+}
+
+/* Glyphs appear on hover over the group, as on macOS. */
+.mes-traffic-lights:hover .mes-traffic-light svg,
+.mes-traffic-light:focus-visible svg {
+  opacity: 1;
+}
+
+.mes-traffic-light:active {
+  filter: brightness(0.85);
+}
+
+.mes-traffic-light:focus-visible {
+  outline: 2px solid var(--ring, #3b82f6);
+  outline-offset: 1px;
+}

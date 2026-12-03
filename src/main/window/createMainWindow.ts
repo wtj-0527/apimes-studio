@@ -11,6 +11,10 @@ import {
   formatWindowMaterialArgument,
   resolveWindowMaterial
 } from '../../shared/app-lifecycle/windows/window-material'
+import {
+  formatWindowControlsArgument,
+  resolveWindowControlStyle
+} from '../../shared/app-lifecycle/windows/mes-window-controls'
 import { windowMaterialOptions } from './presentation/window-material-options'
 import { rememberWindowMaterial } from './presentation/window-material-suppression'
 import { markSystemSessionEnding } from '../crash-reporting/process-exits/expected-teardown-state'
@@ -124,6 +128,9 @@ export function createMainWindow(
     nativeTheme.prefersReducedTransparency
   )
 
+  // Mes: macOS-style, classic or desktop-native window buttons (see mes-window-controls.ts).
+  const windowControlStyle = resolveWindowControlStyle(settings, process.platform)
+
   const pumpHiddenFrames = shouldPumpHiddenWindowFrames(process.env, process.platform)
   const mainWindow = new BrowserWindow({
     width: savedBounds?.width ?? defaultBounds.width,
@@ -150,7 +157,8 @@ export function createMainWindow(
           ? 'hidden'
           : undefined,
     // Linux ignores hidden titleBarStyle; remove its native frame to avoid duplicate titlebars.
-    ...(process.platform === 'linux' ? { frame: false } : {}),
+    // Mes: the "system" style keeps the window manager's own title bar instead.
+    ...(process.platform === 'linux' && windowControlStyle !== 'system' ? { frame: false } : {}),
     // Start at 1x traffic-light position; syncTrafficLightPosition follows zoom.
     ...(process.platform === 'darwin'
       ? {
@@ -171,6 +179,7 @@ export function createMainWindow(
         ...(isSignInRequiredByManagedPolicy() ? ['--orca-managed-device'] : []),
         ...(windowMaterial === 'off' ? [] : [formatWindowMaterialArgument(windowMaterial)]),
         ...(pumpHiddenFrames ? [formatHiddenWindowFramePumpArgument()] : []),
+        ...(windowControlStyle ? [formatWindowControlsArgument(windowControlStyle)] : []),
         ...wslHostsWindowArguments()
       ]
     }

@@ -80,7 +80,8 @@ function windowMaterialHint(
     : description
 }
 
-function RestartBanner(): React.JSX.Element {
+/** Also used by Mes's window-button setting, with its own description. */
+export function RestartBanner({ description }: { description?: string }): React.JSX.Element {
   const t = useTranslate()
   const [relaunching, setRelaunching] = useState(false)
   const mountedRef = useMountedRef()
@@ -106,10 +107,11 @@ function RestartBanner(): React.JSX.Element {
           {t('auto.components.settings.TerminalWindowSection.c65bb9ce63', 'Restart required')}
         </p>
         <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.windowMaterial.restartDescription',
-            'Restart Orca to apply the window material change.'
-          )}
+          {description ??
+            t(
+              'settings.windowMaterial.restartDescription',
+              'Restart Orca to apply the window material change.'
+            )}
         </p>
       </div>
       <Button

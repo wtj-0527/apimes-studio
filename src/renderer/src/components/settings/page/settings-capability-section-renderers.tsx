@@ -101,9 +101,10 @@ export function renderAccountsSettingsSection(
     <SettingsSection
       id="accounts"
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
+      // Mes: APIMes is the only provider (see ApimesAccountsSection).
       description={t(
-        'auto.components.settings.Settings.21f09426ea',
-        'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
+        'mes.apimes.paneDescription',
+        'Claude Code and Codex run on your APIMes plan. Sign in once on this computer.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
     >

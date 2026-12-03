@@ -95,7 +95,7 @@ export function nativeChatSignInNoticeView(
     button: {
       label: signIn.signingIn
         ? t('components.native-chat.claudeSignIn.signingIn', 'Signing in…')
-        : t('components.native-chat.signInNotice.signIn', 'Sign in'),
+        : (signIn.label ?? t('components.native-chat.signInNotice.signIn', 'Sign in')),
       description: signInDescription(entry, signIn, t),
       busy: signIn.signingIn,
       onClick: signIn.signIn
@@ -118,6 +118,9 @@ function signInDescription(
   signIn: NativeChatSignIn,
   t: Translate
 ): string {
+  if (signIn.description) {
+    return signIn.description
+  }
   if (entry?.agent === 'antigravity') {
     return t(
       'components.native-chat.signInNotice.signsInAgy',
