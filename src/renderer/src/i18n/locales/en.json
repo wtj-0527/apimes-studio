@@ -32251,5 +32251,35 @@
     "removal": {
       "replacementCheckoutKept": "A new checkout now uses this folder, so it was kept"
     }
+  },
+  "mes": {
+    "apimes": {
+      "denied": "Sign-in was declined on the APIMes page.",
+      "expired": "The sign-in code expired. Start again.",
+      "title": "APIMes",
+      "description": "Your Token Plan key and usage.",
+      "buy": "Buy or renew Token Plan",
+      "loading": "Loading…",
+      "signedIn": "Signed in",
+      "routed": "Claude Code and Codex started by Mes use this key. See Settings > Agents for the exact variables.",
+      "claudeOnly": "Claude Code uses this key. Sign in again to route Codex too.",
+      "signedOut": "Not signed in to APIMes",
+      "signInHint": "Sign in opens the APIMes page in your browser. Confirm the code shown here and Mes connects automatically.",
+      "refresh": "Refresh usage",
+      "signOut": "Sign out",
+      "signIn": "Sign in with APIMes",
+      "confirmCode": "Confirm this code on the APIMes page. Waiting for approval…",
+      "openPage": "Open the page again",
+      "cancel": "Cancel",
+      "keyPlaceholder": "Or paste your Token Plan unified key",
+      "connect": "Connect",
+      "used": "{{percent}}% used",
+      "resets": "resets {{time}}",
+      "today": "Today: {{requests}} requests, {{tokens}} tokens",
+      "invalid": "This key is not active. Renew your Token Plan or sign in again.",
+      "plan": "Token Plan",
+      "navDescription": "Sign in with APIMes; Claude Code and Codex run on your Token Plan.",
+      "paneDescription": "Mes runs Claude Code and Codex on APIMes. Sign in once on this computer."
+    }
   }
 }

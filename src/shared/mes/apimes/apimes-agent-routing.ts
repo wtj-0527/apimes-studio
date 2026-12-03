@@ -1,0 +1,134 @@
+// Mes fork layer (see docs/mes/FORK.md): APIMes is Mes's only AI provider. Once the user signs in,
+// Claude Code and Codex launched by Mes send their model traffic to APIMes with the user's Token
+// Plan key. The routing is written into Orca's own per-agent launch settings (Environment and
+// Arguments in Settings > Agents), so every launch path (terminals, chats, bots) picks it up and
+// the user can see it. The key lives there and nowhere else; signing out removes it.
+
+export const APIMES_DEFAULT_BASE_URL = 'https://www.apimes.com'
+/** Where people buy or renew a Token Plan. */
+export const APIMES_PURCHASE_URL = 'https://www.apimes.com/token-plan'
+
+/** Claude Code reads these; ANTHROPIC_AUTH_TOKEN is sent as a bearer token without a key prompt. */
+export const CLAUDE_BASE_URL_ENV = 'ANTHROPIC_BASE_URL'
+export const CLAUDE_TOKEN_ENV = 'ANTHROPIC_AUTH_TOKEN'
+/** Codex takes the key from the environment variable its provider entry names (`env_key`). */
+export const CODEX_KEY_ENV = 'MES_APIMES_KEY'
+export const CODEX_PROVIDER_ID = 'mes_apimes'
+
+/**
+ * Codex has no base-URL environment variable, so the provider comes from `-c` config overrides.
+ * Codex parses each value as TOML and keeps it as a plain string when that fails, so no value
+ * needs quoting and the flags survive every shell Orca launches through.
+ */
+export function apimesCodexArgs(baseUrl: string): string {
+  const root = `model_providers.${CODEX_PROVIDER_ID}`
+  return [
+    `-c model_provider=${CODEX_PROVIDER_ID}`,
+    `-c ${root}.name=APIMes`,
+    `-c ${root}.base_url=${trimBaseUrl(baseUrl)}/v1`,
+    `-c ${root}.env_key=${CODEX_KEY_ENV}`,
+    `-c ${root}.wire_api=responses`
+  ].join(' ')
+}
+
+const CODEX_ARG_PATTERN = new RegExp(
+  `\\s*-c\\s+(?:model_provider=${CODEX_PROVIDER_ID}|model_providers\\.${CODEX_PROVIDER_ID}\\.\\S+)(?=\\s|$)`,
+  'g'
+)
+
+/** The user's own Codex arguments without the APIMes provider flags. */
+export function withoutApimesCodexArgs(args: string): string {
+  return args.replace(CODEX_ARG_PATTERN, '').trim()
+}
+
+/** The user's Codex arguments followed by the APIMes provider flags (replacing older ones). */
+export function withApimesCodexArgs(args: string, baseUrl: string): string {
+  const own = withoutApimesCodexArgs(args)
+  return own ? `${own} ${apimesCodexArgs(baseUrl)}` : apimesCodexArgs(baseUrl)
+}
+
+export function trimBaseUrl(baseUrl: string): string {
+  return baseUrl.trim().replace(/\/+$/, '')
+}
+
+/** The APIMes key Claude Code is routed with, when its env points at `baseUrl`. */
+export function readApimesKey(
+  claudeEnv: Readonly<Record<string, string>>,
+  baseUrl: string
+): string | null {
+  const url = claudeEnv[CLAUDE_BASE_URL_ENV]
+  const key = claudeEnv[CLAUDE_TOKEN_ENV]?.trim()
+  return url && trimBaseUrl(url) === trimBaseUrl(baseUrl) && key ? key : null
+}
+
+/** Shown instead of the key: enough to recognise it, never enough to use it. */
+export function apimesKeyHint(key: string): string {
+  return key.length <= 8 ? '••••' : `${key.slice(0, 3)}••••${key.slice(-4)}`
+}
+
+export type ApimesStatus = {
+  connected: boolean
+  baseUrl: string
+  keyHint: string | null
+  /** Codex arguments carry the APIMes provider. */
+  codexRouted: boolean
+}
+
+export type ApimesDeviceCode = {
+  deviceCode: string
+  userCode: string
+  verificationUri: string
+  verificationUriComplete: string
+  expiresIn: number
+  interval: number
+}
+
+export type ApimesDevicePoll =
+  | { state: 'pending' | 'slow_down' | 'denied' | 'expired' }
+  | { state: 'approved'; status: ApimesStatus }
+
+export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: string | null }
+
+export type ApimesUsage = {
+  planName: string | null
+  valid: boolean
+  windows: ApimesUsageWindow[]
+  today: { requests: number; totalTokens: number; cost: number } | null
+}
+
+/** Narrows APIMes `GET /v1/usage` to what the settings card shows. */
+export function parseApimesUsage(body: unknown): ApimesUsage {
+  const root = isRecord(body) ? body : {}
+  const plan = isRecord(root.token_plan) ? root.token_plan : {}
+  const windows = Array.isArray(plan.windows) ? plan.windows : []
+  const usage = isRecord(root.usage) ? root.usage : {}
+  const today = isRecord(usage.today) ? usage.today : null
+  return {
+    planName: typeof root.planName === 'string' ? root.planName : null,
+    valid: root.isValid !== false,
+    windows: windows.filter(isRecord).map((entry) => ({
+      window: typeof entry.window === 'string' ? entry.window : '',
+      usedPercent: clampPercent(entry.used_percent),
+      resetAt: typeof entry.reset_at === 'string' ? entry.reset_at : null
+    })),
+    today: today
+      ? {
+          requests: toNumber(today.requests),
+          totalTokens: toNumber(today.total_tokens),
+          cost: toNumber(today.cost)
+        }
+      : null
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function toNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
+function clampPercent(value: unknown): number {
+  return Math.min(100, Math.max(0, toNumber(value)))
+}
