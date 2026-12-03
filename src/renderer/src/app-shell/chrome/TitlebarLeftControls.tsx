@@ -20,7 +20,8 @@ import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
-import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
+import { hasCustomTitleBar, hasDrawnTrafficLights, hasMacTrafficLights } from './app-window-chrome'
+import { MesTrafficLights } from './MesTrafficLights'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
   registerTitlebarSidebarToggle,
@@ -144,11 +145,16 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     >
       <div className="flex h-full items-center">
         {hasMacTrafficLights && !isFullScreen ? (
-          <div className="titlebar-traffic-light-pad" />
-        ) : hasCustomTitleBar ? (
+          <div className="titlebar-traffic-light-pad">
+            {hasDrawnTrafficLights && <MesTrafficLights />}
+          </div>
+        ) : null}
+        {hasCustomTitleBar ? (
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
           <>
-            <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            {!hasDrawnTrafficLights && (
+              <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -166,7 +172,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
               </TooltipContent>
             </Tooltip>
           </>
-        ) : (
+        ) : hasMacTrafficLights && !isFullScreen ? null : (
           <div className="pl-2" />
         )}
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (

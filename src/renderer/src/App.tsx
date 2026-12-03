@@ -23,7 +23,7 @@ import {
   MAC_TRAFFIC_LIGHTS_WIDTH,
   WINDOW_CONTROLS_HEIGHT,
   WINDOW_CONTROLS_WIDTH,
-  hasCustomTitleBar,
+  hasRightWindowControls,
   isMac,
   supportsLinuxTilingWindowMode
 } from './app-shell/chrome/app-window-chrome'
@@ -163,7 +163,7 @@ function App(): React.JSX.Element {
         </>
       )}
       {/* Electron drag hit-testing follows DOM order, ignoring z-index; render controls last to keep them clickable. */}
-      {hasCustomTitleBar && <WindowControls closeOnly={tilingWindowMode} />}
+      {hasRightWindowControls && <WindowControls closeOnly={tilingWindowMode} />}
     </div>
   )
 }

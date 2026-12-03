@@ -3,6 +3,7 @@ import {
   canUseLinuxTilingWindowMode,
   shouldRenderDesktopWindowChrome
 } from '@/app-shell/chrome/desktop-window-chrome'
+import { activeWindowControlStyle } from '@/app-shell/chrome/mes-window-control-style'
 
 export const isMac = navigator.userAgent.includes('Mac')
 const isWindows = !isMac && navigator.userAgent.includes('Windows')
@@ -12,13 +13,22 @@ const windowChrome = {
   platform: shortcutPlatform,
   isWebClient: isPairedWebClientWindow()
 }
-export const hasCustomTitleBar = shouldRenderDesktopWindowChrome(windowChrome)
-export const supportsLinuxTilingWindowMode = canUseLinuxTilingWindowMode(windowChrome)
+// Mes: which window buttons this window was created with (see mes-window-controls.ts).
+export const windowControlStyle = activeWindowControlStyle()
+const drawsDesktopChrome =
+  shouldRenderDesktopWindowChrome(windowChrome) && windowControlStyle !== 'system'
+// Mes: red/yellow/green buttons drawn on the left in place of the right-hand controls.
+export const hasDrawnTrafficLights = drawsDesktopChrome && windowControlStyle === 'mac'
+export const hasCustomTitleBar = drawsDesktopChrome
+// Mes: upstream's right-hand minimize/maximize/close buttons ("classic" style).
+export const hasRightWindowControls = drawsDesktopChrome && !hasDrawnTrafficLights
+export const supportsLinuxTilingWindowMode =
+  canUseLinuxTilingWindowMode(windowChrome) && hasRightWindowControls
 
 // Offset surfaces by three 46px controls and their 36px titlebar.
-export const WINDOW_CONTROLS_WIDTH = hasCustomTitleBar ? '138px' : '0px'
-export const WINDOW_CONTROLS_HEIGHT = hasCustomTitleBar ? '36px' : '0px'
+export const WINDOW_CONTROLS_WIDTH = hasRightWindowControls ? '138px' : '0px'
+export const WINDOW_CONTROLS_HEIGHT = hasRightWindowControls ? '36px' : '0px'
 
-// Only macOS desktop windows need left-side traffic-light clearance.
-export const hasMacTrafficLights = isMac && !isPairedWebClientWindow()
+// Only macOS desktop windows (and Mes's drawn traffic lights) need left-side traffic-light clearance.
+export const hasMacTrafficLights = (isMac && !isPairedWebClientWindow()) || hasDrawnTrafficLights
 export const MAC_TRAFFIC_LIGHTS_WIDTH = hasMacTrafficLights ? '80px' : '0px'
