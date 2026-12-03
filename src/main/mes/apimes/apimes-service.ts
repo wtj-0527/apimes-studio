@@ -196,7 +196,7 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
   const { status, body, text } = await request(`${baseUrl}${DEVICE_CODE_PATH}`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ client_name: 'Mes', device_name: hostname().slice(0, 64) })
+    body: JSON.stringify({ client_name: 'APIMes Desktop', device_name: hostname().slice(0, 64) })
   })
   const record = asRecord(body)
   if (status < 200 || status >= 300) {

@@ -27,6 +27,7 @@ import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
 import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-format-search'
 import { StatusBarUsageFormatSetting } from './StatusBarUsageFormatSetting'
 import { AppearanceStatusBarToggles } from './AppearanceStatusBarToggles'
+import { MesWindowControlStyleSetting } from './MesWindowControlStyleSetting'
 
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -38,6 +39,8 @@ import {
 type AppearanceWindowSidebarSectionProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
+  /** Mes: present on desktop Windows/Linux. */
+  windowControlStyleEntry?: SettingsSearchEntry
   tilingWindowModeEntry?: SettingsSearchEntry
   /** Absent when the drawn cards ignore the layout. */
   workspaceCardLayoutEntry?: SettingsSearchEntry
@@ -48,6 +51,7 @@ type AppearanceWindowSidebarSectionProps = {
 export function AppearanceWindowSidebarSection({
   settings,
   updateSettings,
+  windowControlStyleEntry,
   tilingWindowModeEntry,
   workspaceCardLayoutEntry,
   forceVisiblePrimary = false
@@ -103,6 +107,15 @@ export function AppearanceWindowSidebarSection({
 
   return (
     <>
+      {windowControlStyleEntry && (
+        <SearchableSetting {...windowControlStyleEntry} forceVisible={forceVisiblePrimary}>
+          <MesWindowControlStyleSetting
+            entry={windowControlStyleEntry}
+            settings={settings}
+            updateSettings={updateSettings}
+          />
+        </SearchableSetting>
+      )}
       {tilingWindowModeEntry && (
         <SearchableSetting {...tilingWindowModeEntry} forceVisible={forceVisiblePrimary}>
           <SettingsSwitchRow

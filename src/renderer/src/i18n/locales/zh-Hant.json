@@ -988,6 +988,14 @@
       "uiZoom": {
         "zoomOut": "縮小",
         "zoomIn": "放大"
+      },
+      "windowControlStyle": {
+        "title": "視窗按鈕",
+        "description": "關閉、最小化和最大化按鈕的樣式。需要重新啟動。",
+        "mac": "macOS",
+        "classic": "經典",
+        "system": "系統標題列",
+        "restartDescription": "重新啟動後套用視窗按鈕變更。"
       }
     },
     "browser": {
@@ -30762,10 +30770,10 @@
       "buy": "購買或續費 Token Plan",
       "loading": "載入中…",
       "signedIn": "已登入",
-      "routed": "Mes 啟動的 Claude Code 和 Codex 都使用這個 Key。具體變數見 設定 > 代理。",
+      "routed": "在這裡啟動的 Claude Code 和 Codex 都使用這個 Key。具體變數見 設定 > 代理。",
       "claudeOnly": "Claude Code 使用這個 Key。重新登入可讓 Codex 也走 APIMes。",
       "signedOut": "尚未登入 APIMes",
-      "signInHint": "登入會在瀏覽器中開啟 APIMes 頁面。核對這裡顯示的驗證碼並確認，Mes 會自動完成連線。",
+      "signInHint": "登入會在瀏覽器中開啟 APIMes 頁面。核對這裡顯示的驗證碼並確認，即可自動完成連線。",
       "refresh": "重新整理用量",
       "signOut": "登出",
       "signIn": "使用 APIMes 登入",
@@ -30780,7 +30788,7 @@
       "invalid": "這個 Key 未生效。請續費 Token Plan 或重新登入。",
       "plan": "Token Plan",
       "navDescription": "使用 APIMes 登入；Claude Code 和 Codex 使用你的 Token Plan 執行。",
-      "paneDescription": "Mes 透過 APIMes 執行 Claude Code 和 Codex。在這台電腦上登入一次即可。",
+      "paneDescription": "Claude Code 和 Codex 使用你的 APIMes 方案執行。在這台電腦上登入一次即可。",
       "chatSignIn": "登入 APIMes",
       "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes"
     }
