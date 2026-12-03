@@ -64,5 +64,10 @@ module.exports = {
     packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
     artifactName: 'apimes-studio-linux-${arch}.${ext}'
   },
-  publish: { provider: 'github', owner: 'wtj-0527', repo: 'apimes-studio', releaseType: 'prerelease' }
+  publish: {
+    provider: 'github',
+    owner: 'wtj-0527',
+    repo: 'apimes-studio',
+    releaseType: 'prerelease'
+  }
 }
