@@ -10,6 +10,7 @@ import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { ApimesUsagePlans } from './ApimesUsagePlans'
 import {
   APIMES_PURCHASE_URL,
   type ApimesDeviceCode,
@@ -329,32 +330,8 @@ export function ApimesAccountsSection(): React.JSX.Element {
         ) : null}
 
         {status?.connected && usage ? (
-          <div className="space-y-2 border-t py-3">
-            {usage.windows.map((window) => (
-              <div key={window.window} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium">
-                    {usage.planName ?? t('mes.apimes.plan', 'Token Plan')} · {window.window}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t('mes.apimes.used', '{{percent}}% used', {
-                      percent: numbers.format(Math.round(window.usedPercent))
-                    })}
-                    {window.resetAt
-                      ? ` · ${t('mes.apimes.resets', 'resets {{time}}', {
-                          time: formatReset(window.resetAt)
-                        })}`
-                      : ''}
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-foreground/70"
-                    style={{ width: `${window.usedPercent}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="space-y-3 border-t py-3">
+            <ApimesUsagePlans usage={usage} numbers={numbers} formatReset={formatReset} />
             {usage.today ? (
               <p className="text-xs text-muted-foreground">
                 {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {

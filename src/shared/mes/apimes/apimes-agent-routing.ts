@@ -89,8 +89,13 @@ export type ApimesDevicePoll =
 
 export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: string | null }
 
-/** `id` is the seat's order number: names repeat when a user holds two seats of one kind. */
-export type ApimesUsageSeat = { id: string; name: string; windows: ApimesUsageWindow[] }
+/** Names repeat when a user holds two seats of one kind; the order number tells them apart. */
+export type ApimesUsageSeat = {
+  id: string
+  name: string
+  orderNo: string | null
+  windows: ApimesUsageWindow[]
+}
 
 export type ApimesUsage = {
   planName: string | null
@@ -121,11 +126,15 @@ export function parseApimesUsage(body: unknown): ApimesUsage {
     windows: parseWindows(Array.isArray(root.rate_limits) ? root.rate_limits : plan.windows),
     seats: (summary && Array.isArray(summary.seats) ? summary.seats : [])
       .filter(isRecord)
-      .map((seat, index) => ({
-        id: typeof seat.order_no === 'string' && seat.order_no ? seat.order_no : `seat-${index}`,
-        name: typeof seat.name === 'string' ? seat.name : '',
-        windows: parseWindows(seat.windows)
-      })),
+      .map((seat, index) => {
+        const orderNo = typeof seat.order_no === 'string' && seat.order_no ? seat.order_no : null
+        return {
+          id: orderNo ?? `seat-${index}`,
+          name: typeof seat.name === 'string' ? seat.name : '',
+          orderNo,
+          windows: parseWindows(seat.windows)
+        }
+      }),
     today: today
       ? { requests: toNumber(today.requests), totalTokens: toNumber(today.total_tokens) }
       : null

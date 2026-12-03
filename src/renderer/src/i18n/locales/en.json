@@ -32277,12 +32277,19 @@
         "signIn": "Sign in to APIMes",
         "inactive": "APIMes key inactive",
         "signInHint": "Sign in to see your Token Plan usage here.",
-        "left": "{{percent}}% left"
+        "left": "{{percent}}% left",
+        "plans": "{{n}} plans",
+        "usedUp": "{{n}} used up"
       },
       "search": {
         "tokenPlan": "token plan",
         "usage": "usage",
         "signIn": "sign in"
+      },
+      "window": {
+        "fiveHours": "5 hours",
+        "sevenDays": "7 days",
+        "fable": "Fable"
       }
     }
   }

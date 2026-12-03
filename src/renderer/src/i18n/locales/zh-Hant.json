@@ -30785,12 +30785,19 @@
         "signIn": "登入 APIMes",
         "inactive": "APIMes Key 已失效",
         "signInHint": "登入後在這裡查看 Token Plan 用量。",
-        "left": "剩餘 {{percent}}%"
+        "left": "剩餘 {{percent}}%",
+        "plans": "{{n}} 個套餐",
+        "usedUp": "{{n}} 個已用完"
       },
       "search": {
         "tokenPlan": "方案",
         "usage": "用量",
         "signIn": "登入"
+      },
+      "window": {
+        "fiveHours": "5 小時",
+        "sevenDays": "7 天",
+        "fable": "Fable"
       }
     }
   }

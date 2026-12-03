@@ -99,6 +99,7 @@ describe('APIMes agent routing', () => {
         {
           id: 'TP-1',
           name: 'Claude Max',
+          orderNo: 'TP-1',
           windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }]
         }
       ],
