@@ -30790,7 +30790,25 @@
       "navDescription": "使用 APIMes 登入；Claude Code 和 Codex 使用你的 Token Plan 執行。",
       "paneDescription": "Claude Code 和 Codex 使用你的 APIMes 方案執行。在這台電腦上登入一次即可。",
       "chatSignIn": "登入 APIMes",
-      "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes"
+      "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes",
+      "statusBar": {
+        "signIn": "登入 APIMes",
+        "inactive": "APIMes Key 已失效",
+        "signInHint": "登入後在這裡查看 Token Plan 用量。",
+        "left": "剩餘 {{percent}}%",
+        "plans": "{{n}} 個套餐",
+        "usedUp": "{{n}} 個已用完"
+      },
+      "search": {
+        "tokenPlan": "方案",
+        "usage": "用量",
+        "signIn": "登入"
+      },
+      "window": {
+        "fiveHours": "5 小時",
+        "sevenDays": "7 天",
+        "fable": "Fable"
+      }
     }
   }
 }

@@ -56,12 +56,52 @@ describe('APIMes agent routing', () => {
       planName: 'Token Plan',
       valid: true,
       windows: [{ window: '7d', usedPercent: 100, resetAt: '2026-12-10T07:27:14Z' }],
-      today: { requests: 3, totalTokens: 1200, cost: 0.5 }
+      seats: [],
+      today: { requests: 3, totalTokens: 1200 }
     })
     expect(parseApimesUsage(null)).toEqual({
       planName: null,
       valid: true,
       windows: [],
+      seats: [],
+      today: null
+    })
+  })
+
+  it('reads the unified key summary', () => {
+    expect(
+      parseApimesUsage({
+        isValid: true,
+        planName: 'Token Plan',
+        token_plan_summary: {
+          today_cost: 1.2,
+          seats: [
+            {
+              name: 'Claude Max',
+              order_no: 'apm_TP-1',
+              windows: [{ window: '5h', used_percent: 23, reset_at: '2026-12-03T15:00:00Z' }]
+            }
+          ]
+        },
+        rate_limits: [
+          { window: '5h', used: 23, remaining: 77, reset_at: '2026-12-03T15:00:00Z' },
+          { window: '7d', used: 41, remaining: 59 }
+        ]
+      })
+    ).toEqual({
+      planName: 'Token Plan',
+      valid: true,
+      windows: [
+        { window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' },
+        { window: '7d', usedPercent: 41, resetAt: null }
+      ],
+      seats: [
+        {
+          id: 'apm_TP-1',
+          name: 'Claude Max',
+          windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }]
+        }
+      ],
       today: null
     })
   })

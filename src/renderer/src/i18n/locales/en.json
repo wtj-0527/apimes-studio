@@ -32282,7 +32282,25 @@
       "navDescription": "Sign in with APIMes; Claude Code and Codex run on your Token Plan.",
       "paneDescription": "Claude Code and Codex run on your APIMes plan. Sign in once on this computer.",
       "chatSignIn": "Sign in to APIMes",
-      "chatSignInHint": "Opens Settings → AI provider accounts → APIMes"
+      "chatSignInHint": "Opens Settings → AI provider accounts → APIMes",
+      "statusBar": {
+        "signIn": "Sign in to APIMes",
+        "inactive": "APIMes key inactive",
+        "signInHint": "Sign in to see your Token Plan usage here.",
+        "left": "{{percent}}% left",
+        "plans": "{{n}} plans",
+        "usedUp": "{{n}} used up"
+      },
+      "search": {
+        "tokenPlan": "token plan",
+        "usage": "usage",
+        "signIn": "sign in"
+      },
+      "window": {
+        "fiveHours": "5 hours",
+        "sevenDays": "7 days",
+        "fable": "Fable"
+      }
     }
   }
 }
