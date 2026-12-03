@@ -118,7 +118,9 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
           t('mes.apimes.statusBar.signInHint', 'Sign in to see your Token Plan usage here.')
         ) : usage ? (
           <div className="space-y-0.5">
-            <div className="font-medium">{usage.planName ?? t('mes.apimes.plan', 'Token Plan')}</div>
+            <div className="font-medium">
+              {usage.planName ?? t('mes.apimes.plan', 'Token Plan')}
+            </div>
             {usage.windows.map((entry) => (
               <div key={entry.window}>
                 {entry.window}:{' '}
