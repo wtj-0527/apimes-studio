@@ -1,6 +1,7 @@
 import { net } from 'electron'
 import { compareVersions, isValidVersion } from '../releases/updater-fallback'
 import { recordRolloutPayload } from '../rollout/rollout-flags'
+import { MES_CLOUD } from '../../../shared/branding/mes-cloud'
 
 export type NudgeConfig = {
   id: string
@@ -9,8 +10,11 @@ export type NudgeConfig = {
 }
 
 export async function fetchNudge(): Promise<NudgeConfig | null> {
+  if (!MES_CLOUD.whatsNewBaseUrl) {
+    return null
+  }
   try {
-    const res = await net.fetch('https://orca.dev/whats-new/nudge.json', {
+    const res = await net.fetch(`${MES_CLOUD.whatsNewBaseUrl}/nudge.json`, {
       signal: AbortSignal.timeout(5000)
     })
     if (!res.ok) {

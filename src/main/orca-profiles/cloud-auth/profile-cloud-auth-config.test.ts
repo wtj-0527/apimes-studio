@@ -27,13 +27,26 @@ describe('Orca cloud auth config read from the installed app environment', () =>
       configured: false,
       setupMessage: 'Orca Cloud sign-in is not configured for this build.'
     })
-    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
-      'https://push.onorca.dev'
-    )
-    expect(getOrcaCloudAuthConfig({})).toMatchObject({
+    // Mes hosts no push gateway or account service: packaged builds fall back to "off", never onorca.dev.
+    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBeNull()
+    expect(getOrcaCloudAuthConfig({})).toMatchObject({ configured: false })
+  })
+
+  it('uses explicitly configured HTTPS endpoints in a packaged unmanaged host', () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+
+    expect(
+      getOrcaCloudAuthConfig({
+        ORCA_CLOUD_API_URL: 'https://login.example.com',
+        ORCA_CLOUD_CLIENT_ID: 'mes-desktop'
+      })
+    ).toMatchObject({
       configured: true,
-      config: { apiBaseUrl: 'https://login.onorca.dev', clientId: 'orca-desktop' }
+      config: { apiBaseUrl: 'https://login.example.com', clientId: 'mes-desktop' }
     })
+    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'https://push.example.com' })).toBe(
+      'https://push.example.com'
+    )
   })
 
   it('allows the dev overrides in an unpackaged host', () => {
@@ -60,14 +73,7 @@ describe('Orca cloud auth config read from the installed app environment', () =>
         true,
         true
       )
-    ).toMatchObject({
-      configured: true,
-      config: {
-        apiBaseUrl: 'https://login.onorca.dev',
-        authorizeEndpoint: 'https://login.onorca.dev/v1/desktop/auth/authorize',
-        clientId: 'orca-desktop'
-      }
-    })
+    ).toMatchObject({ configured: false })
   })
 
   it('reads as unpackaged when no app environment is installed, as a bare Node import did', () => {

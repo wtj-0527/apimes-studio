@@ -9,6 +9,7 @@ import i18next, {
 import { withEnglishPluralDefault } from './i18n-plural-family'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
+import { MES_BRAND_POST_PROCESSOR } from '../branding/mes-brand'
 import type { PluginLanguagePackRegistration } from '../plugins/artifacts/plugin-language-pack-artifact'
 import { replacePluginLanguagePackResources } from '../plugins/plugin-language-pack-i18n-resources'
 
@@ -50,6 +51,7 @@ export function createOrcaI18n(options: {
   }
 
   i18n.use(backend)
+  i18n.use(MES_BRAND_POST_PROCESSOR)
   for (const module of options.modules ?? []) {
     i18n.use(module)
   }
@@ -65,6 +67,7 @@ export function createOrcaI18n(options: {
     // An empty catalog value falls back to English instead of rendering blank.
     returnEmptyString: false,
     interpolation: { escapeValue: false },
+    postProcess: [MES_BRAND_POST_PROCESSOR.name],
     ...options.initOptions
   })
 

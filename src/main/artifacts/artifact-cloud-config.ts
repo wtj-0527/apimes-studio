@@ -1,6 +1,7 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { MES_CLOUD, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
 
-const PRODUCTION_ARTIFACTS_API_URL = 'https://share.onorca.dev'
+const PRODUCTION_ARTIFACTS_API_URL = MES_CLOUD.artifactsApiUrl
 
 function isPackaged(): boolean {
   try {
@@ -16,7 +17,11 @@ export function resolveArtifactCloudApiUrl(
   packaged = isPackaged()
 ): string {
   const candidate = override?.trim() || env.ORCA_ARTIFACTS_API_URL?.trim()
-  const url = new URL(candidate || PRODUCTION_ARTIFACTS_API_URL)
+  const configured = candidate || PRODUCTION_ARTIFACTS_API_URL
+  if (!configured) {
+    throw new MesCloudServiceUnavailableError('Sharing')
+  }
+  const url = new URL(configured)
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
   const firstParty = ['onorca.dev', 'orca.dev'].some(
     (domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`)
