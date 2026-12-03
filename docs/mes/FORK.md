@@ -37,10 +37,13 @@ Development env overrides (`ORCA_CLOUD_API_URL`, `ORCA_PUSH_GATEWAY_URL`, `ORCA_
 
 Left for later:
 
-- Documentation links to `orca.dev/docs`.
 - The plugin catalog, kill list and stats on `orca.dev/plugins`.
 - Bundled skill guides that mention Orca's hosting.
 - The inherited `.github/workflows`.
+
+## Links to Orca's sites (`src/shared/branding/mes-links.ts`)
+
+Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt and the star buttons in Settings and onboarding. Starring Orca's repository with the user's `gh` is also off.
 
 ## Tests
 
