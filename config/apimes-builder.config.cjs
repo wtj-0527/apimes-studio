@@ -21,7 +21,9 @@ function rebrandStrings(record) {
   return Object.fromEntries(
     Object.entries(record).map(([key, value]) => [
       key,
-      typeof value === 'string' ? value.replace(UPSTREAM_BRAND, APIMES_PACKAGE_IDENTITY.productName) : value
+      typeof value === 'string'
+        ? value.replace(UPSTREAM_BRAND, APIMES_PACKAGE_IDENTITY.productName)
+        : value
     ])
   )
 }
