@@ -1633,11 +1633,6 @@
     "artifacts": {
       "teamDisabled": "Artifact paylaşımı ekibiniz tarafından kapatıldı."
     },
-    "navigation": {
-      "accounts": {
-        "description": "Claude, Codex, Antigravity, OpenCode Go, MiniMax ve Grok için isteğe bağlı hesap değiştirme ve kullanım ayarları."
-      }
-    },
     "general": {
       "openInMenu": {
         "keyword": {
@@ -3591,7 +3586,6 @@
         "b35e92364b": "Bilgisayar Kullanımı",
         "cd50cec5d7": "Orca üzerinden birden fazla kodlama ajanını koordine edin.",
         "58a868e8e4": "Orkestrasyon",
-        "7c79d3b7bf": "Opsiyonel",
         "f70ac54d38": "AI Sağlayıcı Hesapları",
         "4121f7a0a2": "AI ajanlarını yönetin, bir varsayılan belirleyin ve komutları özelleştirin.",
         "b49abbd2f7": "Ajanlar",
@@ -10571,7 +10565,6 @@
           "7118953f14": "Ajanların bilgisayarınızdaki herhangi bir uygulamayı kontrol etmesini sağlayın.",
           "475980f53d": "Orca üzerinden birden fazla kodlama ajanını koordine edin.",
           "00c3a7950d": "Orkestrasyon",
-          "21f09426ea": "İsteğe bağlı. Orca, mevcut sağlayıcı girişlerinizle çalışır; hesapları yalnızca Orca'nın aralarında geçiş yapmanıza yardımcı olmasını istiyorsanız ekleyin.",
           "ec1ba547f7": "AI ajanlarını yönetin, bir varsayılan belirleyin ve komutları özelleştirin.",
           "8afa676615": "Ajanlar",
           "c7ad095d96": "Ayarlar yükleniyor...",
