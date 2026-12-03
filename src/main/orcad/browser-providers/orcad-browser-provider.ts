@@ -18,6 +18,7 @@ import { openServeBundlePark } from '../../../shared/remote-runtime/serve-superv
 import { ORCAD_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
 export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'
@@ -81,18 +82,20 @@ export function installedElectronCandidates(
   environment: NodeJS.ProcessEnv
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
+  const { productName } = packagedProductIdentity()
   if (platform === 'darwin') {
     return [
-      '/Applications/Orca.app/Contents/MacOS/Orca',
-      joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
+      `/Applications/${productName}.app/Contents/MacOS/${productName}`,
+      joinPath(homePath, 'Applications', `${productName}.app`, 'Contents', 'MacOS', productName)
     ]
   }
   if (platform === 'win32') {
+    const exe = `${productName}.exe`
     return [
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [joinPath(environment.LOCALAPPDATA, 'Programs', productName, exe)]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, productName, exe)] : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]
@@ -100,7 +103,7 @@ export function installedElectronCandidates(
     joinPath(homePath, '.local', 'bin', 'orca-ide'),
     '/usr/local/bin/orca-ide',
     '/usr/bin/orca-ide',
-    '/opt/Orca/orca-ide',
+    `/opt/${productName}/orca-ide`,
     // Last: hosts where an installer copy already works keep it.
     ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])
   ]

@@ -1,13 +1,14 @@
 import { readdirSync } from 'node:fs'
 import { win32 } from 'node:path'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
-const UNINSTALLER_NAME = 'Uninstall Orca.exe'
+function uninstallerName(): string {
+  return `Uninstall ${packagedProductIdentity().productName}.exe`
+}
 const INSTALL_DIRECTORIES = new Set(['locales', 'resources'])
 // Exact names for Electron's non-binary top-level files: a broad .txt/.json/.html/.log match would
 // let user documents pass, and the next RMDir /r of InstallLocation would delete them.
 const INSTALL_FILES = new Set([
-  'orca.exe',
-  UNINSTALLER_NAME.toLowerCase(),
   'icudtl.dat',
   'license.electron.txt',
   'licenses.chromium.html',
@@ -26,14 +27,21 @@ function isDedicatedOrcaInstallDirectory(directory: string): boolean {
   }
   try {
     const entries = readdirSync(directory, { withFileTypes: true })
-    if (!entries.some((entry) => entry.isFile() && entry.name === UNINSTALLER_NAME)) {
+    const uninstaller = uninstallerName()
+    if (!entries.some((entry) => entry.isFile() && entry.name === uninstaller)) {
       return false
     }
+    const ownFiles = new Set([
+      `${packagedProductIdentity().productName.toLowerCase()}.exe`,
+      uninstaller.toLowerCase()
+    ])
     return entries.every((entry) =>
       entry.isDirectory()
         ? INSTALL_DIRECTORIES.has(entry.name.toLowerCase())
         : entry.isFile() &&
-          (INSTALL_FILES.has(entry.name.toLowerCase()) || INSTALL_RUNTIME_BINARY.test(entry.name))
+          (INSTALL_FILES.has(entry.name.toLowerCase()) ||
+            ownFiles.has(entry.name.toLowerCase()) ||
+            INSTALL_RUNTIME_BINARY.test(entry.name))
     )
   } catch {
     return false

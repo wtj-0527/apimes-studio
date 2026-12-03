@@ -1,0 +1,66 @@
+// APIMes release packaging (Mes fork layer, see docs/mes/FORK.md and
+// .github/workflows/apimes-release.yml). It wraps upstream's config instead of editing it, so PR CI
+// keeps packaging and smoke-testing the upstream "Orca" layout unchanged and upstream merges stay
+// conflict-free. Packaging hooks read names from context.packager.appInfo, so they follow along.
+//
+// Renamed here: everything a user sees in an installer, Dock, Start menu, Applications folder or
+// package manager. Kept: internal identifiers (data folders, the `orca`/`orca-ide` CLI, orca://
+// links, the Linux binary name) because upstream code and the bundled CLI locate each other by them.
+const upstream = require('./electron-builder.config.cjs')
+
+// Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
+const APIMES_PACKAGE_IDENTITY = {
+  productName: 'APIMes',
+  bundleId: 'com.apimes.desktop',
+  linuxPackageName: 'apimes'
+}
+
+const UPSTREAM_BRAND = /\bOrca\b/g
+
+function rebrandStrings(record) {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value.replace(UPSTREAM_BRAND, APIMES_PACKAGE_IDENTITY.productName) : value
+    ])
+  )
+}
+
+// Release builds carry their own version (APIMES_VERSION); upstream's package.json version is Orca's.
+const version = process.env.APIMES_VERSION
+
+/** @type {import('electron-builder').Configuration} */
+module.exports = {
+  ...upstream,
+  appId: APIMES_PACKAGE_IDENTITY.bundleId,
+  productName: APIMES_PACKAGE_IDENTITY.productName,
+  protocols: [{ name: APIMES_PACKAGE_IDENTITY.productName, schemes: ['orca'] }],
+  extraMetadata: { ...upstream.extraMetadata, ...(version ? { version } : {}) },
+  win: {
+    ...upstream.win,
+    executableName: APIMES_PACKAGE_IDENTITY.productName,
+    // Unsigned until APIMes has a code-signing certificate: no SignPath publisher to verify.
+    signtoolOptions: { sign: upstream.win.signtoolOptions.sign },
+    verifyUpdateCodeSignature: false
+  },
+  nsis: { ...upstream.nsis, artifactName: 'apimes-windows-x64-setup.${ext}' },
+  mac: {
+    ...upstream.mac,
+    extendInfo: rebrandStrings(upstream.mac.extendInfo),
+    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }]
+  },
+  dmg: { ...upstream.dmg, artifactName: 'apimes-macos-${arch}.${ext}' },
+  linux: {
+    ...upstream.linux,
+    maintainer: 'APIMes',
+    target: ['AppImage', 'deb']
+  },
+  // The AppImage packaging contract only accepts upstream's file name; the workflow renames it.
+  appImage: { ...upstream.appImage },
+  deb: {
+    ...upstream.deb,
+    packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
+    artifactName: 'apimes-linux-${arch}.${ext}'
+  },
+  publish: { provider: 'github', owner: 'wtj-0527', repo: 'mes', releaseType: 'prerelease' }
+}
