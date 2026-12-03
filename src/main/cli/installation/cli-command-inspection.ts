@@ -15,7 +15,13 @@ import { isPathInsideOrEqual, samePathEntry } from '../command-paths/cli-install
 import { extractLegacyAppImageCliWrapperTarget } from '../appimage/legacy-appimage-cli-wrapper'
 
 // Match after-install.sh's electron-builder name variants when reclaiming packaged launchers.
-const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = ['/opt/Orca', '/opt/orca-ide', '/opt/orca']
+// Mes: APIMes Studio release packages install to /opt/APIMes Studio (config/apimes-builder.config.cjs).
+const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = [
+  '/opt/APIMes Studio',
+  '/opt/Orca',
+  '/opt/orca-ide',
+  '/opt/orca'
+]
 
 export class CliCommandInspection extends CliInstallLocation {
   protected async inspectSymlink(
