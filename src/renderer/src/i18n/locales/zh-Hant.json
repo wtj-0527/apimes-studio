@@ -30788,7 +30788,9 @@
       "invalid": "這個 Key 未生效。請續費 Token Plan 或重新登入。",
       "plan": "Token Plan",
       "navDescription": "使用 APIMes 登入；Claude Code 和 Codex 使用你的 Token Plan 執行。",
-      "paneDescription": "Claude Code 和 Codex 使用你的 APIMes 方案執行。在這台電腦上登入一次即可。"
+      "paneDescription": "Claude Code 和 Codex 使用你的 APIMes 方案執行。在這台電腦上登入一次即可。",
+      "chatSignIn": "登入 APIMes",
+      "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes"
     }
   }
 }
