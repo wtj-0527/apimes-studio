@@ -37,6 +37,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { mesUpdatesAvailable, mesUpdateFeedUrl } from '../mes-update-feed'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -193,7 +194,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!mesUpdatesAvailable()) {
       return
     }
 
@@ -225,9 +226,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
-      autoUpdater.setFeedURL(
-        getGenericUpdateFeedOptions('https://github.com/stablyai/orca/releases/latest/download')
-      )
+      autoUpdater.setFeedURL(getGenericUpdateFeedOptions(mesUpdateFeedUrl()))
     }
     if (this.autoUpdaterInitialized) {
       return

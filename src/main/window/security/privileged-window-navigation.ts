@@ -1,12 +1,17 @@
 import { shell, type WebContents } from 'electron'
 import { normalizeExternalBrowserUrl } from '../../../shared/browser/navigation/browser-url'
 import { isRendererDocumentNavigation } from './renderer-document-navigation'
+import { mesOpensExternalUrl } from '../../../shared/branding/mes-links'
 
 // Allow only Orca's plain support address (no query string, headers, or other recipients).
 const ALLOWED_PRIVILEGED_MAILTO_URLS = new Set(['mailto:help@stably.ai'])
 
 export function normalizePrivilegedExternalUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim()
+  // Mes: Orca's own sites and support mailbox are not opened; see mes-links.ts.
+  if (!mesOpensExternalUrl(trimmed)) {
+    return null
+  }
   if (ALLOWED_PRIVILEGED_MAILTO_URLS.has(trimmed.toLowerCase())) {
     return trimmed
   }

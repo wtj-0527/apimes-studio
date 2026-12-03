@@ -5,6 +5,7 @@ import {
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
+import { mesCloud } from '../../../shared/branding/mes-cloud'
 
 export type OrcaCloudAuthConfig = {
   apiBaseUrl: string
@@ -23,9 +24,10 @@ export type OrcaCloudAuthConfig = {
 }
 
 const DEFAULT_SCOPE = 'openid profile email offline_access'
-const PRODUCTION_API_BASE_URL = 'https://login.onorca.dev'
-const PRODUCTION_CLIENT_ID = 'orca-desktop'
-const PRODUCTION_RELAY_DIRECTOR_URL = 'https://relay.onorca.dev'
+// Mes: no hosted account service yet, so packaged builds read as "not configured" (see mes-cloud).
+const PRODUCTION_API_BASE_URL = (): string | null => mesCloud().accountApiBaseUrl
+const PRODUCTION_CLIENT_ID = (): string | null => mesCloud().accountClientId
+const PRODUCTION_RELAY_DIRECTOR_URL = (): string => mesCloud().relayDirectorUrl ?? ''
 
 // Packaged main omits NODE_ENV; use packaged status to gate development auth overrides.
 // No installed environment (a bare Node import) reads as unpackaged, as Electron's absent `app` did.
@@ -53,10 +55,11 @@ export function getOrcaCloudAuthConfig(
   const apiBaseUrl = configuredApiBaseUrl
     ? cleanEndpointUrl(configuredApiBaseUrl)
     : packaged
-      ? PRODUCTION_API_BASE_URL
+      ? PRODUCTION_API_BASE_URL()
       : null
   const clientId =
-    effectiveEnv.ORCA_CLOUD_CLIENT_ID?.trim() || (packaged ? PRODUCTION_CLIENT_ID : undefined)
+    effectiveEnv.ORCA_CLOUD_CLIENT_ID?.trim() ||
+    (packaged ? (PRODUCTION_CLIENT_ID() ?? undefined) : undefined)
   if (!apiBaseUrl || !clientId) {
     return {
       configured: false,
@@ -98,18 +101,18 @@ export function getOrcaCloudAuthConfig(
         endpoint(apiBaseUrl, '/v1/desktop/auth/connector-token'),
       relayDirectorUrl:
         cleanOrigin(effectiveEnv.ORCA_RELAY_URL, allowLoopbackHttp) ??
-        PRODUCTION_RELAY_DIRECTOR_URL,
+        PRODUCTION_RELAY_DIRECTOR_URL(),
       clientId,
       scope: effectiveEnv.ORCA_CLOUD_AUTH_SCOPE?.trim() || DEFAULT_SCOPE
     }
   }
 }
 
-/** Host-key authentication keeps phone push available without a signed-in account. */
+/** Host-key authentication keeps phone push available without a signed-in account. Null: push is off. */
 export function getOrcaPushGatewayUrl(
   env: NodeJS.ProcessEnv = process.env,
   packaged: boolean = isPackagedOrcaBuild()
-): string {
+): string | null {
   return resolvePushGatewayOrigin(env, packaged)
 }
 
