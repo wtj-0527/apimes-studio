@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type {
   ApimesStatus,
@@ -55,13 +56,16 @@ function useApimesUsageSnapshot(): Snapshot {
       })
     }
     tick(true)
-    const timer = setInterval(() => tick(false), STATUS_POLL_MS)
-    const onFocus = (): void => tick(true)
-    window.addEventListener('focus', onFocus)
+    // Paused while the window is hidden; a returning window refreshes usage at once.
+    const stop = installWindowVisibilityInterval({
+      run: () => tick(false),
+      runOnVisible: () => tick(true),
+      intervalMs: STATUS_POLL_MS,
+      slowWhileUnfocused: true
+    })
     return () => {
       cancelled = true
-      clearInterval(timer)
-      window.removeEventListener('focus', onFocus)
+      stop()
     }
   }, [])
   return snapshot

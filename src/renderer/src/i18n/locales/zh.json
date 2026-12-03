@@ -31242,7 +31242,18 @@
       "invalid": "这个 Key 未生效。请续费 Token Plan 或重新登录。",
       "plan": "Token Plan",
       "navDescription": "使用 APIMes 登录；Claude Code 和 Codex 使用你的 Token Plan 运行。",
-      "paneDescription": "Mes 通过 APIMes 运行 Claude Code 和 Codex。在这台电脑上登录一次即可。"
+      "paneDescription": "Mes 通过 APIMes 运行 Claude Code 和 Codex。在这台电脑上登录一次即可。",
+      "statusBar": {
+        "signIn": "登录 APIMes",
+        "inactive": "APIMes Key 已失效",
+        "signInHint": "登录后在这里查看 Token Plan 用量。",
+        "left": "剩余 {{percent}}%"
+      },
+      "search": {
+        "tokenPlan": "套餐",
+        "usage": "用量",
+        "signIn": "登录"
+      }
     }
   }
 }

@@ -2,7 +2,6 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 
 export const ACCOUNTS_SECTION_IDS = {
   codex: 'accounts-codex',
@@ -266,8 +265,12 @@ export const getAccountsZcodePlanSearchEntries = createLocalizedCatalog(() => [
 // lead search to sections that are not there.
 export const getAccountsPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
-    title: 'APIMes',
+    title: translate('mes.apimes.title', 'APIMes'),
     description: translate('mes.apimes.description', 'Your Token Plan key and usage.'),
-    keywords: ['apimes', 'token plan', 'key', 'usage', 'sign in', 'login', '用量', '登录']
+    keywords: [
+      ...translateSearchKeyword('mes.apimes.search.tokenPlan', 'token plan'),
+      ...translateSearchKeyword('mes.apimes.search.usage', 'usage'),
+      ...translateSearchKeyword('mes.apimes.search.signIn', 'sign in')
+    ]
   }
 ])

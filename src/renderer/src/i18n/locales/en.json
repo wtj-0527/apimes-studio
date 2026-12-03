@@ -32272,7 +32272,18 @@
       "invalid": "This key is not active. Renew your Token Plan or sign in again.",
       "plan": "Token Plan",
       "navDescription": "Sign in with APIMes; Claude Code and Codex run on your Token Plan.",
-      "paneDescription": "Mes runs Claude Code and Codex on APIMes. Sign in once on this computer."
+      "paneDescription": "Mes runs Claude Code and Codex on APIMes. Sign in once on this computer.",
+      "statusBar": {
+        "signIn": "Sign in to APIMes",
+        "inactive": "APIMes key inactive",
+        "signInHint": "Sign in to see your Token Plan usage here.",
+        "left": "{{percent}}% left"
+      },
+      "search": {
+        "tokenPlan": "token plan",
+        "usage": "usage",
+        "signIn": "sign in"
+      }
     }
   }
 }
