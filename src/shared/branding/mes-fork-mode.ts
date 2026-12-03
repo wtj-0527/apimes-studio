@@ -4,7 +4,10 @@
 // Mes tests turn it off again to verify Mes behavior. Production never sees the flag: it is only
 // honored while Vitest is running.
 
-const UPSTREAM_TEST_MODE = Symbol.for('mes.upstreamTestMode')
+// Kept on globalThis (not a module variable) so suites that call vi.resetModules() still see it.
+declare global {
+  var __mesUpstreamTestMode: boolean | undefined
+}
 
 function runningUnderVitest(): boolean {
   return typeof process !== 'undefined' && Boolean(process.env?.VITEST)
@@ -12,10 +15,10 @@ function runningUnderVitest(): boolean {
 
 /** True when Mes branding and hosted-service replacements apply (always, outside tests). */
 export function isMesForkActive(): boolean {
-  return !(runningUnderVitest() && Reflect.get(globalThis, UPSTREAM_TEST_MODE) === true)
+  return !(runningUnderVitest() && globalThis.__mesUpstreamTestMode === true)
 }
 
 /** Test-only: upstream suites run with the Mes layers off; Mes suites turn them back on. */
 export function setMesUpstreamTestMode(on: boolean): void {
-  Reflect.set(globalThis, UPSTREAM_TEST_MODE, on)
+  globalThis.__mesUpstreamTestMode = on
 }
