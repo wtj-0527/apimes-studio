@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchSetupPanel } from './AgentLaunchSetupPanel'
 import { AgentLaunchSurfaceButtons } from './AgentLaunchSetupFooter'
 import { AgentPickerAgentTabs, AgentPickerBlankTerminalPane } from './AgentPickerAgentRail'
+import { apimesChatPickerShowsAgentTabs } from '../../../../shared/mes/apimes/apimes-agents'
 import { AgentPickerChoiceRows, type AgentPickerChoice } from './agent-picker-search-rows'
 import { useAgentPickerSetup } from './agent-launch-picker-drafts'
 import { useRetiredAgentPickerDrafts } from './AgentLaunchPickerMenu'
@@ -134,31 +135,33 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      <AgentPickerAgentTabs
-        entries={entries}
-        onLeaveUp={
-          leadingChoices?.length
-            ? () =>
-                [
-                  ...(leadingRows.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ??
-                    [])
-                ]
-                  .at(-1)
-                  ?.focus()
-            : undefined
-        }
-        pane={terminalPane ? null : pane.agent}
-        blankTerminal={blankTerminal}
-        defaultAgent={props.defaultAgent}
-        onSetDefault={props.onSetDefault}
-        onSelect={(next) => {
-          setTerminalPane(false)
-          showPane(next)
-          if (props.selectAgentOnTab && next !== agent) {
-            props.onPick(next)
+      {apimesChatPickerShowsAgentTabs() ? (
+        <AgentPickerAgentTabs
+          entries={entries}
+          onLeaveUp={
+            leadingChoices?.length
+              ? () =>
+                  [
+                    ...(leadingRows.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ??
+                      [])
+                  ]
+                    .at(-1)
+                    ?.focus()
+              : undefined
           }
-        }}
-      />
+          pane={terminalPane ? null : pane.agent}
+          blankTerminal={blankTerminal}
+          defaultAgent={props.defaultAgent}
+          onSetDefault={props.onSetDefault}
+          onSelect={(next) => {
+            setTerminalPane(false)
+            showPane(next)
+            if (props.selectAgentOnTab && next !== agent) {
+              props.onPick(next)
+            }
+          }}
+        />
+      ) : null}
       {terminalPane && blankTerminal ? (
         <AgentPickerBlankTerminalPane
           label={blankTerminal.label}
