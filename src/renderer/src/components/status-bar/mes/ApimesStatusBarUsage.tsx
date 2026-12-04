@@ -9,14 +9,14 @@ import { openApimesSignInSettings } from '@/components/provider-accounts/open-ap
 import { apimesWindowLabel } from '@/components/provider-accounts/apimes-usage-window-label'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import type {
-  ApimesStatus,
-  ApimesUsage
+import {
+  APIMES_USAGE_POLL_MS,
+  type ApimesStatus,
+  type ApimesUsage
 } from '../../../../../shared/mes/apimes/apimes-agent-routing'
 
 // Status is a local settings read; usage is a request to APIMes, so it refreshes less often.
 const STATUS_POLL_MS = 15_000
-const USAGE_POLL_MS = 5 * 60_000
 
 type Snapshot = { status: ApimesStatus | null; usage: ApimesUsage | null }
 
@@ -42,7 +42,7 @@ function useApimesUsageSnapshot(): Snapshot {
       void window.api.mesApimes.getStatus().then((status) => {
         // A new sign-in, another key or a stale reading fetches usage again.
         const due =
-          forceUsage || status.keyHint !== keyHint || Date.now() - usageAt >= USAGE_POLL_MS
+          forceUsage || status.keyHint !== keyHint || Date.now() - usageAt >= APIMES_USAGE_POLL_MS
         keyHint = status.keyHint
         if (!due) {
           return
