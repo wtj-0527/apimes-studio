@@ -32300,6 +32300,11 @@
         "fiveHours": "5 hours",
         "sevenDays": "7 days",
         "fable": "Fable"
+      },
+      "countdown": {
+        "daysHours": "{{d}}d {{h}}h",
+        "hoursMinutes": "{{h}}h {{m}}m",
+        "minutes": "{{m}}m"
       }
     }
   }

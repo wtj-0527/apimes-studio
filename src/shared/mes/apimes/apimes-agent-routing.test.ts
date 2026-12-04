@@ -79,8 +79,10 @@ describe('APIMes agent routing', () => {
             {
               name: 'Claude Max',
               order_no: 'apm_TP-1',
+              platform: 'claude',
               windows: [{ window: '5h', used_percent: 23, reset_at: '2026-12-03T15:00:00Z' }]
-            }
+            },
+            { name: 'Codex-01', order_no: 'apm_TP-2', platform: 'gemini', windows: [] }
           ]
         },
         rate_limits: [
@@ -99,8 +101,11 @@ describe('APIMes agent routing', () => {
         {
           id: 'apm_TP-1',
           name: 'Claude Max',
+          platform: 'claude',
           windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }]
-        }
+        },
+        // An unknown or missing platform shows no logo rather than a wrong one.
+        { id: 'apm_TP-2', name: 'Codex-01', platform: null, windows: [] }
       ],
       today: null
     })

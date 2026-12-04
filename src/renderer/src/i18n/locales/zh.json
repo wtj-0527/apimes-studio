@@ -31270,6 +31270,11 @@
         "fiveHours": "5 小时",
         "sevenDays": "7 天",
         "fable": "Fable"
+      },
+      "countdown": {
+        "daysHours": "{{d}}天{{h}}小时",
+        "hoursMinutes": "{{h}}小时{{m}}分",
+        "minutes": "{{m}}分钟"
       }
     }
   }

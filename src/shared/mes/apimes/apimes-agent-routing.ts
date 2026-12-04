@@ -102,7 +102,15 @@ export type ApimesUsageWindow = { window: string; usedPercent: number; resetAt: 
  * `name` is the seat's card title on the APIMes Token Plan page (APIMes names internal seats by
  * account). `id` is the order number, only for keying: titles can repeat.
  */
-export type ApimesUsageSeat = { id: string; name: string; windows: ApimesUsageWindow[] }
+export type ApimesUsageSeat = {
+  id: string
+  name: string
+  /** The plan's product line; null when APIMes does not say (older servers). */
+  platform: ApimesPlatform | null
+  windows: ApimesUsageWindow[]
+}
+
+export type ApimesPlatform = 'claude' | 'codex'
 
 export type ApimesUsage = {
   planName: string | null
@@ -138,6 +146,7 @@ export function parseApimesUsage(body: unknown): ApimesUsage {
         return {
           id: orderNo || `seat-${index}`,
           name: typeof seat.name === 'string' ? seat.name : '',
+          platform: seat.platform === 'claude' || seat.platform === 'codex' ? seat.platform : null,
           windows: parseWindows(seat.windows)
         }
       }),
