@@ -53,6 +53,13 @@ export function trimBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(/\/+$/, '')
 }
 
+/** Self-hosted testing may point Mes at another APIMes; production uses www.apimes.com. */
+export function apimesBaseUrl(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): string {
+  return trimBaseUrl(env.MES_APIMES_BASE_URL?.trim() || APIMES_DEFAULT_BASE_URL)
+}
+
 /** The APIMes key Claude Code is routed with, when its env points at `baseUrl`. */
 export function readApimesKey(
   claudeEnv: Readonly<Record<string, string>>,

@@ -5,6 +5,7 @@ import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog
 import type { AgentModelCatalogProbe } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import { createAgentModelCatalogFilePersistence } from '../../../native-chat/agent-model-catalog/agent-model-catalog-persistence'
 import { createAgentModelCatalogService } from '../../../native-chat/agent-model-catalog/agent-model-catalog-service'
+import { createApimesModelList, withApimesModels } from '../../../mes/apimes/apimes-model-catalog'
 import type {
   AgentModelCatalogService,
   AgentModelCatalogServiceDeps
@@ -163,7 +164,7 @@ async function constructCatalogOwner(
     const agents: Pick<StructuredAgentRegistry, 'definition'> = {
       definition: (agent) => structuredAgentRuntimeMetadata(agent)?.definition ?? null
     }
-    const { modelCatalog } = await modelCatalogHostDeps({
+    const { modelCatalog: listed } = await modelCatalogHostDeps({
       deps,
       environment,
       agents,
@@ -175,6 +176,13 @@ async function constructCatalogOwner(
         listConversations: () => access?.store.listConversations() ?? []
       }
     })
+    // Mes: APIMes's models join Claude Code's and Codex's pickers (docs/mes/FORK.md).
+    const modelCatalog =
+      listed &&
+      withApimesModels(
+        listed,
+        createApimesModelList({ claudeEnv: () => deps.resolveAgentLaunchEnv?.('claude') })
+      )
     return {
       environment,
       modelCatalog,
