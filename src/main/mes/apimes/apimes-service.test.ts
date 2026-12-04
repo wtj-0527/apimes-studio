@@ -12,6 +12,8 @@ import {
   connectApimes,
   disconnectApimes,
   pollApimesDeviceLogin,
+  readApimesUsage,
+  signOutApimes,
   startApimesDeviceLogin
 } from './apimes-service'
 
@@ -121,5 +123,41 @@ describe('APIMes service', () => {
       json(500, { error: 'server_error', error_description: 'try later' })
     )
     await expect(pollApimesDeviceLogin(store, 'dc', BASE)).rejects.toThrow('try later')
+  })
+
+  it('signs out by revoking this device key at APIMes, then locally', async () => {
+    const store = memoryStore(getDefaultSettings('/home/test'))
+    connectApimes(store, 'sk-device-00001234', BASE)
+    fetchMock.mockResolvedValueOnce(json(200, { revoked: true }))
+    expect(await signOutApimes(store, BASE)).toMatchObject({ connected: false, keyHint: null })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe(`${BASE}/api/v1/public/tokenplan/device/revoke`)
+    expect(init).toMatchObject({
+      method: 'POST',
+      headers: { authorization: 'Bearer sk-device-00001234' }
+    })
+  })
+
+  it('still signs out locally when APIMes is unreachable or the key is not a device key', async () => {
+    const store = memoryStore(getDefaultSettings('/home/test'))
+    connectApimes(store, 'sk-pasted-00001234', BASE)
+    fetchMock.mockResolvedValueOnce(json(404, { error: 'invalid_token' }))
+    expect((await signOutApimes(store, BASE)).connected).toBe(false)
+
+    connectApimes(store, 'sk-device-00001234', BASE)
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    expect((await signOutApimes(store, BASE)).connected).toBe(false)
+
+    fetchMock.mockClear()
+    expect((await signOutApimes(store, BASE)).connected).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('tells the user to sign in again once the device was revoked', async () => {
+    const store = memoryStore(getDefaultSettings('/home/test'))
+    connectApimes(store, 'sk-device-00001234', BASE)
+    fetchMock.mockResolvedValueOnce(json(401, { error: { message: 'api key is not active' } }))
+    await expect(readApimesUsage(store, BASE)).rejects.toThrow(/signed out .* Sign in again/)
   })
 })

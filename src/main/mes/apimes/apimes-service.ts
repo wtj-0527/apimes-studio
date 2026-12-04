@@ -29,6 +29,7 @@ import type { GlobalSettings } from '../../../shared/settings/global-settings-ty
 
 const DEVICE_CODE_PATH = '/api/v1/public/tokenplan/device/code'
 const DEVICE_TOKEN_PATH = '/api/v1/public/tokenplan/device/token'
+const DEVICE_REVOKE_PATH = '/api/v1/public/tokenplan/device/revoke'
 const USAGE_PATH = '/v1/usage'
 const REQUEST_TIMEOUT_MS = 20_000
 
@@ -196,7 +197,7 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
   const { status, body, text } = await request(`${baseUrl}${DEVICE_CODE_PATH}`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ client_name: 'APIMes Desktop', device_name: hostname().slice(0, 64) })
+    body: JSON.stringify({ client_name: 'APIMes Studio', device_name: hostname().slice(0, 64) })
   })
   const record = asRecord(body)
   if (status < 200 || status >= 300) {
@@ -257,7 +258,9 @@ async function fetchUsage(key: string, baseUrl: string): Promise<ApimesUsage> {
     headers: { authorization: `Bearer ${key}` }
   })
   if (status === 401 || status === 403) {
-    throw new Error('APIMes rejected this key. Sign in again.')
+    throw new Error(
+      'APIMes no longer accepts this key: the device was signed out on the APIMes Token Plan page or the key was reset. Sign in again.'
+    )
   }
   if (status < 200 || status >= 300) {
     throw new Error(errorMessage(body, text, status))
@@ -282,4 +285,24 @@ export async function connectApimesWithKey(
 ): Promise<ApimesStatus> {
   await fetchUsage(apiKey.trim(), baseUrl)
   return connectApimes(store, apiKey, baseUrl)
+}
+
+/**
+ * Signs this device out: APIMes revokes the device's own key (every device
+ * sign-in has one), then the routing is removed locally. A pasted unified key
+ * is not a device key and stays valid; a network failure never blocks signing
+ * out locally.
+ */
+export async function signOutApimes(
+  store: ApimesSettingsStore,
+  baseUrl = apimesBaseUrl()
+): Promise<ApimesStatus> {
+  const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', store.getSettings()), baseUrl)
+  if (key) {
+    await request(`${baseUrl}${DEVICE_REVOKE_PATH}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}` }
+    }).catch(() => undefined)
+  }
+  return disconnectApimes(store, baseUrl)
 }
