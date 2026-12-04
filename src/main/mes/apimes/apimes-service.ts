@@ -10,14 +10,13 @@ import {
 } from '../../../shared/agent-launch/choices/agent-launch-settings'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import {
-  APIMES_DEFAULT_BASE_URL,
+  apimesBaseUrl,
   CLAUDE_BASE_URL_ENV,
   CLAUDE_TOKEN_ENV,
   CODEX_KEY_ENV,
   apimesKeyHint,
   parseApimesUsage,
   readApimesKey,
-  trimBaseUrl,
   withApimesCodexArgs,
   withoutApimesCodexArgs,
   type ApimesDeviceCode,
@@ -41,10 +40,7 @@ export type ApimesSettingsStore = {
   ) => GlobalSettings
 }
 
-/** Self-hosted testing may point Mes at another APIMes; production uses www.apimes.com. */
-export function apimesBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return trimBaseUrl(env.MES_APIMES_BASE_URL?.trim() || APIMES_DEFAULT_BASE_URL)
-}
+export { apimesBaseUrl }
 
 export function apimesStatus(settings: GlobalSettings, baseUrl = apimesBaseUrl()): ApimesStatus {
   const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', settings), baseUrl)

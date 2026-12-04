@@ -54,6 +54,12 @@ Left for later:
 
 Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt and the star buttons in Settings and onboarding. Starring Orca's repository with the user's `gh` is also off.
 
+## APIMes agents and models (`src/shared/mes/apimes/apimes-agents.ts`, `src/main/mes/apimes/apimes-model-catalog.ts`)
+
+APIMes is the only AI provider, and it carries only Claude Code and Codex. `isTuiAgentEnabled` and `filterEnabledTuiAgents` treat every other agent as disabled, so pickers, the new-tab menu, automations and the default agent offer only those two.
+
+While Mes is signed in to APIMes, Claude Code's and Codex's model pickers list every model the key serves (`GET /v1/models`, unfiltered) after the agent's own models. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes.
+
 ## Tests
 
 Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-mes-upstream-mode.ts` puts the Mes layers in "upstream mode" for them (`src/shared/branding/mes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. Mes tests (`src/shared/branding/*.test.ts`) switch it off and assert Mes behavior.

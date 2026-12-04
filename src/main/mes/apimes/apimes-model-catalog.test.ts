@@ -1,0 +1,190 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setMesUpstreamTestMode } from '../../../shared/branding/mes-fork-mode'
+import {
+  filterEnabledTuiAgents,
+  isTuiAgentEnabled
+} from '../../../shared/agent-launch/catalog/tui-agent-selection'
+import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
+import {
+  createApimesModelList,
+  parseApimesModels,
+  withApimesModelRows,
+  withApimesModels
+} from './apimes-model-catalog'
+
+const BASE = 'https://apimes.example'
+const SIGNED_IN = { ANTHROPIC_BASE_URL: `${BASE}/`, ANTHROPIC_AUTH_TOKEN: 'sk-apimes-1' }
+
+beforeEach(() => setMesUpstreamTestMode(false))
+afterEach(() => setMesUpstreamTestMode(true))
+
+function modelsResponse(ids: string[]): Response {
+  return new Response(
+    JSON.stringify({
+      object: 'list',
+      data: ids.map((id) => ({ id, object: 'model', display_name: id.toUpperCase() }))
+    }),
+    { status: 200, headers: { 'content-type': 'application/json' } }
+  )
+}
+
+function claudeListing(): AgentSessionModelCatalogResult {
+  return {
+    origin: 'probe',
+    fetchedAt: 1,
+    models: [
+      {
+        id: 'opus',
+        label: 'Opus',
+        resolvedModel: 'claude-opus-5-5',
+        isDefault: true,
+        efforts: [{ value: 'high', label: 'High' }]
+      },
+      { id: 'haiku', label: 'Haiku', isDefault: false, efforts: [] }
+    ]
+  }
+}
+
+describe('APIMes agents', () => {
+  it('leaves only Claude Code and Codex enabled', () => {
+    expect(filterEnabledTuiAgents(['claude', 'codex', 'grok', 'opencode', 'copilot'])).toEqual([
+      'claude',
+      'codex'
+    ])
+    expect(isTuiAgentEnabled('grok')).toBe(false)
+    expect(isTuiAgentEnabled('codex', ['codex'])).toBe(false)
+    setMesUpstreamTestMode(true)
+    expect(filterEnabledTuiAgents(['claude', 'grok'])).toEqual(['claude', 'grok'])
+  })
+})
+
+describe('parseApimesModels', () => {
+  it('keeps every model with its display name, once each', () => {
+    expect(
+      parseApimesModels({
+        data: [
+          { id: 'gpt-6-sol', display_name: 'GPT-6 Sol' },
+          { id: 'gpt-image-2.6-flare' },
+          { id: 'gpt-image-2' },
+          { id: 'text-embedding-3' },
+          { id: 'claude-fable-5-2' },
+          { id: 'gpt-6-sol' },
+          { id: '' },
+          {}
+        ]
+      })
+    ).toEqual([
+      { id: 'gpt-6-sol', label: 'GPT-6 Sol' },
+      { id: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
+      { id: 'gpt-image-2', label: 'gpt-image-2' },
+      { id: 'text-embedding-3', label: 'text-embedding-3' },
+      { id: 'claude-fable-5-2', label: 'claude-fable-5-2' }
+    ])
+    expect(parseApimesModels(null)).toEqual([])
+    expect(parseApimesModels({ data: 'x' })).toEqual([])
+  })
+})
+
+describe('createApimesModelList', () => {
+  it('asks APIMes with the signed-in key and caches the answer', async () => {
+    const requests: { url: string; authorization: string | null }[] = []
+    let ids = ['gpt-6-sol']
+    const fetch = vi.fn(async (url: string, init: RequestInit) => {
+      requests.push({ url, authorization: new Headers(init.headers).get('Authorization') })
+      return modelsResponse(ids)
+    })
+    let now = 0
+    const list = createApimesModelList({
+      claudeEnv: () => SIGNED_IN,
+      baseUrl: () => BASE,
+      fetch,
+      now: () => now
+    })
+    expect(await list.current()).toEqual([{ id: 'gpt-6-sol', label: 'GPT-6-SOL' }])
+    expect(requests).toEqual([{ url: `${BASE}/v1/models`, authorization: 'Bearer sk-apimes-1' }])
+    await list.current()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    // Stale: the old list answers while the refresh runs.
+    now = 11 * 60_000
+    ids = ['gpt-6-sol', 'gpt-6.2-astra']
+    expect(await list.current()).toHaveLength(1)
+    await vi.waitFor(async () => expect(await list.current()).toHaveLength(2))
+  })
+
+  it('is null when Mes is not signed in to this APIMes', async () => {
+    const fetch = vi.fn(async () => modelsResponse([]))
+    const list = createApimesModelList({
+      claudeEnv: () => ({ ANTHROPIC_BASE_URL: 'https://other.example', ANTHROPIC_AUTH_TOKEN: 'k' }),
+      baseUrl: () => BASE,
+      fetch
+    })
+    expect(await list.current()).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the agent list alone when APIMes fails', async () => {
+    const list = createApimesModelList({
+      claudeEnv: () => SIGNED_IN,
+      baseUrl: () => BASE,
+      fetch: async () => new Response('', { status: 502 })
+    })
+    expect(await list.current()).toEqual([])
+  })
+})
+
+describe('withApimesModelRows', () => {
+  const models = [
+    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
+    { id: 'HAIKU', label: 'Haiku' },
+    { id: 'gpt-6-sol', label: 'GPT-6 Sol' }
+  ]
+
+  it('appends the models the agent does not list itself', () => {
+    const result = withApimesModelRows('claude', claudeListing(), models)
+    expect(result.origin !== 'unknown' && result.models.map((row) => row.id)).toEqual([
+      'opus',
+      'haiku',
+      'gpt-6-sol'
+    ])
+    const added = result.origin !== 'unknown' ? result.models[2] : null
+    expect(added).toEqual({
+      id: 'gpt-6-sol',
+      label: 'GPT-6 Sol',
+      description: 'APIMes',
+      isDefault: false,
+      efforts: []
+    })
+  })
+
+  it('changes nothing for other agents, unknown catalogs or no list', () => {
+    const listing = claudeListing()
+    expect(withApimesModelRows('grok', listing, models)).toBe(listing)
+    expect(withApimesModelRows('claude', listing, null)).toBe(listing)
+    const unknown: AgentSessionModelCatalogResult = { origin: 'unknown' }
+    expect(withApimesModelRows('codex', unknown, models)).toBe(unknown)
+  })
+})
+
+describe('withApimesModels', () => {
+  it('extends read and prepareSaved answers for Claude Code and Codex', async () => {
+    const read = vi.fn(async (_params: { agent: string }) => claudeListing())
+    const service = { read, prepareSaved: read }
+    const wrapped = withApimesModels(service, {
+      current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }]
+    })
+    for (const answer of [
+      await wrapped.read({ agent: 'codex' }),
+      await wrapped.prepareSaved({ agent: 'claude' })
+    ]) {
+      expect(answer.origin !== 'unknown' && answer.models.at(-1)?.id).toBe('gpt-6-sol')
+    }
+    const other = await wrapped.read({ agent: 'grok' })
+    expect(other.origin !== 'unknown' && other.models).toHaveLength(2)
+  })
+
+  it('is the upstream service in upstream mode', () => {
+    setMesUpstreamTestMode(true)
+    const service = { read: vi.fn(async () => claudeListing()), prepareSaved: vi.fn() }
+    expect(withApimesModels(service, { current: async () => null })).toBe(service)
+  })
+})
