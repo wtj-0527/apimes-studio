@@ -26,7 +26,7 @@ export function registerMesApimesHandlers(store: Store): void {
     lazy.handle('mesApimes:connectKey', (_event, apiKey: unknown) =>
       service.connectApimesWithKey(store, Text.parse(apiKey))
     )
-    lazy.handle('mesApimes:disconnect', () => service.disconnectApimes(store))
+    lazy.handle('mesApimes:disconnect', () => service.signOutApimes(store))
     lazy.handle('mesApimes:getUsage', () => service.readApimesUsage(store))
   })
 }
