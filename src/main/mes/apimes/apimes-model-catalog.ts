@@ -1,6 +1,7 @@
 // Mes fork layer (docs/mes/FORK.md): the model pickers of the agents APIMes carries (Claude Code,
 // Codex) list every model the signed-in APIMes key serves (GET /v1/models), after the agent's own
-// listing, unfiltered. APIMes routes /v1/messages and /v1/responses to either platform, so each agent can run
+// listing, unfiltered. With no listing from the agent (its CLI not installed yet), the picker lists
+// the agent's built-in names and then APIMes's models instead of the built-in names alone. APIMes routes /v1/messages and /v1/responses to either platform, so each agent can run
 // every model. Only the catalog answer changes; the agent's listing and its stored catalog are
 // left as upstream keeps them. No Electron imports: the catalog may run in the orcad daemon.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
@@ -9,6 +10,8 @@ import { apimesBaseUrl, readApimesKey } from '../../../shared/mes/apimes/apimes-
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import type { AgentModelCatalogService } from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
+import { getAgentSessionOptionCatalog } from '../../../shared/agent-session/options/agent-session-option-catalog'
+import { agentPickerModelFromCatalogModel } from '../../../shared/agent-launch/picker/agent-launch-picker-catalog'
 
 const MODELS_PATH = '/v1/models'
 /** The list changes when the plan changes; a picker opened within this window reuses it. */
@@ -115,21 +118,50 @@ function apimesModelOption(model: ApimesModel): AgentSessionModelOption {
   return { id: model.id, label: model.label, description: 'APIMes', isDefault: false, efforts: [] }
 }
 
+/** The agent's built-in model names (Fable, Opus, … for Claude Code), as rows naming no default. */
+function builtInModelRows(agent: string): AgentSessionModelOption[] {
+  const catalog = getAgentSessionOptionCatalog(agent)
+  return (catalog?.models ?? []).map((model) => ({
+    ...agentPickerModelFromCatalogModel(model),
+    isDefault: false
+  }))
+}
+
 export function withApimesModelRows(
   agent: string,
   result: AgentSessionModelCatalogResult,
-  models: readonly ApimesModel[] | null
+  models: readonly ApimesModel[] | null,
+  now: () => number = Date.now
 ): AgentSessionModelCatalogResult {
-  if (!APIMES_AGENTS.includes(agent) || result.origin === 'unknown' || !models?.length) {
+  if (!APIMES_AGENTS.includes(agent) || !models?.length) {
     return result
   }
-  const listed = new Set(
-    result.models.flatMap((row) => [row.id, row.resolvedModel ?? ''].map((id) => id.toLowerCase()))
-  )
-  const extra = models.filter((model) => !listed.has(model.id.toLowerCase()))
+  if (result.origin === 'unknown') {
+    // No listing from the agent's CLI (not installed yet, or still listing): the picker would
+    // offer only the built-in names. APIMes's list stands in, after those names; no row is the
+    // default, so nothing guesses the model a chat launches with. Status fields stay as they were.
+    const builtIn = builtInModelRows(agent)
+    return {
+      ...result,
+      origin: 'probe',
+      fetchedAt: now(),
+      models: [...builtIn, ...unlisted(builtIn, models).map(apimesModelOption)]
+    }
+  }
+  const extra = unlisted(result.models, models)
   return extra.length === 0
     ? result
     : { ...result, models: [...result.models, ...extra.map(apimesModelOption)] }
+}
+
+function unlisted(
+  rows: readonly AgentSessionModelOption[],
+  models: readonly ApimesModel[]
+): readonly ApimesModel[] {
+  const listed = new Set(
+    rows.flatMap((row) => [row.id, row.resolvedModel ?? ''].map((id) => id.toLowerCase()))
+  )
+  return models.filter((model) => !listed.has(model.id.toLowerCase()))
 }
 
 /** The catalog service, with APIMes's models after Claude Code's and Codex's own. */
@@ -141,15 +173,16 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
     return service
   }
   const extend = async (
-    agent: string,
+    params: { agent: string; verifiedOnly?: boolean },
     result: AgentSessionModelCatalogResult
   ): Promise<AgentSessionModelCatalogResult> =>
-    APIMES_AGENTS.includes(agent) && result.origin !== 'unknown'
-      ? withApimesModelRows(agent, result, await list.current().catch(() => null))
+    // A verified-only read asks what the agent itself listed; APIMes's rows prove nothing there.
+    APIMES_AGENTS.includes(params.agent) && !(params.verifiedOnly && result.origin === 'unknown')
+      ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
       : result
   return {
     ...service,
-    read: async (params) => extend(params.agent, await service.read(params)),
-    prepareSaved: async (params) => extend(params.agent, await service.prepareSaved(params))
+    read: async (params) => extend(params, await service.read(params)),
+    prepareSaved: async (params) => extend(params, await service.prepareSaved(params))
   }
 }

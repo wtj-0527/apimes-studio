@@ -156,12 +156,30 @@ describe('withApimesModelRows', () => {
     })
   })
 
-  it('changes nothing for other agents, unknown catalogs or no list', () => {
+  it('changes nothing for other agents or without an APIMes list', () => {
     const listing = claudeListing()
     expect(withApimesModelRows('grok', listing, models)).toBe(listing)
     expect(withApimesModelRows('claude', listing, null)).toBe(listing)
     const unknown: AgentSessionModelCatalogResult = { origin: 'unknown' }
-    expect(withApimesModelRows('codex', unknown, models)).toBe(unknown)
+    expect(withApimesModelRows('claude', unknown, null)).toBe(unknown)
+    expect(withApimesModelRows('grok', unknown, models)).toBe(unknown)
+  })
+
+  it('lists the built-in names and then every APIMes model when the agent lists none', () => {
+    const unknown: AgentSessionModelCatalogResult = { origin: 'unknown', listingInProgress: true }
+    const result = withApimesModelRows('claude', unknown, models, () => 42)
+    expect(result.origin).toBe('probe')
+    if (result.origin === 'unknown') {
+      return
+    }
+    expect(result.fetchedAt).toBe(42)
+    expect(result.listingInProgress).toBe(true)
+    const ids = result.models.map((row) => row.id)
+    expect(ids.slice(0, 4)).toEqual(['fable', 'opus', 'sonnet', 'haiku'])
+    // HAIKU is the built-in haiku already; the rest of APIMes's list follows.
+    expect(ids.slice(4)).toEqual(['claude-opus-5-5', 'gpt-6-sol'])
+    // Nothing is presented as the default model.
+    expect(result.models.some((row) => row.isDefault)).toBe(false)
   })
 })
 
@@ -180,6 +198,26 @@ describe('withApimesModels', () => {
     }
     const other = await wrapped.read({ agent: 'grok' })
     expect(other.origin !== 'unknown' && other.models).toHaveLength(2)
+  })
+
+  it('answers an unlisted agent with APIMes models, but not a verified-only read', async () => {
+    const read = vi.fn(
+      async (_params: {
+        agent: string
+        verifiedOnly?: boolean
+      }): Promise<AgentSessionModelCatalogResult> => ({
+        origin: 'unknown'
+      })
+    )
+    const wrapped = withApimesModels(
+      { read, prepareSaved: read },
+      {
+        current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }]
+      }
+    )
+    const shown = await wrapped.read({ agent: 'claude' })
+    expect(shown.origin !== 'unknown' && shown.models.at(-1)?.id).toBe('gpt-6-sol')
+    expect((await wrapped.read({ agent: 'claude', verifiedOnly: true })).origin).toBe('unknown')
   })
 
   it('is the upstream service in upstream mode', () => {
