@@ -12,7 +12,6 @@ import type { AgentSessionModelOption } from '../../../shared/agent-session/opti
 import type { AgentModelCatalogService } from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import { getAgentSessionOptionCatalog } from '../../../shared/agent-session/options/agent-session-option-catalog'
 import { agentPickerModelFromCatalogModel } from '../../../shared/agent-launch/picker/agent-launch-picker-catalog'
-import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 
 const MODELS_PATH = '/v1/models'
 /** The list changes when the plan changes; a picker opened within this window reuses it. */
@@ -121,7 +120,7 @@ function apimesModelOption(model: ApimesModel): AgentSessionModelOption {
 
 /** The agent's built-in model names (Fable, Opus, … for Claude Code), as rows naming no default. */
 function builtInModelRows(agent: string): AgentSessionModelOption[] {
-  const catalog = getAgentSessionOptionCatalog(agent as AgentType)
+  const catalog = getAgentSessionOptionCatalog(agent)
   return (catalog?.models ?? []).map((model) => ({
     ...agentPickerModelFromCatalogModel(model),
     isDefault: false
