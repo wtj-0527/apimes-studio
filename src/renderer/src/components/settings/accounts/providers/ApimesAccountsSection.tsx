@@ -7,12 +7,14 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ApimesUsagePlans } from './ApimesUsagePlans'
 import {
   APIMES_PURCHASE_URL,
+  APIMES_USAGE_POLL_MS,
   type ApimesDeviceCode,
   type ApimesStatus,
   type ApimesUsage
@@ -106,9 +108,6 @@ export function ApimesAccountsSection(): React.JSX.Element {
       (next) => {
         if (!cancelled) {
           setStatus(next)
-          if (next.connected) {
-            void refreshUsage()
-          }
         }
       },
       (caught: unknown) => !cancelled && setError(messageOf(caught))
@@ -117,14 +116,28 @@ export function ApimesAccountsSection(): React.JSX.Element {
       cancelled = true
       loginAbort.current?.abort()
     }
-  }, [refreshUsage])
+  }, [])
+
+  // Same cadence as the status bar: an open settings page must not keep showing hours-old usage.
+  // Fetches at once on sign-in or a key change, then every APIMES_USAGE_POLL_MS while visible.
+  const signedInKey = status?.connected ? (status.keyHint ?? '') : null
+  useEffect(() => {
+    if (signedInKey === null) {
+      return
+    }
+    return installWindowVisibilityInterval({
+      run: () => void refreshUsage(),
+      intervalMs: APIMES_USAGE_POLL_MS,
+      slowWhileUnfocused: true
+    })
+  }, [signedInKey, refreshUsage])
 
   const connected = (next: ApimesStatus): void => {
     setStatus(next)
     setLogin(null)
     setKeyDraft('')
     setError(null)
-    void refreshUsage()
+    // The usage poll effect fetches at once for the newly signed-in key.
   }
 
   const signIn = (): void => {

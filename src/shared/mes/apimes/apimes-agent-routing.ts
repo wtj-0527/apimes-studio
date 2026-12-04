@@ -7,6 +7,8 @@
 export const APIMES_DEFAULT_BASE_URL = 'https://www.apimes.com'
 /** Where people buy or renew a Token Plan. */
 export const APIMES_PURCHASE_URL = 'https://www.apimes.com/token-plan'
+/** Usage is a request to APIMes, so views refresh it far less often than the local key status. */
+export const APIMES_USAGE_POLL_MS = 5 * 60_000
 
 /** Claude Code reads these; ANTHROPIC_AUTH_TOKEN is sent as a bearer token without a key prompt. */
 export const CLAUDE_BASE_URL_ENV = 'ANTHROPIC_BASE_URL'
