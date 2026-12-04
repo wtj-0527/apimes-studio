@@ -1,6 +1,6 @@
 // Mes fork layer (docs/mes/FORK.md): the model pickers of the agents APIMes carries (Claude Code,
 // Codex) list every model the signed-in APIMes key serves (GET /v1/models), after the agent's own
-// listing. APIMes routes /v1/messages and /v1/responses to either platform, so each agent can run
+// listing, unfiltered. APIMes routes /v1/messages and /v1/responses to either platform, so each agent can run
 // every model. Only the catalog answer changes; the agent's listing and its stored catalog are
 // left as upstream keeps them. No Electron imports: the catalog may run in the orcad daemon.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
@@ -18,8 +18,6 @@ const RETRY_MS = 60_000
 /** A picker waits at most this long for the first list of a key, then shows the agent's own. */
 const FIRST_WAIT_MS = 5_000
 const REQUEST_TIMEOUT_MS = 15_000
-/** Not chat models: an agent cannot run them. */
-const NOT_CHAT_MODEL = /(^|[-_.])(image|embeddings?|tts|whisper|dall-e|moderation)([-_.]|$)/i
 
 export type ApimesModel = { id: string; label: string }
 
@@ -36,7 +34,7 @@ export function parseApimesModels(body: unknown): ApimesModel[] {
   const models: ApimesModel[] = []
   for (const row of rows) {
     const id = isRecord(row) && typeof row.id === 'string' ? row.id.trim() : ''
-    if (!isRecord(row) || !id || seen.has(id) || NOT_CHAT_MODEL.test(id)) {
+    if (!isRecord(row) || !id || seen.has(id)) {
       continue
     }
     seen.add(id)

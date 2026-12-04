@@ -58,7 +58,7 @@ Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/sta
 
 APIMes is the only AI provider, and it carries only Claude Code and Codex. `isTuiAgentEnabled` and `filterEnabledTuiAgents` treat every other agent as disabled, so pickers, the new-tab menu, automations and the default agent offer only those two.
 
-While Mes is signed in to APIMes, Claude Code's and Codex's model pickers list every chat model the key serves (`GET /v1/models`, image and embedding models left out) after the agent's own models. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes.
+While Mes is signed in to APIMes, Claude Code's and Codex's model pickers list every model the key serves (`GET /v1/models`, unfiltered) after the agent's own models. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes.
 
 ## Tests
 

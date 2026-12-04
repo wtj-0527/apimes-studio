@@ -59,7 +59,7 @@ describe('APIMes agents', () => {
 })
 
 describe('parseApimesModels', () => {
-  it('keeps chat models with their display names, once each', () => {
+  it('keeps every model with its display name, once each', () => {
     expect(
       parseApimesModels({
         data: [
@@ -75,6 +75,9 @@ describe('parseApimesModels', () => {
       })
     ).toEqual([
       { id: 'gpt-6-sol', label: 'GPT-6 Sol' },
+      { id: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
+      { id: 'gpt-image-2', label: 'gpt-image-2' },
+      { id: 'text-embedding-3', label: 'text-embedding-3' },
       { id: 'claude-fable-5-2', label: 'claude-fable-5-2' }
     ])
     expect(parseApimesModels(null)).toEqual([])
