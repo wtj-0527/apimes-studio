@@ -13,6 +13,7 @@ import {
 } from '../../../../agent/agent-launch-picker-drafts'
 import { agentMenuRowSupportsChat } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { apimesChatPickerShowsAgentTabs } from '../../../../../../../shared/mes/apimes/apimes-agents'
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
 import type {
   AgentPickerDraft,
@@ -213,7 +214,7 @@ function HarnessSwitcherBody({
         }
       }}
     >
-      {chatEntries.length > 0 ? (
+      {chatEntries.length > 0 && apimesChatPickerShowsAgentTabs() ? (
         <AgentPickerAgentTabs
           entries={chatEntries}
           pane={currentPaneAgent}

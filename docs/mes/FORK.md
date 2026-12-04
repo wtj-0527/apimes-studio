@@ -60,6 +60,8 @@ APIMes is the only AI provider, and it carries only Claude Code and Codex. `isTu
 
 While Mes is signed in to APIMes, Claude Code's and Codex's model pickers list every model the key serves (`GET /v1/models`, unfiltered) after the agent's own models. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes.
 
+The chat composer's model picker drops Orca's agent tabs (`apimesChatPickerShowsAgentTabs`): it lists the chat agent's models, which already include every APIMes model. The launch picker keeps its tabs to choose Claude Code or Codex.
+
 ## Tests
 
 Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-mes-upstream-mode.ts` puts the Mes layers in "upstream mode" for them (`src/shared/branding/mes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. Mes tests (`src/shared/branding/*.test.ts`) switch it off and assert Mes behavior.
