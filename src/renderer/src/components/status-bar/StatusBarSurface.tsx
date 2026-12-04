@@ -95,8 +95,11 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips. */}
-      <ApimesStatusBarUsage />
+      {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips. Like upstream's
+          usage area it takes the free width, so the segments after it stay at the right edge. */}
+      <div className="flex min-w-0 flex-1 items-center">
+        <ApimesStatusBarUsage />
+      </div>
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
