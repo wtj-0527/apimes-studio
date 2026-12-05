@@ -23,6 +23,7 @@ import { describeWslProcessFailure } from '../../../../wsl/execution/wsl-process
 import { admitWslTranscriptPath } from '../../../../native-chat/transcript-filesystem/wsl-transcript-running-admission'
 import { AI_VAULT_SCAN_ISSUE_COPY } from '../../../../../shared/ai-vault/scanning/ai-vault-scan-issue-copy'
 import type { OpenCodeWslRuntime } from './session-scanner-opencode-wsl-runtime'
+import { orcaShareDirName } from '../../../../../shared/branding/mes-machine-names'
 
 const preparation = new Map<string, { value: OpenCodeWslRuntime; expires: number }>()
 const downloads = new Map<ServerTarget, Promise<string>>()
@@ -160,7 +161,7 @@ async function prepare(
     }
     // Reuse SSH runtime-store validation; leave legacy vault-sqlite Bun installations untouched.
     const host = getRemoteHostPlatform(arch === 'x86_64' ? 'linux-x64' : 'linux-arm64')
-    const runtimeDir = nodeRuntimeStoreDir(host, `${home}/.cache/orca`, target)
+    const runtimeDir = nodeRuntimeStoreDir(host, `${home}/.cache/${orcaShareDirName()}`, target)
     executable = posixNodeRuntimeExecutable(host, runtimeDir)
     const probe = await run({
       script: probeRemoteNodeRuntimeCommand(host, runtimeDir, target),

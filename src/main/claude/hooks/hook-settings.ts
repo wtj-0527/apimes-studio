@@ -171,12 +171,9 @@ export function getWindowsManagedLifecycleHook(scriptPath: string): HookCommandC
 }
 
 function getWindowsPowerShellLifecycleCommand(scriptPath: string): string {
-  const scriptFileName = win32.basename(scriptPath)
-  const quotedRelativePath = quotePowerShellLiteral(
-    `${orcaHomeDirName()}\\agent-hooks\\${scriptFileName}`
-  )
+  const hookPath = `${orcaHomeDirName()}\\agent-hooks\\${win32.basename(scriptPath)}`
   return (
-    `$scriptPath = Join-Path $env:USERPROFILE ${quotedRelativePath}; ` +
+    `$scriptPath = Join-Path $env:USERPROFILE ${quotePowerShellLiteral(hookPath)}; ` +
     'if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; ' +
     "[Console]::In.ReadToEnd() | Out-Null; Write-Output '{}'; exit 0"
   )

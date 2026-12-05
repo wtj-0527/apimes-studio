@@ -746,6 +746,10 @@ jobs:
     # Why ARM: source-only: tagged checkout plus in-process vitest, no docker or browser.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
+    # Mes: the fork carries no upstream vX.Y.Z tags; installed APIMes Studio builds come from the
+    # rolling apimes-nightly release (docs/mes/FORK.md), so that is the build to upgrade from.
+    env:
+      ORCA_CROSS_VERSION_BASELINE_REF: apimes-nightly
 
     steps:
       # Fetch tags/full history for newest-release skew; shallow unit shards cannot supply it.

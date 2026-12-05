@@ -4,7 +4,7 @@
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { ownHomePath } from '../mes/mes-machine-paths'
 import { join, resolve } from 'node:path'
 import { writeSecureFile } from '../../shared/secure-storage/secure-file'
 import { announceBotToolCredentialsEnded } from './bot-tool-credential-ended'
@@ -22,7 +22,6 @@ import {
   BotToolOAuthRecordSchema,
   type BotToolOAuthRecord
 } from './tool-oauth/bot-tool-oauth-record'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 export type { BotToolOAuthRecord }
 
@@ -51,8 +50,7 @@ export function useBotToolCredentialsRoot(root: string | null): void {
   rootOverride = root
 }
 
-const credentialsRoot = (): string =>
-  rootOverride ?? join(homedir(), orcaHomeDirName(), 'bot-tool-credentials')
+const credentialsRoot = (): string => rootOverride ?? ownHomePath('bot-tool-credentials')
 
 export const botToolCredentialsPath = (folder: string): string =>
   join(
