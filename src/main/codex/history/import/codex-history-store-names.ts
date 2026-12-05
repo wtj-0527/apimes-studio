@@ -17,7 +17,7 @@ export async function readEntries(folder: string): Promise<Dirent[]> {
   }
 }
 
-// `.orca-import-<runId>-…tmp`: staged by an import, removed by its publish or by a later sweep.
+// `.apimes-studio-import-<runId>-…tmp`: staged by an import, removed by its publish or by a later sweep.
 // Mes fork layer: this app's staging prefix, and Orca's from an earlier build.
 const IMPORT_STAGED_COPY = new RegExp(
   `^(?:${orcaFileNames('.orca').map(escapeForRegExp).join('|')})-import-([^-]+)-.+\\.tmp$`

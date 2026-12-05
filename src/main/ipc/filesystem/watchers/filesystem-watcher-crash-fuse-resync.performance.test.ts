@@ -14,7 +14,7 @@ import { notifyMainWindowBecameVisible } from '../../../window/visibility/main-w
 // Why every input: a windowless launch keeps resyncing, and an inherited E2E variable would make every launch windowless.
 function stubLaunch(background: boolean): void {
   vi.stubEnv('APIMES_STUDIO_BACKGROUND_LAUNCH', background ? '1' : '')
-  vi.stubEnv('APIMES_STUDIO_ORCAD_SIDECAR', '')
+  vi.stubEnv('APIMES_STUDIO_DAEMON_SIDECAR', '')
   vi.stubEnv('APIMES_STUDIO_E2E_HEADLESS', '')
   vi.stubEnv('APIMES_STUDIO_E2E_HEADFUL', '')
 }

@@ -28,8 +28,8 @@ import {
 } from './orcad-migration-dormant-state-validation'
 
 export { MAX_ORCAD_MIGRATION_FOLDER_WORKSPACES, MAX_ORCAD_MIGRATION_REPOSITORIES }
-export const ORCAD_MIGRATION_MANIFEST_VERSION = 1 as const
-export type OrcadMigrationManifestVersion = typeof ORCAD_MIGRATION_MANIFEST_VERSION
+export const APIMES_DAEMON_MIGRATION_MANIFEST_VERSION = 1 as const
+export type OrcadMigrationManifestVersion = typeof APIMES_DAEMON_MIGRATION_MANIFEST_VERSION
 export const MAX_ORCAD_MIGRATION_MANIFEST_BYTES = 768 * 1024
 export const MAX_ORCAD_MIGRATION_PROJECT_GROUPS = 4_096
 export const MAX_ORCAD_MIGRATION_IMPORT_RECEIPTS = 64
@@ -38,7 +38,7 @@ export function parseOrcadMigrationManifest(value: unknown): OrcadMigrationManif
   if (!isRecord(value)) {
     throw new Error('orcad_migration_manifest_invalid')
   }
-  if (value.version !== ORCAD_MIGRATION_MANIFEST_VERSION) {
+  if (value.version !== APIMES_DAEMON_MIGRATION_MANIFEST_VERSION) {
     throw new Error('orcad_migration_manifest_version_unsupported')
   }
   const migrationId = requiredString(value.migrationId, 'migrationId')
@@ -50,7 +50,7 @@ export function parseOrcadMigrationManifest(value: unknown): OrcadMigrationManif
     throw new Error('orcad_migration_manifest_digest_invalid')
   }
   const manifest: OrcadMigrationManifest = {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId,
     createdAt,
     source,
@@ -262,7 +262,7 @@ function isMigratedFolderWorkspace(value: unknown): value is FolderWorkspace {
 }
 
 function parseReceipt(value: unknown): OrcadMigrationImportReceipt {
-  if (!isRecord(value) || value.version !== ORCAD_MIGRATION_MANIFEST_VERSION) {
+  if (!isRecord(value) || value.version !== APIMES_DAEMON_MIGRATION_MANIFEST_VERSION) {
     throw new Error('orcad_migration_receipt_invalid')
   }
   const manifestSha256 = requiredString(value.manifestSha256, 'receipt.manifestSha256')
@@ -270,7 +270,7 @@ function parseReceipt(value: unknown): OrcadMigrationImportReceipt {
     throw new Error('orcad_migration_receipt_digest_invalid')
   }
   return {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId: requiredString(value.migrationId, 'receipt.migrationId'),
     manifestSha256,
     source: parseSource(value.source),

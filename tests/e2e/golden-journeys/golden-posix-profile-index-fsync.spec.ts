@@ -11,7 +11,7 @@ test('recreates a fresh profile index on disk with a restrictive umask @posix-pr
   orcaPage
 }) => {
   const userDataDir = await electronApp.evaluate(({ app }) => app.getPath('userData'))
-  const indexPath = path.join(userDataDir, 'orca-profile-index.json')
+  const indexPath = path.join(userDataDir, 'apimes-studio-profile-index.json')
   // Clear owner-write in the umask to reproduce r+ fsync failing with EACCES.
   const originalUmask = await electronApp.evaluate(() => process.umask(0o200))
 

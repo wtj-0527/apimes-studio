@@ -2,11 +2,11 @@ const { createHash } = require('node:crypto')
 const { existsSync, lstatSync, readFileSync, readdirSync } = require('node:fs')
 const { basename, join, relative, sep } = require('node:path')
 const {
-  ORCAD_MOBILE_WEB_MANIFEST,
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
   isSafeOrcadPackagedCommonPath,
   orcadMobileWebAssetFilenames,
   orcadTemplateCommonFilenames,
@@ -19,7 +19,7 @@ const {
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts')
 const {
   COMPAT_SERVER_TARGETS,
-  ORCAD_TEMPLATE_TARGETS,
+  APIMES_DAEMON_TEMPLATE_TARGETS,
   pinnedNodeRuntimeAsset
 } = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
 
@@ -32,7 +32,7 @@ function sha256(path) {
 }
 
 function readManifest(templateDir) {
-  const path = join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  const path = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
@@ -126,7 +126,7 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
   if (packagedBrowser && (targetManifest.packagedBrowser !== true || !hasBrowserName)) {
     throw new Error(`[verify-packaged-orcad-template] ${target} packagedBrowser is invalid`)
   }
-  const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
+  const targetDir = join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target)
   for (const filename of expectedFiles) {
     verifyFile(
       join(filename === packagedRipgrep ? resourcesDir : targetDir, ...filename.split('/')),
@@ -134,10 +134,14 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
       `${target} ${filename}`
     )
   }
-  requireContent(join(targetDir, ORCAD_SERVER_TARGET_FILENAME), target, `${target} server target`)
+  requireContent(
+    join(targetDir, APIMES_DAEMON_SERVER_TARGET_FILENAME),
+    target,
+    `${target} server target`
+  )
   if (!standalone) {
     requireContent(
-      join(targetDir, ORCAD_NODE_RUNTIME_MARKER_FILENAME),
+      join(targetDir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME),
       pinnedNodeRuntimeAsset(target).executableSha256,
       `${target} runtime reference`
     )
@@ -166,7 +170,7 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
 }
 
 /** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
-function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARGETS) {
+function verifyPackagedOrcadTemplate(resourcesDir, targets = APIMES_DAEMON_TEMPLATE_TARGETS) {
   const templateDir = join(resourcesDir, 'orcad-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4, 5, 6].includes(manifest.schemaVersion)) {
@@ -204,11 +208,14 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARG
     }
     return join(templateDir, ...filename.split('/'))
   }
-  const pageManifest = resolveCommonPath(ORCAD_MOBILE_WEB_MANIFEST)
+  const pageManifest = resolveCommonPath(APIMES_DAEMON_MOBILE_WEB_MANIFEST)
   verifyFile(
     pageManifest,
-    requireSha256(commonSha256[ORCAD_MOBILE_WEB_MANIFEST], `${ORCAD_MOBILE_WEB_MANIFEST} checksum`),
-    ORCAD_MOBILE_WEB_MANIFEST
+    requireSha256(
+      commonSha256[APIMES_DAEMON_MOBILE_WEB_MANIFEST],
+      `${APIMES_DAEMON_MOBILE_WEB_MANIFEST} checksum`
+    ),
+    APIMES_DAEMON_MOBILE_WEB_MANIFEST
   )
   const mobileWebAssets = orcadMobileWebAssetFilenames(readFileSync(pageManifest, 'utf8'))
   const commonFilenames = standalone
@@ -239,7 +246,7 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARG
   const expectedTargets = [...targets, ...compatTargets]
   requireExactNames(Object.keys(manifestTargets), expectedTargets, 'target manifest inventory')
   requireExactNames(
-    readdirSync(join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR)),
+    readdirSync(join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR)),
     expectedTargets,
     'target directory inventory'
   )

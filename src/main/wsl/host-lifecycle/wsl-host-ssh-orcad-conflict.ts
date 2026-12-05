@@ -13,12 +13,12 @@ import { wslHostAddRefusal } from './wsl-host-add-admission'
 import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
 
 /** Keeps only the `publicKeyB64` value of an orcad key file on stdin; pipe into `head -n 1`. */
-export const ORCAD_PUBLIC_KEY_SED = `sed -n 's/.*"publicKeyB64"[[:space:]]*:[[:space:]]*"\\([A-Za-z0-9+/=]*\\)".*/\\1/p'`
+export const APIMES_DAEMON_PUBLIC_KEY_SED = `sed -n 's/.*"publicKeyB64"[[:space:]]*:[[:space:]]*"\\([A-Za-z0-9+/=]*\\)".*/\\1/p'`
 
 /** `home`'s orcad public key; the private key never leaves the distro. */
 export function orcadPublicKeyCommand(home: string): string {
   // The redirect feeds sed, never head: head would print the file's raw first line.
-  return `${ORCAD_PUBLIC_KEY_SED} < "${home}/${orcaHomeDirName()}/${E2EE_KEYPAIR_FILENAME}" 2>/dev/null | head -n 1`
+  return `${APIMES_DAEMON_PUBLIC_KEY_SED} < "${home}/${orcaHomeDirName()}/${E2EE_KEYPAIR_FILENAME}" 2>/dev/null | head -n 1`
 }
 
 const READ_PUBLIC_KEY = orcadPublicKeyCommand('$HOME')

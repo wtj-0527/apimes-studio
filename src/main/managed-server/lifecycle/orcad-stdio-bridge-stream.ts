@@ -1,8 +1,8 @@
 import { Transform, type TransformCallback } from 'node:stream'
 import {
-  ORCAD_STDIO_BRIDGE_NO_NODE,
-  ORCAD_STDIO_BRIDGE_READY,
-  ORCAD_STDIO_BRIDGE_REFUSED,
+  APIMES_DAEMON_STDIO_BRIDGE_NO_NODE,
+  APIMES_DAEMON_STDIO_BRIDGE_READY,
+  APIMES_DAEMON_STDIO_BRIDGE_REFUSED,
   type OrcadStdioBridgeMode
 } from './orcad-stdio-bridge-script'
 
@@ -14,13 +14,13 @@ const NEWLINE = 0x0a
 
 function sentinelOf(line: string): OrcadStdioBridgeSignal | null {
   const trimmed = line.trim()
-  if (trimmed === ORCAD_STDIO_BRIDGE_READY) {
+  if (trimmed === APIMES_DAEMON_STDIO_BRIDGE_READY) {
     return 'ready'
   }
-  if (trimmed.startsWith(ORCAD_STDIO_BRIDGE_REFUSED)) {
+  if (trimmed.startsWith(APIMES_DAEMON_STDIO_BRIDGE_REFUSED)) {
     return 'refused'
   }
-  return trimmed === ORCAD_STDIO_BRIDGE_NO_NODE ? 'no-node' : null
+  return trimmed === APIMES_DAEMON_STDIO_BRIDGE_NO_NODE ? 'no-node' : null
 }
 
 /** Emit one sentinel signal; pass bytes only after ready, never after refused/no-node. */

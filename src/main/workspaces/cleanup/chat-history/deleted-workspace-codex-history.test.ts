@@ -209,16 +209,19 @@ describe('sweepDeletedWorkspaceChatHistory with Codex rollouts', () => {
       const sharedArchived = write(join(account, 'archived_sessions', NAME('1')), rollout(gone))
       symlinkSync(join(root, 'missing'), join(managed, ...DATED, `${NAME('1')}.zst`))
       const marker = write(
-        join(managed, '.orca-session-copies', '2026', '11', '01', `${NAME('1')}.json`),
+        join(managed, '.apimes-studio-session-copies', '2026', '11', '01', `${NAME('1')}.json`),
         '{}'
       )
       const aside = write(
-        join(managed, ...DATED, `${NAME('1')}.orca-legacy-copy.2`),
+        join(managed, ...DATED, `${NAME('1')}.apimes-studio-legacy-copy.2`),
         rollout(gone, [gone])
       )
-      const asideProbe = write(join(managed, ...DATED, `${NAME('1')}.orca-legacy-copy.probe`), '')
+      const asideProbe = write(
+        join(managed, ...DATED, `${NAME('1')}.apimes-studio-legacy-copy.probe`),
+        ''
+      )
       const unusedReservation = write(
-        join(managed, ...DATED, `${NAME('1')}.orca-legacy-copy.3`),
+        join(managed, ...DATED, `${NAME('1')}.apimes-studio-legacy-copy.3`),
         ''
       )
 

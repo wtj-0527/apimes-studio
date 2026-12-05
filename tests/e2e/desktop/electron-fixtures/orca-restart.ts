@@ -116,7 +116,7 @@ export function createRestartSession(
 
   // Seed completed onboarding on both launches so first-run overlays cannot obscure persistence failures.
   writeFileSync(
-    path.join(userDataDir, 'orca-data.json'),
+    path.join(userDataDir, 'apimes-studio-data.json'),
     `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
   )
 

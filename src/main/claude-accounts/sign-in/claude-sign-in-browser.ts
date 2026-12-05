@@ -6,10 +6,9 @@ import {
   canCopyClaudeSignInLink
 } from '../../../shared/agent-accounts/claude/claude-sign-in-link'
 import type { ClaudeCommandConfig } from './claude-command-process'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 const HELPER_NAME = `${APIMES_STUDIO_DOT}-sign-in-browser`
 const LINK_SUFFIX = '.link'

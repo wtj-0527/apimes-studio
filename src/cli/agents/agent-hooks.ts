@@ -44,7 +44,7 @@ async function getProfileStateLocation(): Promise<ProfileStateOfflineLocation | 
 function legacyProfileStateLocation(): ProfileStateOfflineLocation {
   const userDataPath = getDefaultUserDataPath()
   return {
-    dataFile: join(userDataPath, 'orca-data.json'),
+    dataFile: join(userDataPath, 'apimes-studio-data.json'),
     databaseFile: join(userDataPath, 'profile-state.db'),
     profileId: DEFAULT_LOCAL_ORCA_PROFILE_ID
   }

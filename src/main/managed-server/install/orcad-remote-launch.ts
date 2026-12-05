@@ -1,10 +1,10 @@
 // Redirect detached candidate stdout to its version directory so readiness does not hold SSH open.
 import type { OrcadLaunchEnvEntry } from './orcad-host-transport'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import {
   isWindowsRemoteHost,
@@ -14,15 +14,15 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
-import { ORCAD_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import {
   assertPosixOrcadHost as assertPosixHost,
-  ORCAD_LOG_FILENAME,
-  ORCAD_PID_FILENAME,
-  ORCAD_LAUNCH_MACHINE_COMMAND,
-  ORCAD_PID_MACHINE_FILENAME,
-  ORCAD_READINESS_FILENAME,
-  ORCAD_READINESS_MAX_BYTES,
+  APIMES_DAEMON_LOG_FILENAME,
+  APIMES_DAEMON_PID_FILENAME,
+  APIMES_DAEMON_LAUNCH_MACHINE_COMMAND,
+  APIMES_DAEMON_PID_MACHINE_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
   posixProcessAliveShellFunction,
   posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
@@ -32,7 +32,7 @@ import {
 } from './orcad-remote-pid-marker'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
-import { ORCAD_STOP_REQUEST_FILENAME } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import { APIMES_DAEMON_STOP_REQUEST_FILENAME } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 import { orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
 import {
   captureOrcadLaunchSshSessionCommand,
@@ -40,10 +40,10 @@ import {
   writeOrcadLaunchSshSessionCommand
 } from './orcad-launch-ssh-session'
 import {
-  ORCAD_E2E_IDLE_TIMEOUT_ENV,
+  APIMES_DAEMON_E2E_IDLE_TIMEOUT_ENV,
   readOrcadE2EIdleTimeoutMs
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
-import { ORCAD_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
 
 export type OrcadLaunchSpec = {
   remoteInstallDir: string
@@ -64,20 +64,20 @@ export function orcadManagedLaunchEnv(
 ): [string, string][] {
   const e2eTimeout = readOrcadE2EIdleTimeoutMs(env)
   return [
-    [ORCAD_MANAGED_ACTIVATION_ROOT_ENV, spec.activationRoot],
+    [APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV, spec.activationRoot],
     ...(e2eTimeout === null
       ? []
-      : [[ORCAD_E2E_IDLE_TIMEOUT_ENV, String(e2eTimeout)] satisfies [string, string]])
+      : [[APIMES_DAEMON_E2E_IDLE_TIMEOUT_ENV, String(e2eTimeout)] satisfies [string, string]])
   ]
 }
 
 /** WSL without systemd kills nohup children with wsl.exe --exec; use a separate session. */
 export type OrcadLaunchDetach = 'nohup' | 'setsid'
 
-const ORCAD_SETSID_PID_WAIT_TRIES = 100
+const APIMES_DAEMON_SETSID_PID_WAIT_TRIES = 100
 
 /** Halving V8's 16 MB semi-spaces saves ~30 MB idle RSS; a CLI flag because the heap cannot be resized later. */
-export const ORCAD_RUNTIME_V8_FLAGS = '--max-semi-space-size=8'
+export const APIMES_DAEMON_RUNTIME_V8_FLAGS = '--max-semi-space-size=8'
 
 /** Pass bind explicitly so launch policy cannot change with installed-version defaults. */
 export function orcadLaunchCommand(
@@ -89,16 +89,16 @@ export function orcadLaunchCommand(
   assertPosixHost(host)
   const dir = quotePosixShell(spec.remoteInstallDir)
   // Relative artifact paths reduce command size; every use follows the same-shell cd.
-  const readiness = quotePosixShell(ORCAD_READINESS_FILENAME)
-  const log = quotePosixShell(ORCAD_LOG_FILENAME)
+  const readiness = quotePosixShell(APIMES_DAEMON_READINESS_FILENAME)
+  const log = quotePosixShell(APIMES_DAEMON_LOG_FILENAME)
   // PID writes run outside nohup’s backgrounded cd; reuse one absolute path to stay within command budgets.
   const pidFile = '"$orcad_pid"'
   // Liveness matches runtime argv against the absolute entry or standalone binary path.
   const entry = quotePosixShell(
-    joinRemotePath(host, spec.remoteInstallDir, ORCAD_LAUNCHER_FILENAME)
+    joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   )
   const standalone = quotePosixShell(
-    joinRemotePath(host, spec.remoteInstallDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   const baseDir = remoteDirname(spec.remoteInstallDir.replace(/\/+$/u, ''), host)
   // Tighten only the managed root, never an unrelated custom-slot parent.
@@ -114,9 +114,9 @@ export function orcadLaunchCommand(
     ...orcadManagedLaunchEnv(spec).map(([name, value]) => `${name}=${quotePosixShell(value)}`)
   ]
   return [
-    `orcad_pid=${quotePosixShell(joinRemotePath(host, spec.remoteInstallDir, ORCAD_PID_FILENAME))};`,
+    `orcad_pid=${quotePosixShell(joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_PID_FILENAME))};`,
     // Record the launching machine before detaching; absent boot identity leaves it unverified.
-    `{ ${ORCAD_LAUNCH_MACHINE_COMMAND};}>"$orcad_pid${ORCAD_PID_MACHINE_FILENAME.slice(ORCAD_PID_FILENAME.length)}" 2>/dev/null;`,
+    `{ ${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND};}>"$orcad_pid${APIMES_DAEMON_PID_MACHINE_FILENAME.slice(APIMES_DAEMON_PID_FILENAME.length)}" 2>/dev/null;`,
     ...(recordSession ? [captureOrcadLaunchSshSessionCommand()] : []),
     // Preserve login umask for daemon children creating user files.
     'orcad_login_umask=$(umask);',
@@ -129,13 +129,13 @@ export function orcadLaunchCommand(
     `{ chmod 700 ${privateDirs.map(quotePosixShell).join(' ')} 2>/dev/null || :; } &&`,
     `cd ${dir} &&`,
     `${selectOrcadSlotRuntimeCommand(host, spec.remoteInstallDir, spec.nodePath)} &&`,
-    `if [ -x ${standalone} ]; then orcad_launch_entry=; orcad_launch_v8_flags=; else orcad_launch_entry=${entry}; orcad_launch_v8_flags=${quotePosixShell(ORCAD_RUNTIME_V8_FLAGS)}; fi &&`,
+    `if [ -x ${standalone} ]; then orcad_launch_entry=; orcad_launch_v8_flags=; else orcad_launch_entry=${entry}; orcad_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
     // Truncate so relaunch cannot activate on the previous process’s readiness.
     `: > ${readiness} &&`,
     // Required: truncating redirects retain old file modes.
     `chmod 600 ${readiness} &&`,
     `{ chmod 600 ${pidFile} ${log} 2>/dev/null || :; } &&`,
-    `rm -f ${quotePosixShell(ORCAD_STOP_REQUEST_FILENAME)} &&`,
+    `rm -f ${quotePosixShell(APIMES_DAEMON_STOP_REQUEST_FILENAME)} &&`,
     ...(detach === 'setsid'
       ? setsidLaunchTail(spec, readiness, log, pidFile, launchEnv, hostEnv)
       : [
@@ -167,7 +167,7 @@ function setsidLaunchTail(
   return [
     ...launchEnv,
     // Only WSL setsid launches receive this marker.
-    `${ORCAD_WSL_HOST_ENV}=1`,
+    `${APIMES_DAEMON_WSL_HOST_ENV}=1`,
     ...hostEnv.map(launchEnvAssignment),
     'sh -c \'orcad_detach() { if setsid -f true >/dev/null 2>&1; then setsid -f "$@"; ' +
       'else setsid "$@" & fi; }; orcad_detach "$@"\' orcad-detach',
@@ -176,7 +176,7 @@ function setsidLaunchTail(
     '"$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
     `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)}`,
     `> ${readiness} 2>> ${log} < /dev/null &&`,
-    `orcad_wait=0; while [ ! -s ${pidFile} ] && [ "$orcad_wait" -lt ${ORCAD_SETSID_PID_WAIT_TRIES} ];`,
+    `orcad_wait=0; while [ ! -s ${pidFile} ] && [ "$orcad_wait" -lt ${APIMES_DAEMON_SETSID_PID_WAIT_TRIES} ];`,
     'do sleep 0.05; orcad_wait=$((orcad_wait + 1)); done;',
     `cat ${pidFile}`
   ]
@@ -206,9 +206,9 @@ export function readOrcadReadinessCommand(
 ): string {
   assertPosixHost(host)
   const readiness = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_READINESS_FILENAME)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_READINESS_FILENAME)
   )
-  return `head -c ${ORCAD_READINESS_MAX_BYTES + 1} ${readiness} 2>/dev/null || true`
+  return `head -c ${APIMES_DAEMON_READINESS_MAX_BYTES + 1} ${readiness} 2>/dev/null || true`
 }
 
 /** LIVE/DEAD/UNKNOWN distinguish proven state from missing/denied identity probes.
@@ -220,16 +220,20 @@ export function orcadLivenessProbeCommand(
   if (isWindowsRemoteHost(host)) {
     return orcadWindowsSlotOpCommand(host, remoteInstallDir, 'liveness', [remoteInstallDir])
   }
-  const pidFile = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_PID_FILENAME))
-  const readiness = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_READINESS_FILENAME)
+  const pidFile = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
   )
-  const launcher = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_LAUNCHER_FILENAME))
+  const readiness = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_READINESS_FILENAME)
+  )
+  const launcher = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
+  )
   const server = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_SERVER_ENTRY_FILENAME)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   )
   const standalone = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   return [
     posixProcessAliveShellFunction({ refuseUnverifiable: true }),
@@ -244,25 +248,27 @@ export function orcadLivenessProbeCommand(
     posixSlotProcessScanShellFunction(),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
     'case "$pid" in',
-    `"" ) if [ -e ${pidFile} ] || [ -e ${readiness} ]; then orcad_unnamed; else echo ${ORCAD_NEVER_LAUNCHED}; fi;;`,
+    `"" ) if [ -e ${pidFile} ] || [ -e ${readiness} ]; then orcad_unnamed; else echo ${APIMES_DAEMON_NEVER_LAUNCHED}; fi;;`,
     '*[!0-9]* ) orcad_unnamed;;',
     '* ) if orcad_reused "$pid"; then echo DEAD; elif orcad_alive "$pid"; then echo LIVE; else echo DEAD; fi;;',
     'esac'
   ].join(' ')
 }
 
-export const ORCAD_NEVER_LAUNCHED = 'NEVER_LAUNCHED'
+export const APIMES_DAEMON_NEVER_LAUNCHED = 'NEVER_LAUNCHED'
 
-export type OrcadLiveness = 'LIVE' | 'DEAD' | 'UNKNOWN' | typeof ORCAD_NEVER_LAUNCHED
+export type OrcadLiveness = 'LIVE' | 'DEAD' | 'UNKNOWN' | typeof APIMES_DAEMON_NEVER_LAUNCHED
 
 export function parseOrcadLiveness(output: string): OrcadLiveness {
   const value = output.trim().split('\n').pop()?.trim()
-  return value === 'LIVE' || value === 'DEAD' || value === ORCAD_NEVER_LAUNCHED ? value : 'UNKNOWN'
+  return value === 'LIVE' || value === 'DEAD' || value === APIMES_DAEMON_NEVER_LAUNCHED
+    ? value
+    : 'UNKNOWN'
 }
 
 /** Only DEAD/NEVER_LAUNCHED permit lifecycle changes; UNKNOWN proves nothing. */
 export function orcadLivenessProvenExited(liveness: OrcadLiveness): boolean {
-  return liveness === 'DEAD' || liveness === ORCAD_NEVER_LAUNCHED
+  return liveness === 'DEAD' || liveness === APIMES_DAEMON_NEVER_LAUNCHED
 }
 
 export function orcadLivenessAnswerBlocksGc(output: string): boolean {
@@ -280,7 +286,7 @@ export type OrcadReadinessParse =
 
 /** Treat an unfinished last line as pending; polling can race a candidate stdout append. */
 export function parseOrcadReadinessOutput(raw: string): OrcadReadinessParse {
-  if (Buffer.byteLength(raw, 'utf8') > ORCAD_READINESS_MAX_BYTES) {
+  if (Buffer.byteLength(raw, 'utf8') > APIMES_DAEMON_READINESS_MAX_BYTES) {
     return { state: 'malformed', reason: 'readiness payload exceeds the 256 KiB limit' }
   }
   const lines = raw.split('\n')

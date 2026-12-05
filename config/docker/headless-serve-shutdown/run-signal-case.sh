@@ -80,7 +80,7 @@ if [[ -z "$ready_line" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$APIMES_STUDIO_USER_DATA_PATH/orca-runtime.json" || -e "$XDG_CONFIG_HOME/orca/orca-runtime.json" ]]; then
+if [[ ! -f "$APIMES_STUDIO_USER_DATA_PATH/apimes-studio-runtime.json" || -e "$XDG_CONFIG_HOME/orca/apimes-studio-runtime.json" ]]; then
   ls -la "$APIMES_STUDIO_USER_DATA_PATH" "$XDG_CONFIG_HOME" >&2 || true
   echo "FAIL: serve ignored APIMES_STUDIO_USER_DATA_PATH; its runtime metadata is not in $APIMES_STUDIO_USER_DATA_PATH" >&2
   exit 1

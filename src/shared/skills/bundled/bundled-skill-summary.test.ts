@@ -4,7 +4,7 @@ import { summarizeBundledSkillOutcomes } from './bundled-skill-summary'
 
 const shared = '/fixture-home/.agents/skills/orca-cli'
 const agent = '/fixture-home/.claude/skills/orca-cli'
-const backup = '/fixture-home/.agents/.orca-skill-backups/orca-cli-backup'
+const backup = '/fixture-home/.agents/.apimes-studio-skill-backups/orca-cli-backup'
 const replaced: BundledSkillOpOutcome = { path: shared, kind: 'replace', status: 'done' }
 const linked: BundledSkillOpOutcome = { path: agent, kind: 'link', status: 'done' }
 const restored: BundledSkillOpOutcome = { path: shared, kind: 'restore', status: 'done' }

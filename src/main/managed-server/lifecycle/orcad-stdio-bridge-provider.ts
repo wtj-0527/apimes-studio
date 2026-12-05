@@ -23,7 +23,7 @@ export type OrcadStdioBridgeDependencies = {
   openChannel: (conn: OrcadHostTransport, bridge: OrcadStdioBridge) => Promise<RemoteCommandChannel>
 }
 
-export const ORCAD_STDIO_BRIDGE_DEPENDENCIES: OrcadStdioBridgeDependencies = {
+export const APIMES_DAEMON_STDIO_BRIDGE_DEPENDENCIES: OrcadStdioBridgeDependencies = {
   resolveBridge: resolveOrcadStdioBridge,
   checkBridge: checkOrcadStdioBridge,
   openChannel: openOrcadStdioBridgeChannel
@@ -31,7 +31,7 @@ export const ORCAD_STDIO_BRIDGE_DEPENDENCIES: OrcadStdioBridgeDependencies = {
 
 export class OrcadStdioBridgePortForwardProvider implements SshPortForwardProvider {
   constructor(
-    private readonly dependencies: OrcadStdioBridgeDependencies = ORCAD_STDIO_BRIDGE_DEPENDENCIES
+    private readonly dependencies: OrcadStdioBridgeDependencies = APIMES_DAEMON_STDIO_BRIDGE_DEPENDENCIES
   ) {}
 
   canHandle(conn: SshConnection): boolean {

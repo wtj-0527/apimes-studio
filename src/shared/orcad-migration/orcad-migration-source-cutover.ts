@@ -13,10 +13,10 @@ import type { OrcadMigrationManifest } from './orcad-migration-manifest'
 import { MAX_ORCAD_MIGRATION_DORMANT_ROWS } from './orcad-migration-dormant-value-validation'
 import { isOrcadMigrationLocalWslSource } from './orcad-migration-source-kind'
 
-export const ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION = 1
+export const APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION = 1
 export const MAX_ORCAD_MIGRATION_SOURCE_CUTOVERS = 4
 
-export const ORCAD_MIGRATION_SOURCE_CUTOVER_PHASES = [
+export const APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_PHASES = [
   'source-fenced',
   'destination-staged',
   'destination-committed',
@@ -25,14 +25,14 @@ export const ORCAD_MIGRATION_SOURCE_CUTOVER_PHASES = [
 ] as const
 
 export type OrcadMigrationSourceCutoverPhase =
-  (typeof ORCAD_MIGRATION_SOURCE_CUTOVER_PHASES)[number]
+  (typeof APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_PHASES)[number]
 
 // Accept newer optional journal fields instead of making the whole journal unreadable.
 const CutoverRecordSchema = lazyZodSchema(() =>
   z.object({
-    version: z.literal(ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION),
+    version: z.literal(APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION),
     migrationId: z.string().min(1).max(128),
-    phase: z.enum(ORCAD_MIGRATION_SOURCE_CUTOVER_PHASES),
+    phase: z.enum(APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_PHASES),
     startedAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
     destinationEnvironmentId: z.string().min(1).max(256),

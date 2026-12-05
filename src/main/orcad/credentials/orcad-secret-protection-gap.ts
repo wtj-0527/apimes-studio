@@ -1,8 +1,8 @@
-export const ORCAD_PLAINTEXT_SECRETS_ENV = 'APIMES_STUDIO_HEADLESS_SECRET_STORE'
+export const APIMES_DAEMON_PLAINTEXT_SECRETS_ENV = 'APIMES_STUDIO_HEADLESS_SECRET_STORE'
 
 export function describeOrcadPlaintextOptOut(): string {
   return (
-    `${ORCAD_PLAINTEXT_SECRETS_ENV}=plaintext is set, so Orca's headless server stores ` +
+    `${APIMES_DAEMON_PLAINTEXT_SECRETS_ENV}=plaintext is set, so Orca's headless server stores ` +
     'credentials unencrypted on this host.'
   )
 }

@@ -20,7 +20,7 @@ export function isReadinessRead(command: string): boolean {
   return command.startsWith('head -c ') || command.includes('orcad_readiness_wait')
 }
 
-const WAKE_OWNER = '.orca-fence-owner'
+const WAKE_OWNER = '.apimes-studio-fence-owner'
 const FENCE_GUARD =
   /^\[ "\$\(cat '[^']*' 2>\/dev\/null\)" = '([^']*)' \] \|\| \{ echo (__ORCAD_FENCE_LOST__; exit 75|SUPERSEDED; exit 0); \};\s*/u
 
@@ -187,7 +187,7 @@ export class FakeOrcadHost {
     if (command.includes('__ORCAD_BUILD_HASH__')) {
       return `__ORCAD_BUILD_HASH__ ${BUILD_HASH}\n`
     }
-    if (command.includes('orca-runtime.json')) {
+    if (command.includes('apimes-studio-runtime.json')) {
       return this.alive.size > 0 ? 'LIVE orcad.lock 1' : 'CLEAR'
     }
     if (command.includes('echo LIVE;') && version) {

@@ -30,7 +30,7 @@ import {
   APIMES_STUDIO_E2E_WSL_MOVE_DESTINATION_ENV,
   servesLocalWslMigrationSource
 } from '../../orcad/migration/orcad-migration-wsl-destination'
-import { ORCAD_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
+import { APIMES_DAEMON_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import { advertisedOrcadMigrationDestinationCapabilities } from '../../orcad/migration/orcad-migration-destination-capabilities'
 import {
   MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY,
@@ -200,7 +200,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       }
       // Only the daemon inside a distro can receive that distro's projects.
       if (localWslSource) {
-        capabilities.push(ORCAD_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY)
+        capabilities.push(APIMES_DAEMON_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY)
       }
       // Advertise only installed blob kinds; senders refuse unsupported kinds instead of silently losing staged data.
       capabilities.push(...advertisedOrcadMigrationDestinationCapabilities())

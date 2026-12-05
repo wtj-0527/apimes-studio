@@ -1,7 +1,7 @@
 import { MAX_ORCAD_MIGRATION_MANIFEST_BYTES } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import type { OrcadMigrationCatalogPayload } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 
-export const ORCAD_MIGRATION_MANIFEST_TOO_LARGE = 'orcad_migration_manifest_too_large'
+export const APIMES_DAEMON_MIGRATION_MANIFEST_TOO_LARGE = 'orcad_migration_manifest_too_large'
 
 /** Name the largest sections and how to trim the largest; a bare error code was unhelpful (#30126). */
 export function describeOversizedOrcadMigrationPayload(
@@ -54,7 +54,7 @@ export function describeOversizedOrcadMigrationPayload(
     `${formatKib(limitBytes)}). Largest parts: ` +
     `${largest.map(({ words, bytes }) => `${words} (${formatKib(bytes)})`).join(', ')}. ` +
     `${trim.charAt(0).toUpperCase()}${trim.slice(1)}, then reconnect. ` +
-    `(${ORCAD_MIGRATION_MANIFEST_TOO_LARGE})`
+    `(${APIMES_DAEMON_MIGRATION_MANIFEST_TOO_LARGE})`
   )
 }
 

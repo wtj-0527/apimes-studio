@@ -2,8 +2,8 @@
 export const SERVE_RUNTIME_ENV = 'APIMES_STUDIO_SERVE_RUNTIME'
 /** `APIMES_STUDIO_SERVE_RUNTIME=electron` keeps `orca serve` on Electron; orcad is the default. */
 export const SERVE_RUNTIME_ELECTRON = 'electron'
-export const ORCAD_LOCAL_SERVE_SELECTION_ENTRY = 'orcad/orcad-local-serve-selection-entry'
-export const ORCAD_LOCAL_SERVE_SELECTION_FLAGS = {
+export const APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY = 'orcad/orcad-local-serve-selection-entry'
+export const APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS = {
   userData: '--user-data',
   appRoot: '--app-root'
 } as const

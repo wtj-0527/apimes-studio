@@ -3,11 +3,11 @@ import { join } from 'node:path'
 import type { OrcadHealth } from '../orcad-distribution/orcad-health-types'
 import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/mes-machine-names'
 
-export const ORCAD_REMOTE_DIRNAME = orcaRemoteDirName()
-export const ORCAD_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'
+export const APIMES_DAEMON_REMOTE_DIRNAME = orcaRemoteDirName()
+export const APIMES_DAEMON_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'
 
 /** Version-stable slot files; a newer tarball's full manifest is unknown to an older supervisor. */
-export const ORCAD_TARBALL_CORE_ARTIFACTS: readonly string[] = [
+export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
   'orcad.js',
   'orcad-server.js',
   'out/cli/index.js',
@@ -35,7 +35,7 @@ export type OrcadPendingActivationIntent = {
 }
 
 export function orcadPendingActivationPath(userDataPath: string): string {
-  return join(userDataPath, ORCAD_REMOTE_DIRNAME, ORCAD_PENDING_ACTIVATION_FILENAME)
+  return join(userDataPath, APIMES_DAEMON_REMOTE_DIRNAME, APIMES_DAEMON_PENDING_ACTIVATION_FILENAME)
 }
 
 /** Parses the tarball's `VERSION` file; null means it is not one this build understands. */
@@ -123,7 +123,7 @@ export function parseOrcadPendingActivationIntent(
 export const APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV = 'APIMES_STUDIO_SERVE_SUPERVISOR_IPC'
 /** Names the cutover a candidate belongs to; it serves nothing until that cutover commits. */
 export const APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV = 'APIMES_STUDIO_SERVE_CANDIDATE_TXN'
-export const ORCAD_SUPERVISOR_IPC_VERSION = '1'
+export const APIMES_DAEMON_SUPERVISOR_IPC_VERSION = '1'
 const SUPERVISOR_MESSAGE_TYPE = `${orcaIdPrefix()}serve-supervisor`
 
 /** What a bound candidate proves privately to its supervisor before any client can see it. */

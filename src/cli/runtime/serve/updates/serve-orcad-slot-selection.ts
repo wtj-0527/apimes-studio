@@ -5,10 +5,10 @@ import {
   compareAppVersions,
   isValidAppVersion
 } from '../../../../shared/app-lifecycle/identity/app-version'
-import { ORCAD_SERVER_ENTRY_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_SERVER_ENTRY_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import type { ServeRuntimeSelection } from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import {
-  ORCAD_TARBALL_CORE_ARTIFACTS,
+  APIMES_DAEMON_TARBALL_CORE_ARTIFACTS,
   parseOrcadServerTarballManifest,
   type OrcadServerTarballManifest
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
@@ -20,7 +20,7 @@ import {
   createLocalOrcadHostTransport,
   getRemoteHostPlatform,
   isRemoteInstallComplete,
-  ORCAD_INSTALL_MODEL,
+  APIMES_DAEMON_INSTALL_MODEL,
   readOrcadActivationRecordStrict,
   readRemoteOrcadBuildHash,
   recoverInterruptedOrcadActivation,
@@ -102,10 +102,17 @@ async function resolveSlot(
   appVersion: string,
   onMissing: (what: string) => void
 ): Promise<ResolvedActiveOrcadSlot | null> {
-  const slotDir = computeRemoteInstallDir(ORCAD_INSTALL_MODEL, options.userDataPath, version)
+  const slotDir = computeRemoteInstallDir(
+    APIMES_DAEMON_INSTALL_MODEL,
+    options.userDataPath,
+    version
+  )
   const complete = await isRemoteInstallComplete(
     options.conn,
-    { ...ORCAD_INSTALL_MODEL, requiredArtifacts: () => [...ORCAD_TARBALL_CORE_ARTIFACTS] },
+    {
+      ...APIMES_DAEMON_INSTALL_MODEL,
+      requiredArtifacts: () => [...APIMES_DAEMON_TARBALL_CORE_ARTIFACTS]
+    },
     slotDir,
     options.host
   )
@@ -122,7 +129,7 @@ async function resolveSlot(
   return {
     kind: 'orcad',
     runtime,
-    entry: join(slotDir, ORCAD_SERVER_ENTRY_FILENAME),
+    entry: join(slotDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME),
     version,
     slotDir,
     nodeSha256,
@@ -201,7 +208,7 @@ async function rollBackUnusableSlot(
       }
       // The launcher hash proves identity, not that the build can still run.
       const present = await Promise.all([
-        ...ORCAD_TARBALL_CORE_ARTIFACTS.map((artifact) => isFile(join(baseDir, artifact))),
+        ...APIMES_DAEMON_TARBALL_CORE_ARTIFACTS.map((artifact) => isFile(join(baseDir, artifact))),
         pinnedNodeRuntime(options, baseDir).then((runtime) => runtime !== null)
       ])
       return present.every(Boolean)

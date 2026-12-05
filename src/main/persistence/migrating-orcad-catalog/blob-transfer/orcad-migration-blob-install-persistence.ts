@@ -1,4 +1,4 @@
-import { ORCAD_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -87,7 +87,7 @@ export class OrcadMigrationBlobInstallPersistence {
         runtime.orcadMigrationBlobRoot,
         receipt,
         'shell-history'
-      ).some((key) => ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['shell-history'].key.test(key))
+      ).some((key) => APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['shell-history'].key.test(key))
     )
   }
 

@@ -3,7 +3,7 @@ import { logOrcadActivationOutcome } from '../activation/orcad-activation-outcom
 import { join } from 'node:path'
 import type { OrcadHostTransport } from './orcad-host-transport'
 import type { OrcadUpdateForce } from '../activation/orcad-update-plan'
-import { ORCAD_INSTALL_MODEL } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
 import { computeRemoteInstallDir, readLocalFullVersion } from './remote-versioned-install'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import type { OrcadActivationRecord } from '../activation/orcad-activation-record'
@@ -14,7 +14,7 @@ import { installOrcadBundle } from './orcad-remote-install'
 import type { InstallLockWait } from './remote-install-lock'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
-import { ORCAD_STARTUP_READINESS_TIMEOUT_MS } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
+import { APIMES_DAEMON_STARTUP_READINESS_TIMEOUT_MS } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import { readOrcadBundleTarget } from './orcad-deployment-target'
 import { resolveOrcadRuntimeTarget } from '../lifecycle/orcad-runtime-target'
@@ -107,14 +107,18 @@ export async function deployOrcad(
     target,
     readinessTimeoutMs: resolveOrcadActivationReadinessTimeout(
       input.readinessTimeoutMs,
-      ORCAD_STARTUP_READINESS_TIMEOUT_MS
+      APIMES_DAEMON_STARTUP_READINESS_TIMEOUT_MS
     ),
     ...orcadNodeRuntimeInstallOptions(target, runtimeCacheRoot, input),
     localOrcadDir:
       input.localOrcadDir ?? (await materializeOrcadArtifact(target, { signal: input.signal }))
   }
   const fullVersion = readLocalFullVersion(options.localOrcadDir)
-  const remoteDir = computeRemoteInstallDir(ORCAD_INSTALL_MODEL, options.remoteHome, fullVersion)
+  const remoteDir = computeRemoteInstallDir(
+    APIMES_DAEMON_INSTALL_MODEL,
+    options.remoteHome,
+    fullVersion
+  )
   const held = async (): Promise<OrcadDeployResult> => {
     const { cleared, ...refusal } = await orcadActivationFenceRefusal(options, 'update')
     // Retry one cleared abandoned fence; repeated abandonment must surface to the caller.

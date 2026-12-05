@@ -6,7 +6,7 @@ import { withRolledBackVersion } from '../activation/orcad-activation-record'
 import { writeOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { launchAndJudgeOrcadSlot } from '../activation/orcad-candidate-launch-verdict'
 import { assessOrcadRollback } from './orcad-rollback-safety'
-import { ORCAD_LOG_FILENAME } from '../install/orcad-remote-host-support'
+import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
 import {
   captureOrcadStateSnapshotCommand,
   orcadRollbackRescueDirName,
@@ -245,7 +245,7 @@ export async function rollbackOrcadLocked(
         options,
         targetDir,
         `The rollback target ${safety.target} did not come up healthy: ${reason} ${recovered} ` +
-          `Its stderr is at ${joinRemotePath(options.host, targetDir, ORCAD_LOG_FILENAME)}.`
+          `Its stderr is at ${joinRemotePath(options.host, targetDir, APIMES_DAEMON_LOG_FILENAME)}.`
       )
     }
   }

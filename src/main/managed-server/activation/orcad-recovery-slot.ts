@@ -1,7 +1,7 @@
 /** Only positive host evidence proves slot exit. Unanswered probes stay unverifiable and never authorize starting a second slot. */
 import type { ServeReadiness } from '../../server/serve-readiness'
 import type { OrcadActivationExpectation } from './orcad-activation-gate'
-import { ORCAD_INSTALL_MODEL } from '../install/remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
 import { computeRemoteInstallDir } from '../install/remote-versioned-install'
 import { readRemoteOrcadBuildHash } from '../install/orcad-remote-build-hash'
 import {
@@ -33,7 +33,7 @@ import {
   type OrcadInitialActivationAdmission
 } from './orcad-initial-activation-admission'
 
-export const ORCAD_SLOT_STOP_WAIT_SECONDS = 20
+export const APIMES_DAEMON_SLOT_STOP_WAIT_SECONDS = 20
 
 export type OrcadSlotOptions = OrcadRemoteExecTarget & {
   remoteHome: string
@@ -53,7 +53,7 @@ function expectation(identity: OrcadSlotIdentity): OrcadActivationExpectation {
 }
 
 export function orcadSlotDir(options: OrcadSlotOptions, version: string): string {
-  return computeRemoteInstallDir(ORCAD_INSTALL_MODEL, options.remoteHome, version)
+  return computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, options.remoteHome, version)
 }
 
 /** Hash installed bytes so readiness must prove the same build. */
@@ -150,8 +150,8 @@ export async function stopOrcadSlot(
         options.host,
         remoteDir,
         justLaunched
-          ? { waitSeconds: ORCAD_SLOT_STOP_WAIT_SECONDS, justLaunched: true }
-          : { waitSeconds: ORCAD_SLOT_STOP_WAIT_SECONDS, nodePath: options.nodePath }
+          ? { waitSeconds: APIMES_DAEMON_SLOT_STOP_WAIT_SECONDS, justLaunched: true }
+          : { waitSeconds: APIMES_DAEMON_SLOT_STOP_WAIT_SECONDS, nodePath: options.nodePath }
       )
     )
   )

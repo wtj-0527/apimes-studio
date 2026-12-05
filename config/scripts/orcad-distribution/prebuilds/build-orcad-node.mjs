@@ -9,7 +9,7 @@ import {
   SERVER_TARGETS
 } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
 import { orcadNodeRuntimeRelativePath } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
-import { ORCAD_PREBUILDS_DIR } from './build-orcad-prebuilds.mjs'
+import { APIMES_DAEMON_PREBUILDS_DIR } from './build-orcad-prebuilds.mjs'
 import { findSlotProblems, readManifest } from './orcad-prebuild-slot-contents.mjs'
 import { ensurePinnedNodeExecutable } from './pinned-node-downloads.mjs'
 import { runProcessSync } from '@orca/process-host'
@@ -52,10 +52,14 @@ async function placeRuntime(outputDir, target) {
 
 /** A missing host slot is built here, so `pnpm build:orcad` needs no separate prebuild step. */
 function ensurePrebuildSlot(target, isCurrent) {
-  if (findSlotProblems(readManifest(ORCAD_PREBUILDS_DIR), ORCAD_PREBUILDS_DIR, [target]).length) {
+  if (
+    findSlotProblems(readManifest(APIMES_DAEMON_PREBUILDS_DIR), APIMES_DAEMON_PREBUILDS_DIR, [
+      target
+    ]).length
+  ) {
     if (!isCurrent) {
       throw new Error(
-        `No verified node-pty prebuild for ${target} in ${ORCAD_PREBUILDS_DIR}; build it on a ${target} runner`
+        `No verified node-pty prebuild for ${target} in ${APIMES_DAEMON_PREBUILDS_DIR}; build it on a ${target} runner`
       )
     }
     const result = runProcessSync({
@@ -93,10 +97,10 @@ async function main() {
     cwd: root,
     env: {
       ...process.env,
-      ORCAD_BUILD_TARGET: target,
-      ORCAD_OUT_DIR: outputDir,
-      ORCAD_PREBUILDS_DIR: ORCAD_PREBUILDS_DIR,
-      ...(runtimePath ? { ORCAD_NODE_RUNTIME_PATH: runtimePath } : {})
+      APIMES_DAEMON_BUILD_TARGET: target,
+      APIMES_DAEMON_OUT_DIR: outputDir,
+      APIMES_DAEMON_PREBUILDS_DIR: APIMES_DAEMON_PREBUILDS_DIR,
+      ...(runtimePath ? { APIMES_DAEMON_NODE_RUNTIME_PATH: runtimePath } : {})
     },
     stdio: 'inherit',
     timeoutMs: null

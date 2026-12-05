@@ -11,7 +11,7 @@ export function orcaHomeDirName(): string {
 
 /** `~/<name>` on SSH hosts: the relay and the managed server. */
 export function orcaRemoteDirName(): string {
-  return isMesForkActive() ? '.apimes-studio-remote' : '.orca-remote'
+  return isMesForkActive() ? '.apimes-studio-remote' : '.apimes-studio-remote'
 }
 
 /** `~/.local/share/<name>` in WSL guests. */

@@ -4,7 +4,7 @@ import { worktreeRemovalLifetime } from '../../workspaces/removal/worktree-remov
 import { setRuntimeBrowserCommandsFactory } from '../../runtime/browser/installation/runtime-browser-commands-factory'
 import { markHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { setDesktopBrowserBridgeHostEnabled } from '../../runtime/desktop-browser-bridge/desktop-browser-bridge-registry'
-import { ORCAD_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
 import { startOrcadBrowserProvider } from '../browser-providers/orcad-browser-startup'
 import {
   BackendServiceLifetime,
@@ -17,7 +17,7 @@ import {
   orcadRunFailed,
   recordOrcadPreviousUnexpectedExit
 } from './orcad-unexpected-exit'
-import { ORCAD_BUNDLED_LAUNCHER_ENV } from '../runtime-launch/orcad-bundled-runtime'
+import { APIMES_DAEMON_BUNDLED_LAUNCHER_ENV } from '../runtime-launch/orcad-bundled-runtime'
 import { orcadSupervisorOwnsLifetime } from './orcad-supervisor-channel'
 import { resolveOrcadExitCode } from '../serve-startup/orcad-exit-code'
 import { SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE } from '../../../shared/app-lifecycle/launch/single-instance-exit-code'
@@ -25,8 +25,8 @@ import { recordAgentSessionRuntimeEnd } from '../../runtime/agent-session/record
 import type { collectLocalSavedStructuredAgentSessionIds } from '../../runtime/agent-session/lifecycle/saved-structured-agent-session-restoration'
 import type { AgentSessionRecordStoreStartupOpen } from '../../runtime/agent-session/records/local-agent-session-record-store-startup-open'
 import {
-  ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS,
-  ORCAD_SHUTDOWN_DEADLINE_MS
+  APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS,
+  APIMES_DAEMON_SHUTDOWN_DEADLINE_MS
 } from './managed-stop/orcad-stop-deadlines'
 import { runBoundedOrcadStopPrepare } from './managed-stop/orcad-bounded-stop-prepare'
 import { holdOrcadTerminalAdmissionUntilExit } from './managed-stop/orcad-stop-terminal-admission'
@@ -35,8 +35,8 @@ import {
   type ProfileStateRuntimeAdmission
 } from '../../persistence/profile-state/access/profile-state-access'
 
-const bundledLauncherChannel = process.env[ORCAD_BUNDLED_LAUNCHER_ENV] === '1'
-delete process.env[ORCAD_BUNDLED_LAUNCHER_ENV]
+const bundledLauncherChannel = process.env[APIMES_DAEMON_BUNDLED_LAUNCHER_ENV] === '1'
+delete process.env[APIMES_DAEMON_BUNDLED_LAUNCHER_ENV]
 
 function createIdempotentOrcadCleanup(cleanup: () => Promise<void>): () => Promise<void> {
   let completion: Promise<void> | null = null
@@ -64,7 +64,7 @@ let installedShutdown: OrcadShutdownTrigger | null = null
 /** Deduplicate launcher/child signals into one bounded stop; onFailed retracts clean-stop records. */
 export function installOrcadShutdownSignals(
   stop: () => Promise<void>,
-  deadlineMs = ORCAD_SHUTDOWN_DEADLINE_MS,
+  deadlineMs = APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
   options?: { exit?: (code: number) => void }
 ): OrcadShutdownTrigger {
   const exit = options?.exit ?? ((code: number) => process.exit(code))
@@ -99,7 +99,7 @@ export function installOrcadShutdownSignals(
     exitCode = stoppedExitCode
     retractClean = onFailed
     const prepareBudgetMs = beforeStop
-      ? Math.max(0, beforeStop.deadlineMs ?? ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS)
+      ? Math.max(0, beforeStop.deadlineMs ?? APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS)
       : 0
     const totalDeadlineMs = deadlineMs + prepareBudgetMs
     const prepareController = beforeStop ? new AbortController() : null
@@ -285,7 +285,9 @@ export async function startOrcadWithHost<T extends object>(
       // Browser authorization UI must not block RPC readiness.
       browserProvider = startOrcadBrowserProvider({ userDataPath })
       // Only managed hosts have opted-in desktop bridges; user-started hosts route to paired page hosts.
-      setDesktopBrowserBridgeHostEnabled(Boolean(process.env[ORCAD_MANAGED_ACTIVATION_ROOT_ENV]))
+      setDesktopBrowserBridgeHostEnabled(
+        Boolean(process.env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV])
+      )
       return { ...(await start(registerCleanup)), instance }
     },
     async (runtimeCleanupSucceeded) => {

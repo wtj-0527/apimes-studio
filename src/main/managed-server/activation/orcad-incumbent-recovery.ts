@@ -3,7 +3,7 @@ import { execOrcadStateMutation } from '../host-state/orcad-state-mutation-exec'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
-import { ORCAD_STATE_SNAPSHOT_DIR } from './orcad-activation-record'
+import { APIMES_DAEMON_STATE_SNAPSHOT_DIR } from './orcad-activation-record'
 import type { OrcadSnapshotVerdict } from './orcad-activation-transaction'
 import {
   clearOrcadStateSnapshotMembersCommand,
@@ -21,7 +21,7 @@ import {
   type OrcadSlotOptions
 } from './orcad-recovery-slot'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
-import { ORCAD_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 
 export type OrcadIncumbentRecoveryOptions = OrcadSlotOptions & {
   /** The operator accepted restoring the snapshot over state a launched build changed. */
@@ -41,7 +41,7 @@ export function orcadSnapshotPath(options: OrcadSlotOptions, dirName: string): s
     options.host,
     options.remoteHome,
     RELAY_REMOTE_DIR,
-    ORCAD_STATE_SNAPSHOT_DIR,
+    APIMES_DAEMON_STATE_SNAPSHOT_DIR,
     dirName
   )
 }
@@ -116,7 +116,7 @@ async function decideChangedStateRestore(
   return {
     outcome: 'refused',
     verdict: 'unverifiable',
-    code: ORCAD_RECOVERY_CHANGED_STATE_CODE,
+    code: APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
     reason:
       'The launched build is stopped, but it changed profile state (or the change could not be ' +
       'checked), so the previous build was not restarted against it and this host serves ' +

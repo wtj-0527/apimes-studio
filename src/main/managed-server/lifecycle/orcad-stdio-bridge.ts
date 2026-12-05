@@ -21,7 +21,7 @@ export type OrcadStdioBridge = {
   wrapCommand: boolean
 }
 
-const ORCAD_STDIO_BRIDGE_CHECK_TIMEOUT_MS = 20_000
+const APIMES_DAEMON_STDIO_BRIDGE_CHECK_TIMEOUT_MS = 20_000
 const MAX_STDERR_TAIL_CHARS = 2_000
 // POSIX shells and cmd.exe report a command they cannot find with these.
 const COMMAND_NOT_FOUND_EXITS: ReadonlySet<number | null> = new Set([127, 9009])
@@ -68,7 +68,7 @@ function closeQuietly(channel: RemoteCommandChannel): void {
 export async function checkOrcadStdioBridge(
   conn: OrcadHostTransport,
   bridge: OrcadStdioBridge,
-  timeoutMs = ORCAD_STDIO_BRIDGE_CHECK_TIMEOUT_MS
+  timeoutMs = APIMES_DAEMON_STDIO_BRIDGE_CHECK_TIMEOUT_MS
 ): Promise<'running' | 'unverifiable'> {
   let channel: RemoteCommandChannel
   try {

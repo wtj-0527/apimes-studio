@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { setupFailure } from '../../ssh/host-server/ssh-host-server-setup-failure'
 import { sshHostServerSetupRemedy } from '../../../shared/remote-runtime/ssh/ssh-host-server-setup-remedy'
-import { ORCAD_STARTUP_FAILURE_PREFIX } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
+import { APIMES_DAEMON_STARTUP_FAILURE_PREFIX } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 import {
   acquireOrcadInstanceLock,
-  ORCAD_LOCK_FILE_NAME
+  APIMES_DAEMON_LOCK_FILE_NAME
 } from '../../orcad/instance-lock/orcad-instance-lock'
 import { OrcadInstanceLockError } from '../../orcad/instance-lock/orcad-data-root-privacy'
 import type { OrcadHostTransport } from '../install/orcad-host-transport'
@@ -43,7 +43,11 @@ const options: OrcadSlotOptions = {
   bindHost: '127.0.0.1',
   port: 6768
 }
-const identity = { version: '0.1.0+a67f', remoteDir: '/home/u/.orca-remote/orcad', buildHash: 'h' }
+const identity = {
+  version: '0.1.0+a67f',
+  remoteDir: '/home/u/.apimes-studio-remote/orcad',
+  buildHash: 'h'
+}
 
 let dataRoot = ''
 
@@ -53,7 +57,7 @@ function refusedStartupFailure(): string {
     acquireOrcadInstanceLock(dataRoot)
     throw new Error('expected the acquire to be refused')
   } catch (error) {
-    return format(ORCAD_STARTUP_FAILURE_PREFIX, error)
+    return format(APIMES_DAEMON_STARTUP_FAILURE_PREFIX, error)
   }
 }
 
@@ -78,7 +82,7 @@ async function failedStart(): Promise<unknown> {
 describe('ensureOrcadSlotServing', () => {
   beforeEach(() => {
     dataRoot = mkdtempSync(join(tmpdir(), 'orcad-recovery-slot-'))
-    host.exec = ['DEAD', `LIVE ${ORCAD_LOCK_FILE_NAME} ${process.pid}`]
+    host.exec = ['DEAD', `LIVE ${APIMES_DAEMON_LOCK_FILE_NAME} ${process.pid}`]
     host.log = heldLockStartupFailure()
   })
   afterEach(() => rmSync(dataRoot, { recursive: true, force: true }))
@@ -89,7 +93,7 @@ describe('ensureOrcadSlotServing', () => {
     expect(sshHostServerSetupRemedy(failure.code)).toBe('stop-unmanaged-runtime')
   })
 
-  it.each(['CLEAR', `LIVE ${ORCAD_LOCK_FILE_NAME} 4242`])(
+  it.each(['CLEAR', `LIVE ${APIMES_DAEMON_LOCK_FILE_NAME} 4242`])(
     'keeps a plain retry when the refused owner no longer holds the data root (%s)',
     async (owner) => {
       host.exec = ['DEAD', owner]
@@ -98,20 +102,20 @@ describe('ensureOrcadSlotServing', () => {
   )
 
   it('keeps a plain retry when orcad refused a lock that is still being written', async () => {
-    writeFileSync(join(dataRoot, ORCAD_LOCK_FILE_NAME), '{')
+    writeFileSync(join(dataRoot, APIMES_DAEMON_LOCK_FILE_NAME), '{')
     host.log = refusedStartupFailure()
     expect(host.log).toContain("code: 'orcad_instance_lock_held'")
     expect(setupFailure(await failedStart()).code).toBeUndefined()
   })
 
   it('keeps a plain retry when a later startup failure follows the refusal', async () => {
-    host.log += `\n${format(ORCAD_STARTUP_FAILURE_PREFIX, new Error('EADDRINUSE'))}`
+    host.log += `\n${format(APIMES_DAEMON_STARTUP_FAILURE_PREFIX, new Error('EADDRINUSE'))}`
     expect(setupFailure(await failedStart()).code).toBeUndefined()
   })
 
   it('keeps a plain retry when orcad could not judge a holder on another machine', async () => {
     host.log = format(
-      ORCAD_STARTUP_FAILURE_PREFIX,
+      APIMES_DAEMON_STARTUP_FAILURE_PREFIX,
       new OrcadInstanceLockError('orcad_instance_lock_holder_unverifiable', 'held on login1')
     )
     expect(setupFailure(await failedStart()).code).toBeUndefined()

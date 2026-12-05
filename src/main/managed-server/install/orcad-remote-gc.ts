@@ -4,14 +4,14 @@ import {
   execCommand,
   isUnconfirmedSshCommandTermination
 } from '../../ssh/remote-exec/remote-exec-command'
-import { ORCAD_INSTALL_MODEL } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
 import { gcOldRemoteInstallVersions } from './remote-install-gc'
 import {
   orcadGcPinnedDirNames,
   type OrcadActivationRecord
 } from '../activation/orcad-activation-record'
 import {
-  ORCAD_NEVER_LAUNCHED,
+  APIMES_DAEMON_NEVER_LAUNCHED,
   orcadLivenessAnswerBlocksGc,
   orcadLivenessProbeCommand
 } from './orcad-remote-launch'
@@ -25,8 +25,8 @@ import {
 import { RELAY_REMOTE_DIR } from './remote-install-root'
 import { orcadWindowsHomeOpCommand } from './orcad-remote-windows-node'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import { ORCAD_INSTALL_COMPLETE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_WINDOWS_LIVENESS_MANY_MARKER } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_INSTALL_COMPLETE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER } from '../host-state/orcad-windows-host-script'
 
 type OrcadGcOptions = {
   conn: OrcadHostTransport
@@ -58,7 +58,7 @@ export async function gcOldOrcadVersions(options: OrcadGcOptions): Promise<boole
   let keptRecent = false
   const versionsClean = await gcOldRemoteInstallVersions(
     options.conn,
-    ORCAD_INSTALL_MODEL,
+    APIMES_DAEMON_INSTALL_MODEL,
     options.remoteHome,
     options.currentDirAbsPath,
     options.host,
@@ -137,13 +137,13 @@ async function windowsLiveCandidates(
   const line = output
     .split(/\r?\n/u)
     .map((candidate) => candidate.trim())
-    .find((candidate) => candidate.startsWith(`${ORCAD_WINDOWS_LIVENESS_MANY_MARKER} `))
-  const states = line?.slice(ORCAD_WINDOWS_LIVENESS_MANY_MARKER.length + 1).split(',') ?? []
+    .find((candidate) => candidate.startsWith(`${APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER} `))
+  const states = line?.slice(APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER.length + 1).split(',') ?? []
   if (states.length !== candidates.length) {
     return null
   }
   return candidates.filter(
-    (_name, index) => states[index] !== 'DEAD' && states[index] !== ORCAD_NEVER_LAUNCHED
+    (_name, index) => states[index] !== 'DEAD' && states[index] !== APIMES_DAEMON_NEVER_LAUNCHED
   )
 }
 
@@ -163,7 +163,7 @@ async function recentlyStagedCandidates(
         options.remoteHome,
         RELAY_REMOTE_DIR,
         name,
-        ORCAD_INSTALL_COMPLETE_FILENAME
+        APIMES_DAEMON_INSTALL_COMPLETE_FILENAME
       )
     )
     // A find without -mtime must read as unknown, not as an old build.
@@ -189,4 +189,4 @@ async function recentlyStagedCandidates(
   }
 }
 
-const RECENT_DONE = 'ORCAD_RECENT_STAGED_DONE'
+const RECENT_DONE = 'APIMES_DAEMON_RECENT_STAGED_DONE'

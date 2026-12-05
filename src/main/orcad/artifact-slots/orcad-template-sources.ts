@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path'
 import {
-  ORCAD_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
   isOrcadExecutableArtifact,
   orcadArtifactFilenames,
   orcadTemplateCommonFilenames,
@@ -26,7 +26,7 @@ export function resolveTemplateArtifactSources(
   manifest: OrcadTemplateManifest,
   mobileWebAssets: readonly string[]
 ): ArtifactSource[] {
-  const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
+  const targetDir = join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target)
   const targetManifest = manifest.targets[target]
   if (!targetManifest) {
     throw new OrcadHostUnsupportedError(`Packaged orcad template does not support ${target}`)

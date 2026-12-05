@@ -28,7 +28,7 @@ const StateSchema = lazyZodSchema(() =>
 export type GoogleTriggerState = z.infer<typeof StateSchema>
 
 export const googleTriggerStatePath = () =>
-  join(dirname(getDataFile()), 'orca-google-triggers.json')
+  join(dirname(getDataFile()), 'apimes-studio-google-triggers.json')
 
 export const listenerKey = (botId: string, account: string) => `${botId} ${account}`
 

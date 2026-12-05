@@ -63,7 +63,7 @@ export type PrebuiltSlotOutcome =
 
 /** Resolve beside the running bundle, independent of install location. */
 export function resolveOrcadPrebuildsDir(entryScript = process.argv[1]): string | null {
-  const override = process.env.APIMES_STUDIO_ORCAD_PREBUILDS_DIR
+  const override = process.env.APIMES_STUDIO_DAEMON_PREBUILDS_DIR
   if (override) {
     return override
   }

@@ -4,20 +4,20 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { preflightProfileStateRuntime } from '../../persistence/profile-state/startup/profile-state-runtime-preflight'
 import {
-  ORCAD_STARTUP_PREFLIGHT_FLAG,
-  ORCAD_PROFILE_PREFLIGHT_TIMEOUT_MS,
+  APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
   parseOrcadProfilePreflight,
   orcadProfilePreflightResponseSchema,
   type OrcadPreflightRuntimeIdentity,
   type OrcadProfilePreflightResponse
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import { readOrcadArtifactIdentity } from '../artifact-slots/orcad-artifact-identity'
-import { ORCAD_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
+import { APIMES_DAEMON_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
 import {
-  ORCAD_SERVER_ENTRY_FILENAME,
-  ORCAD_VERSION_FILENAME
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
+import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
 import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
 import { runProcess } from '@orca/process-host'
 import { preflightOrcadNativeRuntime } from '../native-runtime/orcad-runtime-native-preflight'
@@ -86,7 +86,7 @@ export function forgetBundledOrcadStartupQualification(): void {
 function currentOrcadPreflightRuntimeIdentity(): OrcadPreflightRuntimeIdentity {
   return isBunCompiledExecutable()
     ? { runtime: 'bun', runtimeVersion: process.versions.bun ?? process.versions.node }
-    : ORCAD_NODE_RUNTIME_IDENTITY
+    : APIMES_DAEMON_NODE_RUNTIME_IDENTITY
 }
 
 async function runStartupPreflightChild(directory: string, identity: string): Promise<void> {
@@ -95,20 +95,25 @@ async function runStartupPreflightChild(directory: string, identity: string): Pr
   const result = await runProcess({
     program: process.execPath,
     args: isBunCompiledExecutable()
-      ? [ORCAD_STARTUP_PREFLIGHT_FLAG, nonce]
-      : [join(directory, ORCAD_SERVER_ENTRY_FILENAME), ORCAD_STARTUP_PREFLIGHT_FLAG, nonce],
+      ? [APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG, nonce]
+      : [
+          join(directory, APIMES_DAEMON_SERVER_ENTRY_FILENAME),
+          APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG,
+          nonce
+        ],
     // Reuse the serving runtime code cache for this identical bundle.
     env: {
       ...process.env,
       APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
       ...orcadCompileCacheEnv(directory)
     },
-    timeoutMs: ORCAD_PROFILE_PREFLIGHT_TIMEOUT_MS,
+    timeoutMs: APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
     maxOutputBytes: 64 * 1024,
     terminationBarrier: true
   })
   if (result.code !== 0 || result.timedOut || result.outputTruncated) {
-    const Failure = result.code === ORCAD_EXIT_CONFIGURATION ? OrcadBundledRuntimeError : Error
+    const Failure =
+      result.code === APIMES_DAEMON_EXIT_CONFIGURATION ? OrcadBundledRuntimeError : Error
     throw new Failure(`The bundled Orca runtime failed readiness: ${result.stderr}`)
   }
   try {
@@ -192,7 +197,7 @@ async function readServedDaemonProtocols(servedUserDataPath: string): Promise<nu
 async function readInstalledVersion(directory: string): Promise<string> {
   try {
     return orcadProfilePreflightResponseSchema.shape.artifactVersion.parse(
-      (await readFile(join(directory, ORCAD_VERSION_FILENAME), 'utf8')).trim()
+      (await readFile(join(directory, APIMES_DAEMON_VERSION_FILENAME), 'utf8')).trim()
     )
   } catch (cause) {
     throw new OrcadBundledRuntimeError(

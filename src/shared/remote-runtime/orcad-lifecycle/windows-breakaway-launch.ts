@@ -17,9 +17,9 @@ export type WindowsBreakawayLaunchContract = {
   reportMarker: string
 }
 
-export const ORCAD_WINDOWS_BREAKAWAY_CONTRACT: WindowsBreakawayLaunchContract = {
+export const APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT: WindowsBreakawayLaunchContract = {
   argsFlag: '--orcad-args',
-  reportMarker: 'APIMES_STUDIO_ORCAD_LAUNCH'
+  reportMarker: 'APIMES_STUDIO_DAEMON_LAUNCH'
 }
 
 /** Unavailable means missing/old addon or denied breakaway; legacy relay scripts may fall back to WMI, while orcad refuses. */

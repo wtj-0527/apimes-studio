@@ -24,6 +24,6 @@ export function electronServeEnvironment(userDataPath: string): NodeJS.ProcessEn
     environment.APIMES_STUDIO_E2E_USER_DATA_DIR = userDataPath
   }
   // Older installed apps hide without forwarding opens if given APIMES_STUDIO_BACKGROUND_LAUNCH.
-  environment.APIMES_STUDIO_ORCAD_SIDECAR = '1'
+  environment.APIMES_STUDIO_DAEMON_SIDECAR = '1'
   return environment
 }

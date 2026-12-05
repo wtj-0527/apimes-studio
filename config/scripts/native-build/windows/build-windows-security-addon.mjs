@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { runProcessSync } from '@orca/process-host'
 import { NODE_RUNTIME_ASSETS } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
 import { sha256Of } from '../../orcad-distribution/prebuilds/orcad-prebuild-slot-contents.mjs'
-import { ORCAD_WINDOWS_SECURITY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_WINDOWS_SECURITY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 
 const { PE_MACHINE, describePeMachine, readPeMachine } = createRequire(import.meta.url)(
   './windows-pe-machine.cjs'
@@ -18,7 +18,7 @@ const ROOT = resolve(import.meta.dirname, '../../..', '..')
 const SUPPORTED_ARCHES = ['x64', 'arm64']
 
 export function windowsSecurityAddonOutput(root, arch) {
-  return join(root, '.build', 'windows-security', arch, ORCAD_WINDOWS_SECURITY_FILENAME)
+  return join(root, '.build', 'windows-security', arch, APIMES_DAEMON_WINDOWS_SECURITY_FILENAME)
 }
 
 export function probeWindowsSecurityAddon(

@@ -1,7 +1,7 @@
 // SSH forwarding needs only loopback; network exposure must be an explicit operator choice.
 import { isIP } from 'node:net'
 
-export const ORCAD_LOOPBACK_BIND_HOST = '127.0.0.1'
+export const APIMES_DAEMON_LOOPBACK_BIND_HOST = '127.0.0.1'
 const ALL_INTERFACES_V4 = '0.0.0.0'
 const ALL_INTERFACES_V6 = '::'
 
@@ -12,14 +12,14 @@ export class OrcadBindAddressError extends Error {
 /** Require literal IPs so DNS cannot silently choose a public/private bind interface. */
 export function resolveOrcadBindHost(raw?: string): string {
   if (raw === undefined) {
-    return ORCAD_LOOPBACK_BIND_HOST
+    return APIMES_DAEMON_LOOPBACK_BIND_HOST
   }
   const value = raw.trim()
   if (value === '') {
     throw new OrcadBindAddressError('--bind expects an address')
   }
   if (value === 'localhost') {
-    return ORCAD_LOOPBACK_BIND_HOST
+    return APIMES_DAEMON_LOOPBACK_BIND_HOST
   }
   if (value.includes('%')) {
     throw new OrcadBindAddressError(

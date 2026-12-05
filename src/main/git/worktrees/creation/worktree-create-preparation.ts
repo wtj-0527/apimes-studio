@@ -111,7 +111,7 @@ export async function prepareWorktreeCreateCheckout(
       })
     )
   } finally {
-    // Hidden `.orca-preparing/` checkouts are filtered from visible catalogs; only fence raw scans.
+    // Hidden `.apimes-studio-preparing/` checkouts are filtered from visible catalogs; only fence raw scans.
     bumpPreparationWorktreeScanGeneration(repoPath)
   }
 }

@@ -1,21 +1,21 @@
 // Match POSIX state verdicts using staged directory snapshots; avoid extra tar processes and reject symlinks/junctions throughout.
 import { PRIMARY_RUNTIME_METADATA_FILE } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
-import { ORCAD_WINDOWS_PROCESS_TREE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_INSTALL_MODEL } from '../install/remote-install-model'
-import { ORCAD_PROFILE_BACKUP_PREFIX } from './orcad-profile-state-compare'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
+import { APIMES_DAEMON_PROFILE_BACKUP_PREFIX } from './orcad-profile-state-compare'
 import { PROFILE_STATE_BACKUP_ID_PATTERN } from '../../persistence/profile-state/backup/profile-state-backup-path'
 import {
-  ORCAD_FENCE_LOST_EXIT,
-  ORCAD_FENCE_LOST_MARKER
+  APIMES_DAEMON_FENCE_LOST_EXIT,
+  APIMES_DAEMON_FENCE_LOST_MARKER
 } from '../activation/orcad-activation-fence-scope'
 import {
-  ORCAD_SNAPSHOT_MEMBERS,
-  ORCAD_STATE_MUTATION_BUSY,
-  ORCAD_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
-  ORCAD_STATE_MUTATION_LOCK_DIRNAME,
-  ORCAD_STATE_RESTORE_STAGE_DIRNAME,
-  ORCAD_WINDOWS_SNAPSHOT_STATE_DIRNAME
+  APIMES_DAEMON_SNAPSHOT_MEMBERS,
+  APIMES_DAEMON_STATE_MUTATION_BUSY,
+  APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
+  APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME,
+  APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME,
+  APIMES_DAEMON_WINDOWS_SNAPSHOT_STATE_DIRNAME
 } from './orcad-state-snapshot-members'
 
 export type OrcadWindowsHostStateOp =
@@ -31,11 +31,11 @@ const OWNER_RECORD_MAX_BYTES = 64 * 1024
 const text = JSON.stringify
 
 /** Inject after the host script defines fs, path, answer and ops. */
-export const ORCAD_WINDOWS_HOST_STATE_OPS = `
-const MEMBERS = ${text(ORCAD_SNAPSHOT_MEMBERS)}
-const STATE_DIR = ${text(ORCAD_WINDOWS_SNAPSHOT_STATE_DIRNAME)}
-const RESTORE_STAGE = ${text(ORCAD_STATE_RESTORE_STAGE_DIRNAME)}
-const MUTATION_LOCK = path.join(__dirname, ${text(ORCAD_STATE_MUTATION_LOCK_DIRNAME)})
+export const APIMES_DAEMON_WINDOWS_HOST_STATE_OPS = `
+const MEMBERS = ${text(APIMES_DAEMON_SNAPSHOT_MEMBERS)}
+const STATE_DIR = ${text(APIMES_DAEMON_WINDOWS_SNAPSHOT_STATE_DIRNAME)}
+const RESTORE_STAGE = ${text(APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME)}
+const MUTATION_LOCK = path.join(__dirname, ${text(APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME)})
 
 // The fence goes stale by age; a live mutation keeps it fresh, and a dead process stops.
 function refreshFence() {
@@ -54,8 +54,8 @@ function processCreationTime(pid) {
   if (processTree === undefined) {
     processTree = null
     for (const name of fs.readdirSync(__dirname)) {
-      if (!name.startsWith(${text(`${ORCAD_INSTALL_MODEL.dirPrefix}-`)})) continue
-      try { processTree = require(path.join(__dirname, name, ${text(ORCAD_WINDOWS_PROCESS_TREE_FILENAME)})); break } catch {}
+      if (!name.startsWith(${text(`${APIMES_DAEMON_INSTALL_MODEL.dirPrefix}-`)})) continue
+      try { processTree = require(path.join(__dirname, name, ${text(APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME)})); break } catch {}
     }
   }
   try {
@@ -103,16 +103,16 @@ function takeStateMutationLock() {
 // last one, and a rerun beside it would mix two restores in one stage.
 function withStateMutationLock(run) {
   return async (...opArgs) => {
-    if (!takeStateMutationLock()) return answer(${text(ORCAD_STATE_MUTATION_BUSY)})
+    if (!takeStateMutationLock()) return answer(${text(APIMES_DAEMON_STATE_MUTATION_BUSY)})
     // Rechecked once the lock is held: an exited-owner steal holds it across the fence takeover.
     if (FENCE_TOKEN !== null && fenceOwner(FENCE_DIR) !== FENCE_TOKEN) {
       try { removeTree(MUTATION_LOCK) } catch {}
-      return process.stdout.write(${text(`${ORCAD_FENCE_LOST_MARKER}
-`)}, () => process.exit(${ORCAD_FENCE_LOST_EXIT}))
+      return process.stdout.write(${text(`${APIMES_DAEMON_FENCE_LOST_MARKER}
+`)}, () => process.exit(${APIMES_DAEMON_FENCE_LOST_EXIT}))
     }
     let token = 'FAILED'
     // Why async ops: a synchronous copy would block this timer for the whole mutation.
-    const beat = setInterval(refreshFence, ${ORCAD_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS * 1000})
+    const beat = setInterval(refreshFence, ${APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS * 1000})
     try {
       refreshFence()
       token = await run(...opArgs)
@@ -140,7 +140,7 @@ function treeHasLink(target) {
 }
 
 function liveProfileEntryNames(directory, snapshotNames) {
-  const prefix = ${text(ORCAD_PROFILE_BACKUP_PREFIX)}
+  const prefix = ${text(APIMES_DAEMON_PROFILE_BACKUP_PREFIX)}
   const pattern = ${PROFILE_STATE_BACKUP_ID_PATTERN}
   return fs.readdirSync(directory, { withFileTypes: true }).filter((entry) => {
     if (snapshotNames.has(entry.name) || !entry.isFile() || !entry.name.startsWith(prefix) || !entry.name.endsWith('.db')) return true
@@ -288,7 +288,7 @@ Object.assign(ops, {
 
   // A live, unreadable or unexpected owner record defers the first activation.
   'owner-admission'(userDataDir) {
-    const owners = ${text([ORCAD_LOCK_FILE_NAME, PRIMARY_RUNTIME_METADATA_FILE])}
+    const owners = ${text([APIMES_DAEMON_LOCK_FILE_NAME, PRIMARY_RUNTIME_METADATA_FILE])}
     for (const name of owners) {
       const file = path.join(userDataDir, name)
       let pid

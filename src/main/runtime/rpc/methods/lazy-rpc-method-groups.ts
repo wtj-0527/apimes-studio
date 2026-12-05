@@ -1,4 +1,4 @@
-import { ORCAD_TERMINAL_CENSUS_METHOD } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
+import { APIMES_DAEMON_TERMINAL_CENSUS_METHOD } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { ACCOUNT_STREAMING_METHOD_NAMES } from './accounts/account-streaming-method-names'
 import { AUTO_NAME_RPC_METHODS } from '../../../../shared/worktree/branch-auto-rename-attempt'
 import { AGENT_SESSION_AGENTS_METHOD } from '../../../../shared/agent-session/agent-discovery/agent-session-registered-agents'
@@ -155,7 +155,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   prefixRpcMethodGroup(
     ['orcad.migration.'],
-    async () => (await import('./orcad/orcad-migration')).ORCAD_MIGRATION_METHODS
+    async () => (await import('./orcad/orcad-migration')).APIMES_DAEMON_MIGRATION_METHODS
   ),
   prefixRpcMethodGroup(['files.'], async () => (await import('./files/files')).FILE_METHODS, {
     streamingNames: ['files.watch']
@@ -200,8 +200,9 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   prefixRpcMethodGroup(
     [],
-    async () => (await import('./orcad/orcad-terminal-census')).ORCAD_TERMINAL_CENSUS_METHODS,
-    { exactNames: [ORCAD_TERMINAL_CENSUS_METHOD] }
+    async () =>
+      (await import('./orcad/orcad-terminal-census')).APIMES_DAEMON_TERMINAL_CENSUS_METHODS,
+    { exactNames: [APIMES_DAEMON_TERMINAL_CENSUS_METHOD] }
   ),
   prefixRpcMethodGroup(
     [],

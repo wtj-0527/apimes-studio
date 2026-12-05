@@ -7,7 +7,7 @@ export function profileStateDatabaseFile(profileDirectory: string): string {
 }
 
 export function getOrcaProfileDataFile(profileId: string, userDataPath: string): string {
-  return join(userDataPath, 'profiles', profileId, 'orca-data.json')
+  return join(userDataPath, 'profiles', profileId, 'apimes-studio-data.json')
 }
 
 export function getOrcaProfileStateDatabaseFile(profileId: string, userDataPath: string): string {

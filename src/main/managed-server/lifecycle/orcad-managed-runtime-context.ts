@@ -1,7 +1,7 @@
 import { resolveEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import {
   isOrcadUncountedTerminalsDeferral,
-  ORCAD_UPDATE_TERMINALS_RUNNING_CODE
+  APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
   getOrcadSshDeployment,
@@ -25,14 +25,14 @@ import {
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { probeActiveOrcadReadiness } from '../activation/orcad-active-readiness'
 import { resolveOrcadRemoteContext, type OrcadRemoteContext } from '../install/orcad-remote-context'
-import { ORCAD_INSTALL_MODEL } from '../install/remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
 import { computeRemoteInstallDir } from '../install/remote-versioned-install'
 import {
   getSshConnectionManager,
   getSshTargetRegistryStore
 } from '../../ssh/targets/ssh-target-registry'
 
-const ORCAD_BIND_HOST = '127.0.0.1'
+const APIMES_DAEMON_BIND_HOST = '127.0.0.1'
 
 // Pinned slots must fail on absent markers rather than silently use host Node.
 const MANAGED_ORCAD_LEGACY_NODE_PATH = ''
@@ -102,7 +102,7 @@ export function managedOrcadSlot(
     remoteHome: context.remoteHome,
     nodePath: MANAGED_ORCAD_LEGACY_NODE_PATH,
     userDataDir: context.userDataDir,
-    bindHost: ORCAD_BIND_HOST,
+    bindHost: APIMES_DAEMON_BIND_HOST,
     port,
     signal
   }
@@ -113,7 +113,7 @@ export function managedOrcadInstallDir(
   version: string
 ): string {
   return computeRemoteInstallDir(
-    ORCAD_INSTALL_MODEL,
+    APIMES_DAEMON_INSTALL_MODEL,
     context.remoteHome,
     version,
     context.host.pathFlavor
@@ -173,7 +173,7 @@ export function managedOrcadDeployPolicy(
 // Force can override live terminal counts, and an answered uncounted census once the planner proves no daemon is running.
 export function isForceableOrcadDeferral(deferral: { code: string; forceable?: true }): boolean {
   return (
-    deferral.code === ORCAD_UPDATE_TERMINALS_RUNNING_CODE ||
+    deferral.code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE ||
     (deferral.forceable === true && isOrcadUncountedTerminalsDeferral(deferral.code))
   )
 }

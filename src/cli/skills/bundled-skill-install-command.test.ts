@@ -26,7 +26,7 @@ const PROFILE = `${HOME}/orca-profile`
 const NAME = 'orca-computer-use'
 const SHARED = `${HOME}/.agents/skills/${NAME}`
 const CLAUDE = `${HOME}/.claude/skills/${NAME}`
-const BACKUP = `${HOME}/.agents/.orca-skill-backups/${NAME}-backup`
+const BACKUP = `${HOME}/.agents/.apimes-studio-skill-backups/${NAME}-backup`
 const FORMER = `${HOME}/.agents/skills/computer-use`
 const RELEASED_FOLDER = {
   kind: 'folder',

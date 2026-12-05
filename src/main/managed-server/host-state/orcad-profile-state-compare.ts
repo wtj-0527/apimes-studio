@@ -2,7 +2,7 @@ import { PROFILE_STATE_DATABASE_FILE_NAME } from '../../../shared/orca-profiles/
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { PROFILE_STATE_BACKUP_ID_PATTERN } from '../../persistence/profile-state/backup/profile-state-backup-path'
 
-export const ORCAD_PROFILE_BACKUP_PREFIX = `${PROFILE_STATE_DATABASE_FILE_NAME}.backup.`
+export const APIMES_DAEMON_PROFILE_BACKUP_PREFIX = `${PROFILE_STATE_DATABASE_FILE_NAME}.backup.`
 
 // Older awk implementations do not recognize interval expressions.
 const awkBackupIdPattern = PROFILE_STATE_BACKUP_ID_PATTERN.source.replace(
@@ -10,14 +10,14 @@ const awkBackupIdPattern = PROFILE_STATE_BACKUP_ID_PATTERN.source.replace(
   (_, characterClass: string, count: string) => characterClass.repeat(Number(count))
 )
 
-export const ORCAD_POSIX_PROFILE_STATE_COMPARE = `
+export const APIMES_DAEMON_POSIX_PROFILE_STATE_COMPARE = `
 compare_profile_state() (
   status=0
   changes=$(LC_ALL=C diff -rq "$1" "$2" 2>&1) || status=$?
   if [ "$status" -eq 0 ]; then [ -z "$changes" ]; exit; fi
   [ "$status" -eq 1 ] && [ -n "$changes" ] || exit 1
   backups=$(printf '%s\\n' "$changes" |
-    live_profiles="$1" backup_prefix=${quotePosixShell(ORCAD_PROFILE_BACKUP_PREFIX)} \\
+    live_profiles="$1" backup_prefix=${quotePosixShell(APIMES_DAEMON_PROFILE_BACKUP_PREFIX)} \\
     id_pattern=${quotePosixShell(awkBackupIdPattern)} LC_ALL=C awk '
       BEGIN {
         origin = "Only in " ENVIRON["live_profiles"] "/"

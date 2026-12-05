@@ -5,7 +5,7 @@ import {
 } from './wsl-orcad-bridge-activity'
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
 import {
-  ORCAD_STDIO_BRIDGE_DEPENDENCIES,
+  APIMES_DAEMON_STDIO_BRIDGE_DEPENDENCIES,
   startOrcadStdioBridge,
   type OrcadStdioBridgeDependencies
 } from '../../managed-server/lifecycle/orcad-stdio-bridge-provider'
@@ -31,7 +31,7 @@ export type WslOrcadStdioBridgeOptions = {
 export function listenWslOrcadStdioBridge(
   transport: OrcadHostTransport,
   options: WslOrcadStdioBridgeOptions,
-  dependencies: OrcadStdioBridgeDependencies = ORCAD_STDIO_BRIDGE_DEPENDENCIES
+  dependencies: OrcadStdioBridgeDependencies = APIMES_DAEMON_STDIO_BRIDGE_DEPENDENCIES
 ): Promise<StartedPortForward> {
   const { distro, events } = options
   return startOrcadStdioBridge(

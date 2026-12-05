@@ -5,11 +5,11 @@ import {
   withDeactivatedVersionCommitted,
   type OrcadActivationRecord
 } from '../activation/orcad-activation-record'
-import { ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION } from '../activation/orcad-activation-transaction-schema'
+import { APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION } from '../activation/orcad-activation-transaction-schema'
 import type { OrcadManagedStopRequest } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 
 export type OrcadDecommissionTransaction = {
-  schemaVersion: typeof ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION
+  schemaVersion: typeof APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION
   transactionId: string
   operation: 'decommission'
   phase: 'prepared' | 'stop-dispatched' | 'process-exited'
@@ -46,7 +46,7 @@ export function createOrcadDecommissionTransaction(options: {
 }): OrcadDecommissionTransaction {
   const timestamp = options.now.toISOString()
   return {
-    schemaVersion: ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION,
+    schemaVersion: APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION,
     transactionId: options.transactionId,
     operation: 'decommission',
     phase: 'prepared',

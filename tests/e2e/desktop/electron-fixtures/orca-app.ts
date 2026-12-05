@@ -154,7 +154,7 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
     if (dismissOnboarding) {
       // Seed completed onboarding; an empty profile implies an existing-user cohort and can show a telemetry overlay.
       writeFileSync(
-        path.join(userDataDir, 'orca-data.json'),
+        path.join(userDataDir, 'apimes-studio-data.json'),
         `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
       )
     }

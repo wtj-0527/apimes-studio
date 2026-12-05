@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 import { syncDirectoryDurablySync } from '../../../filesystem/durable-file-write'
 
-export const ORCAD_MIGRATION_STAGING_DIRECTORY = '.orcad-migration-staging'
+export const APIMES_DAEMON_MIGRATION_STAGING_DIRECTORY = '.orcad-migration-staging'
 
 /** Selects error codes such as orcad_migration_<channel>_offset_invalid. */
 export type OrcadMigrationStagingChannel = 'snapshot' | 'blob'
@@ -126,7 +126,7 @@ export function orcadMigrationStagingDirectory(
   root: string,
   manifest: OrcadMigrationManifest
 ): string {
-  return join(root, ORCAD_MIGRATION_STAGING_DIRECTORY, orcadMigrationStagingKey(manifest))
+  return join(root, APIMES_DAEMON_MIGRATION_STAGING_DIRECTORY, orcadMigrationStagingKey(manifest))
 }
 
 export function ensureOrcadMigrationDirectory(path: string): void {
@@ -138,7 +138,7 @@ export function removeOrcadMigrationStagingDirectory(
   manifest: OrcadMigrationManifest
 ): void {
   rmSync(orcadMigrationStagingDirectory(root, manifest), { recursive: true, force: true })
-  syncDirectoryDurablySync(join(root, ORCAD_MIGRATION_STAGING_DIRECTORY))
+  syncDirectoryDurablySync(join(root, APIMES_DAEMON_MIGRATION_STAGING_DIRECTORY))
 }
 
 export function pruneOrcadMigrationStagingDirectories(
@@ -146,7 +146,7 @@ export function pruneOrcadMigrationStagingDirectories(
   stagedManifests: readonly OrcadMigrationManifest[]
 ): void {
   pruneOrcadMigrationKeyedDirectories(
-    join(root, ORCAD_MIGRATION_STAGING_DIRECTORY),
+    join(root, APIMES_DAEMON_MIGRATION_STAGING_DIRECTORY),
     stagedManifests
   )
 }

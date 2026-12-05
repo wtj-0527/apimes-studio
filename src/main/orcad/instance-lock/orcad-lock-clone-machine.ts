@@ -16,8 +16,8 @@ const CLONE_OWN_DATA_HINT =
   'shared home applies it everywhere; for `orca serve` set APIMES_STUDIO_USER_DATA.'
 
 /** Lock heartbeats refresh the record's mtime well inside this window. */
-export const ORCAD_LOCK_HEARTBEAT_MS = 60_000
-export const ORCAD_LOCK_FRESH_MS = 5 * ORCAD_LOCK_HEARTBEAT_MS
+export const APIMES_DAEMON_LOCK_HEARTBEAT_MS = 60_000
+export const APIMES_DAEMON_LOCK_FRESH_MS = 5 * APIMES_DAEMON_LOCK_HEARTBEAT_MS
 
 /**
  * Images cloned with one /etc/machine-id (and often one hostname) differ only by boot. A record from
@@ -43,7 +43,7 @@ export function orcadPeerIsLiveCloneMachine(
     bootStartedAtMs !== undefined &&
     nowMs !== undefined &&
     writtenAtMs > bootStartedAtMs &&
-    nowMs - writtenAtMs < ORCAD_LOCK_FRESH_MS &&
+    nowMs - writtenAtMs < APIMES_DAEMON_LOCK_FRESH_MS &&
     !dataRootIsOnLocalDisk()
   )
 }
@@ -75,7 +75,7 @@ export function orcadLockSelf(
 
 /** Beat well inside the freshness window so a machine sharing this machine-id can see the holder lives. */
 export function startOrcadLockHeartbeat(beat: () => void): () => void {
-  const heartbeat = setInterval(beat, ORCAD_LOCK_HEARTBEAT_MS)
+  const heartbeat = setInterval(beat, APIMES_DAEMON_LOCK_HEARTBEAT_MS)
   heartbeat.unref()
   return () => clearInterval(heartbeat)
 }

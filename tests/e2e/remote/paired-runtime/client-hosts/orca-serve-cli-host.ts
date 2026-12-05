@@ -20,7 +20,7 @@ export function isolatedServeProfile(
   launchEnv: NodeJS.ProcessEnv
 ): ReturnType<typeof createElectronHomeIsolation> {
   writeFileSync(
-    path.join(userDataDir, 'orca-data.json'),
+    path.join(userDataDir, 'apimes-studio-data.json'),
     `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
   )
   const { ELECTRON_RUN_AS_NODE: _unused, ...cleanEnv } = process.env

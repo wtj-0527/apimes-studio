@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { OrcadMigrationBlobDescriptor } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
-import { ORCAD_MIGRATION_MANIFEST_VERSION } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 import {
   assertOrcadMigrationBlobsReady,
@@ -104,7 +104,7 @@ function blob(
 
 function migrationManifest(migrationId: string): OrcadMigrationManifest {
   return {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId,
     createdAt: '2026-08-30T12:00:00.000Z',
     source: { sshTargetId: 'source', sshTargetGeneration: 1, targetLabel: 'Source' },

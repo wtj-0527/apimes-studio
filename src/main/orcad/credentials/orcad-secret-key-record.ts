@@ -18,7 +18,7 @@ import {
   writeSecureFile
 } from '../../../shared/secure-storage/secure-file'
 import { restrictWindowsFile } from '../../../shared/secure-storage/secure-path-windows-acl'
-import { ORCAD_MASTER_KEY_BYTES } from './orcad-secret-sealing'
+import { APIMES_DAEMON_MASTER_KEY_BYTES } from './orcad-secret-sealing'
 import {
   hasErrorCode,
   isProcessAlive
@@ -81,7 +81,7 @@ function parseStoredState(raw: string): StoredKeyState | null {
 
 export function decodeMasterKey(encoded: string): Buffer | null {
   const key = Buffer.from(encoded, 'base64')
-  return key.length === ORCAD_MASTER_KEY_BYTES ? key : null
+  return key.length === APIMES_DAEMON_MASTER_KEY_BYTES ? key : null
 }
 
 function machineTag(machineId: string | null): string {

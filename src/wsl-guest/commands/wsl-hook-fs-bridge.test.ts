@@ -71,7 +71,7 @@ describe.skipIf(process.platform === 'win32')('registerWslHookFsHandlers (WSL fs
     await call(WSL_HOOK_FS_METHODS.writeFile, { path: inside, content: 'x' })
     const outbound = await call(WSL_HOOK_FS_METHODS.rename, {
       src: inside,
-      dst: '/etc/orca-evil.txt'
+      dst: '/etc/apimes-studio-evil.txt'
     })
     expect(outbound).toMatchObject({ ok: false, errno: 'EACCES' })
     const inbound = await call(WSL_HOOK_FS_METHODS.rename, {

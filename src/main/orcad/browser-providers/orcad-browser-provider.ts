@@ -15,7 +15,7 @@ import { ElectronServeBrowserProcess } from './electron/electron-serve-browser-p
 import { electronSidecarIdentity } from './electron/electron-sidecar-identity'
 import { watchOrcadBrowserInstallPark } from './orcad-browser-install-park'
 import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
-import { ORCAD_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { APIMES_DAEMON_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { APIMES_STUDIO_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
@@ -163,7 +163,10 @@ async function startElectronServeProvider(
 ): Promise<OrcadBrowserProvider> {
   const processHandle = new ElectronServeBrowserProcess(executablePath, userDataPath)
   // Only helpers launched from macOS app bundles register.
-  const park = openServeBundlePark({ executable: executablePath, label: ORCAD_BROWSER_PARK_LABEL })
+  const park = openServeBundlePark({
+    executable: executablePath,
+    label: APIMES_DAEMON_BROWSER_PARK_LABEL
+  })
   // Launching the bundle ShipIt is replacing aborts the install; the watcher starts it once the hold ends.
   const parked = park?.holds() ?? false
   if (!parked) {

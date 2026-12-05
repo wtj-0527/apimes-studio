@@ -16,7 +16,7 @@ const STORE_VERSION = 2
 const INSTALLED_DIRECTORY = 'installed'
 const STORE_FILE = 'terminal-restore-hints.json'
 // Bound retention for panes never reopened after migration.
-export const ORCAD_TERMINAL_RESTORE_HINT_TTL_MS = 30 * 24 * 60 * 60 * 1000
+export const APIMES_DAEMON_TERMINAL_RESTORE_HINT_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_INSTALLED_MIGRATIONS = 256
 
 export type OrcadTerminalRestoreHintPlacement = OrcadMigrationTerminalRestoreHint & {
@@ -110,7 +110,7 @@ export class OrcadTerminalRestoreHintStore {
     if (!hint || hint.worktreeId !== worktreeId) {
       return null
     }
-    return now - hint.installedAt > ORCAD_TERMINAL_RESTORE_HINT_TTL_MS ? null : hint.cwd
+    return now - hint.installedAt > APIMES_DAEMON_TERMINAL_RESTORE_HINT_TTL_MS ? null : hint.cwd
   }
 
   /** Durably consume regardless of the hint's worktree. */
@@ -134,7 +134,7 @@ export class OrcadTerminalRestoreHintStore {
     const document = {
       ...next,
       hints: next.hints.filter(
-        (hint) => now - hint.installedAt <= ORCAD_TERMINAL_RESTORE_HINT_TTL_MS
+        (hint) => now - hint.installedAt <= APIMES_DAEMON_TERMINAL_RESTORE_HINT_TTL_MS
       )
     }
     ensureOrcadMigrationDirectory(this.directory)

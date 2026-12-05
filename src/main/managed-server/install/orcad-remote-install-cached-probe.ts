@@ -13,7 +13,7 @@ import {
 } from '../../ssh/remote-host/ssh-remote-platform'
 import { NODE_RUNTIME_PROMOTE_TIMEOUT_MS, remoteNodeRuntimeDir } from './orcad-remote-node-runtime'
 import { recordedRemoteNodeRuntimeProbeCommand } from './orcad-remote-node-runtime-recorded-probe'
-import { ORCAD_INSTALL_MODEL } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
 
 const SECTION_END = '__ORCA_CACHED_SLOT_PROBE_END__'
 
@@ -27,8 +27,8 @@ export function cachedOrcadSlotProbeCommand(
     recordedRemoteNodeRuntimeProbeCommand(host, runtimeDir, target),
     `printf '\\n%s\\n' ${SECTION_END}`,
     probeRemoteInstallCompleteCommand(host, remoteDir, [
-      ...ORCAD_INSTALL_MODEL.requiredArtifacts(host),
-      ORCAD_INSTALL_MODEL.installCompleteFilename
+      ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host),
+      APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
     ])
   ].join('; ')
 }

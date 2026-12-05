@@ -2,8 +2,8 @@ import { cpSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import {
-  ORCAD_MOBILE_WEB_DIR,
-  ORCAD_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_MOBILE_WEB_DIR,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
   orcadMobileWebAssetFilenames
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 
@@ -20,11 +20,13 @@ export function stageOrcadMobileWebBundle(outputDir, bundleDir = MOBILE_WEB_BUND
   assertNoDarkOutputOfOffSwitches([bundleDir])
   assertMobileWebBundleBuilt(bundleDir)
   // The guard refuses unlisted files, so the tree is the manifest, its assets and catalogs, and a dark marker.
-  cpSync(bundleDir, join(outputDir, ...ORCAD_MOBILE_WEB_DIR.split('/')), { recursive: true })
+  cpSync(bundleDir, join(outputDir, ...APIMES_DAEMON_MOBILE_WEB_DIR.split('/')), {
+    recursive: true
+  })
 }
 
 export function readOrcadMobileWebAssetFilenames(packageDir) {
   return orcadMobileWebAssetFilenames(
-    readFileSync(join(packageDir, ...ORCAD_MOBILE_WEB_MANIFEST.split('/')), 'utf8')
+    readFileSync(join(packageDir, ...APIMES_DAEMON_MOBILE_WEB_MANIFEST.split('/')), 'utf8')
   )
 }

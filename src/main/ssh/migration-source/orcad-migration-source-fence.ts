@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { getManagedOrcadFenceEnvironmentId } from '../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import type { OrcadMigrationBlocker } from '../../../shared/orcad-migration/orcad-migration-preflight'
 import {
-  ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION,
+  APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION,
   type OrcadMigrationSourceCutover
 } from '../../../shared/orcad-migration/orcad-migration-source-cutover'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
@@ -30,8 +30,9 @@ import {
   type OrcadMigrationPaneLeasePredicate
 } from './orcad-migration-bridged-panes'
 
-export const ORCAD_MIGRATION_LEAVE_BEHIND_TERMINALS = 'orcad_migration_leave_behind_terminals'
-export const ORCAD_MIGRATION_LEAVE_BEHIND_TERMINALS_REASON =
+export const APIMES_DAEMON_MIGRATION_LEAVE_BEHIND_TERMINALS =
+  'orcad_migration_leave_behind_terminals'
+export const APIMES_DAEMON_MIGRATION_LEAVE_BEHIND_TERMINALS_REASON =
   'Move anyway needs every terminal on this host closed first, and Orca could not confirm they all exited. Close them, or end them on the host, then connect again.'
 
 export type OrcadMigrationFenceState =
@@ -148,14 +149,14 @@ export async function fenceOrcadMigrationSource(args: {
   ) {
     return refuse(
       proof.relayVerdict,
-      ORCAD_MIGRATION_LEAVE_BEHIND_TERMINALS,
-      ORCAD_MIGRATION_LEAVE_BEHIND_TERMINALS_REASON
+      APIMES_DAEMON_MIGRATION_LEAVE_BEHIND_TERMINALS,
+      APIMES_DAEMON_MIGRATION_LEAVE_BEHIND_TERMINALS_REASON
     )
   }
   // Reject before journaling so an unsendable manifest cannot pin the fence.
   assertOrcadMigrationRequestFits({ manifest })
   const cutover: OrcadMigrationSourceCutover = {
-    version: ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION,
+    version: APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION,
     migrationId: manifest.migrationId,
     phase: 'source-fenced',
     startedAt: now,

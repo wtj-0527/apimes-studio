@@ -2,13 +2,13 @@
 import {
   remoteInstallDirName,
   remoteInstallVersionDirRegex,
-  ORCAD_INSTALL_MODEL
+  APIMES_DAEMON_INSTALL_MODEL
 } from '../install/remote-install-model'
 
-export const ORCAD_ACTIVATION_FILENAME = 'orcad-active.json'
-export const ORCAD_ACTIVATION_SCHEMA_VERSION = 1
+export const APIMES_DAEMON_ACTIVATION_FILENAME = 'orcad-active.json'
+export const APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION = 1
 
-export const ORCAD_STATE_SNAPSHOT_DIR = 'orcad-state-snapshots'
+export const APIMES_DAEMON_STATE_SNAPSHOT_DIR = 'orcad-state-snapshots'
 
 export type OrcadStateSnapshot = {
   dirName: string
@@ -20,7 +20,7 @@ export type OrcadStateSnapshot = {
 }
 
 export type OrcadActivationRecord = {
-  schemaVersion: typeof ORCAD_ACTIVATION_SCHEMA_VERSION
+  schemaVersion: typeof APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION
   /** Content-hashed install version; null before activation or after decommission. */
   active: string | null
   /** Rollback target, pinned against GC. */
@@ -40,7 +40,7 @@ export type OrcadBaseIdentity = { orcadVersion: string; buildHash: string }
 
 export function emptyOrcadActivationRecord(): OrcadActivationRecord {
   return {
-    schemaVersion: ORCAD_ACTIVATION_SCHEMA_VERSION,
+    schemaVersion: APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION,
     active: null,
     previous: null,
     activatedAt: null,
@@ -71,18 +71,18 @@ export function parseOrcadActivationRecord(raw: string | null): OrcadActivationR
     return { state: 'unreadable', reason: 'activation record is not an object' }
   }
   const record = parsed as Partial<OrcadActivationRecord>
-  if (record.schemaVersion !== ORCAD_ACTIVATION_SCHEMA_VERSION) {
+  if (record.schemaVersion !== APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION) {
     return {
       state: 'unreadable',
       reason:
         `activation record schemaVersion ${String(record.schemaVersion)} is not ` +
-        `${ORCAD_ACTIVATION_SCHEMA_VERSION}; this client cannot safely interpret it`
+        `${APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION}; this client cannot safely interpret it`
     }
   }
   return {
     state: 'ok',
     record: {
-      schemaVersion: ORCAD_ACTIVATION_SCHEMA_VERSION,
+      schemaVersion: APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION,
       active: typeof record.active === 'string' ? record.active : null,
       previous: typeof record.previous === 'string' ? record.previous : null,
       activatedAt: typeof record.activatedAt === 'string' ? record.activatedAt : null,
@@ -124,8 +124,8 @@ export function parseOrcadActivationRecordStrict(raw: string): OrcadActivationRe
   const { active } = written
   return active === null ||
     (typeof active === 'string' &&
-      remoteInstallVersionDirRegex(ORCAD_INSTALL_MODEL).test(
-        remoteInstallDirName(ORCAD_INSTALL_MODEL, active)
+      remoteInstallVersionDirRegex(APIMES_DAEMON_INSTALL_MODEL).test(
+        remoteInstallDirName(APIMES_DAEMON_INSTALL_MODEL, active)
       ))
     ? parsed
     : { state: 'unreadable', reason: 'activation record `active` is neither a version nor null' }
@@ -179,7 +179,7 @@ export function withActivatedVersion(
       ? record.activeAppVersion
       : undefined
   return {
-    schemaVersion: ORCAD_ACTIVATION_SCHEMA_VERSION,
+    schemaVersion: APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION,
     active: version,
     // Re-activating identical bytes must preserve the existing rollback target.
     previous: same ? record.previous : record.active,
@@ -195,7 +195,7 @@ export function withRolledBackVersion(
   now: Date
 ): OrcadActivationRecord {
   return {
-    schemaVersion: ORCAD_ACTIVATION_SCHEMA_VERSION,
+    schemaVersion: APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION,
     active: record.previous,
     // Rolling back must not offer the failed build as the next rollback target.
     previous: null,
@@ -209,7 +209,7 @@ export function withRolledBackVersion(
 
 export function withDeactivatedVersion(record: OrcadActivationRecord): OrcadActivationRecord {
   return {
-    schemaVersion: ORCAD_ACTIVATION_SCHEMA_VERSION,
+    schemaVersion: APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION,
     active: null,
     // Pin the stopped build for redeploy and any daemon still using its entry.
     previous: record.active,
@@ -240,5 +240,7 @@ export function orcadGcPinnedDirNames(
 
 export function orcadInstallDirNames(versions: readonly (string | null | undefined)[]): string[] {
   const named = versions.filter((v): v is string => typeof v === 'string' && v.length > 0)
-  return [...new Set(named)].map((version) => remoteInstallDirName(ORCAD_INSTALL_MODEL, version))
+  return [...new Set(named)].map((version) =>
+    remoteInstallDirName(APIMES_DAEMON_INSTALL_MODEL, version)
+  )
 }

@@ -6,12 +6,12 @@ import {
 } from '../../ssh/legacy-relay/endpoints/relay-install-artifacts'
 import {
   orcadArtifactFilenames,
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_CLI_PACKAGE_FILENAME,
-  ORCAD_INSTALL_COMPLETE_FILENAME,
-  ORCAD_RUNTIMES_DIRNAME,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_VERSION_FILENAME
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+  APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
+  APIMES_DAEMON_RUNTIMES_DIRNAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadStandaloneTargetNativeArtifacts } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
 import {
@@ -42,29 +42,29 @@ export const RELAY_INSTALL_MODEL: RemoteInstallModel = {
   requiredArtifacts: (host) => relayArtifactFilenames(isWindowsRemoteHost(host))
 }
 
-export const ORCAD_INSTALL_MODEL: RemoteInstallModel = {
+export const APIMES_DAEMON_INSTALL_MODEL: RemoteInstallModel = {
   id: 'orcad',
   dirPrefix: 'orcad',
   nativeDepsPackageName: 'orca-orcad',
-  versionFilename: ORCAD_VERSION_FILENAME,
-  installCompleteFilename: ORCAD_INSTALL_COMPLETE_FILENAME,
+  versionFilename: APIMES_DAEMON_VERSION_FILENAME,
+  installCompleteFilename: APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
   // libc does not change slot filenames; require the manifest for hashed page assets.
   requiredArtifacts: (host) => orcadArtifactFilenames(`${host.os}-${host.arch}`, [])
 }
 
-export const ORCAD_STANDALONE_INSTALL_MODEL: RemoteInstallModel = {
-  ...ORCAD_INSTALL_MODEL,
+export const APIMES_DAEMON_STANDALONE_INSTALL_MODEL: RemoteInstallModel = {
+  ...APIMES_DAEMON_INSTALL_MODEL,
   requiredArtifacts: (host) => [
     ...orcadStandaloneTargetNativeArtifacts(`${host.os}-${host.arch}`),
-    ORCAD_CLI_ENTRY_FILENAME,
-    ORCAD_CLI_PACKAGE_FILENAME,
-    ORCAD_SERVER_TARGET_FILENAME
+    APIMES_DAEMON_CLI_ENTRY_FILENAME,
+    APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+    APIMES_DAEMON_SERVER_TARGET_FILENAME
   ]
 }
 
 export const REMOTE_INSTALL_MODELS: readonly RemoteInstallModel[] = [
   RELAY_INSTALL_MODEL,
-  ORCAD_INSTALL_MODEL
+  APIMES_DAEMON_INSTALL_MODEL
 ]
 
 // This pattern also runs in awk ERE and PowerShell; use their shared [0-9] syntax.
@@ -101,7 +101,7 @@ export function remoteInstallListingRegexSource(model: RemoteInstallModel): stri
 }
 
 export function remoteInstallDirOwner(dirName: string): RemoteInstallDirOwner | null {
-  if (dirName === ORCAD_RUNTIMES_DIRNAME) {
+  if (dirName === APIMES_DAEMON_RUNTIMES_DIRNAME) {
     return 'runtimes'
   }
   for (const model of REMOTE_INSTALL_MODELS) {

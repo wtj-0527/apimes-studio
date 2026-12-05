@@ -9,7 +9,7 @@ import { getRepoRegistrationHostIds } from '../../../shared/repository/repo-host
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { GLOBAL_WORKSPACE_SESSION_FIELDS } from '../../../shared/workspace-session/workspace-session-host-field-ownership'
 import {
-  ORCAD_MIGRATION_DEPENDENCY_KINDS,
+  APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS,
   type OrcadMigrationBlocker,
   type OrcadMigrationDependency,
   type OrcadMigrationDependencyKind
@@ -84,7 +84,7 @@ export function collectDependentStateBlockers(
 }
 
 /** Kinds with their own blockers (port forwards, terminal leases) are counted elsewhere. */
-const CENSUS_DEPENDENCY_KINDS = ORCAD_MIGRATION_DEPENDENCY_KINDS.filter(
+const CENSUS_DEPENDENCY_KINDS = APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS.filter(
   (kind) => kind !== 'saved-port-forward' && kind !== 'terminal-lease'
 )
 

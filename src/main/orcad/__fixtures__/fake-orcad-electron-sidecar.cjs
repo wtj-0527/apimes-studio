@@ -1,4 +1,4 @@
-// Simulate installed-app --serve: read --user-data-dir, listen locally and publish orca-runtime.json.
+// Simulate installed-app --serve: read --user-data-dir, listen locally and publish apimes-studio-runtime.json.
 // Test controls: APIMES_STUDIO_FAKE_SIDECAR_LOG records requests; _CONTROL supplies capabilities/errors;
 // _MODE=exit-before-ready exits without publishing metadata.
 'use strict'
@@ -140,7 +140,7 @@ const server = createServer((socket) => {
 })
 
 server.listen(endpoint, () => {
-  const metadataPath = join(userDataDir, 'orca-runtime.json')
+  const metadataPath = join(userDataDir, 'apimes-studio-runtime.json')
   // Publish atomically so polling cannot parse partial metadata.
   writeFileSync(
     `${metadataPath}.staging`,

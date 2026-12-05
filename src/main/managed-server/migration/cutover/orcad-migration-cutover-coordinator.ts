@@ -19,7 +19,7 @@ import type {
   OrcadMigrationSourceCutoverPhase
 } from '../../../../shared/orcad-migration/orcad-migration-source-cutover'
 import { resolveDurableOrcadCatalogMutation } from './orcad-catalog-durable-mutation'
-import { ORCAD_MIGRATION_DESTINATION_UNSUPPORTED } from '../catalog/orcad-migration-request'
+import { APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED } from '../catalog/orcad-migration-request'
 import { orcadMigrationRequestFits } from '../catalog/orcad-migration-request-budget'
 import { computeOrcadMigrationManifestSha256 } from '../../../orcad/migration/orcad-migration-manifest-digest'
 import {
@@ -299,5 +299,5 @@ function manifestDigestMatches(manifest: OrcadMigrationManifest): boolean {
 }
 
 function isDestinationUnsupported(error: unknown): boolean {
-  return error instanceof Error && error.message === ORCAD_MIGRATION_DESTINATION_UNSUPPORTED
+  return error instanceof Error && error.message === APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED
 }

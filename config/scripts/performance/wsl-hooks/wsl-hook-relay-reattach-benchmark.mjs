@@ -349,11 +349,18 @@ async function main() {
       await run('wsl.exe', wslArgs(distro, ['/bin/sh', '-c', 'printf %s "$HOME"']))
     ).stdout.trim()
     const instanceKey = `bench-${process.pid}-${Date.now().toString(36)}`
-    const benchmarkRoot = `${guestHome}/.orca-wsl/benchmarks/${instanceKey}`
+    const benchmarkRoot = `${guestHome}/.apimes-studio-wsl/benchmarks/${instanceKey}`
     const scriptPath = `${benchmarkRoot}/.orca/agent-hooks/codex-hook.sh`
-    const endpointPath = `${guestHome}/.orca-wsl/agent-hooks/instance-${instanceKey}/endpoint.env`
-    cleanupPaths = [benchmarkRoot, `${guestHome}/.orca-wsl/agent-hooks/instance-${instanceKey}`]
-    if (cleanupPaths.some((cleanupPath) => !cleanupPath.startsWith(`${guestHome}/.orca-wsl/`))) {
+    const endpointPath = `${guestHome}/.apimes-studio-wsl/agent-hooks/instance-${instanceKey}/endpoint.env`
+    cleanupPaths = [
+      benchmarkRoot,
+      `${guestHome}/.apimes-studio-wsl/agent-hooks/instance-${instanceKey}`
+    ]
+    if (
+      cleanupPaths.some(
+        (cleanupPath) => !cleanupPath.startsWith(`${guestHome}/.apimes-studio-wsl/`)
+      )
+    ) {
       throw new Error('Refusing to use an unexpected guest cleanup path')
     }
     const disabledTuiAgents = MANAGED_AGENT_HOOK_TARGETS.filter(

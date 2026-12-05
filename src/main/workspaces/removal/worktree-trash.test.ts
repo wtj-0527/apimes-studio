@@ -346,7 +346,7 @@ describe('worktree-trash legacy sweep roots', () => {
     const liveWorktreeEntry = join(
       nestedRepoRoot,
       'feature-1',
-      '.orca-worktree-trash',
+      '.apimes-studio-worktree-trash',
       'wt-1700000000001-deadbeef'
     )
     const liveWorktreeFile = join(liveWorktreeEntry, 'keep.txt')
@@ -382,13 +382,13 @@ describe('worktree-trash legacy sweep roots', () => {
       const liveEntry = join(
         sharedRoot,
         'feature',
-        '.orca-worktree-trash',
+        '.apimes-studio-worktree-trash',
         'wt-1700000000000-deadbeef'
       )
       const legacyEntry = join(
         sharedRoot,
         'other',
-        '.orca-worktree-trash',
+        '.apimes-studio-worktree-trash',
         'wt-1700000000001-cafebabe'
       )
       const liveFile = join(liveEntry, 'keep.txt')

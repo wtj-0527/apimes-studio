@@ -145,14 +145,14 @@
     ${if} ${FileExists} "$APPDATA\${APP_FILENAME}\wsl-distro-holders\*.json"
       StrCpy $1 "1"
     ${endIf}
-    ${if} ${FileExists} "$APPDATA\${APP_FILENAME}\orca-wsl-host-deployments.json"
+    ${if} ${FileExists} "$APPDATA\${APP_FILENAME}\apimes-studio-wsl-host-deployments.json"
       StrCpy $2 "1"
     ${endIf}
     !ifdef APP_PRODUCT_FILENAME
       ${if} ${FileExists} "$APPDATA\${APP_PRODUCT_FILENAME}\wsl-distro-holders\*.json"
         StrCpy $1 "1"
       ${endIf}
-      ${if} ${FileExists} "$APPDATA\${APP_PRODUCT_FILENAME}\orca-wsl-host-deployments.json"
+      ${if} ${FileExists} "$APPDATA\${APP_PRODUCT_FILENAME}\apimes-studio-wsl-host-deployments.json"
         StrCpy $2 "1"
       ${endIf}
     !endif
@@ -160,7 +160,7 @@
       ${if} ${FileExists} "$APPDATA\${APP_PACKAGE_NAME}\wsl-distro-holders\*.json"
         StrCpy $1 "1"
       ${endIf}
-      ${if} ${FileExists} "$APPDATA\${APP_PACKAGE_NAME}\orca-wsl-host-deployments.json"
+      ${if} ${FileExists} "$APPDATA\${APP_PACKAGE_NAME}\apimes-studio-wsl-host-deployments.json"
         StrCpy $2 "1"
       ${endIf}
     !endif

@@ -2,21 +2,21 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { MAX_PANE_KEY_LEN } from '../agent-hook-listener/listener-limits'
-import { ORCAD_MIGRATION_BLOB_KIND_CONTRACTS } from './orcad-migration-blob-transfer'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from './orcad-migration-blob-transfer'
 import { parsePaneKey } from '../workspace-layout/stable-pane-id'
 
-export const ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION = 1
-export const ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_KEY = 'migration'
+export const APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION = 1
+export const APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_KEY = 'migration'
 export const MAX_ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS = 8192
 // Linux PATH_MAX; a longer cwd cannot be a directory a shell could have been in.
 export const MAX_ORCAD_MIGRATION_TERMINAL_RESTORE_HINT_CWD_LENGTH = 4096
 export const MAX_ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_BYTES =
-  ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['terminal-restore-hints'].maxBytes
+  APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['terminal-restore-hints'].maxBytes
 
 export type OrcadMigrationTerminalRestoreHint = { paneKey: string; cwd: string }
 
 export type OrcadMigrationTerminalRestoreHintsDocument = {
-  version: typeof ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION
+  version: typeof APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION
   hints: OrcadMigrationTerminalRestoreHint[]
 }
 
@@ -48,7 +48,7 @@ const HintSchema = lazyZodSchema(() =>
 export const OrcadMigrationTerminalRestoreHintsDocumentSchema = lazyZodSchema(() =>
   z
     .object({
-      version: z.literal(ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION),
+      version: z.literal(APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION),
       hints: z.array(HintSchema).max(MAX_ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS)
     })
     .superRefine((value, context) => {

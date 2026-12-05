@@ -4,7 +4,7 @@ import inspector from 'node:inspector'
 import type { Worker } from 'node:worker_threads'
 import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 
-export const ORCAD_EVENT_LOOP_WATCHDOG_ENV = 'APIMES_STUDIO_ORCAD_EVENT_LOOP_WATCHDOG'
+export const APIMES_DAEMON_EVENT_LOOP_WATCHDOG_ENV = 'APIMES_STUDIO_DAEMON_EVENT_LOOP_WATCHDOG'
 const BEAT_INTERVAL_MS = 1_000
 const CHECK_INTERVAL_MS = 5_000
 /** Logged so a support bundle shows the stall even when nothing else is written. */
@@ -26,7 +26,7 @@ export type OrcadEventLoopWatchdogMessage =
   | { type: 'recovered'; blockedMs: number }
 
 // Plain source, like other eval workers here, so bundling and minification cannot change what the worker runs.
-export const ORCAD_EVENT_LOOP_WATCHDOG_WORKER_SOURCE = `
+export const APIMES_DAEMON_EVENT_LOOP_WATCHDOG_WORKER_SOURCE = `
 const { workerData: data, parentPort } = require('node:worker_threads')
 const fs = require('node:fs')
 const beat = new Int32Array(data.beat)
@@ -82,7 +82,7 @@ export function startOrcadEventLoopWatchdog(options: {
 }): OrcadEventLoopWatchdog | null {
   const env = options.env ?? process.env
   // Debugger pauses block the loop by design.
-  if (env[ORCAD_EVENT_LOOP_WATCHDOG_ENV] === '0' || inspector.url()) {
+  if (env[APIMES_DAEMON_EVENT_LOOP_WATCHDOG_ENV] === '0' || inspector.url()) {
     return null
   }
   const beat = new SharedArrayBuffer(4)
@@ -100,7 +100,7 @@ export function startOrcadEventLoopWatchdog(options: {
   }
   let worker: Worker
   try {
-    worker = spawnWorkerThread(ORCAD_EVENT_LOOP_WATCHDOG_WORKER_SOURCE, {
+    worker = spawnWorkerThread(APIMES_DAEMON_EVENT_LOOP_WATCHDOG_WORKER_SOURCE, {
       eval: true,
       name: 'orcad-event-loop-watchdog',
       workerData: data

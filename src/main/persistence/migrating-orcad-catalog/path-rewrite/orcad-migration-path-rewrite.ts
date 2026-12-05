@@ -8,7 +8,7 @@ import {
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { rewriteWorktreeIdPath } from '../../../../shared/worktree/id'
 import {
-  ORCAD_MIGRATION_PATH_FIELDS,
+  APIMES_DAEMON_MIGRATION_PATH_FIELDS,
   type OrcadMigrationPathFieldKind,
   type OrcadMigrationPathForm
 } from './orcad-migration-path-fields'
@@ -32,7 +32,7 @@ export function rewriteOrcadMigrationPayloadPaths(
   if (rewriter === IDENTITY_ORCAD_MIGRATION_PATH_REWRITER) {
     return copy
   }
-  for (const field of ORCAD_MIGRATION_PATH_FIELDS) {
+  for (const field of APIMES_DAEMON_MIGRATION_PATH_FIELDS) {
     const map = (value: string): string =>
       rewriteOrcadMigrationPathValue(value, field.kind, rewriter)
     visit(copy, parseFieldLocation(field.at), map)

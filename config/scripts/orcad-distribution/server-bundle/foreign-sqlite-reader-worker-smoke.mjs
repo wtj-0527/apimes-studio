@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
 import { describeProcessFailure } from '../../tool-invocation/process-failure-message.mjs'
-import { ORCAD_FOREIGN_SQLITE_READER_ENTRY } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_FOREIGN_SQLITE_READER_ENTRY } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 
 // Run reads in child under the runtime orcad ships, which may differ from build Node; trust exit status, not output.
 const PROBE = `
@@ -61,7 +61,7 @@ export function smokeForeignSqliteReaderWorker(outDir, { runtimePath, timeoutMs 
       program: runtimePath ?? process.execPath,
       args: [
         probe,
-        resolve(outDir, ORCAD_FOREIGN_SQLITE_READER_ENTRY),
+        resolve(outDir, APIMES_DAEMON_FOREIGN_SQLITE_READER_ENTRY),
         join(directory, 'opencode.db'),
         join(directory, 'missing.vscdb')
       ],

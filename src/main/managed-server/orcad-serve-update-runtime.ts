@@ -20,10 +20,10 @@ export {
 } from './activation/orcad-activation-transaction-transitions'
 export {
   initOrcadHeldFenceTokenFile,
-  ORCAD_HELD_FENCE_TOKENS_FILE_NAME
+  APIMES_DAEMON_HELD_FENCE_TOKENS_FILE_NAME
 } from './activation/orcad-held-fence-tokens'
 export { orcadSnapshotPath, recoverOrcadIncumbent } from './activation/orcad-incumbent-recovery'
-export { ORCAD_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
+export { APIMES_DAEMON_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
 export { resolveOrcadSlotIdentity } from './activation/orcad-recovery-slot'
 export { rollBackUnchangedOrcadActivation } from './activation/orcad-unchanged-state-rollback'
 export { orcadSnapshotsRoot } from './host-state/orcad-snapshot-room'
@@ -38,7 +38,10 @@ export { createLocalOrcadHostTransport } from './install/orcad-local-host-transp
 export { readRemoteOrcadBuildHash } from './install/orcad-remote-build-hash'
 export { gcOldOrcadVersions } from './install/orcad-remote-gc'
 export { orcadRemoteBaseDir } from './install/orcad-remote-windows-node'
-export { ORCAD_INSTALL_MODEL, remoteInstallVersionDirRegex } from './install/remote-install-model'
+export {
+  APIMES_DAEMON_INSTALL_MODEL,
+  remoteInstallVersionDirRegex
+} from './install/remote-install-model'
 export { gcRemoteNodeRuntimeStore } from './install/remote-node-runtime-store-gc'
 export {
   computeRemoteInstallDir,

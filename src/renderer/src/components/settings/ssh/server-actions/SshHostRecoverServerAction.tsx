@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { OrcadManagedStaleLockReclaimResult } from '../../../../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
-  ORCAD_RECLAIM_STALE_LOCK_FLAG,
+  APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG,
   type OrcadStaleLockEvidence
 } from '../../../../../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import type { SshManagedServerStatus } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
@@ -36,7 +36,7 @@ export function canRecoverSshHostServer(status: SshManagedServerStatus | undefin
     getManagedOrcadApi() &&
     status?.kind === 'managed' &&
     status.serving?.state === 'unverifiable' &&
-    status.serving.detail.includes(ORCAD_RECLAIM_STALE_LOCK_FLAG)
+    status.serving.detail.includes(APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG)
   )
 }
 
@@ -45,7 +45,7 @@ export function staleLockReclaimCommandFrom(detail: string): string | null {
   return (
     detail
       .match(/`([^`]*)`/g)
-      ?.find((quoted) => quoted.includes(ORCAD_RECLAIM_STALE_LOCK_FLAG))
+      ?.find((quoted) => quoted.includes(APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG))
       ?.slice(1, -1) ?? null
   )
 }

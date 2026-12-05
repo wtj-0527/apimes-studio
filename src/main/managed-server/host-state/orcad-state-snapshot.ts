@@ -1,8 +1,8 @@
 // Snapshots protect older builds from in-place state migrations; never restore live daemon sockets, PID records or auth tokens.
 import {
   currentOrcadFence,
-  ORCAD_FENCE_LOST_EXIT,
-  ORCAD_FENCE_LOST_MARKER,
+  APIMES_DAEMON_FENCE_LOST_EXIT,
+  APIMES_DAEMON_FENCE_LOST_MARKER,
   posixOrcadFenceGuard,
   posixOrcadFenceOwnedTest,
   type OrcadFence
@@ -15,15 +15,15 @@ import {
 } from '../../ssh/remote-host/ssh-remote-platform'
 import type { OrcadWindowsHostStateOp } from './orcad-windows-host-state-ops'
 import { pruneOrcadSnapshotsScript } from './orcad-state-snapshot-space'
-import { ORCAD_POSIX_PROFILE_STATE_COMPARE } from './orcad-profile-state-compare'
+import { APIMES_DAEMON_POSIX_PROFILE_STATE_COMPARE } from './orcad-profile-state-compare'
 import {
-  ORCAD_SNAPSHOT_FAILURE,
-  ORCAD_SNAPSHOT_MEMBERS,
-  ORCAD_STATE_MUTATION_BUSY,
-  ORCAD_STATE_MUTATION_DEADLINE,
-  ORCAD_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
-  ORCAD_STATE_MUTATION_LOCK_DIRNAME,
-  ORCAD_STATE_RESTORE_STAGE_DIRNAME
+  APIMES_DAEMON_SNAPSHOT_FAILURE,
+  APIMES_DAEMON_SNAPSHOT_MEMBERS,
+  APIMES_DAEMON_STATE_MUTATION_BUSY,
+  APIMES_DAEMON_STATE_MUTATION_DEADLINE,
+  APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
+  APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME,
+  APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME
 } from './orcad-state-snapshot-members'
 import { orcadWindowsHostOpCommand } from '../install/orcad-remote-windows-node'
 import {
@@ -33,12 +33,12 @@ import {
 
 /** Validate bare shell member words and send each path once to stay under gateway command limits (#30491). */
 function plainMemberWords(): string {
-  for (const member of ORCAD_SNAPSHOT_MEMBERS) {
+  for (const member of APIMES_DAEMON_SNAPSHOT_MEMBERS) {
     if (!/^[A-Za-z0-9._-]+$/.test(member)) {
       throw new Error(`Unsafe orcad snapshot member name: ${JSON.stringify(member)}`)
     }
   }
-  return ORCAD_SNAPSHOT_MEMBERS.join(' ')
+  return APIMES_DAEMON_SNAPSHOT_MEMBERS.join(' ')
 }
 
 function windowsStateCommand(
@@ -54,18 +54,18 @@ function windowsStateCommand(
 }
 
 /** Host deadline; client observation lasts one minute longer. */
-export const ORCAD_STATE_MUTATION_DEADLINE_SECONDS = 15 * 60
+export const APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS = 15 * 60
 
 /** Host serialization and deadline survive SSH channel loss, preventing overlapping restores after client timeout. */
 export function serializedStateMutationCommand(
   baseDir: string,
   script: string,
-  heartbeatSeconds = ORCAD_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
+  heartbeatSeconds = APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
   // Calls outside a held activation fence must not refresh any fence.
   owned: OrcadFence | null = currentOrcadFence()
 ): string {
-  const lock = quotePosixShell(`${baseDir}/${ORCAD_STATE_MUTATION_LOCK_DIRNAME}`)
-  const busy = `echo ${ORCAD_STATE_MUTATION_BUSY}; exit 0;`
+  const lock = quotePosixShell(`${baseDir}/${APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME}`)
+  const busy = `echo ${APIMES_DAEMON_STATE_MUTATION_BUSY}; exit 0;`
   const staleMinutes = Math.max(1, Math.ceil((3 * heartbeatSeconds) / 60))
   const guarded = [
     `lock=${lock};`,
@@ -84,7 +84,7 @@ export function serializedStateMutationCommand(
     posixStateMutationPidRecord('"$lock"', busy),
     // Recheck after mutation-lock acquisition because fence takeover holds that lock too.
     owned
-      ? `${posixOrcadFenceOwnedTest(owned)} || { rm -rf "$lock"; echo ${ORCAD_FENCE_LOST_MARKER}; exit ${ORCAD_FENCE_LOST_EXIT}; };`
+      ? `${posixOrcadFenceOwnedTest(owned)} || { rm -rf "$lock"; echo ${APIMES_DAEMON_FENCE_LOST_MARKER}; exit ${APIMES_DAEMON_FENCE_LOST_EXIT}; };`
       : '',
     posixStateMutationGroupRecord('"$lock"'),
     // Refresh only the owned fence with touch -c; never recreate a released fence or keep a successor fresh.
@@ -108,10 +108,10 @@ export function serializedStateMutationCommand(
     `elif command -v perl >/dev/null 2>&1; then APIMES_STUDIO_STATE_MUTATION_GROUP=1 perl -e ${quotePosixShell('setpgrp(0, 0); exec { $ARGV[0] } @ARGV or exit 127')} "$@";`,
     'else "$@"; fi; };',
     // Run timeout inside the group so KILL reaches tar/rm; use word lists once and retain old BusyBox -t support.
-    `orca_deadline=; if timeout 1 true 2>/dev/null; then orca_deadline="timeout -s KILL ${ORCAD_STATE_MUTATION_DEADLINE_SECONDS}";`,
-    `elif timeout -t 1 true 2>/dev/null; then orca_deadline="timeout -t ${ORCAD_STATE_MUTATION_DEADLINE_SECONDS} -s KILL"; fi;`,
+    `orca_deadline=; if timeout 1 true 2>/dev/null; then orca_deadline="timeout -s KILL ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS}";`,
+    `elif timeout -t 1 true 2>/dev/null; then orca_deadline="timeout -t ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS} -s KILL"; fi;`,
     `orca_state_group $orca_deadline ${run};`,
-    `status=$?; ${owned ? `[ "$status" -eq ${ORCAD_FENCE_LOST_EXIT} ] && exit ${ORCAD_FENCE_LOST_EXIT}; ` : ''}if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then echo ${ORCAD_STATE_MUTATION_DEADLINE}; fi`
+    `status=$?; ${owned ? `[ "$status" -eq ${APIMES_DAEMON_FENCE_LOST_EXIT} ] && exit ${APIMES_DAEMON_FENCE_LOST_EXIT}; ` : ''}if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then echo ${APIMES_DAEMON_STATE_MUTATION_DEADLINE}; fi`
   ].join(' ')
 }
 
@@ -142,7 +142,7 @@ export function captureOrcadStateSnapshotCommand(
     [
       `root=${quotePosixShell(userDataDir)}; dir=${quotePosixShell(snapshotDir)};`,
       `archive="$dir"/state.tar;`,
-      `snapshot_fail() { printf '${ORCAD_SNAPSHOT_FAILURE} %s\\n' "$(printf %s "$1" | tr '\\n' ' ' | cut -c 1-400)"; echo FAILED; exit 0; };`,
+      `snapshot_fail() { printf '${APIMES_DAEMON_SNAPSHOT_FAILURE} %s\\n' "$(printf %s "$1" | tr '\\n' ' ' | cut -c 1-400)"; echo FAILED; exit 0; };`,
       prune ? pruneOrcadSnapshotsScript(prune.snapshotsRoot, prune.keep) : '',
       // Members intentionally undergo shell word splitting into separate tar arguments.
       `members=; for m in ${plainMemberWords()}; do`,
@@ -219,7 +219,7 @@ export function restoreOrcadStateSnapshotCommand(
     [
       `root=${quotePosixShell(userDataDir)};`,
       `archive=${quotePosixShell(joinRemotePath(host, snapshotDir, 'state.tar'))};`,
-      `stage="$root"/${ORCAD_STATE_RESTORE_STAGE_DIRNAME};`,
+      `stage="$root"/${APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME};`,
       'test -f "$archive" || { echo MISSING; exit 0; };',
       'umask 077;',
       'test -d "$root" || mkdir -p "$root";',
@@ -292,7 +292,7 @@ export function compareOrcadStateSnapshotCommand(
     `trap 'rm -rf "$comparison"' EXIT HUP INT TERM;`,
     `tar -C "$comparison" -xf "$archive" || ${unknown}`,
     `links=$(find "$comparison" -type l -print) && [ -z "$links" ] || ${unknown}`,
-    ORCAD_POSIX_PROFILE_STATE_COMPARE,
+    APIMES_DAEMON_POSIX_PROFILE_STATE_COMPARE,
     `verdict=UNCHANGED; for m in ${plainMemberWords()}; do`,
     'if [ -e "$root/$m" ] || [ -L "$root/$m" ]; then',
     `links=$(find "$root/$m" -type l -print) && [ -z "$links" ] || ${unknown}`,

@@ -14,7 +14,7 @@ import { getHistoryRootWsl } from '../../../pty/history/terminal-history-paths'
 import { hashWorktreeId } from '../../../pty/history/terminal-history-id'
 import {
   MAX_ORCAD_MIGRATION_SHELL_HISTORY_BYTES,
-  ORCAD_MIGRATION_SHELL_HISTORY_SHELLS,
+  APIMES_DAEMON_MIGRATION_SHELL_HISTORY_SHELLS,
   encodeOrcadMigrationShellHistoryHeader,
   orcadMigrationShellHistoryKey,
   shellHistoryFileName
@@ -58,7 +58,7 @@ export async function buildWslMoveShellHistoryBlobs(
   const blobs: ShellHistoryBlob[] = []
   for (const [destinationWorktreeId, sourceWorktreeIds] of groupByDestination(request.worktrees)) {
     let zshSent = false
-    for (const shell of ORCAD_MIGRATION_SHELL_HISTORY_SHELLS) {
+    for (const shell of APIMES_DAEMON_MIGRATION_SHELL_HISTORY_SHELLS) {
       const files = await desktopHistoryFiles(root, sourceWorktreeIds, shellHistoryFileName(shell))
       if (files.length === 0) {
         continue

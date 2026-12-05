@@ -52,7 +52,7 @@ describe('main-window-actions update quit guards', () => {
 
   beforeEach(() => {
     vi.stubEnv('APIMES_STUDIO_BACKGROUND_LAUNCH', '')
-    vi.stubEnv('APIMES_STUDIO_ORCAD_SIDECAR', '')
+    vi.stubEnv('APIMES_STUDIO_DAEMON_SIDECAR', '')
     vi.stubEnv('APIMES_STUDIO_E2E_HEADLESS', '')
     quittingForUpdate = false
     nativeInstallUnderWay = false

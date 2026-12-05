@@ -13,7 +13,7 @@ const {
 } = require('node:fs')
 const { extname, join } = require('node:path')
 const {
-  ORCAD_TEMPLATE_MANIFEST_FILENAME
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
 const { verifyPackagedOrcadTemplate } = require('./verify-packaged-orcad-template.cjs')
 
@@ -87,7 +87,7 @@ function pruneEmptyDirs(dir, rootDir) {
  */
 function compactPackagedOrcadTemplate(resourcesDir) {
   const templateDir = join(resourcesDir, 'orcad-template')
-  const manifestPath = join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
   verifyPackagedOrcadTemplate(resourcesDir)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 

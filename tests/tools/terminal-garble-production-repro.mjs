@@ -68,7 +68,7 @@ const evidenceDir = path.join(runRoot, 'evidence')
 mkdirSync(userDataDir, { recursive: true })
 mkdirSync(evidenceDir, { recursive: true })
 function sanitizeProfile() {
-  const sourceDataPath = path.join(sourceProfile, 'orca-data.json')
+  const sourceDataPath = path.join(sourceProfile, 'apimes-studio-data.json')
   const data = JSON.parse(readFileSync(sourceDataPath, 'utf8'))
   const repo = createSeededRepo(path.join(runRoot, 'fixture-repo'))
 
@@ -84,7 +84,7 @@ function sanitizeProfile() {
     repos: [repo]
   }
   const serialized = `${JSON.stringify(profile)}\n`
-  writeFileSync(path.join(userDataDir, 'orca-data.json'), serialized)
+  writeFileSync(path.join(userDataDir, 'apimes-studio-data.json'), serialized)
 
   for (const file of ['Preferences', 'Local State']) {
     const source = path.join(sourceProfile, file)

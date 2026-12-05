@@ -118,7 +118,7 @@ function writeNeutralWrappers(rootDir: string): void {
 }
 
 function writeFileAtomically(filePath: string, contents: string, mode: number): void {
-  const temporaryPath = `${filePath}.orca-neutralizing-${process.pid}`
+  const temporaryPath = `${filePath}.apimes-studio-neutralizing-${process.pid}`
   try {
     rmSync(temporaryPath, { force: true, recursive: true })
     writeFileSync(temporaryPath, contents, { encoding: 'utf8', flag: 'wx', mode })

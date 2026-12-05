@@ -1,4 +1,4 @@
-// Seed startup paths in orca-data.json: git/GitHub repos, restored terminals and unreachable SSH targets.
+// Seed startup paths in apimes-studio-data.json: git/GitHub repos, restored terminals and unreachable SSH targets.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -68,7 +68,7 @@ export function writePersistedStateFixture(
   fixtureDir,
   { stateProfile, sessionTabs, githubRepos, sshUnreachableTargets = 0 }
 ) {
-  const dataPath = join(fixtureDir, 'orca-data.json')
+  const dataPath = join(fixtureDir, 'apimes-studio-data.json')
   if (stateProfile === 'none' && githubRepos === 0 && sshUnreachableTargets === 0) {
     try {
       unlinkSync(dataPath)

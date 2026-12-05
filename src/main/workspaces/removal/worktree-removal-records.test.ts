@@ -190,7 +190,7 @@ describe('worktree removal records group-commit persistence', () => {
     await persistWorktreeRemovalRecords()
     expect(writeSpy).toHaveBeenCalledTimes(1)
 
-    const trashPath = '/ws/.orca-trash-11111111-2222-4333-8444-555555555555'
+    const trashPath = '/ws/.apimes-studio-trash-11111111-2222-4333-8444-555555555555'
     await recordWorktreeTrashPath(record.worktreeId, trashPath)
     expect(writeSpy).toHaveBeenCalledTimes(2)
 
@@ -280,7 +280,7 @@ describe('worktree removal records group-commit persistence', () => {
     expect(loaded.map((r) => r.worktreeId)).toEqual(['repo::wt-1'])
 
     // A subsequent checkpoint keeps the published record on disk instead of erasing it.
-    const trashPath = '/ws/.orca-trash-11111111-2222-4333-8444-555555555555'
+    const trashPath = '/ws/.apimes-studio-trash-11111111-2222-4333-8444-555555555555'
     await recordWorktreeTrashPath(publishedRecord.worktreeId, trashPath)
     const loadedAfterTrash = await readWorktreeRemovalRecords(dir)
     expect(loadedAfterTrash.map((r) => r.worktreeId)).toEqual(['repo::wt-1'])

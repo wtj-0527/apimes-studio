@@ -10,8 +10,8 @@ import { isRelayInstallLockStale } from '../install/remote-install-lock'
 import { findExitedOwnLockToken } from './orcad-exited-own-lock'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 
-export const ORCAD_ACTIVATION_FENCE_BUSY_CODE = 'orcad_activation_fence_busy'
-const ORCAD_ACTIVATION_RECOVERY_REQUIRED_CODE = 'orcad_activation_recovery_required'
+export const APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE = 'orcad_activation_fence_busy'
+const APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE = 'orcad_activation_recovery_required'
 
 type OrcadActivationFenceRefusal = {
   code: string
@@ -32,7 +32,7 @@ export async function orcadActivationFenceRefusal(
       null || (await isRelayInstallLockStale(options.conn, lockDir, options.host))
   if (stale && !journal && (await clearAbandonedFence(options))) {
     return {
-      code: ORCAD_ACTIVATION_FENCE_BUSY_CODE,
+      code: APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE,
       reason: `An abandoned fence held this host and was cleared; the ${attempt} is retried.`,
       cleared: true
     }
@@ -40,11 +40,11 @@ export async function orcadActivationFenceRefusal(
   const stuck = stale || (journal && !(await orcadActivationFenceExists(options).catch(() => true)))
   return stuck
     ? {
-        code: ORCAD_ACTIVATION_RECOVERY_REQUIRED_CODE,
+        code: APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE,
         reason: `An interrupted update or stop holds this host, so the ${attempt} did not start. Recover it first.`
       }
     : {
-        code: ORCAD_ACTIVATION_FENCE_BUSY_CODE,
+        code: APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE,
         reason: `Another run is changing this host’s Orca server, so the ${attempt} did not start. It is retried on a later connect.`
       }
 }

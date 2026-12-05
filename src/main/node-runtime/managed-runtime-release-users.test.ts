@@ -97,8 +97,8 @@ it('puts back a release a crash left retired while a process still uses it', asy
     await writeFile(join(folder, RUNTIME_RELEASE_RECEIPT), JSON.stringify(receipt))
   }
   // A live terminal's record, moved along with the folder.
-  await mkdir(join(retired, '.orca-users'), { recursive: true })
-  await writeFile(join(retired, '.orca-users', String(process.pid)), '')
+  await mkdir(join(retired, '.apimes-studio-users'), { recursive: true })
+  await writeFile(join(retired, '.apimes-studio-users', String(process.pid)), '')
 
   expect(await reclaimRuntimeReleases(root, ['2.0.0'])).toEqual([])
   expect((await readdir(root)).sort()).toEqual(['1.0.0', '2.0.0'])

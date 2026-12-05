@@ -6,7 +6,7 @@
  * and the host row offers "Restart as WSL host".
  */
 import {
-  ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
+  APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
   type WslHostDeferredUpdate
 } from '../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
 import type { PairingOffer } from '../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
@@ -39,7 +39,7 @@ const restartedThisSession = new Set<string>()
 function wslHostNotWslLaunchedDeferral(fullVersion: string, reason: string): WslHostDeferredUpdate {
   return {
     candidateVersion: fullVersion,
-    code: ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
+    code: APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
     reason,
     // Its own action, Restart as WSL host, ends the terminals; Force update would not help.
     forceable: false

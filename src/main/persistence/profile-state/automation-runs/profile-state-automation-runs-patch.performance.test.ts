@@ -103,7 +103,7 @@ async function measureCommitsAtScale(count: number, outputBytes: number) {
   const dir = makeTempDir(`orca-auto-runs-scale-${count}-`)
   installFakeAppEnvironment({ getPath: () => dir })
   const dbPath = join(dir, 'profile-state.db')
-  const dataFile = join(dir, 'orca-data.json')
+  const dataFile = join(dir, 'apimes-studio-data.json')
   const profileId = `scale-${count}`
 
   const baseFixture = buildProfileStateCutoverFixture(dir)
@@ -312,7 +312,7 @@ describe('automation run commit serialization performance contract', () => {
     const dir = makeTempDir('orca-auto-runs-legacy-dup-perf-')
     installFakeAppEnvironment({ getPath: () => dir })
     const dbPath = join(dir, 'profile-state.db')
-    const dataFile = join(dir, 'orca-data.json')
+    const dataFile = join(dir, 'apimes-studio-data.json')
     const profileId = 'legacy-dup-scale'
 
     const baseFixture = buildProfileStateCutoverFixture(dir)

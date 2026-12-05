@@ -1,5 +1,5 @@
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
+import { APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { Button } from '../../ui/button'
 import { WslHostsSection } from '../wsl/hosts/WslHostsSection'
@@ -35,7 +35,7 @@ function chippedRows(width: number): ReturnType<typeof defineFixture> {
           detail: null,
           deferredUpdate: {
             candidateVersion: '1.9.0',
-            code: ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
+            code: APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
             reason: 'Started outside WSL host mode.',
             forceable: false
           }

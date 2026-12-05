@@ -1,6 +1,6 @@
 import type { OrcadMigrationManifest } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 import {
-  ORCAD_MIGRATION_DEPENDENCY_KINDS,
+  APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS,
   type OrcadMigrationDependencyKind
 } from '../../../../../shared/orcad-migration/orcad-migration-preflight'
 import type { PersistedState } from '../../../../../shared/orca-profiles/persisted-state-types'
@@ -65,7 +65,10 @@ export function collectOrcadMigrationUntransferredDependencyCensus(
   }
   return {
     counts,
-    totalCount: ORCAD_MIGRATION_DEPENDENCY_KINDS.reduce((total, kind) => total + counts[kind], 0),
+    totalCount: APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS.reduce(
+      (total, kind) => total + counts[kind],
+      0
+    ),
     names: {
       ...(dormant.blockedSessionItems.length > 0
         ? { 'workspace-session': dormant.blockedSessionItems }

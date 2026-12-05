@@ -8,16 +8,16 @@ import { pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import process from 'node:process'
 import {
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { packagedNodeRuntimePath } from '../../orcad-distribution/prebuilds/build-orcad-node.mjs'
 import { currentTarget } from '../../orcad-distribution/prebuilds/server-build-target.mjs'
 
 const projectDir = resolve(import.meta.dirname, '../../../..')
 const serveEntry = join(projectDir, 'out', 'main', 'index.js')
-const ORCAD_DIR = join(projectDir, 'out', 'orcad')
-const ORCAD_ENTRY = join(ORCAD_DIR, ORCAD_SERVER_ENTRY_FILENAME)
+const APIMES_DAEMON_DIR = join(projectDir, 'out', 'orcad')
+const APIMES_DAEMON_ENTRY = join(APIMES_DAEMON_DIR, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
 const READY_TIMEOUT_MS = 120_000
 const OUTPUT_TIMEOUT_MS = 30_000
 const SHUTDOWN_TIMEOUT_MS = 15_000
@@ -37,7 +37,7 @@ function fail(message) {
 export function resolveCli(target, root = projectDir) {
   if (target === 'orcad') {
     const directory = join(root, 'out', 'orcad')
-    const built = join(directory, ORCAD_CLI_ENTRY_FILENAME)
+    const built = join(directory, APIMES_DAEMON_CLI_ENTRY_FILENAME)
     if (!existsSync(built)) {
       throw new Error(`Missing packaged Orcad CLI at ${built}; run pnpm build:orcad`)
     }
@@ -167,9 +167,9 @@ function resolveLaunch(userDataDir) {
   const target = smokeTarget()
   if (target === 'orcad') {
     return {
-      label: `orcad (${ORCAD_ENTRY})`,
-      command: packagedNodeRuntimePath(ORCAD_DIR, currentTarget()),
-      args: [ORCAD_ENTRY, '--port', String(PORT), '--json'],
+      label: `orcad (${APIMES_DAEMON_ENTRY})`,
+      command: packagedNodeRuntimePath(APIMES_DAEMON_DIR, currentTarget()),
+      args: [APIMES_DAEMON_ENTRY, '--port', String(PORT), '--json'],
       env: { APIMES_STUDIO_USER_DATA: userDataDir }
     }
   }

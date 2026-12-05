@@ -108,7 +108,7 @@ it.each([false, true])(
     mkdirSync(join(legacy, '.claude-plugin'), { recursive: true })
     mkdirSync(join(legacy, 'hooks'))
     writeFileSync(
-      join(legacy, '.claude-plugin', 'orca-managed.json'),
+      join(legacy, '.claude-plugin', 'apimes-studio-managed.json'),
       JSON.stringify({
         owner: 'stablyai/orca/claude-agent-view',
         binding: { context: 'Chat', chord: 'ctrl+alt+g' }

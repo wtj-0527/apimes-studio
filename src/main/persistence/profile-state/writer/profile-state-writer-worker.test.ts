@@ -106,7 +106,7 @@ describe('persistent profile state write worker', () => {
       ui: { note: 'hi \ud800' },
       automationRuns: [{ id: 'run-1', output: 'first' }]
     })
-    const dataFile = join(f.root, 'orca-data.json')
+    const dataFile = join(f.root, 'apimes-studio-data.json')
     expect(await client.writeLatestJsonExport(dataFile)).toBe(3)
     expect(readFileSync(`${dataFile}.sqlite-export.3.json`, 'utf8')).toBe(
       readFileSync(exported, 'utf8')

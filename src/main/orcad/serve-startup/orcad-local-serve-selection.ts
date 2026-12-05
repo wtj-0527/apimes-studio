@@ -8,13 +8,13 @@ import {
   type ServerTarget
 } from '../../../shared/node-runtime/node-runtime-pin'
 import {
-  ORCAD_SERVER_ENTRY_FILENAME,
-  ORCAD_VERSION_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME,
   orcadNodeRuntimeRelativePath
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadStandaloneExecutable } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
-  ORCAD_NATIVE_PREFLIGHT_FLAG,
+  APIMES_DAEMON_NATIVE_PREFLIGHT_FLAG,
   parseOrcadNativePreflightReport
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-native-preflight-report'
 import {
@@ -108,7 +108,7 @@ export async function selectServeRuntime(
   if (!runtime) {
     return electron('the orcad slot names no pinned runtime')
   }
-  const entry = isStandalone ? '' : join(slotDir, ORCAD_SERVER_ENTRY_FILENAME)
+  const entry = isStandalone ? '' : join(slotDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   const report = parseOrcadNativePreflightReport(
     await (input.nativePreflight ?? runNativePreflight)(runtime, entry).catch(() => '')
   )
@@ -124,7 +124,7 @@ export async function selectServeRuntime(
     kind: 'orcad',
     runtime,
     entry,
-    version: readFileSync(join(slotDir, ORCAD_VERSION_FILENAME), 'utf8').trim()
+    version: readFileSync(join(slotDir, APIMES_DAEMON_VERSION_FILENAME), 'utf8').trim()
   }
 }
 
@@ -176,7 +176,9 @@ async function placeSlotRuntime(
 async function runNativePreflight(runtime: string, entry: string): Promise<string> {
   const result = await runProcess({
     program: runtime,
-    args: entry ? [entry, ORCAD_NATIVE_PREFLIGHT_FLAG] : [ORCAD_NATIVE_PREFLIGHT_FLAG],
+    args: entry
+      ? [entry, APIMES_DAEMON_NATIVE_PREFLIGHT_FLAG]
+      : [APIMES_DAEMON_NATIVE_PREFLIGHT_FLAG],
     timeoutMs: NATIVE_PREFLIGHT_TIMEOUT_MS
   })
   return result.stdout

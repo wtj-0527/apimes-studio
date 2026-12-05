@@ -57,7 +57,7 @@ const GLOBAL_FORCE_PREFIXES = [
 
 const GLOBAL_FORCE_FILES = new Set(['package.json', 'pnpm-lock.yaml'])
 
-const ORCAD_BROWSER_PREFIXES = [
+const APIMES_DAEMON_BROWSER_PREFIXES = [
   'src/main/orcad/browser-providers/chromium/external-chromium-',
   'src/main/orcad/browser-providers/orcad-browser-provider',
   'src/main/orcad/browser-providers/orcad-agent-browser-binary',
@@ -427,7 +427,7 @@ function jobDetector(job) {
     case 'xterm_patch_sync':
       return (files) => files.some((file) => matchesPrefix(file, XTERM_PREFIXES))
     case 'orcad_browser':
-      return (files) => files.some((file) => matchesPrefix(file, ORCAD_BROWSER_PREFIXES))
+      return (files) => files.some((file) => matchesPrefix(file, APIMES_DAEMON_BROWSER_PREFIXES))
     // Handle inside map too: default detector otherwise runs this job on every desktop-relevant PR.
     case 'mobile_web_app':
       return changesMobileWebApp

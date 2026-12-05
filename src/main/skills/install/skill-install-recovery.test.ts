@@ -61,9 +61,9 @@ async function interruptedUpdate(phase: SkillInstallJournalV1['phase']): Promise
   if (!previous) {
     throw new Error('fixture receipt missing')
   }
-  const extractionPath = join(destinationRoot, '.orca-skill-extract-recovery')
-  const stagingPath = join(destinationRoot, '.recovery-skill.orca-staging-recovery')
-  const backupPath = join(destinationRoot, '.recovery-skill.orca-backup-recovery')
+  const extractionPath = join(destinationRoot, '.apimes-studio-skill-extract-recovery')
+  const stagingPath = join(destinationRoot, '.recovery-skill.apimes-studio-staging-recovery')
+  const backupPath = join(destinationRoot, '.recovery-skill.apimes-studio-backup-recovery')
   await extractSkillPackageArchive({
     archivePath: second.archivePath,
     destinationDirectory: extractionPath,

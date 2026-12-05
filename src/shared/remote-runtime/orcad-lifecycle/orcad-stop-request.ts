@@ -4,14 +4,14 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { openEnum } from '../../validation/zod-salvage'
 
 /** Plain request in the slot directory: the same graceful stop as SIGTERM. */
-export const ORCAD_STOP_REQUEST_FILENAME = '.orcad-stop-request'
+export const APIMES_DAEMON_STOP_REQUEST_FILENAME = '.orcad-stop-request'
 /** Prefix of an instance-bound request in the data root; older listeners never match it. */
-export const ORCAD_MANAGED_STOP_REQUEST_PREFIX = '.orcad-managed-stop-request'
-export const ORCAD_MANAGED_STOP_REQUEST_MAX_BYTES = 32 * 1024
-export const ORCAD_STOP_RECEIPTS_DIRNAME = 'orcad-stop-receipts'
-export const ORCAD_COMPLETE_MANAGED_STOP_FLAG = '--complete-managed-stop'
+export const APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX = '.orcad-managed-stop-request'
+export const APIMES_DAEMON_MANAGED_STOP_REQUEST_MAX_BYTES = 32 * 1024
+export const APIMES_DAEMON_STOP_RECEIPTS_DIRNAME = 'orcad-stop-receipts'
+export const APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG = '--complete-managed-stop'
 /** Names a staged request file instead of inline JSON; Windows hosts never put the JSON on argv. */
-export const ORCAD_MANAGED_STOP_REQUEST_FILE_FLAG = '--request-file'
+export const APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG = '--request-file'
 
 /** One orcad process: its PID, start time, and the instance lock record it published. */
 export const OrcadManagedStopInstanceSchema = lazyZodSchema(() =>
@@ -104,9 +104,9 @@ export type OrcadCompletedStopReceipt = z.infer<typeof OrcadCompletedStopReceipt
 export type OrcadDaemonRetirementVerdict = z.infer<typeof OrcadDaemonRetirementVerdictSchema>
 export type OrcadDaemonRetirementRecord = z.infer<typeof OrcadDaemonRetirementRecordSchema>
 
-export const ORCAD_CANCEL_MANAGED_STOP_FLAG = '--cancel-managed-stop'
+export const APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG = '--cancel-managed-stop'
 /** Readiness `health.stopRequests`: this build consumes stop files and both commands above. */
-export const ORCAD_STOP_REQUESTS_CAPABILITY = 1
+export const APIMES_DAEMON_STOP_REQUESTS_CAPABILITY = 1
 
 /** Exclusive per-transaction creation ensures only orcad dispatch or client cancellation can win. */
 export const OrcadManagedStopDecisionSchema = lazyZodSchema(() =>

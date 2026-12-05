@@ -76,7 +76,7 @@ describe('extension load directories', () => {
       key: STORE_KEY,
       background: { service_worker: 'bg.js' }
     })
-    expect(readJson(join(directory, 'orca-original-manifest.json'))).toMatchObject({
+    expect(readJson(join(directory, 'apimes-studio-original-manifest.json'))).toMatchObject({
       background: { service_worker: 'bg.js' }
     })
     const worker = join(directory, 'bg.js')
@@ -88,7 +88,7 @@ describe('extension load directories', () => {
     expect(importedScripts(worker, '/orca-background.js')).toEqual(['/orca-original-worker.js'])
     expect(readFileSync(join(directory, 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
     expect(readFileSync(join(directory, 'orca-extension-api.js'), 'utf8')).toBe('/* shim v1 */')
-    expect(readJson(join(directory, 'orca-extension-api-token.json'))).toEqual({
+    expect(readJson(join(directory, 'apimes-studio-extension-api-token.json'))).toEqual({
       token: getBrowserExtensionWorkerToken(first.extensionId)
     })
     const wrapper = readFileSync(worker, 'utf8')
@@ -116,7 +116,7 @@ describe('extension load directories', () => {
       background: { service_worker: 'js/bg.js' }
     }
     mkdirSync(join(directory, 'js'), { recursive: true })
-    writeFileSync(join(directory, 'orca-original-manifest.json'), JSON.stringify(manifest))
+    writeFileSync(join(directory, 'apimes-studio-original-manifest.json'), JSON.stringify(manifest))
     writeFileSync(
       join(directory, 'manifest.json'),
       JSON.stringify({ ...manifest, background: { service_worker: 'js/orca-background.js' } })
@@ -205,7 +205,11 @@ describe('extension load directories', () => {
 
   it('never lists the worker token as web-accessible, in any spelling', async () => {
     const directory = join(mocks.userData, 'browser-extensions', 'store-war', '1.0')
-    const resources = ['ORCA-EXTENSION-API-TOKEN.JSON', 'orca-extension-api-token.json', '*']
+    const resources = [
+      'ORCA-EXTENSION-API-TOKEN.JSON',
+      'apimes-studio-extension-api-token.json',
+      '*'
+    ]
     writeExtension(directory, {
       manifest_version: 3,
       name: 'Vault',
@@ -215,7 +219,7 @@ describe('extension load directories', () => {
       web_accessible_resources: [{ resources, matches: ['<all_urls>'] }]
     })
     await prepareBrowserExtensionDirectory({ source: 'webstore', path: directory })
-    const token = statSync(join(directory, 'orca-extension-api-token.json'))
+    const token = statSync(join(directory, 'apimes-studio-extension-api-token.json'))
     const listed = z
       .object({ web_accessible_resources: z.tuple([z.object({ resources: z.array(z.string()) })]) })
       .parse(readJson(join(directory, 'manifest.json'))).web_accessible_resources[0].resources

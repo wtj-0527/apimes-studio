@@ -87,7 +87,7 @@ def main():
                 subprocess.run(["setxkbmap", "ru"], check=True)
             before = keymap()
             try:
-                with (open(Path(os.environ["XDG_RUNTIME_DIR"]) / "orca-computer-keyboard.lock", "a")
+                with (open(Path(os.environ["XDG_RUNTIME_DIR"]) / "apimes-studio-computer-keyboard.lock", "a")
                       if name == "busy" else nullcontext()) as lock:
                     if lock is not None:
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

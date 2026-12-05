@@ -162,7 +162,7 @@ function ensureFixture(fixtureDir) {
       defaultTerminalTabsAppliedByWorktreeId: { [worktreeId]: true }
     }
   }
-  writeFileSync(join(fixtureDir, 'orca-data.json'), JSON.stringify(state, null, 2))
+  writeFileSync(join(fixtureDir, 'apimes-studio-data.json'), JSON.stringify(state, null, 2))
   return repoPath
 }
 

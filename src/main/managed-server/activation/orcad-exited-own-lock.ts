@@ -1,6 +1,6 @@
 /** Reclaim this desktop's exited-holder lock early only with unchanged token/instance and three quiet heartbeats (BUG-23). sshd can outlive the desktop: fence takeover also requires an absent mutation lock, holds it during the steal, and makes admitted mutations recheck ownership. */
 import {
-  ORCAD_FENCE_OWNER_FILENAME,
+  APIMES_DAEMON_FENCE_OWNER_FILENAME,
   posixOrcadFenceOwnedTest
 } from './orcad-activation-fence-scope'
 import {
@@ -17,8 +17,8 @@ import {
   orcadWindowsHostOpCommand
 } from '../install/orcad-remote-windows-node'
 import {
-  ORCAD_EXITED_OWN_LOCK_QUIET_SECONDS,
-  ORCAD_STATE_MUTATION_LOCK_DIRNAME
+  APIMES_DAEMON_EXITED_OWN_LOCK_QUIET_SECONDS,
+  APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME
 } from '../host-state/orcad-state-snapshot-members'
 import { CMD_EXE_COMMAND_LINE_MAX_CHARS } from '../../providers/shell-launch/windows/shell-args'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
@@ -37,7 +37,7 @@ export function exitedOwnLockProof(
   return {
     find: (lockDir) => findExitedOwnLockToken(target, lockDir, scope),
     reclaimed: forgetHeldOrcadFence,
-    quietSeconds: ORCAD_EXITED_OWN_LOCK_QUIET_SECONDS,
+    quietSeconds: APIMES_DAEMON_EXITED_OWN_LOCK_QUIET_SECONDS,
     mutationLock: mutationLockOf(target, scope) ?? undefined
   }
 }
@@ -65,7 +65,7 @@ export async function findExitedOwnLockToken(
 
 function mutationLockOf(target: OrcadRemoteExecTarget, scope: ExitedOwnLockScope): string | null {
   return scope.guardsStateMutation
-    ? joinRemotePath(target.host, scope.baseDir, ORCAD_STATE_MUTATION_LOCK_DIRNAME)
+    ? joinRemotePath(target.host, scope.baseDir, APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME)
     : null
 }
 
@@ -77,7 +77,7 @@ async function findOnPosix(
 ): Promise<string | null> {
   const owner = await readBoundedOrcadRemoteRecord(
     target,
-    joinRemotePath(target.host, lockDir, ORCAD_FENCE_OWNER_FILENAME),
+    joinRemotePath(target.host, lockDir, APIMES_DAEMON_FENCE_OWNER_FILENAME),
     64
   )
   const token = owner.state === 'present' ? owner.raw.trim() : ''
@@ -115,7 +115,7 @@ function exitedOwnLockCheckCommand(
   mutationLock: string | null
 ): string {
   const quiet = (path: string): string =>
-    `[ -n "$(find ${path} -maxdepth 0 -mmin +${ORCAD_EXITED_OWN_LOCK_QUIET_SECONDS / 60} 2>/dev/null)" ]`
+    `[ -n "$(find ${path} -maxdepth 0 -mmin +${APIMES_DAEMON_EXITED_OWN_LOCK_QUIET_SECONDS / 60} 2>/dev/null)" ]`
   return [
     `${posixOrcadFenceOwnedTest(lock)} && ${quiet(quotePosixShell(lock.lockDir))} || exit 0;`,
     ...(mutationLock

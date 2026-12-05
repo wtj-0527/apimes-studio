@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as NodeFs from 'node:fs'
 import {
   acquireOrcadInstanceLock,
-  ORCAD_LOCK_FILE_NAME,
+  APIMES_DAEMON_LOCK_FILE_NAME,
   type OrcadInstanceLockHooks
 } from './orcad-instance-lock'
 import { readOrcadInstanceLockRecord, type OrcadLockRecord } from './orcad-instance-lock-record'
@@ -91,7 +91,7 @@ describe('acquireOrcadInstanceLock', () => {
     const root = makeRoot()
     const incarnation = { linuxStartTicks: '1234', bootId: 'boot-a' }
     writeFileSync(
-      join(root, ORCAD_LOCK_FILE_NAME),
+      join(root, APIMES_DAEMON_LOCK_FILE_NAME),
       JSON.stringify(persistedRecord({ startedAtMs: 1_000, ...incarnation }))
     )
     const drifted = {
@@ -109,7 +109,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('does not displace a successor published between stale inspection and reclaim', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     const successor = persistedRecord({ pid: 777, startedAtMs: 2, nonce: 'successor' })
     writeFileSync(lockPath, JSON.stringify(persistedRecord()))
     let raced = false
@@ -135,7 +135,7 @@ describe('acquireOrcadInstanceLock', () => {
   it('never reclaims a lock held by a different identity, even a dead one', () => {
     const root = makeRoot()
     writeFileSync(
-      join(root, ORCAD_LOCK_FILE_NAME),
+      join(root, APIMES_DAEMON_LOCK_FILE_NAME),
       JSON.stringify(persistedRecord({ identity: 'uid-2000', nonce: 'other' }))
     )
     expect(() => acquireOrcadInstanceLock(root, hooks({ processIsAlive: () => false }))).toThrow(
@@ -155,7 +155,7 @@ describe('acquireOrcadInstanceLock', () => {
   })
   it('fails closed when the existing lock is not a regular file', () => {
     const root = makeRoot()
-    mkdirSync(join(root, ORCAD_LOCK_FILE_NAME))
+    mkdirSync(join(root, APIMES_DAEMON_LOCK_FILE_NAME))
 
     expect(() => acquireOrcadInstanceLock(root, hooks())).toThrow(
       expect.objectContaining({ code: 'orcad_instance_lock_unreadable' })
@@ -164,7 +164,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('fails closed without reading an oversized lock into memory', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, 'x'.repeat(64 * 1024 + 1))
 
     expect(() => acquireOrcadInstanceLock(root, hooks())).toThrow(
@@ -197,7 +197,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('never judges a holder on another machine by a PID this machine issued', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     const remote = persistedRecord({ nonce: 'machine-b', machineIdentity: 'machine-b' })
     writeFileSync(lockPath, JSON.stringify(remote))
     for (const role of ['orcad', 'desktop'] as const) {
@@ -209,7 +209,7 @@ describe('acquireOrcadInstanceLock', () => {
       )
     }
     expect(readOrcadInstanceLockRecord(lockPath)?.nonce).toBe('machine-b')
-    expect(readdirSync(root)).toEqual([ORCAD_LOCK_FILE_NAME])
+    expect(readdirSync(root)).toEqual([APIMES_DAEMON_LOCK_FILE_NAME])
 
     writeFileSync(lockPath, JSON.stringify({ ...remote, machineIdentity: 'machine-a' }))
     const lock = acquireOrcadInstanceLock(root, hooks())
@@ -221,7 +221,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('never lets a confirmed reclaim take a lock another machine id holds', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, JSON.stringify(persistedRecord({ machineIdentity: 'machine-b' })))
     expect(() => acquireOrcadInstanceLock(root, hooks({ reclaimConfirmed: () => true }))).toThrow(
       expect.objectContaining({ code: 'orcad_instance_lock_holder_unverifiable' })
@@ -231,7 +231,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('reclaims a record naming no machine only when it is provably from this one', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, JSON.stringify(persistedRecord({ bootId: 'boot-1' })))
     const shared = { dataRootIsOnLocalDisk: () => false }
     expect(() => acquireOrcadInstanceLock(root, hooks(shared))).toThrow(
@@ -253,7 +253,7 @@ describe('acquireOrcadInstanceLock', () => {
 
   it('admits one owner when reclaimers of the same stale lock interleave', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, JSON.stringify(persistedRecord()))
     const owners: { record: OrcadLockRecord }[] = []
     const failures: unknown[] = []
@@ -282,7 +282,7 @@ describe('acquireOrcadInstanceLock', () => {
     expect(owners).toHaveLength(1)
     expect(readOrcadInstanceLockRecord(lockPath)?.nonce).toBe(owners[0]?.record.nonce)
     expect(failures).toEqual([expect.objectContaining({ code: 'orcad_instance_lock_held' })])
-    expect(readdirSync(root)).toEqual([ORCAD_LOCK_FILE_NAME])
+    expect(readdirSync(root)).toEqual([APIMES_DAEMON_LOCK_FILE_NAME])
   })
 
   it.runIf(process.platform !== 'win32')(

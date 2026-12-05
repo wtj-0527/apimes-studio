@@ -6,9 +6,9 @@ import {
 import { hasProfileStateDatabaseFiles } from '../persistence/profile-state/database/profile-state-storage-classification'
 import { join } from 'node:path'
 
-const LEGACY_DATA_FILE_NAME = 'orca-data.json'
+const LEGACY_DATA_FILE_NAME = 'apimes-studio-data.json'
 const LEGACY_BROWSER_SESSION_META_FILE_NAME = 'browser-session-meta.json'
-const PROFILE_INDEX_FILE_NAME = 'orca-profile-index.json'
+const PROFILE_INDEX_FILE_NAME = 'apimes-studio-profile-index.json'
 const PROFILE_BROWSER_SESSION_META_FILE_NAME = 'browser-session-meta.json'
 const PROFILE_DIRECTORY_NAME = 'profiles'
 const PROFILE_MOVE_INTENT_DIRECTORY_NAME = 'profile-move-intents'

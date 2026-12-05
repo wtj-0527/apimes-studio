@@ -17,7 +17,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { NODE_RUNTIME_PIN } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
-import { ORCAD_PROVIDER_EXEC_SLOT_FILE } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { buildProviderExec } from '../../native-build/posix/build-provider-exec.mjs'
 import {
   assertCompatSlotHost,
@@ -41,8 +41,8 @@ import { ensurePinnedNodeExecutable, preparePinnedNodeDir } from './pinned-node-
 const require = createRequire(import.meta.url)
 const ROOT = join(import.meta.dirname, '../../..', '..')
 // Why outside out/orcad: build:orcad wipes that directory and copies its target's slot from here.
-export const ORCAD_PREBUILDS_DIR = join(ROOT, 'out', 'orcad-prebuilds')
-const PREBUILDS_DIR = ORCAD_PREBUILDS_DIR
+export const APIMES_DAEMON_PREBUILDS_DIR = join(ROOT, 'out', 'orcad-prebuilds')
+const PREBUILDS_DIR = APIMES_DAEMON_PREBUILDS_DIR
 const WORK_DIR = join(ROOT, 'out', 'orcad-prebuild-work')
 
 /** Every slot a shipped matrix must fill. The single source of truth for the matrix. */
@@ -267,7 +267,7 @@ async function build() {
     : []
   // Compiled here, with the slot's own toolchain, so it meets the same libc floor as its addons.
   const providerExec = slotNeedsProviderExec(slot)
-    ? [[ORCAD_PROVIDER_EXEC_SLOT_FILE, buildProviderExec({ target: slot })]]
+    ? [[APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE, buildProviderExec({ target: slot })]]
     : []
 
   buildJournalFileLock(

@@ -6,8 +6,8 @@ import { APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE } from './prefill-extension-sou
 import { APIMES_STUDIO_PI_EXTENSION_FILE } from './titlebar-extension-source'
 import { isSafeDescendCandidate } from '../../pty/scrollback/overlay-mirror'
 
-const LEGACY_PI_OVERLAY_MANIFEST_FILE = '.orca-pi-overlay-manifest.json'
-const LEGACY_OMP_OVERLAY_MIGRATION_MARKER_FILE = '.orca-omp-overlay-migration-complete'
+const LEGACY_PI_OVERLAY_MANIFEST_FILE = '.apimes-studio-pi-overlay-manifest.json'
+const LEGACY_OMP_OVERLAY_MIGRATION_MARKER_FILE = '.apimes-studio-omp-overlay-migration-complete'
 const PI_AGENT_SETTINGS_FILE = 'settings.json'
 const SQLITE_DATABASE_EXTENSION = '.db'
 const SQLITE_SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const

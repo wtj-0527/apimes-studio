@@ -1,5 +1,5 @@
 // Mes fork layer (docs/mes/FORK.md): APIMes Studio's agent view is `apimes-studio-agent-view`. An
-// earlier build kept its marker as `~/.claude/orca-agent-view.json` (owner `stablyai/orca/…`) and
+// earlier build kept its marker as `~/.claude/apimes-studio-agent-view.json` (owner `stablyai/orca/…`) and
 // bound its shortcut to `command:orca-agent-view`; both move to the current names once, so the
 // shortcut keeps its chord instead of a second one being taken.
 import { readFile, rm } from 'node:fs/promises'

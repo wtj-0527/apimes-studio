@@ -11,10 +11,9 @@ import {
   removeStagedCopy,
   stageRolloutCopy
 } from '../rollouts/codex-rollout-staged-copy'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 /**
  * The form of one conversation to copy when the import folder has both: a newer plain form,
@@ -39,7 +38,7 @@ export async function pickImportForm(
   return !compressed?.isFile() || plainWins(plain, compressed) ? key : compressedName
 }
 
-/** `.orca-import-<runId>-<uuid>.tmp`: never a rollout name, and swept once its run is long gone. */
+/** `.apimes-studio-import-<runId>-<uuid>.tmp`: never a rollout name, and swept once its run is long gone. */
 export function stagedImportPath(folder: string, runId: string): string {
   return join(folder, `${APIMES_STUDIO_DOT}-import-${runId}-${randomUUID()}.tmp`)
 }

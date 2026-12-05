@@ -8,7 +8,7 @@ const MACHINE_NAME_PREFIX = `${APIMES_STUDIO_MACHINE_NAME_ENV}=`
 const MACHINE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
 
 /** Probe line for the hostname section; brackets keep spaces and newlines become spaces, so both are refused. */
-export const ORCAD_MACHINE_NAME_PROBE = `printf '${MACHINE_NAME_PREFIX}[%s]\\n' "$(printf %s "\${${APIMES_STUDIO_MACHINE_NAME_ENV}-}" | tr '\\n' ' ')";`
+export const APIMES_DAEMON_MACHINE_NAME_PROBE = `printf '${MACHINE_NAME_PREFIX}[%s]\\n' "$(printf %s "\${${APIMES_STUDIO_MACHINE_NAME_ENV}-}" | tr '\\n' ' ')";`
 
 export function parseOrcadMachineNameProbe(lines: readonly string[]): {
   machineName: string | null

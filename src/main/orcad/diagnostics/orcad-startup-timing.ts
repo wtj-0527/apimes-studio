@@ -1,7 +1,7 @@
 /** Startup phase timing for the real-distro lane; inert unless its launch env sets the variable. */
-export const ORCAD_STARTUP_TIMING_ENV = 'APIMES_STUDIO_E2E_ORCAD_STARTUP_TIMING'
+export const APIMES_DAEMON_STARTUP_TIMING_ENV = 'APIMES_STUDIO_E2E_ORCAD_STARTUP_TIMING'
 
-export const ORCAD_STARTUP_TIMING_PREFIX = '[orcad] startup timing '
+export const APIMES_DAEMON_STARTUP_TIMING_PREFIX = '[orcad] startup timing '
 
 /** Each phase's start and end, in ms since this process started. */
 type OrcadStartupPhase = [name: string, startMs: number, endMs: number]
@@ -11,7 +11,7 @@ export function createOrcadStartupTiming(
   now: () => number = () => performance.now(),
   write: (line: string) => void = (line) => console.error(line)
 ) {
-  const enabled = env[ORCAD_STARTUP_TIMING_ENV] === '1'
+  const enabled = env[APIMES_DAEMON_STARTUP_TIMING_ENV] === '1'
   const phases: OrcadStartupPhase[] = []
   return {
     async time<T>(name: string, run: () => Promise<T>): Promise<T> {
@@ -29,7 +29,7 @@ export function createOrcadStartupTiming(
     report(): void {
       if (enabled) {
         write(
-          `${ORCAD_STARTUP_TIMING_PREFIX}${JSON.stringify({ readyMs: Math.round(now()), phases })}`
+          `${APIMES_DAEMON_STARTUP_TIMING_PREFIX}${JSON.stringify({ readyMs: Math.round(now()), phases })}`
         )
       }
     }

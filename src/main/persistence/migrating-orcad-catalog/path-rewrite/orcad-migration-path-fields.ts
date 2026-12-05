@@ -17,7 +17,7 @@ type CompositeKind =
 export type OrcadMigrationPathFieldKind = OrcadMigrationPathForm | CompositeKind
 
 /** Locations use . for properties, [] for items, {} for values and final {key} for keys; leave missing/null values alone. */
-export const ORCAD_MIGRATION_PATH_FIELDS: readonly {
+export const APIMES_DAEMON_MIGRATION_PATH_FIELDS: readonly {
   at: string
   kind: OrcadMigrationPathFieldKind
 }[] = [
@@ -176,7 +176,10 @@ export const ORCAD_MIGRATION_PATH_FIELDS: readonly {
 ]
 
 /** Keep source keys for post-commit subtraction; recompute derived keys instead of mapping their strings. */
-export const ORCAD_MIGRATION_UNREWRITTEN_PATH_FIELDS: readonly { at: string; why: string }[] = [
+export const APIMES_DAEMON_MIGRATION_UNREWRITTEN_PATH_FIELDS: readonly {
+  at: string
+  why: string
+}[] = [
   { at: 'dormantState.worktreeMeta[].sourceKey', why: 'source-side key' },
   { at: 'dormantState.worktreeLineage[].sourceKey', why: 'source-side key' },
   { at: 'dormantState.workspaceLineage[].sourceKey', why: 'source-side key' },

@@ -16,7 +16,7 @@ import {
   NODE_RUNTIME_ASSETS,
   type ServerTarget
 } from '../../../shared/node-runtime/node-runtime-pin'
-import { ORCAD_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   ensureRemoteOrcadNodeRuntime,
   installNodeRuntimeFromHostArchiveCommand,
@@ -77,7 +77,7 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
     const target = 'linux-x64-glibc'
     const sha = NODE_RUNTIME_ASSETS[target].executableSha256
     mkdirSync(slotDir)
-    writeFileSync(join(slotDir, ORCAD_NODE_RUNTIME_MARKER_FILENAME), `${sha}\n`)
+    writeFileSync(join(slotDir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME), `${sha}\n`)
     const runtimeDir = remoteNodeRuntimeDir(host, slotDir, target)
     expect(runtimeDir).toBe(join(root, 'runtimes', `node-${sha}`))
     mkdirSync(join(runtimeDir, 'bin'), { recursive: true })

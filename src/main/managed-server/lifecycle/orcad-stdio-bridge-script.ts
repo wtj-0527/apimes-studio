@@ -4,16 +4,16 @@ import { orcadPosixNodeRuntimeGlobs } from '../install/orcad-node-runtime-globs'
 
 export type OrcadStdioBridgeMode = 'raw' | 'base64'
 
-export const ORCAD_STDIO_BRIDGE_READY = 'ORCA-STDIO-BRIDGE READY'
+export const APIMES_DAEMON_STDIO_BRIDGE_READY = 'ORCA-STDIO-BRIDGE READY'
 // Refused server ports do not mean the bridge runtime is missing.
-export const ORCAD_STDIO_BRIDGE_REFUSED = 'ORCA-STDIO-BRIDGE REFUSED'
-export const ORCAD_STDIO_BRIDGE_NO_NODE = 'ORCA-STDIO-BRIDGE NO_NODE'
+export const APIMES_DAEMON_STDIO_BRIDGE_REFUSED = 'ORCA-STDIO-BRIDGE REFUSED'
+export const APIMES_DAEMON_STDIO_BRIDGE_NO_NODE = 'ORCA-STDIO-BRIDGE NO_NODE'
 const HALF_CLOSE_GRACE_MS = 30_000
 
 const text = JSON.stringify
 
 // POSIX inline execution and the Windows host script must share the same bridge function.
-export const ORCAD_STDIO_BRIDGE_FUNCTION = `function orcadStdioBridge(port, mode) {
+export const APIMES_DAEMON_STDIO_BRIDGE_FUNCTION = `function orcadStdioBridge(port, mode) {
   const net = require('net')
   const out = process.stdout
   const exit = () => out.write('', () => process.exit(0))
@@ -21,12 +21,12 @@ export const ORCAD_STDIO_BRIDGE_FUNCTION = `function orcadStdioBridge(port, mode
   let connected = false
   const socket = net.connect({ host: '127.0.0.1', port, noDelay: true })
   socket.on('error', (error) => {
-    if (!connected) out.write(${text(`${ORCAD_STDIO_BRIDGE_REFUSED} `)} + String(error.code || 'ERROR') + '\\n', () => process.exit(0))
+    if (!connected) out.write(${text(`${APIMES_DAEMON_STDIO_BRIDGE_REFUSED} `)} + String(error.code || 'ERROR') + '\\n', () => process.exit(0))
   })
   socket.on('close', () => { if (connected) exit() })
   socket.on('connect', () => {
     connected = true
-    out.write(${text(`${ORCAD_STDIO_BRIDGE_READY}\n`)})
+    out.write(${text(`${APIMES_DAEMON_STDIO_BRIDGE_READY}\n`)})
     const input = process.stdin
     input.on('end', () => {
       socket.end()
@@ -61,14 +61,14 @@ export const ORCAD_STDIO_BRIDGE_FUNCTION = `function orcadStdioBridge(port, mode
 
 /** Shared machine homes may contain other architectures' runtimes; self-test before exec. */
 export function orcadPosixStdioBridgeCommand(port: number): string {
-  const script = `${ORCAD_STDIO_BRIDGE_FUNCTION}\norcadStdioBridge(Number(process.argv[1]), 'raw')`
+  const script = `${APIMES_DAEMON_STDIO_BRIDGE_FUNCTION}\norcadStdioBridge(Number(process.argv[1]), 'raw')`
   const [runtimeStore, machineRuntimeStores] = orcadPosixNodeRuntimeGlobs()
   return [
     `for runtime in ${runtimeStore}`,
     `${machineRuntimeStores}; do`,
     `if [ -x "$runtime" ] && "$runtime" -e 0 >/dev/null 2>&1; then`,
     `exec "$runtime" -e ${quotePosixShell(script)} ${String(port)}; fi;`,
-    `done; echo ${quotePosixShell(ORCAD_STDIO_BRIDGE_NO_NODE)}; exit 127`
+    `done; echo ${quotePosixShell(APIMES_DAEMON_STDIO_BRIDGE_NO_NODE)}; exit 127`
   ].join(' ')
 }
 
@@ -91,7 +91,7 @@ export function orcadBashStdioBridgeCommand(port: number): string {
     `{ exec 3<>/dev/tcp/127.0.0.1/${String(port)}; } 2>/dev/null; then`,
     // Background jobs read /dev/null unless stdin is redirected explicitly.
     'exec 4<&0;',
-    `echo ${quotePosixShell(ORCAD_STDIO_BRIDGE_READY)};`,
+    `echo ${quotePosixShell(APIMES_DAEMON_STDIO_BRIDGE_READY)};`,
     '"$relay_cat" <&3 & r=$!;',
     '"$relay_cat" <&4 >&3 & w=$!;',
     'exec 4<&-;',

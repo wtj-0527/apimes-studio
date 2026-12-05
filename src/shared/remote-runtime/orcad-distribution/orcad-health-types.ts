@@ -1,6 +1,6 @@
 import type { PtyProcessCeilingState } from '../../terminal/pty/native-process/pty-process-ceiling-state'
 import type { OrcadIdleStopRecord } from '../orcad-lifecycle/orcad-idle-exit'
-import type { ORCAD_STOP_REQUESTS_CAPABILITY } from '../orcad-lifecycle/orcad-stop-request'
+import type { APIMES_DAEMON_STOP_REQUESTS_CAPABILITY } from '../orcad-lifecycle/orcad-stop-request'
 import type { OrcadUnexpectedExit } from '../orcad-lifecycle/orcad-unexpected-exit'
 
 export type PairingOfferUnavailableReason =
@@ -60,7 +60,7 @@ export type OrcadHealth = {
   terminalDaemon: TerminalDaemonHealth
   profileStateAuthority?: OrcadProfileStateAuthoritySelection
   /** Absent on old builds that still require SIGTERM stopping. */
-  stopRequests?: typeof ORCAD_STOP_REQUESTS_CAPABILITY
+  stopRequests?: typeof APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
   /** Managed launches only; older/user-started builds omit prior idle-stop outcomes. */
   previousIdleStop?: OrcadIdleStopRecord | null
   /** Older builds omit it; null means the previous run stopped cleanly or its boot is unknown. */

@@ -11,8 +11,8 @@ import {
   readOrcadWindowsEncodedAnswer
 } from './orcad-remote-windows-node'
 import {
-  ORCAD_RECORD_ABSENT_MARKER as ABSENT_MARKER,
-  ORCAD_RECORD_PRESENT_MARKER as PRESENT_MARKER
+  APIMES_DAEMON_RECORD_ABSENT_MARKER as ABSENT_MARKER,
+  APIMES_DAEMON_RECORD_PRESENT_MARKER as PRESENT_MARKER
 } from '../host-state/orcad-windows-host-script'
 
 /** Callers validate the schema of present records. */

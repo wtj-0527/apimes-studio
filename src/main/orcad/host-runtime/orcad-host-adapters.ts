@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import { ORCAD_CLI_PACKAGE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_CLI_PACKAGE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   setAppEnvironment,
   type AppEnvironment
@@ -48,7 +48,7 @@ export async function prepareOrcadSecretStore(
 export function stampOrcadAppVersion(installRoot: () => string = resolveOrcadInstallRoot): void {
   let version: unknown
   try {
-    const path = join(installRoot(), ...ORCAD_CLI_PACKAGE_FILENAME.split('/'))
+    const path = join(installRoot(), ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/'))
     const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
     version = parsed && typeof parsed === 'object' && 'version' in parsed ? parsed.version : null
   } catch {

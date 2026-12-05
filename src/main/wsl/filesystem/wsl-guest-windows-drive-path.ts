@@ -10,7 +10,7 @@ import {
 
 const WINDOWS_DRIVE_MOUNT_TYPES = new Set(['drvfs', '9p', 'virtiofs'])
 
-import { ORCAD_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
 let cachedGuestMounts: readonly string[] | null = null
 
@@ -53,13 +53,15 @@ export function isWslHostOrcadProcess(
   platform: NodeJS.Platform = process.platform,
   interopRegistered?: () => boolean
 ): boolean {
-  return env[ORCAD_WSL_HOST_ENV] === '1' && isWslGuestProcess(env, platform, interopRegistered)
+  return (
+    env[APIMES_DAEMON_WSL_HOST_ENV] === '1' && isWslGuestProcess(env, platform, interopRegistered)
+  )
 }
 
 export async function isWslHostOrcadProcessAsync(
   env: NodeJS.ProcessEnv = process.env
 ): Promise<boolean> {
-  return env[ORCAD_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync(env))
+  return env[APIMES_DAEMON_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync(env))
 }
 
 /** Decode /proc/mounts octal escapes, including whitespace and backslashes. */
@@ -117,7 +119,7 @@ export async function readGuestWindowsDriveMountsAsync(): Promise<readonly strin
     return cachedGuestMounts
   }
   let mounts: string[] = []
-  if (process.env[ORCAD_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync())) {
+  if (process.env[APIMES_DAEMON_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync())) {
     try {
       mounts = parseWindowsDriveMountPoints(await readFile('/proc/mounts', 'utf8'))
     } catch {

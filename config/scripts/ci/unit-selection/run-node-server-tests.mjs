@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto'
 import { globSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import {
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME,
-  ORCAD_VERSION_FILENAME
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { NODE_RUNTIME_PIN } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
 import {
-  ORCAD_PROFILE_PREFLIGHT_FLAG,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
   parseOrcadProfilePreflight
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-profile-preflight.ts'
 import { packagedNodeRuntimePath } from '../../orcad-distribution/prebuilds/build-orcad-node.mjs'
@@ -64,7 +64,11 @@ if (artifact) {
   const nonce = randomUUID()
   const result = runProcessSync({
     program: runtimePath,
-    args: [join(packageDir, ORCAD_SERVER_ENTRY_FILENAME), ORCAD_PROFILE_PREFLIGHT_FLAG, nonce],
+    args: [
+      join(packageDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME),
+      APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
+      nonce
+    ],
     cwd: root,
     env,
     timeoutMs: 90_000
@@ -76,7 +80,7 @@ if (artifact) {
     result.stdout,
     nonce,
     { runtime: 'node', runtimeVersion: NODE_RUNTIME_PIN.version },
-    readFileSync(join(packageDir, ORCAD_VERSION_FILENAME), 'utf8').trim()
+    readFileSync(join(packageDir, APIMES_DAEMON_VERSION_FILENAME), 'utf8').trim()
   )
   process.stdout.write(`${JSON.stringify({ target, ...response })}\n`)
 
@@ -109,7 +113,7 @@ function assertBundledCliPlansSkillInstall() {
     const cli = runProcessSync({
       program: runtimePath,
       args: [
-        join(packageDir, ORCAD_CLI_ENTRY_FILENAME),
+        join(packageDir, APIMES_DAEMON_CLI_ENTRY_FILENAME),
         'skills',
         'install',
         '--skill',

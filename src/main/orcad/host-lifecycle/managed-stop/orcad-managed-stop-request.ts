@@ -3,8 +3,8 @@ import { lstatSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { readNodeFileSyncWithinLimit } from '../../../../shared/file-content/node-bounded-file-reader'
 import {
-  ORCAD_MANAGED_STOP_REQUEST_MAX_BYTES,
-  ORCAD_MANAGED_STOP_REQUEST_PREFIX,
+  APIMES_DAEMON_MANAGED_STOP_REQUEST_MAX_BYTES,
+  APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX,
   OrcadManagedStopRequestSchema,
   type OrcadManagedStopContext,
   type OrcadManagedStopInstance,
@@ -18,14 +18,14 @@ import {
 /** Nonce-scoped paths prevent requests from addressing a previous instance. */
 export function orcadManagedStopRequestPath(instance: OrcadManagedStopInstance): string {
   const digest = createHash('sha256').update(instance.nonce).digest('hex')
-  return join(dirname(instance.lockPath), `${ORCAD_MANAGED_STOP_REQUEST_PREFIX}.${digest}`)
+  return join(dirname(instance.lockPath), `${APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX}.${digest}`)
 }
 
 export function readOrcadManagedStopRequest(path: string): OrcadManagedStopRequest {
   if (!lstatSync(path).isFile()) {
     throw new Error('orcad_managed_stop_request_not_regular_file')
   }
-  const { buffer } = readNodeFileSyncWithinLimit(path, ORCAD_MANAGED_STOP_REQUEST_MAX_BYTES)
+  const { buffer } = readNodeFileSyncWithinLimit(path, APIMES_DAEMON_MANAGED_STOP_REQUEST_MAX_BYTES)
   return OrcadManagedStopRequestSchema.parse(JSON.parse(buffer.toString('utf8')))
 }
 
