@@ -17,6 +17,17 @@ import {
   writeGrokApimesModels,
   writeOmpApimesProvider
 } from './apimes-agent-config-files'
+import {
+  commandCodeProvidersPath,
+  kimiConfigPath,
+  qwenSettingsPath,
+  removeCommandCodeApimesProvider,
+  removeKimiApimesModels,
+  removeQwenApimesModels,
+  writeCommandCodeApimesProvider,
+  writeKimiApimesModels,
+  writeQwenApimesModels
+} from './apimes-agent-config-files-more'
 
 type AgentConfig = {
   agent: string
@@ -57,6 +68,24 @@ const AGENT_CONFIGS: readonly AgentConfig[] = [
     path: () => codebuddyModelsPath(),
     write: writeCodebuddyApimesModels,
     remove: removeCodebuddyApimesModels
+  },
+  {
+    agent: 'kimi',
+    path: () => kimiConfigPath(),
+    write: writeKimiApimesModels,
+    remove: removeKimiApimesModels
+  },
+  {
+    agent: 'qwen-code',
+    path: () => qwenSettingsPath(),
+    write: writeQwenApimesModels,
+    remove: removeQwenApimesModels
+  },
+  {
+    agent: 'command-code',
+    path: () => commandCodeProvidersPath(),
+    write: writeCommandCodeApimesProvider,
+    remove: removeCommandCodeApimesProvider
   }
 ]
 
