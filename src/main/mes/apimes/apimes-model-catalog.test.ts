@@ -100,6 +100,7 @@ describe('createApimesModelList', () => {
       fetch,
       now: () => now
     })
+    expect(list.signedIn()).toBe(true)
     expect(await list.current()).toEqual([{ id: 'gpt-6-sol', label: 'GPT-6-SOL' }])
     expect(requests).toEqual([{ url: `${BASE}/v1/models`, authorization: 'Bearer sk-apimes-1' }])
     await list.current()
@@ -118,6 +119,7 @@ describe('createApimesModelList', () => {
       baseUrl: () => BASE,
       fetch
     })
+    expect(list.signedIn()).toBe(false)
     expect(await list.current()).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -188,7 +190,8 @@ describe('withApimesModels', () => {
     const read = vi.fn(async (_params: { agent: string }) => claudeListing())
     const service = { read, prepareSaved: read }
     const wrapped = withApimesModels(service, {
-      current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }]
+      current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }],
+      signedIn: () => true
     })
     for (const answer of [
       await wrapped.read({ agent: 'codex' }),
@@ -212,7 +215,8 @@ describe('withApimesModels', () => {
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
       {
-        current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }]
+        current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }],
+        signedIn: () => true
       }
     )
     const shown = await wrapped.read({ agent: 'claude' })
@@ -220,9 +224,28 @@ describe('withApimesModels', () => {
     expect((await wrapped.read({ agent: 'claude', verifiedOnly: true })).origin).toBe('unknown')
   })
 
+  it('offers no model for Claude Code or Codex before signing in to APIMes', async () => {
+    const read = vi.fn(
+      async (_params: {
+        agent: string
+        verifiedOnly?: boolean
+      }): Promise<AgentSessionModelCatalogResult> => claudeListing()
+    )
+    const wrapped = withApimesModels(
+      { read, prepareSaved: read },
+      { current: async () => null, signedIn: () => false }
+    )
+    const claude = await wrapped.read({ agent: 'claude' })
+    expect(claude.origin !== 'unknown' && claude.models).toEqual([])
+    const other = await wrapped.read({ agent: 'grok' })
+    expect(other.origin !== 'unknown' && other.models).toHaveLength(2)
+  })
+
   it('is the upstream service in upstream mode', () => {
     setMesUpstreamTestMode(true)
     const service = { read: vi.fn(async () => claudeListing()), prepareSaved: vi.fn() }
-    expect(withApimesModels(service, { current: async () => null })).toBe(service)
+    expect(withApimesModels(service, { current: async () => null, signedIn: () => false })).toBe(
+      service
+    )
   })
 })

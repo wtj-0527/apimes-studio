@@ -47,7 +47,11 @@ export function parseApimesModels(body: unknown): ApimesModel[] {
   return models
 }
 
-export type ApimesModelList = { current: () => Promise<ApimesModel[] | null> }
+export type ApimesModelList = {
+  current: () => Promise<ApimesModel[] | null>
+  /** Mes holds an APIMes key for this APIMes (signed in). */
+  signedIn: () => boolean
+}
 
 /** The signed-in key's models, cached per key; null when Mes is not signed in to APIMes. */
 export function createApimesModelList(deps: {
@@ -91,6 +95,8 @@ export function createApimesModelList(deps: {
   }
 
   return {
+    signedIn: () =>
+      Boolean(readApimesKey(deps.claudeEnv() ?? {}, deps.baseUrl?.() ?? apimesBaseUrl())),
     async current() {
       const baseUrl = deps.baseUrl?.() ?? apimesBaseUrl()
       const key = readApimesKey(deps.claudeEnv() ?? {}, baseUrl)
@@ -164,6 +170,17 @@ function unlisted(
   return models.filter((model) => !listed.has(model.id.toLowerCase()))
 }
 
+/**
+ * Before signing in to APIMes the picker offers no model: the agent's own listing (its account's
+ * models) is not what Mes runs, and every model comes with the APIMes sign-in. Status fields stay.
+ */
+export function withoutModelsSignedOut(
+  result: AgentSessionModelCatalogResult,
+  now: () => number = Date.now
+): AgentSessionModelCatalogResult {
+  return { ...result, origin: 'probe', fetchedAt: now(), models: [] }
+}
+
 /** The catalog service, with APIMes's models after Claude Code's and Codex's own. */
 export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read' | 'prepareSaved'>>(
   service: S,
@@ -177,9 +194,11 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
     result: AgentSessionModelCatalogResult
   ): Promise<AgentSessionModelCatalogResult> =>
     // A verified-only read asks what the agent itself listed; APIMes's rows prove nothing there.
-    APIMES_AGENTS.includes(params.agent) && !(params.verifiedOnly && result.origin === 'unknown')
-      ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
-      : result
+    !APIMES_AGENTS.includes(params.agent) || (params.verifiedOnly && result.origin === 'unknown')
+      ? result
+      : list.signedIn()
+        ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
+        : withoutModelsSignedOut(result)
   return {
     ...service,
     read: async (params) => extend(params, await service.read(params)),
