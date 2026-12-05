@@ -4,7 +4,7 @@ import { worktreeRemovalLifetime } from '../../workspaces/removal/worktree-remov
 import { setRuntimeBrowserCommandsFactory } from '../../runtime/browser/installation/runtime-browser-commands-factory'
 import { markHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { setDesktopBrowserBridgeHostEnabled } from '../../runtime/desktop-browser-bridge/desktop-browser-bridge-registry'
-import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV as ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
 import { startOrcadBrowserProvider } from '../browser-providers/orcad-browser-startup'
 import {
   BackendServiceLifetime,
@@ -285,9 +285,7 @@ export async function startOrcadWithHost<T extends object>(
       // Browser authorization UI must not block RPC readiness.
       browserProvider = startOrcadBrowserProvider({ userDataPath })
       // Only managed hosts have opted-in desktop bridges; user-started hosts route to paired page hosts.
-      setDesktopBrowserBridgeHostEnabled(
-        Boolean(process.env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV])
-      )
+      setDesktopBrowserBridgeHostEnabled(Boolean(process.env[ACTIVATION_ROOT_ENV]))
       return { ...(await start(registerCleanup)), instance }
     },
     async (runtimeCleanupSucceeded) => {

@@ -17,7 +17,7 @@ const CLONE_OWN_DATA_HINT =
 
 /** Lock heartbeats refresh the record's mtime well inside this window. */
 export const APIMES_DAEMON_LOCK_HEARTBEAT_MS = 60_000
-export const APIMES_DAEMON_LOCK_FRESH_MS = 5 * APIMES_DAEMON_LOCK_HEARTBEAT_MS
+export const LOCK_FRESH_MS = 5 * APIMES_DAEMON_LOCK_HEARTBEAT_MS
 
 /**
  * Images cloned with one /etc/machine-id (and often one hostname) differ only by boot. A record from
@@ -43,7 +43,7 @@ export function orcadPeerIsLiveCloneMachine(
     bootStartedAtMs !== undefined &&
     nowMs !== undefined &&
     writtenAtMs > bootStartedAtMs &&
-    nowMs - writtenAtMs < APIMES_DAEMON_LOCK_FRESH_MS &&
+    nowMs - writtenAtMs < LOCK_FRESH_MS &&
     !dataRootIsOnLocalDisk()
   )
 }

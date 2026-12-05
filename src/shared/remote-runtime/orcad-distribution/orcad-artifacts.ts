@@ -213,24 +213,23 @@ export function isOrcadMobileWebAssetPath(path: string): boolean {
 
 /** Slot paths of every asset `manifestText` lists, their brotli copies and the host-only catalogs, sorted; throws rather than ship a partial page. */
 export function orcadMobileWebAssetFilenames(manifestText: string): string[] {
+  const manifestName = APIMES_DAEMON_MOBILE_WEB_MANIFEST
   const manifest: unknown = JSON.parse(manifestText)
   const assets =
     manifest && typeof manifest === 'object' && 'assets' in manifest ? manifest.assets : undefined
   if (!Array.isArray(assets) || assets.length === 0) {
-    throw new Error(`${APIMES_DAEMON_MOBILE_WEB_MANIFEST} lists no assets`)
+    throw new Error(`${manifestName} lists no assets`)
   }
   const catalogs =
     manifest && typeof manifest === 'object' && 'catalogs' in manifest ? manifest.catalogs : []
   if (!Array.isArray(catalogs)) {
-    throw new Error(`${APIMES_DAEMON_MOBILE_WEB_MANIFEST} catalogs is not a list`)
+    throw new Error(`${manifestName} catalogs is not a list`)
   }
   const filenames = [...assets, ...catalogs].flatMap((asset: unknown) => {
     const entry = asset && typeof asset === 'object' ? asset : {}
     const path = 'path' in entry ? entry.path : undefined
     if (typeof path !== 'string' || !isOrcadMobileWebAssetPath(path)) {
-      throw new Error(
-        `${APIMES_DAEMON_MOBILE_WEB_MANIFEST} names an unsafe asset path: ${String(path)}`
-      )
+      throw new Error(`${manifestName} names an unsafe asset path: ${String(path)}`)
     }
     const slotPath = `${APIMES_DAEMON_MOBILE_WEB_DIR}/${path}`
     // Compressed non-entrypoint assets ship only as .br; entrypoint stays raw for direct HTML checks.

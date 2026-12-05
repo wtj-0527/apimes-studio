@@ -54,7 +54,7 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T
 }
 
-const devices = readJson<Array<{ token: string }>>(join(USER_DATA, 'apimes-studio-devices.json'))
+const devices = readJson<{ token: string }[]>(join(USER_DATA, 'apimes-studio-devices.json'))
 const token = devices[0]?.token
 const keypair = readJson<{ publicKeyB64: string }>(
   join(USER_DATA, 'apimes-studio-e2ee-keypair.json')

@@ -10,7 +10,7 @@ import { recoverInterruptedOrcadActivation } from '../../managed-server/activati
 import { readOrcadActivationRecord } from '../../managed-server/activation/orcad-activation-record-store'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
-import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
+import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE as POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
 import { orcadBoundPort } from '../../managed-server/lifecycle/orcad-managed-bound-port'
 import {
   isForceableOrcadDeferral,
@@ -218,9 +218,7 @@ async function launchOverTransport(
       code: await wslOrcadDeferralCode(slot, deployed, appVersion),
       reason: deployed.reason,
       incumbentVersion,
-      forceable:
-        isForceableOrcadDeferral(deployed) ||
-        deployed.code === APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE
+      forceable: isForceableOrcadDeferral(deployed) || deployed.code === POLICY_REFUSED_CODE
     }
     // Live-terminal deferrals keep the incumbent serving until Update/Force.
     if (

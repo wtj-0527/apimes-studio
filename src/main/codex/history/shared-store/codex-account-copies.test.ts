@@ -737,9 +737,7 @@ describe('cleanUpCodexAccountCopies', () => {
 
     await run()
 
-    const beside = readdirSync(dirname(newer)).filter((name) =>
-      name.includes('.apimes-studio-leftover-')
-    )
+    const beside = readdirSync(dirname(newer)).filter((n) => n.includes('.apimes-studio-leftover-'))
     expect(beside).toHaveLength(1)
     expect(readFileSync(join(dirname(newer), beside[0]), 'utf8')).toBe(LINE_1)
     expect(readFileSync(newer, 'utf8')).toBe(LINE_1 + LINE_2 + LINE_2)

@@ -13,11 +13,7 @@ import {
 import { parseOrcadInstanceLockRecord, type OrcadLockRecord } from './orcad-instance-lock-record'
 import { readBoundedLockFile } from './orcad-instance-lock-reclaim'
 import { orcadLockHolderLocality } from './orcad-lock-holder-locality'
-import {
-  APIMES_DAEMON_LOCK_FRESH_MS,
-  orcadLockPeer,
-  orcadLockSelf
-} from './orcad-lock-clone-machine'
+import { LOCK_FRESH_MS, orcadLockPeer, orcadLockSelf } from './orcad-lock-clone-machine'
 import { orcadDataRootIsOnLocalDisk } from './orcad-data-root-locality'
 import { readOrcadProcessIncarnation } from './orcad-process-start-time'
 import { hasErrorCode } from '../../daemon/endpoint/identity/daemon-process-inspection'
@@ -30,8 +26,8 @@ import {
 } from '../../runtime/rpc/server/runtime-rpc-socket-metadata'
 import {
   APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG,
-  APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG,
-  APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG,
+  APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG as DATA_ROOT_FLAG,
+  APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG as NONCE_FLAG,
   APIMES_DAEMON_STALE_LOCK_RECLAIM_EXIT_CODES,
   type OrcadReclaimHintRuntime,
   type OrcadStaleLockEvidence,
@@ -90,7 +86,7 @@ export async function reclaimStaleOrcadInstanceLock(
       ? result(
           'none',
           `No orcad instance lock at ${lockPath}. If a start reported a lock in another data ` +
-            `root, re-run with ${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} and the directory it named.`
+            `root, re-run with ${DATA_ROOT_FLAG} and the directory it named.`
         )
       : result('refused', `The lock ${lockPath} cannot be read. Check it by hand.`)
   }
@@ -178,8 +174,8 @@ async function checkStaleLock(
   }
   const now = (hooks.now ?? Date.now)()
   const writtenMs = Math.max(Date.parse(holder.acquiredAt), statOrNull(lockPath)?.mtimeMs ?? now)
-  if (!(now - writtenMs >= APIMES_DAEMON_LOCK_FRESH_MS)) {
-    return { refusal: `The lock is less than ${APIMES_DAEMON_LOCK_FRESH_MS / 60_000} minutes old.` }
+  if (!(now - writtenMs >= LOCK_FRESH_MS)) {
+    return { refusal: `The lock is less than ${LOCK_FRESH_MS / 60_000} minutes old.` }
   }
   const endpoints = await holderEndpoints(dataRoot, holder.pid)
   if (!endpoints) {
@@ -294,17 +290,14 @@ export function printOrcadStaleLockReclaimResult(
 export async function runOrcadStaleLockReclaimCommandAndExit(argv: string[]): Promise<never> {
   const args = argv.slice(1)
   const json = args.includes('--json')
-  const valueFlags = [
-    APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG,
-    APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG
-  ]
+  const valueFlags = [DATA_ROOT_FLAG, NONCE_FLAG]
   const valueIndexes = valueFlags.map((flag) => args.indexOf(flag)).filter((index) => index !== -1)
   const valueOf = (flag: string): string | undefined => {
     const index = args.indexOf(flag)
     return index === -1 ? undefined : (args[index + 1] ?? '')
   }
-  const dataRoot = valueOf(APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG) ?? resolveUserDataPath()
-  const expectNonce = valueOf(APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG)
+  const dataRoot = valueOf(DATA_ROOT_FLAG) ?? resolveUserDataPath()
+  const expectNonce = valueOf(NONCE_FLAG)
   const unknown = args.filter(
     (arg, index) =>
       !['--yes', '--json', ...valueFlags].includes(arg) && !valueIndexes.includes(index - 1)
@@ -314,7 +307,7 @@ export async function runOrcadStaleLockReclaimCommandAndExit(argv: string[]): Pr
     value !== undefined && (!value.trim() || value.startsWith('-'))
   if (!dataRoot || badValue(dataRoot) || badValue(expectNonce) || unknown.length) {
     console.error(
-      `Usage: orcad ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} [${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} <dir>] [${APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG} <nonce>] [--yes] [--json]`
+      `Usage: orcad ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} [${DATA_ROOT_FLAG} <dir>] [${NONCE_FLAG} <nonce>] [--yes] [--json]`
     )
     process.exit(APIMES_DAEMON_STALE_LOCK_RECLAIM_EXIT_CODES.refused)
   }
