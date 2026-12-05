@@ -158,13 +158,19 @@ describe('withApimesModelRows', () => {
     })
   })
 
-  it('changes nothing for other agents or without an APIMes list', () => {
+  it('changes nothing without an APIMes list', () => {
     const listing = claudeListing()
-    expect(withApimesModelRows('grok', listing, models)).toBe(listing)
     expect(withApimesModelRows('claude', listing, null)).toBe(listing)
     const unknown: AgentSessionModelCatalogResult = { origin: 'unknown' }
     expect(withApimesModelRows('claude', unknown, null)).toBe(unknown)
-    expect(withApimesModelRows('grok', unknown, models)).toBe(unknown)
+  })
+
+  it('lists every APIMes model for an agent outside Claude Code and Codex', () => {
+    const result = withApimesModelRows('grok', { origin: 'unknown' }, models, () => 7)
+    // Grok's own names first, then every APIMes model.
+    expect(result.origin !== 'unknown' && result.models.map((row) => row.id)).toEqual(
+      expect.arrayContaining(models.map((model) => model.id))
+    )
   })
 
   it('lists the built-in names and then every APIMes model when the agent lists none', () => {
@@ -186,7 +192,7 @@ describe('withApimesModelRows', () => {
 })
 
 describe('withApimesModels', () => {
-  it('extends read and prepareSaved answers for Claude Code and Codex', async () => {
+  it('extends read and prepareSaved answers for every agent', async () => {
     const read = vi.fn(async (_params: { agent: string }) => claudeListing())
     const service = { read, prepareSaved: read }
     const wrapped = withApimesModels(service, {
@@ -200,7 +206,7 @@ describe('withApimesModels', () => {
       expect(answer.origin !== 'unknown' && answer.models.at(-1)?.id).toBe('gpt-6-sol')
     }
     const other = await wrapped.read({ agent: 'grok' })
-    expect(other.origin !== 'unknown' && other.models).toHaveLength(2)
+    expect(other.origin !== 'unknown' && other.models.at(-1)?.id).toBe('gpt-6-sol')
   })
 
   it('answers an unlisted agent with APIMes models, but not a verified-only read', async () => {
@@ -224,7 +230,7 @@ describe('withApimesModels', () => {
     expect((await wrapped.read({ agent: 'claude', verifiedOnly: true })).origin).toBe('unknown')
   })
 
-  it('offers no model for Claude Code or Codex before signing in to APIMes', async () => {
+  it('offers no model for any agent before signing in to APIMes', async () => {
     const read = vi.fn(
       async (_params: {
         agent: string
@@ -238,7 +244,7 @@ describe('withApimesModels', () => {
     const claude = await wrapped.read({ agent: 'claude' })
     expect(claude.origin !== 'unknown' && claude.models).toEqual([])
     const other = await wrapped.read({ agent: 'grok' })
-    expect(other.origin !== 'unknown' && other.models).toHaveLength(2)
+    expect(other.origin !== 'unknown' && other.models).toEqual([])
   })
 
   it('is the upstream service in upstream mode', () => {

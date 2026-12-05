@@ -5,7 +5,6 @@
 // every model. Only the catalog answer changes; the agent's listing and its stored catalog are
 // left as upstream keeps them. No Electron imports: the catalog may run in the orcad daemon.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
-import { APIMES_AGENTS } from '../../../shared/mes/apimes/apimes-agents'
 import { apimesBaseUrl, readApimesKey } from '../../../shared/mes/apimes/apimes-agent-routing'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
@@ -139,7 +138,7 @@ export function withApimesModelRows(
   models: readonly ApimesModel[] | null,
   now: () => number = Date.now
 ): AgentSessionModelCatalogResult {
-  if (!APIMES_AGENTS.includes(agent) || !models?.length) {
+  if (!models?.length) {
     return result
   }
   if (result.origin === 'unknown') {
@@ -181,7 +180,7 @@ export function withoutModelsSignedOut(
   return { ...result, origin: 'probe', fetchedAt: now(), models: [] }
 }
 
-/** The catalog service, with APIMes's models after Claude Code's and Codex's own. */
+/** The catalog service, with APIMes's models after every agent's own; none before APIMes sign-in. */
 export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read' | 'prepareSaved'>>(
   service: S,
   list: ApimesModelList
@@ -194,7 +193,7 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
     result: AgentSessionModelCatalogResult
   ): Promise<AgentSessionModelCatalogResult> =>
     // A verified-only read asks what the agent itself listed; APIMes's rows prove nothing there.
-    !APIMES_AGENTS.includes(params.agent) || (params.verifiedOnly && result.origin === 'unknown')
+    params.verifiedOnly && result.origin === 'unknown'
       ? result
       : list.signedIn()
         ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
