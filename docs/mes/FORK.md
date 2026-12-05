@@ -5,7 +5,7 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 ## Brand (`src/shared/branding/mes-brand.ts`)
 
 - An i18next post-processor, registered in `src/shared/i18n/orca-i18n-instance.ts`, renames "Orca" to "APIMes Studio" (`MES_PRODUCT_NAME`) in every translated string, in main and renderer. Locale catalogs stay identical to upstream.
-- Only the capitalised word is replaced. The `orca` CLI, `orca://` links, file and folder names and domains are identifiers and stay unchanged.
+- Only the capitalised word is replaced; machine names are handled in `mes-machine-names.ts` (below).
 - Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
 
 ## Release packaging (`config/apimes-builder.config.cjs`, `.github/workflows/apimes-release.yml`)
@@ -25,7 +25,11 @@ APIMes Studio installs and runs next to an installed Orca. The renamed binary ke
 
 Machine folders and links have their own names too (`src/shared/branding/mes-machine-names.ts`): `~/.apimes-studio` (agent hooks, credentials, bots), `~/.apimes-studio-remote` on SSH hosts, `~/.local/share/apimes-studio` in WSL, and the `apimes-studio://` scheme for deep links, plugin links and pairing codes (only this scheme is accepted). Hook commands and the patterns that recognise managed hook entries use the APIMes folder, so Orca's entries in an agent's settings are never taken for APIMes Studio's. The brand post-processor rewrites these folder names and links in copy.
 
-Not yet renamed (in progress, runtime-observable names only; source identifiers stay for upstream sync): `ORCA_*` environment variables, persisted `orca:` prefixes, the `orca` / `orca-ide` CLI command names, bundle and service identifiers, and the macOS helper apps.
+Persisted `orca:` prefixes (events, storage keys, mail senders, reflog messages) use `apimes:` (`orcaIdPrefix`). Bundle ids, AUMID, launchd labels and TCC identifiers derive from `com.apimes.studio`; the systemd serve unit is `apimes-studio-serve.service` and temp folders use the `apimes-studio-` prefix (`orcaNamePrefix`). The CLI installer puts `apimes-studio` on PATH (`cliInstallCommandName`) and serve mode does not claim a bare `~/.local/bin/orca`.
+
+The macOS helper apps are renamed at release time: `config/scripts/release/apimes-helper-rebrand.mjs` runs in the macOS release job before `build:release` and rewrites whole tokens (`Orca Computer Use`, `Orca Menu Bar`, their executables, `orca-notification-status`, `com.stablyai.orca`) across build scripts, packaging config, Swift sources and runtime lookups, plus "Orca" in the computer-use helper's own copy. It fails if a token disappears upstream; its test checks the same.
+
+Not yet renamed: `ORCA_*` environment variables, the in-app `orca` command that agents run inside APIMes Studio terminals (bundled skills name it and are pinned by released digests), the Windows CLI file names (`resources/bin/orca.exe`/`orca.cmd`, which are also the Windows command), and the Rust daemons `orca-terminal-host` / `orca-sidecar`.
 
 Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/mes-package-identity.ts`.
 

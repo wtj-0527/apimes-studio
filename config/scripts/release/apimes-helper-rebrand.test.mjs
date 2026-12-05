@@ -1,0 +1,32 @@
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { HELPER_RENAMES, rebrandText, rebrandTree } from './apimes-helper-rebrand.mjs'
+
+describe('APIMes helper rebrand', () => {
+  it('renames helper apps, executables and bundle ids wherever they appear', () => {
+    const text =
+      "join(resourcesDir, 'Orca Menu Bar.app', 'Contents/MacOS/orca-menu-bar') 'com.stablyai.orca.computer-use'"
+    expect(rebrandText('config/x.cjs', text)).toBe(
+      "join(resourcesDir, 'APIMes Studio Menu Bar.app', 'Contents/MacOS/apimes-studio-menu-bar') 'com.apimes.studio.computer-use'"
+    )
+  })
+
+  it('rewrites Orca only inside the computer-use helper copy, not Swift identifiers', () => {
+    const swift =
+      'import OrcaComputerUseMacOSCore\nlet t = "Orca can use local apps"\nTrustedOrcaApplication.isTrusted()'
+    expect(rebrandText('native/computer-use-macos/Sources/A/main.swift', swift)).toBe(
+      'import OrcaComputerUseMacOSCore\nlet t = "APIMes Studio can use local apps"\nTrustedOrcaApplication.isTrusted()'
+    )
+    expect(rebrandText('src/main/x.ts', '"Orca can"')).toBe('"Orca can"')
+  })
+
+  it('still finds every token in the tree, so an upstream rename cannot ship Orca names', () => {
+    const { hits, changed } = rebrandTree(resolve(import.meta.dirname, '../../..'), {
+      write: false
+    })
+    for (const [from] of HELPER_RENAMES) {
+      expect(hits[from], from).toBeGreaterThan(0)
+    }
+    expect(changed.some((path) => path.startsWith('src/main/skills/'))).toBe(false)
+  })
+})

@@ -6,7 +6,7 @@
 // Renamed here: everything a user sees in an installer, Dock, Start menu, Applications folder or
 // package manager, plus what would collide with an installed Orca: the Linux binary (and with it
 // the .desktop file, icons and MIME file) and the window class. The data folder is renamed at
-// runtime (mes-package-identity.ts). Kept: the `orca`/`orca-ide` CLI names and orca:// links.
+// runtime (mes-package-identity.ts). macOS helper apps are renamed by config/scripts/release/apimes-helper-rebrand.mjs.
 const upstream = require('./electron-builder.config.cjs')
 
 // Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
