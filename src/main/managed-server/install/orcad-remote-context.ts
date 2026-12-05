@@ -36,6 +36,7 @@ import {
 import { detectRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform-detection'
 import { OrcadHostUnsupportedError } from '../../orcad/diagnostics/orcad-host-unavailable'
 import { rememberSshHostPlatform } from '../../ssh/remote-host/ssh-host-platform-memo'
+import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
 
 /** Default SSH generic retains compatibility with lifecycle consumers requiring SSH-only fields. */
 export type OrcadRemoteContext<Target extends OrcadHostTarget = SshTarget> = {
@@ -148,7 +149,7 @@ export async function resolveOrcadMachineHome(
     return {
       loginHome,
       orcadHome: loginHome,
-      userDataDir: joinRemotePath(host, loginHome, '.orca')
+      userDataDir: joinRemotePath(host, loginHome, orcaHomeDirName())
     }
   }
   const probe = parseOrcadMachineHomeProbe(
@@ -182,7 +183,7 @@ export async function resolveOrcadMachineHome(
     return {
       loginHome,
       orcadHome: loginHome,
-      userDataDir: joinRemotePath(host, loginHome, '.orca')
+      userDataDir: joinRemotePath(host, loginHome, orcaHomeDirName())
     }
   }
   const orcadHome = orcadMachineHomeDir(host, loginHome, decision.machineKey)

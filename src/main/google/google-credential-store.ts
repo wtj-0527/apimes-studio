@@ -17,6 +17,7 @@ import {
   readStoredCredentialToken,
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 const ServiceReadinessSchema = lazyZodSchema(() =>
   z.object({
@@ -61,7 +62,7 @@ export const GoogleAccountRecordSchema = lazyZodSchema(() =>
 
 export type GoogleAccountRecord = z.infer<typeof GoogleAccountRecordSchema>
 
-const googleDir = () => join(homedir(), '.orca', 'google')
+const googleDir = () => join(homedir(), orcaHomeDirName(), 'google')
 const clientPath = () => join(googleDir(), 'client.enc')
 const accountsDir = () => join(googleDir(), 'accounts')
 const defaultAccountPath = () => join(googleDir(), 'default-account.enc')

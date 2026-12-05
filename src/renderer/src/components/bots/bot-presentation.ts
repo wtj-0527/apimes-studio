@@ -22,6 +22,7 @@ import { useAppStore } from '@/store'
 import { GoogleAccountsNeedHostUpdate } from './google/set-bot-google'
 import type { AgentSessionRefusalReference } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { BOT_MEMORY_NO_FACT } from '../../../../shared/bot-memory-quick-add'
+import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
 
 /** Bots name their agent as the product does ("Claude Code"); the shared catalog's "Claude" stays app-wide. */
 export function botAgentLabel(agent: TerminalAgent): string {
@@ -34,7 +35,9 @@ const IS_WINDOWS = navigator.userAgent.includes('Windows')
 
 /** A bot's home, shown from the user's home rather than as a full path. */
 export function botFolderDisplay(folder: string, windows = IS_WINDOWS): string {
-  return windows ? `%USERPROFILE%\\.orca\\bots\\${folder}` : `~/.orca/bots/${folder}`
+  return windows
+    ? `%USERPROFILE%\\${orcaHomeDirName()}\\bots\\${folder}`
+    : `~/${orcaHomeDirName()}/bots/${folder}`
 }
 
 /** A bot chat its agent refused, as native chat words it. Its host calls itself this computer, so

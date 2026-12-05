@@ -1,5 +1,6 @@
 import { isAllowedPluginGitUrl } from '../installation/plugin-install-lockfile'
 import { isQualifiedPluginKey } from '../frames/plugin-tab-key'
+import { orcaUrlScheme } from '../../branding/mes-machine-names'
 import {
   isOfficialMarketplaceGitSource,
   isReservedPluginIdentity,
@@ -8,7 +9,8 @@ import {
 
 export const PLUGIN_INSTALL_LINK_MAX_LENGTH = 2048
 const CATALOG_URL_MAX_LENGTH = 512
-const PLUGIN_INSTALL_LINK_PREFIX = 'orca://plugins'
+// Mes fork layer: this app's own scheme (mes-machine-names.ts).
+const pluginInstallLinkPrefix = (): string => `${orcaUrlScheme()}://plugins`
 
 export const COMMUNITY_MARKETPLACE_GIT_SOURCE: PluginMarketplaceGitSource = {
   kind: 'git',
@@ -25,11 +27,12 @@ export type PluginInstallLink = { pluginKey: string; catalog: PluginInstallLinkC
 
 /** True for anything shaped like a plugin link, valid or not, so a malformed one still reaches the error toast. */
 export function isPluginInstallLinkArgument(value: string): boolean {
+  const prefix = pluginInstallLinkPrefix()
   const lower = value
     .trim()
-    .slice(0, PLUGIN_INSTALL_LINK_PREFIX.length + 1)
+    .slice(0, prefix.length + 1)
     .toLowerCase()
-  return lower === `${PLUGIN_INSTALL_LINK_PREFIX}/` || lower === `${PLUGIN_INSTALL_LINK_PREFIX}?`
+  return lower === `${prefix}/` || lower === `${prefix}?`
 }
 
 export function pluginInstallLinkFromArguments(argv: readonly string[]): string | null {

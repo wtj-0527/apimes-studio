@@ -37,6 +37,7 @@ import {
   type DroidHookEvents,
   type DroidHooksFile
 } from './droid-hook-config-files'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 function getFactoryDir(): string {
   return join(homedir(), '.factory')
@@ -246,7 +247,7 @@ export class DroidHookService {
     const home = remoteHome.replace(/\/$/, '')
     const remoteFactoryDir = `${home}/.factory`
     const remoteSettingsPath = `${remoteFactoryDir}/settings.json`
-    const remoteScriptPath = `${home}/.orca/agent-hooks/droid-hook.sh`
+    const remoteScriptPath = `${home}/${orcaHomeDirName()}/agent-hooks/droid-hook.sh`
     try {
       const command = wrapPosixHookCommand(remoteScriptPath)
       // Publish the script before config so interrupted installs cannot reference a missing file.

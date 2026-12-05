@@ -12,6 +12,7 @@ import {
 import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
 import { COPILOT_EVENTS, getPosixManagedCommand } from './copilot-managed-hook-definitions'
 import { getManagedScript } from './copilot-managed-script'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 function getRemoteManagedHookDefinition(command: string): HookDefinition {
   return { type: 'command', bash: command, timeoutSec: 5 }
@@ -23,7 +24,7 @@ export async function installCopilotHooksRemote(
 ): Promise<AgentHookInstallStatus> {
   const home = remoteHome.replace(/\/$/, '')
   const remoteConfigPath = `${home}/.copilot/hooks/orca.json`
-  const remoteScriptPath = `${home}/.orca/agent-hooks/copilot-hook.sh`
+  const remoteScriptPath = `${home}/${orcaHomeDirName()}/agent-hooks/copilot-hook.sh`
 
   try {
     const config = await readHooksJsonRemote(sftp, remoteConfigPath)

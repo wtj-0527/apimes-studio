@@ -1,4 +1,5 @@
 import { parsePairingCode } from '../pairing/pairing'
+import { orcaUrlScheme } from '../../branding/mes-machine-names'
 
 import {
   getEphemeralVmRecipeResultConnection,
@@ -48,14 +49,14 @@ export function redactEphemeralVmRecipeResultForDiagnostics(
   }
   return {
     ...result,
-    pairingCode: 'orca://pair?code=[redacted]',
+    pairingCode: `${orcaUrlScheme()}://pair?code=[redacted]`,
     ...(userData ? { userData } : {})
   }
 }
 
 function redactConnection(connection: EphemeralVmRecipeConnection): EphemeralVmRecipeConnection {
   if (connection.type === 'orca-server') {
-    return { ...connection, pairingCode: 'orca://pair?code=[redacted]' }
+    return { ...connection, pairingCode: `${orcaUrlScheme()}://pair?code=[redacted]` }
   }
   return {
     ...connection,

@@ -8,6 +8,7 @@ import type { CodexManagedAccount } from '../../../shared/agent-accounts/managed
 import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-home-paths'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import { assertOwnedHostCodexManagedHomePath } from './host-codex-managed-home-ownership'
+import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
 
 const WSL_MANAGED_HOME_TIMEOUT_MS = 5_000
 
@@ -78,14 +79,16 @@ export class CodexManagedHomePath {
       })
     }
     if (
-      !wslInfo.linuxPath.includes('/.local/share/orca/codex-accounts/') ||
+      !wslInfo.linuxPath.includes(`/.local/share/${orcaShareDirName()}/codex-accounts/`) ||
       !wslInfo.linuxPath.endsWith('/home')
     ) {
       throw new Error('Managed WSL Codex home is outside Orca account storage.')
     }
     if (
       expectedAccountId !== undefined &&
-      !wslInfo.linuxPath.endsWith(`/.local/share/orca/codex-accounts/${expectedAccountId}/home`)
+      !wslInfo.linuxPath.endsWith(
+        `/.local/share/${orcaShareDirName()}/codex-accounts/${expectedAccountId}/home`
+      )
     ) {
       throw new Error('Managed WSL Codex home does not match its persisted account ID.')
     }
@@ -117,7 +120,9 @@ export class CodexManagedHomePath {
       account.managedHomeRuntime !== 'wsl' ||
       account.wslDistro !== wslInfo.distro ||
       account.wslLinuxHomePath !== wslInfo.linuxPath ||
-      !wslInfo.linuxPath.endsWith(`/.local/share/orca/codex-accounts/${account.id}/home`)
+      !wslInfo.linuxPath.endsWith(
+        `/.local/share/${orcaShareDirName()}/codex-accounts/${account.id}/home`
+      )
     ) {
       return
     }
@@ -156,7 +161,7 @@ export class CodexManagedHomePath {
           [
             'set -euo pipefail',
             `candidate=${quotePosixShell(wslInfo.linuxPath)}`,
-            'managed_root="${HOME%/}/.local/share/orca/codex-accounts"',
+            `managed_root="\${HOME%/}/.local/share/${orcaShareDirName()}/codex-accounts"`,
             'candidate_real=$(readlink -f -- "$candidate")',
             'managed_root_real=$(readlink -f -- "$managed_root")',
             'test -f "$candidate_real/.orca-managed-home"',

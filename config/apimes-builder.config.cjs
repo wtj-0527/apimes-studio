@@ -38,7 +38,8 @@ module.exports = {
   ...upstream,
   appId: APIMES_PACKAGE_IDENTITY.bundleId,
   productName: APIMES_PACKAGE_IDENTITY.productName,
-  protocols: [{ name: APIMES_PACKAGE_IDENTITY.productName, schemes: ['orca'] }],
+  // Its own scheme (src/shared/branding/mes-machine-names.ts), so orca:// links stay Orca's.
+  protocols: [{ name: APIMES_PACKAGE_IDENTITY.productName, schemes: ['apimes-studio'] }],
   extraMetadata: {
     ...upstream.extraMetadata,
     // Electron names the Linux window class (WM_CLASS) after the package name.
