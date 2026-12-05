@@ -22,7 +22,7 @@ import { dedupeTabOrder } from '../../../../../../shared/workspace-layout/tab-gr
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { emptySplitGroup, splitGroupEntries } from '../../../slices/tabs/tabs-group-actions'
 import { ownsGlobalSelection } from '../../../workspaces/selection/global-selection-owner'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import {
   recordCreatedTerminalTabInLayoutOwner,
   terminalTabCreateCommand,
@@ -133,7 +133,7 @@ export function createTerminalTabCreationActions(
           ...(options?.pendingActivationSpawn ? { pendingActivationSpawn: true } : {})
         }
         // Switch point: a tab main already made is drawn with main's creation facts.
-        if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+        if (LAYOUT_OWNER_IS_MAIN) {
           tab = withMainTerminalFacts(tab)
         }
         if (options?.launchAgent === 'zcode') {
@@ -292,7 +292,7 @@ export function createTerminalTabCreationActions(
         }
       })
       // Switch point: main writes the tab under these ids before any later command names it.
-      if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+      if (LAYOUT_OWNER_IS_MAIN) {
         recordCreatedTerminalTabInLayoutOwner(get(), terminalTabCreateCommand(get(), tab), {
           tab,
           store: { getState: get, setState: (patch) => set(patch), subscribe }

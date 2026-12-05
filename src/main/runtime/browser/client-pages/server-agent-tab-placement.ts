@@ -1,5 +1,5 @@
 import { normalizeBrowserNavigationUrl } from '../../../../shared/browser/navigation/browser-url'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
 import {
   assertClientOpenableUrl,
   canPlacePairedPage,
@@ -51,7 +51,7 @@ export function pairedDesktopTabMismatch(
 // Match what the desktop opens, so `localhost:3000` counts as the web URL it becomes there.
 function isDesktopOpenableUrl(url: string | undefined): boolean {
   const normalized = url === undefined ? null : normalizeBrowserNavigationUrl(url)
-  if (url === undefined || normalized === APIMES_STUDIO_BROWSER_BLANK_URL) {
+  if (url === undefined || normalized === BROWSER_BLANK_URL) {
     return true
   }
   try {

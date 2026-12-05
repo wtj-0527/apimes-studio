@@ -18,7 +18,7 @@ import type { PersistedState } from '../../../shared/orca-profiles/persisted-sta
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import { peekWorktreeMetaForHost as peekWorktreeMetaForHostOperation } from './worktree-metadata/worktree-identity-metadata'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { dropInvalidWorkspaceLayoutsAtLoad } from '../restoring-sessions/invalid-workspace-layout-purge'
 import {
   bindPersistedTabTerminalPanes,
@@ -148,7 +148,7 @@ export class Store {
     this.domains.adaptation.hydrateFolderWorkspaceDiffComments()
     // Removal paths require registration; load must sweep residue whose owning repo is already gone.
     const sweptRepoIds = this.domains.repos.sweepDeregisteredRepoResidue()
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+    if (LAYOUT_OWNER_IS_MAIN) {
       dropInvalidWorkspaceLayoutsAtLoad(this, this.state)
       this.state = bindPersistedTabTerminalPanes(sweepPersistedUnattachedTerminalRows(this.state))
       this.runtime.state = this.state

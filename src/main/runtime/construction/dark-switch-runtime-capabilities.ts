@@ -1,5 +1,5 @@
 import type { RuntimeCapability } from '../../../shared/remote-runtime/protocol/protocol-version'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import {
   LAYOUT_INTENTS_RUNTIME_CAPABILITY,
@@ -17,7 +17,7 @@ export function darkSwitchRuntimeCapabilities(): RuntimeCapability[] {
     capabilities.push(WORKSPACE_UNREAD_HOST_RAISES_CAPABILITY)
   }
   // Switch point: paired desktops may submit layout intents (layout-intents-capability.ts).
-  if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+  if (LAYOUT_OWNER_IS_MAIN) {
     capabilities.push(LAYOUT_INTENTS_RUNTIME_CAPABILITY, LAYOUT_REOPEN_HELD_PANES_CAPABILITY)
   }
   return capabilities

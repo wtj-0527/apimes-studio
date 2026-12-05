@@ -5,7 +5,7 @@ import type {
 } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { browserPageDocLocationsEqual } from '../../../../../../shared/browser/workspaces/browser-page-doc-location'
 import '../../../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { getBrowserDisplayTitle } from '../../../../../../shared/browser/browser-display-title'
 import { redactKagiSessionToken } from '../../../../../../shared/browser/navigation/browser-url'
 import { isDocPreviewUrl } from '../../../../../../shared/document-preview/doc-preview-scheme'
@@ -48,7 +48,7 @@ export function buildBrowserPage(
   docLocation?: BrowserPageDocLocation
 ): BrowserPage {
   // Override grant URLs at page creation: persistence/mobile/history/address bar read this sink and cannot use another process’s expired grant.
-  const normalizedUrl = docLocation ? APIMES_STUDIO_BROWSER_BLANK_URL : normalizeUrl(url)
+  const normalizedUrl = docLocation ? BROWSER_BLANK_URL : normalizeUrl(url)
   return {
     id: browserPageId ?? createBrowserUuid(),
     workspaceId,

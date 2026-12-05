@@ -1,7 +1,7 @@
 import { makePaneKey, parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type { RuntimeLeafRecord } from '../../../terminal/records/runtime-terminal-state-records'
 import { LeafIdIndex } from './leaf-id-index'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { mailWakeObligation } from './mail-wake-obligation'
 import { RuntimeSleptMailboxWakes } from './slept-mailbox-runtime'
 import { unmountedSleptLeaf } from './unmounted-slept-leaf'
@@ -14,7 +14,7 @@ export abstract class RuntimeUnmountedSleptAgents extends RuntimeSleptMailboxWak
   /** The mounted leaf with this stable id: the identity's leaf-id candidates when it keeps them, so a
    *  graph replacement builds nothing; otherwise one index per graph map. */
   protected findLeafById(leafId: string): RuntimeLeafRecord | undefined {
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+    if (LAYOUT_OWNER_IS_MAIN) {
       return this.leavesByLeafId.find(this.leaves, leafId)
     }
     for (const key of this.terminalIdentity.paneCandidates.leavesForId(leafId)) {

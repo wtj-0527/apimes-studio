@@ -1,5 +1,5 @@
 /** Injected session identity resolves the orchestration caller without guessing a terminal. Valid only on the same host/user: refuse claims across SSH, pairing or WSL, and omit it from SSH passthrough. */
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../identity/orca-session-address-prefix'
 import { isStructuredWorkerHandle } from '../../../orchestration/workers/structured-worker-handle'
 import { APIMES_STUDIO_STRUCTURED_SESSION_ENV } from '../../../agent-launch/environment/structured-session-marker'
 import {
@@ -90,7 +90,5 @@ export function injectedSessionAddress(
     return undefined
   }
   const ownHandle = env.APIMES_STUDIO_TERMINAL_HANDLE
-  return isStructuredWorkerHandle(ownHandle)
-    ? ownHandle
-    : `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${sessionId}`
+  return isStructuredWorkerHandle(ownHandle) ? ownHandle : `${SESSION_ADDRESS_PREFIX}${sessionId}`
 }

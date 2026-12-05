@@ -1,7 +1,7 @@
 import type { SessionPartyReader } from '../../addressing/session-party-reader'
 import type { AgentSessionConversationView } from '../../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 import type { OrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -92,7 +92,7 @@ export function closedChatWorkersForSession(
       `SELECT ${DISPATCH_CONTEXT_COLUMN_LIST} FROM dispatch_contexts
         WHERE status IN ('pending', 'dispatched') AND substr(assignee_handle, 1, ?) = ?`
     )
-    .all(APIMES_STUDIO_SESSION_ADDRESS_PREFIX.length, APIMES_STUDIO_SESSION_ADDRESS_PREFIX)
+    .all(SESSION_ADDRESS_PREFIX.length, SESSION_ADDRESS_PREFIX)
   const closed: ClosedChatWorker[] = []
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The schema-pinned complete Dispatch projection returns Dispatch rows; the adapter exposes unknown.
   for (const dispatch of rows as DispatchContextRow[]) {

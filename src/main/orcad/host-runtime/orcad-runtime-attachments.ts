@@ -6,7 +6,7 @@ import type { OrcadRelay } from '../orcad-relay'
 import type { AiVaultSearchSettings } from '../../../shared/ai-vault/search/ai-vault-search-settings'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { installOrcadRelayAndAccount } from '../orcad-orca-account'
 
 /** Wires store-backed runtime services that orcad owns once the runtime is constructed. */
@@ -90,7 +90,7 @@ export async function repairOrcadDuplicatePtyPanes(
   store: Store,
   runtime: OrcaRuntimeService
 ): Promise<void> {
-  if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+  if (!LAYOUT_OWNER_IS_MAIN) {
     return
   }
   const { repairDuplicatePtyPanesOnStart } =

@@ -7,7 +7,7 @@ import { executeTerminalStartupCommandPaste } from '../input/paste/terminal-star
 import { resolveTerminalPasteRuntime } from '../input/paste/terminal-paste-runtime'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import { recordPaneWakeThroughLayoutOwner } from '@/store/terminals/sleep/terminal-sleep-layout-owner'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 
 import { shouldKeepHiddenStartupRendererQueriesLive } from './output/hidden-startup-renderer-query'
 import { createForegroundImmediateBudget } from './output/foreground-output-budgets'
@@ -61,7 +61,7 @@ export function bindDeferredColdRestoreAndSnapshot(session: ConnectPanePtySessio
       return
     }
     const state = useAppStore.getState()
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+    if (LAYOUT_OWNER_IS_MAIN) {
       if (!startup.useLiveEntry && startup.sleepingRecordEntry) {
         recordPaneWakeThroughLayoutOwner(state, session.deps.worktreeId, session.cacheKey)
         session.clearSleepingRecordProviderDuplicates(state, startup.sleepingRecordEntry)

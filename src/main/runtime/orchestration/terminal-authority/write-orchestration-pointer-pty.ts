@@ -23,7 +23,7 @@ import { getLatestLeafTitle } from '../../workspaces/process-listing/runtime-wor
 import { parseAppSshPtyId } from '../../../../shared/remote-runtime/ssh/ssh-pty-id'
 import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import type { OrchestrationMailboxPointerSubmitTarget } from '../mailbox/terminal-pointer/mailbox-pointer-submit'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { startedMainTerminalSurfaces } from '../../terminal/surface/main-terminal-surfaces'
 import { mainPaneVerdict } from '../../terminal/surface/main-pane-verdict'
 import { readTerminalTailPreview } from '../../terminal/output/tail/terminal-tail-state'
@@ -148,7 +148,7 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
       !isRemoteRuntimePtyId(leaf.ptyId) &&
       parseAppSshPtyId(leaf.ptyId) === null &&
       this.ptyController?.hasPty?.(leaf.ptyId) !== true
-    const mainPane = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+    const mainPane = LAYOUT_OWNER_IS_MAIN
       ? (startedMainTerminalSurfaces(this)?.paneOf(leaf.tabId, leaf.leafId) ?? null)
       : null
     return {
@@ -166,9 +166,7 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
       connected: slept !== undefined ? true : provenAbsent ? false : leaf.connected,
       writable: slept !== undefined ? true : provenAbsent ? false : leaf.writable,
       // A pane with a status is never connected; its verdict says what the host knows.
-      ...(APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && mainPane?.hasStatus
-        ? { connected: false, writable: false }
-        : {}),
+      ...(LAYOUT_OWNER_IS_MAIN && mainPane?.hasStatus ? { connected: false, writable: false } : {}),
       lastOutputAt: slept !== undefined ? (slept?.lastOutputAt ?? null) : leaf.lastOutputAt,
       preview:
         slept !== undefined
@@ -184,7 +182,7 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
         title,
         isTerminalLeafId(leaf.leafId) ? makePaneKey(leaf.tabId, leaf.leafId) : null
       ),
-      ...(APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && mainPane
+      ...(LAYOUT_OWNER_IS_MAIN && mainPane
         ? {
             verdict: mainPaneVerdict(mainPane, {
               ptysById: this.ptysById,

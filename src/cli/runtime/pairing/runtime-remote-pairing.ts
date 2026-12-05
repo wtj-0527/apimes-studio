@@ -7,6 +7,11 @@ import { resolveEnvironmentPairingOffer } from './environments'
 import { RuntimeClientError } from '../connection/types'
 import { configureRemoteRuntimeE2EEV2HostLatch } from '../../../shared/remote-runtime/e2ee/node/remote-runtime-e2ee-v2-host-latch'
 
+/** The pairing code a CLI run inherits; REMOTE_PAIRING is the older spelling. */
+export function pairingCodeFromEnv(): string | null {
+  return process.env.APIMES_STUDIO_PAIRING_CODE ?? process.env.APIMES_STUDIO_REMOTE_PAIRING ?? null
+}
+
 export async function resolveRemoteConnection(
   userDataPath: string,
   pairingCode: string | null,

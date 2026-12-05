@@ -1,5 +1,5 @@
 import '../../orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../browser-blank-page'
+import { BROWSER_BLANK_URL } from '../browser-blank-page'
 import { kagiQueryWithoutToken } from './kagi-token-query'
 import { getCurrentLocalPlatform } from '../../execution-host/execution-host'
 import { encodeWellFormedURIComponent } from '../../text/well-formed-uri-component'
@@ -283,12 +283,8 @@ export function normalizeBrowserNavigationUrl(
   options: SearchUrlOptions = {}
 ): string | null {
   const trimmed = rawUrl.trim()
-  if (
-    trimmed.length === 0 ||
-    trimmed === 'about:blank' ||
-    trimmed === APIMES_STUDIO_BROWSER_BLANK_URL
-  ) {
-    return APIMES_STUDIO_BROWSER_BLANK_URL
+  if (trimmed.length === 0 || trimmed === 'about:blank' || trimmed === BROWSER_BLANK_URL) {
+    return BROWSER_BLANK_URL
   }
 
   const localDevAddress = classifySchemeLessLocalDevAddress(trimmed)
@@ -341,7 +337,7 @@ export function normalizeBrowserNavigationUrl(
 
 export function normalizeExternalBrowserUrl(rawUrl: string): string | null {
   const normalized = normalizeBrowserNavigationUrl(rawUrl)
-  if (normalized === null || normalized === APIMES_STUDIO_BROWSER_BLANK_URL) {
+  if (normalized === null || normalized === BROWSER_BLANK_URL) {
     return null
   }
   // OS handoff accepts HTTP(S) only; file URLs stay in sandboxed previews so remote pages cannot open arbitrary Finder/Explorer paths.

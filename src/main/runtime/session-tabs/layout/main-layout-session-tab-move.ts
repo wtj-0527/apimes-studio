@@ -1,6 +1,6 @@
 // Move main-owned tabs through layout commands so every view follows main without a window relay.
 import type { OrcaRuntimeWithPruneMobileSessionTabGroupLayout } from '../../session-lifecycle/projection/prune-mobile-session-tab-group-layout'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import type {
   RuntimeMobileSessionTabMove,
   RuntimeMobileSessionTabMoveResult,
@@ -54,10 +54,7 @@ export abstract class OrcaRuntimeWithMainLayoutTabMoves extends OrcaRuntimeWithM
     shown: RuntimeMobileSessionTabsSnapshot,
     move: RuntimeMobileSessionTabMove
   ): Promise<RuntimeMobileSessionTabMoveResult | null> {
-    if (
-      !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
-      !startedMainTerminalSurfaces(this)?.ownsWorkspace(worktreeId)
-    ) {
+    if (!LAYOUT_OWNER_IS_MAIN || !startedMainTerminalSurfaces(this)?.ownsWorkspace(worktreeId)) {
       return null
     }
     const workspace = this.mainLayoutWorkspace(worktreeId)

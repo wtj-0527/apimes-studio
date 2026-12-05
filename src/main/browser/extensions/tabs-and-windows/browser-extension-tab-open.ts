@@ -1,6 +1,6 @@
 import { webContents } from 'electron'
 import '../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
 import { parseChromeExtensionUrl } from '../../../../shared/browser/extensions/browser-extension-url'
 import { browserManager } from '../../guest-lifecycle/manager/browser-manager'
 import { closeBrowserTabInRenderer } from '../../../runtime/browser/tabs/browser-tab-renderer-close'
@@ -137,7 +137,7 @@ async function openClientHostedExtensionTab(
   if (extensionUrl && !sess.extensions.getExtension(extensionUrl.extensionId)) {
     throw new BrowserExtensionApiError(`Cannot open URL: ${url}`)
   }
-  const serverUrl = extensionUrl || url === APIMES_STUDIO_BROWSER_BLANK_URL ? 'about:blank' : url
+  const serverUrl = extensionUrl || url === BROWSER_BLANK_URL ? 'about:blank' : url
   const { browserPageId } = await createBrowserTabInRenderer(
     { getAuthoritativeWindowId: () => mainWindowId },
     serverUrl,

@@ -16,7 +16,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { DeletedChatConversation } from './deleted-chats'
 import { getStructuredAgentSessionHost } from '../agent-session-wire/host/structured-agent-session-registry'
 import { withdrawClientAsksOf } from '../../runtime/orchestration/federation/client-asks/client-ask-queue'
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 import { retireChatRuns } from '../../runtime/orchestration/db/runs/retired-coordinator-runs'
 import {
   dropListedProviderRelay,
@@ -232,7 +232,7 @@ export async function deleteOrcaChat(
   // What it asked agents on paired computers is withdrawn: no one is left to read the answers.
   withdrawClientAsksOf(
     runtime,
-    chat.records.map((record) => `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
+    chat.records.map((record) => `${SESSION_ADDRESS_PREFIX}${record.sessionId}`)
   )
   for (const record of chat.records) {
     // It never reads for its Runs again: their open worker asks are told now.

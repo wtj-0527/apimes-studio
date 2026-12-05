@@ -26,7 +26,7 @@ import {
   browserRouteWebContentsRegistry
 } from '../../browser/routing/sessions/browser-route-session-runtime'
 import '../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../shared/browser/browser-blank-page'
 import {
   DOC_PREVIEW_PARTITION,
   parseDocPreviewUrl
@@ -190,7 +190,7 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
       !isSidePanelAttach &&
       ((!normalizedSrc && !attachArgument) ||
         (!isProfilePartition && !isRoutePartition && !isLocalSshPartition) ||
-        (isRoutePartition && normalizedSrc !== APIMES_STUDIO_BROWSER_BLANK_URL && !attachArgument))
+        (isRoutePartition && normalizedSrc !== BROWSER_BLANK_URL && !attachArgument))
     ) {
       event.preventDefault()
       return

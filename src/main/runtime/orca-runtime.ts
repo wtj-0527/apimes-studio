@@ -18,7 +18,7 @@ import { syncPRAutoRefreshCadence } from '../github/pull-requests/refresh/pr-aut
 import { sidebarFactsRuntime } from './sidebar-inputs/orca-runtime-sidebar-temporal'
 import { OrcaRuntimeWithRelayHostNotices } from './construction/orca-runtime-relay-host-notices'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../shared/sidebar-list/feed/sidebar-inputs-switch'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import type { RuntimeCommandSurfaceHost } from './construction/runtime-installed-command-surfaces'
 import type {
   AgentLaunchTabPublished,
@@ -333,8 +333,7 @@ class OrcaRuntimeService extends OrcaRuntimeWithRelayHostNotices {
         { ...this.layoutCommandRun(command), ...run }
       )
     // Order sleep/wake after previously accepted hook statuses.
-    const reply = await (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
-    ['sleep', 'wake'].includes(command.type)
+    const reply = await (LAYOUT_OWNER_IS_MAIN && ['sleep', 'wake'].includes(command.type)
       ? this.inResumeRecordOrder(apply)
       : (placing?.then(apply) ?? apply()))
     // The frame precedes the reply so the window can wait for its visible change.

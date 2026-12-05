@@ -9,7 +9,7 @@ import {
   parseChromeExtensionUrl
 } from '../../../../shared/browser/extensions/browser-extension-url'
 import '../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
 import type { WebContents } from 'electron'
 import {
   browserRoutePageKey,
@@ -121,7 +121,7 @@ export function isBrowserRouteGuestNavigationAllowed(
     }
     const normalized = normalizeBrowserNavigationUrl(rawUrl)
     return (
-      (allowUnregisteredBlank && normalized === APIMES_STUDIO_BROWSER_BLANK_URL) ||
+      (allowUnregisteredBlank && normalized === BROWSER_BLANK_URL) ||
       Boolean(
         normalized &&
         !normalized.startsWith('file:') &&

@@ -2,7 +2,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../shared/execution-host/execution-host'
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES } from '../../shared/orchestration/orchestration-session-caller-codes'
 import type { OrchestrationPartyLocationResult } from '../../shared/orchestration/orchestration-caller-status'
 import type {
@@ -198,7 +198,7 @@ async function resolveCallerChatSession(
   if (!sessionId) {
     return undefined
   }
-  const address = `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${sessionId}`
+  const address = `${SESSION_ADDRESS_PREFIX}${sessionId}`
   try {
     const { location } = (await client.call('orchestration.partyLocation', { address })).result
     if (location?.kind !== 'chat') {
