@@ -70,13 +70,14 @@ async function assertSettingsBoundary(page: Page): Promise<void> {
 async function assertHydrationGuard(page: Page): Promise<void> {
   const before = await page.evaluate(() => window.api.onboarding.get())
   await page.keyboard.press('Escape')
-  const skip = page.getByRole('button', { name: 'Skip', exact: true })
+  const skip = page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
   await expect(skip).toBeVisible()
   await page.evaluate(() => {
     const store = window.__store!
     store.setState({ settings: null })
-    // Click before React can unmount the confirmation.
-    Array.from(document.querySelectorAll('button'))
+    // Click before React can unmount the confirmation. Scope to the dialog: the sidebar's
+    // bots empty-state card has its own Skip button.
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'))
       .find((button) => button.textContent === 'Skip')
       ?.click()
   })
@@ -130,7 +131,9 @@ async function assertBoundaryRetryGuard(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Set up later', exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
-  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
+  ).toHaveCount(0)
   expect(await page.evaluate(() => window.api.onboarding.get())).toEqual(before)
 
   await page.evaluate(() => window.__store!.setState({ activeOrcaProfileId: 'other-test-profile' }))

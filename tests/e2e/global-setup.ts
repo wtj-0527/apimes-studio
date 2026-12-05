@@ -100,7 +100,8 @@ export function seedTestRepository(): string {
   // Resolve macOS /var symlinks like git does when registering repo.path.
   const testRepoDir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-repo-')))
 
-  execSync('git init', { cwd: testRepoDir, stdio: 'pipe' })
+  // Pin the branch: specs name 'main', and the host's init.defaultBranch may say master.
+  execSync('git init -b main', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.email "e2e@test.local"', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.name "E2E Test"', { cwd: testRepoDir, stdio: 'pipe' })
 
