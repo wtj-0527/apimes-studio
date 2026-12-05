@@ -1,11 +1,19 @@
-// Mes fork layer (docs/mes/FORK.md): the model pickers of the agents APIMes carries (Claude Code,
-// Codex) list every model the signed-in APIMes key serves (GET /v1/models), after the agent's own
-// listing, unfiltered. With no listing from the agent (its CLI not installed yet), the picker lists
-// the agent's built-in names and then APIMes's models instead of the built-in names alone. APIMes routes /v1/messages and /v1/responses to either platform, so each agent can run
-// every model. Only the catalog answer changes; the agent's listing and its stored catalog are
-// left as upstream keeps them. No Electron imports: the catalog may run in the orcad daemon.
+// Mes fork layer (docs/mes/FORK.md): the model pickers of the agents APIMes routes
+// (apimes-agent-wiring.ts) list the signed-in key's models (GET /v1/models) that the agent's own
+// protocol carries, after the agent's own listing: Claude Code gets the Claude models, Codex the
+// GPT models, Pi all of them. APIMes converts no protocol, so no agent is offered a model it would
+// have to reach through a conversion. With no listing from the agent (its CLI not installed yet),
+// the picker lists the agent's built-in names and then those APIMes models. Agents APIMes does not
+// route keep their own listing. Only the catalog answer changes; the agent's listing and its stored
+// catalog are left as upstream keeps them. No Electron imports: the catalog may run in the orcad
+// daemon.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
 import { apimesBaseUrl, readApimesKey } from '../../../shared/mes/apimes/apimes-agent-routing'
+import {
+  apimesAgentWiring,
+  apimesModelProtocol,
+  type ApimesProtocol
+} from '../../../shared/mes/apimes/apimes-agent-wiring'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import type { AgentModelCatalogService } from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
@@ -21,7 +29,7 @@ const RETRY_MS = 60_000
 const FIRST_WAIT_MS = 5_000
 const REQUEST_TIMEOUT_MS = 15_000
 
-export type ApimesModel = { id: string; label: string }
+export type ApimesModel = { id: string; label: string; protocol: ApimesProtocol }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -41,7 +49,8 @@ export function parseApimesModels(body: unknown): ApimesModel[] {
     }
     seen.add(id)
     const name = typeof row.display_name === 'string' ? row.display_name.trim() : ''
-    models.push({ id, label: name || id })
+    const owner = typeof row.owned_by === 'string' ? row.owned_by : null
+    models.push({ id, label: name || id, protocol: apimesModelProtocol(owner) })
   }
   return models
 }
@@ -119,8 +128,15 @@ export function createApimesModelList(deps: {
   }
 }
 
-function apimesModelOption(model: ApimesModel): AgentSessionModelOption {
-  return { id: model.id, label: model.label, description: 'APIMes', isDefault: false, efforts: [] }
+function apimesModelOption(model: ApimesModel, pickerId: (id: string) => string) {
+  const option: AgentSessionModelOption = {
+    id: pickerId(model.id),
+    label: model.label,
+    description: 'APIMes',
+    isDefault: false,
+    efforts: []
+  }
+  return option
 }
 
 /** The agent's built-in model names (Fable, Opus, … for Claude Code), as rows naming no default. */
@@ -138,9 +154,15 @@ export function withApimesModelRows(
   models: readonly ApimesModel[] | null,
   now: () => number = Date.now
 ): AgentSessionModelCatalogResult {
-  if (!models?.length) {
+  const wiring = apimesAgentWiring(agent)
+  if (!wiring) {
     return result
   }
+  const carried = (models ?? []).filter((model) => wiring.protocols.includes(model.protocol))
+  if (!carried.length) {
+    return result
+  }
+  const toOption = (model: ApimesModel) => apimesModelOption(model, wiring.pickerModelId)
   if (result.origin === 'unknown') {
     // No listing from the agent's CLI (not installed yet, or still listing): the picker would
     // offer only the built-in names. APIMes's list stands in, after those names; no row is the
@@ -150,23 +172,24 @@ export function withApimesModelRows(
       ...result,
       origin: 'probe',
       fetchedAt: now(),
-      models: [...builtIn, ...unlisted(builtIn, models).map(apimesModelOption)]
+      models: [...builtIn, ...unlisted(builtIn, carried, wiring.pickerModelId).map(toOption)]
     }
   }
-  const extra = unlisted(result.models, models)
+  const extra = unlisted(result.models, carried, wiring.pickerModelId)
   return extra.length === 0
     ? result
-    : { ...result, models: [...result.models, ...extra.map(apimesModelOption)] }
+    : { ...result, models: [...result.models, ...extra.map(toOption)] }
 }
 
 function unlisted(
   rows: readonly AgentSessionModelOption[],
-  models: readonly ApimesModel[]
+  models: readonly ApimesModel[],
+  pickerId: (id: string) => string
 ): readonly ApimesModel[] {
   const listed = new Set(
     rows.flatMap((row) => [row.id, row.resolvedModel ?? ''].map((id) => id.toLowerCase()))
   )
-  return models.filter((model) => !listed.has(model.id.toLowerCase()))
+  return models.filter((model) => !listed.has(pickerId(model.id).toLowerCase()))
 }
 
 /**

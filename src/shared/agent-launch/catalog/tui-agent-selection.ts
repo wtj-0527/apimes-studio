@@ -1,7 +1,6 @@
 import type { TuiAgent } from './tui-agent'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import { isTuiAgent } from './tui-agent-config'
-import { apimesCarriesAgent } from '../../mes/apimes/apimes-agents'
 
 export function installedAgentRefusal(
   agent: TuiAgent,
@@ -124,7 +123,7 @@ export function haveSameDisabledTuiAgents(left: unknown, right: unknown): boolea
 }
 
 export function isTuiAgentEnabled(agent: TuiAgent, disabled?: Iterable<unknown> | null): boolean {
-  return !normalizeDisabledTuiAgents(disabled).includes(agent) && apimesCarriesAgent(agent)
+  return !normalizeDisabledTuiAgents(disabled).includes(agent)
 }
 
 export function buildAgentAvailabilitySettingsUpdate(
@@ -150,5 +149,5 @@ export function filterEnabledTuiAgents<T extends TuiAgent>(
   disabled?: Iterable<unknown> | null
 ): T[] {
   const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
-  return [...agents].filter((agent) => !disabledSet.has(agent) && apimesCarriesAgent(agent))
+  return [...agents].filter((agent) => !disabledSet.has(agent))
 }
