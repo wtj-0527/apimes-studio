@@ -27,15 +27,15 @@ export function buildPaneIdentityEnv(
       ? selectFolderWorkspaces(state).find((workspace) => workspace.id === parsed.folderWorkspaceId)
       : null
   return {
-    ORCA_WORKSPACE_ID: worktreeId,
+    APIMES_STUDIO_WORKSPACE_ID: worktreeId,
     ...(folderWorkspace
       ? {
-          ORCA_PROJECT_GROUP_ID: folderWorkspace.projectGroupId,
-          ORCA_WORKSPACE_ROOT: folderWorkspace.folderPath
+          APIMES_STUDIO_PROJECT_GROUP_ID: folderWorkspace.projectGroupId,
+          APIMES_STUDIO_WORKSPACE_ROOT: folderWorkspace.folderPath
         }
       : {}),
-    ORCA_PANE_KEY: makePaneKey(tabId, leafId),
-    ORCA_TAB_ID: tabId,
-    ORCA_WORKTREE_ID: worktreeId
+    APIMES_STUDIO_PANE_KEY: makePaneKey(tabId, leafId),
+    APIMES_STUDIO_TAB_ID: tabId,
+    APIMES_STUDIO_WORKTREE_ID: worktreeId
   }
 }

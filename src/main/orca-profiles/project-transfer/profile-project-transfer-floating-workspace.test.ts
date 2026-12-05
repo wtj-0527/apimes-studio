@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { ORCA_PROFILE_INDEX_SCHEMA_VERSION } from '../../../shared/orca-profiles/orca-profiles'
+import { APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION } from '../../../shared/orca-profiles/orca-profiles'
 import type { OrcaProfileSummary } from '../../../shared/orca-profiles/orca-profiles'
 import {
   closeTestStores,
@@ -58,7 +58,7 @@ const existingTarget = (settings: Record<string, unknown>) => ({
 
 async function transferThenLoad(targetRoot: unknown) {
   writeProfileIndex(getOrcaProfileIndexPath(testState.dir), {
-    schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+    schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
     activeProfileId: SOURCE,
     profiles: [profile(SOURCE), profile(TARGET)]
   })

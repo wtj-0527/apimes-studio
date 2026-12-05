@@ -7,7 +7,7 @@ import type { GitHistoryExecutor } from './git-history-types'
 
 /** A temp root plus a real Git executor isolated from the machine's Git config and GIT_* env. */
 export async function createRealGitHistoryFixture(prefix: string) {
-  const executable = resolveExecutableCommand(process.env.ORCA_TEST_GIT_BINARY ?? 'git')
+  const executable = resolveExecutableCommand(process.env.APIMES_STUDIO_TEST_GIT_BINARY ?? 'git')
   if (!executable) {
     throw new Error('Git is required for real-git history tests')
   }

@@ -33,7 +33,10 @@ describe('resetServeHostIdentity', () => {
     expect(ensureHostInstanceIdentity(before.dir, null)).toEqual({ kind: 'unchanged' })
     // A variable adopted after the reset is only recorded.
     expect(
-      ensureHostInstanceIdentity(before.dir, hostInstanceIdFromEnv({ ORCA_INSTANCE_ID: 'vm-a' }))
+      ensureHostInstanceIdentity(
+        before.dir,
+        hostInstanceIdFromEnv({ APIMES_STUDIO_INSTANCE_ID: 'vm-a' })
+      )
     ).toEqual({ kind: 'recorded' })
     expect(loadOrCreateE2EEKeypair(before.dir).publicKeyB64).toBe(publicKeyB64)
   })

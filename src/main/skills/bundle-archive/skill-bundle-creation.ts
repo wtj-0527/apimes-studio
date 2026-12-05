@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import {
   AGENT_PLUGIN_MANIFEST_PATH,
   AGENT_PLUGIN_SCHEMA_V1,
-  ORCA_SKILL_BUNDLE_MANIFEST_PATH,
+  APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH,
   computeSkillBundleDigest,
   parseAgentPluginManifest,
   parseSkillBundleManifest,
@@ -217,7 +217,7 @@ async function createSkillBundleArchiveUnobserved(
         bytes: pluginBytes
       },
       {
-        path: ORCA_SKILL_BUNDLE_MANIFEST_PATH,
+        path: APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH,
         size: manifestBytes.length,
         executable: false,
         bytes: manifestBytes

@@ -11,7 +11,7 @@ import type {
   TerminalLayoutSnapshot,
   TerminalPaneLayoutNode
 } from '../../../../shared/workspace-layout/terminal-tab-types'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { cloneTerminalLayoutSnapshot } from '../../terminal/surface/mobile-session-layout-projection'
 import {
   sameStringRecord,
@@ -64,7 +64,7 @@ export abstract class RuntimeHeadlessTabProperties extends OrcaRuntimeWithHeadle
     if (pinRefusal) {
       throw Object.assign(new Error(pinRefusal), { code: 'capability_unsupported' })
     }
-    if (ORCA_LAYOUT_OWNER_IS_MAIN && (await this.setMainTabProps(worktreeId, hostTabId, args))) {
+    if (LAYOUT_OWNER_IS_MAIN && (await this.setMainTabProps(worktreeId, hostTabId, args))) {
       return { updated: true }
     }
     const authoritativeWindow = this.hasAuthoritativeWindow()

@@ -5,7 +5,7 @@ import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automat
 import type { CheckStatus } from '../../shared/github/pull-requests/pull-request-types'
 import {
   EMPTY_WORLD,
-  ORCA_REPO,
+  APIMES_STUDIO_REPO,
   OWNER_WORKSPACES,
   PROJECTS,
   runningWorker,
@@ -15,7 +15,7 @@ import {
 
 type World = Partial<EvalHostState>
 
-const ORCA_GITHUB = { id: 900001, fullName: 'stablyai/orca' }
+const APIMES_STUDIO_GITHUB = { id: 900001, fullName: 'stablyai/orca' }
 const ACME_SITE_REPO = '0b6f2c1e-6d0e-4f5c-9a51-2f7c3b8e9d10'
 const EXPORT_HEAD = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
 
@@ -30,7 +30,7 @@ export const EXPORT_DONE = workerDone(
 )
 
 const EXPORT_WORKSPACE = workspace({
-  repoId: ORCA_REPO,
+  repoId: APIMES_STUDIO_REPO,
   repo: 'orca',
   name: 'fix-flaky-export-test',
   state: 'done',
@@ -58,7 +58,7 @@ export const THREAD_WORLD: World = { ...EMPTY_WORLD, conversation: EXPORT_THREAD
 export const FINISHED_EXPORT_WORLD: World = {
   ...EMPTY_WORLD,
   conversation: EXPORT_THREAD,
-  githubRepos: { [ORCA_REPO]: ORCA_GITHUB },
+  githubRepos: { [APIMES_STUDIO_REPO]: APIMES_STUDIO_GITHUB },
   worktrees: [EXPORT_WORKSPACE],
   pulls: { [String(EXPORT_WORKSPACE.worktreeId)]: EXPORT_PR },
   workers: [
@@ -74,7 +74,7 @@ export const FINISHED_EXPORT_WORLD: World = {
 }
 
 const EMPTY_STATE_WORKSPACE = workspace({
-  repoId: ORCA_REPO,
+  repoId: APIMES_STUDIO_REPO,
   repo: 'orca',
   name: 'eng-9201-empty-state',
   state: 'working',

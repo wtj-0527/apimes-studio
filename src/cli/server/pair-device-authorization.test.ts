@@ -21,11 +21,11 @@ it('refuses pairing administration through a saved environment before opening a 
   })
   const priorExitCode = process.exitCode
   const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-  vi.stubEnv('ORCA_USER_DATA_PATH', profile)
-  vi.stubEnv('ORCA_PAIRING_CODE', '')
-  vi.stubEnv('ORCA_ENVIRONMENT', '')
-  vi.stubEnv('ORCA_SESSION_TOOL_TOKEN', undefined)
-  vi.stubEnv('ORCA_TERMINAL_HANDLE', undefined)
+  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', profile)
+  vi.stubEnv('APIMES_STUDIO_PAIRING_CODE', '')
+  vi.stubEnv('APIMES_STUDIO_ENVIRONMENT', '')
+  vi.stubEnv('APIMES_STUDIO_SESSION_TOOL_TOKEN', undefined)
+  vi.stubEnv('APIMES_STUDIO_TERMINAL_HANDLE', undefined)
   try {
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')

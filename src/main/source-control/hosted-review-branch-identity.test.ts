@@ -69,8 +69,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 beforeEach(() => {
   submissions = []
-  vi.stubEnv('ORCA_GITEA_TOKEN', 'fixture-token')
-  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://codeberg.org')
+  vi.stubEnv('APIMES_STUDIO_GITEA_TOKEN', 'fixture-token')
+  vi.stubEnv('APIMES_STUDIO_GITEA_API_BASE_URL', 'https://codeberg.org')
   vi.stubGlobal('fetch', async (_url: URL, init?: RequestInit) => {
     if (init?.method !== 'POST') {
       return Response.json([])

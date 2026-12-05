@@ -10,7 +10,7 @@ import {
   createDefaultLocalOrcaProfile,
   DEFAULT_LOCAL_ORCA_PROFILE_ID,
   DEFAULT_LOCAL_ORCA_PROFILE_NAME,
-  ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+  APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
   type CreateLocalOrcaProfileArgs,
   type CreateLocalOrcaProfileResult,
   type OrcaProfileIndex,
@@ -82,7 +82,7 @@ function normalizeProfileIndex(raw: unknown): OrcaProfileIndex | null {
     return null
   }
   return {
-    schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+    schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
     activeProfileId,
     profiles
   }
@@ -138,7 +138,7 @@ export function writeProfileIndex(indexPath: string, index: OrcaProfileIndex): v
 function createInitialProfileIndex(now = Date.now()): OrcaProfileIndex {
   const profile = createDefaultLocalOrcaProfile(now)
   return {
-    schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+    schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
     activeProfileId: profile.id,
     profiles: [profile]
   }

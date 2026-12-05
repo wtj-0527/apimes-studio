@@ -1,5 +1,5 @@
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
-import { ORCA_SCRUB_SAFE_PANE_ENV } from '../../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import {
   POSIX_HOOK_STDIN_BACKGROUND_DRAIN_COMMAND,
   POSIX_HOOK_STDIN_DRAIN_COMMAND
@@ -7,7 +7,7 @@ import {
 
 // Global hooks also fire outside Orca, where only the drain runs; the alias covers agents that scrub the key.
 // Default-form variables survive Grok prechecks.
-export const POSIX_ORCA_PANE_GUARD = `[ -n "\${ORCA_PANE_KEY-}\${${ORCA_SCRUB_SAFE_PANE_ENV}-}" ]`
+export const POSIX_ORCA_PANE_GUARD = `[ -n "\${APIMES_STUDIO_PANE_KEY-}\${${APIMES_STUDIO_SCRUB_SAFE_PANE_ENV}-}" ]`
 
 // Missing scripts must become silent no-ops rather than fail every tool call.
 export function wrapPosixHookCommand(

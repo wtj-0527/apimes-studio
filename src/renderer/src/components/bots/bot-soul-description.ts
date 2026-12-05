@@ -3,7 +3,7 @@ import { soulDescription } from '../../../../shared/bot-soul'
 import { botTemplateText } from '../../../../shared/bots/bot-template-text'
 import { useTranslate } from '@/i18n/use-translate'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import { ORCA_EDITOR_FILE_SAVED_EVENT } from '@/components/editor/autosave/editor-autosave'
+import { APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT } from '@/components/editor/autosave/editor-autosave'
 import { editorSavedEventView } from '@/components/editor/save/commands/editor-saved-event-view'
 import { botTarget } from '@/lib/bot-hosts'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -100,13 +100,13 @@ export function useBotSoulDescription(listedHome: BotHome | null): string | null
         show(content)
       }
     }
-    window.addEventListener(ORCA_EDITOR_FILE_SAVED_EVENT, onEditorSaved)
+    window.addEventListener(APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT, onEditorSaved)
     window.addEventListener('focus', read)
     read()
     return () => {
       tickets.close()
       stopSaves()
-      window.removeEventListener(ORCA_EDITOR_FILE_SAVED_EVENT, onEditorSaved)
+      window.removeEventListener(APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT, onEditorSaved)
       window.removeEventListener('focus', read)
     }
   }, [home, offline])

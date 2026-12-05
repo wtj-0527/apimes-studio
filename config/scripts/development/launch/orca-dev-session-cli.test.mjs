@@ -16,9 +16,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 const projectDir = path.resolve(import.meta.dirname, '../../../..')
 const launcherFile = 'config/scripts/development/launch/orca-dev.mjs'
-const nodeExecutable = process.env.ORCA_TEST_NODE_EXECUTABLE ?? process.execPath
+const nodeExecutable = process.env.APIMES_STUDIO_TEST_NODE_EXECUTABLE ?? process.execPath
 
-// Inside an Orca session ORCA_CLI_COMMAND names the session's own (possibly real) app; orca-dev must never run it.
+// Inside an Orca session APIMES_STUDIO_CLI_COMMAND names the session's own (possibly real) app; orca-dev must never run it.
 describe.skipIf(process.platform === 'win32')(
   'orca-dev inside a session',
   { timeout: 60_000 },
@@ -37,7 +37,7 @@ describe.skipIf(process.platform === 'win32')(
     mkdirSync(path.join(root, 'out', 'cli'), { recursive: true })
     writeFileSync(
       path.join(root, 'out', 'cli', 'index.js'),
-      'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), profile: process.env.ORCA_USER_DATA_PATH, cliCommand: process.env.ORCA_CLI_COMMAND }))'
+      'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), profile: process.env.APIMES_STUDIO_USER_DATA_PATH, cliCommand: process.env.APIMES_STUDIO_CLI_COMMAND }))'
     )
     const sessionRan = path.join(root, 'session-cli-ran')
     const sessionCli = path.join(root, 'session-bin', 'orca')
@@ -56,10 +56,10 @@ describe.skipIf(process.platform === 'win32')(
           env: {
             PATH: `${path.dirname(sessionCli)}${path.delimiter}/usr/bin${path.delimiter}/bin`,
             HOME: path.join(root, 'home'),
-            ORCA_CLI_COMMAND: sessionCli,
-            ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
-            ORCA_DEV_USER_DATA_PATH: profile,
-            ORCA_APP_EXECUTABLE: path.join(root, 'Electron')
+            APIMES_STUDIO_CLI_COMMAND: sessionCli,
+            APIMES_STUDIO_USER_DATA_PATH: path.join(root, 'real-app-profile'),
+            APIMES_STUDIO_DEV_USER_DATA_PATH: profile,
+            APIMES_STUDIO_APP_EXECUTABLE: path.join(root, 'Electron')
           },
           encoding: 'utf8'
         })

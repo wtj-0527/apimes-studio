@@ -17,7 +17,7 @@ import { watchOrcadBrowserInstallPark } from './orcad-browser-install-park'
 import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import { ORCAD_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
-import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_STUDIO_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
 export type OrcadBrowserProvider = {
@@ -98,7 +98,7 @@ export function installedElectronCandidates(
       ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, productName, exe)] : [])
     ]
   }
-  const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]
+  const servedAppImage = environment[APIMES_STUDIO_SERVE_APPIMAGE_ENV]
   return [
     joinPath(homePath, '.local', 'bin', 'orca-ide'),
     '/usr/local/bin/orca-ide',
@@ -242,7 +242,7 @@ export async function resolveOrcadBrowserProvider(
   }
 
   // Read configuration before probing drivers so missing drivers cannot look like missing configuration.
-  const chromiumExecutable = environment.ORCA_BROWSER_EXECUTABLE?.trim()
+  const chromiumExecutable = environment.APIMES_STUDIO_BROWSER_EXECUTABLE?.trim()
   if (!chromiumExecutable) {
     return declined(electronFailure ?? { reason: 'unconfigured' })
   }

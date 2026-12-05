@@ -1,7 +1,7 @@
 /**
  * The move orchestrator's production ports and IPC (D3a). Dark: with the internal WSL hosts gate
  * closed, or until a WSL host service exists, nothing is constructed and the IPC answers empty.
- * Automatic starts also stop when ORCA_WSL_MOVE_AUTO=0; explicit user actions still run.
+ * Automatic starts also stop when APIMES_STUDIO_WSL_MOVE_AUTO=0; explicit user actions still run.
  */
 import { app, ipcMain, type WebContents } from 'electron'
 import {
@@ -58,7 +58,7 @@ import {
   startWslMoveOrchestratorWithHostService
 } from './wsl-move-orchestrator-start'
 
-export const WSL_MOVE_ORCHESTRATOR_AUTO_ENV = 'ORCA_WSL_MOVE_AUTO'
+export const WSL_MOVE_ORCHESTRATOR_AUTO_ENV = 'APIMES_STUDIO_WSL_MOVE_AUTO'
 
 export const WSL_MOVE_ORCHESTRATOR_HANDLER_CHANNELS = [
   'wslMoveOrchestrator:list',

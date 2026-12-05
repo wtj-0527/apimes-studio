@@ -14,7 +14,7 @@ import {
 import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 /**
  * The form of one conversation to copy when the import folder has both: a newer plain form,
@@ -41,7 +41,7 @@ export async function pickImportForm(
 
 /** `.orca-import-<runId>-<uuid>.tmp`: never a rollout name, and swept once its run is long gone. */
 export function stagedImportPath(folder: string, runId: string): string {
-  return join(folder, `${ORCA_DOT}-import-${runId}-${randomUUID()}.tmp`)
+  return join(folder, `${APIMES_STUDIO_DOT}-import-${runId}-${randomUUID()}.tmp`)
 }
 
 // Store folders a probe found without hard links; tried again once the setting changes or Orca restarts.

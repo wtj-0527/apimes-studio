@@ -1,6 +1,6 @@
 import {
-  ORCA_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
-  ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
+  APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
+  APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
 } from '../../shared/orca-account-runtime-capabilities'
 import type { OrcaServerSignIn } from './orca-server-sign-in'
 
@@ -66,8 +66,8 @@ export function hasOrcaServerSignInInstalled(): boolean {
 export function orcaAccountRuntimeCapabilities(): string[] {
   return installedSource
     ? [
-        ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY,
-        ORCA_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY
+        APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY,
+        APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY
       ]
     : []
 }

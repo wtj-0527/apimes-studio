@@ -35,8 +35,8 @@ export async function startHeadlessPairingRuntime({
       cwd,
       env: {
         ...process.env,
-        ORCA_E2E_USER_DATA_DIR: userData,
-        ORCA_E2E_HOME_DIR: homeDir,
+        APIMES_STUDIO_E2E_USER_DATA_DIR: userData,
+        APIMES_STUDIO_E2E_HOME_DIR: homeDir,
         HOME: homeDir,
         USERPROFILE: homeDir
       },
@@ -84,9 +84,9 @@ async function waitForPairingRuntime({ child, userData, pairingAddress, logSucce
     process: child,
     env: {
       ...process.env,
-      ORCA_USER_DATA_PATH: userData,
-      // orca-dev ignores ORCA_USER_DATA_PATH; override derived profile so CLI addresses disposable runtime. Plain orca ignores this.
-      ORCA_DEV_USER_DATA_PATH: userData
+      APIMES_STUDIO_USER_DATA_PATH: userData,
+      // orca-dev ignores APIMES_STUDIO_USER_DATA_PATH; override derived profile so CLI addresses disposable runtime. Plain orca ignores this.
+      APIMES_STUDIO_DEV_USER_DATA_PATH: userData
     },
     stop
   })

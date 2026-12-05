@@ -60,10 +60,10 @@ async function startServe(env: NodeJS.ProcessEnv, port: number): Promise<ServeHo
     }
     let text = ''
     const pairingUrl = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`orca serve not ready: ${text}`)), 120_000)
+      const timer = setTimeout(() => reject(new Error(`serve not ready: ${text}`)), 120_000)
       stdout.on('data', (chunk: Buffer) => {
         text += chunk.toString('utf8')
-        const match = /"url"\s*:\s*"(orca:\/\/[^"]+)"/.exec(text)
+        const match = /"url"\s*:\s*"(apimes-studio:\/\/[^"]+)"/.exec(text)
         if (match) {
           clearTimeout(timer)
           resolve(match[1])
@@ -130,8 +130,8 @@ test('typing reaches the new shell after a paired desktop reopens on a replaced 
   const userDataDir = mkdtempSync(path.join(parent, 'serve-'))
   const { env } = isolatedServeProfile(userDataDir, {
     NODE_ENV: 'development',
-    ORCA_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
-    ORCA_E2E_HEADLESS: '1'
+    APIMES_STUDIO_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
+    APIMES_STUDIO_E2E_HEADLESS: '1'
   })
   const port = await freeLoopbackPort()
   let serve = await startServe(env, port)

@@ -9,9 +9,9 @@ import type { ClaudeCommandConfig } from './claude-command-process'
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
-const HELPER_NAME = `${ORCA_DOT}-sign-in-browser`
+const HELPER_NAME = `${APIMES_STUDIO_DOT}-sign-in-browser`
 const LINK_SUFFIX = '.link'
 const POLL_INTERVAL_MS = 250
 const LINK_WAIT_MS = 60_000

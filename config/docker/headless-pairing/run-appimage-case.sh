@@ -2,10 +2,10 @@
 set -euo pipefail
 
 case_name=${1:?launch case is required}
-appimage=${ORCA_TEST_APPIMAGE:-/artifacts/squashfs-root/AppRun}
-timeout_seconds=${ORCA_STARTUP_TIMEOUT_SECONDS:-12}
-pairing_address=${ORCA_PAIRING_ADDRESS:-127.0.0.1}
-port=${ORCA_SERVE_PORT:-0}
+appimage=${APIMES_STUDIO_TEST_APPIMAGE:-/artifacts/squashfs-root/AppRun}
+timeout_seconds=${APIMES_STUDIO_STARTUP_TIMEOUT_SECONDS:-12}
+pairing_address=${APIMES_STUDIO_PAIRING_ADDRESS:-127.0.0.1}
+port=${APIMES_STUDIO_SERVE_PORT:-0}
 state_dir="/tmp/orca-${case_name}"
 
 if ((EUID == 0)); then
@@ -26,14 +26,14 @@ else
 fi
 
 app_args=("${launcher[@]}")
-if [[ ${ORCA_TEST_NO_SANDBOX:-1} == 1 ]]; then
+if [[ ${APIMES_STUDIO_TEST_NO_SANDBOX:-1} == 1 ]]; then
   app_args+=(--no-sandbox)
 fi
 app_args+=(serve --port "$port" --pairing-address "$pairing_address")
-if [[ ${ORCA_READY_JSON:-0} == 1 ]]; then
+if [[ ${APIMES_STUDIO_READY_JSON:-0} == 1 ]]; then
   app_args+=(--json)
 fi
-if [[ ${ORCA_NO_PAIRING:-0} == 1 ]]; then
+if [[ ${APIMES_STUDIO_NO_PAIRING:-0} == 1 ]]; then
   app_args+=(--no-pairing)
 fi
 
@@ -60,10 +60,10 @@ export HOME="$state_dir"
 export XDG_CONFIG_HOME="$state_dir/config"
 export XDG_CACHE_HOME="$state_dir/cache"
 if [[ $is_appimage == 0 ]]; then
-  export APPDIR=${ORCA_TEST_APPDIR:-"$(dirname "$appimage")"}
+  export APPDIR=${APIMES_STUDIO_TEST_APPDIR:-"$(dirname "$appimage")"}
 fi
 
-if [[ ${ORCA_KEEP_RUNNING:-0} == 1 ]]; then
+if [[ ${APIMES_STUDIO_KEEP_RUNNING:-0} == 1 ]]; then
   exec "${command[@]}"
 fi
 

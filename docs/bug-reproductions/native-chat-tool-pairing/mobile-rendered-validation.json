@@ -2,7 +2,7 @@
   "recordedAt": "2026-10-10T00:42:45.888Z",
   "sourceCommit": "bcfbb8cb6d543aca516fca346c32c47ec880019f",
   "primaryWorktree": "/Users/nwparker/orca/workspaces/orca/perf-2",
-  "command": "ORCA_BACKGROUND_LAUNCH=1 node /tmp/orca-perf-2-pr-proof/mobile-tool-availability-proof.mjs",
+  "command": "APIMES_STUDIO_BACKGROUND_LAUNCH=1 node /tmp/orca-perf-2-pr-proof/mobile-tool-availability-proof.mjs",
   "harness": {
     "file": "/tmp/orca-perf-2-pr-proof/mobile-tool-availability-proof.mjs",
     "sha256": "fe66e12c27a628aaf01b5b0074b8986f440f0b05c08ce10b23e16789717688d4",

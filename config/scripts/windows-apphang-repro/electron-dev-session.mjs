@@ -51,7 +51,7 @@ export function launchDevApp({ cdpPort, userDataDir }) {
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   delete env.CODEX_HOME
-  delete env.ORCA_CODEX_HOME
+  delete env.APIMES_STUDIO_CODEX_HOME
   const isolatedHome = path.join(userDataDir, 'home')
   mkdirSync(isolatedHome, { recursive: true })
   Object.assign(env, {
@@ -59,11 +59,11 @@ export function launchDevApp({ cdpPort, userDataDir }) {
     ELECTRON_ENABLE_STACK_DUMPING: '1',
     NODE_ENV: 'development',
     // Keep disposable app-hang measurements free of real-home Codex work and developer state exposure.
-    ORCA_DEV_USER_DATA_PATH: userDataDir,
+    APIMES_STUDIO_DEV_USER_DATA_PATH: userDataDir,
     HOME: isolatedHome,
     USERPROFILE: isolatedHome,
-    ORCA_SKIP_DEV_WEB_PREPARE: '1',
-    ORCA_STARTUP_DIAGNOSTICS: '1',
+    APIMES_STUDIO_SKIP_DEV_WEB_PREPARE: '1',
+    APIMES_STUDIO_STARTUP_DIAGNOSTICS: '1',
     REMOTE_DEBUGGING_PORT: String(cdpPort),
     VITE_EXPOSE_STORE: 'true'
   })

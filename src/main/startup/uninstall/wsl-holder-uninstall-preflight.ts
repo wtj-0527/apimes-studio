@@ -52,7 +52,7 @@ export function runWslHolderUninstallPreflight(argv: readonly string[] = process
   let holder: WslDistroHolder
   let servers: WslHostUninstallStopDependencies | undefined
   try {
-    process.env.ORCA_BACKGROUND_LAUNCH = '1'
+    process.env.APIMES_STUDIO_BACKGROUND_LAUNCH = '1'
     // The same userData the app records holders under; before any other preflight step.
     ensureWindowsAppDataPath(app)
     holder = createWslDistroHolder({ userDataPath: app.getPath('userData') })

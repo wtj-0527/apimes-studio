@@ -295,8 +295,8 @@ def markdown(meta, summary):
 
 
 def main():
-    if (os.environ.get("ORCA_COMPUTER_BENCH_ISOLATED") != "1" or os.environ.get("GITHUB_ACTIONS") != "true"
-            or os.environ.get("ORCA_BACKGROUND_LAUNCH") != "1" or sys.platform not in ("linux", "win32")):
+    if (os.environ.get("APIMES_STUDIO_COMPUTER_BENCH_ISOLATED") != "1" or os.environ.get("GITHUB_ACTIONS") != "true"
+            or os.environ.get("APIMES_STUDIO_BACKGROUND_LAUNCH") != "1" or sys.platform not in ("linux", "win32")):
         raise SystemExit("Native input benchmark requires the isolated Linux/Windows GitHub Actions desktop")
     global obs
     if WIN:

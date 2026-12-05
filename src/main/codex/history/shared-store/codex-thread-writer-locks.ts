@@ -61,9 +61,9 @@ async function startProbe(
   const stdin = sweepViaStdin ? `${sweepIds.map((id) => id.toLowerCase()).join('\n')}\n` : undefined
   const env = {
     ...process.env,
-    ORCA_CODEX_THREAD_IDS: threadIds.join(',').toLowerCase(),
-    ORCA_CODEX_SWEEP_IDS: sweepViaStdin ? '' : sweepIds.join(',').toLowerCase(),
-    ...(sweepViaStdin ? { ORCA_CODEX_SWEEP_STDIN: '1' } : {})
+    APIMES_STUDIO_CODEX_THREAD_IDS: threadIds.join(',').toLowerCase(),
+    APIMES_STUDIO_CODEX_SWEEP_IDS: sweepViaStdin ? '' : sweepIds.join(',').toLowerCase(),
+    ...(sweepViaStdin ? { APIMES_STUDIO_CODEX_SWEEP_STDIN: '1' } : {})
   }
   const run = (spec: ProbeSpec): Promise<LockHold | null> =>
     runProbe(spec, hold, onSpawn, options.signal)
@@ -71,7 +71,11 @@ async function startProbe(
     return run({
       program: windowsPowerShellPath(),
       args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', POWERSHELL_PROBE],
-      env: { ...env, ORCA_CODEX_THREAD_LOCKS: dirs.join('|'), ORCA_CODEX_HOLD: hold ? '1' : '0' },
+      env: {
+        ...env,
+        APIMES_STUDIO_CODEX_THREAD_LOCKS: dirs.join('|'),
+        APIMES_STUDIO_CODEX_HOLD: hold ? '1' : '0'
+      },
       stdin
     })
   }

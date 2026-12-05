@@ -12,7 +12,7 @@ import {
 
 type WslShellPreflightEnvironment = {
   CODEX_HOME?: string
-  ORCA_CODEX_HOME?: string
+  APIMES_STUDIO_CODEX_HOME?: string
   WSL_DISTRO_NAME?: string
 }
 
@@ -27,7 +27,7 @@ export function resolveManagedWslCodexShellPreflightTarget(
   env: WslShellPreflightEnvironment
 ): ManagedWslCodexShellPreflightTarget | null {
   const codexHome = env.CODEX_HOME?.trim()
-  const orcaCodexHome = env.ORCA_CODEX_HOME?.trim()
+  const orcaCodexHome = env.APIMES_STUDIO_CODEX_HOME?.trim()
   const wslDistro = env.WSL_DISTRO_NAME?.trim()
   if (
     !codexHome ||

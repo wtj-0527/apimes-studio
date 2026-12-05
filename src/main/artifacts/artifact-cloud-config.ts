@@ -14,7 +14,7 @@ export function resolveArtifactCloudApiUrl(
   env: NodeJS.ProcessEnv = process.env,
   packaged = isPackaged()
 ): string {
-  const candidate = override?.trim() || env.ORCA_ARTIFACTS_API_URL?.trim()
+  const candidate = override?.trim() || env.APIMES_STUDIO_ARTIFACTS_API_URL?.trim()
   const configured = candidate || mesCloud().artifactsApiUrl
   if (!configured) {
     throw new MesCloudServiceUnavailableError('Sharing')

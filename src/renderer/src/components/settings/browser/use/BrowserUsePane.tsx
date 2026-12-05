@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import { APIMES_STUDIO_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { BROWSER_USE_ENABLED_STORAGE_KEY } from '@/lib/browser/browser-use-setup-state'
 import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
@@ -9,7 +9,7 @@ import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActivePr
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import '../../../../../../shared/orca-profiles/constants'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { BROWSER_FAMILY_LABELS } from '../../../../../../shared/browser/browser-family-labels'
@@ -36,7 +36,7 @@ type BrowserUseSetupProps = {
 
 export function BrowserUseSetup(props: BrowserUseSetupProps): React.JSX.Element {
   const t = useTranslate()
-  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const blocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse)
   if (blocked) {
     return (
       <div id={BROWSER_USE_SETTINGS_TARGET_ID}>
@@ -56,7 +56,9 @@ function BrowserUseSetupContent({
   onOpenComputerUse
 }: BrowserUseSetupProps): React.JSX.Element {
   const t = useTranslate()
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const computerUseBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse
+  )
   const searchQuery = useAppStore((s) => s.settingsSearchQuery)
   const browserSessionProfiles = useAppStore((s) => s.browserSessionProfiles)
   const fetchBrowserSessionProfiles = useAppStore((s) => s.fetchBrowserSessionProfiles)
@@ -91,7 +93,7 @@ function BrowserUseSetupContent({
     loading: skillLoading,
     error: skillError,
     refresh: refreshSkill
-  } = useInstalledAgentSkill(ORCA_CLI_SKILL_NAME, {
+  } = useInstalledAgentSkill(APIMES_STUDIO_CLI_SKILL_NAME, {
     enabled: browserUseEnabled,
     runtimeTarget: skillRuntime.discoveryRuntimeTarget,
     discoveryTarget: skillRuntime.discoveryTarget,

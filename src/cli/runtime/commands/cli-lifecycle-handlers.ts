@@ -57,7 +57,7 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
         'Claude Agent Teams native panes are not supported on Windows.'
       )
     }
-    const paneKey = process.env.ORCA_PANE_KEY
+    const paneKey = process.env.APIMES_STUDIO_PANE_KEY
     if (!paneKey) {
       throw new RuntimeClientError(
         'invalid_environment',

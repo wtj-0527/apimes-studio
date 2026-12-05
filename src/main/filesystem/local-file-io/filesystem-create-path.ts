@@ -9,7 +9,7 @@ import { tryLinkInsideWslDistro } from '../../wsl/filesystem/wsl-unc-hard-link'
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 export async function createLocalFile(filePath: string): Promise<void> {
   const name = basename(filePath)
@@ -34,7 +34,7 @@ export async function createLocalFileFromSource(
 ): Promise<void> {
   const name = basename(filePath)
   // No leaf in the name: a long file name plus a suffix could pass the folder's name limit.
-  const tempPath = join(dirname(filePath), `${ORCA_DOT}-upload-${randomUUID()}`)
+  const tempPath = join(dirname(filePath), `${APIMES_STUDIO_DOT}-upload-${randomUUID()}`)
   try {
     // 'wx' makes the temp ours alone, so removing it below can't take anyone else's file.
     const handle = await open(tempPath, 'wx').catch((error: unknown) => {

@@ -18,16 +18,16 @@ import {
   type ServeOrcaAppArgs
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
 import {
-  ORCA_SERVE_APPIMAGE_ENV,
-  ORCA_SERVE_DESKTOP_PROFILE_ENV
+  APIMES_STUDIO_SERVE_APPIMAGE_ENV,
+  APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { SPEECH_RECOGNIZER_DIR_ENV } from '../../../../shared/speech/native-recognizer/speech-recognizer-package'
 import {
-  ORCA_SERVE_CANDIDATE_TXN_ENV,
-  ORCA_SERVE_SUPERVISOR_IPC_ENV,
+  APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
+  APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
   ORCAD_SUPERVISOR_IPC_VERSION
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
-import { ORCA_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
+import { APIMES_STUDIO_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 
 /** A first run may download and verify the pinned Node; bound it well past that. */
 const SELECTION_TIMEOUT_MS = 10 * 60_000
@@ -95,20 +95,20 @@ export function orcadServeProcessSpec(
   const env: NodeJS.ProcessEnv = {
     ...baseEnv,
     // The desktop's profile: its instance lock makes the two refuse each other.
-    ORCA_USER_DATA: userDataPath,
-    ORCA_VERSION: selection.version,
+    APIMES_STUDIO_USER_DATA: userDataPath,
+    APIMES_STUDIO_VERSION: selection.version,
     // Always set: a value inherited from an Orca terminal would name another install's copy.
     [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
-    [ORCA_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
+    [APIMES_STUDIO_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
     // Shares the desktop's profile, so it must ask like the desktop, never grant on its own.
-    [ORCA_SERVE_DESKTOP_PROFILE_ENV]: '1',
+    [APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV]: '1',
     // A service manager restarts this server, so it must not run terminals that die with it.
-    [ORCA_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '',
+    [APIMES_STUDIO_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '',
     // The child clears both on start, so nothing it launches inherits this supervisor.
     ...(supervisor
       ? {
-          [ORCA_SERVE_SUPERVISOR_IPC_ENV]: ORCAD_SUPERVISOR_IPC_VERSION,
-          [ORCA_SERVE_CANDIDATE_TXN_ENV]: supervisor.candidateTransactionId ?? ''
+          [APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]: ORCAD_SUPERVISOR_IPC_VERSION,
+          [APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]: supervisor.candidateTransactionId ?? ''
         }
       : {})
   }

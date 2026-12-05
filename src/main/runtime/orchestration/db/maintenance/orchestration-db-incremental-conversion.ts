@@ -103,7 +103,7 @@ parentPort.once('message', () => {
 
 const conversionChildSource = `
 const { Worker } = require('node:worker_threads');
-const { filename, budgetMs } = JSON.parse(process.env.ORCA_ORCHESTRATION_CONVERSION);
+const { filename, budgetMs } = JSON.parse(process.env.APIMES_STUDIO_ORCHESTRATION_CONVERSION);
 const stop = () => process.kill(process.pid, 'SIGKILL');
 setTimeout(stop, budgetMs);
 process.stdin.on('end', stop).on('error', stop);
@@ -165,7 +165,7 @@ async function runConversionChild(
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
-        ORCA_ORCHESTRATION_CONVERSION: JSON.stringify({
+        APIMES_STUDIO_ORCHESTRATION_CONVERSION: JSON.stringify({
           filename,
           budgetMs: CONVERSION_BUDGET_MS
         })

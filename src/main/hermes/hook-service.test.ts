@@ -174,7 +174,7 @@ describe('HermesHookService', () => {
     expect(parse(files[0])).toMatchObject({
       model: 'x',
       plugins: { enabled: [HERMES_PLUGIN_NAME] },
-      terminal: { client_env_passthrough: expect.arrayContaining(['ORCA_AGENT_PANE']) }
+      terminal: { client_env_passthrough: expect.arrayContaining(['APIMES_STUDIO_AGENT_PANE']) }
     })
     // Past the hooks check, the bot stops only on this Hermes being too old.
     await expect(bot()).rejects.toMatchObject({ installation: { minimumVersion: '0.23.1' } })
@@ -217,7 +217,7 @@ describe('HermesHookService', () => {
     }
     expect(parse(readFileSync(join(home, 'config.yaml'), 'utf-8'))).toMatchObject({
       plugins: { enabled: [HERMES_PLUGIN_NAME] },
-      terminal: { client_env_passthrough: expect.arrayContaining(['ORCA_AGENT_PANE']) }
+      terminal: { client_env_passthrough: expect.arrayContaining(['APIMES_STUDIO_AGENT_PANE']) }
     })
 
     // A terminal section Orca cannot edit safely must not keep the plugin out.

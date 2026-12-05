@@ -28,7 +28,7 @@ class X11PublisherTest(unittest.TestCase):
                 raise RuntimeError("Invalid private display number")
             cls.env = {**os.environ, "DISPLAY": ":" + number, "GDK_BACKEND": "wayland",
                        "XAUTHORITY": os.path.join(cls.directory.name, "unused-authority"),
-                       "ORCA_BACKGROUND_LAUNCH": "1"}
+                       "APIMES_STUDIO_BACKGROUND_LAUNCH": "1"}
         except BaseException:
             cls.tearDownClass()
             raise

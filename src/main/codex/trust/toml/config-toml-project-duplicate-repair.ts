@@ -16,7 +16,7 @@ type TomlTable = {
   isArray: boolean
 }
 
-const ORCA_TRUST_LINE = 'trust_level = "trusted"'
+const APIMES_STUDIO_TRUST_LINE = 'trust_level = "trusted"'
 const loggedRefusals = new Set<string>()
 
 /** Repair known Orca trust duplicates while preserving user tables; refuse ambiguous repairs. */
@@ -127,7 +127,7 @@ function isOrcaWrittenTable(lines: string[], table: TomlTable): boolean {
       return (
         header === `[projects."${escapeTomlBasicString(leaf)}"]` &&
         body.length === 1 &&
-        body[0] === ORCA_TRUST_LINE
+        body[0] === APIMES_STUDIO_TRUST_LINE
       )
     case 'hook-state':
       return (
@@ -154,7 +154,7 @@ function findOrcaInsertedTrustLine(lines: string[], table: TomlTable): number | 
   const [inserted, ...others] = entries
   const isOrcaInsert =
     inserted?.start === 0 &&
-    inserted.line === ORCA_TRUST_LINE &&
+    inserted.line === APIMES_STUDIO_TRUST_LINE &&
     others.length === 1 &&
     !/^[ \t]*trust_level/.test(others[0]?.line ?? '')
   return isOrcaInsert ? table.headerLine + 1 : 'unsafe'

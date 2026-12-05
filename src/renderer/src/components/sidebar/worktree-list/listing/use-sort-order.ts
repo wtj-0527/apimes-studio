@@ -17,7 +17,7 @@ import {
 } from '../../../../../../shared/sidebar-list/sorting/smart-sort-phase'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
 import { useSidebarListSession } from '@/components/sidebar/sidebar-feed/sidebar-list-session'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import {
   getWorktreeHostIdentity,
   getWorktreeIdFromHostIdentity
@@ -150,6 +150,6 @@ function useStampSidebarWorktreeSortOrder(args: {
   return sortedIds
 }
 
-export const useSidebarWorktreeSortOrder = ORCA_SIDEBAR_INPUTS_IS_MAIN
+export const useSidebarWorktreeSortOrder = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
   ? useStampSidebarWorktreeSortOrder
   : useSettledSidebarWorktreeSortOrder

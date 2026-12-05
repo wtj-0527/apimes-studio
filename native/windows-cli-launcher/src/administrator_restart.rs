@@ -39,7 +39,7 @@ pub fn run_if_requested() {
     let operation = wide(OsStr::new("runas"));
     let file = wide(&executable);
     let parameters = wide(&elevated_parameters);
-    let show = if env::var("ORCA_BACKGROUND_LAUNCH").as_deref() == Ok("1") {
+    let show = if env::var("APIMES_STUDIO_BACKGROUND_LAUNCH").as_deref() == Ok("1") {
         0
     } else {
         1

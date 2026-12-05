@@ -1,4 +1,4 @@
-import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 import {
   isOrcaSessionId,
   parseOrcaSessionAddress,
@@ -110,15 +110,13 @@ export async function resolveAgentConversation(
  *  UUID with underscores, so a hyphenated legacy `<agent>_<uuid>` is respelled to match. */
 function orcaSessionIdOf(text: string): OrcaSessionId | null {
   const bare = (
-    text.startsWith(ORCA_SESSION_ADDRESS_PREFIX)
-      ? text.slice(ORCA_SESSION_ADDRESS_PREFIX.length)
-      : text
+    text.startsWith(SESSION_ADDRESS_PREFIX) ? text.slice(SESSION_ADDRESS_PREFIX.length) : text
   ).replace(
     /_([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i,
     '_$1_$2_$3_$4_$5'
   )
-  return text.startsWith(ORCA_SESSION_ADDRESS_PREFIX)
-    ? parseOrcaSessionAddress(`${ORCA_SESSION_ADDRESS_PREFIX}${bare}`)
+  return text.startsWith(SESSION_ADDRESS_PREFIX)
+    ? parseOrcaSessionAddress(`${SESSION_ADDRESS_PREFIX}${bare}`)
     : isOrcaSessionId(bare)
       ? bare
       : null
@@ -131,7 +129,7 @@ function providerIdRefusal(
 ): AgentConversationRefusal {
   const addresses = orcaSessionIds.map(
     (id) =>
-      `${ORCA_SESSION_ADDRESS_PREFIX}${isOrcaSessionId(id) ? canonicalOrcaSessionId(id, store) : id}`
+      `${SESSION_ADDRESS_PREFIX}${isOrcaSessionId(id) ? canonicalOrcaSessionId(id, store) : id}`
   )
   return new AgentConversationRefusal(
     CODES.providerId,

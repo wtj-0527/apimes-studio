@@ -44,7 +44,7 @@ export async function extractRuntimeArchive(
   } catch (error) {
     if (isDefinitiveAbsence(error)) {
       const override = archivePath.endsWith('.zip')
-        ? ', or set ORCA_UNZIP_BIN to an unzip-compatible extractor.'
+        ? ', or set APIMES_STUDIO_UNZIP_BIN to an unzip-compatible extractor.'
         : '.'
       throw new Error(
         `${label} archive extraction could not run ${command.file}: install ${command.label}${override}`,

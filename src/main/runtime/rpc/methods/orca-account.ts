@@ -30,7 +30,7 @@ function flowOwner({ caller }: Pick<RpcContext, 'caller'>): string {
 }
 
 // `workspace`: anyone who can run commands here could run the sign-in in a terminal anyway.
-export const ORCA_ACCOUNT_METHODS = [
+export const APIMES_STUDIO_ACCOUNT_METHODS = [
   defineMethod({
     name: 'orcaAccount.status',
     permission: 'workspace',

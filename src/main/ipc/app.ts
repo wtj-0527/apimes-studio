@@ -122,7 +122,10 @@ function resolveDevFeatureWallAssetDir(): string {
 }
 
 export function registerAppHandlers(store: Store, options: RegisterAppHandlersOptions): void {
-  if (process.env.ORCA_E2E_MENU_BAR === '1' && process.env.ORCA_E2E_USER_DATA_DIR) {
+  if (
+    process.env.APIMES_STUDIO_E2E_MENU_BAR === '1' &&
+    process.env.APIMES_STUDIO_E2E_USER_DATA_DIR
+  ) {
     ipcMain.handle('e2e:menuBar', (event, command: unknown) => {
       if (
         !isTrustedUIRenderer(event.sender) ||

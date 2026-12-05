@@ -1,5 +1,5 @@
-import { ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
-import { ORCA_AGENT_SESSION_CALLER_ENV_KEYS } from '../../../ipc/pty/host-env/spawn-env-keys'
+import { APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS } from '../../../ipc/pty/host-env/spawn-env-keys'
 import { STRUCTURED_CHILD_ENV_TO_DELETE } from '../../../runtime/agent-session/environment/structured-session-child-env'
 import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
@@ -39,9 +39,9 @@ export type PiRpcLaunchOptions = {
 }
 
 const CALLER_ENV_TO_DELETE = [
-  ...ORCA_AGENT_SESSION_CALLER_ENV_KEYS,
-  'ORCA_TERMINAL_HANDLE',
-  ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV
+  ...APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS,
+  'APIMES_STUDIO_TERMINAL_HANDLE',
+  APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV
 ]
 
 /** This chat's own scratch folder, if it has one; an inherited one belongs to another chat. */

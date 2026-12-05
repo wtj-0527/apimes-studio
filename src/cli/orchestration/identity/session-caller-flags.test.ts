@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ORCHESTRATION_COMMAND_SPECS } from '../../specs/orchestration'
 import { refuseConflictingSessionCallerFlags } from './session-caller-flags'
 
-const env = { ORCA_AGENT_SESSION_ID: '4a1f6c2e-8b3d-4e7a-9c15-0d2b6e8f1a37' }
+const env = { APIMES_STUDIO_AGENT_SESSION_ID: '4a1f6c2e-8b3d-4e7a-9c15-0d2b6e8f1a37' }
 const spec = (name: string) =>
   ORCHESTRATION_COMMAND_SPECS.find((entry) => entry.path.join(' ') === `orchestration ${name}`)
 const refuse = (command: string, from: string) => () =>

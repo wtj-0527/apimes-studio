@@ -6,7 +6,7 @@ const WORKTREE_HASH = '[0-9a-f]{16}'
 const HISTORY_FILE = '(?:zsh|bash)_history'
 
 // Match layout rather than a resolved root: daemon and relay cannot derive desktop userData.
-const ORCA_MINTED_HISTFILE = new RegExp(
+const APIMES_STUDIO_MINTED_HISTFILE = new RegExp(
   '/(?:' +
     // Desktop: <userData>/terminal-history/<hash>/<file>
     `terminal-history/${WORKTREE_HASH}/${HISTORY_FILE}` +
@@ -20,7 +20,7 @@ const ORCA_MINTED_HISTFILE = new RegExp(
 )
 
 export function isOrcaMintedHistFile(value: string | undefined): boolean {
-  return typeof value === 'string' && ORCA_MINTED_HISTFILE.test(value.replace(/\\/g, '/'))
+  return typeof value === 'string' && APIMES_STUDIO_MINTED_HISTFILE.test(value.replace(/\\/g, '/'))
 }
 
 export function dropInheritedOrcaHistFile(env: Record<string, string | undefined>): void {

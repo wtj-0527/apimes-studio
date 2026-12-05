@@ -57,9 +57,9 @@ export function createDevOrcaCloudSession(
     expiresAt: Date.now() + DEV_SESSION_TTL_MS,
     cloud: {
       cloudProfileId,
-      userId: cleanEnvString(process.env.ORCA_CLOUD_DEV_USER_ID, 'dev-user'),
-      email: cleanEnvString(process.env.ORCA_CLOUD_DEV_EMAIL, 'dev@orca.local'),
-      displayName: cleanEnvString(process.env.ORCA_CLOUD_DEV_DISPLAY_NAME, 'Orca Dev'),
+      userId: cleanEnvString(process.env.APIMES_STUDIO_CLOUD_DEV_USER_ID, 'dev-user'),
+      email: cleanEnvString(process.env.APIMES_STUDIO_CLOUD_DEV_EMAIL, 'dev@orca.local'),
+      displayName: cleanEnvString(process.env.APIMES_STUDIO_CLOUD_DEV_DISPLAY_NAME, 'Orca Dev'),
       activeOrgId: selectedOrg?.orgId,
       activeOrgName: selectedOrg?.name,
       linkedAt: Date.now()

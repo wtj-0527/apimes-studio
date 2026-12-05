@@ -5,7 +5,7 @@ import type {
 
 export type OrcaHookTrustKind = Exclude<keyof PersistedTrustedOrcaHookRepo, 'all'>
 
-const ORCA_HOOK_TRUST_KINDS = [
+const APIMES_STUDIO_HOOK_TRUST_KINDS = [
   'setup',
   'archive',
   'issueCommand',
@@ -44,7 +44,7 @@ export function isOrcaHookRepoTrusted(
   return (
     !sharedFolderArchive &&
     !isOrcaHookRepoIdOnSeveralHosts(repos, repoId) &&
-    ORCA_HOOK_TRUST_KINDS.some(
+    APIMES_STUDIO_HOOK_TRUST_KINDS.some(
       (kind) => approvedOrcaHookContentHashes(trust, repoId, kind).length > 0
     )
   )

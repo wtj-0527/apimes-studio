@@ -16,7 +16,7 @@ import { openProfileStateDatabase } from '../persistence/profile-state/database/
 import {
   createDefaultLocalOrcaProfile,
   DEFAULT_LOCAL_ORCA_PROFILE_ID,
-  ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+  APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
   type OrcaProfileIndex
 } from '../../shared/orca-profiles/orca-profiles'
 
@@ -57,7 +57,7 @@ describe('profile index store', () => {
       'utf-8'
     )
     const index: OrcaProfileIndex = {
-      schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+      schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
       activeProfileId: profileId,
       profiles: [
         {
@@ -149,7 +149,7 @@ describe('profile index store', () => {
     const indexPath = (await import('./profile-storage-paths')).getOrcaProfileIndexPath()
     const profile = createDefaultLocalOrcaProfile(1)
     const index: OrcaProfileIndex = {
-      schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+      schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
       activeProfileId: profile.id,
       profiles: [profile]
     }
@@ -181,7 +181,7 @@ describe('profile index store', () => {
     const store = await loadProfileIndexStore()
     const indexPath = (await import('./profile-storage-paths')).getOrcaProfileIndexPath()
     const index: OrcaProfileIndex = {
-      schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+      schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
       activeProfileId: '../../escape',
       profiles: [
         {
@@ -207,7 +207,7 @@ describe('profile index store', () => {
     const indexPath = (await import('./profile-storage-paths')).getOrcaProfileIndexPath()
     const first = createDefaultLocalOrcaProfile(1)
     const firstIndex: OrcaProfileIndex = {
-      schemaVersion: ORCA_PROFILE_INDEX_SCHEMA_VERSION,
+      schemaVersion: APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION,
       activeProfileId: first.id,
       profiles: [first]
     }

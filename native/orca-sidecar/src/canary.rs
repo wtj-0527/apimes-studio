@@ -102,10 +102,10 @@ pub struct DeliveryCanary {
 }
 
 impl DeliveryCanary {
-    /// Starts the OS delivery canary if `ORCA_WATCHER_CANARY_DIR` is set and watchable.
+    /// Starts the OS delivery canary if `APIMES_STUDIO_WATCHER_CANARY_DIR` is set and watchable.
     /// Returns `None` when no canary directory is configured (standalone CLI/test mode).
     pub fn start(emitter: NdjsonEmitter) -> Option<Self> {
-        let dir_str = std::env::var("ORCA_WATCHER_CANARY_DIR").ok()?;
+        let dir_str = std::env::var("APIMES_STUDIO_WATCHER_CANARY_DIR").ok()?;
         let canary_dir = PathBuf::from(dir_str);
         if !canary_dir.is_dir() {
             return None;

@@ -43,9 +43,9 @@ async function loadRuntimeClientClass(): Promise<typeof RuntimeClient> {
   return (await import('./runtime/client.js')).RuntimeClient
 }
 
-// The SSH bridge runs here, but ORCA_CLI_CWD carries the remote caller's directory.
+// The SSH bridge runs here, but APIMES_STUDIO_CLI_CWD carries the remote caller's directory.
 function resolveInvocationCwd(): string {
-  const override = process.env.ORCA_CLI_CWD
+  const override = process.env.APIMES_STUDIO_CLI_CWD
   return typeof override === 'string' && override.length > 0 ? override : process.cwd()
 }
 
@@ -124,7 +124,7 @@ export async function main(
       )
     )
     // Every client below uses the default profile; a foreign pane handle must not reach it.
-    if (process.env.ORCA_TERMINAL_HANDLE) {
+    if (process.env.APIMES_STUDIO_TERMINAL_HANDLE) {
       const fence = await import('./runtime/connection/runtime-source-fence.js')
       fence.dropForeignTerminalHandle(process.env)
     }
@@ -147,7 +147,7 @@ export async function main(
     const ignoreRemoteSelection = onCallersOrca || ignoresRemoteSelection(parsed.commandPath)
     const pairingCode = ignoreRemoteSelection ? null : parsed.flags.get('pairing-code')
     const environmentSelector = ignoreRemoteSelection ? null : parsed.flags.get('environment')
-    // An explicit local route suppresses ambient ORCA_ENVIRONMENT and pairing codes.
+    // An explicit local route suppresses ambient APIMES_STUDIO_ENVIRONMENT and pairing codes.
     const explicitLocal = isLocalEnvironmentSelector(environmentSelector)
     if (explicitLocal && typeof pairingCode === 'string') {
       throw new RuntimeClientError(
@@ -178,15 +178,18 @@ export async function main(
           environmentSelector:
             typeof environmentSelector === 'string'
               ? { value: environmentSelector, label: '--environment' }
-              : process.env.ORCA_ENVIRONMENT
-                ? { value: process.env.ORCA_ENVIRONMENT, label: 'ORCA_ENVIRONMENT' }
+              : process.env.APIMES_STUDIO_ENVIRONMENT
+                ? {
+                    value: process.env.APIMES_STUDIO_ENVIRONMENT,
+                    label: 'APIMES_STUDIO_ENVIRONMENT'
+                  }
                 : null
         })
     // Stored host identities use ids, so canonicalize names before any downstream comparison.
     if (hostEnvironmentId !== null) {
       parsed.flags.set('host', `runtime:${hostEnvironmentId}`)
     }
-    // null suppresses RuntimeClient's ORCA_PAIRING_CODE / ORCA_ENVIRONMENT default parameters.
+    // null suppresses RuntimeClient's APIMES_STUDIO_PAIRING_CODE / APIMES_STUDIO_ENVIRONMENT default parameters.
     const suppressed = ignoreRemoteSelection || explicitLocal ? null : undefined
     // An explicit runtime host overrides an ambient pairing code.
     const remotePairingCode =
@@ -224,7 +227,10 @@ export async function main(
         (parsed.flags.has('environment') ||
           parsed.flags.has('pairing-code') ||
           (typeof hostFlag === 'string' && hostFlag.startsWith('runtime:')) ||
-          Boolean(process.env.ORCA_ENVIRONMENT?.trim() || process.env.ORCA_PAIRING_CODE?.trim())),
+          Boolean(
+            process.env.APIMES_STUDIO_ENVIRONMENT?.trim() ||
+            process.env.APIMES_STUDIO_PAIRING_CODE?.trim()
+          )),
       remoteServer: describeRemoteServerSelection(parsed.flags),
       conciseOrchestration: parsed.commandPath[0] === 'orchestration' && !parsed.flags.has('full')
     })
@@ -270,8 +276,8 @@ async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
     }>(
       'agentTeams.tmuxCompat',
       {
-        teamId: process.env.ORCA_AGENT_TEAMS_TEAM_ID,
-        token: process.env.ORCA_AGENT_TEAMS_TOKEN,
+        teamId: process.env.APIMES_STUDIO_AGENT_TEAMS_TEAM_ID,
+        token: process.env.APIMES_STUDIO_AGENT_TEAMS_TOKEN,
         envPane: process.env.TMUX_PANE,
         cwd: process.cwd(),
         argv

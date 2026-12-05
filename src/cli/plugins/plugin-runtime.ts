@@ -87,7 +87,7 @@ export async function callPlugins<T>(
 
 /** Development folders are paths on the Orca host, which may not be this machine. */
 export function resolveHostPluginPath(ctx: HandlerContext, value: string): string {
-  if (process.env.ORCA_CLI_CWD) {
+  if (process.env.APIMES_STUDIO_CLI_CWD) {
     throw new RuntimeClientError(
       'invalid_environment',
       'This shell forwards orca to an Orca host on another machine, which cannot read this folder. Run the command on the machine that runs Orca, or pass --environment for an Orca server that has the folder.'

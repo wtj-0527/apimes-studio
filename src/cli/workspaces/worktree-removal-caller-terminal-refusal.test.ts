@@ -118,7 +118,7 @@ describe('refuseRemovalFromOwnTerminal', () => {
 
   it('refuses when the calling terminal belongs to the target worktree or folder workspace', async () => {
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_TERMINAL_HANDLE: 'term_self' })
+      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_self' })
     ).rejects.toMatchObject({
       code: 'caller_terminal_in_target_workspace',
       message: expect.stringContaining('term_self'),
@@ -129,7 +129,7 @@ describe('refuseRemovalFromOwnTerminal', () => {
       refuseRemovalFromOwnTerminal(
         host,
         { id: 'repo-1::C:\\work\\probe', path: 'C:\\work\\probe', hostId: 'local' },
-        { ORCA_TERMINAL_HANDLE: 'term_win' }
+        { APIMES_STUDIO_TERMINAL_HANDLE: 'term_win' }
       )
     ).rejects.toMatchObject({ code: 'caller_terminal_in_target_workspace' })
 
@@ -137,16 +137,16 @@ describe('refuseRemovalFromOwnTerminal', () => {
       refuseRemovalFromOwnTerminal(
         host,
         { id: 'folder:f1' },
-        { ORCA_TERMINAL_HANDLE: 'term_folder' }
+        { APIMES_STUDIO_TERMINAL_HANDLE: 'term_folder' }
       )
     ).rejects.toMatchObject({ code: 'caller_terminal_in_target_workspace' })
   })
 
-  it('recovers via ORCA_PANE_KEY when ORCA_TERMINAL_HANDLE is stale after a restart', async () => {
+  it('recovers via APIMES_STUDIO_PANE_KEY when APIMES_STUDIO_TERMINAL_HANDLE is stale after a restart', async () => {
     await expect(
       refuseRemovalFromOwnTerminal(host, target, {
-        ORCA_TERMINAL_HANDLE: 'term_stale_after_restart',
-        ORCA_PANE_KEY: 'tab-1:leaf-1'
+        APIMES_STUDIO_TERMINAL_HANDLE: 'term_stale_after_restart',
+        APIMES_STUDIO_PANE_KEY: 'tab-1:leaf-1'
       })
     ).rejects.toMatchObject({
       code: 'caller_terminal_in_target_workspace',
@@ -155,15 +155,15 @@ describe('refuseRemovalFromOwnTerminal', () => {
     })
 
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_PANE_KEY: 'tab-dead:leaf-dead' })
+      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_PANE_KEY: 'tab-dead:leaf-dead' })
     ).resolves.toBeUndefined()
   })
 
   it('refuses when a structured chat session belongs to the target workspace on the same host', async () => {
     await expect(
       refuseRemovalFromOwnTerminal(host, target, {
-        ORCA_TERMINAL_HANDLE: 'structworker_1',
-        ORCA_AGENT_SESSION_ID: 'sess-self'
+        APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_1',
+        APIMES_STUDIO_AGENT_SESSION_ID: 'sess-self'
       })
     ).rejects.toMatchObject({
       code: 'caller_session_in_target_workspace',
@@ -175,7 +175,7 @@ describe('refuseRemovalFromOwnTerminal', () => {
       refuseRemovalFromOwnTerminal(
         host,
         { id: 'folder:f1' },
-        { ORCA_AGENT_SESSION_ID: 'sess-folder' }
+        { APIMES_STUDIO_AGENT_SESSION_ID: 'sess-folder' }
       )
     ).rejects.toMatchObject({ code: 'caller_session_in_target_workspace' })
 
@@ -183,25 +183,25 @@ describe('refuseRemovalFromOwnTerminal', () => {
       refuseRemovalFromOwnTerminal(
         host,
         { id: 'repo-1::/work/probe', hostId: 'ssh:box' },
-        { ORCA_AGENT_SESSION_ID: 'sess-self' }
+        { APIMES_STUDIO_AGENT_SESSION_ID: 'sess-self' }
       )
     ).resolves.toBeUndefined()
   })
 
   it('lets removal proceed for another host, another Orca profile, remote targets, or no caller env', async () => {
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_TERMINAL_HANDLE: 'term_twin' })
+      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_twin' })
     ).resolves.toBeUndefined()
     await expect(refuseRemovalFromOwnTerminal(host, target, {})).resolves.toBeUndefined()
     await expect(
       refuseRemovalFromOwnTerminal(makeHost({ isRemote: true }), target, {
-        ORCA_TERMINAL_HANDLE: 'term_self'
+        APIMES_STUDIO_TERMINAL_HANDLE: 'term_self'
       })
     ).resolves.toBeUndefined()
     await expect(
       refuseRemovalFromOwnTerminal(host, target, {
-        ORCA_PANE_KEY: 'tab-1:leaf-1',
-        ORCA_AGENT_SESSION_ID: 'sess-self',
+        APIMES_STUDIO_PANE_KEY: 'tab-1:leaf-1',
+        APIMES_STUDIO_AGENT_SESSION_ID: 'sess-self',
         [RUNTIME_SOURCE_ID_ENV]: 'other-install',
         [RUNTIME_SOURCE_INCARNATION_ENV]: 'inc-1',
         [RUNTIME_SOURCE_PROFILE_PATH_ENV]: '/profile/other'
@@ -211,16 +211,22 @@ describe('refuseRemovalFromOwnTerminal', () => {
 
   it('skips only missing-terminal/session errors and surfaces runtime_unavailable', async () => {
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_TERMINAL_HANDLE: 'structworker_1' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_1'
+      })
     ).resolves.toBeUndefined()
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_TERMINAL_HANDLE: 'term_unreachable' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_TERMINAL_HANDLE: 'term_unreachable'
+      })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_PANE_KEY: 'pane-unreachable' })
+      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_PANE_KEY: 'pane-unreachable' })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { ORCA_AGENT_SESSION_ID: 'sess-unreachable' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_AGENT_SESSION_ID: 'sess-unreachable'
+      })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
   })
 })

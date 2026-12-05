@@ -12,21 +12,23 @@ import { isAutosavePausedForNonUtf8File } from './editor-non-utf8-autosave-pause
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
-export const ORCA_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
-export const ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = `${orcaIdPrefix()}editor-external-file-change`
-export const ORCA_EDITOR_SAVE_FILE_EVENT = `${orcaIdPrefix()}editor-save-file`
-export const ORCA_EDITOR_SAVE_AND_CLOSE_EVENT = `${orcaIdPrefix()}save-and-close`
-export const ORCA_EDITOR_FILE_SAVED_EVENT = `${orcaIdPrefix()}editor-file-saved`
+export const APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
+export const APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = `${orcaIdPrefix()}editor-external-file-change`
+export const APIMES_STUDIO_EDITOR_SAVE_FILE_EVENT = `${orcaIdPrefix()}editor-save-file`
+export const APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT = `${orcaIdPrefix()}save-and-close`
+export const APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT = `${orcaIdPrefix()}editor-file-saved`
 // Drop sibling content caches when their disk baseline advances without cached text.
-export const ORCA_EDITOR_FILE_CACHE_STALE_EVENT = `${orcaIdPrefix()}editor-file-cache-stale`
+export const APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT = `${orcaIdPrefix()}editor-file-cache-stale`
 
 export function notifyEditorFileCacheStale(fileId: string): void {
   window.dispatchEvent(
-    new CustomEvent<{ fileId: string }>(ORCA_EDITOR_FILE_CACHE_STALE_EVENT, { detail: { fileId } })
+    new CustomEvent<{ fileId: string }>(APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT, {
+      detail: { fileId }
+    })
   )
 }
-export const ORCA_EDITOR_REQUEST_CMD_SAVE_EVENT = `${orcaIdPrefix()}editor-request-cmd-save`
-export const ORCA_EDITOR_REQUEST_FILE_CLOSE_EVENT = `${orcaIdPrefix()}editor-request-file-close`
+export const APIMES_STUDIO_EDITOR_REQUEST_CMD_SAVE_EVENT = `${orcaIdPrefix()}editor-request-cmd-save`
+export const APIMES_STUDIO_EDITOR_REQUEST_FILE_CLOSE_EVENT = `${orcaIdPrefix()}editor-request-file-close`
 
 export type EditorPathMutationTarget = {
   worktreeId: string
@@ -184,7 +186,7 @@ export async function requestEditorSaveQuiesce(
   await new Promise<void>((resolve, reject) => {
     let claimed = false
     window.dispatchEvent(
-      new CustomEvent<EditorSaveQuiesceDetail>(ORCA_EDITOR_QUIESCE_FILE_SAVES_EVENT, {
+      new CustomEvent<EditorSaveQuiesceDetail>(APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT, {
         detail: {
           ...target,
           claim: () => {
@@ -210,7 +212,7 @@ export async function requestEditorFileSave(target: EditorSaveFileTarget): Promi
   await new Promise<void>((resolve, reject) => {
     let claimed = false
     window.dispatchEvent(
-      new CustomEvent<EditorSaveFileDetail>(ORCA_EDITOR_SAVE_FILE_EVENT, {
+      new CustomEvent<EditorSaveFileDetail>(APIMES_STUDIO_EDITOR_SAVE_FILE_EVENT, {
         detail: {
           ...target,
           claim: () => {
@@ -233,7 +235,7 @@ export function requestEditorFileClose(
   options?: Pick<EditorRequestFileCloseDetail, 'onClosed' | 'tabId'>
 ): void {
   window.dispatchEvent(
-    new CustomEvent<EditorRequestFileCloseDetail>(ORCA_EDITOR_REQUEST_FILE_CLOSE_EVENT, {
+    new CustomEvent<EditorRequestFileCloseDetail>(APIMES_STUDIO_EDITOR_REQUEST_FILE_CLOSE_EVENT, {
       detail: { fileId, ...options }
     })
   )
@@ -242,7 +244,7 @@ export function requestEditorFileClose(
 // CONTRACT: consumers must skip dirty files individually; this event can include dirty tabs whose drafts must survive reload.
 export function notifyEditorExternalFileChange(target: EditorPathMutationTarget): void {
   window.dispatchEvent(
-    new CustomEvent<EditorPathMutationTarget>(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, {
+    new CustomEvent<EditorPathMutationTarget>(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, {
       detail: target
     })
   )

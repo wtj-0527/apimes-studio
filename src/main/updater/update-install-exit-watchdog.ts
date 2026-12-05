@@ -10,7 +10,7 @@ import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data
 // Leave time for slow-disk checkpoints and final saves without stranding ShipIt/AppImage forever.
 // Why: the AppImage relaunch helper (config/patches/electron-updater@6.8.12.patch) waits at most ~30 s for this process to exit, so stay well under that.
 export const UPDATE_INSTALL_EXIT_TIMEOUT_MS = 20_000
-// Windows' installer terminates install-folder processes after ORCA_UPDATE_EXIT_GRACE_MS (22 s,
+// Windows' installer terminates install-folder processes after APIMES_STUDIO_UPDATE_EXIT_GRACE_MS (22 s,
 // config/nsis/orca-process-check.nsh); exit on our own first rather than be killed mid-write.
 export const WINDOWS_UPDATE_INSTALL_EXIT_TIMEOUT_MS = 8_000
 

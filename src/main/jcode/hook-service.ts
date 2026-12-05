@@ -41,18 +41,18 @@ import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   if (target === 'local' && process.platform === 'win32') {
     // Windows stdin is drained or null; post JCODE_HOOK_PAYLOAD through a temp file instead.
-    const payloadFile = '%ORCA_JCODE_PAYLOAD_FILE%'
+    const payloadFile = '%APIMES_STUDIO_JCODE_PAYLOAD_FILE%'
     return [
       '@echo off',
       // Delayed expansion keeps JSON quotes and & out of cmd parsing.
       'setlocal EnableDelayedExpansion',
       // Refresh endpoint credentials for PTYs surviving an Orca restart.
-      'if defined ORCA_AGENT_HOOK_ENDPOINT if exist "%ORCA_AGENT_HOOK_ENDPOINT%" call "%ORCA_AGENT_HOOK_ENDPOINT%" 2>nul',
+      'if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
       // Guard before reading: abandoned Windows stdin can hang forever outside Orca (#11549).
       ...buildWindowsHookEnvironmentGuardLines(),
       // Drain pre_tool input before POST so jcode cannot block writing a payload larger than the pipe.
       `if "%JCODE_HOOK_EVENT%"=="pre_tool" ${WINDOWS_HOOK_STDIN_DRAIN_COMMAND}`,
-      `set "ORCA_JCODE_PAYLOAD_FILE=%TEMP%\\orca-jcode-hook-%RANDOM%%RANDOM%.json"`,
+      `set "APIMES_STUDIO_JCODE_PAYLOAD_FILE=%TEMP%\\orca-jcode-hook-%RANDOM%%RANDOM%.json"`,
       `>"${payloadFile}" echo(!JCODE_HOOK_PAYLOAD!`,
       // Input redirection avoids spawning cmd's extra pipeline shells on every event.
       `<"${payloadFile}" ${buildWindowsAgentHookPostCommand('jcode', [
@@ -69,14 +69,14 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   return [
     '#!/bin/sh',
     // Refresh surviving PTYs; silence sourcing failures from endpoint races or CRLF damage.
-    'if [ -n "$ORCA_AGENT_HOOK_ENDPOINT" ] && [ -r "$ORCA_AGENT_HOOK_ENDPOINT" ]; then',
-    '  . "$ORCA_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',
+    'if [ -n "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" ] && [ -r "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" ]; then',
+    '  . "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',
     'fi',
     // Drain gated input before every exit path so jcode cannot block mid-write.
     'if [ "$JCODE_HOOK_EVENT" = pre_tool ]; then',
     `  ${POSIX_HOOK_STDIN_DRAIN_COMMAND}`,
     'fi',
-    'if [ -z "$ORCA_AGENT_HOOK_PORT" ] || [ -z "$ORCA_AGENT_HOOK_TOKEN" ] || [ -z "$ORCA_PANE_KEY" ]; then',
+    'if [ -z "$APIMES_STUDIO_AGENT_HOOK_PORT" ] || [ -z "$APIMES_STUDIO_AGENT_HOOK_TOKEN" ] || [ -z "$APIMES_STUDIO_PANE_KEY" ]; then',
     '  exit 0',
     'fi',
     // Forward jcode's JSON payload verbatim; rebuilding arbitrary text in shell is unsafe.

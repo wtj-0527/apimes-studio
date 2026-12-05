@@ -176,8 +176,8 @@ async function runCheckChild(dir: string, input: CheckChildInput, appRoot?: stri
     env: {
       ...process.env,
       ...node.env,
-      ORCA_PLUGIN_TEST_ROOT: dir,
-      ORCA_PLUGIN_CHECK_PANELS: JSON.stringify(input)
+      APIMES_STUDIO_PLUGIN_TEST_ROOT: dir,
+      APIMES_STUDIO_PLUGIN_CHECK_PANELS: JSON.stringify(input)
     },
     timeoutMs: 60_000
   })

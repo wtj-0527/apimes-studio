@@ -78,7 +78,7 @@ export function pluginFrameSourceLocation(
 }
 
 // After shortening, Orca's own guest files read `__orca/…`; authors only need their own frames.
-const ORCA_STACK_FRAME = new RegExp(`^\\s+at (?:.*\\()?${PLUGIN_FRAME_RESERVED_SEGMENT}/`)
+const APIMES_STUDIO_STACK_FRAME = new RegExp(`^\\s+at (?:.*\\()?${PLUGIN_FRAME_RESERVED_SEGMENT}/`)
 // `at Array.forEach (<anonymous>)`, `at new Promise (<anonymous>)`: engine frames with no source.
 const SOURCELESS_STACK_FRAME = /^\s+at (?:.*\((?:<anonymous>|native)\)|<anonymous>|native)\s*$/
 
@@ -86,7 +86,7 @@ const SOURCELESS_STACK_FRAME = /^\s+at (?:.*\((?:<anonymous>|native)\)|<anonymou
 export function withoutOrcaStackFrames(text: string): string {
   return text
     .split('\n')
-    .filter((line) => !ORCA_STACK_FRAME.test(line) && !SOURCELESS_STACK_FRAME.test(line))
+    .filter((line) => !APIMES_STUDIO_STACK_FRAME.test(line) && !SOURCELESS_STACK_FRAME.test(line))
     .join('\n')
 }
 

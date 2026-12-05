@@ -3510,7 +3510,7 @@ private struct WindowCapture {
     }
 
     private static func captureImage(windowId: CGWindowID, bounds: CGRect) -> CapturedImage? {
-        if ProcessInfo.processInfo.environment["ORCA_COMPUTER_USE_SCK_SCREENSHOTS"] == "1",
+        if ProcessInfo.processInfo.environment["APIMES_STUDIO_COMPUTER_USE_SCK_SCREENSHOTS"] == "1",
            #available(macOS 14, *),
            let image = captureImageWithScreenCaptureKit(windowId: windowId, bounds: bounds) {
             return CapturedImage(image: image, engine: "screenCaptureKit")
@@ -5368,7 +5368,7 @@ private func runAgent(socketPath: String, token: String?) {
     let delegate = AgentRuntime(socketPath: socketPath, token: token)
     app.delegate = delegate
     // Why: SCK is reliable once this code runs as a signed app with a real TCC identity.
-    setenv("ORCA_COMPUTER_USE_SCK_SCREENSHOTS", "1", 1)
+    setenv("APIMES_STUDIO_COMPUTER_USE_SCK_SCREENSHOTS", "1", 1)
     app.run()
 }
 
@@ -5405,7 +5405,7 @@ private func printPermissionStatus() {
     print(permissionStatusJSON())
 }
 
-private let selfResponsibleMarker = "ORCA_COMPUTER_USE_SELF_RESPONSIBLE"
+private let selfResponsibleMarker = "APIMES_STUDIO_COMPUTER_USE_SELF_RESPONSIBLE"
 
 // Why: TCC judges the spawner's responsible app, so the probe and dev agents disclaim it to be judged as this helper.
 private func becomeSelfResponsible(required: Bool) {

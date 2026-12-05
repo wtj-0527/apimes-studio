@@ -301,7 +301,7 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
 
 // agy answers "Authentication required" alone; on Orca's home it couldn't use the saved method
 // (a key, gcloud, or agy's Google login for Enterprise), so the notice points where that is set.
-const ORCA_HOME_SIGN_IN =
+const APIMES_STUDIO_HOME_SIGN_IN =
   "agy couldn't sign in with this chat's sign-in method. Check it under Settings → Accounts → Antigravity."
 
 /** agy running on Orca's home (any method but a Google account): Sign in opens Settings. */
@@ -309,5 +309,7 @@ export const ANTIGRAVITY_AGY_ORCA_HOME_DIALECT: AcpDialect = {
   ...ANTIGRAVITY_ACP_DIALECT,
   signInAccount: 'managed',
   promptErrorDetail: (error) =>
-    error.code === -32000 ? ORCA_HOME_SIGN_IN : ANTIGRAVITY_ACP_DIALECT.promptErrorDetail?.(error)
+    error.code === -32000
+      ? APIMES_STUDIO_HOME_SIGN_IN
+      : ANTIGRAVITY_ACP_DIALECT.promptErrorDetail?.(error)
 }

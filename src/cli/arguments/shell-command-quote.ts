@@ -5,7 +5,7 @@ import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quotin
 import { resolveWindowsShellStartupFamily } from '../../shared/shell/launch/windows-terminal-shell'
 
 function resolveWindowsCliShell(env: NodeJS.ProcessEnv): AgentStartupShell {
-  const configured = env.ORCA_TERMINAL_WINDOWS_SHELL ?? env.ORCA_WINDOWS_SHELL
+  const configured = env.APIMES_STUDIO_TERMINAL_WINDOWS_SHELL ?? env.APIMES_STUDIO_WINDOWS_SHELL
   if (configured?.trim()) {
     return resolveWindowsShellStartupFamily(configured)
   }

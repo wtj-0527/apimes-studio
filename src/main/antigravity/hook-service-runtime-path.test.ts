@@ -49,7 +49,7 @@ describe('AntigravityHookService Windows runtime path', () => {
     await service.refreshManagedScripts()
 
     expect(readFileSync(scriptPath(), 'utf8')).toContain(
-      'set "ORCA_AGENT_HOOK_NODE=C:\\relocated\\Orca.exe"'
+      'set "APIMES_STUDIO_AGENT_HOOK_NODE=C:\\relocated\\Orca.exe"'
     )
   })
 

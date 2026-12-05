@@ -146,7 +146,7 @@ if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/d
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
 node="$root/${nodeRelativePath}"
-unset ORCA_APP_EXECUTABLE ORCA_SERVE_RUNTIME
+unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME
 ELECTRON_RUN_AS_NODE=1
 export ELECTRON_RUN_AS_NODE
 exec "$node" "$root/${SLOT_DIR}/${ORCAD_CLI_ENTRY_FILENAME}" "$@"
@@ -162,7 +162,7 @@ if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/d
   self=$resolved
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
-unset ORCA_APP_EXECUTABLE ORCA_SERVE_RUNTIME
+unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME
 BUN_BE_BUN=1
 export BUN_BE_BUN
 exec "$root/${SLOT_DIR}/orcad" "$root/${SLOT_DIR}/${ORCAD_CLI_ENTRY_FILENAME}" "$@"
@@ -189,7 +189,7 @@ try {
   process.stderr.write('This Orca server install is incomplete; extract the release archive again.\\n')
   process.exit(1)
 }
-process.stdout.write('ORCA_SERVE_RUNTIME ' + JSON.stringify(selection) + '\\n')
+process.stdout.write('APIMES_STUDIO_SERVE_RUNTIME ' + JSON.stringify(selection) + '\\n')
 `
 }
 

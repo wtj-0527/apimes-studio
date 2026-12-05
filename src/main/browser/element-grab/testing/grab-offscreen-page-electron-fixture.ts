@@ -34,7 +34,7 @@ async function run(): Promise<void> {
       sandbox: true,
       contextIsolation: true,
       backgroundThrottling: false,
-      preload: process.env.ORCA_BROWSER_OFFSCREEN_PRELOAD
+      preload: process.env.APIMES_STUDIO_BROWSER_OFFSCREEN_PRELOAD
     }
   })
   await window.loadURL(`data:text/html,${encodeURIComponent(PAGE)}`)

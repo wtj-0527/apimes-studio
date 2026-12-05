@@ -112,17 +112,17 @@ describe('resolveRustDaemonBinary rollout gate', () => {
   })
 
   it('defaults to the Node terminal host when node-pty is bundled', async () => {
-    vi.stubEnv('ORCA_TERMINAL_HOST_BIN', binPath)
-    vi.stubEnv('ORCA_USE_RUST_DAEMON', undefined)
+    vi.stubEnv('APIMES_STUDIO_TERMINAL_HOST_BIN', binPath)
+    vi.stubEnv('APIMES_STUDIO_USE_RUST_DAEMON', undefined)
     await expect(resolveRustDaemonBinary()).resolves.toBeNull()
   })
 
-  it('honors ORCA_USE_RUST_DAEMON=0 kill switch and ORCA_USE_RUST_DAEMON=1 opt-in', async () => {
-    vi.stubEnv('ORCA_TERMINAL_HOST_BIN', binPath)
-    vi.stubEnv('ORCA_USE_RUST_DAEMON', '0')
+  it('honors APIMES_STUDIO_USE_RUST_DAEMON=0 kill switch and APIMES_STUDIO_USE_RUST_DAEMON=1 opt-in', async () => {
+    vi.stubEnv('APIMES_STUDIO_TERMINAL_HOST_BIN', binPath)
+    vi.stubEnv('APIMES_STUDIO_USE_RUST_DAEMON', '0')
     await expect(resolveRustDaemonBinary()).resolves.toBeNull()
 
-    vi.stubEnv('ORCA_USE_RUST_DAEMON', '1')
+    vi.stubEnv('APIMES_STUDIO_USE_RUST_DAEMON', '1')
     await expect(resolveRustDaemonBinary()).resolves.toBe(binPath)
   })
 })

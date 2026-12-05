@@ -97,7 +97,7 @@ jobs:
 
       - name: Expo prebuild
         env:
-          ORCA_IOS_APS_ENVIRONMENT: production
+          APIMES_STUDIO_IOS_APS_ENVIRONMENT: production
         run: npx expo prebuild --platform ios --no-install
 
       - name: Install CocoaPods

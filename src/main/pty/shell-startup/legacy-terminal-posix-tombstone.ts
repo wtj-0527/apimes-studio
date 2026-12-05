@@ -94,7 +94,7 @@ case "$wrapper_src" in
   *) wrapper_dir="$PWD" ;;
 esac
 [[ -n "$wrapper_dir" ]] || wrapper_dir="$PWD"
-legacy_wrapper_dir="${SHELL_DOLLAR}{ORCA_ATTRIBUTION_SHIM_DIR:-}"
+legacy_wrapper_dir="${SHELL_DOLLAR}{APIMES_STUDIO_ATTRIBUTION_SHIM_DIR:-}"
 cleaned_path="${SHELL_DOLLAR}{PATH:-}"
 
 filter_path() {
@@ -132,7 +132,7 @@ filter_path() {
       # when either path is gone, which is when the lexical test still holds, so neither alone is
       # enough.
       # Why only for an absolute target: bash resolves a relative -ef operand against the current
-      # directory, so a relative ORCA_ATTRIBUTION_SHIM_DIR let the cwd decide which PATH entry
+      # directory, so a relative APIMES_STUDIO_ATTRIBUTION_SHIM_DIR let the cwd decide which PATH entry
       # counted as the legacy directory and got a legitimate one skipped.
       :
     elif [[ "$entry" -ef "$wrapper_dir" ]]; then
@@ -148,8 +148,8 @@ filter_path() {
 }
 
 filter_path
-unset ORCA_ENABLE_GIT_ATTRIBUTION ORCA_GIT_COMMIT_TRAILER ORCA_GH_PR_FOOTER
-unset ORCA_GH_ISSUE_FOOTER ORCA_ATTRIBUTION_SHIM_DIR ORCA_REAL_GIT ORCA_REAL_GH ORCA_ATTRIBUTION_BYPASS
+unset APIMES_STUDIO_ENABLE_GIT_ATTRIBUTION APIMES_STUDIO_GIT_COMMIT_TRAILER APIMES_STUDIO_GH_PR_FOOTER
+unset APIMES_STUDIO_GH_ISSUE_FOOTER APIMES_STUDIO_ATTRIBUTION_SHIM_DIR APIMES_STUDIO_REAL_GIT APIMES_STUDIO_REAL_GH APIMES_STUDIO_ATTRIBUTION_BYPASS
 
 real_command=""
 if [[ "$path_entry_kept" == 1 ]]; then

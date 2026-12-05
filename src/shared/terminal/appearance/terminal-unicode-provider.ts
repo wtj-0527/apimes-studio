@@ -11,7 +11,7 @@ type XtermTerminalWithUnicodeCore = {
   _core?: XtermUnicodeServiceCore
 }
 
-const ORCA_UNICODE_VERSION = 'orca-11-zwj'
+const APIMES_STUDIO_UNICODE_VERSION = 'orca-11-zwj'
 const UNICODE11_VERSION = '11'
 const ZERO_WIDTH_JOINER = 0x200d
 
@@ -28,7 +28,7 @@ function createProperties(charKind: number, width: 0 | 1 | 2, shouldJoin: boolea
 }
 
 class OrcaUnicodeProvider implements IUnicodeVersionProvider {
-  public readonly version = ORCA_UNICODE_VERSION
+  public readonly version = APIMES_STUDIO_UNICODE_VERSION
 
   public constructor(private readonly baseProvider: IUnicodeVersionProvider) {}
 
@@ -55,7 +55,7 @@ class OrcaUnicodeProvider implements IUnicodeVersionProvider {
 
 export function activateOrcaTerminalUnicodeProvider(terminal: XtermTerminalWithUnicodeCore): void {
   const { unicode } = terminal
-  if (unicode.activeVersion === ORCA_UNICODE_VERSION) {
+  if (unicode.activeVersion === APIMES_STUDIO_UNICODE_VERSION) {
     return
   }
 
@@ -65,8 +65,8 @@ export function activateOrcaTerminalUnicodeProvider(terminal: XtermTerminalWithU
     return
   }
 
-  if (!unicode.versions.includes(ORCA_UNICODE_VERSION)) {
+  if (!unicode.versions.includes(APIMES_STUDIO_UNICODE_VERSION)) {
     unicode.register(new OrcaUnicodeProvider(baseProvider))
   }
-  unicode.activeVersion = ORCA_UNICODE_VERSION
+  unicode.activeVersion = APIMES_STUDIO_UNICODE_VERSION
 }

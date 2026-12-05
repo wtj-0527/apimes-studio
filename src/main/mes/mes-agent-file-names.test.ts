@@ -111,11 +111,11 @@ describe('Copilot hook file', () => {
 
 describe('Pi extensions', () => {
   it('carry APIMes Studio’s names and marker', async () => {
-    const { ORCA_PI_EXTENSION_FILE } =
+    const { APIMES_STUDIO_PI_EXTENSION_FILE } =
       await import('../pi/managed-extensions/titlebar-extension-source')
-    const { ORCA_MANAGED_EXTENSION_MARKER } =
+    const { APIMES_STUDIO_MANAGED_EXTENSION_MARKER } =
       await import('../pi/managed-extensions/titlebar-extension-service')
-    expect(ORCA_PI_EXTENSION_FILE).toBe('apimes-studio-titlebar-spinner.ts')
-    expect(ORCA_MANAGED_EXTENSION_MARKER).toBe('@apimes-studio-managed-pi-extension')
+    expect(APIMES_STUDIO_PI_EXTENSION_FILE).toBe('apimes-studio-titlebar-spinner.ts')
+    expect(APIMES_STUDIO_MANAGED_EXTENSION_MARKER).toBe('@apimes-studio-managed-pi-extension')
   })
 })

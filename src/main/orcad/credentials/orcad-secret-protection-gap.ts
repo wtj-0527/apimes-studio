@@ -1,4 +1,4 @@
-export const ORCAD_PLAINTEXT_SECRETS_ENV = 'ORCA_HEADLESS_SECRET_STORE'
+export const ORCAD_PLAINTEXT_SECRETS_ENV = 'APIMES_STUDIO_HEADLESS_SECRET_STORE'
 
 export function describeOrcadPlaintextOptOut(): string {
   return (

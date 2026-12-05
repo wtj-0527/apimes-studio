@@ -97,7 +97,7 @@ export async function verifyLosslessFeatureWallMedia(
   try {
     browser = await chromium.launch({
       headless: true,
-      executablePath: process.env.ORCA_ANIMATION_CHROMIUM_EXECUTABLE || undefined
+      executablePath: process.env.APIMES_STUDIO_ANIMATION_CHROMIUM_EXECUTABLE || undefined
     })
     const page = await browser.newPage()
     await page.goto(`http://127.0.0.1:${server.address().port}`)

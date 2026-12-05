@@ -30,8 +30,8 @@ function asTrimmedString(value: unknown): string | undefined {
 }
 
 const DEFAULT_TAB_COLOR_RE = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/
-export const ORCA_VM_RECIPE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
-export const ORCA_VM_RECIPE_ID_RULE =
+export const APIMES_STUDIO_VM_RECIPE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
+export const APIMES_STUDIO_VM_RECIPE_ID_RULE =
   'Use 1-64 lowercase letters, numbers, dots, underscores, or hyphens, starting with a letter or number.'
 
 // Bound work requested by one repository file.
@@ -135,11 +135,11 @@ function normalizeVmRecipes(value: unknown): VmRecipeParseResult {
         diagnostics.push({ index, field: 'id', message: 'Recipe id is required.' })
         return null
       }
-      if (!ORCA_VM_RECIPE_ID_PATTERN.test(id)) {
+      if (!APIMES_STUDIO_VM_RECIPE_ID_PATTERN.test(id)) {
         diagnostics.push({
           index,
           field: 'id',
-          message: `Invalid recipe id "${id}". ${ORCA_VM_RECIPE_ID_RULE}`
+          message: `Invalid recipe id "${id}". ${APIMES_STUDIO_VM_RECIPE_ID_RULE}`
         })
         return null
       }

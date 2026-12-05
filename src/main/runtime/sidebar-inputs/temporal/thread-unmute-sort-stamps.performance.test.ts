@@ -18,7 +18,7 @@ import { sidebarFactsRuntime } from '../orca-runtime-sidebar-temporal'
 
 // Exercise the main-owned sidebar build; the unit runner normally selects the window-owned build.
 vi.mock('../../../../shared/sidebar-list/feed/sidebar-inputs-switch', () => ({
-  ORCA_SIDEBAR_INPUTS_IS_MAIN: true
+  APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN: true
 }))
 
 // #49861: a fresh mention must not enter the all-pane sort-stamp pass when it saves an unmute.

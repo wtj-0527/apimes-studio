@@ -646,29 +646,29 @@ index 7b4b9e1f990fbf95b51528bb56dc9717f5b87532..d12eacb6662b89f58b46baec28c81619
 + * those aliases are actually loaded on the target. */
 +#if defined(__linux__)
 +#  if defined(__x86_64__)
-+#    define ORCA_GLIBC_COMPAT_VERSION "GLIBC_2.2.5"
++#    define APIMES_STUDIO_GLIBC_COMPAT_VERSION "GLIBC_2.2.5"
 +#  elif defined(__aarch64__)
-+#    define ORCA_GLIBC_COMPAT_VERSION "GLIBC_2.17"
++#    define APIMES_STUDIO_GLIBC_COMPAT_VERSION "GLIBC_2.17"
 +#  endif
-+#  ifdef ORCA_GLIBC_COMPAT_VERSION
-+__asm__(".symver openpty,openpty@" ORCA_GLIBC_COMPAT_VERSION);
-+__asm__(".symver forkpty,forkpty@" ORCA_GLIBC_COMPAT_VERSION);
-+__asm__(".symver pthread_sigmask,pthread_sigmask@" ORCA_GLIBC_COMPAT_VERSION);
++#  ifdef APIMES_STUDIO_GLIBC_COMPAT_VERSION
++__asm__(".symver openpty,openpty@" APIMES_STUDIO_GLIBC_COMPAT_VERSION);
++__asm__(".symver forkpty,forkpty@" APIMES_STUDIO_GLIBC_COMPAT_VERSION);
++__asm__(".symver pthread_sigmask,pthread_sigmask@" APIMES_STUDIO_GLIBC_COMPAT_VERSION);
 +/* glibc 2.42 versioned cfset*speed to take literal rates (B38400 == 38400U);
 + * the pinned compat versions accept only the legacy CBAUD code (named
 + * __B38400 in 2.42+ headers) and return EINVAL otherwise (#19420). */
-+__asm__(".symver cfsetispeed,cfsetispeed@" ORCA_GLIBC_COMPAT_VERSION);
-+__asm__(".symver cfsetospeed,cfsetospeed@" ORCA_GLIBC_COMPAT_VERSION);
++__asm__(".symver cfsetispeed,cfsetispeed@" APIMES_STUDIO_GLIBC_COMPAT_VERSION);
++__asm__(".symver cfsetospeed,cfsetospeed@" APIMES_STUDIO_GLIBC_COMPAT_VERSION);
 +#    ifdef __B38400
-+#      define ORCA_B38400 __B38400
++#      define APIMES_STUDIO_B38400 __B38400
 +#    else
-+#      define ORCA_B38400 B38400
++#      define APIMES_STUDIO_B38400 B38400
 +#    endif
-+static_assert(ORCA_B38400 == 0000017, "pinned cfset*speed take legacy CBAUD codes");
++static_assert(APIMES_STUDIO_B38400 == 0000017, "pinned cfset*speed take legacy CBAUD codes");
 +#  endif
 +#endif
-+#ifndef ORCA_B38400
-+#  define ORCA_B38400 B38400
++#ifndef APIMES_STUDIO_B38400
++#  define APIMES_STUDIO_B38400 B38400
 +#endif
 +
  /* Some platforms name VWERASE and VDISCARD differently */
@@ -733,8 +733,8 @@ index 7b4b9e1f990fbf95b51528bb56dc9717f5b87532..d12eacb6662b89f58b46baec28c81619
  
 -  cfsetispeed(term, B38400);
 -  cfsetospeed(term, B38400);
-+  cfsetispeed(term, ORCA_B38400);
-+  cfsetospeed(term, ORCA_B38400);
++  cfsetispeed(term, APIMES_STUDIO_B38400);
++  cfsetospeed(term, APIMES_STUDIO_B38400);
  
    // helperPath
    std::string helper_path = info[9].As<Napi::String>();

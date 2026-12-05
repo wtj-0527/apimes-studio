@@ -39,8 +39,8 @@ import {
 } from '../../shared/bots/bot-connector-offer'
 import { googleBotConnectState } from '../../shared/google/google-bot-connect-state'
 
-const statePath = process.env.ORCA_EVAL_STATE ?? ''
-const logPath = process.env.ORCA_EVAL_LOG ?? ''
+const statePath = process.env.APIMES_STUDIO_EVAL_STATE ?? ''
+const logPath = process.env.APIMES_STUDIO_EVAL_LOG ?? ''
 const invocation = { id: randomUUID(), argv: process.argv.slice(2) }
 
 function readState(): EvalHostState {

@@ -1,4 +1,4 @@
-const WINDOWS_ARM64_BUILD_ENV = 'ORCA_WINDOWS_ARM64_BUILD'
+const WINDOWS_ARM64_BUILD_ENV = 'APIMES_STUDIO_WINDOWS_ARM64_BUILD'
 
 function isWindowsArm64Build(env = process.env) {
   return env[WINDOWS_ARM64_BUILD_ENV] === '1'

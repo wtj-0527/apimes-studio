@@ -11,7 +11,7 @@ describe('getRemoteServerUpdaterSnapshot', () => {
   })
 
   it('reports a desktop host updater as unavailable when its service cannot load', async () => {
-    vi.stubEnv('ORCA_APP_VERSION', '1.4.282')
+    vi.stubEnv('APIMES_STUDIO_APP_VERSION', '1.4.282')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const missingChunk = (): never => {
       throw new Error("Cannot find module './updater-service-BMknU-zq.js'")

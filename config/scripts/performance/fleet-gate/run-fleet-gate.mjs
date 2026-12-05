@@ -108,7 +108,7 @@ function isolatedEnv(runDir, userDataDir) {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
-        !key.startsWith('ORCA_') &&
+        !key.startsWith('APIMES_STUDIO_') &&
         ![
           'ELECTRON_RUN_AS_NODE',
           'NODE_OPTIONS',
@@ -126,13 +126,13 @@ function isolatedEnv(runDir, userDataDir) {
   return {
     ...env,
     ...(virtualDisplay
-      ? { DISPLAY: virtualDisplay.display, ORCA_E2E_HEADFUL: '1' }
-      : { ORCA_E2E_HEADLESS: '1' }),
+      ? { DISPLAY: virtualDisplay.display, APIMES_STUDIO_E2E_HEADFUL: '1' }
+      : { APIMES_STUDIO_E2E_HEADLESS: '1' }),
     NODE_ENV: 'development',
-    ORCA_BACKGROUND_LAUNCH: '1',
-    ORCA_E2E_USER_DATA_DIR: userDataDir,
-    ORCA_E2E_HOME_DIR: home,
-    ORCA_DISABLE_MACOS_LOGIN_SHELL: '1',
+    APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
+    APIMES_STUDIO_E2E_USER_DATA_DIR: userDataDir,
+    APIMES_STUDIO_E2E_HOME_DIR: home,
+    APIMES_STUDIO_DISABLE_MACOS_LOGIN_SHELL: '1',
     HOME: home,
     USERPROFILE: home,
     TMPDIR: tmp,

@@ -134,7 +134,7 @@ trivy image --scanners vuln --ignorefile '' orca-relay-security
 ```
 
 Cloud Verify additionally builds push and broker (supplying the exact checkout
-SHA as `ORCA_RELAY_FENCE_IMAGE_COMMIT`), resolves the proxy from Terraform, tests
+SHA as `APIMES_STUDIO_RELAY_FENCE_IMAGE_COMMIT`), resolves the proxy from Terraform, tests
 nonroot runtime imports and broker tools, and scans installed provider binaries
 after backend-free initialization. It needs no GCP credentials and publishes no
 images. The existing full-history Gitleaks and snapshot TruffleHog checks remain.

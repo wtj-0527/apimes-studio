@@ -167,17 +167,17 @@ export async function browserExtensionIdForUnpackedFolder(directory: string): Pr
 }
 
 // Why: Orca writes these into the package; none of them is meant for web pages.
-const ORCA_PRIVATE_FILES = [
+const PRIVATE_FILES = [
   BROWSER_EXTENSION_WORKER_TOKEN_FILE,
   BROWSER_EXTENSION_ORIGINAL_MANIFEST_FILE
 ]
-const ORCA_ROOT_FILES = [
-  ...ORCA_PRIVATE_FILES,
+const ROOT_FILES = [
+  ...PRIVATE_FILES,
   BROWSER_EXTENSION_WORKER_SHIM_FILE,
   BROWSER_EXTENSION_CONTENT_SCRIPT_FILE
 ]
-const ORCA_GENERATED_FILE_NAMES = new Set([
-  ...ORCA_ROOT_FILES,
+const GENERATED_FILE_NAMES = new Set([
+  ...ROOT_FILES,
   BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
   BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE
 ])
@@ -202,7 +202,7 @@ export async function refuseOrcaFileCollisions(
         ...(injection.type === 'classic' ? [injection.movedWorkerPath] : [])
       ]
     : []
-  for (const path of [...ORCA_ROOT_FILES, ...workerFiles]) {
+  for (const path of [...ROOT_FILES, ...workerFiles]) {
     const target = resolveInsideExtensionDirectory(directory, path)
     if (target && (await stat(target).catch(() => null))) {
       throw new Error(`Orca can't load this extension: its file ${path} uses a name Orca reserves`)
@@ -221,7 +221,7 @@ function fileIdentity(path: string): string | null {
 
 /** True for a resource that is one of Orca's private files on disk, whatever its spelling. */
 function isPrivateFileOnDisk(directory: string): (resource: string) => boolean {
-  const privateIds = new Set(ORCA_PRIVATE_FILES.map((file) => fileIdentity(join(directory, file))))
+  const privateIds = new Set(PRIVATE_FILES.map((file) => fileIdentity(join(directory, file))))
   privateIds.delete(null)
   return (resource) => {
     const target = resolveInsideExtensionDirectory(directory, resource)
@@ -234,7 +234,7 @@ function isPrivateFileOnDisk(directory: string): (resource: string) => boolean {
 async function listPackageFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true })
   return entries
-    .filter((entry) => entry.isFile() && !ORCA_GENERATED_FILE_NAMES.has(entry.name))
+    .filter((entry) => entry.isFile() && !GENERATED_FILE_NAMES.has(entry.name))
     .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
 }
 

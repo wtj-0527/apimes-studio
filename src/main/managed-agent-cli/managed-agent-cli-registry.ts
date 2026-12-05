@@ -156,7 +156,7 @@ export function appendManagedAgentDirsToChildPath(
   env: Record<string, string>,
   platform: NodeJS.Platform = process.platform
 ): void {
-  delete env.ORCA_MANAGED_AGENT_PATH
+  delete env.APIMES_STUDIO_MANAGED_AGENT_PATH
   // Opening a terminal isn't use of an agent, so this reads the folders without the use hook.
   const folders = MANAGED_AGENT_CLI_IDS.flatMap((agent) => {
     const folder = installedFolders.get(agent)
@@ -173,5 +173,5 @@ export function appendManagedAgentDirsToChildPath(
     env[key] = [...entries, ...missing].join(separator)
   }
   // Startup files re-add them after a login profile rebuilds PATH.
-  env.ORCA_MANAGED_AGENT_PATH = folders.join(separator)
+  env.APIMES_STUDIO_MANAGED_AGENT_PATH = folders.join(separator)
 }

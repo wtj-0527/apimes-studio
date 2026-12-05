@@ -159,7 +159,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   // #9441: log background rejections so restore failure cannot silently kill main.
   installUnhandledRejectionLogging()
   // Expose version without Electron imports for main/daemon TERM_PROGRAM_VERSION.
-  process.env.ORCA_APP_VERSION = app.getVersion()
+  process.env.APIMES_STUDIO_APP_VERSION = app.getVersion()
   configureRemoteServerUpdater(
     {
       getSnapshot: async (runtimeId) =>
@@ -222,7 +222,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
       platform: process.platform,
       osRelease: os.release(),
       userData: app.getPath('userData'),
-      e2eUserData: Boolean(process.env.ORCA_E2E_USER_DATA_DIR)
+      e2eUserData: Boolean(process.env.APIMES_STUDIO_E2E_USER_DATA_DIR)
     })
     void import('./diagnostics/event-loop-stall-probe').then(({ startEventLoopStallProbe }) =>
       startEventLoopStallProbe()
@@ -234,7 +234,10 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     setSpawnObserver(recordSubprocessSpawn)
   }
   // posix_spawn blocks its caller; under memory/disk pressure a launch on main froze the window for minutes.
-  if (process.platform !== 'win32' && process.env.ORCA_CHILD_PROCESS_WORKER_DISABLED !== '1') {
+  if (
+    process.platform !== 'win32' &&
+    process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED !== '1'
+  ) {
     setDefaultProcessLauncher(launchPlainProcessSpecOnPosixWorker)
   }
   startMainThreadChurnProbe({ extraStats: () => ({ diffCache: settledDiffCache.stats() }) })

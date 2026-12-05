@@ -19,11 +19,11 @@ import { escapeForRegExp, orcaFileName } from '../../shared/branding/mes-machine
 type IssueCommandGitOptions = GitRuntimeOptions | (() => GitRuntimeOptions)
 
 // Mes fork layer: the repo folder is `.apimes-studio` in APIMes Studio (mes-machine-names.ts).
-const ORCA_DIR = orcaFileName('.orca')
+const APIMES_STUDIO_DIR = orcaFileName('.orca')
 const ISSUE_COMMAND_FILENAME = 'issue-command'
 
 export function getIssueCommandFilePath(repoPath: string): string {
-  return join(repoPath, ORCA_DIR, ISSUE_COMMAND_FILENAME)
+  return join(repoPath, APIMES_STUDIO_DIR, ISSUE_COMMAND_FILENAME)
 }
 
 export function getSharedIssueCommand(repoPath: string): string | null {
@@ -56,7 +56,7 @@ async function isContainedWithinRepo(repoPath: string, targetPath: string): Prom
 async function hasIssueCommandSymlink(repoPath: string): Promise<boolean> {
   try {
     const [dirStat, fileStat] = await Promise.all([
-      lstat(join(repoPath, ORCA_DIR)),
+      lstat(join(repoPath, APIMES_STUDIO_DIR)),
       lstat(getIssueCommandFilePath(repoPath))
     ])
     return dirStat.isSymbolicLink() || fileStat.isSymbolicLink()
@@ -68,7 +68,7 @@ async function hasIssueCommandSymlink(repoPath: string): Promise<boolean> {
 /** A submodule or nested repo at .orca commits the file in an index the outer ls-files never lists. */
 async function isOrcaDirNestedRepo(repoPath: string): Promise<boolean> {
   try {
-    await lstat(join(repoPath, ORCA_DIR, '.git'))
+    await lstat(join(repoPath, APIMES_STUDIO_DIR, '.git'))
     return true
   } catch (error) {
     return !(error instanceof Error && 'code' in error && error.code === 'ENOENT')
@@ -185,7 +185,7 @@ export async function writeIssueCommand(
       return
     }
 
-    const orcaDir = join(repoPath, ORCA_DIR)
+    const orcaDir = join(repoPath, APIMES_STUDIO_DIR)
     if (!existsSync(orcaDir)) {
       mkdirSync(orcaDir, { recursive: true })
     }
@@ -214,7 +214,7 @@ async function isIssueCommandUntracked(
   try {
     // icase: macOS/Windows check a committed `.Orca/issue-command` out as this very file.
     const { stdout } = await gitExecFileAsync(
-      ['ls-files', '-z', '--', `:(icase,literal)${ORCA_DIR}/${ISSUE_COMMAND_FILENAME}`],
+      ['ls-files', '-z', '--', `:(icase,literal)${APIMES_STUDIO_DIR}/${ISSUE_COMMAND_FILENAME}`],
       gitOptionsForWorktree(repoPath, typeof options === 'function' ? options() : options)
     )
     return stdout.split('\0').every((trackedPath) => !trackedPath)
@@ -230,7 +230,7 @@ async function isIssueCommandIgnoredByGit(
   options: IssueCommandGitOptions = {}
 ): Promise<boolean> {
   try {
-    const issueCommandPath = `${ORCA_DIR}/${ISSUE_COMMAND_FILENAME}`
+    const issueCommandPath = `${APIMES_STUDIO_DIR}/${ISSUE_COMMAND_FILENAME}`
     const ignored = await checkIgnoredPaths(
       repoPath,
       [issueCommandPath],
@@ -249,15 +249,15 @@ function ensureOrcaDirIgnored(repoPath: string): void {
   try {
     if (existsSync(gitignorePath)) {
       const content = readFileSync(gitignorePath, 'utf-8')
-      if (new RegExp(`^${escapeForRegExp(ORCA_DIR)}/?$`, 'm').test(content)) {
+      if (new RegExp(`^${escapeForRegExp(APIMES_STUDIO_DIR)}/?$`, 'm').test(content)) {
         return
       }
       const separator = content.endsWith('\n') ? '' : '\n'
-      writeFileSync(gitignorePath, `${content}${separator}${ORCA_DIR}\n`, 'utf-8')
+      writeFileSync(gitignorePath, `${content}${separator}${APIMES_STUDIO_DIR}\n`, 'utf-8')
     } else {
-      writeFileSync(gitignorePath, `${ORCA_DIR}\n`, 'utf-8')
+      writeFileSync(gitignorePath, `${APIMES_STUDIO_DIR}\n`, 'utf-8')
     }
   } catch {
-    console.warn(`[hooks] Could not update .gitignore to exclude ${ORCA_DIR}`)
+    console.warn(`[hooks] Could not update .gitignore to exclude ${APIMES_STUDIO_DIR}`)
   }
 }

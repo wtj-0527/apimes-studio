@@ -18,7 +18,7 @@ import {
 import { AgentBrowserBridgeTabs } from '../session-routing/agent-browser-bridge-tabs'
 import { assertRemoteCliBrowserAccess } from '../../../runtime/desktop-browser-bridge/remote-cli-browser-scope'
 import { assertExpectedPageUrlForStep } from '../../cdp/input/browser-expected-page-url'
-import { ORCA_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-session-name'
+import { APIMES_STUDIO_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-session-name'
 import {
   canSkipAgentBrowserSessionReset,
   waitForAgentBrowserSessionExit
@@ -49,7 +49,9 @@ export abstract class AgentBrowserBridgeExecution extends AgentBrowserBridgeTabs
   protected requireTargetWebContents(target: ResolvedBrowserCommandTarget): WebContents {
     const wc = this.getWebContents(target.webContentsId)
     if (!wc || wc.isDestroyed()) {
-      throw this.createPageUnavailableError(`${ORCA_TAB_SESSION_PREFIX}${target.browserPageId}`)
+      throw this.createPageUnavailableError(
+        `${APIMES_STUDIO_TAB_SESSION_PREFIX}${target.browserPageId}`
+      )
     }
     return wc
   }

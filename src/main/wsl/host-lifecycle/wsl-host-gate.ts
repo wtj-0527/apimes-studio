@@ -84,7 +84,7 @@ export async function configureWslHostsGate(facts: {
       }
   const state = wslHostsGateState()
   noteWslHostsServeOnly(state === 'serve-only')
-  // Children inherit ORCA_INTERNAL_WSL_HOSTS even when a block closed it; this tells them the truth.
+  // Children inherit APIMES_STUDIO_INTERNAL_WSL_HOSTS even when a block closed it; this tells them the truth.
   publishWslHostsGateState(process.env, state)
 }
 

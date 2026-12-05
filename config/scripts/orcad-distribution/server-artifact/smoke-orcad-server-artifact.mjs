@@ -101,7 +101,11 @@ function run(command, profile, { timeout = 30_000 } = {}) {
       encoding: 'utf8',
       timeout,
       stdio: ['ignore', 'pipe', fd],
-      env: { ...process.env, ORCA_USER_DATA_PATH: profile, ORCA_BACKGROUND_LAUNCH: '1' }
+      env: {
+        ...process.env,
+        APIMES_STUDIO_USER_DATA_PATH: profile,
+        APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+      }
     })
     return { ...result, stderr: readFileSync(log, 'utf8').slice(-4000) }
   } finally {

@@ -41,13 +41,13 @@ describe('Mes hosted services in a packaged build', () => {
   it('still honors explicitly configured self-hosted endpoints', () => {
     expect(
       getOrcaCloudAuthConfig({
-        ORCA_CLOUD_API_URL: 'https://login.example.com',
-        ORCA_CLOUD_CLIENT_ID: 'mes-desktop'
+        APIMES_STUDIO_CLOUD_API_URL: 'https://login.example.com',
+        APIMES_STUDIO_CLOUD_CLIENT_ID: 'mes-desktop'
       })
     ).toMatchObject({ configured: true, config: { apiBaseUrl: 'https://login.example.com' } })
-    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'https://push.example.com' })).toBe(
-      'https://push.example.com'
-    )
+    expect(
+      getOrcaPushGatewayUrl({ APIMES_STUDIO_PUSH_GATEWAY_URL: 'https://push.example.com' })
+    ).toBe('https://push.example.com')
   })
 })
 

@@ -7,7 +7,7 @@ import {
 } from '../assignment-store.js'
 import { openRelayDatabase, type RelayDatabase } from '../../database/database.js'
 
-const databaseUrl = process.env.ORCA_RELAY_TEST_POSTGRES_URL
+const databaseUrl = process.env.APIMES_STUDIO_RELAY_TEST_POSTGRES_URL
 const describePostgres = databaseUrl ? describe : describe.skip
 
 type RecoveryFixture = {

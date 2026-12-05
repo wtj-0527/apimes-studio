@@ -130,7 +130,7 @@ describe('the host list in an agent terminal', () => {
     expect(pane?.agent).toBe('claude')
     // Teammates start with the team's env, so the relay env they need is taken from the lead's.
     expect(teammateEnv(input.env)).toMatchObject({
-      ORCA_MCP_TOKEN: TOKEN,
+      APIMES_STUDIO_MCP_TOKEN: TOKEN,
       NO_PROXY: expect.stringContaining('127.0.0.1'),
       no_proxy: expect.stringContaining('127.0.0.1')
     })
@@ -150,7 +150,7 @@ describe('the host list in an agent terminal', () => {
     await withTerminalMcpServers(input, { relay, hostFolder })
     service.shareLeadMcpRelayEnv(input.env)
     expect(await teammateSplitEnv(service, team)).toMatchObject({
-      ORCA_MCP_TOKEN: TOKEN,
+      APIMES_STUDIO_MCP_TOKEN: TOKEN,
       NO_PROXY: expect.any(String)
     })
     // Another team's env, or one that only names this team, adds nothing to it.
@@ -162,11 +162,11 @@ describe('the host list in an agent terminal', () => {
       shimBin: null
     })
     other.shareLeadMcpRelayEnv({
-      ORCA_AGENT_TEAMS_TEAM_ID: otherTeam.teamId,
-      ORCA_AGENT_TEAMS_TOKEN: 'not-the-team-token',
-      ORCA_MCP_TOKEN: TOKEN
+      APIMES_STUDIO_AGENT_TEAMS_TEAM_ID: otherTeam.teamId,
+      APIMES_STUDIO_AGENT_TEAMS_TOKEN: 'not-the-team-token',
+      APIMES_STUDIO_MCP_TOKEN: TOKEN
     })
-    expect(await teammateSplitEnv(other, otherTeam)).not.toHaveProperty('ORCA_MCP_TOKEN')
+    expect(await teammateSplitEnv(other, otherTeam)).not.toHaveProperty('APIMES_STUDIO_MCP_TOKEN')
   })
 
   it('never puts a saved value or the relay token on the command line or in the launch file', async () => {
@@ -188,18 +188,18 @@ describe('the host list in an agent terminal', () => {
       keyed: {
         type: 'http',
         url: 'http://127.0.0.1:4100/mcp-servers/cred-keyed-1/mcp',
-        headers: { authorization: 'Bearer ${ORCA_MCP_TOKEN}' }
+        headers: { authorization: 'Bearer ${APIMES_STUDIO_MCP_TOKEN}' }
       },
       pg: {
         type: 'stdio',
         command: launcher,
         args: ['mcp', 'exec', 'id-pg-000001', '--agent', 'claude', '--workspace', 'repo-1::/r'],
-        env: { ORCA_USER_DATA_PATH: expect.any(String) }
+        env: { APIMES_STUDIO_USER_DATA_PATH: expect.any(String) }
       },
       plain: { type: 'http', url: 'https://plain.example.test/mcp' }
     })
     // The token rides only in the CLI's env, which neither history nor its config files keep.
-    expect(input.env.ORCA_MCP_TOKEN).toBe(TOKEN)
+    expect(input.env.APIMES_STUDIO_MCP_TOKEN).toBe(TOKEN)
     expect(JSON.stringify(input.env)).not.toContain('hunter2')
   })
 
@@ -239,7 +239,7 @@ describe('the host list in an agent terminal', () => {
       pg: {
         type: 'http',
         url: 'http://127.0.0.1:4100/mcp-processes/id-pg-000001/mcp',
-        headers: { authorization: 'Bearer ${ORCA_MCP_TOKEN}' }
+        headers: { authorization: 'Bearer ${APIMES_STUDIO_MCP_TOKEN}' }
       }
     })
     expect(config).not.toContain('hunter2')
@@ -256,7 +256,7 @@ describe('the host list in an agent terminal', () => {
     const input = launch('opencode2', 'opencode2 --model test')
     input.env = {
       PATH: '/usr/bin:/bin',
-      ORCA_OPENCODE_PLUGIN_API: 'v2',
+      APIMES_STUDIO_OPENCODE_PLUGIN_API: 'v2',
       OPENCODE_CONFIG_CONTENT: JSON.stringify({
         keep: true,
         mcp: { servers: { own: { type: 'remote', url: 'https://own.test/mcp' } } }
@@ -344,7 +344,7 @@ describe('the host list in an agent terminal', () => {
     codexInput.env = {
       PATH: '/usr/bin:/bin',
       CODEX_HOME: managedCodex,
-      ORCA_CODEX_HOME: managedCodex
+      APIMES_STUDIO_CODEX_HOME: managedCodex
     }
     const codexResult = await withTerminalMcpServers(codexInput, { relay, hostFolder: folder })
     expect(codexResult.command).toBe('codex')

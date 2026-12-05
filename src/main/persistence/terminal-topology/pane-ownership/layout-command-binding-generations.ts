@@ -1,7 +1,7 @@
 // Layout-owner commands and rollback advance generations only for changed bindings, excluding moves/removals.
 
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { collectLayoutLeafIdsInOrder } from '../../../../shared/workspace-layout/terminal-topology/terminal-pane-tree'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { bumpPtyBindingGeneration } from '../../loading-store/terminal-bindings/pty-binding-generations'
@@ -38,7 +38,7 @@ export function raisingBindingGenerations<T>(
   getSession: (hostId: ExecutionHostId) => WorkspaceSessionState,
   mutate: () => DurableProfileStateMutation<T>
 ): () => DurableProfileStateMutation<T> {
-  if (!ORCA_LAYOUT_OWNER_IS_MAIN) {
+  if (!LAYOUT_OWNER_IS_MAIN) {
     return mutate
   }
   return () => {

@@ -6,7 +6,7 @@ import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/c
 import { DurablePushStore } from './durable-push-store.js'
 
 export const durablePushTestDatabaseUrl =
-  process.env.ORCA_PUSH_DURABLE_TEST_POSTGRES_URL ?? process.env.ORCA_PUSH_TEST_DATABASE_URL
+  process.env.APIMES_STUDIO_PUSH_DURABLE_TEST_POSTGRES_URL ?? process.env.APIMES_STUDIO_PUSH_TEST_DATABASE_URL
 
 const cleanups: (() => Promise<void>)[] = []
 export async function cleanupDurablePushFixtures(): Promise<void> {

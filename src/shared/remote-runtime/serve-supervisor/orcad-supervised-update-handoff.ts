@@ -120,9 +120,9 @@ export function parseOrcadPendingActivationIntent(
 }
 
 /** Set on a foreground server child whose supervisor holds its IPC channel: losing it stops the child. */
-export const ORCA_SERVE_SUPERVISOR_IPC_ENV = 'ORCA_SERVE_SUPERVISOR_IPC'
+export const APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV = 'APIMES_STUDIO_SERVE_SUPERVISOR_IPC'
 /** Names the cutover a candidate belongs to; it serves nothing until that cutover commits. */
-export const ORCA_SERVE_CANDIDATE_TXN_ENV = 'ORCA_SERVE_CANDIDATE_TXN'
+export const APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV = 'APIMES_STUDIO_SERVE_CANDIDATE_TXN'
 export const ORCAD_SUPERVISOR_IPC_VERSION = '1'
 const SUPERVISOR_MESSAGE_TYPE = `${orcaIdPrefix()}serve-supervisor`
 

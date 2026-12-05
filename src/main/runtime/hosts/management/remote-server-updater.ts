@@ -24,7 +24,7 @@ type RemoteServerUpdaterAdapter = {
 let configuredInstallMode: RemoteServerUpdateInstallMode = 'unsupported-headless-serve'
 
 const unavailableSnapshot = (runtimeId: string): RemoteServerUpdaterSnapshot => ({
-  appVersion: process.env.ORCA_APP_VERSION ?? '0.0.0-dev',
+  appVersion: process.env.APIMES_STUDIO_APP_VERSION ?? '0.0.0-dev',
   runtimeId,
   support: {
     installMode: configuredInstallMode,

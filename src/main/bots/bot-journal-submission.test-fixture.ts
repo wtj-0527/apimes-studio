@@ -7,7 +7,7 @@ export const PERSON_SEND = {
   source: { kind: 'user' }
 } satisfies Partial<AgentJournalSubmission>
 /** Orca's own continue after a restart or a usage limit. */
-export const ORCA_SEND = { origin: 'host' } satisfies Partial<AgentJournalSubmission>
+export const APIMES_STUDIO_SEND = { origin: 'host' } satisfies Partial<AgentJournalSubmission>
 
 export function journalSubmission(
   fields: Pick<AgentJournalSubmission, 'clientMessageId'> & Partial<AgentJournalSubmission>

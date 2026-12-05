@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { ArtifactCollection } from './ArtifactCollection'
 import { RailPage } from '@/components/rail-page/RailPage'
 import { RailPageHeader, RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
@@ -45,7 +45,7 @@ export default function ArtifactsPage(): React.JSX.Element {
   const settings = useAppStore((state) => state.settings)
   // Claim publishing is blocked only after settings load; sharing requires explicit capability opt-in.
   const publishingBlockedByTeam = useOrcaTeamFeatureBlocked(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
   )
   const publishingBlocked = settings ? settings.artifactSharingEnabled !== true : false
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)

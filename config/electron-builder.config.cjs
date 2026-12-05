@@ -136,22 +136,22 @@ const {
 } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
 
 // Dev channels need release bundle ID/signature/notarization so Squirrel.Mac accepts updates and macOS retains app identity.
-const isMacHourly = process.env.ORCA_MAC_HOURLY === '1'
-const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
+const isMacHourly = process.env.APIMES_STUDIO_MAC_HOURLY === '1'
+const isMacAdhoc = process.env.APIMES_STUDIO_MAC_ADHOC === '1'
 // Keep Windows dev flags separate: mac flags enable hardened runtime/notarization/global signing, which would demand an unavailable Windows cert.
-const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
-const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
+const isWinHourly = process.env.APIMES_STUDIO_WIN_HOURLY === '1'
+const isWinAdhoc = process.env.APIMES_STUDIO_WIN_ADHOC === '1'
 const isWinDevChannel = isWinHourly || isWinAdhoc
-const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
-const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
+const isMacRelease = process.env.APIMES_STUDIO_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
+const isLinuxArm64Release = process.env.APIMES_STUDIO_LINUX_ARM64_RELEASE === '1'
 const localBuildVersion =
-  isMacRelease || isWinDevChannel ? undefined : process.env.ORCA_LOCAL_BUILD_VERSION
+  isMacRelease || isWinDevChannel ? undefined : process.env.APIMES_STUDIO_LOCAL_BUILD_VERSION
 const isHourlyChannel = isMacHourly || isWinHourly
 const isAdhocChannel = isMacAdhoc || isWinAdhoc
 const devChannelBuildVersion = isHourlyChannel
-  ? process.env.ORCA_HOURLY_BUILD_VERSION
+  ? process.env.APIMES_STUDIO_HOURLY_BUILD_VERSION
   : isAdhocChannel
-    ? process.env.ORCA_ADHOC_BUILD_VERSION
+    ? process.env.APIMES_STUDIO_ADHOC_BUILD_VERSION
     : undefined
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
@@ -303,7 +303,7 @@ const macUsageDescriptions = {
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
 // Developer ID team that signs every release-channel mac build.
-const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+const APIMES_STUDIO_MAC_TEAM_ID = '6CX3WHS9HZ'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -580,7 +580,7 @@ module.exports = {
       )
       await signMacStandaloneHelper(menuDeadKeyAddon, 'Menu dead-key guard', context.packager)
       const version = context.packager.appInfo.version
-      let commit = process.env.ORCA_BUILD_COMMIT || process.env.GITHUB_SHA || 'unknown'
+      let commit = process.env.APIMES_STUDIO_BUILD_COMMIT || process.env.GITHUB_SHA || 'unknown'
       if (commit === 'unknown') {
         try {
           commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
@@ -1090,7 +1090,7 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
       ? await packager.codeSigningInfo.value
       : null
   const identity =
-    process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
+    process.env.APIMES_STUDIO_COMPUTER_MACOS_SIGN_IDENTITY ??
     process.env.CSC_NAME ??
     findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
     (isMacRelease ? null : '-')
@@ -1135,7 +1135,7 @@ async function packageMacTerminalHost(appPath, context) {
     appPath,
     arch,
     usageDescriptions: macUsageDescriptions,
-    expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : null
+    expectedTeamId: isMacRelease ? APIMES_STUDIO_MAC_TEAM_ID : null
   })
   const rustHostPaths = await buildMacRustTerminalHost({
     appPath,
@@ -1151,7 +1151,7 @@ async function packageMacTerminalHost(appPath, context) {
       appPath,
       arch,
       usageDescriptions: macUsageDescriptions,
-      expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : null
+      expectedTeamId: isMacRelease ? APIMES_STUDIO_MAC_TEAM_ID : null
     })
   }
 }

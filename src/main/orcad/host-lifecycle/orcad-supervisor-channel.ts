@@ -1,7 +1,7 @@
 /** A supervised foreground server's side of its supervisor's IPC channel. Losing the channel ends this process; a candidate serves nothing until its cutover commits. */
 import {
-  ORCA_SERVE_CANDIDATE_TXN_ENV,
-  ORCA_SERVE_SUPERVISOR_IPC_ENV,
+  APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
+  APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
   ORCAD_SUPERVISOR_IPC_VERSION,
   orcadSupervisorMessage,
   parseOrcadSupervisorMessage,
@@ -93,11 +93,11 @@ export function takeOrcadSupervisorChannel(host: SupervisedProcess = process): {
   armed: () => Promise<void>
 } {
   owned =
-    host.env[ORCA_SERVE_SUPERVISOR_IPC_ENV] === ORCAD_SUPERVISOR_IPC_VERSION &&
+    host.env[APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV] === ORCAD_SUPERVISOR_IPC_VERSION &&
     typeof host.send === 'function'
-  const txn = host.env[ORCA_SERVE_CANDIDATE_TXN_ENV]
-  delete host.env[ORCA_SERVE_SUPERVISOR_IPC_ENV]
-  delete host.env[ORCA_SERVE_CANDIDATE_TXN_ENV]
+  const txn = host.env[APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]
+  delete host.env[APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]
+  delete host.env[APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]
   candidate = owned && txn ? new OrcadCandidateCommit(txn, host) : null
   return { owned, armed: () => candidate?.armed() ?? Promise.resolve() }
 }

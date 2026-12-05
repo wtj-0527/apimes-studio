@@ -172,9 +172,11 @@ export function buildLinearCurrentContext(
   return {
     remote,
     ...(remote ? {} : { cwd }),
-    ...(process.env.ORCA_WORKTREE_ID ? { worktreeId: process.env.ORCA_WORKTREE_ID } : {}),
-    ...(process.env.ORCA_TERMINAL_HANDLE
-      ? { terminalHandle: process.env.ORCA_TERMINAL_HANDLE }
+    ...(process.env.APIMES_STUDIO_WORKTREE_ID
+      ? { worktreeId: process.env.APIMES_STUDIO_WORKTREE_ID }
+      : {}),
+    ...(process.env.APIMES_STUDIO_TERMINAL_HANDLE
+      ? { terminalHandle: process.env.APIMES_STUDIO_TERMINAL_HANDLE }
       : {})
   }
 }

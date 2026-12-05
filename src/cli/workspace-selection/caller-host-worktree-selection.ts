@@ -25,7 +25,9 @@ function isFolderRow(row: CatalogRow): boolean {
 export function getCallerWorkspaceIds(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): string[] {
-  return [env.ORCA_WORKTREE_ID, env.ORCA_WORKSPACE_ID].flatMap((id) => id?.trim() || [])
+  return [env.APIMES_STUDIO_WORKTREE_ID, env.APIMES_STUDIO_WORKSPACE_ID].flatMap(
+    (id) => id?.trim() || []
+  )
 }
 
 type CallerWorkspace = string | readonly string[] | undefined
@@ -170,7 +172,7 @@ export function selectEnclosingWorktreeSelectionOnHost(
           purpose === 'orchestration-caller'
             ? [
                 'This command needs your own caller identity; selecting a target workspace cannot supply it.',
-                'Run the command in your own live Orca terminal with ORCA_TERMINAL_HANDLE preserved.'
+                'Run the command in your own live Orca terminal with APIMES_STUDIO_TERMINAL_HANDLE preserved.'
               ]
             : [
                 'Inspect a chosen workspace with `orca worktree show --worktree <selector> --json`.',
@@ -239,7 +241,7 @@ export function selectWorktreeCreateCwdContext(
 ): { parentWorktree?: HostScopedWorktreeSelection; parentAmbiguous?: true; repoId?: string } {
   const hostId = getCallerExecutionHostId()
   const repoId = inferRepo
-    ? selectEnclosingRepoOnHost(catalog, cwd, hostId, process.env.ORCA_WORKTREE_ID)
+    ? selectEnclosingRepoOnHost(catalog, cwd, hostId, process.env.APIMES_STUDIO_WORKTREE_ID)
     : undefined
   const owners = inferParent
     ? enclosingWorkspaceOwners(catalog, cwd, hostId, getCallerWorkspaceIds())
@@ -275,7 +277,7 @@ export function selectCallerTerminalWorkspace(
   catalog: readonly CatalogRow[],
   hostId: ExecutionHostId
 ): string | undefined {
-  const worktreeId = process.env.ORCA_WORKTREE_ID
+  const worktreeId = process.env.APIMES_STUDIO_WORKTREE_ID
   const trimmed = worktreeId?.trim()
   if (isFloatingWorkspaceId(worktreeId)) {
     return undefined
@@ -290,7 +292,9 @@ export function selectCallerTerminalWorkspace(
     }
     return scoped
   }
-  return [trimmed, process.env.ORCA_WORKSPACE_ID?.trim()].find((id) => id?.startsWith('folder:'))
+  return [trimmed, process.env.APIMES_STUDIO_WORKSPACE_ID?.trim()].find((id) =>
+    id?.startsWith('folder:')
+  )
 }
 
 export async function resolveCallerPaneWorktreeSelector(

@@ -22,7 +22,7 @@ import {
 import {
   groupAgentSessionMcpServers,
   uncheckedOrcaMcpServerIds,
-  ORCA_MCP_SOURCE,
+  APIMES_STUDIO_MCP_SOURCE,
   withOrcaMcpProblems
 } from '../../../../../shared/agent-session/view/agent-session-mcp-server-presentation'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../../../shared/mcp-servers/mcp-servers'
@@ -335,7 +335,7 @@ function McpTrayList({
   const atRest = isTrayAtRest(state)
   const groups = groupAgentSessionMcpServers(state.servers)
   // Orca's group sits above the agent's own, so the list grows to keep them in view.
-  const tall = groups.some((group) => group.source === ORCA_MCP_SOURCE)
+  const tall = groups.some((group) => group.source === APIMES_STUDIO_MCP_SOURCE)
   return (
     <div
       className={cn(

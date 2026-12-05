@@ -10,9 +10,9 @@ fi
 
 ((EUID == 0)) || { echo 'FAIL: PID namespace assertion requires container root' >&2; exit 1; }
 
-remove_state_dir_on_exit=${ORCA_STARTUP_STATE_DIR_CLEANUP:-0}
-if [[ -n "${ORCA_STARTUP_STATE_DIR:-}" ]]; then
-  state_dir=$ORCA_STARTUP_STATE_DIR
+remove_state_dir_on_exit=${APIMES_STUDIO_STARTUP_STATE_DIR_CLEANUP:-0}
+if [[ -n "${APIMES_STUDIO_STARTUP_STATE_DIR:-}" ]]; then
+  state_dir=$APIMES_STUDIO_STARTUP_STATE_DIR
 else
   if ! state_dir=$(mktemp -d /tmp/orca-appimage-startup.XXXXXX); then
     echo 'FAIL: unable to create the AppImage startup state directory' >&2
@@ -167,7 +167,7 @@ cleanup() {
   local status=$?
   trap - EXIT
   if [[ -n "$terminal_handle" && -x "$bundled_cli" ]]; then
-    ORCA_USER_DATA_PATH="$profile" timeout 15s "$bundled_cli" terminal close \
+    APIMES_STUDIO_USER_DATA_PATH="$profile" timeout 15s "$bundled_cli" terminal close \
       --terminal "$terminal_handle" --json >/dev/null 2>&1 || true
   fi
   if identity_alive "$launcher_pid" "$launcher_start_ticks"; then
@@ -202,24 +202,24 @@ export XDG_DATA_HOME="$state_dir/data"
 export XDG_STATE_HOME="$state_dir/state"
 export CODEX_HOME="$HOME/.codex"
 export CLAUDE_CONFIG_DIR="$HOME/.claude"
-export ORCA_E2E_HOME_DIR="$HOME"
-export ORCA_E2E_USER_DATA_DIR="$profile"
-export ORCA_BACKGROUND_LAUNCH=1
-export ORCA_DISABLE_MACOS_LOGIN_SHELL=1
+export APIMES_STUDIO_E2E_HOME_DIR="$HOME"
+export APIMES_STUDIO_E2E_USER_DATA_DIR="$profile"
+export APIMES_STUDIO_BACKGROUND_LAUNCH=1
+export APIMES_STUDIO_DISABLE_MACOS_LOGIN_SHELL=1
 # The desktop must produce these values itself for its packaged PTY.
-unset ORCA_CLI_COMMAND ORCA_USER_DATA_PATH
+unset APIMES_STUDIO_CLI_COMMAND APIMES_STUDIO_USER_DATA_PATH
 export XDG_CONFIG_HOME="$state_dir/config"
 export XDG_CACHE_HOME="$state_dir/cache"
 export XDG_RUNTIME_DIR="$state_dir/runtime"
 export LIBGL_ALWAYS_SOFTWARE=1
-export ORCA_STARTUP_DIAGNOSTICS=1
+export APIMES_STUDIO_STARTUP_DIAGNOSTICS=1
 ulimit -c 0
 
 [[ -r "$appimage" ]] || { echo "FAIL: AppImage is not readable: $appimage" >&2; exit 1; }
 [[ -x "$appimage" ]] || { echo "FAIL: AppImage is not executable: $appimage" >&2; exit 1; }
 
 appimage_args=(--appimage-extract-and-run)
-if [[ -c /dev/fuse && ${ORCA_STARTUP_APPIMAGE_EXTRACT_AND_RUN:-0} != 1 ]]; then
+if [[ -c /dev/fuse && ${APIMES_STUDIO_STARTUP_APPIMAGE_EXTRACT_AND_RUN:-0} != 1 ]]; then
   appimage_args=()
 fi
 printf 'AppImage desktop launch mode: %s\n' "${appimage_args[*]:-fuse}"
@@ -274,7 +274,7 @@ while ((SECONDS < deadline)); do
   if read -r runtime_pid runtime_id < <(jq -er '[.pid, .runtimeId] | @tsv' \
       "$profile/orca-runtime.json" 2>/dev/null) &&
     [[ "$runtime_pid" =~ ^[1-9][0-9]*$ && -n "$runtime_id" ]] &&
-    ORCA_USER_DATA_PATH="$profile" timeout --kill-after=1s 2s "$bundled_cli" status --json \
+    APIMES_STUDIO_USER_DATA_PATH="$profile" timeout --kill-after=1s 2s "$bundled_cli" status --json \
       > "$state_dir/readiness-status.json" 2> "$state_dir/readiness-status.stderr" &&
     jq -e --arg id "$runtime_id" \
       '.ok == true and .result.runtime.reachable == true and .result.runtime.runtimeId == $id' \
@@ -303,7 +303,7 @@ if ! timeout --kill-after=5s 10s "${namespace_command[@]}" true 2> "$state_dir/p
   fi
   namespace_command=("$bwrap_path" --unshare-pid --bind / / --proc /proc --die-with-parent --)
 fi
-ORCA_USER_DATA_PATH="$profile" timeout --kill-after=5s 30s "${namespace_command[@]}" \
+APIMES_STUDIO_USER_DATA_PATH="$profile" timeout --kill-after=5s 30s "${namespace_command[@]}" \
   bash -euc '
     [[ $(readlink /proc/self/ns/pid) != "$4" ]]
     [[ ! -e "/proc/$1" ]]
@@ -323,13 +323,13 @@ git init --quiet "$repo"
 git -C "$repo" -c user.name=DesktopOracle -c user.email=desktop-oracle@example.invalid \
   commit --quiet --allow-empty -m 'Initialize scratch repository'
 cli() {
-  ORCA_USER_DATA_PATH="$profile" timeout 30s "$bundled_cli" "$@" --json
+  APIMES_STUDIO_USER_DATA_PATH="$profile" timeout 30s "$bundled_cli" "$@" --json
 }
 cli repo add --path "$repo" > "$state_dir/repo-add.json"
 # Only the real terminal shell expands the two public path variables; no inherited override.
 cat > "$HOME/desktop-oracle-env.sh" <<'TERMINAL_SCRIPT'
 #!/usr/bin/env bash
-printf '%s\n' "$ORCA_CLI_COMMAND" "$ORCA_USER_DATA_PATH" > "$HOME/desktop-oracle-env.txt"
+printf '%s\n' "$APIMES_STUDIO_CLI_COMMAND" "$APIMES_STUDIO_USER_DATA_PATH" > "$HOME/desktop-oracle-env.txt"
 exec bash --noprofile --norc
 TERMINAL_SCRIPT
 if ! cli terminal create --worktree "path:$repo" \
@@ -358,7 +358,7 @@ if [[ ${#terminal_env[@]} != 2 || ${terminal_env[0]} != "$shim" || ${terminal_en
 fi
 jq -cn --slurpfile created "$state_dir/terminal-create.json" \
   --arg command "${terminal_env[0]}" --arg profile "${terminal_env[1]}" \
-  '{assertion:"packaged-terminal-owning-cli", terminal:$created[0].result.terminal.handle, ptyId:$created[0].result.terminal.ptyId, ORCA_CLI_COMMAND:$command, ORCA_USER_DATA_PATH:$profile}'
+  '{assertion:"packaged-terminal-owning-cli", terminal:$created[0].result.terminal.handle, ptyId:$created[0].result.terminal.ptyId, APIMES_STUDIO_CLI_COMMAND:$command, APIMES_STUDIO_USER_DATA_PATH:$profile}'
 
 collect_process_tree
 xvfb_pids=()

@@ -4,7 +4,7 @@ import { app, ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { spawnDetachedWithoutInheritance } from '@orca/process-host/isolated-detached-spawn'
 import {
-  ORCA_UNINSTALL_STEPS,
+  APIMES_STUDIO_UNINSTALL_STEPS,
   type OrcaUninstallFinishAction,
   type OrcaUninstallPlan,
   type OrcaUninstallRunStepArgs
@@ -88,7 +88,7 @@ export function registerOrcaUninstallHandlers(
   ipc.handle(
     'orcaUninstall:runStep',
     async (_event, args: OrcaUninstallRunStepArgs): Promise<OrcaUninstallPlan> => {
-      if (!ORCA_UNINSTALL_STEPS.includes(args?.step)) {
+      if (!APIMES_STUDIO_UNINSTALL_STEPS.includes(args?.step)) {
         throw new Error(`Unknown uninstall step: ${String(args?.step)}`)
       }
       const only = Array.isArray(args.only)

@@ -34,7 +34,7 @@ import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-sy
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 type CodexAccountRegistrationDependencies = {
   store: Store
@@ -51,7 +51,7 @@ type CodexAccountRegistrationDependencies = {
   login: (managedHomePath: string) => Promise<void>
 }
 
-const REAUTH_STAGING_DIR_NAME = `${ORCA_DOT}-reauth-login`
+const REAUTH_STAGING_DIR_NAME = `${APIMES_STUDIO_DOT}-reauth-login`
 
 function removeStagingHome(stagingHomePath: string): void {
   rmSync(stagingHomePath, {

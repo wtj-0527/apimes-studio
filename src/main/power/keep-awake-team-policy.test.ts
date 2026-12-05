@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import {
   initializeActiveTeamProfile,
   observeActiveTeamSession
@@ -28,7 +28,9 @@ function setTeamKeepAwakeFlag(allowed: boolean | undefined): void {
     capabilities: {
       flags: {
         team_settings: true,
-        ...(allowed === undefined ? {} : { [ORCA_CLOUD_TEAM_POLICY_FLAGS.keepAwake]: allowed })
+        ...(allowed === undefined
+          ? {}
+          : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.keepAwake]: allowed })
       },
       teamPolicy: { orgIds: ['org_1'] },
       refreshedAt: 1

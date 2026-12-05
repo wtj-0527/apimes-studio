@@ -9,7 +9,7 @@ import { settleTerminalPaneRecovery } from '../render-health/recovery/terminal-p
 import type { ConnectPanePtySession } from './connect-pane-pty-session'
 
 export function initializePaneConnectionContext(session: ConnectPanePtySession): void {
-  // Inject opaque ORCA_PANE_KEY matching tabId:leafId so global hooks can attribute callbacks without cwd lookup.
+  // Inject opaque APIMES_STUDIO_PANE_KEY matching tabId:leafId so global hooks can attribute callbacks without cwd lookup.
   session.state = useAppStore.getState()
   session.parsedWorkspaceKey = parseWorkspaceKey(session.deps.worktreeId)
   session.restoredPtyIdForTransport =
@@ -28,17 +28,17 @@ export function initializePaneConnectionContext(session: ConnectPanePtySession):
     session.restoredPtyIdForTransport
   )
   session.folderWorkspace = session.ownerContext.folderWorkspace
-  session.workspaceEnv = { ORCA_WORKSPACE_ID: session.deps.worktreeId }
+  session.workspaceEnv = { APIMES_STUDIO_WORKSPACE_ID: session.deps.worktreeId }
   if (session.folderWorkspace) {
-    session.workspaceEnv.ORCA_PROJECT_GROUP_ID = session.folderWorkspace.projectGroupId
-    session.workspaceEnv.ORCA_WORKSPACE_ROOT = session.folderWorkspace.folderPath
+    session.workspaceEnv.APIMES_STUDIO_PROJECT_GROUP_ID = session.folderWorkspace.projectGroupId
+    session.workspaceEnv.APIMES_STUDIO_WORKSPACE_ROOT = session.folderWorkspace.folderPath
   }
   session.paneIdentityEnv = {
     ...session.workspaceEnv,
-    ORCA_PANE_KEY: session.cacheKey,
-    ORCA_TAB_ID: session.deps.tabId,
-    ORCA_WORKTREE_ID: session.deps.worktreeId,
-    ...(session.launchToken ? { ORCA_AGENT_LAUNCH_TOKEN: session.launchToken } : {})
+    APIMES_STUDIO_PANE_KEY: session.cacheKey,
+    APIMES_STUDIO_TAB_ID: session.deps.tabId,
+    APIMES_STUDIO_WORKTREE_ID: session.deps.worktreeId,
+    ...(session.launchToken ? { APIMES_STUDIO_AGENT_LAUNCH_TOKEN: session.launchToken } : {})
   }
   session.paneEnv = {
     ...session.paneStartup?.env,

@@ -289,7 +289,7 @@ export function agentMcpServerMergeKey(configName: string, server: BotToolServer
   )
 }
 
-const ORCA_LAUNCHER = /(^|[\\/])orca(-[a-z]+)?(\.(cmd|exe))?$/i
+const APIMES_STUDIO_LAUNCHER = /(^|[\\/])orca(-[a-z]+)?(\.(cmd|exe))?$/i
 
 /** Whether the server runs Orca's own `orca mcp connect` / `orca mcp exec` bridge command. */
 export function hasOrcaBridgeCommand(server: BotToolServer): boolean {
@@ -299,7 +299,7 @@ export function hasOrcaBridgeCommand(server: BotToolServer): boolean {
   const words = [server.command, ...server.args]
   return words.some(
     (word, index) =>
-      ORCA_LAUNCHER.test(word) &&
+      APIMES_STUDIO_LAUNCHER.test(word) &&
       words[index + 1] === 'mcp' &&
       (words[index + 2] === 'connect' || words[index + 2] === 'exec')
   )
@@ -313,5 +313,5 @@ export function isOrcaOwnedAgentMcpServer(server: BotToolServer): boolean {
   if ('url' in server) {
     return false
   }
-  return server.env?.ORCA_USER_DATA_PATH !== undefined || hasOrcaBridgeCommand(server)
+  return server.env?.APIMES_STUDIO_USER_DATA_PATH !== undefined || hasOrcaBridgeCommand(server)
 }

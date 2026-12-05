@@ -42,7 +42,7 @@ import {
   WORKTREE_TRASH_SWEEP_FALLBACK_MS
 } from './desktop-core-deferred-maintenance'
 import { logStartupMilestone } from '../startup/diagnostics/startup-diagnostics'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import { repairDuplicatePtyPanesOnStart } from '../runtime/terminal/identity/moved-pane-owner-rekey'
 import { DEFAULT_RPC_DISPATCH_CONFIG } from '../runtime/rpc/methods/eager-rpc-method-registry'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
@@ -148,7 +148,7 @@ async function sweepOrphanedAgentBrowserSessionsIfPresent(
   userDataPath: string,
   ensureBridge: () => Promise<AgentBrowserBridge | null>
 ): Promise<void> {
-  if (process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP === '1') {
+  if (process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP === '1') {
     return
   }
   const socketDir = getOwnedAgentBrowserSocketDirectory({
@@ -243,7 +243,7 @@ export async function composeDesktopCore(
   core.rendererCheckpoint = createRendererShutdownCheckpointService(
     store,
     (session) => runtime.quitResumeRecordsFor(session),
-    ORCA_LAYOUT_OWNER_IS_MAIN
+    LAYOUT_OWNER_IS_MAIN
       ? (session, partition) => runtime.shutdownReconnectFactsFor(session, partition)
       : undefined
   )
@@ -319,7 +319,7 @@ export async function composeDesktopCore(
   }
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.
-  if (ORCA_LAYOUT_OWNER_IS_MAIN) {
+  if (LAYOUT_OWNER_IS_MAIN) {
     await repairDuplicatePtyPanesOnStart(store, runtime)
   }
   logStartupMilestone('services-initialized')

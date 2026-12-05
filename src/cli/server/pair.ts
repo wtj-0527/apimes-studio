@@ -22,7 +22,7 @@ import { escapeTerminalControlCharacters } from '../../shared/terminal/output/te
 async function callerTerminal(
   client: RuntimeClient
 ): Promise<Pick<PairingCreateOfferParams, 'callerTerminalHandle'>> {
-  const handle = process.env.ORCA_TERMINAL_HANDLE
+  const handle = process.env.APIMES_STUDIO_TERMINAL_HANDLE
   if (!handle) {
     return {}
   }

@@ -4,8 +4,8 @@ import { getLegacyOpenCodeTuiSource } from '../opencode/status-hooks/plugin-sour
 
 export function getOpenCode2ModuleSource(pluginID: string, expectedAgent: string): string[] {
   return [
-    `const ORCA_TUI_PLUGIN_ENTRY = new URL("./${openCodeTuiPluginDirName(`${pluginID}.js`)}/tui.js", import.meta.url);`,
-    `const ORCA_STATUS_AGENT = "${expectedAgent}";`,
+    `const APIMES_STUDIO_TUI_PLUGIN_ENTRY = new URL("./${openCodeTuiPluginDirName(`${pluginID}.js`)}/tui.js", import.meta.url);`,
+    `const APIMES_STUDIO_STATUS_AGENT = "${expectedAgent}";`,
     ...getLegacyOpenCodeTuiSource(),
     ...getOpenCode2SetupSource()
   ]
@@ -64,7 +64,7 @@ async function tuiReportsPaneLifecycle() {
   try {
     const { statSync } = await import("node:fs");
     // Older SSH installers may omit the TUI copy; retain server reporting as fallback.
-    return statSync(ORCA_TUI_PLUGIN_ENTRY).isFile();
+    return statSync(APIMES_STUDIO_TUI_PLUGIN_ENTRY).isFile();
   } catch {
     return false;
   }

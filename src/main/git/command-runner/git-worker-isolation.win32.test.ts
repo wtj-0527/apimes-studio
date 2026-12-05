@@ -31,16 +31,16 @@ it.skipIf(process.platform !== 'win32')(
       })
       const {
         ELECTRON_RUN_AS_NODE: _runAsNode,
-        ORCA_CHILD_PROCESS_WORKER_DISABLED: _workerDisabled,
+        APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED: _workerDisabled,
         ...env
       } = process.env
       const result = await runProcess({
         program: electron,
         args: [join(directory, 'git-isolation.js'), process.execPath, directory],
-        env: { ...env, ORCA_BACKGROUND_LAUNCH: '1' },
+        env: { ...env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' },
         timeoutMs: 20_000
       })
-      if (process.env.ORCA_MEASURE_WINDOWS_GIT_STARTUP === '1') {
+      if (process.env.APIMES_STUDIO_MEASURE_WINDOWS_GIT_STARTUP === '1') {
         console.info(result.stdout.trim())
       }
       expect(result.code, result.stderr || result.stdout).toBe(0)

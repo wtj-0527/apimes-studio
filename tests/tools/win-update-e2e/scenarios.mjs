@@ -207,8 +207,8 @@ function startAppLeftover() {
     {
       env: {
         ...env,
-        ORCA_E2E_USER_DATA_DIR: mkdtempSync(path.join(work, 'leftover-profile-')),
-        ORCA_BACKGROUND_LAUNCH: '1'
+        APIMES_STUDIO_E2E_USER_DATA_DIR: mkdtempSync(path.join(work, 'leftover-profile-')),
+        APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
       },
       detached: true,
       stdio: 'ignore',
@@ -491,7 +491,7 @@ const scenarios = {
         [],
         {
           leftover,
-          extraEnv: { ORCA_E2E_NSIS_TRACE: trace },
+          extraEnv: { APIMES_STUDIO_E2E_NSIS_TRACE: trace },
           during: () => interactiveWithDialog(press, leftover),
           expect:
             press === 'cancel'
@@ -509,7 +509,7 @@ const scenarios = {
       ['/S'],
       {
         leftover,
-        extraEnv: { ORCA_E2E_NSIS_TRACE: trace },
+        extraEnv: { APIMES_STUDIO_E2E_NSIS_TRACE: trace },
         expect: all(checks.ok, checks.leftoverEnded)
       }
     )

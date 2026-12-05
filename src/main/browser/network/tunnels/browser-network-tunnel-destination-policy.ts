@@ -4,7 +4,7 @@ import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os'
 
 /** Host-side escape hatch: `1` restores the unrestricted pre-policy behavior. */
 export const BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS_ENV =
-  'ORCA_BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS'
+  'APIMES_STUDIO_BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS'
 export const BROWSER_TUNNEL_DESTINATION_BLOCKED = 'destination_blocked'
 
 // not_loopback: a paired port forward named a host off the server's own loopback.

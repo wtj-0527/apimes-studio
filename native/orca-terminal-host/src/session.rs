@@ -306,7 +306,7 @@ impl PtySession {
         let pane_key = req
             .env
             .as_ref()
-            .and_then(|env| env.get("ORCA_PANE_KEY").cloned());
+            .and_then(|env| env.get("APIMES_STUDIO_PANE_KEY").cloned());
         let build_command = |program: &str, args: &[String]| {
             let mut cmd = CommandBuilder::new(program);
             for arg in args {
@@ -1741,7 +1741,7 @@ fn resolve_shell(
                         _ => None,
                     })
             })
-            .or_else(|| std::env::var("ORCA_TERMINAL_WINDOWS_SHELL").ok())
+            .or_else(|| std::env::var("APIMES_STUDIO_TERMINAL_WINDOWS_SHELL").ok())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "powershell.exe".to_string());
         let (shell, args) = resolve_windows_shell_command_args(

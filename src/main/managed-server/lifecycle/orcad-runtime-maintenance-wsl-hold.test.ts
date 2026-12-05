@@ -79,7 +79,7 @@ function fakeHoldChild() {
     child.emit('close', 0, null)
   })
   child.stdin.resume()
-  setImmediate(() => child.stdout.write('ORCA_WSL_SSH_UPGRADE_READY\n'))
+  setImmediate(() => child.stdout.write('APIMES_STUDIO_WSL_SSH_UPGRADE_READY\n'))
   return child
 }
 

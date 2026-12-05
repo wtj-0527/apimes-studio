@@ -16,7 +16,7 @@ To reproduce the native fault without showing or focusing a window:
 
 ```sh
 clang -fobjc-arc -framework AppKit native/macos-menu-dead-key/probe-menu-dead-key.m -o /tmp/orca-dead-key-probe
-ORCA_BACKGROUND_LAUNCH=1 /tmp/orca-dead-key-probe
+APIMES_STUDIO_BACKGROUND_LAUNCH=1 /tmp/orca-dead-key-probe
 ```
 
 The unguarded probe exits 42 with `characterAtIndex:` out of bounds. The automated

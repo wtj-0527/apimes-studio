@@ -36,7 +36,7 @@ export function resetRustSidecarStateForTest(): void {
 }
 
 function isRustSidecarEnabled(): boolean {
-  return process.env.ORCA_USE_RUST_WATCHER !== '0'
+  return process.env.APIMES_STUDIO_USE_RUST_WATCHER !== '0'
 }
 
 export function rustSidecarCandidates(
@@ -87,8 +87,8 @@ export function awaitRustSidecarProbe(): Promise<string | null> {
   if (!isRustSidecarEnabled() || rustSidecarDisabledAfterFailure) {
     return Promise.resolve(null)
   }
-  if (process.env.ORCA_SIDECAR_BIN) {
-    return Promise.resolve(process.env.ORCA_SIDECAR_BIN)
+  if (process.env.APIMES_STUDIO_SIDECAR_BIN) {
+    return Promise.resolve(process.env.APIMES_STUDIO_SIDECAR_BIN)
   }
   return startRustSidecarProbe()
 }
@@ -101,8 +101,8 @@ function resolveRustSidecarPath(allowRustSidecar: boolean): string | null {
   if (!allowRustSidecar || !isRustSidecarEnabled() || rustSidecarDisabledAfterFailure) {
     return null
   }
-  if (process.env.ORCA_SIDECAR_BIN) {
-    return process.env.ORCA_SIDECAR_BIN
+  if (process.env.APIMES_STUDIO_SIDECAR_BIN) {
+    return process.env.APIMES_STUDIO_SIDECAR_BIN
   }
   startRustSidecarProbe()
   return probedRustSidecarPath
@@ -115,7 +115,7 @@ function forkNodeWatcherChild(entryPath: string, canaryDir: string | null): Chil
       ...process.env,
       ELECTRON_RUN_AS_NODE: '1',
       ...(isBunCompiledExecutable() ? { BUN_BE_BUN: '1' } : {}),
-      ...(canaryDir ? { ORCA_WATCHER_CANARY_DIR: canaryDir } : {})
+      ...(canaryDir ? { APIMES_STUDIO_WATCHER_CANARY_DIR: canaryDir } : {})
     },
     ...(process.platform === 'win32' ? { windowsHide: true } : {})
   })
@@ -145,7 +145,7 @@ export function launchWatcherChild(
           stdio: ['pipe', 'pipe', 'pipe'],
           env: {
             ...process.env,
-            ...(canaryDir ? { ORCA_WATCHER_CANARY_DIR: canaryDir } : {})
+            ...(canaryDir ? { APIMES_STUDIO_WATCHER_CANARY_DIR: canaryDir } : {})
           },
           ...(process.platform === 'win32' ? { windowsHide: true } : {})
         })
@@ -185,7 +185,7 @@ export function launchWatcherChild(
   child.stdout?.on('error', () => undefined)
   child.stderr?.on('error', () => undefined)
 
-  const faultHarnessPidFile = process.env.ORCA_WATCHER_CHILD_PID_FILE
+  const faultHarnessPidFile = process.env.APIMES_STUDIO_WATCHER_CHILD_PID_FILE
   if (faultHarnessPidFile && child.pid) {
     try {
       // Exclusive creation keeps a leaked harness path from overwriting an existing file.

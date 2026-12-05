@@ -26,7 +26,7 @@ it('defines the agent wrappers in the Windows gate before running the startup co
     'utf16le'
   )
   expect(gate).toMatch(
-    /Invoke-Expression \$wrappers; Remove-Item Env:ORCA_SEQUENCED_STARTUP_SCRIPT .*Invoke-Expression \$startup/s
+    /Invoke-Expression \$wrappers; Remove-Item Env:APIMES_STUDIO_SEQUENCED_STARTUP_SCRIPT .*Invoke-Expression \$startup/s
   )
 })
 
@@ -50,7 +50,7 @@ it.skipIf(process.platform !== 'win32')(
         platform: 'windows'
       })
       const env = Object.fromEntries(
-        Object.entries(process.env).filter(([key]) => !key.startsWith('ORCA_'))
+        Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))
       )
       const pathKey = Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH'
       Object.assign(env, sequenced.startupEnv, {

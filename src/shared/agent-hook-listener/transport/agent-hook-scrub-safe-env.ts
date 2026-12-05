@@ -1,14 +1,14 @@
 /** DSH0.1.5-rc.1 and Claude2.1.310 (CLAUDE_CODE_SUBPROCESS_ENV_SCRUB) scrub KEY/TOKEN/SECRET/PASSWORD names, including pane identity. Use scrub-safe aliases without replacing canonical names. */
 
-/** Alias for `ORCA_PANE_KEY`. */
-export const ORCA_SCRUB_SAFE_PANE_ENV = 'ORCA_AGENT_PANE' as const
+/** Alias for `APIMES_STUDIO_PANE_KEY`. */
+export const APIMES_STUDIO_SCRUB_SAFE_PANE_ENV = 'APIMES_STUDIO_AGENT_PANE' as const
 
-/** Alias for `ORCA_AGENT_LAUNCH_TOKEN`. */
-export const ORCA_SCRUB_SAFE_LAUNCH_ENV = 'ORCA_AGENT_LAUNCH' as const
+/** Alias for `APIMES_STUDIO_AGENT_LAUNCH_TOKEN`. */
+export const APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV = 'APIMES_STUDIO_AGENT_LAUNCH' as const
 
 const ALIASES: readonly (readonly [source: string, alias: string])[] = [
-  ['ORCA_PANE_KEY', ORCA_SCRUB_SAFE_PANE_ENV],
-  ['ORCA_AGENT_LAUNCH_TOKEN', ORCA_SCRUB_SAFE_LAUNCH_ENV]
+  ['APIMES_STUDIO_PANE_KEY', APIMES_STUDIO_SCRUB_SAFE_PANE_ENV],
+  ['APIMES_STUDIO_AGENT_LAUNCH_TOKEN', APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV]
 ]
 
 /** Drop aliases whose source is absent so inherited parent identity cannot claim this pane's hooks. */

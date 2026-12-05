@@ -18,10 +18,10 @@ This discovery stub loads the version-matched guide from the Orca executable use
 
 Choose the executable once and reuse it for every later command:
 
-- If the `ORCA_CLI_COMMAND` environment variable is set, use its value. Orca exports it
+- If the `APIMES_STUDIO_CLI_COMMAND` environment variable is set, use its value. Orca exports it
   in sessions it starts when it knows their executable, such as WSL terminals and agent
   chats.
-- Otherwise, in a dev checkout whose session exposes `ORCA_DEV_REPO_ROOT`, use `orca-dev`.
+- Otherwise, in a dev checkout whose session exposes `APIMES_STUDIO_DEV_REPO_ROOT`, use `orca-dev`.
 - Otherwise, on Linux outside an Orca-managed terminal, use `orca-ide`. Never run bare
   `orca` there — outside Orca's terminals it normally resolves to the
   GNOME Orca screen reader (`/usr/bin/orca`) and starts speech on the user's machine.
@@ -33,7 +33,7 @@ same way in POSIX shells, PowerShell, and cmd.exe.
 
 If the selected executable cannot run, report its exact error and stop. Do not fall through
 to another executable, which could silently target a different Orca build. Exception: on
-Windows, when `ORCA_CLI_COMMAND` or `ORCA_TERMINAL_HANDLE` is set (Orca supplied the
+Windows, when `APIMES_STUDIO_CLI_COMMAND` or `APIMES_STUDIO_TERMINAL_HANDLE` is set (Orca supplied the
 executable), a sandboxed shell that reports it as not recognized or access denied before
 Orca itself runs cannot read Orca's install. Re-run that command, and later Orca commands,
 with escalated permissions before giving up.

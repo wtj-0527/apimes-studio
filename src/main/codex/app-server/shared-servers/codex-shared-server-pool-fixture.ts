@@ -248,7 +248,7 @@ export const launch = (home = '/home/a/.codex') => ({
   command: '/usr/local/bin/codex',
   args: ['app-server'],
   cwd: '/work',
-  env: { CODEX_HOME: home, ORCA_AGENT_SESSION_ID: `chat-${Math.random()}` }
+  env: { CODEX_HOME: home, APIMES_STUDIO_AGENT_SESSION_ID: `chat-${Math.random()}` }
 })
 
 export async function startThread(connection: CodexAppServerConnection): Promise<string> {

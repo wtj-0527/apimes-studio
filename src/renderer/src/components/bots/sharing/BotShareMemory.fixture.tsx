@@ -2,7 +2,7 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotShareCandidateSummary } from '../../../../../shared/bots/bot-package'
-import { ORCA_CONNECTED } from '../orca-sign-in.test-fixture'
+import { APIMES_STUDIO_CONNECTED } from '../orca-sign-in.test-fixture'
 import { BotShareFlow } from './BotShareFlow'
 
 const bot: Bot = {
@@ -135,7 +135,7 @@ async function openPartial(): Promise<void> {
 
 const base = {
   width: 760,
-  store: { orcaProfileAuthStatus: ORCA_CONNECTED },
+  store: { orcaProfileAuthStatus: APIMES_STUDIO_CONNECTED },
   setup: stub(true),
   render: () => <BotShareFlow bot={bot} link={null} onClose={() => {}} />
 }

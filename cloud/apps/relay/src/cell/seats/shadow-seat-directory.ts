@@ -667,7 +667,7 @@ export type ShadowSeatPollerOptions = {
   now?: () => number
   pollMs?: number
   log?: (line: string) => void
-  // True while this director places on reserve cells (ORCA_RELAY_RESERVE_PLACEMENT=on).
+  // True while this director places on reserve cells (APIMES_STUDIO_RELAY_RESERVE_PLACEMENT=on).
   reserver?: () => boolean
 }
 

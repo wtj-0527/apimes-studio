@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # A login shell can put this launcher ahead of the session's own CLI on PATH; run the one the
-# session names. ORCA_CLI_HANDOFF marks the hop so the named CLI never hands back.
+# session names. APIMES_STUDIO_CLI_HANDOFF marks the hop so the named CLI never hands back.
 function real_file() {
 	local source=$1 dir
 	while [ -h "$source" ]; do
@@ -12,14 +12,14 @@ function real_file() {
 	done
 	echo "$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)/$(basename "$source")"
 }
-SESSION_CLI="${ORCA_CLI_COMMAND:-}"
-if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
+SESSION_CLI="${APIMES_STUDIO_CLI_COMMAND:-}"
+if [[ $SESSION_CLI == /* ]] && [ "${APIMES_STUDIO_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
 	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
 	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
-	export ORCA_CLI_HANDOFF="$SESSION_CLI"
+	export APIMES_STUDIO_CLI_HANDOFF="$SESSION_CLI"
 	exec "$SESSION_CLI" "$@"
 fi
-unset ORCA_CLI_HANDOFF
+unset APIMES_STUDIO_CLI_HANDOFF
 
 function app_realpath() {
 	SOURCE=$1
@@ -42,8 +42,8 @@ CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
-export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"
-export ORCA_NODE_REPL_EXTERNAL_MODULE="${NODE_REPL_EXTERNAL_MODULE-}"
+export APIMES_STUDIO_NODE_OPTIONS="${NODE_OPTIONS-}"
+export APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE="${NODE_REPL_EXTERNAL_MODULE-}"
 unset NODE_OPTIONS
 unset NODE_REPL_EXTERNAL_MODULE
 
@@ -95,7 +95,7 @@ function supports_packaged_node() {
 NODE_CONTENTS="$CONTENTS/Helpers/Orca Agents.app/Contents"
 NODE="$NODE_CONTENTS/MacOS/Orca Agents"
 if [ -x "$NODE" ] && supports_packaged_node; then
-	export ORCA_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
+	export APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
 	unset ELECTRON_RUN_AS_NODE
 	exec "$NODE" "$CLI" "$@"
 fi

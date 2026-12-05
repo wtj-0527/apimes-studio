@@ -206,7 +206,7 @@ export async function withTerminalMcpServers(
   const ownEnv: NodeJS.ProcessEnv = {
     ...effectiveLaunchEnv({ env: input.env, envToDelete: input.envToDelete }),
     ...(input.codexHome ? { CODEX_HOME: input.codexHome } : {}),
-    ORCA_CODEX_HOME: undefined,
+    APIMES_STUDIO_CODEX_HOME: undefined,
     [CLAUDE_INJECTED_CONFIG_DIR_ENV]: undefined,
     [CLAUDE_USER_CONFIG_DIR_ENV]: undefined
   }
@@ -305,7 +305,7 @@ export async function withTerminalMcpServers(
 
 /**
  * What the relay needs in the CLI's env: loopback past any proxy (both spellings, the user's own
- * entries kept), and the token for a CLI that reads it from `ORCA_MCP_TOKEN`.
+ * entries kept), and the token for a CLI that reads it from `APIMES_STUDIO_MCP_TOKEN`.
  */
 function relayEnv(
   env: Readonly<Record<string, string>>,

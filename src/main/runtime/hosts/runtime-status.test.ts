@@ -7,7 +7,7 @@ import {
 import { DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../shared/mcp-servers/mcp-servers'
 import { GOOGLE_CONNECT_RUNTIME_CAPABILITY } from '../../../shared/google/google-connect-types'
-import { ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY } from '../../../shared/orca-account-runtime-capabilities'
+import { APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY } from '../../../shared/orca-account-runtime-capabilities'
 import { REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY } from '../../../shared/remote-runtime/protocol/host-runtime-capabilities'
 import { installGoogleConnect } from '../../google/google-connect-slot'
 import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
@@ -16,7 +16,8 @@ import { setDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/de
 import { OrcaRuntimeService } from '../orca-runtime'
 
 const savedEnv = {
-  ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL: process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL
+  APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL:
+    process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL
 }
 
 const originalPlatform = process.platform
@@ -29,11 +30,11 @@ afterEach(() => {
   installOrcaServerSignIn(null)
   installGoogleConnect(null)
   setDesktopBrowserBridgeHostEnabled(false)
-  if (savedEnv.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL === undefined) {
-    delete process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL
+  if (savedEnv.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === undefined) {
+    delete process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL
   } else {
-    process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL =
-      savedEnv.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL
+    process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL =
+      savedEnv.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL
   }
 })
 
@@ -53,7 +54,7 @@ describe('OrcaRuntimeWithGetStatus capability cache', () => {
     expect(first).toContain(MCP_SERVERS_RUNTIME_CAPABILITY)
     assertMatchesFresh()
 
-    process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL = '1'
+    process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL = '1'
     expect(runtime.getStatus().capabilities).not.toContain(REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY)
     assertMatchesFresh()
 
@@ -80,7 +81,7 @@ describe('OrcaRuntimeWithGetStatus capability cache', () => {
 
     installOrcaServerSignIn(() => Promise.reject(new Error('unused')))
     expect(runtime.getStatus().capabilities).toContain(
-      ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
+      APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
     )
     assertMatchesFresh()
 

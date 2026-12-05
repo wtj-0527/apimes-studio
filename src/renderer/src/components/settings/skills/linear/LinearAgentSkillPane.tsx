@@ -12,7 +12,7 @@ import { LinearApiKeyDialog } from '@/components/integrations/task-trackers/line
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
-import { ORCA_LINEAR_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import { APIMES_STUDIO_LINEAR_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { getLinearUsageExamples } from '@/lib/work-items/linear/linear-usage-examples'
 import type { SkillUsageExample } from '@/lib/skills/examples/skill-usage-example'
 import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
@@ -86,7 +86,7 @@ export function LinearAgentSkillPane(): React.JSX.Element {
       hideHeader
       title={t('auto.components.settings.LinearAgentSkillPane.skillTitle', 'Linear skill')}
       description={null}
-      skillNames={[ORCA_LINEAR_SKILL_NAME]}
+      skillNames={[APIMES_STUDIO_LINEAR_SKILL_NAME]}
       installedSkillNames={[skillSetup.updateSkillName]}
       installed={skillSetup.skillInstalled}
       loading={skillSetup.skillLoading}
@@ -131,7 +131,7 @@ export function LinearAgentSkillPane(): React.JSX.Element {
         )}
         examples={getLinearUsageExamples()}
         resolveIcon={resolveLinearExampleIcon}
-        slashCommand={`/${ORCA_LINEAR_SKILL_NAME}`}
+        slashCommand={`/${APIMES_STUDIO_LINEAR_SKILL_NAME}`}
       />
 
       <LinearAgentSkillNotes />

@@ -16,7 +16,7 @@ function env(name: string): string | null {
 }
 
 export function resolveUserDataPath(): string {
-  const explicit = env('ORCA_USER_DATA')
+  const explicit = env('APIMES_STUDIO_USER_DATA')
   if (explicit) {
     return explicit
   }

@@ -1,4 +1,4 @@
-// Copies of one machine image share the pairing identity files; ORCA_INSTANCE_ID tells the copies apart.
+// Copies of one machine image share the pairing identity files; APIMES_STUDIO_INSTANCE_ID tells the copies apart.
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -14,7 +14,7 @@ import { HOST_INSTALLATION_FILENAME } from './hosts/platform-probe/host-descript
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
 export const HOST_INSTANCE_FILENAME = 'orca-host-instance.json'
-export const ORCA_INSTANCE_ID_ENV = 'ORCA_INSTANCE_ID'
+export const APIMES_STUDIO_INSTANCE_ID_ENV = 'APIMES_STUDIO_INSTANCE_ID'
 const MAX_HOST_INSTANCE_FILE_BYTES = 4 * 1024
 const IDENTITY_FILENAMES = [
   E2EE_KEYPAIR_FILENAME,
@@ -61,7 +61,7 @@ export class HostIdentityRotationNotStartedError extends Error {
 }
 
 export function hostInstanceIdFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw = env[ORCA_INSTANCE_ID_ENV]?.trim()
+  const raw = env[APIMES_STUDIO_INSTANCE_ID_ENV]?.trim()
   return raw ? createHash('sha256').update(`orca-host-instance\0${raw}`).digest('hex') : null
 }
 
@@ -257,7 +257,7 @@ export function rotateHostIdentity(
 }
 
 /**
- * Rotates only when ORCA_INSTANCE_ID is set and differs from the id recorded with this identity.
+ * Rotates only when APIMES_STUDIO_INSTANCE_ID is set and differs from the id recorded with this identity.
  * Unset never rotates; the first id seen is recorded so adopting the variable keeps pairings.
  * Throws only when a started rotation cannot be finished, so old and new files may be mixed.
  */

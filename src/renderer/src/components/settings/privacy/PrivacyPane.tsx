@@ -43,7 +43,7 @@ export function envVarNameForReason(reason: EnvBlockedReason): string {
     return 'DO_NOT_TRACK'
   }
   if (reason === 'orca_disabled') {
-    return 'ORCA_TELEMETRY_DISABLED'
+    return 'APIMES_STUDIO_TELEMETRY_DISABLED'
   }
   return 'CI'
 }

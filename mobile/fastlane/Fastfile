@@ -289,7 +289,7 @@ platform :android do
   lane :upload_internal do |options|
     upload_to_play_store(
       package_name: android_package,
-      json_key: ENV.fetch("ORCA_PLAY_JSON_KEY_PATH"),
+      json_key: ENV.fetch("APIMES_STUDIO_PLAY_JSON_KEY_PATH"),
       track: "internal",
       aab: options.fetch(:aab),
       # Checks the bundle against Play and discards the edit, so nothing is released.
@@ -310,7 +310,7 @@ platform :android do
       attempts += 1
       download_universal_apk_from_google_play(
         package_name: android_package,
-        json_key: ENV.fetch("ORCA_PLAY_JSON_KEY_PATH"),
+        json_key: ENV.fetch("APIMES_STUDIO_PLAY_JSON_KEY_PATH"),
         version_code: Integer(options.fetch(:version_code)),
         destination: destination,
         certificate_sha256_hash: PLAY_APP_SIGNING_CERT_SHA256,

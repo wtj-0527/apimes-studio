@@ -306,7 +306,7 @@ fn delivery_canary_proves_healthy_when_configured() {
     fs::create_dir_all(&watch_dir).unwrap();
 
     let canary_str = canary_dir.to_string_lossy().into_owned();
-    let mut sidecar = TestSidecar::spawn_with_env(&[("ORCA_WATCHER_CANARY_DIR", &canary_str)]);
+    let mut sidecar = TestSidecar::spawn_with_env(&[("APIMES_STUDIO_WATCHER_CANARY_DIR", &canary_str)]);
     let t = Duration::from_secs(5);
 
     // Without active subscriptions, the canary stays idle and does not emit healthy early.

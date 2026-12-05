@@ -27,7 +27,7 @@ const usageKeys = Number(values['usage-keys'])
 const rounds = Number(values.rounds)
 assert(Number.isSafeInteger(usageKeys) && usageKeys > 7)
 assert(Number.isSafeInteger(rounds) && rounds > 0 && rounds % 2 === 0)
-process.env.ORCA_CLAUDE_USAGE_APPEND_BENCH_BASELINE = values['baseline-ref']
+process.env.APIMES_STUDIO_CLAUDE_USAGE_APPEND_BENCH_BASELINE = values['baseline-ref']
 
 function sha256(source) {
   return createHash('sha256').update(source).digest('hex')
@@ -158,7 +158,7 @@ try {
     cwd: ROOT,
     timeoutMs: 10_000,
     maxOutputBytes: 1024 * 1024,
-    env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1' }
+    env: { ...process.env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' }
   })
   assert.equal(storeRead.code, 0, storeRead.stderr)
   const currentStore = await readFile(join(ROOT, 'src/main/claude-usage/store.ts'), 'utf8')

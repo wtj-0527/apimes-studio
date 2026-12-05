@@ -72,16 +72,16 @@ fn main() {
     }
 
     // Preserve duplicate PATH/Path entries by inheriting this process’s environment verbatim; an explicit map broke #12046.
-    move_environment_variable("NODE_OPTIONS", "ORCA_NODE_OPTIONS");
+    move_environment_variable("NODE_OPTIONS", "APIMES_STUDIO_NODE_OPTIONS");
     move_environment_variable(
         "NODE_REPL_EXTERNAL_MODULE",
-        "ORCA_NODE_REPL_EXTERNAL_MODULE",
+        "APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE",
     );
     env::set_var("ELECTRON_RUN_AS_NODE", "1");
-    env::set_var("ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER", "1");
-    let requested_command = env::var("ORCA_CLI_COMMAND").unwrap_or_default();
+    env::set_var("APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER", "1");
+    let requested_command = env::var("APIMES_STUDIO_CLI_COMMAND").unwrap_or_default();
     env::set_var(
-        "ORCA_CLI_COMMAND",
+        "APIMES_STUDIO_CLI_COMMAND",
         if requested_command == "orca-ide" {
             "orca-ide"
         } else {
@@ -112,14 +112,14 @@ fn run_server_cli(config_path: &Path) -> ! {
             ));
         }
     }
-    env::set_var("ORCA_USER_DATA_PATH", user_data_path);
+    env::set_var("APIMES_STUDIO_USER_DATA_PATH", user_data_path);
     for name in [
         "NODE_OPTIONS",
         "NODE_REPL_EXTERNAL_MODULE",
         "ELECTRON_RUN_AS_NODE",
         // A server started by the desktop's `orca serve` inherits this marker, which would make
         // orchestration demand a bare `orca` resume command.
-        "ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER",
+        "APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER",
     ] {
         env::remove_var(name);
     }

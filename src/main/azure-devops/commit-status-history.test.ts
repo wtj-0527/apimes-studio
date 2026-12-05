@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 it('uses the latest commit status per context after a failed check succeeds on retry', async () => {
-  vi.stubEnv('ORCA_AZURE_DEVOPS_API_BASE_URL', '')
+  vi.stubEnv('APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL', '')
   vi.stubGlobal('fetch', async (input: string | URL) => {
     const url = new URL(input)
     if (url.pathname.endsWith('/pullRequests/1/statuses')) {

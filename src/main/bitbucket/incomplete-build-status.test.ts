@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 function stubStatusPages(pages: string[][]): string[] {
-  vi.stubEnv('ORCA_BITBUCKET_ACCESS_TOKEN', 'test-token')
+  vi.stubEnv('APIMES_STUDIO_BITBUCKET_ACCESS_TOKEN', 'test-token')
   const statusUrls: string[] = []
   vi.stubGlobal('fetch', async (input: string | URL) => {
     const url = new URL(input)

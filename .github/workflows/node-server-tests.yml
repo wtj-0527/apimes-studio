@@ -160,7 +160,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
       JOBS: ${{ (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'max' || '' }}
     steps:
       - name: Parallelize Windows checkout
@@ -287,11 +287,11 @@ jobs:
         run: node config/scripts/build/mobile-web-app/write-placeholder-mobile-web-bundle.mjs
       - run: pnpm build:orcad
         env:
-          ORCA_REUSE_PREPARED_WINDOWS_SECURITY: ${{ runner.os == 'Windows' && steps.dependencies.outcome == 'success' }}
+          APIMES_STUDIO_REUSE_PREPARED_WINDOWS_SECURITY: ${{ runner.os == 'Windows' && steps.dependencies.outcome == 'success' }}
       - wait: bun-orcad
       - run: pnpm test:node-server --artifact ${{ runner.os == 'Linux' && '--cross-runtime' || '' }}
         env:
-          ORCA_BUN_ORCAD_SLOT: ${{ steps.bun-orcad.outputs.slot }}
+          APIMES_STUDIO_BUN_ORCAD_SLOT: ${{ steps.bun-orcad.outputs.slot }}
           BUN_EXECUTABLE: ${{ steps.bun-orcad.outputs.executable }}
       - name: Save cached Bun orcad for the cross-runtime tests
         if: >-
@@ -452,7 +452,7 @@ jobs:
     container: ${{ matrix.image }}
     timeout-minutes: 25
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
       # The image puts /opt/clang first on PATH; the slot is built with its gcc-toolset.
       CC: gcc
       CXX: g++
@@ -516,7 +516,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -535,7 +535,7 @@ jobs:
             *) echo "glibc-217 Node cached outside the workspace: $compat_node" >&2; exit 1 ;;
           esac
           docker run --rm --init -i \
-            -e ORCA_BACKGROUND_LAUNCH=1 \
+            -e APIMES_STUDIO_BACKGROUND_LAUNCH=1 \
             -e COMPAT_NODE="/work/${compat_node#"$GITHUB_WORKSPACE"/}" \
             -e CC=gcc -e CXX=g++ \
             -e PYTHON=/opt/python/cp312-cp312/bin/python3 \
@@ -578,7 +578,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -596,7 +596,7 @@ jobs:
           mkdir -p out/mobile-web
           # Multi-arch index digest of the tag; re-resolve it whenever NODE_RUNTIME_PIN moves.
           docker run --rm --init --detach --name orcad-alpine \
-            -e ORCA_BACKGROUND_LAUNCH=1 \
+            -e APIMES_STUDIO_BACKGROUND_LAUNCH=1 \
             -v "$VERIFICATION_CACHE_PATH:/root/.cache/pnpm/lockfile-verified.jsonl" \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
             node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d sleep infinity
@@ -722,7 +722,7 @@ jobs:
           path: out/mobile-web
       - name: Build desktop orcad template
         env:
-          ORCA_ORCAD_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
+          APIMES_STUDIO_ORCAD_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
         run: pnpm build:orcad-template
       - name: Report the template size
         shell: bash

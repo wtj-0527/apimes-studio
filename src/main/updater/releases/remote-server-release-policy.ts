@@ -25,7 +25,7 @@ import {
 } from './updater-release-policy'
 import {
   isLinuxHeadlessServerTarget,
-  ORCA_SERVER_SHA256SUMS_ASSET,
+  APIMES_STUDIO_SERVER_SHA256SUMS_ASSET,
   probeRemoteServerTagReadiness,
   type PlatformManifestStatus
 } from './updater-release-readiness'
@@ -240,7 +240,9 @@ export async function resolveRemoteServerReleaseTarget(
       : {}),
     probeManifestStatus,
     ...(target.hostPlatform ? { platform: target.hostPlatform } : {}),
-    ...(isLinuxHeadlessServerTarget(target) ? { requiredAsset: ORCA_SERVER_SHA256SUMS_ASSET } : {}),
+    ...(isLinuxHeadlessServerTarget(target)
+      ? { requiredAsset: APIMES_STUDIO_SERVER_SHA256SUMS_ASSET }
+      : {}),
     skipDaemonProtocolHold: true,
     signal: deps.signal
   })

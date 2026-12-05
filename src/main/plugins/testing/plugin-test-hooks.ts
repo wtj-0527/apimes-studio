@@ -30,7 +30,7 @@ type LoadResult = {
 }
 type NextLoad = (url: string, context: unknown) => Promise<LoadResult>
 
-const ORCA_FILES: Record<string, string> = {
+const APIMES_STUDIO_FILES: Record<string, string> = {
   orca: './orca-runtime.mjs',
   'orca/jsx-runtime': './orca-runtime.mjs',
   'orca/jsx-dev-runtime': './orca-runtime.mjs',
@@ -42,7 +42,7 @@ const SCRIPT_FILE = /\.[cm]?[jt]sx?$/i
 
 /** The plugin folder under test; files outside it (and node_modules) load as Node loads them.
  *  Real path, because Node's module URLs are (macOS /var is /private/var). */
-const pluginRoot = realpathSync(process.env.ORCA_PLUGIN_TEST_ROOT ?? process.cwd())
+const pluginRoot = realpathSync(process.env.APIMES_STUDIO_PLUGIN_TEST_ROOT ?? process.cwd())
 
 function pluginRelativePath(url: string): string | null {
   if (!url.startsWith('file:')) {
@@ -116,7 +116,7 @@ export async function resolve(
   context: ResolveContext,
   nextResolve: NextResolve
 ): Promise<ResolveResult> {
-  const orcaFile = ORCA_FILES[specifier]
+  const orcaFile = APIMES_STUDIO_FILES[specifier]
   if (orcaFile) {
     return { url: new URL(orcaFile, import.meta.url).href, shortCircuit: true }
   }

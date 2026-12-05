@@ -7,9 +7,9 @@ import { agentSessionSignInCommand } from './agent-session-setup-commands'
 
 const CLAUDE_ENV = [
   'CLAUDE_CONFIG_DIR',
-  'ORCA_CLAUDE_INJECTED_CONFIG_DIR',
-  'ORCA_CLAUDE_USER_CONFIG_DIR',
-  'ORCA_CLAUDE_PROFILE_POINTER'
+  'APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR',
+  'APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR',
+  'APIMES_STUDIO_CLAUDE_PROFILE_POINTER'
 ]
 const INJECTED = 'C:\\Users\\a b (x86)\\injected&x'
 const USER = 'C:\\Users\\a b (x86)\\user&y'
@@ -52,29 +52,32 @@ describe.skipIf(process.platform !== 'win32')('Claude system sign-in in cmd.exe'
   }
 
   it('runs login when no profile is injected', async () => {
-    expect(await signIn({ ORCA_CLAUDE_PROFILE_POINTER: 'pointer' })).toEqual({})
+    expect(await signIn({ APIMES_STUDIO_CLAUDE_PROFILE_POINTER: 'pointer' })).toEqual({})
   })
 
   it('restores the saved user config dir', async () => {
     expect(
       await signIn({
         CLAUDE_CONFIG_DIR: INJECTED,
-        ORCA_CLAUDE_INJECTED_CONFIG_DIR: INJECTED,
-        ORCA_CLAUDE_USER_CONFIG_DIR: USER,
-        ORCA_CLAUDE_PROFILE_POINTER: 'pointer'
+        APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: INJECTED,
+        APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR: USER,
+        APIMES_STUDIO_CLAUDE_PROFILE_POINTER: 'pointer'
       })
-    ).toEqual({ CLAUDE_CONFIG_DIR: USER, ORCA_CLAUDE_USER_CONFIG_DIR: USER })
+    ).toEqual({ CLAUDE_CONFIG_DIR: USER, APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR: USER })
   })
 
   it('clears the injected config dir when no user dir was saved', async () => {
     expect(
-      await signIn({ CLAUDE_CONFIG_DIR: INJECTED, ORCA_CLAUDE_INJECTED_CONFIG_DIR: INJECTED })
+      await signIn({
+        CLAUDE_CONFIG_DIR: INJECTED,
+        APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: INJECTED
+      })
     ).toEqual({})
   })
 
   it('keeps a config dir the user changed after injection', async () => {
     expect(
-      await signIn({ CLAUDE_CONFIG_DIR: USER, ORCA_CLAUDE_INJECTED_CONFIG_DIR: INJECTED })
+      await signIn({ CLAUDE_CONFIG_DIR: USER, APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: INJECTED })
     ).toEqual({ CLAUDE_CONFIG_DIR: USER })
   })
 })

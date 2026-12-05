@@ -162,7 +162,7 @@ function buildCall(
 /** Its own receipt namespace per host terminal: a host can never replay another caller's result. */
 function callerFingerprint(targetId: string, env: Record<string, string>): string {
   return createHash('sha256')
-    .update(['legacy-relay-cli-v1', targetId, env.ORCA_TERMINAL_HANDLE ?? ''].join('\0'))
+    .update(['legacy-relay-cli-v1', targetId, env.APIMES_STUDIO_TERMINAL_HANDLE ?? ''].join('\0'))
     .digest('hex')
 }
 
@@ -196,7 +196,7 @@ async function dispatchAsCaller(
     const exactReplay = isExactLegacyRelayCliReplay(runtime, fingerprint, requestId, call, methods)
     const db = runtime.getOrchestrationDb()
     assertLegacyRelayCliScope(db, caller, call, deps.livePane, exactReplay)
-    const launchToken = env.ORCA_AGENT_LAUNCH_TOKEN?.trim()
+    const launchToken = env.APIMES_STUDIO_AGENT_LAUNCH_TOKEN?.trim()
     return await legacyRelayCliDispatcherFor(runtime, methods, METHODS).dispatch(
       {
         id: `legacy-relay-cli-${requestId}`,

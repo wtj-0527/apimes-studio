@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 75
     env:
       NODE_OPTIONS: --max-old-space-size=4096
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
 
     steps:
       - name: Checkout
@@ -63,7 +63,7 @@ jobs:
       - name: Build Windows installer (unsigned)
         shell: bash
         env:
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
           pnpm run build:desktop:ci
@@ -81,7 +81,7 @@ jobs:
       - name: Build the win32-x64 orcad template
         shell: bash
         env:
-          ORCA_REUSE_PREPARED_WINDOWS_SECURITY: 'true'
+          APIMES_STUDIO_REUSE_PREPARED_WINDOWS_SECURITY: 'true'
         run: |
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
           node config/scripts/native-build/windows/build-windows-process-tree-addon.mjs --arch=x64 --reuse-prepared-runtime

@@ -16,7 +16,7 @@ export type OrcaUninstallStep =
   | 'ssh-hosts'
   | 'terminal-daemon'
 
-export const ORCA_UNINSTALL_STEPS: readonly OrcaUninstallStep[] = [
+export const APIMES_STUDIO_UNINSTALL_STEPS: readonly OrcaUninstallStep[] = [
   'agent-hooks',
   'cli-command',
   'background-service',

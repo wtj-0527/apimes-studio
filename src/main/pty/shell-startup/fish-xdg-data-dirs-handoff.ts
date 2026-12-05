@@ -6,7 +6,7 @@ import { MANAGED_DATA_ACCOUNT_FISH_RESTORE } from '../../../shared/shell/launch/
 import type { ShellWrapperFile } from './shell-wrapper-file-writer'
 
 /** Exactly what Orca prepended, so the snippet can remove that and nothing else. */
-export const FISH_XDG_DATA_DIRS_PREFIX_ENV = 'ORCA_FISH_XDG_DATA_DIRS_PREFIX'
+export const FISH_XDG_DATA_DIRS_PREFIX_ENV = 'APIMES_STUDIO_FISH_XDG_DATA_DIRS_PREFIX'
 
 // XDG defaults also apply when fish 4.7+ sees an unset or empty XDG_DATA_DIRS.
 const XDG_DATA_DIRS_DEFAULT = '/usr/local/share:/usr/share'

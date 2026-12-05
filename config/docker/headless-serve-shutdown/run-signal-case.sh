@@ -2,12 +2,12 @@
 set -euo pipefail
 
 signal_name=${1:?signal name is required}
-app_root=${ORCA_TEST_APP_ROOT:-/artifacts/root}
-signal_target_kind=${ORCA_SIGNAL_TARGET:-app}
-entrypoint_kind=${ORCA_TEST_ENTRYPOINT:-app}
-int_delivery=${ORCA_INT_DELIVERY:-foreground-process-group}
+app_root=${APIMES_STUDIO_TEST_APP_ROOT:-/artifacts/root}
+signal_target_kind=${APIMES_STUDIO_SIGNAL_TARGET:-app}
+entrypoint_kind=${APIMES_STUDIO_TEST_ENTRYPOINT:-app}
+int_delivery=${APIMES_STUDIO_INT_DELIVERY:-foreground-process-group}
 # Allow cold CI’s ~90s Electron startup plus log delivery before the observer deadline.
-startup_timeout_seconds=${ORCA_STARTUP_TIMEOUT_SECONDS:-180}
+startup_timeout_seconds=${APIMES_STUDIO_STARTUP_TIMEOUT_SECONDS:-180}
 
 if ((EUID == 0)); then
   exec runuser --user orca --preserve-environment -- "$0" "$@"
@@ -38,7 +38,7 @@ export XDG_CACHE_HOME="$state_dir/cache"
 export XDG_RUNTIME_DIR="$state_dir/runtime"
 export LIBGL_ALWAYS_SOFTWARE=1
 # Every entrypoint must serve the profile the caller chose, not the default one.
-export ORCA_USER_DATA_PATH="$state_dir/profile"
+export APIMES_STUDIO_USER_DATA_PATH="$state_dir/profile"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
@@ -80,9 +80,9 @@ if [[ -z "$ready_line" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$ORCA_USER_DATA_PATH/orca-runtime.json" || -e "$XDG_CONFIG_HOME/orca/orca-runtime.json" ]]; then
-  ls -la "$ORCA_USER_DATA_PATH" "$XDG_CONFIG_HOME" >&2 || true
-  echo "FAIL: serve ignored ORCA_USER_DATA_PATH; its runtime metadata is not in $ORCA_USER_DATA_PATH" >&2
+if [[ ! -f "$APIMES_STUDIO_USER_DATA_PATH/orca-runtime.json" || -e "$XDG_CONFIG_HOME/orca/orca-runtime.json" ]]; then
+  ls -la "$APIMES_STUDIO_USER_DATA_PATH" "$XDG_CONFIG_HOME" >&2 || true
+  echo "FAIL: serve ignored APIMES_STUDIO_USER_DATA_PATH; its runtime metadata is not in $APIMES_STUDIO_USER_DATA_PATH" >&2
   exit 1
 fi
 

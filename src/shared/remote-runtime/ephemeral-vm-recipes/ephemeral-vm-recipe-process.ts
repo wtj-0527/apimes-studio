@@ -266,18 +266,18 @@ function buildRecipeEnv(
     // Why: without passEnv recipes keep inheriting everything; provider CLIs and git auth rely on it.
     ...buildRecipeInheritedEnv(process.env, passEnv),
     ...env,
-    ORCA_VM_MODE: mode,
-    ORCA_VM_INSTANCE_ID: context.instanceId ?? '',
-    ORCA_RECIPE_ID: context.recipeId,
-    ORCA_PROJECT_ID: context.projectId ?? '',
-    ORCA_WORKSPACE_ID: context.workspaceId ?? '',
-    ORCA_WORKSPACE_NAME: context.workspaceName ?? '',
-    ORCA_REPO_PATH: context.repoPath,
-    ORCA_REPO_URL: context.repoUrl ?? '',
-    ORCA_REPO_BRANCH: context.branch ?? '',
-    ORCA_REPO_REF: context.ref ?? '',
-    ORCA_REPO_REF_HEAD: context.expectedRefHead ?? '',
-    ORCA_RECIPE_RESULT_SCHEMA_VERSION: String(resultSchemaVersion),
-    ORCA_VERSION: context.orcaVersion ?? ''
+    APIMES_STUDIO_VM_MODE: mode,
+    APIMES_STUDIO_VM_INSTANCE_ID: context.instanceId ?? '',
+    APIMES_STUDIO_RECIPE_ID: context.recipeId,
+    APIMES_STUDIO_PROJECT_ID: context.projectId ?? '',
+    APIMES_STUDIO_WORKSPACE_ID: context.workspaceId ?? '',
+    APIMES_STUDIO_WORKSPACE_NAME: context.workspaceName ?? '',
+    APIMES_STUDIO_REPO_PATH: context.repoPath,
+    APIMES_STUDIO_REPO_URL: context.repoUrl ?? '',
+    APIMES_STUDIO_REPO_BRANCH: context.branch ?? '',
+    APIMES_STUDIO_REPO_REF: context.ref ?? '',
+    APIMES_STUDIO_REPO_REF_HEAD: context.expectedRefHead ?? '',
+    APIMES_STUDIO_RECIPE_RESULT_SCHEMA_VERSION: String(resultSchemaVersion),
+    APIMES_STUDIO_VERSION: context.orcaVersion ?? ''
   }
 }

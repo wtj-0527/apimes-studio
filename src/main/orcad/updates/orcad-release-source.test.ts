@@ -29,7 +29,7 @@ async function makeTempDir(): Promise<string> {
 }
 
 async function startServer(handler: RequestListener): Promise<string> {
-  vi.stubEnv('ORCA_E2E_USER_DATA_DIR', await makeTempDir())
+  vi.stubEnv('APIMES_STUDIO_E2E_USER_DATA_DIR', await makeTempDir())
   const server = createServer(handler)
   servers.push(server)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -57,7 +57,7 @@ afterEach(async () => {
 describe('orcad release source', () => {
   it('requires the isolated profile even in test mode before honoring a fixture URL', async () => {
     vi.stubEnv('NODE_ENV', 'test')
-    vi.stubEnv('ORCA_E2E_USER_DATA_DIR', undefined)
+    vi.stubEnv('APIMES_STUDIO_E2E_USER_DATA_DIR', undefined)
     vi.stubEnv(ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV, 'http://127.0.0.1:8080/')
     expect(resolveOrcadReleaseBaseUrl().baseUrl).toBe(publishedReleaseUrl)
     expect(resolveOrcadReleaseBaseUrl('http://127.0.0.1:8081').baseUrl).toBe(publishedReleaseUrl)
@@ -68,7 +68,7 @@ describe('orcad release source', () => {
       })
     ).rejects.toThrow(/isolated loopback fixture origin/)
 
-    vi.stubEnv('ORCA_E2E_USER_DATA_DIR', await makeTempDir())
+    vi.stubEnv('APIMES_STUDIO_E2E_USER_DATA_DIR', await makeTempDir())
     expect(resolveOrcadReleaseBaseUrl()).toEqual({
       baseUrl: 'http://127.0.0.1:8080',
       fixtureOrigin: 'http://127.0.0.1:8080'
@@ -115,7 +115,7 @@ describe('orcad release source', () => {
   it.each(['http://127.0.0.1:8081/private', 'https://github.com/asset'])(
     'refuses fixture redirects outside the configured origin to %s',
     async (location) => {
-      vi.stubEnv('ORCA_E2E_USER_DATA_DIR', await makeTempDir())
+      vi.stubEnv('APIMES_STUDIO_E2E_USER_DATA_DIR', await makeTempDir())
       await expect(
         fetchWithVerifiedRedirects('http://127.0.0.1:8080/asset', {
           fixtureOrigin: 'http://127.0.0.1:8080',

@@ -69,7 +69,7 @@ describe("a bot's tools file", () => {
       { relay }
     )
     expect(tools.servers).toEqual([notion])
-    expect(tools.env).toEqual({ ORCA_BOT_TOOLS_TOKEN: 'bot-token' })
+    expect(tools.env).toEqual({ APIMES_STUDIO_BOT_TOOLS_TOKEN: 'bot-token' })
   })
 
   it('lists every URL server as an app, one with headers too, and no command', async () => {

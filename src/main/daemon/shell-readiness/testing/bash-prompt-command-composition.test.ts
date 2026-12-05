@@ -17,7 +17,7 @@ const bashMinor = hasBash
 const LEGACY_GATE = 'BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1)'
 const bashPreservesOddTerminalBackslash = bashMajor > 4 || (bashMajor === 4 && bashMinor >= 4)
 const START_BEFORE_PROMPT = new RegExp(
-  `${String.fromCharCode(27)}]133;A${String.fromCharCode(7)}(?:(?!ORCA_PS1> )[\\s\\S])*${String.fromCharCode(27)}]133;C`
+  `${String.fromCharCode(27)}]133;A${String.fromCharCode(7)}(?:(?!APIMES_STUDIO_PS1> )[\\s\\S])*${String.fromCharCode(27)}]133;C`
 )
 
 function runInteractiveBash(
@@ -36,7 +36,7 @@ function runInteractiveBash(
     {
       input,
       encoding: 'utf8',
-      env: { ...process.env, HOME: tempHome, ORCA_SHELL_FEATURES: 'ready', TERM: 'xterm' },
+      env: { ...process.env, HOME: tempHome, APIMES_STUDIO_SHELL_FEATURES: 'ready', TERM: 'xterm' },
       timeout: 5000
     }
   )
@@ -228,11 +228,11 @@ PROMPT_COMMAND='printf "PROMPT_REMATCH:<%s>\\n" "\${BASH_REMATCH[1]-unset}"'
     ['local PTY', getBashShellReadyRcfileContent]
   ])('starts each command once, after its prompt, under functrace (%s)', (_name, getRcfile) => {
     // Why: functrace runs DEBUG in Orca's trap helpers and in prompt $(...) subshells.
-    const profile = ['set -T', "PS0='$(:)'", "PS1='$(:)ORCA_PS1> '"].join('\n')
+    const profile = ['set -T', "PS0='$(:)'", "PS1='$(:)APIMES_STUDIO_PS1> '"].join('\n')
     const input = "trap ':' DEBUG\nfalse\nexit 0\n"
     const output = runInteractiveBash(profile, tempHome, input, getRcfile())
 
-    expect(output).toContain('ORCA_PS1> ')
+    expect(output).toContain('APIMES_STUDIO_PS1> ')
     expect(output).not.toMatch(START_BEFORE_PROMPT)
     expectLifecycle(output)
   })
@@ -370,14 +370,14 @@ PROMPT_COMMAND='printf "PROMPT_REMATCH:<%s>\\n" "\${BASH_REMATCH[1]-unset}"'
       expect(rcfile).toContain(LEGACY_GATE)
       const legacyRcfile = rcfile.replaceAll(LEGACY_GATE, '0')
       const output = runInteractiveBash(
-        "PS1='ORCA_PS1> '",
+        "PS1='APIMES_STUDIO_PS1> '",
         tempHome,
         `${trapChange}\ntrue\nexit 0\n`,
         legacyRcfile,
         bash
       )
 
-      expect(output).toContain('ORCA_PS1> ')
+      expect(output).toContain('APIMES_STUDIO_PS1> ')
       expect(output).not.toMatch(START_BEFORE_PROMPT)
       expectLifecycle(output, 0)
     }

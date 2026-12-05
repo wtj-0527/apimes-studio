@@ -97,7 +97,7 @@ export async function prepareWslOrcadAccountEnv(
   const codexHome = await dependencies.prepareCodexHome(target)
   const guestHome = codexHome ? guestCodexHomePath(codexHome, distro) : null
   if (guestHome) {
-    // Do not mark ORCA_CODEX_HOME: orcad strips CODEX_HOME when they match.
+    // Do not mark APIMES_STUDIO_CODEX_HOME: orcad strips CODEX_HOME when they match.
     env.CODEX_HOME = guestHome
   }
   const checked = AgentLaunchAccountEnv.safeParse(env)

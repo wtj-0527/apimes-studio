@@ -24,7 +24,7 @@ import type { RemoteServerUpdateInstallMode } from '../../../shared/remote-runti
 import {
   getPlatformManifestStatus,
   isLinuxHeadlessServerTarget,
-  ORCA_SERVER_SHA256SUMS_ASSET,
+  APIMES_STUDIO_SERVER_SHA256SUMS_ASSET,
   type PlatformManifestStatus
 } from './updater-release-readiness'
 
@@ -105,7 +105,7 @@ export async function isPinnedInstallAllowedByDelay(options: {
   const now = (options.now ?? Date.now)()
   const minReleaseAgeMs = updateDelayDaysToMs(selection.delayDays)
   const requiredAsset = isLinuxHeadlessServerTarget(options)
-    ? ORCA_SERVER_SHA256SUMS_ASSET
+    ? APIMES_STUDIO_SERVER_SHA256SUMS_ASSET
     : undefined
   const fetchTags = options.fetchReleaseTags ?? fetchNewerReleaseTagsWithReadiness
   const result = await fetchTags(options.currentVersion, 1, {

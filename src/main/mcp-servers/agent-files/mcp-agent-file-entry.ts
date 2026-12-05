@@ -19,7 +19,7 @@ export function mcpAgentFileEntry(
   platform: NodeJS.Platform
 ): McpAgentFileEntry {
   const args = ['mcp', 'connect', serverId, '--agent', agent]
-  const env = { ORCA_USER_DATA_PATH: instance.userDataPath }
+  const env = { APIMES_STUDIO_USER_DATA_PATH: instance.userDataPath }
   // A dev build's launcher is a .cmd script, which the agents can only start through cmd.
   return platform === 'win32' && /\.(cmd|bat)$/i.test(instance.launcher)
     ? { command: 'cmd', args: ['/c', instance.launcher, ...args.map(cmdShimArgument)], env }
@@ -53,7 +53,7 @@ export function mcpHostServerNameOfEntry(
   userDataPath: string
 ): string | null {
   const suffix = entrySuffix(userDataPath)
-  return entryEnv?.ORCA_USER_DATA_PATH === userDataPath && entryName.endsWith(suffix)
+  return entryEnv?.APIMES_STUDIO_USER_DATA_PATH === userDataPath && entryName.endsWith(suffix)
     ? entryName.slice(0, entryName.length - suffix.length)
     : null
 }

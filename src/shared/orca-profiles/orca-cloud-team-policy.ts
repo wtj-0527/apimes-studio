@@ -7,10 +7,10 @@ import { compareAppVersions, isValidAppVersion } from '../app-lifecycle/identity
 import type { OrcaCloudCapabilities } from './orca-cloud-capabilities'
 import type { OrcaProfileAuthStatus } from './orca-profiles'
 
-export const ORCA_CLOUD_TEAM_SETTINGS = 'team_settings'
-export const ORCA_CLOUD_DESKTOP_REPORTING = 'desktop.deviceReporting'
+export const APIMES_STUDIO_CLOUD_TEAM_SETTINGS = 'team_settings'
+export const APIMES_STUDIO_CLOUD_DESKTOP_REPORTING = 'desktop.deviceReporting'
 
-export const ORCA_CLOUD_TEAM_POLICY_FLAGS = {
+export const APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS = {
   mobileRelay: 'relay.use',
   bots: 'desktop.bots',
   computerUse: 'desktop.computerUse',
@@ -24,12 +24,12 @@ export const ORCA_CLOUD_TEAM_POLICY_FLAGS = {
 } as const
 
 export type OrcaCloudTeamFeatureFlag =
-  (typeof ORCA_CLOUD_TEAM_POLICY_FLAGS)[keyof typeof ORCA_CLOUD_TEAM_POLICY_FLAGS]
+  (typeof APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS)[keyof typeof APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS]
 
 export function getGoverningTeamCapabilities(
   capabilities: OrcaCloudCapabilities | undefined
 ): OrcaCloudCapabilities | undefined {
-  return capabilities?.flags[ORCA_CLOUD_TEAM_SETTINGS] === true &&
+  return capabilities?.flags[APIMES_STUDIO_CLOUD_TEAM_SETTINGS] === true &&
     capabilities.teamPolicy?.orgIds?.length
     ? capabilities
     : undefined
@@ -38,7 +38,7 @@ export function getGoverningTeamCapabilities(
 export function getDesktopReportingOrgIds(
   capabilities: OrcaCloudCapabilities | undefined
 ): string[] {
-  if (capabilities?.flags[ORCA_CLOUD_DESKTOP_REPORTING] !== true) {
+  if (capabilities?.flags[APIMES_STUDIO_CLOUD_DESKTOP_REPORTING] !== true) {
     return []
   }
   const policy = getGoverningTeamCapabilities(capabilities)?.teamPolicy

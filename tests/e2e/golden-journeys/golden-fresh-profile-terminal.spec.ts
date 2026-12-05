@@ -220,7 +220,7 @@ async function assertLiveHomeTerminal(electronApp: ElectronApplication, orcaPage
 
 for (const arm of ['control', 'treatment'] as const) {
   test.describe(arm, () => {
-    test.use({ orcaAppExtraEnv: { ORCA_E2E_ONBOARDING_AGENT_SURFACE_ARM: arm } })
+    test.use({ orcaAppExtraEnv: { APIMES_STUDIO_E2E_ONBOARDING_AGENT_SURFACE_ARM: arm } })
 
     test('fresh profile opens a live Home terminal @golden', async ({ electronApp, orcaPage }) => {
       await waitForSessionReady(orcaPage)

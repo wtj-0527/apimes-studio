@@ -26,7 +26,7 @@ export type OrcaInstallIdentityInput = {
 
 // Every channel ships one bundle id; Mes release builds ship APIMes's (mes-package-identity.ts).
 // Cask tokens from Casks/orca.rb and Casks/orca@rc.rb.
-const ORCA_CASKS = ['orca', 'orca@rc']
+const APIMES_STUDIO_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
 function linuxPackageExecutable(): string {
   return `/opt/${packagedProductIdentity().productName}/orca-ide`
@@ -96,7 +96,7 @@ async function otherWindowsBuild(
 }
 
 async function homebrewCask(input: Required<OrcaInstallIdentityInput>): Promise<string | null> {
-  for (const cask of ORCA_CASKS) {
+  for (const cask of APIMES_STUDIO_CASKS) {
     for (const root of CASKROOMS) {
       if (await input.exists(posix.join(root, cask))) {
         return cask

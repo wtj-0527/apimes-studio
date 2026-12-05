@@ -77,7 +77,7 @@ jobs:
       actions: read
     timeout-minutes: 90
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
       JOBS: ${{ inputs.stage_only && 'max' || '' }}
       NODE_OPTIONS: --max-old-space-size=4096
       CHANNEL: ${{ inputs.channel }}
@@ -155,14 +155,14 @@ jobs:
             exit 1
           fi
 
-      # Reject old packaging configs that ignore ORCA_WIN_* and would publish to the main repo.
+      # Reject old packaging configs that ignore APIMES_STUDIO_WIN_* and would publish to the main repo.
       - name: Resolve the dev-channel packaging identity
         shell: bash
         run: |
           set -euo pipefail
           upper="$(printf '%s' "$CHANNEL" | tr '[:lower:]' '[:upper:]')"
-          echo "ORCA_WIN_${upper}=1" >>"$GITHUB_ENV"
-          echo "ORCA_${upper}_BUILD_VERSION=${VERSION}" >>"$GITHUB_ENV"
+          echo "APIMES_STUDIO_WIN_${upper}=1" >>"$GITHUB_ENV"
+          echo "APIMES_STUDIO_${upper}_BUILD_VERSION=${VERSION}" >>"$GITHUB_ENV"
           if [[ ! -f config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs ]]; then
             echo "::error::$TAG was built from a commit with no config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs; that commit predates Windows dev builds, so it cannot produce one."
             exit 1
@@ -234,7 +234,7 @@ jobs:
       - name: Build app
         shell: bash
         run: |
-          if [[ "$ORCA_RELEASE_JAVASCRIPT_SOURCE_SHA" != '' ]]; then
+          if [[ "$APIMES_STUDIO_RELEASE_JAVASCRIPT_SOURCE_SHA" != '' ]]; then
             RELEASE_JAVASCRIPT_ARTIFACT='config/scripts/release/javascript-artifacts/release-javascript-artifact.mjs'
             if [ ! -f "$RELEASE_JAVASCRIPT_ARTIFACT" ]; then
               RELEASE_JAVASCRIPT_ARTIFACT='config/scripts/release-javascript-artifact.mjs'
@@ -245,10 +245,10 @@ jobs:
             pnpm build:release
           fi
         env:
-          ORCA_RELEASE_JAVASCRIPT_SOURCE_SHA: ${{ inputs.javascript_source_sha }}
-          ORCA_RELEASE_JAVASCRIPT_BUILD_IDENTITY: dev
+          APIMES_STUDIO_RELEASE_JAVASCRIPT_SOURCE_SHA: ${{ inputs.javascript_source_sha }}
+          APIMES_STUDIO_RELEASE_JAVASCRIPT_BUILD_IDENTITY: dev
           # Unset dev build identity so official stable/rc telemetry stays silent.
-          ORCA_DIAGNOSTICS_TOKEN_URL: https://orca.dev/diagnostics/token
+          APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL: https://orca.dev/diagnostics/token
 
       # Inline so refs predating the wait can still use the trusted dispatch workflow.
       - name: Wait for the qualified orcad template
@@ -318,10 +318,10 @@ jobs:
           command: node $(if (Test-Path config/scripts/native-build/node-addons/ensure-native-runtime.mjs) { "config/scripts/native-build/node-addons/ensure-native-runtime.mjs" } else { "config/scripts/ensure-native-runtime.mjs" }) --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish always
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
-          ORCA_BUILD_COMMIT: ${{ inputs.ref }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_BUILD_COMMIT: ${{ inputs.ref }}
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
           # beforePack and afterPack fail the package when the template is absent.
-          ORCA_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.orcad_template && '1' || '' }}
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.orcad_template && '1' || '' }}
           # Allow upload beyond publisher’s 2h release-age guard; slow mac notarization/Windows build can otherwise silently drop every asset.
           EP_GH_IGNORE_TIME: 'true'
 
@@ -353,9 +353,9 @@ jobs:
           retry_wait_seconds: 30
           command: node $(if (Test-Path config/scripts/native-build/node-addons/ensure-native-runtime.mjs) { "config/scripts/native-build/node-addons/ensure-native-runtime.mjs" } else { "config/scripts/ensure-native-runtime.mjs" }) --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
         env:
-          ORCA_BUILD_COMMIT: ${{ inputs.ref }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
-          ORCA_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.orcad_template && '1' || '' }}
+          APIMES_STUDIO_BUILD_COMMIT: ${{ inputs.ref }}
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.orcad_template && '1' || '' }}
 
       - name: Validate staged Windows artifacts
         if: inputs.stage_only

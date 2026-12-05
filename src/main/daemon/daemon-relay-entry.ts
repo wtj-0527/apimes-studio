@@ -22,7 +22,7 @@ function canHostProviderSpawn(): boolean {
   if (
     process.platform !== 'darwin' ||
     process.ppid !== 1 ||
-    process.env.ORCA_PROVIDER_HOST !== '1'
+    process.env.APIMES_STUDIO_PROVIDER_HOST !== '1'
   ) {
     return false
   }
@@ -151,7 +151,7 @@ export async function runRelayDaemonEntry(argv = process.argv.slice(2)): Promise
   daemonLog.log('ready')
 }
 
-if (process.env.ORCA_RELAY_ENTRY_NO_AUTOSTART !== '1') {
+if (process.env.APIMES_STUDIO_RELAY_ENTRY_NO_AUTOSTART !== '1') {
   runRelayDaemonEntry().catch((error: unknown) => {
     if (error instanceof DaemonEndpointUnavailableError && error.reason === 'occupied') {
       process.exit(DAEMON_EXIT_ENDPOINT_OCCUPIED)

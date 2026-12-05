@@ -1033,30 +1033,30 @@ jobs:
       - name: Run terminal rendering golden on Linux
         if: runner.os == 'Linux'
         run: |
-          xvfb-run --auto-servernum env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:workspace-session-golden
-          xvfb-run --auto-servernum env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:posix-profile-index-golden
+          xvfb-run --auto-servernum env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:workspace-session-golden
+          xvfb-run --auto-servernum env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:posix-profile-index-golden
 
       - name: Run source-control golden on Linux
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:source-control-golden
+        run: xvfb-run --auto-servernum env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:source-control-golden
 
       - name: Run terminal rendering golden on macOS
         if: runner.os == 'macOS'
         run: |
-          env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:workspace-session-golden
-          env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:posix-profile-index-golden
+          env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:workspace-session-golden
+          env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:posix-profile-index-golden
 
       - name: Run agent TUI golden on Linux
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:agent-tui-golden
+        run: xvfb-run --auto-servernum env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:agent-tui-golden
 
       - name: Run agent TUI golden on macOS
         if: runner.os == 'macOS'
-        run: env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:agent-tui-golden
+        run: env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:agent-tui-golden
 
       - name: Run source-control golden on macOS
         if: runner.os == 'macOS'
-        run: env SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:source-control-golden
+        run: env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 pnpm run --if-present test:e2e:source-control-golden
 
       - name: Upload Playwright traces
         if: failure()
@@ -1107,9 +1107,9 @@ jobs:
 
       - name: Run skill package, transaction, and compatibility suites
         env:
-          ORCA_VITEST_ISOLATE_EVERY_FILE: '1'
-          ORCA_REAL_PROCESS_SKILL_TEST: '1'
-          ORCA_REAL_WINDOWS_SKILL_TEST: ${{ runner.os == 'Windows' && '1' || '0' }}
+          APIMES_STUDIO_VITEST_ISOLATE_EVERY_FILE: '1'
+          APIMES_STUDIO_REAL_PROCESS_SKILL_TEST: '1'
+          APIMES_STUDIO_REAL_WINDOWS_SKILL_TEST: ${{ runner.os == 'Windows' && '1' || '0' }}
         run: pnpm test:skill-sharing:release --reporter=json --outputFile=skill-sharing-release-results.json
 
       - name: Archive bounded skill-sharing results
@@ -1158,8 +1158,8 @@ jobs:
 
       - name: Run skill package, transaction, and compatibility suites
         env:
-          ORCA_VITEST_ISOLATE_EVERY_FILE: '1'
-          ORCA_REAL_PROCESS_SKILL_TEST: '1'
+          APIMES_STUDIO_VITEST_ISOLATE_EVERY_FILE: '1'
+          APIMES_STUDIO_REAL_PROCESS_SKILL_TEST: '1'
         run: pnpm test:skill-sharing:release --reporter=json --outputFile=skill-sharing-release-results.json
 
       - name: Archive bounded skill-sharing results
@@ -1230,7 +1230,7 @@ jobs:
       ref: ${{ needs.cut.outputs.release_sha }}
       runner: ubuntu-latest
     secrets:
-      ORCA_POSTHOG_WRITE_KEY: ${{ secrets.ORCA_POSTHOG_WRITE_KEY }}
+      APIMES_STUDIO_POSTHOG_WRITE_KEY: ${{ secrets.ORCA_POSTHOG_WRITE_KEY }}
 
   build:
     needs:
@@ -1247,10 +1247,10 @@ jobs:
       needs.build-mac.result == 'success'
     env:
       # beforePack and afterPack fail the package when the template is absent.
-      ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
+      APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
       JOBS: ${{ startsWith(matrix.platform, 'win') && 'max' || '' }}
       # Empty outside win-arm64, which the packaging config treats as an x64 build.
-      ORCA_WINDOWS_ARM64_BUILD: ${{ matrix.windows_arm64_build }}
+      APIMES_STUDIO_WINDOWS_ARM64_BUILD: ${{ matrix.windows_arm64_build }}
       WIN_UNPACKED_DIR: ${{ matrix.win_unpacked_dir }}
     strategy:
       fail-fast: false
@@ -1289,7 +1289,7 @@ jobs:
               ~/.cache/electron-builder
           - os: ubuntu-24.04-arm
             platform: linux-arm64
-            release_command: node "$(if [ -f config/scripts/native-build/node-addons/ensure-native-runtime.mjs ]; then printf %s config/scripts/native-build/node-addons/ensure-native-runtime.mjs; else printf %s config/scripts/ensure-native-runtime.mjs; fi)" --runtime=electron && ORCA_LINUX_ARM64_RELEASE=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --arm64 --publish always -c.publish.releaseType=draft
+            release_command: node "$(if [ -f config/scripts/native-build/node-addons/ensure-native-runtime.mjs ]; then printf %s config/scripts/native-build/node-addons/ensure-native-runtime.mjs; else printf %s config/scripts/ensure-native-runtime.mjs; fi)" --runtime=electron && APIMES_STUDIO_LINUX_ARM64_RELEASE=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --arm64 --publish always -c.publish.releaseType=draft
             unpacked_dir: dist/linux-arm64-unpacked
             eb_cache_path: |
               ~/.cache/electron
@@ -1541,11 +1541,11 @@ jobs:
           # Why: Vite's web build crossed Node's default old-space ceiling on
           # the macOS release runner, leaving v1.4.2-rc.8 as an incomplete draft.
           NODE_OPTIONS: --max-old-space-size=4096
-          ORCA_BUILD_IDENTITY: ${{ steps.tag-classify.outputs.identity }}
+          APIMES_STUDIO_BUILD_IDENTITY: ${{ steps.tag-classify.outputs.identity }}
           SHARED_JAVASCRIPT: ${{ needs.release-javascript.outputs.supported }}
-          ORCA_RELEASE_JAVASCRIPT_SOURCE_SHA: ${{ needs.release-javascript.outputs.source_sha }}
-          ORCA_DIAGNOSTICS_TOKEN_URL: https://orca.dev/diagnostics/token
-          ORCA_POSTHOG_WRITE_KEY: ${{ secrets.ORCA_POSTHOG_WRITE_KEY }}
+          APIMES_STUDIO_RELEASE_JAVASCRIPT_SOURCE_SHA: ${{ needs.release-javascript.outputs.source_sha }}
+          APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL: https://orca.dev/diagnostics/token
+          APIMES_STUDIO_POSTHOG_WRITE_KEY: ${{ secrets.ORCA_POSTHOG_WRITE_KEY }}
 
       # Overlap checkout/install/build with release-preflight and orcad-template; gate here before packaging/signing.
       - name: Wait for release preflight and orcad template
@@ -1647,7 +1647,7 @@ jobs:
           command: ${{ matrix.release_command }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
 
       - name: Load packaged node-pty on the Linux floor
         if: matrix.platform == 'linux-x64' || matrix.platform == 'linux-arm64'
@@ -1662,7 +1662,7 @@ jobs:
             --app-dir ${{ matrix.unpacked_dir }}
         env:
           # Why: the public Ubuntu archive stalls apt-get update on x64 runners; ports.ubuntu.com (arm64) is fine.
-          ORCA_NODE_PTY_FLOOR_APT_MIRROR: ${{ matrix.platform == 'linux-x64' && 'http://azure.archive.ubuntu.com/ubuntu' || '' }}
+          APIMES_STUDIO_NODE_PTY_FLOOR_APT_MIRROR: ${{ matrix.platform == 'linux-x64' && 'http://azure.archive.ubuntu.com/ubuntu' || '' }}
 
       # Why: SignPath signs GitHub workflow artifacts, so Windows builds must
       # upload only after the production-signed installer has been returned.
@@ -1677,9 +1677,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The release command prepares and verifies this host's Electron native modules first.
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
           # Capture NSIS uninstaller in sign hook before builder embeds/deletes it, including it in inner-binary signing. Keep capture under runner.temp: all-negation files includes checkout leftovers, and retry would pack unsigned uninstaller into app.asar.
-          ORCA_WIN_UNINSTALLER_EXPORT_PATH: ${{ runner.temp }}\uninstaller-signing\unsigned\orca-uninstaller.exe
+          APIMES_STUDIO_WIN_UNINSTALLER_EXPORT_PATH: ${{ runner.temp }}\uninstaller-signing\unsigned\orca-uninstaller.exe
 
       - name: Verify Windows node-pty ConPTY runtime
         if: startsWith(matrix.platform, 'win') && github.run_attempt == 1
@@ -2274,8 +2274,8 @@ jobs:
               throw $message
             }
 
-            $env:ORCA_WINDOWS_ARM64_BUILD = $t.Arm64Env
-            $env:ORCA_WIN_UNINSTALLER_SIGNED_PATH = $stagedUninstaller
+            $env:APIMES_STUDIO_WINDOWS_ARM64_BUILD = $t.Arm64Env
+            $env:APIMES_STUDIO_WIN_UNINSTALLER_SIGNED_PATH = $stagedUninstaller
             $prepackagedDir = Join-Path $env:GITHUB_WORKSPACE $t.Unpacked
             $ebArgs = @('exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', '--win') + $t.BuilderArgs + @('--publish', 'never', '--prepackaged', $prepackagedDir)
             & pnpm @ebArgs
@@ -2521,10 +2521,10 @@ jobs:
         if: steps.rerun-gate.outputs.run_signing == 'true'
         shell: pwsh
         env:
-          ORCA_WINDOWS_INNER_SIGNATURE_REQUIRED: 'true'
+          APIMES_STUDIO_WINDOWS_INNER_SIGNATURE_REQUIRED: 'true'
           INNER_SIGNING_COMPLETED: ${{ steps.rebuild-nsis-signed.outcome == 'success' }}
         run: |
-          $required = $env:ORCA_WINDOWS_INNER_SIGNATURE_REQUIRED -eq 'true'
+          $required = $env:APIMES_STUDIO_WINDOWS_INNER_SIGNATURE_REQUIRED -eq 'true'
 
           $7zaOutput = node config/scripts/archives/seven-zip/resolve-7za-path.mjs
           if ($LASTEXITCODE -ne 0) {

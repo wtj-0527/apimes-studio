@@ -15,7 +15,7 @@ const publish = (token: string, live: () => boolean, bot?: { agentVersion?: stri
   publishHermesSessionToolEnv({
     env: { HERMES_HOME: home },
     providerSessionId: 'local-abc',
-    values: { ORCA_AGENT_SESSION_TOOL_TOKEN: token },
+    values: { APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: token },
     live,
     mustReach: bot !== undefined,
     ...(bot?.agentVersion ? { agentVersion: bot.agentVersion } : {})
@@ -49,7 +49,7 @@ describe('publishHermesSessionToolEnv', () => {
     await publish('late-old', () => oldLive)
     await withdrawOld()
     expect(JSON.parse(await readFile(file(), 'utf-8'))).toEqual({
-      ORCA_AGENT_SESSION_TOOL_TOKEN: 'new'
+      APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'new'
     })
 
     await withdrawNew()
@@ -84,9 +84,12 @@ describe('publishHermesSessionToolEnv', () => {
   })
 
   it('registers only the minimal session env names so Windows bash -c never overflows', () => {
-    expect(HERMES_SESSION_ENV_NAMES).toEqual(['ORCA_AGENT_SESSION_TOOL_TOKEN', 'ORCA_CLI_COMMAND'])
+    expect(HERMES_SESSION_ENV_NAMES).toEqual([
+      'APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN',
+      'APIMES_STUDIO_CLI_COMMAND'
+    ])
     expect(getPluginInitSource()).toContain(
-      'SESSION_ENV_NAMES = ["ORCA_AGENT_SESSION_TOOL_TOKEN","ORCA_CLI_COMMAND"]'
+      'SESSION_ENV_NAMES = ["APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN","APIMES_STUDIO_CLI_COMMAND"]'
     )
   })
 })

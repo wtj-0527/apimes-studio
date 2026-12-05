@@ -1,7 +1,7 @@
 import { overlayEnvironmentVariables } from '../../shell/launch/environment-overlay'
 
 export const CLAUDE_ENTRYPOINT_ENV = 'CLAUDE_CODE_ENTRYPOINT'
-const ORCA_CLAUDE_CHAT_ENTRYPOINT = 'orca'
+const APIMES_STUDIO_CLAUDE_CHAT_ENTRYPOINT = 'orca'
 
 /** Only structured chats own this identity; other Claude processes retain their CLI default. */
 export function withOrcaClaudeChatEntrypoint(
@@ -10,7 +10,7 @@ export function withOrcaClaudeChatEntrypoint(
 ): Record<string, string> {
   return overlayEnvironmentVariables(
     env,
-    { [CLAUDE_ENTRYPOINT_ENV]: ORCA_CLAUDE_CHAT_ENTRYPOINT },
+    { [CLAUDE_ENTRYPOINT_ENV]: APIMES_STUDIO_CLAUDE_CHAT_ENTRYPOINT },
     platform
   )
 }

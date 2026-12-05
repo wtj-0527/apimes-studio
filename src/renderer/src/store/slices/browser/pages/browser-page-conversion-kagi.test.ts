@@ -10,7 +10,7 @@ import {
   takeKagiPrivateInitialNavigation
 } from '@/lib/kagi-private-initial-navigation'
 import { buildBrowserSessionData } from '@/lib/workspace/persistence/workspace-session-browser-tabs'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import type {
   BrowserPage,
   BrowserPageDocLocation,
@@ -54,7 +54,7 @@ function seedDocPreview(params: {
     id: params.pageId,
     workspaceId: params.workspaceId,
     worktreeId: params.worktreeId,
-    url: ORCA_BROWSER_BLANK_URL,
+    url: BROWSER_BLANK_URL,
     title: 'report.html',
     loading: false,
     faviconUrl: null,

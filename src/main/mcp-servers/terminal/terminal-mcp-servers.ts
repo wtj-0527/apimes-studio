@@ -40,7 +40,7 @@ async function orcaCliLauncher(): Promise<{ launcher: string; userDataPath: stri
 /**
  * A command server with saved env as `orca mcp exec <id>`: the CLI fetches the env from the running
  * Orca and execs the real command, so no saved value sits in the agent's config, argv or env.
- * `ORCA_USER_DATA_PATH` is named outright since agents start servers with a trimmed environment.
+ * `APIMES_STUDIO_USER_DATA_PATH` is named outright since agents start servers with a trimmed environment.
  */
 function throughOrcaExec(
   entry: McpLaunchEntry,
@@ -68,7 +68,7 @@ function throughOrcaExec(
     name: server.name,
     command: viaCmd ? 'cmd' : cli.launcher,
     args: viaCmd ? ['/c', cli.launcher, ...args.map(cmdShimArgument)] : args,
-    env: { ORCA_USER_DATA_PATH: cli.userDataPath }
+    env: { APIMES_STUDIO_USER_DATA_PATH: cli.userDataPath }
   }
 }
 

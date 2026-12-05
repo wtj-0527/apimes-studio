@@ -255,7 +255,7 @@ enum { TREE_UNPROVABLE = -2 };
 // reaper_start before it is known: never provable, or not read yet (a startup read failed).
 enum { REAPER_UNPROVEN = -1, REAPER_START_UNREAD = -2 };
 // Inherited by every tool the CLI starts, so one reparented to launchd is still found on macOS.
-#define TREE_TAG_NAME "ORCA_PROVIDER_TREE"
+#define TREE_TAG_NAME "APIMES_STUDIO_PROVIDER_TREE"
 
 // Exact process identities kept sorted, so each lookup is a binary search.
 struct identity {

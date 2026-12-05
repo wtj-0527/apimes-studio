@@ -105,7 +105,7 @@ describe('createManagedCommandMatcher ownership across Orca hook builders', () =
     const legacyWindowsPs = wrapWindowsPowerShellEncodedCommand(
       `[Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; ${buildWindowsHookPowerShellCommand(
         'C:\\Users\\dev\\.orca\\agent-hooks\\cursor-hook.cmd',
-        { ORCA_CURSOR_HOOK_RESPONSE: '{"continue":true}' },
+        { APIMES_STUDIO_CURSOR_HOOK_RESPONSE: '{"continue":true}' },
         { fallbackStdout: '{"continue":true}' }
       )}`
     )
@@ -150,7 +150,7 @@ describe('createManagedCommandMatcher ownership across Orca hook builders', () =
     expect(
       matchesCopilot(
         wrapWindowsHookCommand('C:\\Users\\Jane Doe\\.orca\\agent-hooks\\copilot-hook.cmd', {
-          ORCA_COPILOT_HOOK_EVENT: 'SessionStart'
+          APIMES_STUDIO_COPILOT_HOOK_EVENT: 'SessionStart'
         })
       )
     ).toBe(true)
@@ -167,7 +167,7 @@ describe('createManagedCommandMatcher ownership across Orca hook builders', () =
     ).toBe(true)
     expect(
       matchesKiro(
-        `if defined ORCA_PANE_KEY ${wrapWindowsBatchHookCommand('C:\\Users\\Jane Doe\\.orca\\agent-hooks\\kiro-hook.cmd')}`
+        `if defined APIMES_STUDIO_PANE_KEY ${wrapWindowsBatchHookCommand('C:\\Users\\Jane Doe\\.orca\\agent-hooks\\kiro-hook.cmd')}`
       )
     ).toBe(true)
 
@@ -181,7 +181,7 @@ describe('createManagedCommandMatcher ownership across Orca hook builders', () =
     const matchesAntigravity = createManagedCommandMatcher('antigravity-hook.sh')
     const agyInner = wrapPosixHookCommand(
       '/Users/dev/.orca/agent-hooks/antigravity-hook.sh',
-      { ORCA_ANTIGRAVITY_EVENT: 'pre_tool_use' },
+      { APIMES_STUDIO_ANTIGRAVITY_EVENT: 'pre_tool_use' },
       { fallbackStdout: '{}', stdinMayStayOpen: true }
     )
     expect(

@@ -73,8 +73,8 @@ export function getCodexSessionBackfillStateDirPath(): string {
 }
 
 export function getOrcaUserDataPath(): string {
-  if (process.env.ORCA_USER_DATA_PATH) {
-    return process.env.ORCA_USER_DATA_PATH
+  if (process.env.APIMES_STUDIO_USER_DATA_PATH) {
+    return process.env.APIMES_STUDIO_USER_DATA_PATH
   }
   // Offline CLI hooks run outside Electron and must resolve the same userData path.
   const folder = packagedProductIdentity().userDataFolderName

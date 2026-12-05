@@ -26,18 +26,18 @@ function processResult(overrides: Partial<ProcessResult> = {}): ProcessResult {
 }
 
 describe('sweepOrphanedAgentBrowserSessions', () => {
-  const originalDisableSweep = process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP
+  const originalDisableSweep = process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP
 
   beforeEach(() => {
-    delete process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP
+    delete process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP
     runProcessMock.mockReset()
   })
 
   afterEach(() => {
     if (originalDisableSweep === undefined) {
-      delete process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP
+      delete process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP
     } else {
-      process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP = originalDisableSweep
+      process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP = originalDisableSweep
     }
   })
 

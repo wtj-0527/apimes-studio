@@ -299,7 +299,8 @@ function shared(route?: ProcessWorkerRoute): WorkerThreadChildProcessHost {
   return (sharedHost ??= new WorkerThreadChildProcessHost(createSpawnerWorker))
 }
 
-const workerDisabled = (): boolean => process.env.ORCA_CHILD_PROCESS_WORKER_DISABLED === '1'
+const workerDisabled = (): boolean =>
+  process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED === '1'
 
 export function spawnProcessOnWorkerThread(
   spec: WorkerThreadChildSpec,

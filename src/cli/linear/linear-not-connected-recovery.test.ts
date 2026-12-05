@@ -34,14 +34,16 @@ describe('linear_not_connected recovery', () => {
     )
   })
 
-  it('names an inherited ORCA_ENVIRONMENT without repeating a flag', () => {
-    const text = format([], { ORCA_ENVIRONMENT: 'build-vm' })
-    expect(text).toContain('selected by ORCA_ENVIRONMENT=build-vm')
+  it('names an inherited APIMES_STUDIO_ENVIRONMENT without repeating a flag', () => {
+    const text = format([], { APIMES_STUDIO_ENVIRONMENT: 'build-vm' })
+    expect(text).toContain('selected by APIMES_STUDIO_ENVIRONMENT=build-vm')
     expect(text).toMatch(/\| \S+ linear connect\n/)
   })
 
   it('follows an explicit runtime host over an ambient pairing code', () => {
-    const text = format([['host', 'runtime:env-2']], { ORCA_PAIRING_CODE: 'orca://pair?code=x' })
+    const text = format([['host', 'runtime:env-2']], {
+      APIMES_STUDIO_PAIRING_CODE: 'orca://pair?code=x'
+    })
     expect(text).toContain('selected by --host runtime:env-2')
     expect(text).toMatch(/linear connect --environment env-2\n/)
   })
@@ -56,6 +58,8 @@ describe('linear_not_connected recovery', () => {
     const expected =
       'Linear is not connected on this Orca host.\nNext step: Connect Linear on this host, then retry the search.'
     expect(format([])).toBe(expected)
-    expect(format([['environment', 'local']], { ORCA_ENVIRONMENT: 'build-vm' })).toBe(expected)
+    expect(format([['environment', 'local']], { APIMES_STUDIO_ENVIRONMENT: 'build-vm' })).toBe(
+      expected
+    )
   })
 })

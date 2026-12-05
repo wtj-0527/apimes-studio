@@ -12,7 +12,7 @@ import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 export type ClaudeTrustPathStyle = 'posix' | 'win32'
 
@@ -132,7 +132,7 @@ type ReplacementFile = { target: string; path: string }
 
 /** Prepare the replacement with target permissions before writing config data. */
 async function createReplacementFile(target: string): Promise<ReplacementFile> {
-  const suffix = `${ORCA_DOT}-trust-${randomUUID()}.tmp`
+  const suffix = `${APIMES_STUDIO_DOT}-trust-${randomUUID()}.tmp`
   const path = `${target}${suffix}`
   const guestFile = parseWslUncPath(target)
   try {

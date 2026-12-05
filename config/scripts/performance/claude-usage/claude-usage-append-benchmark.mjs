@@ -13,7 +13,7 @@ import {
   verifyClaudeUsageBenchmarkReadAccounting
 } from './claude-usage-benchmark-scanner.mjs'
 
-const ROUNDS = Number(process.env.ORCA_CLAUDE_USAGE_APPEND_BENCH_ROUNDS ?? '8')
+const ROUNDS = Number(process.env.APIMES_STUDIO_CLAUDE_USAGE_APPEND_BENCH_ROUNDS ?? '8')
 assert(Number.isSafeInteger(ROUNDS) && ROUNDS > 0, 'benchmark rounds must be a positive integer')
 const VERIFY = process.argv.includes('--verify')
 const BASELINE = process.argv.includes('--baseline')

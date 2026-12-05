@@ -48,7 +48,7 @@ export function rustDaemonCandidates(
       ]
     : []
   return [
-    ...(process.env.ORCA_TERMINAL_HOST_BIN ? [process.env.ORCA_TERMINAL_HOST_BIN] : []),
+    ...[process.env.APIMES_STUDIO_TERMINAL_HOST_BIN ?? ''].filter(Boolean),
     ...(layout.resourcesPath ? [join(layout.resourcesPath, 'bin', binName)] : []),
     ...(scriptDir ? [join(scriptDir, 'bin', binName), join(scriptDir, binName)] : []),
     join(execDir, 'bin', binName),
@@ -60,8 +60,8 @@ export function rustDaemonCandidates(
 export async function resolveRustDaemonBinary(): Promise<string | null> {
   const bunCompiledExecutable = isBunCompiledExecutable()
   // Standalone orcad ships without node-pty, so Rust is its only terminal host.
-  const useRustDaemon = process.env.ORCA_USE_RUST_DAEMON ?? (bunCompiledExecutable ? '1' : '0')
-  if (useRustDaemon !== '1') {
+  const useRust = process.env.APIMES_STUDIO_USE_RUST_DAEMON ?? (bunCompiledExecutable ? '1' : '0')
+  if (useRust !== '1') {
     trackRustNativeDaemonLaunch({
       daemon: 'terminal_host',
       outcome: 'fallback_node',
@@ -72,7 +72,7 @@ export async function resolveRustDaemonBinary(): Promise<string | null> {
   if (
     requiresMacSignedTerminalHostBundle({
       platform: process.platform,
-      terminalHostBinOverride: process.env.ORCA_TERMINAL_HOST_BIN,
+      terminalHostBinOverride: process.env.APIMES_STUDIO_TERMINAL_HOST_BIN,
       bunCompiledExecutable,
       packaged: hasAppEnvironment() && getAppEnvironment().isPackaged()
     })
@@ -244,7 +244,7 @@ export async function tryLaunchRustDaemon(
       })
   const daemonEnv: NodeJS.ProcessEnv = {
     ...process.env,
-    ORCA_USER_DATA_PATH: params.userDataPath
+    APIMES_STUDIO_USER_DATA_PATH: params.userDataPath
   }
   removeChromiumDisabledSessionBus(daemonEnv)
 

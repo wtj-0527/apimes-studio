@@ -1,1 +1,1 @@
-export const ORCA_BROWSER_PARTITION = 'persist:orca-browser'
+export const APIMES_STUDIO_BROWSER_PARTITION = 'persist:orca-browser'

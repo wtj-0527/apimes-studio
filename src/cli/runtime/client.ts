@@ -34,7 +34,7 @@ import {
   createRuntimeSourceFence,
   type RuntimeSourceFence
 } from './connection/runtime-source-fence'
-import { resolveRemoteConnection } from './pairing/runtime-remote-pairing'
+import { pairingCodeFromEnv, resolveRemoteConnection } from './pairing/runtime-remote-pairing'
 import { ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY } from '../../shared/orchestration/orchestration-runtime-capabilities'
 import { buildRuntimeRequestEnvelope } from './connection/runtime-request-envelope'
 import { RemoteRuntimeCompatGate } from './connection/remote-runtime-compat-gate'
@@ -73,8 +73,8 @@ export class RuntimeClient {
   constructor(
     userDataPath = getDefaultUserDataPath(),
     private readonly requestTimeoutMs = 60_000,
-    remotePairingCode = process.env.ORCA_PAIRING_CODE ?? process.env.ORCA_REMOTE_PAIRING ?? null,
-    environmentSelector = process.env.ORCA_ENVIRONMENT ?? null,
+    remotePairingCode = pairingCodeFromEnv(),
+    environmentSelector = process.env.APIMES_STUDIO_ENVIRONMENT ?? null,
     private readonly cliExecutable = resolveOrchestrationCliExecutable(),
     originalArgs?: readonly string[]
   ) {

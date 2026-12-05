@@ -6,7 +6,7 @@ import { DaemonClientListeners } from '../../../../daemon/transport/client/daemo
 import type { ProviderRelayInfo } from '../../../../daemon/protocol/daemon-provider-relay-protocol'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { readProcessStartTimeMs } from '../../../../runtime/agent-session/ownership/agent-session-process-identity-probe'
-import { ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 
 // Only a run's placement and its own daemon start decide whether its agent may still run: a held
 // approval survives any late or partial listing, and nothing but that start's word (or both its
@@ -104,7 +104,7 @@ const chat = (lastRunPlacement?: unknown) => ({
 /** A running agent that carries its spawn token, as a relayed agent does. */
 function liveAgent() {
   const agent = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], {
-    env: { ...process.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: 'kept-agent-token' }
+    env: { ...process.env, [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: 'kept-agent-token' }
   })
   if (agent.pid === undefined) {
     throw new Error('no child pid')

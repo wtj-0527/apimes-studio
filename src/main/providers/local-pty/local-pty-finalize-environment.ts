@@ -72,7 +72,7 @@ export function finalizeLocalPtySpawnEnvironment(args: {
     logHistoryInjection(worktreeId, historyResult)
   } else {
     // History-off bypasses injectHistoryEnv, so clear inherited Orca history explicitly (#11146).
-    delete env.ORCA_HISTFILE
+    delete env.APIMES_STUDIO_HISTFILE
     // Exported fish_history must not select the launching workspace history when isolation is off.
     dropInheritedOrcaFishHistory(env)
     // Exported HISTFILE must not select the launching workspace history when isolation is off.
@@ -90,7 +90,7 @@ export function finalizeLocalPtySpawnEnvironment(args: {
         startupCommandDelivery: spawn.startupCommandDelivery
       })
     // Only this shell launch config may choose Orca-owned features.
-    delete env.ORCA_SHELL_FEATURES
+    delete env.APIMES_STUDIO_SHELL_FEATURES
     delete env[POSIX_SHELL_STARTUP_COMMAND_ENV]
     const userShellArgs = !spawn.command && !spawn.launchAgent ? spawn.terminalShellArgs : undefined
     // Capture before launch config prefixes XDG_DATA_DIRS.

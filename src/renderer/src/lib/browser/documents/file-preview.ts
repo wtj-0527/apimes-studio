@@ -20,7 +20,7 @@ import { useAppStore } from '@/store/index'
 import { sideGroupPlacement } from './side-group-placement'
 import { sshHostWithoutServerMessage } from '../../../../../shared/project/host-setup/project-host-setup-target'
 import '../../../../../shared/orca-profiles/constants'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
@@ -186,7 +186,7 @@ function openDocPreviewTab(
     }
     return
   }
-  state.createBrowserTab(placementWorkspaceId, ORCA_BROWSER_BLANK_URL, {
+  state.createBrowserTab(placementWorkspaceId, BROWSER_BLANK_URL, {
     docLocation,
     title: basename(params.filePath) || params.filePath,
     ...placement,

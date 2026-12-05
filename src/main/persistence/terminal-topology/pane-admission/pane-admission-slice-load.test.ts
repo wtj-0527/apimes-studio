@@ -36,7 +36,7 @@ vi.mock('node:crypto', async (importOriginal) => ({
 }))
 
 vi.mock('../../../../shared/workspace-layout/layout-owner-switch', () => ({
-  get ORCA_LAYOUT_OWNER_IS_MAIN() {
+  get LAYOUT_OWNER_IS_MAIN() {
     return mode.main
   }
 }))

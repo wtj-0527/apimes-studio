@@ -27,7 +27,7 @@ import {
 import { quoteStartupArg } from '../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { getCursorHookResponse, type CursorEvent } from './hook-events'
 
-const CURSOR_HOOK_RESPONSE_ENV = 'ORCA_CURSOR_HOOK_RESPONSE'
+const CURSOR_HOOK_RESPONSE_ENV = 'APIMES_STUDIO_CURSOR_HOOK_RESPONSE'
 // Only beforeSubmitPrompt replies differently from {}; one wrapper avoids per-event PowerShell startup.
 export const CURSOR_WINDOWS_PROMPT_WRAPPER_FILE_NAME = 'cursor-before-submit-prompt-hook.cmd'
 
@@ -45,10 +45,10 @@ export function getWindowsPromptWrapperScript(): string {
     // Preserve literal ! characters in the percent-expanded core path.
     'setlocal DisableDelayedExpansion',
     `set "${CURSOR_HOOK_RESPONSE_ENV}=${response}"`,
-    'set "ORCA_CURSOR_HOOK_CORE=%~dp0cursor-hook.cmd"',
-    'if not exist "%ORCA_CURSOR_HOOK_CORE%" goto :missing_core',
+    'set "APIMES_STUDIO_CURSOR_HOOK_CORE=%~dp0cursor-hook.cmd"',
+    'if not exist "%APIMES_STUDIO_CURSOR_HOOK_CORE%" goto :missing_core',
     // Transfer control without CALL's second expansion of percent signs in the path.
-    '"%ORCA_CURSOR_HOOK_CORE%"',
+    '"%APIMES_STUDIO_CURSOR_HOOK_CORE%"',
     ':missing_core',
     `echo ${response}`,
     'exit /b 0',
@@ -157,7 +157,7 @@ export function getManagedScript(target: 'local' | 'posix' = 'local'): string {
       // Cursor permission hooks reject empty or invalid stdout (#15462).
       `if defined ${CURSOR_HOOK_RESPONSE_ENV} (echo %${CURSOR_HOOK_RESPONSE_ENV}%) else (echo {})`,
       // Refresh endpoints for PTYs that survived an Orca restart.
-      'if defined ORCA_AGENT_HOOK_ENDPOINT if exist "%ORCA_AGENT_HOOK_ENDPOINT%" call "%ORCA_AGENT_HOOK_ENDPOINT%" 2>nul',
+      'if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
       ...buildWindowsHookEnvironmentGuardLines(),
       ...buildWindowsGrokReplayGuardLines(),
       buildWindowsAgentHookPostCommand('cursor'),
@@ -178,24 +178,24 @@ export function getManagedScript(target: 'local' | 'posix' = 'local'): string {
     ...buildPosixGrokReplayGuardLines(),
     ...buildPosixHookSpoolLines('cursor'),
     // Refresh endpoints for PTYs that survived an Orca restart.
-    'if [ -n "$ORCA_AGENT_HOOK_ENDPOINT" ] && [ -r "$ORCA_AGENT_HOOK_ENDPOINT" ]; then',
-    '  . "$ORCA_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',
+    'if [ -n "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" ] && [ -r "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" ]; then',
+    '  . "$APIMES_STUDIO_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',
     'fi',
-    'if [ -z "$ORCA_AGENT_HOOK_PORT" ] || [ -z "$ORCA_AGENT_HOOK_TOKEN" ] || [ -z "$ORCA_PANE_KEY" ]; then',
+    'if [ -z "$APIMES_STUDIO_AGENT_HOOK_PORT" ] || [ -z "$APIMES_STUDIO_AGENT_HOOK_TOKEN" ] || [ -z "$APIMES_STUDIO_PANE_KEY" ]; then',
     '  spool_hook_event',
     '  exit 0',
     'fi',
     // Form encoding handles path-bearing IDs; stdin keeps large payloads off the command line.
-    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}/hook/cursor" \\`,
+    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/cursor" \\`,
     '  --connect-timeout 0.5 --max-time 1.5 \\',
     '  -H "Content-Type: application/x-www-form-urlencoded" \\',
-    '  -H "X-Orca-Agent-Hook-Token: ${ORCA_AGENT_HOOK_TOKEN}" \\',
-    '  --data-urlencode "paneKey=${ORCA_PANE_KEY}" \\',
-    '  --data-urlencode "tabId=${ORCA_TAB_ID}" \\',
-    '  --data-urlencode "launchToken=${ORCA_AGENT_LAUNCH_TOKEN}" \\',
-    '  --data-urlencode "worktreeId=${ORCA_WORKTREE_ID}" \\',
-    '  --data-urlencode "env=${ORCA_AGENT_HOOK_ENV}" \\',
-    '  --data-urlencode "version=${ORCA_AGENT_HOOK_VERSION}" \\',
+    '  -H "X-Orca-Agent-Hook-Token: ${APIMES_STUDIO_AGENT_HOOK_TOKEN}" \\',
+    '  --data-urlencode "paneKey=${APIMES_STUDIO_PANE_KEY}" \\',
+    '  --data-urlencode "tabId=${APIMES_STUDIO_TAB_ID}" \\',
+    '  --data-urlencode "launchToken=${APIMES_STUDIO_AGENT_LAUNCH_TOKEN}" \\',
+    '  --data-urlencode "worktreeId=${APIMES_STUDIO_WORKTREE_ID}" \\',
+    '  --data-urlencode "env=${APIMES_STUDIO_AGENT_HOOK_ENV}" \\',
+    '  --data-urlencode "version=${APIMES_STUDIO_AGENT_HOOK_VERSION}" \\',
     '  --data-urlencode "payload@-" >/dev/null 2>&1 || spool_hook_event',
     'exit 0',
     ''

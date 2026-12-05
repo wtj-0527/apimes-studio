@@ -6,8 +6,8 @@
 import {
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV,
-  ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV,
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV,
   REMOTE_RUNTIME_SELECTOR_ENV_KEYS
 } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import {
@@ -16,30 +16,33 @@ import {
   ORCHESTRATION_COMPATIBILITY_HOST_INCARNATION_ENV,
   ORCHESTRATION_COMPATIBILITY_HOST_KIND_ENV
 } from '../../../../shared/orchestration/orchestration-compatibility-evidence'
-import { AGENT_PANE_HOOK_ENV_KEYS, ORCA_AGENT_SESSION_CALLER_ENV_KEYS } from './spawn-env-keys'
+import {
+  AGENT_PANE_HOOK_ENV_KEYS,
+  APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS
+} from './spawn-env-keys'
 
 export { REMOTE_RUNTIME_SELECTOR_ENV_KEYS }
 
 /** Set on an agent-teams leader pane (claude-agent-teams-service.ts). */
-export const AGENT_TEAMS_TEAM_ID_ENV = 'ORCA_AGENT_TEAMS_TEAM_ID'
+export const AGENT_TEAMS_TEAM_ID_ENV = 'APIMES_STUDIO_AGENT_TEAMS_TEAM_ID'
 
 export const INHERITED_ORCA_IDENTITY_ENV_KEYS = [
-  'ORCA_TERMINAL_HANDLE',
+  'APIMES_STUDIO_TERMINAL_HANDLE',
   ...AGENT_PANE_HOOK_ENV_KEYS,
-  ...ORCA_AGENT_SESSION_CALLER_ENV_KEYS,
-  ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV,
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV,
+  ...APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS,
+  APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV,
   // A pane's workspace scope (terminal-workspace-scope.ts).
-  'ORCA_WORKSPACE_ID',
-  'ORCA_PROJECT_GROUP_ID',
-  'ORCA_WORKSPACE_ROOT',
+  'APIMES_STUDIO_WORKSPACE_ID',
+  'APIMES_STUDIO_PROJECT_GROUP_ID',
+  'APIMES_STUDIO_WORKSPACE_ROOT',
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV,
   ...REMOTE_RUNTIME_SELECTOR_ENV_KEYS,
   AGENT_TEAMS_TEAM_ID_ENV,
-  'ORCA_AGENT_TEAMS_TOKEN',
-  'ORCA_AGENT_TEAMS_LEADER_PANE',
-  'ORCA_AGENT_TEAMS_SHIM_DIR',
+  'APIMES_STUDIO_AGENT_TEAMS_TOKEN',
+  'APIMES_STUDIO_AGENT_TEAMS_LEADER_PANE',
+  'APIMES_STUDIO_AGENT_TEAMS_SHIM_DIR',
   // A WSL pane's host stamp (wsl-orca-env.ts).
   ORCHESTRATION_COMPATIBILITY_HOST_KIND_ENV,
   ORCHESTRATION_COMPATIBILITY_HOST_ID_ENV,
@@ -48,7 +51,7 @@ export const INHERITED_ORCA_IDENTITY_ENV_KEYS = [
 ] as const
 
 /** Also a user's own override (claude-agent-teams-shim-env.ts), so dropped only beside a team's id. */
-export const INHERITED_ORCA_TEAM_ENV_KEYS = ['ORCA_AGENT_TEAMS_SHIM_BIN'] as const
+export const INHERITED_ORCA_TEAM_ENV_KEYS = ['APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN'] as const
 
 /** Run by each host process before it starts any child, so every spawn path starts from a clean env.
  *  The built Electron main runs the same drop from its banner (config/build-plugins). */

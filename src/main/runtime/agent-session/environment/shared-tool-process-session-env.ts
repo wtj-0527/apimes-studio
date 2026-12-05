@@ -1,7 +1,7 @@
 // What a tool process several chats share gives one session's tools in place of a chat's own seal.
 import {
   CALLER_IDENTITY_ENV,
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV,
   SHARED_TOOL_PROCESS_CLI_ENV
 } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 
@@ -9,7 +9,7 @@ import {
 export const SHARED_TOOL_PROCESS_SESSION_ENV_NAMES: readonly string[] = [
   ...SHARED_TOOL_PROCESS_CLI_ENV,
   ...CALLER_IDENTITY_ENV,
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV
 ]
 
 /** Hands a session's tool environment to the shared process, by the provider's own session id;
@@ -42,7 +42,7 @@ export function sharedToolProcessSessionEnv(
     tools: {
       ...Object.fromEntries(SHARED_TOOL_PROCESS_CLI_ENV.map((key) => [key, sealed[key] ?? null])),
       ...Object.fromEntries(CALLER_IDENTITY_ENV.map((key) => [key, null])),
-      [ORCA_AGENT_SESSION_TOOL_TOKEN_ENV]: token
+      [APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV]: token
     }
   }
 }

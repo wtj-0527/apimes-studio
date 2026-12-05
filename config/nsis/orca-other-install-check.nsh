@@ -2,17 +2,17 @@
 ; its agents' hook entries must stay. Every channel shares one app GUID, so the other install can
 ; only be the other registration: per-user (HKCU) beside per-machine (HKLM), or the reverse.
 
-!define ORCA_OTHER_INSTALL_HKCU 0x80000001
-!define ORCA_OTHER_INSTALL_HKLM 0x80000002
+!define APIMES_STUDIO_OTHER_INSTALL_HKCU 0x80000001
+!define APIMES_STUDIO_OTHER_INSTALL_HKLM 0x80000002
 ; KEY_READ | KEY_WOW64_64KEY: System::Call ignores SetRegView, so name the 64-bit view the uninstaller uses.
-!define ORCA_OTHER_INSTALL_KEY_READ_64 0x20119
-!define ORCA_ERROR_FILE_NOT_FOUND 2
+!define APIMES_STUDIO_OTHER_INSTALL_KEY_READ_64 0x20119
+!define APIMES_STUDIO_ERROR_FILE_NOT_FOUND 2
 
 ; OUT: "none", "other" (a different install dir that still has the app), or "unknown" (a read
 ; failed, or a registration names no location).
-!macro ORCA_CHECK_ONE_REGISTRATION HKEY HIVE OUT
+!macro APIMES_STUDIO_CHECK_ONE_REGISTRATION HKEY HIVE OUT
   ${if} ${OUT} == "none"
-    System::Call 'advapi32::RegOpenKeyEx(p ${HKEY}, t "${INSTALL_REGISTRY_KEY}", i 0, i ${ORCA_OTHER_INSTALL_KEY_READ_64}, *p .R6) i .R7'
+    System::Call 'advapi32::RegOpenKeyEx(p ${HKEY}, t "${INSTALL_REGISTRY_KEY}", i 0, i ${APIMES_STUDIO_OTHER_INSTALL_KEY_READ_64}, *p .R6) i .R7'
     ${if} $R7 == 0
       System::Call 'advapi32::RegCloseKey(p R6)'
       ReadRegStr $R5 ${HIVE} "${INSTALL_REGISTRY_KEY}" InstallLocation
@@ -25,19 +25,19 @@
       ${andIf} ${FileExists} "$R5\${APP_EXECUTABLE_FILENAME}"
         StrCpy ${OUT} "other"
       ${endIf}
-    ${elseIf} $R7 != ${ORCA_ERROR_FILE_NOT_FOUND}
+    ${elseIf} $R7 != ${APIMES_STUDIO_ERROR_FILE_NOT_FOUND}
       StrCpy ${OUT} "unknown"
     ${endIf}
   ${endIf}
 !macroend
 
-!macro ORCA_OTHER_INSTALL_STATE OUT
+!macro APIMES_STUDIO_OTHER_INSTALL_STATE OUT
   Push $R5
   Push $R6
   Push $R7
   StrCpy ${OUT} "none"
-  !insertmacro ORCA_CHECK_ONE_REGISTRATION ${ORCA_OTHER_INSTALL_HKCU} HKCU ${OUT}
-  !insertmacro ORCA_CHECK_ONE_REGISTRATION ${ORCA_OTHER_INSTALL_HKLM} HKLM ${OUT}
+  !insertmacro APIMES_STUDIO_CHECK_ONE_REGISTRATION ${APIMES_STUDIO_OTHER_INSTALL_HKCU} HKCU ${OUT}
+  !insertmacro APIMES_STUDIO_CHECK_ONE_REGISTRATION ${APIMES_STUDIO_OTHER_INSTALL_HKLM} HKLM ${OUT}
   Pop $R7
   Pop $R6
   Pop $R5

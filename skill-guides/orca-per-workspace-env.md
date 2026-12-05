@@ -114,7 +114,7 @@ Provisioning and building often takes 20 to 30 minutes.
   box's logs, terminal history, and orchestration database. Two VMs from one such snapshot emitted
   identical `deviceToken` and `pairedDeviceId`. Snapshot before the runtime has ever run, or delete
   the resolved user-data directory first:
-  `orca_user_data_path="${ORCA_USER_DATA_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/orca}"`.
+  `orca_user_data_path="${APIMES_STUDIO_USER_DATA_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/orca}"`.
   Resolve symlinks and inspect that path before deleting it: it must be an absolute directory
   dedicated to Orca runtime data, never `/`, the home directory, or an ancestor of home. Refuse
   empty or relative paths. Remove only that verified directory, not an unchecked environment value.
@@ -246,7 +246,7 @@ set -euo pipefail
 set -euo pipefail
 # read authenticated snapshotId/scope/project/port/repo*/project_root (env→state→fallback)
 # fail clearly if snapshotId is missing (point back to the snapshot phases)
-# name = orca-${ORCA_RECIPE_ID}-${ORCA_VM_INSTANCE_ID} (sanitized, length-capped)
+# name = orca-${APIMES_STUDIO_RECIPE_ID}-${APIMES_STUDIO_VM_INSTANCE_ID} (sanitized, length-capped)
 # 1. boot from snapshotId with a published port; capture the public URL → pairing address
 #    (an externally reachable wss:// URL); trap: remove the environment on error
 # 2. remote exec: ensure repo at desired commit; rebuild only if commit changed (cache marker)
@@ -304,7 +304,7 @@ timeoutSeconds:
 Recipe scripts inherit Orca's whole environment by default, including any API keys and tokens in
 it. Set `passEnv` to pass only the variables the scripts need, as exact names or a prefix ending in
 `*`; `PATH`, `HOME`, `USER`, `SHELL`, `LANG`, `TMPDIR` and similar basics are always kept, and the
-`ORCA_*` recipe variables are always set. Recipes that use an SSH agent also need `SSH_AUTH_SOCK`,
+`APIMES_STUDIO_*` recipe variables are always set. Recipes that use an SSH agent also need `SSH_AUTH_SOCK`,
 and provider CLIs need their own credential or config variables. A malformed `passEnv` is reported
 and limits the scripts to the basic variables until it is fixed.
 
@@ -313,13 +313,13 @@ passEnv: [GH_TOKEN, GITHUB_TOKEN, 'CLOUDSDK_*']
 ```
 
 A timed-out `create` may still have started a VM, so make `create` idempotent per
-`ORCA_VM_INSTANCE_ID` or have it record the resource before slow work starts.
+`APIMES_STUDIO_VM_INSTANCE_ID` or have it record the resource before slow work starts.
 
 Orca records each VM before `create` runs. If `create` started but never returned a result (it
 failed, timed out, or Orca quit), Settings keeps the VM listed so the user can clean it up; if it
 was cancelled or rejected before starting, nothing is kept. That destroy
 payload has `instanceId` but no `recipeResult`, so `destroy` should find the resource from the
-instance id (for example, a name built from `ORCA_VM_INSTANCE_ID`) or exit non-zero if it can't.
+instance id (for example, a name built from `APIMES_STUDIO_VM_INSTANCE_ID`) or exit non-zero if it can't.
 
 The base result, which is what Orca-server mode prints:
 
@@ -340,7 +340,7 @@ Three named deltas change that shape:
 - **SSH mode** replaces `pairingCode` and `projectRoot` with a `connection` block whose `type` is
   `"ssh"`, and does not run `orca serve`. The exact target shape is in `references/ssh-host.md`.
 - **Provisioned root** applies only to direct SSH and only when the user explicitly asked for it. Add
-  `checkoutMode: provisioned-root` to the recipe, require `ORCA_RECIPE_RESULT_SCHEMA_VERSION=2`, and
+  `checkoutMode: provisioned-root` to the recipe, require `APIMES_STUDIO_RECIPE_RESULT_SCHEMA_VERSION=2`, and
   emit `"schemaVersion": 2` with `"checkoutMode": "provisioned-root"`. Fail if the requested schema
   is not `2` rather than falling back to the ordinary shape. Details are in `references/ssh-host.md`.
 

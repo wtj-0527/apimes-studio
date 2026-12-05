@@ -60,7 +60,7 @@ runs `expo run:<platform>`, and caches the result. `--rebuild` forces a fresh bu
 
 Builds are cached per fingerprint in the user cache directory (`~/Library/Caches/orca-mobile/native-builds`
 on macOS, `$XDG_CACHE_HOME/orca-mobile/native-builds` on Linux, `%LOCALAPPDATA%\orca-mobile\native-builds`
-on Windows, or `ORCA_MOBILE_NATIVE_BUILD_CACHE_DIR`), so every worktree reuses them. The newest three
+on Windows, or `APIMES_STUDIO_MOBILE_NATIVE_BUILD_CACHE_DIR`), so every worktree reuses them. The newest three
 per platform are kept. `app.config.js` also registers the cache as Expo's `buildCacheProvider`, so a
 plain `pnpm ios` / `pnpm android` installs a cached build instead of compiling. Only `ensure` writes to
 the cache, because `expo run` reuses an existing `ios/` or `android/` directory even when it was
@@ -113,7 +113,7 @@ Use this when terminal output does not render on device and you need to split se
 
 ```bash
 cd mobile
-ORCA_MOBILE_WS_URL=ws://127.0.0.1:6768 pnpm exec tsx scripts/test-subscribe.ts <deviceToken> <serverPublicKeyB64>
+APIMES_STUDIO_MOBILE_WS_URL=ws://127.0.0.1:6768 pnpm exec tsx scripts/test-subscribe.ts <deviceToken> <serverPublicKeyB64>
 ```
 
 You can pass a worktree selector as the third argument:
@@ -139,7 +139,7 @@ Use this when terminal colors disappear after switching tabs. Open a Claude Code
 
 ```bash
 cd mobile
-ORCA_MOBILE_WS_URL=ws://127.0.0.1:6768 pnpm exec tsx scripts/repro-terminal-colors.ts \
+APIMES_STUDIO_MOBILE_WS_URL=ws://127.0.0.1:6768 pnpm exec tsx scripts/repro-terminal-colors.ts \
   <deviceToken> <serverPublicKeyB64> "id:<worktreeId>"
 ```
 
@@ -189,21 +189,21 @@ other catalogs may lag and fall back to English. `pnpm verify:mobile-localizatio
 ## Android Release Signing
 
 `plugins/android-release-signing.js` adds a `release` signing config to the generated
-`android/app/build.gradle`. It reads `ORCA_ANDROID_KEYSTORE_PATH`, `ORCA_ANDROID_KEYSTORE_PASSWORD`,
-`ORCA_ANDROID_KEY_ALIAS` and `ORCA_ANDROID_KEY_PASSWORD` at build time; nothing is written into the
+`android/app/build.gradle`. It reads `APIMES_STUDIO_ANDROID_KEYSTORE_PATH`, `APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD`,
+`APIMES_STUDIO_ANDROID_KEY_ALIAS` and `APIMES_STUDIO_ANDROID_KEY_PASSWORD` at build time; nothing is written into the
 project. Without them, local release builds keep Expo's debug key.
 
 The keystore in these secrets is the Play **upload key**. Google re-signs every upload with its own
 Play app signing key (SHA-256 `A0:A6:67:69:…:DA:07`), which no one outside Google holds. The
 workflow fails before building if any of these is missing:
 
-| Name                             | Kind   | Value                                                   |
-| -------------------------------- | ------ | ------------------------------------------------------- |
-| `ORCA_ANDROID_KEYSTORE_BASE64`   | secret | the upload keystore, base64-encoded                     |
-| `ORCA_ANDROID_KEYSTORE_PASSWORD` | secret | keystore password                                       |
-| `ORCA_ANDROID_KEY_ALIAS`         | secret | key alias                                               |
-| `ORCA_ANDROID_KEY_PASSWORD`      | secret | key password (same as the keystore password for PKCS12) |
-| `ORCA_PLAY_SERVICE_ACCOUNT_JSON` | secret | JSON key of a service account with release access       |
+| Name                                      | Kind   | Value                                                   |
+| ----------------------------------------- | ------ | ------------------------------------------------------- |
+| `APIMES_STUDIO_ANDROID_KEYSTORE_BASE64`   | secret | the upload keystore, base64-encoded                     |
+| `APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD` | secret | keystore password                                       |
+| `APIMES_STUDIO_ANDROID_KEY_ALIAS`         | secret | key alias                                               |
+| `APIMES_STUDIO_ANDROID_KEY_PASSWORD`      | secret | key password (same as the keystore password for PKCS12) |
+| `APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON` | secret | JSON key of a service account with release access       |
 
 ## Android Release
 

@@ -7,12 +7,12 @@ import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plu
 import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import {
   LEGACY_OPENCODE_PLUGIN_FILES,
-  ORCA_OPENCODE2_PLUGIN_FILE,
-  ORCA_OPENCODE_PLUGIN_FILE
+  APIMES_STUDIO_OPENCODE2_PLUGIN_FILE,
+  APIMES_STUDIO_OPENCODE_PLUGIN_FILE
 } from '../../opencode/status-hooks/overlay-dir-names'
-import { ORCA_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
-import { ORCA_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
-import { ORCA_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
+import { APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
+import { APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
+import { APIMES_STUDIO_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
 import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
 
 /** OpenCode and Pi load Orca's status code as plugin files, outside the hook registry. */
@@ -25,21 +25,21 @@ export type PluginHookRemoval = PluginHookFiles & { error: string | null }
 type Locations = { homeDir?: string; openCodeConfigDir?: string }
 
 // Every generated OpenCode plugin reads Orca's hook endpoint variables.
-const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
+const OPENCODE_MARKER = 'APIMES_STUDIO_AGENT_HOOK_'
 // Mes fork layer: Orca's names are listed too, for files an earlier APIMes Studio build wrote.
 const PI_MARKERS = orcaFileNames('@orca-managed-pi-extension')
 const OPENCODE_PLUGIN_FILES = [
   ...new Set([
-    ORCA_OPENCODE_PLUGIN_FILE,
-    ORCA_OPENCODE2_PLUGIN_FILE,
+    APIMES_STUDIO_OPENCODE_PLUGIN_FILE,
+    APIMES_STUDIO_OPENCODE2_PLUGIN_FILE,
     ...LEGACY_OPENCODE_PLUGIN_FILES
   ])
 ]
 const PI_EXTENSION_FILES = [
   ...new Set([
-    ORCA_PI_EXTENSION_FILE,
-    ORCA_PI_PREFILL_EXTENSION_FILE,
-    ORCA_PI_AGENT_STATUS_EXTENSION_FILE,
+    APIMES_STUDIO_PI_EXTENSION_FILE,
+    APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE,
+    APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE,
     'orca-titlebar-spinner.ts',
     'orca-prefill.ts',
     'orca-agent-status.ts'

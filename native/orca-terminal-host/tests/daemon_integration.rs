@@ -221,7 +221,7 @@ mod unix_tests {
                 "type": "write",
                 "payload": {
                     "sessionId": "s1",
-                    "data": "printf '\\033]7;file://localhost/tmp/rust-pty\\007\\033[32m%s%s 🐳\\033[0m\\n' ORCA_RUST _OK\n"
+                    "data": "printf '\\033]7;file://localhost/tmp/rust-pty\\007\\033[32m%s%s 🐳\\033[0m\\n' APIMES_STUDIO_RUST _OK\n"
                 }
             }),
         );
@@ -229,7 +229,7 @@ mod unix_tests {
         let mut collected = String::new();
         let mut prev_seq = 0u64;
         let deadline = Instant::now() + Duration::from_secs(5);
-        while Instant::now() < deadline && !collected.contains("ORCA_RUST_OK") {
+        while Instant::now() < deadline && !collected.contains("APIMES_STUDIO_RUST_OK") {
             let (kind, meta, data) = read_binary_frame(&mut stream_s);
             if kind == 2 && meta["sessionId"] == "s1" {
                 if let Some(chunk) = data {
@@ -243,8 +243,8 @@ mod unix_tests {
             }
         }
         assert!(
-            collected.contains("ORCA_RUST_OK"),
-            "expected ORCA_RUST_OK in binary-v1 stream, got: {collected:?}"
+            collected.contains("APIMES_STUDIO_RUST_OK"),
+            "expected APIMES_STUDIO_RUST_OK in binary-v1 stream, got: {collected:?}"
         );
 
         // 5. Reattach (isNew=false) and verify VT snapshot + OSC 7 CWD + seeded line
@@ -264,7 +264,7 @@ mod unix_tests {
             .as_str()
             .unwrap();
         assert!(snap_ansi.contains("SEEDED_LINE"));
-        assert!(snap_ansi.contains("ORCA_RUST_OK"));
+        assert!(snap_ansi.contains("APIMES_STUDIO_RUST_OK"));
 
         // 6. Resize + getSize + listSessions + visibleProjection + process inspection
         send_json(
@@ -295,7 +295,7 @@ mod unix_tests {
             .as_array()
             .unwrap()
             .iter()
-            .any(|l| l.as_str().unwrap_or("").contains("ORCA_RUST_OK")));
+            .any(|l| l.as_str().unwrap_or("").contains("APIMES_STUDIO_RUST_OK")));
         assert!(proj["payload"]["snapshot"]["visibleProjection"]["tailRows"].is_array());
 
         send_json(
@@ -1066,7 +1066,7 @@ mod windows_tests {
 
         let create = format!(
             "{}\n",
-            json!({ "id": "1", "type": "createOrAttach", "payload": { "sessionId": "w1", "cols": 80, "rows": 24, "command": "echo ORCA_WIN_OK" } })
+            json!({ "id": "1", "type": "createOrAttach", "payload": { "sessionId": "w1", "cols": 80, "rows": 24, "command": "echo APIMES_STUDIO_WIN_OK" } })
         );
         ctrl.write_all(create.as_bytes()).unwrap();
         let create_resp = read_line_bytes(&mut ctrl);
@@ -1085,7 +1085,7 @@ mod windows_tests {
                 let meta_len = u16::from_be_bytes(body[0..2].try_into().unwrap()) as usize;
                 let data = String::from_utf8_lossy(&body[2 + meta_len..]);
                 collected.push_str(&data);
-                if collected.contains("ORCA_WIN_OK") {
+                if collected.contains("APIMES_STUDIO_WIN_OK") {
                     break;
                 }
             } else if kind == 1 {
@@ -1096,8 +1096,8 @@ mod windows_tests {
             }
         }
         assert!(
-            collected.contains("ORCA_WIN_OK"),
-            "expected ORCA_WIN_OK over Windows binary-v1 pipe, got: {collected:?}"
+            collected.contains("APIMES_STUDIO_WIN_OK"),
+            "expected APIMES_STUDIO_WIN_OK over Windows binary-v1 pipe, got: {collected:?}"
         );
 
         // Interactive PowerShell session + notify_ write + file sentinel verification.

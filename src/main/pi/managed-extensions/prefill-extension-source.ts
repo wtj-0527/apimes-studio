@@ -1,14 +1,14 @@
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
 
-export const ORCA_PI_PREFILL_EXTENSION_FILE = orcaFileName('orca-prefill.ts')
+export const APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE = orcaFileName('orca-prefill.ts')
 
 // Keep draft variables agent-specific so Pi and OMP cannot consume each other's prefill.
 type PrefillAgentKind = Exclude<PiAgentKind, 'prime-agent'>
 
 const PREFILL_ENV_VAR_BY_KIND: Record<PrefillAgentKind, string> = {
-  pi: 'ORCA_PI_PREFILL',
-  omp: 'ORCA_OMP_PREFILL'
+  pi: 'APIMES_STUDIO_PI_PREFILL',
+  omp: 'APIMES_STUDIO_OMP_PREFILL'
 }
 
 export function getPiPrefillExtensionSource(kind: PrefillAgentKind): string {
@@ -25,7 +25,7 @@ export function getPiPrefillHandlerSourceLines(
   const register = wrapInStatusOwner && kind === 'omp' ? 'onStatus' : 'pi.on'
   return [
     `  ${register}('session_start', async (event, ctx) => {`,
-    '    if (!process.env.ORCA_PANE_KEY || ctx?.hasUI === false) return',
+    '    if (!process.env.APIMES_STUDIO_PANE_KEY || ctx?.hasUI === false) return',
     ...(kind === 'pi' ? ["    if (event.reason !== 'startup') return"] : []),
     `    const prefill = process.env.${envVar}`,
     "    if (!prefill || typeof ctx?.ui?.setEditorText !== 'function') return",

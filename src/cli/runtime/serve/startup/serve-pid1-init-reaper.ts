@@ -54,8 +54,8 @@ function servedCommand(deps: ServeInitReaperDeps): ServedCommand | null {
     delete env.ELECTRON_RUN_AS_NODE
     // Restore user options before the AppImage launcher moves them aside again.
     for (const name of ['NODE_OPTIONS', 'NODE_REPL_EXTERNAL_MODULE']) {
-      const saved = env[`ORCA_${name}`]
-      delete env[`ORCA_${name}`]
+      const saved = env[`APIMES_STUDIO_${name}`]
+      delete env[`APIMES_STUDIO_${name}`]
       if (saved) {
         env[name] = saved
       }
