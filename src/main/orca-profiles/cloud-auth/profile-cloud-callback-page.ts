@@ -1,6 +1,6 @@
 import type { ConnectCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
 
-export const ORCA_CLOUD_CALLBACK_RESPONSE_HEADERS = {
+export const APIMES_STUDIO_CLOUD_CALLBACK_RESPONSE_HEADERS = {
   'cache-control': 'no-store',
   'content-security-policy':
     "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

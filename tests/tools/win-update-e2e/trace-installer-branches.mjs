@@ -10,7 +10,7 @@ const processCheck = fileURLToPath(
 
 // CI-only patch: the installer and its embedded uninstaller share these macros.
 const traceMacro = `
-!macro ORCA_E2E_TRACE TEXT
+!macro APIMES_STUDIO_E2E_TRACE TEXT
   Push $R8
   Push $R9
   StrCpy $R8 0
@@ -18,7 +18,7 @@ const traceMacro = `
     StrCpy $R8 1
   \${endIf}
   ClearErrors
-  ReadEnvStr $R9 ORCA_E2E_NSIS_TRACE
+  ReadEnvStr $R9 APIMES_STUDIO_E2E_NSIS_TRACE
   \${if} $R9 != ""
     FileOpen $R9 "$R9" a
     \${ifNot} \${Errors}
@@ -51,19 +51,19 @@ let uninstall = readFileSync(hooks, 'utf8').replaceAll('\r\n', '\n')
 uninstall = insertAfter(
   uninstall,
   '!macro customUnInstall',
-  '  !insertmacro ORCA_E2E_TRACE "custom-uninstall entered"'
+  '  !insertmacro APIMES_STUDIO_E2E_TRACE "custom-uninstall entered"'
 )
 uninstall = insertAfter(
   uninstall,
   '  ${ifNot} ${isUpdated}',
-  '    !insertmacro ORCA_E2E_TRACE "genuine-uninstall daemon sweep"'
+  '    !insertmacro APIMES_STUDIO_E2E_TRACE "genuine-uninstall daemon sweep"'
 )
 let check = readFileSync(processCheck, 'utf8').replaceAll('\r\n', '\n')
 check = traceMacro + check
 check = replaceOnce(
   check,
   '    ${If} $R7 == 0\n    ${AndIf} $R0 <> -1',
-  '    !insertmacro ORCA_E2E_TRACE "install-dir-processes=$R7 snapshot=$R0 since-grace-ms=$1 first-terminate=$2"\n    ${If} $R7 == 0\n    ${AndIf} $R0 <> -1'
+  '    !insertmacro APIMES_STUDIO_E2E_TRACE "install-dir-processes=$R7 snapshot=$R0 since-grace-ms=$1 first-terminate=$2"\n    ${If} $R7 == 0\n    ${AndIf} $R0 <> -1'
 )
 
 if (!process.argv.includes('--check')) {

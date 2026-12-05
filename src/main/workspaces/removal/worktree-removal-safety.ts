@@ -15,13 +15,13 @@ import {
   type WorktreeProofAccess
 } from './worktree-orphan-gitdir-proof'
 
-const ORCA_CREATION_SOURCES = new Set<NonNullable<WorktreeMeta['orcaCreationSource']>>([
+const APIMES_STUDIO_CREATION_SOURCES = new Set<NonNullable<WorktreeMeta['orcaCreationSource']>>([
   'desktop',
   'runtime',
   'cli',
   'ssh'
 ])
-const ORCA_OWNED_PROVENANCE_META_KEYS = [
+const APIMES_STUDIO_OWNED_PROVENANCE_META_KEYS = [
   'orcaCreatedAt',
   'orcaCreationSource',
   'orcaCreationWorkspaceLayout',
@@ -177,7 +177,7 @@ function hasCurrentOrcaCreationProvenance(
   return (
     typeof meta?.orcaCreatedAt === 'number' &&
     !!meta.orcaCreationSource &&
-    ORCA_CREATION_SOURCES.has(meta.orcaCreationSource)
+    APIMES_STUDIO_CREATION_SOURCES.has(meta.orcaCreationSource)
   )
 }
 
@@ -198,7 +198,7 @@ export function stripOrcaProvenanceMetaUpdates(
   updates: Partial<WorktreeMeta> | null | undefined
 ): Partial<WorktreeMeta> {
   const sanitized = { ...updates }
-  for (const key of ORCA_OWNED_PROVENANCE_META_KEYS) {
+  for (const key of APIMES_STUDIO_OWNED_PROVENANCE_META_KEYS) {
     delete sanitized[key]
   }
   return sanitized

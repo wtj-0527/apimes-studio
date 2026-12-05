@@ -54,7 +54,7 @@ import { markRemoteCliDrivenWorkspace } from '../../browser/desktop-browser-brid
 import { persistedStore } from '../ssh/ssh-ipc-context'
 import { localSshBrowserTargetIdForSession } from '../../browser/routing/local-host-partitions/local-ssh-browser-partitions'
 import { isTeamBrowserUseBlocked } from '../../browser/browser-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import { onTeamFeatureBlockChanged } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 
 const ATTACH_TIMEOUT_MS = 15_000
@@ -252,7 +252,7 @@ export function installDesktopBrowserBridge(options: {
       }
     }) ?? null
   stopWatchingTeamPolicy?.()
-  stopWatchingTeamPolicy = onTeamFeatureBlockChanged(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse, () =>
+  stopWatchingTeamPolicy = onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse, () =>
     manager?.reconcile()
   )
   setDesktopBrowserBridgeControl({

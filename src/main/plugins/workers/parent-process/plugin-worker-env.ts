@@ -38,7 +38,7 @@ const WORKER_ENV_ALLOWLIST = [
   'APPDATA',
   'LOCALAPPDATA',
   // The profile Orca runs from (a path, not a credential), so a worker's `orca` CLI reaches this app.
-  'ORCA_USER_DATA_PATH',
+  'APIMES_STUDIO_USER_DATA_PATH',
   // The user's TLS trust settings (paths and a flag, not credentials), so corporate CAs verify.
   'NODE_EXTRA_CA_CERTS',
   'NODE_USE_SYSTEM_CA',
@@ -68,7 +68,7 @@ export function buildPluginWorkerEnv(
     }
   }
   if (userDataPath) {
-    env.ORCA_USER_DATA_PATH = userDataPath
+    env.APIMES_STUDIO_USER_DATA_PATH = userDataPath
   }
   removeChromiumDisabledSessionBus(env)
   // Workers have no terminal; a git credential prompt would hang or grab the launching terminal.

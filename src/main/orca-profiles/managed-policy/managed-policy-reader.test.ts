@@ -202,20 +202,20 @@ describe('readWindowsManagedPolicy native fallback when reg.exe is blocked or sl
 })
 
 describe('loadManagedPolicy dev override security boundary', () => {
-  it('ignores ORCA_MANAGED_POLICY_JSON in packaged builds', async () => {
+  it('ignores APIMES_STUDIO_MANAGED_POLICY_JSON in packaged builds', async () => {
     const result = await loadManagedPolicy({
       platform: 'freebsd',
       packaged: true,
-      env: { ORCA_MANAGED_POLICY_JSON: JSON.stringify({ requireSignIn: true }) }
+      env: { APIMES_STUDIO_MANAGED_POLICY_JSON: JSON.stringify({ requireSignIn: true }) }
     })
     expect(result).toEqual({ status: 'none' })
   })
 
-  it('accepts ORCA_MANAGED_POLICY_JSON in unpackaged dev builds', async () => {
+  it('accepts APIMES_STUDIO_MANAGED_POLICY_JSON in unpackaged dev builds', async () => {
     const result = await loadManagedPolicy({
       platform: 'freebsd',
       packaged: false,
-      env: { ORCA_MANAGED_POLICY_JSON: JSON.stringify({ allowedOrgIds: ['org_acme'] }) }
+      env: { APIMES_STUDIO_MANAGED_POLICY_JSON: JSON.stringify({ allowedOrgIds: ['org_acme'] }) }
     })
     expect(result).toEqual({
       status: 'active',

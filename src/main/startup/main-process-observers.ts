@@ -13,7 +13,7 @@ import { recordWakeSignal } from '../power/wake-signal-clock'
 import { installBackgroundRunAwakeHold } from '../power/background-run-awake-hold'
 import { holdPowerSaveBlocker } from '../power/power-save-blocker-hold'
 import { isKeepAwakeBlockedByTeam } from '../power/keep-awake-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import { onTeamFeatureBlockChanged } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { readDesktopAwayState } from '../notifications/desktop-away-state'
 import {
@@ -85,7 +85,7 @@ export function initializeMainProcessObservers(store: Store): void {
   state.agentAwakeService.setStatuses([])
   const unsubscribeHookStatus = bindAgentAwakeToHookStatus(agentHookServer, state.agentAwakeService)
   const unsubscribeKeepAwakePolicy = onTeamFeatureBlockChanged(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.keepAwake,
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.keepAwake,
     (blocked) => state.agentAwakeService?.setBlockedByTeam(blocked)
   )
   // WSL-host agents never reach the hook server; their host's own stream reports them on Windows.

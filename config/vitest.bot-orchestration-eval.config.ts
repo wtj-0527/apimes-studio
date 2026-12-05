@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
-// Real agent CLIs as bots; never part of the unit run. Knobs: ORCA_BOT_EVAL_AGENT (claude|codex),
-// ORCA_BOT_EVAL_RUNS, ORCA_BOT_EVAL_CONCURRENCY, ORCA_BOT_EVAL_ONLY (scenario ids),
-// ORCA_BOT_EVAL_OUT (report file; transcripts beside it), ORCA_BOT_EVAL_MIN_PASS_RATE,
-// ORCA_BOT_EVAL_ORCA_CHECKOUT (required: a clean orca checkout bots may read; edits to it fail the thread),
-// ORCA_BOT_EVAL_MODEL (pins the agent's model; the report names it and the CLI version).
+// Real agent CLIs as bots; never part of the unit run. Knobs: APIMES_STUDIO_BOT_EVAL_AGENT (claude|codex),
+// APIMES_STUDIO_BOT_EVAL_RUNS, APIMES_STUDIO_BOT_EVAL_CONCURRENCY, APIMES_STUDIO_BOT_EVAL_ONLY (scenario ids),
+// APIMES_STUDIO_BOT_EVAL_OUT (report file; transcripts beside it), APIMES_STUDIO_BOT_EVAL_MIN_PASS_RATE,
+// APIMES_STUDIO_BOT_EVAL_ORCA_CHECKOUT (required: a clean orca checkout bots may read; edits to it fail the thread),
+// APIMES_STUDIO_BOT_EVAL_MODEL (pins the agent's model; the report names it and the CLI version).
 // Needs zsh as the login shell, as the automation eval does.
 export default defineConfig({
   test: {

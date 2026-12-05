@@ -10,10 +10,10 @@ import { workflowWaitRecipe } from '../../shared/automation-workflow-wait-recipe
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
-import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
+import { APIMES_STUDIO_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 
 // Windows shells don't expand the launcher's form.
-export const BOT_ORCA_CLI = process.platform === 'win32' ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
+export const BOT_ORCA_CLI = process.platform === 'win32' ? 'orca' : APIMES_STUDIO_CLI_SHELL_LAUNCHER
 
 // Which command does which job, ahead of SOUL.md and MEMORY.md so a remembered listing never outranks it.
 // Workflow only: the soul owns style.

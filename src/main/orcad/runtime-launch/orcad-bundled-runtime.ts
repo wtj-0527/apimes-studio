@@ -14,7 +14,7 @@ import { orcadStandaloneExecutable } from '../../../shared/remote-runtime/orcad-
 import { NODE_RUNTIME_PIN, nodeRuntimeAsset } from '../../../shared/node-runtime/node-runtime-pin'
 
 export class OrcadBundledRuntimeError extends Error {}
-export const ORCAD_BUNDLED_LAUNCHER_ENV = 'ORCA_BUNDLED_LAUNCHER_CHANNEL'
+export const ORCAD_BUNDLED_LAUNCHER_ENV = 'APIMES_STUDIO_BUNDLED_LAUNCHER_CHANNEL'
 
 /** Null for unpackaged entries; reject torn/foreign runtime references in packaged slots. */
 export function resolveBundledOrcadRuntime(directory: string): string | null {

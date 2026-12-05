@@ -172,13 +172,13 @@ it('does not return a stale signedOut answer when a live session or login change
   refuseAuth = true
   const withoutGateway = {
     ...gatewayInput({ method: 'oauth-personal' }),
-    env: { ORCA_TEST_LAUNCH_ENV: '1' },
+    env: { APIMES_STUDIO_TEST_LAUNCH_ENV: '1' },
     envToDelete: ['SSH_CONNECTION']
   }
 
   listSessionsGate = Promise.withResolvers<void>()
   const probeDuringSession = antigravityAgySignIn(withoutGateway)
-  await vi.waitFor(() => expect(lastPresenceEnv?.ORCA_TEST_LAUNCH_ENV).toBe('1'))
+  await vi.waitFor(() => expect(lastPresenceEnv?.APIMES_STUDIO_TEST_LAUNCH_ENV).toBe('1'))
   expect(lastPresenceEnv?.SSH_CONNECTION).toBeUndefined()
 
   ANTIGRAVITY_LAUNCH_SPEC.onAuthObserved?.(true, {

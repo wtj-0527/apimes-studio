@@ -19,7 +19,7 @@ import * as scans from '../../workspaces/catalog/resolved-worktree-scan-join'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
 
 vi.mock('../../../../shared/sidebar-list/feed/sidebar-inputs-switch', () => ({
-  ORCA_SIDEBAR_INPUTS_IS_MAIN: true
+  APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN: true
 }))
 
 // #49861: persisting a Slack thread unmute must not rebuild or encode unrelated sidebar rows.

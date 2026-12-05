@@ -1,17 +1,17 @@
 export function resolveDiagnosticBuildTokenEndpoint(): string | null {
   const endpoint =
-    typeof ORCA_DIAGNOSTICS_TOKEN_URL !== 'undefined'
-      ? ORCA_DIAGNOSTICS_TOKEN_URL
-      : ((globalThis as { ORCA_DIAGNOSTICS_TOKEN_URL?: string | null })
-          .ORCA_DIAGNOSTICS_TOKEN_URL ?? null)
+    typeof APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL !== 'undefined'
+      ? APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL
+      : ((globalThis as { APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL?: string | null })
+          .APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL ?? null)
   return typeof endpoint === 'string' && endpoint.length > 0 ? endpoint : null
 }
 
 export function resolveDiagnosticBuildIdentity(): 'stable' | 'rc' | null {
   const ident =
-    typeof ORCA_BUILD_IDENTITY !== 'undefined'
-      ? ORCA_BUILD_IDENTITY
-      : ((globalThis as { ORCA_BUILD_IDENTITY?: 'stable' | 'rc' | null }).ORCA_BUILD_IDENTITY ??
+    typeof APIMES_STUDIO_BUILD_IDENTITY !== 'undefined'
+      ? APIMES_STUDIO_BUILD_IDENTITY
+      : ((globalThis as { APIMES_STUDIO_BUILD_IDENTITY?: 'stable' | 'rc' | null }).APIMES_STUDIO_BUILD_IDENTITY ??
         null)
   return ident === 'stable' || ident === 'rc' ? ident : null
 }
@@ -22,7 +22,7 @@ export function resolveDiagnosticTokenEndpoint(): string | null {
   if (resolveDiagnosticBuildIdentity()) {
     return buildEndpoint
   }
-  const fromEnv = process.env.ORCA_DIAGNOSTICS_TOKEN_URL
+  const fromEnv = process.env.APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL
   if (fromEnv && fromEnv.length > 0) {
     return fromEnv
   }

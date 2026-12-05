@@ -15,11 +15,11 @@ import {
 } from './worktree-push-target-cleanup'
 
 // Orca-shaped names only narrow candidates; provenance must independently prove ownership.
-const ORCA_PR_REMOTE_NAME_PATTERN =
+const APIMES_STUDIO_PR_REMOTE_NAME_PATTERN =
   /^pr-(?:head|[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)(?:-[0-9]{1,2})?$/
 
 export function isOrcaGeneratedPrRemoteName(name: string): boolean {
-  return ORCA_PR_REMOTE_NAME_PATTERN.test(name)
+  return APIMES_STUDIO_PR_REMOTE_NAME_PATTERN.test(name)
 }
 
 type PrRemoteCandidate = { name: string; url: string }

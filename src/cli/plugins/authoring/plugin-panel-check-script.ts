@@ -6,7 +6,7 @@
 export const PLUGIN_PANEL_CHECK_SCRIPT = `
 const { mount, mockHost, mountWorker } = await import('orca/testing')
 const { panels, main, scenario: only, drawnTree, listOnly } = JSON.parse(
-  process.env.ORCA_PLUGIN_CHECK_PANELS
+  process.env.APIMES_STUDIO_PLUGIN_CHECK_PANELS
 )
 const results = []
 let stray = []

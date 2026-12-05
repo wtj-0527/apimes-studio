@@ -94,9 +94,9 @@ describe('the MCP servers a chat launches with', () => {
       name: 'sentry',
       url: 'http://127.0.0.1:4100/mcp-servers/cred-sentry-1/mcp',
       transport: 'http',
-      headers: { authorization: 'Bearer ${ORCA_MCP_TOKEN}' }
+      headers: { authorization: 'Bearer ${APIMES_STUDIO_MCP_TOKEN}' }
     })
-    expect(chat.tools.env).toEqual({ ORCA_MCP_TOKEN: 'the-token' })
+    expect(chat.tools.env).toEqual({ APIMES_STUDIO_MCP_TOKEN: 'the-token' })
 
     const botFolder = tempDir('bot-home-')
     const own = { name: 'notion', command: 'npx', args: ['bot-notion'] }
@@ -121,7 +121,7 @@ describe('the MCP servers a chat launches with', () => {
     // Bots follow `workspaces.later`, so repo-1-only postgres is excluded; its own notion wins.
     expect(opted.tools.servers.map((server) => server.name)).toEqual(['notion', 'linear', 'sentry'])
     expect(opted.tools.servers[0]).toEqual(own)
-    expect(opted.tools.env).toEqual({ ORCA_BOT_TOOLS_TOKEN: 'the-token' })
+    expect(opted.tools.env).toEqual({ APIMES_STUDIO_BOT_TOOLS_TOKEN: 'the-token' })
   })
 
   it('tracks bridged host servers as delivered so edits restart running chats and surface changes', async () => {

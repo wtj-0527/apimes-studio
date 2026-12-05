@@ -66,7 +66,7 @@ describe.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
       ])
       // The tool shell takes its own session and exits, orphaning a tagged tool, an untagged one,
       // and a tagged one standing in for an app `open -a` started as a LaunchServices job.
-      const tool = `echo $$ > ${dir}/s; '${process.execPath}' -e 'setTimeout(() => {}, 30000)' & echo $! > ${dir}/a; env -u ORCA_PROVIDER_TREE sleep 30 & echo $! > ${dir}/b; XPC_SERVICE_NAME=application.com.test.fake.123 '${process.execPath}' -e 'setTimeout(() => {}, 30000)' & echo $! > ${dir}/c`
+      const tool = `echo $$ > ${dir}/s; '${process.execPath}' -e 'setTimeout(() => {}, 30000)' & echo $! > ${dir}/a; env -u APIMES_STUDIO_PROVIDER_TREE sleep 30 & echo $! > ${dir}/b; XPC_SERVICE_NAME=application.com.test.fake.123 '${process.execPath}' -e 'setTimeout(() => {}, 30000)' & echo $! > ${dir}/c`
       const cli = `require('child_process').spawn('/bin/sh', ['-c', ${JSON.stringify(tool)}], { detached: true, stdio: 'ignore' }).unref(); setTimeout(() => {}, 30000)`
       exec = spawn(
         binary,

@@ -20,7 +20,7 @@ import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/lau
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 const LAUNCHER_DIRECTORY_NAME = 'launcher'
 const LIVE_ENDPOINT_NAME = 'live'
@@ -133,7 +133,7 @@ function replaceOwnedLauncher(
 ): boolean {
   const displacedPath = join(
     dirname(launcherPath),
-    `${ORCA_DOT}-preserved-launcher-${process.pid}-${randomUUID()}`
+    `${APIMES_STUDIO_DOT}-preserved-launcher-${process.pid}-${randomUUID()}`
   )
   try {
     renameSync(launcherPath, displacedPath)

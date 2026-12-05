@@ -188,7 +188,7 @@ export function runHook(
   const wslInfo = getHookWslContext(cwd, runtimeTarget)
 
   if (wslInfo) {
-    // WSL hooks need Linux paths for ORCA_* values, including Windows UNC paths.
+    // WSL hooks need Linux paths for APIMES_STUDIO_* values, including Windows UNC paths.
     const envVars = getSetupEnvVars(repo, cwd, options.identity)
     const wslEnv: Record<string, string> = {}
     for (const [key, value] of Object.entries(envVars)) {

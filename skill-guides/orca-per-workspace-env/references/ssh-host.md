@@ -119,18 +119,18 @@ provisioning, but still emit the `connection.type:"ssh"` block above instead of 
 ## Provisioned root
 
 For an explicitly requested one-VM-per-workspace checkout, the create script reads
-`ORCA_RECIPE_RESULT_SCHEMA_VERSION`, `ORCA_REPO_URL`, `ORCA_REPO_REF`, `ORCA_REPO_REF_HEAD`, and
-`ORCA_REPO_BRANCH`. Use `ORCA_REPO_REF` to fetch the selected source, but create `ORCA_REPO_BRANCH`
-at the exact `ORCA_REPO_REF_HEAD` commit, because resolving the symbolic ref again can race with an
-upstream update. `ORCA_REPO_URL` and `ORCA_REPO_REF` are a matched fetch pair, and the URL is the
+`APIMES_STUDIO_RECIPE_RESULT_SCHEMA_VERSION`, `APIMES_STUDIO_REPO_URL`, `APIMES_STUDIO_REPO_REF`, `APIMES_STUDIO_REPO_REF_HEAD`, and
+`APIMES_STUDIO_REPO_BRANCH`. Use `APIMES_STUDIO_REPO_REF` to fetch the selected source, but create `APIMES_STUDIO_REPO_BRANCH`
+at the exact `APIMES_STUDIO_REPO_REF_HEAD` commit, because resolving the symbolic ref again can race with an
+upstream update. `APIMES_STUDIO_REPO_URL` and `APIMES_STUDIO_REPO_REF` are a matched fetch pair, and the URL is the
 remote Orca resolved the base ref against, which is not necessarily named `origin` on the desktop.
 Fetch from the URL the pair supplies:
 
 ```bash
-[ -n "${ORCA_REPO_REF_HEAD:-}" ] || { echo "missing pinned source commit" >&2; exit 1; }
-git fetch "$ORCA_REPO_URL" "$ORCA_REPO_REF"
-git cat-file -e "${ORCA_REPO_REF_HEAD}^{commit}"
-git checkout -B "$ORCA_REPO_BRANCH" "$ORCA_REPO_REF_HEAD"
+[ -n "${APIMES_STUDIO_REPO_REF_HEAD:-}" ] || { echo "missing pinned source commit" >&2; exit 1; }
+git fetch "$APIMES_STUDIO_REPO_URL" "$APIMES_STUDIO_REPO_REF"
+git cat-file -e "${APIMES_STUDIO_REPO_REF_HEAD}^{commit}"
+git checkout -B "$APIMES_STUDIO_REPO_BRANCH" "$APIMES_STUDIO_REPO_REF_HEAD"
 ```
 
 Return that primary checkout at `projectRoot` and emit schema version 2:

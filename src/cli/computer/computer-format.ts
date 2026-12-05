@@ -93,7 +93,7 @@ export function prepareComputerCliJsonResult<TResult>(
 }
 
 const COMPUTER_SCREENSHOT_TEMP_DIR = {
-  envVar: 'ORCA_COMPUTER_SCREENSHOT_TMPDIR',
+  envVar: 'APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR',
   dirName: 'orca-computer-use'
 }
 

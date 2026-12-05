@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { ORCA_SCRUB_SAFE_PANE_ENV } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { hasHtmlFenceCandidate } from '../../shared/markdown/html-document-fences'
 import {
@@ -58,7 +58,7 @@ type ReplyCaller = { paneKey: string } | { sessionId: string }
 
 function replyCaller(): ReplyCaller {
   // Claude can scrub names containing KEY from its tools' environment; the alias survives.
-  const paneKey = process.env.ORCA_PANE_KEY || process.env[ORCA_SCRUB_SAFE_PANE_ENV]
+  const paneKey = process.env.APIMES_STUDIO_PANE_KEY || process.env[APIMES_STUDIO_SCRUB_SAFE_PANE_ENV]
   // A native chat's agent has no pane; its session id names the chat.
   const sessionId = readInjectedAgentSessionId()
   if (paneKey) {

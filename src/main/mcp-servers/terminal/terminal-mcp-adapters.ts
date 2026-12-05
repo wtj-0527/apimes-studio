@@ -206,7 +206,7 @@ const opencode: TerminalMcpAdapter = {
       return skip('its OPENCODE_CONFIG_CONTENT isn’t plain JSON')
     }
     const isV2 =
-      launch.env.ORCA_OPENCODE_PLUGIN_API === 'v2' ||
+      launch.env.APIMES_STUDIO_OPENCODE_PLUGIN_API === 'v2' ||
       isAgentExecutableToken(executable, ['opencode2'])
     const existingMcp = isRecord(config.mcp) ? config.mcp : {}
     if (isV2 && existingMcp.servers !== undefined && !isRecord(existingMcp.servers)) {

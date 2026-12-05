@@ -2,7 +2,7 @@ import { translate } from '../../../i18n/mobile-i18n'
 import { getMobilePalette, spacing, typography } from '../../../theme/mobile-theme'
 
 // app.json's ios.deploymentTarget, which the page build defines; verify holds every route to it.
-const IOS_MINIMUM = String(process.env.ORCA_IOS_MINIMUM)
+const IOS_MINIMUM = String(process.env.APIMES_STUDIO_IOS_MINIMUM)
 
 /** Lookbehind is what WebKit added in iOS 16.4; without it the routes cannot even parse. Raising
  *  app.json's minimum past 16.4 needs a probe for that version (verify refuses it until then). */

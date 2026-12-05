@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe('the model-wait notice', () => {
   it('never copies a capability or credential from the worker screen into coordinator mail', () => {
-    const line = modelWaitLastSeenLine(`  export ORCA_DISPATCH=${CAPABILITY}\n  KEY=${KEY}  `)
+    const line = modelWaitLastSeenLine(`  export APIMES_STUDIO_DISPATCH=${CAPABILITY}\n  KEY=${KEY}  `)
     expect(line).not.toContain(CAPABILITY)
     expect(line).not.toContain(KEY)
     expect(line).not.toContain('\n')

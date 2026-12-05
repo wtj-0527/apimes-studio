@@ -94,7 +94,7 @@ export type RuntimePtyWorktreeRecord = RuntimeTerminalTailState & {
   }
   /** Terminals on its host as its own spawn left them; absent for reattaches, older and remote hosts. */
   spawnHostTerminalUsage?: HostTerminalUsage
-  /** The ORCA_PANE_KEY the execution host reports this PTY's env exported; absent when unreported. */
+  /** The APIMES_STUDIO_PANE_KEY the execution host reports this PTY's env exported; absent when unreported. */
   spawnPaneKey?: string | null
   /** The line count its released transcript reached, where a slept agent's cursors continue from. */
   releasedLinesTotal?: number

@@ -8,7 +8,7 @@ import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/lau
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 export type EntryIdentity = {
   dev: bigint
@@ -147,7 +147,7 @@ export async function inspectStableCommand(
 
 export async function quarantineCommandPath(commandPath: string): Promise<CommandQuarantine> {
   const commandDirectory = dirname(commandPath)
-  const directoryPath = join(commandDirectory, `${ORCA_DOT}-cli-${process.pid}-${randomUUID()}`)
+  const directoryPath = join(commandDirectory, `${APIMES_STUDIO_DOT}-cli-${process.pid}-${randomUUID()}`)
   const heldPath = join(directoryPath, basename(commandPath))
   await mkdir(commandDirectory, { recursive: true })
   await mkdir(directoryPath, { mode: 0o700 })
@@ -227,7 +227,7 @@ export function buildMacPrivilegedSymlinkTransaction(
   const commandDirectory = dirname(args.commandPath)
   const transactionDirectory = join(
     commandDirectory,
-    `${ORCA_DOT}-cli-${process.pid}-${randomUUID()}`
+    `${APIMES_STUDIO_DOT}-cli-${process.pid}-${randomUUID()}`
   )
   const heldPath = join(transactionDirectory, basename(args.commandPath))
   const publishDirectory = join(transactionDirectory, 'publish')

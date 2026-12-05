@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ORCA_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY } from '../../shared/bot-runtime-capabilities'
 import type { RuntimeRequestSelection } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { BOT_CREATE_HANDLERS } from './bot-create'
@@ -36,7 +36,7 @@ async function offerOn(capabilities: string[], agent: string) {
 }
 
 beforeEach(() => {
-  vi.stubEnv(ORCA_AGENT_SESSION_ID_ENV, 'session-1')
+  vi.stubEnv(APIMES_STUDIO_AGENT_SESSION_ID_ENV, 'session-1')
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 })
 

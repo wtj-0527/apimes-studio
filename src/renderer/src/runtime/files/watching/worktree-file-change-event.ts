@@ -2,7 +2,7 @@ import type { FsChangedPayload } from '../../../../../shared/file-watch/filesyst
 import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 
 // Mes fork layer: APIMes Studio's own event name (mes-machine-names.ts); both are typed below.
-export const ORCA_WORKTREE_FILE_CHANGE_EVENT = isMesForkActive()
+export const APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT = isMesForkActive()
   ? 'apimes:worktree-file-change'
   : 'orca:worktree-file-change'
 

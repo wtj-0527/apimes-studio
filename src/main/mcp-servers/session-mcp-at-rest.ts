@@ -14,7 +14,7 @@ import type {
   AgentSessionMcpServer,
   AgentSessionMcpServerStatus
 } from '../../shared/agent-session/options/protocol/agent-session-mcp'
-import { ORCA_MCP_SOURCE } from '../../shared/agent-session/view/agent-session-mcp-server-presentation'
+import { APIMES_STUDIO_MCP_SOURCE } from '../../shared/agent-session/view/agent-session-mcp-server-presentation'
 import { mcpServerWorkspaceKeyOf } from '../../shared/mcp-servers/mcp-servers'
 import { acpLaunchSpecFor } from '../acp/launch/acp-launch-registry'
 import { botOwnTools } from '../bots/bot-tools-file'
@@ -196,7 +196,7 @@ async function orcaRows(
     const signIn = signIns.get(name)
     const orca = orcaMeta.get(name)
     return {
-      ...row(name, ORCA_MCP_SOURCE, signIn && signIn.state !== 'signed-in' ? 'needs-auth' : status),
+      ...row(name, APIMES_STUDIO_MCP_SOURCE, signIn && signIn.state !== 'signed-in' ? 'needs-auth' : status),
       ...(orca ? { orca } : {})
     }
   })

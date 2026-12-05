@@ -7,7 +7,7 @@ import type { IncrementalConversion } from './maintenance/orchestration-db-incre
 import { structuredWorkerSession } from '../terminal-authority/structured-sessions/structured-worker-authority'
 import { structuredWorkerIdentityFromRow } from '../terminal-authority/structured-sessions/structured-worker-identity'
 import { isStructuredWorkerHandle } from '../../../../shared/orchestration/workers/structured-worker-handle'
-import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { committedHandBackTypes, type MailHandBack } from './messages/helper-mailbox-hand-back'
 import { RunCoordinatorBindRedrive } from '../mailbox/notifications/run-coordinator-bind-redrive'
 import { existsSync } from 'node:fs'
@@ -124,7 +124,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
           (handle) =>
             handle.startsWith('dispatch:') ||
             handle.startsWith('run:') ||
-            handle.startsWith(ORCA_SESSION_ADDRESS_PREFIX) ||
+            handle.startsWith(APIMES_STUDIO_SESSION_ADDRESS_PREFIX) ||
             isStructuredWorkerHandle(handle)
         )
       )

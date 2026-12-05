@@ -14,7 +14,7 @@ import { WSL_PROBE_TIMEOUT_MS } from './wsl-exe-process'
 import { resolveWslInteropSpawnCwdAsync } from './wsl-interop-spawn-directory'
 
 const LOOPBACK_HOSTS = new Set(['localhost', '::1', '[::1]'])
-const HOLD_READY = 'ORCA_WSL_SSH_UPGRADE_READY'
+const HOLD_READY = 'APIMES_STUDIO_WSL_SSH_UPGRADE_READY'
 const HOLD_SCRIPT = [
   '[ "$(cat /proc/sys/kernel/random/boot_id)" = "$1" ] || exit 1',
   '[ "$(readlink /proc/self/ns/pid)" = "$2" ] || exit 1',

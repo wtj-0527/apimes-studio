@@ -160,7 +160,7 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
     }
 
     // Local agent detection would target the wrong machine for a bridged invocation.
-    if (process.env.ORCA_CLI_CWD) {
+    if (process.env.APIMES_STUDIO_CLI_CWD) {
       throw new RuntimeClientError(
         'invalid_environment',
         `orca skills ${verb} writes to the machine that runs it, but this shell forwards ` +

@@ -33,7 +33,7 @@ import {
 /** Under Orca's data folder: new chats on any method but a Google account run here. */
 export const ANTIGRAVITY_AGY_CHAT_HOME_FOLDER = 'antigravity-agy-chat'
 const VARIABLE = 'GEMINI_HOME'
-const ORCA_HOME_FOLDERS = [ANTIGRAVITY_AGY_CHAT_HOME_FOLDER, ANTIGRAVITY_CHAT_HOME_FOLDER]
+const APIMES_STUDIO_HOME_FOLDERS = [ANTIGRAVITY_AGY_CHAT_HOME_FOLDER, ANTIGRAVITY_CHAT_HOME_FOLDER]
 
 export function antigravityAgyOrcaAccountHome(stateDirectory: string): AgentSessionAccountHome {
   return { variable: VARIABLE, path: join(stateDirectory, ANTIGRAVITY_AGY_CHAT_HOME_FOLDER) }
@@ -46,7 +46,7 @@ export function antigravityOrcaHomeFolder(home: AgentSessionAccountHome): string
     return null
   }
   const name = home.path.split(/[\\/]+/).findLast(Boolean)
-  return name && ORCA_HOME_FOLDERS.includes(name) ? name : null
+  return name && APIMES_STUDIO_HOME_FOLDERS.includes(name) ? name : null
 }
 
 export function isAntigravityAgyOrcaAccountHome(home: AgentSessionAccountHome): boolean {

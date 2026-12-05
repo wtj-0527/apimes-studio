@@ -168,7 +168,7 @@ describe('agent hook consent', () => {
   it('local serve (desktop profile) never installs an undecided agent or records an approval', async () => {
     const { orcadGrantsUnaskedAgentHooks } =
       await import('../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env')
-    expect(orcadGrantsUnaskedAgentHooks({ ORCA_SERVE_DESKTOP_PROFILE: '1' })).toBe(false)
+    expect(orcadGrantsUnaskedAgentHooks({ APIMES_STUDIO_SERVE_DESKTOP_PROFILE: '1' })).toBe(false)
     expect(orcadGrantsUnaskedAgentHooks({})).toBe(true)
 
     const undecided: AgentHookConsent = {}
@@ -182,7 +182,7 @@ describe('agent hook consent', () => {
       },
       isQuitting: () => false,
       shouldHydrateShellPath: false,
-      grantUnasked: orcadGrantsUnaskedAgentHooks({ ORCA_SERVE_DESKTOP_PROFILE: '1' })
+      grantUnasked: orcadGrantsUnaskedAgentHooks({ APIMES_STUDIO_SERVE_DESKTOP_PROFILE: '1' })
     })
     expect(calls.installed).toEqual([])
     expect(writes).toEqual([])

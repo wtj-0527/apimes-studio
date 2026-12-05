@@ -130,8 +130,8 @@ test('typing reaches the new shell after a paired desktop reopens on a replaced 
   const userDataDir = mkdtempSync(path.join(parent, 'serve-'))
   const { env } = isolatedServeProfile(userDataDir, {
     NODE_ENV: 'development',
-    ORCA_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
-    ORCA_E2E_HEADLESS: '1'
+    APIMES_STUDIO_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
+    APIMES_STUDIO_E2E_HEADLESS: '1'
   })
   const port = await freeLoopbackPort()
   let serve = await startServe(env, port)

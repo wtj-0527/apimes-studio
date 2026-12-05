@@ -109,7 +109,7 @@ async function setupRunnerExists(root: string, deps: EnvironmentDoctorDeps): Pro
   return false
 }
 
-/** ORCA_ROOT_PATH is the primary checkout; a linked worktree's common dir is <primary>/.git. */
+/** APIMES_STUDIO_ROOT_PATH is the primary checkout; a linked worktree's common dir is <primary>/.git. */
 function primaryCheckout(root: string, checkout: GitCheckoutProbe): string {
   if (checkout.kind !== 'checkout' || !/[\\/]\.git$/.test(checkout.commonDir)) {
     return root

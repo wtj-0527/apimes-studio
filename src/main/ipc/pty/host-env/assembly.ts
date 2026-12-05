@@ -96,13 +96,13 @@ export function buildPtyHostEnv(
   // Older builds redirected MIMOCODE_HOME; a nested pane must not inherit that overlay.
   restoreOrStripOverlayEnv(baseEnv, {
     primary: 'MIMOCODE_HOME',
-    overlay: 'ORCA_MIMOCODE_HOME',
-    source: 'ORCA_MIMOCODE_SOURCE_HOME'
+    overlay: 'APIMES_STUDIO_MIMOCODE_HOME',
+    source: 'APIMES_STUDIO_MIMOCODE_SOURCE_HOME'
   })
   restoreOrStripOverlayEnv(baseEnv, {
     primary: 'MIMOCODE_CONFIG_DIR',
-    overlay: 'ORCA_MIMOCODE_CONFIG_DIR',
-    source: 'ORCA_MIMOCODE_SOURCE_CONFIG_DIR',
+    overlay: 'APIMES_STUDIO_MIMOCODE_CONFIG_DIR',
+    source: 'APIMES_STUDIO_MIMOCODE_SOURCE_CONFIG_DIR',
     preserveExplicitPrimary: true
   })
   const mimoSourceConfigDir = resolveMimocodeSourceConfigDir(baseEnv)
@@ -111,9 +111,9 @@ export function buildPtyHostEnv(
     const overlay = mimoCodeHookService.buildPtyEnv(id, mimoSourceConfigDir).MIMOCODE_CONFIG_DIR
     if (overlay && overlay !== mimoSourceConfigDir) {
       baseEnv.MIMOCODE_CONFIG_DIR = overlay
-      baseEnv.ORCA_MIMOCODE_CONFIG_DIR = overlay
+      baseEnv.APIMES_STUDIO_MIMOCODE_CONFIG_DIR = overlay
       if (mimoSourceConfigDir) {
-        baseEnv.ORCA_MIMOCODE_SOURCE_CONFIG_DIR = mimoSourceConfigDir
+        baseEnv.APIMES_STUDIO_MIMOCODE_SOURCE_CONFIG_DIR = mimoSourceConfigDir
       }
     }
   }
@@ -140,7 +140,7 @@ export function buildPtyHostEnv(
       wslHookRelay.ensureForDistro(distro, opts.selectedCodexHomePath, wslLaunchKind)
       const guestEndpoint = wslHookRelay.getGuestEndpointFilePath(distro)
       if (guestEndpoint) {
-        baseEnv.ORCA_AGENT_HOOK_ENDPOINT = guestEndpoint
+        baseEnv.APIMES_STUDIO_AGENT_HOOK_ENDPOINT = guestEndpoint
       }
       const claude =
         opts.claudeSubagentNavigationEnabled !== false &&
@@ -148,8 +148,8 @@ export function buildPtyHostEnv(
           ? wslHookRelay.getClaudeAgentView(distro)
           : null
       if (claude) {
-        baseEnv.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR = claude.pluginDir
-        baseEnv.ORCA_CLAUDE_CONFIG_DIR = claude.configDir
+        baseEnv.APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR = claude.pluginDir
+        baseEnv.APIMES_STUDIO_CLAUDE_CONFIG_DIR = claude.configDir
       }
       // OpenCode must load status hooks from its guest-resident overlay.
       const opencodeOverlayDir = openCodeAgent
@@ -157,13 +157,13 @@ export function buildPtyHostEnv(
         : null
       if (opencodeOverlayDir) {
         baseEnv.OPENCODE_CONFIG_DIR = opencodeOverlayDir
-        baseEnv.ORCA_OPENCODE_CONFIG_DIR = opencodeOverlayDir
-        delete baseEnv.ORCA_OPENCODE_SOURCE_CONFIG_DIR
+        baseEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR = opencodeOverlayDir
+        delete baseEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR
       } else {
         // Only guest overlays belong in WSL; otherwise let OpenCode use its guest config.
         delete baseEnv.OPENCODE_CONFIG_DIR
-        delete baseEnv.ORCA_OPENCODE_CONFIG_DIR
-        delete baseEnv.ORCA_OPENCODE_SOURCE_CONFIG_DIR
+        delete baseEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR
+        delete baseEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR
       }
     }
   }
@@ -216,20 +216,20 @@ export function buildPtyHostEnv(
     // Nested PTYs must not inherit another agent's source/overlay state.
     restoreOrStripOverlayEnv(baseEnv, {
       primary: 'PI_CODING_AGENT_DIR',
-      overlay: 'ORCA_PI_CODING_AGENT_DIR',
-      source: 'ORCA_PI_SOURCE_AGENT_DIR'
+      overlay: 'APIMES_STUDIO_PI_CODING_AGENT_DIR',
+      source: 'APIMES_STUDIO_PI_SOURCE_AGENT_DIR'
     })
     restoreOrStripOverlayEnv(baseEnv, {
       primary: 'PI_CODING_AGENT_DIR',
-      overlay: 'ORCA_OMP_CODING_AGENT_DIR',
-      source: 'ORCA_OMP_SOURCE_AGENT_DIR'
+      overlay: 'APIMES_STUDIO_OMP_CODING_AGENT_DIR',
+      source: 'APIMES_STUDIO_OMP_SOURCE_AGENT_DIR'
     })
     if (shouldPrepareOmpShadow) {
       Object.assign(baseEnv, piTitlebarExtensionService.buildFreshOmpEnv())
     }
-    delete baseEnv.ORCA_OMP_STATUS_EXTENSION
-    delete baseEnv.ORCA_PRIME_AGENT_SOURCE_AGENT_DIR
-    delete baseEnv.ORCA_PRIME_AGENT_STATUS_EXTENSION
+    delete baseEnv.APIMES_STUDIO_OMP_STATUS_EXTENSION
+    delete baseEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR
+    delete baseEnv.APIMES_STUDIO_PRIME_AGENT_STATUS_EXTENSION
   }
 
   const wslHookRelay =
@@ -241,12 +241,12 @@ export function buildPtyHostEnv(
     if (explicitPiAgentKind === 'pi') {
       const guestPiDir = wslHookRelay.getGuestAgentPath(distro, 'pi')
       if (guestPiDir) {
-        baseEnv.ORCA_PI_SOURCE_AGENT_DIR = guestPiDir
+        baseEnv.APIMES_STUDIO_PI_SOURCE_AGENT_DIR = guestPiDir
       }
     } else if (explicitPiAgentKind === 'omp') {
       const guestOmpExtension = wslHookRelay.getGuestAgentPath(distro, 'omp')
       if (guestOmpExtension) {
-        baseEnv.ORCA_OMP_STATUS_EXTENSION = guestOmpExtension
+        baseEnv.APIMES_STUDIO_OMP_STATUS_EXTENSION = guestOmpExtension
       }
     }
   }
@@ -254,12 +254,12 @@ export function buildPtyHostEnv(
   // Keep managed Codex home selection PTY-scoped across dev/prod instances.
   if (opts.skipCodexHomeEnv) {
     delete baseEnv.CODEX_HOME
-    delete baseEnv.ORCA_CODEX_HOME
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
+    delete baseEnv.APIMES_STUDIO_CODEX_HOME
+    delete baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT
   } else if (opts.selectedCodexHomePath) {
     baseEnv.CODEX_HOME = opts.selectedCodexHomePath
     // Startup files may re-export CODEX_HOME; wrappers restore this pane's selected runtime home.
-    baseEnv.ORCA_CODEX_HOME = opts.selectedCodexHomePath
+    baseEnv.APIMES_STUDIO_CODEX_HOME = opts.selectedCodexHomePath
     const preflightCommand = resolveCodexShellLaunchPreflightCommand({
       hooksEnabled:
         opts.agentStatusHooksEnabled && isTuiAgentEnabled('codex', opts.disabledTuiAgents),
@@ -269,15 +269,15 @@ export function buildPtyHostEnv(
       resourcesPath: opts.resourcesPath
     })
     if (preflightCommand) {
-      baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT = preflightCommand
+      baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT = preflightCommand
     } else {
-      delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
+      delete baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT
     }
   } else if (opts.stripInheritedOrcaCodexHome) {
     stripInheritedOrcaCodexHomeOverride(baseEnv)
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
+    delete baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT
   } else {
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
+    delete baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT
   }
 
   if (!opts.isWsl) {
@@ -286,22 +286,22 @@ export function buildPtyHostEnv(
   }
 
   // An inherited WSL CLI path belongs to another launch.
-  delete baseEnv.ORCA_WSL_CLI_DIR
+  delete baseEnv.APIMES_STUDIO_WSL_CLI_DIR
   // WSL wrapper state and development CLI routing require the owning instance's userData root.
   if (opts.isWsl) {
     wslInteropHealthMonitor.noteActivity(opts.wslDistro ?? null)
-    baseEnv.ORCA_USER_DATA_PATH = opts.userDataPath
+    baseEnv.APIMES_STUDIO_USER_DATA_PATH = opts.userDataPath
     // Advertise the managed WSL CLI name for agent guidance.
-    baseEnv.ORCA_CLI_COMMAND = getWslCliCommandName(opts.isPackaged)
+    baseEnv.APIMES_STUDIO_CLI_COMMAND = getWslCliCommandName(opts.isPackaged)
     const managedCliDir = getManagedWslCliDir(opts)
     if (managedCliDir) {
-      baseEnv.ORCA_WSL_CLI_DIR = managedCliDir
+      baseEnv.APIMES_STUDIO_WSL_CLI_DIR = managedCliDir
     }
   } else {
     if (!opts.isPackaged) {
-      baseEnv.ORCA_USER_DATA_PATH ??= opts.userDataPath
+      baseEnv.APIMES_STUDIO_USER_DATA_PATH ??= opts.userDataPath
     }
-    delete baseEnv.ORCA_CLI_COMMAND
+    delete baseEnv.APIMES_STUDIO_CLI_COMMAND
   }
   const cliLauncher = prependOrcaCliDirToChildPath(baseEnv, {
     isPackaged: opts.isPackaged,

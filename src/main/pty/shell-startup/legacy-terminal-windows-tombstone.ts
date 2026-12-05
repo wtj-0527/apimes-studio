@@ -8,9 +8,9 @@ rem !CD! entry then became the current directory and a planted git.cmd ran (exit
 rem legitimate directory whose name contains ! stopped resolving (exit 127). Both proven on
 rem Windows 11; both disappear when the wrapper pins its own state.
 setlocal DisableDelayedExpansion
-set "orca_real=%ORCA_REAL___ORCA_UPPER_COMMAND__%"
+set "orca_real=%APIMES_STUDIO_REAL___ORCA_UPPER_COMMAND__%"
 set "orca_wrapper_dir=%~dp0"
-set "orca_legacy_wrapper_dir=%ORCA_ATTRIBUTION_SHIM_DIR%"
+set "orca_legacy_wrapper_dir=%APIMES_STUDIO_ATTRIBUTION_SHIM_DIR%"
 set "orca_clean_path="
 rem Why: holds a single separator so the trailing-separator tests below need neither a literal
 rem backslash before a quote (which breaks cmd parsing) nor a sentinel character (which would
@@ -37,14 +37,14 @@ for %%P in ("%PATH:;=" "%") do (
 )
 :orca_path_walked
 set "PATH=%orca_clean_path%"
-set "ORCA_ENABLE_GIT_ATTRIBUTION="
-set "ORCA_GIT_COMMIT_TRAILER="
-set "ORCA_GH_PR_FOOTER="
-set "ORCA_GH_ISSUE_FOOTER="
-set "ORCA_ATTRIBUTION_SHIM_DIR="
-set "ORCA_ATTRIBUTION_BYPASS="
-set "ORCA_REAL_GIT="
-set "ORCA_REAL_GH="
+set "APIMES_STUDIO_ENABLE_GIT_ATTRIBUTION="
+set "APIMES_STUDIO_GIT_COMMIT_TRAILER="
+set "APIMES_STUDIO_GH_PR_FOOTER="
+set "APIMES_STUDIO_GH_ISSUE_FOOTER="
+set "APIMES_STUDIO_ATTRIBUTION_SHIM_DIR="
+set "APIMES_STUDIO_ATTRIBUTION_BYPASS="
+set "APIMES_STUDIO_REAL_GIT="
+set "APIMES_STUDIO_REAL_GH="
 if defined orca_real for %%G in ("%orca_real%") do if /I "%%~dpG"=="%~dp0" set "orca_real="
 rem Why: a captured path may be relative, and both "if exist" and the invocation resolve it
 rem against the current directory, so an inherited .\__ORCA_COMMAND__.exe would run from the repo.
@@ -73,7 +73,7 @@ exit /b %ERRORLEVEL%
 :orca_normalize_legacy_dir
 rem Why the rooted test first: full-path expansion resolves a relative value against the current
 rem directory, so a
-rem relative ORCA_ATTRIBUTION_SHIM_DIR would let the cwd decide which PATH entry counts as the
+rem relative APIMES_STUDIO_ATTRIBUTION_SHIM_DIR would let the cwd decide which PATH entry counts as the
 rem legacy directory and get a legitimate one skipped. Leaving the normalized value unset makes
 rem the reject subroutine below a no-op, which is the safe outcome.
 set "orca_probe=%orca_legacy_wrapper_dir%"
@@ -144,9 +144,9 @@ exit /b
 
 const POWERSHELL_PASSTHROUGH_WRAPPER = String.raw`$ErrorActionPreference = 'Stop'
 $commandName = '__ORCA_COMMAND__'
-$realCommand = [Environment]::GetEnvironmentVariable('ORCA_REAL___ORCA_UPPER_COMMAND__')
+$realCommand = [Environment]::GetEnvironmentVariable('APIMES_STUDIO_REAL___ORCA_UPPER_COMMAND__')
 $wrapperDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$legacyWrapperDir = $env:ORCA_ATTRIBUTION_SHIM_DIR
+$legacyWrapperDir = $env:APIMES_STUDIO_ATTRIBUTION_SHIM_DIR
 # Why both separators: the rooted-path test below accepts forward slashes, so a directory
 # spelled with a trailing / would miss this lexical exclusion and the wrapper could recurse.
 $wrapperDirs = @($wrapperDir, $legacyWrapperDir) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\', '/') }
@@ -157,7 +157,7 @@ $env:PATH = (($env:PATH -split ';') | Where-Object {
     [string]::Equals($_, $pathEntry.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)
   })
 }) -join ';'
-'ORCA_ENABLE_GIT_ATTRIBUTION', 'ORCA_GIT_COMMIT_TRAILER', 'ORCA_GH_PR_FOOTER', 'ORCA_GH_ISSUE_FOOTER', 'ORCA_ATTRIBUTION_SHIM_DIR', 'ORCA_REAL_GIT', 'ORCA_REAL_GH', 'ORCA_ATTRIBUTION_BYPASS' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+'APIMES_STUDIO_ENABLE_GIT_ATTRIBUTION', 'APIMES_STUDIO_GIT_COMMIT_TRAILER', 'APIMES_STUDIO_GH_PR_FOOTER', 'APIMES_STUDIO_GH_ISSUE_FOOTER', 'APIMES_STUDIO_ATTRIBUTION_SHIM_DIR', 'APIMES_STUDIO_REAL_GIT', 'APIMES_STUDIO_REAL_GH', 'APIMES_STUDIO_ATTRIBUTION_BYPASS' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 # Why: a captured value may be relative, and Test-Path plus invocation resolve it against the cwd.
 if ($realCommand -and $realCommand -notmatch '^([A-Za-z]:[\\/]|\\\\)') { $realCommand = $null }
 if ($realCommand) {

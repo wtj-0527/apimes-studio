@@ -30,7 +30,7 @@ Key names are matched case-insensitively (`RequireSignIn` and `requireSignIn` ar
 ## Security model
 
 - **Fail-closed:** If an OS managed policy exists but is malformed, symlinked, or unreadable, Orca locks with a policy error rather than falling back to unmanaged mode.
-- **Endpoint pinning:** On packaged builds with an active managed policy, `ORCA_CLOUD_*` environment overrides are ignored.
+- **Endpoint pinning:** On packaged builds with an active managed policy, `APIMES_STUDIO_CLOUD_*` environment overrides are ignored.
 - **Full-surface gating:** While non-compliant, Orca blocks the workspace shell, direct PTY IPC, and non-auth `orcad` / CLI RPCs.
 
 ## Deploying with Orca Cloud

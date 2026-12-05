@@ -9,10 +9,10 @@ import {
 } from './profile-cloud-auth-config'
 
 const DEV_OVERRIDES = {
-  ORCA_CLOUD_API_URL: 'http://127.0.0.1:8787',
-  ORCA_CLOUD_CLIENT_ID: 'local-client',
-  ORCA_CLOUD_DEV_AUTH: '1',
-  ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION: '1'
+  APIMES_STUDIO_CLOUD_API_URL: 'http://127.0.0.1:8787',
+  APIMES_STUDIO_CLOUD_CLIENT_ID: 'local-client',
+  APIMES_STUDIO_CLOUD_DEV_AUTH: '1',
+  APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION: '1'
 }
 
 describe('Orca cloud auth config read from the installed app environment', () => {
@@ -27,7 +27,7 @@ describe('Orca cloud auth config read from the installed app environment', () =>
       configured: false,
       setupMessage: 'Orca Cloud sign-in is not configured for this build.'
     })
-    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
+    expect(getOrcaPushGatewayUrl({ APIMES_STUDIO_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
       'https://push.onorca.dev'
     )
     expect(getOrcaCloudAuthConfig({})).toMatchObject({
@@ -48,14 +48,14 @@ describe('Orca cloud auth config read from the installed app environment', () =>
     expect(getOrcaCloudAuthConfig({})).toMatchObject({ configured: false })
   })
 
-  it('ignores ORCA_CLOUD_* env overrides in a packaged managed host', () => {
+  it('ignores APIMES_STUDIO_CLOUD_* env overrides in a packaged managed host', () => {
     installFakeAppEnvironment({ isPackaged: () => true })
 
     expect(
       getOrcaCloudAuthConfig(
         {
-          ORCA_CLOUD_API_URL: 'https://spoofed.example.com',
-          ORCA_CLOUD_CLIENT_ID: 'spoofed-client'
+          APIMES_STUDIO_CLOUD_API_URL: 'https://spoofed.example.com',
+          APIMES_STUDIO_CLOUD_CLIENT_ID: 'spoofed-client'
         },
         true,
         true

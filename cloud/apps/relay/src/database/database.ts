@@ -1092,7 +1092,7 @@ const POSTGRES_IDLE_SESSION_TIMEOUT_MS = 30_000
 export function relayPostgresStatementTimeoutMs(
   env: NodeJS.ProcessEnv = process.env
 ): number {
-  const configured = env.ORCA_RELAY_POSTGRES_STATEMENT_TIMEOUT_MS
+  const configured = env.APIMES_STUDIO_RELAY_POSTGRES_STATEMENT_TIMEOUT_MS
   if (configured === undefined || configured === '') return POSTGRES_STATEMENT_TIMEOUT_MS
   const milliseconds = Number(configured)
   // 0 is PostgreSQL's "no timeout"; refusing it keeps the deadline this exists
@@ -1106,7 +1106,7 @@ export function relayPostgresStatementTimeoutMs(
 export function relayPostgresReadTimeoutMarginMs(
   env: NodeJS.ProcessEnv = process.env
 ): number {
-  const configured = env.ORCA_RELAY_POSTGRES_READ_TIMEOUT_MARGIN_MS
+  const configured = env.APIMES_STUDIO_RELAY_POSTGRES_READ_TIMEOUT_MARGIN_MS
   if (configured === undefined || configured === '') return POSTGRES_READ_TIMEOUT_MARGIN_MS
   const milliseconds = Number(configured)
   if (!Number.isInteger(milliseconds) || milliseconds < 1) {

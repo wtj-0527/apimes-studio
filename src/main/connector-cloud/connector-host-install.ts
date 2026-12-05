@@ -13,7 +13,7 @@ import { installComposioUpkeep } from '../runtime/rpc/methods/bots-composio-upke
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { splitBotsByOlderBuildSupport, withGitHubMembersTagged } from '../../shared/bot-types'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import { onTeamFeatureBlockChanged } from '../orca-profiles/cloud-auth/active-team-capabilities'
 
 const LINEAR_LOGIN_REFRESH_DELAY_MS = 30_000
@@ -110,7 +110,7 @@ export function installConnectorHost({
     stops.push(
       () => webhooks.stop(),
       () => composio.stop(),
-      onTeamFeatureBlockChanged(ORCA_CLOUD_TEAM_POLICY_FLAGS.bots, () => {
+      onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots, () => {
         connector.helloInputsChanged()
         runtime.notifyBotsChanged({ kinds: ['settings', 'bot'] })
       })
@@ -160,7 +160,7 @@ export function installConnectorHost({
   )
   // A team turning bots on or off, Orca Cloud answering again, or a sign-in: each is a real step for the
   // pictures, so one that failed to send goes then.
-  stops.push(onTeamFeatureBlockChanged(ORCA_CLOUD_TEAM_POLICY_FLAGS.bots, () => avatars.changed()))
+  stops.push(onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots, () => avatars.changed()))
   if (connector) {
     stops.push(connector.onBack((why) => avatars.retryOwed(why)))
   }

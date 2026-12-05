@@ -68,13 +68,13 @@ export function prepareStandaloneDevMenuBar(
     processTable
   } = {}
 ) {
-  delete env.ORCA_DEV_MENU_BAR_EXECUTABLE
+  delete env.APIMES_STUDIO_DEV_MENU_BAR_EXECUTABLE
   // Dev versions keep the in-process icon unless asked, so don't build the helper by default.
   if (
     !enabled ||
     platform !== 'darwin' ||
-    env.ORCA_DEV_MENU_BAR_HELPER !== '1' ||
-    env.ORCA_SKIP_DEV_ELECTRON_APP_PREPARE === '1'
+    env.APIMES_STUDIO_DEV_MENU_BAR_HELPER !== '1' ||
+    env.APIMES_STUDIO_SKIP_DEV_ELECTRON_APP_PREPARE === '1'
   ) {
     return
   }
@@ -102,5 +102,5 @@ export function prepareStandaloneDevMenuBar(
   }
   touchDevBundle(cacheDir)
   pruneStaleDevMenuBars(cacheRoot, cacheDir, processTable)
-  env.ORCA_DEV_MENU_BAR_EXECUTABLE = files[0]
+  env.APIMES_STUDIO_DEV_MENU_BAR_EXECUTABLE = files[0]
 }

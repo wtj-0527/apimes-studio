@@ -82,7 +82,7 @@ fn agent(name: &str) -> Option<Agent> {
             reply: b"",
             exit_vars: &[],
             stdin_limits: Some(&ANTIGRAVITY_STDIN_LIMITS),
-            event_var: Some("ORCA_ANTIGRAVITY_EVENT"),
+            event_var: Some("APIMES_STUDIO_ANTIGRAVITY_EVENT"),
             exit_code: ANTIGRAVITY_HANDLED_EXIT_CODE,
             images: AgentImages {
                 native: &["agy.exe"],
@@ -115,11 +115,11 @@ fn run(agent: &Agent) {
     // Why: refresh the listener coordinates for terminals that survived an Orca restart.
     let endpoint = read_endpoint_file();
     let coordinate = |key: &str| endpoint_value(&endpoint, key).unwrap_or_else(|| var(key));
-    let port = coordinate("ORCA_AGENT_HOOK_PORT");
-    let token = coordinate("ORCA_AGENT_HOOK_TOKEN");
+    let port = coordinate("APIMES_STUDIO_AGENT_HOOK_PORT");
+    let token = coordinate("APIMES_STUDIO_AGENT_HOOK_TOKEN");
     // Why (#11549): without Orca's env the hook ran outside an Orca pane, where the caller
     // may abandon stdin; exit before reading it.
-    if port.is_empty() || token.is_empty() || var("ORCA_PANE_KEY").is_empty() {
+    if port.is_empty() || token.is_empty() || var("APIMES_STUDIO_PANE_KEY").is_empty() {
         return;
     }
     let is_set = |name: &&str| !var(name).is_empty();
@@ -140,12 +140,12 @@ fn run(agent: &Agent) {
         }
     };
     let mut form = vec![
-        ("paneKey", var("ORCA_PANE_KEY")),
-        ("tabId", var("ORCA_TAB_ID")),
-        ("launchToken", var("ORCA_AGENT_LAUNCH_TOKEN")),
-        ("worktreeId", var("ORCA_WORKTREE_ID")),
-        ("env", coordinate("ORCA_AGENT_HOOK_ENV")),
-        ("version", coordinate("ORCA_AGENT_HOOK_VERSION")),
+        ("paneKey", var("APIMES_STUDIO_PANE_KEY")),
+        ("tabId", var("APIMES_STUDIO_TAB_ID")),
+        ("launchToken", var("APIMES_STUDIO_AGENT_LAUNCH_TOKEN")),
+        ("worktreeId", var("APIMES_STUDIO_WORKTREE_ID")),
+        ("env", coordinate("APIMES_STUDIO_AGENT_HOOK_ENV")),
+        ("version", coordinate("APIMES_STUDIO_AGENT_HOOK_VERSION")),
     ];
     if let Some(event_var) = agent.event_var {
         form.push(("hook_event_name", var(event_var)));
@@ -164,7 +164,7 @@ fn var(name: &str) -> String {
 /// The file src/shared/agent-hook-listener/endpoint-publication.ts writes, or "" if unreadable.
 fn read_endpoint_file() -> String {
     let mut text = String::new();
-    let read = File::open(var("ORCA_AGENT_HOOK_ENDPOINT")).and_then(|file| {
+    let read = File::open(var("APIMES_STUDIO_AGENT_HOOK_ENDPOINT")).and_then(|file| {
         file.take(ENDPOINT_FILE_BYTE_LIMIT)
             .read_to_string(&mut text)
     });

@@ -102,7 +102,7 @@ export async function dispatchTaskToWorker(params: {
     taskSpec: strippedSpec,
     coordinatorHandle: params.coordinatorHandle,
     workerHandle: targetHandle,
-    devMode: process.env.ORCA_USER_DATA_PATH?.includes('orca-dev'),
+    devMode: process.env.APIMES_STUDIO_USER_DATA_PATH?.includes('orca-dev'),
     ...runtime.getTerminalOrchestrationCliTarget?.(targetHandle),
     ...(baseDrift ? { baseDrift } : {})
   })

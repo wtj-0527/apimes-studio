@@ -47,7 +47,7 @@ async function modelWorkspace({ flags, client, cwd }: HandlerContext) {
         'To list models in WSL, query an Orca runtime running inside that distro.'
       )
     }
-    if (process.env.ORCA_CLI_CWD && !host) {
+    if (process.env.APIMES_STUDIO_CLI_CWD && !host) {
       throw new RuntimeClientError(
         'worktree_execution_host_unresolved',
         'This forwarded shell did not identify its execution host. Pass --worktree with an exact workspace selector.'

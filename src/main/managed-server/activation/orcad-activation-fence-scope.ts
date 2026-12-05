@@ -5,9 +5,9 @@ import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
-export const ORCAD_FENCE_OWNER_FILENAME = `${ORCA_DOT}-fence-owner`
+export const ORCAD_FENCE_OWNER_FILENAME = `${APIMES_STUDIO_DOT}-fence-owner`
 export const ORCAD_FENCE_LOST_MARKER = '__ORCAD_FENCE_LOST__'
 /** EX_TEMPFAIL: this superseded generation cannot retry its step. */
 export const ORCAD_FENCE_LOST_EXIT = 75

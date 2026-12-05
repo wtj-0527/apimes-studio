@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import type { FsChangeEvent } from '../../../../../../shared/file-watch/filesystem-change-event'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { ORCA_WORKTREE_FILE_CHANGE_EVENT } from '@/runtime/files/watching/worktree-file-change-event'
+import { APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT } from '@/runtime/files/watching/worktree-file-change-event'
 import { getLatestMarkdownMembershipChangeAt } from './use-markdown-document-watch-refresh'
 import { useMarkdownDocuments } from './useMarkdownDocuments'
 
@@ -74,7 +74,7 @@ async function mount(filePath: string) {
 function dispatchWatchEvent(...events: FsChangeEvent[]): void {
   act(() => {
     window.dispatchEvent(
-      new CustomEvent(ORCA_WORKTREE_FILE_CHANGE_EVENT, {
+      new CustomEvent(APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT, {
         detail: { runtimeEnvironmentId: null, payload: { worktreePath: ROOT, events } }
       })
     )

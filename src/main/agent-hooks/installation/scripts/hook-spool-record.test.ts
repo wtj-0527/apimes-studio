@@ -21,7 +21,7 @@ describe('POSIX hook spool record', () => {
           [
             'payload=$(cat)',
             // Shell-set, so the value can hold a byte that is not UTF-8.
-            `ORCA_TAB_ID=$(printf 't\\377"\\\\\\tx\\r')`,
+            `APIMES_STUDIO_TAB_ID=$(printf 't\\377"\\\\\\tx\\r')`,
             ...buildPosixHookSpoolLines('claude'),
             'spool_hook_event'
           ].join('\n')
@@ -32,9 +32,9 @@ describe('POSIX hook spool record', () => {
           env: {
             PATH: '/usr/bin:/bin',
             LC_ALL: 'en_US.UTF-8',
-            ORCA_PANE_KEY: 'tab1:pa\nne\r',
-            ORCA_WORKTREE_ID: 'w"\\x',
-            ORCA_AGENT_HOOK_ENDPOINT: endpoint
+            APIMES_STUDIO_PANE_KEY: 'tab1:pa\nne\r',
+            APIMES_STUDIO_WORKTREE_ID: 'w"\\x',
+            APIMES_STUDIO_AGENT_HOOK_ENDPOINT: endpoint
           },
           input: '{\n  "hook_event_name": "Stop",\n  "msg": "a\\nb"\n}\n',
           timeoutMs: 5000

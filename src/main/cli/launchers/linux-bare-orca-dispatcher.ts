@@ -20,7 +20,7 @@ import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/lau
 import { orcaFileName, orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const ORCA_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = orcaFileName('.orca')
 
 // Only marked dispatchers may be replaced; user-owned commands must survive repeat starts.
 const DISPATCHER_MARKER = '# orca-serve-bare-orca-dispatcher'
@@ -91,7 +91,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
     '  exit 127',
     '}',
     // An agent's `orca …` must never start a talking screen reader, even once Orca is gone.
-    'if [ -n "${ORCA_CLI_BIN_DIR-}${ORCA_PANE_KEY-}${ORCA_USER_DATA_PATH-}" ]; then',
+    'if [ -n "${APIMES_STUDIO_CLI_BIN_DIR-}${APIMES_STUDIO_PANE_KEY-}${APIMES_STUDIO_USER_DATA_PATH-}" ]; then',
     '  [ -x "$launcher" ] && exec "$launcher" "$@"',
     '  gone',
     'fi',
@@ -124,7 +124,7 @@ export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promi
   }
   const displacedPath = join(
     dirname(dispatcherPath),
-    `${ORCA_DOT}-removed-dispatcher-${process.pid}-${randomUUID()}`
+    `${APIMES_STUDIO_DOT}-removed-dispatcher-${process.pid}-${randomUUID()}`
   )
   try {
     await rename(dispatcherPath, displacedPath)
@@ -203,7 +203,7 @@ async function isOwnedDispatcher(dispatcherPath: string): Promise<boolean> {
 
 async function publishDispatcher(dispatcherPath: string, content: string): Promise<boolean> {
   const directoryPath = dirname(dispatcherPath)
-  const temporaryPath = join(directoryPath, `${ORCA_DOT}-dispatcher-${process.pid}-${randomUUID()}`)
+  const temporaryPath = join(directoryPath, `${APIMES_STUDIO_DOT}-dispatcher-${process.pid}-${randomUUID()}`)
   await mkdir(directoryPath, { recursive: true })
   await writeFile(temporaryPath, content, { encoding: 'utf8', flag: 'wx', mode: 0o755 })
   try {
@@ -213,7 +213,7 @@ async function publishDispatcher(dispatcherPath: string, content: string): Promi
 
     const displacedPath = join(
       directoryPath,
-      `${ORCA_DOT}-preserved-dispatcher-${process.pid}-${randomUUID()}`
+      `${APIMES_STUDIO_DOT}-preserved-dispatcher-${process.pid}-${randomUUID()}`
     )
     try {
       await rename(dispatcherPath, displacedPath)

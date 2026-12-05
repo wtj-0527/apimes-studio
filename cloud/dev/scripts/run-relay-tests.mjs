@@ -27,7 +27,7 @@ export async function runRelayTests({
   const workerBudget = Math.max(parallelism - 1, 1)
   // Explicit selectors and alternate database fixtures retain their existing execution path.
   const serial =
-    args.length > 0 || workerBudget <= 1 || env.ORCA_IDLE_REHOME_POSTGRES_URL || env.DATABASE_URL
+    args.length > 0 || workerBudget <= 1 || env.APIMES_STUDIO_IDLE_REHOME_POSTGRES_URL || env.DATABASE_URL
   const roles = serial
     ? [{ name: 'all', args }]
     : [
@@ -63,8 +63,8 @@ export async function runRelayTests({
           TMPDIR: owned,
           TMP: owned,
           TEMP: owned,
-          ORCA_BACKGROUND_LAUNCH: '1',
-          ORCA_RELAY_TEST_CACHE_DIR: join(owned, 'cache')
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
+          APIMES_STUDIO_RELAY_TEST_CACHE_DIR: join(owned, 'cache')
         },
         stdio: 'inherit',
         timeoutMs: null,

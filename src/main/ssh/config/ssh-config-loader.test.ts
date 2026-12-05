@@ -134,12 +134,12 @@ Host 'quoted-key' team#1 # comment
 
   it('supports relative includes, ${VAR}, and local % tokens', () => {
     const home = makeHome()
-    process.env.ORCA_SSH_INCLUDE = 'from-env.conf'
+    process.env.APIMES_STUDIO_SSH_INCLUDE = 'from-env.conf'
     writeFile(
       home,
       '.ssh/config',
       [
-        'Include relative.conf ${ORCA_SSH_INCLUDE}',
+        'Include relative.conf ${APIMES_STUDIO_SSH_INCLUDE}',
         'Include %d/.ssh/from-home.conf',
         'Include %u/%i.conf',
         'Include %%literal.conf'

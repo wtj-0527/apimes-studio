@@ -6,21 +6,21 @@ import { adoptSessionToolCaller } from './session-tool-caller'
 
 // A shared tool process keeps the identity of whichever chat started it.
 const inherited = () => ({
-  ORCA_AGENT_SESSION_TOOL_TOKEN: 'token-b',
-  ORCA_AGENT_SESSION_ID: 'chat-a',
-  ORCA_TERMINAL_HANDLE: 'term_a',
-  ORCA_BOT_TOOLS_TOKEN: 'bot-a-secret'
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'token-b',
+  APIMES_STUDIO_AGENT_SESSION_ID: 'chat-a',
+  APIMES_STUDIO_TERMINAL_HANDLE: 'term_a',
+  APIMES_STUDIO_BOT_TOOLS_TOKEN: 'bot-a-secret'
 })
 
 describe('adoptSessionToolCaller', () => {
   it("takes the host's identity for the token, never the inherited one", async () => {
     const env: NodeJS.ProcessEnv = inherited()
     await adoptSessionToolCaller(env, async (token) =>
-      token === 'token-b' ? { env: { ORCA_AGENT_SESSION_ID: 'chat-b' } } : { env: null }
+      token === 'token-b' ? { env: { APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b' } } : { env: null }
     )
     expect(env).toEqual({
-      ORCA_AGENT_SESSION_TOOL_TOKEN: 'token-b',
-      ORCA_AGENT_SESSION_ID: 'chat-b'
+      APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'token-b',
+      APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b'
     })
   })
 
@@ -33,7 +33,7 @@ describe('adoptSessionToolCaller', () => {
     ]) {
       const env: NodeJS.ProcessEnv = inherited()
       await expect(adoptSessionToolCaller(env, answer)).rejects.toThrow(/ran nothing/)
-      expect(env).toEqual({ ORCA_AGENT_SESSION_TOOL_TOKEN: 'token-b' })
+      expect(env).toEqual({ APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'token-b' })
     }
   })
 
@@ -74,14 +74,14 @@ describe('adoptSessionToolCaller', () => {
       await writeFile(
         join(home, 'orca-sessions', 'local-b.json'),
         JSON.stringify({
-          ORCA_AGENT_SESSION_TOOL_TOKEN: 'token-b',
-          ORCA_USER_DATA_PATH: '/orca-b',
-          ORCA_STRUCTURED_SESSION: '1',
-          ORCA_ENVIRONMENT: '',
-          ORCA_PAIRING_CODE: null,
-          ORCA_RUNTIME_SOURCE_ID: 'src-b',
-          ORCA_RUNTIME_SOURCE_INCARNATION: 'inc-b',
-          ORCA_RUNTIME_SOURCE_PROFILE_PATH: '/orca-b',
+          APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'token-b',
+          APIMES_STUDIO_USER_DATA_PATH: '/orca-b',
+          APIMES_STUDIO_STRUCTURED_SESSION: '1',
+          APIMES_STUDIO_ENVIRONMENT: '',
+          APIMES_STUDIO_PAIRING_CODE: null,
+          APIMES_STUDIO_RUNTIME_SOURCE_ID: 'src-b',
+          APIMES_STUDIO_RUNTIME_SOURCE_INCARNATION: 'inc-b',
+          APIMES_STUDIO_RUNTIME_SOURCE_PROFILE_PATH: '/orca-b',
           UNRELATED_KEY: 'ignored'
         })
       )
@@ -89,40 +89,40 @@ describe('adoptSessionToolCaller', () => {
         ...inherited(),
         HERMES_HOME: home,
         HERMES_SESSION_ID: 'local-b',
-        ORCA_USER_DATA_PATH: '/stale-gateway',
-        ORCA_ENVIRONMENT: 'stale-remote',
-        ORCA_PAIRING_CODE: 'stale-pair',
-        ORCA_RUNTIME_SOURCE_ID: 'stale-src'
+        APIMES_STUDIO_USER_DATA_PATH: '/stale-gateway',
+        APIMES_STUDIO_ENVIRONMENT: 'stale-remote',
+        APIMES_STUDIO_PAIRING_CODE: 'stale-pair',
+        APIMES_STUDIO_RUNTIME_SOURCE_ID: 'stale-src'
       }
       let seenDuringTrade: Record<string, string | undefined> | undefined
       await adoptSessionToolCaller(env, async (token) => {
         seenDuringTrade = {
-          ORCA_USER_DATA_PATH: env.ORCA_USER_DATA_PATH,
-          ORCA_ENVIRONMENT: env.ORCA_ENVIRONMENT,
-          ORCA_PAIRING_CODE: env.ORCA_PAIRING_CODE,
-          ORCA_RUNTIME_SOURCE_ID: env.ORCA_RUNTIME_SOURCE_ID,
-          ORCA_AGENT_SESSION_ID: env.ORCA_AGENT_SESSION_ID
+          APIMES_STUDIO_USER_DATA_PATH: env.APIMES_STUDIO_USER_DATA_PATH,
+          APIMES_STUDIO_ENVIRONMENT: env.APIMES_STUDIO_ENVIRONMENT,
+          APIMES_STUDIO_PAIRING_CODE: env.APIMES_STUDIO_PAIRING_CODE,
+          APIMES_STUDIO_RUNTIME_SOURCE_ID: env.APIMES_STUDIO_RUNTIME_SOURCE_ID,
+          APIMES_STUDIO_AGENT_SESSION_ID: env.APIMES_STUDIO_AGENT_SESSION_ID
         }
-        return token === 'token-b' ? { env: { ORCA_AGENT_SESSION_ID: 'chat-b' } } : { env: null }
+        return token === 'token-b' ? { env: { APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b' } } : { env: null }
       })
       expect(seenDuringTrade).toEqual({
-        ORCA_USER_DATA_PATH: '/orca-b',
-        ORCA_ENVIRONMENT: '',
-        ORCA_PAIRING_CODE: undefined,
-        ORCA_RUNTIME_SOURCE_ID: 'src-b',
-        ORCA_AGENT_SESSION_ID: undefined
+        APIMES_STUDIO_USER_DATA_PATH: '/orca-b',
+        APIMES_STUDIO_ENVIRONMENT: '',
+        APIMES_STUDIO_PAIRING_CODE: undefined,
+        APIMES_STUDIO_RUNTIME_SOURCE_ID: 'src-b',
+        APIMES_STUDIO_AGENT_SESSION_ID: undefined
       })
       expect(env).toMatchObject({
-        ORCA_AGENT_SESSION_TOOL_TOKEN: 'token-b',
-        ORCA_AGENT_SESSION_ID: 'chat-b',
-        ORCA_USER_DATA_PATH: '/orca-b',
-        ORCA_STRUCTURED_SESSION: '1',
-        ORCA_ENVIRONMENT: '',
-        ORCA_RUNTIME_SOURCE_ID: 'src-b',
-        ORCA_RUNTIME_SOURCE_INCARNATION: 'inc-b',
-        ORCA_RUNTIME_SOURCE_PROFILE_PATH: '/orca-b'
+        APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: 'token-b',
+        APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b',
+        APIMES_STUDIO_USER_DATA_PATH: '/orca-b',
+        APIMES_STUDIO_STRUCTURED_SESSION: '1',
+        APIMES_STUDIO_ENVIRONMENT: '',
+        APIMES_STUDIO_RUNTIME_SOURCE_ID: 'src-b',
+        APIMES_STUDIO_RUNTIME_SOURCE_INCARNATION: 'inc-b',
+        APIMES_STUDIO_RUNTIME_SOURCE_PROFILE_PATH: '/orca-b'
       })
-      expect(env.ORCA_PAIRING_CODE).toBeUndefined()
+      expect(env.APIMES_STUDIO_PAIRING_CODE).toBeUndefined()
       expect(env.UNRELATED_KEY).toBeUndefined()
     } finally {
       await rm(home, { recursive: true, force: true })

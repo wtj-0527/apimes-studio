@@ -106,22 +106,22 @@ export function relay(role: 'director' | 'cell', extra: Record<string, string> =
       ...process.env,
       PORT: new URL(url).port,
       DATABASE_URL,
-      ORCA_RELAY_PUBLIC_URL: url,
-      ORCA_RELAY_CELL_URL: url,
-      ORCA_RELAY_CELL_ID: role === 'director' ? 'director' : CELL_ID,
-      ORCA_RELAY_CELL_CAPACITY: '10',
-      ORCA_RELAY_CELLS_JSON: JSON.stringify(role === 'director' ? [{ id: CELL_ID, url: CELL, capacityRequests: 10 }] : []),
-      ORCA_RELAY_ROLE: role,
-      ORCA_RELAY_AUTH_ISSUER: ISSUER,
-      ORCA_RELAY_JWKS_URL: `${ISSUER}/jwks`,
-      ORCA_RELAY_ASSIGNMENT_SIGNING_KEY: ASSIGNMENT_KEY,
-      ORCA_RELAY_DATA_DIR: mkdtempSync(join(tmpdir(), `rt-${role}-`)),
-      ORCA_RELAY_ADMIN_AUDIENCE: `${url}/v1/admin/drain`,
-      ORCA_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@example.com',
-      ORCA_RELAY_MONITOR_SERVICE_ACCOUNT: 'monitor@example.com',
-      ORCA_RELAY_FENCE_SERVICE_ACCOUNT: 'fence@example.com',
-      ORCA_RELAY_FENCE_BROKER_SERVICE_ACCOUNT: 'broker@example.com',
-      ORCA_RELAY_ADMIN_JWKS_URL: `${ISSUER}/jwks`,
+      APIMES_STUDIO_RELAY_PUBLIC_URL: url,
+      APIMES_STUDIO_RELAY_CELL_URL: url,
+      APIMES_STUDIO_RELAY_CELL_ID: role === 'director' ? 'director' : CELL_ID,
+      APIMES_STUDIO_RELAY_CELL_CAPACITY: '10',
+      APIMES_STUDIO_RELAY_CELLS_JSON: JSON.stringify(role === 'director' ? [{ id: CELL_ID, url: CELL, capacityRequests: 10 }] : []),
+      APIMES_STUDIO_RELAY_ROLE: role,
+      APIMES_STUDIO_RELAY_AUTH_ISSUER: ISSUER,
+      APIMES_STUDIO_RELAY_JWKS_URL: `${ISSUER}/jwks`,
+      APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: ASSIGNMENT_KEY,
+      APIMES_STUDIO_RELAY_DATA_DIR: mkdtempSync(join(tmpdir(), `rt-${role}-`)),
+      APIMES_STUDIO_RELAY_ADMIN_AUDIENCE: `${url}/v1/admin/drain`,
+      APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@example.com',
+      APIMES_STUDIO_RELAY_MONITOR_SERVICE_ACCOUNT: 'monitor@example.com',
+      APIMES_STUDIO_RELAY_FENCE_SERVICE_ACCOUNT: 'fence@example.com',
+      APIMES_STUDIO_RELAY_FENCE_BROKER_SERVICE_ACCOUNT: 'broker@example.com',
+      APIMES_STUDIO_RELAY_ADMIN_JWKS_URL: `${ISSUER}/jwks`,
       ...extra
     },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -149,10 +149,10 @@ export async function ready(url: string, log: string[], marker?: string): Promis
 
 export async function director(cohort: { allow?: boolean; deny?: boolean }) {
   const d = relay('director', {
-    ORCA_RELAY_EDGE_CELL_URL: EDGE_URL,
-    ORCA_RELAY_EDGE_ADMIN_SIGNING_KEY: EDGE_KEY,
-    ORCA_RELAY_EDGE_ALLOW_HOSTS: cohort.allow ? host.relayHostId : '',
-    ORCA_RELAY_EDGE_DENY_HOSTS: cohort.deny ? host.relayHostId : ''
+    APIMES_STUDIO_RELAY_EDGE_CELL_URL: EDGE_URL,
+    APIMES_STUDIO_RELAY_EDGE_ADMIN_SIGNING_KEY: EDGE_KEY,
+    APIMES_STUDIO_RELAY_EDGE_ALLOW_HOSTS: cohort.allow ? host.relayHostId : '',
+    APIMES_STUDIO_RELAY_EDGE_DENY_HOSTS: cohort.deny ? host.relayHostId : ''
   })
   await ready(DIRECTOR, d.log, 'orca_relay_edge_cell_ready')
   await heartbeat()

@@ -63,7 +63,7 @@ afterEach(() => {
   }
 })
 
-const native = process.env.ORCA_JOURNAL_NATIVE_LOCK_TEST === '1'
+const native = process.env.APIMES_STUDIO_JOURNAL_NATIVE_LOCK_TEST === '1'
 
 /** Without the built helper, the same removal the helper performs once it holds the lock. */
 export async function fakeLease(filename: string) {
@@ -136,7 +136,7 @@ export async function profile(
     options.seed(legacy)
     legacy.close()
   }
-  vi.stubEnv('ORCA_APP_VERSION', options.copiedBy ?? '1.0.0')
+  vi.stubEnv('APIMES_STUDIO_APP_VERSION', options.copiedBy ?? '1.0.0')
   const domainFile = await initializeJournalDomainDatabase(root)
   const { db } = openJournalDomainDatabase(domainFile)
   cleanup.push(() => db.close())

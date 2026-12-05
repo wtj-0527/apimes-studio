@@ -193,7 +193,7 @@ describe('native browser tunnel dial', () => {
       outcome(
         connectNativeBrowserNetworkTarget(
           { host: '127.0.0.1', port },
-          { ORCA_BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS: '1' }
+          { APIMES_STUDIO_BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS: '1' }
         )
       )
     ).resolves.toBe('connected')

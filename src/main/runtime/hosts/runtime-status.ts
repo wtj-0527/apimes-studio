@@ -27,7 +27,7 @@ import {
 } from '../browser/installation/runtime-browser-commands-factory'
 import { isBrowserIdentityModeStoreInitialized } from '../../browser/identity/mode/browser-identity-mode-store'
 import {
-  ORCA_E2E_WSL_MOVE_DESTINATION_ENV,
+  APIMES_STUDIO_E2E_WSL_MOVE_DESTINATION_ENV,
   servesLocalWslMigrationSource
 } from '../../orcad/migration/orcad-migration-wsl-destination'
 import { ORCAD_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
@@ -113,10 +113,10 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const supportsProfileCookieClear = runtimeBrowserCommandsFactorySupportsEngineCapability(
       BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY
     )
-    const disableSharedControl = process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
-    const disablePairedParking = process.env.ORCA_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
+    const disableSharedControl = process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
+    const disablePairedParking = process.env.APIMES_STUDIO_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
     const disableAuthSessionTabs =
-      process.env.ORCA_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
+      process.env.APIMES_STUDIO_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
     const durablePromptDelivery = supportsDurableTerminalPromptDelivery()
     const remoteUpdater = isRemoteServerUpdaterConfigured()
     const hasUsageRateLimits = this.getUsageRateLimits() !== null
@@ -125,13 +125,13 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       isBrowserIdentityModeStoreInitialized() || Boolean(runtimeBrowserEngineIdentity())
     const localWslSource = servesLocalWslMigrationSource()
     const wslMovedPaneHistory =
-      localWslSource || process.env[ORCA_E2E_WSL_MOVE_DESTINATION_ENV] === '1'
+      localWslSource || process.env[APIMES_STUDIO_E2E_WSL_MOVE_DESTINATION_ENV] === '1'
     const hasOrcaAccount = hasOrcaServerSignInInstalled()
     const hasGoogleConnect = hasGoogleConnectInstalled()
     const hasManagedServer = Boolean(getManagedServerActions())
     const hasRecipeVmWaker = Boolean(getRecipeVmWaker())
     const desktopBrowserBridge = isDesktopBrowserBridgeHostEnabled()
-    const olderUnreadHost = process.env.ORCA_E2E_OLDER_UNREAD_HOST === '1'
+    const olderUnreadHost = process.env.APIMES_STUDIO_E2E_OLDER_UNREAD_HOST === '1'
     const mobileWebBundle = hasValidBundledMobileWebBundle()
 
     const capabilitiesMask =

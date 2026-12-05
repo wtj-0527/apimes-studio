@@ -111,7 +111,7 @@ old_umask=$(umask)
 umask 077
 mkdir "$dir" || exit 1
 trap 'rmdir "$dir" 2>/dev/null' EXIT
-printf '\\nORCA_GENERATION_READY:%s\\n' "$nonce" >&2 || exit 1
+printf '\\nAPIMES_STUDIO_GENERATION_READY:%s\\n' "$nonce" >&2 || exit 1
 IFS= read -r record && [ "$record" = "A$nonce" ] || exit 1
 trap - EXIT
 index=1
@@ -139,7 +139,7 @@ export function prepareWslPrompt<T extends GenerationArgument>(
   const nonce = randomUUID()
   const directory = `/tmp/orca-generation-${nonce}`
   const files = generationFiles(plan)
-  const proof = `ORCA_GENERATION_READY:${nonce}`
+  const proof = `APIMES_STUDIO_GENERATION_READY:${nonce}`
   let partial = ''
   let oversized = false
   let proved = false

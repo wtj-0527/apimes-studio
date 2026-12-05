@@ -102,7 +102,7 @@ pub fn run_watch_loop() -> io::Result<()> {
     let emitter = NdjsonEmitter::new();
     let canary = DeliveryCanary::start(emitter.clone()).map(Arc::new);
     if canary.is_none() {
-        // Standalone CLI/test mode without ORCA_WATCHER_CANARY_DIR reports ready immediately.
+        // Standalone CLI/test mode without APIMES_STUDIO_WATCHER_CANARY_DIR reports ready immediately.
         emitter.set_canary_health(DeliveryHealthState::Healthy);
     }
 

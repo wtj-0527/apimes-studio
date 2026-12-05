@@ -224,7 +224,7 @@ class ComputerSidecarProcess {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
         ...(isBunCompiledExecutable() ? { BUN_BE_BUN: '1' } : {}),
-        ORCA_COMPUTER_SIDECAR: '1',
+        APIMES_STUDIO_COMPUTER_SIDECAR: '1',
         [COMPUTER_SIDECAR_DEV_BUILD_ENV]:
           hasAppEnvironment() && !getAppEnvironment().isPackaged() ? '1' : '0'
       },

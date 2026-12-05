@@ -38,7 +38,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: macos-15
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
     timeout-minutes: 180
     permissions:
       contents: read

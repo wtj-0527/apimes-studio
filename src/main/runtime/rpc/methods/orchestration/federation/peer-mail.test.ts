@@ -69,13 +69,13 @@ describe('agent mail between paired Orca servers', () => {
       'ENVIRONMENT',
       'AGENT_LAUNCH_TOKEN'
     ]) {
-      vi.stubEnv(`ORCA_${name}`, '')
+      vi.stubEnv(`APIMES_STUDIO_${name}`, '')
     }
     for (const name of ['ID', 'INCARNATION', 'PROFILE_PATH']) {
-      vi.stubEnv(`ORCA_RUNTIME_SOURCE_${name}`, '')
+      vi.stubEnv(`APIMES_STUDIO_RUNTIME_SOURCE_${name}`, '')
     }
     const userDataPath = join(dir, side === a ? 'cli-a' : 'cli-b')
-    vi.stubEnv('ORCA_USER_DATA_PATH', userDataPath)
+    vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', userDataPath)
     if (!cliServers.has(side)) {
       mkdirSync(userDataPath, { recursive: true })
       const server = new OrcaRuntimeRpcServer({

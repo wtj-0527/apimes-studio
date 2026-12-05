@@ -54,8 +54,8 @@ describe('Orca-created project trust lifecycle', () => {
 
   beforeEach(() => {
     userDataDir = mkdtempSync(join(tmpdir(), 'orca-pretrust-ownership-'))
-    previousUserDataPath = process.env.ORCA_USER_DATA_PATH
-    process.env.ORCA_USER_DATA_PATH = userDataDir
+    previousUserDataPath = process.env.APIMES_STUDIO_USER_DATA_PATH
+    process.env.APIMES_STUDIO_USER_DATA_PATH = userDataDir
     const managedHome = join(userDataDir, 'codex-runtime-home', 'home')
     const accountHome = join(userDataDir, 'codex-accounts', 'acct-1', 'home')
     const systemHome = join(userDataDir, 'system-home', '.codex')
@@ -72,9 +72,9 @@ describe('Orca-created project trust lifecycle', () => {
     beforePublish.run = null
     rmSync(userDataDir, { recursive: true, force: true })
     if (previousUserDataPath === undefined) {
-      delete process.env.ORCA_USER_DATA_PATH
+      delete process.env.APIMES_STUDIO_USER_DATA_PATH
     } else {
-      process.env.ORCA_USER_DATA_PATH = previousUserDataPath
+      process.env.APIMES_STUDIO_USER_DATA_PATH = previousUserDataPath
     }
   })
 

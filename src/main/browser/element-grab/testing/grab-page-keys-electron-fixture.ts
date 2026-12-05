@@ -57,7 +57,7 @@ async function run(): Promise<void> {
   })
   letFixtureWindowPaint(window)
   window.webContents.on('will-attach-webview', (_event, preferences) => {
-    preferences.preload = process.env.ORCA_BROWSER_GUEST_PRELOAD
+    preferences.preload = process.env.APIMES_STUDIO_BROWSER_GUEST_PRELOAD
     preferences.sandbox = true
     preferences.contextIsolation = true
     preferences.backgroundThrottling = false
@@ -316,7 +316,7 @@ async function run(): Promise<void> {
       userData: app.getPath('userData'),
       mainBundleSha256: createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'),
       preloadBundleSha256: createHash('sha256')
-        .update(readFileSync(process.env.ORCA_BROWSER_GUEST_PRELOAD ?? ''))
+        .update(readFileSync(process.env.APIMES_STUDIO_BROWSER_GUEST_PRELOAD ?? ''))
         .digest('hex')
     })}\n`
   )

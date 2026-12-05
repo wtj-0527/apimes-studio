@@ -7,7 +7,7 @@ import type { PluginService } from '../../plugins/plugin-service'
 import { BrowserWindow } from 'electron'
 import { recordRequiredPluginFailures } from '../../plugins/catalog/required-plugin-failures'
 import type { Store } from '../../persistence/loading-store/store'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS as flags } from '../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS as flags } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import type { PluginMarketplaceServicesPair } from './lazy-plugin-marketplace-services'
 
 export function watchTeamPluginPolicy(

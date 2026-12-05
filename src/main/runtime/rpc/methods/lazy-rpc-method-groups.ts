@@ -124,7 +124,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   prefixRpcMethodGroup(
     ['orcaAccount.'],
-    async () => (await import('./orca-account')).ORCA_ACCOUNT_METHODS,
+    async () => (await import('./orca-account')).APIMES_STUDIO_ACCOUNT_METHODS,
     { streamingNames: ['orcaAccount.subscribe'] }
   ),
   prefixRpcMethodGroup(

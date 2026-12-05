@@ -3,8 +3,8 @@ import { quoteCliCommandArgument } from './shell-command-quote'
 
 describe('quoteCliCommandArgument on Windows', () => {
   const savedEnv = {
-    ORCA_TERMINAL_WINDOWS_SHELL: process.env.ORCA_TERMINAL_WINDOWS_SHELL,
-    ORCA_WINDOWS_SHELL: process.env.ORCA_WINDOWS_SHELL,
+    APIMES_STUDIO_TERMINAL_WINDOWS_SHELL: process.env.APIMES_STUDIO_TERMINAL_WINDOWS_SHELL,
+    APIMES_STUDIO_WINDOWS_SHELL: process.env.APIMES_STUDIO_WINDOWS_SHELL,
     MSYSTEM: process.env.MSYSTEM,
     PROMPT: process.env.PROMPT,
     SHELL: process.env.SHELL
@@ -22,8 +22,8 @@ describe('quoteCliCommandArgument on Windows', () => {
   })
 
   function clearShellEnv(): void {
-    delete process.env.ORCA_TERMINAL_WINDOWS_SHELL
-    delete process.env.ORCA_WINDOWS_SHELL
+    delete process.env.APIMES_STUDIO_TERMINAL_WINDOWS_SHELL
+    delete process.env.APIMES_STUDIO_WINDOWS_SHELL
     delete process.env.MSYSTEM
     delete process.env.PROMPT
     delete process.env.SHELL

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Model idle output backlog, sequential return/open and reconnect storms on large paired remotes.
 // restart-proxy uses orca open plus status/list storm; it does not kill desktop.
-// Run: ORCA_FREEZE_ENV=paired-remote ORCA_FREEZE_SCENARIO=idle-backlog-open node config/scripts/diagnostics/remote-freeze/live-remote-realistic-freeze-repro.mjs
+// Run: APIMES_STUDIO_FREEZE_ENV=paired-remote APIMES_STUDIO_FREEZE_SCENARIO=idle-backlog-open node config/scripts/diagnostics/remote-freeze/live-remote-realistic-freeze-repro.mjs
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -25,34 +25,34 @@ import {
 
 const root = path.resolve(import.meta.dirname, '../../../..')
 const reportDir = path.join(root, 'test-results', 'freeze-repro')
-const envName = process.env.ORCA_FREEZE_ENV || 'paired-remote'
-const scenario = process.env.ORCA_FREEZE_SCENARIO || 'idle-backlog-open'
-const createCount = Math.max(0, readFreezeNumberEnv('ORCA_FREEZE_CREATE', 0))
-const openCount = Math.max(2, readFreezeNumberEnv('ORCA_FREEZE_OPEN_COUNT', 20))
-const idleMs = Math.max(0, readFreezeNumberEnv('ORCA_FREEZE_IDLE_MS', 45_000))
-const paceMs = Math.max(0, readFreezeNumberEnv('ORCA_FREEZE_PACE_MS', 250))
-const paceJitterMs = Math.max(0, readFreezeNumberEnv('ORCA_FREEZE_PACE_JITTER_MS', 150))
-const createWorktreeSpan = Math.max(1, readFreezeNumberEnv('ORCA_FREEZE_CREATE_WT_SPAN', 12))
-const softMs = readFreezeNumberEnv('ORCA_FREEZE_SOFT_MS', DEFAULT_SOFT_MS)
-const hardMs = readFreezeNumberEnv('ORCA_FREEZE_HARD_MS', DEFAULT_HARD_MS)
+const envName = process.env.APIMES_STUDIO_FREEZE_ENV || 'paired-remote'
+const scenario = process.env.APIMES_STUDIO_FREEZE_SCENARIO || 'idle-backlog-open'
+const createCount = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE', 0))
+const openCount = Math.max(2, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_OPEN_COUNT', 20))
+const idleMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_IDLE_MS', 45_000))
+const paceMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PACE_MS', 250))
+const paceJitterMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PACE_JITTER_MS', 150))
+const createWorktreeSpan = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE_WT_SPAN', 12))
+const softMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_SOFT_MS', DEFAULT_SOFT_MS)
+const hardMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_HARD_MS', DEFAULT_HARD_MS)
 /** Concurrent opens during lockup-storm (wake refresh overlaps fan-out). */
-const stormParallel = Math.max(1, readFreezeNumberEnv('ORCA_FREEZE_STORM_PARALLEL', 16))
+const stormParallel = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_STORM_PARALLEL', 16))
 /** Kill a switch if it exceeds this — counts toward permanent lockup. */
-const opTimeoutMs = Math.max(10_000, readFreezeNumberEnv('ORCA_FREEZE_OP_TIMEOUT_MS', 60_000))
-const permanentTimeoutMs = Math.max(15_000, readFreezeNumberEnv('ORCA_FREEZE_PERMANENT_MS', 60_000))
+const opTimeoutMs = Math.max(10_000, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_OP_TIMEOUT_MS', 60_000))
+const permanentTimeoutMs = Math.max(15_000, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PERMANENT_MS', 60_000))
 const foreverWindowMs = Math.max(
   10_000,
-  readFreezeNumberEnv('ORCA_FREEZE_FOREVER_WINDOW_MS', DEFAULT_FOREVER_WINDOW_MS)
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_FOREVER_WINDOW_MS', DEFAULT_FOREVER_WINDOW_MS)
 )
 const statusSlowMs = Math.max(
   5_000,
-  readFreezeNumberEnv('ORCA_FREEZE_STATUS_SLOW_MS', DEFAULT_STATUS_SLOW_MS)
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_STATUS_SLOW_MS', DEFAULT_STATUS_SLOW_MS)
 )
 const watchdogIntervalMs = Math.max(
   500,
-  readFreezeNumberEnv('ORCA_FREEZE_WATCHDOG_INTERVAL_MS', 1500)
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_WATCHDOG_INTERVAL_MS', 1500)
 )
-const scratchDir = process.env.ORCA_FREEZE_SCRATCH || ''
+const scratchDir = process.env.APIMES_STUDIO_FREEZE_SCRATCH || ''
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -120,7 +120,7 @@ function listLiveTerminalHandles() {
 async function main() {
   if (!REALISTIC_SCENARIOS.includes(scenario)) {
     throw new Error(
-      `Unknown ORCA_FREEZE_SCENARIO=${scenario}. Expected one of: ${REALISTIC_SCENARIOS.join(', ')}`
+      `Unknown APIMES_STUDIO_FREEZE_SCENARIO=${scenario}. Expected one of: ${REALISTIC_SCENARIOS.join(', ')}`
     )
   }
 

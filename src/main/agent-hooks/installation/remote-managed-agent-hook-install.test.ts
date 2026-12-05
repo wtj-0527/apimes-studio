@@ -7,7 +7,7 @@ import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 import { RemoteRuntimeSharedControlConnection } from '../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { pairedRuntimeConnectionFromOffer } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
-import { ORCA_SERVE_DESKTOP_PROFILE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import { startOrcadManagedAgentHooks } from '../../orcad/host-runtime/orcad-managed-agent-hooks'
@@ -72,7 +72,7 @@ it.each([
     const runtime = new OrcaRuntimeService()
     let server: OrcaRuntimeRpcServer
     if (mode === 'orcad serve') {
-      vi.stubEnv(ORCA_SERVE_DESKTOP_PROFILE_ENV, '1')
+      vi.stubEnv(APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV, '1')
       const hooks = startOrcadManagedAgentHooks(
         store,
         () => {},

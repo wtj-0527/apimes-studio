@@ -1,13 +1,13 @@
 // Login profiles can rebuild PATH; re-add Orca's CLI first and Orca's own agent copies last.
-export const ORCA_CLI_POSIX_PATH_RESTORE = `if [ -n "\${ORCA_CLI_BIN_DIR:-}" ]; then
+export const APIMES_STUDIO_CLI_POSIX_PATH_RESTORE = `if [ -n "\${APIMES_STUDIO_CLI_BIN_DIR:-}" ]; then
   case "\${PATH:-}" in
-    "$ORCA_CLI_BIN_DIR"|"$ORCA_CLI_BIN_DIR":*) ;;
-    *) export PATH="$ORCA_CLI_BIN_DIR\${PATH:+:$PATH}" ;;
+    "$APIMES_STUDIO_CLI_BIN_DIR"|"$APIMES_STUDIO_CLI_BIN_DIR":*) ;;
+    *) export PATH="$APIMES_STUDIO_CLI_BIN_DIR\${PATH:+:$PATH}" ;;
   esac
 fi
-if [ -n "\${ORCA_MANAGED_AGENT_PATH:-}" ]; then
+if [ -n "\${APIMES_STUDIO_MANAGED_AGENT_PATH:-}" ]; then
   case ":\${PATH:-}:" in
-    *":$ORCA_MANAGED_AGENT_PATH:"*) ;;
-    *) export PATH="\${PATH:+$PATH:}$ORCA_MANAGED_AGENT_PATH" ;;
+    *":$APIMES_STUDIO_MANAGED_AGENT_PATH:"*) ;;
+    *) export PATH="\${PATH:+$PATH:}$APIMES_STUDIO_MANAGED_AGENT_PATH" ;;
   esac
 fi`

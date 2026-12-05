@@ -5,7 +5,7 @@ import type {
   AgentSessionMcpResult
 } from '../../shared/agent-session/options/protocol/agent-session-mcp'
 import { BoundedMap } from '../../shared/collections/bounded-map'
-import { ORCA_MCP_SOURCE } from '../../shared/agent-session/view/agent-session-mcp-server-presentation'
+import { APIMES_STUDIO_MCP_SOURCE } from '../../shared/agent-session/view/agent-session-mcp-server-presentation'
 import type { SessionMcpTools } from './session-mcp-tools'
 import { agentOwnMcpConfig } from './agent-own-mcp-server-names'
 import { SIGN_IN_NEEDED } from '../bots/tool-relay/bot-tool-relay-sign-in-answer'
@@ -97,7 +97,7 @@ export function withOrcaMcpSource(
       const orca = orcaByName?.get(server.name)
       const tagged = {
         ...server,
-        source: ORCA_MCP_SOURCE,
+        source: APIMES_STUDIO_MCP_SOURCE,
         ...(orca ? { orca, ...(orca.signsIn ? { canSignIn: false } : {}) } : {})
       }
       // Agents report the relay's "sign in" answer as a failed connect; Orca signs in, not the agent.
@@ -124,7 +124,7 @@ export function withOrcaMcpChanges(
   return {
     ...result,
     servers: result.servers.map((server) => {
-      const change = server.source === ORCA_MCP_SOURCE ? changes.get(server.name) : undefined
+      const change = server.source === APIMES_STUDIO_MCP_SOURCE ? changes.get(server.name) : undefined
       return change ? { ...server, orcaChange: change } : server
     })
   }

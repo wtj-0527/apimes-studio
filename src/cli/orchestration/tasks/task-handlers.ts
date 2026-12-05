@@ -153,7 +153,7 @@ export const ORCHESTRATION_TASK_HANDLERS: Record<string, CommandHandler> = {
     const senderPaneKey =
       !hasNote || callerTerminalHandle === undefined || readInjectedAgentSessionId()
         ? undefined
-        : process.env.ORCA_PANE_KEY || undefined
+        : process.env.APIMES_STUDIO_PANE_KEY || undefined
     const dispatchCapability = getOptionalStringFlag(flags, 'dispatch-capability')
     const result = await callOrchestrationMutation<TaskReceiptResult>(
       client,

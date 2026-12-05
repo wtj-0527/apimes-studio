@@ -51,7 +51,7 @@ export function noteTerminalRuntimeReleaseUser(
   program: string | readonly (string | undefined)[] | undefined,
   pid: number | null | undefined
 ): void {
-  const folders = env?.ORCA_MANAGED_AGENT_PATH?.split(
+  const folders = env?.APIMES_STUDIO_MANAGED_AGENT_PATH?.split(
     process.platform === 'win32' ? ';' : delimiter
   )
   const programs = typeof program === 'string' || program === undefined ? [program] : program

@@ -159,8 +159,8 @@ export function promoteRemoteNodeRuntimeCommand(
     ? quotePosixShell(joinRemotePath(host, args.stageDir, 'node'))
     : quotePosixShell(joinRemotePath(host, args.stageDir, ...member.split('/')))
   const prepareStep = args.bundledExecutablePath
-    ? `cp -- ${quotePosixShell(args.bundledExecutablePath)} ${stagedBinary} || { echo ORCA_NODE_RUNTIME_EXTRACT_FAILED; exit 1; }`
-    : `tar -xzf ${quotePosixShell(joinRemotePath(host, args.stageDir, args.archive))} ${quotePosixShell(member)} || { echo ORCA_NODE_RUNTIME_EXTRACT_FAILED; exit 1; }`
+    ? `cp -- ${quotePosixShell(args.bundledExecutablePath)} ${stagedBinary} || { echo APIMES_STUDIO_NODE_RUNTIME_EXTRACT_FAILED; exit 1; }`
+    : `tar -xzf ${quotePosixShell(joinRemotePath(host, args.stageDir, args.archive))} ${quotePosixShell(member)} || { echo APIMES_STUDIO_NODE_RUNTIME_EXTRACT_FAILED; exit 1; }`
   const binDir = quotePosixShell(joinRemotePath(host, args.runtimeDir, 'bin'))
   const temporary = quotePosixShell(
     joinRemotePath(host, args.runtimeDir, 'bin', `node.${args.token}`)
@@ -170,7 +170,7 @@ export function promoteRemoteNodeRuntimeCommand(
   return [
     `cd ${stage} || exit 1`,
     prepareStep,
-    `[ "$(${remoteSha256Command(stagedBinary)})" = ${quotePosixShell(expectedSha256)} ] || { echo ORCA_NODE_RUNTIME_HASH_MISMATCH; exit 1; }`,
+    `[ "$(${remoteSha256Command(stagedBinary)})" = ${quotePosixShell(expectedSha256)} ] || { echo APIMES_STUDIO_NODE_RUNTIME_HASH_MISMATCH; exit 1; }`,
     `chmod 755 ${stagedBinary}`,
     // Execution detects noexec/libc failures; exit 0 preserves loader diagnostics for classification.
     `{ orca_rt_out=$(${stagedBinary} --version 2>&1); orca_rt_status=$?; ` +

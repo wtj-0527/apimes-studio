@@ -342,7 +342,7 @@ jobs:
         continue-on-error: true
         env:
           NODE18_EXECUTABLE: ${{ steps.node18_executable.outputs.executable }}
-          ORCA_BACKGROUND_LAUNCH: '1'
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
         run: |
           test -n "$NODE18_EXECUTABLE"
           "$NODE18_EXECUTABLE" config/scripts/desktop-distribution/runtime-verification/smoke-process-host-node18.mjs
@@ -587,7 +587,7 @@ jobs:
       # Runs every config/scripts/check-*-ratchet(s).mjs, so a new ratchet needs no step here.
       - name: Enforce ratchets
         env:
-          ORCA_MAIN_BLOCKING_RATCHET_RUNTIME: bun
+          APIMES_STUDIO_MAIN_BLOCKING_RATCHET_RUNTIME: bun
         run: node config/scripts/static-analysis/ratchet-runner/run-ratchets.mjs
 
   orcad_terminal_smoke:
@@ -645,7 +645,7 @@ jobs:
       - name: Boot orcad and round-trip a terminal
         if: steps.orcad-smoke-scope.outputs.run == 'true'
         env:
-          ORCA_BACKGROUND_LAUNCH: '1'
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
         run: pnpm run smoke:orcad-terminal
 
   xterm_patch_sync:
@@ -749,7 +749,7 @@ jobs:
     # Mes: the fork carries no upstream vX.Y.Z tags; installed APIMes Studio builds come from the
     # rolling apimes-nightly release (docs/mes/FORK.md), so that is the build to upgrade from.
     env:
-      ORCA_CROSS_VERSION_BASELINE_REF: apimes-nightly
+      APIMES_STUDIO_CROSS_VERSION_BASELINE_REF: apimes-nightly
 
     steps:
       # Fetch tags/full history for newest-release skew; shallow unit shards cannot supply it.
@@ -782,7 +782,7 @@ jobs:
       - name: Runtime launcher change does not bump daemon protocol
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          ORCA_ALLOW_RUNTIME_LAUNCHER_PROTOCOL_BUMP: ${{ contains(github.event.pull_request.labels.*.name, 'allow-runtime-launcher-protocol-bump') }}
+          APIMES_STUDIO_ALLOW_RUNTIME_LAUNCHER_PROTOCOL_BUMP: ${{ contains(github.event.pull_request.labels.*.name, 'allow-runtime-launcher-protocol-bump') }}
         run: |
           DIFF_BASE="$(node config/scripts/git/pr-diff-base/git-pull-request-diff-base.mjs "$BASE_SHA")"
           pnpm run check:runtime-launcher-protocol-ratchet -- --base "$DIFF_BASE"
@@ -894,8 +894,8 @@ jobs:
 
       - name: Verify Linux daemon shutdown descendant cleanup
         env:
-          ORCA_BACKGROUND_LAUNCH: '1'
-          ORCA_DAEMON_SHUTDOWN_FIXTURE_CACHE_IMAGE: ${{ steps.daemon-fixture-cache.outputs.image }}
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+          APIMES_STUDIO_DAEMON_SHUTDOWN_FIXTURE_CACHE_IMAGE: ${{ steps.daemon-fixture-cache.outputs.image }}
         run: node config/scripts/runtime-verification/daemon-lifecycle/run-daemon-shutdown-descendants-docker.mjs
 
       # Load independent fixtures during builds; keep native lifecycle probes serial.
@@ -942,7 +942,7 @@ jobs:
 
       - name: Build package inputs
         env:
-          ORCA_CI_MAIN_SOURCEMAPS: '0'
+          APIMES_STUDIO_CI_MAIN_SOURCEMAPS: '0'
         run: |
           status=0
           pnpm run build:packages || exit 1
@@ -972,8 +972,8 @@ jobs:
 
       - name: Package unpacked app
         env:
-          ORCA_BACKGROUND_LAUNCH: '1'
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         # Prepare once with every hook, then isolate the format-specific mutations.
         run: |
           pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --x64 --publish never
@@ -987,7 +987,7 @@ jobs:
         id: headless-serve-shutdown
         background: true
         env:
-          ORCA_SHUTDOWN_FIXTURE_CACHE_IMAGE: ${{ steps.shutdown-fixture-cache.outputs.image }}
+          APIMES_STUDIO_SHUTDOWN_FIXTURE_CACHE_IMAGE: ${{ steps.shutdown-fixture-cache.outputs.image }}
           PACKAGE_PRIOR_SUCCESS: ${{ job.status == 'success' }}
         run: |
           if [ "$PACKAGE_PRIOR_SUCCESS" != true ]; then exit 0; fi
@@ -1036,7 +1036,7 @@ jobs:
 
       - name: Verify Linux CLI launch contract
         env:
-          ORCA_CLI_FIXTURE_CACHE_IMAGE: ${{ steps.cli-fixture-cache.outputs.image }}
+          APIMES_STUDIO_CLI_FIXTURE_CACHE_IMAGE: ${{ steps.cli-fixture-cache.outputs.image }}
         run: node config/scripts/runtime-verification/desktop-transport/run-linux-cli-launch-contract-docker.mjs --appimage dist/orca-linux.AppImage
 
       - name: Smoke packaged CLI
@@ -1070,7 +1070,7 @@ jobs:
       # Files come from WINDOWS_BOUNDARY_TESTS, the same list that decides whether this job runs.
       - name: Test Windows-specific boundaries
         env:
-          ORCA_BACKGROUND_LAUNCH: '1'
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
         run: |
           $files = node config/scripts/workflow/source-routing/pr-package-test-paths.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -1079,7 +1079,7 @@ jobs:
       # Isolate slow-taskkill CPU burners so they cannot starve unrelated test files.
       - name: Test Windows tree kill under CPU load
         env:
-          ORCA_WINDOWS_TREE_KILL_LOAD: '1'
+          APIMES_STUDIO_WINDOWS_TREE_KILL_LOAD: '1'
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts
@@ -1145,7 +1145,7 @@ jobs:
 
       - name: Build host and CLI package inputs
         env:
-          ORCA_CI_MAIN_SOURCEMAPS: '0'
+          APIMES_STUDIO_CI_MAIN_SOURCEMAPS: '0'
         run: pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli
 
       - wait: install-mobile-deps
@@ -1155,7 +1155,7 @@ jobs:
       - name: Build app and mobile-web package inputs
         shell: bash
         env:
-          ORCA_CI_MAIN_SOURCEMAPS: '0'
+          APIMES_STUDIO_CI_MAIN_SOURCEMAPS: '0'
         run: |
           status=0
           pids=()
@@ -1176,7 +1176,7 @@ jobs:
 
       - name: Package unpacked app
         env:
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: pnpm exec electron-builder --config config/electron-builder.config.cjs --dir
 
       - name: Smoke packaged Windows PTY native capability
@@ -1235,7 +1235,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      ORCA_PNPM_FORCE_GLOBAL_VIRTUAL_STORE_IN_CI: '1'
+      APIMES_STUDIO_PNPM_FORCE_GLOBAL_VIRTUAL_STORE_IN_CI: '1'
 
     steps:
       # Persist layout via GITHUB_ENV (job env cannot read runner.temp) for every pnpm command/install check.

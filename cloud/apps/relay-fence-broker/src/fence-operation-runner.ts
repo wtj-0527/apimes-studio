@@ -37,9 +37,9 @@ export function fenceChildEnvironment(
   return {
     ...environment,
     IAC_TOOL: 'terraform',
-    ORCA_RELAY_ADMIN_ID_TOKEN: readToken,
-    ORCA_RELAY_FENCE_MUTATION_ID_TOKEN: mutationToken,
-    ORCA_RELAY_FENCE_IMAGE_COMMIT: config.imageCommit
+    APIMES_STUDIO_RELAY_ADMIN_ID_TOKEN: readToken,
+    APIMES_STUDIO_RELAY_FENCE_MUTATION_ID_TOKEN: mutationToken,
+    APIMES_STUDIO_RELAY_FENCE_IMAGE_COMMIT: config.imageCommit
   }
 }
 

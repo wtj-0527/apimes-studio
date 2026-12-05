@@ -30,7 +30,7 @@ import {
   followRemoteSessionAfterPaneDetach
 } from '../pane-moves/pane-remote-session-follow'
 import { pruneClosedTerminalTabTombstones } from '../../../../shared/workspace-layout/terminal-surfaces/closed-terminal-tab-tombstones'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { loadPaneChange } from './pane-admission-change'
 import {
   editorViewsOfModel,
@@ -280,7 +280,7 @@ function takenTabId(
 
 /** Closed tab IDs cannot be reused; pane creates may still lift closed-pane fences. */
 function closedCreate(layout: WorkspaceLayoutModel, tabId: string): LayoutApplyOutcome | null {
-  if (!ORCA_LAYOUT_OWNER_IS_MAIN) {
+  if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
     return null
   }
   const closed = Object.values(layout.workspaces).some((entry) => entry.closedTerminalTabs?.[tabId])

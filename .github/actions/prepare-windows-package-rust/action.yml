@@ -44,7 +44,7 @@ runs:
     - name: Test the Windows agent hook
       shell: bash
       env:
-        ORCA_HOOK_BUILD_VERSION: 0.0.0
+        APIMES_STUDIO_HOOK_BUILD_VERSION: 0.0.0
       run: cargo test --locked --manifest-path native/windows-agent-hook/Cargo.toml
 
     - name: Build the Windows CLI launcher

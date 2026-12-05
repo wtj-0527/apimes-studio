@@ -3,13 +3,13 @@ import { SharedToolProcessSession, sharedToolProcessCaller } from './shared-tool
 
 const SEALED = {
   PATH: '/usr/bin',
-  ORCA_AGENT_SESSION_ID: 'chat-a',
-  ORCA_TERMINAL_HANDLE: 'structworker_a',
-  ORCA_BOT_TOOLS_TOKEN: 'bot-a-secret',
-  ORCA_STRUCTURED_SESSION: '1',
-  ORCA_USER_DATA_PATH: '/orca-data',
-  ORCA_CLI_COMMAND: '/orca-data/cli/bin/orca',
-  ORCA_ENVIRONMENT: ''
+  APIMES_STUDIO_AGENT_SESSION_ID: 'chat-a',
+  APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_a',
+  APIMES_STUDIO_BOT_TOOLS_TOKEN: 'bot-a-secret',
+  APIMES_STUDIO_STRUCTURED_SESSION: '1',
+  APIMES_STUDIO_USER_DATA_PATH: '/orca-data',
+  APIMES_STUDIO_CLI_COMMAND: '/orca-data/cli/bin/orca',
+  APIMES_STUDIO_ENVIRONMENT: ''
 }
 
 function launched() {
@@ -38,21 +38,21 @@ describe('SharedToolProcessSession', () => {
     const tools = writes[0]
     // The shared process's own copy of any chat's identity is unset, and none reaches it.
     expect(tools).toMatchObject({
-      ORCA_AGENT_SESSION_ID: null,
-      ORCA_TERMINAL_HANDLE: null,
-      ORCA_BOT_TOOLS_TOKEN: null,
-      ORCA_STRUCTURED_SESSION: '1',
-      ORCA_USER_DATA_PATH: '/orca-data',
-      ORCA_CLI_COMMAND: '/orca-data/cli/bin/orca',
-      ORCA_ENVIRONMENT: ''
+      APIMES_STUDIO_AGENT_SESSION_ID: null,
+      APIMES_STUDIO_TERMINAL_HANDLE: null,
+      APIMES_STUDIO_BOT_TOOLS_TOKEN: null,
+      APIMES_STUDIO_STRUCTURED_SESSION: '1',
+      APIMES_STUDIO_USER_DATA_PATH: '/orca-data',
+      APIMES_STUDIO_CLI_COMMAND: '/orca-data/cli/bin/orca',
+      APIMES_STUDIO_ENVIRONMENT: ''
     })
     expect(Object.values(tools)).not.toContain('bot-a-secret')
     expect(tools.PATH).toBeUndefined()
-    const token = tools.ORCA_AGENT_SESSION_TOOL_TOKEN!
+    const token = tools.APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN!
     expect(sharedToolProcessCaller(token)).toEqual({
-      ORCA_AGENT_SESSION_ID: 'chat-a',
-      ORCA_TERMINAL_HANDLE: 'structworker_a',
-      ORCA_BOT_TOOLS_TOKEN: 'bot-a-secret'
+      APIMES_STUDIO_AGENT_SESSION_ID: 'chat-a',
+      APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_a',
+      APIMES_STUDIO_BOT_TOOLS_TOKEN: 'bot-a-secret'
     })
     expect(sharedToolProcessCaller(`${token}x`)).toBeNull()
 

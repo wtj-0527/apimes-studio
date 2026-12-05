@@ -38,7 +38,7 @@ Options:
                            an earlier boot, nothing answering) and, with --yes, clear it.
 
 Environment:
-  ORCA_USER_DATA           Data directory for this instance's profile and state.
+  APIMES_STUDIO_USER_DATA           Data directory for this instance's profile and state.
 `
 
 type OrcadCommandArguments = OrcadOptions & { help?: boolean }

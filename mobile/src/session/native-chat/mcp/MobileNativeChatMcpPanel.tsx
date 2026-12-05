@@ -10,7 +10,7 @@ import {
   agentSessionMcpShownStatus,
   agentSessionMcpServerDisplayName,
   groupAgentSessionMcpServers,
-  ORCA_MCP_SOURCE
+  APIMES_STUDIO_MCP_SOURCE
 } from '../../../../../src/shared/agent-session/view/agent-session-mcp-server-presentation'
 import { MobileSwitch } from '../../../components/controls/MobileSwitch'
 import type { Translate } from '../../../i18n/mobile-i18n'
@@ -144,7 +144,7 @@ function McpServerList(props: MobileNativeChatMcpPanelProps & { t: Translate }) 
   const styles = useThemedStyles(stylesSheet)
   const { servers, t } = props
   const groups = groupAgentSessionMcpServers(servers)
-  const withOrca = groups.some((group) => group.source === ORCA_MCP_SOURCE)
+  const withOrca = groups.some((group) => group.source === APIMES_STUDIO_MCP_SOURCE)
   return (
     <ScrollView
       style={[styles.list, { maxHeight: props.listMaxHeight }]}

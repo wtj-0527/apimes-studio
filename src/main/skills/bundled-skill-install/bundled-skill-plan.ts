@@ -16,7 +16,7 @@ import {
   classifyBundledSkillPath,
   bundledSkillFreshnessClass,
   keptBesideAgentFiles,
-  ORCA_COPY_CLASSES
+  APIMES_STUDIO_COPY_CLASSES
 } from './bundled-skill-classification'
 import type { BundledSkillFilesystem } from './bundled-skill-filesystem'
 import { recoverySiblings } from './bundled-skill-swap-recovery'
@@ -197,7 +197,7 @@ async function planTarget(
   }
 
   const holdsOrcaCopy =
-    former.installed || Boolean(restoreFrom) || ORCA_COPY_CLASSES.has(folderClass)
+    former.installed || Boolean(restoreFrom) || APIMES_STUDIO_COPY_CLASSES.has(folderClass)
   const decision = await decide()
   // Only a folder holding just Orca's SKILL.md; a swap would move an agent's files to backups.
   const decided =

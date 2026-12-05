@@ -52,7 +52,7 @@ function withPlannedLaunch(
           env: {
             ...args.env,
             ...planned.env,
-            ...(launchToken ? { ORCA_AGENT_LAUNCH_TOKEN: launchToken } : {})
+            ...(launchToken ? { APIMES_STUDIO_AGENT_LAUNCH_TOKEN: launchToken } : {})
           }
         }
       : {}),

@@ -19,7 +19,7 @@ async function probe(): Promise<void> {
   const [, , node, userData] = process.argv
   app.setPath('userData', userData)
   await app.whenReady()
-  if (process.env.ORCA_GIT_ISOLATION_BASELINE !== '1') {
+  if (process.env.APIMES_STUDIO_GIT_ISOLATION_BASELINE !== '1') {
     installElectronWindowsGitWorkerHost()
   }
 
@@ -30,7 +30,7 @@ async function probe(): Promise<void> {
   const coldMs = performance.now() - start
   const warmStart = performance.now()
   await gitExecFileAsync(['--version'], options)
-  if (process.env.ORCA_MEASURE_WINDOWS_GIT_STARTUP === '1') {
+  if (process.env.APIMES_STUDIO_MEASURE_WINDOWS_GIT_STARTUP === '1') {
     process.stdout.write(
       `Windows Git --version cold=${coldMs.toFixed(1)}ms warm=${(performance.now() - warmStart).toFixed(1)}ms\n`
     )

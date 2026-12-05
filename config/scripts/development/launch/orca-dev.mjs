@@ -10,10 +10,10 @@ const scriptPath = realpathSync(import.meta.filename)
 const scriptDir = path.dirname(scriptPath)
 const repoRoot = path.resolve(scriptDir, '..', '..', '..', '..')
 const cliEntry =
-  process.env.ORCA_DEV_CLI_ENTRY_PATH ?? path.join(repoRoot, 'out', 'cli', 'index.js')
+  process.env.APIMES_STUDIO_DEV_CLI_ENTRY_PATH ?? path.join(repoRoot, 'out', 'cli', 'index.js')
 
 // Why: a production `orca` launcher marks its hop with this; it means nothing to the dev CLI.
-delete process.env.ORCA_CLI_HANDOFF
+delete process.env.APIMES_STUDIO_CLI_HANDOFF
 
 if (!existsSync(cliEntry)) {
   console.error("orca-dev: CLI not built yet. Run 'pnpm run build:cli' first.")
@@ -21,32 +21,32 @@ if (!existsSync(cliEntry)) {
 }
 
 // Why: target the profile this checkout's `pnpm dev` uses (per-worktree in linked worktrees).
-process.env.ORCA_USER_DATA_PATH = resolveDevCliUserDataPath({ repoRoot })
+process.env.APIMES_STUDIO_USER_DATA_PATH = resolveDevCliUserDataPath({ repoRoot })
 // Why: in a session this is easy to mistake for the session's own CLI; stderr keeps stdout parseable.
-if (process.env.ORCA_CLI_COMMAND) {
+if (process.env.APIMES_STUDIO_CLI_COMMAND) {
   console.error(
-    `orca-dev: running this checkout's dev build on profile ${process.env.ORCA_USER_DATA_PATH}, not this session's CLI (ORCA_CLI_COMMAND=${process.env.ORCA_CLI_COMMAND})`
+    `orca-dev: running this checkout's dev build on profile ${process.env.APIMES_STUDIO_USER_DATA_PATH}, not this session's CLI (APIMES_STUDIO_CLI_COMMAND=${process.env.APIMES_STUDIO_CLI_COMMAND})`
   )
-  // Why: the CLI puts ORCA_CLI_COMMAND in recovery commands; replay them through this launcher,
+  // Why: the CLI puts APIMES_STUDIO_CLI_COMMAND in recovery commands; replay them through this launcher,
   // not the session's CLI. Windows never forwarded to it, and a .mjs path is not runnable there.
   if (process.platform !== 'win32') {
-    process.env.ORCA_CLI_COMMAND = scriptPath
+    process.env.APIMES_STUDIO_CLI_COMMAND = scriptPath
   }
 }
 // Why: custom dev profiles do not necessarily contain "orca-dev" in their path; carry explicit provenance into the CLI.
-process.env.ORCA_DEV_CLI_INVOCATION = '1'
+process.env.APIMES_STUDIO_DEV_CLI_INVOCATION = '1'
 
 const electronExecutable = getElectronExecutable()
-if (!process.env.ORCA_APP_EXECUTABLE && isRunnableFile(electronExecutable)) {
-  process.env.ORCA_APP_EXECUTABLE = electronExecutable
-  process.env.ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT = '1'
+if (!process.env.APIMES_STUDIO_APP_EXECUTABLE && isRunnableFile(electronExecutable)) {
+  process.env.APIMES_STUDIO_APP_EXECUTABLE = electronExecutable
+  process.env.APIMES_STUDIO_APP_EXECUTABLE_NEEDS_APP_ROOT = '1'
 }
 
 // Why: headless `orca-dev serve` skips the Electron dev runner that normally installs terminal CLI shims.
 prepareDevCliTerminalWrappers({
   repoRoot,
-  userDataPath: process.env.ORCA_USER_DATA_PATH,
-  electronExecutable: process.env.ORCA_APP_EXECUTABLE ?? electronExecutable
+  userDataPath: process.env.APIMES_STUDIO_USER_DATA_PATH,
+  electronExecutable: process.env.APIMES_STUDIO_APP_EXECUTABLE ?? electronExecutable
 })
 
 const result = spawnSync(process.execPath, [cliEntry, ...process.argv.slice(2)], {

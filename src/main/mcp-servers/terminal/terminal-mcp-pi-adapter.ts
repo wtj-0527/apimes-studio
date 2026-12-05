@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { piMcpServersConfig, piMcpServersExtensionSource } from '../../bots/bot-tools-pi'
 import {
   getDefaultPiAgentDir,
-  ORCA_MANAGED_EXTENSION_MARKER,
+  APIMES_STUDIO_MANAGED_EXTENSION_MARKER,
   withOrcaManagedExtensionMarker
 } from '../../pi/managed-extensions/titlebar-extension-service'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
@@ -21,7 +21,7 @@ import {
   type TerminalMcpDelivery
 } from './terminal-mcp-delivery'
 
-export const PI_TERMINAL_MCP_SERVERS_ENV = 'ORCA_PI_MCP_SERVERS'
+export const PI_TERMINAL_MCP_SERVERS_ENV = 'APIMES_STUDIO_PI_MCP_SERVERS'
 const PI_TERMINAL_MCP_EXTENSION_FILE = 'orca-mcp-servers.ts'
 
 /** Writes Orca's marked extension into the Pi agent dir; a user's own file of that name stays. */
@@ -36,7 +36,7 @@ async function installPiMcpExtension(agentDir: string): Promise<boolean> {
     if (installed === source) {
       return true
     }
-    if (installed !== undefined && !installed.includes(ORCA_MANAGED_EXTENSION_MARKER)) {
+    if (installed !== undefined && !installed.includes(APIMES_STUDIO_MANAGED_EXTENSION_MARKER)) {
       return false
     }
     await mkdir(dir, { recursive: true })
@@ -92,7 +92,7 @@ export const pi: TerminalMcpAdapter = {
     }
     const env = effectiveLaunchEnv(launch)
     const agentDir =
-      env.ORCA_PI_SOURCE_AGENT_DIR ??
+      env.APIMES_STUDIO_PI_SOURCE_AGENT_DIR ??
       env.PI_CODING_AGENT_DIR ??
       getDefaultPiAgentDir('pi', undefined)
     const installed = await installPiMcpExtension(agentDir)

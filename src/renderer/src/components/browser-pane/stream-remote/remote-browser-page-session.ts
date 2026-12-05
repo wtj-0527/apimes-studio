@@ -2,8 +2,8 @@ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/h
 import type { BrowserPageLoadingOwner } from '@/lib/browser/browser-page-loading-ownership'
 import type { BrowserPageStateWriter } from '../describe-page/browser-page-types'
 import '../../../../../shared/orca-profiles/constants'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
+import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import type { BrowserTabInfo } from '../../../../../shared/browser/runtime/runtime-browser-contracts'
 import { isRemoteBrowserPageMissingError } from './remote-browser-stream-errors'
 import * as pending from './remote-browser-initial-open'
@@ -200,7 +200,7 @@ export class RemoteBrowserPageSession {
     const existingHandle = this.deps.readStoredHandle()
     if (existingHandle?.environmentId !== token.environmentId) {
       // Switch point: a frame-drawn host tab has no handle, but its row id is the host's page id.
-      const adopted = ORCA_LAYOUT_OWNER_IS_MAIN ? await this.adoptHostPage(token) : undefined
+      const adopted = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? await this.adoptHostPage(token) : undefined
       if (adopted !== undefined) {
         return adopted
       }
@@ -300,7 +300,7 @@ export class RemoteBrowserPageSession {
     const worktree = getWorktreeSelector()
     const currentUrl = getCurrentUrl()
     const initialUrl =
-      currentUrl === ORCA_BROWSER_BLANK_URL ? 'about:blank' : currentUrl || 'about:blank'
+      currentUrl === APIMES_STUDIO_BROWSER_BLANK_URL ? 'about:blank' : currentUrl || 'about:blank'
     const openingUrl = navigating ? '' : initialUrl
     return pending.trackRemoteBrowserInitialOpen(token.tabId, openingUrl, async () => {
       const { browserPageId } = await callRpc<{ browserPageId: string }>(

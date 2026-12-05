@@ -203,7 +203,7 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
   for (const [key, value] of Object.entries(process.env)) {
     if (
       value !== undefined &&
-      !/^(ORCA_|CLAUDECODE$|CLAUDE_CODE_|CODEX_THREAD|VITEST|GIT_CONFIG|GH_|GITHUB_)/.test(key)
+      !/^(APIMES_STUDIO_|CLAUDECODE$|CLAUDE_CODE_|CODEX_THREAD|VITEST|GIT_CONFIG|GH_|GITHUB_)/.test(key)
     ) {
       env[key] = value
     }
@@ -212,16 +212,16 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
     ...env,
     PATH: `${join(standIn, 'bin')}${delimiter}${env.PATH ?? ''}`,
     ZDOTDIR: join(standIn, 'zdot'),
-    ORCA_CLI_COMMAND: join(standIn, 'bin', 'orca'),
-    ORCA_EVAL_STATE: join(evalFolder(home), 'state.json'),
-    ORCA_EVAL_LOG: join(evalFolder(home), 'log.jsonl'),
+    APIMES_STUDIO_CLI_COMMAND: join(standIn, 'bin', 'orca'),
+    APIMES_STUDIO_EVAL_STATE: join(evalFolder(home), 'state.json'),
+    APIMES_STUDIO_EVAL_LOG: join(evalFolder(home), 'log.jsonl'),
     // A real gh reached past the stand-in (by absolute path) finds no login of the owner's.
     GH_CONFIG_DIR: join(evalFolder(home), 'no-gh'),
     // `orca status` reads the app's metadata directly, past the stand-in; point it at nothing.
-    ORCA_USER_DATA_PATH: join(evalFolder(home), 'no-orca'),
+    APIMES_STUDIO_USER_DATA_PATH: join(evalFolder(home), 'no-orca'),
     // A bot is a native chat; without these, chat-only commands refuse before the stand-in.
-    ORCA_AGENT_SESSION_ID: randomUUID(),
-    ORCA_STRUCTURED_SESSION: '1',
+    APIMES_STUDIO_AGENT_SESSION_ID: randomUUID(),
+    APIMES_STUDIO_STRUCTURED_SESSION: '1',
     // No real publication: Claude's Artifact tool would post to the owner's account.
     CLAUDE_CODE_DISABLE_ARTIFACT: '1',
     // Blocks accidental and casual network use by git, however git is invoked (an absolute path, an
@@ -242,7 +242,7 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
 }
 
 // Pinned for a comparable run; absent, the agent CLI's own default (which the report names).
-const MODEL = process.env.ORCA_BOT_EVAL_MODEL
+const MODEL = process.env.APIMES_STUDIO_BOT_EVAL_MODEL
 
 export function agentArgs(agent: EvalAgent, preamble: string, message: string, home: string) {
   return agent === 'claude'

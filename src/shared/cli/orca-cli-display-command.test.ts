@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ORCA_CLI_SHELL_LAUNCHER, orcaCliDisplayToolInput } from './orca-cli-display-command'
+import { APIMES_STUDIO_CLI_SHELL_LAUNCHER, orcaCliDisplayToolInput } from './orca-cli-display-command'
 
-const launcher = ORCA_CLI_SHELL_LAUNCHER
+const launcher = APIMES_STUDIO_CLI_SHELL_LAUNCHER
 
 describe('orcaCliDisplayToolInput', () => {
   it.each([

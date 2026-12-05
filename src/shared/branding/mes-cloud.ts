@@ -2,7 +2,7 @@
 // releases). Mes must not: those are another product's accounts, relays and update feeds. Each
 // entry is the Mes-hosted replacement; null switches the feature off, matching how upstream
 // behaves in a build where that service is not configured. Development env overrides
-// (ORCA_CLOUD_API_URL, ORCA_PUSH_GATEWAY_URL, ...) keep working for self-hosted testing.
+// (APIMES_STUDIO_CLOUD_API_URL, APIMES_STUDIO_PUSH_GATEWAY_URL, ...) keep working for self-hosted testing.
 import { MES_PRODUCT_NAME } from './mes-brand'
 import { isMesForkActive } from './mes-fork-mode'
 

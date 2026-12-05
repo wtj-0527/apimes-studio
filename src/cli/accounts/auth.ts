@@ -3,8 +3,8 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import {
-  ORCA_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
-  ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
+  APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
+  APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
 } from '../../shared/orca-account-runtime-capabilities'
 import {
   isOrcaAccountApprovalPrompt,
@@ -16,7 +16,7 @@ import { assertHostCapability, driveHostSignIn } from './host-sign-in-driver'
 
 function assertHostSupportsSignIn(
   ctx: HandlerContext,
-  capability: string = ORCA_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
+  capability: string = APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
 ): Promise<void> {
   return assertHostCapability(
     ctx,
@@ -91,7 +91,7 @@ export async function runAuthLogin(
     throw new RuntimeClientError('invalid_argument', 'Missing a value for --org.')
   }
   // Hosts from before approve-in-browser would show a paste prompt this command no longer reads.
-  await assertHostSupportsSignIn(ctx, ORCA_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY)
+  await assertHostSupportsSignIn(ctx, APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY)
   const started = await ctx.client.call<OrcaAccountSignInStatus>('orcaAccount.signIn.start', {
     switchAccount: ctx.flags.get('switch') === true,
     approveInBrowser: true

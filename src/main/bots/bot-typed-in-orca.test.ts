@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { journalSubmission, ORCA_SEND, PERSON_SEND } from './bot-journal-submission.test-fixture'
+import { journalSubmission, APIMES_STUDIO_SEND, PERSON_SEND } from './bot-journal-submission.test-fixture'
 import { personSendsOf } from './bot-typed-in-orca'
 
 // Hardcoded: `orca:q` is the journal item a send with client id `q` echoes as.
@@ -9,7 +9,7 @@ describe('a send read for the item it became', () => {
     const keyed = { clientMessageId: 'q' }
     expect(
       personSendsOf([
-        journalSubmission({ ...adopted, ...ORCA_SEND }),
+        journalSubmission({ ...adopted, ...APIMES_STUDIO_SEND }),
         journalSubmission({ ...keyed, ...PERSON_SEND })
       ])('orca:q')
     ).toBe(false)
@@ -33,7 +33,7 @@ describe('a send read for the item it became', () => {
     ).toBe(true)
     expect(
       personSendsOf([
-        journalSubmission({ clientMessageId: 'q', ...ORCA_SEND }),
+        journalSubmission({ clientMessageId: 'q', ...APIMES_STUDIO_SEND }),
         journalSubmission({ clientMessageId: 'a', providerItemId: 'orca:q', ...PERSON_SEND })
       ])('orca:q')
     ).toBe(false)
@@ -53,7 +53,7 @@ describe('a send read for the item it became', () => {
   it('takes an empty provider id as an id', () => {
     const sends = personSendsOf([
       journalSubmission({ clientMessageId: 'a', providerItemId: '', ...PERSON_SEND }),
-      journalSubmission({ clientMessageId: 'b', providerItemId: '', ...ORCA_SEND })
+      journalSubmission({ clientMessageId: 'b', providerItemId: '', ...APIMES_STUDIO_SEND })
     ])
     expect(sends('')).toBe(true)
   })

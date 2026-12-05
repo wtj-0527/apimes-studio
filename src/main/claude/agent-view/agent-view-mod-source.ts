@@ -22,9 +22,9 @@ let announceAgain = false
 
   async function post($, action, data = {}, session = identity) {
     if (!session) return {}
-    let port = await $.env.get('ORCA_AGENT_HOOK_PORT')
-    let token = await $.env.get('ORCA_AGENT_HOOK_TOKEN')
-    const endpoint = await $.env.get('ORCA_AGENT_HOOK_ENDPOINT')
+    let port = await $.env.get('APIMES_STUDIO_AGENT_HOOK_PORT')
+    let token = await $.env.get('APIMES_STUDIO_AGENT_HOOK_TOKEN')
+    const endpoint = await $.env.get('APIMES_STUDIO_AGENT_HOOK_ENDPOINT')
     if (endpoint) {
       try {
         const file = parseEndpoint(await $.fs.read(endpoint))
@@ -147,10 +147,10 @@ export function register(on) {
 
   on('session.start', async ($, event, next) => {
     const result = await next(event)
-    const targetPane = await $.env.get('ORCA_PANE_KEY')
+    const targetPane = await $.env.get('APIMES_STUDIO_PANE_KEY')
     if (!event.isInteractive || event.surface !== 'terminal' || !targetPane) return result
     paneKey = targetPane
-    configDir = await $.env.get('CLAUDE_CONFIG_DIR') || await $.env.get('ORCA_CLAUDE_CONFIG_DIR')
+    configDir = await $.env.get('CLAUDE_CONFIG_DIR') || await $.env.get('APIMES_STUDIO_CLAUDE_CONFIG_DIR')
     if (!configDir) return result
     endedSessionId = undefined
     await $.command.register({ name: ${JSON.stringify(CLAUDE_AGENT_VIEW_COMMAND)}, description: ${JSON.stringify(applyMesBrand('Open the agent selected in Orca'))}, immediate: true })

@@ -10,17 +10,17 @@
 !define MARKDOWN_PROGID "Orca.Markdown"
 !define TABULAR_PROGID "Orca.Tabular"
 
-!macro ORCA_REGISTER_DOCUMENT_OPEN_WITH EXT PROGID
+!macro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH EXT PROGID
   WriteRegNone SHELL_CONTEXT "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\SupportedTypes" "${EXT}" ""
 !macroend
 
-!macro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH EXT PROGID
+!macro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH EXT PROGID
   DeleteRegValue SHELL_CONTEXT "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
   DeleteRegValue SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\SupportedTypes" "${EXT}"
 !macroend
 
-!macro ORCA_REGISTER_DOCUMENT_PROGID PROGID NAME
+!macro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID PROGID NAME
   WriteRegStr SHELL_CONTEXT "Software\Classes\${PROGID}" "" "${NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\${PROGID}\DefaultIcon" "" "$appExe,0"
   WriteRegStr SHELL_CONTEXT "Software\Classes\${PROGID}\shell\open" "" "Open with ${PRODUCT_NAME}"
@@ -32,22 +32,22 @@
 ; Rewrite only a shortcut whose stored target is that moved copy, with the same args and AUMI as
 ; electron-builder's addStartMenuLink/addDesktopLink, so pins, taskbar grouping and any user
 ; customization (args, icon, hotkey, working dir) on a healthy shortcut are kept.
-!macro ORCA_REWRITE_SHORTCUT LINK
+!macro APIMES_STUDIO_REWRITE_SHORTCUT LINK
   CreateShortCut "${LINK}" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
   ClearErrors
   WinShell::SetLnkAUMI "${LINK}" "${APP_ID}"
 !macroend
 
-!define ORCA_CLSID_SHELL_LINK "{00021401-0000-0000-C000-000000000046}"
-!define ORCA_IID_SHELL_LINK_W "{000214F9-0000-0000-C000-000000000046}"
-!define ORCA_IID_PERSIST_FILE "{0000010b-0000-0000-C000-000000000046}"
+!define APIMES_STUDIO_CLSID_SHELL_LINK "{00021401-0000-0000-C000-000000000046}"
+!define APIMES_STUDIO_IID_SHELL_LINK_W "{000214F9-0000-0000-C000-000000000046}"
+!define APIMES_STUDIO_IID_PERSIST_FILE "{0000010b-0000-0000-C000-000000000046}"
 
 ; OUT: the link's stored target path (read without resolving), or "" if it can't be read.
-!macro ORCA_READ_SHORTCUT_TARGET LINK OUT
+!macro APIMES_STUDIO_READ_SHORTCUT_TARGET LINK OUT
   StrCpy ${OUT} ""
-  System::Call 'ole32::CoCreateInstance(g "${ORCA_CLSID_SHELL_LINK}", p 0, i 1, g "${ORCA_IID_SHELL_LINK_W}", *p .R1) i .R0'
+  System::Call 'ole32::CoCreateInstance(g "${APIMES_STUDIO_CLSID_SHELL_LINK}", p 0, i 1, g "${APIMES_STUDIO_IID_SHELL_LINK_W}", *p .R1) i .R0'
   ${if} $R0 == 0
-    System::Call '$R1->0(g "${ORCA_IID_PERSIST_FILE}", *p .R2) i .R0'
+    System::Call '$R1->0(g "${APIMES_STUDIO_IID_PERSIST_FILE}", *p .R2) i .R0'
     ${if} $R0 == 0
       ; IPersistFile::Load, then IShellLinkW::GetPath.
       System::Call '$R2->5(w "${LINK}", i 0) i .R0'
@@ -65,7 +65,7 @@
 
 ; A shortcut that starts another install (the taskbar pin is shared by per-user and per-machine
 ; installs), this install, or an unreadable target is left alone.
-!macro ORCA_REPAIR_MOVED_SHORTCUT LINK
+!macro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT LINK
   Push $R0
   Push $R1
   Push $R2
@@ -74,13 +74,13 @@
   Push $R5
   StrCpy $R5 "${LINK}"
   ${if} ${FileExists} $R5
-    !insertmacro ORCA_READ_SHORTCUT_TARGET $R5 $R4
+    !insertmacro APIMES_STUDIO_READ_SHORTCUT_TARGET $R5 $R4
     StrCpy $R1 "\old-install\${APP_EXECUTABLE_FILENAME}"
     StrLen $R2 $R1
     IntOp $R2 0 - $R2
     StrCpy $R0 $R4 "" $R2
     ${if} $R0 == $R1
-      !insertmacro ORCA_REWRITE_SHORTCUT $R5
+      !insertmacro APIMES_STUDIO_REWRITE_SHORTCUT $R5
     ${endIf}
   ${endIf}
   Pop $R5
@@ -92,16 +92,16 @@
 !macroend
 
 !macro customInstall
-  !insertmacro ORCA_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
-  !insertmacro ORCA_REGISTER_DOCUMENT_PROGID "${TABULAR_PROGID}" "Tabular Document"
-  !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".markdown" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".mdx" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".csv" "${TABULAR_PROGID}"
-  !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"
-  !insertmacro ORCA_REPAIR_MOVED_SHORTCUT "$newStartMenuLink"
-  !insertmacro ORCA_REPAIR_MOVED_SHORTCUT "$newDesktopLink"
-  !insertmacro ORCA_REPAIR_MOVED_SHORTCUT "$QUICKLAUNCH\User Pinned\TaskBar\${SHORTCUT_NAME}.lnk"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${TABULAR_PROGID}" "Tabular Document"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".markdown" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".mdx" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".csv" "${TABULAR_PROGID}"
+  !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$newStartMenuLink"
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$newDesktopLink"
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$QUICKLAUNCH\User Pinned\TaskBar\${SHORTCUT_NAME}.lnk"
   ; Why: Explorer caches the association list until told otherwise.
   System::Call "shell32::SHChangeNotify(i,i,i,i) (0x08000000, 0x1000, 0, 0)"
 !macroend
@@ -168,7 +168,7 @@
       SetShellVarContext all
     ${endIf}
     ${if} $2 == "1"
-      !insertmacro ORCA_OTHER_INSTALL_STATE $2
+      !insertmacro APIMES_STUDIO_OTHER_INSTALL_STATE $2
     ${endIf}
     ${if} $2 == "none"
       nsExec::Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-release-wsl-holders --orca-uninstall-stop-wsl-servers'
@@ -182,13 +182,13 @@
     ; this user takes the entries out. Another install, or an unreadable registry, keeps them.
     ; Best effort: the exit code never blocks uninstall.
     ; Sync the flag with AGENT_HOOKS_UNINSTALL_FLAG in src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts.
-    !insertmacro ORCA_OTHER_INSTALL_STATE $1
+    !insertmacro APIMES_STUDIO_OTHER_INSTALL_STATE $1
     ${if} $1 == "none"
       nsExec::Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'
       Pop $0
     ${endIf}
     ; The `orca` command's PATH entry (Settings → Command line) would otherwise outlive the app.
-    !insertmacro ORCA_REMOVE_USER_PATH_ENTRY "$INSTDIR\resources\bin"
+    !insertmacro APIMES_STUDIO_REMOVE_USER_PATH_ENTRY "$INSTDIR\resources\bin"
     ; Remove relocated daemon-host mirrors only when no other install remains for this user.
     ; Under per-machine ($installMode == "all"), switch to current so $LOCALAPPDATA resolves to
     ; AppData\Local instead of C:\ProgramData.
@@ -211,10 +211,10 @@
   ; customInstall rewrites associations on every update, so remove them during uninstallOldVersion too.
   DeleteRegKey SHELL_CONTEXT "Software\Classes\${MARKDOWN_PROGID}"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\${TABULAR_PROGID}"
-  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".markdown" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".mdx" "${MARKDOWN_PROGID}"
-  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".csv" "${TABULAR_PROGID}"
-  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"
+  !insertmacro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH ".markdown" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH ".mdx" "${MARKDOWN_PROGID}"
+  !insertmacro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH ".csv" "${TABULAR_PROGID}"
+  !insertmacro APIMES_STUDIO_UNREGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"
   System::Call "shell32::SHChangeNotify(i,i,i,i) (0x08000000, 0x1000, 0, 0)"
 !macroend

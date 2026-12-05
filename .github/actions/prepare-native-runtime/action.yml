@@ -68,15 +68,15 @@ runs:
         test -n "$lock_digest"
         printf 'scope=%s\n' "$scope" >> "$GITHUB_OUTPUT"
         printf 'key=native-modules-%s-%s-%s-%s-node%s-pnpm%s-%s-%s\n' "$RUNNER_OS" "$scope" "$RUNNER_ARCH" "$NATIVE_RUNTIME" "$NODE_VERSION" "$pnpm_version" "$NATIVE_SOURCE_HASH" "$lock_digest" >> "$GITHUB_OUTPUT"
-        cat >> "$GITHUB_OUTPUT" <<'ORCA_NATIVE_CACHE_PATHS'
-        path<<ORCA_NATIVE_BUILD_DIRECTORIES
+        cat >> "$GITHUB_OUTPUT" <<'APIMES_STUDIO_NATIVE_CACHE_PATHS'
+        path<<APIMES_STUDIO_NATIVE_BUILD_DIRECTORIES
         node_modules/.pnpm/node-pty@*/node_modules/node-pty/build
         native/windows-notifications/build
         native/windows-registry/build
         native/windows-security/build
         node_modules/.pnpm/@vscode+windows-process-tre*/node_modules/@vscode/windows-process-tree/build
-        ORCA_NATIVE_BUILD_DIRECTORIES
-        ORCA_NATIVE_CACHE_PATHS
+        APIMES_STUDIO_NATIVE_BUILD_DIRECTORIES
+        APIMES_STUDIO_NATIVE_CACHE_PATHS
 
     # The warmers seed every Windows image and runtime, and hosted Linux Electron, on main; PR copies were single-use uploads.
     - name: Restore compiled native modules

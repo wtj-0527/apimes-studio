@@ -29,7 +29,7 @@ export const JOURNAL_LEGACY_CONVERTED_BY = 'journal.legacy-converted-by.v1'
 
 /** This host's own release: the desktop's, or the bundle orcad stamps for itself at start. */
 export function journalRunningOrcaVersion(): string | null {
-  return process.env.ORCA_APP_VERSION?.trim() || null
+  return process.env.APIMES_STUDIO_APP_VERSION?.trim() || null
 }
 
 /** What journal collaborators need from a connection owner; the SQL writer supplies its own. */

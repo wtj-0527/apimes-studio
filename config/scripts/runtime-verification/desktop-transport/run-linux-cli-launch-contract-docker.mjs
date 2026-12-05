@@ -142,8 +142,8 @@ function buildImage() {
   const buildArgs = [
     'build',
     ...dockerPlatformArgs,
-    ...(process.env.ORCA_CLI_FIXTURE_CACHE_IMAGE
-      ? ['--cache-from', process.env.ORCA_CLI_FIXTURE_CACHE_IMAGE]
+    ...(process.env.APIMES_STUDIO_CLI_FIXTURE_CACHE_IMAGE
+      ? ['--cache-from', process.env.APIMES_STUDIO_CLI_FIXTURE_CACHE_IMAGE]
       : []),
     '-f',
     'config/docker/cli-launch-contract/Dockerfile',

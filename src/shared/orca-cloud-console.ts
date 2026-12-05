@@ -3,10 +3,10 @@
 import type { OrcaProfileAuthStatus } from './orca-profiles/orca-profiles'
 
 /** The capability auth sets for accounts that can use the web console. */
-export const ORCA_CLOUD_CONSOLE_CAPABILITY = 'billing'
+export const APIMES_STUDIO_CLOUD_CONSOLE_CAPABILITY = 'billing'
 
-const ORCA_CLOUD_CONSOLE_SECTIONS = ['home'] as const
-export type OrcaCloudConsoleSection = (typeof ORCA_CLOUD_CONSOLE_SECTIONS)[number]
+const APIMES_STUDIO_CLOUD_CONSOLE_SECTIONS = ['home'] as const
+export type OrcaCloudConsoleSection = (typeof APIMES_STUDIO_CLOUD_CONSOLE_SECTIONS)[number]
 
 export type OrcaCloudConsoleOpenArgs = { section: OrcaCloudConsoleSection }
 
@@ -17,12 +17,12 @@ export type OrcaCloudConsoleOpenResult =
   | { status: 'failed'; error: string }
 
 export function isOrcaCloudConsoleSection(value: unknown): value is OrcaCloudConsoleSection {
-  return ORCA_CLOUD_CONSOLE_SECTIONS.some((section) => section === value)
+  return APIMES_STUDIO_CLOUD_CONSOLE_SECTIONS.some((section) => section === value)
 }
 
 /** UI only: the console re-checks access server side. */
 export function isOrcaCloudConsoleAvailable(auth: OrcaProfileAuthStatus | null): boolean {
   return (
-    auth?.state === 'connected' && auth.capabilities?.flags[ORCA_CLOUD_CONSOLE_CAPABILITY] === true
+    auth?.state === 'connected' && auth.capabilities?.flags[APIMES_STUDIO_CLOUD_CONSOLE_CAPABILITY] === true
   )
 }

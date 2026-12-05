@@ -126,10 +126,10 @@ describe('shared Codex app-servers', () => {
     await startThread(connB)
     const sessionIds = servers[0]!.requests
       .filter((r) => r.method === 'thread/start')
-      .map((r) => field(r.params, 'config', 'shell_environment_policy.set.ORCA_AGENT_SESSION_ID'))
+      .map((r) => field(r.params, 'config', 'shell_environment_policy.set.APIMES_STUDIO_AGENT_SESSION_ID'))
     expect(sessionIds).toEqual([
-      launchA.env.ORCA_AGENT_SESSION_ID,
-      launchB.env.ORCA_AGENT_SESSION_ID
+      launchA.env.APIMES_STUDIO_AGENT_SESSION_ID,
+      launchB.env.APIMES_STUDIO_AGENT_SESSION_ID
     ])
   })
 

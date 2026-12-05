@@ -65,7 +65,7 @@ export type SavedBrowserScreenshot = Omit<BrowserScreenshotResult, 'data'> & {
 }
 
 const BROWSER_SCREENSHOT_TEMP_DIR = {
-  envVar: 'ORCA_BROWSER_SCREENSHOT_TMPDIR',
+  envVar: 'APIMES_STUDIO_BROWSER_SCREENSHOT_TMPDIR',
   dirName: 'orca-browser-screenshots'
 }
 

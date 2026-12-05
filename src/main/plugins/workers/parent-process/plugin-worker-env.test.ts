@@ -98,11 +98,11 @@ describe('buildPluginWorkerEnv', () => {
 
   it("points a worker's orca CLI at the profile Orca runs from", () => {
     expect(buildPluginWorkerEnv(sessionEnv, 'linux', '/home/ada/.config/orca-dev')).toMatchObject({
-      ORCA_USER_DATA_PATH: '/home/ada/.config/orca-dev'
+      APIMES_STUDIO_USER_DATA_PATH: '/home/ada/.config/orca-dev'
     })
     expect(
-      buildPluginWorkerEnv({ ...sessionEnv, ORCA_USER_DATA_PATH: '/tmp/profile' }, 'linux')
-        .ORCA_USER_DATA_PATH
+      buildPluginWorkerEnv({ ...sessionEnv, APIMES_STUDIO_USER_DATA_PATH: '/tmp/profile' }, 'linux')
+        .APIMES_STUDIO_USER_DATA_PATH
     ).toBe('/tmp/profile')
   })
 })

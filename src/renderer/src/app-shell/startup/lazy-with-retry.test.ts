@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi, type Mock } from 'vitest'
-import { ORCA_RENDERER_UNLOAD_PREVENTED_EVENT } from '../../../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
-import { ORCA_APP_RESTART_ABORTED_EVENT } from '../../../../shared/updater/updater-renderer-events'
+import { APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT } from '../../../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
+import { APIMES_STUDIO_APP_RESTART_ABORTED_EVENT } from '../../../../shared/updater/updater-renderer-events'
 import { RELOAD_SETTLE_GRACE_MS } from './lazy-chunk-recovery-reload'
 import { LazyChunkLoadError, loadLazyWithRetry } from './lazy-with-retry'
 import type { ChunkRequest, createSharedChunkLoad } from './shared-chunk-load'
@@ -36,9 +36,9 @@ function createRecoveryWindow() {
   let finishCheckpoint: () => void = () => undefined
   const win = new EventTarget()
   const aborted = vi.fn()
-  win.addEventListener(ORCA_APP_RESTART_ABORTED_EVENT, aborted)
+  win.addEventListener(APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, aborted)
   // Refuse navigation the way a vetoed beforeunload does, so the request settles without a grace wait.
-  const reload = vi.fn(() => win.dispatchEvent(new Event(ORCA_RENDERER_UNLOAD_PREVENTED_EVENT)))
+  const reload = vi.fn(() => win.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT)))
   const checkpointStarted = vi.fn()
   Object.assign(win, {
     sessionStorage: {
@@ -277,7 +277,7 @@ it('gives a failure that lands while a withdrawn request is still unwinding its 
   const second = load(secondFactory, { retries: 0, canRecover: () => true })
   // Fail the second chunk after the withdrawal decision, before the first loader unwinds.
   window.addEventListener(
-    ORCA_APP_RESTART_ABORTED_EVENT,
+    APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
     () => failSecond(new TypeError('Failed to fetch dynamically imported module: /assets/y.js')),
     { once: true }
   )

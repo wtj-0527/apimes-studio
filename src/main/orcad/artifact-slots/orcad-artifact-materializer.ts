@@ -212,8 +212,8 @@ async function verifyTemplateMarkers(
 
 export function getOrcadTemplateCandidates(): string[] {
   const candidates: string[] = []
-  if (process.env.ORCA_ORCAD_TEMPLATE_PATH) {
-    candidates.push(process.env.ORCA_ORCAD_TEMPLATE_PATH)
+  if (process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH) {
+    candidates.push(process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH)
   }
   if (process.resourcesPath) {
     candidates.push(join(process.resourcesPath, 'orcad-template'))

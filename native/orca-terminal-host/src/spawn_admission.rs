@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 pub const DEFAULT_MAX_HOST_TERMINALS: usize = 256;
 const MAX_OVERRIDE_TERMINALS: usize = 4096;
-const MAX_HOST_TERMINALS_ENV_VAR: &str = "ORCA_DAEMON_MAX_HOST_TERMINALS";
+const MAX_HOST_TERMINALS_ENV_VAR: &str = "APIMES_STUDIO_DAEMON_MAX_HOST_TERMINALS";
 const DEFAULT_MAX_CONCURRENT_SPAWNS: usize = 4;
 const DEFAULT_BURST_SPACING: Duration = Duration::from_millis(40);
 

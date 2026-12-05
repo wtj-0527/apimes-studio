@@ -40,8 +40,8 @@ export class MacMenuBarTray {
   ) {
     this.image = image
     this.owner = new MacMenuBarProcess({
-      qa: process.env.ORCA_E2E_MENU_BAR === '1' && Boolean(process.env.ORCA_E2E_USER_DATA_DIR),
-      executable: app.isPackaged ? undefined : process.env.ORCA_DEV_MENU_BAR_EXECUTABLE,
+      qa: process.env.APIMES_STUDIO_E2E_MENU_BAR === '1' && Boolean(process.env.APIMES_STUDIO_E2E_USER_DATA_DIR),
+      executable: app.isPackaged ? undefined : process.env.APIMES_STUDIO_DEV_MENU_BAR_EXECUTABLE,
       ...callbacks,
       onAction: (action: MenuBarAction) => this.menu.find((item) => item.id === action)?.click?.()
     })

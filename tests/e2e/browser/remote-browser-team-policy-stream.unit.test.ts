@@ -40,7 +40,7 @@ import {
   observeActiveTeamSession
 } from '../../../src/main/orca-profiles/cloud-auth/active-team-capabilities'
 import { createDefaultLocalOrcaProfile } from '../../../src/shared/orca-profiles/orca-profiles'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../src/shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../src/shared/orca-profiles/orca-cloud-team-policy'
 import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../src/shared/remote-runtime/cli-agent-caller-capability'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../src/shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { WEB_RUNTIME_CLIENT_CAPABILITIES } from '../../../src/shared/remote-runtime/protocol/web-runtime-client-capabilities'
@@ -107,7 +107,7 @@ function setTeamBrowserUse(allowed: boolean | undefined): void {
     capabilities: {
       flags: {
         team_settings: true,
-        ...(allowed === undefined ? {} : { [ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse]: allowed })
+        ...(allowed === undefined ? {} : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse]: allowed })
       },
       teamPolicy: { orgIds: ['org_fixture'] },
       refreshedAt: 1

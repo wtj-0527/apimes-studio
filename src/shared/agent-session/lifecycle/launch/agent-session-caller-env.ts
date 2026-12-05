@@ -1,21 +1,21 @@
 /** Injected session identity resolves the orchestration caller without guessing a terminal. Valid only on the same host/user: refuse claims across SSH, pairing or WSL, and omit it from SSH passthrough. */
-import { ORCA_SESSION_ADDRESS_PREFIX } from '../../identity/orca-session-address-prefix'
+import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../identity/orca-session-address-prefix'
 import { isStructuredWorkerHandle } from '../../../orchestration/workers/structured-worker-handle'
-import { ORCA_STRUCTURED_SESSION_ENV } from '../../../agent-launch/environment/structured-session-marker'
+import { APIMES_STUDIO_STRUCTURED_SESSION_ENV } from '../../../agent-launch/environment/structured-session-marker'
 import {
   RUNTIME_SOURCE_ID_ENV,
   RUNTIME_SOURCE_INCARNATION_ENV,
   RUNTIME_SOURCE_PROFILE_PATH_ENV
 } from '../../../remote-runtime/host-catalog/runtime-source-env'
 
-export const ORCA_AGENT_SESSION_ID_ENV = 'ORCA_AGENT_SESSION_ID'
+export const APIMES_STUDIO_AGENT_SESSION_ID_ENV = 'APIMES_STUDIO_AGENT_SESSION_ID'
 
 /** The reservation token distinguishes its live child from a process that reused the PID. */
-export const ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV = 'ORCA_AGENT_SESSION_SPAWN_TOKEN'
+export const APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV = 'APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN'
 
 /** Set per session by a tool process several chats share, which can't carry any one chat's identity:
  *  Orca's CLI trades it with this host for that session's identity once per command. */
-export const ORCA_AGENT_SESSION_TOOL_TOKEN_ENV = 'ORCA_AGENT_SESSION_TOOL_TOKEN'
+export const APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV = 'APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN'
 
 /** Where Orca publishes each session of a shared tool process: the variable that names the tool's
  *  session, the process's home (and its default) and the folder under it. A bot's file says so, so
@@ -35,24 +35,24 @@ export const SHARED_TOOL_PROCESS_SESSION_ID_PATTERN = '[A-Za-z0-9_-][A-Za-z0-9_.
 export const SHARED_TOOL_PROCESS_BOT_FIELD = 'orcaBot'
 
 /** A bot run's key to Orca's bot tool relay; the host names the calling bot by it, never by the session id. */
-export const BOT_TOOLS_TOKEN_ENV = 'ORCA_BOT_TOOLS_TOKEN'
+export const BOT_TOOLS_TOKEN_ENV = 'APIMES_STUDIO_BOT_TOOLS_TOKEN'
 
 /** A non-bot session's key to the relay for its host's MCP servers; it names no bot. */
-export const MCP_TOKEN_ENV = 'ORCA_MCP_TOKEN'
+export const MCP_TOKEN_ENV = 'APIMES_STUDIO_MCP_TOKEN'
 
 /** Which runtime the `orca` CLI targets; an inherited one points a child's CLI at another Orca. */
 export const REMOTE_RUNTIME_SELECTOR_ENV_KEYS = [
-  'ORCA_ENVIRONMENT',
-  'ORCA_PAIRING_CODE',
-  'ORCA_REMOTE_PAIRING'
+  'APIMES_STUDIO_ENVIRONMENT',
+  'APIMES_STUDIO_PAIRING_CODE',
+  'APIMES_STUDIO_REMOTE_PAIRING'
 ] as const
 
 /** The names that route Orca's CLI, as the seal sets them; a shared process's tools need them too,
  *  and one the seal left unset must not keep the value of whoever started the shared process. */
 export const SHARED_TOOL_PROCESS_CLI_ENV: readonly string[] = [
-  ORCA_STRUCTURED_SESSION_ENV,
-  'ORCA_USER_DATA_PATH',
-  'ORCA_CLI_COMMAND',
+  APIMES_STUDIO_STRUCTURED_SESSION_ENV,
+  'APIMES_STUDIO_USER_DATA_PATH',
+  'APIMES_STUDIO_CLI_COMMAND',
   ...REMOTE_RUNTIME_SELECTOR_ENV_KEYS,
   RUNTIME_SOURCE_ID_ENV,
   RUNTIME_SOURCE_INCARNATION_ENV,
@@ -61,8 +61,8 @@ export const SHARED_TOOL_PROCESS_CLI_ENV: readonly string[] = [
 
 /** What names the calling chat or bot: a process other chats share must never carry one chat's. */
 export const CALLER_IDENTITY_ENV: readonly string[] = [
-  ORCA_AGENT_SESSION_ID_ENV,
-  'ORCA_TERMINAL_HANDLE',
+  APIMES_STUDIO_AGENT_SESSION_ID_ENV,
+  'APIMES_STUDIO_TERMINAL_HANDLE',
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV
 ]
@@ -77,7 +77,7 @@ export function readInjectedBotToken(
 export function readInjectedAgentSessionId(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): string | undefined {
-  const value = env[ORCA_AGENT_SESSION_ID_ENV]?.trim()
+  const value = env[APIMES_STUDIO_AGENT_SESSION_ID_ENV]?.trim()
   return value ? value : undefined
 }
 
@@ -89,8 +89,8 @@ export function injectedSessionAddress(
   if (!sessionId) {
     return undefined
   }
-  const ownHandle = env.ORCA_TERMINAL_HANDLE
+  const ownHandle = env.APIMES_STUDIO_TERMINAL_HANDLE
   return isStructuredWorkerHandle(ownHandle)
     ? ownHandle
-    : `${ORCA_SESSION_ADDRESS_PREFIX}${sessionId}`
+    : `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${sessionId}`
 }

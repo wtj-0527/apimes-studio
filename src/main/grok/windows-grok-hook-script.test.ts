@@ -64,12 +64,12 @@ describe.skipIf(process.platform !== 'win32')('buildWindowsGrokHookScript (win32
         const address = server.address()
         const env: NodeJS.ProcessEnv = {
           ...process.env,
-          ORCA_AGENT_HOOK_PORT: String(typeof address === 'object' && address ? address.port : 0),
-          ORCA_AGENT_HOOK_TOKEN: 'test-token',
-          ORCA_PANE_KEY: PANE_KEY,
-          ORCA_WORKTREE_ID: WORKTREE_ID
+          APIMES_STUDIO_AGENT_HOOK_PORT: String(typeof address === 'object' && address ? address.port : 0),
+          APIMES_STUDIO_AGENT_HOOK_TOKEN: 'test-token',
+          APIMES_STUDIO_PANE_KEY: PANE_KEY,
+          APIMES_STUDIO_WORKTREE_ID: WORKTREE_ID
         }
-        delete env.ORCA_AGENT_HOOK_ENDPOINT
+        delete env.APIMES_STUDIO_AGENT_HOOK_ENDPOINT
         delete env.GROK_HOME
         if (grokHome !== undefined) {
           env.GROK_HOME = grokHome

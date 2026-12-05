@@ -27,8 +27,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 env:
-  ORCA_BACKGROUND_LAUNCH: '1'
-  ORCA_CI_MAIN_SOURCEMAPS: '0'
+  APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+  APIMES_STUDIO_CI_MAIN_SOURCEMAPS: '0'
 
 jobs:
   meta:
@@ -101,7 +101,7 @@ jobs:
       - name: Package AppImage and deb
         env:
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
@@ -181,7 +181,7 @@ jobs:
       - name: Package installer
         env:
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+          APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never

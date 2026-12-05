@@ -70,11 +70,11 @@ worker, do not pass `--on`: ask your coordinator to place it.
    ```
 
    `--environment local` pins a command to this machine whatever
-   `ORCA_ENVIRONMENT` or a pairing code in your shell selects; without it, that
+   `APIMES_STUDIO_ENVIRONMENT` or a pairing code in your shell selects; without it, that
    read can be answered by a server and look like this machine's. `<id>` is the
    `id` of that server's `kind: environment` row. Do not add
-   `--host runtime:<id>`: it drops the server's SSH rows. If `ORCA_PAIRING_CODE`
-   or `ORCA_REMOTE_PAIRING` is set in your shell, unset it for the server reads.
+   `--host runtime:<id>`: it drops the server's SSH rows. If `APIMES_STUDIO_PAIRING_CODE`
+   or `APIMES_STUDIO_REMOTE_PAIRING` is set in your shell, unset it for the server reads.
 
    Match the project by `projectId` (such as `github:owner/repo`); a name must
    match one project id across every answer, or you ask. A `repo:<…>` id exists

@@ -31,7 +31,7 @@ export async function prepareAntigravityAccountForLaunch(args: {
     delete env[key]
   }
   // Any host terminal may run agy later, typed in its shell: a switch reads who its login is.
-  const paneKey = args.env?.ORCA_PANE_KEY
+  const paneKey = args.env?.APIMES_STUDIO_PANE_KEY
   if (paneKey && !args.connectionId && !args.isWsl) {
     noteAgyTerminalAuthority(paneKey, env, args.envToDelete)
   }

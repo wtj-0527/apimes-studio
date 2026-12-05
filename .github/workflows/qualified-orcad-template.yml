@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  ORCA_BACKGROUND_LAUNCH: '1'
+  APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
 
 jobs:
   cache:

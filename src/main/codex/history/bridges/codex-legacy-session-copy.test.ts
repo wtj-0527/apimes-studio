@@ -126,7 +126,7 @@ function bridgePass(): Promise<unknown> {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'orca-legacy-session-copy-'))
-  vi.stubEnv('ORCA_USER_DATA_PATH', join(root, 'user-data'))
+  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(root, 'user-data'))
   systemHome = join(root, 'real-codex-home')
   sourcePath = join(systemHome, 'sessions', RELATIVE_PATH)
   copyPath = join(runtimeHome(), 'sessions', RELATIVE_PATH)

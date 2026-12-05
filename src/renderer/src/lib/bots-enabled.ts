@@ -3,7 +3,7 @@
 import type { AppState } from '@/store/types'
 import {
   isOrcaCloudTeamFeatureBlocked,
-  ORCA_CLOUD_TEAM_POLICY_FLAGS
+  APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS
 } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 
 export function selectBotsEnabled(
@@ -11,6 +11,6 @@ export function selectBotsEnabled(
 ): boolean {
   return (
     state.settings?.botsEnabled !== false &&
-    !isOrcaCloudTeamFeatureBlocked(state.orcaProfileAuthStatus, ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)
+    !isOrcaCloudTeamFeatureBlocked(state.orcaProfileAuthStatus, APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots)
   )
 }

@@ -54,13 +54,13 @@ describe.skipIf(process.platform !== 'win32')('Codex hook delivery through Power
       }
       const env = {
         ...Object.fromEntries(
-          Object.entries(process.env).filter(([key]) => !key.startsWith('ORCA_'))
+          Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))
         ),
-        ORCA_BACKGROUND_LAUNCH: '1',
-        ORCA_AGENT_HOOK_PORT: String(address.port),
-        ORCA_AGENT_HOOK_TOKEN: 'unicode-test-token',
-        ORCA_PANE_KEY: 'unicode-tab:unicode-leaf',
-        ORCA_WORKTREE_ID: 'C:\\folder workspace\\测试 & repo'
+        APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
+        APIMES_STUDIO_AGENT_HOOK_PORT: String(address.port),
+        APIMES_STUDIO_AGENT_HOOK_TOKEN: 'unicode-test-token',
+        APIMES_STUDIO_PANE_KEY: 'unicode-tab:unicode-leaf',
+        APIMES_STUDIO_WORKTREE_ID: 'C:\\folder workspace\\测试 & repo'
       }
       const payloads = CODEX_EVENTS.map((hook_event_name) =>
         JSON.stringify({
@@ -92,8 +92,8 @@ describe.skipIf(process.platform !== 'win32')('Codex hook delivery through Power
         expect(tokens).toEqual(CODEX_EVENTS.map(() => 'unicode-test-token'))
         expect(posts.map((post) => post.get('payload')).sort()).toEqual([...payloads].sort())
         for (const post of posts) {
-          expect(post.get('paneKey')).toBe(env.ORCA_PANE_KEY)
-          expect(post.get('worktreeId')).toBe(env.ORCA_WORKTREE_ID)
+          expect(post.get('paneKey')).toBe(env.APIMES_STUDIO_PANE_KEY)
+          expect(post.get('worktreeId')).toBe(env.APIMES_STUDIO_WORKTREE_ID)
         }
         await new Promise<void>((resolve) => server.close(() => resolve()))
         expect(await invoke(getManagedCommand(scriptPath), payloads[0])).toMatchObject({

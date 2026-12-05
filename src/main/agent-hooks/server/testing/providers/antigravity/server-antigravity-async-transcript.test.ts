@@ -340,7 +340,7 @@ it('handles Antigravity hooks in RelayAgentHookServer without sync fs calls on t
 })
 
 it('replays spooled Antigravity hooks on AgentHookServer without sync fs calls on transcript_full.jsonl', async () => {
-  const endpointFile = server.buildPtyEnv().ORCA_AGENT_HOOK_ENDPOINT
+  const endpointFile = server.buildPtyEnv().APIMES_STUDIO_AGENT_HOOK_ENDPOINT
   expect(endpointFile).toBeTruthy()
   const endpointDir = dirname(endpointFile!)
   server.stop()

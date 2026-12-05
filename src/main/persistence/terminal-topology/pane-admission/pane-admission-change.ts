@@ -1,7 +1,7 @@
 // Write a pane admission's change back: a sliced load patches key by key, a whole load keeps its build's write.
 
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import type { LoadedWorkspaceLayout } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-types'
 import { patchStoredSession } from '../../../../shared/workspace-layout/persistence/workspace-layout-record-patch'
 import { saveWorkspaceLayout } from '../../../../shared/workspace-layout/persistence/workspace-layout-save'
@@ -65,7 +65,7 @@ export function loadPaneChange(
   write?: (after: WorkspaceSessionState) => WorkspaceSessionState | null
 } {
   const { loaded, slice } = loadPaneCommandLayout(hostId, session, ids)
-  if (!slice && !ORCA_LAYOUT_OWNER_IS_MAIN) {
+  if (!slice && !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
     return { loaded }
   }
   return {
@@ -74,7 +74,7 @@ export function loadPaneChange(
       const before = saveWorkspaceLayout(loaded)
       const patched = !slice
         ? patchStoredSession(session, before, after)
-        : ORCA_LAYOUT_OWNER_IS_MAIN
+        : APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
           ? patchSlicedSession(session, before, after)
           : rewriteSliceRecords(patchSlicedSession(session, before, after), slice, after)
       return patched === session ? null : patched

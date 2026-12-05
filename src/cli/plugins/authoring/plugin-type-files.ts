@@ -40,7 +40,7 @@ const TYPES_TSCONFIG = {
 }
 
 /** The `orca` module's typings, split by size; written as one `orca/index.d.ts`. */
-export const ORCA_MODULE_TYPINGS = [
+export const APIMES_STUDIO_MODULE_TYPINGS = [
   'orca.d.ts',
   'orca-components.d.ts',
   'orca-components-layout.d.ts',
@@ -60,7 +60,7 @@ function defaultTypingsRoot(): string {
 
 async function readOrcaPluginTypings(typingsRoot: string): Promise<string> {
   const parts = await Promise.all(
-    ORCA_MODULE_TYPINGS.map((file) => readFile(join(typingsRoot, 'declarative', file), 'utf8'))
+    APIMES_STUDIO_MODULE_TYPINGS.map((file) => readFile(join(typingsRoot, 'declarative', file), 'utf8'))
   )
   return parts.join('\n')
 }

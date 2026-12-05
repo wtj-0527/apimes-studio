@@ -56,13 +56,13 @@ try {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   Object.assign(process.env, {
-    ORCA_BACKGROUND_LAUNCH: '1',
-    ORCA_PANE_KEY: 'completion-proof',
-    ORCA_TAB_ID: 'proof-tab',
-    ORCA_AGENT_HOOK_PORT: String(server.address().port),
-    ORCA_AGENT_HOOK_TOKEN: 'isolated-proof-token',
-    ORCA_AGENT_HOOK_ENDPOINT: '',
-    ORCA_PI_STATUS_OWNED: '',
+    APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
+    APIMES_STUDIO_PANE_KEY: 'completion-proof',
+    APIMES_STUDIO_TAB_ID: 'proof-tab',
+    APIMES_STUDIO_AGENT_HOOK_PORT: String(server.address().port),
+    APIMES_STUDIO_AGENT_HOOK_TOKEN: 'isolated-proof-token',
+    APIMES_STUDIO_AGENT_HOOK_ENDPOINT: '',
+    APIMES_STUDIO_PI_STATUS_OWNED: '',
     WSL_DISTRO_NAME: ''
   })
   const handlers = new Map()

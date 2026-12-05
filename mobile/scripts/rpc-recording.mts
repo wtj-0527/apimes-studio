@@ -70,7 +70,7 @@ try {
     ],
     cwd: resolve(root, 'mobile'),
     timeoutMs: RECORDING_TIMEOUT_MS,
-    env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1', RPC_FOUNDATION_MODE: '--record' },
+    env: { ...process.env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1', RPC_FOUNDATION_MODE: '--record' },
     // Stream output: multi-minute capture stays silent and truncates beyond 8 MiB.
     stdio: 'inherit'
   })

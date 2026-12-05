@@ -102,7 +102,7 @@ export function spawnDaemonChildProcess(
     ...(isBunCompiledExecutable() ? { BUN_BE_BUN: '1' } : {}),
     ...hostMallocTunablesDaemonEnv(),
     // The detached daemon lacks AppEnvironment; rcfiles must stay outside swept temporary directories.
-    ORCA_USER_DATA_PATH: userDataPath
+    APIMES_STUDIO_USER_DATA_PATH: userDataPath
   }
   // Every PTY inherits this environment (#21119).
   removeChromiumDisabledSessionBus(daemonEnv)

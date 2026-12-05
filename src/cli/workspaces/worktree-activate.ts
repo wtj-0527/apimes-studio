@@ -14,7 +14,7 @@ function formatWorktreeActivate(
   remote: boolean,
   environment: string | null
 ): string {
-  // An empty ORCA_ENVIRONMENT beside a pairing code names no computer.
+  // An empty APIMES_STUDIO_ENVIRONMENT beside a pairing code names no computer.
   const name = environment || null
   const computer = remote ? (name ?? 'the paired computer') : 'this computer'
   if (hostWindow === 'none') {

@@ -1,5 +1,5 @@
 import {
-  ORCA_UNINSTALL_STEPS,
+  APIMES_STUDIO_UNINSTALL_STEPS,
   type OrcaUninstallAgentEntry,
   type OrcaUninstallEntryState,
   type OrcaUninstallHostEntry,
@@ -33,7 +33,7 @@ export function getOrcaUninstallStepStates(
 }
 
 export function countOrcaUninstallProblems(plan: OrcaUninstallPlan): number {
-  return ORCA_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
+  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
     isOrcaUninstallProblem
   ).length
 }
@@ -43,7 +43,7 @@ export function countOrcaUninstallPendingKept(plan: OrcaUninstallPlan): number {
   if (plan.otherOrcaBuildName) {
     return 0
   }
-  return ORCA_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
+  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
     (state) => state === 'kept-shared'
   ).length
 }
@@ -167,7 +167,7 @@ export async function runOrcaUninstallSteps(
   onProgress: (plan: OrcaUninstallPlan, runningStep: OrcaUninstallStep | null) => void
 ): Promise<OrcaUninstallPlan> {
   let plan = initial
-  for (const step of ORCA_UNINSTALL_STEPS) {
+  for (const step of APIMES_STUDIO_UNINSTALL_STEPS) {
     if (getOrcaUninstallStepStates(plan, step).length === 0) {
       continue
     }

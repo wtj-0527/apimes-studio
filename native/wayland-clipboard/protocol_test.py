@@ -58,7 +58,7 @@ class DataControlServer:
             raise self.errors[0]
 
     def environment(self):
-        return {**os.environ, "ORCA_BACKGROUND_LAUNCH": "1", "XDG_RUNTIME_DIR": self.directory.name,
+        return {**os.environ, "APIMES_STUDIO_BACKGROUND_LAUNCH": "1", "XDG_RUNTIME_DIR": self.directory.name,
                 "WAYLAND_DISPLAY": "wayland-test"}
 
     def send(self, object_id, opcode, body=b"", fd=None):

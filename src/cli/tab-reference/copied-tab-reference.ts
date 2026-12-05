@@ -1,6 +1,6 @@
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { ORCA_SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
+import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 
 // Copy Tab ID copies the workspace tab id (`orcaTabId`), while `--terminal`/`--to` expect a
 // terminal handle and `agent show`/`read` expect an Orca session id.
@@ -86,7 +86,7 @@ export async function resolveRecipientReference(
 ): Promise<string> {
   const chatSession = chatSessionForTabId(to)
   if (chatSession) {
-    return `${ORCA_SESSION_ADDRESS_PREFIX}${chatSession}`
+    return `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${chatSession}`
   }
   return options.remote ? to : resolveTerminalReference(client, to, '--to')
 }

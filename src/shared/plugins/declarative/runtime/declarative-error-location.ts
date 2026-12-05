@@ -1,7 +1,7 @@
 import { originalPluginPosition } from './declarative-source-maps'
 
 /** Mirrors PLUGIN_FRAME_RESERVED_SEGMENT: Orca's own files (this runtime) are never the culprit. */
-export const ORCA_RESERVED_PATH_PREFIX = '/__orca/'
+export const APIMES_STUDIO_RESERVED_PATH_PREFIX = '/__orca/'
 
 const STACK_FRAME_URL = /([a-z][a-z0-9+.-]*:\/\/[^\s()]+):(\d+):(\d+)\)?\s*$/i
 // A transpile or import error module already names `file:line:column`; its `throw` frame is noise.
@@ -21,7 +21,7 @@ function pluginFrame(stackLine: string, base: string): PluginFrame | 'orca' | nu
     return null
   }
   const path = `/${url.slice(base.length).split(/[?#]/)[0] ?? ''}`
-  if (path.startsWith(ORCA_RESERVED_PATH_PREFIX)) {
+  if (path.startsWith(APIMES_STUDIO_RESERVED_PATH_PREFIX)) {
     return 'orca'
   }
   const generated = { line: Number(match[2]), column: Number(match[3]) }

@@ -22,15 +22,15 @@ export type McpCommandLaunchInput = {
 // What Orca's launchers set or move aside to run this CLI under Electron; the server gets the
 // environment the agent started it with instead.
 const LAUNCHER_ENV = new Set([
-  'ORCA_USER_DATA_PATH',
+  'APIMES_STUDIO_USER_DATA_PATH',
   'ELECTRON_RUN_AS_NODE',
-  'ORCA_APP_EXECUTABLE',
-  'ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT',
-  'ORCA_NODE_OPTIONS',
-  'ORCA_NODE_REPL_EXTERNAL_MODULE',
-  'ORCA_CLI_HANDOFF',
-  'ORCA_CLI_ELECTRON_EXECUTABLE',
-  'ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER'
+  'APIMES_STUDIO_APP_EXECUTABLE',
+  'APIMES_STUDIO_APP_EXECUTABLE_NEEDS_APP_ROOT',
+  'APIMES_STUDIO_NODE_OPTIONS',
+  'APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE',
+  'APIMES_STUDIO_CLI_HANDOFF',
+  'APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE',
+  'APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER'
 ])
 const LAUNCHER_ENV_LOWER = new Set([...LAUNCHER_ENV].map((name) => name.toLowerCase()))
 
@@ -96,11 +96,11 @@ export function prepareMcpCommandLaunch(
     }
   }
   const restored: Record<string, string> = {}
-  const nodeOptions = readEnvValue(baseEnv, 'ORCA_NODE_OPTIONS', platform)
+  const nodeOptions = readEnvValue(baseEnv, 'APIMES_STUDIO_NODE_OPTIONS', platform)
   if (nodeOptions) {
     restored.NODE_OPTIONS = nodeOptions
   }
-  const nodeRepl = readEnvValue(baseEnv, 'ORCA_NODE_REPL_EXTERNAL_MODULE', platform)
+  const nodeRepl = readEnvValue(baseEnv, 'APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE', platform)
   if (nodeRepl) {
     restored.NODE_REPL_EXTERNAL_MODULE = nodeRepl
   }

@@ -7,7 +7,7 @@ export function paneEnv(team: AgentTeam, fakePaneId: string): Record<string, str
   return {
     ...team.baseEnv,
     TMUX_PANE: fakePaneId,
-    ORCA_AGENT_TEAMS_LEADER_PANE: team.leaderPane
+    APIMES_STUDIO_AGENT_TEAMS_LEADER_PANE: team.leaderPane
   }
 }
 

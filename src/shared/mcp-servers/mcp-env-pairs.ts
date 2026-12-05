@@ -4,7 +4,7 @@
 // command there. Both ends of the format live here.
 
 /** The last record: a wrapper that never reads it got a partial or failed answer and runs nothing. */
-export const MCP_ENV_END = 'ORCA_MCP_ENV_END'
+export const MCP_ENV_END = 'APIMES_STUDIO_MCP_ENV_END'
 
 /** `env` as `orca mcp env` prints it. Saved values never hold NUL (the host list refuses one). */
 export function encodeMcpEnvPairs(env: Readonly<Record<string, string>>): string {

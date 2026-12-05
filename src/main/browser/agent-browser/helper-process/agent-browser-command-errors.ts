@@ -1,5 +1,5 @@
 import { isAgentBrowserStaleRefError } from '../protocol/agent-browser-batch-command'
-import { ORCA_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-session-name'
+import { APIMES_STUDIO_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-session-name'
 
 // Stale refs need a distinct code so agents can retry with a fresh snapshot.
 export function classifyErrorCode(message: string): string {
@@ -21,7 +21,7 @@ export function isCdpProxyRejectedError(message: string): boolean {
 }
 
 export function pageUnavailableMessageForSession(sessionName: string): string {
-  const prefix = ORCA_TAB_SESSION_PREFIX
+  const prefix = APIMES_STUDIO_TAB_SESSION_PREFIX
   const browserPageId = sessionName.startsWith(prefix) ? sessionName.slice(prefix.length) : null
   return browserPageId
     ? `Browser page ${browserPageId} is no longer available`

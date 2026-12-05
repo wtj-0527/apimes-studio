@@ -20,13 +20,13 @@ function serverSelector(
   if (typeof explicit === 'string') {
     return { name: explicit, route: `--environment ${explicit}` }
   }
-  const inherited = process.env.ORCA_ENVIRONMENT?.trim()
-  return inherited ? { name: inherited, route: `ORCA_ENVIRONMENT=${inherited}` } : undefined
+  const inherited = process.env.APIMES_STUDIO_ENVIRONMENT?.trim()
+  return inherited ? { name: inherited, route: `APIMES_STUDIO_ENVIRONMENT=${inherited}` } : undefined
 }
 
 /** Only an agent its own Orca verifies counts; a person's shell keeps --environment = run it there. */
 async function isOrcaVerifiedAgent(): Promise<boolean> {
-  if (!readInjectedAgentSessionId() && !process.env.ORCA_AGENT_LAUNCH_TOKEN?.trim()) {
+  if (!readInjectedAgentSessionId() && !process.env.APIMES_STUDIO_AGENT_LAUNCH_TOKEN?.trim()) {
     return false
   }
   try {

@@ -77,7 +77,7 @@ Options:
   }
 }
 
-const ORCA_CLI = process.env.ORCA_CLI || 'orca'
+const APIMES_STUDIO_CLI = process.env.APIMES_STUDIO_CLI || 'orca'
 
 const colors = {
   reset: '\x1b[0m',
@@ -118,7 +118,7 @@ function assertIosSimulatorPlatform() {
 }
 
 async function orca(args, options = {}) {
-  const { stdout, stderr } = await execFileAsync(ORCA_CLI, args, {
+  const { stdout, stderr } = await execFileAsync(APIMES_STUDIO_CLI, args, {
     cwd: options.cwd || process.cwd(),
     env: options.env || process.env,
     encoding: 'utf8',
@@ -548,7 +548,7 @@ async function main() {
 
     pairingRuntime = await startHeadlessPairingRuntime({
       enabled: options.pair,
-      orcaCli: ORCA_CLI,
+      orcaCli: APIMES_STUDIO_CLI,
       cwd: process.cwd(),
       lanIpCandidates,
       logStep,

@@ -15,7 +15,7 @@ it.each([
   [null, null, 'requested', 'this computer', 'requested'],
   [null, 'M4 Air', 'requested', 'M4 Air', 'requested'],
   ['pairing-code', null, 'requested', 'the paired computer', 'requested'],
-  // An empty ORCA_ENVIRONMENT beside a pairing code reaches the client as '' (src/cli/index.ts
+  // An empty APIMES_STUDIO_ENVIRONMENT beside a pairing code reaches the client as '' (src/cli/index.ts
   // treats it as unset, so RuntimeClient's own default reads it) and names no computer.
   ['pairing-code', '', 'requested', 'the paired computer', 'requested'],
   ['pairing-code', '', 'none', 'the paired computer', 'none'],

@@ -5,7 +5,7 @@ import {
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
 import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 
-export const ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV = 'ORCA_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
+export const ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV = 'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
 
 const DEFAULT_RELEASES_BASE_URL = `https://github.com/${MAIN_RELEASE_REPO}/releases`
 const CHECKSUMS_FILENAME = 'orca-server-sha256sums.txt'
@@ -40,7 +40,7 @@ function orcadLinuxServerAssetName(arch: LinuxServerArch): string {
 }
 
 function hasIsolatedProfile(): boolean {
-  return Boolean(process.env.ORCA_E2E_USER_DATA_DIR?.trim())
+  return Boolean(process.env.APIMES_STUDIO_E2E_USER_DATA_DIR?.trim())
 }
 
 function assertVerifiedReleaseUrl(url: URL, fixtureOrigin?: string): void {

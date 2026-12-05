@@ -1,5 +1,5 @@
 // `orca mcp connect <id> --agent <agent>`: the entry Orca keeps in Grok's, Cursor's and Droid's own
-// MCP file. It asks the Orca its entry pins (ORCA_USER_DATA_PATH) which server that is for this
+// MCP file. It asks the Orca its entry pins (APIMES_STUDIO_USER_DATA_PATH) which server that is for this
 // session and bridges the agent's stdio to it. It never opens Orca, and never writes to stdout
 // anything but the protocol: a failure is one line on stderr.
 import type { McpServerConnection } from '../../shared/mcp-servers/mcp-servers'

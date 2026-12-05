@@ -5,10 +5,10 @@ import { isLoopbackSshHost, waitForWslSshUpgradeHold } from './wsl-ssh-upgrade-h
 
 function startHoldingChild() {
   return spawnProcess({
-    program: process.env.ORCA_TEST_NODE_EXECUTABLE ?? process.execPath,
+    program: process.env.APIMES_STUDIO_TEST_NODE_EXECUTABLE ?? process.execPath,
     args: [
       '-e',
-      `process.stdout.write('ORCA_WSL_SSH_UPGRADE_READY\\n');
+      `process.stdout.write('APIMES_STUDIO_WSL_SSH_UPGRADE_READY\\n');
        process.stdin.once('data', () => process.exit(23));`
     ],
     stdio: 'pipe'

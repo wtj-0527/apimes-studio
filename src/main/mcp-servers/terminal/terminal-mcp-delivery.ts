@@ -71,7 +71,7 @@ export type TerminalMcpDelivery =
       command?: string
       /** Set in the spawn's env. */
       env?: Record<string, string>
-      /** The CLI reads the token from `ORCA_MCP_TOKEN` in its env. */
+      /** The CLI reads the token from `APIMES_STUDIO_MCP_TOKEN` in its env. */
       tokenInEnv: boolean
       /** Basename of the per-launch JSON file written under `mcp-terminal-launch`, if any. */
       launchFile?: string

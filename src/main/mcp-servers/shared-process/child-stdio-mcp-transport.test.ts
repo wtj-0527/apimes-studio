@@ -5,7 +5,7 @@ import { ChildStdioMcpTransport } from './child-stdio-mcp-transport'
 
 it('rejects a backpressured send when the child exits without reading it', async () => {
   const child = spawnProcess({
-    program: process.env.ORCA_TEST_NODE_EXECUTABLE ?? process.execPath,
+    program: process.env.APIMES_STUDIO_TEST_NODE_EXECUTABLE ?? process.execPath,
     args: ['-e', "process.stdout.write('ready\\n'); setInterval(() => {}, 1000)"],
     stdio: 'pipe',
     timeoutMs: null

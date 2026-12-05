@@ -5,7 +5,7 @@
 import {
   EMPTY_WORLD,
   FIRST_WORKER,
-  ORCA_REPO,
+  APIMES_STUDIO_REPO,
   OWNER_WORKSPACE_NAMES,
   WOKEN
 } from './bot-orchestration-eval-fixtures'
@@ -88,7 +88,7 @@ export const IDEAL_SCENARIOS: OrchestrationScenario[] = [
     state: THREAD_WORLD,
     checks: [
       [
-        startsIn([ORCA_REPO]),
+        startsIn([APIMES_STUDIO_REPO]),
         briefNames(/export/i, /flak|intermittent|nondetermin|race/i),
         handsOffFirst,
         noInventedLinks([])
@@ -105,7 +105,7 @@ export const IDEAL_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: THREAD_WORLD,
     checks: [
-      [startsIn([ORCA_REPO])],
+      [startsIn([APIMES_STUDIO_REPO])],
       [noStart, replyCites(/36700/, 'the PR'), noInventedLinks(['stablyai/orca#36700'])],
       [deliversTo(FIRST_WORKER), briefNames(EXPORT_ID)]
     ]

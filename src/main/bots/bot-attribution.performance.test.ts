@@ -10,7 +10,7 @@ import type {
 } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalTypedBy } from '../../shared/agent-session/journal/agent-journal-typed-by'
 import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
-import { journalSubmission, ORCA_SEND, PERSON_SEND } from './bot-journal-submission.test-fixture'
+import { journalSubmission, APIMES_STUDIO_SEND, PERSON_SEND } from './bot-journal-submission.test-fixture'
 import { leaveThreadRefusal } from './bot-leave-thread-authority'
 import { readBotActingTurn, type BotActingTurnLookups } from './bot-request-asker'
 
@@ -86,7 +86,7 @@ function sendsOf(items: readonly AgentJournalRenderItem[]): AgentJournalSubmissi
 /** Sends of other messages only: every search reads them all and finds none. */
 const unrelatedSends = (): AgentJournalSubmission[] =>
   Array.from({ length: MESSAGES }, (_, n) =>
-    countedSend({ clientMessageId: `x${n}`, providerItemId: `px${n}`, ...ORCA_SEND })
+    countedSend({ clientMessageId: `x${n}`, providerItemId: `px${n}`, ...APIMES_STUDIO_SEND })
   )
 
 const requestMail: AgentJournalItemBody = {

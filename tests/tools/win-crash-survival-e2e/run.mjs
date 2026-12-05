@@ -36,7 +36,7 @@ import { reattachSentinelMatches, selectCreatedTabId } from './reattach-proof.mj
 
 const SORTABLE_TAB = '[data-testid="sortable-tab"]'
 // Canary readback rejects a fresh shell after relaunch.
-const SENTINEL_ENV = 'ORCA_CRASH_SENTINEL'
+const SENTINEL_ENV = 'APIMES_STUDIO_CRASH_SENTINEL'
 
 function log(step, msg) {
   console.log(`[win-crash-survival-e2e] ${step}: ${msg}`)
@@ -65,7 +65,7 @@ async function main() {
   log('setup', `runId=${runId} runDir=${runDir} profile=${opts.expect} exe=${opts.exePath}`)
 
   const ctx = { session: null }
-  const diagDir = process.env.ORCA_E2E_DIAG_DIR || path.join(runDir, 'diag')
+  const diagDir = process.env.APIMES_STUDIO_E2E_DIAG_DIR || path.join(runDir, 'diag')
   let passed = false
   try {
     passed = await runProof(ctx, { opts, canary, runDir, userDataDir, shellPidFile, reattachFile })

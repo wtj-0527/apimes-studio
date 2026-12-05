@@ -135,16 +135,16 @@ function appImageEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     'APPDIR',
     'ARGV0',
     'OWD',
-    'ORCA_CLI_LAUNCH_REDIRECTED'
+    'APIMES_STUDIO_CLI_LAUNCH_REDIRECTED'
   ]) {
     delete next[name]
   }
   // Restore NODE_OPTIONS before the new launcher moves it aside again.
-  if (env.ORCA_NODE_OPTIONS) {
-    next.NODE_OPTIONS = env.ORCA_NODE_OPTIONS
+  if (env.APIMES_STUDIO_NODE_OPTIONS) {
+    next.NODE_OPTIONS = env.APIMES_STUDIO_NODE_OPTIONS
   }
-  if (env.ORCA_NODE_REPL_EXTERNAL_MODULE) {
-    next.NODE_REPL_EXTERNAL_MODULE = env.ORCA_NODE_REPL_EXTERNAL_MODULE
+  if (env.APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE) {
+    next.NODE_REPL_EXTERNAL_MODULE = env.APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE
   }
   return next
 }

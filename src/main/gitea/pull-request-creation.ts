@@ -62,7 +62,7 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
       ok: false,
       code: 'auth_required',
       error:
-        'Create PR failed: Gitea is not authenticated. Next step: set ORCA_GITEA_TOKEN and configure your Gitea server URL in Settings > Integrations (or set ORCA_GITEA_API_BASE_URL).',
+        'Create PR failed: Gitea is not authenticated. Next step: set APIMES_STUDIO_GITEA_TOKEN and configure your Gitea server URL in Settings > Integrations (or set APIMES_STUDIO_GITEA_API_BASE_URL).',
       reason: 'auth_required'
     }
   }

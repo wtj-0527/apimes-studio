@@ -5,7 +5,7 @@ import type {
 import {
   agentSessionMcpServerDisplayName,
   agentSessionMcpShownStatus,
-  ORCA_MCP_SOURCE
+  APIMES_STUDIO_MCP_SOURCE
 } from '../../../../../src/shared/agent-session/view/agent-session-mcp-server-presentation'
 import type { Translate } from '../../../i18n/mobile-i18n'
 
@@ -50,7 +50,7 @@ export function mobileMcpServerStatusLine(server: AgentSessionMcpServer, t: Tran
       return t('chat.mcp.status.pending', 'Connecting…')
     case 'needs-auth':
       // Orca signs in to its own servers, from its MCP servers page.
-      return server.canSignIn || server.source === ORCA_MCP_SOURCE
+      return server.canSignIn || server.source === APIMES_STUDIO_MCP_SOURCE
         ? t('chat.mcp.status.needsAuth', 'Needs sign-in')
         : t('chat.mcp.status.needsAuthAfterSend', 'Needs sign-in. Send a message to sign in here.')
     case 'failed':

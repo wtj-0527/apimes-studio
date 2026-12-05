@@ -353,7 +353,7 @@ export function mobileWebAppBuildOptions(
       'process.env.EXPO_OS': '"web"',
       'process.env.EXPO_ROUTER_IMPORT_MODE': '"sync"',
       // Named on the page an older iPhone gets instead of the app.
-      'process.env.ORCA_IOS_MINIMUM': JSON.stringify(readMobileIosMinimum()),
+      'process.env.APIMES_STUDIO_IOS_MINIMUM': JSON.stringify(readMobileIosMinimum()),
       // Only a switch asked for: an off build stays byte-identical, and its switch reads off.
       ...turnedOnDarkBuildDefines()
     }

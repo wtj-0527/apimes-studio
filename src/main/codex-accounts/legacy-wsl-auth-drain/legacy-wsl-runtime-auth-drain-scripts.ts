@@ -14,7 +14,7 @@ import {
 import './legacy-wsl-runtime-auth-finalize-script'
 
 /** Inspect's first output, before any recovery: its absence after a wsl.exe failure means no guest ran. */
-export const INSPECT_STARTED_MARKER = 'ORCA_DRAIN_INSPECT_STARTED'
+export const INSPECT_STARTED_MARKER = 'APIMES_STUDIO_DRAIN_INSPECT_STARTED'
 
 export const INSPECT_LEGACY_AUTH_SCRIPT = `
 printf '%s\\n' '${INSPECT_STARTED_MARKER}'

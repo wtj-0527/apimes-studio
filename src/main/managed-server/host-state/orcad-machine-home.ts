@@ -75,7 +75,7 @@ export type OrcadMachineHomeProbe = {
   loginHomeInstalled: boolean
   /** Local disks cannot belong to another machine's live server. */
   homeOnLocalDisk: boolean
-  /** Raw ORCA_MACHINE_NAME; invalid names refuse rather than fall back silently. */
+  /** Raw APIMES_STUDIO_MACHINE_NAME; invalid names refuse rather than fall back silently. */
   machineName: string | null
 }
 
@@ -139,7 +139,7 @@ export function parseOrcadMachineHomeProbe(
     identity: orcadMachineIdentity(
       host,
       machineRaw.trim(),
-      hostnameLines.find((line) => line && !line.startsWith('ORCA_')) ?? ''
+      hostnameLines.find((line) => line && !line.startsWith('APIMES_STUDIO_')) ?? ''
     ),
     claim: parseClaimSection(claimRaw.trim()),
     dataRootOwners: ownersRaw

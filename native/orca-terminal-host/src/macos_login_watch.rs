@@ -146,9 +146,9 @@ pub fn run_macos_login_pam_probe() -> LoginProbeOutcome {
     use std::time::Instant;
 
     const EXPECT_PATH: &str = "/usr/bin/expect";
-    const MARKER: &str = "ORCA_LOGIN_PREFLIGHT_OK";
+    const MARKER: &str = "APIMES_STUDIO_LOGIN_PREFLIGHT_OK";
     const EXPECT_SCRIPT: &str = "log_user 1; \
-        spawn -noecho /usr/bin/login -flpq $env(ORCA_LOGIN_PROBE_USERNAME) /usr/bin/printf ORCA_LOGIN_PREFLIGHT_OK; \
+        spawn -noecho /usr/bin/login -flpq $env(APIMES_STUDIO_LOGIN_PROBE_USERNAME) /usr/bin/printf APIMES_STUDIO_LOGIN_PREFLIGHT_OK; \
         trap {catch {exec /bin/kill -KILL [exp_pid]}; exit 1} SIGTERM; \
         send \"\\004\"; expect eof; wait; exit 0";
 
@@ -165,7 +165,7 @@ pub fn run_macos_login_pam_probe() -> LoginProbeOutcome {
 
     let mut child = match Command::new(EXPECT_PATH)
         .args(["-c", EXPECT_SCRIPT])
-        .env("ORCA_LOGIN_PROBE_USERNAME", username)
+        .env("APIMES_STUDIO_LOGIN_PROBE_USERNAME", username)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

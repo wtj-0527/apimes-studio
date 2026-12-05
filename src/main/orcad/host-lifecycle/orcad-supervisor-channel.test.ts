@@ -89,8 +89,8 @@ describe('supervised server channel', () => {
   it('holds a candidate before the profile and before serving until its own cutover says so', async () => {
     const channel = await loadChannel()
     const { host, sent } = supervisedHost({
-      ORCA_SERVE_SUPERVISOR_IPC: '1',
-      ORCA_SERVE_CANDIDATE_TXN: TXN
+      APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1',
+      APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN
     })
     const taken = channel.takeOrcadSupervisorChannel(host)
     // Cleared so nothing this server launches inherits the supervisor.
@@ -102,7 +102,7 @@ describe('supervised server channel', () => {
     expect(await settled(armed)).toBe('resolved')
 
     const second = await loadChannel()
-    const next = supervisedHost({ ORCA_SERVE_SUPERVISOR_IPC: '1', ORCA_SERVE_CANDIDATE_TXN: TXN })
+    const next = supervisedHost({ APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1', APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN })
     second.takeOrcadSupervisorChannel(next.host)
     const { collect, readiness: committed } = commit(second)
     expect(await settled(committed)).toBe('pending')
@@ -123,7 +123,7 @@ describe('supervised server channel', () => {
     for (const lose of ['disconnect', 'stop', 'gone-before-start'] as const) {
       const channel = await loadChannel()
       const { host } = supervisedHost(
-        { ORCA_SERVE_SUPERVISOR_IPC: '1', ORCA_SERVE_CANDIDATE_TXN: TXN },
+        { APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1', APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN },
         lose !== 'gone-before-start'
       )
       const taken = channel.takeOrcadSupervisorChannel(host)
@@ -144,7 +144,7 @@ describe('supervised server channel', () => {
 
   it('stops a supervised server when its supervisor disconnects', async () => {
     const channel = await loadChannel()
-    const { host } = supervisedHost({ ORCA_SERVE_SUPERVISOR_IPC: '1' })
+    const { host } = supervisedHost({ APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1' })
     expect(channel.takeOrcadSupervisorChannel(host).owned).toBe(true)
     const { installOrcadShutdownSignals } = await import('./orcad-lifecycle')
     const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const

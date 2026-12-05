@@ -5,7 +5,7 @@ import type { MessageRow } from '../../../../orchestration/db/orchestration-reco
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
-import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { answerSenderRelayReport } from '../../../../orchestration/mailbox/senders/answer-sender-relay-report'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { deliverQuestionAnswer } from '../../../../orchestration/mailbox/questions/question-answer-delivery'
@@ -235,7 +235,7 @@ function refuseNewlyLegacyAttachedSender(
 ): void {
   const from = original.from_handle
   // Cheap first for a terminal handle; a session address names its terminal only through the resolver.
-  const session = from.startsWith(ORCA_SESSION_ADDRESS_PREFIX) || isOrcaSessionId(from)
+  const session = from.startsWith(APIMES_STUDIO_SESSION_ADDRESS_PREFIX) || isOrcaSessionId(from)
   if (!session && !legacyAttachmentRefusal(db, from, runtime.getLiveTerminalPaneKey(from))) {
     return
   }

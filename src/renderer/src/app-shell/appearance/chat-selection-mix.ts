@@ -48,7 +48,7 @@ export function chatSelectionMix(
 }
 
 // Keep in sync with --callout-note in main.css, which follows the chat's own scheme.
-const ORCA_LINK_BLUE = { light: '#0969da', dark: '#4493f8' } as const
+const APIMES_STUDIO_LINK_BLUE = { light: '#0969da', dark: '#4493f8' } as const
 
 let lastTerminalMix: { key: string; mix: number } | null = null
 
@@ -65,7 +65,7 @@ export function terminalChatSelectionMix(
   }
   const text = probe(colors.foreground)
   const canvas = probe(colors.background)
-  const hue = probe(ORCA_LINK_BLUE[chatBase])
+  const hue = probe(APIMES_STUDIO_LINK_BLUE[chatBase])
   const mixed =
     text && canvas && hue
       ? chatSelectionMixOver(text, canvas, hue, chatBase)

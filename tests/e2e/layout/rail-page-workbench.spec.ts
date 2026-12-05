@@ -539,7 +539,7 @@ test('Tasks switches provider controls within the same header and toolbar', asyn
   orcaPage
 }, info) => {
   await electronApp.evaluate(({ app, ipcMain }) => {
-    if (app.getPath('home') !== process.env.ORCA_E2E_HOME_DIR) {
+    if (app.getPath('home') !== process.env.APIMES_STUDIO_E2E_HOME_DIR) {
       throw new Error('Expected the isolated Electron profile')
     }
     ipcMain.removeHandler('jira:listFavouriteFilters')

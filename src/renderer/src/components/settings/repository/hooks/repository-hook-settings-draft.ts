@@ -38,7 +38,7 @@ export function getLocalHookFields(
           ),
       placeholder: t(
         'auto.components.settings.RepositoryHooksSection.a3fc966677',
-        '# e.g. pnpm install cp "$ORCA_ROOT_PATH/.env" "$ORCA_WORKTREE_PATH/.env"'
+        '# e.g. pnpm install cp "$APIMES_STUDIO_ROOT_PATH/.env" "$APIMES_STUDIO_WORKTREE_PATH/.env"'
       )
     },
     {
@@ -55,7 +55,7 @@ export function getLocalHookFields(
           ),
       placeholder: t(
         'auto.components.settings.RepositoryHooksSection.9b821fa19d',
-        '# e.g. echo "Cleaning up $ORCA_WORKSPACE_NAME"'
+        '# e.g. echo "Cleaning up $APIMES_STUDIO_WORKSPACE_NAME"'
       )
     }
   ]

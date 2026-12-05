@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
   CALLER_IDENTITY_ENV,
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV,
   SHARED_TOOL_PROCESS_BOT_FIELD,
   SHARED_TOOL_PROCESS_CLI_ENV,
   SHARED_TOOL_PROCESS_SESSION_FILES,
@@ -60,7 +60,7 @@ async function publishedBotSession(env: NodeJS.ProcessEnv): Promise<boolean> {
  *  so stale routing inherited from a shared gateway never points `orca` at another runtime. */
 async function applyPublishedSessionCliEnv(env: NodeJS.ProcessEnv, token: string): Promise<void> {
   const records = await readPublishedSessions(env)
-  const published = records.find((record) => record[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV] === token)
+  const published = records.find((record) => record[APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV] === token)
   if (!published) {
     return
   }
@@ -96,7 +96,7 @@ export async function adoptSessionToolCaller(
   env: NodeJS.ProcessEnv,
   trade: (token: string) => Promise<unknown>
 ): Promise<void> {
-  const token = env[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV]?.trim()
+  const token = env[APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV]?.trim()
   if (!token) {
     if (await publishedBotSession(env)) {
       throw new RuntimeClientError(

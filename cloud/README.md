@@ -20,7 +20,7 @@ the validation required before rolling out the updated images and host pins.
   desktop app, and the mobile app (frame shapes, close codes, admission budgets,
   splice state machine).
 - `apps/relay`: the relay server. The same image runs as a director or a cell
-  depending on `ORCA_RELAY_ROLE`.
+  depending on `APIMES_STUDIO_RELAY_ROLE`.
 - `apps/relay-fence-broker`: a private, IAM-only service that owns the durable
   mutation lease, the Terraform checkout, and the narrow Compute mutation used
   when a registered target is superseded. The workflow that calls it holds read
@@ -53,10 +53,10 @@ FCM notification messages are inherently collapsible while offline and have a
 small concurrent collapse-key budget, so every pending alert is not guaranteed.
 
 Storage follows the relay pattern: PostgreSQL in production, SQLite for tests
-and local development. Configure it with `ORCA_PUSH_PUBLIC_URL`, `ORCA_PUSH_FCM_PROJECT_ID`,
-`ORCA_PUSH_DATABASE_URL`, the three APNs variables (`ORCA_PUSH_APNS_KEY`,
-`ORCA_PUSH_APNS_KEY_ID`, `ORCA_PUSH_APPLE_TEAM_ID`, all three or none), and
-optionally `ORCA_PUSH_APNS_TOPIC`. The FCM credential comes from
+and local development. Configure it with `APIMES_STUDIO_PUSH_PUBLIC_URL`, `APIMES_STUDIO_PUSH_FCM_PROJECT_ID`,
+`APIMES_STUDIO_PUSH_DATABASE_URL`, the three APNs variables (`APIMES_STUDIO_PUSH_APNS_KEY`,
+`APIMES_STUDIO_PUSH_APNS_KEY_ID`, `APIMES_STUDIO_PUSH_APPLE_TEAM_ID`, all three or none), and
+optionally `APIMES_STUDIO_PUSH_APNS_TOPIC`. The FCM credential comes from
 the runtime service account, so no key material is configured for Android. See
 [push gateway operations](https://github.com/stablyai/orca-cloud/blob/main/cloud/docs/push-gateway.md) for deployment and recovery.
 
@@ -84,17 +84,17 @@ pnpm test
 ```
 
 `pnpm test` runs the SQLite-backed suites. Tests that need PostgreSQL run only
-when `ORCA_RELAY_TEST_POSTGRES_URL` points at a disposable PostgreSQL 16 or 17
+when `APIMES_STUDIO_RELAY_TEST_POSTGRES_URL` points at a disposable PostgreSQL 16 or 17
 database, for example:
 
 ```sh
 docker run --rm -d --name orca-relay-pg -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_DB=orca_relay_test -p 55440:5432 postgres:16-alpine
-ORCA_RELAY_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55440/orca_relay_test \
+APIMES_STUDIO_RELAY_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55440/orca_relay_test \
   pnpm --filter @orca-cloud/relay test
 docker rm -f orca-relay-pg
 ```
 
 Configuration is read from environment variables validated in
-`apps/relay/src/config.ts`. `ORCA_RELAY_ASSIGNMENT_SIGNING_KEY` (at least 32
+`apps/relay/src/config.ts`. `APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY` (at least 32
 bytes) is the only required value; everything else has a local default.

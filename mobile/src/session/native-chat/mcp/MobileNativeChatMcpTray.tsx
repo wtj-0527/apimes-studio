@@ -5,7 +5,7 @@ import type { BotToolProblem } from '../../../../../src/shared/bot-tools'
 import { createAgentSessionMcpPanelHook } from '../../../../../src/shared/agent-session/view/use-agent-session-mcp-panel'
 import {
   newMcpProblemsRequestId,
-  ORCA_MCP_SOURCE,
+  APIMES_STUDIO_MCP_SOURCE,
   uncheckedOrcaMcpServerIds,
   withOrcaMcpProblems
 } from '../../../../../src/shared/agent-session/view/agent-session-mcp-server-presentation'
@@ -139,7 +139,7 @@ function McpTrayContent({ panel }: { panel: MobileStructuredMcpPanel }) {
         agentLabel={panel.agentLabel}
         listMaxHeight={Math.round(
           visibleHeight *
-            (servers.some((server) => server.source === ORCA_MCP_SOURCE)
+            (servers.some((server) => server.source === APIMES_STUDIO_MCP_SOURCE)
               ? LIST_SHARE_WITH_ORCA
               : LIST_SHARE)
         )}

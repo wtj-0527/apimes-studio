@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 async function runRead(flags: Record<string, string>, result: unknown, cwd = tmpdir()) {
-  vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+  vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
   const printed: string[] = []
   vi.spyOn(console, 'log').mockImplementation((line: string) => printed.push(line))
   const calls: unknown[] = []

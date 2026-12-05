@@ -1,4 +1,4 @@
-import { ORCA_ORCHESTRATION_WAIT_COMMAND } from '../../../shared/cli/orca-cli-invocations'
+import { APIMES_STUDIO_ORCHESTRATION_WAIT_COMMAND } from '../../../shared/cli/orca-cli-invocations'
 import type {
   AgentChildWorkKind,
   AgentChildWorkOperation,
@@ -58,7 +58,7 @@ export function claudeChildWorkObservation(
     : task.awaitsAgents
       ? {
           toolName: 'Bash',
-          input: ORCA_ORCHESTRATION_WAIT_COMMAND,
+          input: APIMES_STUDIO_ORCHESTRATION_WAIT_COMMAND,
           basis: 'reported',
           observedAt
         }

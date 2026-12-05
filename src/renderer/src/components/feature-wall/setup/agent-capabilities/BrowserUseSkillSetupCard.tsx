@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import { APIMES_STUDIO_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { BROWSER_USE_ENABLED_STORAGE_KEY } from '@/lib/browser/browser-use-setup-state'
 import type { InstalledAgentSkillState } from '@/hooks/skills/discovery/useInstalledAgentSkills'
 import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
@@ -7,14 +7,14 @@ import { AgentSkillSetupPanel } from '@/components/skills/setup/AgentSkillSetupP
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
 
 export function BrowserUseSkillSetupCard(props: {
   compact?: boolean
   skill: InstalledAgentSkillState
 }): JSX.Element | null {
   const t = useTranslate()
-  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const blocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse)
   const { compact, skill } = props
   const activeSkillRuntime = useActiveProjectSkillRuntime()
   if (blocked) {
@@ -37,7 +37,7 @@ export function BrowserUseSkillSetupCard(props: {
         'auto.components.feature.wall.BrowserUseSkillSetupCard.cbc45022d4',
         "Enables agents to navigate and verify pages in Orca's browser."
       )}
-      skillNames={[ORCA_CLI_SKILL_NAME]}
+      skillNames={[APIMES_STUDIO_CLI_SKILL_NAME]}
       installed={skill.installed}
       loading={skill.loading}
       error={activeSkillRuntime.installDisabledReason ?? skill.error}
@@ -45,7 +45,7 @@ export function BrowserUseSkillSetupCard(props: {
       onBeforeInstall={handleBeforeInstall}
       showRecheckWhenInstalled={false}
       onRecheck={skill.refresh}
-      freshnessSkillName={activeSkillRuntime.canUseSkillFreshness ? ORCA_CLI_SKILL_NAME : undefined}
+      freshnessSkillName={activeSkillRuntime.canUseSkillFreshness ? APIMES_STUDIO_CLI_SKILL_NAME : undefined}
     />
   )
 
