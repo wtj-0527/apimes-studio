@@ -1,5 +1,6 @@
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -18,7 +19,26 @@ import { migrateLegacyOmpOverlayState } from './legacy-omp-overlay-migration'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
 
 const PI_AGENT_SUBDIR = 'agent'
-export const ORCA_MANAGED_EXTENSION_MARKER = '@orca-managed-pi-extension'
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio's extension files and marker carry its name.
+// Files an earlier build wrote under Orca's names (with Orca's marker) go, so Pi loads each once.
+const [OWN_MARKER, LEGACY_MARKER] = orcaFileNames('@orca-managed-pi-extension')
+export const ORCA_MANAGED_EXTENSION_MARKER = OWN_MARKER
+const LEGACY_EXTENSION_FILES = LEGACY_MARKER
+  ? ['orca-titlebar-spinner.ts', 'orca-prefill.ts', 'orca-agent-status.ts']
+  : []
+
+function removeLegacyExtensions(extensionsDir: string): void {
+  for (const name of LEGACY_EXTENSION_FILES) {
+    const path = join(extensionsDir, name)
+    try {
+      if (LEGACY_MARKER && readFileSync(path, 'utf8').includes(LEGACY_MARKER)) {
+        rmSync(path, { force: true })
+      }
+    } catch {
+      // Absent or unreadable: nothing of this app's to take away.
+    }
+  }
+}
 const OMP_MANAGED_STATUS_EXTENSION_DIR = 'omp-managed-status-extension'
 
 type ManagedExtensionWriteResult = 'written' | 'skipped-user-owned' | 'failed'
@@ -127,6 +147,7 @@ export class PiTitlebarExtensionService {
     } catch {
       return { sourceAgentDir }
     }
+    removeLegacyExtensions(extensionsDir)
 
     if (kind !== 'prime-agent') {
       this.writeManagedExtension(

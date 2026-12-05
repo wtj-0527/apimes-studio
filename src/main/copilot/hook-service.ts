@@ -31,6 +31,7 @@ import {
   getManagedScriptPath
 } from './copilot-managed-script'
 import { installCopilotHooksRemote } from './copilot-remote-hook-install'
+import { copilotHookFileName, removeLegacyCopilotHooks } from './copilot-legacy-hook-file'
 
 function getCopilotHome(): string {
   const fromEnv = process.env.COPILOT_HOME?.trim()
@@ -38,7 +39,7 @@ function getCopilotHome(): string {
 }
 
 function getConfigPath(): string {
-  return join(getCopilotHome(), 'hooks', 'orca.json')
+  return join(getCopilotHome(), 'hooks', copilotHookFileName())
 }
 
 export class CopilotHookService {
@@ -56,7 +57,7 @@ export class CopilotHookService {
         state: 'error',
         configPath,
         managedHooksPresent: false,
-        detail: 'Could not parse Copilot hooks/orca.json'
+        detail: `Could not parse Copilot hooks/${copilotHookFileName()}`
       }
     }
 
@@ -124,7 +125,7 @@ export class CopilotHookService {
         configPath,
         managedHooksPresent: false,
         failureKind,
-        detail: 'Could not parse Copilot hooks/orca.json'
+        detail: `Could not parse Copilot hooks/${copilotHookFileName()}`
       }
     }
 
@@ -158,6 +159,7 @@ export class CopilotHookService {
     config.hooks = nextHooks
     writeManagedScript(scriptPath, getManagedScript())
     writeHooksJson(configPath, config)
+    removeLegacyCopilotHooks(getCopilotHome())
     return this.getStatus()
   }
 
@@ -166,6 +168,7 @@ export class CopilotHookService {
   }
 
   remove(): AgentHookInstallStatus {
+    removeLegacyCopilotHooks(getCopilotHome())
     const configPath = getConfigPath()
     if (!existsSync(configPath)) {
       return this.getStatus()
@@ -177,7 +180,7 @@ export class CopilotHookService {
         state: 'error',
         configPath,
         managedHooksPresent: false,
-        detail: 'Could not parse Copilot hooks/orca.json'
+        detail: `Could not parse Copilot hooks/${copilotHookFileName()}`
       }
     }
 

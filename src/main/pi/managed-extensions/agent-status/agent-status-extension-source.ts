@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 import { getPiAgentStatusPostQueueSourceLines } from './agent-status-post-queue-source'
 // Pi has no settings hook surface; install a self-contained extension that posts through the pane's Orca endpoint.
 import type { PiAgentKind } from '../../../../shared/agent-launch/catalog/pi-agent-kind'
@@ -6,7 +7,7 @@ import { getPiAgentStatusRuntimeDetectionSourceLines } from './agent-status-runt
 import { getPiAgentStatusWslCurlSourceLines } from './agent-status-wsl-curl-source'
 import { getPiSubagentSnapshotSourceLines } from './agent-status-subagent-roster-source'
 
-export const ORCA_PI_AGENT_STATUS_EXTENSION_FILE = 'orca-agent-status.ts'
+export const ORCA_PI_AGENT_STATUS_EXTENSION_FILE = orcaFileName('orca-agent-status.ts')
 
 /** Self-contained source runs inside Pi-family agents without Orca module imports. */
 export function getPiAgentStatusExtensionSource(kind: PiAgentKind = 'pi'): string {

@@ -13,6 +13,7 @@ import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/ma
 import { COPILOT_EVENTS, getPosixManagedCommand } from './copilot-managed-hook-definitions'
 import { getManagedScript } from './copilot-managed-script'
 import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { copilotHookFileName } from './copilot-legacy-hook-file'
 
 function getRemoteManagedHookDefinition(command: string): HookDefinition {
   return { type: 'command', bash: command, timeoutSec: 5 }
@@ -23,7 +24,7 @@ export async function installCopilotHooksRemote(
   remoteHome: string
 ): Promise<AgentHookInstallStatus> {
   const home = remoteHome.replace(/\/$/, '')
-  const remoteConfigPath = `${home}/.copilot/hooks/orca.json`
+  const remoteConfigPath = `${home}/.copilot/hooks/${copilotHookFileName()}`
   const remoteScriptPath = `${home}/${orcaHomeDirName()}/agent-hooks/copilot-hook.sh`
 
   try {
@@ -34,7 +35,7 @@ export async function installCopilotHooksRemote(
         state: 'error',
         configPath: remoteConfigPath,
         managedHooksPresent: false,
-        detail: 'Could not parse remote Copilot hooks/orca.json'
+        detail: `Could not parse remote Copilot hooks/${copilotHookFileName()}`
       }
     }
 

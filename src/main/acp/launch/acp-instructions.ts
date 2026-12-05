@@ -18,6 +18,7 @@ import {
   writeOpenCodeInstructionsConfigDir
 } from '../../opencode/opencode-instructions-config-dir'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { orcaFileName, orcaFileNames } from '../../../shared/branding/mes-machine-names'
 
 /** What a launch adds so the agent's own system prompt carries the instructions. */
 export type AcpInstructionsLaunch = {
@@ -164,7 +165,9 @@ export const deliverAppendSystemPromptInstructions = givenEachStart(async ({ fil
 
 // Kiro keeps steering sent on `session/new` with the session, so a reopen keeps the preamble it began with.
 export const deliverKiroInstructions = keptWithSession(async ({ text }) => ({
-  sessionMeta: { kiro: { steering: [{ name: 'orca', inclusion: 'always', content: text }] } }
+  sessionMeta: {
+    kiro: { steering: [{ name: orcaFileName('orca'), inclusion: 'always', content: text }] }
+  }
 }))
 
 // Droid rebuilds its system prompt at every start from the file each launch passes.
@@ -211,7 +214,12 @@ export const deliverQwenCodeInstructions = givenEachStart(async ({ text, cwd }) 
 // Cline rebuilds its system prompt from the folder's rules at every start, reopens included
 // (checked live on 3.0.75); `.cline/rules` sits beside the user's own `.clinerules`.
 export const deliverClineInstructions = givenEachStart(async ({ text, cwd }) => {
-  await writeFolderContextFile(cwd, join('.cline', 'rules', 'orca.md'), 'Cline', text)
+  const [own, legacy] = orcaFileNames('orca.md')
+  // Mes fork layer: the file an earlier build wrote under Orca's name goes, so Cline reads one.
+  if (legacy) {
+    await removeFolderContextFile(cwd, join('.cline', 'rules', legacy), 'Cline')
+  }
+  await writeFolderContextFile(cwd, join('.cline', 'rules', own), 'Cline', text)
   return {}
 })
 
@@ -234,7 +242,7 @@ export const deliverCodeBuddyInstructions = givenEachStart(async ({ text, cwd })
 // Only an instructions file applies at once: an AGENTS.md there counts as nested and loads on demand.
 export const deliverCopilotInstructions = givenEachStart(async ({ text, folder, env }) => {
   const dir = await folder(
-    join('.github', 'instructions', 'orca.instructions.md'),
+    join('.github', 'instructions', orcaFileName('orca.instructions.md')),
     `---\napplyTo: "**"\n---\n${text}\n`
   )
   // The list is comma-separated, so a folder with a comma in its path would silently go unread.
@@ -251,10 +259,12 @@ export const deliverDshInstructions = givenEachStart(async ({ text, emptyFolder 
   const dir = await emptyFolder()
   const release = () => rm(dir, { recursive: true, force: true }).catch(() => undefined)
   try {
-    const pluginPath = join(dir, 'orca-instructions.mjs')
-    const patchPath = join(dir, 'orca-instructions.patch.json')
-    const plugin = `export const inject = ['systemPrompt']\nexport function apply(ctx) {\n  ctx.systemPrompt.section({ name: 'orca-instructions', order: 900, text: ${JSON.stringify(text)}, interpolate: false })\n}\n`
-    const patch = JSON.stringify([{ insert: [{ id: 'orca-instructions', name: pluginPath }] }])
+    const pluginPath = join(dir, orcaFileName('orca-instructions.mjs'))
+    const patchPath = join(dir, orcaFileName('orca-instructions.patch.json'))
+    const plugin = `export const inject = ['systemPrompt']\nexport function apply(ctx) {\n  ctx.systemPrompt.section({ name: '${orcaFileName('orca-instructions')}', order: 900, text: ${JSON.stringify(text)}, interpolate: false })\n}\n`
+    const patch = JSON.stringify([
+      { insert: [{ id: orcaFileName('orca-instructions'), name: pluginPath }] }
+    ])
     await writeFile(pluginPath, plugin, { mode: 0o600 })
     await writeFile(patchPath, patch, { mode: 0o600 })
     return { args: ['--patch', patchPath], release }

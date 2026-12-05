@@ -9,6 +9,7 @@ import { ORCA_OPENCODE_PLUGIN_FILE } from '../../opencode/status-hooks/overlay-d
 import { ORCA_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
 import { ORCA_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
 import { ORCA_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
+import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
 
 /** OpenCode and Pi load Orca's status code as plugin files, outside the hook registry. */
 export type PluginHookAgent = 'opencode' | 'pi' | 'omp' | 'prime-agent'
@@ -21,12 +22,18 @@ type Locations = { homeDir?: string; openCodeConfigDir?: string }
 
 // Every generated OpenCode plugin reads Orca's hook endpoint variables.
 const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
-const PI_MARKER = '@orca-managed-pi-extension'
+// Mes fork layer: Orca's names are listed too, for files an earlier APIMes Studio build wrote.
+const PI_MARKERS = orcaFileNames('@orca-managed-pi-extension')
 const OPENCODE_PLUGIN_FILES = [ORCA_OPENCODE_PLUGIN_FILE, 'orca-opencode2-status.js']
 const PI_EXTENSION_FILES = [
-  ORCA_PI_EXTENSION_FILE,
-  ORCA_PI_PREFILL_EXTENSION_FILE,
-  ORCA_PI_AGENT_STATUS_EXTENSION_FILE
+  ...new Set([
+    ORCA_PI_EXTENSION_FILE,
+    ORCA_PI_PREFILL_EXTENSION_FILE,
+    ORCA_PI_AGENT_STATUS_EXTENSION_FILE,
+    'orca-titlebar-spinner.ts',
+    'orca-prefill.ts',
+    'orca-agent-status.ts'
+  ])
 ]
 const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = [
   { agent: 'pi', dir: '.pi' },
@@ -34,15 +41,16 @@ const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = [
   { agent: 'prime-agent', dir: '.prime' }
 ]
 
-async function hasMarker(path: string, marker: string): Promise<boolean> {
+async function hasMarker(path: string, marker: string | readonly string[]): Promise<boolean> {
   try {
-    return (await readFile(path, 'utf8')).includes(marker)
+    const text = await readFile(path, 'utf8')
+    return typeof marker === 'string' ? text.includes(marker) : marker.some((m) => text.includes(m))
   } catch {
     return false
   }
 }
 
-async function withMarker(paths: string[], marker: string): Promise<string[]> {
+async function withMarker(paths: string[], marker: string | readonly string[]): Promise<string[]> {
   const marked = await Promise.all(paths.map((path) => hasMarker(path, marker)))
   return paths.filter((_, index) => marked[index])
 }
@@ -68,7 +76,7 @@ export async function findPluginHookFiles(locations: Locations = {}): Promise<Pl
       agent,
       paths: await withMarker(
         PI_EXTENSION_FILES.map((file) => join(home, dir, 'agent', 'extensions', file)),
-        PI_MARKER
+        PI_MARKERS
       )
     }))
   ])

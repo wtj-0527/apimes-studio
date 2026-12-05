@@ -16,13 +16,19 @@ import {
   probeRecentClaudeCliVersion
 } from '../cli-capabilities/claude-hook-event-versions'
 import type { ClaudeCodeTheme } from './claude-code-theme'
+import { applyMesBrand } from '../../../shared/branding/mes-brand'
+import { orcaFileName, orcaFileNames } from '../../../shared/branding/mes-machine-names'
 import {
   readClaudeThemeOwnership,
   withClaudeThemeOwnership,
   type ClaudeThemeOwnership
 } from './claude-code-theme-ownership'
 
-const THEME_SETTING = 'custom:orca'
+// Mes fork layer (docs/mes/FORK.md): the theme is `custom:apimes-studio` in APIMes Studio. Builds
+// before the rename selected `custom:orca`; that selection is still this app's, and moves over.
+const [THEME_NAME, LEGACY_THEME_NAME] = orcaFileNames('orca')
+const THEME_SETTING = `custom:${THEME_NAME}`
+const LEGACY_THEME_SETTING = LEGACY_THEME_NAME ? `custom:${LEGACY_THEME_NAME}` : undefined
 // Why only these: colorblind and ANSI-only themes, and the user's own custom ones, were picked on purpose.
 const REPLACEABLE_THEMES = new Set(['dark', 'light', 'auto'])
 
@@ -30,14 +36,34 @@ export type ClaudeCodeThemeSyncTarget =
   | { enabled: true; theme: ClaudeCodeTheme }
   | { enabled: false; terminalBase: string }
 
-function themeFilePath(configDir: string): string {
-  return join(configDir, 'themes', 'orca.json')
+function themeFilePath(configDir: string, name = THEME_NAME): string {
+  return join(configDir, 'themes', `${name}.json`)
+}
+
+/** Whether settings.json selects this app's theme, under its name or the one it had before. */
+function selectsOwnTheme(theme: unknown): boolean {
+  return (
+    theme === THEME_SETTING ||
+    (LEGACY_THEME_SETTING !== undefined && theme === LEGACY_THEME_SETTING)
+  )
+}
+
+/** An earlier build's `custom:orca` selection moves to the current name, and its file goes. */
+async function moveLegacyTheme(configDir: string, settingsPath: string): Promise<void> {
+  if (!LEGACY_THEME_NAME) {
+    return
+  }
+  const settings = readHooksJson(settingsPath)
+  if (settings?.theme === LEGACY_THEME_SETTING) {
+    writeHooksJson(settingsPath, { ...settings, theme: THEME_SETTING })
+  }
+  await rm(themeFilePath(configDir, LEGACY_THEME_NAME), { force: true })
 }
 
 /** Atomic so Claude Code's theme watcher never reads a half-written file. */
 export async function replaceFile(path: string, content: string): Promise<void> {
   // Why not .json: Claude Code only loads .json files, so it never sees the temp file as a theme.
-  const tmp = join(dirname(path), `.orca-${randomUUID()}.tmp`)
+  const tmp = join(dirname(path), `.${orcaFileName('orca')}-${randomUUID()}.tmp`)
   try {
     await writeFile(tmp, content, 'utf-8')
     await rename(tmp, path)
@@ -99,6 +125,10 @@ async function applyToConfigDir(
       return
     }
     if (entry) {
+      if (settings.theme === LEGACY_THEME_SETTING) {
+        await moveLegacyTheme(configDir, settingsPath)
+        return
+      }
       if (settings.theme !== THEME_SETTING) {
         await save({ ...entry, userChangedTheme: true })
       }
@@ -138,7 +168,7 @@ function releasedTheme(previousTheme: string | null, terminalBase: string): Clau
   // Claude Code's own default is dark; `auto` follows the terminal background.
   const base =
     previousTheme === null ? 'dark' : previousTheme === 'auto' ? terminalBase : previousTheme
-  return { name: 'Orca', base, overrides: {} }
+  return { name: applyMesBrand('Orca'), base, overrides: {} }
 }
 
 /** Writes the replaced theme back into settings.json; the theme to show running sessions, if it reverted. */
@@ -156,7 +186,7 @@ function revertSettings(
   if (entry.userChangedTheme) {
     return { restored: true }
   }
-  if (settings.theme !== THEME_SETTING) {
+  if (!selectsOwnTheme(settings.theme)) {
     // Already reverted by a pass whose theme-file write failed; that write is still owed.
     const reverted = settings.theme === (entry.previousTheme ?? undefined)
     return reverted ? { restored: true, previousTheme: entry.previousTheme } : { restored: true }
