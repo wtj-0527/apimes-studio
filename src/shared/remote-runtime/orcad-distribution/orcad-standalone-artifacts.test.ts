@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS,
-  ORCAD_RIPGREP_LICENSE_ARTIFACTS,
-  ORCAD_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS,
+  APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   orcadRipgrepArtifact,
   orcadTemplateCommonFilenames,
   orcadTemplatePackagedRipgrep
@@ -20,7 +20,8 @@ function rootWorkerEntries(filenames: string[]): string[] {
 it('standalone slots ship exactly the Node slots’ worker entries', () => {
   const nodeWorkers = rootWorkerEntries(orcadTemplateCommonFilenames([])).filter(
     // The compiled orcad binary replaces the launcher and server bundles.
-    (name) => name !== ORCAD_LAUNCHER_FILENAME && name !== ORCAD_SERVER_ENTRY_FILENAME
+    (name) =>
+      name !== APIMES_DAEMON_LAUNCHER_FILENAME && name !== APIMES_DAEMON_SERVER_ENTRY_FILENAME
   )
   expect(rootWorkerEntries(orcadStandaloneTemplateCommonFilenames([]))).toEqual(nodeWorkers)
 })
@@ -32,7 +33,7 @@ it('standalone slots list exactly the staged ripgrep license files', () => {
     orcadStandaloneTemplateCommonFilenames([]).filter((name) =>
       name.startsWith('ripgrep/licenses/')
     )
-  ).toEqual([...ORCAD_RIPGREP_LICENSE_ARTIFACTS])
+  ).toEqual([...APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS])
 })
 
 // Same staging, same risk: the list used to declare native-chat-visuals/*.png files
@@ -42,7 +43,7 @@ it('standalone slots list exactly the staged native-chat-visuals files', () => {
     orcadStandaloneTemplateCommonFilenames([]).filter((name) =>
       name.startsWith('native-chat-visuals/')
     )
-  ).toEqual([...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS])
+  ).toEqual([...APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS])
 })
 
 // Desktop packaging deduplicates ripgrep in every template; a schema-6 standalone

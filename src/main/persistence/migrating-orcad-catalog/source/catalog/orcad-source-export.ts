@@ -1,6 +1,6 @@
 // Export copies of relay-hosted SSH state without mutating source rows.
 import {
-  ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES,
+  APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES,
   type OrcadMigrationTerminalScrollbackSnapshot
 } from '../../../../../shared/orcad-migration/orcad-migration-scrollback'
 import type {
@@ -127,7 +127,7 @@ export class OrcadSourceExportPersistence {
         refs.has(ref)
       ),
       offset,
-      length: ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES,
+      length: APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES,
       storage: runtime.terminalScrollbackSnapshotStorage
     })
   }

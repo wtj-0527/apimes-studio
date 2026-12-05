@@ -14,9 +14,9 @@ import { orcadManagedStopRequestPath } from './orcad-managed-stop-request'
 import { prepareOrcadManagedStop } from './orcad-managed-stop-admission'
 import { installOrcadStopRequestListeners } from './orcad-stop-request-listener'
 import {
-  ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS,
-  ORCAD_SHUTDOWN_DEADLINE_MS,
-  ORCAD_STOP_COMPLETION_BUDGET_MS
+  APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS,
+  APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
+  APIMES_DAEMON_STOP_COMPLETION_BUDGET_MS
 } from './orcad-stop-deadlines'
 import { installOrcadShutdownSignals } from '../orcad-lifecycle'
 import { retireOrcadDaemonIfIdle } from '../../daemon/orcad-daemon-retirement'
@@ -93,7 +93,7 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
       async () => {
         stopCalled = true
       },
-      ORCAD_SHUTDOWN_DEADLINE_MS,
+      APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
       { exit: (code) => exits.push(code) }
     )
 
@@ -116,7 +116,7 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
                     () => {},
                     signal
                   ),
-                deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+                deadlineMs: APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS
               }
             : undefined
         ),
@@ -140,13 +140,13 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
       expect(stopCalled).toBe(false)
       expect(observedSignal?.aborted).toBe(false)
 
-      await vi.advanceTimersByTimeAsync(ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS)
+      await vi.advanceTimersByTimeAsync(APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS)
       expect(observedSignal?.aborted).toBe(true)
       expect(stopCalled).toBe(true)
       expect(exits).toEqual([0])
-      expect(ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS + ORCAD_SHUTDOWN_DEADLINE_MS).toBeLessThan(
-        ORCAD_STOP_COMPLETION_BUDGET_MS
-      )
+      expect(
+        APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS + APIMES_DAEMON_SHUTDOWN_DEADLINE_MS
+      ).toBeLessThan(APIMES_DAEMON_STOP_COMPLETION_BUDGET_MS)
 
       lateRetire.resolve({ retirement: 'retired', liveSessions: 0, reason: null })
       await Promise.resolve()
@@ -166,7 +166,7 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
     let retracted = false
     const requestShutdown = installOrcadShutdownSignals(
       () => new Promise<void>(() => {}),
-      ORCAD_SHUTDOWN_DEADLINE_MS,
+      APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
       { exit: (code) => exits.push(code) }
     )
 
@@ -178,14 +178,14 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
       0,
       {
         run: () => new Promise<void>(() => {}),
-        deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+        deadlineMs: APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS
       }
     )
     expect(started).toBe(true)
     expect(requestShutdown('SIGTERM')).toBe(false)
 
     await vi.advanceTimersByTimeAsync(
-      ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS + ORCAD_SHUTDOWN_DEADLINE_MS
+      APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS + APIMES_DAEMON_SHUTDOWN_DEADLINE_MS
     )
     expect(retracted).toBe(true)
     expect(exits).toEqual([1])
@@ -197,7 +197,7 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
     let retracted = false
     const requestShutdown = installOrcadShutdownSignals(
       () => new Promise<void>(() => {}),
-      ORCAD_SHUTDOWN_DEADLINE_MS,
+      APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
       { exit: (code) => exits.push(code) }
     )
 
@@ -210,12 +210,12 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
         0,
         {
           run: async () => {},
-          deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+          deadlineMs: APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS
         }
       )
     ).toBe(true)
 
-    await vi.advanceTimersByTimeAsync(ORCAD_SHUTDOWN_DEADLINE_MS)
+    await vi.advanceTimersByTimeAsync(APIMES_DAEMON_SHUTDOWN_DEADLINE_MS)
     expect(retracted).toBe(true)
     expect(exits).toEqual([1])
   })

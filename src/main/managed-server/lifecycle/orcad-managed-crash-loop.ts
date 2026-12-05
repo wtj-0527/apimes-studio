@@ -10,10 +10,10 @@ import { orcadSlotDir, type OrcadSlotOptions } from '../activation/orcad-recover
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
-import { ORCAD_LOG_FILENAME } from '../install/orcad-remote-host-support'
+import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
 import { withOrcadLogTail } from '../install/orcad-remote-log-tail'
 import { readBoundedOrcadRemoteRecord } from '../install/orcad-remote-record-file'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { MAX_ORCAD_LOCK_BYTES } from '../../orcad/instance-lock/orcad-instance-lock-reclaim'
 import { ManagedOrcadEventWindow } from './orcad-managed-event-window'
 import { wakeStoppedManagedOrcad } from './orcad-managed-wake'
@@ -289,7 +289,7 @@ async function latchedRunEndedWithoutCrash(
   try {
     const lock = await readBoundedOrcadRemoteRecord(
       slot,
-      joinRemotePath(slot.host, slot.userDataDir, ORCAD_LOCK_FILE_NAME),
+      joinRemotePath(slot.host, slot.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME),
       MAX_ORCAD_LOCK_BYTES
     )
     return lock.state === 'absent'
@@ -312,7 +312,7 @@ async function crashLoopDetail(
   const withLastFailure = (message: string): string =>
     lastFailure ? `${message}\nLast failed start: ${lastFailure}` : message
   let detail = withLastFailure(
-    crashLoopMessage(hostLabel, `the active server's ${ORCAD_LOG_FILENAME}`)
+    crashLoopMessage(hostLabel, `the active server's ${APIMES_DAEMON_LOG_FILENAME}`)
   )
   try {
     const active = (await readOrcadActivationRecord(slot)).active
@@ -320,7 +320,7 @@ async function crashLoopDetail(
       const slotDir = orcadSlotDir(slot, active)
       const message = crashLoopMessage(
         hostLabel,
-        joinRemotePath(slot.host, slotDir, ORCAD_LOG_FILENAME)
+        joinRemotePath(slot.host, slotDir, APIMES_DAEMON_LOG_FILENAME)
       )
       // The log is appended across launches, so its tail still holds the last run's error.
       detail = await withOrcadLogTail(slot, slotDir, withLastFailure(message))

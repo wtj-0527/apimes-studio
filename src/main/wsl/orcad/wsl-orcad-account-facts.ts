@@ -10,7 +10,7 @@ const USER_MARKER = '__ORCA_WSL_USER__ '
 const KEY_MARKER = '__ORCA_WSL_KEY__ '
 const PEER_MARKER = '__ORCA_WSL_PEER__ '
 // Every managed orcad's argv names its entry this way; the probe's own argv runs as this account.
-const ORCAD_ARGV = '/orcad.js --json --bind '
+const APIMES_DAEMON_ARGV = '/orcad.js --json --bind '
 
 /** Test seam: where the probe reads the process list. */
 type FactsSources = { processes: string }
@@ -22,7 +22,7 @@ export function wslAccountFactsCommand(
   return [
     `_orca_me=$(id -u); printf '${USER_MARKER}%s %s\\n' "$_orca_me" "$(id -un 2>/dev/null)";`,
     `printf '${KEY_MARKER}%s\\n' "$(${orcadPublicKeyCommand('$HOME')})";`,
-    `_orca_peer=$(${sources.processes} | awk -v me="$_orca_me" '$1 != me && index($0, "${ORCAD_ARGV}") { print $1; exit }');`,
+    `_orca_peer=$(${sources.processes} | awk -v me="$_orca_me" '$1 != me && index($0, "${APIMES_DAEMON_ARGV}") { print $1; exit }');`,
     `printf '${PEER_MARKER}%s %s\\n' "$_orca_peer" "$([ -n "$_orca_peer" ] && getent passwd "$_orca_peer" | cut -d: -f1)"`
   ].join(' ')
 }

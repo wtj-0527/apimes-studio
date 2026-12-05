@@ -7,7 +7,7 @@ import { delimiter, isAbsolute, join } from 'node:path'
 import { readPosixProcessRow } from '../provider-process/provider-process-row-read'
 import { readWindowsProcessCreationTime } from '../windows/windows-process-table'
 
-export const RELEASE_USERS_DIRECTORY = '.orca-users'
+export const RELEASE_USERS_DIRECTORY = '.apimes-studio-users'
 /** A record being written, named for the writing process: `.staged-<writer pid>-<id>`. */
 export const STAGED_RECORD = '.staged-'
 // Written last when a release is published (managed-runtime-release.ts).

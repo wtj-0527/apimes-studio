@@ -81,7 +81,7 @@ export const RuntimeSshAccessOperationSchema = lazyZodSchema(() =>
 
 export type RuntimeSshAccessOperation = z.infer<typeof RuntimeSshAccessOperationSchema>
 
-/** The fields shipped builds read and rewrite in orca-environments.json. */
+/** The fields shipped builds read and rewrite in apimes-studio-environments.json. */
 export const PersistedRuntimeEnvironmentSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
@@ -126,7 +126,7 @@ export function getPreferredLoopbackRuntimePort(environment: {
   }
 }
 
-/** Overlay sidecar-only state; never persist these fields in orca-environments.json, which shipped builds strip on rewrite. */
+/** Overlay sidecar-only state; never persist these fields in apimes-studio-environments.json, which shipped builds strip on rewrite. */
 export const KnownRuntimeEnvironmentSchema = lazyZodSchema(() =>
   PersistedRuntimeEnvironmentSchema.extend({
     sshAccess: RuntimeSshAccessLinkSchema.optional(),

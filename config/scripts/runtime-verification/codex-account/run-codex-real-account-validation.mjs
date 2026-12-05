@@ -128,7 +128,7 @@ async function seedCompletedProfile(layout) {
     ui: { contextualToursAutoEligible: false, projectOrderManualDefaultNoticeDismissed: true }
   }
   await writeFile(
-    path.join(layout.userDataDir, 'orca-data.json'),
+    path.join(layout.userDataDir, 'apimes-studio-data.json'),
     `${JSON.stringify(profile, null, 2)}\n`
   )
 }

@@ -1,4 +1,4 @@
-import { ORCAD_MIGRATION_SSH_RELAY_SOURCE_KIND } from '../../../shared/orcad-migration/orcad-migration-source-kind'
+import { APIMES_DAEMON_MIGRATION_SSH_RELAY_SOURCE_KIND } from '../../../shared/orcad-migration/orcad-migration-source-kind'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import { collectOrcadMigrationSourceCatalog } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-catalog'
 import type { Store } from '../../persistence/loading-store/store'
@@ -58,7 +58,7 @@ export function createSshRelayMigrationSource(
   const { userDataPath, store, target } = deps
   return {
     ...sshRelayMigrationCutoverPort(deps),
-    kind: ORCAD_MIGRATION_SSH_RELAY_SOURCE_KIND,
+    kind: APIMES_DAEMON_MIGRATION_SSH_RELAY_SOURCE_KIND,
     journalKey: target.id,
     collectCatalog: () => collectOrcadMigrationSourceCatalog(store, target),
     exportManifest: (options = {}) =>

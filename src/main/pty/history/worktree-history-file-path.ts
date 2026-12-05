@@ -14,7 +14,7 @@ const APIMES_STUDIO_MINTED_HISTFILE = new RegExp(
     // Desktop WSL retains this tail after translation to /mnt/<drive>/... .
     `terminal-history-wsl/[^/]+/${WORKTREE_HASH}/${HISTORY_FILE}` +
     '|' +
-    // Relay: ~/.orca-remote/terminal-history/<hash>-<file>
+    // Relay: ~/.apimes-studio-remote/terminal-history/<hash>-<file>
     `${escapeForRegExp(orcaRemoteDirName())}/terminal-history/${WORKTREE_HASH}-${HISTORY_FILE}` +
     ')$'
 )

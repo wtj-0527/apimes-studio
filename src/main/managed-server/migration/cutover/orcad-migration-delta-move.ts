@@ -1,6 +1,6 @@
 /** Journal only additions made after conversion to the same server; retain the full journal chain and source rows. Stage conflicts leave the changed mark and source intact; uncertain outcomes keep the journal for resume. */
 import {
-  ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION,
+  APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION,
   type OrcadMigrationSourceCutover
 } from '../../../../shared/orcad-migration/orcad-migration-source-cutover'
 import type { OrcadDeltaMoveResult } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
@@ -116,7 +116,7 @@ function journalDelta(
 ): OrcadMigrationSourceCutover {
   const timestamp = now().toISOString()
   const cutover: OrcadMigrationSourceCutover = {
-    version: ORCAD_MIGRATION_SOURCE_CUTOVER_VERSION,
+    version: APIMES_DAEMON_MIGRATION_SOURCE_CUTOVER_VERSION,
     migrationId: plan.manifest.migrationId,
     phase: 'source-fenced',
     startedAt: timestamp,

@@ -5,7 +5,7 @@ import type { Automation } from '../../../../shared/automations/automation-defin
 import { isRetainedOrcadMigrationSourceCutover } from '../../../../shared/orcad-migration/orcad-migration-source-cutover'
 import { parsePairingCode } from '../../../../shared/remote-runtime/pairing/pairing'
 import {
-  ORCAD_MIGRATION_DESTINATION_UNSUPPORTED,
+  APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED,
   sendSupportedMigrationRequest,
   type CatalogRequestOptions
 } from '../../../managed-server/migration/catalog/orcad-migration-request'
@@ -134,7 +134,10 @@ export async function enableRemoteOrcadAutomation(
     )
     return updated.ok
   } catch (error) {
-    if (error instanceof Error && error.message === ORCAD_MIGRATION_DESTINATION_UNSUPPORTED) {
+    if (
+      error instanceof Error &&
+      error.message === APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED
+    ) {
       return false
     }
     throw error

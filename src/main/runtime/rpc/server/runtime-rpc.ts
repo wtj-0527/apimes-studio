@@ -3,8 +3,8 @@ import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import {
-  ORCAD_IDLE_STOP_CLOSE_CODE,
-  ORCAD_IDLE_STOP_CLOSE_REASON
+  APIMES_DAEMON_IDLE_STOP_CLOSE_CODE,
+  APIMES_DAEMON_IDLE_STOP_CLOSE_REASON
 } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-stop-signal'
 
 export type RuntimeRpcClientActivity = {
@@ -47,8 +47,8 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
     this.idleStopFenced = true
     const clean = this.clientRequestsInFlight === 0
     this.mobileSocketWiring?.closeAllConnections(
-      clean ? ORCAD_IDLE_STOP_CLOSE_CODE : 1012,
-      clean ? ORCAD_IDLE_STOP_CLOSE_REASON : 'orcad stopping'
+      clean ? APIMES_DAEMON_IDLE_STOP_CLOSE_CODE : 1012,
+      clean ? APIMES_DAEMON_IDLE_STOP_CLOSE_REASON : 'orcad stopping'
     )
   }
 

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import {
   formatServeRuntimeSelection,
-  ORCAD_LOCAL_SERVE_SELECTION_FLAGS as FLAGS
+  APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS
 } from '../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import { selectServeRuntime } from './serve-startup/orcad-local-serve-selection'
 import { pruneDesktopOrcadArtifactCache } from './artifact-slots/orcad-artifact-cache-retention'

@@ -1,5 +1,5 @@
 /** Before first activation, rule out hand-started orcad/headless owners of the data root. Live, unreadable or unexpected PID records defer to avoid concurrent owners. */
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { PRIMARY_RUNTIME_METADATA_FILE } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { selectOrcadSlotRuntimeCommand } from '../install/orcad-remote-runtime'
@@ -27,7 +27,7 @@ export function initialOrcadActivationAdmissionCommand(
     // Windows has no O_NOFOLLOW; the host script refuses links by lstat instead.
     return orcadWindowsSlotOpCommand(host, remoteInstallDir, 'owner-admission', [userDataDir])
   }
-  const owners = [ORCAD_LOCK_FILE_NAME, PRIMARY_RUNTIME_METADATA_FILE].map((name) => ({
+  const owners = [APIMES_DAEMON_LOCK_FILE_NAME, PRIMARY_RUNTIME_METADATA_FILE].map((name) => ({
     name,
     path: joinRemotePath(host, userDataDir, name)
   }))

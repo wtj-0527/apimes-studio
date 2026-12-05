@@ -191,7 +191,7 @@
       "todoTests": 5,
       "scope": "Historical affected-domain Node unit coverage from the preceding integration; not the current revision or whole repository unit suite",
       "command": "APIMES_STUDIO_BACKGROUND_LAUNCH=1 node node_modules/vitest/vitest.mjs run --config config/vitest.config.ts --maxWorkers=4 src/main/claude-usage src/main/codex-usage src/main/usage src/shared/native-chat src/main/native-chat src/renderer/src/components/native-chat src/main/runtime/orchestration/structured-worker-journal-archive.test.ts src/main/runtime/rpc/methods/native-chat-ssh-transcript.test.ts",
-      "log": "/tmp/orca-perf-2-hardening-domain-tests-node.log",
+      "log": "/tmp/apimes-studio-perf-2-hardening-domain-tests-node.log",
       "sourceCommit": "38598a51c5069a116a17eda3a35365761181be6e"
     },
     "historicalPerformanceContracts": {

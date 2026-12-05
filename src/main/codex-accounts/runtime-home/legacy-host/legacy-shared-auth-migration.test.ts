@@ -218,7 +218,7 @@ function createFixture() {
     createAccount(accountId: string, providerAccountId: string, auth: string) {
       const managedHomePath = join(managedAccountsRoot, accountId, 'home')
       mkdirSync(managedHomePath, { recursive: true })
-      writeFileSync(join(managedHomePath, '.orca-managed-home'), `${accountId}\n`, 'utf-8')
+      writeFileSync(join(managedHomePath, '.apimes-studio-managed-home'), `${accountId}\n`, 'utf-8')
       writeFileSync(join(managedHomePath, 'auth.json'), auth, 'utf-8')
       return createAccount(accountId, providerAccountId, managedHomePath)
     },

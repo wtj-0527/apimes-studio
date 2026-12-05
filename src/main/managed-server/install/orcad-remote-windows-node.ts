@@ -1,10 +1,10 @@
 // SSH DefaultShell may be cmd.exe or PowerShell; commands must parse identically in both.
 import { currentOrcadFence } from '../activation/orcad-activation-fence-scope'
-import { ORCAD_WINDOWS_FENCE_ARG } from '../host-state/orcad-windows-host-fence-ops'
+import { APIMES_DAEMON_WINDOWS_FENCE_ARG } from '../host-state/orcad-windows-host-fence-ops'
 import {
-  ORCAD_NODE_RUNTIME_DIR_PREFIX,
-  ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE,
-  ORCAD_RUNTIMES_DIRNAME
+  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
+  APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE,
+  APIMES_DAEMON_RUNTIMES_DIRNAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   pinnedNodeRuntimeAsset,
@@ -23,11 +23,11 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 import { quotePowerShellLiteral as powerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
-import { ORCAD_WINDOWS_COMMAND_LINE_UNSAFE_CODE } from '../../orcad/diagnostics/orcad-host-unavailable'
+import { APIMES_DAEMON_WINDOWS_COMMAND_LINE_UNSAFE_CODE } from '../../orcad/diagnostics/orcad-host-unavailable'
 import {
-  ORCAD_WINDOWS_HOST_SCRIPT,
-  ORCAD_WINDOWS_HOST_SCRIPT_FILENAME,
-  ORCAD_WINDOWS_HOST_SCRIPT_PRESENT,
+  APIMES_DAEMON_WINDOWS_HOST_SCRIPT,
+  APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME,
+  APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT,
   type OrcadWindowsHostOp
 } from '../host-state/orcad-windows-host-script'
 
@@ -38,7 +38,7 @@ const BARE_ARGUMENT = /^[A-Za-z-][A-Za-z0-9._:+=/\\-]*$/u
 const UNQUOTABLE = /["%$`\r\n\u201C\u201D\u201E\u2018\u2019\u201A\u201B]/u
 
 export class OrcadWindowsCommandLineError extends Error {
-  readonly code = ORCAD_WINDOWS_COMMAND_LINE_UNSAFE_CODE
+  readonly code = APIMES_DAEMON_WINDOWS_COMMAND_LINE_UNSAFE_CODE
   constructor(value: string) {
     super(
       `Orca cannot pass ${JSON.stringify(value)} to node.exe on this Windows host: it contains ` +
@@ -92,14 +92,14 @@ export function orcadWindowsPinnedNodePath(host: RemoteHostPlatform, baseDir: st
   return joinRemotePath(
     host,
     baseDir,
-    ORCAD_RUNTIMES_DIRNAME,
-    `${ORCAD_NODE_RUNTIME_DIR_PREFIX}${pinnedNodeRuntimeAsset(target).executableSha256}`,
-    ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE
+    APIMES_DAEMON_RUNTIMES_DIRNAME,
+    `${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}${pinnedNodeRuntimeAsset(target).executableSha256}`,
+    APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE
   )
 }
 
 function orcadWindowsHostScriptPath(host: RemoteHostPlatform, baseDir: string): string {
-  return joinRemotePath(host, baseDir, ORCAD_WINDOWS_HOST_SCRIPT_FILENAME)
+  return joinRemotePath(host, baseDir, APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME)
 }
 
 export function orcadWindowsHostOpCommand(
@@ -111,7 +111,7 @@ export function orcadWindowsHostOpCommand(
   const fence = currentOrcadFence()
   return orcadWindowsNodeCommandLine(orcadWindowsPinnedNodePath(host, baseDir), [
     orcadWindowsHostScriptPath(host, baseDir),
-    ...(fence ? [ORCAD_WINDOWS_FENCE_ARG, fence.lockDir, fence.token] : []),
+    ...(fence ? [APIMES_DAEMON_WINDOWS_FENCE_ARG, fence.lockDir, fence.token] : []),
     op,
     ...args
   ])
@@ -168,11 +168,11 @@ export async function installOrcadWindowsHostScript(
       }
       return ''
     })
-    return answer.trim().split(/\r?\n/u).at(-1) === ORCAD_WINDOWS_HOST_SCRIPT_PRESENT
+    return answer.trim().split(/\r?\n/u).at(-1) === APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT
   }
   if (!(await runOp(scriptPath, 'script-present', []))) {
     const partial = `${scriptPath}.${randomUUID()}.partial`
-    await target.conn.writeFile(partial, ORCAD_WINDOWS_HOST_SCRIPT, {
+    await target.conn.writeFile(partial, APIMES_DAEMON_WINDOWS_HOST_SCRIPT, {
       hostPlatform: target.host,
       signal: target.signal
     })

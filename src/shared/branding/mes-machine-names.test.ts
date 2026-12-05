@@ -25,7 +25,7 @@ describe('machine folder names', () => {
   it('stay Orca’s for upstream suites', () => {
     setMesUpstreamTestMode(true)
     expect([orcaHomeDirName(), orcaRemoteDirName(), orcaShareDirName(), orcaUserDirName()]).toEqual(
-      ['.orca', '.orca-remote', 'orca', 'orca']
+      ['.orca', '.apimes-studio-remote', 'orca', 'orca']
     )
   })
 
@@ -35,7 +35,7 @@ describe('machine folder names', () => {
   })
 
   it('show in copy that names the folders', () => {
-    expect(applyMesBrand('Check orcad.log under ~/.orca-remote/server.')).toBe(
+    expect(applyMesBrand('Check orcad.log under ~/.apimes-studio-remote/server.')).toBe(
       'Check orcad.log under ~/.apimes-studio-remote/server.'
     )
     expect(applyMesBrand('A bot lives in ~/.orca/bots.')).toBe(

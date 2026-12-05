@@ -8,7 +8,7 @@ import type {
   OrcadManagedStopResult
 } from '../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
-  ORCAD_RECOVERY_CHANGED_STATE_CODE,
+  APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
   isOrcadUncountedTerminalsDeferral
 } from '../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { MANAGED_SERVER_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/host-runtime-capabilities'
@@ -196,7 +196,9 @@ export const MANAGED_SERVER_HANDLERS: Record<string, CommandHandler> = {
           ? `Recovered ${result.environment.name} (${result.resolution}); active version ${result.activeVersion ?? 'none'}.`
           : 'Nothing to recover.',
       (result) =>
-        !acceptChangedState && 'code' in result && result.code === ORCAD_RECOVERY_CHANGED_STATE_CODE
+        !acceptChangedState &&
+        'code' in result &&
+        result.code === APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE
           ? 'To restore it from the CLI, re-run with --accept-changed-state --yes.'
           : null
     )

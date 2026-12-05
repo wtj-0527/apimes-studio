@@ -1,6 +1,6 @@
 import {
-  ORCAD_UPDATE_ADMISSION_FENCE_MS,
-  ORCAD_UPDATE_ADMISSION_STOP_BY_MS,
+  APIMES_DAEMON_UPDATE_ADMISSION_FENCE_MS,
+  APIMES_DAEMON_UPDATE_ADMISSION_STOP_BY_MS,
   type OrcadTerminalCensus,
   UNVERIFIABLE_ORCAD_TERMINAL_CENSUS
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
@@ -19,7 +19,7 @@ export function updateTerminalCounts(
   return {
     countFirst: () => count(release),
     recountCensus: () =>
-      count({ ...release, closeAdmissionForMs: ORCAD_UPDATE_ADMISSION_FENCE_MS }),
+      count({ ...release, closeAdmissionForMs: APIMES_DAEMON_UPDATE_ADMISSION_FENCE_MS }),
     releaseIncumbentAdmission: async () => {
       await count({ closeAdmissionForMs: 0 })
     }
@@ -47,7 +47,7 @@ export async function runFencedStop<Stopped, Refused>(
   fence: FencedStop<Stopped, Refused>
 ): Promise<{ refused: Refused } | { stopped: Stopped }> {
   // Start the deadline before recount so it expires before the server's admission fence.
-  const stopBy = fence.now() + ORCAD_UPDATE_ADMISSION_STOP_BY_MS
+  const stopBy = fence.now() + APIMES_DAEMON_UPDATE_ADMISSION_STOP_BY_MS
   const reopen = (): Promise<void> => fence.releaseIncumbentAdmission().catch(() => {})
   const refusal = fence.refuse(
     await fence.recountCensus().catch(() => UNVERIFIABLE_ORCAD_TERMINAL_CENSUS)

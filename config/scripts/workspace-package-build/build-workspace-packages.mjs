@@ -64,7 +64,7 @@ function describeOutputs(packageDir) {
 }
 
 function stampPath(packageDir) {
-  return join(packageDir, 'node_modules', '.cache', 'orca-dist-stamp.json')
+  return join(packageDir, 'node_modules', '.cache', 'apimes-studio-dist-stamp.json')
 }
 
 export function isPackageBuildCurrent(packageDir, inputs) {

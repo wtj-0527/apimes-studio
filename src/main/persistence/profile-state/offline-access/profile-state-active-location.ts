@@ -11,7 +11,7 @@ export function getActiveProfileStateLocation(
   userDataPath: string,
   selectedProfileId?: string
 ): ProfileStateOfflineLocation | undefined {
-  const indexPath = join(userDataPath, 'orca-profile-index.json')
+  const indexPath = join(userDataPath, 'apimes-studio-profile-index.json')
   const candidates = [indexPath, `${indexPath}.bak`].filter(existsSync)
   if (candidates.length === 0) {
     return undefined

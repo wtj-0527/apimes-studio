@@ -13,12 +13,15 @@ import {
 } from '../../ssh/remote-exec/remote-exec-command'
 import type { OrcadHostTransport } from './orcad-host-transport'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { ORCAD_INSTALL_MODEL, ORCAD_STANDALONE_INSTALL_MODEL } from './remote-install-model'
+import {
+  APIMES_DAEMON_INSTALL_MODEL,
+  APIMES_DAEMON_STANDALONE_INSTALL_MODEL
+} from './remote-install-model'
 import { acquireInstallLock, type InstallLockWait } from './remote-install-lock'
 import { INSTALL_LOCK_FENCE_EXIT_CODE } from './remote-install-lock-holder-commands'
 import type { InstallLockHolder } from './remote-install-lock-holder'
 import { holdInstallLock } from './orcad-wsl-install-lock'
-import { ORCAD_FENCE_OWNER_FILENAME } from '../activation/orcad-activation-fence-scope'
+import { APIMES_DAEMON_FENCE_OWNER_FILENAME } from '../activation/orcad-activation-fence-scope'
 import { forgetHeldOrcadFence, rememberHeldOrcadFence } from '../activation/orcad-held-fence-tokens'
 import { exitedOwnLockProof } from '../activation/orcad-exited-own-lock'
 import { orcadWindowsBaseDir } from './orcad-remote-windows-node'
@@ -95,7 +98,9 @@ export async function installOrcadBundle(
     // Existing Node slot bytes are unusable without their referenced runtime.
     await ensureNode()
   }
-  const slotModel = isStandaloneSlot ? ORCAD_STANDALONE_INSTALL_MODEL : ORCAD_INSTALL_MODEL
+  const slotModel = isStandaloneSlot
+    ? APIMES_DAEMON_STANDALONE_INSTALL_MODEL
+    : APIMES_DAEMON_INSTALL_MODEL
   const requiredArtifacts = options.requiredArtifacts
   const installModel = requiredArtifacts
     ? { ...slotModel, requiredArtifacts: () => [...requiredArtifacts] }
@@ -109,7 +114,7 @@ export async function installOrcadBundle(
   }
   // Persist the token so a relaunch can prove ownership of an interrupted upload lock.
   const token = randomUUID()
-  const owner = { fileName: ORCAD_FENCE_OWNER_FILENAME, token }
+  const owner = { fileName: APIMES_DAEMON_FENCE_OWNER_FILENAME, token }
   rememberHeldOrcadFence(token)
   let waited = false
   const lockOptions = {
@@ -174,7 +179,7 @@ export async function installOrcadBundle(
     await writeRemoteInstallFile(
       conn,
       options.host,
-      joinRemotePath(options.host, remoteDir, ORCAD_INSTALL_MODEL.versionFilename),
+      joinRemotePath(options.host, remoteDir, APIMES_DAEMON_INSTALL_MODEL.versionFilename),
       fullVersion,
       { signal }
     )

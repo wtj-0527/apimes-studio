@@ -5,7 +5,7 @@ import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import type { Automation } from '../automations/automation-definition'
 import type { AutomationRun } from '../automations/history/automation-run'
 import { getAutomationRunRepoId } from '../automations/history/automation-run-identity'
-import { ORCAD_MIGRATION_BLOB_KIND_CONTRACTS } from './orcad-migration-blob-transfer'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from './orcad-migration-blob-transfer'
 import type { OrcadMigrationAutomationRunHistoryRef } from './orcad-migration-manifest'
 import {
   assertUnique,
@@ -58,7 +58,7 @@ export function parseOrcadMigrationAutomationRunHistoryRef(
     typeof byteLength !== 'number' ||
     !Number.isSafeInteger(byteLength) ||
     byteLength < 1 ||
-    byteLength > ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
+    byteLength > APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
   ) {
     throw new Error('orcad_migration_dormant_automation_run_history_invalid')
   }

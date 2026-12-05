@@ -3,14 +3,14 @@ import type { WslOrcadLaunch, WslOrcadDeployOptions } from './wsl-orcad-launch-c
 /** D1/D2b/D8 reuse SSH installation, activation journals/fences and admission over wsl.exe. C5 pairs through the reported loopback port. */
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
-import { ORCAD_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import type { ServeReadiness } from '../../server/serve-readiness'
 
 import { recoverInterruptedOrcadActivation } from '../../managed-server/activation/orcad-activation-recovery'
 import { readOrcadActivationRecord } from '../../managed-server/activation/orcad-activation-record-store'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
-import { ORCAD_ACTIVATION_POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
+import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE as POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
 import { orcadBoundPort } from '../../managed-server/lifecycle/orcad-managed-bound-port'
 import {
   isForceableOrcadDeferral,
@@ -106,7 +106,7 @@ async function launchOverTransport(
   const { connectState, launchIdentity } = first
   let context = first.context
   const hints = wslOrcadConnectStateHints(connectState, context.activationRecord)
-  const slot = managedOrcadSlot(context, ORCAD_MANAGED_REMOTE_PORT, signal)
+  const slot = managedOrcadSlot(context, APIMES_DAEMON_MANAGED_REMOTE_PORT, signal)
   const recovery = await recoverInterruptedOrcadActivation(slot, connectState ?? undefined)
   if (recovery.outcome === 'pending' || recovery.outcome === 'refused') {
     throw new Error(recovery.reason)
@@ -218,8 +218,7 @@ async function launchOverTransport(
       code: await wslOrcadDeferralCode(slot, deployed, appVersion),
       reason: deployed.reason,
       incumbentVersion,
-      forceable:
-        isForceableOrcadDeferral(deployed) || deployed.code === ORCAD_ACTIVATION_POLICY_REFUSED_CODE
+      forceable: isForceableOrcadDeferral(deployed) || deployed.code === POLICY_REFUSED_CODE
     }
     // Live-terminal deferrals keep the incumbent serving until Update/Force.
     if (
@@ -309,7 +308,7 @@ async function launchOverTransport(
       outcome: 'ready',
       distro: name,
       distroId: await distroId,
-      port: orcadBoundPort(serving.readiness) ?? ORCAD_MANAGED_REMOTE_PORT,
+      port: orcadBoundPort(serving.readiness) ?? APIMES_DAEMON_MANAGED_REMOTE_PORT,
       fullVersion: serving.fullVersion,
       pid,
       readiness: serving.readiness,

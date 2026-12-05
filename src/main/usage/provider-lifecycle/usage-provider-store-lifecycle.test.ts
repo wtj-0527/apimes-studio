@@ -176,9 +176,12 @@ describe('createUsageService lazy store loading', () => {
         lastScanError: null
       }
     }
-    writeFileSync(join(dir, 'orca-claude-usage.json'), serializeClaudeUsageReport(claudeState))
     writeFileSync(
-      join(dir, 'orca-codex-usage.json'),
+      join(dir, 'apimes-studio-claude-usage.json'),
+      serializeClaudeUsageReport(claudeState)
+    )
+    writeFileSync(
+      join(dir, 'apimes-studio-codex-usage.json'),
       JSON.stringify({
         schemaVersion: 7,
         worktreeFingerprint: null,
@@ -193,8 +196,8 @@ describe('createUsageService lazy store loading', () => {
         }
       })
     )
-    writeFileSync(join(dir, 'orca-opencode-usage.json'), '{}')
-    writeFileSync(join(dir, 'orca-muse-usage.json'), '{}')
+    writeFileSync(join(dir, 'apimes-studio-opencode-usage.json'), '{}')
+    writeFileSync(join(dir, 'apimes-studio-muse-usage.json'), '{}')
 
     const service = createUsageService(createTestUsageStoreHost({ userDataPath: dir }))
     await service.ready
@@ -216,17 +219,17 @@ describe('createUsageService lazy store loading', () => {
       status: 'unavailable',
       unavailableReason: 'usage_not_enabled'
     })
-    expect(fsCalls.reads).toEqual([join(dir, 'orca-codex-usage.json')])
+    expect(fsCalls.reads).toEqual([join(dir, 'apimes-studio-codex-usage.json')])
 
     const claudeScanState = await service.invoke('claudeUsage:getScanState', undefined, false)
     expect(claudeScanState).toMatchObject({ enabled: true, lastScanCompletedAt: 20 })
     expect(fsCalls.reads).toEqual([
-      join(dir, 'orca-codex-usage.json'),
-      join(dir, 'orca-claude-usage.json')
+      join(dir, 'apimes-studio-codex-usage.json'),
+      join(dir, 'apimes-studio-claude-usage.json')
     ])
 
     await service.stop()
-    expect(fsCalls.stats).not.toContain(join(dir, 'orca-opencode-usage.json'))
-    expect(fsCalls.stats).not.toContain(join(dir, 'orca-muse-usage.json'))
+    expect(fsCalls.stats).not.toContain(join(dir, 'apimes-studio-opencode-usage.json'))
+    expect(fsCalls.stats).not.toContain(join(dir, 'apimes-studio-muse-usage.json'))
   })
 })

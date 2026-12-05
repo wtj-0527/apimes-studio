@@ -2,7 +2,7 @@ import { FISH_CWD_REPORT_BLOCK } from '../../../shared/shell/fish-cwd-report'
 import { SHELL_STARTUP_FEATURE_ENV } from './shell-startup-features'
 import { POSIX_SHELL_STARTUP_COMMAND_ENV } from './posix-shell-startup-command'
 
-export const ZSH_WRAPPER_DIR_MARKER_FILE = '.orca-shell-wrapper'
+export const ZSH_WRAPPER_DIR_MARKER_FILE = '.apimes-studio-shell-wrapper'
 
 export const ZSH_WRAPPER_DIR_MARKER_CONTENT = `# Orca-generated zsh startup wrapper directory.
 # Its presence is how Orca recognises its own wrapper dir instead of treating it

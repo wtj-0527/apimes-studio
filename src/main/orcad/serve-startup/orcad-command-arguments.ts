@@ -1,19 +1,19 @@
 import type { OrcadOptions } from './orcad-start-contract'
 import { DEFAULT_WS_PORT } from '../../runtime/rpc/server/runtime-rpc-pairing-types'
-import { ORCAD_LOOPBACK_BIND_HOST } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-bind-address'
+import { APIMES_DAEMON_LOOPBACK_BIND_HOST } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-bind-address'
 import { getServeOptionValidationError } from '../../../shared/remote-runtime/serve-supervisor/serve-option-validation'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { WEB_CLIENT_INDEX_FILENAME } from '../../../shared/web-client/bundled-web-client-root'
 
-export const ORCAD_USAGE = `orcad — the Orca runtime served without Electron.
+export const APIMES_DAEMON_USAGE = `orcad — the Orca runtime served without Electron.
 
 Usage: orcad [options]
 
 Options:
   --port <n>               WebSocket port, 0-65535; 0 picks a free port.
                            Defaults to ${DEFAULT_WS_PORT}, with a fallback if unavailable.
-  --bind <ip>              Literal IP to bind (default ${ORCAD_LOOPBACK_BIND_HOST}, local only).
+  --bind <ip>              Literal IP to bind (default ${APIMES_DAEMON_LOOPBACK_BIND_HOST}, local only).
                            Use an SSH port-forward or a network IP for remote access.
   --pairing-address <addr> Address advertised in pairing offers when different
                            from the bind address (for example, a public hostname).

@@ -29,8 +29,8 @@ import {
   readOrcadManagedStopRequest
 } from './orcad-managed-stop-request'
 import {
-  ORCAD_STOP_COMPLETION_POLL_ATTEMPTS,
-  ORCAD_STOP_COMPLETION_POLL_MS
+  APIMES_DAEMON_STOP_COMPLETION_POLL_ATTEMPTS,
+  APIMES_DAEMON_STOP_COMPLETION_POLL_MS
 } from './orcad-stop-deadlines'
 
 type OrcadProcessProbe = (pid: number) => 'alive' | 'missing' | 'unverifiable'
@@ -96,7 +96,7 @@ export async function completeOrcadManagedStop(
   options: OrcadManagedStopCompletionOptions = {}
 ): Promise<OrcadManagedStopVerdict> {
   const request = OrcadManagedStopRequestSchema.parse(input)
-  const attempts = options.attempts ?? ORCAD_STOP_COMPLETION_POLL_ATTEMPTS
+  const attempts = options.attempts ?? APIMES_DAEMON_STOP_COMPLETION_POLL_ATTEMPTS
   if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 240) {
     throw new Error('orcad_managed_stop_invalid_attempts')
   }
@@ -129,7 +129,7 @@ export async function completeOrcadManagedStop(
     return 'live'
   }
   for (let attempt = 0; attempt < attempts; attempt++) {
-    await (options.sleep ?? (() => delay(ORCAD_STOP_COMPLETION_POLL_MS)))()
+    await (options.sleep ?? (() => delay(APIMES_DAEMON_STOP_COMPLETION_POLL_MS)))()
     verdict = await observeInstance(request.instance, recorded, options)
     if (verdict !== 'live') {
       return verdict === 'exited' ? completed() : verdict

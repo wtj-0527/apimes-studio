@@ -7,7 +7,7 @@ import type { OrcadRemoteContext } from '../../managed-server/install/orcad-remo
 import { orcadLivenessProbeCommand } from '../../managed-server/install/orcad-remote-launch'
 import { readOrcadReadinessNowCommand } from '../../managed-server/install/orcad-remote-readiness-wait'
 import { execOrcadRemote } from '../../managed-server/install/orcad-remote-runtime-control'
-import { ORCAD_PID_FILENAME } from '../../managed-server/install/orcad-remote-host-support'
+import { APIMES_DAEMON_PID_FILENAME } from '../../managed-server/install/orcad-remote-host-support'
 import { managedOrcadInstallDir } from '../../managed-server/lifecycle/orcad-managed-runtime-context'
 import {
   activeOrcadReadinessFromOutput,
@@ -17,7 +17,7 @@ import {
 import { computeLocalOrcadBuildHash } from '../../managed-server/install/orcad-local-build-hash'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import { ORCAD_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 
@@ -35,7 +35,11 @@ type WslContext = OrcadRemoteContext<OrcadHostTarget>
 
 function pidFile(context: WslContext, fullVersion: string): string {
   return quotePosixShell(
-    joinRemotePath(context.host, managedOrcadInstallDir(context, fullVersion), ORCAD_PID_FILENAME)
+    joinRemotePath(
+      context.host,
+      managedOrcadInstallDir(context, fullVersion),
+      APIMES_DAEMON_PID_FILENAME
+    )
   )
 }
 
@@ -52,7 +56,7 @@ function launchModeCommand(context: WslContext, fullVersion: string): string {
     `orcad_lp=$(cat ${pidFile(context, fullVersion)} 2>/dev/null); case "$orcad_lp" in "" | *[!0-9]*) ;; ` +
     `*) orcad_le=$(tr '\\0' '\\n' 2>/dev/null < "/proc/$orcad_lp/environ"); ` +
     `if [ -n "$orcad_le" ]; then if printf '%s\\n' "$orcad_le" | ` +
-    `grep -qx ${quotePosixShell(`${ORCAD_WSL_HOST_ENV}=1`)}; then echo ${WSL_HOST_LAUNCH}; ` +
+    `grep -qx ${quotePosixShell(`${APIMES_DAEMON_WSL_HOST_ENV}=1`)}; then echo ${WSL_HOST_LAUNCH}; ` +
     `else echo ${OTHER_LAUNCH}; fi; fi;; esac`
   )
 }

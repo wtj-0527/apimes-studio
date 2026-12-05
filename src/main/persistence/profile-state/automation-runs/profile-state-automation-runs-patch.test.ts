@@ -431,7 +431,7 @@ describe('automation runs keyed row patches', () => {
     const appDir = makeTempDir('orca-auto-patch-durability-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
-    const dataFile = join(appDir, 'orca-data.json')
+    const dataFile = join(appDir, 'apimes-studio-data.json')
     const profileId = 'durability-test'
 
     const initial = buildProfileStateCutoverFixture(appDir)
@@ -566,7 +566,7 @@ describe('automation runs keyed row patches', () => {
     const appDir = makeTempDir('orca-auto-patch-legacy-dup-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
-    const dataFile = join(appDir, 'orca-data.json')
+    const dataFile = join(appDir, 'apimes-studio-data.json')
     const profileId = 'legacy-dup-test'
 
     const initial = buildProfileStateCutoverFixture(appDir)
@@ -680,7 +680,7 @@ describe('automation runs keyed row patches', () => {
     const appDir = makeTempDir('orca-auto-patch-nonstring-id-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
-    const dataFile = join(appDir, 'orca-data.json')
+    const dataFile = join(appDir, 'apimes-studio-data.json')
     const profileId = 'nonstring-id-test'
 
     const initial = buildProfileStateCutoverFixture(appDir)

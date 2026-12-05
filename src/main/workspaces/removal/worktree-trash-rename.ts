@@ -6,15 +6,11 @@ import { differentCheckoutAtPathError } from '../../../shared/worktree/removal/r
 import { getErrorCode } from '../../git/worktrees/worktree-operation-options'
 import { getPathOps } from './worktree-removal-home-guard'
 import { readCheckoutMarkerState } from './worktree-removal-gitdir-identity'
-import {
-  escapeForRegExp,
-  orcaFileName,
-  orcaFileNames
-} from '../../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: `.apimes-studio-trash-*` in APIMes Studio; sweeps still take an earlier build's
-// `.orca-trash-*` (mes-machine-names.ts).
-const TRASH_PREFIXES = orcaFileNames('.orca-trash-')
+// `.apimes-studio-trash-*` (mes-machine-names.ts).
+const TRASH_PREFIXES = ['.apimes-studio-trash-', '.orca-trash-']
 export const WORKTREE_TRASH_SIBLING_PREFIX = TRASH_PREFIXES[0]
 export const WORKTREE_TRASH_SIBLING_PATTERN = new RegExp(
   `^(?:${TRASH_PREFIXES.map(escapeForRegExp).join('|')})[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
@@ -128,7 +124,7 @@ export async function renameDirectoryToWorktreeTrash(
         return null
       }
     } catch (error) {
-      // A replacement slipped in right before rename; move it back or out of `.orca-trash-*` so sweep can never delete it.
+      // A replacement slipped in right before rename; move it back or out of `.apimes-studio-trash-*` so sweep can never delete it.
       const restored = await rename(hostTrash, hostSource).then(
         () => true,
         () => false

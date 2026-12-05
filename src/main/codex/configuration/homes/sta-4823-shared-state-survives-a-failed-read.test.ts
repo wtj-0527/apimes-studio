@@ -131,7 +131,8 @@ let runtimeHomePath: string
 let previousUserDataPath: string | undefined
 
 const systemHome = (): string => join(fakeHomeDir, '.codex')
-const baselinePath = (): string => join(runtimeHomePath, '.orca-config-settings-baseline.json')
+const baselinePath = (): string =>
+  join(runtimeHomePath, '.apimes-studio-config-settings-baseline.json')
 
 beforeEach(() => {
   denials.reset()

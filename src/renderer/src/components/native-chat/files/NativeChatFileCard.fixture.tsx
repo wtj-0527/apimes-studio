@@ -127,7 +127,7 @@ export const attachments = defineFixture({
     <Chat>
       <div className="flex flex-col items-end gap-2">
         <NativeChatTextAttachments
-          content={`Please review @${ATTACHMENTS}/orca-perf-survey-prompt.md @${ATTACHMENTS}/orca-paste-1.txt`}
+          content={`Please review @${ATTACHMENTS}/orca-perf-survey-prompt.md @${ATTACHMENTS}/apimes-studio-paste-1.txt`}
           structured
           renderText={() => <p className="text-sm text-chat-foreground">Please review</p>}
         />

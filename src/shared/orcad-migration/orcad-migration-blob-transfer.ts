@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
-  ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES,
+  APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES,
   OrcadMigrationChunkBase64Schema,
   OrcadMigrationDigestSchema,
   OrcadMigrationIdentitySchema,
@@ -11,9 +11,9 @@ import {
 } from './orcad-migration-scrollback'
 import { requiredRecord } from './orcad-migration-dormant-value-validation'
 import { assertUniqueKeys } from './orcad-migration-manifest-fields'
-import { ORCAD_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY } from '../remote-runtime/protocol/orcad-runtime-capabilities'
+import { APIMES_DAEMON_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY } from '../remote-runtime/protocol/orcad-runtime-capabilities'
 
-export const ORCAD_MIGRATION_BLOB_KINDS = [
+export const APIMES_DAEMON_MIGRATION_BLOB_KINDS = [
   'terminal-restore-hints',
   'shell-history',
   'agent-session-records',
@@ -21,7 +21,7 @@ export const ORCAD_MIGRATION_BLOB_KINDS = [
   'automation-run-history'
 ] as const
 
-export type OrcadMigrationBlobKind = (typeof ORCAD_MIGRATION_BLOB_KINDS)[number]
+export type OrcadMigrationBlobKind = (typeof APIMES_DAEMON_MIGRATION_BLOB_KINDS)[number]
 
 type OrcadMigrationBlobKindContract = {
   /** Filename-safe, dot-free and lowercase, so a key is one path segment on any filesystem. */
@@ -32,7 +32,7 @@ type OrcadMigrationBlobKindContract = {
 
 const MIB = 1024 * 1024
 
-export const ORCAD_MIGRATION_BLOB_KIND_CONTRACTS: Record<
+export const APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS: Record<
   OrcadMigrationBlobKind,
   OrcadMigrationBlobKindContract
 > = {
@@ -69,7 +69,8 @@ export const ORCAD_MIGRATION_BLOB_KIND_CONTRACTS: Record<
 }
 
 // The same bound the shared chunk decoder enforces for both channels.
-export const ORCAD_MIGRATION_BLOB_CHUNK_BYTES = ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES
+export const APIMES_DAEMON_MIGRATION_BLOB_CHUNK_BYTES =
+  APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES
 export const MAX_ORCAD_MIGRATION_BLOBS = 1024
 export const MAX_ORCAD_MIGRATION_BLOB_TOTAL_BYTES = 256 * MIB
 
@@ -85,7 +86,7 @@ export type OrcadMigrationBlobUploadState = OrcadMigrationBlobDescriptor & {
   receivedBytes: number
 }
 
-export const ORCAD_MIGRATION_DESTINATION_BLOB_KIND_UNSUPPORTED =
+export const APIMES_DAEMON_MIGRATION_DESTINATION_BLOB_KIND_UNSUPPORTED =
   'orcad_migration_destination_blob_kind_unsupported'
 
 // Windows refuses these as file names whatever the extension, so a key must never be one.
@@ -94,13 +95,13 @@ const WINDOWS_RESERVED_FILE_NAME = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..
 export const OrcadMigrationBlobDescriptorSchema = lazyZodSchema(() =>
   z
     .object({
-      blobKind: z.enum(ORCAD_MIGRATION_BLOB_KINDS),
+      blobKind: z.enum(APIMES_DAEMON_MIGRATION_BLOB_KINDS),
       key: z.string().max(256),
       sha256: OrcadMigrationDigestSchema,
       byteLength: z.number().int().min(1)
     })
     .superRefine((value, context) => {
-      const contract = ORCAD_MIGRATION_BLOB_KIND_CONTRACTS[value.blobKind]
+      const contract = APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS[value.blobKind]
       if (!contract.key.test(value.key) || WINDOWS_RESERVED_FILE_NAME.test(value.key)) {
         context.addIssue({
           code: 'custom',
@@ -187,9 +188,9 @@ export function requiredMigrationBlobCapabilities(
   }
   const kinds = new Set(descriptors.map((entry) => entry.blobKind))
   return [
-    ORCAD_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY,
-    ...ORCAD_MIGRATION_BLOB_KINDS.filter((kind) => kinds.has(kind)).map(
-      (kind) => ORCAD_MIGRATION_BLOB_KIND_CONTRACTS[kind].capability
+    APIMES_DAEMON_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY,
+    ...APIMES_DAEMON_MIGRATION_BLOB_KINDS.filter((kind) => kinds.has(kind)).map(
+      (kind) => APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS[kind].capability
     )
   ]
 }
@@ -202,8 +203,8 @@ export function findUnsupportedMigrationBlobKind(
   const advertised = new Set(capabilities)
   for (const descriptor of descriptors) {
     if (
-      !advertised.has(ORCAD_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY) ||
-      !advertised.has(ORCAD_MIGRATION_BLOB_KIND_CONTRACTS[descriptor.blobKind].capability)
+      !advertised.has(APIMES_DAEMON_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY) ||
+      !advertised.has(APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS[descriptor.blobKind].capability)
     ) {
       return descriptor.blobKind
     }
@@ -212,7 +213,7 @@ export function findUnsupportedMigrationBlobKind(
 }
 
 export function orcadMigrationBlobKindUnsupportedBlocker(kind: OrcadMigrationBlobKind): string {
-  return `${ORCAD_MIGRATION_DESTINATION_BLOB_KIND_UNSUPPORTED}:${kind}:Update Orca on this host to move this project's ${kind} to it.`
+  return `${APIMES_DAEMON_MIGRATION_DESTINATION_BLOB_KIND_UNSUPPORTED}:${kind}:Update Orca on this host to move this project's ${kind} to it.`
 }
 
 export function decodeOrcadMigrationBlobChunk(bytesBase64: string): Buffer {
@@ -271,7 +272,7 @@ export function parseOrcadMigrationBlobChunkResult(
 }
 
 /** Kinds this build's destination accepts: installed after commit, or imported by the commit itself. */
-export const ORCAD_MIGRATION_INSTALLABLE_BLOB_KINDS: readonly OrcadMigrationBlobKind[] = [
+export const APIMES_DAEMON_MIGRATION_INSTALLABLE_BLOB_KINDS: readonly OrcadMigrationBlobKind[] = [
   'terminal-restore-hints',
   'shell-history',
   'terminal-history',
@@ -281,9 +282,9 @@ export const ORCAD_MIGRATION_INSTALLABLE_BLOB_KINDS: readonly OrcadMigrationBlob
 /** Moved panes' terminal history installs only on a WSL host, the one destination a WSL move has. */
 export function advertisedOrcadMigrationBlobCapabilities(host: { wslHost: boolean }): string[] {
   return [
-    ORCAD_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY,
-    ...ORCAD_MIGRATION_INSTALLABLE_BLOB_KINDS.filter(
+    APIMES_DAEMON_MIGRATION_BLOB_CHANNEL_RUNTIME_CAPABILITY,
+    ...APIMES_DAEMON_MIGRATION_INSTALLABLE_BLOB_KINDS.filter(
       (kind) => kind !== 'terminal-history' || host.wslHost
-    ).map((kind) => ORCAD_MIGRATION_BLOB_KIND_CONTRACTS[kind].capability)
+    ).map((kind) => APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS[kind].capability)
   ]
 }

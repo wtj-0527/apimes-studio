@@ -17,7 +17,7 @@ import {
 import { OrcadWslDeploymentLinkSchema } from '../host-catalog/wsl-host-deployment-link'
 
 // Isolate WSL records so older builds cannot reject the entire pairing store.
-const WSL_HOST_DEPLOYMENTS_FILE = 'orca-wsl-host-deployments.json'
+const WSL_HOST_DEPLOYMENTS_FILE = 'apimes-studio-wsl-host-deployments.json'
 export const MAX_WSL_HOST_DEPLOYMENTS_FILE_BYTES = 256 * 1024
 
 /** A managed orcad in a WSL distro. The environment's name is its label; runtime state lives elsewhere. */

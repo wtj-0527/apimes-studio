@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { FolderInput, Plus, TerminalSquare, Trash2 } from 'lucide-react'
 import {
-  ORCAD_HOST_NEWER_DEFERRAL_CODE,
-  ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
+  APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE,
+  APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE,
   type WslHostConnectIntent,
   type WslHostPastUncountedTerminals,
   type WslHostStatus
@@ -198,7 +198,7 @@ export function WslHostsSection({
             const ready = status?.state === 'ready'
             const deferred = unavailableLabel ? null : status?.deferredUpdate
             // Started by an SSH host, not as a WSL host: a restart, not an update, fixes it.
-            const notWslHost = deferred?.code === ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE
+            const notWslHost = deferred?.code === APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE
             const connectDisabled =
               unavailableLabel !== null || connectingId !== null || status?.state === 'connecting'
             const distro = environment.orcadDeployment.distro
@@ -278,7 +278,7 @@ export function WslHostsSection({
                       )}
                     </Button>
                   ) : // A newer Orca's host refuses Update; Force stays in the menu.
-                  deferred && deferred.code !== ORCAD_HOST_NEWER_DEFERRAL_CODE ? (
+                  deferred && deferred.code !== APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE ? (
                     <Button
                       type="button"
                       size="xs"
@@ -320,7 +320,7 @@ export function WslHostsSection({
                       </DropdownMenuItem>
                     ) : null}
                     {deferred &&
-                    deferred.code !== ORCAD_HOST_NEWER_DEFERRAL_CODE &&
+                    deferred.code !== APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE &&
                     !(ready && !unavailableLabel) ? (
                       <DropdownMenuItem
                         disabled={connectDisabled}

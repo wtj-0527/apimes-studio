@@ -21,7 +21,7 @@ import { keptForBridgedTerminals, relayTerminalReason } from './ssh-host-server-
 import { deferred, setupFailed } from './ssh-host-server-setup-outcome'
 import {
   classifyOrcadHostUnavailable,
-  ORCAD_TUNNEL_UNAVAILABLE_REASON
+  APIMES_DAEMON_TUNNEL_UNAVAILABLE_REASON
 } from '../../orcad/diagnostics/orcad-host-unavailable'
 import {
   decidedEvent,
@@ -134,15 +134,15 @@ async function decide(
     } catch (error) {
       // Before staging only: once remote state exists, destination evidence must resolve it.
       if (
-        classifyOrcadHostUnavailable(error) === ORCAD_TUNNEL_UNAVAILABLE_REASON &&
+        classifyOrcadHostUnavailable(error) === APIMES_DAEMON_TUNNEL_UNAVAILABLE_REASON &&
         deps.isFencedBeforeStaging(target)
       ) {
         await deps.releaseUnreachableSetup(target)
-        deps.recordUnavailable(target, ORCAD_TUNNEL_UNAVAILABLE_REASON)
+        deps.recordUnavailable(target, APIMES_DAEMON_TUNNEL_UNAVAILABLE_REASON)
         return {
           route: 'unserved',
           reason: 'orcad_unavailable',
-          detail: ORCAD_TUNNEL_UNAVAILABLE_REASON
+          detail: APIMES_DAEMON_TUNNEL_UNAVAILABLE_REASON
         }
       }
       throw error

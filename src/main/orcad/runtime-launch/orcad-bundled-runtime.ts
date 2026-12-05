@@ -3,30 +3,30 @@ import { dirname, join } from 'node:path'
 import { constants } from 'node:os'
 import { spawnProcess } from '@orca/process-host'
 import { isBunCompiledExecutable, resolveOrcadInstallRoot } from '../host-runtime/orcad-app-paths'
-import { ORCAD_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
+import { APIMES_DAEMON_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
 import {
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_VERSION_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME,
   orcadNodeRuntimeRelativePath
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadStandaloneExecutable } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { NODE_RUNTIME_PIN, nodeRuntimeAsset } from '../../../shared/node-runtime/node-runtime-pin'
 
 export class OrcadBundledRuntimeError extends Error {}
-export const ORCAD_BUNDLED_LAUNCHER_ENV = 'APIMES_STUDIO_BUNDLED_LAUNCHER_CHANNEL'
+export const APIMES_DAEMON_BUNDLED_LAUNCHER_ENV = 'APIMES_STUDIO_BUNDLED_LAUNCHER_CHANNEL'
 
 /** Null for unpackaged entries; reject torn/foreign runtime references in packaged slots. */
 export function resolveBundledOrcadRuntime(directory: string): string | null {
-  const markerPath = join(directory, ORCAD_NODE_RUNTIME_MARKER_FILENAME)
-  const targetPath = join(directory, ORCAD_SERVER_TARGET_FILENAME)
+  const markerPath = join(directory, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)
+  const targetPath = join(directory, APIMES_DAEMON_SERVER_TARGET_FILENAME)
   const hasMarker = existsSync(markerPath)
   const hasTarget = existsSync(targetPath)
   if (!hasMarker && isBunCompiledExecutable()) {
     return join(directory, orcadStandaloneExecutable(process.platform))
   }
   if (!hasMarker && !hasTarget) {
-    if (!existsSync(join(directory, ORCAD_VERSION_FILENAME))) {
+    if (!existsSync(join(directory, APIMES_DAEMON_VERSION_FILENAME))) {
       return null
     }
   }
@@ -109,7 +109,7 @@ export function handoffToBundledOrcad(): boolean {
   const child = spawnProcess({
     program: runtime,
     args: [entry, ...process.argv.slice(2)],
-    env: { ...process.env, [ORCAD_BUNDLED_LAUNCHER_ENV]: '1' },
+    env: { ...process.env, [APIMES_DAEMON_BUNDLED_LAUNCHER_ENV]: '1' },
     // Detach so Windows child jobs cannot kill the runtime before launcher-disconnect cleanup.
     detached: true,
     stdio: ['inherit', 'inherit', 'inherit', 'ipc']
@@ -142,7 +142,7 @@ export function handoffToBundledOrcad(): boolean {
   child.once('error', (error) => {
     cleanup()
     console.error('orcad: could not start the bundled runtime:', error.message)
-    process.exit(ORCAD_EXIT_CONFIGURATION)
+    process.exit(APIMES_DAEMON_EXIT_CONFIGURATION)
   })
   child.once('exit', (code, signal) => {
     cleanup()

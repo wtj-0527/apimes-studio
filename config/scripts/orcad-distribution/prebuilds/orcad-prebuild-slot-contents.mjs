@@ -4,8 +4,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import {
-  ORCAD_PROVIDER_EXEC_FILENAME,
-  ORCAD_PROVIDER_EXEC_SLOT_FILE
+  APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
+  APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 
 const require = createRequire(import.meta.url)
@@ -32,7 +32,8 @@ export const COMPAT_SLOT_ADDONS = Object.freeze({
 export function findCompatAddonGaps(targetFilenames, compatSources) {
   return targetFilenames.filter(
     (file) =>
-      (file.endsWith('.node') || file === ORCAD_PROVIDER_EXEC_FILENAME) && !compatSources.has(file)
+      (file.endsWith('.node') || file === APIMES_DAEMON_PROVIDER_EXEC_FILENAME) &&
+      !compatSources.has(file)
   )
 }
 
@@ -210,7 +211,7 @@ export function findSlotProblems(manifest, prebuildsDir, requiredSlots) {
     }
     const required = [
       ...(isCompatSlot(slot) ? Object.keys(COMPAT_SLOT_ADDONS) : []),
-      ...(slotNeedsProviderExec(slot) ? [ORCAD_PROVIDER_EXEC_SLOT_FILE] : [])
+      ...(slotNeedsProviderExec(slot) ? [APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE] : [])
     ]
     for (const file of required) {
       if (!Object.hasOwn(entry.files ?? {}, file)) {

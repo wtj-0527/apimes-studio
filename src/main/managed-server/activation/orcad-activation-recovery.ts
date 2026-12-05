@@ -39,7 +39,7 @@ export type OrcadActivationRecoveryResult =
 
 type OrcadActivationRecoveryOptions = OrcadIncumbentRecoveryOptions
 
-export const ORCAD_RECOVERY_UNVERIFIABLE_CODE = 'orcad_recovery_unverifiable'
+export const APIMES_DAEMON_RECOVERY_UNVERIFIABLE_CODE = 'orcad_recovery_unverifiable'
 
 /** Both pre-fence answers, read moments ago on this connect; they only skip the same two reads. */
 export type OrcadActivationIdlePreRead = { transactionAbsent: boolean; fenceOpen: boolean }
@@ -83,7 +83,7 @@ export async function recoverInterruptedOrcadActivation(
     return {
       outcome: 'refused',
       verdict: 'unverifiable',
-      code: ORCAD_RECOVERY_UNVERIFIABLE_CODE,
+      code: APIMES_DAEMON_RECOVERY_UNVERIFIABLE_CODE,
       reason:
         `The interrupted activation could not be reconciled safely: ${errorMessage(error)} ` +
         'The host remains fenced.',

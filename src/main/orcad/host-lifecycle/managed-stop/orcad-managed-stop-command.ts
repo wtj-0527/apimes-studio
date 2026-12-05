@@ -1,8 +1,8 @@
 // Exit 0 means JSON was printed; read its outcome. Exit 64 is invalid input, 1 is failure without exit proof.
 import {
-  ORCAD_CANCEL_MANAGED_STOP_FLAG,
-  ORCAD_COMPLETE_MANAGED_STOP_FLAG,
-  ORCAD_MANAGED_STOP_REQUEST_FILE_FLAG,
+  APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG,
   OrcadManagedStopRequestSchema,
   type OrcadManagedStopCancellation,
   type OrcadManagedStopCompletion,
@@ -21,7 +21,7 @@ export async function runOrcadManagedStopCommand(
   argv: readonly string[],
   options: OrcadManagedStopCompletionOptions = {}
 ): Promise<OrcadManagedStopCompletion> {
-  const request = parseRequestArgument(argv, ORCAD_COMPLETE_MANAGED_STOP_FLAG)
+  const request = parseRequestArgument(argv, APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG)
   const verdict = await completeOrcadManagedStop(request, options)
   const retirement =
     verdict === 'exited' && request.retireIdleDaemon
@@ -41,7 +41,7 @@ export async function runOrcadManagedStopCommand(
 export function runOrcadManagedStopCancelCommand(
   argv: readonly string[]
 ): OrcadManagedStopCancellation {
-  const request = parseRequestArgument(argv, ORCAD_CANCEL_MANAGED_STOP_FLAG)
+  const request = parseRequestArgument(argv, APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG)
   const cancellation: OrcadManagedStopCancellation = {
     ...request,
     kind: 'orcad_managed_stop_cancellation',
@@ -55,7 +55,7 @@ function parseRequestArgument(argv: readonly string[], flag: string): OrcadManag
   if (argv[0] !== flag) {
     throw new Error('orcad_managed_stop_invalid_arguments')
   }
-  if (argv[1] === ORCAD_MANAGED_STOP_REQUEST_FILE_FLAG) {
+  if (argv[1] === APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG) {
     if (argv.length !== 3 || !argv[2]) {
       throw new Error('orcad_managed_stop_invalid_arguments')
     }
@@ -67,14 +67,14 @@ function parseRequestArgument(argv: readonly string[], flag: string): OrcadManag
   return OrcadManagedStopRequestSchema.parse(JSON.parse(argv[1]))
 }
 
-export const ORCAD_MANAGED_STOP_EXIT_VERDICT = 0
-export const ORCAD_MANAGED_STOP_EXIT_FAILED = 1
-export const ORCAD_MANAGED_STOP_EXIT_USAGE = 64
+export const APIMES_DAEMON_MANAGED_STOP_EXIT_VERDICT = 0
+export const APIMES_DAEMON_MANAGED_STOP_EXIT_FAILED = 1
+export const APIMES_DAEMON_MANAGED_STOP_EXIT_USAGE = 64
 
 export async function runOrcadManagedStopCommandAndExit(argv: readonly string[]): Promise<void> {
-  let code = ORCAD_MANAGED_STOP_EXIT_VERDICT
+  let code = APIMES_DAEMON_MANAGED_STOP_EXIT_VERDICT
   try {
-    if (argv[0] === ORCAD_CANCEL_MANAGED_STOP_FLAG) {
+    if (argv[0] === APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG) {
       runOrcadManagedStopCancelCommand(argv)
     } else {
       await runOrcadManagedStopCommand(argv)
@@ -85,8 +85,8 @@ export async function runOrcadManagedStopCommandAndExit(argv: readonly string[])
       error instanceof ZodError ||
       error instanceof SyntaxError ||
       (error instanceof Error && error.message === 'orcad_managed_stop_invalid_arguments')
-        ? ORCAD_MANAGED_STOP_EXIT_USAGE
-        : ORCAD_MANAGED_STOP_EXIT_FAILED
+        ? APIMES_DAEMON_MANAGED_STOP_EXIT_USAGE
+        : APIMES_DAEMON_MANAGED_STOP_EXIT_FAILED
   }
   // Drain stdout before exit: callers read the result to EOF.
   process.stdout.write('', () => process.exit(code))

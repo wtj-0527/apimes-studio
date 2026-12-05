@@ -1,5 +1,5 @@
 /** Unknown failures, including older hosts without census support, stay unverifiable and never mean zero live terminals. */
-import { ORCAD_TERMINAL_CENSUS_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
+import { APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import type { PairedRuntimeConnection } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import {
@@ -7,7 +7,7 @@ import {
   type KnownRuntimeEnvironment
 } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import {
-  ORCAD_TERMINAL_CENSUS_METHOD,
+  APIMES_DAEMON_TERMINAL_CENSUS_METHOD,
   OrcadTerminalCensusSchema,
   type OrcadTerminalCensus,
   UNVERIFIABLE_ORCAD_TERMINAL_CENSUS
@@ -65,7 +65,7 @@ export async function requestOrcadTerminalCensus(
   try {
     const response = await sendRemoteRuntimeRequestOnSocket<unknown>(
       connection,
-      ORCAD_TERMINAL_CENSUS_METHOD,
+      APIMES_DAEMON_TERMINAL_CENSUS_METHOD,
       {
         activatedAt,
         ...(options.releaseFinishedAutomationTerminals
@@ -81,7 +81,7 @@ export async function requestOrcadTerminalCensus(
       (status) => {
         if (
           !status.ok ||
-          !status.result.capabilities?.includes(ORCAD_TERMINAL_CENSUS_RUNTIME_CAPABILITY)
+          !status.result.capabilities?.includes(APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY)
         ) {
           throw new Error('This host’s Orca server does not report a terminal census.')
         }

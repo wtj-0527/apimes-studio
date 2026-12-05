@@ -1,5 +1,5 @@
 /** orcad prints this before a startup error, so clients can read its verdict from orcad.log. */
-export const ORCAD_STARTUP_FAILURE_PREFIX = 'orcad: failed to start:'
+export const APIMES_DAEMON_STARTUP_FAILURE_PREFIX = 'orcad: failed to start:'
 
 // Bounded so a hostile log tail cannot backtrack quadratically.
 const HELD_DATA_ROOT_OWNER =
@@ -7,7 +7,7 @@ const HELD_DATA_ROOT_OWNER =
 
 /** The pid orcad named when the log's last startup failure refused a data root that a live orcad on this machine and boot owns. */
 export function heldDataRootPidFromOrcadLog(log: string): string | null {
-  const last = log.lastIndexOf(ORCAD_STARTUP_FAILURE_PREFIX)
+  const last = log.lastIndexOf(APIMES_DAEMON_STARTUP_FAILURE_PREFIX)
   if (last === -1) {
     return null
   }

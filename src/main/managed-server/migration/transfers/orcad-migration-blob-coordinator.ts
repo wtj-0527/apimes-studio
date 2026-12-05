@@ -1,6 +1,6 @@
 /** Check every blob kind against destination capabilities before uploading. Resume from staged offsets and confirm lost acknowledgements by re-reading state; never assume delivery or silently omit unsupported data. */
 import {
-  ORCAD_MIGRATION_BLOB_CHUNK_BYTES,
+  APIMES_DAEMON_MIGRATION_BLOB_CHUNK_BYTES,
   type OrcadMigrationBlobChunkRequest,
   type OrcadMigrationBlobChunkResult,
   type OrcadMigrationBlobDescriptor,
@@ -75,11 +75,11 @@ export async function transferOrcadMigrationBlobs(
       const bytes = await transfer.source.readChunk(
         blob,
         offset,
-        Math.min(ORCAD_MIGRATION_BLOB_CHUNK_BYTES, blob.byteLength - offset)
+        Math.min(APIMES_DAEMON_MIGRATION_BLOB_CHUNK_BYTES, blob.byteLength - offset)
       )
       if (
         bytes.length === 0 ||
-        bytes.length > ORCAD_MIGRATION_BLOB_CHUNK_BYTES ||
+        bytes.length > APIMES_DAEMON_MIGRATION_BLOB_CHUNK_BYTES ||
         offset + bytes.length > blob.byteLength
       ) {
         throw new Error(`orcad_migration_source_blob_changed:${blob.blobKind}`)

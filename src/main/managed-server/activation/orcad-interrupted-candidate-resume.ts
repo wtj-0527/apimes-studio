@@ -8,7 +8,7 @@ import { withOrcadActivationCandidateReady } from './orcad-activation-transactio
 import { OrcadActiveReadinessError } from './orcad-active-readiness'
 import { orcadLivenessProvenExited } from '../install/orcad-remote-launch'
 import {
-  ORCAD_RECOVERY_CHANGED_STATE_CODE,
+  APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
   type OrcadManagedRefusal
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
@@ -49,7 +49,7 @@ export async function resumeInterruptedOrcadCandidate(
     return {
       outcome: 'refused',
       verdict: 'live',
-      code: ORCAD_RECOVERY_CHANGED_STATE_CODE,
+      code: APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
       reason:
         `An older Orca left version ${transaction.candidateVersion} running without finishing ` +
         'its update, and did not record which app started it, so it was neither committed nor ' +

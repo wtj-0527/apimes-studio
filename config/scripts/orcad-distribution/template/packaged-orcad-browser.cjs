@@ -2,7 +2,7 @@ const { createHash } = require('node:crypto')
 const { existsSync, readFileSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 const {
-  ORCAD_TEMPLATE_MANIFEST_FILENAME
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
 const {
   orcadAgentBrowserNativeName
@@ -19,7 +19,7 @@ function targetBrowserName(target) {
 }
 
 function manifestPath(resourcesDir) {
-  return join(resourcesDir, 'orcad-template', ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  return join(resourcesDir, 'orcad-template', APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
 }
 
 /** The template omits drivers for size; point a target at the app's own copy so its slot still gets one (#33846). */

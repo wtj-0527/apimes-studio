@@ -4,13 +4,13 @@
  * Capping it when the move is recorded keeps new moves out of that gap entirely.
  */
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
-import { ORCAD_MIGRATION_REQUEST_PARAMS_BUDGET_BYTES } from '../../../managed-server/migration/catalog/orcad-migration-request-budget'
+import { APIMES_DAEMON_MIGRATION_REQUEST_PARAMS_BUDGET_BYTES } from '../../../managed-server/migration/catalog/orcad-migration-request-budget'
 
 // Headroom for a host whose request limit is a little lower than this build's.
 const WSL_MOVE_MANIFEST_MARGIN_BYTES = 16 * 1024
 
 export const WSL_MOVE_MANIFEST_REQUEST_BUDGET_BYTES =
-  ORCAD_MIGRATION_REQUEST_PARAMS_BUDGET_BYTES - WSL_MOVE_MANIFEST_MARGIN_BYTES
+  APIMES_DAEMON_MIGRATION_REQUEST_PARAMS_BUDGET_BYTES - WSL_MOVE_MANIFEST_MARGIN_BYTES
 
 export function wslMoveManifestRequestBytes(manifest: OrcadMigrationManifest): number {
   return Buffer.byteLength(JSON.stringify({ manifest }), 'utf8')

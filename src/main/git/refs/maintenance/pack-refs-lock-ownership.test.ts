@@ -16,7 +16,7 @@ async function gitCommonDir(): Promise<string> {
 function paths(commonDir: string): { lock: string; marker: string } {
   return {
     lock: join(commonDir, 'packed-refs.lock'),
-    marker: join(commonDir, 'packed-refs.orca-owner')
+    marker: join(commonDir, 'packed-refs.apimes-studio-owner')
   }
 }
 

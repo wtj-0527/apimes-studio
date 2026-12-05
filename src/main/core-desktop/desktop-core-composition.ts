@@ -136,7 +136,7 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   feedAgentSessionStats(core.stats, agentHookServer)
   const usageWorktrees = new UsageWorktreeHistory(
     store,
-    join(getCanonicalUserDataPath(), 'orca-usage-worktree-history.json')
+    join(getCanonicalUserDataPath(), 'apimes-studio-usage-worktree-history.json')
   )
   core.usageWorktreeHistory = usageWorktrees
   const usage = native.startUsageBackend(usageWorktrees)

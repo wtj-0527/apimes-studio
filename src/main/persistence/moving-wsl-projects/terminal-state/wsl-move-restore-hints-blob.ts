@@ -6,8 +6,8 @@ import {
 } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 import {
   MAX_ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_BYTES,
-  ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_KEY,
-  ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION,
+  APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_KEY,
+  APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION,
   parseOrcadMigrationTerminalRestoreHintsDocument,
   type OrcadMigrationTerminalRestoreHint
 } from '../../../../shared/orcad-migration/orcad-migration-terminal-restore-hints'
@@ -28,7 +28,7 @@ export function buildWslMoveRestoreHintsBlob(
   }
   // Validate before staging so malformed hints fail while the source still owns the move.
   const document = parseOrcadMigrationTerminalRestoreHintsDocument({
-    version: ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION,
+    version: APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_VERSION,
     hints: hints.map((hint) => ({ paneKey: hint.paneKey, cwd: hint.cwd }))
   })
   const bytes = Buffer.from(JSON.stringify(document), 'utf8')
@@ -37,7 +37,7 @@ export function buildWslMoveRestoreHintsBlob(
   }
   const descriptor: OrcadMigrationBlobDescriptor = {
     blobKind: 'terminal-restore-hints',
-    key: ORCAD_MIGRATION_TERMINAL_RESTORE_HINTS_KEY,
+    key: APIMES_DAEMON_MIGRATION_TERMINAL_RESTORE_HINTS_KEY,
     sha256: createHash('sha256').update(bytes).digest('hex'),
     byteLength: bytes.length
   }

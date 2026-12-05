@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import {
-  ORCAD_MIGRATION_MANIFEST_VERSION,
+  APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
   parseOrcadMigrationManifest
 } from '../../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 
@@ -11,7 +11,7 @@ import type {
 } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 
 import {
-  ORCAD_MIGRATION_BLOB_KIND_CONTRACTS,
+  APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS,
   type OrcadMigrationBlobDescriptor
 } from '../../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 
@@ -32,7 +32,7 @@ import {
 } from '../../path-rewrite/orcad-migration-path-rewrite'
 
 import {
-  ORCAD_MIGRATION_MANIFEST_TOO_LARGE,
+  APIMES_DAEMON_MIGRATION_MANIFEST_TOO_LARGE,
   describeOversizedOrcadMigrationPayload,
   formatKib
 } from '../../../../managed-server/migration/catalog/orcad-migration-payload-capacity'
@@ -116,7 +116,7 @@ export function exportOrcadMigrationManifest(
     ? { payload: rewritten, runHistory: null }
     : moveAutomationRunsToBlob(rewritten)
   const unsigned = {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId: options.migrationId ?? randomUUID(),
     createdAt: (options.now ?? (() => new Date()))().toISOString(),
     source,
@@ -141,7 +141,7 @@ export function exportOrcadMigrationManifest(
       blobs: runHistory ? [runHistory] : []
     }
   } catch (error) {
-    if (error instanceof Error && error.message === ORCAD_MIGRATION_MANIFEST_TOO_LARGE) {
+    if (error instanceof Error && error.message === APIMES_DAEMON_MIGRATION_MANIFEST_TOO_LARGE) {
       throw new Error(describeOversizedOrcadMigrationPayload(payload))
     }
     throw error
@@ -162,7 +162,7 @@ function moveAutomationRunsToBlob(payload: OrcadMigrationCatalogPayload): {
     serializeOrcadMigrationAutomationRunHistory(JSON.parse(JSON.stringify(automationRuns))),
     'utf8'
   )
-  const maxBytes = ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
+  const maxBytes = APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
   if (bytes.length > maxBytes) {
     throw new Error(
       `This SSH host's automation run history is too large to move to its Orca server ` +

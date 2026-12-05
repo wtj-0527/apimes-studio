@@ -113,7 +113,7 @@ export function sshTargetConnectFailureText(
   return sshConnectFailureText(state, published || extractIpcErrorMessage(error, fallback))
 }
 
-// Mirror main's ORCAD_TUNNEL_UNAVAILABLE_REASON.
+// Mirror main's APIMES_DAEMON_TUNNEL_UNAVAILABLE_REASON.
 const TUNNEL_UNAVAILABLE = 'ssh_tunnel_unavailable'
 
 function sourceChangedLine(t: Translate = translate): SshHostServerStatusLine {

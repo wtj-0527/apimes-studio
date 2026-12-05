@@ -69,7 +69,7 @@ function profile(): ProfileStateStartupAuthorityOptions {
   return {
     userDataPath,
     profileId: 'onboarding-cohort',
-    dataFile: join(userDataPath, 'orca-data.json'),
+    dataFile: join(userDataPath, 'apimes-studio-data.json'),
     databaseFile: profileStateDatabaseFile(userDataPath),
     runtime: 'desktop',
     storageAuthority: 'desktop',

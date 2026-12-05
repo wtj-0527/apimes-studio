@@ -31,7 +31,7 @@ import {
 } from '../../../shared/automations/history/automation-run-failure-copy'
 import {
   isOrcadFencedAutomation,
-  ORCAD_FENCED_AUTOMATION
+  APIMES_DAEMON_FENCED_AUTOMATION
 } from '../ownership/orcad-fenced-automation'
 import { AutomationDispatchCancelledError } from './automation-dispatch-cancelled-error'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
@@ -100,7 +100,7 @@ export async function requestAutomationDispatch(
     }
     // A refusal row would change the fenced export; restart strands the run instead.
     if (isOrcadFencedAutomation(ctx.store, automation)) {
-      throw new AutomationDispatchCancelledError(ORCAD_FENCED_AUTOMATION)
+      throw new AutomationDispatchCancelledError(APIMES_DAEMON_FENCED_AUTOMATION)
     }
     return current
   }

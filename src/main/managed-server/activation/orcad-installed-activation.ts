@@ -18,10 +18,10 @@ import {
   type OrcadUpdatePlan
 } from './orcad-activation-census'
 import { runFencedStop } from './orcad-fenced-stop'
-import { ORCAD_LOG_FILENAME } from '../install/orcad-remote-host-support'
+import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
 import { orcadSnapshotFailureReason } from '../host-state/orcad-state-snapshot-space'
 import {
-  ORCAD_SNAPSHOT_SPACE_INSUFFICIENT_CODE,
+  APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE,
   orcadSnapshotRoomRefusal,
   orcadSnapshotsRoot
 } from '../host-state/orcad-snapshot-room'
@@ -65,7 +65,7 @@ import { errorMessage } from '../../../shared/errors/error-message'
 
 type Outcome = Extract<OrcadDeployResult, { outcome: 'installed-not-activated' }>
 
-export const ORCAD_ACTIVATION_POLICY_REFUSED_CODE = 'orcad_activation_policy_refused'
+export const APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE = 'orcad_activation_policy_refused'
 
 export async function activateInstalledOrcad(
   options: OrcadDeployOptions & { localOrcadDir: string },
@@ -90,7 +90,7 @@ export async function activateInstalledOrcad(
   }
   const refusal = options.admitRecord?.(record, fullVersion)
   if (refusal) {
-    return notActivated(ORCAD_ACTIVATION_POLICY_REFUSED_CODE, refusal)
+    return notActivated(APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE, refusal)
   }
   // Read the candidate's identity before any stop: a bundle without the Node launcher
   // (e.g. a standalone Bun build) must refuse here, while the incumbent still serves.
@@ -159,7 +159,7 @@ export async function activateInstalledOrcad(
   // Scan snapshot room before recount so slow scans cannot outdate stop admission.
   const roomless = await orcadSnapshotRoomRefusal(options, record, fullVersion)
   if (roomless) {
-    return notActivated(ORCAD_SNAPSHOT_SPACE_INSUFFICIENT_CODE, roomless)
+    return notActivated(APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE, roomless)
   }
 
   const startedAt = now()
@@ -285,7 +285,7 @@ export async function activateInstalledOrcad(
     })
     const located =
       `${reason} Candidate stderr is at ` +
-      `${joinRemotePath(options.host, remoteDir, ORCAD_LOG_FILENAME)}. ${restored}`
+      `${joinRemotePath(options.host, remoteDir, APIMES_DAEMON_LOG_FILENAME)}. ${restored}`
     return notActivated(code, await withOrcadLogTail(options, remoteDir, located), {
       startCheckFailed: true
     })

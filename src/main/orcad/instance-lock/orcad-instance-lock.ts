@@ -50,7 +50,7 @@ import {
 } from './orcad-instance-lock-record'
 import { holdOrcadInstanceLock, type OrcadInstanceLock } from './orcad-instance-lock-hold'
 
-export const ORCAD_LOCK_FILE_NAME = 'orcad.lock'
+export const APIMES_DAEMON_LOCK_FILE_NAME = 'orcad.lock'
 // Allow old torn writes time to complete before treating garbled records as abandoned.
 const GARBLED_LOCK_GRACE_MS = 10_000
 
@@ -120,7 +120,7 @@ export function acquireOrcadInstanceLock(
     assertOrcadDataRootIsPrivate(dataRoot, hooks)
   }
 
-  const lockPath = join(dataRoot, ORCAD_LOCK_FILE_NAME)
+  const lockPath = join(dataRoot, APIMES_DAEMON_LOCK_FILE_NAME)
   const machineIdentity = (hooks.machineIdentity ?? profileStateAccessMachineIdentity)()
   const record: OrcadLockRecord = {
     pid: process.pid,

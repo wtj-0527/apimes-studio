@@ -5,7 +5,7 @@ import { withoutAbortSignal } from '../install/orcad-remote-runtime-control'
 import {
   launchOrcadSlot,
   stopOrcadSlot,
-  ORCAD_SLOT_STOP_WAIT_SECONDS,
+  APIMES_DAEMON_SLOT_STOP_WAIT_SECONDS,
   type OrcadSlotIdentity,
   type OrcadSlotOptions
 } from './orcad-recovery-slot'
@@ -30,7 +30,7 @@ export async function stopTransactionIncumbent(
   return {
     reason:
       `Could not verify that orcad ${incumbent.version} exited within ` +
-      `${ORCAD_SLOT_STOP_WAIT_SECONDS}s (${stopped}).`,
+      `${APIMES_DAEMON_SLOT_STOP_WAIT_SECONDS}s (${stopped}).`,
     stopMayBeUnderway
   }
 }

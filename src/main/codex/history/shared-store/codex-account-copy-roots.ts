@@ -8,7 +8,7 @@ import { lstatOrNull, removeEmptyFolders } from './codex-account-copy-checks'
 
 // Sync file calls on purpose: this runs on the copies cleanup's own worker thread.
 
-// `sessions.orca-profile-merge`, or `sessions.<ms>.orca-profile-merge` when sharing was toggled.
+// `sessions.apimes-studio-profile-merge`, or `sessions.<ms>.apimes-studio-profile-merge` when sharing was toggled.
 const MERGE_FOLDER = new RegExp(
   `^(sessions|archived_sessions)(?:\\.\\d+)?${MERGE_PENDING_SUFFIX.replaceAll('.', '\\.')}$`
 )

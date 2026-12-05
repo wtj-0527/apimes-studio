@@ -329,7 +329,7 @@ export async function removeAgentConfigIfUnchanged(
 /**
  * Puts a file a stopped removal left held back at `path` (a dotfile symlink's target), never over
  * a newer save there; that one stays and the held bytes are kept beside it as
- * `<target>.orca-kept-<content hash>`, as the guarded sync helpers keep theirs. Throws, leaving it
+ * `<target>.apimes-studio-kept-<content hash>`, as the guarded sync helpers keep theirs. Throws, leaving it
  * held for the next try, when neither name is free.
  */
 export async function restoreHeldAgentConfig(held: string, path: string): Promise<void> {

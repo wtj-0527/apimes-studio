@@ -10,10 +10,10 @@ import { join } from 'node:path'
 
 import {
   type OrcadMigrationBlobDescriptor,
-  ORCAD_MIGRATION_BLOB_KIND_CONTRACTS
+  APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS
 } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 import {
-  ORCAD_MIGRATION_TERMINAL_HISTORY_VERSION,
+  APIMES_DAEMON_MIGRATION_TERMINAL_HISTORY_VERSION,
   type OrcadMigrationTerminalHistoryDocument
 } from '../../../../shared/orcad-migration/orcad-migration-terminal-history'
 import {
@@ -48,7 +48,7 @@ export type WslMoveSleptScrollback = {
 }
 
 export const WSL_MOVE_SLEPT_SPOOL_DIR = 'wsl-move-slept-scrollback'
-const MAX_HISTORY_BYTES = ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['terminal-history'].maxBytes
+const MAX_HISTORY_BYTES = APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['terminal-history'].maxBytes
 
 export function emptyWslMoveSleptScrollback(): WslMoveSleptScrollback {
   return { buffers: new Map(), problems: [], dispose: () => {} }
@@ -212,7 +212,7 @@ export async function readWslMoveSleptScrollbackFromHistory(
       const cwd =
         shellCwd ?? wslMoveHostLinuxCwd(detection.restoreInfo.cwd, pane, distro, mappedDrives)
       const document: OrcadMigrationTerminalHistoryDocument = {
-        version: ORCAD_MIGRATION_TERMINAL_HISTORY_VERSION,
+        version: APIMES_DAEMON_MIGRATION_TERMINAL_HISTORY_VERSION,
         paneKey: pane.paneKey,
         cwd,
         cols: detection.restoreInfo.cols,

@@ -6,11 +6,13 @@ const IV_BYTES = 12
 const TAG_BYTES = 16
 const KEY_INFO = 'orca-headless-secret-store/v1'
 
-export const ORCAD_MASTER_KEY_BYTES = 32
+export const APIMES_DAEMON_MASTER_KEY_BYTES = 32
 
 /** Mix host binding into the key so a copied profile cannot unseal on another host. */
 export function deriveOrcadSealingKey(masterKey: Buffer, hostBinding: string): Buffer {
-  return Buffer.from(hkdfSync('sha256', masterKey, hostBinding, KEY_INFO, ORCAD_MASTER_KEY_BYTES))
+  return Buffer.from(
+    hkdfSync('sha256', masterKey, hostBinding, KEY_INFO, APIMES_DAEMON_MASTER_KEY_BYTES)
+  )
 }
 
 /** Detect wrong keys without needing a sealed credential sample. */

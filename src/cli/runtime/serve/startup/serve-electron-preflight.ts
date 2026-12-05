@@ -76,7 +76,7 @@ export function serveProfileRefusalMessage(
   if (verdict.reason === 'access-denied') {
     return `${lead}: it refused this CLI's credentials, so it cannot be shown to be stopped; not starting a second process. Stop it, or run this command as the user that started it.`
   }
-  return `${lead}: its socket neither accepted nor refused a connection, so this profile cannot be shown to be free; not starting a second process. Stop that process, or delete orca-runtime.json from this profile if nothing owns it.`
+  return `${lead}: its socket neither accepted nor refused a connection, so this profile cannot be shown to be free; not starting a second process. Stop that process, or delete apimes-studio-runtime.json from this profile if nothing owns it.`
 }
 
 function refusalEnvelope(code: string, message: string, data: unknown): RuntimeRpcFailure {

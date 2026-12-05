@@ -16,8 +16,8 @@ import {
   DelegatedPhoneServerOfferParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/delegated-phone-server-offer-contract'
 import {
-  ORCAD_DECLARE_CLIENT_METHOD,
-  ORCAD_PEER_DESKTOPS_METHOD,
+  APIMES_DAEMON_DECLARE_CLIENT_METHOD,
+  APIMES_DAEMON_PEER_DESKTOPS_METHOD,
   OrcadDeclareClientParamsSchema,
   OrcadPeerDesktopsParamsSchema
 } from '../../../../../shared/remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
@@ -148,7 +148,7 @@ export const PAIRING_METHODS = [
     }
   }),
   defineMethod({
-    name: ORCAD_PEER_DESKTOPS_METHOD,
+    name: APIMES_DAEMON_PEER_DESKTOPS_METHOD,
     // Paired desktops lack pairing-admin; they learn only other desktops' names, never credentials.
     permission: 'workspace',
     params: OrcadPeerDesktopsParamsSchema,
@@ -160,7 +160,7 @@ export const PAIRING_METHODS = [
     }
   }),
   defineMethod({
-    name: ORCAD_DECLARE_CLIENT_METHOD,
+    name: APIMES_DAEMON_DECLARE_CLIENT_METHOD,
     permission: 'workspace',
     params: OrcadDeclareClientParamsSchema,
     handler: (params, ctx) => {

@@ -11,7 +11,7 @@ import {
 import type { OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
 import { currentOrcadFence } from './orcad-activation-fence-scope'
 
-const ORCAD_ACTIVATION_TRANSACTION_MAX_BYTES = 64 * 1024
+const APIMES_DAEMON_ACTIVATION_TRANSACTION_MAX_BYTES = 64 * 1024
 
 type OrcadActivationTransactionStoreOptions = OrcadRemoteExecTarget & { remoteHome: string }
 
@@ -22,7 +22,7 @@ export async function readOrcadActivationTransaction(
   const read = await readBoundedOrcadRemoteRecord(
     options,
     orcadActivationTransactionPath(options.host, options.remoteHome),
-    ORCAD_ACTIVATION_TRANSACTION_MAX_BYTES
+    APIMES_DAEMON_ACTIVATION_TRANSACTION_MAX_BYTES
   )
   const parsed = parseOrcadActivationTransaction(read.state === 'present' ? read.raw : null)
   if (parsed.state === 'unreadable') {

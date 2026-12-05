@@ -42,7 +42,7 @@ export type {
   WorktreeTrashSweepRootInput
 } from './worktree-trash-directory-chain'
 
-export const WORKTREE_TRASH_DIR_NAME = '.orca-worktree-trash'
+export const WORKTREE_TRASH_DIR_NAME = '.apimes-studio-worktree-trash'
 
 // Only names produced by the retired rename scheme qualify for legacy cleanup.
 const TRASH_ENTRY_PATTERN = /^wt-\d+-[0-9a-f]{8}$/
@@ -57,7 +57,7 @@ type LegacyTrashCandidate = {
   chain: readonly VerifiedDirectoryStep[]
 }
 
-/** Delete legacy `.orca-worktree-trash/wt-*` entries from older releases; during startup, sibling `.orca-trash-*` folders are deleted only by recovery when durably recorded. */
+/** Delete legacy `.apimes-studio-worktree-trash/wt-*` entries from older releases; during startup, sibling `.apimes-studio-trash-*` folders are deleted only by recovery when durably recorded. */
 export async function sweepStaleWorktreeTrash(
   workspaceRoots: readonly WorktreeTrashSweepRootInput[],
   options: SweepWorktreeTrashOptions = {}

@@ -18,7 +18,7 @@ import { orcadRemoteBaseDir } from '../../../../main/managed-server/install/orca
 import { getRemoteHostPlatform } from '../../../../main/ssh/remote-host/ssh-remote-platform'
 import { RELAY_INSTALL_LOCK_NAME } from '../../../../shared/remote-runtime/relay/relay-install-lock-name'
 import {
-  ORCAD_TARBALL_CORE_ARTIFACTS,
+  APIMES_DAEMON_TARBALL_CORE_ARTIFACTS,
   parseOrcadServerTarballManifest
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import {
@@ -44,7 +44,7 @@ const NODE_SHA = 'a'.repeat(64)
 const ACTIVE = '0.1.0+bbbbbbbbbbbb'
 const PREVIOUS = '0.1.0+aaaaaaaaaaaa'
 const SNAPSHOT = 'before-0.1.0-bbbbbbbbbbbb'
-const PROFILE_MEMBER = 'orca-data.json'
+const PROFILE_MEMBER = 'apimes-studio-data.json'
 
 /** Records every host command so a test can prove which work a boot did. */
 function recordingTransport(commands: string[], fail?: (command: string) => boolean) {
@@ -75,9 +75,9 @@ function recordingTransport(commands: string[], fail?: (command: string) => bool
 }
 
 async function installSlot(userDataPath: string, version: string): Promise<string> {
-  const slotDir = join(userDataPath, '.orca-remote', `orcad-${version}`)
+  const slotDir = join(userDataPath, '.apimes-studio-remote', `orcad-${version}`)
   await mkdir(join(slotDir, 'out', 'cli'), { recursive: true })
-  for (const artifact of ORCAD_TARBALL_CORE_ARTIFACTS) {
+  for (const artifact of APIMES_DAEMON_TARBALL_CORE_ARTIFACTS) {
     await writeFile(
       join(slotDir, artifact),
       artifact === '.runtime-node' ? `${NODE_SHA}\n` : `// ${version} ${artifact}\n`
@@ -101,7 +101,7 @@ async function createProfile(options: { baseAppVersion?: string; versionFile?: s
   )
   await writeFile(join(appRoot, 'bin', 'orca-ide'), '#!/bin/sh\n')
   // A whole base build: every file it needs to run, its launcher, and its own pinned Node.
-  for (const artifact of ORCAD_TARBALL_CORE_ARTIFACTS) {
+  for (const artifact of APIMES_DAEMON_TARBALL_CORE_ARTIFACTS) {
     await mkdir(join(appRoot, 'orcad', artifact, '..'), { recursive: true })
     await writeFile(
       join(appRoot, 'orcad', artifact),
@@ -112,7 +112,14 @@ async function createProfile(options: { baseAppVersion?: string; versionFile?: s
   await mkdir(join(baseRuntime, '..'), { recursive: true })
   await writeFile(baseRuntime, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`)
   await chmod(baseRuntime, 0o755)
-  const runtime = join(userDataPath, '.orca-remote', 'runtimes', `node-${NODE_SHA}`, 'bin', 'node')
+  const runtime = join(
+    userDataPath,
+    '.apimes-studio-remote',
+    'runtimes',
+    `node-${NODE_SHA}`,
+    'bin',
+    'node'
+  )
   await mkdir(join(runtime, '..'), { recursive: true })
   // The owner probe runs real JavaScript through the slot's pinned runtime.
   await writeFile(runtime, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`)
@@ -121,7 +128,7 @@ async function createProfile(options: { baseAppVersion?: string; versionFile?: s
   const commands: string[] = []
   const conn = recordingTransport(commands)
   const target = { conn, host: HOST, remoteHome: userDataPath }
-  const snapshotDir = join(userDataPath, '.orca-remote', 'orcad-state-snapshots', SNAPSHOT)
+  const snapshotDir = join(userDataPath, '.apimes-studio-remote', 'orcad-state-snapshots', SNAPSHOT)
   const captured = await execOrcadStateMutationOr(
     target,
     captureOrcadStateSnapshotCommand(
@@ -134,7 +141,7 @@ async function createProfile(options: { baseAppVersion?: string; versionFile?: s
   expect(parseOrcadSnapshotCapture(captured)).toBe('captured')
   const activeDir = await installSlot(userDataPath, ACTIVE)
   const previousDir = await installSlot(userDataPath, PREVIOUS)
-  const recordPath = join(userDataPath, '.orca-remote', 'orcad-active.json')
+  const recordPath = join(userDataPath, '.apimes-studio-remote', 'orcad-active.json')
   const writeRecord = (record: Partial<OrcadActivationRecord>): Promise<void> =>
     writeFile(
       recordPath,
@@ -370,7 +377,11 @@ describe.skipIf(process.platform === 'win32')('supervised standalone boot select
     // An interrupted update's recovery must not commit over a damaged record.
     const interrupted = await createProfile()
     await writeFile(interrupted.recordPath, v1('"active":7,'))
-    const journal = join(interrupted.userDataPath, '.orca-remote', '.orcad-activation-transaction')
+    const journal = join(
+      interrupted.userDataPath,
+      '.apimes-studio-remote',
+      '.orcad-activation-transaction'
+    )
     await mkdir(journal, { recursive: true })
     await writeFile(join(journal, 'transaction.json'), '{"operation":"activate"}')
     expect(await interrupted.select()).toMatchObject({ code: 'orcad_boot_record_unreadable' })
@@ -417,7 +428,7 @@ describe.skipIf(process.platform === 'win32')('supervised standalone boot select
     await mkdir(
       join(
         profile.userDataPath,
-        '.orca-remote',
+        '.apimes-studio-remote',
         '.orcad-activation-transaction',
         RELAY_INSTALL_LOCK_NAME
       ),

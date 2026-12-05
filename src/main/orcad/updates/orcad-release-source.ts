@@ -5,7 +5,7 @@ import {
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
 import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 
-export const ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV =
+export const APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV =
   'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
 
 const DEFAULT_RELEASES_BASE_URL = `https://github.com/${MAIN_RELEASE_REPO}/releases`
@@ -63,7 +63,7 @@ export function resolveOrcadReleaseBaseUrl(override?: string): {
   fixtureOrigin?: string
 } {
   const trimmed = hasIsolatedProfile()
-    ? (override ?? process.env[ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV])?.trim()
+    ? (override ?? process.env[APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV])?.trim()
     : undefined
   if (trimmed) {
     const parsed = new URL(trimmed)

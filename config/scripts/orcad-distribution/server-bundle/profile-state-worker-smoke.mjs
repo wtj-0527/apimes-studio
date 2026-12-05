@@ -9,10 +9,10 @@ import { Worker } from 'node:worker_threads'
 import { runProcessSync } from '@orca/process-host'
 import { describeProcessFailure } from '../../tool-invocation/process-failure-message.mjs'
 import {
-  ORCAD_PROFILE_PREFLIGHT_FLAG,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
   parseOrcadProfilePreflight
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-profile-preflight.ts'
-import { ORCAD_SERVER_ENTRY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_SERVER_ENTRY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { NODE_RUNTIME_PIN } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
 
 async function initializeFixture(directory, databasePath, profileId) {
@@ -90,7 +90,11 @@ export async function smokeProfileStateWorkers(outDir, { timeoutMs = 30_000, run
     const nonce = randomUUID()
     const result = runProcessSync({
       program: runtimePath,
-      args: [join(outDir, ORCAD_SERVER_ENTRY_FILENAME), ORCAD_PROFILE_PREFLIGHT_FLAG, nonce],
+      args: [
+        join(outDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME),
+        APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
+        nonce
+      ],
       env: { ...process.env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' },
       timeoutMs,
       maxOutputBytes: 64 * 1024

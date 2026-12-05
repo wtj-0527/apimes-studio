@@ -2,7 +2,7 @@
 import {
   APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
   APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
-  ORCAD_SUPERVISOR_IPC_VERSION,
+  APIMES_DAEMON_SUPERVISOR_IPC_VERSION,
   orcadSupervisorMessage,
   parseOrcadSupervisorMessage,
   type OrcadCandidateBound,
@@ -93,7 +93,7 @@ export function takeOrcadSupervisorChannel(host: SupervisedProcess = process): {
   armed: () => Promise<void>
 } {
   owned =
-    host.env[APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV] === ORCAD_SUPERVISOR_IPC_VERSION &&
+    host.env[APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV] === APIMES_DAEMON_SUPERVISOR_IPC_VERSION &&
     typeof host.send === 'function'
   const txn = host.env[APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]
   delete host.env[APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]

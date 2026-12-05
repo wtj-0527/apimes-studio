@@ -1,9 +1,9 @@
 /** macOS pins Local Network attribution at spawn: SSH-launched terminals can lose LAN access after sshd-session exits (#25934; Apple TN3179). Record the nearest session plus start time and matching slot PID; preserve earlier attribution while a live terminal daemon survives orcad restarts. */
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { ORCAD_PID_FILENAME } from './orcad-remote-host-support'
+import { APIMES_DAEMON_PID_FILENAME } from './orcad-remote-host-support'
 
-export const ORCAD_LAUNCH_SSH_SESSION_FILENAME = '.orcad-launch-ssh-session'
+export const APIMES_DAEMON_LAUNCH_SSH_SESSION_FILENAME = '.orcad-launch-ssh-session'
 
 const LOCAL_NETWORK_PRIVACY_MAJOR = 15
 // Bounds the ancestor walk; real chains are a few processes deep.
@@ -38,7 +38,9 @@ export function captureOrcadLaunchSshSessionCommand(): string {
 }
 
 function recordPath(host: RemoteHostPlatform, userDataDir: string): string {
-  return quotePosixShell(joinRemotePath(host, userDataDir, ORCAD_LAUNCH_SSH_SESSION_FILENAME))
+  return quotePosixShell(
+    joinRemotePath(host, userDataDir, APIMES_DAEMON_LAUNCH_SSH_SESSION_FILENAME)
+  )
 }
 
 /** Return 0 for this root's live daemon, 1 for absence, 2 for unreadable argv; PID files alone may name recycled processes. */
@@ -83,7 +85,9 @@ export function orcadLaunchSshSessionProbeCommand(
   userDataDir: string
 ): string {
   const file = recordPath(host, userDataDir)
-  const pidFile = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_PID_FILENAME))
+  const pidFile = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
+  )
   return [
     'orcad_mac=$(sw_vers -productVersion 2>/dev/null) || { echo NOT_APPLICABLE; exit 0; };',
     'orcad_major=${orcad_mac%%.*};',

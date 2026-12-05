@@ -2,10 +2,9 @@ import { randomBytes } from 'node:crypto'
 import { powerShellCommand } from '../../remote-exec/ssh-remote-powershell'
 import { quotePowerShellLiteral as powerShellLiteral } from '../../../../shared/shell/launch/powershell-native-argument'
 import { normalizeWindowsRemotePath } from '../../remote-host/ssh-remote-platform'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 /** Unique staging names avoid locks from prior writers: contact loss never proves their death (docs/reference/ssh-execution-boundary.md). */
 export const WINDOWS_STAGED_WRITE_SUFFIX = `${APIMES_STUDIO_DOT}-partial`

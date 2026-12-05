@@ -7,7 +7,7 @@ import { loadOrCreateE2EEKeypair } from '../../main/runtime/rpc/server/pairing/e
 import { DeviceRegistry } from '../../main/runtime/rpc/server/pairing/device-registry'
 import {
   acquireOrcadInstanceLock,
-  ORCAD_LOCK_FILE_NAME
+  APIMES_DAEMON_LOCK_FILE_NAME
 } from '../../main/orcad/instance-lock/orcad-instance-lock'
 import {
   ensureHostInstanceIdentity,
@@ -43,7 +43,7 @@ describe('resetServeHostIdentity', () => {
 
   it('keeps the notice that the last run crashed, and leaves no lock after a clean one', async () => {
     const before = pairedProfile()
-    const lockPath = join(before.dir, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(before.dir, APIMES_DAEMON_LOCK_FILE_NAME)
     await resetServeHostIdentity(before.dir)
     expect(existsSync(lockPath)).toBe(false)
 

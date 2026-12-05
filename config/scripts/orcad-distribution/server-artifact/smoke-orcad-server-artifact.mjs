@@ -76,7 +76,8 @@ try {
   )
 } finally {
   stopServersFrom(install)
-  rmSync(work, { recursive: true, force: true })
+  // A killed server can still be writing into its profile; retry instead of failing a passed run.
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }
 
 function verifyChecksum() {
@@ -116,13 +117,29 @@ function run(command, profile, { timeout = 30_000 } = {}) {
 // --recipe-json leaves the server running on purpose; this smoke must not.
 function stopServersFrom(dir) {
   const listing = spawnSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8' })
+  const killed = []
   for (const line of (listing.stdout ?? '').split('\n')) {
     const match = /^\s*(\d+)\s+(.*)$/.exec(line)
     if (match && match[2].includes(dir) && Number(match[1]) !== process.pid) {
       try {
         process.kill(Number(match[1]), 'SIGKILL')
+        killed.push(Number(match[1]))
       } catch {}
     }
+  }
+  // SIGKILL is asynchronous: wait until the processes are gone before deleting their files.
+  const deadline = Date.now() + 5_000
+  while (killed.some(isAlive) && Date.now() < deadline) {
+    spawnSync('sleep', ['0.1'])
+  }
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
   }
 }
 

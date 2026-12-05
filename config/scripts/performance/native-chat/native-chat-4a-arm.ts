@@ -154,7 +154,7 @@ export async function launchArm(
   stubCommand: string
 ): Promise<Launch> {
   mkdirSync(userDataDir, { recursive: true })
-  const profile = path.join(userDataDir, 'orca-data.json')
+  const profile = path.join(userDataDir, 'apimes-studio-data.json')
   if (!existsSync(profile)) {
     writeFileSync(profile, `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`)
   }

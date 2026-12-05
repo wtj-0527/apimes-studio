@@ -1,7 +1,7 @@
 import { access, constants, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
   orcadNodeRuntimeRelativePath
 } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import type { RemoteHostPlatform } from '../../../../main/ssh/remote-host/ssh-remote-platform'
@@ -19,7 +19,7 @@ export async function pinnedNodeRuntime(
   dir: string
 ): Promise<{ runtime: string; nodeSha256: string } | null> {
   const nodeSha256 = (
-    await readFile(join(dir, ORCAD_NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(() => '')
+    await readFile(join(dir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(() => '')
   ).trim()
   if (!/^[a-f0-9]{64}$/u.test(nodeSha256)) {
     return null

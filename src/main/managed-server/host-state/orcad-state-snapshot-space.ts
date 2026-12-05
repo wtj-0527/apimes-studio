@@ -4,7 +4,10 @@ import {
   isWindowsRemoteHost,
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
-import { ORCAD_SNAPSHOT_FAILURE, ORCAD_SNAPSHOT_MEMBERS } from './orcad-state-snapshot-members'
+import {
+  APIMES_DAEMON_SNAPSHOT_FAILURE,
+  APIMES_DAEMON_SNAPSHOT_MEMBERS
+} from './orcad-state-snapshot-members'
 import { dfAvailableKb, formatKb } from './remote-filesystem-space'
 
 const SPACE_MARKER = 'SNAPSHOT_SPACE'
@@ -39,7 +42,9 @@ export function orcadSnapshotSpaceCommand(
     return null
   }
   const root = quotePosixShell(userDataDir)
-  const members = ORCAD_SNAPSHOT_MEMBERS.map((member) => `${root}/${quotePosixShell(member)}`)
+  const members = APIMES_DAEMON_SNAPSHOT_MEMBERS.map(
+    (member) => `${root}/${quotePosixShell(member)}`
+  )
   const sum = `awk '{ total += $1 } END { print total + 0 }'`
   return [
     // Bound both scans within the exec timeout; older BusyBox requires timeout -t SECS.
@@ -111,7 +116,7 @@ export function orcadSnapshotFailureReason(output: string): string | null {
   const line = output
     .split('\n')
     .toReversed()
-    .find((candidate) => candidate.startsWith(`${ORCAD_SNAPSHOT_FAILURE} `))
-  const reason = line?.slice(ORCAD_SNAPSHOT_FAILURE.length).trim()
+    .find((candidate) => candidate.startsWith(`${APIMES_DAEMON_SNAPSHOT_FAILURE} `))
+  const reason = line?.slice(APIMES_DAEMON_SNAPSHOT_FAILURE.length).trim()
   return reason ? reason : null
 }

@@ -2,4 +2,4 @@
 export const APIMES_STUDIO_SERVE_SUPERVISED_ENV = 'APIMES_STUDIO_SERVE_SUPERVISED'
 
 /** EX_TEMPFAIL: a supervised orcad had no terminal daemon, so its terminals would die on restart. */
-export const ORCAD_EXIT_TERMINALS_NOT_DURABLE = 75
+export const APIMES_DAEMON_EXIT_TERMINALS_NOT_DURABLE = 75

@@ -90,7 +90,7 @@ export function getCodexSessionDirectories(): string[] {
 }
 
 function hasLegacyCopiedSessionBridgeMarkers(): boolean {
-  return existsSync(join(getOrcaManagedCodexHomePath(), '.orca-session-copies'))
+  return existsSync(join(getOrcaManagedCodexHomePath(), '.apimes-studio-session-copies'))
 }
 
 export async function listCodexSessionFiles(): Promise<string[]> {

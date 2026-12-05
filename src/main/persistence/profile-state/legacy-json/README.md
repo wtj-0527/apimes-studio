@@ -1,7 +1,7 @@
 # Legacy profile JSON
 
 SQLite is the only ordinary writable profile backend. This folder retains import,
-explicit export and recovery for `orca-data.json`; it does not provide a second
+explicit export and recovery for `apimes-studio-data.json`; it does not provide a second
 live store or refresh JSON on shutdown, update or profile maintenance.
 
 | Code                                                                   | Purpose                                                                                                                                                                            |

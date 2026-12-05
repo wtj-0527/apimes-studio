@@ -4,7 +4,7 @@ import {
   pairedRuntimeConnectionFromOffer,
   type PairedRuntimeConnection
 } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import { ORCAD_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
   isRecoverableRemoteRuntimeConnectionError,
   toRemoteRuntimeClientErrorLike
@@ -28,13 +28,13 @@ export type OrcadTunnelIdentity =
   /** `sealed`: the pinned key's handshake itself refused (close 4001/4003), not a guess from an odd answer. */
   | { verdict: 'foreign' | 'unreachable' | 'unpaired'; detail: string; sealed?: true }
 
-export const ORCAD_IDENTITY_MISMATCH_CODE = 'orcad_identity_mismatch'
+export const APIMES_DAEMON_IDENTITY_MISMATCH_CODE = 'orcad_identity_mismatch'
 
 /** `foreign-port`: another process answered; `replaced-server`: the host's own slot serves another key. */
 export type OrcadIdentityMismatchKind = 'foreign-port' | 'replaced-server'
 
 export class OrcadManagedIdentityError extends Error {
-  readonly code = ORCAD_IDENTITY_MISMATCH_CODE
+  readonly code = APIMES_DAEMON_IDENTITY_MISMATCH_CODE
   private constructor(
     readonly kind: OrcadIdentityMismatchKind,
     explanation: string,
@@ -44,7 +44,7 @@ export class OrcadManagedIdentityError extends Error {
     /** A pinned WSL host's server now holds another key; already WSL-worded, never wrapped twice. */
     readonly wslHostKeyChanged = false
   ) {
-    super(`${ORCAD_IDENTITY_MISMATCH_CODE}: ${explanation}: ${detail}`)
+    super(`${APIMES_DAEMON_IDENTITY_MISMATCH_CODE}: ${explanation}: ${detail}`)
     this.name = 'OrcadManagedIdentityError'
   }
 
@@ -90,7 +90,7 @@ export class OrcadManagedIdentityError extends Error {
     if (refused.wslHostKeyChanged) {
       return refused
     }
-    const detail = refused.message.replace(`${ORCAD_IDENTITY_MISMATCH_CODE}: `, '')
+    const detail = refused.message.replace(`${APIMES_DAEMON_IDENTITY_MISMATCH_CODE}: `, '')
     return new OrcadManagedIdentityError(
       refused.kind,
       wslHostServerExplanation(distro),
@@ -132,13 +132,13 @@ export function managedOrcadRefusalNeedingUserCode(error: unknown): string | nul
   return error instanceof OrcadManagedPairingRepairFailedError ? 'unauthorized' : null
 }
 
-export const ORCAD_PAIRING_REJECTED_CODE = 'orcad_pairing_rejected'
+export const APIMES_DAEMON_PAIRING_REJECTED_CODE = 'orcad_pairing_rejected'
 
 export class OrcadManagedPairingRejectedError extends Error {
-  readonly code = ORCAD_PAIRING_REJECTED_CODE
+  readonly code = APIMES_DAEMON_PAIRING_REJECTED_CODE
   constructor(detail: string) {
     super(
-      `${ORCAD_PAIRING_REJECTED_CODE}: this host’s Orca server no longer accepts ` +
+      `${APIMES_DAEMON_PAIRING_REJECTED_CODE}: this host’s Orca server no longer accepts ` +
         `this desktop's pairing (its saved devices were reset, or this desktop was removed ` +
         `there), so reconnecting alone won't restore access: ${detail}`
     )
@@ -208,10 +208,10 @@ export function deployedOrcadTunnelChecks(
   let readiness = initial
   return {
     readiness: () => readiness,
-    remotePort: orcadBoundPort(initial) ?? ORCAD_MANAGED_REMOTE_PORT,
+    remotePort: orcadBoundPort(initial) ?? APIMES_DAEMON_MANAGED_REMOTE_PORT,
     rereadRemotePort: async () => {
       readiness = await rereadReadiness()
-      return orcadBoundPort(readiness) ?? ORCAD_MANAGED_REMOTE_PORT
+      return orcadBoundPort(readiness) ?? APIMES_DAEMON_MANAGED_REMOTE_PORT
     },
     verify: async (localPort: number): Promise<OrcadTunnelIdentity> => {
       const pairing = parsePairingCode(tunneledOrcadPairingCode(readiness, localPort))

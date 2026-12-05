@@ -203,7 +203,7 @@ export async function fixture(
   )
   const authority = new DelayedAuthority(inner)
   const store = new Store({
-    dataFile: join(directory, 'orca-data.json'),
+    dataFile: join(directory, 'apimes-studio-data.json'),
     profileStateAuthority: authority
   })
   cleanups.push(async () => {

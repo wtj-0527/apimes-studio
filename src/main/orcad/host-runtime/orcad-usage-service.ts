@@ -24,7 +24,7 @@ export function installOrcadUsageService(
   // Built now so worktrees removed before the first usage read stay in the Orca scope.
   const worktrees = new UsageWorktreeHistory(
     store,
-    join(userDataPath, 'orca-usage-worktree-history.json')
+    join(userDataPath, 'apimes-studio-usage-worktree-history.json')
   )
   const abort = new AbortController()
   let service: Promise<ReturnType<typeof createUsageService>> | null = null

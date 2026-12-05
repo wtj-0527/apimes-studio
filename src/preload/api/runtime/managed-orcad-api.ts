@@ -38,7 +38,7 @@ export type ManagedOrcadPreloadApi = {
   rollback: (args: { selector: string }) => Promise<OrcadManagedRollbackResult>
   recover: (args: {
     selector: string
-    /** Restore the snapshot over state a rejected build changed; see ORCAD_RECOVERY_CHANGED_STATE_CODE. */
+    /** Restore the snapshot over state a rejected build changed; see APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE. */
     acceptChangedState?: boolean
   }) => Promise<OrcadManagedRecoveryResult>
   /** Restarts from this client's SSH session; refused while terminals run. */

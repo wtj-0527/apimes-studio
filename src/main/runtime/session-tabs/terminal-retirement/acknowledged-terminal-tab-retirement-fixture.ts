@@ -36,7 +36,7 @@ export async function createAcknowledgedTabRetirementFixture(bound = false) {
     new ProfileStateSqliteAuthority(databasePath, 'ack-retirement')
   )
   const store = new Store({
-    dataFile: join(directory, 'orca-data.json'),
+    dataFile: join(directory, 'apimes-studio-data.json'),
     profileStateAuthority: authority
   })
   store.addRepo({

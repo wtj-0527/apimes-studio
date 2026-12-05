@@ -34,14 +34,14 @@ import {
   parseWorktreeMetaEntry
 } from './orcad-migration-dormant-state-entry-validation'
 
-export const ORCAD_MIGRATION_DORMANT_STATE_VERSION = 1 as const
+export const APIMES_DAEMON_MIGRATION_DORMANT_STATE_VERSION = 1 as const
 export function parseOrcadMigrationDormantState(value: unknown): OrcadMigrationDormantStatePayload {
   const record = requiredRecord(value, 'orcad_migration_dormant_state_invalid')
-  if (record.version !== ORCAD_MIGRATION_DORMANT_STATE_VERSION) {
+  if (record.version !== APIMES_DAEMON_MIGRATION_DORMANT_STATE_VERSION) {
     throw new Error('orcad_migration_dormant_state_version_unsupported')
   }
   const payload: OrcadMigrationDormantStatePayload = {
-    version: ORCAD_MIGRATION_DORMANT_STATE_VERSION,
+    version: APIMES_DAEMON_MIGRATION_DORMANT_STATE_VERSION,
     worktreeMeta: boundedArray(record.worktreeMeta, parseWorktreeMetaEntry, 'worktree_meta'),
     worktreeLineage: boundedArray(
       record.worktreeLineage,

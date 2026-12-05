@@ -5,7 +5,7 @@ import { readNodeFileSyncWithinLimit } from '../../../../shared/file-content/nod
 import { writeDurableSecureJsonFile } from '../../../../shared/secure-storage/secure-file'
 import { hasErrorCode } from '../../../daemon/endpoint/identity/daemon-process-inspection'
 import {
-  ORCAD_STOP_RECEIPTS_DIRNAME,
+  APIMES_DAEMON_STOP_RECEIPTS_DIRNAME,
   OrcadCompletedStopReceiptSchema,
   OrcadManagedStopRequestSchema,
   OrcadDaemonRetirementRecordSchema,
@@ -24,7 +24,7 @@ export function orcadStopReceiptPath(request: OrcadManagedStopRequest, kind: Rec
   const suffix = kind === 'completed' ? '' : `.${kind}`
   return join(
     dirname(instance.lockPath),
-    ORCAD_STOP_RECEIPTS_DIRNAME,
+    APIMES_DAEMON_STOP_RECEIPTS_DIRNAME,
     `${transactionId}${suffix}.json`
   )
 }

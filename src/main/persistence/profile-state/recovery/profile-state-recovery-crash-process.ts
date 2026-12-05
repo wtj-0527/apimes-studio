@@ -83,7 +83,7 @@ fs.rmSync = (target, ...rest) => {
 let clone = 0
 const link = fs.linkSync
 fs.linkSync = (from, to) => {
-  const isClone = from.includes('.orca-recovery-clone-')
+  const isClone = from.includes('.apimes-studio-recovery-clone-')
   if (isClone) barrier('clone:' + (++clone) + ':before')
   link(from, to)
   if (isClone) barrier('clone:' + clone + ':after')

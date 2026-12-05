@@ -25,7 +25,7 @@ const REQUIRED_FILES = [
   'renderer/index.html',
   'renderer/.vite/manifest.json',
   // Release builds project only the manifest; packaged apps serve the web client from renderer/.
-  'renderer/.orca-web-client-files.json',
+  'renderer/.apimes-studio-web-client-files.json',
   'renderer/web-index.html',
   'mobile-web/manifest.json',
   'package.json'

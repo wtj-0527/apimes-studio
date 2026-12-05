@@ -1,8 +1,8 @@
-import { ORCAD_LAUNCHER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_LAUNCHER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { execOrcadRemote, type OrcadRemoteExecTarget } from './orcad-remote-runtime-control'
 import { orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
-import { ORCAD_BUILD_HASH_MARKER as BUILD_HASH_MARKER } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_BUILD_HASH_MARKER as BUILD_HASH_MARKER } from '../host-state/orcad-windows-host-script'
 import {
   isWindowsRemoteHost,
   joinRemotePath,
@@ -30,10 +30,12 @@ export function remoteOrcadBuildHashCommand(
 ): string {
   if (isWindowsRemoteHost(host)) {
     return orcadWindowsSlotOpCommand(host, remoteInstallDir, 'build-hash', [
-      joinRemotePath(host, remoteInstallDir, ORCAD_LAUNCHER_FILENAME)
+      joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
     ])
   }
-  const path = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_LAUNCHER_FILENAME))
+  const path = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
+  )
   // GNU/BusyBox provide sha256sum, macOS shasum; both print the digest first.
   return [
     `[ -f ${path} ] && [ -r ${path} ] || exit 1;`,

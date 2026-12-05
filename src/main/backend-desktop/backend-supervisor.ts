@@ -12,7 +12,7 @@ import {
   resolveWorkerThreadEntryPath
 } from '../worker-threads/worker-thread-entry-path'
 import { ManagedOrcadEventWindow } from '../managed-server/lifecycle/orcad-managed-event-window'
-import { ORCAD_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
+import { APIMES_DAEMON_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
 import {
   BackendIdleStopTimer,
   createBackendDesktopCapabilities,
@@ -157,7 +157,7 @@ export class BackendSupervisor {
         control: this.control,
         exited: this.exited,
         isCurrentChild: (candidate) => this.child === candidate,
-        deadlineMs: ORCAD_SHUTDOWN_DEADLINE_MS + 1_000
+        deadlineMs: APIMES_DAEMON_SHUTDOWN_DEADLINE_MS + 1_000
       })
     })()
     return this.stopping
@@ -280,7 +280,7 @@ export class BackendSupervisor {
       if (this.child === child) {
         child.kill()
       }
-    }, ORCAD_SHUTDOWN_DEADLINE_MS * 2)
+    }, APIMES_DAEMON_SHUTDOWN_DEADLINE_MS * 2)
     child.stderr?.on('data', (chunk: Buffer) =>
       console.warn(`[backend] ${chunk.toString().slice(0, 16_384)}`)
     )

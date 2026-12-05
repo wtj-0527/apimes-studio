@@ -7,7 +7,7 @@ import {
   probeLocalBuildToolchainHints,
   type NodePtyPreconditionVerdict
 } from './node-pty-precondition'
-import { ORCAD_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
+import { APIMES_DAEMON_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
 
 type NativePreflightHooks = {
   /** The slot's last launch on this unchanged host passed this probe (startup qualification). */
@@ -56,7 +56,7 @@ export function runOrcadNativePreflightVerdict(
   if (verdict.status === 'blocked') {
     const hints = (hooks.toolchainHints ?? probeLocalBuildToolchainHints)(verdict.abi.platform)
     fail(`orcad: ${formatNodePtyPreconditionReport(verdict, message, hints)}`)
-    exit(ORCAD_EXIT_CONFIGURATION)
+    exit(APIMES_DAEMON_EXIT_CONFIGURATION)
     return 'blocked'
   }
 

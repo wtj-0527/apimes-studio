@@ -39,11 +39,11 @@ export const SEEDED_PROFILE_STATE_DOMAINS = [
 const SEEDED_PROFILE_FILES = ['account-session.json.enc']
 // Why Local State: on Windows it holds the DPAPI-wrapped key that decrypts safeStorage secrets.
 const SEEDED_ROOT_FILES = ['Local State']
-const PROFILE_INDEX_FILE = 'orca-profile-index.json'
+const PROFILE_INDEX_FILE = 'apimes-studio-profile-index.json'
 const LEGACY_DATA_FILE = 'orca-data.json'
 const PROFILE_STATE_DATABASE_FILE = 'profile-state.db'
 const PROFILE_ID_PATTERN = /^[A-Za-z0-9._-]+$/
-export const SEED_RECEIPT_FILE = 'orca-dev-seed.json'
+export const SEED_RECEIPT_FILE = 'apimes-studio-dev-seed.json'
 
 export function profileHasState(userDataPath) {
   return (
@@ -153,7 +153,7 @@ export async function seedDevProfile({ sourceDir, targetDir, report = console.er
     }
     writePrivateJson(path.join(targetDir, PROFILE_INDEX_FILE), index)
   } else {
-    // Pre-profile layout: Orca migrates a root orca-data.json itself.
+    // Pre-profile layout: Orca migrates a root apimes-studio-data.json itself.
     const domains = JSON.parse(readFileSync(path.join(sourceDir, LEGACY_DATA_FILE), 'utf8'))
     writePrivateJson(path.join(targetDir, LEGACY_DATA_FILE), pickSeededDomains(domains))
   }

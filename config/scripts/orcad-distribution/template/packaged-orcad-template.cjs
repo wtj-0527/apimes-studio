@@ -12,8 +12,8 @@ const {
 } = require('node:fs')
 const { basename, join, relative, resolve, sep } = require('node:path')
 const {
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
 const { verifyPackagedOrcadTemplate } = require('./verify-packaged-orcad-template.cjs')
 const {
@@ -27,12 +27,15 @@ const {
   resealSignedPackagedBrowser
 } = require('./packaged-orcad-browser.cjs')
 
-const ORCAD_TEMPLATE_RESOURCE_DIR = 'orcad-template'
-const orcadTemplateExtraResource = { from: 'out/orcad-template', to: ORCAD_TEMPLATE_RESOURCE_DIR }
+const APIMES_DAEMON_TEMPLATE_RESOURCE_DIR = 'orcad-template'
+const orcadTemplateExtraResource = {
+  from: 'out/orcad-template',
+  to: APIMES_DAEMON_TEMPLATE_RESOURCE_DIR
+}
 // Why a second entry: electron-builder's copy filter always drops a source's root node_modules.
 const orcadTemplateNodeModulesExtraResource = {
   from: `${orcadTemplateExtraResource.from}/node_modules`,
-  to: `${ORCAD_TEMPLATE_RESOURCE_DIR}/node_modules`
+  to: `${APIMES_DAEMON_TEMPLATE_RESOURCE_DIR}/node_modules`
 }
 // Exclude whole tree from automatic codesign (ELF/PE); afterPack signs darwin files and reseals their hashes before app signing.
 const orcadTemplateMacSignIgnore = ['/orcad-template/']
@@ -58,7 +61,7 @@ function assertOrcadTemplateBuilt(
   const manifest = join(
     projectDir,
     orcadTemplateExtraResource.from,
-    ORCAD_TEMPLATE_MANIFEST_FILENAME
+    APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
   )
   if (isOrcadTemplateRequired(env) && !existsSync(manifest)) {
     throw new Error(
@@ -84,7 +87,7 @@ function isMachO(path) {
 
 /** Template-relative paths of the darwin targets' Mach-O files, which macOS signing rewrites. */
 function findOrcadTemplateMachOFiles(templateDir) {
-  const targetsDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR)
+  const targetsDir = join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR)
   return readdirSync(targetsDir)
     .filter((target) => target.startsWith('darwin-'))
     .flatMap((target) =>
@@ -99,12 +102,14 @@ function findOrcadTemplateMachOFiles(templateDir) {
 
 // Reseal only signer-named files; verify all others against build hashes so resealing cannot launder unrelated changes.
 function resealOrcadTemplateManifest(templateDir, signedPaths) {
-  const manifestPath = join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   for (const path of signedPaths) {
     const segments = path.split('/')
     const target =
-      segments[0] === ORCAD_TEMPLATE_TARGETS_DIR ? manifest.targets?.[segments[1]] : undefined
+      segments[0] === APIMES_DAEMON_TEMPLATE_TARGETS_DIR
+        ? manifest.targets?.[segments[1]]
+        : undefined
     const filename = segments.slice(2).join('/')
     const digest = () => sha256(join(templateDir, ...segments))
     if (target?.files && Object.hasOwn(target.files, filename)) {
@@ -123,7 +128,7 @@ function resealOrcadTemplateManifest(templateDir, signedPaths) {
 // Notarization requires Developer ID on nested Mach-O: afterPack signs, reseals and verifies exact shipped bytes.
 async function finalizePackagedOrcadTemplate(resourcesDir, options) {
   const { platform, env = process.env, signMacBinary } = options
-  const templateDir = join(resourcesDir, ORCAD_TEMPLATE_RESOURCE_DIR)
+  const templateDir = join(resourcesDir, APIMES_DAEMON_TEMPLATE_RESOURCE_DIR)
   if (!existsSync(templateDir)) {
     if (isOrcadTemplateRequired(env)) {
       throw new Error(`Packaged app is missing the orcad deployment template: ${templateDir}`)
@@ -156,7 +161,7 @@ async function finalizePackagedOrcadTemplate(resourcesDir, options) {
 
 /** `inner-signing-list.txt` lines are app-relative Windows paths; keep the template's. */
 function resealSignedWindowsApp(appDir, signedListFile) {
-  const prefix = `resources/${ORCAD_TEMPLATE_RESOURCE_DIR}/`
+  const prefix = `resources/${APIMES_DAEMON_TEMPLATE_RESOURCE_DIR}/`
   const signedAppPaths = readFileSync(signedListFile, 'utf8')
     .split(/\r?\n/)
     .map((line) => line.trim().replaceAll('\\', '/'))
@@ -164,14 +169,14 @@ function resealSignedWindowsApp(appDir, signedListFile) {
     .filter((line) => line.startsWith(prefix))
     .map((line) => line.slice(prefix.length))
   const resourcesDir = join(appDir, 'resources')
-  if (!existsSync(join(resourcesDir, ORCAD_TEMPLATE_RESOURCE_DIR))) {
+  if (!existsSync(join(resourcesDir, APIMES_DAEMON_TEMPLATE_RESOURCE_DIR))) {
     if (isOrcadTemplateRequired()) {
       throw new Error(`Signed app is missing the orcad deployment template under ${resourcesDir}`)
     }
     console.log('[packaged-orcad-template] skipped reseal: this build ships no orcad template')
     return
   }
-  resealOrcadTemplateManifest(join(resourcesDir, ORCAD_TEMPLATE_RESOURCE_DIR), signed)
+  resealOrcadTemplateManifest(join(resourcesDir, APIMES_DAEMON_TEMPLATE_RESOURCE_DIR), signed)
   const signedResources = signedAppPaths
     .filter((path) => path.startsWith('resources/'))
     .map((path) => path.slice(10))
@@ -182,7 +187,7 @@ function resealSignedWindowsApp(appDir, signedListFile) {
 }
 
 module.exports = {
-  ORCAD_TEMPLATE_RESOURCE_DIR,
+  APIMES_DAEMON_TEMPLATE_RESOURCE_DIR,
   assertOrcadTemplateBuilt,
   finalizePackagedOrcadTemplate,
   findOrcadTemplateMachOFiles,

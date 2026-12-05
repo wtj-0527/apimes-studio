@@ -9,7 +9,7 @@ import {
   OrcadHostUnsupportedError
 } from '../../orcad/diagnostics/orcad-host-unavailable'
 import { findIncompleteManagedOrcadMigration } from './orcad-managed-migration-status'
-import { ORCAD_ACTIVATION_FENCE_BUSY_CODE } from '../activation/orcad-activation-fence-hold'
+import { APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE } from '../activation/orcad-activation-fence-hold'
 import { resolveLinkedOrcadContext } from './orcad-managed-runtime-context'
 import { runManagedOrcadUpdate } from './orcad-runtime-maintenance'
 import { withManagedOrcadLifecycle } from './orcad-managed-lifecycle'
@@ -24,9 +24,9 @@ export type ManagedOrcadAutoUpdateOutcome =
   | { outcome: 'failed'; reason: string }
 
 const WAITING_CODES: ReadonlySet<string> = new Set<
-  OrcadUpdateDeferCode | typeof ORCAD_ACTIVATION_FENCE_BUSY_CODE
+  OrcadUpdateDeferCode | typeof APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE
 >([
-  ORCAD_ACTIVATION_FENCE_BUSY_CODE,
+  APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE,
   'orcad_update_terminals_running',
   'orcad_update_terminal_census_unavailable',
   'orcad_update_strands_live_terminals',

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
   orcadUpdateAnywayConfirmation,
-  ORCAD_RECOVERY_CHANGED_STATE_CODE,
+  APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
   type OrcadManagedPastLiveTerminals,
   type OrcadManagedRuntimeStatus
 } from '../../../../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
@@ -158,7 +158,7 @@ export function useManagedServerLifecycle({
         action === 'recover' &&
         result.outcome === 'refused' &&
         'code' in result &&
-        result.code === ORCAD_RECOVERY_CHANGED_STATE_CODE
+        result.code === APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE
       ) {
         setConfirmingRestore(true)
       }

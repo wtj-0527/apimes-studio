@@ -40,7 +40,10 @@ export async function relocateRustDaemonBinary(
       // Not staged yet.
     }
     await mkdir(stageDir, { recursive: true })
-    const tmpPath = join(stageDir, `.orca-terminal-host.${randomBytes(6).toString('hex')}.tmp`)
+    const tmpPath = join(
+      stageDir,
+      `.apimes-studio-terminal-host.${randomBytes(6).toString('hex')}.tmp`
+    )
     try {
       await copyFile(sourcePath, tmpPath)
       if (process.platform !== 'win32') {

@@ -11,7 +11,7 @@ import { assertOrcadMigrationManifestDigest } from '../../../../orcad/migration/
 import { assertOrcadMigrationSourceServedHere } from '../../../../orcad/migration/orcad-migration-wsl-destination'
 import { defineMethod, type RpcContext } from '../../core'
 
-export const ORCAD_MIGRATION_METHODS = [
+export const APIMES_DAEMON_MIGRATION_METHODS = [
   defineMethod({
     name: 'orcad.migration.stageCatalog',
     permission: 'host-admin',

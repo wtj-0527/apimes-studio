@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { basename, isAbsolute, join, relative, toNamespacedPath } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type * as WindowsSecurityModule from '@orca/windows-security'
-import { ORCAD_WINDOWS_SECURITY_FILENAME } from '../remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_WINDOWS_SECURITY_FILENAME } from '../remote-runtime/orcad-distribution/orcad-artifacts'
 
 export type WindowsSecurityAddon = typeof WindowsSecurityModule
 
@@ -63,8 +63,8 @@ async function loadOnceAsync(): Promise<WindowsSecurity | { error: string }> {
   }
   const failures: string[] = []
   const candidates = [
-    () => join(nativeLookupDirectory, ORCAD_WINDOWS_SECURITY_FILENAME),
-    () => join(nativeLookupDirectory, '..', '..', ORCAD_WINDOWS_SECURITY_FILENAME),
+    () => join(nativeLookupDirectory, APIMES_DAEMON_WINDOWS_SECURITY_FILENAME),
+    () => join(nativeLookupDirectory, '..', '..', APIMES_DAEMON_WINDOWS_SECURITY_FILENAME),
     () => trustedPackagePathAsync(requireFromHere.resolve('@orca/windows-security'), appRoots())
   ]
   for (const candidate of candidates) {
@@ -97,8 +97,8 @@ function loadOnce(): WindowsSecurity | { error: string } {
   }
   const failures: string[] = []
   const candidates = [
-    () => join(nativeLookupDirectory, ORCAD_WINDOWS_SECURITY_FILENAME),
-    () => join(nativeLookupDirectory, '..', '..', ORCAD_WINDOWS_SECURITY_FILENAME),
+    () => join(nativeLookupDirectory, APIMES_DAEMON_WINDOWS_SECURITY_FILENAME),
+    () => join(nativeLookupDirectory, '..', '..', APIMES_DAEMON_WINDOWS_SECURITY_FILENAME),
     () => trustedPackagePath(requireFromHere.resolve('@orca/windows-security'), appRoots())
   ]
   for (const candidate of candidates) {

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { ORCAD_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
-import { ORCAD_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
+import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
-  ORCAD_PROFILE_PREFLIGHT_FLAG,
-  ORCAD_PROFILE_PREFLIGHT_TIMEOUT_MS,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
   parseOrcadProfilePreflight,
   type OrcadPreflightRuntimeIdentity,
   type OrcadProfilePreflightResponse
@@ -16,7 +16,7 @@ import {
   readOrcadWindowsEncodedAnswer
 } from './orcad-remote-windows-node'
 import { readWindowsOrcadSlotEntry } from './orcad-remote-launch-windows'
-import { ORCAD_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
 import { orcadNodeSlotRuntimeCommand, selectOrcadSlotEntryCommand } from './orcad-remote-runtime'
 import { execCommand, isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import { SYSTEM_SSH_TRANSPORT_EXIT_CODE } from '../../ssh/system-transport/system-ssh-operation-lifecycle'
@@ -45,17 +45,17 @@ export function orcadProfilePreflightCommand(
 ): string {
   assertPosixOrcadHost(host)
   const standalone = quotePosixShell(
-    joinRemotePath(host, directory, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(host, directory, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   // New candidates use either a standalone binary or pinned Node; host Node fallback could mask an incomplete slot.
   const marker = quotePosixShell(
-    joinRemotePath(host, directory, ORCAD_NODE_RUNTIME_MARKER_FILENAME)
+    joinRemotePath(host, directory, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)
   )
   const launch = [
     'APIMES_STUDIO_BACKGROUND_LAUNCH=1',
     '"$orcad_runtime"',
     '${orcad_entry:+"$orcad_entry"}',
-    ORCAD_PROFILE_PREFLIGHT_FLAG,
+    APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
     quotePosixShell(nonce),
     ...(probeDaemonsUnder === undefined ? [] : [quotePosixShell(probeDaemonsUnder)])
   ].join(' ')
@@ -88,14 +88,14 @@ export async function preflightInstalledOrcad(options: {
       )
   const output = await execPreflightCommand(options.conn, command, {
     signal: options.signal,
-    timeoutMs: ORCAD_PROFILE_PREFLIGHT_TIMEOUT_MS,
+    timeoutMs: APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
     wrapCommand: !isWindowsRemoteHost(options.host)
   })
   return parseOrcadProfilePreflight(
     output,
     nonce,
     options.expectedRuntimeIdentity ?? [
-      ORCAD_NODE_RUNTIME_IDENTITY,
+      APIMES_DAEMON_NODE_RUNTIME_IDENTITY,
       { runtime: 'bun', runtimeVersion: '*' }
     ],
     options.fullVersion
@@ -139,14 +139,14 @@ async function windowsOrcadProfilePreflightCommand(
     orcadWindowsSlotOpCommand(host, remoteInstallDir, 'slot-runtime', [remoteInstallDir]),
     { signal: options.signal, wrapCommand: false }
   )
-  const runtime = readOrcadWindowsEncodedAnswer(slotAnswer, ORCAD_WINDOWS_RUNTIME_MARKER)
+  const runtime = readOrcadWindowsEncodedAnswer(slotAnswer, APIMES_DAEMON_WINDOWS_RUNTIME_MARKER)
   if (!runtime) {
     throw new Error('The Windows host did not name the runtime this orcad slot needs.')
   }
   const slotEntry = readWindowsOrcadSlotEntry(slotAnswer, host, remoteInstallDir)
   return orcadWindowsNodeCommandLine(runtime, [
     ...(slotEntry ? [slotEntry] : []),
-    ORCAD_PROFILE_PREFLIGHT_FLAG,
+    APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
     nonce,
     ...(options.probeDaemonsUnder === undefined ? [] : [options.probeDaemonsUnder])
   ])

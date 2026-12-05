@@ -79,7 +79,7 @@ type UiRoutingFieldMerge<K extends UiRoutingKey> =
   | ((ui: PersistedState['ui'], value: NonNullable<OrcadMigrationUiRoutingState[K]>) => void)
 
 // View state cannot block a move: preserve server values and merge acknowledgements by latest time.
-export const ORCAD_MIGRATION_UI_ROUTING_MERGE: {
+export const APIMES_DAEMON_MIGRATION_UI_ROUTING_MERGE: {
   readonly [K in UiRoutingKey]: UiRoutingFieldMerge<K>
 } = {
   lastActiveRepoId: (ui, value) => {
@@ -116,10 +116,10 @@ export const ORCAD_MIGRATION_UI_ROUTING_MERGE: {
   automationHostFilter: 'desktop-only'
 }
 
-const UI_ROUTING_KEYS = Object.keys(ORCAD_MIGRATION_UI_ROUTING_MERGE).filter(isUiRoutingKey)
+const UI_ROUTING_KEYS = Object.keys(APIMES_DAEMON_MIGRATION_UI_ROUTING_MERGE).filter(isUiRoutingKey)
 
 function isUiRoutingKey(key: string): key is UiRoutingKey {
-  return Object.hasOwn(ORCAD_MIGRATION_UI_ROUTING_MERGE, key)
+  return Object.hasOwn(APIMES_DAEMON_MIGRATION_UI_ROUTING_MERGE, key)
 }
 
 function applyUiRouting(route: OrcadMigrationUiRoutingState, state: PersistedState): void {
@@ -133,7 +133,7 @@ function mergeUiRoutingField<K extends UiRoutingKey>(
   route: OrcadMigrationUiRoutingState,
   ui: PersistedState['ui']
 ): void {
-  const merge = ORCAD_MIGRATION_UI_ROUTING_MERGE[key]
+  const merge = APIMES_DAEMON_MIGRATION_UI_ROUTING_MERGE[key]
   const value = route[key]
   if (merge !== 'desktop-only' && value !== undefined && value !== null) {
     merge(ui, value)

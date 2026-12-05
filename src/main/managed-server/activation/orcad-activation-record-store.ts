@@ -2,7 +2,7 @@
 import type { OrcadHostTransport } from '../install/orcad-host-transport'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
 import {
-  ORCAD_ACTIVATION_FILENAME,
+  APIMES_DAEMON_ACTIVATION_FILENAME,
   emptyOrcadActivationRecord,
   parseOrcadActivationRecord,
   parseOrcadActivationRecordStrict,
@@ -16,7 +16,7 @@ import {
   writeAtomicOrcadRemoteRecord
 } from '../install/orcad-remote-record-file'
 
-const ORCAD_ACTIVATION_RECORD_MAX_BYTES = 64 * 1024
+const APIMES_DAEMON_ACTIVATION_RECORD_MAX_BYTES = 64 * 1024
 
 type ActivationRecordTarget = {
   conn: OrcadHostTransport
@@ -26,7 +26,7 @@ type ActivationRecordTarget = {
 }
 
 export function orcadActivationPath(host: RemoteHostPlatform, remoteHome: string): string {
-  return joinRemotePath(host, remoteHome, RELAY_REMOTE_DIR, ORCAD_ACTIVATION_FILENAME)
+  return joinRemotePath(host, remoteHome, RELAY_REMOTE_DIR, APIMES_DAEMON_ACTIVATION_FILENAME)
 }
 
 async function readActivationRecordState(
@@ -35,7 +35,7 @@ async function readActivationRecordState(
   const read = await readBoundedOrcadRemoteRecord(
     options,
     orcadActivationPath(options.host, options.remoteHome),
-    ORCAD_ACTIVATION_RECORD_MAX_BYTES
+    APIMES_DAEMON_ACTIVATION_RECORD_MAX_BYTES
   )
   return read.state === 'absent' ? read : parseOrcadActivationRecord(read.raw)
 }
@@ -58,7 +58,11 @@ export async function readOrcadActivationRecordStrict(
   options: ActivationRecordTarget
 ): Promise<OrcadActivationRecord> {
   const path = orcadActivationPath(options.host, options.remoteHome)
-  const read = await readBoundedOrcadRemoteRecord(options, path, ORCAD_ACTIVATION_RECORD_MAX_BYTES)
+  const read = await readBoundedOrcadRemoteRecord(
+    options,
+    path,
+    APIMES_DAEMON_ACTIVATION_RECORD_MAX_BYTES
+  )
   if (read.state === 'absent') {
     return emptyOrcadActivationRecord()
   }

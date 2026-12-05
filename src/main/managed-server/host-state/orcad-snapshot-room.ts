@@ -2,7 +2,7 @@
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import { execOrcadRemoteOr } from '../install/orcad-remote-runtime-control'
 import {
-  ORCAD_STATE_SNAPSHOT_DIR,
+  APIMES_DAEMON_STATE_SNAPSHOT_DIR,
   type OrcadActivationRecord
 } from '../activation/orcad-activation-record'
 import {
@@ -15,13 +15,13 @@ import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import { isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
 import type { OrcadSlotOptions } from '../activation/orcad-recovery-slot'
 
-export const ORCAD_SNAPSHOT_SPACE_INSUFFICIENT_CODE = 'orcad_snapshot_space_insufficient'
+export const APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE = 'orcad_snapshot_space_insufficient'
 
 export function orcadSnapshotsRoot(options: Pick<OrcadSlotOptions, 'host' | 'remoteHome'>): string {
   return joinRemotePath(
     options.host,
     orcadRemoteBaseDir(options.host, options.remoteHome),
-    ORCAD_STATE_SNAPSHOT_DIR
+    APIMES_DAEMON_STATE_SNAPSHOT_DIR
   )
 }
 

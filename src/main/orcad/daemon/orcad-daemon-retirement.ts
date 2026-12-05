@@ -7,7 +7,7 @@ import {
 } from '../../daemon/providers/lifecycle/daemon-provider-state'
 import type { DaemonIdleRetirementResult } from '../../daemon/providers/adapter/daemon-pty-runtime-state'
 import type { OrcadDaemonRetirementVerdict } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import { ORCAD_DAEMON_RETIREMENT_TIMEOUT_MS } from '../host-lifecycle/managed-stop/orcad-stop-deadlines'
+import { APIMES_DAEMON_DAEMON_RETIREMENT_TIMEOUT_MS } from '../host-lifecycle/managed-stop/orcad-stop-deadlines'
 
 export type OrcadDaemonRetirement = {
   retirement: OrcadDaemonRetirementVerdict
@@ -37,7 +37,7 @@ const DEFAULT_PORTS: RetirementPorts = {
   request: requestIdleDaemonRetirement,
   releaseFence: releaseDaemonRetirementFence,
   countLiveSessions: countLiveOrcadDaemonSessions,
-  timeoutMs: ORCAD_DAEMON_RETIREMENT_TIMEOUT_MS
+  timeoutMs: APIMES_DAEMON_DAEMON_RETIREMENT_TIMEOUT_MS
 }
 
 let latestRetirementAttempt = 0

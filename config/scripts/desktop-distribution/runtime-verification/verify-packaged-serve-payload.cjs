@@ -24,7 +24,7 @@ function assertPackagedWebClient(resourcesDir) {
     throw failure(`no unpacked CLI at ${join(outDir, 'cli')}; the web client root resolves from it`)
   }
   const webRoot = join(outDir, 'renderer')
-  const manifestPath = join(webRoot, '.orca-web-client-files.json')
+  const manifestPath = join(webRoot, '.apimes-studio-web-client-files.json')
   if (!existsSync(manifestPath)) {
     throw failure(`missing unpacked web file manifest at ${manifestPath}. ${REMEDY}`)
   }
@@ -70,7 +70,7 @@ function assertPackagedWebClient(resourcesDir) {
   console.log(`[verify-packaged-serve-payload] OK — ${String(assets.length)} asset(s) unpacked`)
 }
 
-// Relative to out/; mirrors ORCAD_LOCAL_SERVE_SELECTION_ENTRY, which a test pins.
+// Relative to out/; mirrors APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY, which a test pins.
 const SERVE_SELECTION_ENTRY = 'main/orcad/orcad-local-serve-selection-entry.js'
 
 /** The file Node loads for a relative require, or null when none is unpacked. */
