@@ -60,10 +60,10 @@ async function startServe(env: NodeJS.ProcessEnv, port: number): Promise<ServeHo
     }
     let text = ''
     const pairingUrl = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`orca serve not ready: ${text}`)), 120_000)
+      const timer = setTimeout(() => reject(new Error(`serve not ready: ${text}`)), 120_000)
       stdout.on('data', (chunk: Buffer) => {
         text += chunk.toString('utf8')
-        const match = /"url"\s*:\s*"(orca:\/\/[^"]+)"/.exec(text)
+        const match = /"url"\s*:\s*"(apimes-studio:\/\/[^"]+)"/.exec(text)
         if (match) {
           clearTimeout(timer)
           resolve(match[1])
