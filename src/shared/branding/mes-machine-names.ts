@@ -47,3 +47,12 @@ export function orcaIdPrefix(): string {
 export function orcaNamePrefix(): string {
   return isMesForkActive() ? 'apimes-studio-' : 'orca-'
 }
+
+/** The shell command the CLI installer puts on PATH (/usr/local/bin, ~/.local/bin). Upstream
+ *  uses `orca` (`orca-ide` on Linux, where GNOME's screen reader owns `orca`). */
+export function cliInstallCommandName(platform: NodeJS.Platform): string {
+  if (isMesForkActive()) {
+    return 'apimes-studio'
+  }
+  return platform === 'linux' ? 'orca-ide' : 'orca'
+}

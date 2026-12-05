@@ -3,6 +3,7 @@ import { resolveAppImageRuntimeIdentity } from '../../updater/linux-package/appi
 import { prepareAppImageCopyForServe } from '../../cli/appimage/appimage-serve-preparation'
 import { CliInstaller } from '../../cli/cli-installer'
 import { installLinuxBareOrcaDispatcher } from '../../cli/launchers/linux-bare-orca-dispatcher'
+import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
 
 /** Headless serve has no renderer to run the normal cli:install flow, so it registers here. */
 export async function registerCliForHeadlessServe(): Promise<void> {
@@ -40,7 +41,13 @@ export async function registerCliForHeadlessServe(): Promise<void> {
     )
   }
   // Linux installs orca-ide; Claude Team invokes bare orca, requiring a best-effort user-local dispatcher.
-  if (process.platform === 'linux' && app.isPackaged && process.resourcesPath) {
+  // APIMes Studio installs its own `apimes-studio` command; bare `orca` stays Orca's.
+  if (
+    process.platform === 'linux' &&
+    app.isPackaged &&
+    process.resourcesPath &&
+    !isMesForkActive()
+  ) {
     try {
       const dispatcher = await installLinuxBareOrcaDispatcher({
         resourcesPath: process.resourcesPath,
