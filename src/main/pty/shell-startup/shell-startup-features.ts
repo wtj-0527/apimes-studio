@@ -47,7 +47,8 @@ export function selectShellStartupFeatures(input: ShellStartupFeatureInput): She
   const ready = input.waitsForShellReady
   // System zshrc overwrites HISTFILE; bash needs no wrapper for history alone.
   const history =
-    shellName(input.shellPath) === 'zsh' && (Boolean(input.env.APIMES_STUDIO_HISTFILE) || wrappedBefore)
+    shellName(input.shellPath) === 'zsh' &&
+    (Boolean(input.env.APIMES_STUDIO_HISTFILE) || wrappedBefore)
 
   const features: ShellStartupFeature[] = []
   if (overlay) {

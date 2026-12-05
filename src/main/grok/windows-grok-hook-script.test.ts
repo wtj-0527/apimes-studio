@@ -64,7 +64,9 @@ describe.skipIf(process.platform !== 'win32')('buildWindowsGrokHookScript (win32
         const address = server.address()
         const env: NodeJS.ProcessEnv = {
           ...process.env,
-          APIMES_STUDIO_AGENT_HOOK_PORT: String(typeof address === 'object' && address ? address.port : 0),
+          APIMES_STUDIO_AGENT_HOOK_PORT: String(
+            typeof address === 'object' && address ? address.port : 0
+          ),
           APIMES_STUDIO_AGENT_HOOK_TOKEN: 'test-token',
           APIMES_STUDIO_PANE_KEY: PANE_KEY,
           APIMES_STUDIO_WORKTREE_ID: WORKTREE_ID

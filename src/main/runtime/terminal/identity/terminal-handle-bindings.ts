@@ -123,7 +123,9 @@ export abstract class OrcaRuntimeWithBindPtyIncarnationHandle extends OrcaRuntim
         () => this.terminalIdentity,
         (tabId, leafId) => this.getLeafKey(tabId, leafId),
         () => this.runtimeId,
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? () => startedMainTerminalSurfaces(this)?.surfaces() : undefined
+        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+          ? () => startedMainTerminalSurfaces(this)?.surfaces()
+          : undefined
       )
     }
   }

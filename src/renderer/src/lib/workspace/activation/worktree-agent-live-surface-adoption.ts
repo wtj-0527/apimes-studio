@@ -218,7 +218,8 @@ export async function adoptLiveWorkspacePtySurfaces(
       continue
     }
     const mainPlaces =
-      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && runtimeEnvironmentIdUnlessTwin(getState(), worktreeId) === null
+      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      runtimeEnvironmentIdUnlessTwin(getState(), worktreeId) === null
     // Main places unshown terminals before answering, so its named pane/frame owns presentation. Window writes nothing; paired servers retain their existing path.
     if (mainPlaces && !('unowned' in owner)) {
       surfaced = true

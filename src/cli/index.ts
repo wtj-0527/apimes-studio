@@ -179,7 +179,10 @@ export async function main(
             typeof environmentSelector === 'string'
               ? { value: environmentSelector, label: '--environment' }
               : process.env.APIMES_STUDIO_ENVIRONMENT
-                ? { value: process.env.APIMES_STUDIO_ENVIRONMENT, label: 'APIMES_STUDIO_ENVIRONMENT' }
+                ? {
+                    value: process.env.APIMES_STUDIO_ENVIRONMENT,
+                    label: 'APIMES_STUDIO_ENVIRONMENT'
+                  }
                 : null
         })
     // Stored host identities use ids, so canonicalize names before any downstream comparison.
@@ -224,7 +227,10 @@ export async function main(
         (parsed.flags.has('environment') ||
           parsed.flags.has('pairing-code') ||
           (typeof hostFlag === 'string' && hostFlag.startsWith('runtime:')) ||
-          Boolean(process.env.APIMES_STUDIO_ENVIRONMENT?.trim() || process.env.APIMES_STUDIO_PAIRING_CODE?.trim())),
+          Boolean(
+            process.env.APIMES_STUDIO_ENVIRONMENT?.trim() ||
+            process.env.APIMES_STUDIO_PAIRING_CODE?.trim()
+          )),
       remoteServer: describeRemoteServerSelection(parsed.flags),
       conciseOrchestration: parsed.commandPath[0] === 'orchestration' && !parsed.flags.has('full')
     })

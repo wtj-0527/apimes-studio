@@ -1,6 +1,7 @@
 import { storageCapacityErrorCode } from '../errors/storage-capacity-error'
 
-export const TERMINAL_SESSION_STATE_SAVE_FAILED_CODE = 'APIMES_STUDIO_TERMINAL_SESSION_STATE_SAVE_FAILED'
+export const TERMINAL_SESSION_STATE_SAVE_FAILED_CODE =
+  'APIMES_STUDIO_TERMINAL_SESSION_STATE_SAVE_FAILED'
 
 export const TERMINAL_SESSION_STATE_SAVE_FAILED_MESSAGE =
   'Orca could not save this terminal session.'

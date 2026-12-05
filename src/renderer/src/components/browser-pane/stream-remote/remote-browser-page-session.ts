@@ -200,7 +200,9 @@ export class RemoteBrowserPageSession {
     const existingHandle = this.deps.readStoredHandle()
     if (existingHandle?.environmentId !== token.environmentId) {
       // Switch point: a frame-drawn host tab has no handle, but its row id is the host's page id.
-      const adopted = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? await this.adoptHostPage(token) : undefined
+      const adopted = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+        ? await this.adoptHostPage(token)
+        : undefined
       if (adopted !== undefined) {
         return adopted
       }

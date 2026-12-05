@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { APIMES_STUDIO_CLI_SHELL_LAUNCHER, orcaCliDisplayToolInput } from './orca-cli-display-command'
+import {
+  APIMES_STUDIO_CLI_SHELL_LAUNCHER,
+  orcaCliDisplayToolInput
+} from './orca-cli-display-command'
 
 const launcher = APIMES_STUDIO_CLI_SHELL_LAUNCHER
 

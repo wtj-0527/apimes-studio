@@ -22,7 +22,9 @@ export function partitionEditorViewsOf(
   runtime: ViewsRuntime,
   hostId: ExecutionHostId
 ): PartitionEditorViews | undefined {
-  return APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? (runtime.layoutEditorViews.get(hostId) ?? {}) : undefined
+  return APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+    ? (runtime.layoutEditorViews.get(hostId) ?? {})
+    : undefined
 }
 
 export function editorViewsOfModel(model: WorkspaceLayoutModel): PartitionEditorViews {

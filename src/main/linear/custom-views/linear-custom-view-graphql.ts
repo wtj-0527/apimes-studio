@@ -1,4 +1,7 @@
-import { APIMES_STUDIO_ISSUE_FIELDS, APIMES_STUDIO_PROJECT_FIELDS } from '../projects/linear-project-graphql'
+import {
+  APIMES_STUDIO_ISSUE_FIELDS,
+  APIMES_STUDIO_PROJECT_FIELDS
+} from '../projects/linear-project-graphql'
 
 export const CUSTOM_VIEWS_QUERY = `
   query OrcaLinearCustomViews(

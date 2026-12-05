@@ -32,7 +32,8 @@ function isHttpOrHttpsUrl(rawUrl: string): boolean {
 
 export function getGiteaAuthConfig(): GiteaAuthConfig {
   const configured =
-    giteaEnvValue('APIMES_STUDIO_GITEA_API_BASE_URL') ?? (giteaApiBaseUrlResolver?.()?.trim() || null)
+    giteaEnvValue('APIMES_STUDIO_GITEA_API_BASE_URL') ??
+    (giteaApiBaseUrlResolver?.()?.trim() || null)
   const apiBaseUrl =
     configured && isHttpOrHttpsUrl(configured) ? normalizeGiteaApiBaseUrl(configured) : null
   return {

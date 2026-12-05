@@ -19,7 +19,9 @@ export function useFeatureWallTourSkills(
   orchestrationSkill: ReturnType<typeof useInstalledAgentSkill>
   browserUseSkill: ReturnType<typeof useInstalledAgentSkill>
 } {
-  const browserUseBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const browserUseBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse
+  )
   const orchestrationSkill = useInstalledAgentSkill(ORCHESTRATION_SKILL_NAME, {
     enabled: isOpen,
     discoveryTarget,

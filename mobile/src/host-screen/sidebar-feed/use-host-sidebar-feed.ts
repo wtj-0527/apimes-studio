@@ -120,4 +120,6 @@ export function useHostSidebarFeed(
 export const useSwitchedHostSidebarFeed: (
   client: RpcClient | null,
   hostId: string | undefined
-) => HostSidebarFeedControls | null = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN ? useHostSidebarFeed : () => null
+) => HostSidebarFeedControls | null = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
+  ? useHostSidebarFeed
+  : () => null

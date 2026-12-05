@@ -209,7 +209,10 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
   try {
     const report = await runHostMeasurement(context)
     if (process.env.APIMES_STUDIO_CHECK_LOG_HOST_REPORT) {
-      await writeFile(process.env.APIMES_STUDIO_CHECK_LOG_HOST_REPORT, JSON.stringify(report, null, 2))
+      await writeFile(
+        process.env.APIMES_STUDIO_CHECK_LOG_HOST_REPORT,
+        JSON.stringify(report, null, 2)
+      )
     }
     process.stdout.write(`${JSON.stringify(report)}\n`)
   } finally {

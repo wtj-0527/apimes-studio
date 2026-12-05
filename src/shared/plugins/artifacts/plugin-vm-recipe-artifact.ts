@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { APIMES_STUDIO_VM_RECIPE_ID_PATTERN, APIMES_STUDIO_VM_RECIPE_ID_RULE } from '../../workspace-setup/orca-yaml'
+import {
+  APIMES_STUDIO_VM_RECIPE_ID_PATTERN,
+  APIMES_STUDIO_VM_RECIPE_ID_RULE
+} from '../../workspace-setup/orca-yaml'
 import type { OrcaVmRecipe } from '../../workspace-setup/orca-yaml-hook-types'
 
 const recipeCommandSchema = lazyZodSchema(() =>

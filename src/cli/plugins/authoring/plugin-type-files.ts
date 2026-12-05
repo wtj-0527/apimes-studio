@@ -60,7 +60,9 @@ function defaultTypingsRoot(): string {
 
 async function readOrcaPluginTypings(typingsRoot: string): Promise<string> {
   const parts = await Promise.all(
-    APIMES_STUDIO_MODULE_TYPINGS.map((file) => readFile(join(typingsRoot, 'declarative', file), 'utf8'))
+    APIMES_STUDIO_MODULE_TYPINGS.map((file) =>
+      readFile(join(typingsRoot, 'declarative', file), 'utf8')
+    )
   )
   return parts.join('\n')
 }

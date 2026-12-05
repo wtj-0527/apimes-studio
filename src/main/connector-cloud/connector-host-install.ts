@@ -160,7 +160,9 @@ export function installConnectorHost({
   )
   // A team turning bots on or off, Orca Cloud answering again, or a sign-in: each is a real step for the
   // pictures, so one that failed to send goes then.
-  stops.push(onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots, () => avatars.changed()))
+  stops.push(
+    onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots, () => avatars.changed())
+  )
   if (connector) {
     stops.push(connector.onBack((why) => avatars.retryOwed(why)))
   }

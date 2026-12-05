@@ -17,7 +17,9 @@ describe('Windows package architecture', () => {
   })
 
   it('publishes native ARM64 installers on their own update channel', () => {
-    expect(getWindowsUpdateChannelPublishOptions({ APIMES_STUDIO_WINDOWS_ARM64_BUILD: '1' })).toEqual({
+    expect(
+      getWindowsUpdateChannelPublishOptions({ APIMES_STUDIO_WINDOWS_ARM64_BUILD: '1' })
+    ).toEqual({
       channel: 'latest-arm64'
     })
     expect(getWindowsUpdateChannelPublishOptions({})).toEqual({})

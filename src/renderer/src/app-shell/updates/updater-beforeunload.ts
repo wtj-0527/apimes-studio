@@ -28,10 +28,16 @@ export function registerUpdaterBeforeUnloadBypass(): () => void {
 
   return () => {
     window.removeEventListener(APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_STARTED_EVENT, markInProgress)
-    window.removeEventListener(APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT, clearInProgress)
+    window.removeEventListener(
+      APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT,
+      clearInProgress
+    )
     window.removeEventListener(APIMES_STUDIO_APP_RESTART_STARTED_EVENT, markInProgress)
     window.removeEventListener(APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, clearInProgress)
-    window.removeEventListener(APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT, clearInProgress)
+    window.removeEventListener(
+      APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT,
+      clearInProgress
+    )
     // HMR can re-register listeners; cleanup must reset the flag so failed restarts cannot suppress later unsaved-change prompts.
     intentionalAppRestartInProgress = false
   }

@@ -55,7 +55,9 @@ describe('classifyWindowsTreeKillTarget', () => {
 
   it('never force-kills this process tree when the root pid is our own pid', () => {
     const rows = [link(APIMES_STUDIO_PID, 900)]
-    expect(classifyWindowsTreeKillTarget(APIMES_STUDIO_PID, rows, APIMES_STUDIO_PID)).toBe('foreign')
+    expect(classifyWindowsTreeKillTarget(APIMES_STUDIO_PID, rows, APIMES_STUDIO_PID)).toBe(
+      'foreign'
+    )
   })
 
   it('treats duplicate rows for the root as unknown, not as ownership', () => {

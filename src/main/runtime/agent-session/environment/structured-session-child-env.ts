@@ -59,7 +59,10 @@ export function sealStructuredSessionChild(input: {
     ? withCliRuntimeOnPath(input.cliRuntimeCommand, input.env, { platform: process.platform })
     : input.env
   const identity = childIdentity(input.sessionId, paired)
-  const named = new Set([...Object.keys(identity.commandEnv), APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV])
+  const named = new Set([
+    ...Object.keys(identity.commandEnv),
+    APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV
+  ])
   return {
     env: { ...identity.env, [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
     envToDelete: input.inheritedEnvToDelete.filter((key) => !named.has(key)),
@@ -81,7 +84,10 @@ export async function sealStructuredSessionChildAsync(input: {
       })
     : input.env
   const identity = childIdentity(input.sessionId, paired)
-  const named = new Set([...Object.keys(identity.commandEnv), APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV])
+  const named = new Set([
+    ...Object.keys(identity.commandEnv),
+    APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV
+  ])
   return {
     env: { ...identity.env, [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
     envToDelete: input.inheritedEnvToDelete.filter((key) => !named.has(key)),

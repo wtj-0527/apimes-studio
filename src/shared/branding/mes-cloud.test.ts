@@ -45,9 +45,9 @@ describe('Mes hosted services in a packaged build', () => {
         APIMES_STUDIO_CLOUD_CLIENT_ID: 'mes-desktop'
       })
     ).toMatchObject({ configured: true, config: { apiBaseUrl: 'https://login.example.com' } })
-    expect(getOrcaPushGatewayUrl({ APIMES_STUDIO_PUSH_GATEWAY_URL: 'https://push.example.com' })).toBe(
-      'https://push.example.com'
-    )
+    expect(
+      getOrcaPushGatewayUrl({ APIMES_STUDIO_PUSH_GATEWAY_URL: 'https://push.example.com' })
+    ).toBe('https://push.example.com')
   })
 })
 

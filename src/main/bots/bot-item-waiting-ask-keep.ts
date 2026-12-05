@@ -21,7 +21,9 @@ let keptBy: string | null = null
 
 function keptByThisBuild(): string {
   keptBy ??= `${WAITING_ASK_RULES}:${
-    typeof APIMES_STUDIO_BUILD_COMMIT === 'string' ? APIMES_STUDIO_BUILD_COMMIT : (process.env.APIMES_STUDIO_APP_VERSION ?? '')
+    typeof APIMES_STUDIO_BUILD_COMMIT === 'string'
+      ? APIMES_STUDIO_BUILD_COMMIT
+      : (process.env.APIMES_STUDIO_APP_VERSION ?? '')
   }`
   return keptBy
 }

@@ -92,7 +92,9 @@ export function getOrcaDispatchTaskId(prompt: string): string | null {
     return null
   }
   // Status normalization folds newlines to spaces; delimit task IDs on any whitespace.
-  const afterMarker = scan.slice(markerIndex + APIMES_STUDIO_DISPATCH_TASK_ID_MARKER.length).trimStart()
+  const afterMarker = scan
+    .slice(markerIndex + APIMES_STUDIO_DISPATCH_TASK_ID_MARKER.length)
+    .trimStart()
   const idEnd = afterMarker.search(/\s/)
   const idLine = idEnd === -1 ? afterMarker : afterMarker.slice(0, idEnd)
   return idLine || null
@@ -106,7 +108,9 @@ function getOrcaDispatchTaskPreview(prompt: string): string {
   }
   const scan = prompt.slice(
     start,
-    start + APIMES_STUDIO_DISPATCH_TASK_MARKER_SCAN_LIMIT + APIMES_STUDIO_DISPATCH_TASK_PREVIEW_SCAN_LIMIT
+    start +
+      APIMES_STUDIO_DISPATCH_TASK_MARKER_SCAN_LIMIT +
+      APIMES_STUDIO_DISPATCH_TASK_PREVIEW_SCAN_LIMIT
   )
   // Share standalone-marker rules so base-drift subjects cannot impersonate the real task separator.
   const taskMarkerIndex = findOrcaDispatchTaskMarkerIndex(scan)
@@ -114,7 +118,10 @@ function getOrcaDispatchTaskPreview(prompt: string): string {
     return ''
   }
   const taskBodyStart = taskMarkerIndex + APIMES_STUDIO_DISPATCH_TASK_MARKER.length
-  const taskBody = scan.slice(taskBodyStart, taskBodyStart + APIMES_STUDIO_DISPATCH_TASK_PREVIEW_SCAN_LIMIT)
+  const taskBody = scan.slice(
+    taskBodyStart,
+    taskBodyStart + APIMES_STUDIO_DISPATCH_TASK_PREVIEW_SCAN_LIMIT
+  )
   for (const line of taskBody.split(/\r?\n/)) {
     const preview = line.trim().replace(/\s+/g, ' ')
     if (preview) {

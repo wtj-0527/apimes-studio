@@ -164,7 +164,8 @@ if (baselineIndex !== -1 && (!baselineRef || baselineRef.startsWith('-'))) {
 const temp = mkdtempSync(join(tmpdir(), 'orca-daemon-shutdown-descendants-'))
 const image = `orca-daemon-shutdown-descendants:${process.pid}-${Date.now()}`
 const platform =
-  process.env.APIMES_STUDIO_DOCKER_PLATFORM ?? (process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64')
+  process.env.APIMES_STUDIO_DOCKER_PLATFORM ??
+  (process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64')
 
 function baselinePlugin(ref) {
   const relocatedBaselineSources = baselineSourceRelocations(ref)

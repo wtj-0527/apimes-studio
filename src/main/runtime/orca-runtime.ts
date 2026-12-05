@@ -147,7 +147,9 @@ class OrcaRuntimeService extends OrcaRuntimeWithRelayHostNotices {
     fetch: runtimeIconFetch,
     encoder: () => getRuntimeDesktopSurface().encodeRepoIconPng
   })
-  readonly collapseWriteOrder = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN ? new CollapseWriteOrder() : null
+  readonly collapseWriteOrder = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
+    ? new CollapseWriteOrder()
+    : null
   readonly workspaceRows = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
     ? new WorkspaceRowsProducer({
         store: this.store,
@@ -331,7 +333,8 @@ class OrcaRuntimeService extends OrcaRuntimeWithRelayHostNotices {
         { ...this.layoutCommandRun(command), ...run }
       )
     // Order sleep/wake after previously accepted hook statuses.
-    const reply = await (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && ['sleep', 'wake'].includes(command.type)
+    const reply = await (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+    ['sleep', 'wake'].includes(command.type)
       ? this.inResumeRecordOrder(apply)
       : (placing?.then(apply) ?? apply()))
     // The frame precedes the reply so the window can wait for its visible change.

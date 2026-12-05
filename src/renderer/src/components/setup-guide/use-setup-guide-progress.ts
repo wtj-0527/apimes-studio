@@ -71,8 +71,12 @@ export function useSetupGuideProgress(
     readSetupScriptProbeCache,
     readSetupScriptProbeCache
   )
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse)
-  const browserUseBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const computerUseBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse
+  )
+  const browserUseBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse
+  )
   const skillOptions = {
     enabled: shouldRefreshCoreState && activeSkillRuntime.enabled,
     discoveryTarget: activeSkillRuntime.discoveryTarget,

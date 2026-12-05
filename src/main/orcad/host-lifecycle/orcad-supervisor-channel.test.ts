@@ -102,7 +102,10 @@ describe('supervised server channel', () => {
     expect(await settled(armed)).toBe('resolved')
 
     const second = await loadChannel()
-    const next = supervisedHost({ APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1', APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN })
+    const next = supervisedHost({
+      APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1',
+      APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN
+    })
     second.takeOrcadSupervisorChannel(next.host)
     const { collect, readiness: committed } = commit(second)
     expect(await settled(committed)).toBe('pending')

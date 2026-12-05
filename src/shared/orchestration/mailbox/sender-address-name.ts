@@ -4,7 +4,9 @@ import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../agent-session/identi
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
 
 const SHOWN_SESSION_ID_LENGTH = 8
-const APIMES_STUDIO_ADDRESS = new RegExp(`^(dispatch:|run:|${APIMES_STUDIO_SESSION_ADDRESS_PREFIX})`)
+const APIMES_STUDIO_ADDRESS = new RegExp(
+  `^(dispatch:|run:|${APIMES_STUDIO_SESSION_ADDRESS_PREFIX})`
+)
 /** What a send with no `--from` is recorded as; it names no one. */
 const UNNAMED_SENDER = 'unknown'
 /** A paired computer's mail is labelled `<address> on <computer>`; an address has no spaces. */
@@ -36,5 +38,7 @@ export function senderAddressName(address: string): string | null {
  *  gave one of its own agents, whose id names no one to a reader. */
 export function selfNamedSenderName(address: string): string | null {
   const { own } = pairedLabelParts(address)
-  return APIMES_STUDIO_ADDRESS.test(own) || isTerminalHandle(own) ? null : senderAddressName(address)
+  return APIMES_STUDIO_ADDRESS.test(own) || isTerminalHandle(own)
+    ? null
+    : senderAddressName(address)
 }

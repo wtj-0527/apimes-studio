@@ -22,7 +22,9 @@ export const APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT = `${orcaIdPrefix()}edi
 
 export function notifyEditorFileCacheStale(fileId: string): void {
   window.dispatchEvent(
-    new CustomEvent<{ fileId: string }>(APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT, { detail: { fileId } })
+    new CustomEvent<{ fileId: string }>(APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT, {
+      detail: { fileId }
+    })
   )
 }
 export const APIMES_STUDIO_EDITOR_REQUEST_CMD_SAVE_EVENT = `${orcaIdPrefix()}editor-request-cmd-save`

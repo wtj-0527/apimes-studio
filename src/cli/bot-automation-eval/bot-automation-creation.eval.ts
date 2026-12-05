@@ -122,7 +122,10 @@ it('turns requests into the right automations', { timeout: 4 * 60 * 60 * 1000 },
         failures,
         ...outcome
       }))
-      await writeFile(`${process.env.APIMES_STUDIO_BOT_EVAL_OUT}.json`, JSON.stringify(detail, null, 2))
+      await writeFile(
+        `${process.env.APIMES_STUDIO_BOT_EVAL_OUT}.json`,
+        JSON.stringify(detail, null, 2)
+      )
     }
     const passed = results.filter((result) => result.failures.length === 0).length
     expect(passed / results.length).toBeGreaterThanOrEqual(minPassRate)

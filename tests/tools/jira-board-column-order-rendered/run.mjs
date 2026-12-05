@@ -32,7 +32,10 @@ await buildRenderer({
   build: { outDir: path.join(output, 'renderer'), emptyOutDir: true }
 })
 const { ELECTRON_RUN_AS_NODE: _runAsNode, ...env } = process.env
-const app = await electron.launch({ args: [main], env: { ...env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' } })
+const app = await electron.launch({
+  args: [main],
+  env: { ...env, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' }
+})
 const report = {
   scope:
     'Production TaskPageJiraBoard and its lane-order storage in a hidden Electron renderer with invented issues. Drag events are dispatched against the real handlers; no OS drag session and no Jira site are involved.'

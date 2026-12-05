@@ -75,7 +75,12 @@ function gitShow(root, spec) {
 }
 
 function resolveMergeBase(root, requested) {
-  for (const candidate of [requested, process.env.APIMES_STUDIO_CODE_QUALITY_BASE, 'origin/main', 'main']) {
+  for (const candidate of [
+    requested,
+    process.env.APIMES_STUDIO_CODE_QUALITY_BASE,
+    'origin/main',
+    'main'
+  ]) {
     if (!candidate) {
       continue
     }

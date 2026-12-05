@@ -86,7 +86,10 @@ export async function copyCodexRolloutWithoutOverwrite(
   sourcePath: string,
   targetPath: string
 ): Promise<'copied' | 'existing'> {
-  const temporaryPath = join(dirname(targetPath), `${APIMES_STUDIO_DOT}-backfill-${randomUUID()}.tmp`)
+  const temporaryPath = join(
+    dirname(targetPath),
+    `${APIMES_STUDIO_DOT}-backfill-${randomUUID()}.tmp`
+  )
   const source = await stat(sourcePath, { bigint: true })
   try {
     await stageRolloutCopy(source, sourcePath, temporaryPath)

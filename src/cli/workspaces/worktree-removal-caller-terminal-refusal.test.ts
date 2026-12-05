@@ -211,16 +211,22 @@ describe('refuseRemovalFromOwnTerminal', () => {
 
   it('skips only missing-terminal/session errors and surfaces runtime_unavailable', async () => {
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_1' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_TERMINAL_HANDLE: 'structworker_1'
+      })
     ).resolves.toBeUndefined()
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_unreachable' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_TERMINAL_HANDLE: 'term_unreachable'
+      })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
     await expect(
       refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_PANE_KEY: 'pane-unreachable' })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
     await expect(
-      refuseRemovalFromOwnTerminal(host, target, { APIMES_STUDIO_AGENT_SESSION_ID: 'sess-unreachable' })
+      refuseRemovalFromOwnTerminal(host, target, {
+        APIMES_STUDIO_AGENT_SESSION_ID: 'sess-unreachable'
+      })
     ).rejects.toMatchObject({ code: 'runtime_unavailable' })
   })
 })

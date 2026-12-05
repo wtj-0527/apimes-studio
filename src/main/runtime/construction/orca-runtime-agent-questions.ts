@@ -16,9 +16,10 @@ import {
 import { mailTakerKey, sessionMailTaker } from '../orchestration/db/messages/mail-taker'
 import { isMailboxTerminalTakingInput } from '../orchestration/mailbox/routing/mailbox-owner'
 
-const OrcaRuntimeSidebarBase: typeof OrcaRuntimeWithAgentTransitions = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
-  ? OrcaRuntimeWithSidebarTemporal
-  : OrcaRuntimeWithAgentTransitions
+const OrcaRuntimeSidebarBase: typeof OrcaRuntimeWithAgentTransitions =
+  APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
+    ? OrcaRuntimeWithSidebarTemporal
+    : OrcaRuntimeWithAgentTransitions
 
 export abstract class OrcaRuntimeWithAgentQuestions extends OrcaRuntimeSidebarBase {
   /** Decides when an agent question's asker is told its taker stopped without answering. */

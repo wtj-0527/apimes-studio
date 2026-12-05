@@ -64,7 +64,8 @@ function sha256(path) {
 }
 
 const isStandaloneBunMode =
-  process.argv.includes('--standalone-bun') || process.env.APIMES_STUDIO_ORCAD_STANDALONE_BUN === '1'
+  process.argv.includes('--standalone-bun') ||
+  process.env.APIMES_STUDIO_ORCAD_STANDALONE_BUN === '1'
 
 function prebuiltSlotsDir() {
   const index = process.argv.indexOf('--prebuilt-slots-dir')

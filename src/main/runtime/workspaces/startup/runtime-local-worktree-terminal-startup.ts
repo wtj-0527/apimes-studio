@@ -203,7 +203,11 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
         repo.id,
         worktree.id,
         // Main retains failed startup presentation, not the window.
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? undefined : startup && !didSpawnStartup ? startup : undefined,
+        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+          ? undefined
+          : startup && !didSpawnStartup
+            ? startup
+            : undefined,
         APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? undefined : failedSetup,
         undefined,
         ...(args.promisedAgentChat && !startup ? ([true] as const) : [])

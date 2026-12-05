@@ -18,7 +18,8 @@ export const orcaProfilesApi = {
   onAuthStatusChanged: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     ipcRenderer.on(APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL, listener)
-    return () => ipcRenderer.removeListener(APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL, listener)
+    return () =>
+      ipcRenderer.removeListener(APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL, listener)
   },
   onSignInProgressChanged: (
     callback: (progress: OrcaCloudSignInProgress | null) => void
@@ -26,7 +27,8 @@ export const orcaProfilesApi = {
     const listener = (_event: unknown, progress: OrcaCloudSignInProgress | null): void =>
       callback(progress)
     ipcRenderer.on(APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL, listener)
-    return () => ipcRenderer.removeListener(APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL, listener)
+    return () =>
+      ipcRenderer.removeListener(APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL, listener)
   },
   createLocal: (args) => ipcRenderer.invoke('orcaProfiles:createLocal', args),
   createCloudLinked: (args) => ipcRenderer.invoke('orcaProfiles:createCloudLinked', args),

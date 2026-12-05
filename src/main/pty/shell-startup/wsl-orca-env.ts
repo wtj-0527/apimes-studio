@@ -76,7 +76,9 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
   // The hook endpoint starts as a host path; guest relay discovery can replace it with an already-Linux path.
   const endpointFlag = env.APIMES_STUDIO_AGENT_HOOK_ENDPOINT?.startsWith('/') ? 'u' : 'p'
   // Only guest overlays may cross; translating inherited Windows overlays would make OpenCode adopt host config.
-  const opencodeOverlayEntries = (['OPENCODE_CONFIG_DIR', 'APIMES_STUDIO_OPENCODE_CONFIG_DIR'] as const)
+  const opencodeOverlayEntries = (
+    ['OPENCODE_CONFIG_DIR', 'APIMES_STUDIO_OPENCODE_CONFIG_DIR'] as const
+  )
     .filter((name) => env[name]?.startsWith('/'))
     .map((name) => `${name}/u`)
   // wsl.exe imports only selected variables; publish pane identity and hook/wrapper coordinates.
@@ -121,7 +123,9 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
     'APIMES_STUDIO_WSL_HOOK_INSTANCE/u',
     'APIMES_STUDIO_OMP_SOURCE_AGENT_DIR/p',
     `APIMES_STUDIO_OMP_STATUS_EXTENSION/${env.APIMES_STUDIO_OMP_STATUS_EXTENSION?.startsWith('/') ? 'u' : 'p'}`,
-    ...(env.APIMES_STUDIO_PI_SOURCE_AGENT_DIR?.startsWith('/') ? ['APIMES_STUDIO_PI_SOURCE_AGENT_DIR/u'] : []),
+    ...(env.APIMES_STUDIO_PI_SOURCE_AGENT_DIR?.startsWith('/')
+      ? ['APIMES_STUDIO_PI_SOURCE_AGENT_DIR/u']
+      : []),
     `${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}/u`,
     'CLAUDE_CODE_FORCE_TERMINAL_IMAGES/u',
     ...(env.APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR?.startsWith('/')

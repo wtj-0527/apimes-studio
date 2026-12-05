@@ -221,7 +221,9 @@ function fileIdentity(path: string): string | null {
 
 /** True for a resource that is one of Orca's private files on disk, whatever its spelling. */
 function isPrivateFileOnDisk(directory: string): (resource: string) => boolean {
-  const privateIds = new Set(APIMES_STUDIO_PRIVATE_FILES.map((file) => fileIdentity(join(directory, file))))
+  const privateIds = new Set(
+    APIMES_STUDIO_PRIVATE_FILES.map((file) => fileIdentity(join(directory, file)))
+  )
   privateIds.delete(null)
   return (resource) => {
     const target = resolveInsideExtensionDirectory(directory, resource)

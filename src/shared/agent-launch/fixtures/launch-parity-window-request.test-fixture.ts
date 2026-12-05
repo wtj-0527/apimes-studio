@@ -195,7 +195,10 @@ export function expectedWindowProvider(
   agentEnv: Record<string, string>
 ): Record<string, unknown> {
   // main adds the terminal handle to the pane's env.
-  const env = { ...(typeof request.env === 'object' ? request.env : {}), APIMES_STUDIO_TERMINAL_HANDLE: '' }
+  const env = {
+    ...(typeof request.env === 'object' ? request.env : {}),
+    APIMES_STUDIO_TERMINAL_HANDLE: ''
+  }
   return {
     command: provider.command ?? request.command,
     // main normalizes the cwd to forward slashes (resolveRuntimePath).

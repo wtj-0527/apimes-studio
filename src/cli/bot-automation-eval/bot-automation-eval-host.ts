@@ -203,7 +203,9 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
   for (const [key, value] of Object.entries(process.env)) {
     if (
       value !== undefined &&
-      !/^(APIMES_STUDIO_|CLAUDECODE$|CLAUDE_CODE_|CODEX_THREAD|VITEST|GIT_CONFIG|GH_|GITHUB_)/.test(key)
+      !/^(APIMES_STUDIO_|CLAUDECODE$|CLAUDE_CODE_|CODEX_THREAD|VITEST|GIT_CONFIG|GH_|GITHUB_)/.test(
+        key
+      )
     ) {
       env[key] = value
     }

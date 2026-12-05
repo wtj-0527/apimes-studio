@@ -53,8 +53,10 @@ export function resolvePiSourceAgentDir(
     return firstNonEmpty(env[primaryKey])
   }
 
-  const overlayKey = kind === 'omp' ? 'APIMES_STUDIO_OMP_CODING_AGENT_DIR' : 'APIMES_STUDIO_PI_CODING_AGENT_DIR'
-  const otherOverlayKey = kind === 'omp' ? 'APIMES_STUDIO_PI_CODING_AGENT_DIR' : 'APIMES_STUDIO_OMP_CODING_AGENT_DIR'
+  const overlayKey =
+    kind === 'omp' ? 'APIMES_STUDIO_OMP_CODING_AGENT_DIR' : 'APIMES_STUDIO_PI_CODING_AGENT_DIR'
+  const otherOverlayKey =
+    kind === 'omp' ? 'APIMES_STUDIO_PI_CODING_AGENT_DIR' : 'APIMES_STUDIO_OMP_CODING_AGENT_DIR'
 
   // Reject another Pi-compatible agent’s inherited overlay so the chosen agent resolves its own home.
   if (

@@ -87,7 +87,10 @@ export abstract class OrcaRuntimeWithWindowlessTerminalActivity extends OrcaRunt
   // Switch point: main's sort stamps own Recent. Only a headless host (serve, orcad) stamps here: a
   // window stamps its own, and a desktop between windows (null) stays unstamped, as before.
   private stampsTerminalActivity(): boolean {
-    return !APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN && this.authoritativeWindowId === HEADLESS_RUNTIME_WINDOW_ID
+    return (
+      !APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN &&
+      this.authoritativeWindowId === HEADLESS_RUNTIME_WINDOW_ID
+    )
   }
 
   private stampSplit(split: RuntimeTerminalSplit): RuntimeTerminalSplit {

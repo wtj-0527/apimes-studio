@@ -66,11 +66,11 @@ Imported themes appear alongside Orca's built-ins in the theme dropdown.
 
 Orca desktop terminals render 24-bit color, OSC 8 hyperlinks, and inline raster images. The terminal's image renderer supports Kitty graphics, Sixel, and iTerm2 inline pictures when **Settings → Terminal → Inline Images** is enabled.
 
-| Signal                      | Meaning                                                                                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TERM_PROGRAM=Orca`         | Identity of the direct Orca terminal. Preserve it when launching tools.                                                                       |
-| `COLORTERM=truecolor`       | Programs can emit 24-bit color.                                                                                                               |
-| `FORCE_HYPERLINK=1`         | Orca can open OSC 8 hyperlinks. Tools that honor this environment variable can emit them.                                                     |
+| Signal                               | Meaning                                                                                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TERM_PROGRAM=Orca`                  | Identity of the direct Orca terminal. Preserve it when launching tools.                                                                       |
+| `COLORTERM=truecolor`                | Programs can emit 24-bit color.                                                                                                               |
+| `FORCE_HYPERLINK=1`                  | Orca can open OSC 8 hyperlinks. Tools that honor this environment variable can emit them.                                                     |
 | `APIMES_STUDIO_IMAGE_PROTOCOL=kitty` | Startup hint for newly opened terminals with inline images enabled and a supporting viewer. Kitty is the preferred encoder for raster images. |
 
 Prefer a Kitty graphics query for live image detection. Send the direct `a=q` query before a primary-device-attributes query, and wait for the graphics reply within a bounded deadline. Orca advertises Sixel in its primary device attributes when the renderer is ready. Terminal settings and the viewer can change after launch.

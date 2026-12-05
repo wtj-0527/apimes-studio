@@ -202,7 +202,8 @@ export async function launchPairedElectronClient(
     userDataDir
   })
   const mainPath = path.join(process.cwd(), 'out', 'main', 'index.js')
-  const recordVideoDir = process.env.APIMES_STUDIO_E2E_RECORD_VIDEO === '1' ? testInfo.outputDir : null
+  const recordVideoDir =
+    process.env.APIMES_STUDIO_E2E_RECORD_VIDEO === '1' ? testInfo.outputDir : null
   if (recordVideoDir) {
     mkdirSync(recordVideoDir, { recursive: true })
   }

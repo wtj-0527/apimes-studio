@@ -130,20 +130,32 @@ export function useAppSessionPersistence(): void {
       APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT,
       shutdownCheckpoint.abortAfterCheckpointFailure
     )
-    window.addEventListener(APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, shutdownCheckpoint.abandonAttempt)
+    window.addEventListener(
+      APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
+      shutdownCheckpoint.abandonAttempt
+    )
     window.addEventListener(
       APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT,
       shutdownCheckpoint.abandonAttempt
     )
-    window.addEventListener(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT, shutdownCheckpoint.abandonAttempt)
+    window.addEventListener(
+      APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT,
+      shutdownCheckpoint.abandonAttempt
+    )
     return () => {
-      window.removeEventListener(APIMES_STUDIO_NATIVE_UNLOAD_FAILED_EVENT, reportNativeUnloadFailure)
+      window.removeEventListener(
+        APIMES_STUDIO_NATIVE_UNLOAD_FAILED_EVENT,
+        reportNativeUnloadFailure
+      )
       window.removeEventListener('beforeunload', persistBeforeUnload)
       window.removeEventListener(
         APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT,
         shutdownCheckpoint.abortAfterCheckpointFailure
       )
-      window.removeEventListener(APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, shutdownCheckpoint.abandonAttempt)
+      window.removeEventListener(
+        APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
+        shutdownCheckpoint.abandonAttempt
+      )
       window.removeEventListener(
         APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT,
         shutdownCheckpoint.abandonAttempt

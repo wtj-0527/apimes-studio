@@ -216,7 +216,8 @@ export const AGENT_HOOK_PANE_ROOT_METHOD = 'agent_hook.paneRoot' as const
 export const AGENT_HOOK_INSTALL_PLUGINS_METHOD = 'agent_hook.installPlugins' as const
 
 /** Read each WSL relay start; 0 disables remote hooks. */
-export const APIMES_STUDIO_FEATURE_REMOTE_AGENT_HOOKS_ENV = 'APIMES_STUDIO_FEATURE_REMOTE_AGENT_HOOKS' as const
+export const APIMES_STUDIO_FEATURE_REMOTE_AGENT_HOOKS_ENV =
+  'APIMES_STUDIO_FEATURE_REMOTE_AGENT_HOOKS' as const
 
 export function isWslAgentHookRelayEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env[APIMES_STUDIO_FEATURE_REMOTE_AGENT_HOOKS_ENV]

@@ -81,7 +81,9 @@ export function createTerminalLayoutActions(
     },
     setTabLayout: (tabId, layout) => {
       let ownershipTransfers: ReturnType<typeof resolveTerminalLayoutPtyOwnershipTransfers> = []
-      const before = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? get().terminalLayoutsByTabId[tabId] : undefined
+      const before = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+        ? get().terminalLayoutsByTabId[tabId]
+        : undefined
       set((s) => {
         if (!layout) {
           if (!(tabId in s.terminalLayoutsByTabId)) {

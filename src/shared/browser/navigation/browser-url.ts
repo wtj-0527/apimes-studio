@@ -283,7 +283,11 @@ export function normalizeBrowserNavigationUrl(
   options: SearchUrlOptions = {}
 ): string | null {
   const trimmed = rawUrl.trim()
-  if (trimmed.length === 0 || trimmed === 'about:blank' || trimmed === APIMES_STUDIO_BROWSER_BLANK_URL) {
+  if (
+    trimmed.length === 0 ||
+    trimmed === 'about:blank' ||
+    trimmed === APIMES_STUDIO_BROWSER_BLANK_URL
+  ) {
     return APIMES_STUDIO_BROWSER_BLANK_URL
   }
 

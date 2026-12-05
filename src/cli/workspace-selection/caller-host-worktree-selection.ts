@@ -25,7 +25,9 @@ function isFolderRow(row: CatalogRow): boolean {
 export function getCallerWorkspaceIds(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): string[] {
-  return [env.APIMES_STUDIO_WORKTREE_ID, env.APIMES_STUDIO_WORKSPACE_ID].flatMap((id) => id?.trim() || [])
+  return [env.APIMES_STUDIO_WORKTREE_ID, env.APIMES_STUDIO_WORKSPACE_ID].flatMap(
+    (id) => id?.trim() || []
+  )
 }
 
 type CallerWorkspace = string | readonly string[] | undefined
@@ -290,7 +292,9 @@ export function selectCallerTerminalWorkspace(
     }
     return scoped
   }
-  return [trimmed, process.env.APIMES_STUDIO_WORKSPACE_ID?.trim()].find((id) => id?.startsWith('folder:'))
+  return [trimmed, process.env.APIMES_STUDIO_WORKSPACE_ID?.trim()].find((id) =>
+    id?.startsWith('folder:')
+  )
 }
 
 export async function resolveCallerPaneWorktreeSelector(

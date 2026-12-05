@@ -29,7 +29,8 @@ export function isAgentChildWorkKind(kind: AgentChildWorkKind): boolean {
 
 export function isAgentChildWork(child: AgentChildWorkLivenessCandidate): boolean {
   return (
-    isAgentChildWorkKind(child.kind) || child.operation?.input === APIMES_STUDIO_ORCHESTRATION_WAIT_COMMAND
+    isAgentChildWorkKind(child.kind) ||
+    child.operation?.input === APIMES_STUDIO_ORCHESTRATION_WAIT_COMMAND
   )
 }
 

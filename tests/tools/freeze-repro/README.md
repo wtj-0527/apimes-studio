@@ -55,17 +55,17 @@ Or: `node config/scripts/diagnostics/remote-freeze/live-remote-realistic-freeze-
 
 ### Scenarios
 
-| `APIMES_STUDIO_FREEZE_SCENARIO`        | Models                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `idle-backlog-open`           | User away while agents stream; returns and opens sessions                                     |
-| `idle-backlog-reconnect-open` | Same + parallel status/worktree/terminal refresh (wake/reconnect client storm)                |
-| `restart-proxy`               | `orca open` + refresh storm + open (post-restart discovery; no process kill)                  |
-| `lockup-storm`                | Idle + flood + reconnect + **concurrent** open fan-out + **mid-storm `orca status` watchdog** |
+| `APIMES_STUDIO_FREEZE_SCENARIO` | Models                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `idle-backlog-open`             | User away while agents stream; returns and opens sessions                                     |
+| `idle-backlog-reconnect-open`   | Same + parallel status/worktree/terminal refresh (wake/reconnect client storm)                |
+| `restart-proxy`                 | `orca open` + refresh storm + open (post-restart discovery; no process kill)                  |
+| `lockup-storm`                  | Idle + flood + reconnect + **concurrent** open fan-out + **mid-storm `orca status` watchdog** |
 
 ### Realistic knobs
 
-| Variable                          | Default             | Meaning                                                           |
-| --------------------------------- | ------------------- | ----------------------------------------------------------------- |
+| Variable                                   | Default             | Meaning                                                           |
+| ------------------------------------------ | ------------------- | ----------------------------------------------------------------- |
 | `APIMES_STUDIO_FREEZE_ENV`                 | `paired-remote`     | Paired remote environment name                                    |
 | `APIMES_STUDIO_FREEZE_SCENARIO`            | `idle-backlog-open` | See table above                                                   |
 | `APIMES_STUDIO_FREEZE_CREATE`              | `0`                 | New flood terminals; mutation requires an explicit positive value |

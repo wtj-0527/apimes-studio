@@ -89,5 +89,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'sidebarInputs.repoIcons',
   ...MOBILE_MANAGED_SERVER_RPC_METHODS,
   // Per-section collapse and the sidebar feed exist only with APIMES_STUDIO_SIDEBAR_INPUTS=main.
-  ...(APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN ? (['ui.setCollapsed', 'sidebarInputs.read'] as const) : [])
+  ...(APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
+    ? (['ui.setCollapsed', 'sidebarInputs.read'] as const)
+    : [])
 ] as const

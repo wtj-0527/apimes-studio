@@ -293,7 +293,9 @@ function getDownloadRetryDelays() {
 
   const delays = configured.split(',').map(Number)
   if (delays.some((delay) => !Number.isSafeInteger(delay) || delay < 0)) {
-    throw new Error('APIMES_STUDIO_ELECTRON_PACKAGE_RETRY_DELAYS_MS must contain non-negative integers')
+    throw new Error(
+      'APIMES_STUDIO_ELECTRON_PACKAGE_RETRY_DELAYS_MS must contain non-negative integers'
+    )
   }
   return delays
 }

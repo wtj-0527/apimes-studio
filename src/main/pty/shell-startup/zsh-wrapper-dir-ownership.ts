@@ -34,7 +34,9 @@ function usableInheritedZdotdir(value: string | undefined): string | null {
 /** Keep absent ZDOTDIR absent: assigning HOME would change the environment inherited by child processes. */
 export function resolveInheritedZdotdir(env: EnvLike): string | null {
   return (
-    usableInheritedZdotdir(env.ZDOTDIR) ?? usableInheritedZdotdir(env.APIMES_STUDIO_ORIG_ZDOTDIR) ?? null
+    usableInheritedZdotdir(env.ZDOTDIR) ??
+    usableInheritedZdotdir(env.APIMES_STUDIO_ORIG_ZDOTDIR) ??
+    null
   )
 }
 

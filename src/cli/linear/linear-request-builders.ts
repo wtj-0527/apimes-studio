@@ -172,7 +172,9 @@ export function buildLinearCurrentContext(
   return {
     remote,
     ...(remote ? {} : { cwd }),
-    ...(process.env.APIMES_STUDIO_WORKTREE_ID ? { worktreeId: process.env.APIMES_STUDIO_WORKTREE_ID } : {}),
+    ...(process.env.APIMES_STUDIO_WORKTREE_ID
+      ? { worktreeId: process.env.APIMES_STUDIO_WORKTREE_ID }
+      : {}),
     ...(process.env.APIMES_STUDIO_TERMINAL_HANDLE
       ? { terminalHandle: process.env.APIMES_STUDIO_TERMINAL_HANDLE }
       : {})

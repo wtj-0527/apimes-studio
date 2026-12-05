@@ -36,7 +36,9 @@ export type RecipeWorkspaceRemovalHooks = {
 
 export abstract class RuntimeWorkspaceSleepOperations extends OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce {
   // Switch point: only a build where main produces the sidebar's inputs queues lifecycle commands.
-  readonly workspaceLifecycle = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN ? new WorkspaceLifecycleQueue() : null
+  readonly workspaceLifecycle = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
+    ? new WorkspaceLifecycleQueue()
+    : null
   private recipeWorkspaceRemoval: RecipeWorkspaceRemovalHooks | null = null
 
   setRecipeWorkspaceRemoval(hooks: RecipeWorkspaceRemovalHooks): void {

@@ -84,7 +84,10 @@ describe('publishHermesSessionToolEnv', () => {
   })
 
   it('registers only the minimal session env names so Windows bash -c never overflows', () => {
-    expect(HERMES_SESSION_ENV_NAMES).toEqual(['APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN', 'APIMES_STUDIO_CLI_COMMAND'])
+    expect(HERMES_SESSION_ENV_NAMES).toEqual([
+      'APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN',
+      'APIMES_STUDIO_CLI_COMMAND'
+    ])
     expect(getPluginInitSource()).toContain(
       'SESSION_ENV_NAMES = ["APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN","APIMES_STUDIO_CLI_COMMAND"]'
     )

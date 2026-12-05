@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { journalSubmission, APIMES_STUDIO_SEND, PERSON_SEND } from './bot-journal-submission.test-fixture'
+import {
+  journalSubmission,
+  APIMES_STUDIO_SEND,
+  PERSON_SEND
+} from './bot-journal-submission.test-fixture'
 import { personSendsOf } from './bot-typed-in-orca'
 
 // Hardcoded: `orca:q` is the journal item a send with client id `q` echoes as.

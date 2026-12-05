@@ -33,9 +33,9 @@ export function getOrcaUninstallStepStates(
 }
 
 export function countOrcaUninstallProblems(plan: OrcaUninstallPlan): number {
-  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
-    isOrcaUninstallProblem
-  ).length
+  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) =>
+    getOrcaUninstallStepStates(plan, step)
+  ).filter(isOrcaUninstallProblem).length
 }
 
 /** Kept for a reason that can still clear (an agent that failed), not because another Orca build uses it. */
@@ -43,9 +43,9 @@ export function countOrcaUninstallPendingKept(plan: OrcaUninstallPlan): number {
   if (plan.otherOrcaBuildName) {
     return 0
   }
-  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) => getOrcaUninstallStepStates(plan, step)).filter(
-    (state) => state === 'kept-shared'
-  ).length
+  return APIMES_STUDIO_UNINSTALL_STEPS.flatMap((step) =>
+    getOrcaUninstallStepStates(plan, step)
+  ).filter((state) => state === 'kept-shared').length
 }
 
 /** The scripts stay while any agent still runs them; once a retry clears the last agent they can go. */

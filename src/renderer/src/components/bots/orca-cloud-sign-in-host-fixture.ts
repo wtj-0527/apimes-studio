@@ -5,7 +5,11 @@ import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { cancelConnectorConnect } from '@/lib/connector-connect-state'
 import type { Bot } from '../../../../shared/bot-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { APIMES_STUDIO_CONNECTED, APIMES_STUDIO_SIGNED_OUT, orcaSignIn } from './orca-sign-in.test-fixture'
+import {
+  APIMES_STUDIO_CONNECTED,
+  APIMES_STUDIO_SIGNED_OUT,
+  orcaSignIn
+} from './orca-sign-in.test-fixture'
 import { webhookSummaryFixture } from './webhooks/webhook-summary.test-fixture'
 
 export const cos: Bot = {

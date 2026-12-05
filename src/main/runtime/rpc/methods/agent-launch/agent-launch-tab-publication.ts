@@ -178,8 +178,9 @@ export async function publishAgentLaunchTabEarly(
     }
     // Switch point: a workspace main owns gets its tab in main's layout; any other, the window's.
     publishing =
-      (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? runtime.publishAgentLaunchTabInMainLayout(request) : null) ??
-      runtime.publishAgentLaunchTab(request)
+      (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+        ? runtime.publishAgentLaunchTabInMainLayout(request)
+        : null) ?? runtime.publishAgentLaunchTab(request)
   } catch (error) {
     running.finish({ kind: 'proceed' })
     throw error

@@ -11,6 +11,9 @@ export function selectBotsEnabled(
 ): boolean {
   return (
     state.settings?.botsEnabled !== false &&
-    !isOrcaCloudTeamFeatureBlocked(state.orcaProfileAuthStatus, APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots)
+    !isOrcaCloudTeamFeatureBlocked(
+      state.orcaProfileAuthStatus,
+      APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots
+    )
   )
 }

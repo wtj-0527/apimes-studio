@@ -34,7 +34,10 @@ function readMirroredConstants(source) {
 
 const { maxCarryLength: MAX_CARRY_LENGTH, httpSchemePrefixes: HTTP_SCHEME_PREFIXES } =
   readMirroredConstants(DETECTOR_SOURCE)
-const ITERATIONS = Number.parseInt(process.env.APIMES_STUDIO_PR_CARRY_BENCH_ITERATIONS ?? '2000', 10)
+const ITERATIONS = Number.parseInt(
+  process.env.APIMES_STUDIO_PR_CARRY_BENCH_ITERATIONS ?? '2000',
+  10
+)
 const WARMUP = Number.parseInt(process.env.APIMES_STUDIO_PR_CARRY_BENCH_WARMUP ?? '200', 10)
 
 for (const [name, value] of [

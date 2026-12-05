@@ -38,7 +38,9 @@ function createRecoveryWindow() {
   const aborted = vi.fn()
   win.addEventListener(APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, aborted)
   // Refuse navigation the way a vetoed beforeunload does, so the request settles without a grace wait.
-  const reload = vi.fn(() => win.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT)))
+  const reload = vi.fn(() =>
+    win.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT))
+  )
   const checkpointStarted = vi.fn()
   Object.assign(win, {
     sessionStorage: {

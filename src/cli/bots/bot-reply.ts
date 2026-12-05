@@ -58,7 +58,8 @@ type ReplyCaller = { paneKey: string } | { sessionId: string }
 
 function replyCaller(): ReplyCaller {
   // Claude can scrub names containing KEY from its tools' environment; the alias survives.
-  const paneKey = process.env.APIMES_STUDIO_PANE_KEY || process.env[APIMES_STUDIO_SCRUB_SAFE_PANE_ENV]
+  const paneKey =
+    process.env.APIMES_STUDIO_PANE_KEY || process.env[APIMES_STUDIO_SCRUB_SAFE_PANE_ENV]
   // A native chat's agent has no pane; its session id names the chat.
   const sessionId = readInjectedAgentSessionId()
   if (paneKey) {

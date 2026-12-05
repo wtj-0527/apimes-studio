@@ -69,7 +69,9 @@ try {
   const results = []
   for (const kind of ['pi', 'omp', 'prime-agent']) {
     const ownerKey =
-      kind === 'prime-agent' ? 'APIMES_STUDIO_PRIME_AGENT_STATUS_OWNED' : 'APIMES_STUDIO_PI_STATUS_OWNED'
+      kind === 'prime-agent'
+        ? 'APIMES_STUDIO_PRIME_AGENT_STATUS_OWNED'
+        : 'APIMES_STUDIO_PI_STATUS_OWNED'
     for (const scenario of ['baseline-dead', 'fixed-dead', 'fixed-live']) {
       let source = getPiAgentStatusExtensionSource(kind)
       if (scenario === 'baseline-dead') {

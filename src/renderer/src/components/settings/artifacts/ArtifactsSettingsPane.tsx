@@ -26,7 +26,9 @@ export function ArtifactsSettingsPane({
   const signedIn = authStatus?.state === 'connected'
   // Only the desktop host can grant sharing; web clients mirror it because settings.update excludes this capability.
   const isWebClient = isWebClientLocation()
-  const teamBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.artifactSharing)
+  const teamBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
+  )
   const sharingEnabled = !teamBlocked && settings.artifactSharingEnabled === true
 
   useOrcaProfileAuthStatusRefresh()

@@ -57,7 +57,9 @@ export function probeDesktopRelays(api: DesktopRelayApi): Promise<boolean> {
   acknowledgedRelays.forget()
   // Main-owned layout recomputes relay ids from live terminals on each save that carries them.
   const askVersion =
-    api.applyDesktopRelays && !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? api.desktopRelaysVersion : undefined
+    api.applyDesktopRelays && !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+      ? api.desktopRelaysVersion
+      : undefined
   settled = askVersion ? null : false
   probe = askVersion
     ? askVersion().then(

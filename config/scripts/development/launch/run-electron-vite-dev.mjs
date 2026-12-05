@@ -85,7 +85,9 @@ const requestedProfileMode = rawForwardedArgs.includes(SHARED_PROFILE_FLAG)
     : undefined
 // `--seed-profile` uses the default source; `--seed-profile=<dir>` or APIMES_STUDIO_DEV_SEED_PROFILE=<dir|1> pick one.
 const seedProfileRequest =
-  seedProfileArg?.slice(SEED_PROFILE_FLAG.length + 1) ?? process.env.APIMES_STUDIO_DEV_SEED_PROFILE ?? null
+  seedProfileArg?.slice(SEED_PROFILE_FLAG.length + 1) ??
+  process.env.APIMES_STUDIO_DEV_SEED_PROFILE ??
+  null
 if (useStableElectronName) {
   process.env.APIMES_STUDIO_DEV_STABLE_NAME = '1'
 }
@@ -129,7 +131,8 @@ function seedDevInstanceIdentityEnv() {
     readGitValue(['symbolic-ref', '--quiet', '--short', 'HEAD']) ||
     readGitValue(['rev-parse', '--short', 'HEAD'])
   const worktreeName = process.env.APIMES_STUDIO_DEV_WORKTREE_NAME || path.basename(repoRoot)
-  const label = process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL || formatDevInstanceLabel(branch, worktreeName)
+  const label =
+    process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL || formatDevInstanceLabel(branch, worktreeName)
   const identitySeed = process.env.APIMES_STUDIO_DEV_INSTANCE_KEY || repoRoot
   const dockTitle = process.env.APIMES_STUDIO_DEV_DOCK_TITLE || createDockTitle(branch, label)
 
@@ -500,7 +503,10 @@ function prepareDevWebClient() {
     return
   }
   // Start fresh worktree immediately: pairing can use non-browser URLs while optional web bundle is unavailable.
-  if (!existsSync(getDevWebClientIndexPath()) && process.env.APIMES_STUDIO_DEV_WEB_PREPARE !== '1') {
+  if (
+    !existsSync(getDevWebClientIndexPath()) &&
+    process.env.APIMES_STUDIO_DEV_WEB_PREPARE !== '1'
+  ) {
     console.error(
       '[orca-dev] Web client bundle missing; skipping pairing web build. Run `pnpm run build:web` or set APIMES_STUDIO_DEV_WEB_PREPARE=1 when you need browser pairing.'
     )

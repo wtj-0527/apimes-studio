@@ -241,7 +241,10 @@ function resolveRecoveryShell(
     return 'posix'
   }
   return resolveWindowsShellStartupFamily(
-    env.APIMES_STUDIO_TERMINAL_WINDOWS_SHELL ?? env.APIMES_STUDIO_WINDOWS_SHELL ?? env.ComSpec ?? env.COMSPEC
+    env.APIMES_STUDIO_TERMINAL_WINDOWS_SHELL ??
+      env.APIMES_STUDIO_WINDOWS_SHELL ??
+      env.ComSpec ??
+      env.COMSPEC
   )
 }
 

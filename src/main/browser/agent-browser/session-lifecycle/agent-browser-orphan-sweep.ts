@@ -34,7 +34,10 @@ export async function sweepOrphanedAgentBrowserSessions(options: {
   ownsSocketDirectory: boolean
   isSessionLive?: (sessionName: string) => boolean
 }): Promise<string[]> {
-  if (!options.ownsSocketDirectory || process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP === '1') {
+  if (
+    !options.ownsSocketDirectory ||
+    process.env.APIMES_STUDIO_DISABLE_AGENT_BROWSER_SWEEP === '1'
+  ) {
     return []
   }
   let listed: string[]
@@ -53,7 +56,10 @@ export async function sweepOrphanedAgentBrowserSessions(options: {
 
   const closed: string[] = []
   for (const sessionName of listed) {
-    if (!sessionName.startsWith(APIMES_STUDIO_TAB_SESSION_PREFIX) || options.isSessionLive?.(sessionName)) {
+    if (
+      !sessionName.startsWith(APIMES_STUDIO_TAB_SESSION_PREFIX) ||
+      options.isSessionLive?.(sessionName)
+    ) {
       continue
     }
     try {

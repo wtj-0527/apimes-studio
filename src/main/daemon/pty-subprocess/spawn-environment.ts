@@ -166,7 +166,10 @@ function removeInheritedDevAgentHookEndpoint(
   env: Record<string, string>,
   explicitEnv: Record<string, string> | undefined
 ): void {
-  if (explicitEnv?.APIMES_STUDIO_AGENT_HOOK_ENV === 'development' && !explicitEnv.APIMES_STUDIO_AGENT_HOOK_ENDPOINT) {
+  if (
+    explicitEnv?.APIMES_STUDIO_AGENT_HOOK_ENV === 'development' &&
+    !explicitEnv.APIMES_STUDIO_AGENT_HOOK_ENDPOINT
+  ) {
     // Preserve explicit endpoints used by hooks that scrub token-like environment variables.
     delete env.APIMES_STUDIO_AGENT_HOOK_ENDPOINT
   }

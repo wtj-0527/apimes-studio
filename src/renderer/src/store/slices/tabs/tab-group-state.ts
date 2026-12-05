@@ -96,7 +96,9 @@ export function ensureWorktreeGroup(
     return { group: existing, created: false }
   }
   // Switch point: the root group id main and the Loader mint for a workspace with no group.
-  const groupId = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? workspaceRootGroupId(worktreeId) : createBrowserUuid()
+  const groupId = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+    ? workspaceRootGroupId(worktreeId)
+    : createBrowserUuid()
   return { group: { id: groupId, worktreeId, activeTabId: null, tabOrder: [] }, created: true }
 }
 

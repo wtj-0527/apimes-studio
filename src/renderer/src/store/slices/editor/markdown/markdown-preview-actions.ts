@@ -283,7 +283,11 @@ export function createMarkdownPreviewActions(
       }
       // Switch point: a double click keeps a preview main has yet to draw, once its frame does.
       const worktreeId = get().openFiles.find((file) => file.id === fileId)?.worktreeId
-      if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && worktreeId && hasPendingEntityTab(worktreeId, fileId)) {
+      if (
+        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+        worktreeId &&
+        hasPendingEntityTab(worktreeId, fileId)
+      ) {
         // Tabs asked for above are not asked again, even after main answered (or refused) them.
         const asked = new Set(promoted.map((tab) => tab.id))
         afterPendingEntityTabs(worktreeId, fileId, () =>

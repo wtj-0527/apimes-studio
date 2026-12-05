@@ -83,21 +83,24 @@ async function terminalPanes(page, count, onePerWorkspace = false) {
 
 async function postHook(endpoint, pane, payload) {
   try {
-    const response = await fetch(`http://127.0.0.1:${endpoint.APIMES_STUDIO_AGENT_HOOK_PORT}/hook/claude`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Orca-Agent-Hook-Token': endpoint.APIMES_STUDIO_AGENT_HOOK_TOKEN
-      },
-      body: JSON.stringify({
-        paneKey: pane.paneKey,
-        tabId: pane.paneKey.split(':')[0],
-        worktreeId: pane.worktreeId,
-        env: endpoint.APIMES_STUDIO_AGENT_HOOK_ENV,
-        version: endpoint.APIMES_STUDIO_AGENT_HOOK_VERSION,
-        payload: { session_id: `fleet-gate-${pane.paneKey}`, ...payload }
-      })
-    })
+    const response = await fetch(
+      `http://127.0.0.1:${endpoint.APIMES_STUDIO_AGENT_HOOK_PORT}/hook/claude`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Orca-Agent-Hook-Token': endpoint.APIMES_STUDIO_AGENT_HOOK_TOKEN
+        },
+        body: JSON.stringify({
+          paneKey: pane.paneKey,
+          tabId: pane.paneKey.split(':')[0],
+          worktreeId: pane.worktreeId,
+          env: endpoint.APIMES_STUDIO_AGENT_HOOK_ENV,
+          version: endpoint.APIMES_STUDIO_AGENT_HOOK_VERSION,
+          payload: { session_id: `fleet-gate-${pane.paneKey}`, ...payload }
+        })
+      }
+    )
     return response.status === 204
   } catch {
     return false

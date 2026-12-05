@@ -15,7 +15,8 @@ export function publishStructuredAgentSessionCreateHydration(
   if (
     hasStructuredAgentLaunchCancellationTombstonePersisted(intent.sessionId) ||
     // Switch point: only a layout-owner build's local cancel closes the chat without a tombstone.
-    (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && wasStructuredAgentLaunchClosedByLocalCancel(intent.sessionId))
+    (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      wasStructuredAgentLaunchClosedByLocalCancel(intent.sessionId))
   ) {
     return
   }

@@ -49,7 +49,9 @@ export function parseExpectedSigners(value = process.env.APIMES_STUDIO_WINDOWS_E
     .filter(Boolean)
 }
 
-export function parseExpectedThumbprints(value = process.env.APIMES_STUDIO_WINDOWS_EXPECTED_THUMBPRINTS) {
+export function parseExpectedThumbprints(
+  value = process.env.APIMES_STUDIO_WINDOWS_EXPECTED_THUMBPRINTS
+) {
   if (typeof value !== 'string' || value.trim() === '') {
     return []
   }

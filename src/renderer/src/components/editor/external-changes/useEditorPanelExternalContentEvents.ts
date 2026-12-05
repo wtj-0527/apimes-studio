@@ -158,10 +158,16 @@ export function useEditorPanelExternalContentEvents({
         invalidateDiffContent(invalidatedDiffFileIds)
       }
     }
-    window.addEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, handler as EventListener)
+    window.addEventListener(
+      APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
+      handler as EventListener
+    )
     return () => {
       reloads.dispose()
-      window.removeEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, handler as EventListener)
+      window.removeEventListener(
+        APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
+        handler as EventListener
+      )
     }
   }, [
     activeContentFileIdRef,

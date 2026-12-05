@@ -28,7 +28,9 @@ function setTeamKeepAwakeFlag(allowed: boolean | undefined): void {
     capabilities: {
       flags: {
         team_settings: true,
-        ...(allowed === undefined ? {} : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.keepAwake]: allowed })
+        ...(allowed === undefined
+          ? {}
+          : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.keepAwake]: allowed })
       },
       teamPolicy: { orgIds: ['org_1'] },
       refreshedAt: 1

@@ -144,7 +144,10 @@ async function cloneFileWithApfs(
   target: string,
   deps: ApfsCloneDeps
 ): Promise<void> {
-  const tempTarget = resolve(dirname(target), `${APIMES_STUDIO_DOT}-apfs-clone-${deps.randomUUID()}`)
+  const tempTarget = resolve(
+    dirname(target),
+    `${APIMES_STUDIO_DOT}-apfs-clone-${deps.randomUUID()}`
+  )
   try {
     await deps.execFileAsync('/bin/cp', ['-c', source, tempTarget])
     try {

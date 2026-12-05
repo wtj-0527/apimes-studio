@@ -241,7 +241,8 @@ export async function createRuntimeFolderWorktree(args: {
     deps.terminals.canSpawn &&
     shouldSeedWorktreePrimaryTerminal({
       // Failed agents retain their panes; do not seed a shell beside them.
-      hasPrimarySurface: didSpawnStartup || (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && Boolean(args.startup)),
+      hasPrimarySurface:
+        didSpawnStartup || (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && Boolean(args.startup)),
       // Background attribution-only creates have historically omitted the shell.
       callerProvidesSurface: args.promisedAgentChat === true || args.createdWithAgent !== undefined
     })

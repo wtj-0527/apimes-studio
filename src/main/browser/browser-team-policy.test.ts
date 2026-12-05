@@ -31,7 +31,9 @@ function setTeamBrowserUseFlag(allowed: boolean | undefined): void {
     capabilities: {
       flags: {
         team_settings: true,
-        ...(allowed === undefined ? {} : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse]: allowed })
+        ...(allowed === undefined
+          ? {}
+          : { [APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse]: allowed })
       },
       teamPolicy: { orgIds: ['org_1'] },
       refreshedAt: 1

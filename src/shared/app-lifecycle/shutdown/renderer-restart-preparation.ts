@@ -84,7 +84,9 @@ export async function prepareRendererForAppRestart(
     // Preserve the retry-then-degrade budget for the next user restart attempt.
     eventTarget.dispatchEvent(
       new Event(
-        checkpointFailed ? APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT : abortedEventName
+        checkpointFailed
+          ? APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT
+          : abortedEventName
       )
     )
     throw error

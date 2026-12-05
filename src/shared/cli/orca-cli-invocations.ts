@@ -18,7 +18,10 @@ export function orcaCliInvocations(command: string): string[][] {
       index += 1
     }
     const binary = tokens[index]
-    if (binary !== undefined && APIMES_STUDIO_CLI_BASENAME.test(getCommandTokenPathBasename(binary))) {
+    if (
+      binary !== undefined &&
+      APIMES_STUDIO_CLI_BASENAME.test(getCommandTokenPathBasename(binary))
+    ) {
       invocations.push(tokens.slice(index + 1))
     }
   }

@@ -70,10 +70,20 @@ export function releaseJavascriptConfiguration(root, env = process.env) {
     assert.equal(requestedIdentity, identity, 'Invalid JavaScript build identity')
   }
   if (identity === 'dev') {
-    assert(!env.APIMES_STUDIO_BUILD_IDENTITY, 'Development bundle must not set an official build identity')
-    assert(!env.APIMES_STUDIO_POSTHOG_WRITE_KEY, 'Development bundle must not set a release telemetry key')
+    assert(
+      !env.APIMES_STUDIO_BUILD_IDENTITY,
+      'Development bundle must not set an official build identity'
+    )
+    assert(
+      !env.APIMES_STUDIO_POSTHOG_WRITE_KEY,
+      'Development bundle must not set a release telemetry key'
+    )
   } else {
-    assert.equal(env.APIMES_STUDIO_BUILD_IDENTITY, identity, 'Release build identity differs from version')
+    assert.equal(
+      env.APIMES_STUDIO_BUILD_IDENTITY,
+      identity,
+      'Release build identity differs from version'
+    )
     assert(env.APIMES_STUDIO_POSTHOG_WRITE_KEY, 'Missing release telemetry key')
   }
   assert(env.APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL, 'Missing release diagnostics URL')

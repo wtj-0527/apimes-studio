@@ -113,8 +113,10 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const supportsProfileCookieClear = runtimeBrowserCommandsFactorySupportsEngineCapability(
       BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY
     )
-    const disableSharedControl = process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
-    const disablePairedParking = process.env.APIMES_STUDIO_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
+    const disableSharedControl =
+      process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
+    const disablePairedParking =
+      process.env.APIMES_STUDIO_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
     const disableAuthSessionTabs =
       process.env.APIMES_STUDIO_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
     const durablePromptDelivery = supportsDurableTerminalPromptDelivery()

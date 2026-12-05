@@ -25,7 +25,8 @@ const report = {
   cwd: process.cwd(),
   env: Object.fromEntries(
     Object.entries(process.env).filter(
-      ([key]) => key.startsWith('APIMES_STUDIO_') || key.startsWith('OPENCODE_') || key === 'XDG_DATA_HOME'
+      ([key]) =>
+        key.startsWith('APIMES_STUDIO_') || key.startsWith('OPENCODE_') || key === 'XDG_DATA_HOME'
     )
   ),
   methods: [],

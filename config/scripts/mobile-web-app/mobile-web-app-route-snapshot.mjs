@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 
-export function readRouteSnapshot(route, file = process.env.APIMES_STUDIO_MOBILE_WEB_ROUTE_SNAPSHOT) {
+export function readRouteSnapshot(
+  route,
+  file = process.env.APIMES_STUDIO_MOBILE_WEB_ROUTE_SNAPSHOT
+) {
   if (!file) {
     return undefined
   }

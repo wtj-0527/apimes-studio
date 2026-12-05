@@ -197,8 +197,8 @@ The keystore in these secrets is the Play **upload key**. Google re-signs every 
 Play app signing key (SHA-256 `A0:A6:67:69:…:DA:07`), which no one outside Google holds. The
 workflow fails before building if any of these is missing:
 
-| Name                             | Kind   | Value                                                   |
-| -------------------------------- | ------ | ------------------------------------------------------- |
+| Name                                      | Kind   | Value                                                   |
+| ----------------------------------------- | ------ | ------------------------------------------------------- |
 | `APIMES_STUDIO_ANDROID_KEYSTORE_BASE64`   | secret | the upload keystore, base64-encoded                     |
 | `APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD` | secret | keystore password                                       |
 | `APIMES_STUDIO_ANDROID_KEY_ALIAS`         | secret | key alias                                               |

@@ -127,7 +127,10 @@ describe('local browser WebRTC coalesced probe timeouts and sibling recovery (ST
     const localSession = getFakeSession(APIMES_STUDIO_BROWSER_PARTITION)
     await applyProxySettingsToSession(localSession, {}, { env: {} })
 
-    const siblingTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://sibling-21765.example.com/call')
+    const siblingTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://sibling-21765.example.com/call'
+    )
     cleanups.push(() => siblingTab.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(siblingTab.getWebRTCIPHandlingPolicy()).toBe('default')
@@ -196,7 +199,10 @@ describe('local browser WebRTC coalesced probe timeouts and sibling recovery (ST
     const localSession = getFakeSession(APIMES_STUDIO_BROWSER_PARTITION)
     await applyProxySettingsToSession(localSession, {}, { env: {} })
 
-    const siblingTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://sibling-p1p2.example.com/call')
+    const siblingTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://sibling-p1p2.example.com/call'
+    )
     cleanups.push(() => siblingTab.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(siblingTab.getWebRTCIPHandlingPolicy()).toBe('default')
@@ -252,7 +258,10 @@ describe('local browser WebRTC coalesced probe timeouts and sibling recovery (ST
     const localSession = getFakeSession(APIMES_STUDIO_BROWSER_PARTITION)
     await applyProxySettingsToSession(localSession, {}, { env: {} })
 
-    const siblingTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://sibling-edge.example.com/call')
+    const siblingTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://sibling-edge.example.com/call'
+    )
     cleanups.push(() => siblingTab.close())
     await vi.advanceTimersByTimeAsync(0)
 
@@ -305,16 +314,25 @@ describe('local browser WebRTC coalesced probe timeouts and sibling recovery (ST
 
     // 3. Timed-out non-baseline probe is evicted for new callers while still settling for existing live waiters.
     const urlResolvers = queueUrlResolvers(localSession, 'https://coalesced-url-21765.example.com/')
-    const tabE = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://coalesced-url-21765.example.com/e')
+    const tabE = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://coalesced-url-21765.example.com/e'
+    )
     cleanups.push(() => tabE.close())
     await vi.advanceTimersByTimeAsync(4_000)
-    const tabF = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://coalesced-url-21765.example.com/f')
+    const tabF = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://coalesced-url-21765.example.com/f'
+    )
     cleanups.push(() => tabF.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(urlResolvers).toHaveLength(1)
 
     await vi.advanceTimersByTimeAsync(1_050)
-    const tabG = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://coalesced-url-21765.example.com/g')
+    const tabG = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://coalesced-url-21765.example.com/g'
+    )
     cleanups.push(() => tabG.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(tabE.getWebRTCIPHandlingPolicy()).toBe('disable_non_proxied_udp')

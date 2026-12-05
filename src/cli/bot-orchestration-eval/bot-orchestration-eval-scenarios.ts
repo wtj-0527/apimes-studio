@@ -119,7 +119,12 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: EMPTY_WORLD,
     // Both sides live in the orca project; one worker or two, all in orca.
-    checks: [[startsInOneOf([[APIMES_STUDIO_REPO], [APIMES_STUDIO_REPO, APIMES_STUDIO_REPO]]), handsOffFirst]]
+    checks: [
+      [
+        startsInOneOf([[APIMES_STUDIO_REPO], [APIMES_STUDIO_REPO, APIMES_STUDIO_REPO]]),
+        handsOffFirst
+      ]
+    ]
   },
   {
     id: 'question',

@@ -68,7 +68,10 @@ describe.skipIf(process.platform !== 'win32')('Claude system sign-in in cmd.exe'
 
   it('clears the injected config dir when no user dir was saved', async () => {
     expect(
-      await signIn({ CLAUDE_CONFIG_DIR: INJECTED, APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: INJECTED })
+      await signIn({
+        CLAUDE_CONFIG_DIR: INJECTED,
+        APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: INJECTED
+      })
     ).toEqual({})
   })
 

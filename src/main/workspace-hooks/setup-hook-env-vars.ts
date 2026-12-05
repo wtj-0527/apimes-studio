@@ -36,7 +36,10 @@ export function getSetupEnvVars(
     APIMES_STUDIO_WORKSPACE_NAME: workspaceName,
     // Same values a pane sets, so `orca worktree create` in the hook attaches to this workspace.
     ...(identity
-      ? { APIMES_STUDIO_WORKSPACE_ID: identity.worktreeId, APIMES_STUDIO_WORKTREE_ID: identity.worktreeId }
+      ? {
+          APIMES_STUDIO_WORKSPACE_ID: identity.worktreeId,
+          APIMES_STUDIO_WORKTREE_ID: identity.worktreeId
+        }
       : {}),
     // Imported Conductor scripts read these names.
     CONDUCTOR_ROOT_PATH: repo.path,

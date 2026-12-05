@@ -103,7 +103,9 @@ describe('adoptSessionToolCaller', () => {
           APIMES_STUDIO_RUNTIME_SOURCE_ID: env.APIMES_STUDIO_RUNTIME_SOURCE_ID,
           APIMES_STUDIO_AGENT_SESSION_ID: env.APIMES_STUDIO_AGENT_SESSION_ID
         }
-        return token === 'token-b' ? { env: { APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b' } } : { env: null }
+        return token === 'token-b'
+          ? { env: { APIMES_STUDIO_AGENT_SESSION_ID: 'chat-b' } }
+          : { env: null }
       })
       expect(seenDuringTrade).toEqual({
         APIMES_STUDIO_USER_DATA_PATH: '/orca-b',

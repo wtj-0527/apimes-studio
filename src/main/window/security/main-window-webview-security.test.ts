@@ -224,7 +224,10 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
 
     // Before proxy resolution has settled on the session, stay fail-closed.
     const unverifiedGuest = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com')
-    const unverifiedPopup = host.createPopupWindow(APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com')
+    const unverifiedPopup = host.createPopupWindow(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://example.com'
+    )
     cleanups.push(
       () => unverifiedGuest.close(),
       () => unverifiedPopup.close()
@@ -266,7 +269,10 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
       { env: {} }
     )
     const settingsGuest = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com')
-    const settingsPopup = host.createPopupWindow(APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com')
+    const settingsPopup = host.createPopupWindow(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://example.com'
+    )
     cleanups.push(
       () => settingsGuest.close(),
       () => settingsPopup.close()
@@ -448,8 +454,14 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     const host = createWindowWithWebviewSecurity()
     cleanups.push(() => host.dispose())
 
-    const proxiedTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://meet.example.com/room/1')
-    const directTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/call')
+    const proxiedTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://meet.example.com/room/1'
+    )
+    const directTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/call'
+    )
     const blankTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'about:blank')
     const fileTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'file:///tmp/local.html')
     cleanups.push(
@@ -537,8 +549,14 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     const host = createWindowWithWebviewSecurity()
     cleanups.push(() => host.dispose())
 
-    const callTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/call')
-    const browseTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/browse')
+    const callTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/call'
+    )
+    const browseTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/browse'
+    )
     cleanups.push(
       () => callTab.close(),
       () => browseTab.close()
@@ -581,8 +599,14 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     const host = createWindowWithWebviewSecurity()
     cleanups.push(() => host.dispose())
 
-    const tab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/meeting')
-    const popup = host.createPopupWindow(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/pop')
+    const tab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/meeting'
+    )
+    const popup = host.createPopupWindow(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/pop'
+    )
     cleanups.push(
       () => tab.close(),
       () => popup.close()
@@ -640,7 +664,10 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     const host = createWindowWithWebviewSecurity()
     cleanups.push(() => host.dispose())
 
-    const openTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/open')
+    const openTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/open'
+    )
     cleanups.push(() => openTab.close())
     await vi.waitFor(() => expect(openTab.getWebRTCIPHandlingPolicy()).toBe('default'))
 
@@ -653,7 +680,10 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
         })
     )
 
-    const secondTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/second')
+    const secondTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/second'
+    )
     cleanups.push(() => secondTab.close())
 
     // Attaching a new tab fences only the new tab while its probe is in flight; already-direct siblings stay default.
@@ -695,7 +725,10 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     cleanups.push(() => host.dispose())
 
     const httpTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'http://app.local/direct')
-    const httpsTab = host.attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct.example.com/a')
+    const httpsTab = host.attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct.example.com/a'
+    )
     cleanups.push(
       () => httpTab.close(),
       () => httpsTab.close()

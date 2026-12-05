@@ -84,7 +84,10 @@ export abstract class OrcaRuntimeWithSplitPaneInMain extends OrcaRuntimeWithSpli
     source: SplitPaneSource,
     opts: SplitPaneInMainOptions
   ): Promise<RuntimeTerminalSplit> {
-    if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || !this.ownsTabLayout(source.worktreeId, source.tabId)) {
+    if (
+      !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
+      !this.ownsTabLayout(source.worktreeId, source.tabId)
+    ) {
       // The window then splits it as before (a paired server's tab, or the window-owned build).
       throw new Error('host_not_owned')
     }

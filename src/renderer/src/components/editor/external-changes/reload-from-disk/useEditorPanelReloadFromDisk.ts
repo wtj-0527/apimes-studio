@@ -54,14 +54,17 @@ function isReloadRequestDetail(value: unknown): value is EditorRequestReloadFrom
 export function requestEditorReloadFromDisk(fileId: string): void {
   let claimed = false
   window.dispatchEvent(
-    new CustomEvent<EditorRequestReloadFromDiskDetail>(APIMES_STUDIO_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT, {
-      detail: {
-        fileId,
-        claim: () => {
-          claimed = true
+    new CustomEvent<EditorRequestReloadFromDiskDetail>(
+      APIMES_STUDIO_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT,
+      {
+        detail: {
+          fileId,
+          claim: () => {
+            claimed = true
+          }
         }
       }
-    })
+    )
   )
   if (!claimed) {
     void runEditorReloadFromDisk(fileId, () => undefined)
@@ -119,7 +122,8 @@ export function useEditorPanelReloadFromDisk({
       reloadFromDisk()
     }
     window.addEventListener(APIMES_STUDIO_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT, handler)
-    return () => window.removeEventListener(APIMES_STUDIO_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT, handler)
+    return () =>
+      window.removeEventListener(APIMES_STUDIO_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT, handler)
   }, [activeFileId, eligible, isVisible, reloadFromDisk])
 
   const paused = useEditorFileWatchPaused(eligible ? activeFile : null)

@@ -20,7 +20,11 @@ async function main(): Promise<void> {
   const cycles = readProbeInteger('APIMES_STUDIO_PROBE_CYCLES', 10, 100)
   const concurrency = readProbeInteger('APIMES_STUDIO_PROBE_CONCURRENCY', 25, 200)
   const settleMs = readProbeInteger('APIMES_STUDIO_PROBE_SETTLE_MS', 250, 5_000)
-  const cleanupTimeoutMs = readProbeInteger('APIMES_STUDIO_PROBE_CLEANUP_TIMEOUT_MS', 10_000, 30_000)
+  const cleanupTimeoutMs = readProbeInteger(
+    'APIMES_STUDIO_PROBE_CLEANUP_TIMEOUT_MS',
+    10_000,
+    30_000
+  )
   const unknownResponses = new Map<string, number>()
   const originalWarn = console.warn
   console.warn = (message?: unknown, details?: unknown): void => {

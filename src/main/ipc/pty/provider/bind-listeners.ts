@@ -106,7 +106,8 @@ export function bindProviderListeners(session: PtyIpcSession): void {
         : undefined
       try {
         if (!payload.runtimeFed) {
-          const viewShown = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && visibleRendererPtys.has(payload.id)
+          const viewShown =
+            APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && visibleRendererPtys.has(payload.id)
           clearProviderPtyState(payload.id, { exitProven: true })
           ptyOwnership.delete(payload.id)
           if (syntheticExit) {

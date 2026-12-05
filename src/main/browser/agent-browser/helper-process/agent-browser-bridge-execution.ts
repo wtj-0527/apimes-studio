@@ -49,7 +49,9 @@ export abstract class AgentBrowserBridgeExecution extends AgentBrowserBridgeTabs
   protected requireTargetWebContents(target: ResolvedBrowserCommandTarget): WebContents {
     const wc = this.getWebContents(target.webContentsId)
     if (!wc || wc.isDestroyed()) {
-      throw this.createPageUnavailableError(`${APIMES_STUDIO_TAB_SESSION_PREFIX}${target.browserPageId}`)
+      throw this.createPageUnavailableError(
+        `${APIMES_STUDIO_TAB_SESSION_PREFIX}${target.browserPageId}`
+      )
     }
     return wc
   }

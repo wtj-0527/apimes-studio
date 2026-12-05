@@ -44,7 +44,9 @@ export function resolveOrcaCliInvocation({
       env: {
         ...env,
         APIMES_STUDIO_USER_DATA_PATH:
-          env.APIMES_STUDIO_USER_DATA_PATH ?? env.APIMES_STUDIO_DEV_USER_DATA_PATH ?? defaultUserDataPath,
+          env.APIMES_STUDIO_USER_DATA_PATH ??
+          env.APIMES_STUDIO_DEV_USER_DATA_PATH ??
+          defaultUserDataPath,
         APIMES_STUDIO_DEV_CLI_INVOCATION: '1',
         APIMES_STUDIO_APP_EXECUTABLE:
           env.APIMES_STUDIO_APP_EXECUTABLE ??

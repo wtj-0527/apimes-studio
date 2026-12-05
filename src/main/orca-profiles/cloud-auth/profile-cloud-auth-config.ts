@@ -121,7 +121,9 @@ export function allowsPlaintextOrcaCloudSession(
   packaged: boolean = isPackagedOrcaBuild()
 ): boolean {
   return (
-    env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION === '1' && env.NODE_ENV !== 'production' && !packaged
+    env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION === '1' &&
+    env.NODE_ENV !== 'production' &&
+    !packaged
   )
 }
 

@@ -63,8 +63,14 @@ export function installMainThreadHangWatchdog(options: {
       osRelease: os.release(),
       osVersion: os.version()
     },
-    timeoutMs: positiveTiming(process.env.APIMES_STUDIO_HANG_WATCHDOG_TIMEOUT_MS, HANG_WATCHDOG_TIMEOUT_MS),
-    stallMs: positiveTiming(process.env.APIMES_STUDIO_HANG_WATCHDOG_STALL_MS, HANG_WATCHDOG_STALL_MS),
+    timeoutMs: positiveTiming(
+      process.env.APIMES_STUDIO_HANG_WATCHDOG_TIMEOUT_MS,
+      HANG_WATCHDOG_TIMEOUT_MS
+    ),
+    stallMs: positiveTiming(
+      process.env.APIMES_STUDIO_HANG_WATCHDOG_STALL_MS,
+      HANG_WATCHDOG_STALL_MS
+    ),
     checkIntervalMs: positiveTiming(
       process.env.APIMES_STUDIO_HANG_WATCHDOG_CHECK_INTERVAL_MS,
       HANG_WATCHDOG_CHECK_INTERVAL_MS

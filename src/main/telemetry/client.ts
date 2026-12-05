@@ -44,11 +44,11 @@ const TELEMETRY_ENABLED = true
 const BUILD_IDENTITY: 'stable' | 'rc' | null =
   typeof APIMES_STUDIO_BUILD_IDENTITY !== 'undefined'
     ? APIMES_STUDIO_BUILD_IDENTITY
-    : ((globalThis as { APIMES_STUDIO_BUILD_IDENTITY?: 'stable' | 'rc' | null }).APIMES_STUDIO_BUILD_IDENTITY ?? null)
+    : (Reflect.get(globalThis, 'APIMES_STUDIO_BUILD_IDENTITY') ?? null)
 const WRITE_KEY: string | null =
   typeof APIMES_STUDIO_POSTHOG_WRITE_KEY !== 'undefined'
     ? APIMES_STUDIO_POSTHOG_WRITE_KEY
-    : ((globalThis as { APIMES_STUDIO_POSTHOG_WRITE_KEY?: string | null }).APIMES_STUDIO_POSTHOG_WRITE_KEY ?? null)
+    : (Reflect.get(globalThis, 'APIMES_STUDIO_POSTHOG_WRITE_KEY') ?? null)
 const IS_OFFICIAL_BUILD: boolean =
   (BUILD_IDENTITY === 'stable' || BUILD_IDENTITY === 'rc') &&
   typeof WRITE_KEY === 'string' &&

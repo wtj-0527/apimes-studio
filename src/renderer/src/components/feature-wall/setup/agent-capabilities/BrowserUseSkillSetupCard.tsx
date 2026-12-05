@@ -45,7 +45,9 @@ export function BrowserUseSkillSetupCard(props: {
       onBeforeInstall={handleBeforeInstall}
       showRecheckWhenInstalled={false}
       onRecheck={skill.refresh}
-      freshnessSkillName={activeSkillRuntime.canUseSkillFreshness ? APIMES_STUDIO_CLI_SKILL_NAME : undefined}
+      freshnessSkillName={
+        activeSkillRuntime.canUseSkillFreshness ? APIMES_STUDIO_CLI_SKILL_NAME : undefined
+      }
     />
   )
 

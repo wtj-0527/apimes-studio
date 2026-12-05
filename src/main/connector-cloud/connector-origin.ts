@@ -5,5 +5,7 @@ import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 export const DEFAULT_CONNECTOR_ORIGIN = 'https://connector.orca.dev'
 
 export function resolveConnectorOrigin(env: NodeJS.ProcessEnv, packaged: boolean): string {
-  return cleanCloudServiceOrigin(env.APIMES_STUDIO_CONNECTOR_URL, !packaged) ?? DEFAULT_CONNECTOR_ORIGIN
+  return (
+    cleanCloudServiceOrigin(env.APIMES_STUDIO_CONNECTOR_URL, !packaged) ?? DEFAULT_CONNECTOR_ORIGIN
+  )
 }

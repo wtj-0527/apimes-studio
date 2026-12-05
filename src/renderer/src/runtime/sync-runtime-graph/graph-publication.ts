@@ -107,7 +107,10 @@ export async function syncRuntimeGraph(): Promise<void> {
     }
     const manager = registeredTab.getManager()
     // Switch point: main lists this workspace's panes; the window says only which it shows.
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && mainListsWorkspaceTerminals(state, registeredTab.worktreeId)) {
+    if (
+      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      mainListsWorkspaceTerminals(state, registeredTab.worktreeId)
+    ) {
       addMountedPanes(graph, registeredTab.tabId, manager?.getPanes() ?? [], state)
       continue
     }

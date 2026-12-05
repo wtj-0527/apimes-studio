@@ -31,7 +31,8 @@ const suffix = `${process.pid}-${Date.now()}`
 const image = `orca-daemon-scope-lifetime:${suffix}`
 const container = `orca-daemon-scope-lifetime-${suffix}`
 const platform =
-  process.env.APIMES_STUDIO_DOCKER_PLATFORM ?? (process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64')
+  process.env.APIMES_STUDIO_DOCKER_PLATFORM ??
+  (process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64')
 
 function runDocker(command, allowFailure = false) {
   const result = spawnSync(docker, command, {

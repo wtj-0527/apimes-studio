@@ -22,7 +22,9 @@ for (const [name, value] of [
   }
 }
 if (STEADY_TICKS >= TOTAL_TICKS) {
-  throw new Error('APIMES_STUDIO_PENDING_MARKER_BENCH_STEADY_TICKS must be smaller than total ticks')
+  throw new Error(
+    'APIMES_STUDIO_PENDING_MARKER_BENCH_STEADY_TICKS must be smaller than total ticks'
+  )
 }
 
 const root = await mkdtemp(join(os.tmpdir(), 'orca-pending-marker-bench-'))

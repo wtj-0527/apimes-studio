@@ -28,5 +28,7 @@ export function isFrameDrawnServerWorkspace(environmentId: string, worktreeId: s
 
 /** Switch point: a desktop write to a frame-drawn workspace keeps none of the mirror's ledgers. */
 export function isServerFrameDrawnWorkspace(environmentId: string, worktreeId: string): boolean {
-  return APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && isFrameDrawnServerWorkspace(environmentId, worktreeId)
+  return (
+    APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && isFrameDrawnServerWorkspace(environmentId, worktreeId)
+  )
 }

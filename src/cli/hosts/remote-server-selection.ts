@@ -39,6 +39,8 @@ export function describeRemoteServerSelection(
   }
   // Same precedence as RuntimeClient: an empty APIMES_STUDIO_PAIRING_CODE still wins and means local.
   const ambientPairing =
-    env.APIMES_STUDIO_PAIRING_CODE !== undefined ? 'APIMES_STUDIO_PAIRING_CODE' : 'APIMES_STUDIO_REMOTE_PAIRING'
+    env.APIMES_STUDIO_PAIRING_CODE !== undefined
+      ? 'APIMES_STUDIO_PAIRING_CODE'
+      : 'APIMES_STUDIO_REMOTE_PAIRING'
   return env[ambientPairing]?.trim() ? { label: ambientPairing } : undefined
 }

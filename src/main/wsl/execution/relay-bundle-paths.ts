@@ -18,7 +18,9 @@ export function relayBundleCandidates(
 ): string[] {
   return [
     ...new Set([
-      ...(process.env.APIMES_STUDIO_RELAY_PATH ? [join(process.env.APIMES_STUDIO_RELAY_PATH, platform)] : []),
+      ...(process.env.APIMES_STUDIO_RELAY_PATH
+        ? [join(process.env.APIMES_STUDIO_RELAY_PATH, platform)]
+        : []),
       ...(process.resourcesPath
         ? [
             join(process.resourcesPath, 'relay', platform),

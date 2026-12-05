@@ -10,7 +10,10 @@ import { WORKSPACE_UNREAD_HOST_RAISES_CAPABILITY } from '../../../shared/worktre
 export function darkSwitchRuntimeCapabilities(): RuntimeCapability[] {
   const capabilities: RuntimeCapability[] = []
   // Switch point: e2e simulates older unread hosts without retaining an old binary.
-  if (APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN && process.env.APIMES_STUDIO_E2E_OLDER_UNREAD_HOST !== '1') {
+  if (
+    APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN &&
+    process.env.APIMES_STUDIO_E2E_OLDER_UNREAD_HOST !== '1'
+  ) {
     capabilities.push(WORKSPACE_UNREAD_HOST_RAISES_CAPABILITY)
   }
   // Switch point: paired desktops may submit layout intents (layout-intents-capability.ts).

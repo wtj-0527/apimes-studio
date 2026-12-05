@@ -144,7 +144,9 @@ describe("Orca's servers in agents' own MCP files", () => {
     const after = parse(read(paths.cursor))
     const left = serverKeys(after, 'postgres')
     expect(left).toHaveLength(1)
-    expect(after.mcpServers[left[0]!].env.APIMES_STUDIO_USER_DATA_PATH).toBe(join(homeDir, 'two', 'orca'))
+    expect(after.mcpServers[left[0]!].env.APIMES_STUDIO_USER_DATA_PATH).toBe(
+      join(homeDir, 'two', 'orca')
+    )
     expect(after.editor).toBe('vim')
 
     await setMcpAgentFileAllowed('cursor', false, other.folder)

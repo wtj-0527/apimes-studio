@@ -266,7 +266,9 @@ export abstract class OrcaRuntimeWithResolveTerminalPane extends OrcaRuntimeWith
       )
     }
     // Switch point: a saved pane main holds with no terminal yet starts first (once, shared).
-    const starting = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? this.startRestoredHandlePane(handle) : null
+    const starting = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+      ? this.startRestoredHandlePane(handle)
+      : null
     if (starting) {
       const target = await starting
       return { ...(await this.readTerminal(target, opts, providerSnapshot)), handle }

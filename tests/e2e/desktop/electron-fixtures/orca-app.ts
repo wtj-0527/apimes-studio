@@ -171,7 +171,8 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
     // Use slowMo only for deliberate observation on an isolated display.
     const slowMo = APIMES_STUDIO_E2E_SLOWMO_MS
     // Record video for Electron replay; create outputDir up front or Windows may silently drop recordings.
-    const recordVideoDir = process.env.APIMES_STUDIO_E2E_RECORD_VIDEO === '1' ? testInfo.outputDir : null
+    const recordVideoDir =
+      process.env.APIMES_STUDIO_E2E_RECORD_VIDEO === '1' ? testInfo.outputDir : null
     if (recordVideoDir) {
       mkdirSync(recordVideoDir, { recursive: true })
     }

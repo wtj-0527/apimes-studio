@@ -10,14 +10,22 @@ export const APIMES_STUDIO_CONNECTED: OrcaProfileAuthStatus = {
   state: 'connected',
   persistence: 'encrypted'
 }
-export const APIMES_STUDIO_SIGNED_OUT: OrcaProfileAuthStatus = { ...APIMES_STUDIO_CONNECTED, state: 'local' }
+export const APIMES_STUDIO_SIGNED_OUT: OrcaProfileAuthStatus = {
+  ...APIMES_STUDIO_CONNECTED,
+  state: 'local'
+}
 
 /** Sign in as the browser would finish it: `before` runs, then the window is signed in. */
 export function orcaSignIn(before?: () => unknown): AppState['connectCurrentOrcaProfile'] {
   return async () => {
     await before?.()
     useAppStore.setState({ orcaProfileAuthStatus: APIMES_STUDIO_CONNECTED })
-    return { status: 'connected', auth: APIMES_STUDIO_CONNECTED, activeProfileId: 'p1', profiles: [] }
+    return {
+      status: 'connected',
+      auth: APIMES_STUDIO_CONNECTED,
+      activeProfileId: 'p1',
+      profiles: []
+    }
   }
 }
 

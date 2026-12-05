@@ -1,5 +1,6 @@
 /** Capture before Orca inserts its managed-script shell. */
-export const HOOK_PARENT_CAPTURE = 'APIMES_STUDIO_HOOK_AGENT_PID="${PPID:-}"; export APIMES_STUDIO_HOOK_AGENT_PID; '
+export const HOOK_PARENT_CAPTURE =
+  'APIMES_STUDIO_HOOK_AGENT_PID="${PPID:-}"; export APIMES_STUDIO_HOOK_AGENT_PID; '
 
 const DARWIN_PS_CAPTURE = [
   '    orca_agent_cmdline=$(exec /bin/ps -p "$orca_agent_pid" -o ppid=,args= 2>/dev/null)',

@@ -71,7 +71,11 @@ async function startProbe(
     return run({
       program: windowsPowerShellPath(),
       args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', POWERSHELL_PROBE],
-      env: { ...env, APIMES_STUDIO_CODEX_THREAD_LOCKS: dirs.join('|'), APIMES_STUDIO_CODEX_HOLD: hold ? '1' : '0' },
+      env: {
+        ...env,
+        APIMES_STUDIO_CODEX_THREAD_LOCKS: dirs.join('|'),
+        APIMES_STUDIO_CODEX_HOLD: hold ? '1' : '0'
+      },
       stdin
     })
   }

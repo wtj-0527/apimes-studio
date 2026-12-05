@@ -35,7 +35,11 @@ export function resolveBrowserPageMoveUrl(url: string | null | undefined): strin
   } catch {
     return undefined
   }
-  if (!normalized || normalized === APIMES_STUDIO_BROWSER_BLANK_URL || normalized.startsWith('file:')) {
+  if (
+    !normalized ||
+    normalized === APIMES_STUDIO_BROWSER_BLANK_URL ||
+    normalized.startsWith('file:')
+  ) {
     return undefined
   }
   return normalized

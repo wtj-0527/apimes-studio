@@ -76,7 +76,9 @@ let resultChecksum = 0
 let validatedPairs = 0
 
 if (!Number.isSafeInteger(ITERATIONS) || ITERATIONS <= 0) {
-  throw new Error(`APIMES_STUDIO_STRIP_BENCH_ITERATIONS must be a positive integer, got ${ITERATIONS}`)
+  throw new Error(
+    `APIMES_STUDIO_STRIP_BENCH_ITERATIONS must be a positive integer, got ${ITERATIONS}`
+  )
 }
 
 function isStrippedCode(code) {

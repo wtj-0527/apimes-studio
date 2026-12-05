@@ -38,7 +38,10 @@ function markStructuredAgentSessionLaunchCancelledInternal(
   const target = matchingState?.intent.target ?? structuredAgentSessionTargetForHost(host)
   if (state?.intent.worktreeId === worktreeId) {
     // The launch's own owner outranks the caller's: it is the host the create was sent to.
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && state.intent.executionHostId === LOCAL_EXECUTION_HOST_ID) {
+    if (
+      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      state.intent.executionHostId === LOCAL_EXECUTION_HOST_ID
+    ) {
       cancelStructuredAgentLaunchOnLocalHost(worktreeId, sessionId)
     } else {
       markStructuredAgentLaunchCancellation(

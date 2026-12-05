@@ -45,7 +45,9 @@ export function useTerminalSaveDialog({
     }
 
     window.dispatchEvent(
-      new CustomEvent(APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT, { detail: { fileId: saveDialogFileId } })
+      new CustomEvent(APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT, {
+        detail: { fileId: saveDialogFileId }
+      })
     )
     setSaveDialogFileId(null)
   }, [saveDialogFileId])

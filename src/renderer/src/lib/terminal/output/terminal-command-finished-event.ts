@@ -18,8 +18,11 @@ export function dispatchTerminalCommandFinishedEvent(
   }
 
   window.dispatchEvent(
-    new CustomEvent<TerminalCommandFinishedEventDetail>(APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT, {
-      detail: { worktreeId, exitCode }
-    })
+    new CustomEvent<TerminalCommandFinishedEventDetail>(
+      APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT,
+      {
+        detail: { worktreeId, exitCode }
+      }
+    )
   )
 }

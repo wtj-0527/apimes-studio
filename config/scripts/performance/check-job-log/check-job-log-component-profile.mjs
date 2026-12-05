@@ -133,7 +133,10 @@ try {
     records
   }
   assert(process.env.APIMES_STUDIO_CHECK_LOG_PROFILE_REPORT)
-  await writeFile(process.env.APIMES_STUDIO_CHECK_LOG_PROFILE_REPORT, JSON.stringify(report, null, 2))
+  await writeFile(
+    process.env.APIMES_STUDIO_CHECK_LOG_PROFILE_REPORT,
+    JSON.stringify(report, null, 2)
+  )
   console.log(
     JSON.stringify(
       records.map(({ name, wallMs, cpuMs, timings }) => ({ name, wallMs, cpuMs, timings }))

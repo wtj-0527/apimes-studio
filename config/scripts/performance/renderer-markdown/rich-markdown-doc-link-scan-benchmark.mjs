@@ -17,7 +17,9 @@ const ITERATIONS = Number(process.env.APIMES_STUDIO_DOC_LINK_BENCH_ITERATIONS ??
 const WARMUP_ITERATIONS = Math.min(9, ITERATIONS)
 
 if (!Number.isSafeInteger(ITERATIONS) || ITERATIONS <= 0) {
-  throw new Error(`APIMES_STUDIO_DOC_LINK_BENCH_ITERATIONS must be a positive integer, got ${ITERATIONS}`)
+  throw new Error(
+    `APIMES_STUDIO_DOC_LINK_BENCH_ITERATIONS must be a positive integer, got ${ITERATIONS}`
+  )
 }
 
 const schema = new Schema({

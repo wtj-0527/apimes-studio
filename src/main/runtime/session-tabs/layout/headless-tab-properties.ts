@@ -64,7 +64,10 @@ export abstract class RuntimeHeadlessTabProperties extends OrcaRuntimeWithHeadle
     if (pinRefusal) {
       throw Object.assign(new Error(pinRefusal), { code: 'capability_unsupported' })
     }
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && (await this.setMainTabProps(worktreeId, hostTabId, args))) {
+    if (
+      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      (await this.setMainTabProps(worktreeId, hostTabId, args))
+    ) {
       return { updated: true }
     }
     const authoritativeWindow = this.hasAuthoritativeWindow()

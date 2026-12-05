@@ -368,7 +368,9 @@ async function fakeAgentMain() {
     }
     finished = true
     const report = await writeReport(true)
-    process.stdout.write(`\nAPIMES_STUDIO_TERMINAL_SEND_REPORT ${report.contractOk ? 'ok' : 'rescued'}\n`)
+    process.stdout.write(
+      `\nAPIMES_STUDIO_TERMINAL_SEND_REPORT ${report.contractOk ? 'ok' : 'rescued'}\n`
+    )
     process.exit(report.contractOk ? 0 : 7)
   }
 

@@ -33,7 +33,9 @@ export function isBackgroundLaunch(env: PolicyEnv = process.env): boolean {
 export function isWindowlessLaunch(env: PolicyEnv = process.env): boolean {
   return (
     isExplicitBackgroundLaunch(env) ||
-    (isBackgroundLaunch(env) && env.APIMES_STUDIO_E2E_HEADLESS === '1' && env.APIMES_STUDIO_E2E_HEADFUL !== '1')
+    (isBackgroundLaunch(env) &&
+      env.APIMES_STUDIO_E2E_HEADLESS === '1' &&
+      env.APIMES_STUDIO_E2E_HEADFUL !== '1')
   )
 }
 

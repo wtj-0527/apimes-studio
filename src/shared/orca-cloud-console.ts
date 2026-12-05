@@ -23,6 +23,7 @@ export function isOrcaCloudConsoleSection(value: unknown): value is OrcaCloudCon
 /** UI only: the console re-checks access server side. */
 export function isOrcaCloudConsoleAvailable(auth: OrcaProfileAuthStatus | null): boolean {
   return (
-    auth?.state === 'connected' && auth.capabilities?.flags[APIMES_STUDIO_CLOUD_CONSOLE_CAPABILITY] === true
+    auth?.state === 'connected' &&
+    auth.capabilities?.flags[APIMES_STUDIO_CLOUD_CONSOLE_CAPABILITY] === true
   )
 }

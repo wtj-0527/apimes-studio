@@ -93,7 +93,12 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends LegacyWor
   /** First-surface creation waits for the current applicable pass, excluding queued passes. Cap at FIRST_SURFACE_PLACEMENT_WAIT_MS; slower placement may leave an extra tab. */
   protected livePlacementSettledFor(command: WindowLayoutCommand): Promise<unknown> | null {
     const pass = this.placementPass
-    if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || !('initial' in command) || !command.initial || !pass) {
+    if (
+      !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
+      !('initial' in command) ||
+      !command.initial ||
+      !pass
+    ) {
       return null
     }
     // A sweep's pass places only its own workspace's terminals: another workspace waits for none.

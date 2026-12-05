@@ -158,7 +158,8 @@ export function BrowserPagePane({
   })
   const markup = useBrowserPageMarkupCapture(webviewRef)
   // Why: a blank tab reads as 'about:blank' or the resolved data: URL, so match both to keep the "New Browser Tab" overlay visible.
-  const isBlankTab = browserTab.url === 'about:blank' || browserTab.url === APIMES_STUDIO_BROWSER_BLANK_URL
+  const isBlankTab =
+    browserTab.url === 'about:blank' || browserTab.url === APIMES_STUDIO_BROWSER_BLANK_URL
   const {
     grab,
     annotationSend,

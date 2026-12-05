@@ -276,7 +276,8 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       id,
       ...(expectedOwner ? { expectedOwner } : {})
     })
-    const environment = getOptionalStringFlag(flags, 'environment') ?? process.env.APIMES_STUDIO_ENVIRONMENT
+    const environment =
+      getOptionalStringFlag(flags, 'environment') ?? process.env.APIMES_STUDIO_ENVIRONMENT
     const preserveConnectionSettings = Boolean(
       (client.isRemote && !environment) || process.env.APIMES_STUDIO_USER_DATA_PATH
     )

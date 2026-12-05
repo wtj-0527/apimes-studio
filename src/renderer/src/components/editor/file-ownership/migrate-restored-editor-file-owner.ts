@@ -95,7 +95,11 @@ export async function migrateRestoredEditorFileOwner(
     targetOperationProvenance
   })
   // A successful main-owned move must arrive in its frame before callers use the rekeyed file.
-  if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && result.ok && !(await contentRekeyOutcome([result.fileId]))) {
+  if (
+    APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+    result.ok &&
+    !(await contentRekeyOutcome([result.fileId]))
+  ) {
     return { ok: false, reason: 'owner-changed' }
   }
   return result

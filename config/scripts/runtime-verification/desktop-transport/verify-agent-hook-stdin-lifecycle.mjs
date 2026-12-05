@@ -55,7 +55,9 @@ function parseArgs(argv) {
 
 function withoutOrcaEnvironment(extra = {}) {
   return {
-    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))),
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))
+    ),
     ...extra
   }
 }

@@ -29,7 +29,11 @@ export const TERMINAL_QUERY_METHODS = [
     handler: async (params, { runtime }) => {
       // Switch point: main places the swept workspace's live terminals itself, so this listing
       // names their panes and the window's sweep only reads it.
-      if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && params.placeUnshownLiveTerminals && params.worktree) {
+      if (
+        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+        params.placeUnshownLiveTerminals &&
+        params.worktree
+      ) {
         await runtime.placeUnshownLiveTerminalsOf(params.worktree)
       }
       const includePreview = params.includePreview !== false

@@ -27,7 +27,10 @@ export type BotHostSignInFromHere =
 
 export function useBotHostSignInFromHere(hostId: ExecutionHostId): BotHostSignInFromHere {
   const verified = useBotHostVerified(hostId)
-  const approves = useBotHostHas(hostId, APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY)
+  const approves = useBotHostHas(
+    hostId,
+    APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY
+  )
   const account = useBotHostOrcaAccount(hostId)
   const settled = useBotHostOrcaAccountSettled(hostId)
   if (!verified) {

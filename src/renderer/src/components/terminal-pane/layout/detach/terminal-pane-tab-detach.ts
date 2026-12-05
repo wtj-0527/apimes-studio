@@ -150,7 +150,9 @@ async function moveLeafToNewTab(
 
   const livePtyId = args.livePtyId ?? persistedPtyId ?? null
   const paneMoveHost =
-    !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && livePtyId !== null && isWebTerminalSurfaceTabId(args.sourceTabId)
+    !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+    livePtyId !== null &&
+    isWebTerminalSurfaceTabId(args.sourceTabId)
       ? await resolvePaneMoveHost(args.worktreeId)
       : null
   args.persistLayoutSnapshot()

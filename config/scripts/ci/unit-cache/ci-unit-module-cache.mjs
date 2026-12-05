@@ -209,7 +209,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       writeAssignment(IDENTITY_REPORT, identity)
       output({ key: identity.key, path: identity.path })
       if (process.env.GITHUB_ENV) {
-        appendFileSync(process.env.GITHUB_ENV, `APIMES_STUDIO_UNIT_MODULE_CACHE_PATH=${identity.path}\n`)
+        appendFileSync(
+          process.env.GITHUB_ENV,
+          `APIMES_STUDIO_UNIT_MODULE_CACHE_PATH=${identity.path}\n`
+        )
       }
     } catch (error) {
       console.warn(`Unit module cache unavailable: ${String(error)}`)

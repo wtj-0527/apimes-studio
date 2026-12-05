@@ -80,7 +80,9 @@ export abstract class OrcaRuntimeWithRecordPtyWorktree extends RuntimeWorkspaceR
     > = {}
   ): RuntimePtyWorktreeRecord {
     // Switch point: main's layout is the one answer to a terminal's pane, so no claim is copied.
-    const prior = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? mainPaneRecordFacts(this.ptysById.get(ptyId)) : null
+    const prior = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+      ? mainPaneRecordFacts(this.ptysById.get(ptyId))
+      : null
     if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
       state = withoutPaneClaim(state)
     }

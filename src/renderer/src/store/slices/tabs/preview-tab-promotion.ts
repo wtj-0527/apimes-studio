@@ -18,7 +18,10 @@ function endPreviewHere(set: SetTabs, tabId: string): void {
 
 /** Whether the window ends a preview in its own copy: always with the switch off. */
 export function endsPreviewHere(state: OwnerState, worktreeId: string): boolean {
-  return !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || runtimeEnvironmentIdUnlessTwin(state, worktreeId) !== null
+  return (
+    !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
+    runtimeEnvironmentIdUnlessTwin(state, worktreeId) !== null
+  )
 }
 
 /** Tabs whose promotion main has yet to answer: a second ask (a pin after its keep) is dropped. */

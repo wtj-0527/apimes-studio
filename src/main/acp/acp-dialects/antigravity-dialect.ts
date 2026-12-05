@@ -309,5 +309,7 @@ export const ANTIGRAVITY_AGY_ORCA_HOME_DIALECT: AcpDialect = {
   ...ANTIGRAVITY_ACP_DIALECT,
   signInAccount: 'managed',
   promptErrorDetail: (error) =>
-    error.code === -32000 ? APIMES_STUDIO_HOME_SIGN_IN : ANTIGRAVITY_ACP_DIALECT.promptErrorDetail?.(error)
+    error.code === -32000
+      ? APIMES_STUDIO_HOME_SIGN_IN
+      : ANTIGRAVITY_ACP_DIALECT.promptErrorDetail?.(error)
 }

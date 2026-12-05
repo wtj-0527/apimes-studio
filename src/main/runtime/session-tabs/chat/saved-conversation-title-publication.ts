@@ -26,7 +26,9 @@ export abstract class OrcaRuntimeWithSavedConversationTitlePublication extends O
     ...args: ConstructorParameters<typeof OrcaRuntimeWithScheduleMobileSessionTabsChanged>
   ) {
     super(...args)
-    const worktrees = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? this.resolvedWorktrees.peek()?.worktrees : null
+    const worktrees = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+      ? this.resolvedWorktrees.peek()?.worktrees
+      : null
     if (worktrees) {
       this.titleWorktrees = new WeakRef(worktrees)
     }
@@ -61,7 +63,9 @@ export abstract class OrcaRuntimeWithSavedConversationTitlePublication extends O
     const nameStore = getStructuredAgentSessionHost()?.deps?.store ?? null
     const sourceChanged = nameStore !== this.titleNameStore
     this.titleNameStore = nameStore
-    const worktrees = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? this.resolvedWorktrees.peek()?.worktrees : null
+    const worktrees = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+      ? this.resolvedWorktrees.peek()?.worktrees
+      : null
     const routesDirty =
       this.titleRoutesDirty || (this.titleWorktrees?.deref() ?? null) !== (worktrees ?? null)
     this.titleRoutesDirty = false

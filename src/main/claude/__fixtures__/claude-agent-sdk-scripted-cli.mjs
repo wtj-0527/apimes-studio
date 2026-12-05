@@ -21,7 +21,8 @@ const report = {
   env: Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
-        key.startsWith('APIMES_STUDIO_') || ['HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'].includes(key)
+        key.startsWith('APIMES_STUDIO_') ||
+        ['HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'].includes(key)
     )
   ),
   controlRequests: [],

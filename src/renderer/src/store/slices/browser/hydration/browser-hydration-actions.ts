@@ -66,7 +66,10 @@ export function createBrowserHydrationActions(
       void ensureBrowserClientHostsForRestoredPages(state)
       for (const [worktreeId, browserTabs] of Object.entries(state.browserTabsByWorktree)) {
         // Switch point: main's layout load gives a tabless record its tab; its frame draws it.
-        if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && !runtimeEnvironmentIdUnlessTwin(state, worktreeId)) {
+        if (
+          APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+          !runtimeEnvironmentIdUnlessTwin(state, worktreeId)
+        ) {
           continue
         }
         for (const bt of browserTabs) {

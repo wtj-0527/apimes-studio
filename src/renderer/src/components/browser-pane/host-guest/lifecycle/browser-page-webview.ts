@@ -66,7 +66,9 @@ export function ensureBrowserPageWebview({
   guest.addEventListener('load-commit', (event) => {
     if (event.isMainFrame) {
       guest.style.visibility =
-        event.url === 'about:blank' || event.url === APIMES_STUDIO_BROWSER_BLANK_URL ? 'hidden' : 'visible'
+        event.url === 'about:blank' || event.url === APIMES_STUDIO_BROWSER_BLANK_URL
+          ? 'hidden'
+          : 'visible'
     }
   })
   guest.addEventListener('render-process-gone', () => {

@@ -103,7 +103,10 @@ export function OnboardingInlineCommandTerminal({
     }
     window.addEventListener(APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT, handleCommandFinished)
     return () => {
-      window.removeEventListener(APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT, handleCommandFinished)
+      window.removeEventListener(
+        APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT,
+        handleCommandFinished
+      )
     }
   }, [onCommandFinished, worktreeId])
 

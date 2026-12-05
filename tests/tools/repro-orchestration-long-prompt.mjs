@@ -109,8 +109,10 @@ function buildLongSpec(sizeKb, marker) {
   const lines = [header]
   let index = 0
   while (
-    Buffer.byteLength(`${lines.join('\n')}\nAPIMES_STUDIO_LONG_PROMPT_REPRO_END ${marker}`, 'utf8') <
-    targetBytes
+    Buffer.byteLength(
+      `${lines.join('\n')}\nAPIMES_STUDIO_LONG_PROMPT_REPRO_END ${marker}`,
+      'utf8'
+    ) < targetBytes
   ) {
     lines.push(
       `line ${String(index).padStart(5, '0')} ${marker} ${'abcdefghijklmnopqrstuvwxyz 0123456789 '.repeat(3)}`

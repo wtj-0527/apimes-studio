@@ -314,7 +314,11 @@ describe("a paired server's start outcome reaches its asker as a local one does"
   )
 
   it.each(cases)('%s on %s, asked in %s: remote equals local', (failure, host, asked) => {
-    const creator = { thread: THREAD_TURN, orca: APIMES_STUDIO_TURN, 'bot-thread': BOT_THREAD_TURN }[asked]
+    const creator = {
+      thread: THREAD_TURN,
+      orca: APIMES_STUDIO_TURN,
+      'bot-thread': BOT_THREAD_TURN
+    }[asked]
     expect(failOnServer(creator, failure, host)).toEqual(failLocally(creator, failure, host))
   })
 

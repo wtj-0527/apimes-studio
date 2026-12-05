@@ -407,7 +407,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     pending.shift()!.resolve('DIRECT')
     await vi.advanceTimersByTimeAsync(0)
 
-    const tab3 = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct-3.example.com/mid-pass')
+    const tab3 = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct-3.example.com/mid-pass'
+    )
     cleanups.push(() => tab3.close())
     expect(tab3.getWebRTCIPHandlingPolicy()).toBe('disable_non_proxied_udp')
 
@@ -428,7 +431,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     const localSession = getFakeSession(APIMES_STUDIO_BROWSER_PARTITION)
     await applyProxySettingsToSession(localSession, {}, { env: {} })
 
-    const siblingTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://sibling.example.com/call')
+    const siblingTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://sibling.example.com/call'
+    )
     cleanups.push(() => siblingTab.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(siblingTab.getWebRTCIPHandlingPolicy()).toBe('default')
@@ -442,7 +448,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
           resolveHungBaseline = resolve
         })
     )
-    const hungAttachTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://hung-attach.example.com/')
+    const hungAttachTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://hung-attach.example.com/'
+    )
     cleanups.push(() => hungAttachTab.close())
     expect(hungAttachTab.getWebRTCIPHandlingPolicy()).toBe('disable_non_proxied_udp')
     expect(siblingTab.getWebRTCIPHandlingPolicy()).toBe('default')
@@ -501,7 +510,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
       return Promise.resolve('DIRECT')
     })
 
-    const baselineTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://baseline-cap.example.com/')
+    const baselineTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://baseline-cap.example.com/'
+    )
     cleanups.push(() => baselineTab.close())
     for (let i = 0; i < 6; i++) {
       await vi.advanceTimersByTimeAsync(RESOLVE_PROXY_TIMEOUT_MS)
@@ -589,7 +601,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
       }
       return Promise.resolve('DIRECT')
     })
-    const repeatHungTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://repeat-hung.example.com/a')
+    const repeatHungTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://repeat-hung.example.com/a'
+    )
     cleanups.push(() => repeatHungTab.close())
     for (let i = 0; i < 5; i++) {
       await vi.advanceTimersByTimeAsync(RESOLVE_PROXY_TIMEOUT_MS)
@@ -634,7 +649,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
 
     // OS proxy turns on while session has 0 guests, then a new tab attaches on the same Session.
     localSession.resolveProxyMock.mockResolvedValue('PROXY post-close-os-proxy.example:8080')
-    const freshTab = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://reused-session.example.com/')
+    const freshTab = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://reused-session.example.com/'
+    )
     cleanups.push(() => freshTab.close())
 
     // Resolving the stale pre-close promise as DIRECT must NOT coalesce with or unlock freshTab.
@@ -699,7 +717,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     })
 
     // 1. tabA starts probe #1 for retryUrl and times out at 5s (retiring probe #1's active slot in the same generation).
-    const tabA = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/a')
+    const tabA = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/a'
+    )
     cleanups.push(() => tabA.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(urlResolvers).toHaveLength(1)
@@ -708,7 +729,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     expect(tabA.getWebRTCIPHandlingPolicy()).toBe('disable_non_proxied_udp')
 
     // 2. Same-generation retry on tabB must NOT join retired probe #1; it must dispatch a fresh probe #2.
-    const tabB = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/b')
+    const tabB = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/b'
+    )
     cleanups.push(() => tabB.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(urlResolvers).toHaveLength(2)
@@ -719,7 +743,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     resolveRetiredProbe1('PROXY retired-stale.example:8080')
     await vi.advanceTimersByTimeAsync(0)
 
-    const tabC = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/c')
+    const tabC = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/c'
+    )
     cleanups.push(() => tabC.close())
     await vi.advanceTimersByTimeAsync(0)
     expect(urlResolvers).toHaveLength(2)
@@ -733,17 +760,26 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     // 4. If 2 same-generation probes for the same URL both time out and remain unsettled,
     // a 3rd same-generation retry must respect MAX_UNSETTLED_PROBES_PER_URL = 2 and fail closed.
     urlResolvers.length = 0
-    const tabD = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/d')
+    const tabD = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/d'
+    )
     cleanups.push(() => tabD.close())
     await vi.advanceTimersByTimeAsync(RESOLVE_PROXY_TIMEOUT_MS)
     expect(urlResolvers).toHaveLength(1)
 
-    const tabE = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/e')
+    const tabE = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/e'
+    )
     cleanups.push(() => tabE.close())
     await vi.advanceTimersByTimeAsync(RESOLVE_PROXY_TIMEOUT_MS)
     expect(urlResolvers).toHaveLength(2)
 
-    const tabF = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://same-gen-retry.example.com/f')
+    const tabF = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://same-gen-retry.example.com/f'
+    )
     cleanups.push(() => tabF.close())
     await vi.advanceTimersByTimeAsync(RESOLVE_PROXY_TIMEOUT_MS)
     expect(urlResolvers).toHaveLength(2)
@@ -759,7 +795,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
     const localSession = getFakeSession(APIMES_STUDIO_BROWSER_PARTITION)
     await applyProxySettingsToSession(localSession, {}, { env: {} })
 
-    const directSibling = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://direct-sibling.example.com/')
+    const directSibling = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://direct-sibling.example.com/'
+    )
     cleanups.push(() => directSibling.close())
     await vi.waitFor(() => expect(directSibling.getWebRTCIPHandlingPolicy()).toBe('default'))
 
@@ -795,7 +834,10 @@ describe('local browser WebRTC proxy policy hardening (STA-21528, STA-21529)', (
           resolvePendingBaseline = resolve
         })
     )
-    const closingGuest = attachGuest(APIMES_STUDIO_BROWSER_PARTITION, 'https://closing-tab.example.com/')
+    const closingGuest = attachGuest(
+      APIMES_STUDIO_BROWSER_PARTITION,
+      'https://closing-tab.example.com/'
+    )
     expect(resolvePendingBaseline).toBeTypeOf('function')
     closingGuest.close()
 

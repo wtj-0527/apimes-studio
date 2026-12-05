@@ -32,14 +32,23 @@ const openCount = Math.max(2, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_OPEN_COU
 const idleMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_IDLE_MS', 45_000))
 const paceMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PACE_MS', 250))
 const paceJitterMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PACE_JITTER_MS', 150))
-const createWorktreeSpan = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE_WT_SPAN', 12))
+const createWorktreeSpan = Math.max(
+  1,
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE_WT_SPAN', 12)
+)
 const softMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_SOFT_MS', DEFAULT_SOFT_MS)
 const hardMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_HARD_MS', DEFAULT_HARD_MS)
 /** Concurrent opens during lockup-storm (wake refresh overlaps fan-out). */
 const stormParallel = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_STORM_PARALLEL', 16))
 /** Kill a switch if it exceeds this — counts toward permanent lockup. */
-const opTimeoutMs = Math.max(10_000, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_OP_TIMEOUT_MS', 60_000))
-const permanentTimeoutMs = Math.max(15_000, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PERMANENT_MS', 60_000))
+const opTimeoutMs = Math.max(
+  10_000,
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_OP_TIMEOUT_MS', 60_000)
+)
+const permanentTimeoutMs = Math.max(
+  15_000,
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PERMANENT_MS', 60_000)
+)
 const foreverWindowMs = Math.max(
   10_000,
   readFreezeNumberEnv('APIMES_STUDIO_FREEZE_FOREVER_WINDOW_MS', DEFAULT_FOREVER_WINDOW_MS)

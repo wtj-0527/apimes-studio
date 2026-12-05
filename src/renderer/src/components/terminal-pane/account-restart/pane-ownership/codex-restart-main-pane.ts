@@ -11,7 +11,10 @@ export function restartPaneOwner(
   tabId: string,
   leafId: string
 ): 'window' | 'held' | 'missing' {
-  if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || runtimeEnvironmentIdUnlessTwin(state, worktreeId) !== null) {
+  if (
+    !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
+    runtimeEnvironmentIdUnlessTwin(state, worktreeId) !== null
+  ) {
     return 'window'
   }
   const panes = layoutFrameTerminalTab(worktreeId, tabId)?.terminal?.panes ?? []

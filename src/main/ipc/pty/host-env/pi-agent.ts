@@ -5,7 +5,10 @@ import {
 } from '../../../../shared/agent-launch/catalog/pi-agent-kind'
 import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import { getAgentLaunchExecutableName } from '../../../../shared/agent-launch/startup/agent-command-line-intent'
-import { AGENT_HOOK_RUNTIME_ENV_KEYS, APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS } from './spawn-env-keys'
+import {
+  AGENT_HOOK_RUNTIME_ENV_KEYS,
+  APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS
+} from './spawn-env-keys'
 import { PARENT_AGENT_SESSION_STAMP_ENV_KEYS } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
 
 export function readEnvWithProcessFallback(
@@ -34,8 +37,10 @@ export function resolvePiAgentSourceDir(
     )
   }
 
-  const overlayKey = kind === 'omp' ? 'APIMES_STUDIO_OMP_CODING_AGENT_DIR' : 'APIMES_STUDIO_PI_CODING_AGENT_DIR'
-  const otherOverlayKey = kind === 'omp' ? 'APIMES_STUDIO_PI_CODING_AGENT_DIR' : 'APIMES_STUDIO_OMP_CODING_AGENT_DIR'
+  const overlayKey =
+    kind === 'omp' ? 'APIMES_STUDIO_OMP_CODING_AGENT_DIR' : 'APIMES_STUDIO_PI_CODING_AGENT_DIR'
+  const otherOverlayKey =
+    kind === 'omp' ? 'APIMES_STUDIO_PI_CODING_AGENT_DIR' : 'APIMES_STUDIO_OMP_CODING_AGENT_DIR'
 
   const publicDir = readEnvWithProcessFallback(baseEnv, primaryKey)
   const ownOverlayDir = readEnvWithProcessFallback(baseEnv, overlayKey)
@@ -92,7 +97,8 @@ export function exposePiManagedExtensionEnv(
   }
   if (kind === 'prime-agent') {
     if (managedEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR) {
-      baseEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR = managedEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR
+      baseEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR =
+        managedEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR
     } else {
       delete baseEnv.APIMES_STUDIO_PRIME_AGENT_SOURCE_AGENT_DIR
     }
@@ -168,7 +174,9 @@ export function resolveMimocodeSourceConfigDir(
     return inheritedEnv.APIMES_STUDIO_MIMOCODE_SOURCE_CONFIG_DIR
   }
   const configDir = inheritedEnv.MIMOCODE_CONFIG_DIR
-  return configDir && configDir === inheritedEnv.APIMES_STUDIO_MIMOCODE_CONFIG_DIR ? undefined : configDir
+  return configDir && configDir === inheritedEnv.APIMES_STUDIO_MIMOCODE_CONFIG_DIR
+    ? undefined
+    : configDir
 }
 
 export function resolveOpenCodeSourceConfigDir(
@@ -176,12 +184,14 @@ export function resolveOpenCodeSourceConfigDir(
   inheritedEnv: NodeJS.ProcessEnv = process.env
 ): string | undefined {
   const configDir = baseEnv.OPENCODE_CONFIG_DIR ?? inheritedEnv.OPENCODE_CONFIG_DIR
-  const orcaConfigDir = baseEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR ?? inheritedEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR
+  const orcaConfigDir =
+    baseEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR ?? inheritedEnv.APIMES_STUDIO_OPENCODE_CONFIG_DIR
   if (configDir && orcaConfigDir && configDir !== orcaConfigDir) {
     return configDir
   }
   const sourceDir =
-    baseEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR ?? inheritedEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR
+    baseEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR ??
+    inheritedEnv.APIMES_STUDIO_OPENCODE_SOURCE_CONFIG_DIR
   if (sourceDir) {
     return sourceDir
   }

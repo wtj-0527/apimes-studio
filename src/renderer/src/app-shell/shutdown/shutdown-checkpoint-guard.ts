@@ -58,7 +58,9 @@ export function createShutdownCheckpointBeforeUnloadHandler(
 ): (event: Event) => void {
   return (event): void => {
     if (!guard.persistOnce()) {
-      event.currentTarget?.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_FAILED_EVENT))
+      event.currentTarget?.dispatchEvent(
+        new Event(APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_FAILED_EVENT)
+      )
       event.preventDefault()
       // Synthetic close/restart dispatchers report their own veto; browser reloads have no caller to tell the user.
       if (event.isTrusted) {

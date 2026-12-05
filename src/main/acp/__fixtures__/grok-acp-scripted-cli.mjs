@@ -16,7 +16,9 @@ const report = {
   execPath: process.execPath,
   cwd: process.cwd(),
   env: Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => key.startsWith('APIMES_STUDIO_') || key === 'GROK_HOME')
+    Object.entries(process.env).filter(
+      ([key]) => key.startsWith('APIMES_STUDIO_') || key === 'GROK_HOME'
+    )
   ),
   methods: [],
   prompts: [],

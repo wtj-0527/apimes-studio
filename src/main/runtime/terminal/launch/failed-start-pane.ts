@@ -63,7 +63,11 @@ export abstract class OrcaRuntimeWithFailedStartPanes extends OrcaRuntimeWithCre
    * statuses in and its effects out. Undefined for any other command, and with the switch off.
    */
   protected layoutCommandRun(command: WindowLayoutCommand): LayoutCommandRunOptions | undefined {
-    if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || command.type === 'renameTabs' || !startsPanes(command)) {
+    if (
+      !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ||
+      command.type === 'renameTabs' ||
+      !startsPanes(command)
+    ) {
       return undefined
     }
     const { workspace } = command

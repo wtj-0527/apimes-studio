@@ -97,9 +97,15 @@ export function useCombinedDiffSectionRevalidation({
         }
       }
     }
-    window.addEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, handler as EventListener)
+    window.addEventListener(
+      APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
+      handler as EventListener
+    )
     return () =>
-      window.removeEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, handler as EventListener)
+      window.removeEventListener(
+        APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
+        handler as EventListener
+      )
   }, [
     file.runtimeEnvironmentId,
     file.worktreeId,
@@ -113,7 +119,9 @@ export function useCombinedDiffSectionRevalidation({
       return
     }
     // Watch-gap resync has no paths and must refresh loaded snapshot-backed sections too; storm overflow only refreshes status.
-    const handler = (event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]): void => {
+    const handler = (
+      event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]
+    ): void => {
       const { payload, runtimeEnvironmentId } = event.detail
       if (
         (runtimeEnvironmentId?.trim() || null) !== (file.runtimeEnvironmentId?.trim() || null) ||

@@ -339,7 +339,9 @@ async function main() {
       HOME: isolatedHome,
       USERPROFILE: isolatedHome,
       APIMES_STUDIO_E2E_HOME_DIR: isolatedHome,
-      ...(options.headful ? { APIMES_STUDIO_E2E_HEADFUL: '1' } : { APIMES_STUDIO_E2E_HEADLESS: '1' })
+      ...(options.headful
+        ? { APIMES_STUDIO_E2E_HEADFUL: '1' }
+        : { APIMES_STUDIO_E2E_HEADLESS: '1' })
     }
   })
   const rootPid = app.process().pid

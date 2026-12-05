@@ -234,7 +234,10 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     setSpawnObserver(recordSubprocessSpawn)
   }
   // posix_spawn blocks its caller; under memory/disk pressure a launch on main froze the window for minutes.
-  if (process.platform !== 'win32' && process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED !== '1') {
+  if (
+    process.platform !== 'win32' &&
+    process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED !== '1'
+  ) {
     setDefaultProcessLauncher(launchPlainProcessSpecOnPosixWorker)
   }
   startMainThreadChurnProbe({ extraStats: () => ({ diffCache: settledDiffCache.stats() }) })

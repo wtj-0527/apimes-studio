@@ -77,7 +77,10 @@ export function dropInheritedDevInstanceEnv(env, repoRoot) {
     return
   }
   // An explicit override differs from the parent app's own userData; an inherited one matches it.
-  if (env.APIMES_STUDIO_DEV_USER_DATA_PATH && env.APIMES_STUDIO_DEV_USER_DATA_PATH === env.APIMES_STUDIO_USER_DATA_PATH) {
+  if (
+    env.APIMES_STUDIO_DEV_USER_DATA_PATH &&
+    env.APIMES_STUDIO_DEV_USER_DATA_PATH === env.APIMES_STUDIO_USER_DATA_PATH
+  ) {
     delete env.APIMES_STUDIO_DEV_USER_DATA_PATH
   }
   for (const key of RUNNER_DERIVED_ENV_KEYS) {
@@ -160,16 +163,24 @@ export function resolveDevCliUserDataPath({
 }) {
   dropInheritedDevInstanceEnv(env, repoRoot)
   if (env.APIMES_STUDIO_DEV_USER_DATA_PATH || env.APIMES_STUDIO_DEV_PROFILE) {
-    return resolveDevProfile({ repoRoot, instanceKey: env.APIMES_STUDIO_DEV_INSTANCE_KEY, env, platform })
-      .userDataPath
+    return resolveDevProfile({
+      repoRoot,
+      instanceKey: env.APIMES_STUDIO_DEV_INSTANCE_KEY,
+      env,
+      platform
+    }).userDataPath
   }
   const record = readDevInstanceRecord(repoRoot)
   // Custom profiles are often temporary; they keep requiring an explicit APIMES_STUDIO_DEV_USER_DATA_PATH.
   if (record && record.profile !== 'custom' && existsSync(record.userData)) {
     return record.userData
   }
-  return resolveDevProfile({ repoRoot, instanceKey: env.APIMES_STUDIO_DEV_INSTANCE_KEY, env, platform })
-    .userDataPath
+  return resolveDevProfile({
+    repoRoot,
+    instanceKey: env.APIMES_STUDIO_DEV_INSTANCE_KEY,
+    env,
+    platform
+  }).userDataPath
 }
 
 function canListen(port, host) {

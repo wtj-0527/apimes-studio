@@ -203,7 +203,10 @@ async function isOwnedDispatcher(dispatcherPath: string): Promise<boolean> {
 
 async function publishDispatcher(dispatcherPath: string, content: string): Promise<boolean> {
   const directoryPath = dirname(dispatcherPath)
-  const temporaryPath = join(directoryPath, `${APIMES_STUDIO_DOT}-dispatcher-${process.pid}-${randomUUID()}`)
+  const temporaryPath = join(
+    directoryPath,
+    `${APIMES_STUDIO_DOT}-dispatcher-${process.pid}-${randomUUID()}`
+  )
   await mkdir(directoryPath, { recursive: true })
   await writeFile(temporaryPath, content, { encoding: 'utf8', flag: 'wx', mode: 0o755 })
   try {

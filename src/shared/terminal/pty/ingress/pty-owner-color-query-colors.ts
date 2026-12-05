@@ -64,5 +64,7 @@ export function resolvePtyOwnerColorQueryColors(
   spawn: TerminalOscColorQueryReplyColors | null | undefined,
   launcher?: TerminalOscColorQueryReplyColors | null
 ): TerminalOscColorQueryReplyColors {
-  return [launcher, host, spawn].find(answersBothSlots) ?? APIMES_STUDIO_DEFAULT_COLOR_QUERY_REPLY_COLORS
+  return (
+    [launcher, host, spawn].find(answersBothSlots) ?? APIMES_STUDIO_DEFAULT_COLOR_QUERY_REPLY_COLORS
+  )
 }

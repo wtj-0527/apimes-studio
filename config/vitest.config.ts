@@ -150,7 +150,10 @@ const nodeProject = {
   test: {
     ...testOptions,
     name: process.versions.bun ? 'node-runtime' : 'node',
-    env: { ...gitEnv, APIMES_STUDIO_VITEST_RUNTIME: process.versions.bun ? 'node-runtime' : 'node' },
+    env: {
+      ...gitEnv,
+      APIMES_STUDIO_VITEST_RUNTIME: process.versions.bun ? 'node-runtime' : 'node'
+    },
     include: process.versions.bun ? nodeRuntimeInclude : UNIT_INCLUDE,
     sequence: { groupOrder: 1 },
     ...(process.versions.bun

@@ -196,7 +196,11 @@ async function orcaRows(
     const signIn = signIns.get(name)
     const orca = orcaMeta.get(name)
     return {
-      ...row(name, APIMES_STUDIO_MCP_SOURCE, signIn && signIn.state !== 'signed-in' ? 'needs-auth' : status),
+      ...row(
+        name,
+        APIMES_STUDIO_MCP_SOURCE,
+        signIn && signIn.state !== 'signed-in' ? 'needs-auth' : status
+      ),
       ...(orca ? { orca } : {})
     }
   })

@@ -252,8 +252,9 @@ export function installDesktopBrowserBridge(options: {
       }
     }) ?? null
   stopWatchingTeamPolicy?.()
-  stopWatchingTeamPolicy = onTeamFeatureBlockChanged(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse, () =>
-    manager?.reconcile()
+  stopWatchingTeamPolicy = onTeamFeatureBlockChanged(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserUse,
+    () => manager?.reconcile()
   )
   setDesktopBrowserBridgeControl({
     reconcile: () => manager?.reconcile(),

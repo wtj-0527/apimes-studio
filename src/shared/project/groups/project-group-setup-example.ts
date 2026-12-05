@@ -10,7 +10,9 @@ export function projectGroupSetupExample(
   const comment = windows ? 'REM' : '#'
   const shell = windows ? 'cmd' : 'posix'
   const command = windows ? 'orca' : APIMES_STUDIO_CLI_SHELL_LAUNCHER
-  const workspaceName = windows ? '"%APIMES_STUDIO_WORKSPACE_NAME%"' : '"$APIMES_STUDIO_WORKSPACE_NAME"'
+  const workspaceName = windows
+    ? '"%APIMES_STUDIO_WORKSPACE_NAME%"'
+    : '"$APIMES_STUDIO_WORKSPACE_NAME"'
   return [
     `${comment} Repo IDs are local to this machine; review them before sharing this script.`,
     ...repos.flatMap((repo) => [

@@ -174,7 +174,8 @@ export default class UnitTimingReporter {
       // Timing evidence remains useful when selection planning was unavailable.
     }
     const phaseReport = process.env.APIMES_STUDIO_UNIT_PHASE_REPORT
-    const timingReport = process.env.APIMES_STUDIO_UNIT_TIMING_REPORT ?? 'ci-shards/unit-timings.json'
+    const timingReport =
+      process.env.APIMES_STUDIO_UNIT_TIMING_REPORT ?? 'ci-shards/unit-timings.json'
     if (phaseReport && resolve(phaseReport) !== resolve(timingReport)) {
       try {
         writeAssignment(

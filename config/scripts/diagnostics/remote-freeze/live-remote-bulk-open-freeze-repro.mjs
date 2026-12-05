@@ -24,10 +24,16 @@ const createCount = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE
 const switchPasses = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_SWITCH_PASSES', 3))
 const parallel = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PARALLEL', 1))
 // 0 = no cap (use all live terminals). Only positive env values limit targets.
-const maxSwitchTargets = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_MAX_SWITCH_TARGETS', 0))
+const maxSwitchTargets = Math.max(
+  0,
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_MAX_SWITCH_TARGETS', 0)
+)
 const softMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_SOFT_MS', DEFAULT_SOFT_MS)
 const hardMs = readFreezeNumberEnv('APIMES_STUDIO_FREEZE_HARD_MS', DEFAULT_HARD_MS)
-const createWorktreeSpan = Math.max(1, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE_WT_SPAN', 16))
+const createWorktreeSpan = Math.max(
+  1,
+  readFreezeNumberEnv('APIMES_STUDIO_FREEZE_CREATE_WT_SPAN', 16)
+)
 const preFloodMs = Math.max(0, readFreezeNumberEnv('APIMES_STUDIO_FREEZE_PRE_FLOOD_MS', 3000))
 const scratchDir = process.env.APIMES_STUDIO_FREEZE_SCRATCH || ''
 

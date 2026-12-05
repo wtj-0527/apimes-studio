@@ -9,7 +9,8 @@ export const DEFAULT_LOCAL_ORCA_PROFILE_ID = 'local-default'
 export const DEFAULT_LOCAL_ORCA_PROFILE_NAME = 'Personal'
 /** Main -> renderer push when the stored auth status changed without the renderer asking. */
 export const APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL = 'orcaProfiles:authStatusChanged'
-export const APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL = 'orcaProfiles:signInProgressChanged'
+export const APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL =
+  'orcaProfiles:signInProgressChanged'
 const LEGACY_ORCA_BROWSER_SESSION_PARTITION_PREFIX = 'persist:orca-browser-session-'
 
 export type OrcaProfileAvatar = {

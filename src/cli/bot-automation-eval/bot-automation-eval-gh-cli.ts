@@ -5,7 +5,9 @@ import { resolve } from 'node:path'
 import type { EvalHostState } from './bot-automation-eval-host'
 import { runGh } from './bot-automation-eval-gh'
 
-const state: EvalHostState = JSON.parse(readFileSync(process.env.APIMES_STUDIO_EVAL_STATE ?? '', 'utf8'))
+const state: EvalHostState = JSON.parse(
+  readFileSync(process.env.APIMES_STUDIO_EVAL_STATE ?? '', 'utf8')
+)
 const argv = process.argv.slice(2)
 const log = (entry: Record<string, unknown>) =>
   appendFileSync(process.env.APIMES_STUDIO_EVAL_LOG ?? '', `${JSON.stringify(entry)}\n`)

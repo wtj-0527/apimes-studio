@@ -19,7 +19,11 @@ export function findOrcaDispatchPreambleStart(value: string): number {
   const scanEnd = Math.min(value.length, APIMES_STUDIO_DISPATCH_STATUS_SOURCE_SCAN_LIMIT)
   let start = skipTrimWhitespace(value, 0, scanEnd)
   if (value.startsWith(APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE, start)) {
-    start = skipTrimWhitespace(value, start + APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE.length, scanEnd)
+    start = skipTrimWhitespace(
+      value,
+      start + APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE.length,
+      scanEnd
+    )
   }
   if (value.startsWith(PASTED_CONTENT_OPEN_TAG, start)) {
     const tagLength = value.slice(start, start + PASTED_CONTENT_OPEN_TAG_MAX_LENGTH).indexOf('>')
@@ -52,7 +56,10 @@ export function compactDispatchPromptForStatus(
   if (start === -1) {
     return null
   }
-  const scan = value.slice(start, Math.min(value.length, APIMES_STUDIO_DISPATCH_STATUS_SOURCE_SCAN_LIMIT))
+  const scan = value.slice(
+    start,
+    Math.min(value.length, APIMES_STUDIO_DISPATCH_STATUS_SOURCE_SCAN_LIMIT)
+  )
 
   let taskId = ''
   const idMarkerIndex = scan.indexOf(APIMES_STUDIO_DISPATCH_STATUS_TASK_ID_MARKER)

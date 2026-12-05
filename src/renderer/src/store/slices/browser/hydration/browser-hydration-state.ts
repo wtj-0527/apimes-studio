@@ -57,8 +57,9 @@ export function projectHydratedBrowserSession(
             {
               // Switch point: a frame names the page before its record lands; keep that id stable.
               id:
-                (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? (tab.activePageId ?? tab.pageIds?.[0]) : undefined) ??
-                createBrowserUuid(),
+                (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+                  ? (tab.activePageId ?? tab.pageIds?.[0])
+                  : undefined) ?? createBrowserUuid(),
               workspaceId: tab.id,
               worktreeId,
               url: normalizeUrl(tab.url),

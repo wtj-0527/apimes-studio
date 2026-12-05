@@ -224,7 +224,9 @@ export function useFileExplorerWatch({
       }
     }
     // IPC trees also need synthesized catch-up after watch reacquisition.
-    const handleCatchUp = (event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]): void => {
+    const handleCatchUp = (
+      event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]
+    ): void => {
       if (
         event.detail.runtimeEnvironmentId === null &&
         isWorktreeCatchUpPayload(event.detail.payload)

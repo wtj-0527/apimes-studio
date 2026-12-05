@@ -27,7 +27,10 @@ export function acknowledgePaintedColdRestore(
     return
   }
   // A stale view cannot release the current pane terminal's restore cache.
-  if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && !(isPane(args?.pane) && isPaneBoundTo?.(args.pane, id))) {
+  if (
+    APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+    !(isPane(args?.pane) && isPaneBoundTo?.(args.pane, id))
+  ) {
     return
   }
   const provider = tryGetProviderForPty(id)

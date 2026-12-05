@@ -16,7 +16,8 @@ import { setDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/de
 import { OrcaRuntimeService } from '../orca-runtime'
 
 const savedEnv = {
-  APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL: process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL
+  APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL:
+    process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL
 }
 
 const originalPlatform = process.platform

@@ -104,7 +104,9 @@ ipcRenderer.on('app:prepare-native-unload', (_event, requestId: unknown, purpose
   ipcRenderer.send('app:native-unload-received', requestId)
   if (purpose === 'update') {
     if (
-      !window.dispatchEvent(new Event(APIMES_STUDIO_AUTOMATIC_UPDATE_PREPARE_EVENT, { cancelable: true }))
+      !window.dispatchEvent(
+        new Event(APIMES_STUDIO_AUTOMATIC_UPDATE_PREPARE_EVENT, { cancelable: true })
+      )
     ) {
       ipcRenderer.send('app:native-unload-prepared', { requestId, ok: false })
       return

@@ -279,7 +279,10 @@ export function useBrowserPageChromeFocus({
     // Why: an already-active page never remounts, so listen for the event to consume the durable focus request immediately.
     window.addEventListener(APIMES_STUDIO_BROWSER_FOCUS_REQUEST_EVENT, handleBrowserFocusRequest)
     return () => {
-      window.removeEventListener(APIMES_STUDIO_BROWSER_FOCUS_REQUEST_EVENT, handleBrowserFocusRequest)
+      window.removeEventListener(
+        APIMES_STUDIO_BROWSER_FOCUS_REQUEST_EVENT,
+        handleBrowserFocusRequest
+      )
       cancelAddressBarFocusGrab()
       cancelGuestFocus?.()
     }

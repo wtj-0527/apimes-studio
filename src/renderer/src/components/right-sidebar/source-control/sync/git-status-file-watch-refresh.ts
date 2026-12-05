@@ -132,13 +132,19 @@ export function useGitStatusFileWatchRefresh({
         scheduleRefresh()
       }
     }
-    window.addEventListener(APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT, handleFsChanged as EventListener)
+    window.addEventListener(
+      APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT,
+      handleFsChanged as EventListener
+    )
 
     return () => {
       if (refreshTimer) {
         clearTimeout(refreshTimer)
       }
-      window.removeEventListener(APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT, handleFsChanged as EventListener)
+      window.removeEventListener(
+        APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT,
+        handleFsChanged as EventListener
+      )
     }
   }, [activeRuntimeEnvironmentId, shouldSubscribe, worktreePath])
 }

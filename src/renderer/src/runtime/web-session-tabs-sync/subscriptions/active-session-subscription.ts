@@ -146,7 +146,8 @@ export function installActiveSessionTabsSubscription({
         shouldSkipWebRuntimeWakeTerminalRespawn(activeWorktreeId) ||
         // Switch point: APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && — a frame-drawn workspace's terminals are not the mirror's to respawn.
         // Interim (ledger L240): respawn stays only for servers without `layout.intents.v1`, until Phase 2.
-        (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && isFrameDrawnServerWorkspace(environmentId, activeWorktreeId))
+        (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+          isFrameDrawnServerWorkspace(environmentId, activeWorktreeId))
     })
     let settle: HostSessionMirrorSettle | null = decision.apply
       ? null

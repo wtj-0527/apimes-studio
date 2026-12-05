@@ -48,7 +48,9 @@ export function rustDaemonCandidates(
       ]
     : []
   return [
-    ...(process.env.APIMES_STUDIO_TERMINAL_HOST_BIN ? [process.env.APIMES_STUDIO_TERMINAL_HOST_BIN] : []),
+    ...(process.env.APIMES_STUDIO_TERMINAL_HOST_BIN
+      ? [process.env.APIMES_STUDIO_TERMINAL_HOST_BIN]
+      : []),
     ...(layout.resourcesPath ? [join(layout.resourcesPath, 'bin', binName)] : []),
     ...(scriptDir ? [join(scriptDir, 'bin', binName), join(scriptDir, binName)] : []),
     join(execDir, 'bin', binName),
@@ -60,7 +62,8 @@ export function rustDaemonCandidates(
 export async function resolveRustDaemonBinary(): Promise<string | null> {
   const bunCompiledExecutable = isBunCompiledExecutable()
   // Standalone orcad ships without node-pty, so Rust is its only terminal host.
-  const useRustDaemon = process.env.APIMES_STUDIO_USE_RUST_DAEMON ?? (bunCompiledExecutable ? '1' : '0')
+  const useRustDaemon =
+    process.env.APIMES_STUDIO_USE_RUST_DAEMON ?? (bunCompiledExecutable ? '1' : '0')
   if (useRustDaemon !== '1') {
     trackRustNativeDaemonLaunch({
       daemon: 'terminal_host',

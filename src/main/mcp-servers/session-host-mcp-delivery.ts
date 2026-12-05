@@ -124,7 +124,8 @@ export function withOrcaMcpChanges(
   return {
     ...result,
     servers: result.servers.map((server) => {
-      const change = server.source === APIMES_STUDIO_MCP_SOURCE ? changes.get(server.name) : undefined
+      const change =
+        server.source === APIMES_STUDIO_MCP_SOURCE ? changes.get(server.name) : undefined
       return change ? { ...server, orcaChange: change } : server
     })
   }
