@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path'
 import { resolveAppImageGenerationOfExecutable } from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 import {
   isAppImageStableLauncherReady,
   resolveAppImageStableLauncherPath
@@ -7,7 +8,9 @@ import {
 
 // Generation services lack $APPIMAGE; register the stable launcher so later pruning cannot break it.
 export function resolveGenerationStableLauncherPath(resourcesPath: string): string | null {
-  const generation = resolveAppImageGenerationOfExecutable(join(dirname(resourcesPath), 'orca-ide'))
+  const generation = resolveAppImageGenerationOfExecutable(
+    join(dirname(resourcesPath), packagedProductIdentity().linuxExecutableName)
+  )
   if (!generation || !isAppImageStableLauncherReady(generation.cacheRootPath)) {
     return null
   }

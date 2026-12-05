@@ -114,8 +114,13 @@ jobs:
           set -euo pipefail
           deb="$(ls dist/apimes-studio-linux-*.deb)"
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
-          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/orca-ide'
-          dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/orca-ide.desktop | grep -x 'Name=APIMes Studio'
+          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/apimes-studio'
+          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/orca-ide'
+          desktop="$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/apimes-studio.desktop)"
+          grep -x 'Name=APIMes Studio' <<<"$desktop"
+          grep -x 'StartupWMClass=apimes-studio' <<<"$desktop"
+          # Nothing the deb installs outside its own folder may carry Orca's file names.
+          ! dpkg-deb -c "$deb" | grep -v '/opt/APIMes Studio/' | grep -F 'orca-ide'
 
       - uses: actions/upload-artifact@v7
         with:

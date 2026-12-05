@@ -6,11 +6,19 @@ set -e
 
 link="/usr/bin/orca-ide"
 
+# APIMes Studio installs next to Orca: it manages only its own folder and never takes over a
+# /usr/bin/orca-ide that points at Orca.
+if [ "${DPKG_MAINTSCRIPT_PACKAGE:-}" = apimes-studio ] || [ "${RPM_PACKAGE_NAME:-}" = apimes-studio ]; then
+  install_dirs=('/opt/APIMes Studio')
+else
+  install_dirs=(/opt/Orca /opt/orca-ide /opt/orca)
+fi
+
 is_owned_link() {
   [ -L "$link" ] || return 1
   local link_target candidate candidate_target
   link_target="$(readlink -f -- "$link" 2>/dev/null || true)"
-  for candidate in '/opt/APIMes Studio/resources/bin/orca-ide' /opt/Orca/resources/bin/orca-ide /opt/orca-ide/resources/bin/orca-ide /opt/orca/resources/bin/orca-ide; do
+  for candidate in "${install_dirs[@]/%//resources/bin/orca-ide}"; do
     candidate_target="$(readlink -f -- "$candidate" 2>/dev/null || true)"
     if [ -n "$candidate_target" ] && [ "$link_target" = "$candidate_target" ]; then
       return 0
@@ -19,7 +27,7 @@ is_owned_link() {
   return 1
 }
 
-for dir in '/opt/APIMes Studio' /opt/Orca /opt/orca-ide /opt/orca; do
+for dir in "${install_dirs[@]}"; do
   # Never harden through a symlinked install root: chmod would dereference it and
   # strip permissions on whatever the link points at, outside the package tree.
   if [ -d "$dir" ] && [ ! -L "$dir" ]; then

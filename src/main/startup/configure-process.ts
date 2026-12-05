@@ -4,7 +4,8 @@ import { guardExternalOpensInE2E } from './testing/e2e-external-open-guard'
 import { quitProcess } from './quit/process-quit-request'
 import { existsSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
+import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
 import { getVersionManagerBinPaths } from '../codex-cli/command'
 import { isWindowsFnmDefaultAliasDir } from '../../shared/shell/command-resolution/fnm-default-alias-dirs'
 import { getMainE2EConfig } from './testing/e2e-config'
@@ -220,6 +221,7 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
+    configurePackagedUserDataFolder()
     return
   }
   const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH
@@ -230,6 +232,16 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
   // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the orca CLI.
   app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
+}
+
+/** Mes fork layer: APIMes Studio keeps its own data folder so it runs next to an installed Orca
+ *  (separate settings, databases and single-instance lock). An explicit --user-data-dir wins. */
+function configurePackagedUserDataFolder(): void {
+  const folder = packagedProductIdentity().userDataFolderName
+  if (app.commandLine.hasSwitch('user-data-dir') || basename(app.getPath('userData')) === folder) {
+    return
+  }
+  app.setPath('userData', join(app.getPath('appData'), folder))
 }
 
 function areSameE2EHomePath(left: string, right: string): boolean {

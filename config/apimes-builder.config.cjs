@@ -4,15 +4,17 @@
 // conflict-free. Packaging hooks read names from context.packager.appInfo, so they follow along.
 //
 // Renamed here: everything a user sees in an installer, Dock, Start menu, Applications folder or
-// package manager. Kept: internal identifiers (data folders, the `orca`/`orca-ide` CLI, orca://
-// links, the Linux binary name) because upstream code and the bundled CLI locate each other by them.
+// package manager, plus what would collide with an installed Orca: the Linux binary (and with it
+// the .desktop file, icons and MIME file) and the window class. The data folder is renamed at
+// runtime (mes-package-identity.ts). Kept: the `orca`/`orca-ide` CLI names and orca:// links.
 const upstream = require('./electron-builder.config.cjs')
 
 // Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
 const APIMES_PACKAGE_IDENTITY = {
   productName: 'APIMes Studio',
   bundleId: 'com.apimes.studio',
-  linuxPackageName: 'apimes-studio'
+  linuxPackageName: 'apimes-studio',
+  linuxExecutableName: 'apimes-studio'
 }
 
 const UPSTREAM_BRAND = /\bOrca\b/g
@@ -37,7 +39,13 @@ module.exports = {
   appId: APIMES_PACKAGE_IDENTITY.bundleId,
   productName: APIMES_PACKAGE_IDENTITY.productName,
   protocols: [{ name: APIMES_PACKAGE_IDENTITY.productName, schemes: ['orca'] }],
-  extraMetadata: { ...upstream.extraMetadata, ...(version ? { version } : {}) },
+  extraMetadata: {
+    ...upstream.extraMetadata,
+    // Electron names the Linux window class (WM_CLASS) after the package name.
+    name: APIMES_PACKAGE_IDENTITY.linuxExecutableName,
+    desktopName: `${APIMES_PACKAGE_IDENTITY.linuxExecutableName}.desktop`,
+    ...(version ? { version } : {})
+  },
   win: {
     ...upstream.win,
     executableName: APIMES_PACKAGE_IDENTITY.productName,
@@ -55,6 +63,14 @@ module.exports = {
   linux: {
     ...upstream.linux,
     maintainer: 'APIMes',
+    executableName: APIMES_PACKAGE_IDENTITY.linuxExecutableName,
+    desktop: {
+      ...upstream.linux.desktop,
+      entry: {
+        ...upstream.linux.desktop.entry,
+        StartupWMClass: APIMES_PACKAGE_IDENTITY.linuxExecutableName
+      }
+    },
     target: ['AppImage', 'deb']
   },
   // The AppImage packaging contract only accepts upstream's file name; the workflow renames it.
