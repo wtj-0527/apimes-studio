@@ -1,3 +1,4 @@
+import { orcaUserDirName } from '../../../../../../shared/branding/mes-machine-names'
 export type GitAvailability = 'checking' | 'available' | 'unavailable' | 'unknown'
 
 function pathSeparatorFor(pathValue: string): '/' | '\\' {
@@ -40,7 +41,7 @@ export function getDefaultCreateProjectParent(homeDir: string): string {
   if (!trimmedHomeDir) {
     return ''
   }
-  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, 'orca'), 'projects')
+  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, orcaUserDirName()), 'projects')
 }
 
 export function getCreateProjectDefaultParentAutoFill({
