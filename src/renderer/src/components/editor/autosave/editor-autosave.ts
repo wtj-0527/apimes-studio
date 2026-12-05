@@ -10,22 +10,23 @@ import {
 import { clampNumber } from '@/lib/terminal/appearance/terminal-theme'
 import { isAutosavePausedForNonUtf8File } from './editor-non-utf8-autosave-pause'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
-export const ORCA_EDITOR_QUIESCE_FILE_SAVES_EVENT = 'orca:editor-quiesce-file-saves'
-export const ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = 'orca:editor-external-file-change'
-export const ORCA_EDITOR_SAVE_FILE_EVENT = 'orca:editor-save-file'
-export const ORCA_EDITOR_SAVE_AND_CLOSE_EVENT = 'orca:save-and-close'
-export const ORCA_EDITOR_FILE_SAVED_EVENT = 'orca:editor-file-saved'
+export const ORCA_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
+export const ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = `${orcaIdPrefix()}editor-external-file-change`
+export const ORCA_EDITOR_SAVE_FILE_EVENT = `${orcaIdPrefix()}editor-save-file`
+export const ORCA_EDITOR_SAVE_AND_CLOSE_EVENT = `${orcaIdPrefix()}save-and-close`
+export const ORCA_EDITOR_FILE_SAVED_EVENT = `${orcaIdPrefix()}editor-file-saved`
 // Drop sibling content caches when their disk baseline advances without cached text.
-export const ORCA_EDITOR_FILE_CACHE_STALE_EVENT = 'orca:editor-file-cache-stale'
+export const ORCA_EDITOR_FILE_CACHE_STALE_EVENT = `${orcaIdPrefix()}editor-file-cache-stale`
 
 export function notifyEditorFileCacheStale(fileId: string): void {
   window.dispatchEvent(
     new CustomEvent<{ fileId: string }>(ORCA_EDITOR_FILE_CACHE_STALE_EVENT, { detail: { fileId } })
   )
 }
-export const ORCA_EDITOR_REQUEST_CMD_SAVE_EVENT = 'orca:editor-request-cmd-save'
-export const ORCA_EDITOR_REQUEST_FILE_CLOSE_EVENT = 'orca:editor-request-file-close'
+export const ORCA_EDITOR_REQUEST_CMD_SAVE_EVENT = `${orcaIdPrefix()}editor-request-cmd-save`
+export const ORCA_EDITOR_REQUEST_FILE_CLOSE_EVENT = `${orcaIdPrefix()}editor-request-file-close`
 
 export type EditorPathMutationTarget = {
   worktreeId: string

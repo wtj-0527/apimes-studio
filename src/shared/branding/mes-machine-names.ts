@@ -37,3 +37,8 @@ export function orcaUrlScheme(): string {
 export function isOrcaUrlProtocol(protocol: string): boolean {
   return protocol === `${orcaUrlScheme()}:`
 }
+
+/** Prefix of this app's event names, storage keys, mail handles and git reflog messages. */
+export function orcaIdPrefix(): string {
+  return isMesForkActive() ? 'apimes:' : 'orca:'
+}

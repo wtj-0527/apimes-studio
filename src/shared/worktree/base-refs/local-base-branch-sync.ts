@@ -9,6 +9,7 @@ import {
   readTip,
   refExists
 } from './local-base-branch-sync-checks'
+import { orcaIdPrefix } from '../../branding/mes-machine-names'
 
 export type LocalBaseBranchSyncRequest = {
   localBranch: string
@@ -97,7 +98,7 @@ export async function syncLocalBaseBranchToRemote(
             'update-ref',
             '--no-deref',
             '-m',
-            `orca: sync ${localBranch} to remote, local commits on ${backupBranch}`,
+            `${orcaIdPrefix()} sync ${localBranch} to remote, local commits on ${backupBranch}`,
             '--stdin'
           ],
           `create ${backupRef} ${localOid}\nupdate ${fullRef} ${remoteOid} ${localOid}\n`
@@ -157,7 +158,7 @@ export async function undoLocalBaseBranchSync(
         'update-ref',
         '--no-deref',
         '-m',
-        `orca: undo sync of ${localBranch}, local commits stay on ${backupBranch}`,
+        `${orcaIdPrefix()} undo sync of ${localBranch}, local commits stay on ${backupBranch}`,
         fullRef,
         localOid,
         remoteOid

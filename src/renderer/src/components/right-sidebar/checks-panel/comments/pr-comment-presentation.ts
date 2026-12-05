@@ -1,12 +1,13 @@
 import type { PRCommentGroupActionState } from '@/lib/source-control/review/comments/pr-comment-action-state'
 import { cn } from '@/lib/class-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
 
 /** PR comment sidebar typography and layout variants. */
 export type PRCommentPresentationVariant = 'flat' | 'cards' | 'focus'
 
 export const DEFAULT_PR_COMMENT_PRESENTATION_VARIANT: PRCommentPresentationVariant = 'cards'
 
-const STORAGE_KEY = 'orca:pr-comment-presentation'
+const STORAGE_KEY = `${orcaIdPrefix()}pr-comment-presentation`
 
 export type PRCommentPresentationClasses = {
   variant: PRCommentPresentationVariant

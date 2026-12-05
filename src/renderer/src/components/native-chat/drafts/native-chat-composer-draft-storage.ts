@@ -6,6 +6,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { createIndexedDbNativeChatComposerDraftStorage } from './native-chat-composer-draft-indexeddb'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 export type NativeChatComposerDraftImage = {
   id: string
@@ -178,7 +179,7 @@ export function parseStoredNativeChatComposerDraft(
   }
 }
 
-const LEGACY_LOCAL_STORAGE_PREFIX = 'orca:nativeChatComposerDraft:v1:'
+const LEGACY_LOCAL_STORAGE_PREFIX = `${orcaIdPrefix()}nativeChatComposerDraft:v1:`
 
 /** Remove unreleased legacy localStorage drafts. */
 export function removeLegacyLocalStorageNativeChatComposerDrafts(): void {

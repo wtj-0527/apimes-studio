@@ -17,6 +17,7 @@ import { emulatorRuntimeTarget } from './emulator-runtime-target'
 import { EMULATOR_ATTACH_RPC_TIMEOUT_MS } from '../../../../../shared/emulator/emulator-attach-timeouts'
 import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 function serverLabel(environmentId: string): string {
   return selectExecutionHostDisplayLabel(
@@ -70,7 +71,7 @@ type WorkspaceStream = { generation: number; accepted?: AcceptedStream; startedH
 const workspaceStreams = new Map<string, WorkspaceStream>()
 let watchingForwards = false
 
-export const EMULATOR_STREAM_LOST_EVENT = 'orca:emulator-stream-lost'
+export const EMULATOR_STREAM_LOST_EVENT = `${orcaIdPrefix()}emulator-stream-lost`
 
 function workspaceStream(worktreeId: string): WorkspaceStream {
   let stream = workspaceStreams.get(worktreeId)

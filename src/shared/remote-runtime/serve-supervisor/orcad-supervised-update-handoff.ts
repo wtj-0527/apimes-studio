@@ -1,7 +1,7 @@
 /** Files the standalone server and its `orca serve --supervise` parent exchange across a cutover. */
 import { join } from 'node:path'
 import type { OrcadHealth } from '../orcad-distribution/orcad-health-types'
-import { orcaRemoteDirName } from '../../branding/mes-machine-names'
+import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/mes-machine-names'
 
 export const ORCAD_REMOTE_DIRNAME = orcaRemoteDirName()
 export const ORCAD_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'
@@ -124,7 +124,7 @@ export const ORCA_SERVE_SUPERVISOR_IPC_ENV = 'ORCA_SERVE_SUPERVISOR_IPC'
 /** Names the cutover a candidate belongs to; it serves nothing until that cutover commits. */
 export const ORCA_SERVE_CANDIDATE_TXN_ENV = 'ORCA_SERVE_CANDIDATE_TXN'
 export const ORCAD_SUPERVISOR_IPC_VERSION = '1'
-const SUPERVISOR_MESSAGE_TYPE = 'orca:serve-supervisor'
+const SUPERVISOR_MESSAGE_TYPE = `${orcaIdPrefix()}serve-supervisor`
 
 /** What a bound candidate proves privately to its supervisor before any client can see it. */
 export type OrcadCandidateBound = {

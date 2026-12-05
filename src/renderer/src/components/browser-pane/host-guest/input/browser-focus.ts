@@ -1,3 +1,4 @@
+import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
 export type BrowserFocusTarget = 'webview' | 'address-bar'
 
 export type BrowserFocusRequestDetail = {
@@ -5,7 +6,7 @@ export type BrowserFocusRequestDetail = {
   target: BrowserFocusTarget
 }
 
-export const ORCA_BROWSER_FOCUS_REQUEST_EVENT = 'orca:browser-focus-request'
+export const ORCA_BROWSER_FOCUS_REQUEST_EVENT = `${orcaIdPrefix()}browser-focus-request`
 
 const FOCUS_REQUEST_TTL_MS = 30_000
 

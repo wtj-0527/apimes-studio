@@ -1,1 +1,2 @@
-export const GIT_GRAPH_REFRESH_EVENT = 'orca:git-graph-refresh'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+export const GIT_GRAPH_REFRESH_EVENT = `${orcaIdPrefix()}git-graph-refresh`

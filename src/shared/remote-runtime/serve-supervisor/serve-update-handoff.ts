@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { isMesForkActive } from '../../branding/mes-fork-mode'
 
 export const SERVE_UPDATE_HANDOFF_PATH_ENV = 'ORCA_SERVE_UPDATE_HANDOFF_PATH'
 export const SERVE_UPDATE_HANDOFF_FILE = 'serve-update-handoff.json'
@@ -28,8 +29,13 @@ export type ServeUpdateHandoffState =
       runtimeId: string
     }
 
+/** Mes fork layer: APIMes Studio's own message name (mes-machine-names.ts). */
+export const SERVE_READY_MESSAGE_TYPE = isMesForkActive()
+  ? 'apimes:serve-ready'
+  : 'orca:serve-ready'
+
 export type ServeSupervisorMessage = {
-  type: 'orca:serve-ready'
+  type: typeof SERVE_READY_MESSAGE_TYPE
   version: string
   runtimeId: string
 }
@@ -67,7 +73,7 @@ export function parseServeSupervisorMessage(value: unknown): ServeSupervisorMess
   }
   const message = value as Record<string, unknown>
   if (
-    message.type !== 'orca:serve-ready' ||
+    message.type !== SERVE_READY_MESSAGE_TYPE ||
     typeof message.version !== 'string' ||
     message.version.length === 0 ||
     typeof message.runtimeId !== 'string' ||

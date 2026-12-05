@@ -1,4 +1,5 @@
-export const ORCHESTRATION_SETUP_STATE_EVENT = 'orca:orchestration-setup-state'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+export const ORCHESTRATION_SETUP_STATE_EVENT = `${orcaIdPrefix()}orchestration-setup-state`
 export const ORCHESTRATION_ENABLED_STORAGE_KEY = 'orca.orchestration.enabled'
 export const ORCHESTRATION_SETUP_DISMISSED_STORAGE_KEY = 'orca.orchestration.setupDismissed'
 

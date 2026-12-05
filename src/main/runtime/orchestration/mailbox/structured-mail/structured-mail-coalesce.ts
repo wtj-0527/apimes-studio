@@ -1,5 +1,6 @@
 import type { MessageRow } from '../../db/orchestration-records'
 import type { OrchestrationDb } from '../../db/orchestration-db'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 /** How long FYI-only mail waits before it starts an idle chat, so a burst lands in one turn. */
 export const STRUCTURED_MAIL_COALESCE_MS = 2_000
@@ -15,7 +16,7 @@ export function isFyi(message: CoalesceFields): boolean {
     message.priority === 'normal' &&
     !message.thread_id &&
     !message.reply_to &&
-    !message.from_handle.startsWith('orca:')
+    !message.from_handle.startsWith(orcaIdPrefix())
   )
 }
 
@@ -40,7 +41,7 @@ function scanUnread(
     .prepare(
       `SELECT MAX(sequence) AS through,
               MAX(NOT (type = 'status' AND priority = 'normal' AND thread_id IS NULL
-                AND reply_to IS NULL AND from_handle NOT LIKE 'orca:%')) AS action
+                AND reply_to IS NULL AND from_handle NOT LIKE '${orcaIdPrefix()}%')) AS action
          FROM messages
         WHERE to_handle = ? AND read = 0 AND sequence > ? AND delivered_at IS NULL`
     )

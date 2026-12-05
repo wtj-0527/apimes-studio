@@ -19,7 +19,7 @@ export function registerOrcaProtocolClient(
   try {
     return app.setAsDefaultProtocolClient(orcaUrlScheme())
   } catch (error) {
-    console.warn('[protocol] Failed to register orca:// links:', error)
+    console.warn(`[protocol] Failed to register ${orcaUrlScheme()}:// links:`, error)
     return false
   }
 }

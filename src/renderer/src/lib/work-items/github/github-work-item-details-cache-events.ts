@@ -1,4 +1,5 @@
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 export type GitHubWorkItemDetailsCacheMutation = {
   repoPath: string
@@ -8,7 +9,7 @@ export type GitHubWorkItemDetailsCacheMutation = {
   number: number
 }
 
-const GITHUB_WORK_ITEM_DETAILS_CACHE_MUTATED_EVENT = 'orca:github-work-item-details-cache-mutated'
+const GITHUB_WORK_ITEM_DETAILS_CACHE_MUTATED_EVENT = `${orcaIdPrefix()}github-work-item-details-cache-mutated`
 
 export function emitGitHubWorkItemDetailsCacheMutation(
   payload: GitHubWorkItemDetailsCacheMutation

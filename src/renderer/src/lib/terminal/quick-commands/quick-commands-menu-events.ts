@@ -1,1 +1,2 @@
-export const TOGGLE_QUICK_COMMANDS_MENU_EVENT = 'orca:toggleQuickCommandsMenu'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+export const TOGGLE_QUICK_COMMANDS_MENU_EVENT = `${orcaIdPrefix()}toggleQuickCommandsMenu`
