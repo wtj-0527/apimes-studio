@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, stat, rm, link, rmdir, chmod } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 type ExecFileAsync = (
   file: string,
@@ -140,7 +144,7 @@ async function cloneFileWithApfs(
   target: string,
   deps: ApfsCloneDeps
 ): Promise<void> {
-  const tempTarget = resolve(dirname(target), `.orca-apfs-clone-${deps.randomUUID()}`)
+  const tempTarget = resolve(dirname(target), `${ORCA_DOT}-apfs-clone-${deps.randomUUID()}`)
   try {
     await deps.execFileAsync('/bin/cp', ['-c', source, tempTarget])
     try {

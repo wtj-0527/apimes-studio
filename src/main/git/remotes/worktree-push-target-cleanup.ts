@@ -6,6 +6,7 @@ import type { GitPushTarget } from '../../../shared/worktree/types'
 import { parseGitHubOwnerRepo } from '../../github/repositories/github-remote-identity-parsing'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { iterateProcessOutputLines } from '../../../shared/process-observation/process-output-field-scanner'
+import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
 
 export type GitRemoteExec = (
   args: string[],
@@ -176,15 +177,18 @@ async function remoteHasOrcaProvenance(
   repoPath: string,
   remoteName: string
 ): Promise<boolean> {
-  try {
-    const { stdout } = await execGit(
-      ['config', '--get', `remote.${remoteName}.orca-created`],
-      repoPath
-    )
-    return stdout.trim() === 'true'
-  } catch {
-    return false
+  // Mes fork layer: `apimes-studio-created`, or the `orca-created` an earlier build set.
+  for (const key of orcaFileNames('orca-created')) {
+    try {
+      const { stdout } = await execGit(['config', '--get', `remote.${remoteName}.${key}`], repoPath)
+      if (stdout.trim() === 'true') {
+        return true
+      }
+    } catch {
+      // Unset: try the next name.
+    }
   }
+  return false
 }
 
 export async function cleanupUnusedWorktreePushTargetRemoteWithExec(

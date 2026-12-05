@@ -17,7 +17,10 @@ import { resolveGenerationStableLauncherPath } from '../appimage/appimage-genera
 import { withAppImageRegistrationLock } from '../appimage/appimage-registration-lock'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 // Only marked dispatchers may be replaced; user-owned commands must survive repeat starts.
 const DISPATCHER_MARKER = '# orca-serve-bare-orca-dispatcher'
@@ -121,7 +124,7 @@ export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promi
   }
   const displacedPath = join(
     dirname(dispatcherPath),
-    `.orca-removed-dispatcher-${process.pid}-${randomUUID()}`
+    `${ORCA_DOT}-removed-dispatcher-${process.pid}-${randomUUID()}`
   )
   try {
     await rename(dispatcherPath, displacedPath)
@@ -200,7 +203,7 @@ async function isOwnedDispatcher(dispatcherPath: string): Promise<boolean> {
 
 async function publishDispatcher(dispatcherPath: string, content: string): Promise<boolean> {
   const directoryPath = dirname(dispatcherPath)
-  const temporaryPath = join(directoryPath, `.orca-dispatcher-${process.pid}-${randomUUID()}`)
+  const temporaryPath = join(directoryPath, `${ORCA_DOT}-dispatcher-${process.pid}-${randomUUID()}`)
   await mkdir(directoryPath, { recursive: true })
   await writeFile(temporaryPath, content, { encoding: 'utf8', flag: 'wx', mode: 0o755 })
   try {
@@ -210,7 +213,7 @@ async function publishDispatcher(dispatcherPath: string, content: string): Promi
 
     const displacedPath = join(
       directoryPath,
-      `.orca-preserved-dispatcher-${process.pid}-${randomUUID()}`
+      `${ORCA_DOT}-preserved-dispatcher-${process.pid}-${randomUUID()}`
     )
     try {
       await rename(dispatcherPath, displacedPath)

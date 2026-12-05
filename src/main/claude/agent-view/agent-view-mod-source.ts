@@ -1,5 +1,9 @@
-import { CLAUDE_AGENT_VIEW_PATH } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
+import {
+  CLAUDE_AGENT_VIEW_COMMAND,
+  CLAUDE_AGENT_VIEW_PATH
+} from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { parseAgentHookEndpointFile } from '../../../shared/agent-hook-listener/transport/agent-hook-endpoint-file'
+import { applyMesBrand } from '../../../shared/branding/mes-brand'
 
 export const CLAUDE_AGENT_VIEW_MOD_SOURCE = String.raw`
 const parseEndpoint = ${parseAgentHookEndpointFile.toString()}
@@ -149,7 +153,7 @@ export function register(on) {
     configDir = await $.env.get('CLAUDE_CONFIG_DIR') || await $.env.get('ORCA_CLAUDE_CONFIG_DIR')
     if (!configDir) return result
     endedSessionId = undefined
-    await $.command.register({ name: 'orca-agent-view', description: 'Open the agent selected in Orca', immediate: true })
+    await $.command.register({ name: ${JSON.stringify(CLAUDE_AGENT_VIEW_COMMAND)}, description: ${JSON.stringify(applyMesBrand('Open the agent selected in Orca'))}, immediate: true })
     void announce($)
     return result
   })
@@ -165,7 +169,7 @@ export function register(on) {
     })
   } catch {}
 
-  on('command.run', { command: 'orca-agent-view' }, async ($) => {
+  on('command.run', { command: ${JSON.stringify(CLAUDE_AGENT_VIEW_COMMAND)} }, async ($) => {
     try {
       const session = identity
       if (!session || session.sessionId !== await $.session.id()) return {}

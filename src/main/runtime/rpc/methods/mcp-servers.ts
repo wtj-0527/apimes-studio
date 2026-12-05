@@ -54,6 +54,7 @@ import {
   listAgentMcpServers,
   moveAgentMcpServer
 } from './mcp-servers-import'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 /** The list's last epoch told to clients: concurrent calls that see the same write tell them once. */
 let announcedEpoch: number | null = null
@@ -190,7 +191,7 @@ export const MCP_SERVER_METHODS = [
             const home = await toolsHomeFor(context.runtime, agent, {
               botId: MCP_HOST_LIST_RELAY_OWNER,
               folder,
-              signInFolder: join(folder, '.orca', 'sign-in'),
+              signInFolder: join(folder, orcaFileName('.orca'), 'sign-in'),
               otherBotFolders: []
             })
             const byName = await botToolProblems(home, { remote, signal, only: names })

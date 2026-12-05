@@ -2,8 +2,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-export const ORCAD_FENCE_OWNER_FILENAME = '.orca-fence-owner'
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
+
+export const ORCAD_FENCE_OWNER_FILENAME = `${ORCA_DOT}-fence-owner`
 export const ORCAD_FENCE_LOST_MARKER = '__ORCAD_FENCE_LOST__'
 /** EX_TEMPFAIL: this superseded generation cannot retry its step. */
 export const ORCAD_FENCE_LOST_EXIT = 75

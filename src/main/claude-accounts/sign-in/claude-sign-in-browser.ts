@@ -6,8 +6,12 @@ import {
   canCopyClaudeSignInLink
 } from '../../../shared/agent-accounts/claude/claude-sign-in-link'
 import type { ClaudeCommandConfig } from './claude-command-process'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-const HELPER_NAME = '.orca-sign-in-browser'
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
+
+const HELPER_NAME = `${ORCA_DOT}-sign-in-browser`
 const LINK_SUFFIX = '.link'
 const POLL_INTERVAL_MS = 250
 const LINK_WAIT_MS = 60_000

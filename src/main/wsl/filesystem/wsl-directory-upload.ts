@@ -18,6 +18,10 @@ import {
   USTAR_BLOCK_BYTES,
   ustarPaddingBytes
 } from '../../archive/ustar-entry-header'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 export const WSL_GUEST_SOURCE_UNAVAILABLE = 'ORCA_WSL_GUEST_SOURCE_UNAVAILABLE'
 export const WSL_UPLOAD_PROMOTED = 'ORCA_WSL_UPLOAD_PROMOTED'
@@ -179,7 +183,7 @@ export async function uploadDirectoryIntoWsl(
     signal
   )
   const manifest = await digestManifest(plan, signal)
-  const stage = `${remoteDir.replace(/\/+$/, '')}/.orca-upload-${randomBytes(8).toString('hex')}`
+  const stage = `${remoteDir.replace(/\/+$/, '')}/${ORCA_DOT}-upload-${randomBytes(8).toString('hex')}`
   // Cold runtime deployment exceeds the 30s probe default; use the deploy timeout.
   const execOptions = { signal, timeoutMs: REMOTE_INSTALL_TIMEOUT_MS }
   const stagedFromGuest =

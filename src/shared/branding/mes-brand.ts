@@ -14,11 +14,14 @@ const UPSTREAM_BRAND = /\bOrca\b/g
 const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/~\/\.orca-remote\b/g, '~/.apimes-studio-remote'],
   [/(~\/|%USERPROFILE%\\)\.orca(?![\w-])/g, '$1.apimes-studio'],
-  [/\borca:\/\//g, 'apimes-studio://']
+  [/\borca:\/\//g, 'apimes-studio://'],
+  // The repo config file (`orca.yaml`) and repo folder (`.orca/`) follow mes-machine-names.ts.
+  [/\borca\.yaml\b/g, 'apimes-studio.yaml'],
+  [/(^|[\s`'"(])\.orca\//g, '$1.apimes-studio/']
 ]
 
 export function applyMesBrand(text: string): string {
-  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\//.test(text)) {
+  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\/|orca\.yaml/.test(text)) {
     return text
   }
   return UPSTREAM_HOME_DIRS.reduce(
