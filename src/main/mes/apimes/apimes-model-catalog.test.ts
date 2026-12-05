@@ -183,15 +183,18 @@ describe('withApimesModelRows', () => {
     expect(ids(withApimesModelRows('claude', unknown, null))).toEqual([])
   })
 
-  it('gives every Claude and GPT model Low, Medium, High, Extra high and Max', () => {
+  it('gives Claude models Low to Max and GPT models Low to Max, plus Ultra in Codex', () => {
+    const fiveLevels = ['low', 'medium', 'high', 'xhigh', 'max']
     for (const agent of ['claude', 'codex', 'pi']) {
       const result = withApimesModelRows(agent, claudeListing(), models)
-      const levels = (index: number) =>
-        result.origin === 'unknown' ? null : result.models[index]?.efforts.map((e) => e.value)
-      expect(levels(0)).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
-      expect(levels(1)).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+      const row = (index: number) => (result.origin === 'unknown' ? null : result.models[index])
+      expect(row(0)?.efforts.map((e) => e.value)).toEqual(fiveLevels)
+      expect(row(1)?.efforts.map((e) => e.value)).toEqual(
+        agent === 'codex' ? [...fiveLevels, 'ultra'] : fiveLevels
+      )
+      expect(row(1)?.efforts[0]?.description).toBe('Fast responses with lighter reasoning')
       // DeepSeek is neither family and no listing knows it: no levels are guessed.
-      expect(levels(2)).toEqual([])
+      expect(row(2)?.efforts).toEqual([])
     }
   })
 

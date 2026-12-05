@@ -126,9 +126,8 @@ export function createApimesModelList(deps: {
   }
 }
 
-/** Every Claude and GPT model on APIMes takes these reasoning levels (王总 12-05); Claude Code,
- *  Codex and Pi all accept them by these values. */
-const APIMES_EFFORTS = [
+/** Claude models on APIMes take these reasoning levels (王总 12-05). */
+const CLAUDE_EFFORTS = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
@@ -136,7 +135,37 @@ const APIMES_EFFORTS = [
   { value: 'max', label: 'Max' }
 ]
 
-/** The reasoning levels a model offers: the Claude/GPT levels for those families, else what the
+/** GPT models take the same levels with Codex's descriptions, plus Ultra where the agent takes it
+ *  (Codex; Claude Code's --effort and Pi's --thinking stop at max). */
+const GPT_EFFORTS = [
+  { value: 'low', label: 'Low', description: 'Fast responses with lighter reasoning' },
+  {
+    value: 'medium',
+    label: 'Medium',
+    description: 'Balances speed and reasoning depth for everyday tasks'
+  },
+  { value: 'high', label: 'High', description: 'Greater reasoning depth for complex problems' },
+  {
+    value: 'xhigh',
+    label: 'Extra high',
+    description: 'Extra high reasoning depth for complex problems'
+  },
+  { value: 'max', label: 'Max', description: 'Maximum reasoning depth for the hardest problems' }
+]
+const ULTRA_EFFORT = {
+  value: 'ultra',
+  label: 'Ultra',
+  description: 'Maximum reasoning with automatic task delegation'
+}
+
+function familyEfforts(agent: string, protocol: ApimesProtocol) {
+  if (protocol === 'messages') {
+    return CLAUDE_EFFORTS
+  }
+  return agent === 'codex' ? [...GPT_EFFORTS, ULTRA_EFFORT] : GPT_EFFORTS
+}
+
+/** The reasoning levels a model offers: the Claude or GPT levels for those families, else what the
  *  agent's own listing (routed to APIMes) or built-in catalog says for that id; else none. */
 function effortsFor(
   agent: string,
@@ -145,7 +174,7 @@ function effortsFor(
   listing: readonly AgentSessionModelOption[]
 ): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort'> {
   if (model.protocol !== 'chat') {
-    return { efforts: APIMES_EFFORTS }
+    return { efforts: familyEfforts(agent, model.protocol) }
   }
   const id = pickerId.toLowerCase()
   const listed = listing.find(
