@@ -42,3 +42,8 @@ export function isOrcaUrlProtocol(protocol: string): boolean {
 export function orcaIdPrefix(): string {
   return isMesForkActive() ? 'apimes:' : 'orca:'
 }
+
+/** Prefix of files, folders and services this app names on a machine (temp folders, systemd units). */
+export function orcaNamePrefix(): string {
+  return isMesForkActive() ? 'apimes-studio-' : 'orca-'
+}

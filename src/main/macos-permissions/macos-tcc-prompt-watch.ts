@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import { createInterface, type Interface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
+import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
 
 /** Stdin EOF tells the wrapper that Orca died. */
 export type LogStreamChild = ChildProcessByStdio<Writable, Readable, Readable>
@@ -9,12 +10,12 @@ export type LogStreamChild = ChildProcessByStdio<Writable, Readable, Readable>
 
 // TCC can attribute terminal access to the detached helper independently of the main app.
 const ORCA_RESPONSIBLE_IDENTIFIERS = new Set([
-  'com.stablyai.orca',
-  'com.stablyai.orca.helper',
-  'com.stablyai.orca.dev',
-  'com.stablyai.orca.dev.helper',
-  'com.stablyai.orca.local',
-  'com.stablyai.orca.local.helper'
+  packagedProductIdentity().bundleId,
+  `${packagedProductIdentity().bundleId}.helper`,
+  `${packagedProductIdentity().bundleId}.dev`,
+  `${packagedProductIdentity().bundleId}.dev.helper`,
+  `${packagedProductIdentity().bundleId}.local`,
+  `${packagedProductIdentity().bundleId}.local.helper`
 ])
 
 const WATCHED_SERVICES = new Set([

@@ -1,6 +1,7 @@
+import { packagedProductIdentity } from '../../branding/mes-package-identity'
 export const LOCAL_BUILD_COMPATIBILITY_CONTRACT = {
   formatVersion: 1,
-  appId: 'com.stablyai.orca',
+  appId: packagedProductIdentity().bundleId,
   stateSchemaVersion: 1,
   readableStateSchemaVersions: [1],
   daemonProtocolVersion: 67,

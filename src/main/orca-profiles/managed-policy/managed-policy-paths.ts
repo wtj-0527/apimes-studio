@@ -6,8 +6,9 @@ import {
   WINDOWS_REG_SZ,
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
-export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = 'com.stablyai.orca'
+export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = packagedProductIdentity().bundleId
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'
 export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\StablyAI\\Orca'
 export const LINUX_MANAGED_POLICY_PATH = '/etc/orca/managed-policy.json'
