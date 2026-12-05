@@ -9,16 +9,16 @@ const root = join(import.meta.dirname, '../../..', '..')
 const require = createRequire(import.meta.url)
 // require avoids MODULE_TYPELESS_PACKAGE_JSON from ESM-importing TS under typeless package.json.
 const {
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
 const { turnedOnDarkBuildDefines } = require('../../../dark-build-switches.cjs')
 
-export const ORCAD_ENTRY_POINT = 'src/main/orcad/main.ts'
-export const ORCAD_LAUNCHER_ENTRY_POINT = 'src/main/orcad/launcher.ts'
-export const ORCAD_SERVER_BUILD_TARGET = 'node24'
+export const APIMES_DAEMON_ENTRY_POINT = 'src/main/orcad/main.ts'
+export const APIMES_DAEMON_LAUNCHER_ENTRY_POINT = 'src/main/orcad/launcher.ts'
+export const APIMES_DAEMON_SERVER_BUILD_TARGET = 'node24'
 // Host entry points must load before Orca selects its bundled runtime.
-const ORCAD_COMPAT_BUILD_TARGET = 'node18'
-export const ORCAD_CHILD_ENTRY_POINTS = {
+const APIMES_DAEMON_COMPAT_BUILD_TARGET = 'node18'
+export const APIMES_DAEMON_CHILD_ENTRY_POINTS = {
   environmentStore:
     'src/shared/remote-runtime/host-store/runtime-environment-store-worker-entry.ts',
   watcher: 'src/main/ipc/filesystem/watcher-process/parcel-watcher-process-entry.ts',
@@ -59,10 +59,15 @@ export function orcadChildOutputFilename(entryPoint) {
   return basename(entryPoint).replace(/\.ts$/, '.js')
 }
 
-export const ORCAD_EXTERNAL_MODULES = ['electron', 'node-pty', '@parcel/watcher', 'fsevents']
+export const APIMES_DAEMON_EXTERNAL_MODULES = [
+  'electron',
+  'node-pty',
+  '@parcel/watcher',
+  'fsevents'
+]
 
 // Bundled ESM resolves from the deployed bundle, like CommonJS __filename.
-export const ORCAD_COMMONJS_MODULE_OPTIONS = {
+export const APIMES_DAEMON_COMMONJS_MODULE_OPTIONS = {
   banner: {
     js: 'var __orcadModuleUrl = require("node:url").pathToFileURL(__filename).href;'
   },
@@ -114,7 +119,7 @@ const claudeSdkAsciiDeviceNames = {
 }
 
 // Every orcad bundle (server, children, CLI) must share these, or one ships a UMD build that cannot load (#33592).
-export const ORCAD_BUNDLE_PLUGINS = [
+export const APIMES_DAEMON_BUNDLE_PLUGINS = [
   jsoncParserEsm,
   externalNativeAddons,
   claudeSdkAsciiDeviceNames
@@ -191,22 +196,22 @@ export async function buildOrcadEntry(outfile) {
 
 function buildOrcadEntryBundle(outfile, minify) {
   return build({
-    ...ORCAD_COMMONJS_MODULE_OPTIONS,
-    entryPoints: [join(root, ORCAD_ENTRY_POINT)],
+    ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+    entryPoints: [join(root, APIMES_DAEMON_ENTRY_POINT)],
     bundle: true,
     platform: 'node',
-    target: ORCAD_SERVER_BUILD_TARGET,
+    target: APIMES_DAEMON_SERVER_BUILD_TARGET,
     format: 'cjs',
     outfile,
-    external: ORCAD_EXTERNAL_MODULES,
-    plugins: ORCAD_BUNDLE_PLUGINS,
+    external: APIMES_DAEMON_EXTERNAL_MODULES,
+    plugins: APIMES_DAEMON_BUNDLE_PLUGINS,
     metafile: true,
     minify,
     // Licenses stay in the bundle as a trailing comment, which `escapeLegalCommentTail` keeps ASCII.
     legalComments: 'eof',
     sourcemap: false,
     define: {
-      ...ORCAD_COMMONJS_MODULE_OPTIONS.define,
+      ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS.define,
       'process.env.NODE_ENV': '"production"'
     },
     logLevel: 'error'
@@ -218,10 +223,10 @@ export function buildOrcadCli(outfile) {
     entryPoints: [join(root, 'src/cli/index.ts')],
     bundle: true,
     platform: 'node',
-    target: ORCAD_COMPAT_BUILD_TARGET,
+    target: APIMES_DAEMON_COMPAT_BUILD_TARGET,
     format: 'cjs',
     outfile,
-    plugins: ORCAD_BUNDLE_PLUGINS,
+    plugins: APIMES_DAEMON_BUNDLE_PLUGINS,
     metafile: true,
     minify: true,
     sourcemap: false,
@@ -231,22 +236,22 @@ export function buildOrcadCli(outfile) {
 
 export function buildOrcadLauncher(outfile) {
   const serverSha256 = createHash('sha256')
-    .update(readFileSync(join(dirname(outfile), ORCAD_SERVER_ENTRY_FILENAME)))
+    .update(readFileSync(join(dirname(outfile), APIMES_DAEMON_SERVER_ENTRY_FILENAME)))
     .digest('hex')
   return build({
-    ...ORCAD_COMMONJS_MODULE_OPTIONS,
-    entryPoints: [join(root, ORCAD_LAUNCHER_ENTRY_POINT)],
+    ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+    entryPoints: [join(root, APIMES_DAEMON_LAUNCHER_ENTRY_POINT)],
     bundle: true,
     platform: 'node',
-    target: ORCAD_COMPAT_BUILD_TARGET,
+    target: APIMES_DAEMON_COMPAT_BUILD_TARGET,
     format: 'cjs',
     outfile,
     metafile: true,
     minify: true,
     sourcemap: false,
     define: {
-      ...ORCAD_COMMONJS_MODULE_OPTIONS.define,
-      ORCAD_SERVER_SHA256: JSON.stringify(serverSha256)
+      ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS.define,
+      APIMES_DAEMON_SERVER_SHA256: JSON.stringify(serverSha256)
     },
     logLevel: 'error'
   })

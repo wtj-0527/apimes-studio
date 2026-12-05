@@ -1,6 +1,6 @@
 import { MAX_ORCAD_MIGRATION_STAGED_CATALOGS } from '../../../shared/orcad-migration/orcad-migration-staged-catalog-validation'
-import { ORCAD_CATALOG_COMMIT_DOMAINS } from './catalog-commit/orcad-catalog-commit-domains'
-import { ORCAD_MIGRATION_MANIFEST_VERSION } from '../../../shared/orcad-migration/orcad-migration-manifest-validation'
+import { APIMES_DAEMON_CATALOG_COMMIT_DOMAINS } from './catalog-commit/orcad-catalog-commit-domains'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import type {
   OrcadMigrationCatalogAbortResult,
   OrcadMigrationCatalogReference,
@@ -120,7 +120,7 @@ export class OrcadCatalogImportPersistence {
     context.runtime.state.orcadMigrationStagedCatalogs = [
       ...staged,
       {
-        version: ORCAD_MIGRATION_MANIFEST_VERSION,
+        version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
         manifest: structuredClone(manifest),
         stagedAt
       }
@@ -185,7 +185,7 @@ export class OrcadCatalogImportPersistence {
     commitOrcadMigrationBlobs(manifest, blobRoot)
     const receipt = commitPreparedCatalog(context, manifest, prepared, options.now)
     const generationBefore = context.runtime.writeGeneration
-    scheduleSave(context.scheduling, ORCAD_CATALOG_COMMIT_DOMAINS)
+    scheduleSave(context.scheduling, APIMES_DAEMON_CATALOG_COMMIT_DOMAINS)
     recordOrcadMigrationCommitWriteGeneration(context.runtime, manifest, generationBefore)
     return committedCatalogState(receipt)
   }
@@ -239,7 +239,7 @@ function commitPreparedCatalog(
 ): OrcadMigrationImportReceipt {
   applyPreparedOrcadMigrationCatalog(prepared, context.runtime.state, context.repos)
   const receipt: OrcadMigrationImportReceipt = {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId: manifest.migrationId,
     manifestSha256: manifest.manifestSha256,
     source: structuredClone(manifest.source),

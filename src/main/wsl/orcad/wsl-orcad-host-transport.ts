@@ -21,9 +21,9 @@ import { uploadDirectoryIntoWsl, wslGuestSourcePath } from '../filesystem/wsl-di
 import { resolveWslExecutablePath } from '../execution/wsl-executable-path'
 import { noteWslDistroLaunched } from '../discovery/wsl-background-distro-gate'
 import { readWslDistroRegistryIdShared } from '../discovery/wsl-distro-registry-id'
-import { ORCAD_WSL_DISTRO_GUID_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_DISTRO_GUID_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import {
-  ORCAD_IDLE_TIMEOUT_ENV,
+  APIMES_DAEMON_IDLE_TIMEOUT_ENV,
   WSL_ORCAD_IDLE_EXIT_TIMEOUT_MS
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
 import type { WslOrcadHostTarget } from './wsl-orcad-host-target'
@@ -131,8 +131,8 @@ export function createWslOrcadHostTransport(
           target.distro
         )
         return [
-          ...(id ? [[ORCAD_WSL_DISTRO_GUID_ENV, id] as const] : []),
-          [ORCAD_IDLE_TIMEOUT_ENV, String(WSL_ORCAD_IDLE_EXIT_TIMEOUT_MS)]
+          ...(id ? [[APIMES_DAEMON_WSL_DISTRO_GUID_ENV, id] as const] : []),
+          [APIMES_DAEMON_IDLE_TIMEOUT_ENV, String(WSL_ORCAD_IDLE_EXIT_TIMEOUT_MS)]
         ]
       },
       usesSystemSshTransport: () => false,

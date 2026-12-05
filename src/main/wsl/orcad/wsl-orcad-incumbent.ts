@@ -2,7 +2,7 @@
 import { pairedRuntimeConnectionFromOffer } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
 import type { PairingOffer } from '../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import { ORCAD_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
   type OrcadTerminalCensus,
   UNVERIFIABLE_ORCAD_TERMINAL_CENSUS
@@ -155,7 +155,7 @@ async function countIncumbentTerminals(
   try {
     forward = await dependencies.listen(
       args.slot.conn,
-      orcadBoundPort(readiness) ?? ORCAD_MANAGED_REMOTE_PORT,
+      orcadBoundPort(readiness) ?? APIMES_DAEMON_MANAGED_REMOTE_PORT,
       args.context.target
     )
     // Use enrolled grants; startup offers would enroll a fresh device on every census.

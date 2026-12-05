@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path'
-import { ORCAD_CLI_ENTRY_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_CLI_ENTRY_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import {
   execveThisProcess,
@@ -19,7 +19,7 @@ export function reexecSupervisorIntoSlot(options: {
   execve?: (file: string, args: string[], env: NodeJS.ProcessEnv) => void
 }): { kind: 'in-slot' } | { kind: 'reexeced' } | SupervisedOrcadBootBlocked {
   const argv = options.argv ?? process.argv
-  const cliEntry = join(options.slot.slotDir, ORCAD_CLI_ENTRY_FILENAME)
+  const cliEntry = join(options.slot.slotDir, APIMES_DAEMON_CLI_ENTRY_FILENAME)
   if (argv[1] && resolve(argv[1]) === resolve(cliEntry)) {
     return { kind: 'in-slot' }
   }

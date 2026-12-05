@@ -3,8 +3,8 @@ import { chmod, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_WINDOWS_CLI_LAUNCHER_FILENAME
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { nodeFileContentsEqual } from '../../../shared/file-content/node-file-content-equality'
 import { buildUnixCliLauncher } from '../../cli/launchers/cli-dev-launcher'
@@ -16,7 +16,7 @@ import {
 } from '../host-runtime/orcad-app-paths'
 
 // The native Windows launcher selects server mode when this sibling config exists.
-export const ORCAD_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = 'orca-launcher.cfg'
+export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = 'orca-launcher.cfg'
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
 
 let launcherPath: string | null = null
@@ -28,7 +28,7 @@ export function getOrcadCliLauncherPath(): string | null {
 export async function prepareOrcadCliLauncher(): Promise<void> {
   launcherPath = null
   const installRoot = resolveOrcadInstallRoot()
-  const entry = join(installRoot, ...ORCAD_CLI_ENTRY_FILENAME.split('/'))
+  const entry = join(installRoot, ...APIMES_DAEMON_CLI_ENTRY_FILENAME.split('/'))
   // Older slots and source-only runs may lack the CLI.
   if (!existsSync(entry)) {
     return
@@ -74,7 +74,7 @@ async function prepareWindowsLauncher(
   userDataPath: string,
   binDir: string
 ): Promise<string | null> {
-  const source = join(installRoot, ...ORCAD_WINDOWS_CLI_LAUNCHER_FILENAME.split('/'))
+  const source = join(installRoot, ...APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME.split('/'))
   if (!existsSync(source)) {
     return null
   }
@@ -91,7 +91,7 @@ async function prepareWindowsLauncher(
       writeFileAtomically(path, binary)
     }
   }
-  const configPath = join(binDir, ORCAD_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME)
+  const configPath = join(binDir, APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME)
   const config = buildWindowsCliLauncherConfig(process.execPath, entry, userDataPath)
   if ((await readFile(configPath, 'utf8').catch(() => null)) !== config) {
     writeFileAtomically(configPath, config)

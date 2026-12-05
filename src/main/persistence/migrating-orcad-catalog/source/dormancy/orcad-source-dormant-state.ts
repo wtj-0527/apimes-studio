@@ -24,7 +24,7 @@ import { inspectOrcadSourceWorktreeMetadata } from '../worktrees/orcad-source-wo
 import { compareKeys } from '../catalog/orcad-source-key-order'
 import { assertNoCrossStoreLinkedWorkspaceInMove } from '../../../../../shared/worktree/lineage/cross-store-lineage-move-refusal'
 
-export const ORCAD_MIGRATION_TRANSFERRED_DORMANT_KINDS = [
+export const APIMES_DAEMON_MIGRATION_TRANSFERRED_DORMANT_KINDS = [
   'worktree-metadata',
   'worktree-lineage',
   'workspace-lineage',
@@ -38,7 +38,7 @@ export const ORCAD_MIGRATION_TRANSFERRED_DORMANT_KINDS = [
   'saved-port-forward'
 ] as const satisfies readonly OrcadMigrationDependencyKind[]
 
-type TransferredDormantKind = (typeof ORCAD_MIGRATION_TRANSFERRED_DORMANT_KINDS)[number]
+type TransferredDormantKind = (typeof APIMES_DAEMON_MIGRATION_TRANSFERRED_DORMANT_KINDS)[number]
 
 export type OrcadMigrationSourceDormantInspection = {
   payload: OrcadMigrationDormantStatePayload
@@ -214,7 +214,7 @@ export function collectOrcadMigrationSourceDormantState(
   blockedCounts['workspace-session'] = blockedSessionItems.length
   if (leaveBehind) {
     // These rows are excluded already; saved port conflicts are checked by the server.
-    for (const kind of ORCAD_MIGRATION_TRANSFERRED_DORMANT_KINDS) {
+    for (const kind of APIMES_DAEMON_MIGRATION_TRANSFERRED_DORMANT_KINDS) {
       if (
         kind !== 'workspace-session' &&
         kind !== 'saved-port-forward' &&

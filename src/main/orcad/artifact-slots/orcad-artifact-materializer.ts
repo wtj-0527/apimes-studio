@@ -5,13 +5,13 @@ import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import {
-  ORCAD_MOBILE_WEB_DIR,
-  ORCAD_MOBILE_WEB_MANIFEST,
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR,
-  ORCAD_VERSION_FILENAME,
+  APIMES_DAEMON_MOBILE_WEB_DIR,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_VERSION_FILENAME,
   compareCodeUnits,
   isOrcadMobileWebAssetPath
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
@@ -143,7 +143,9 @@ export async function assembleOrcadArtifact(args: {
         await chmod(destination, 0o755)
       }
     }
-    await writeFile(join(stagingDir, ORCAD_VERSION_FILENAME), `${fullVersion}\n`, { mode: 0o600 })
+    await writeFile(join(stagingDir, APIMES_DAEMON_VERSION_FILENAME), `${fullVersion}\n`, {
+      mode: 0o600
+    })
     if (!(await isCompleteArtifact(stagingDir, fullVersion, sources, sourceHashes))) {
       throw new Error('Orcad artifact sources changed while copying')
     }
@@ -168,9 +170,9 @@ export async function assembleOrcadArtifact(args: {
 
 /** Read asset names from the verified template manifest without extra WSL-wake file reads. */
 function templateMobileWebAssets(manifest: OrcadTemplateManifest): string[] {
-  const prefix = `${ORCAD_MOBILE_WEB_DIR}/`
+  const prefix = `${APIMES_DAEMON_MOBILE_WEB_DIR}/`
   const assets = Object.keys(manifest.commonSha256).filter(
-    (filename) => filename.startsWith(prefix) && filename !== ORCAD_MOBILE_WEB_MANIFEST
+    (filename) => filename.startsWith(prefix) && filename !== APIMES_DAEMON_MOBILE_WEB_MANIFEST
   )
   // Asset names become slot copy destinations; reject paths that escape.
   const unsafe = assets.find(
@@ -184,7 +186,7 @@ function templateMobileWebAssets(manifest: OrcadTemplateManifest): string[] {
 
 async function readTemplateManifest(templateDir: string): Promise<OrcadTemplateManifest> {
   return OrcadTemplateManifestSchema.parse(
-    JSON.parse(await readFile(join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME), 'utf8'))
+    JSON.parse(await readFile(join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME), 'utf8'))
   )
 }
 
@@ -193,8 +195,11 @@ async function verifyTemplateMarkers(
   target: NodeRuntimeTarget,
   manifest: OrcadTemplateManifest
 ): Promise<void> {
-  const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
-  if ((await readFile(join(targetDir, ORCAD_SERVER_TARGET_FILENAME), 'utf8')).trim() !== target) {
+  const targetDir = join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target)
+  if (
+    (await readFile(join(targetDir, APIMES_DAEMON_SERVER_TARGET_FILENAME), 'utf8')).trim() !==
+    target
+  ) {
     throw new Error(`Packaged orcad template target identity does not match ${target}`)
   }
   if (isStandaloneBunTemplateManifest(manifest)) {
@@ -202,7 +207,7 @@ async function verifyTemplateMarkers(
   }
   // Match this client’s runtime pin: it is the runtime the client will upload.
   const runtimeReference = await readFile(
-    join(targetDir, ORCAD_NODE_RUNTIME_MARKER_FILENAME),
+    join(targetDir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME),
     'utf8'
   )
   if (runtimeReference.trim() !== pinnedNodeRuntimeAsset(target).executableSha256) {
@@ -212,8 +217,8 @@ async function verifyTemplateMarkers(
 
 export function getOrcadTemplateCandidates(): string[] {
   const candidates: string[] = []
-  if (process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH) {
-    candidates.push(process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH)
+  if (process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH) {
+    candidates.push(process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH)
   }
   if (process.resourcesPath) {
     candidates.push(join(process.resourcesPath, 'orcad-template'))

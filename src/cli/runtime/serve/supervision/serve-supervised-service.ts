@@ -1,5 +1,5 @@
 import { SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE } from '../../../../shared/app-lifecycle/launch/single-instance-exit-code'
-import { ORCAD_EXIT_TERMINALS_NOT_DURABLE } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
+import { APIMES_DAEMON_EXIT_TERMINALS_NOT_DURABLE } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 import { orcadStaleLockReclaimCommand } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import {
   brakeForBuild,
@@ -279,7 +279,7 @@ export async function superviseServeService(options: SupervisedServeOptions): Pr
           continue
         }
         failure =
-          code === ORCAD_EXIT_TERMINALS_NOT_DURABLE
+          code === APIMES_DAEMON_EXIT_TERMINALS_NOT_DURABLE
             ? `exited with code ${code}: the terminal daemon did not start, and terminals outside it would not survive a restart (orcad's log above has the cause)`
             : `exited with code ${code}`
       } else {

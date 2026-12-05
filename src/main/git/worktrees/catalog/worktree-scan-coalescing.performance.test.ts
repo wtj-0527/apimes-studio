@@ -273,7 +273,7 @@ describe('worktree scan coalescing & catalog head-patching contract', () => {
               { worktreePath: repo.path, head, branch: `refs/heads/move-${i}` },
               // A spare checkout's tip refresh moves a hidden row the catalog never lists.
               {
-                worktreePath: `/repos/.orca-preparing/123-11111111-1111-4111-8111-11111111111${i % 10}`,
+                worktreePath: `/repos/.apimes-studio-preparing/123-11111111-1111-4111-8111-11111111111${i % 10}`,
                 head,
                 branch: null
               }

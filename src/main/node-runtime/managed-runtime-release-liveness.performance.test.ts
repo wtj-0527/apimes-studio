@@ -34,7 +34,7 @@ vi.mock('node:fs/promises', async (original) => {
     ...fs,
     // Liveness reads text only.
     readFile: async (path: string, encoding: BufferEncoding) => {
-      if (path.includes('.orca-users')) {
+      if (path.includes('.apimes-studio-users')) {
         reads.records += 1
       }
       return fs.readFile(path, encoding)

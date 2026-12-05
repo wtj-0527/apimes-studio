@@ -4,8 +4,8 @@ import { tmpdir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  ORCAD_WSL_HOLDER_BLOCKED_FILENAME,
-  ORCAD_WSL_HOLDER_RELEASE_FILENAME
+  APIMES_DAEMON_WSL_HOLDER_BLOCKED_FILENAME,
+  APIMES_DAEMON_WSL_HOLDER_RELEASE_FILENAME
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
 import { buildWslDistroHolderScript, WSL_DISTRO_HOLDER_MARKER } from './wsl-distro-holder-command'
 
@@ -46,7 +46,7 @@ function fakeProcess(pid: number, fields: { name: string; ppid?: number; uid?: n
   )
 }
 
-const blockedPath = (): string => join(home, '.orca', ORCAD_WSL_HOLDER_BLOCKED_FILENAME)
+const blockedPath = (): string => join(home, '.orca', APIMES_DAEMON_WSL_HOLDER_BLOCKED_FILENAME)
 const readBlocked = (): string =>
   existsSync(blockedPath()) ? readFileSync(blockedPath(), 'utf8') : ''
 
@@ -67,7 +67,7 @@ async function holderWithRequest(): Promise<{ exited: Promise<number | null> }> 
   await expect.poll(() => existsSync(started), { timeout: RELEASE_BOUND_MS }).toBe(false)
   const orcad = spawn('/bin/sh', ['-c', 'exit 0'], { stdio: 'ignore' })
   await new Promise((resolve) => orcad.once('exit', resolve))
-  writeFileSync(join(home, '.orca', ORCAD_WSL_HOLDER_RELEASE_FILENAME), `${orcad.pid}\n`)
+  writeFileSync(join(home, '.orca', APIMES_DAEMON_WSL_HOLDER_RELEASE_FILENAME), `${orcad.pid}\n`)
   return { exited }
 }
 

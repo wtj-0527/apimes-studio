@@ -6,7 +6,7 @@ import type { OrcadDaemonRetirementVerdict } from './orcad-stop-request'
 import type { SshManagedServerLinkedProject } from '../ssh/ssh-types'
 import type { OrcadStaleLockEvidence } from './orcad-stale-lock-reclaim'
 
-export const ORCAD_MANAGED_REMOTE_PORT = 6_768
+export const APIMES_DAEMON_MANAGED_REMOTE_PORT = 6_768
 
 /** Refused because terminals are, or may be, still running on the host. */
 export type OrcadManagedRefusal = {
@@ -28,17 +28,17 @@ export type OrcadManagedDeferral = {
 }
 
 /** The one deferral Update anyway may pass: counted terminals the daemon carries across. */
-export const ORCAD_UPDATE_TERMINALS_RUNNING_CODE = 'orcad_update_terminals_running'
+export const APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE = 'orcad_update_terminals_running'
 
 /** Deferrals over a census no daemon answered; force passes them only once the candidate proves no daemon is running. */
-const ORCAD_UPDATE_UNCOUNTED_TERMINALS_CODES: ReadonlySet<string> = new Set([
+const APIMES_DAEMON_UPDATE_UNCOUNTED_TERMINALS_CODES: ReadonlySet<string> = new Set([
   'orcad_update_terminal_census_unavailable',
   'orcad_update_daemon_protocol_unverifiable'
 ])
 
 /** Forcing these may end terminals the server runs itself, so the user confirms that first. */
 export function isOrcadUncountedTerminalsDeferral(code: string): boolean {
-  return ORCAD_UPDATE_UNCOUNTED_TERMINALS_CODES.has(code)
+  return APIMES_DAEMON_UPDATE_UNCOUNTED_TERMINALS_CODES.has(code)
 }
 
 /** The confirmation an Update anyway needs after a deferred update, or null when force cannot pass it. */
@@ -48,7 +48,7 @@ export function orcadUpdateAnywayConfirmation(
   if (result.outcome !== 'deferred' || !('code' in result) || result.forceable !== true) {
     return null
   }
-  if (result.code === ORCAD_UPDATE_TERMINALS_RUNNING_CODE) {
+  if (result.code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE) {
     return 'counted'
   }
   return isOrcadUncountedTerminalsDeferral(result.code) ? 'uncounted' : null
@@ -79,7 +79,7 @@ export type OrcadManagedRollbackResult =
   | { outcome: 'refused' | 'failed'; code: string; reason: string }
 
 /** A recovery that needs the operator to accept restoring a snapshot over changed state. */
-export const ORCAD_RECOVERY_CHANGED_STATE_CODE = 'orcad_recovery_changed_state'
+export const APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE = 'orcad_recovery_changed_state'
 
 export type OrcadManagedRecoveryResult =
   | { outcome: 'none' }

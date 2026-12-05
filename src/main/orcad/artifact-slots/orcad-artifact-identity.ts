@@ -4,9 +4,9 @@ import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import {
-  ORCAD_MOBILE_WEB_MANIFEST,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_VERSION,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_VERSION,
   orcadArtifactFilenames,
   orcadMobileWebAssetFilenames
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
@@ -26,7 +26,7 @@ export async function readOrcadArtifactIdentity(directory: string): Promise<stri
       hash.update(chunk)
     }
   }
-  return `${ORCAD_VERSION}+${hash.digest('hex').slice(0, 12)}`
+  return `${APIMES_DAEMON_VERSION}+${hash.digest('hex').slice(0, 12)}`
 }
 
 /** The installed files the artifact identity covers, in the build's order. */
@@ -39,12 +39,14 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
   const standaloneBin = orcadStandaloneExecutable(process.platform)
   if (await pathExists(standaloneBin)) {
     if (
-      (await pathExists(ORCAD_SERVER_TARGET_FILENAME)) &&
-      (await pathExists(ORCAD_MOBILE_WEB_MANIFEST))
+      (await pathExists(APIMES_DAEMON_SERVER_TARGET_FILENAME)) &&
+      (await pathExists(APIMES_DAEMON_MOBILE_WEB_MANIFEST))
     ) {
       const target = z
         .enum([...SERVER_TARGETS, ...COMPAT_SERVER_TARGETS])
-        .parse((await readFile(join(directory, ORCAD_SERVER_TARGET_FILENAME), 'utf8')).trim())
+        .parse(
+          (await readFile(join(directory, APIMES_DAEMON_SERVER_TARGET_FILENAME), 'utf8')).trim()
+        )
       const platform = target.startsWith('win32-')
         ? 'win32'
         : target.startsWith('darwin-')
@@ -58,7 +60,7 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
       const filenames = orcadStandaloneArtifactFilenames(
         target,
         orcadMobileWebAssetFilenames(
-          await readFile(join(directory, ORCAD_MOBILE_WEB_MANIFEST), 'utf8')
+          await readFile(join(directory, APIMES_DAEMON_MOBILE_WEB_MANIFEST), 'utf8')
         )
       )
       if (await pathExists(browser)) {
@@ -77,7 +79,7 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
   }
   const target = z
     .enum([...SERVER_TARGETS, ...COMPAT_SERVER_TARGETS])
-    .parse((await readFile(join(directory, ORCAD_SERVER_TARGET_FILENAME), 'utf8')).trim())
+    .parse((await readFile(join(directory, APIMES_DAEMON_SERVER_TARGET_FILENAME), 'utf8')).trim())
   const platform = target.startsWith('win32-')
     ? 'win32'
     : target.startsWith('darwin-')
@@ -90,7 +92,9 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
   )
   const filenames = orcadArtifactFilenames(
     target,
-    orcadMobileWebAssetFilenames(await readFile(join(directory, ORCAD_MOBILE_WEB_MANIFEST), 'utf8'))
+    orcadMobileWebAssetFilenames(
+      await readFile(join(directory, APIMES_DAEMON_MOBILE_WEB_MANIFEST), 'utf8')
+    )
   )
   if (existsSync(join(directory, browser))) {
     filenames.push(browser)

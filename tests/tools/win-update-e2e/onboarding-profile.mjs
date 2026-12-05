@@ -52,5 +52,8 @@ export function buildFreshProfile({ repo = null } = {}) {
 /** Write a fresh profile into a userData dir before the FIRST launch only. */
 export function seedFreshProfile(userDataDir, profile) {
   mkdirSync(userDataDir, { recursive: true })
-  writeFileSync(path.join(userDataDir, 'orca-data.json'), `${JSON.stringify(profile, null, 2)}\n`)
+  writeFileSync(
+    path.join(userDataDir, 'apimes-studio-data.json'),
+    `${JSON.stringify(profile, null, 2)}\n`
+  )
 }

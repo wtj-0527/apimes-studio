@@ -42,7 +42,7 @@ afterEach(() => {
 function makeHistoryFile(): string {
   const dir = mkdtempSync(join(tmpdir(), 'orca-worktree-history-'))
   roots.push(dir)
-  return join(dir, 'orca-usage-worktree-history.json')
+  return join(dir, 'apimes-studio-usage-worktree-history.json')
 }
 
 describe('UsageWorktreeHistory', () => {

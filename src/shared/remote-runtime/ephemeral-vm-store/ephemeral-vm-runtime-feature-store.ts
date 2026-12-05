@@ -14,7 +14,7 @@ import {
   type EphemeralVmRuntimeRecord
 } from './ephemeral-vm-runtimes'
 
-const EPHEMERAL_VM_RUNTIME_FEATURES_FILE = 'orca-ephemeral-vm-runtime-features.json'
+const EPHEMERAL_VM_RUNTIME_FEATURES_FILE = 'apimes-studio-ephemeral-vm-runtime-features.json'
 export const MAX_EPHEMERAL_VM_RUNTIME_FEATURE_STORE_FILE_BYTES = 1024 * 1024
 
 const EphemeralVmRuntimeFeatureEntrySchema = lazyZodSchema(() =>

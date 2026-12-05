@@ -1,8 +1,8 @@
 // orcad stopped idle, not crashed: a desktop leaves it down until the user needs it (#46567).
 
 /** Sent after admission is fenced with no counted request in flight: nothing unanswered ran. */
-export const ORCAD_IDLE_STOP_CLOSE_CODE = 4410
-export const ORCAD_IDLE_STOP_CLOSE_REASON = 'orcad stopped idle'
+export const APIMES_DAEMON_IDLE_STOP_CLOSE_CODE = 4410
+export const APIMES_DAEMON_IDLE_STOP_CLOSE_REASON = 'orcad stopped idle'
 
 /** A request refused, undispatched, because its host stopped idle (or is stopping). */
 export const RUNTIME_IDLE_STOPPED_ERROR_CODE = 'runtime_idle_stopped'

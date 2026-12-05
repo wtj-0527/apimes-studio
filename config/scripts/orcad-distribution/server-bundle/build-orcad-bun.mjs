@@ -21,24 +21,24 @@ import process from 'node:process'
 import { build } from 'esbuild'
 import {
   buildOrcadCli,
-  ORCAD_BUNDLE_PLUGINS,
-  ORCAD_CHILD_ENTRY_POINTS,
-  ORCAD_COMMONJS_MODULE_OPTIONS,
-  ORCAD_ENTRY_POINT,
-  ORCAD_EXTERNAL_MODULES,
-  ORCAD_SERVER_BUILD_TARGET,
+  APIMES_DAEMON_BUNDLE_PLUGINS,
+  APIMES_DAEMON_CHILD_ENTRY_POINTS,
+  APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+  APIMES_DAEMON_ENTRY_POINT,
+  APIMES_DAEMON_EXTERNAL_MODULES,
+  APIMES_DAEMON_SERVER_BUILD_TARGET,
   orcadChildOutputFilename
 } from './orcad-entry-build.mjs'
 import {
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_CLI_PACKAGE_FILENAME,
-  ORCAD_COMPUTER_USE_RUNTIME_ARTIFACTS,
-  ORCAD_EMOJI_SHORTCODE_DATASET,
-  ORCAD_MOBILE_WEB_MANIFEST,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_VERSION,
-  ORCAD_VERSION_FILENAME,
-  ORCAD_WINDOWS_CLI_LAUNCHER_FILENAME,
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+  APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS,
+  APIMES_DAEMON_EMOJI_SHORTCODE_DATASET,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_VERSION,
+  APIMES_DAEMON_VERSION_FILENAME,
+  APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME,
   orcadRipgrepArtifact
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { computeOrcadFullVersion } from './orcad-artifact-version.mjs'
@@ -65,16 +65,16 @@ const SERVER_TARGET_TO_BUN_TARGET = {
   'win32-x64': 'bun-windows-x64'
 }
 
-const rawTarget = argValue('--target') ?? process.env.ORCAD_BUN_TARGET ?? null
+const rawTarget = argValue('--target') ?? process.env.APIMES_DAEMON_BUN_TARGET ?? null
 const bunTarget = rawTarget ? (SERVER_TARGET_TO_BUN_TARGET[rawTarget] ?? rawTarget) : null
-const enableAot = argv.includes('--aot') || process.env.ORCAD_BUN_AOT === '1'
+const enableAot = argv.includes('--aot') || process.env.APIMES_DAEMON_BUN_AOT === '1'
 const allowAotCodeFromDisk =
   argv.includes('--aot-allow-code-from-disk') ||
-  process.env.ORCAD_BUN_AOT_ALLOW_CODE_FROM_DISK === '1'
+  process.env.APIMES_DAEMON_BUN_AOT_ALLOW_CODE_FROM_DISK === '1'
 const outDir = resolve(
   argValue('--out-dir') ??
     argValue('--out') ??
-    process.env.ORCAD_BUN_OUT_DIR ??
+    process.env.APIMES_DAEMON_BUN_OUT_DIR ??
     join(ROOT, 'out', 'orcad-bun')
 )
 const shouldSmoke = argv.includes('--smoke')
@@ -93,7 +93,7 @@ const orcadBinPath = join(outDir, `orcad${exeSuffix}`)
 
 function resolveRustBinary(crateName, binName) {
   const filename = `${binName}${exeSuffix}`
-  const explicitDir = process.env.ORCAD_RUST_BIN_DIR
+  const explicitDir = process.env.APIMES_DAEMON_RUST_BIN_DIR
   const candidates = [
     ...(explicitDir ? [join(explicitDir, filename)] : []),
     join(ROOT, 'native', crateName, '.build', targetArch, filename),
@@ -108,10 +108,10 @@ mkdirSync(join(outDir, 'bin'), { recursive: true })
 
 // 1. Compile the main `orcad` executable via `bun build --compile`.
 // Disable CWD `.env` and `bunfig.toml` autoloading so an untrusted working directory cannot inject preload scripts or env vars.
-const bunExternalModules = [...ORCAD_EXTERNAL_MODULES, 'cpu-features']
+const bunExternalModules = [...APIMES_DAEMON_EXTERNAL_MODULES, 'cpu-features']
 const bunArgs = [
   'build',
-  join(ROOT, ORCAD_ENTRY_POINT),
+  join(ROOT, APIMES_DAEMON_ENTRY_POINT),
   '--compile',
   '--minify',
   '--no-compile-autoload-dotenv',
@@ -141,7 +141,7 @@ for (const [crateName, binName, required] of [
   if (!source) {
     if (required) {
       throw new Error(
-        `[build-orcad-bun] Required Rust binary ${binName}${exeSuffix} not found; build native/${crateName} or set ORCAD_RUST_BIN_DIR.`
+        `[build-orcad-bun] Required Rust binary ${binName}${exeSuffix} not found; build native/${crateName} or set APIMES_DAEMON_RUST_BIN_DIR.`
       )
     }
     continue
@@ -155,30 +155,30 @@ for (const [crateName, binName, required] of [
 
 // 3. Build child worker scripts flat beside `orcad` and the bundled `orca` CLI entry.
 await Promise.all([
-  ...Object.values(ORCAD_CHILD_ENTRY_POINTS).map((entry) =>
+  ...Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS).map((entry) =>
     build({
-      ...ORCAD_COMMONJS_MODULE_OPTIONS,
+      ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
       entryPoints: [join(ROOT, entry)],
       bundle: true,
       platform: 'node',
-      target: ORCAD_SERVER_BUILD_TARGET,
+      target: APIMES_DAEMON_SERVER_BUILD_TARGET,
       format: 'cjs',
       outfile: join(outDir, orcadChildOutputFilename(entry)),
-      external: ORCAD_EXTERNAL_MODULES,
-      plugins: ORCAD_BUNDLE_PLUGINS,
+      external: APIMES_DAEMON_EXTERNAL_MODULES,
+      plugins: APIMES_DAEMON_BUNDLE_PLUGINS,
       minify: true,
       sourcemap: false,
       define: {
-        ...ORCAD_COMMONJS_MODULE_OPTIONS.define,
+        ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS.define,
         'process.env.NODE_ENV': '"production"'
       },
       logLevel: 'error'
     })
   ),
-  buildOrcadCli(join(outDir, ORCAD_CLI_ENTRY_FILENAME))
+  buildOrcadCli(join(outDir, APIMES_DAEMON_CLI_ENTRY_FILENAME))
 ])
 const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-const cliPackagePath = join(outDir, ORCAD_CLI_PACKAGE_FILENAME)
+const cliPackagePath = join(outDir, APIMES_DAEMON_CLI_PACKAGE_FILENAME)
 mkdirSync(dirname(cliPackagePath), { recursive: true })
 writeFileSync(
   cliPackagePath,
@@ -188,7 +188,7 @@ const serverTarget =
   targetPlatform === 'linux'
     ? `${buildTargetKey}-${bunTarget?.includes('musl') ? 'musl' : 'glibc'}`
     : buildTargetKey
-writeFileSync(join(outDir, ORCAD_SERVER_TARGET_FILENAME), `${serverTarget}\n`)
+writeFileSync(join(outDir, APIMES_DAEMON_SERVER_TARGET_FILENAME), `${serverTarget}\n`)
 
 // 3b. On Windows targets, stage N-API addons (`windows-process-tree.node`, `windows-security.node`) and `bin/orca.exe`.
 if (isWindowsTarget) {
@@ -213,14 +213,14 @@ if (isWindowsTarget) {
     join(ROOT, 'native', 'windows-cli-launcher', '.build', targetArch, 'orca.exe')
   ].find((candidate) => existsSync(candidate))
   if (winCliSrc) {
-    const winCliDest = join(outDir, ...ORCAD_WINDOWS_CLI_LAUNCHER_FILENAME.split('/'))
+    const winCliDest = join(outDir, ...APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME.split('/'))
     mkdirSync(dirname(winCliDest), { recursive: true })
     copyFileSync(winCliSrc, winCliDest)
   }
 }
 
 // 4. Stage static runtime assets (emoji shortcodes, ripgrep + licenses, computer-use runtimes, mobile-web, native-chat visuals).
-const emojiDest = join(outDir, ORCAD_EMOJI_SHORTCODE_DATASET)
+const emojiDest = join(outDir, APIMES_DAEMON_EMOJI_SHORTCODE_DATASET)
 mkdirSync(dirname(emojiDest), { recursive: true })
 copyFileSync(
   createRequire(import.meta.url).resolve('emojibase-data/en/shortcodes/emojibase.json'),
@@ -251,7 +251,7 @@ cpSync(join(ROOT, 'resources', 'licenses', 'ripgrep'), join(outDir, 'ripgrep', '
 cpSync(join(ROOT, 'resources', 'native-chat-visuals'), join(outDir, 'native-chat-visuals'), {
   recursive: true
 })
-for (const artifact of ORCAD_COMPUTER_USE_RUNTIME_ARTIFACTS) {
+for (const artifact of APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS) {
   mkdirSync(dirname(join(outDir, artifact)), { recursive: true })
   copyFileSync(join(ROOT, 'native', ...artifact.split('/')), join(outDir, ...artifact.split('/')))
 }
@@ -261,7 +261,7 @@ if (existsSync(join(ROOT, 'out', 'mobile-web', 'manifest.json'))) {
 
 // Compute `.version` after all staged assets are in place.
 let fullVersion
-if (existsSync(join(outDir, ORCAD_MOBILE_WEB_MANIFEST))) {
+if (existsSync(join(outDir, APIMES_DAEMON_MOBILE_WEB_MANIFEST))) {
   fullVersion = computeOrcadFullVersion(outDir, {
     target: serverTarget,
     agentBrowserFilename: null,
@@ -279,9 +279,9 @@ if (existsSync(join(outDir, ORCAD_MOBILE_WEB_MANIFEST))) {
       artifactHash.update(readFileSync(fullPath))
     }
   }
-  fullVersion = `${ORCAD_VERSION}+${artifactHash.digest('hex').slice(0, 12)}`
+  fullVersion = `${APIMES_DAEMON_VERSION}+${artifactHash.digest('hex').slice(0, 12)}`
 }
-writeFileSync(join(outDir, ORCAD_VERSION_FILENAME), `${fullVersion}\n`)
+writeFileSync(join(outDir, APIMES_DAEMON_VERSION_FILENAME), `${fullVersion}\n`)
 
 console.log(
   `[build-orcad-bun] Built Bun standalone orcad in ${outDir} (target=${bunTarget ?? buildTargetKey})`

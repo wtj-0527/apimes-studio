@@ -2,7 +2,7 @@ import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-type
 import type { Repo } from '../repository/repo-types'
 import type { SavedPortForward, SshRemotePtyLease } from '../remote-runtime/ssh/ssh-types'
 
-export const ORCAD_MIGRATION_DEPENDENCY_KINDS = [
+export const APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS = [
   'saved-port-forward',
   'terminal-lease',
   'terminal-recovery',
@@ -18,7 +18,7 @@ export const ORCAD_MIGRATION_DEPENDENCY_KINDS = [
   'ui-routing'
 ] as const
 
-export type OrcadMigrationDependencyKind = (typeof ORCAD_MIGRATION_DEPENDENCY_KINDS)[number]
+export type OrcadMigrationDependencyKind = (typeof APIMES_DAEMON_MIGRATION_DEPENDENCY_KINDS)[number]
 
 export type OrcadMigrationDependency = {
   kind: OrcadMigrationDependencyKind

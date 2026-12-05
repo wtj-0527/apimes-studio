@@ -1,35 +1,35 @@
 import {
-  ORCAD_FENCE_LOST_EXIT,
-  ORCAD_FENCE_LOST_MARKER,
-  ORCAD_FENCE_OWNER_FILENAME
+  APIMES_DAEMON_FENCE_LOST_EXIT,
+  APIMES_DAEMON_FENCE_LOST_MARKER,
+  APIMES_DAEMON_FENCE_OWNER_FILENAME
 } from '../activation/orcad-activation-fence-scope'
-import { ORCAD_EXITED_OWN_LOCK_QUIET_SECONDS } from './orcad-state-snapshot-members'
+import { APIMES_DAEMON_EXITED_OWN_LOCK_QUIET_SECONDS } from './orcad-state-snapshot-members'
 
-export const ORCAD_WINDOWS_FENCE_ARG = '--fence'
+export const APIMES_DAEMON_WINDOWS_FENCE_ARG = '--fence'
 
 const text = JSON.stringify
 
 /** Remove fence argv and refuse the operation unless the host still records this generation. */
-export const ORCAD_WINDOWS_FENCE_PRELUDE = `
+export const APIMES_DAEMON_WINDOWS_FENCE_PRELUDE = `
 function fenceOwner(lockDir) {
-  try { return fs.readFileSync(path.join(lockDir, ${text(ORCAD_FENCE_OWNER_FILENAME)}), 'utf8') } catch { return null }
+  try { return fs.readFileSync(path.join(lockDir, ${text(APIMES_DAEMON_FENCE_OWNER_FILENAME)}), 'utf8') } catch { return null }
 }
 // The token this op runs under; null outside a fence, so nothing refreshes a fence it does not own.
 let FENCE_TOKEN = null
 let FENCE_DIR = null
 function fencedArgv(argv) {
-  if (argv[0] !== ${text(ORCAD_WINDOWS_FENCE_ARG)}) return argv
+  if (argv[0] !== ${text(APIMES_DAEMON_WINDOWS_FENCE_ARG)}) return argv
   FENCE_DIR = argv[1]
   FENCE_TOKEN = argv[2]
   if (fenceOwner(argv[1]) !== argv[2]) {
-    process.stdout.write(${text(`${ORCAD_FENCE_LOST_MARKER}\n`)}, () => process.exit(${ORCAD_FENCE_LOST_EXIT}))
+    process.stdout.write(${text(`${APIMES_DAEMON_FENCE_LOST_MARKER}\n`)}, () => process.exit(${APIMES_DAEMON_FENCE_LOST_EXIT}))
     return ['fence-lost']
   }
   return argv.slice(3)
 }
 `
 
-export const ORCAD_WINDOWS_HOST_FENCE_OPS = `
+export const APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS = `
 Object.assign(ops, {
   'fence-lost'() {},
   'fence-check'() {
@@ -58,7 +58,7 @@ Object.assign(ops, {
   // and, with guardArg '1', no state-mutation lock exists.
   // The steal then takes the lock under its own arbitration, so nothing here writes.
   'fence-exited-owner'(lockDir, guardArg, ...tokens) {
-    const quiet = (target) => Date.now() - (lstatOrNull(target)?.mtimeMs ?? Date.now()) > ${ORCAD_EXITED_OWN_LOCK_QUIET_SECONDS * 1000}
+    const quiet = (target) => Date.now() - (lstatOrNull(target)?.mtimeMs ?? Date.now()) > ${APIMES_DAEMON_EXITED_OWN_LOCK_QUIET_SECONDS * 1000}
     const token = fenceOwner(lockDir)
     if (!tokens.includes(token) || !quiet(lockDir)) return answer('KEPT')
     // Any mutation lock refuses, as the steal does: it can only take an absent one.

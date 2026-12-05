@@ -6,11 +6,11 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 import {
-  ORCAD_PID_FILENAME,
-  ORCAD_PID_MACHINE_FILENAME,
-  ORCAD_READINESS_FILENAME,
-  ORCAD_READINESS_MAX_BYTES,
-  ORCAD_LAUNCH_MACHINE_COMMAND,
+  APIMES_DAEMON_PID_FILENAME,
+  APIMES_DAEMON_PID_MACHINE_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
+  APIMES_DAEMON_LAUNCH_MACHINE_COMMAND,
   POSIX_NO_SUCH_PROCESS_CASE
 } from './orcad-remote-host-support'
 import {
@@ -22,27 +22,31 @@ import {
   orcadWindowsSlotOpCommand,
   readOrcadWindowsEncodedAnswer
 } from './orcad-remote-windows-node'
-import { ORCAD_WINDOWS_READINESS_MARKER } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_WINDOWS_READINESS_MARKER } from '../host-state/orcad-windows-host-script'
 
 // Stay below the 30-second exec timeout so waits can answer before channel expiry.
-export const ORCAD_READINESS_WAIT_MAX_SECONDS = 20
+export const APIMES_DAEMON_READINESS_WAIT_MAX_SECONDS = 20
 
-const ORCAD_LAUNCH_EXITED_MARKER = 'ORCAD_LAUNCH_EXITED'
+const APIMES_DAEMON_LAUNCH_EXITED_MARKER = 'APIMES_DAEMON_LAUNCH_EXITED'
 
 function posixReadinessWaitCommand(
   host: RemoteHostPlatform,
   remoteInstallDir: string,
   waitSeconds: number
 ): string {
-  const file = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_READINESS_FILENAME))
-  const read = `head -c ${ORCAD_READINESS_MAX_BYTES + 1} ${file} 2>/dev/null`
-  const pidFile = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_PID_FILENAME))
+  const file = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_READINESS_FILENAME)
+  )
+  const read = `head -c ${APIMES_DAEMON_READINESS_MAX_BYTES + 1} ${file} 2>/dev/null`
+  const pidFile = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
+  )
   const pidMachine = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_PID_MACHINE_FILENAME)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_MACHINE_FILENAME)
   )
   return [
     // Fail early only on proven exit from the launching machine; shared homes and unverified PIDs must keep waiting.
-    `orcad_launch_here() { orcad_recorded=$(cat ${pidMachine} 2>/dev/null) && [ -n "$orcad_recorded" ] && [ "$orcad_recorded" = "$(${ORCAD_LAUNCH_MACHINE_COMMAND} 2>/dev/null)" ]; };`,
+    `orcad_launch_here() { orcad_recorded=$(cat ${pidMachine} 2>/dev/null) && [ -n "$orcad_recorded" ] && [ "$orcad_recorded" = "$(${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND} 2>/dev/null)" ]; };`,
     `orcad_launch_exited() { orcad_launch_here || return 1; pid=$(cat ${pidFile} 2>/dev/null); case "$pid" in "" | *[!0-9]*) return 1;; esac;`,
     `probe_error=$(LC_ALL=C kill -0 "$pid" 2>&1) || { case "$probe_error" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 0;; esac; return 1; };`,
     'case "$(ps -o stat= -p "$pid" 2>/dev/null)" in Z*) return 0;; esac; return 1; };',
@@ -55,8 +59,8 @@ function posixReadinessWaitCommand(
     `while :; do if [ -s ${file} ] || [ $((orcad_readiness_polls % orcad_readiness_full_every)) -eq 0 ]; then`,
     '[ "$(date +%s)" -lt "$orcad_readiness_wait_end" ] || break;',
     `[ "$(${read} | wc -l)" -gt 0 ] && break;`,
-    `[ "$(${read} | wc -c)" -gt ${ORCAD_READINESS_MAX_BYTES} ] && break;`,
-    `orcad_launch_exited && { echo ${ORCAD_LAUNCH_EXITED_MARKER}; break; };`,
+    `[ "$(${read} | wc -c)" -gt ${APIMES_DAEMON_READINESS_MAX_BYTES} ] && break;`,
+    `orcad_launch_exited && { echo ${APIMES_DAEMON_LAUNCH_EXITED_MARKER}; break; };`,
     'fi; orcad_readiness_polls=$((orcad_readiness_polls + 1)); sleep "$orcad_readiness_wait_step"; done;',
     `${read} || true`
   ].join(' ')
@@ -67,13 +71,16 @@ export function orcadReadinessWaitCommand(
   remoteInstallDir: string,
   waitSeconds: number
 ): string {
-  const seconds = Math.max(0, Math.min(ORCAD_READINESS_WAIT_MAX_SECONDS, Math.ceil(waitSeconds)))
+  const seconds = Math.max(
+    0,
+    Math.min(APIMES_DAEMON_READINESS_WAIT_MAX_SECONDS, Math.ceil(waitSeconds))
+  )
   if (!isWindowsRemoteHost(host)) {
     return posixReadinessWaitCommand(host, remoteInstallDir, seconds)
   }
   return orcadWindowsSlotOpCommand(host, remoteInstallDir, 'readiness-wait', [
-    joinRemotePath(host, remoteInstallDir, ORCAD_READINESS_FILENAME),
-    String(ORCAD_READINESS_MAX_BYTES),
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_READINESS_FILENAME),
+    String(APIMES_DAEMON_READINESS_MAX_BYTES),
     String(seconds)
   ])
 }
@@ -84,18 +91,18 @@ export function parseOrcadReadinessWaitOutput(
 ): OrcadReadinessParse {
   return parseOrcadReadinessOutput(
     isWindowsRemoteHost(host)
-      ? (readOrcadWindowsEncodedAnswer(output, ORCAD_WINDOWS_READINESS_MARKER) ?? '')
+      ? (readOrcadWindowsEncodedAnswer(output, APIMES_DAEMON_WINDOWS_READINESS_MARKER) ?? '')
       : withoutLaunchExitedMarker(output)
   )
 }
 
 export function orcadLaunchExitedDuringWait(host: RemoteHostPlatform, output: string): boolean {
-  return !isWindowsRemoteHost(host) && output.startsWith(`${ORCAD_LAUNCH_EXITED_MARKER}\n`)
+  return !isWindowsRemoteHost(host) && output.startsWith(`${APIMES_DAEMON_LAUNCH_EXITED_MARKER}\n`)
 }
 
 function withoutLaunchExitedMarker(output: string): string {
-  return output.startsWith(`${ORCAD_LAUNCH_EXITED_MARKER}\n`)
-    ? output.slice(ORCAD_LAUNCH_EXITED_MARKER.length + 1)
+  return output.startsWith(`${APIMES_DAEMON_LAUNCH_EXITED_MARKER}\n`)
+    ? output.slice(APIMES_DAEMON_LAUNCH_EXITED_MARKER.length + 1)
     : output
 }
 

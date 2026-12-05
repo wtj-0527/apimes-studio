@@ -12,13 +12,13 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import {
-  ORCAD_NODE_PTY_DIR,
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_PROVIDER_EXEC_FILENAME,
-  ORCAD_PROVIDER_EXEC_SLOT_FILE,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_NODE_PTY_DIR,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
+  APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
   isOrcadExecutableArtifact,
   orcadNodePtySlotFiles,
   orcadTemplateCommonFilenames,
@@ -32,10 +32,10 @@ import { orcadAgentBrowserNativeName } from '../../../../src/shared/remote-runti
 import {
   COMPAT_SERVER_TARGET_BASES,
   COMPAT_SERVER_TARGETS,
-  ORCAD_TEMPLATE_TARGETS,
+  APIMES_DAEMON_TEMPLATE_TARGETS,
   pinnedNodeRuntimeAsset
 } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
-import { ORCAD_PREBUILDS_DIR } from '../prebuilds/build-orcad-prebuilds.mjs'
+import { APIMES_DAEMON_PREBUILDS_DIR } from '../prebuilds/build-orcad-prebuilds.mjs'
 import {
   COMPAT_SLOT_ADDONS,
   findCompatAddonGaps,
@@ -65,14 +65,16 @@ function sha256(path) {
 
 const isStandaloneBunMode =
   process.argv.includes('--standalone-bun') ||
-  process.env.APIMES_STUDIO_ORCAD_STANDALONE_BUN === '1'
+  process.env.APIMES_STUDIO_DAEMON_STANDALONE_BUN === '1'
 
 function prebuiltSlotsDir() {
   const index = process.argv.indexOf('--prebuilt-slots-dir')
   if (index !== -1 && process.argv[index + 1]) {
     return resolve(process.argv[index + 1])
   }
-  return process.env.ORCAD_PREBUILT_SLOTS_DIR ? resolve(process.env.ORCAD_PREBUILT_SLOTS_DIR) : null
+  return process.env.APIMES_DAEMON_PREBUILT_SLOTS_DIR
+    ? resolve(process.env.APIMES_DAEMON_PREBUILT_SLOTS_DIR)
+    : null
 }
 
 /** One full package per target; Node mode needs out/orcad-prebuilds, standalone Bun mode compiles via Bun or reuses prebuilt slots. */
@@ -100,8 +102,11 @@ async function buildTargetPackage(target) {
     ],
     cwd: root,
     // Desktop template omits optional ~10MB browsers per target; packaging references the app's own copy instead.
-    // A checkout has no app copy, so ORCAD_OMIT_AGENT_BROWSER=0 keeps drivers for local Chromium serve.
-    env: { ...process.env, ORCAD_OMIT_AGENT_BROWSER: process.env.ORCAD_OMIT_AGENT_BROWSER ?? '1' },
+    // A checkout has no app copy, so APIMES_DAEMON_OMIT_AGENT_BROWSER=0 keeps drivers for local Chromium serve.
+    env: {
+      ...process.env,
+      APIMES_DAEMON_OMIT_AGENT_BROWSER: process.env.APIMES_DAEMON_OMIT_AGENT_BROWSER ?? '1'
+    },
     stdio: 'inherit',
     timeoutMs: null
   })
@@ -134,7 +139,7 @@ async function buildTargetPackagesInParallel(targets, concurrency = 4) {
 }
 
 function stageTarget(target, packageDir) {
-  const destination = join(outputDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
+  const destination = join(outputDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target)
   const files = {}
   const targetFilenames = isStandaloneBunMode
     ? orcadStandaloneTemplateTargetFilenames(target)
@@ -162,13 +167,13 @@ function stageTarget(target, packageDir) {
 export function requestedTemplateTargets(argv = process.argv) {
   const index = argv.indexOf('--targets')
   if (index === -1) {
-    return ORCAD_TEMPLATE_TARGETS
+    return APIMES_DAEMON_TEMPLATE_TARGETS
   }
   const targets = (argv[index + 1] ?? '').split(',').filter(Boolean)
-  const unknown = targets.filter((target) => !ORCAD_TEMPLATE_TARGETS.includes(target))
+  const unknown = targets.filter((target) => !APIMES_DAEMON_TEMPLATE_TARGETS.includes(target))
   if (targets.length === 0 || unknown.length > 0) {
     throw new Error(
-      `--targets needs a comma-separated subset of ${ORCAD_TEMPLATE_TARGETS.join(',')}; got ${argv[index + 1] ?? 'nothing'}`
+      `--targets needs a comma-separated subset of ${APIMES_DAEMON_TEMPLATE_TARGETS.join(',')}; got ${argv[index + 1] ?? 'nothing'}`
     )
   }
   return [...new Set(targets)]
@@ -176,28 +181,30 @@ export function requestedTemplateTargets(argv = process.argv) {
 
 // Compat target reuses base package with slot addons/runtime marker swapped; omit missing slots so rung B reports unavailable.
 function stageCompatTarget(compat, basePackageDir) {
-  const problems = findSlotProblems(readManifest(ORCAD_PREBUILDS_DIR), ORCAD_PREBUILDS_DIR, [
-    compat
-  ])
+  const problems = findSlotProblems(
+    readManifest(APIMES_DAEMON_PREBUILDS_DIR),
+    APIMES_DAEMON_PREBUILDS_DIR,
+    [compat]
+  )
   if (problems.length > 0) {
     process.stdout.write(
       `[build-orcad-template] skipping compat target ${compat}: ${problems.join('; ')}\n`
     )
     return null
   }
-  const destination = join(outputDir, ORCAD_TEMPLATE_TARGETS_DIR, compat)
+  const destination = join(outputDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, compat)
   const slotFiles = new Map([
     ...orcadNodePtySlotFiles(compat).map((file) => [
-      `${ORCAD_NODE_PTY_DIR}/build/Release/${file}`,
-      join(ORCAD_PREBUILDS_DIR, compat, ...file.split('/'))
+      `${APIMES_DAEMON_NODE_PTY_DIR}/build/Release/${file}`,
+      join(APIMES_DAEMON_PREBUILDS_DIR, compat, ...file.split('/'))
     ]),
     ...Object.entries(COMPAT_SLOT_ADDONS).map(([file, shipped]) => [
       shipped,
-      join(ORCAD_PREBUILDS_DIR, compat, ...file.split('/'))
+      join(APIMES_DAEMON_PREBUILDS_DIR, compat, ...file.split('/'))
     ]),
     [
-      ORCAD_PROVIDER_EXEC_FILENAME,
-      join(ORCAD_PREBUILDS_DIR, compat, ...ORCAD_PROVIDER_EXEC_SLOT_FILE.split('/'))
+      APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
+      join(APIMES_DAEMON_PREBUILDS_DIR, compat, ...APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE.split('/'))
     ]
   ])
   // Why fatal: the base binary would pass every check here and fail only on a compat host.
@@ -208,10 +215,10 @@ function stageCompatTarget(compat, basePackageDir) {
   const files = {}
   for (const filename of orcadTemplateTargetFilenames(compat)) {
     const staged = join(destination, ...filename.split('/'))
-    if (filename === ORCAD_SERVER_TARGET_FILENAME) {
+    if (filename === APIMES_DAEMON_SERVER_TARGET_FILENAME) {
       mkdirSync(dirname(staged), { recursive: true })
       writeFileSync(staged, `${compat}\n`)
-    } else if (filename === ORCAD_NODE_RUNTIME_MARKER_FILENAME) {
+    } else if (filename === APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME) {
       mkdirSync(dirname(staged), { recursive: true })
       writeFileSync(staged, `${pinnedNodeRuntimeAsset(compat).executableSha256}\n`)
     } else {
@@ -282,7 +289,7 @@ async function main() {
     ? { schemaVersion: 6, runtime: 'standalone-bun', commonSha256, targets }
     : { schemaVersion: 3, commonSha256, targets }
   writeFileSync(
-    join(outputDir, ORCAD_TEMPLATE_MANIFEST_FILENAME),
+    join(outputDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME),
     `${JSON.stringify(manifestPayload, null, 2)}\n`
   )
   verifyPackagedOrcadTemplate(join(root, 'out'), templateTargets)

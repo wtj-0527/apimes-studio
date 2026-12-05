@@ -5,7 +5,7 @@ import { parseWslUncPath, toLinuxPath } from '../../../../shared/file-access/wsl
 
 // Mark fallback copies so sync can refresh/remove them without touching user-created resources.
 function getResourceCopyMarkerPath(managedHomePath: string, entryName: string): string {
-  return join(managedHomePath, '.orca-resource-copies', `${entryName}.json`)
+  return join(managedHomePath, '.apimes-studio-resource-copies', `${entryName}.json`)
 }
 
 export function markCopiedResource(

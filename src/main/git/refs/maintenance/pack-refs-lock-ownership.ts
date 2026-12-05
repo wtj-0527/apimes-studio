@@ -25,7 +25,7 @@ export class PackRefsLockOwnership {
   constructor(gitCommonDir: string) {
     const path = isWindowsAbsolutePathLike(gitCommonDir) ? win32 : posix
     this.lockPath = path.join(gitCommonDir, 'packed-refs.lock')
-    this.markerPath = path.join(gitCommonDir, orcaFileName('packed-refs.orca-owner'))
+    this.markerPath = path.join(gitCommonDir, orcaFileName('packed-refs.apimes-studio-owner'))
   }
 
   async claim(now = Date.now()): Promise<PackRefsLockClaim> {

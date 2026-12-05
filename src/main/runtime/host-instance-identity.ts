@@ -13,7 +13,7 @@ import { DEVICE_REGISTRY_FILENAME } from './rpc/server/pairing/mobile-pairing-fi
 import { HOST_INSTALLATION_FILENAME } from './hosts/platform-probe/host-descriptor'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
-export const HOST_INSTANCE_FILENAME = 'orca-host-instance.json'
+export const HOST_INSTANCE_FILENAME = 'apimes-studio-host-instance.json'
 export const APIMES_STUDIO_INSTANCE_ID_ENV = 'APIMES_STUDIO_INSTANCE_ID'
 const MAX_HOST_INSTANCE_FILE_BYTES = 4 * 1024
 const IDENTITY_FILENAMES = [

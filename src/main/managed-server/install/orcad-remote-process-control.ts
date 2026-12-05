@@ -6,13 +6,13 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 import {
-  ORCAD_READINESS_FILENAME,
-  ORCAD_PID_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_PID_FILENAME,
   posixProcessAliveShellFunction
 } from './orcad-remote-host-support'
 import {
-  ORCAD_STOP_REQUEST_FILENAME,
-  ORCAD_STOP_REQUESTS_CAPABILITY
+  APIMES_DAEMON_STOP_REQUEST_FILENAME,
+  APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
 import { orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
@@ -34,18 +34,20 @@ export function stopOrcadCommand(
       options.justLaunched === true ? '1' : '0'
     ])
   }
-  const pidFile = quotePosixShell(joinRemotePath(host, remoteInstallDir, ORCAD_PID_FILENAME))
+  const pidFile = quotePosixShell(
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
+  )
   const readiness = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_READINESS_FILENAME)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_READINESS_FILENAME)
   )
   const requestFile = quotePosixShell(
-    joinRemotePath(host, remoteInstallDir, ORCAD_STOP_REQUEST_FILENAME)
+    joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STOP_REQUEST_FILENAME)
   )
   const readRuntimePid = [
     `const r = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'));`,
     `const pid = r?.type === 'orca_server_ready' ? r.health?.pid : null;`,
     `if (!Number.isSafeInteger(pid) || pid <= 1) process.exit(1);`,
-    `const mode = r.health?.stopRequests === ${ORCAD_STOP_REQUESTS_CAPABILITY} ? 'request' : 'signal';`,
+    `const mode = r.health?.stopRequests === ${APIMES_DAEMON_STOP_REQUESTS_CAPABILITY} ? 'request' : 'signal';`,
     `process.stdout.write(String(pid) + ':' + mode);`
   ].join(' ')
   return [

@@ -18,7 +18,7 @@ import type {
   OrcadMigrationManifest
 } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 import {
-  ORCAD_MIGRATION_MANIFEST_VERSION,
+  APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
   parseOrcadMigrationManifest
 } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import { withoutOrcadRetainedMarker } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-retained-marker'
@@ -185,7 +185,7 @@ export function exportWslMoveManifest(
   // with toJSON serializes differently), never the live objects.
   const unsigned: Omit<OrcadMigrationManifest, 'manifestSha256'> = JSON.parse(
     JSON.stringify({
-      version: ORCAD_MIGRATION_MANIFEST_VERSION,
+      version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
       migrationId: request.migrationId,
       createdAt: request.now().toISOString(),
       source,

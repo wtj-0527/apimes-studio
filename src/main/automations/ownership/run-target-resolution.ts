@@ -27,7 +27,7 @@ import { AutomationDispatchCancelledError } from '../dispatch/automation-dispatc
 import {
   isOrcadFencedAutomation,
   managedOrcadHostOf,
-  ORCAD_FENCED_AUTOMATION
+  APIMES_DAEMON_FENCED_AUTOMATION
 } from './orcad-fenced-automation'
 import { resolveBotAutomationRunTarget, type AutomationBotRunTarget } from '../bot-run-target'
 
@@ -152,7 +152,7 @@ export function captureLegacyRunTarget(
 ): Automation {
   // The scheduler's first write; a fenced row must stay as the move exported it.
   if (isOrcadFencedAutomation(store, automation)) {
-    throw new AutomationDispatchCancelledError(ORCAD_FENCED_AUTOMATION)
+    throw new AutomationDispatchCancelledError(APIMES_DAEMON_FENCED_AUTOMATION)
   }
   const runContext = findLegacyAutomationRunContextStamp(store, automation, {
     allowRemoteHostScheduling

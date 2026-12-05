@@ -142,7 +142,7 @@ describe('ensureHostInstanceIdentity', () => {
     expect(() => ensureHostInstanceIdentity(dir, vmB, failFinalMarker)).toThrow(/simulated crash/)
 
     expect(() =>
-      rotateHostIdentity(dir, null, failingWriteOf('orca-e2ee-keypair.json.next'))
+      rotateHostIdentity(dir, null, failingWriteOf('apimes-studio-e2ee-keypair.json.next'))
     ).not.toThrow()
     expect((await identity(dir)).registry.validateToken(before.token)).toBeNull()
     expect(readdirSync(dir).filter((name) => name.endsWith('.next'))).toEqual([])

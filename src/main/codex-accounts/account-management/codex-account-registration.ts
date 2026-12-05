@@ -31,10 +31,9 @@ import {
 } from './runtime-selection'
 import type { CodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
 import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-system-default-usage'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 type CodexAccountRegistrationDependencies = {
   store: Store

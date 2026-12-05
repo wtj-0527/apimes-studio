@@ -20,14 +20,14 @@ import {
   orcadWindowsSlotOpCommand,
   readOrcadWindowsEncodedAnswer
 } from '../install/orcad-remote-windows-node'
-import { ORCAD_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { parseOrcadInstanceLockRecord } from '../../orcad/instance-lock/orcad-instance-lock-record'
 import {
-  ORCAD_CANCEL_MANAGED_STOP_FLAG,
-  ORCAD_COMPLETE_MANAGED_STOP_FLAG,
-  ORCAD_MANAGED_STOP_REQUEST_FILE_FLAG,
-  ORCAD_STOP_REQUESTS_CAPABILITY,
+  APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG,
+  APIMES_DAEMON_STOP_REQUESTS_CAPABILITY,
   OrcadManagedStopCancellationSchema,
   OrcadManagedStopCompletionSchema,
   type OrcadManagedStopCancellation,
@@ -62,13 +62,13 @@ export async function readRemoteOrcadManagedStopTarget(
     )
   }
   const { health, runtimeId } = readiness.readiness
-  if (health.stopRequests !== ORCAD_STOP_REQUESTS_CAPABILITY) {
+  if (health.stopRequests !== APIMES_DAEMON_STOP_REQUESTS_CAPABILITY) {
     return refused(
       'orcad_managed_stop_unsupported',
       `orcad ${version} predates managed stop requests; it can only be stopped by signal.`
     )
   }
-  const lockPath = joinRemotePath(options.host, options.userDataDir, ORCAD_LOCK_FILE_NAME)
+  const lockPath = joinRemotePath(options.host, options.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME)
   const lockRead = await readBoundedOrcadRemoteRecord(options, lockPath, LOCK_RECORD_MAX_BYTES)
   const lock = lockRead.state === 'present' ? parseOrcadInstanceLockRecord(lockRead.raw) : null
   if (!lock || lock.pid !== health.pid || !runtimeId) {
@@ -101,7 +101,7 @@ export async function completeRemoteOrcadManagedStop(
   request: OrcadManagedStopRequest
 ): Promise<OrcadManagedStopCompletion> {
   return OrcadManagedStopCompletionSchema.parse(
-    await runSlotCommand(options, request, ORCAD_COMPLETE_MANAGED_STOP_FLAG)
+    await runSlotCommand(options, request, APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG)
   )
 }
 
@@ -110,7 +110,7 @@ export async function cancelRemoteOrcadManagedStop(
   request: OrcadManagedStopRequest
 ): Promise<OrcadManagedStopCancellation> {
   return OrcadManagedStopCancellationSchema.parse(
-    await runSlotCommand(options, request, ORCAD_CANCEL_MANAGED_STOP_FLAG)
+    await runSlotCommand(options, request, APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG)
   )
 }
 
@@ -157,7 +157,7 @@ async function runWindowsSlotCommand(
     options,
     orcadWindowsSlotOpCommand(options.host, slotDir, 'slot-runtime', [slotDir])
   )
-  const runtime = readOrcadWindowsEncodedAnswer(slotAnswer, ORCAD_WINDOWS_RUNTIME_MARKER)
+  const runtime = readOrcadWindowsEncodedAnswer(slotAnswer, APIMES_DAEMON_WINDOWS_RUNTIME_MARKER)
   if (!runtime) {
     throw new Error('The Windows host did not name the runtime this orcad slot needs.')
   }
@@ -174,7 +174,7 @@ async function runWindowsSlotCommand(
       orcadWindowsNodeCommandLine(runtime, [
         ...(entry ? [entry] : []),
         flag,
-        ORCAD_MANAGED_STOP_REQUEST_FILE_FLAG,
+        APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG,
         staged
       ])
     )

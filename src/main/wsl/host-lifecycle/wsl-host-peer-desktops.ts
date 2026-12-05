@@ -1,9 +1,9 @@
 /** R39: a WSL host's server lives in the Linux login's ~/.orca, so another Orca on this computer may share it. */
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { ORCAD_PEER_DESKTOPS_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
+import { APIMES_DAEMON_PEER_DESKTOPS_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import {
-  ORCAD_PEER_DESKTOPS_METHOD,
+  APIMES_DAEMON_PEER_DESKTOPS_METHOD,
   OrcadPeerDesktopsResultSchema
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
 import { wslHostClientInstanceId } from './wsl-host-client-instance'
@@ -27,11 +27,11 @@ export async function readWslHostPeerDesktops(
   clientInstanceId = wslHostClientInstanceId()
 ): Promise<WslHostPeerDesktops> {
   const status = StatusCapabilitiesSchema.parse(await call('status.get', undefined))
-  if (!status.capabilities?.includes(ORCAD_PEER_DESKTOPS_RUNTIME_CAPABILITY)) {
+  if (!status.capabilities?.includes(APIMES_DAEMON_PEER_DESKTOPS_RUNTIME_CAPABILITY)) {
     return { kind: 'unsupported' }
   }
   const { peers } = OrcadPeerDesktopsResultSchema.parse(
-    await call(ORCAD_PEER_DESKTOPS_METHOD, { clientInstanceId })
+    await call(APIMES_DAEMON_PEER_DESKTOPS_METHOD, { clientInstanceId })
   )
   return peers.length > 0
     ? { kind: 'shared', names: peers.map((peer) => peer.name) }

@@ -10,7 +10,7 @@ import { classifyProfileStateStorage } from '../../persistence/profile-state/dat
 export function serveProfileHasSshTargets(userDataPath: string): boolean {
   // Before profile indexes existed, state lived at the legacy root paths.
   const location = getActiveProfileStateLocation(userDataPath) ?? {
-    dataFile: join(userDataPath, 'orca-data.json'),
+    dataFile: join(userDataPath, 'apimes-studio-data.json'),
     databaseFile: join(userDataPath, PROFILE_STATE_DATABASE_FILE_NAME),
     profileId: DEFAULT_LOCAL_ORCA_PROFILE_ID
   }

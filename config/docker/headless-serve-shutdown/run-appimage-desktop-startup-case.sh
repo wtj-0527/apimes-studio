@@ -272,7 +272,7 @@ while ((SECONDS < deadline)); do
     report_launcher_exit 'runtime transport readiness'
   fi
   if read -r runtime_pid runtime_id < <(jq -er '[.pid, .runtimeId] | @tsv' \
-      "$profile/orca-runtime.json" 2>/dev/null) &&
+      "$profile/apimes-studio-runtime.json" 2>/dev/null) &&
     [[ "$runtime_pid" =~ ^[1-9][0-9]*$ && -n "$runtime_id" ]] &&
     APIMES_STUDIO_USER_DATA_PATH="$profile" timeout --kill-after=1s 2s "$bundled_cli" status --json \
       > "$state_dir/readiness-status.json" 2> "$state_dir/readiness-status.stderr" &&

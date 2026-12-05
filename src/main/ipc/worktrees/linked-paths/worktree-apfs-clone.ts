@@ -3,10 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, stat, rm, link, rmdir, chmod } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 type ExecFileAsync = (
   file: string,

@@ -48,7 +48,7 @@ const PRIVATE_DIRECTORIES = new Set([
 export const HISTORY_DIRECTORIES = new Set(['sessions', 'archived_sessions'])
 // Linked before any history, so a home never writes shared rollouts under private locks.
 // Present from the first unlinked folder until the databases moved aside, so a retry finishes.
-export const UNSHARE_PENDING = '.orca-unshare-pending'
+export const UNSHARE_PENDING = '.apimes-studio-unshare-pending'
 
 export function isSharedDirectoryName(name: string): boolean {
   return (

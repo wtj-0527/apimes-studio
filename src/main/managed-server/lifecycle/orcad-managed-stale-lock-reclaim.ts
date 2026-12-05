@@ -3,17 +3,17 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import {
-  ORCAD_RECLAIM_STALE_LOCK_FLAG,
-  ORCAD_STALE_LOCK_DATA_ROOT_FLAG,
-  ORCAD_STALE_LOCK_EXPECT_NONCE_FLAG
+  APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG,
+  APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG,
+  APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import type {
   OrcadManagedStaleLockReclaimRequest,
   OrcadManagedStaleLockReclaimResult
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { withOrcadActivationLock } from '../activation/orcad-activation-lock'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
@@ -25,7 +25,7 @@ import { orcadSlotDir, type OrcadSlotOptions } from '../activation/orcad-recover
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import { wakeStoppedManagedOrcad } from './orcad-managed-wake'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { errorMessage } from '../../../shared/errors/error-message'
 
 const ReclaimStatusSchema = lazyZodSchema(() =>
@@ -87,7 +87,7 @@ export async function runManagedOrcadStaleLockReclaim(
         })
       )
       if (ran.status === 'unsupported') {
-        const lockPath = joinRemotePath(slot.host, slot.userDataDir, ORCAD_LOCK_FILE_NAME)
+        const lockPath = joinRemotePath(slot.host, slot.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME)
         return { status: 'unsupported', message: ran.message, lockPath }
       }
       if (ran.status === 'unpinned') {
@@ -145,21 +145,21 @@ async function runOnActiveSlot(
   }
   const slotDir = orcadSlotDir(slot, active)
   const standalone = joinRemotePath(slot.host, slotDir, 'orcad')
-  const entry = joinRemotePath(slot.host, slotDir, ORCAD_LAUNCHER_FILENAME)
-  const bundle = joinRemotePath(slot.host, slotDir, ORCAD_SERVER_ENTRY_FILENAME)
+  const entry = joinRemotePath(slot.host, slotDir, APIMES_DAEMON_LAUNCHER_FILENAME)
+  const bundle = joinRemotePath(slot.host, slotDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   const confirm = request.yes
-    ? ` ${ORCAD_STALE_LOCK_EXPECT_NONCE_FLAG} ${quotePosixShell(request.expectNonce)} --yes`
+    ? ` ${APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG} ${quotePosixShell(request.expectNonce)} --yes`
     : ''
   // Check support first: old slots might start serving or reclaim an unapproved replacement lock.
   const command =
     `if [ -x ${quotePosixShell(standalone)} ]; then ` +
-    `${quotePosixShell(standalone)} ${ORCAD_RECLAIM_STALE_LOCK_FLAG} ` +
-    `${ORCAD_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
-    `elif grep -qF -- ${quotePosixShell(ORCAD_STALE_LOCK_EXPECT_NONCE_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
+    `${quotePosixShell(standalone)} ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ` +
+    `${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
+    `elif grep -qF -- ${quotePosixShell(APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
     `${selectOrcadSlotRuntimeCommand(slot.host, slotDir, '')} && ` +
-    `"$orcad_runtime" ${quotePosixShell(entry)} ${ORCAD_RECLAIM_STALE_LOCK_FLAG} ` +
-    `${ORCAD_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
-    `elif grep -qF -- ${quotePosixShell(ORCAD_RECLAIM_STALE_LOCK_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
+    `"$orcad_runtime" ${quotePosixShell(entry)} ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ` +
+    `${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
+    `elif grep -qF -- ${quotePosixShell(APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
     `echo ${RECLAIM_UNPINNED_SENTINEL}; else echo ${RECLAIM_UNSUPPORTED_SENTINEL}; fi`
   let output: string
   try {

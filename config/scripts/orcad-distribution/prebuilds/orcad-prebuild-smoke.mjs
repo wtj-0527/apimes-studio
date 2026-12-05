@@ -10,7 +10,7 @@ import {
   readManifest,
   slotNeedsProviderExec
 } from './orcad-prebuild-slot-contents.mjs'
-import { ORCAD_PROVIDER_EXEC_SLOT_FILE } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { ensurePinnedNodeExecutable } from './pinned-node-downloads.mjs'
 import { runProcessSync } from '@orca/process-host'
 
@@ -69,7 +69,10 @@ export async function runOrcadPrebuildSmoke({ slot, prebuildsDir }) {
     )
   }
   if (slotNeedsProviderExec(slot)) {
-    smokeProviderExec(slot, join(prebuildsDir, slot, ...ORCAD_PROVIDER_EXEC_SLOT_FILE.split('/')))
+    smokeProviderExec(
+      slot,
+      join(prebuildsDir, slot, ...APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE.split('/'))
+    )
   }
   console.log(
     `[orcad-prebuilds] ${slot} loads and spawns under pinned Node ${NODE_RUNTIME_PIN.version}`

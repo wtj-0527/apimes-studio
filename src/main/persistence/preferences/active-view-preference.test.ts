@@ -22,7 +22,7 @@ describe('ActiveViewPreference', () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'orca-active-view-'))
-    dataFile = join(dir, 'orca-data.json')
+    dataFile = join(dir, 'apimes-studio-data.json')
   })
 
   afterEach(() => {

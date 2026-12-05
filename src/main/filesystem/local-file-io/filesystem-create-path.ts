@@ -6,10 +6,9 @@ import { pipeline } from 'node:stream/promises'
 import { NEW_IPYNB_CONTENT } from '../../../shared/editor/notebooks/new-ipynb-content'
 import { isENOENT } from './filesystem-path-containment'
 import { tryLinkInsideWslDistro } from '../../wsl/filesystem/wsl-unc-hard-link'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
-const APIMES_STUDIO_DOT = orcaFileName('.orca')
+const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export async function createLocalFile(filePath: string): Promise<void> {
   const name = basename(filePath)
@@ -26,7 +25,7 @@ export async function createLocalFile(filePath: string): Promise<void> {
  * Creates `filePath` holding `sourcePath`'s bytes, refusing any existing entry (a link included).
  * The bytes go to a hidden file of our own beside it first, so the name only ever holds the whole
  * file and nothing else writing that name can mix with our copy. A host crash mid-copy can leave
- * that hidden `.orca-upload-*` file, never a short file under the real name.
+ * that hidden `.apimes-studio-upload-*` file, never a short file under the real name.
  */
 export async function createLocalFileFromSource(
   sourcePath: string,

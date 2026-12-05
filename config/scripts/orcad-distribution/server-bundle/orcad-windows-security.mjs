@@ -2,7 +2,7 @@ import { copyFileSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
-import { ORCAD_WINDOWS_SECURITY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_WINDOWS_SECURITY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { windowsSecurityAddonOutput } from '../../native-build/windows/build-windows-security-addon.mjs'
 
 const { PE_MACHINE, describePeMachine, readPeMachine } = createRequire(import.meta.url)(
@@ -36,7 +36,7 @@ export function stageOrcadWindowsSecurity(
   if (machine !== PE_MACHINE[arch]) {
     throw new Error(`Orcad ${target} Windows security addon has ${describePeMachine(machine)}`)
   }
-  copyFileSync(source, join(outputDir, ORCAD_WINDOWS_SECURITY_FILENAME))
+  copyFileSync(source, join(outputDir, APIMES_DAEMON_WINDOWS_SECURITY_FILENAME))
 }
 
 function compileOrcadWindowsSecurity(

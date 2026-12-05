@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import { defineMethod } from '../../core'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import {
-  ORCAD_TERMINAL_CENSUS_METHOD,
+  APIMES_DAEMON_TERMINAL_CENSUS_METHOD,
   OrcadTerminalCensusParamsSchema,
   type OrcadTerminalCensus
 } from '../../../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
@@ -15,9 +15,9 @@ const UNVERIFIABLE: OrcadTerminalCensus = {
   daemonProtocolVersion: null
 }
 
-export const ORCAD_TERMINAL_CENSUS_METHODS = [
+export const APIMES_DAEMON_TERMINAL_CENSUS_METHODS = [
   defineMethod({
-    name: ORCAD_TERMINAL_CENSUS_METHOD,
+    name: APIMES_DAEMON_TERMINAL_CENSUS_METHOD,
     permission: 'host-admin',
     params: OrcadTerminalCensusParamsSchema,
     handler: async (params, { runtime }) => {

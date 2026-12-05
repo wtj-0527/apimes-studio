@@ -11,8 +11,8 @@ import type { BundledSkillTarget } from '@/lib/skills/runtime/bundled-skill-targ
 import { reportPreservedEdits, reportUncertainOutcome } from './skill-freshness-auto-update'
 
 const SKILLS = '/Users/sam/.agents/skills'
-const BACKUPS = '/Users/sam/.agents/.orca-skill-backups'
-const ASIDE = `${SKILLS}/.electron.orca-old-7b1d44e0`
+const BACKUPS = '/Users/sam/.agents/.apimes-studio-skill-backups'
+const ASIDE = `${SKILLS}/.electron.apimes-studio-old-7b1d44e0`
 
 function result(ops: Record<string, BundledSkillOpOutcome>): BundledSkillInstallResult {
   return {

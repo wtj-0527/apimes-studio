@@ -8,7 +8,7 @@ import { setImmediate } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchWithVerifiedRedirects,
-  ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV,
+  APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV,
   parseOrcadSha256Sums,
   resolveOrcadReleaseBaseUrl,
   resolveOrcadReleaseTarget
@@ -58,7 +58,7 @@ describe('orcad release source', () => {
   it('requires the isolated profile even in test mode before honoring a fixture URL', async () => {
     vi.stubEnv('NODE_ENV', 'test')
     vi.stubEnv('APIMES_STUDIO_E2E_USER_DATA_DIR', undefined)
-    vi.stubEnv(ORCAD_UPDATE_RELEASE_BASE_URL_TEST_ENV, 'http://127.0.0.1:8080/')
+    vi.stubEnv(APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV, 'http://127.0.0.1:8080/')
     expect(resolveOrcadReleaseBaseUrl().baseUrl).toBe(publishedReleaseUrl)
     expect(resolveOrcadReleaseBaseUrl('http://127.0.0.1:8081').baseUrl).toBe(publishedReleaseUrl)
     await expect(

@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
-  ORCAD_MIGRATION_BLOB_KINDS,
+  APIMES_DAEMON_MIGRATION_BLOB_KINDS,
   assertOrcadMigrationBlobSet,
   decodeOrcadMigrationBlobChunk,
   orcadMigrationBlobIdentity,
@@ -258,7 +258,7 @@ function blobSetMismatch(descriptor: OrcadMigrationBlobDescriptor): Error {
 
 function receivedBlobIdentities(root: string, manifest: OrcadMigrationManifest): string[] {
   const received = receivedBlobsDirectory(root, manifest)
-  return ORCAD_MIGRATION_BLOB_KINDS.flatMap((blobKind) =>
+  return APIMES_DAEMON_MIGRATION_BLOB_KINDS.flatMap((blobKind) =>
     readDirectory(join(received, blobKind)).map((key) =>
       orcadMigrationBlobIdentity({ blobKind, key })
     )
@@ -271,7 +271,7 @@ function stagedBlobDescriptors(
 ): OrcadMigrationBlobDescriptor[] {
   const staging = orcadMigrationStagingDirectory(root, manifest)
   const descriptors: OrcadMigrationBlobDescriptor[] = []
-  for (const blobKind of ORCAD_MIGRATION_BLOB_KINDS) {
+  for (const blobKind of APIMES_DAEMON_MIGRATION_BLOB_KINDS) {
     for (const name of readDirectory(join(staging, blobKind))) {
       const match = STAGED_BLOB_NAME.exec(name)
       if (!match) {

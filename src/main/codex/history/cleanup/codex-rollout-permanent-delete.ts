@@ -184,7 +184,7 @@ async function deleteRollout(
       }
     }
     await removeRolloutCopyMarker(
-      join(resolveOrcaManagedCodexHomePath(), '.orca-session-copies', `${stem}.json`),
+      join(resolveOrcaManagedCodexHomePath(), '.apimes-studio-session-copies', `${stem}.json`),
       protectedRoots
     ).catch(() => undefined)
   } catch (error) {

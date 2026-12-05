@@ -21,7 +21,7 @@ const AGENTS: [string, string[]][] = [
   ['antigravity', ['~/.gemini/config/hooks.json']],
   ['cursor', ['~/.cursor/hooks.json']],
   ['copilot', ['~/.copilot/hooks/orca.json']],
-  ['grok', ['~/.grok/hooks/orca-status.json']],
+  ['grok', ['~/.grok/hooks/apimes-studio-status.json']],
   ['opencode', ['~/.config/opencode/plugins/orca-opencode-status.js']],
   [
     'pi',

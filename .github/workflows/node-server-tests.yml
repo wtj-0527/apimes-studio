@@ -722,7 +722,7 @@ jobs:
           path: out/mobile-web
       - name: Build desktop orcad template
         env:
-          APIMES_STUDIO_ORCAD_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
+          APIMES_STUDIO_DAEMON_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
         run: pnpm build:orcad-template
       - name: Report the template size
         shell: bash

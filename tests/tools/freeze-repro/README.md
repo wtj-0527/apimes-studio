@@ -186,7 +186,7 @@ Generation-aware **latest-wins single-flight** for exclusive host focus:
 
 - Both harnesses default to `APIMES_STUDIO_FREEZE_CREATE=0`. A positive value creates persistent, high-output remote terminals; use it only on an isolated target you can clean up.
 - `restart-proxy` does **not** kill Orca; it runs `orca open` + refresh RPCs only.
-- Manual capture if UI fully freezes: `sample Orca 5 -file ~/Desktop/orca-freeze-sample.txt`
+- Manual capture if UI fully freezes: `sample Orca 5 -file ~/Desktop/apimes-studio-freeze-sample.txt`
 
 The scripts honor `APIMES_STUDIO_CLI_COMMAND`, then use `orca-dev` in a dev runtime, `orca-ide` on Linux, and `orca` elsewhere.
 

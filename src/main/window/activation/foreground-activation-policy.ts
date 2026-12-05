@@ -11,7 +11,7 @@ type PolicyEnv = Readonly<Record<string, string | undefined>>
 
 /** orcad's headless browser provider: a serve process on a throwaway profile that no user drives. */
 export function isOrcadSidecarLaunch(env: PolicyEnv = process.env): boolean {
-  return env.APIMES_STUDIO_ORCAD_SIDECAR === '1'
+  return env.APIMES_STUDIO_DAEMON_SIDECAR === '1'
 }
 
 function isExplicitBackgroundLaunch(env: PolicyEnv): boolean {

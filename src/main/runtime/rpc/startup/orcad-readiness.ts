@@ -7,7 +7,7 @@ import { waitForStartupPhases } from './startup-phase-wait'
  */
 export type OrcadFeature = 'accounts' | 'sessionSearch' | 'orchestration' | 'unshownPlacement'
 
-export const ORCAD_FEATURES: readonly OrcadFeature[] = [
+export const APIMES_DAEMON_FEATURES: readonly OrcadFeature[] = [
   'accounts',
   'sessionSearch',
   'orchestration',
@@ -15,7 +15,7 @@ export const ORCAD_FEATURES: readonly OrcadFeature[] = [
 ]
 
 // Long enough to ride out a cold start; short enough that a caller's own retry takes over.
-export const ORCAD_FEATURE_WAIT_MS = 10_000
+export const APIMES_DAEMON_FEATURE_WAIT_MS = 10_000
 
 export class OrcadFeatureReadiness {
   private readonly pending = new Map<OrcadFeature, { opened: Promise<void>; open: () => void }>()
@@ -62,7 +62,7 @@ export function orcadFeatureReadiness(): OrcadFeatureReadiness {
 
 /** orcad startup: every feature starts closed and opens where its phase finishes. */
 export function installOrcadFeatureReadiness(): OrcadFeatureReadiness {
-  current = new OrcadFeatureReadiness(ORCAD_FEATURES)
+  current = new OrcadFeatureReadiness(APIMES_DAEMON_FEATURES)
   return current
 }
 
@@ -91,7 +91,7 @@ export function resolveOrcadFeatureRequirement<P>(
 export function rpcMethodFeatureWait(
   requires: readonly OrcadFeature[],
   signals: readonly (AbortSignal | undefined)[] = [],
-  timeoutMs = ORCAD_FEATURE_WAIT_MS
+  timeoutMs = APIMES_DAEMON_FEATURE_WAIT_MS
 ): Promise<void> | null {
   if (!requires.some((feature) => !current.isOpen(feature))) {
     return null

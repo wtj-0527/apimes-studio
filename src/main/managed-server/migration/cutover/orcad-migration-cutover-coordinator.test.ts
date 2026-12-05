@@ -20,7 +20,7 @@ import {
   stageOrcadMigrationDestination,
   type OrcadMigrationCutoverContext
 } from './orcad-migration-cutover-coordinator'
-import { ORCAD_MIGRATION_DESTINATION_UNSUPPORTED } from '../catalog/orcad-migration-request'
+import { APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED } from '../catalog/orcad-migration-request'
 import {
   listOrcadMigrationSourceCutovers,
   writeOrcadMigrationSourceCutover
@@ -56,7 +56,9 @@ afterEach(async () => {
 async function setup() {
   const userDataPath = mkdtempSync(join(tmpdir(), 'orcad-cutover-coordinator-'))
   directories.push(userDataPath)
-  const store = createSqliteTestStore(Store, { dataFile: join(userDataPath, 'orca-data.json') })
+  const store = createSqliteTestStore(Store, {
+    dataFile: join(userDataPath, 'apimes-studio-data.json')
+  })
   store.addSshTarget(TARGET)
   store.addRepo({
     id: 'repo-1',
@@ -178,7 +180,7 @@ describe('migration cutover coordinator', () => {
   })
 
   it('releases on an unsupported destination only before anything was staged', async () => {
-    const unsupported = new Error(ORCAD_MIGRATION_DESTINATION_UNSUPPORTED)
+    const unsupported = new Error(APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED)
     const fresh = await setup()
     fresh.destination.readState.mockRejectedValueOnce(unsupported)
     await expect(abortOrcadMigrationCutover(fresh.context, fresh.migrationId)).resolves.toEqual({
@@ -191,7 +193,7 @@ describe('migration cutover coordinator', () => {
     await stageOrcadMigrationDestination(staged.context, staged.migrationId)
     staged.destination.readState.mockRejectedValueOnce(unsupported)
     await expect(abortOrcadMigrationCutover(staged.context, staged.migrationId)).rejects.toThrow(
-      ORCAD_MIGRATION_DESTINATION_UNSUPPORTED
+      APIMES_DAEMON_MIGRATION_DESTINATION_UNSUPPORTED
     )
     expect(staged.owner()).toBe('env-1')
   })

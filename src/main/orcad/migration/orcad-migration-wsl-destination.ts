@@ -2,9 +2,9 @@
 import type { OrcadMigrationManifestSource } from '../../../shared/orcad-migration/orcad-migration-manifest'
 import { isOrcadMigrationLocalWslSource } from '../../../shared/orcad-migration/orcad-migration-source-kind'
 import { isWslHostOrcadProcess } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
-import { ORCAD_WSL_DISTRO_GUID_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_DISTRO_GUID_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
-export const ORCAD_MIGRATION_SOURCE_NOT_THIS_HOST = 'orcad_migration_source_not_this_host'
+export const APIMES_DAEMON_MIGRATION_SOURCE_NOT_THIS_HOST = 'orcad_migration_source_not_this_host'
 
 export function servesLocalWslMigrationSource(
   env: NodeJS.ProcessEnv = process.env,
@@ -35,11 +35,11 @@ export function assertOrcadMigrationSourceServedHere(
   // WSL distro names and their UNC forms are case-insensitive.
   const distro = env.WSL_DISTRO_NAME?.trim().toLowerCase()
   if (!servesLocalWslMigrationSource(env, platform) || distro !== source.distro.toLowerCase()) {
-    throw new Error(ORCAD_MIGRATION_SOURCE_NOT_THIS_HOST)
+    throw new Error(APIMES_DAEMON_MIGRATION_SOURCE_NOT_THIS_HOST)
   }
   // Re-registering a distro reuses its name, not its files; require its registry ID when supplied.
-  const guid = env[ORCAD_WSL_DISTRO_GUID_ENV]?.trim().toLowerCase()
+  const guid = env[APIMES_DAEMON_WSL_DISTRO_GUID_ENV]?.trim().toLowerCase()
   if (source.distroGuid !== undefined && guid !== source.distroGuid.toLowerCase()) {
-    throw new Error(ORCAD_MIGRATION_SOURCE_NOT_THIS_HOST)
+    throw new Error(APIMES_DAEMON_MIGRATION_SOURCE_NOT_THIS_HOST)
   }
 }

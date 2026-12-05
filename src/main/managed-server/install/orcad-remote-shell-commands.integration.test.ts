@@ -18,7 +18,7 @@ import {
 } from '../../persistence/profile-state/documents/profile-state-documents'
 import { openProfileStateDatabase } from '../../persistence/profile-state/database/profile-state-database'
 import { orcadLivenessProbeCommand, parseOrcadLiveness } from './orcad-remote-launch'
-import { ORCAD_PID_FILENAME } from './orcad-remote-host-support'
+import { APIMES_DAEMON_PID_FILENAME } from './orcad-remote-host-support'
 import { parseOrcadStopOutcome, stopOrcadCommand } from './orcad-remote-process-control'
 import {
   captureOrcadStateSnapshotCommand,
@@ -29,13 +29,13 @@ import {
   restoreOrcadStateSnapshotCommand
 } from '../host-state/orcad-state-snapshot'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { ORCAD_WINDOWS_HOST_SCRIPT } from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_WINDOWS_HOST_SCRIPT } from '../host-state/orcad-windows-host-script'
 
 const host = getRemoteHostPlatform('linux-x64')
 let root = ''
 let dataDir = ''
 let snapshotDir = ''
-const baseDir = (): string => join(root, '.orca-remote')
+const baseDir = (): string => join(root, '.apimes-studio-remote')
 let versionDir = ''
 const launchedPids = new Set<number>()
 // Every case runs the Linux-host commands through /bin/sh, which Windows does not have.
@@ -49,12 +49,12 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'orcad-shell-'))
   dataDir = join(root, '.orca')
   snapshotDir = join(root, 'snapshots', 'pre-0.2.0+bb01-1000')
-  versionDir = join(root, '.orca-remote', 'orcad-0.2.0+bb01')
+  versionDir = join(root, '.apimes-studio-remote', 'orcad-0.2.0+bb01')
   mkdirSync(join(dataDir, 'profiles', 'p1'), { recursive: true })
   mkdirSync(join(dataDir, 'daemon'), { recursive: true })
   mkdirSync(versionDir, { recursive: true })
-  writeFileSync(join(dataDir, 'orca-profile-index.json'), '{"v":"before"}')
-  writeFileSync(join(dataDir, 'profiles', 'p1', 'orca-data.json'), '{"repos":"before"}')
+  writeFileSync(join(dataDir, 'apimes-studio-profile-index.json'), '{"v":"before"}')
+  writeFileSync(join(dataDir, 'profiles', 'p1', 'apimes-studio-data.json'), '{"repos":"before"}')
   writeFileSync(join(dataDir, 'daemon', 'daemon.sock.token'), 'live-daemon-token')
 })
 
@@ -74,7 +74,7 @@ it.each(process.platform === 'win32' ? ['Windows'] : ['POSIX', 'Windows'])(
     const windows = platform === 'Windows'
     const script = join(baseDir(), 'host-state.cjs')
     if (windows) {
-      writeFileSync(script, ORCAD_WINDOWS_HOST_SCRIPT)
+      writeFileSync(script, APIMES_DAEMON_WINDOWS_HOST_SCRIPT)
     }
     const run = (op: string): string =>
       execFileSync(process.execPath, [script, op, dataDir, snapshotDir], { encoding: 'utf8' })
@@ -125,9 +125,9 @@ it.each(process.platform === 'win32' ? ['Windows'] : ['POSIX', 'Windows'])(
     writeFileSync(primary, 'after')
     expect(compare()).toBe(false)
     writeFileSync(primary, 'before')
-    writeFileSync(join(profileDir, 'orca-data.json'), 'changed legacy state')
+    writeFileSync(join(profileDir, 'apimes-studio-data.json'), 'changed legacy state')
     expect(compare()).toBe(false)
-    writeFileSync(join(profileDir, 'orca-data.json'), '{"repos":"before"}')
+    writeFileSync(join(profileDir, 'apimes-studio-data.json'), '{"repos":"before"}')
     writeFileSync(join(nested, newBackup), 'real nested data')
     expect(compare()).toBe(false)
   }
@@ -161,7 +161,7 @@ describeOnPosix('state snapshot commands, run for real', () => {
   ])(
     'uses one profiles diff for $profiles profile(s) with $files unchanged file(s) each',
     ({ profiles, files, addBackup, commands }) => {
-      rmSync(join(dataDir, 'orca-profile-index.json'))
+      rmSync(join(dataDir, 'apimes-studio-profile-index.json'))
       const backup = 'profile-state.db.backup.1-12345678-abcd-4123-8123-123456789abc.db'
       for (let profileIndex = 0; profileIndex < profiles; profileIndex++) {
         const profile = join(dataDir, 'profiles', `test-${profileIndex}`)
@@ -211,7 +211,7 @@ describeOnPosix('state snapshot commands, run for real', () => {
         sh(compareOrcadStateSnapshotCommand(host, dataDir, snapshotDir, baseDir()))
       )
     ).toBe(false)
-    expect(readFileSync(join(dataDir, 'profiles', 'p1', 'orca-data.json'), 'utf8')).toBe(
+    expect(readFileSync(join(dataDir, 'profiles', 'p1', 'apimes-studio-data.json'), 'utf8')).toBe(
       '{"repos":"before"}'
     )
   })
@@ -219,7 +219,7 @@ describeOnPosix('state snapshot commands, run for real', () => {
   it('rejects symlinked profile state that a tar snapshot does not preserve', () => {
     const external = join(root, 'external-profile')
     mkdirSync(external)
-    writeFileSync(join(external, 'orca-data.json'), '{"before":true}')
+    writeFileSync(join(external, 'apimes-studio-data.json'), '{"before":true}')
     const profile = join(dataDir, 'profiles', 'linked')
     symlinkSync(external, profile)
 
@@ -231,13 +231,15 @@ describeOnPosix('state snapshot commands, run for real', () => {
 
     mkdirSync(snapshotDir, { recursive: true })
     execFileSync('tar', ['-C', dataDir, '-cf', join(snapshotDir, 'state.tar'), 'profiles'])
-    writeFileSync(join(external, 'orca-data.json'), '{"candidate":true}')
+    writeFileSync(join(external, 'apimes-studio-data.json'), '{"candidate":true}')
     expect(
       orcadSnapshotIsUnchanged(
         sh(compareOrcadStateSnapshotCommand(host, dataDir, snapshotDir, baseDir()))
       )
     ).toBe(false)
-    expect(readFileSync(join(external, 'orca-data.json'), 'utf8')).toBe('{"candidate":true}')
+    expect(readFileSync(join(external, 'apimes-studio-data.json'), 'utf8')).toBe(
+      '{"candidate":true}'
+    )
   })
 
   it('round-trips a quiescent SQLite profile database with its WAL sidecars', () => {
@@ -299,7 +301,7 @@ describeOnPosix('state snapshot commands, run for real', () => {
   it('survives a data root whose path contains a quote and a space', () => {
     const nasty = join(root, `it's a dir`)
     mkdirSync(join(nasty, 'profiles'), { recursive: true })
-    writeFileSync(join(nasty, 'orca-profile-index.json'), '{"v":"quoted"}')
+    writeFileSync(join(nasty, 'apimes-studio-profile-index.json'), '{"v":"quoted"}')
     expect(
       parseOrcadSnapshotCapture(
         sh(captureOrcadStateSnapshotCommand(host, nasty, snapshotDir, baseDir()))
@@ -310,7 +312,7 @@ describeOnPosix('state snapshot commands, run for real', () => {
         sh(compareOrcadStateSnapshotCommand(host, nasty, snapshotDir, baseDir()))
       )
     ).toBe(true)
-    writeFileSync(join(nasty, 'orca-profile-index.json'), '{"v":"changed"}')
+    writeFileSync(join(nasty, 'apimes-studio-profile-index.json'), '{"v":"changed"}')
     expect(
       orcadSnapshotIsUnchanged(
         sh(compareOrcadStateSnapshotCommand(host, nasty, snapshotDir, baseDir()))
@@ -321,7 +323,9 @@ describeOnPosix('state snapshot commands, run for real', () => {
         sh(restoreOrcadStateSnapshotCommand(host, nasty, snapshotDir, baseDir()))
       )
     ).toBe('restored')
-    expect(readFileSync(join(nasty, 'orca-profile-index.json'), 'utf8')).toBe('{"v":"quoted"}')
+    expect(readFileSync(join(nasty, 'apimes-studio-profile-index.json'), 'utf8')).toBe(
+      '{"v":"quoted"}'
+    )
   })
 })
 
@@ -329,7 +333,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
   it('reports a reused PID running something other than this slot as DEAD', () => {
     const stranger = spawn('/bin/sh', ['-c', 'sleep 30'], { stdio: 'ignore' })
     try {
-      writeFileSync(join(versionDir, ORCAD_PID_FILENAME), String(stranger.pid))
+      writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), String(stranger.pid))
       expect(parseOrcadLiveness(sh(orcadLivenessProbeCommand(host, versionDir)))).toBe('DEAD')
     } finally {
       stranger.kill('SIGKILL')
@@ -348,11 +352,11 @@ describeOnPosix('liveness and stop commands, run for real', () => {
         { stdio: 'ignore' }
       )
       try {
-        writeFileSync(join(versionDir, ORCAD_PID_FILENAME), String(stranger.pid))
+        writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), String(stranger.pid))
         expect(
           parseOrcadLiveness(sh(`${noPs} ${orcadLivenessProbeCommand(host, versionDir)}`))
         ).toBe('DEAD')
-        writeFileSync(join(versionDir, ORCAD_PID_FILENAME), String(slot.pid))
+        writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), String(slot.pid))
         expect(
           parseOrcadLiveness(sh(`${noPs} ${orcadLivenessProbeCommand(host, versionDir)}`))
         ).toBe('LIVE')
@@ -372,7 +376,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
       ['bash', 'bash: kill: (4242) - No such process'],
       ['zsh', 'zsh:kill:1: kill 4242 failed: no such process']
     ])('is DEAD when kill answers like %s', (_shell, message) => {
-      writeFileSync(join(versionDir, ORCAD_PID_FILENAME), exitedPid())
+      writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), exitedPid())
       expect(
         parseOrcadLiveness(
           sh(`${killSays(message)} ${orcadLivenessProbeCommand(host, versionDir)}`)
@@ -381,7 +385,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
     })
 
     it('stays UNKNOWN when kill is denied rather than told the PID is gone', () => {
-      writeFileSync(join(versionDir, ORCAD_PID_FILENAME), exitedPid())
+      writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), exitedPid())
       const denied = killSays('zsh:kill:1: kill 4242 failed: operation not permitted')
       expect(
         parseOrcadLiveness(sh(`${denied} ${orcadLivenessProbeCommand(host, versionDir)}`))
@@ -389,7 +393,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
     })
 
     it.runIf(existsSync('/bin/zsh'))('is DEAD when the login shell is zsh', () => {
-      writeFileSync(join(versionDir, ORCAD_PID_FILENAME), exitedPid())
+      writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), exitedPid())
       const probe = execFileSync('/bin/zsh', ['-c', orcadLivenessProbeCommand(host, versionDir)], {
         encoding: 'utf8'
       })
@@ -406,7 +410,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
         { stdio: 'ignore' }
       )
       try {
-        writeFileSync(join(versionDir, ORCAD_PID_FILENAME), String(child.pid))
+        writeFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), String(child.pid))
         expect(parseOrcadLiveness(sh(orcadLivenessProbeCommand(host, versionDir)))).toBe('LIVE')
 
         const exited = new Promise<NodeJS.Signals | null>((resolve) =>

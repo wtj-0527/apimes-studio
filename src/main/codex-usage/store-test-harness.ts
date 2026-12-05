@@ -67,7 +67,7 @@ export function createWorktreeUsageSession(worktreeId: string) {
 
 export function createStoreWithState(state: Partial<CodexUsagePersistedState>): CodexUsageStore {
   writeFileSync(
-    join(activeUserData, 'orca-codex-usage.json'),
+    join(activeUserData, 'apimes-studio-codex-usage.json'),
     JSON.stringify({
       schemaVersion: 7,
       worktreeFingerprint: null,

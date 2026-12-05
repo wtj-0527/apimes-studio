@@ -8,7 +8,7 @@ import {
 import { withOrcadActivationLock } from '../../managed-server/activation/orcad-activation-lock'
 import { removeRemoteInstallVersionDir } from '../../managed-server/install/remote-install-gc'
 import {
-  ORCAD_INSTALL_MODEL,
+  APIMES_DAEMON_INSTALL_MODEL,
   remoteInstallDirName
 } from '../../managed-server/install/remote-install-model'
 import { readOrcadGcTransactionPins } from '../../managed-server/activation/orcad-gc-transaction-pins'
@@ -41,7 +41,7 @@ export async function removeFailedFreshWslOrcadInstall(
         }
         const removed = await removeRemoteInstallVersionDir(
           slot.conn,
-          ORCAD_INSTALL_MODEL,
+          APIMES_DAEMON_INSTALL_MODEL,
           orcadSlotDir(slot, version),
           slot.host,
           { isDirLive: (dir) => isWslOrcadSlotInUse(slot, dir) }
@@ -63,7 +63,7 @@ export async function removeFailedFreshWslOrcadInstall(
 
 /** The GC's pins: active, rollback target, the active daemon's build and any journaled slot. */
 async function mayRemove(slot: OrcadSlotOptions, version: string): Promise<boolean> {
-  const dirName = remoteInstallDirName(ORCAD_INSTALL_MODEL, version)
+  const dirName = remoteInstallDirName(APIMES_DAEMON_INSTALL_MODEL, version)
   const record = await readOrcadActivationRecord(slot)
   // Nothing active serves terminals; a daemon the rejected candidate left here is caught by the process probe.
   const liveDaemonVersion = record.active

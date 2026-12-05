@@ -6,9 +6,9 @@ import {
   type NodeRuntimeTarget
 } from '../../../shared/node-runtime/node-runtime-pin'
 import {
-  ORCAD_NODE_RUNTIME_DIR_PREFIX,
-  ORCAD_NODE_RUNTIME_POSIX_EXECUTABLE,
-  ORCAD_RUNTIMES_DIRNAME
+  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
+  APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE,
+  APIMES_DAEMON_RUNTIMES_DIRNAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { remoteSha256Command } from './remote-sha256-command'
@@ -47,8 +47,8 @@ export function nodeRuntimeStoreDir(
   return joinRemotePath(
     host,
     storeParent,
-    ORCAD_RUNTIMES_DIRNAME,
-    `${ORCAD_NODE_RUNTIME_DIR_PREFIX}${sha256}`
+    APIMES_DAEMON_RUNTIMES_DIRNAME,
+    `${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}${sha256}`
   )
 }
 
@@ -67,7 +67,7 @@ export function remoteNodeRuntimeDir(
 }
 
 export function posixNodeRuntimeExecutable(host: RemoteHostPlatform, runtimeDir: string): string {
-  return joinRemotePath(host, runtimeDir, ...ORCAD_NODE_RUNTIME_POSIX_EXECUTABLE.split('/'))
+  return joinRemotePath(host, runtimeDir, ...APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE.split('/'))
 }
 
 /** Detect noexec stores before downloading or uploading the archive. */
@@ -119,7 +119,7 @@ export function remoteNodeRuntimePresentCommand(
     return windowsNodeRuntimePresentCommand(runtimeDir, run)
   }
   const executable = quotePosixShell(
-    joinRemotePath(host, runtimeDir, ...ORCAD_NODE_RUNTIME_POSIX_EXECUTABLE.split('/'))
+    joinRemotePath(host, runtimeDir, ...APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE.split('/'))
   )
   const verified = quotePosixShell(joinRemotePath(host, runtimeDir, VERIFIED_MARKER))
   const ready = run

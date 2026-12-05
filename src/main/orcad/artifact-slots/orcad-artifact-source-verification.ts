@@ -3,8 +3,8 @@ import { createReadStream } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
-  ORCAD_VERSION,
-  ORCAD_VERSION_FILENAME
+  APIMES_DAEMON_VERSION,
+  APIMES_DAEMON_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   fileSignature,
@@ -53,7 +53,7 @@ export async function verifiedArtifactIdentity(
     })
   if (record && reusable) {
     return {
-      fullVersion: `${ORCAD_VERSION}+${record.contentDigest}`,
+      fullVersion: `${APIMES_DAEMON_VERSION}+${record.contentDigest}`,
       contentDigest: record.contentDigest,
       sourceHashes: new Map(record.sources.map((entry) => [entry.filename, entry.sha256])),
       signed: record.sources
@@ -86,7 +86,7 @@ export async function verifiedArtifactIdentity(
   }
   const contentDigest = combined.digest('hex').slice(0, 12)
   return {
-    fullVersion: `${ORCAD_VERSION}+${contentDigest}`,
+    fullVersion: `${APIMES_DAEMON_VERSION}+${contentDigest}`,
     contentDigest,
     sourceHashes,
     signed: signed.length === sources.length ? signed : null
@@ -127,7 +127,9 @@ export async function slotMatchesRecord(
     return false
   }
   try {
-    if ((await readFile(join(dir, ORCAD_VERSION_FILENAME), 'utf8')).trim() !== fullVersion) {
+    if (
+      (await readFile(join(dir, APIMES_DAEMON_VERSION_FILENAME), 'utf8')).trim() !== fullVersion
+    ) {
       return false
     }
   } catch {
@@ -194,7 +196,9 @@ export async function isCompleteArtifact(
   sourceHashes: Map<string, string>
 ): Promise<boolean> {
   try {
-    if ((await readFile(join(dir, ORCAD_VERSION_FILENAME), 'utf8')).trim() !== fullVersion) {
+    if (
+      (await readFile(join(dir, APIMES_DAEMON_VERSION_FILENAME), 'utf8')).trim() !== fullVersion
+    ) {
       return false
     }
     for (const source of sources) {

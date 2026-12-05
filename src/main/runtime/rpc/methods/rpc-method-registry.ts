@@ -68,7 +68,7 @@ import { ANTIGRAVITY_ACCOUNT_METHODS } from './accounts/antigravity-accounts'
 import { APIMES_STUDIO_ACCOUNT_METHODS } from './orca-account'
 import { USAGE_CREDENTIAL_METHODS } from './accounts/usage-credentials'
 import { GITHUB_METHODS } from './source-control/github/github'
-import { ORCAD_MIGRATION_METHODS } from './orcad/orcad-migration'
+import { APIMES_DAEMON_MIGRATION_METHODS } from './orcad/orcad-migration'
 import { WORKSPACE_CLEANUP_RUNNER_METHODS } from './workspaces/workspace-cleanup-runner-methods'
 import { WORKSPACE_CLEANUP_SCAN_METHODS } from './workspaces/workspace-cleanup-scan-method'
 import { WORKTREE_ARCHIVE_METHODS } from './workspaces/worktree-archive-methods'
@@ -77,7 +77,7 @@ import { NOTIFICATION_METHODS } from './notifications/notifications'
 import { FILE_METHODS } from './files/files'
 import { GIT_METHODS } from './source-control/git/git'
 import { CLIPBOARD_METHODS } from './clipboard/clipboard'
-import { ORCAD_TERMINAL_CENSUS_METHODS } from './orcad/orcad-terminal-census'
+import { APIMES_DAEMON_TERMINAL_CENSUS_METHODS } from './orcad/orcad-terminal-census'
 import { SESSION_TERMINAL_SCROLLBACK_METHODS } from './terminal/session-terminal-scrollback'
 import { WORKTREE_AUTO_NAME_METHODS } from './workspaces/worktree-auto-name-methods'
 import { TERMINAL_ORPHAN_METHODS } from './terminal/terminal-orphan'
@@ -108,12 +108,12 @@ const CORE_RPC_METHODS = [
   ...AGENT_CLI_UPDATE_METHODS,
   ...PAIRED_SERVER_ASKS_METHODS,
   ...REFERENCE_METHODS,
-  ...ORCAD_MIGRATION_METHODS,
+  ...APIMES_DAEMON_MIGRATION_METHODS,
   ...WORKSPACE_CLEANUP_RUNNER_METHODS,
   ...WORKSPACE_CLEANUP_SCAN_METHODS,
   ...WORKTREE_ARCHIVE_METHODS,
   ...AGENT_CONVERSATION_METHODS,
-  ...ORCAD_TERMINAL_CENSUS_METHODS,
+  ...APIMES_DAEMON_TERMINAL_CENSUS_METHODS,
   ...SESSION_TERMINAL_SCROLLBACK_METHODS,
   ...WORKTREE_AUTO_NAME_METHODS,
   ...AGENT_SESSION_METHODS,

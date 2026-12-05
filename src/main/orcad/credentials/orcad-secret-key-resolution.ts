@@ -22,11 +22,11 @@ import {
   describeOrcadDisposableProfile,
   describeOrcadPlaintextOptOut,
   describeOrcadSealingUnavailable,
-  ORCAD_PLAINTEXT_SECRETS_ENV
+  APIMES_DAEMON_PLAINTEXT_SECRETS_ENV
 } from './orcad-secret-protection-gap'
 import {
   deriveOrcadSealingKey,
-  ORCAD_MASTER_KEY_BYTES,
+  APIMES_DAEMON_MASTER_KEY_BYTES,
   orcadSealingKeyCheck
 } from './orcad-secret-sealing'
 
@@ -62,7 +62,7 @@ export function orcadSecretStatePath(options: OrcadSecretStorePrepareOptions): s
 }
 
 function newFileRecord(machineId: string | null): StoredKeyState {
-  const master = randomBytes(ORCAD_MASTER_KEY_BYTES)
+  const master = randomBytes(APIMES_DAEMON_MASTER_KEY_BYTES)
   return {
     version: 1,
     backend: 'host-file',
@@ -156,7 +156,7 @@ export async function resolveState(
 ): Promise<StoreState> {
   const platform = options.platform ?? process.platform
   const env = options.env ?? process.env
-  if (env[ORCAD_PLAINTEXT_SECRETS_ENV] === 'plaintext') {
+  if (env[APIMES_DAEMON_PLAINTEXT_SECRETS_ENV] === 'plaintext') {
     return { kind: 'plaintext', reason: describeOrcadPlaintextOptOut() }
   }
   // Disposable runs must not alter persistent keys or re-seal credentials that outlive them.

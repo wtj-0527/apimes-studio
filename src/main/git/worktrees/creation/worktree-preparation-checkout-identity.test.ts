@@ -30,10 +30,10 @@ describe('prepared checkout identity guard when .git is missing', () => {
 
     const prepared = join(
       root,
-      '.orca-preparing',
+      '.apimes-studio-preparing',
       `${process.pid}-11111111-1111-4111-8111-111111111111`
     )
-    await mkdir(join(root, '.orca-preparing'), { recursive: true })
+    await mkdir(join(root, '.apimes-studio-preparing'), { recursive: true })
     execFileSync('git', ['worktree', 'add', '--detach', prepared], { cwd: repo })
     const reason = createWorktreePreparationLockReason('session-1')
     await lockWorktreePreparation(prepared, reason, {})

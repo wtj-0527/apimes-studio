@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { readNodeFileSyncWithinLimit } from '../../../../shared/file-content/node-bounded-file-reader'
 import { writeDurableSecureJsonFile } from '../../../../shared/secure-storage/secure-file'
 import {
-  ORCAD_IDLE_STOP_RECORD_FILENAME,
+  APIMES_DAEMON_IDLE_STOP_RECORD_FILENAME,
   OrcadIdleStopRecordSchema,
   type OrcadIdleStopRecord
 } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
@@ -14,7 +14,7 @@ import { hasErrorCode } from '../../../daemon/endpoint/identity/daemon-process-i
 const RECORD_MAX_BYTES = 16 * 1024
 
 export function orcadIdleStopRecordPath(userDataPath: string): string {
-  return join(userDataPath, ORCAD_IDLE_STOP_RECORD_FILENAME)
+  return join(userDataPath, APIMES_DAEMON_IDLE_STOP_RECORD_FILENAME)
 }
 
 export function writeOrcadIdleStopRecord(

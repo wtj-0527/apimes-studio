@@ -19,11 +19,11 @@ import {
   type NodeRuntimeTarget
 } from '../../../shared/node-runtime/node-runtime-pin'
 import {
-  ORCAD_MOBILE_WEB_MANIFEST,
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_SERVER_TARGET_FILENAME,
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
   orcadRipgrepArtifact,
   orcadTemplateCommonFilenames,
   orcadTemplateTargetFilenames
@@ -85,17 +85,17 @@ const ManifestSchema = z
   .passthrough()
 
 function targetContents(target: NodeRuntimeTarget, filename: string): string {
-  if (filename === ORCAD_SERVER_TARGET_FILENAME) {
+  if (filename === APIMES_DAEMON_SERVER_TARGET_FILENAME) {
     return `${target}\n`
   }
-  if (filename === ORCAD_NODE_RUNTIME_MARKER_FILENAME) {
+  if (filename === APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME) {
     return `${pinnedNodeRuntimeAsset(target).executableSha256}\n`
   }
   return `${target}:${filename}`
 }
 
 function commonContents(filename: string): string {
-  if (filename === ORCAD_MOBILE_WEB_MANIFEST) {
+  if (filename === APIMES_DAEMON_MOBILE_WEB_MANIFEST) {
     return JSON.stringify({ assets: [{ path: 'index.html' }] })
   }
   return filename === 'orcad.js' ? 'orcad-entry' : filename
@@ -114,7 +114,7 @@ function createTemplate(target: NodeRuntimeTarget = TARGET): {
     write(join(templateDir, filename), commonContents(filename))
     commonSha256[filename] = sha256(join(templateDir, filename))
   }
-  const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
+  const targetDir = join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target)
   const files: Record<string, string> = {}
   for (const filename of orcadTemplateTargetFilenames(target)) {
     write(join(targetDir, filename), targetContents(target, filename))
@@ -122,7 +122,7 @@ function createTemplate(target: NodeRuntimeTarget = TARGET): {
   }
   write(join(targetDir, 'agent-browser-linux-x64'), 'browser')
   write(
-    join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME),
+    join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME),
     JSON.stringify({
       schemaVersion: 3,
       commonSha256,
@@ -142,7 +142,7 @@ function rewriteManifest(
   templateDir: string,
   change: (manifest: z.infer<typeof ManifestSchema>) => void
 ): void {
-  const manifestPath = join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
   const manifest = ManifestSchema.parse(JSON.parse(readFileSync(manifestPath, 'utf8')))
   change(manifest)
   write(manifestPath, JSON.stringify(manifest))
@@ -159,7 +159,10 @@ describe('assembleOrcadArtifact', () => {
         'node_modules/node-pty/build/Release/spawn-helper'
       ]
       for (const filename of executables) {
-        chmodSync(join(fixture.templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target, filename), 0o644)
+        chmodSync(
+          join(fixture.templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target, filename),
+          0o644
+        )
       }
       const artifactDir = await assembleOrcadArtifact({ ...fixture, target })
       for (const filename of executables) {
@@ -173,7 +176,7 @@ describe('assembleOrcadArtifact', () => {
     write(
       join(
         fixture.templateDir,
-        ORCAD_TEMPLATE_TARGETS_DIR,
+        APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
         TARGET,
         'node_modules/node-pty/build/Release/pty.node'
       ),
@@ -201,13 +204,13 @@ describe('assembleOrcadArtifact', () => {
     const fixture = createTemplate()
     const targetPath = join(
       fixture.templateDir,
-      ORCAD_TEMPLATE_TARGETS_DIR,
+      APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
       TARGET,
-      ORCAD_SERVER_TARGET_FILENAME
+      APIMES_DAEMON_SERVER_TARGET_FILENAME
     )
     write(targetPath, 'linux-x64-musl\n')
     rewriteManifest(fixture.templateDir, (manifest) => {
-      manifest.targets[TARGET]!.files[ORCAD_SERVER_TARGET_FILENAME] = sha256(targetPath)
+      manifest.targets[TARGET]!.files[APIMES_DAEMON_SERVER_TARGET_FILENAME] = sha256(targetPath)
     })
 
     await expect(assembleOrcadArtifact({ ...fixture, target: TARGET })).rejects.toThrow(
@@ -219,13 +222,14 @@ describe('assembleOrcadArtifact', () => {
     const fixture = createTemplate()
     const markerPath = join(
       fixture.templateDir,
-      ORCAD_TEMPLATE_TARGETS_DIR,
+      APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
       TARGET,
-      ORCAD_NODE_RUNTIME_MARKER_FILENAME
+      APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME
     )
     write(markerPath, `${'0'.repeat(64)}\n`)
     rewriteManifest(fixture.templateDir, (manifest) => {
-      manifest.targets[TARGET]!.files[ORCAD_NODE_RUNTIME_MARKER_FILENAME] = sha256(markerPath)
+      manifest.targets[TARGET]!.files[APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME] =
+        sha256(markerPath)
     })
 
     await expect(assembleOrcadArtifact({ ...fixture, target: TARGET })).rejects.toThrow(
@@ -251,7 +255,12 @@ describe('assembleOrcadArtifact', () => {
   it("copies the app's own driver into the slot when the template references it", async () => {
     const fixture = createTemplate()
     renameSync(
-      join(fixture.templateDir, ORCAD_TEMPLATE_TARGETS_DIR, TARGET, 'agent-browser-linux-x64'),
+      join(
+        fixture.templateDir,
+        APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+        TARGET,
+        'agent-browser-linux-x64'
+      ),
       join(dirname(fixture.templateDir), 'agent-browser-linux-x64')
     )
     rewriteManifest(fixture.templateDir, (manifest) => {
@@ -353,7 +362,7 @@ describe('materializeOrcadArtifact cancellation', () => {
 
 describe('packaged template lookup', () => {
   const originalResourcesPath = process.resourcesPath
-  const originalTemplatePath = process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH
+  const originalTemplatePath = process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH
   let previousEnvironment: AppEnvironment | null = null
 
   afterEach(() => {
@@ -363,9 +372,9 @@ describe('packaged template lookup', () => {
       writable: true
     })
     if (originalTemplatePath === undefined) {
-      delete process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH
+      delete process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH
     } else {
-      process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH = originalTemplatePath
+      process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH = originalTemplatePath
     }
     if (previousEnvironment) {
       setAppEnvironment(previousEnvironment)
@@ -382,7 +391,7 @@ describe('packaged template lookup', () => {
     mkdirSync(resourcesDir)
     renameSync(fixture.templateDir, join(resourcesDir, 'orcad-template'))
     const userData = join(root, 'userData')
-    delete process.env.APIMES_STUDIO_ORCAD_TEMPLATE_PATH
+    delete process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH
     Object.defineProperty(process, 'resourcesPath', {
       value: resourcesDir,
       configurable: true,
@@ -414,36 +423,44 @@ describe('packaged template lookup', () => {
     const darwinTarget: NodeRuntimeTarget = 'darwin-arm64'
     const { resourcesDir } = installPackagedApp(darwinTarget)
     const templateDir = join(resourcesDir, 'orcad-template')
-    const manifestPath = join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME)
+    const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 
     const sharedMobileManifest = join(
       resourcesDir,
       'app.asar.unpacked',
-      ...ORCAD_MOBILE_WEB_MANIFEST.split('/')
+      ...APIMES_DAEMON_MOBILE_WEB_MANIFEST.split('/')
     )
     mkdirSync(dirname(sharedMobileManifest), { recursive: true })
-    renameSync(join(templateDir, ...ORCAD_MOBILE_WEB_MANIFEST.split('/')), sharedMobileManifest)
+    renameSync(
+      join(templateDir, ...APIMES_DAEMON_MOBILE_WEB_MANIFEST.split('/')),
+      sharedMobileManifest
+    )
 
     const darwinRipgrepRel = 'ripgrep/darwin-arm64/rg'
     const sharedRipgrep = join(resourcesDir, ...darwinRipgrepRel.split('/'))
     mkdirSync(dirname(sharedRipgrep), { recursive: true })
     renameSync(
-      join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, darwinTarget, ...darwinRipgrepRel.split('/')),
+      join(
+        templateDir,
+        APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+        darwinTarget,
+        ...darwinRipgrepRel.split('/')
+      ),
       sharedRipgrep
     )
 
     manifest.schemaVersion = 5
     manifest.packagedCommonPaths = {
-      [ORCAD_MOBILE_WEB_MANIFEST]: `app.asar.unpacked/${ORCAD_MOBILE_WEB_MANIFEST}`
+      [APIMES_DAEMON_MOBILE_WEB_MANIFEST]: `app.asar.unpacked/${APIMES_DAEMON_MOBILE_WEB_MANIFEST}`
     }
     manifest.targets[darwinTarget].packagedRipgrep = true
     writeFileSync(manifestPath, JSON.stringify(manifest))
 
     const artifact = await materializeOrcadArtifact(darwinTarget)
-    expect(readFileSync(join(artifact, ...ORCAD_MOBILE_WEB_MANIFEST.split('/')), 'utf8')).toBe(
-      readFileSync(sharedMobileManifest, 'utf8')
-    )
+    expect(
+      readFileSync(join(artifact, ...APIMES_DAEMON_MOBILE_WEB_MANIFEST.split('/')), 'utf8')
+    ).toBe(readFileSync(sharedMobileManifest, 'utf8'))
     expect(readFileSync(join(artifact, ...darwinRipgrepRel.split('/')), 'utf8')).toBe(
       readFileSync(sharedRipgrep, 'utf8')
     )
@@ -451,11 +468,15 @@ describe('packaged template lookup', () => {
 
   it('rejects packagedCommonPaths entries outside allowed Resources/ prefixes', async () => {
     const { resourcesDir } = installPackagedApp()
-    const manifestPath = join(resourcesDir, 'orcad-template', ORCAD_TEMPLATE_MANIFEST_FILENAME)
+    const manifestPath = join(
+      resourcesDir,
+      'orcad-template',
+      APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
+    )
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
     manifest.schemaVersion = 5
     manifest.packagedCommonPaths = {
-      [ORCAD_MOBILE_WEB_MANIFEST]: 'app.asar.unpacked/out/mobile-web/../../secret'
+      [APIMES_DAEMON_MOBILE_WEB_MANIFEST]: 'app.asar.unpacked/out/mobile-web/../../secret'
     }
     writeFileSync(manifestPath, JSON.stringify(manifest))
 

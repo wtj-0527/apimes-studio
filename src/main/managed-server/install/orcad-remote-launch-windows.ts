@@ -1,6 +1,6 @@
 // Win32-OpenSSH kills session jobs; require native breakaway without WMI/PowerShell, then record PID plus creation time.
 import {
-  ORCAD_WINDOWS_BREAKAWAY_CONTRACT,
+  APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT,
   parseWindowsBreakawayLaunchReport,
   WINDOWS_BREAKAWAY_ENV_FLAG,
   WINDOWS_BREAKAWAY_LAUNCH_FLAG,
@@ -16,19 +16,19 @@ import {
   readOrcadWindowsEncodedAnswer
 } from './orcad-remote-windows-node'
 import {
-  ORCAD_WINDOWS_ENTRY_MARKER,
-  ORCAD_WINDOWS_RUNTIME_MARKER
+  APIMES_DAEMON_WINDOWS_ENTRY_MARKER,
+  APIMES_DAEMON_WINDOWS_RUNTIME_MARKER
 } from '../host-state/orcad-windows-host-script'
 import {
-  ORCAD_LOG_FILENAME,
-  ORCAD_READINESS_FILENAME,
-  ORCAD_WINDOWS_PROCESS_FILENAME
+  APIMES_DAEMON_LOG_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_WINDOWS_PROCESS_FILENAME
 } from './orcad-remote-host-support'
 import { orcadManagedLaunchEnv, type OrcadLaunchSpec } from './orcad-remote-launch'
-import { ORCAD_WINDOWS_LAUNCH_REFUSED_CODE } from '../../orcad/diagnostics/orcad-host-unavailable'
+import { APIMES_DAEMON_WINDOWS_LAUNCH_REFUSED_CODE } from '../../orcad/diagnostics/orcad-host-unavailable'
 
 export class OrcadWindowsLaunchRefusedError extends Error {
-  readonly code = ORCAD_WINDOWS_LAUNCH_REFUSED_CODE
+  readonly code = APIMES_DAEMON_WINDOWS_LAUNCH_REFUSED_CODE
   constructor(reason: string) {
     super(
       `The Windows host refused to start orcad outside the SSH session (${reason}). orcad needs ` +
@@ -56,7 +56,7 @@ export function windowsOrcadLaunchRuntimeCommand(
 }
 
 export function readWindowsOrcadSlotRuntime(output: string): string {
-  const runtime = readOrcadWindowsEncodedAnswer(output, ORCAD_WINDOWS_RUNTIME_MARKER)
+  const runtime = readOrcadWindowsEncodedAnswer(output, APIMES_DAEMON_WINDOWS_RUNTIME_MARKER)
   if (!runtime) {
     throw new Error('The Windows host did not name the runtime this orcad slot needs.')
   }
@@ -70,7 +70,7 @@ export function readWindowsOrcadSlotEntry(
   slotDir: string
 ): string {
   return (
-    readOrcadWindowsEncodedAnswer(output, ORCAD_WINDOWS_ENTRY_MARKER) ??
+    readOrcadWindowsEncodedAnswer(output, APIMES_DAEMON_WINDOWS_ENTRY_MARKER) ??
     joinRemotePath(host, slotDir, 'orcad.js')
   )
 }
@@ -87,13 +87,13 @@ export function windowsOrcadLaunchCommand(
     WINDOWS_BREAKAWAY_LAUNCH_FLAG,
     // CREATE_ALWAYS removes stale readiness before the launcher returns.
     WINDOWS_BREAKAWAY_STDOUT_FLAG,
-    joinRemotePath(host, dir, ORCAD_READINESS_FILENAME),
+    joinRemotePath(host, dir, APIMES_DAEMON_READINESS_FILENAME),
     WINDOWS_BREAKAWAY_STDERR_FLAG,
-    joinRemotePath(host, dir, ORCAD_LOG_FILENAME),
+    joinRemotePath(host, dir, APIMES_DAEMON_LOG_FILENAME),
     // Preserve previous stderr for crash diagnosis across restart.
     WINDOWS_BREAKAWAY_STDERR_KEEP_PREVIOUS_FLAG,
     WINDOWS_BREAKAWAY_PROCESS_FILE_FLAG,
-    joinRemotePath(host, dir, ORCAD_WINDOWS_PROCESS_FILENAME),
+    joinRemotePath(host, dir, APIMES_DAEMON_WINDOWS_PROCESS_FILENAME),
     WINDOWS_BREAKAWAY_ENV_FLAG,
     `APIMES_STUDIO_VERSION=${spec.fullVersion}`,
     WINDOWS_BREAKAWAY_ENV_FLAG,
@@ -102,7 +102,7 @@ export function windowsOrcadLaunchCommand(
       WINDOWS_BREAKAWAY_ENV_FLAG,
       `${name}=${value}`
     ]),
-    ORCAD_WINDOWS_BREAKAWAY_CONTRACT.argsFlag,
+    APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT.argsFlag,
     '--json',
     '--bind',
     spec.bindHost,
@@ -112,12 +112,14 @@ export function windowsOrcadLaunchCommand(
 }
 
 export function hasWindowsOrcadLaunchReport(output: string): boolean {
-  return parseWindowsBreakawayLaunchReport(ORCAD_WINDOWS_BREAKAWAY_CONTRACT, output) !== null
+  return (
+    parseWindowsBreakawayLaunchReport(APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT, output) !== null
+  )
 }
 
 /** Return launched PID or surface native-breakaway refusal/failure. */
 export function readWindowsOrcadLaunchReport(output: string): number {
-  const report = parseWindowsBreakawayLaunchReport(ORCAD_WINDOWS_BREAKAWAY_CONTRACT, output)
+  const report = parseWindowsBreakawayLaunchReport(APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT, output)
   if (report?.method === 'breakaway') {
     return report.pid
   }

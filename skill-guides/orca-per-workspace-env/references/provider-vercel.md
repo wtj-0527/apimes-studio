@@ -136,21 +136,21 @@ vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m 
     git fetch origin "$APIMES_STUDIO_REPO_REF"; \
     git checkout -B "$APIMES_STUDIO_REPO_REF" FETCH_HEAD; \
     rm -f /tmp/askpass.sh; \
-    c="$(git rev-parse HEAD)"; [ -f .orca-built ] && [ "$(cat .orca-built)" = "$c" ] || { \
+    c="$(git rev-parse HEAD)"; [ -f .apimes-studio-built ] && [ "$(cat .apimes-studio-built)" = "$c" ] || { \
       pnpm install --prefer-offline && pnpm run build:cli && \
       node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --config config/electron-vite.vm-serve.config.ts && \
-      printf "%s" "$c" > .orca-built; }' >&2
+      printf "%s" "$c" > .apimes-studio-built; }' >&2
 
 # 3. (remote) start orca serve in the background, writing recipe JSON to a file; poll until it parses
 recipe_json="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 60s \
   --env "APIMES_STUDIO_PORT=$port" --env "APIMES_STUDIO_PROJECT_ROOT=$project_root" --env "APIMES_STUDIO_PAIRING_ADDRESS=$pairing_ws" \
-  -- bash -lc 'set -euo pipefail; cd "$APIMES_STUDIO_PROJECT_ROOT"; rm -f /tmp/orca-recipe.json /tmp/orca-serve.log; \
+  -- bash -lc 'set -euo pipefail; cd "$APIMES_STUDIO_PROJECT_ROOT"; rm -f /tmp/orca-recipe.json /tmp/apimes-studio-serve.log; \
     nohup pnpm exec orca-dev serve --port "$APIMES_STUDIO_PORT" --project-root "$APIMES_STUDIO_PROJECT_ROOT" \
-      --pairing-address "$APIMES_STUDIO_PAIRING_ADDRESS" --recipe-json >/tmp/orca-recipe.json 2>/tmp/orca-serve.log </dev/null & \
+      --pairing-address "$APIMES_STUDIO_PAIRING_ADDRESS" --recipe-json >/tmp/orca-recipe.json 2>/tmp/apimes-studio-serve.log </dev/null & \
     pid=$!; for _ in $(seq 1 80); do \
       node -e "JSON.parse(require(\"node:fs\").readFileSync(\"/tmp/orca-recipe.json\",\"utf8\"))" >/dev/null 2>&1 && { cat /tmp/orca-recipe.json; exit 0; }; \
-      kill -0 "$pid" 2>/dev/null || { cat /tmp/orca-serve.log >&2; exit 1; }; sleep 0.25; \
-    done; cat /tmp/orca-serve.log >&2; echo "serve recipe JSON timed out" >&2; exit 1')"
+      kill -0 "$pid" 2>/dev/null || { cat /tmp/apimes-studio-serve.log >&2; exit 1; }; sleep 0.25; \
+    done; cat /tmp/apimes-studio-serve.log >&2; echo "serve recipe JSON timed out" >&2; exit 1')"
 
 # 4. print serve's JSON enriched with userData (single object on stdout)
 node -e 'const p=JSON.parse(process.argv[1]); console.log(JSON.stringify({...p, schemaVersion:1,

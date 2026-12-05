@@ -99,7 +99,7 @@ jobs:
       - name: Build this runner's template slot
         if: steps.supported.outputs.supported == 'true' && inputs.template_artifact == ''
         env:
-          APIMES_STUDIO_ORCAD_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
+          APIMES_STUDIO_DAEMON_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
         run: pnpm build:orcad-template --targets "$TARGET"
       - name: Pack the tarball
         if: steps.supported.outputs.supported == 'true'

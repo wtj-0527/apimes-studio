@@ -1,7 +1,7 @@
 // Survive rejected tasks and known-benign exceptions; unknown exceptions require bounded shutdown.
 import process from 'node:process'
 import { isNativePtyException } from '../../daemon/pty-subprocess/daemon-native-pty-exception'
-import { ORCAD_EXIT_FAILED } from '../serve-startup/orcad-exit-code'
+import { APIMES_DAEMON_EXIT_FAILED } from '../serve-startup/orcad-exit-code'
 import type { OrcadShutdownTrigger } from './orcad-lifecycle'
 
 // Cap rejection storms so logging cannot stall the server.
@@ -67,10 +67,10 @@ export function installOrcadProcessErrorGuards(
     safeLog('[orcad] uncaught exception (fatal); stopping:', error)
     const shutdown = requestShutdown()
     if (!shutdown) {
-      process.exit(ORCAD_EXIT_FAILED)
+      process.exit(APIMES_DAEMON_EXIT_FAILED)
       return
     }
-    if (!shutdown('uncaught exception', undefined, ORCAD_EXIT_FAILED)) {
+    if (!shutdown('uncaught exception', undefined, APIMES_DAEMON_EXIT_FAILED)) {
       safeLog('[orcad] a stop is already in progress; it bounds the exit')
     }
   }

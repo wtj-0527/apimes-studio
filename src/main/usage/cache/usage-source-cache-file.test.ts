@@ -22,7 +22,7 @@ describe('usage source cache file', () => {
   })
 
   it('moves inline records of a legacy cache into the sidecar and returns only the report', async () => {
-    const cacheFile = join(directory, 'orca-claude-usage.json')
+    const cacheFile = join(directory, 'apimes-studio-claude-usage.json')
     const legacy = {
       schemaVersion: 6,
       worktreeFingerprint: '[]',

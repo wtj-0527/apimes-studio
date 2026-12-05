@@ -2,7 +2,7 @@
 import { unlinkSync, watch, type FSWatcher } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import {
-  ORCAD_STOP_REQUEST_FILENAME,
+  APIMES_DAEMON_STOP_REQUEST_FILENAME,
   type OrcadManagedStopContext,
   type OrcadManagedStopRequest
 } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
@@ -14,7 +14,7 @@ import { claimOrcadManagedStopDecision } from './orcad-managed-stop-decision'
 import { withdrawOrcadManagedStopRequest } from './orcad-managed-stop-cancellation'
 import { hasErrorCode } from '../../../daemon/endpoint/identity/daemon-process-inspection'
 import { watchedDirectoryDeletionCheck } from '../../../../shared/file-watch/windows-deleted-directory-watch'
-import { ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS } from './orcad-stop-deadlines'
+import { APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS } from './orcad-stop-deadlines'
 import { runBoundedOrcadStopPrepare } from './orcad-bounded-stop-prepare'
 
 export type OrcadStopRequestListener = { close(): void }
@@ -101,7 +101,7 @@ export function installOrcadStopRequestListeners(
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS
   const prepareDeadlineMs = Math.max(
     0,
-    options.prepareDeadlineMs ?? ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+    options.prepareDeadlineMs ?? APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS
   )
   // Initial checks can close listeners synchronously before setup returns.
   const listeners: OrcadStopRequestListener[] = []
@@ -112,7 +112,7 @@ export function installOrcadStopRequestListeners(
   }
   listeners.push(
     listenForRequest(
-      join(options.installRoot, ORCAD_STOP_REQUEST_FILENAME),
+      join(options.installRoot, APIMES_DAEMON_STOP_REQUEST_FILENAME),
       (path) => {
         unlinkSync(path)
         return true

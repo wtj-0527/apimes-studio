@@ -10,9 +10,9 @@ export const MES_PRODUCT_NAME = 'APIMes Studio'
 const UPSTREAM_BRAND = /\bOrca\b/g
 
 /** Replaces the upstream product name in user-facing copy. */
-// Folder names in copy (`~/.orca-remote`, `~/.orca`) follow mes-machine-names.ts.
+// Folder names in copy (`~/.apimes-studio-remote`, `~/.orca`) follow mes-machine-names.ts.
 const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
-  [/~\/\.orca-remote\b/g, '~/.apimes-studio-remote'],
+  [/~\/\.apimes-studio-remote\b/g, '~/.apimes-studio-remote'],
   [/(~\/|%USERPROFILE%\\)\.orca(?![\w-])/g, '$1.apimes-studio'],
   [/\borca:\/\//g, 'apimes-studio://'],
   // The repo config file (`orca.yaml`) and repo folder (`.orca/`) follow mes-machine-names.ts.

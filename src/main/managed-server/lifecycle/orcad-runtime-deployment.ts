@@ -9,7 +9,7 @@ import {
   redactRuntimeEnvironment
 } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import {
-  ORCAD_MANAGED_REMOTE_PORT,
+  APIMES_DAEMON_MANAGED_REMOTE_PORT,
   type OrcadManagedDeferral,
   type OrcadManagedDeployResult
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
@@ -33,7 +33,7 @@ import {
 } from '../activation/orcad-running-version-adoption'
 import { readLocalFullVersion } from '../install/remote-versioned-install'
 
-import { ORCAD_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
+import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
 import { pruneManagedOrcadVersions } from './orcad-managed-version-gc'
 import { tunneledOrcadPairingCode } from './orcad-tunneled-pairing'
 import { resolveOrcadMigrationFence } from '../../ssh/migration-source/orcad-migration-source-fence'
@@ -99,7 +99,7 @@ export async function createManagedOrcadEnvironment(
     try {
       const connection = await connectionManager.connect(claimed)
       let context = await resolveOrcadRemoteContext(claimed, connection, args.signal)
-      const slot = managedOrcadSlot(context, ORCAD_MANAGED_REMOTE_PORT, args.signal)
+      const slot = managedOrcadSlot(context, APIMES_DAEMON_MANAGED_REMOTE_PORT, args.signal)
       const recovery = await recoverInterruptedOrcadActivation(slot)
       if (recovery.outcome === 'pending' || recovery.outcome === 'refused') {
         throw new Error(recovery.reason)
@@ -146,7 +146,7 @@ export async function createManagedOrcadEnvironment(
         claimed,
         connection,
         tunnel.remotePort,
-        { ...tunnel, preferredPort: ORCAD_MANAGED_REMOTE_PORT }
+        { ...tunnel, preferredPort: APIMES_DAEMON_MANAGED_REMOTE_PORT }
       )
       const environment = await addManagedOrcadEnvironment(userDataPath, {
         id: environmentId,
@@ -156,7 +156,7 @@ export async function createManagedOrcadEnvironment(
           sshTargetId: claimed.id,
           sshTargetGeneration: targetGeneration,
           localPort,
-          remotePort: ORCAD_MANAGED_REMOTE_PORT
+          remotePort: APIMES_DAEMON_MANAGED_REMOTE_PORT
         }
       })
       environmentRegistered = true
@@ -213,7 +213,7 @@ async function deployHeldOrcad(
       reason: deployResult.reason,
       forceable:
         isForceableOrcadDeferral(deployResult) ||
-        deployResult.code === ORCAD_ACTIVATION_POLICY_REFUSED_CODE
+        deployResult.code === APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE
     }
   }
   if (deployResult.outcome === 'already-active') {

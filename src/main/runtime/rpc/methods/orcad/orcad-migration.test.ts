@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ORCAD_MIGRATION_MANIFEST_VERSION } from '../../../../../shared/orcad-migration/orcad-migration-manifest-validation'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import type { OrcadMigrationManifest } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 import { computeOrcadMigrationManifestSha256 } from '../../../../orcad/migration/orcad-migration-manifest-digest'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { eraseRpcMethods, isStreamingMethod, type RpcContext } from '../../core'
 import '../rpc-method-registry'
-import { ORCAD_MIGRATION_METHODS } from './orcad-migration'
+import { APIMES_DAEMON_MIGRATION_METHODS } from './orcad-migration'
 
 function manifest(): OrcadMigrationManifest {
   const unsigned = {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId: 'migration-1',
     createdAt: '2026-08-30T12:00:00.000Z',
     source: {
@@ -38,7 +38,7 @@ const MIGRATION_METHOD_NAMES = [
 function migrationMethod(
   name: (typeof MIGRATION_METHOD_NAMES)[number] = MIGRATION_METHOD_NAMES[0]
 ) {
-  const method = eraseRpcMethods(ORCAD_MIGRATION_METHODS).find(
+  const method = eraseRpcMethods(APIMES_DAEMON_MIGRATION_METHODS).find(
     (candidate) => candidate.name === name
   )
   if (!method || isStreamingMethod(method)) {

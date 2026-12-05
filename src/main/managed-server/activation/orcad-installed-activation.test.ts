@@ -21,7 +21,7 @@ import { FakeOrcadHost } from './orcad-activation-host-test-harness'
 import { emptyOrcadActivationRecord, withActivatedVersion } from './orcad-activation-record'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { computeRemoteInstallDir } from '../install/remote-versioned-install'
-import { ORCAD_INSTALL_MODEL } from '../install/remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
 import { NODE_RUNTIME_PIN } from '../../../shared/node-runtime/node-runtime-pin'
 
 // The preflight artifactVersion schema demands 12 hex digits, unlike the harness's short versions.
@@ -105,7 +105,7 @@ describe('activating a bundle whose build identity is unreadable', () => {
         now: () => new Date('2026-02-02T00:00:00.000Z')
       },
       CANDIDATE,
-      computeRemoteInstallDir(ORCAD_INSTALL_MODEL, '/home/u', CANDIDATE),
+      computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, '/home/u', CANDIDATE),
       { retainOnError: () => {}, retain: () => {}, recovered: () => {} }
     )
     expect(result).toMatchObject({

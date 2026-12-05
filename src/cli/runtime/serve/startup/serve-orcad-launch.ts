@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path'
 import { runProcess, spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
 import {
-  ORCAD_LOCAL_SERVE_SELECTION_ENTRY,
-  ORCAD_LOCAL_SERVE_SELECTION_FLAGS as FLAGS,
+  APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY,
+  APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS,
   SERVE_RUNTIME_ENV,
   parseServeRuntimeSelection,
   type ServeRuntimeSelection
@@ -25,7 +25,7 @@ import { SPEECH_RECOGNIZER_DIR_ENV } from '../../../../shared/speech/native-reco
 import {
   APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
   APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
-  ORCAD_SUPERVISOR_IPC_VERSION
+  APIMES_DAEMON_SUPERVISOR_IPC_VERSION
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { APIMES_STUDIO_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 
@@ -51,7 +51,12 @@ export async function resolveLocalServeRuntime(
         'packaged macOS serve stays on Electron so paired clients can still update it (orcad has no app updater)'
     }
   }
-  const entry = join(options.appRoot, 'out', 'main', `${ORCAD_LOCAL_SERVE_SELECTION_ENTRY}.js`)
+  const entry = join(
+    options.appRoot,
+    'out',
+    'main',
+    `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`
+  )
   try {
     const result = await run({
       program: options.executable,
@@ -107,7 +112,7 @@ export function orcadServeProcessSpec(
     // The child clears both on start, so nothing it launches inherits this supervisor.
     ...(supervisor
       ? {
-          [APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]: ORCAD_SUPERVISOR_IPC_VERSION,
+          [APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]: APIMES_DAEMON_SUPERVISOR_IPC_VERSION,
           [APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]: supervisor.candidateTransactionId ?? ''
         }
       : {})

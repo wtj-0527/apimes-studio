@@ -3,11 +3,15 @@ const { join, relative, sep } = require('node:path')
 const esbuild = require('esbuild')
 const { JS_MODULE_FILE_RE } = require('./packaged-runtime-module-references.cjs')
 const {
-  ORCAD_TEMPLATE_MANIFEST_FILENAME
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
 } = require('../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
 
 function readProtectedOrcadNodeModulePaths(resourcesDir) {
-  const manifestPath = join(resourcesDir, 'orcad-template', ORCAD_TEMPLATE_MANIFEST_FILENAME)
+  const manifestPath = join(
+    resourcesDir,
+    'orcad-template',
+    APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
+  )
   if (!existsSync(manifestPath)) {
     return new Set()
   }

@@ -15,10 +15,10 @@ import {
   type WindowsBreakawayLaunchContract,
   type WindowsBreakawayLaunchReport
 } from '../../../shared/remote-runtime/orcad-lifecycle/windows-breakaway-launch'
-import { ORCAD_WINDOWS_PROCESS_TREE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
 /** Both bundles stage the addon under this name beside their entry script. */
-const WINDOWS_PROCESS_TREE_ADDON = `./${ORCAD_WINDOWS_PROCESS_TREE_FILENAME}`
+const WINDOWS_PROCESS_TREE_ADDON = `./${APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME}`
 /** The kept previous log is its tail, so a crash loop cannot grow it without bound. */
 export const PREVIOUS_STDERR_LOG_MAX_BYTES = 1024 * 1024
 

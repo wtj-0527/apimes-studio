@@ -6,7 +6,7 @@ import {
   nodeRuntimeExecutablePath
 } from '../../../shared/node-runtime/node-runtime-pin'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
-import { ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   REMOTE_NODE_RUNTIME_EXIT_PREFIX,
   REMOTE_NODE_RUNTIME_MISSING,
@@ -38,7 +38,7 @@ function prelude(): string[] {
 function runtimeVariables(runtimeDir: string): string[] {
   return [
     `$runtimeDir = ${powerShellLiteral(runtimeDir)}`,
-    `$exe = ${powerShellLiteral(windowsPath(runtimeDir, ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE))}`,
+    `$exe = ${powerShellLiteral(windowsPath(runtimeDir, APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE))}`,
     `$verified = ${powerShellLiteral(windowsPath(runtimeDir, REMOTE_NODE_RUNTIME_VERIFIED_MARKER))}`
   ]
 }
@@ -153,7 +153,7 @@ export function windowsNodeRuntimePromoteCommand(args: {
       '}',
       `if ((Get-OrcaSha256 $extracted) -ne $pin) { ${modified('node.exe changed after it ran')}; return }`,
       '$null = New-Item -ItemType Directory -Force -Path $candidate -ErrorAction Stop',
-      `Move-Item -LiteralPath $extracted -Destination (Join-Path $candidate ${powerShellLiteral(ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE)}) -ErrorAction Stop`,
+      `Move-Item -LiteralPath $extracted -Destination (Join-Path $candidate ${powerShellLiteral(APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE)}) -ErrorAction Stop`,
       `[IO.File]::WriteAllText((Join-Path $candidate ${powerShellLiteral(REMOTE_NODE_RUNTIME_VERIFIED_MARKER)}), '')`,
       '$null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $runtimeDir) -ErrorAction Stop',
       'if ((Test-Path -LiteralPath $runtimeDir) -and ((Get-OrcaSha256 $exe) -ne $pin)) { Remove-Item -LiteralPath $runtimeDir -Recurse -Force -ErrorAction Stop }',

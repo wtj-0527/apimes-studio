@@ -13,7 +13,7 @@ import {
 } from '../blob-transfer/orcad-migration-staged-file'
 
 // Allow a week for clients that went offline mid-move.
-export const ORCAD_MIGRATION_STAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export const APIMES_DAEMON_MIGRATION_STAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 export function findOrcadMigrationImportReceipt(
   state: PersistedState,
@@ -64,7 +64,7 @@ export function recordOrcadMigrationImportReceipt(
 }
 
 export function isLiveOrcadMigrationStage(stagedAt: string, now: number): boolean {
-  return now - Date.parse(stagedAt) < ORCAD_MIGRATION_STAGE_TTL_MS
+  return now - Date.parse(stagedAt) < APIMES_DAEMON_MIGRATION_STAGE_TTL_MS
 }
 
 export function expireOrcadMigrationStages(state: PersistedState, now: number): boolean {

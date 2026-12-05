@@ -13,7 +13,7 @@ import {
 } from '../install/remote-install-lock-commands'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import {
-  ORCAD_FENCE_OWNER_FILENAME,
+  APIMES_DAEMON_FENCE_OWNER_FILENAME,
   posixOrcadFenceOwnedTest,
   runWithOrcadFence,
   type OrcadFence
@@ -32,7 +32,7 @@ import {
   writeOrcadActivationTransaction
 } from './orcad-activation-transaction-store'
 
-const ORCAD_ACTIVATION_MAX_READINESS_TIMEOUT_MS = 5 * 60_000
+const APIMES_DAEMON_ACTIVATION_MAX_READINESS_TIMEOUT_MS = 5 * 60_000
 
 export type OrcadActivationLockOptions = OrcadRemoteExecTarget & { remoteHome: string }
 
@@ -54,17 +54,17 @@ export function resolveOrcadActivationReadinessTimeout(
   if (
     !Number.isSafeInteger(timeout) ||
     timeout <= 0 ||
-    timeout > ORCAD_ACTIVATION_MAX_READINESS_TIMEOUT_MS
+    timeout > APIMES_DAEMON_ACTIVATION_MAX_READINESS_TIMEOUT_MS
   ) {
     throw new Error(
-      `orcad readiness timeout must be an integer from 1 to ${ORCAD_ACTIVATION_MAX_READINESS_TIMEOUT_MS}ms`
+      `orcad readiness timeout must be an integer from 1 to ${APIMES_DAEMON_ACTIVATION_MAX_READINESS_TIMEOUT_MS}ms`
     )
   }
   return timeout
 }
 
 // Tolerate brief concurrent work without stalling the lifecycle queue for a full stale window.
-const ORCAD_ACTIVATION_FENCE_WAIT_MS = 5_000
+const APIMES_DAEMON_ACTIVATION_FENCE_WAIT_MS = 5_000
 
 /** Report held after a brief wait; token identifies this generation for subsequent recovery proof. */
 export async function withOrcadActivationLock<T>(
@@ -81,8 +81,8 @@ export async function withOrcadActivationLock<T>(
       relayGcClaim: false,
       // Unresolved state ownership cannot become safe through age alone.
       allowStaleTakeover: false,
-      waitTimeoutMs: ORCAD_ACTIVATION_FENCE_WAIT_MS,
-      owner: { fileName: ORCAD_FENCE_OWNER_FILENAME, token }
+      waitTimeoutMs: APIMES_DAEMON_ACTIVATION_FENCE_WAIT_MS,
+      owner: { fileName: APIMES_DAEMON_FENCE_OWNER_FILENAME, token }
     })
   } catch (error) {
     if (error instanceof RemoteInstallLockBusyError) {
@@ -139,7 +139,7 @@ export async function withStaleOrcadActivationRecoveryLock<T>(
     relayGcClaim: false,
     allowStaleTakeover: true,
     waitTimeoutMs: 0,
-    owner: { fileName: ORCAD_FENCE_OWNER_FILENAME, token },
+    owner: { fileName: APIMES_DAEMON_FENCE_OWNER_FILENAME, token },
     exitedOwner: exitedOwnLockProof(options, {
       baseDir: orcadRemoteBaseDir(options.host, options.remoteHome),
       guardsStateMutation: true
@@ -266,7 +266,7 @@ export function posixReleaseFenceCommand(
     `grep -qF ${stamp} "$ja" || mv -n "$ja" ${journalPath} 2>/dev/null; rm -f "$ja"; fi;`,
     `la=${lock}.released.$$;`,
     `if mv ${lock} "$la" 2>/dev/null; then`,
-    `if [ "$(cat "$la"/${ORCAD_FENCE_OWNER_FILENAME} 2>/dev/null)" = ${quotePosixShell(fence.token)} ]; then rm -rf "$la";`,
+    `if [ "$(cat "$la"/${APIMES_DAEMON_FENCE_OWNER_FILENAME} 2>/dev/null)" = ${quotePosixShell(fence.token)} ]; then rm -rf "$la";`,
     `else mv -n "$la" ${lock} 2>/dev/null; fi; fi;`,
     `rmdir ${quotePosixShell(lockRoot)} 2>/dev/null; echo RELEASED`
   ].join(' ')

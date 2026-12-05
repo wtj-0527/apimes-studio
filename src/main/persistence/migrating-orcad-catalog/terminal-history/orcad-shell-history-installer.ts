@@ -13,7 +13,7 @@ import {
   statSync
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { ORCAD_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
 import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -31,7 +31,7 @@ import {
   listOrcadMigrationReceivedBlobNames
 } from '../blob-transfer/orcad-migration-blob-staging'
 import {
-  ORCAD_MIGRATION_SHELL_HISTORY_HEADER_SCAN_BYTES,
+  APIMES_DAEMON_MIGRATION_SHELL_HISTORY_HEADER_SCAN_BYTES,
   parseOrcadMigrationShellHistoryHeader,
   parseOrcadMigrationShellHistoryKey,
   shellHistoryFileName,
@@ -51,7 +51,7 @@ export function assertOrcadMigrationShellHistoryValid(
 ): void {
   const { worktreeId } = parseOrcadMigrationShellHistoryHeader(
     key,
-    readHead(path, ORCAD_MIGRATION_SHELL_HISTORY_HEADER_SCAN_BYTES),
+    readHead(path, APIMES_DAEMON_MIGRATION_SHELL_HISTORY_HEADER_SCAN_BYTES),
     statSync(path).size
   )
   // Refuse foreign-worktree history before commit to avoid silently losing it.
@@ -80,7 +80,7 @@ export function installOrcadMigrationShellHistory(install: OrcadShellHistoryInst
     install.migration,
     'shell-history'
   )) {
-    if (!ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['shell-history'].key.test(key)) {
+    if (!APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['shell-history'].key.test(key)) {
       continue
     }
     try {

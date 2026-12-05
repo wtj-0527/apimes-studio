@@ -35,7 +35,7 @@ let storeFile: string
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'orca-host-key-store-'))
-  storeFile = getSshHostKeyStoreFile(join(directory, 'orca-data.json'))
+  storeFile = getSshHostKeyStoreFile(join(directory, 'apimes-studio-data.json'))
 })
 
 afterEach(async () => {

@@ -26,7 +26,7 @@ import type { OrcadRemoteContext } from '../install/orcad-remote-context'
 import { deployOrcad } from '../install/orcad-remote-deploy'
 import type { OrcadDeployOptions } from '../install/orcad-remote-deploy'
 import type { OrcadUpdateForce } from '../activation/orcad-update-plan'
-import { ORCAD_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
+import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
 import {
   pruneManagedOrcadVersions,
   pruneSupersededOrcadCandidates
@@ -125,10 +125,11 @@ export async function runManagedOrcadUpdate(
         reason: result.reason,
         // Force may override policy deferrals, including a newer host build.
         forceable:
-          isForceableOrcadDeferral(result) || result.code === ORCAD_ACTIVATION_POLICY_REFUSED_CODE
+          isForceableOrcadDeferral(result) ||
+          result.code === APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE
       }
       // Policy refusal is final for this host, not a transient update to retry.
-      if (result.code !== ORCAD_ACTIVATION_POLICY_REFUSED_CODE) {
+      if (result.code !== APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE) {
         recordManagedOrcadUpdateDeferral(environment.id, deferral, context.activationRecord)
       }
       await pruneSupersededOrcadCandidates(slot, context.serverTarget, result.fullVersion)

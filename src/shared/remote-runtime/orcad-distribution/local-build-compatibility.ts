@@ -1,6 +1,6 @@
 import { LOCAL_BUILD_COMPATIBILITY_CONTRACT } from './local-build-compatibility-contract'
 
-export const LOCAL_BUILD_COMPATIBILITY_FILENAME = 'orca-local-build.json'
+export const LOCAL_BUILD_COMPATIBILITY_FILENAME = 'apimes-studio-local-build.json'
 export const LOCAL_BUILD_COMPATIBILITY_FORMAT_VERSION =
   LOCAL_BUILD_COMPATIBILITY_CONTRACT.formatVersion
 export const APIMES_STUDIO_APP_ID = LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId

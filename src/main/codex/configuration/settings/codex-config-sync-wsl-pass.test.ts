@@ -43,7 +43,7 @@ describe.skipIf(process.platform === 'win32')('WSL Codex settings sync inside th
 
   const writeBaseline = (extra: Record<string, unknown>): void => {
     writeFileSync(
-      join(runtimeHome, '.orca-config-settings-baseline.json'),
+      join(runtimeHome, '.apimes-studio-config-settings-baseline.json'),
       JSON.stringify({
         version: 3,
         settings: { model: '"gpt-a"', model_reasoning_effort: '"low"' },
@@ -65,7 +65,9 @@ describe.skipIf(process.platform === 'win32')('WSL Codex settings sync inside th
   const systemToml = (): string => readFileSync(join(systemHome, 'config.toml'), 'utf-8')
   const runtimeToml = (): string => readFileSync(join(runtimeHome, 'config.toml'), 'utf-8')
   const baselineFile = (): Record<string, unknown> =>
-    JSON.parse(readFileSync(join(runtimeHome, '.orca-config-settings-baseline.json'), 'utf-8'))
+    JSON.parse(
+      readFileSync(join(runtimeHome, '.apimes-studio-config-settings-baseline.json'), 'utf-8')
+    )
 
   it('promotes a tab edit left pending by the one-way build by rename, and a distro edit wins', () => {
     writeFileSync(

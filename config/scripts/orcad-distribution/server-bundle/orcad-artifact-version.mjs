@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  ORCAD_VERSION,
+  APIMES_DAEMON_VERSION,
   orcadArtifactFilenames
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { orcadStandaloneArtifactFilenames } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts'
@@ -21,7 +21,7 @@ export function computeOrcadFullVersion(
     const artifactPath = join(artifactDir, filename)
     if (!existsSync(artifactPath)) {
       throw new Error(
-        `orcad declares ${filename} in ORCAD_ARTIFACTS but never emitted it. Add the build ` +
+        `orcad declares ${filename} in APIMES_DAEMON_ARTIFACTS but never emitted it. Add the build ` +
           'step, or drop it from src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts.'
       )
     }
@@ -30,5 +30,5 @@ export function computeOrcadFullVersion(
   if (agentBrowserFilename && existsSync(join(artifactDir, agentBrowserFilename))) {
     hash.update(readFileSync(join(artifactDir, agentBrowserFilename)))
   }
-  return `${ORCAD_VERSION}+${hash.digest('hex').slice(0, 12)}`
+  return `${APIMES_DAEMON_VERSION}+${hash.digest('hex').slice(0, 12)}`
 }

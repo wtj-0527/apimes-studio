@@ -4,17 +4,17 @@ import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { release } from 'node:os'
 import { isAbsolute, join, relative } from 'node:path'
 import process from 'node:process'
-import { ORCAD_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
-import { ORCAD_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
 import { mapWithConcurrency } from '../../../shared/concurrency/map-with-concurrency'
 import { listOrcadArtifactFilenames } from '../artifact-slots/orcad-artifact-identity'
 import { detectNativeHostAbi } from '../native-runtime/native-host-abi'
 
-export const ORCAD_STARTUP_QUALIFIED_FILENAME = '.orcad-startup-qualified'
+export const APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME = '.orcad-startup-qualified'
 const ARTIFACT_STAT_CONCURRENCY = 16
 
 // Launch environment that changes how Node, its native modules or the probe's temp files behave.
-const ORCAD_STARTUP_QUALIFICATION_ENV = [
+const APIMES_DAEMON_STARTUP_QUALIFICATION_ENV = [
   'NODE_OPTIONS',
   'LD_PRELOAD',
   'LD_LIBRARY_PATH',
@@ -30,7 +30,7 @@ export function isQualifiableOrcadSlot(
   env: NodeJS.ProcessEnv = process.env,
   resourcesPath: string | undefined = process.resourcesPath
 ): boolean {
-  if (!env[ORCAD_MANAGED_ACTIVATION_ROOT_ENV]) {
+  if (!env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV]) {
     return false
   }
   if (!resourcesPath) {
@@ -59,14 +59,16 @@ export async function orcadStartupQualificationKey(
     files.update(JSON.stringify([filenames[index], size, mtimeMs, ctimeMs, ino]))
   }
   const launchEnv = createHash('sha256')
-    .update(JSON.stringify(ORCAD_STARTUP_QUALIFICATION_ENV.map((name) => env[name] ?? null)))
+    .update(
+      JSON.stringify(APIMES_DAEMON_STARTUP_QUALIFICATION_ENV.map((name) => env[name] ?? null))
+    )
     .digest('hex')
   const abi = detectNativeHostAbi()
   return JSON.stringify({
     // 2: the marker now also vouches for the node-pty probe; older markers don't.
     schema: 2,
     artifactVersion,
-    runtime: ORCAD_NODE_RUNTIME_IDENTITY,
+    runtime: APIMES_DAEMON_NODE_RUNTIME_IDENTITY,
     node: process.versions.node,
     // The executable that ran: a slot re-pointed at another Node build must re-qualify.
     execPath: process.execPath,
@@ -85,7 +87,7 @@ export async function consumeOrcadStartupQualification(
   directory: string,
   key: string
 ): Promise<boolean> {
-  const marker = join(directory, ORCAD_STARTUP_QUALIFIED_FILENAME)
+  const marker = join(directory, APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME)
   try {
     if ((await readFile(marker, 'utf8')) !== key) {
       return false
@@ -100,7 +102,7 @@ export async function consumeOrcadStartupQualification(
 
 /** A failed preflight voids any marker, including one a concurrent launch is about to rely on. */
 export async function discardOrcadStartupQualification(directory: string): Promise<void> {
-  await unlink(join(directory, ORCAD_STARTUP_QUALIFIED_FILENAME)).catch(() => {})
+  await unlink(join(directory, APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME)).catch(() => {})
 }
 
 /** Written only after readiness; temp + rename so a torn write never matches. Fails open. */
@@ -108,7 +110,7 @@ export async function recordOrcadStartupQualification(
   directory: string,
   key: string
 ): Promise<void> {
-  const marker = join(directory, ORCAD_STARTUP_QUALIFIED_FILENAME)
+  const marker = join(directory, APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME)
   const temporary = `${marker}.${randomUUID()}.tmp`
   try {
     await writeFile(temporary, key, { mode: 0o600 })

@@ -1,6 +1,6 @@
 import { copyFileSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
-import { ORCAD_WINDOWS_PROCESS_TREE_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import {
   windowsProcessTreeAddonDefect,
   windowsProcessTreeAddonPath
@@ -21,7 +21,7 @@ export function stageOrcadWindowsProcessTree(
     '.build',
     'windows-process-tree',
     arch,
-    ORCAD_WINDOWS_PROCESS_TREE_FILENAME
+    APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME
   )
   // Ordinary Windows installs already compile this N-API addon for the host.
   if (target === `${host.platform}-${host.arch}` && !lstatSync(source, { throwIfNoEntry: false })) {
@@ -37,5 +37,5 @@ export function stageOrcadWindowsProcessTree(
         `node config/scripts/native-build/windows/build-windows-process-tree-addon.mjs --arch=${arch}`
     )
   }
-  copyFileSync(source, join(outputDir, ORCAD_WINDOWS_PROCESS_TREE_FILENAME))
+  copyFileSync(source, join(outputDir, APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME))
 }

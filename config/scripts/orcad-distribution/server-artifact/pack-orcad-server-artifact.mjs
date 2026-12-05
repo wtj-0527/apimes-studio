@@ -15,13 +15,13 @@ import {
 import { dirname, join, relative, resolve } from 'node:path'
 import { c as createTar } from 'tar'
 import {
-  ORCAD_NODE_RUNTIME_DIR_PREFIX,
-  ORCAD_RUNTIMES_DIRNAME,
-  ORCAD_SERVER_ENTRY_FILENAME,
-  ORCAD_TEMPLATE_MANIFEST_FILENAME,
-  ORCAD_TEMPLATE_TARGETS_DIR,
-  ORCAD_VERSION_FILENAME,
-  ORCAD_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
+  APIMES_DAEMON_RUNTIMES_DIRNAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
+  APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_VERSION_FILENAME,
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
   isOrcadExecutableArtifact,
   orcadNodeRuntimeExecutable,
   orcadTemplateCommonFilenames,
@@ -31,7 +31,7 @@ import {
   orcadStandaloneTemplateCommonFilenames,
   orcadStandaloneTemplateTargetFilenames
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts'
-import { ORCAD_LOCAL_SERVE_SELECTION_ENTRY } from '../../../../src/shared/remote-runtime/serve-supervisor/orcad-local-serve-selection.ts'
+import { APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY } from '../../../../src/shared/remote-runtime/serve-supervisor/orcad-local-serve-selection.ts'
 import {
   NODE_RUNTIME_PIN,
   nodeRuntimeExecutablePath,
@@ -82,7 +82,7 @@ function copyVerified(source, destination, expectedSha256, executable) {
 /** Copies exactly the slot files the desktop deploys over SSH, each checked against the manifest. */
 function stageSlot(templateDir, target, slotDir) {
   const manifest = JSON.parse(
-    readFileSync(join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME), 'utf8')
+    readFileSync(join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME), 'utf8')
   )
   const standalone = manifest.schemaVersion === 6 && manifest.runtime === 'standalone-bun'
   const targetManifest = manifest.targets?.[target]
@@ -117,7 +117,7 @@ function stageSlot(templateDir, target, slotDir) {
       throw new Error(`Template manifest omits ${target} ${filename}`)
     }
     copyVerified(
-      join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target, ...filename.split('/')),
+      join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target, ...filename.split('/')),
       join(slotDir, ...filename.split('/')),
       expected,
       isOrcadExecutableArtifact(filename)
@@ -129,7 +129,7 @@ function stageSlot(templateDir, target, slotDir) {
     agentBrowserFilename: null,
     standalone
   })
-  writeFileSync(join(slotDir, ORCAD_VERSION_FILENAME), `${version}\n`)
+  writeFileSync(join(slotDir, APIMES_DAEMON_VERSION_FILENAME), `${version}\n`)
   return { version, standalone }
 }
 
@@ -149,7 +149,7 @@ node="$root/${nodeRelativePath}"
 unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME
 ELECTRON_RUN_AS_NODE=1
 export ELECTRON_RUN_AS_NODE
-exec "$node" "$root/${SLOT_DIR}/${ORCAD_CLI_ENTRY_FILENAME}" "$@"
+exec "$node" "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
 `
 }
 
@@ -165,7 +165,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
 unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME
 BUN_BE_BUN=1
 export BUN_BE_BUN
-exec "$root/${SLOT_DIR}/orcad" "$root/${SLOT_DIR}/${ORCAD_CLI_ENTRY_FILENAME}" "$@"
+exec "$root/${SLOT_DIR}/orcad" "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
 `
 }
 
@@ -173,7 +173,7 @@ exec "$root/${SLOT_DIR}/orcad" "$root/${SLOT_DIR}/${ORCAD_CLI_ENTRY_FILENAME}" "
 function selectionEntryScript(standalone = false) {
   const selectionExpr = standalone
     ? `{ kind: 'orcad', runtime: join(slot, 'orcad'), entry: '', version }`
-    : `{ kind: 'orcad', runtime: process.execPath, entry: join(slot, ${JSON.stringify(ORCAD_SERVER_ENTRY_FILENAME)}), version }`
+    : `{ kind: 'orcad', runtime: process.execPath, entry: join(slot, ${JSON.stringify(APIMES_DAEMON_SERVER_ENTRY_FILENAME)}), version }`
   return `'use strict'
 // Answers \`orca serve\`'s runtime question for the server-only artifact (src/shared/orcad-local-serve-selection.ts).
 const { readFileSync } = require('node:fs')
@@ -183,7 +183,7 @@ const root = flag === -1 ? join(__dirname, '..', '..', '..') : process.argv[flag
 const slot = join(root, ${JSON.stringify(SLOT_DIR)})
 let selection
 try {
-  const version = readFileSync(join(slot, ${JSON.stringify(ORCAD_VERSION_FILENAME)}), 'utf8').trim()
+  const version = readFileSync(join(slot, ${JSON.stringify(APIMES_DAEMON_VERSION_FILENAME)}), 'utf8').trim()
   selection = ${selectionExpr}
 } catch (error) {
   process.stderr.write('This Orca server install is incomplete; extract the release archive again.\\n')
@@ -245,8 +245,8 @@ export async function packOrcaServerArtifact({ templateDir, target, outDir }) {
   } else {
     const runtimeAsset = pinnedNodeRuntimeAsset(target)
     const nodeRelativePath = [
-      ORCAD_RUNTIMES_DIRNAME,
-      `${ORCAD_NODE_RUNTIME_DIR_PREFIX}${runtimeAsset.executableSha256}`,
+      APIMES_DAEMON_RUNTIMES_DIRNAME,
+      `${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}${runtimeAsset.executableSha256}`,
       orcadNodeRuntimeExecutable(target)
     ].join('/')
     copyVerified(
@@ -258,7 +258,12 @@ export async function packOrcaServerArtifact({ templateDir, target, outDir }) {
     writeFileSync(launcher, launcherScript(nodeRelativePath), { mode: 0o755 })
   }
   chmodSync(launcher, 0o755)
-  const selectionEntry = join(staging, 'out', 'main', `${ORCAD_LOCAL_SERVE_SELECTION_ENTRY}.js`)
+  const selectionEntry = join(
+    staging,
+    'out',
+    'main',
+    `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`
+  )
   mkdirSync(dirname(selectionEntry), { recursive: true })
   writeFileSync(selectionEntry, selectionEntryScript(standalone))
   const runtimeLine = standalone ? 'runtime standalone-bun' : `node ${NODE_RUNTIME_PIN.version}`
@@ -268,7 +273,7 @@ export async function packOrcaServerArtifact({ templateDir, target, outDir }) {
   )
   copyFileSync(join(root, 'LICENSE'), join(staging, 'LICENSE'))
   if (!standalone) {
-    await copyNodeLicense(target, join(staging, ORCAD_RUNTIMES_DIRNAME, 'NODE-LICENSE'))
+    await copyNodeLicense(target, join(staging, APIMES_DAEMON_RUNTIMES_DIRNAME, 'NODE-LICENSE'))
   }
 
   const archive = join(outDir, `${name}.tar.gz`)

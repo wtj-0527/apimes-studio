@@ -1,7 +1,7 @@
 import { startOrcad } from '../host-runtime/orcad-entry'
 import process from 'node:process'
 import { resolveOrcadInstallRoot } from '../host-runtime/orcad-app-paths'
-import { ORCAD_USAGE, parseArgs } from './orcad-command-arguments'
+import { APIMES_DAEMON_USAGE, parseArgs } from './orcad-command-arguments'
 import {
   installOrcadShutdownSignals,
   type OrcadShutdownTrigger
@@ -9,7 +9,7 @@ import {
 import { installOrcadProcessErrorGuards } from '../host-lifecycle/orcad-process-error-guards'
 import { installOrcadStopRequestListeners } from '../host-lifecycle/managed-stop/orcad-stop-request-listener'
 import { prepareOrcadManagedStop } from '../host-lifecycle/managed-stop/orcad-managed-stop-admission'
-import { ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS } from '../host-lifecycle/managed-stop/orcad-stop-deadlines'
+import { APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS } from '../host-lifecycle/managed-stop/orcad-stop-deadlines'
 import {
   abortOrcadCandidateCommit,
   takeOrcadSupervisorChannel
@@ -19,7 +19,7 @@ import { bindOrcadIdleShutdown } from '../host-lifecycle/idle-exit/orcad-managed
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   const options = parseArgs(argv)
   if (options.help) {
-    console.log(ORCAD_USAGE)
+    console.log(APIMES_DAEMON_USAGE)
     return
   }
   // A supervised child must be stoppable by its supervisor before it can take the profile.
@@ -54,7 +54,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
           ? {
               run: (signal) =>
                 prepareOrcadManagedStop(managedStop, undefined, undefined, undefined, signal),
-              deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+              deadlineMs: APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS
             }
           : undefined
       ),

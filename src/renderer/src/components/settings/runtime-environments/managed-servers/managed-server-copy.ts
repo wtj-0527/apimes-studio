@@ -6,8 +6,8 @@ import type { OrcadMigrationBlocker } from '../../../../../../shared/orcad-migra
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
-  ORCAD_HOST_NEWER_DEFERRAL_CODE,
-  ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE
+  APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE,
+  APIMES_DAEMON_UPDATE_WSL_MOVE_RUNNING_CODE
 } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
 import { dependencyKindLabel } from './managed-server-dependency-kinds'
 
@@ -200,7 +200,7 @@ export function managedServerOutcomeLabel(
       'Not done: Orca won’t activate this build on this host. Check the host and update again, or update Orca first if a newer Orca last ran it.'
     )
   }
-  if (code === ORCAD_HOST_NEWER_DEFERRAL_CODE) {
+  if (code === APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE) {
     return t(
       'auto.components.settings.managedServers.outcome.hostNewer',
       'Not done: a newer Orca last ran this host’s server. Update Orca, then try again.'
@@ -224,7 +224,7 @@ export function managedServerOutcomeLabel(
       'Not done: Orca couldn’t confirm what is running on this server. Try again when the host is reachable.'
     )
   }
-  if (code === ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE) {
+  if (code === APIMES_DAEMON_UPDATE_WSL_MOVE_RUNNING_CODE) {
     return t(
       'auto.components.settings.managedServers.outcome.wslMoveRunning',
       'Not done: a project is moving onto this server. Orca updates it once the move finishes.'
@@ -239,13 +239,13 @@ export function managedServerOutcomeLabel(
   if (code === 'orcad_outgoing_stop_incomplete') {
     return t(
       'auto.components.settings.managedServers.outcome.stopIncomplete',
-      'Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check orcad.log in the server’s install folder under ~/.orca-remote on the host before trying again.'
+      'Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check orcad.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
     )
   }
   if (code === 'orcad_rollback_stop_incomplete') {
     return t(
       'auto.components.settings.managedServers.outcome.rollbackStopIncomplete',
-      'Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check orcad.log in the server’s install folder under ~/.orca-remote on the host before trying again.'
+      'Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check orcad.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
     )
   }
   if (result.outcome === 'deferred' || result.outcome === 'pending') {

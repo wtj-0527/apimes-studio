@@ -21,7 +21,7 @@ import {
 } from '../../managed-server/activation/orcad-activation-transaction'
 import { execOrcadRemote } from '../../managed-server/install/orcad-remote-runtime-control'
 import { probeInstallLockExistsCommand } from '../../managed-server/install/remote-install-lock-commands'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import {
   parseWslGuestIdentity,
   wslGuestIdentityShellCommand,
@@ -65,7 +65,7 @@ function snapshotPaths(host: RemoteHostPlatform, remoteHome: string, userDataDir
   return {
     activation: orcadActivationPath(host, remoteHome),
     transaction: orcadActivationTransactionPath(host, remoteHome),
-    instanceLock: joinRemotePath(host, userDataDir, ORCAD_LOCK_FILE_NAME),
+    instanceLock: joinRemotePath(host, userDataDir, APIMES_DAEMON_LOCK_FILE_NAME),
     fence: orcadActivationFenceLockDir(host, remoteHome)
   }
 }

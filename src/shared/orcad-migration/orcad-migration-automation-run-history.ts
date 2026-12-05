@@ -10,14 +10,14 @@ import {
 import { parseOrcadMigrationCatalogPayload } from './orcad-migration-manifest-validation'
 import { requiredRecord } from './orcad-migration-dormant-value-validation'
 
-const ORCAD_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION = 1
+const APIMES_DAEMON_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION = 1
 
 /** Canonical, so a re-export of an unchanged source reproduces the journaled digest. */
 export function serializeOrcadMigrationAutomationRunHistory(
   runs: readonly AutomationRun[]
 ): string {
   return serializeOrcadMigrationValue({
-    version: ORCAD_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION,
+    version: APIMES_DAEMON_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION,
     runs
   })
 }
@@ -47,7 +47,7 @@ export function withOrcadMigrationAutomationRunHistory<
     throw new Error('orcad_migration_automation_run_history_invalid')
   }
   const record = requiredRecord(document, 'orcad_migration_automation_run_history_invalid')
-  if (record.version !== ORCAD_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION) {
+  if (record.version !== APIMES_DAEMON_MIGRATION_AUTOMATION_RUN_HISTORY_VERSION) {
     throw new Error('orcad_migration_automation_run_history_version_unsupported')
   }
   const { automationRunHistory: _ref, ...dormantState } = manifest.payload.dormantState ?? {}

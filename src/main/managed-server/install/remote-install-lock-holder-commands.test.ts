@@ -26,7 +26,7 @@ import {
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 const host = getRemoteHostPlatform('linux-x64')
-const OWNER = '.orca-fence-owner'
+const OWNER = '.apimes-studio-fence-owner'
 const first = { fileName: OWNER, token: 't-first' }
 const second = { fileName: OWNER, token: 't-second' }
 const hasFlock =

@@ -1,5 +1,5 @@
 // Orcad exit does not prove terminal exit: the terminal daemon can outlive the server.
-import { ORCAD_FENCE_OWNER_FILENAME } from '../activation/orcad-activation-fence-scope'
+import { APIMES_DAEMON_FENCE_OWNER_FILENAME } from '../activation/orcad-activation-fence-scope'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { randomUUID } from 'node:crypto'
@@ -15,7 +15,7 @@ import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 
 import { readOrcadActivationTransaction } from '../activation/orcad-activation-transaction-store'
 import {
-  ORCAD_RECOVERY_UNVERIFIABLE_CODE,
+  APIMES_DAEMON_RECOVERY_UNVERIFIABLE_CODE,
   recoverInterruptedOrcadActivation
 } from '../activation/orcad-activation-recovery'
 import {
@@ -186,7 +186,7 @@ async function recoverAbandonedFence(
       // A failed launch inside recovery is still a failed run.
       const failure = recovery.launchFailure ? { launchFailure: recovery.launchFailure } : {}
       // Retry unverifiable recovery at the next fence check, as with a busy owner.
-      return recovery.code === ORCAD_RECOVERY_UNVERIFIABLE_CODE
+      return recovery.code === APIMES_DAEMON_RECOVERY_UNVERIFIABLE_CODE
         ? { outcome: 'fenced', ...failure }
         : { outcome: 'recovery-refused', reason: recovery.reason, ...failure }
     }
@@ -207,7 +207,7 @@ function wakeOwnerPath(options: OrcadSlotOptions): string {
   return joinRemotePath(
     options.host,
     orcadActivationFenceLockDir(options.host, options.remoteHome),
-    ORCAD_FENCE_OWNER_FILENAME
+    APIMES_DAEMON_FENCE_OWNER_FILENAME
   )
 }
 

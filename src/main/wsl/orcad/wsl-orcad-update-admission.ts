@@ -1,7 +1,7 @@
 /** Reuse SSH update admission: keep newer, rolled-back or launch-rejected incumbents serving; fenced activation replans before committing. */
 import {
-  ORCAD_HOST_NEWER_DEFERRAL_CODE,
-  ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE,
+  APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE,
+  APIMES_DAEMON_UPDATE_WSL_MOVE_RUNNING_CODE,
   type WslHostDeferredUpdate
 } from '../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
 import { refuseOrcadHostDowngrade } from '../../managed-server/activation/orcad-host-version-admission'
@@ -22,7 +22,7 @@ import {
   type OrcadUpdateFailure,
   type OrcadUpdateFailureHost
 } from '../../managed-server/lifecycle/orcad-managed-update-failure-memory'
-import { ORCAD_ACTIVATION_POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
+import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE } from '../../managed-server/activation/orcad-installed-activation'
 import type { OrcadSlotOptions } from '../../managed-server/activation/orcad-recovery-slot'
 import { adoptRunningOrcadVersion } from '../../managed-server/activation/orcad-running-version-adoption'
 import type { WslOrcadLaunch } from './wsl-orcad-launch-contract'
@@ -88,7 +88,7 @@ export async function admitWslOrcadUpdate(args: {
         : heldForMove
           ? {
               candidateVersion,
-              code: ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE,
+              code: APIMES_DAEMON_UPDATE_WSL_MOVE_RUNNING_CODE,
               reason:
                 'A project is moving to this WSL host; its server updates once the move finishes.',
               forceable: false
@@ -141,7 +141,7 @@ function skippedUpdateHint(
   return refusal
     ? {
         candidateVersion,
-        code: ORCAD_ACTIVATION_POLICY_REFUSED_CODE,
+        code: APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE,
         reason: refusal,
         forceable: true
       }
@@ -164,7 +164,7 @@ export function wslOrcadDeferralFailure(deployed: {
   reason: string
 }): OrcadUpdateFailure | null {
   return isWaitingOrcadUpdateDeferral(deployed.code) ||
-    deployed.code === ORCAD_ACTIVATION_POLICY_REFUSED_CODE
+    deployed.code === APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE
     ? null
     : { code: deployed.code, reason: deployed.reason }
 }
@@ -175,12 +175,12 @@ export async function wslOrcadDeferralCode(
   deployed: { code: string; fullVersion: string },
   appVersion: string
 ): Promise<string> {
-  if (deployed.code !== ORCAD_ACTIVATION_POLICY_REFUSED_CODE) {
+  if (deployed.code !== APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE) {
     return deployed.code
   }
   const record = await readOrcadActivationRecord(slot).catch(() => null)
   return record && refuseOrcadHostDowngrade(record, deployed.fullVersion, appVersion)
-    ? ORCAD_HOST_NEWER_DEFERRAL_CODE
+    ? APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE
     : deployed.code
 }
 

@@ -4,10 +4,10 @@ import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
 import {
   machineKeyOf,
   namedMachineHome,
-  ORCAD_MACHINE_NAME_PROBE,
+  APIMES_DAEMON_MACHINE_NAME_PROBE,
   parseOrcadMachineNameProbe
 } from './orcad-machine-name-home'
-import { ORCAD_ACTIVATION_FILENAME } from '../activation/orcad-activation-record'
+import { APIMES_DAEMON_ACTIVATION_FILENAME } from '../activation/orcad-activation-record'
 import { parseDarwinPlatformUuid } from '../../persistence/profile-state/access/profile-state-access-identity'
 import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
 import {
@@ -17,9 +17,9 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 
-export const ORCAD_MACHINE_CLAIM_FILENAME = 'orcad-machine.json'
-export const ORCAD_MACHINE_HOMES_DIRNAME = 'hosts'
-export const ORCAD_MACHINE_CLAIM_SCHEMA_VERSION = 1
+export const APIMES_DAEMON_MACHINE_CLAIM_FILENAME = 'orcad-machine.json'
+export const APIMES_DAEMON_MACHINE_HOMES_DIRNAME = 'hosts'
+export const APIMES_DAEMON_MACHINE_CLAIM_SCHEMA_VERSION = 1
 
 const SECTION = '__ORCA_MACHINE_HOME_SECTION__'
 const CLAIM_ABSENT = 'ABSENT'
@@ -90,10 +90,10 @@ type OrcadMachineOwnershipUnresolvedCause = 'stopped-install' | 'unattributed-ow
 
 /** Probe home ownership once, using the same machine identity sources as profile-state access. */
 export function orcadMachineHomeProbeCommand(host: RemoteHostPlatform): string {
-  const claim = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${ORCAD_MACHINE_CLAIM_FILENAME}`)}`
+  const claim = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${APIMES_DAEMON_MACHINE_CLAIM_FILENAME}`)}`
   const access = `"$HOME"/${quotePosixShell(ACCESS_ROOT)}`
-  const homes = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${ORCAD_MACHINE_HOMES_DIRNAME}`)}`
-  const activation = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${ORCAD_ACTIVATION_FILENAME}`)}`
+  const homes = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${APIMES_DAEMON_MACHINE_HOMES_DIRNAME}`)}`
+  const activation = `"$HOME"/${quotePosixShell(`${RELAY_REMOTE_DIR}/${APIMES_DAEMON_ACTIVATION_FILENAME}`)}`
   return [
     `printf '%s\\n' "$HOME"; echo ${SECTION};`,
     host.os === 'darwin'
@@ -102,7 +102,7 @@ export function orcadMachineHomeProbeCommand(host: RemoteHostPlatform): string {
         ' /usr/sbin/ioreg -rd1 -c IOPlatformExpertDevice 2>/dev/null; } | grep IOPlatformUUID;'
       : 'cat /etc/machine-id 2>/dev/null;',
     `echo; echo ${SECTION}; uname -n 2>/dev/null; echo;`,
-    `${ORCAD_MACHINE_NAME_PROBE} echo ${SECTION};`,
+    `${APIMES_DAEMON_MACHINE_NAME_PROBE} echo ${SECTION};`,
     // Full disks can leave an empty claim; publication can replace it.
     `if { [ ! -e ${claim} ] && [ ! -L ${claim} ]; } || { [ -f ${claim} ] && [ ! -s ${claim} ]; };`,
     `then echo ${CLAIM_ABSENT};`,
@@ -200,7 +200,7 @@ export function parseOrcadMachineClaim(raw: string): OrcadMachineClaimRead {
     typeof parsed === 'object' &&
     parsed !== null &&
     'schemaVersion' in parsed &&
-    parsed.schemaVersion === ORCAD_MACHINE_CLAIM_SCHEMA_VERSION &&
+    parsed.schemaVersion === APIMES_DAEMON_MACHINE_CLAIM_SCHEMA_VERSION &&
     'machineKey' in parsed &&
     typeof parsed.machineKey === 'string' &&
     /^[a-f0-9]{16}$/u.test(parsed.machineKey)
@@ -266,7 +266,7 @@ export function decideOrcadMachineHome(
   }
   if (claim.state === 'unreadable') {
     throw new Error(
-      `orcad cannot tell which machine owns ${RELAY_REMOTE_DIR}/${ORCAD_MACHINE_CLAIM_FILENAME}: ${claim.reason}`
+      `orcad cannot tell which machine owns ${RELAY_REMOTE_DIR}/${APIMES_DAEMON_MACHINE_CLAIM_FILENAME}: ${claim.reason}`
     )
   }
   if (claim.state === 'present') {
@@ -295,8 +295,11 @@ export function orcadMachineOwnershipUnresolvedMessage(
   hostname: string | null,
   cause: OrcadMachineOwnershipUnresolvedCause = 'stopped-install'
 ): string {
-  const claim = JSON.stringify({ schemaVersion: ORCAD_MACHINE_CLAIM_SCHEMA_VERSION, machineKey })
-  const path = `~/${RELAY_REMOTE_DIR}/${ORCAD_MACHINE_CLAIM_FILENAME}`
+  const claim = JSON.stringify({
+    schemaVersion: APIMES_DAEMON_MACHINE_CLAIM_SCHEMA_VERSION,
+    machineKey
+  })
+  const path = `~/${RELAY_REMOTE_DIR}/${APIMES_DAEMON_MACHINE_CLAIM_FILENAME}`
   const why =
     cause === 'stopped-install'
       ? 'that stopped server left no record of its own'
@@ -315,7 +318,13 @@ export function orcadMachineHomeDir(
   loginHome: string,
   machineKey: string
 ): string {
-  return joinRemotePath(host, loginHome, RELAY_REMOTE_DIR, ORCAD_MACHINE_HOMES_DIRNAME, machineKey)
+  return joinRemotePath(
+    host,
+    loginHome,
+    RELAY_REMOTE_DIR,
+    APIMES_DAEMON_MACHINE_HOMES_DIRNAME,
+    machineKey
+  )
 }
 
 /** Keep data roots shallow beside ~/.orca so long shared-home paths fit Unix socket limits. */

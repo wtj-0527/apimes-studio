@@ -5,7 +5,7 @@ import {
   compareOrcadStateSnapshotCommand,
   orcadSnapshotIsUnchanged
 } from '../host-state/orcad-state-snapshot'
-import { ORCAD_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { withOrcadActivationLock } from './orcad-activation-lock'
 import { withRolledBackVersion, type OrcadActivationRecord } from './orcad-activation-record'
@@ -99,7 +99,7 @@ export async function rollBackUnchangedOrcadActivation(
         ).catch(() => '')
         if (!orcadSnapshotIsUnchanged(comparison)) {
           return refuse(
-            ORCAD_RECOVERY_CHANGED_STATE_CODE,
+            APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
             `Profile state changed since the snapshot at ${snapshotDir} (or the comparison ` +
               'could not be made), so the previous build was not started against it. The ' +
               'snapshot is retained.'

@@ -65,16 +65,16 @@ export type WslHostUpdateIntent = 'update' | 'force'
  * The distro's server was started some other way (usually by an SSH host), without the WSL host
  * marker, and terminals keep it from restarting on its own. It cannot take moved projects.
  */
-export const ORCAD_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE = 'orcad_not_started_as_wsl_host'
+export const APIMES_DAEMON_NOT_WSL_HOST_LAUNCH_DEFERRAL_CODE = 'orcad_not_started_as_wsl_host'
 
 /** Update anyway over an uncounted census: Update's admission, pinned to the build the user confirmed. */
 export type WslHostPastUncountedTerminals = { incumbentVersion: string | null }
 
 /** A host a newer Orca runs refused this build: only Force (or updating Orca) changes that. */
-export const ORCAD_HOST_NEWER_DEFERRAL_CODE = 'orcad_host_newer'
+export const APIMES_DAEMON_HOST_NEWER_DEFERRAL_CODE = 'orcad_host_newer'
 
 /** A project move to the host runs on this desktop; the update waits for it to finish. */
-export const ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE = 'orcad_update_wsl_move_running'
+export const APIMES_DAEMON_UPDATE_WSL_MOVE_RUNNING_CODE = 'orcad_update_wsl_move_running'
 
 export type WslHostDeferredUpdate = {
   candidateVersion: string

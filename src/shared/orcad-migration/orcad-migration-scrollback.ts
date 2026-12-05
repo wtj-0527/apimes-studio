@@ -11,7 +11,7 @@ import {
 
 export const MAX_ORCAD_MIGRATION_SCROLLBACK_SNAPSHOTS = 512
 export const MAX_ORCAD_MIGRATION_SCROLLBACK_TOTAL_BYTES = 256 * 1024 * 1024
-export const ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES = 128 * 1024
+export const APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES = 128 * 1024
 
 export const OrcadMigrationIdentitySchema = lazyZodSchema(() => z.string().min(1).max(256))
 export const OrcadMigrationDigestSchema = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
@@ -19,7 +19,7 @@ const SnapshotRef = lazyZodSchema(() => z.string().regex(/^v1-[a-f0-9]{32}$/))
 export const OrcadMigrationChunkBase64Schema = lazyZodSchema(() =>
   z
     .string()
-    .max(Math.ceil(ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES / 3) * 4)
+    .max(Math.ceil(APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES / 3) * 4)
     .refine((value) => {
       try {
         return value.length > 0 && Buffer.from(value, 'base64').toString('base64') === value
@@ -164,7 +164,7 @@ export function decodeOrcadMigrationChunk(bytesBase64: string, error: string): B
   const bytes = Buffer.from(bytesBase64, 'base64')
   if (
     bytes.length === 0 ||
-    bytes.length > ORCAD_MIGRATION_SCROLLBACK_CHUNK_BYTES ||
+    bytes.length > APIMES_DAEMON_MIGRATION_SCROLLBACK_CHUNK_BYTES ||
     bytes.toString('base64') !== bytesBase64
   ) {
     throw new Error(error)

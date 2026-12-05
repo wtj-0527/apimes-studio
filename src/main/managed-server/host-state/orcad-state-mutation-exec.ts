@@ -1,8 +1,8 @@
 // SSH channel closure does not prove host mutation exit; only command output or exit may release the activation fence.
-import { ORCAD_STATE_MUTATION_DEADLINE_SECONDS } from './orcad-state-snapshot'
+import { APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS } from './orcad-state-snapshot'
 import {
-  ORCAD_STATE_MUTATION_BUSY,
-  ORCAD_STATE_MUTATION_DEADLINE
+  APIMES_DAEMON_STATE_MUTATION_BUSY,
+  APIMES_DAEMON_STATE_MUTATION_DEADLINE
 } from './orcad-state-snapshot-members'
 import type { OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
 import {
@@ -12,8 +12,8 @@ import {
 import { isOrcadFenceLost, OrcadFenceLostError } from '../activation/orcad-activation-fence-scope'
 
 // Let the host deadline kill workload before client observation times out.
-export const ORCAD_STATE_MUTATION_CLIENT_TIMEOUT_MS =
-  (ORCAD_STATE_MUTATION_DEADLINE_SECONDS + 60) * 1000
+export const APIMES_DAEMON_STATE_MUTATION_CLIENT_TIMEOUT_MS =
+  (APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS + 60) * 1000
 
 function unconfirmed(error: Error): Error & { sshChannelCloseConfirmed: false } {
   return Object.assign(error, { sshChannelCloseConfirmed: false as const })
@@ -28,7 +28,7 @@ export async function execOrcadStateMutation(
   try {
     output = await execCommand(target.conn, command, {
       wrapCommand: target.host.commandDialect !== 'powershell',
-      timeoutMs: ORCAD_STATE_MUTATION_CLIENT_TIMEOUT_MS
+      timeoutMs: APIMES_DAEMON_STATE_MUTATION_CLIENT_TIMEOUT_MS
     })
   } catch (error) {
     // Channel termination flags uncertainty; exit-status errors prove completion.
@@ -38,15 +38,15 @@ export async function execOrcadStateMutation(
     throw isOrcadFenceLost(error) ? new OrcadFenceLostError() : error
   }
   const verdict = output.trim().split('\n').pop()?.trim()
-  if (verdict === ORCAD_STATE_MUTATION_BUSY) {
+  if (verdict === APIMES_DAEMON_STATE_MUTATION_BUSY) {
     throw unconfirmed(
       new Error('Another snapshot capture or restore is still running on the host.')
     )
   }
-  if (verdict === ORCAD_STATE_MUTATION_DEADLINE) {
+  if (verdict === APIMES_DAEMON_STATE_MUTATION_DEADLINE) {
     throw unconfirmed(
       new Error(
-        `A snapshot capture or restore ran past ${ORCAD_STATE_MUTATION_DEADLINE_SECONDS}s and ` +
+        `A snapshot capture or restore ran past ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS}s and ` +
           'the host stopped it part way through.'
       )
     )

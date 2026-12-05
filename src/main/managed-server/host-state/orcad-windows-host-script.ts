@@ -1,44 +1,44 @@
 // A content-addressed Node script avoids cmd/PowerShell quoting and EDR-scored encoded execution; base64 replies survive console code pages.
 import { createHash } from 'node:crypto'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME,
-  ORCAD_NODE_RUNTIME_DIR_PREFIX,
-  ORCAD_NODE_RUNTIME_MARKER_FILENAME,
-  ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE,
-  ORCAD_RUNTIMES_DIRNAME,
-  ORCAD_WINDOWS_PROCESS_TREE_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE,
+  APIMES_DAEMON_RUNTIMES_DIRNAME,
+  APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
-  ORCAD_STOP_REQUEST_FILENAME,
-  ORCAD_STOP_REQUESTS_CAPABILITY
+  APIMES_DAEMON_STOP_REQUEST_FILENAME,
+  APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import { ORCAD_STDIO_BRIDGE_FUNCTION } from '../lifecycle/orcad-stdio-bridge-script'
+import { APIMES_DAEMON_STDIO_BRIDGE_FUNCTION } from '../lifecycle/orcad-stdio-bridge-script'
 import {
-  ORCAD_WINDOWS_FENCE_PRELUDE,
-  ORCAD_WINDOWS_HOST_FENCE_OPS
+  APIMES_DAEMON_WINDOWS_FENCE_PRELUDE,
+  APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS
 } from './orcad-windows-host-fence-ops'
 import {
-  ORCAD_WINDOWS_HOST_STATE_OPS,
+  APIMES_DAEMON_WINDOWS_HOST_STATE_OPS,
   type OrcadWindowsHostStateOp
 } from './orcad-windows-host-state-ops'
 import {
-  ORCAD_READINESS_FILENAME,
-  ORCAD_READINESS_MAX_BYTES,
-  ORCAD_WINDOWS_PROCESS_FILENAME
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
+  APIMES_DAEMON_WINDOWS_PROCESS_FILENAME
 } from '../install/orcad-remote-host-support'
 
-export const ORCAD_RECORD_ABSENT_MARKER = '__ORCAD_RECORD_ABSENT__'
-export const ORCAD_RECORD_PRESENT_MARKER = '__ORCAD_RECORD_PRESENT__'
-export const ORCAD_BUILD_HASH_MARKER = '__ORCAD_BUILD_HASH__'
-export const ORCAD_WINDOWS_READINESS_MARKER = '__ORCAD_READINESS__'
-export const ORCAD_WINDOWS_RUNTIME_MARKER = '__ORCAD_RUNTIME__'
-export const ORCAD_WINDOWS_ENTRY_MARKER = '__ORCAD_ENTRY__'
-export const ORCAD_WINDOWS_LIVENESS_MANY_MARKER = '__ORCAD_LIVENESS__'
-export const ORCAD_WINDOWS_LOG_TAIL_MARKER = '__ORCAD_LOG_TAIL__'
-export const ORCAD_WINDOWS_RUNTIME_MISSING_EXIT = 78
-export const ORCAD_WINDOWS_RECORD_UNREADABLE_EXIT = 65
+export const APIMES_DAEMON_RECORD_ABSENT_MARKER = '__ORCAD_RECORD_ABSENT__'
+export const APIMES_DAEMON_RECORD_PRESENT_MARKER = '__ORCAD_RECORD_PRESENT__'
+export const APIMES_DAEMON_BUILD_HASH_MARKER = '__ORCAD_BUILD_HASH__'
+export const APIMES_DAEMON_WINDOWS_READINESS_MARKER = '__ORCAD_READINESS__'
+export const APIMES_DAEMON_WINDOWS_RUNTIME_MARKER = '__ORCAD_RUNTIME__'
+export const APIMES_DAEMON_WINDOWS_ENTRY_MARKER = '__ORCAD_ENTRY__'
+export const APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER = '__ORCAD_LIVENESS__'
+export const APIMES_DAEMON_WINDOWS_LOG_TAIL_MARKER = '__ORCAD_LOG_TAIL__'
+export const APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT = 78
+export const APIMES_DAEMON_WINDOWS_RECORD_UNREADABLE_EXIT = 65
 
 export type OrcadWindowsHostOp =
   | 'liveness'
@@ -61,14 +61,14 @@ export type OrcadWindowsHostOp =
   | OrcadWindowsHostStateOp
 
 const text = JSON.stringify
-export const ORCAD_WINDOWS_HOST_SCRIPT_PRESENT = 'ORCAD_HOST_SCRIPT_PRESENT'
+export const APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT = 'APIMES_DAEMON_HOST_SCRIPT_PRESENT'
 
-export const ORCAD_WINDOWS_HOST_SCRIPT = `'use strict'
+export const APIMES_DAEMON_WINDOWS_HOST_SCRIPT = `'use strict'
 const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
-${ORCAD_WINDOWS_FENCE_PRELUDE}
+${APIMES_DAEMON_WINDOWS_FENCE_PRELUDE}
 const [op, ...args] = fencedArgv(process.argv.slice(2))
 const answer = (value) => process.stdout.write(value, () => process.exit(0))
 const encoded = (marker, buffer) => answer(marker + ' ' + buffer.toString('base64') + '\\n')
@@ -85,7 +85,7 @@ function readHead(file, cap) {
 
 function orcadRecord(dir) {
   let record
-  try { record = JSON.parse(fs.readFileSync(path.join(dir, ${text(ORCAD_WINDOWS_PROCESS_FILENAME)}), 'utf8')) } catch { return null }
+  try { record = JSON.parse(fs.readFileSync(path.join(dir, ${text(APIMES_DAEMON_WINDOWS_PROCESS_FILENAME)}), 'utf8')) } catch { return null }
   return record && Number.isSafeInteger(record.pid) && record.pid > 0 ? record : null
 }
 
@@ -95,14 +95,14 @@ function orcadState(dir, record) {
   try { process.kill(record.pid, 0) } catch (error) { return error.code === 'ESRCH' ? 'dead' : 'unknown' }
   if (typeof record.creationTimeMs !== 'number') return 'unknown'
   let created
-  try { created = require(path.join(dir, ${text(ORCAD_WINDOWS_PROCESS_TREE_FILENAME)})).getProcessCreationTime(record.pid) } catch { return 'unknown' }
+  try { created = require(path.join(dir, ${text(APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME)})).getProcessCreationTime(record.pid) } catch { return 'unknown' }
   if (typeof created !== 'number') return 'unknown'
   return created === record.creationTimeMs ? 'alive' : 'dead'
 }
 
 function readiness(dir) {
-  const buffer = readHead(path.join(dir, ${text(ORCAD_READINESS_FILENAME)}), ${ORCAD_READINESS_MAX_BYTES})
-  if (buffer.length > ${ORCAD_READINESS_MAX_BYTES}) return null
+  const buffer = readHead(path.join(dir, ${text(APIMES_DAEMON_READINESS_FILENAME)}), ${APIMES_DAEMON_READINESS_MAX_BYTES})
+  if (buffer.length > ${APIMES_DAEMON_READINESS_MAX_BYTES}) return null
   const line = buffer.toString('utf8').split('\\n').find((candidate) => candidate.trim().startsWith('{'))
   try { return line ? JSON.parse(line) : null } catch { return null }
 }
@@ -110,7 +110,7 @@ function readiness(dir) {
 // A launch creates the readiness file first, so a slot with neither it nor a process record
 // never launched: like DEAD, that is proven exit (GC may remove it, a wake may start it).
 function livenessWord(dir) {
-  const launched = [${text(ORCAD_WINDOWS_PROCESS_FILENAME)}, ${text(ORCAD_READINESS_FILENAME)}]
+  const launched = [${text(APIMES_DAEMON_WINDOWS_PROCESS_FILENAME)}, ${text(APIMES_DAEMON_READINESS_FILENAME)}]
   if (!launched.some((name) => fs.existsSync(path.join(dir, name)))) {
     return ${text('NEVER_LAUNCHED')}
   }
@@ -127,7 +127,7 @@ const ops = {
   // One process for a whole GC pass: a node.exe per version dir is the burst EDR scores.
   'liveness-many'(...dirs) {
     const states = dirs.map(livenessWord)
-    answer(${text(`${ORCAD_WINDOWS_LIVENESS_MANY_MARKER} `)} + states.join(',') + '\\n')
+    answer(${text(`${APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER} `)} + states.join(',') + '\\n')
   },
 
   // Never a signal: on Windows that is TerminateProcess, which skips the durable shutdown.
@@ -139,7 +139,7 @@ const ops = {
       const health = ready.health || {}
       // The readiness PID must corroborate the launcher's, so a reused PID is never addressed.
       if (health.pid !== record.pid) return answer('UNKNOWN')
-      if (health.stopRequests !== ${ORCAD_STOP_REQUESTS_CAPABILITY}) return answer('UNSUPPORTED')
+      if (health.stopRequests !== ${APIMES_DAEMON_STOP_REQUESTS_CAPABILITY}) return answer('UNSUPPORTED')
     } else if (launchedArg !== '1') {
       return answer('UNKNOWN')
     }
@@ -147,7 +147,7 @@ const ops = {
     const first = orcadState(dir, record)
     if (first === 'dead') return answer('ALREADY_EXITED')
     if (first !== 'alive') return answer('UNKNOWN')
-    try { fs.writeFileSync(path.join(dir, ${text(ORCAD_STOP_REQUEST_FILENAME)}), '', { mode: 0o600 }) } catch { return answer('SIGNAL_FAILED') }
+    try { fs.writeFileSync(path.join(dir, ${text(APIMES_DAEMON_STOP_REQUEST_FILENAME)}), '', { mode: 0o600 }) } catch { return answer('SIGNAL_FAILED') }
     process.stdout.write('SIGNALED\\n')
     const end = Date.now() + Number(waitArg) * 1000
     const tick = () => {
@@ -166,7 +166,7 @@ const ops = {
     const tick = () => {
       const buffer = readHead(file, cap)
       if (buffer.includes(10) || buffer.length > cap || Date.now() >= end) {
-        return encoded(${text(ORCAD_WINDOWS_READINESS_MARKER)}, buffer)
+        return encoded(${text(APIMES_DAEMON_WINDOWS_READINESS_MARKER)}, buffer)
       }
       setTimeout(tick, 200)
     }
@@ -177,7 +177,7 @@ const ops = {
   'log-tail'(file, capArg) {
     const cap = Number(capArg)
     let fd
-    try { fd = fs.openSync(file, 'r') } catch { return encoded(${text(ORCAD_WINDOWS_LOG_TAIL_MARKER)}, Buffer.alloc(0)) }
+    try { fd = fs.openSync(file, 'r') } catch { return encoded(${text(APIMES_DAEMON_WINDOWS_LOG_TAIL_MARKER)}, Buffer.alloc(0)) }
     let buffer = Buffer.alloc(0)
     try {
       const size = fs.fstatSync(fd).size
@@ -185,32 +185,32 @@ const ops = {
       buffer = Buffer.alloc(length)
       buffer = buffer.subarray(0, fs.readSync(fd, buffer, 0, length, size - length))
     } catch { buffer = Buffer.alloc(0) } finally { fs.closeSync(fd) }
-    encoded(${text(ORCAD_WINDOWS_LOG_TAIL_MARKER)}, buffer)
+    encoded(${text(APIMES_DAEMON_WINDOWS_LOG_TAIL_MARKER)}, buffer)
   },
 
   'build-hash'(file) {
     let targetFile = file
-    if (path.basename(file) === ${text(ORCAD_LAUNCHER_FILENAME)}) {
-      const standalone = path.join(path.dirname(file), ${text(ORCAD_STANDALONE_WINDOWS_EXECUTABLE)})
+    if (path.basename(file) === ${text(APIMES_DAEMON_LAUNCHER_FILENAME)}) {
+      const standalone = path.join(path.dirname(file), ${text(APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE)})
       if (fs.existsSync(standalone)) targetFile = standalone
     }
     const digest = crypto.createHash('sha256').update(fs.readFileSync(targetFile)).digest('hex')
-    answer(${text(`${ORCAD_BUILD_HASH_MARKER} `)} + digest.slice(0, 16) + '\\n')
+    answer(${text(`${APIMES_DAEMON_BUILD_HASH_MARKER} `)} + digest.slice(0, 16) + '\\n')
   },
 
   'record-read'(file, maxArg) {
     const max = Number(maxArg)
     let stats
     try { stats = fs.lstatSync(file) } catch (error) {
-      if (error.code === 'ENOENT') return answer(${text(`${ORCAD_RECORD_ABSENT_MARKER}\n`)})
-      process.exit(${ORCAD_WINDOWS_RECORD_UNREADABLE_EXIT})
+      if (error.code === 'ENOENT') return answer(${text(`${APIMES_DAEMON_RECORD_ABSENT_MARKER}\n`)})
+      process.exit(${APIMES_DAEMON_WINDOWS_RECORD_UNREADABLE_EXIT})
     }
-    if (!stats.isFile() || stats.size > max) process.exit(${ORCAD_WINDOWS_RECORD_UNREADABLE_EXIT})
+    if (!stats.isFile() || stats.size > max) process.exit(${APIMES_DAEMON_WINDOWS_RECORD_UNREADABLE_EXIT})
     const fd = fs.openSync(file, 'r')
     let buffer = Buffer.alloc(max + 1)
     try { buffer = buffer.subarray(0, fs.readSync(fd, buffer, 0, max + 1, 0)) } finally { fs.closeSync(fd) }
-    if (buffer.length > max) process.exit(${ORCAD_WINDOWS_RECORD_UNREADABLE_EXIT})
-    encoded(${text(ORCAD_RECORD_PRESENT_MARKER)}, buffer)
+    if (buffer.length > max) process.exit(${APIMES_DAEMON_WINDOWS_RECORD_UNREADABLE_EXIT})
+    encoded(${text(APIMES_DAEMON_RECORD_PRESENT_MARKER)}, buffer)
   },
 
   // Antivirus holding the record open shows up as EPERM/EACCES/EBUSY; retry briefly.
@@ -234,7 +234,7 @@ const ops = {
 
   // Loading at all proves this content-addressed file is whole.
   'script-present'() {
-    answer(${text(ORCAD_WINDOWS_HOST_SCRIPT_PRESENT)})
+    answer(${text(APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT)})
   },
 
   // Run from its own partial upload: moves itself over the script path. A concurrent writer
@@ -242,7 +242,7 @@ const ops = {
   'script-install'(target) {
     try { fs.renameSync(__filename, target) } catch {}
     fs.rmSync(__filename, { force: true })
-    answer(fs.existsSync(target) ? ${text(ORCAD_WINDOWS_HOST_SCRIPT_PRESENT)} : '')
+    answer(fs.existsSync(target) ? ${text(APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT)} : '')
   },
 
   'remove-file'(file) {
@@ -257,7 +257,7 @@ const ops = {
 
   // The standalone orcad.exe or node.exe a slot's marker names; with clear-stop-request, also drops a stale request.
   'slot-runtime'(slotDir, mode) {
-    const standalone = path.join(slotDir, ${text(ORCAD_STANDALONE_WINDOWS_EXECUTABLE)})
+    const standalone = path.join(slotDir, ${text(APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE)})
     let runtime
     let entry
     let isStandalone = false
@@ -267,20 +267,20 @@ const ops = {
       entry = ''
     } else {
       let sha
-      try { sha = fs.readFileSync(path.join(slotDir, ${text(ORCAD_NODE_RUNTIME_MARKER_FILENAME)}), 'utf8').trim() } catch { process.exit(${ORCAD_WINDOWS_RUNTIME_MISSING_EXIT}) }
+      try { sha = fs.readFileSync(path.join(slotDir, ${text(APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)}), 'utf8').trim() } catch { process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) }
       // The digest becomes a path segment, so only a bare sha256 may reach it.
-      if (!/^[0-9a-f]{64}$/.test(sha)) process.exit(${ORCAD_WINDOWS_RUNTIME_MISSING_EXIT})
-      runtime = path.join(path.dirname(slotDir), ${text(ORCAD_RUNTIMES_DIRNAME)}, ${text(ORCAD_NODE_RUNTIME_DIR_PREFIX)} + sha, ${text(ORCAD_NODE_RUNTIME_WINDOWS_EXECUTABLE)})
-      try { if (!fs.statSync(runtime).isFile()) process.exit(${ORCAD_WINDOWS_RUNTIME_MISSING_EXIT}) } catch { process.exit(${ORCAD_WINDOWS_RUNTIME_MISSING_EXIT}) }
-      const server = path.join(slotDir, ${text(ORCAD_SERVER_ENTRY_FILENAME)})
-      entry = fs.existsSync(server) ? server : path.join(slotDir, ${text(ORCAD_LAUNCHER_FILENAME)})
+      if (!/^[0-9a-f]{64}$/.test(sha)) process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT})
+      runtime = path.join(path.dirname(slotDir), ${text(APIMES_DAEMON_RUNTIMES_DIRNAME)}, ${text(APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX)} + sha, ${text(APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE)})
+      try { if (!fs.statSync(runtime).isFile()) process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) } catch { process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) }
+      const server = path.join(slotDir, ${text(APIMES_DAEMON_SERVER_ENTRY_FILENAME)})
+      entry = fs.existsSync(server) ? server : path.join(slotDir, ${text(APIMES_DAEMON_LAUNCHER_FILENAME)})
     }
     if (mode === 'clear-stop-request') {
-      try { fs.unlinkSync(path.join(slotDir, ${text(ORCAD_STOP_REQUEST_FILENAME)})) } catch (error) { if (error.code !== 'ENOENT') process.exit(1) }
+      try { fs.unlinkSync(path.join(slotDir, ${text(APIMES_DAEMON_STOP_REQUEST_FILENAME)})) } catch (error) { if (error.code !== 'ENOENT') process.exit(1) }
     }
     answer([
-      [${text(ORCAD_WINDOWS_RUNTIME_MARKER)}, Buffer.from(runtime, 'utf8').toString('base64')].join(' '),
-      [${text(ORCAD_WINDOWS_ENTRY_MARKER)}, Buffer.from(entry, 'utf8').toString('base64')].join(' '),
+      [${text(APIMES_DAEMON_WINDOWS_RUNTIME_MARKER)}, Buffer.from(runtime, 'utf8').toString('base64')].join(' '),
+      [${text(APIMES_DAEMON_WINDOWS_ENTRY_MARKER)}, Buffer.from(entry, 'utf8').toString('base64')].join(' '),
       ''
     ].join('\\n'))
   },
@@ -291,10 +291,10 @@ const ops = {
   }
 }
 
-${ORCAD_STDIO_BRIDGE_FUNCTION}
+${APIMES_DAEMON_STDIO_BRIDGE_FUNCTION}
 
-${ORCAD_WINDOWS_HOST_STATE_OPS}
-${ORCAD_WINDOWS_HOST_FENCE_OPS}
+${APIMES_DAEMON_WINDOWS_HOST_STATE_OPS}
+${APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS}
 const run = Object.hasOwn(ops, op) ? ops[op] : null
 if (!run) {
   process.stderr.write('unknown orcad host op: ' + String(op) + '\\n')
@@ -303,7 +303,7 @@ if (!run) {
 run(...args)
 `
 
-export const ORCAD_WINDOWS_HOST_SCRIPT_FILENAME = `orcad-host-script-${createHash('sha256')
-  .update(ORCAD_WINDOWS_HOST_SCRIPT)
+export const APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME = `orcad-host-script-${createHash('sha256')
+  .update(APIMES_DAEMON_WINDOWS_HOST_SCRIPT)
   .digest('hex')
   .slice(0, 16)}.js`

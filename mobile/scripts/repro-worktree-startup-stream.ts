@@ -54,9 +54,11 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T
 }
 
-const devices = readJson<Array<{ token: string }>>(join(USER_DATA, 'orca-devices.json'))
+const devices = readJson<{ token: string }[]>(join(USER_DATA, 'apimes-studio-devices.json'))
 const token = devices[0]?.token
-const keypair = readJson<{ publicKeyB64: string }>(join(USER_DATA, 'orca-e2ee-keypair.json'))
+const keypair = readJson<{ publicKeyB64: string }>(
+  join(USER_DATA, 'apimes-studio-e2ee-keypair.json')
+)
 
 if (!token || !keypair.publicKeyB64) {
   throw new Error(`Missing mobile token or E2EE public key in ${USER_DATA}`)

@@ -6,7 +6,7 @@ import {
   type OrcadActivationRecord
 } from './orcad-activation-record'
 import {
-  type ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION,
+  type APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION,
   OrcadActivationTransactionSchema
 } from './orcad-activation-transaction-schema'
 import {
@@ -21,14 +21,19 @@ import { RELAY_INSTALL_LOCK_NAME } from '../../../shared/remote-runtime/relay/re
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
-export const ORCAD_ACTIVATION_TRANSACTION_FILENAME = 'transaction.json'
-export const ORCAD_ACTIVATION_TRANSACTION_DIRNAME = '.orcad-activation-transaction'
+export const APIMES_DAEMON_ACTIVATION_TRANSACTION_FILENAME = 'transaction.json'
+export const APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME = '.orcad-activation-transaction'
 
 export function orcadActivationTransactionRoot(
   host: RemoteHostPlatform,
   remoteHome: string
 ): string {
-  return joinRemotePath(host, remoteHome, RELAY_REMOTE_DIR, ORCAD_ACTIVATION_TRANSACTION_DIRNAME)
+  return joinRemotePath(
+    host,
+    remoteHome,
+    RELAY_REMOTE_DIR,
+    APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME
+  )
 }
 
 export function orcadActivationFenceLockDir(host: RemoteHostPlatform, remoteHome: string): string {
@@ -46,7 +51,7 @@ export function orcadActivationTransactionPath(
   return joinRemotePath(
     host,
     orcadActivationTransactionRoot(host, remoteHome),
-    ORCAD_ACTIVATION_TRANSACTION_FILENAME
+    APIMES_DAEMON_ACTIVATION_TRANSACTION_FILENAME
   )
 }
 
@@ -56,7 +61,7 @@ export type OrcadSnapshotVerdict = {
 }
 
 export type OrcadActivateTransaction = {
-  schemaVersion: typeof ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION
+  schemaVersion: typeof APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION
   transactionId: string
   operation: 'activate'
   phase: 'prepared' | 'incumbent-stopped' | 'snapshot-captured' | 'candidate-ready'
@@ -71,7 +76,7 @@ export type OrcadActivateTransaction = {
 }
 
 export type OrcadRollbackTransaction = {
-  schemaVersion: typeof ORCAD_ACTIVATION_TRANSACTION_SCHEMA_VERSION
+  schemaVersion: typeof APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION
   transactionId: string
   operation: 'rollback'
   phase:
