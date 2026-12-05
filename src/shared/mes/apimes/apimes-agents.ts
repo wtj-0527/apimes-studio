@@ -12,8 +12,9 @@ export function apimesCarriesAgent(agent: string): boolean {
 }
 
 /**
- * The chat composer's model picker opens on the chat's own agent. Each APIMes agent lists every
- * APIMes model (apimes-model-catalog.ts), so Mes drops the agent tabs above that list.
+ * The model pickers (the chat composer's and the launch forms', e.g. 新建 bot) open on the agent
+ * already chosen. Each APIMes agent lists every APIMes model (apimes-model-catalog.ts), so Mes drops
+ * the agent tabs above that list.
  */
 export function apimesChatPickerShowsAgentTabs(): boolean {
   return !isMesForkActive()
