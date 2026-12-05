@@ -21,12 +21,25 @@ describe('APIMes helper rebrand', () => {
   })
 
   it('still finds every token in the tree, so an upstream rename cannot ship Orca names', () => {
-    const { hits, changed } = rebrandTree(resolve(import.meta.dirname, '../../..'), {
+    const { hits, changed, renamed } = rebrandTree(resolve(import.meta.dirname, '../../..'), {
       write: false
     })
     for (const [from] of HELPER_RENAMES) {
       expect(hits[from], from).toBeGreaterThan(0)
     }
     expect(changed.some((path) => path.startsWith('src/main/skills/'))).toBe(false)
+    // Renamed references must still find their files: the menu-bar template icons move with them.
+    expect(renamed).toEqual(
+      expect.arrayContaining([
+        [
+          'resources/tray/orca-menu-barTemplate.png',
+          'resources/tray/apimes-studio-menu-barTemplate.png'
+        ],
+        [
+          'resources/tray/orca-menu-barTemplate@2x.png',
+          'resources/tray/apimes-studio-menu-barTemplate@2x.png'
+        ]
+      ])
+    )
   })
 })

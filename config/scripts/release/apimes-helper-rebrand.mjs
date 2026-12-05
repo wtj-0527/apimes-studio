@@ -4,7 +4,7 @@
 //
 // Every rewrite is a whole, unique token, applied to every file that mentions it, so build
 // scripts, packaging config, Swift sources and the runtime lookups stay consistent.
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 export const HELPER_RENAMES = [
@@ -25,6 +25,9 @@ const ROOTS = [
   'src/main',
   'src/shared'
 ]
+// Files named with a token (the menu-bar template icons) are renamed too, so the rewritten imports
+// still point at them.
+const RENAME_ROOTS = [...ROOTS, 'resources']
 const TEXT_FILE = /\.(?:[cm]?[jt]sx?|swift|json|plist|sh|ya?ml)$/
 const SKIP_DIR = new Set(['node_modules', '.build', 'dist', 'out'])
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
@@ -40,7 +43,7 @@ const HELPER_COPY_FILES = [
   /^config\/scripts\/native-build\/macos\/build-computer-macos\.mjs$/
 ]
 
-function listFiles(root, directory) {
+function listFiles(root, directory, include = (name) => TEXT_FILE.test(name)) {
   let entries
   try {
     entries = readdirSync(directory, { withFileTypes: true })
@@ -50,9 +53,9 @@ function listFiles(root, directory) {
   return entries.flatMap((entry) => {
     const path = join(directory, entry.name)
     if (entry.isDirectory()) {
-      return SKIP_DIR.has(entry.name) ? [] : listFiles(root, path)
+      return SKIP_DIR.has(entry.name) ? [] : listFiles(root, path, include)
     }
-    return entry.isFile() && TEXT_FILE.test(entry.name) && !TEST_FILE.test(entry.name)
+    return entry.isFile() && include(entry.name) && !TEST_FILE.test(entry.name)
       ? [relative(root, path).replaceAll('\\', '/')]
       : []
   })
@@ -73,10 +76,27 @@ export function rebrandText(path, text) {
   return HELPER_COPY_FILES.some((pattern) => pattern.test(path)) ? rebrandHelperCopy(next) : next
 }
 
-/** Rewrites the tree in place; returns per-token hit counts and the changed files. */
+function renameTokenFiles(root, write) {
+  const renamed = []
+  const named = (name) => HELPER_RENAMES.some(([from]) => name.includes(from))
+  for (const top of RENAME_ROOTS) {
+    for (const path of listFiles(root, join(root, top), named)) {
+      const slash = path.lastIndexOf('/')
+      const target = path.slice(0, slash + 1) + rebrandText(path, path.slice(slash + 1))
+      renamed.push([path, target])
+      if (write) {
+        renameSync(join(root, path), join(root, target))
+      }
+    }
+  }
+  return renamed
+}
+
+/** Rewrites the tree in place; returns per-token hit counts, the changed and the renamed files. */
 export function rebrandTree(root, { write = true } = {}) {
   const hits = Object.fromEntries(HELPER_RENAMES.map(([from]) => [from, 0]))
   const changed = []
+  const renamed = renameTokenFiles(root, write)
   for (const top of ROOTS) {
     const directory = join(root, top)
     if (!statSync(directory, { throwIfNoEntry: false })) {
@@ -99,17 +119,17 @@ export function rebrandTree(root, { write = true } = {}) {
       }
     }
   }
-  return { hits, changed }
+  return { hits, changed, renamed }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const root = resolve(import.meta.dirname, '../../..')
-  const { hits, changed } = rebrandTree(root)
+  const { hits, changed, renamed } = rebrandTree(root)
   // A token that no longer appears means upstream renamed it: fail instead of shipping Orca names.
   const missing = Object.entries(hits).filter(([, count]) => count === 0)
   if (missing.length > 0) {
     console.error(`helper rebrand: no occurrences of ${missing.map(([t]) => t).join(', ')}`)
     process.exit(1)
   }
-  console.log(`helper rebrand: ${changed.length} files rewritten`, hits)
+  console.log(`helper rebrand: ${changed.length} files rewritten, ${renamed.length} renamed`, hits)
 }
