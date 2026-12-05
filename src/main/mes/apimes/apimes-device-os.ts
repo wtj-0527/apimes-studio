@@ -1,7 +1,7 @@
 // Mes fork layer (docs/mes/FORK.md): the operating system APIMes Studio reports when it signs in,
 // shown on the device's card in APIMes 「我的设备」 (e.g. "Ubuntu 26.04 LTS", "macOS 15.2",
 // "Windows 11"). A User-Agent only tells APIMes the family, never the version.
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { release } from 'node:os'
 
 export type DeviceOsSources = {
@@ -10,7 +10,8 @@ export type DeviceOsSources = {
   kernelRelease: string
   /** Electron's process.getSystemVersion(): the macOS / Windows product version. */
   systemVersion: string | null
-  readOsRelease: () => string | null
+  /** /etc/os-release text, already read (Linux only). */
+  osRelease: string | null
 }
 
 const MAX_LENGTH = 64
@@ -35,7 +36,7 @@ export function describeDeviceOs(sources: DeviceOsSources): string {
     return build >= 22000 ? 'Windows 11' : 'Windows 10'
   }
   if (platform === 'linux') {
-    const text = sources.readOsRelease()
+    const text = sources.osRelease
     const name =
       (text && (osReleaseField(text, 'PRETTY_NAME') ?? osReleaseField(text, 'NAME'))) || 'Linux'
     return name.slice(0, MAX_LENGTH)
@@ -43,21 +44,25 @@ export function describeDeviceOs(sources: DeviceOsSources): string {
   return `${platform} ${kernelRelease}`.trim().slice(0, MAX_LENGTH)
 }
 
-function readText(path: string): string | null {
+async function readText(path: string): Promise<string | null> {
   try {
-    return readFileSync(path, 'utf8')
+    return await readFile(path, 'utf8')
   } catch {
     return null
   }
 }
 
-export function currentDeviceOs(): string {
+export async function currentDeviceOs(): Promise<string> {
+  const osRelease =
+    process.platform === 'linux'
+      ? ((await readText('/etc/os-release')) ?? (await readText('/usr/lib/os-release')))
+      : null
   return describeDeviceOs({
     platform: process.platform,
     kernelRelease: release(),
     // Electron only; plain Node (tests) has no product version.
     systemVersion:
       typeof process.getSystemVersion === 'function' ? process.getSystemVersion() : null,
-    readOsRelease: () => readText('/etc/os-release') ?? readText('/usr/lib/os-release')
+    osRelease
   })
 }

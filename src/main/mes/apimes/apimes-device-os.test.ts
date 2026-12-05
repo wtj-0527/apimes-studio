@@ -5,16 +5,14 @@ const base: DeviceOsSources = {
   platform: 'linux',
   kernelRelease: '6.18.0',
   systemVersion: null,
-  readOsRelease: () => null
+  osRelease: null
 }
 
 describe('describeDeviceOs', () => {
   it('names the Linux distribution and version from os-release', () => {
     const osRelease = 'NAME="Ubuntu"\nVERSION_ID="26.04"\nPRETTY_NAME="Ubuntu 26.04 LTS"\n'
-    expect(describeDeviceOs({ ...base, readOsRelease: () => osRelease })).toBe('Ubuntu 26.04 LTS')
-    expect(describeDeviceOs({ ...base, readOsRelease: () => 'NAME=Arch Linux\n' })).toBe(
-      'Arch Linux'
-    )
+    expect(describeDeviceOs({ ...base, osRelease })).toBe('Ubuntu 26.04 LTS')
+    expect(describeDeviceOs({ ...base, osRelease: 'NAME=Arch Linux\n' })).toBe('Arch Linux')
     expect(describeDeviceOs(base)).toBe('Linux')
   })
 

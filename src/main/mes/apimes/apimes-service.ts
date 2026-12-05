@@ -197,7 +197,7 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
     body: JSON.stringify({
       client_name: 'APIMes Studio',
       device_name: hostname().slice(0, 64),
-      device_os: currentDeviceOs()
+      device_os: await currentDeviceOs()
     })
   })
   const record = asRecord(body)
