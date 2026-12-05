@@ -168,6 +168,8 @@ export async function seedTaskProviders(
     })
     await state.refreshPreflightStatus()
     store.setState({
+      // Opening Tasks re-checks the host; without this the runner's missing glab hides GitLab.
+      refreshPreflightStatus: async () => {},
       listJiraIssues: async () => issues,
       searchJiraIssues: async () => issues,
       preflightStatus: {

@@ -27,6 +27,14 @@ async function activeTabBarRoot(page: Page): Promise<Locator> {
 
 // Unforced so Playwright waits until + is visible, stable and topmost after agent/terminal re-renders.
 export async function openNewTabMenu(page: Page, tabBar?: Locator): Promise<void> {
+  // Terminal focus handoffs run two frames late; one landing after the menu opens takes focus
+  // and the non-modal menu dismisses itself. Let any queued handoff finish first.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  )
   await (tabBar ?? (await activeTabBarRoot(page))).getByRole('button', { name: 'New tab' }).click()
 }
 
