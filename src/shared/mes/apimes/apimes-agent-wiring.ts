@@ -25,15 +25,25 @@ export type ApimesAgentWiring = {
 
 const asIs = (modelId: string): string => modelId
 
-/** Pi's custom provider id for APIMes in models.json (apimes-pi-models.ts). */
+/** The provider id APIMes's entries carry in each agent's config (Pi, OMP, OpenCode, CodeBuddy). */
 export const PI_APIMES_PROVIDER = 'apimes'
+
+/** Grok selects a custom model by its `[model.<key>]` table key (apimes-agent-config-files.ts). */
+export const GROK_APIMES_PREFIX = 'apimes-'
+
+const providerScoped = (modelId: string): string => `${PI_APIMES_PROVIDER}/${modelId}`
 
 export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWiring>>> = {
   claude: { pickerModelId: asIs },
   'claude-agent-teams': { pickerModelId: asIs },
   codex: { pickerModelId: asIs },
-  // Pi names a model by its models.json provider.
-  pi: { pickerModelId: (modelId) => `${PI_APIMES_PROVIDER}/${modelId}` }
+  // These name a model by the provider APIMes's config entry declares.
+  pi: { pickerModelId: providerScoped },
+  omp: { pickerModelId: providerScoped },
+  opencode: { pickerModelId: providerScoped },
+  opencode2: { pickerModelId: providerScoped },
+  codebuddy: { pickerModelId: providerScoped },
+  grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` }
 }
 
 export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
@@ -43,8 +53,20 @@ export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
 /** Agents whose Anthropic environment carries the APIMes URL and key. */
 export const APIMES_ANTHROPIC_ENV_AGENTS: readonly TuiAgent[] = ['claude', 'claude-agent-teams']
 
-/** Agents that read the key from MES_APIMES_KEY (Codex's provider, Pi's models.json). */
-export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = ['codex', 'pi']
+/** Agents whose APIMes config reads the key from MES_APIMES_KEY (Codex's provider, the config
+ *  files of apimes-agent-config-files.ts and apimes-pi-models.ts, OpenCode's inline config). */
+export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
+  'codex',
+  'pi',
+  'omp',
+  'grok',
+  'codebuddy',
+  'opencode',
+  'opencode2'
+]
+
+/** Agents that take APIMes's provider inline in OPENCODE_CONFIG_CONTENT (apimes-opencode-config.ts). */
+export const APIMES_OPENCODE_AGENTS: readonly TuiAgent[] = ['opencode', 'opencode2']
 
 /** Sets one variable in an agent's launch environment (Settings > Agents > Environment). */
 export function apimesEnvSet(

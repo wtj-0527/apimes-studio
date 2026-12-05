@@ -89,27 +89,3 @@ export async function removePiApimesProvider(path = piModelsPath()): Promise<voi
   const { [PI_APIMES_PROVIDER]: _removed, ...providers } = file.providers
   await writeModelsFile(path, { ...file, providers })
 }
-
-/** Pi's model list follows the plan; throttled refreshes (the usage poll) run at most this often. */
-const REFRESH_MS = 10 * 60_000
-let refreshedAt = Number.NEGATIVE_INFINITY
-
-/** Writes the models `load` returns into Pi's APIMes provider; a failure never blocks signing in. */
-export async function refreshPiApimesProvider(
-  baseUrl: string,
-  load: () => Promise<readonly ApimesModel[] | null>,
-  options: { throttled?: boolean; path?: string } = {}
-): Promise<void> {
-  if (options.throttled && Date.now() - refreshedAt < REFRESH_MS) {
-    return
-  }
-  refreshedAt = Date.now()
-  try {
-    const models = await load()
-    if (models) {
-      await writePiApimesProvider(baseUrl, models, options.path)
-    }
-  } catch (error) {
-    console.warn('[apimes] Pi models were not updated:', error)
-  }
-}

@@ -10,14 +10,15 @@ const piModels = vi.hoisted(() => ({
   write: vi.fn(async (_baseUrl: string, _models: unknown) => {}),
   remove: vi.fn(async () => {})
 }))
-vi.mock('./apimes-pi-models', () => ({
-  refreshPiApimesProvider: async (baseUrl: string, load: () => Promise<unknown>) => {
+vi.mock('./apimes-agent-providers', () => ({
+  refreshApimesAgentConfigs: async (baseUrl: string, load: () => Promise<unknown>) => {
     const models = await load().catch(() => null)
     if (models) {
       await piModels.write(baseUrl, models)
     }
+    return models
   },
-  removePiApimesProvider: piModels.remove
+  removeApimesAgentConfigs: piModels.remove
 }))
 
 import {
