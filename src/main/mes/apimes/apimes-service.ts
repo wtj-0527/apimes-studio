@@ -25,6 +25,7 @@ import {
   type ApimesUsage
 } from '../../../shared/mes/apimes/apimes-agent-routing'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { currentDeviceOs } from './apimes-device-os'
 
 const DEVICE_CODE_PATH = '/api/v1/public/tokenplan/device/code'
 const DEVICE_TOKEN_PATH = '/api/v1/public/tokenplan/device/token'
@@ -193,7 +194,11 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
   const { status, body, text } = await request(`${baseUrl}${DEVICE_CODE_PATH}`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ client_name: 'APIMes Studio', device_name: hostname().slice(0, 64) })
+    body: JSON.stringify({
+      client_name: 'APIMes Studio',
+      device_name: hostname().slice(0, 64),
+      device_os: currentDeviceOs()
+    })
   })
   const record = asRecord(body)
   if (status < 200 || status >= 300) {
