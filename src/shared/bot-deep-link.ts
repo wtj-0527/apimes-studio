@@ -4,6 +4,7 @@ import {
   type ConnectorConnectSource
 } from './connectors/connector-cloud-contract'
 import { CONNECTOR_SOURCES, type ConnectorSource } from './connectors/external-conversation-link'
+import { isOrcaUrlProtocol, orcaUrlScheme } from './branding/mes-machine-names'
 
 /** `orca://bot/<botId>?conversation=<source>:<externalId>`, the "Open in Orca" link on bot thread posts; bare `orca://bot/<botId>` opens the bot's Home. `&botItem=<n>` opens that item instead. */
 export type BotDeepLink = {
@@ -37,7 +38,7 @@ export function parseConnectorLinkUrl(value: string): ConnectorLinkDeepLink | nu
   }
   const source = CONNECTOR_CONNECT_SOURCES.find((known) => known === url.host)
   const token = url.searchParams.get('t')
-  return url.protocol === 'orca:' &&
+  return isOrcaUrlProtocol(url.protocol) &&
     source !== undefined &&
     /^\/link\/?$/.test(url.pathname) &&
     token !== null &&
@@ -78,7 +79,7 @@ export function parseBotDeepLink(value: string): BotDeepLink | null {
   } catch {
     return null
   }
-  if (url.protocol !== 'orca:' || url.host !== 'bot') {
+  if (!isOrcaUrlProtocol(url.protocol) || url.host !== 'bot') {
     return null
   }
   const botId = url.pathname.match(/^\/([^/]+)\/?$/)?.[1]
@@ -124,7 +125,7 @@ export function formatBotDeepLink({
   itemId,
   botItem
 }: BotDeepLink): string {
-  const url = new URL(`orca://bot/${botId}`)
+  const url = new URL(`${orcaUrlScheme()}://bot/${botId}`)
   if (conversation) {
     url.searchParams.set('conversation', `${conversation.source}:${conversation.externalId}`)
     if (sessionId) {
@@ -148,7 +149,7 @@ export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDe
     return null
   }
   if (
-    url.protocol !== 'orca:' ||
+    !isOrcaUrlProtocol(url.protocol) ||
     url.host !== 'bot' ||
     url.pathname !== `/${ACCESS_REQUEST_PATH}`
   ) {
@@ -159,5 +160,5 @@ export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDe
 }
 
 export function formatBotAccessRequestDeepLink({ token }: BotAccessRequestDeepLink): string {
-  return `orca://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
+  return `${orcaUrlScheme()}://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
 }

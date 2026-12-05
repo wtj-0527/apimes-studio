@@ -9,6 +9,7 @@ import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
 import { wrapWindowsBatchHookCommand } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { readManagedHookEventsFromJson } from '../agent-hooks/installation/configuration/managed-hooks-json-events'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 const DSH_SCRIPT_BASE = 'dsh-hook'
 
@@ -54,7 +55,7 @@ export function getDshManagedHooksPath(): string {
 export function getDshRemoteManagedHooksPath(remoteHome: string): string {
   return pathPosix.join(
     remoteHome.replace(/\/$/, ''),
-    '.orca',
+    orcaHomeDirName(),
     'agent-hooks',
     DSH_MANAGED_HOOKS_FILE_NAME
   )

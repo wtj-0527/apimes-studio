@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import type { AppPathName } from '../../../shared/app-lifecycle/app-environment'
 import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
+import { orcaHomeDirName, orcaXdgDataDirName } from '../../../shared/branding/mes-machine-names'
 
 export { isBunCompiledExecutable }
 
@@ -20,7 +21,7 @@ export function resolveUserDataPath(): string {
     return explicit
   }
   const xdg = env('XDG_DATA_HOME')
-  return xdg ? join(xdg, 'Orca') : join(homedir(), '.orca')
+  return xdg ? join(xdg, orcaXdgDataDirName()) : join(homedir(), orcaHomeDirName())
 }
 
 function resolveAppDataPath(): string {

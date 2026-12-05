@@ -15,8 +15,16 @@ describe('applyMesBrand', () => {
 
   it('keeps identifiers that are not brand copy', () => {
     expect(applyMesBrand('Run `orca bot list`')).toBe('Run `orca bot list`')
-    expect(applyMesBrand('orca://open and onorca.dev')).toBe('orca://open and onorca.dev')
+    expect(applyMesBrand('onorca.dev')).toBe('onorca.dev')
     expect(applyMesBrand('OrcaLinkPreview')).toBe('OrcaLinkPreview')
+  })
+})
+
+describe('folder names and links in copy', () => {
+  it('name APIMes Studio’s own folders and scheme, never Orca’s', () => {
+    expect(applyMesBrand('Paste an orca://pair?code=... link')).toBe(
+      'Paste an apimes-studio://pair?code=... link'
+    )
   })
 })
 

@@ -1,6 +1,7 @@
 /** Drop inherited Orca history paths so nested apps cannot reuse the outer pane's worktree history. */
 
 /** Must match hashWorktreeId. */
+import { orcaRemoteDirName, escapeForRegExp } from '../../../shared/branding/mes-machine-names'
 const WORKTREE_HASH = '[0-9a-f]{16}'
 const HISTORY_FILE = '(?:zsh|bash)_history'
 
@@ -14,7 +15,7 @@ const ORCA_MINTED_HISTFILE = new RegExp(
     `terminal-history-wsl/[^/]+/${WORKTREE_HASH}/${HISTORY_FILE}` +
     '|' +
     // Relay: ~/.orca-remote/terminal-history/<hash>-<file>
-    `\\.orca-remote/terminal-history/${WORKTREE_HASH}-${HISTORY_FILE}` +
+    `${escapeForRegExp(orcaRemoteDirName())}/terminal-history/${WORKTREE_HASH}-${HISTORY_FILE}` +
     ')$'
 )
 

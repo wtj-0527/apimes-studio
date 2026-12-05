@@ -33,6 +33,7 @@ import {
 import type { CodexTrustGrantLedgerHome } from '../grants/codex-trust-grant-ledger'
 import type { CodexHookHashes } from './codex-hook-trust-derivation'
 import type { CodexWslRuntimeHookInstallPlan } from '../../hooks/installation/codex-wsl-hook-install-plan'
+import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
 
 export function collectManagedTrustEntries(
   sourcePath: string,
@@ -183,7 +184,9 @@ export function removeStaleWslRuntimeManagedHookTrustEntries(
     managedEventLabels: CODEX_MANAGED_EVENT_LABELS,
     timeoutSec: MANAGED_HOOK_TIMEOUT_SECONDS,
     buildManagedCommand: (linuxRuntimeHome) =>
-      wrapReadablePosixHookCommand(`${linuxRuntimeHome}/.orca/agent-hooks/codex-hook.sh`),
+      wrapReadablePosixHookCommand(
+        `${linuxRuntimeHome}/${orcaHomeDirName()}/agent-hooks/codex-hook.sh`
+      ),
     priorLedgerHomes
   })
 }

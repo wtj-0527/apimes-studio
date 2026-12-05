@@ -22,6 +22,7 @@ import {
   BotToolOAuthRecordSchema,
   type BotToolOAuthRecord
 } from './tool-oauth/bot-tool-oauth-record'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 export type { BotToolOAuthRecord }
 
@@ -51,7 +52,7 @@ export function useBotToolCredentialsRoot(root: string | null): void {
 }
 
 const credentialsRoot = (): string =>
-  rootOverride ?? join(homedir(), '.orca', 'bot-tool-credentials')
+  rootOverride ?? join(homedir(), orcaHomeDirName(), 'bot-tool-credentials')
 
 export const botToolCredentialsPath = (folder: string): string =>
   join(

@@ -19,8 +19,9 @@ import type { CodexManagedAccount } from '../../../shared/agent-accounts/managed
 import { wasWslDistroLastSeenRunningSettled } from '../../wsl/discovery/wsl-background-distro-gate'
 import { WSL_UNC_RUNNING_LEASE_MS } from '../../wsl/filesystem/wsl-unc-access-gate'
 import { syncWslCodexConfigInDistro } from '../../codex/configuration/settings/wsl-codex-config-sync'
+import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
 
-const WSL_MANAGED_ROOT_MARKER = '/.local/share/orca/codex-accounts/'
+const WSL_MANAGED_ROOT_MARKER = `/.local/share/${orcaShareDirName()}/codex-accounts/`
 
 export type CanonicalCodexConfig = {
   contents: string
