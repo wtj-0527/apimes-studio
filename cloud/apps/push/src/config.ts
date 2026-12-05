@@ -76,7 +76,9 @@ function readApnsCredentials(parsed: z.infer<typeof EnvSchema>): ApnsCredentials
     throw new Error('APNs key, key id, and team id must be configured together')
   }
   const keyPem = parsed.APIMES_STUDIO_PUSH_APNS_KEY!
-  if (!keyPem.includes('-----BEGIN')) throw new Error('APIMES_STUDIO_PUSH_APNS_KEY must be PEM text')
+  if (!keyPem.includes('-----BEGIN')) {
+    throw new Error('APIMES_STUDIO_PUSH_APNS_KEY must be PEM text')
+  }
   return {
     keyPem,
     keyId: parsed.APIMES_STUDIO_PUSH_APNS_KEY_ID!,
