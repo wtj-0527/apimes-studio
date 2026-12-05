@@ -18,7 +18,7 @@ import { isPtyExitReplacedByRestart } from '../../pty-transport/delivery/pty-exi
 import { armRestartReplacement } from '../spawn/restart-replacement-on-show'
 import { noteHiddenAgentResumePtyEnded } from '../spawn/hidden-agent-resume-deferral'
 import { expectExitedSplitPaneClose } from './exited-split-pane-close'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 
 export function initializePanePtyExit(session: ConnectPanePtySession): void {
   session.focusSurvivingPtyPaneAfterKeptExit = (): void => {
@@ -214,7 +214,7 @@ export function bindPanePtyExit(session: ConnectPanePtySession): void {
     }
     // Switch point: main closes the exited pane; the window removes it when main's frame does.
     if (
-      APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+      LAYOUT_OWNER_IS_MAIN &&
       expectExitedSplitPaneClose({
         worktreeId: session.deps.worktreeId,
         tabId: session.deps.tabId,

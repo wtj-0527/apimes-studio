@@ -1,4 +1,4 @@
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import type { ReplacedPaneOwner } from '../pane/replaced-pane-owner'
 import type { PtyIpcSpawnState } from './spawn-state'
 
@@ -6,7 +6,7 @@ import type { PtyIpcSpawnState } from './spawn-state'
 export function keepAbsentBindingForSwap(
   ctx: PtyIpcSpawnState
 ): ((dead: ReplacedPaneOwner) => void) | undefined {
-  if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN || ctx.replacedPaneOwner || ctx.args.connectionId) {
+  if (!LAYOUT_OWNER_IS_MAIN || ctx.replacedPaneOwner || ctx.args.connectionId) {
     return undefined
   }
   return (dead) => {

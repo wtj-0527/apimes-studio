@@ -1,6 +1,6 @@
 import { isAgentSessionId } from '../lifecycle/agent-session-record'
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from './orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from './orca-session-address-prefix'
 
 /** Orca-minted structured session identity (record id/APIMES_STUDIO_AGENT_SESSION_ID), never provider identity. Orchestration stores bare lineage-root ids after /clear,
  * not live replacement ids; derive mail spelling orca_session_id:<id> alongside run:/dispatch: addresses.
@@ -29,7 +29,7 @@ export function createOrcaSessionId(randomUuid: () => string): OrcaSessionId {
 }
 
 export function formatOrcaSessionAddress(orcaSessionId: OrcaSessionId): OrcaSessionAddress {
-  const address = `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${orcaSessionId}`
+  const address = `${SESSION_ADDRESS_PREFIX}${orcaSessionId}`
   // Always true for a checked id; the check brands the address without a type assertion.
   if (!isOrcaSessionAddress(address)) {
     throw new Error(`Not an Orca session id: ${orcaSessionId}`)
@@ -39,10 +39,10 @@ export function formatOrcaSessionAddress(orcaSessionId: OrcaSessionId): OrcaSess
 
 /** The bare Orca session id of an `orca_session_id:<id>` address; anything else reads as null. */
 export function parseOrcaSessionAddress(address: string | null | undefined): OrcaSessionId | null {
-  if (!address?.startsWith(APIMES_STUDIO_SESSION_ADDRESS_PREFIX)) {
+  if (!address?.startsWith(SESSION_ADDRESS_PREFIX)) {
     return null
   }
-  const id = address.slice(APIMES_STUDIO_SESSION_ADDRESS_PREFIX.length)
+  const id = address.slice(SESSION_ADDRESS_PREFIX.length)
   return isOrcaSessionId(id) ? id : null
 }
 

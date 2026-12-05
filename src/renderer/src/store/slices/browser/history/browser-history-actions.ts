@@ -22,7 +22,7 @@ import {
 } from '../../../../../../shared/workspace-session/workspace-doc-history'
 import { browserPageDocLocationsEqual } from '../../../../../../shared/browser/workspaces/browser-page-doc-location'
 import '../../../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 
 export function createBrowserHistoryActions(
   set: BrowserSliceSet,
@@ -87,7 +87,7 @@ export function createBrowserHistoryActions(
     addBrowserHistoryEntry: (url, title, faviconUrl) => {
       const safeUrl = redactKagiSessionToken(url)
       const safeMetadata = redactBrowserMetadata({ title, faviconUrl })
-      if (safeUrl === APIMES_STUDIO_BROWSER_BLANK_URL || safeUrl === 'about:blank' || !safeUrl) {
+      if (safeUrl === BROWSER_BLANK_URL || safeUrl === 'about:blank' || !safeUrl) {
         return
       }
       const normalized = normalizeBrowserHistoryUrl(safeUrl)

@@ -4,6 +4,6 @@
 /** Substituted by electron.vite.config.ts; absent (off) in tests, the CLI and the web client. */
 declare const APIMES_STUDIO_LAYOUT_OWNER: 'window' | 'main' | undefined
 
-export const APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN =
+export const LAYOUT_OWNER_IS_MAIN =
   // oxlint-disable-next-line unicorn/no-typeof-undefined -- undeclared outside electron-vite builds; a bare read throws.
   typeof APIMES_STUDIO_LAYOUT_OWNER !== 'undefined' && APIMES_STUDIO_LAYOUT_OWNER === 'main'

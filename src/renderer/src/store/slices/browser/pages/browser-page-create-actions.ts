@@ -16,11 +16,11 @@ import {
   mirrorWorkspaceFromActivePage
 } from './browser-page-records'
 import '../../../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { closeRemoteBrowserPageInOwningEnvironment } from '../hosts/browser-remote-close'
 import { releaseDocPreviewGrant } from '@/lib/browser/documents/doc-preview-grants'
 import { admitBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import { sendBrowserLayoutCommand } from '../tabs/browser-layout-owner-commands'
 import { forgetBrowserAgentPage } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
 
@@ -74,7 +74,7 @@ export function createBrowserPageCreateActions(
           const shouldFocusAddressBar =
             shouldUpdateGlobalActiveSurface &&
             !page.docLocation &&
-            (page.url === 'about:blank' || page.url === APIMES_STUDIO_BROWSER_BLANK_URL)
+            (page.url === 'about:blank' || page.url === BROWSER_BLANK_URL)
 
           return {
             browserPagesByWorkspace: {
@@ -114,7 +114,7 @@ export function createBrowserPageCreateActions(
       }
       // Switch point: main adds the page to the tab first; the window shows it once main did.
       if (
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN &&
+        LAYOUT_OWNER_IS_MAIN &&
         sendBrowserLayoutCommand(
           get,
           workspace.worktreeId,
@@ -240,9 +240,7 @@ export function createBrowserPageCreateActions(
           get().setTabLabel(item.id, workspace.title)
         }
       }
-      const page = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
-        ? findPage(get().browserPagesByWorkspace, pageId)
-        : null
+      const page = LAYOUT_OWNER_IS_MAIN ? findPage(get().browserPagesByWorkspace, pageId) : null
       const owner = page ? findWorkspace(get().browserTabsByWorktree, page.workspaceId) : null
       // Switch point: main drops the page from its tab first; the window closes it once main did.
       if (

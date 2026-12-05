@@ -1,5 +1,5 @@
 import '../../../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { APIMES_STUDIO_BROWSER_PAGE_GUEST_WEB_PREFERENCES_ATTRIBUTE } from '../../../../../../shared/browser/guest-lifecycle/browser-guest-web-preferences'
 import { registerPersistentWebview, webviewRegistry } from '../webview-registry'
 import { replacePersistentWebview } from '../browser-webview-disposal'
@@ -66,9 +66,7 @@ export function ensureBrowserPageWebview({
   guest.addEventListener('load-commit', (event) => {
     if (event.isMainFrame) {
       guest.style.visibility =
-        event.url === 'about:blank' || event.url === APIMES_STUDIO_BROWSER_BLANK_URL
-          ? 'hidden'
-          : 'visible'
+        event.url === 'about:blank' || event.url === BROWSER_BLANK_URL ? 'hidden' : 'visible'
     }
   })
   guest.addEventListener('render-process-gone', () => {

@@ -1,5 +1,5 @@
 import '../../orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../browser-blank-page'
+import { BROWSER_BLANK_URL } from '../browser-blank-page'
 import { normalizeBrowserNavigationUrl } from '../navigation/browser-url'
 
 const CHROME_EXTENSION_ID_PATTERN = /^[a-p]{32}$/
@@ -53,7 +53,7 @@ export function resolveBrowserExtensionRequestedUrl(
   callerExtensionId: string
 ): BrowserExtensionRequestedUrl | null {
   if (rawUrl === undefined || rawUrl.trim() === '' || rawUrl === 'about:blank') {
-    return { kind: 'blank', url: APIMES_STUDIO_BROWSER_BLANK_URL }
+    return { kind: 'blank', url: BROWSER_BLANK_URL }
   }
   let absolute: URL
   try {

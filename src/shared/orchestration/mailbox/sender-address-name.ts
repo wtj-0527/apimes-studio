@@ -1,12 +1,10 @@
 import { agentMessageSenderName } from '../../agent-session/journal/agent-session-message-source'
 import { parseOrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../agent-session/identity/orca-session-address-prefix'
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
 
 const SHOWN_SESSION_ID_LENGTH = 8
-const APIMES_STUDIO_ADDRESS = new RegExp(
-  `^(dispatch:|run:|${APIMES_STUDIO_SESSION_ADDRESS_PREFIX})`
-)
+const APIMES_STUDIO_ADDRESS = new RegExp(`^(dispatch:|run:|${SESSION_ADDRESS_PREFIX})`)
 /** What a send with no `--from` is recorded as; it names no one. */
 const UNNAMED_SENDER = 'unknown'
 /** A paired computer's mail is labelled `<address> on <computer>`; an address has no spaces. */

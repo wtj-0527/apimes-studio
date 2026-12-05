@@ -11,7 +11,7 @@ import {
 import { readLiveRuntimePaneTitles } from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { AppState } from '@/store/types'
 import { isTerminalLeafId } from '../../../../shared/workspace-layout/stable-pane-id'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { resolveTerminalLayoutRoot } from '../hosted-terminals/actions/remote-terminal-layout-resolution'
 import { findRegisteredTerminalTab } from '../hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
 import { addParkedPanes, mainListsWorkspaceTerminals } from './main-owned-terminal-list'
@@ -60,7 +60,7 @@ export function appendParkedTerminalTabsToGraph(
       continue
     }
     // Switch point: main lists this workspace's panes; the window says only which it parks.
-    if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && mainListsWorkspaceTerminals(state, worktreeId)) {
+    if (LAYOUT_OWNER_IS_MAIN && mainListsWorkspaceTerminals(state, worktreeId)) {
       addParkedPanes(graph, tab.id, liveLeaves, state)
       continue
     }

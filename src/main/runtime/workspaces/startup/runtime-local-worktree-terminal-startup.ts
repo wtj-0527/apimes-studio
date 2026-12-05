@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { formatTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import { readableWslDistroHoldText } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import { paneIdentity } from '../../terminal/identity/runtime-terminal-pane-identity'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { shouldSeedWorktreePrimaryTerminal } from '../../../../shared/worktree/creation/worktree-first-surface'
 import type { CreateWorktreeResult } from '../../../../shared/worktree/create-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -113,10 +113,10 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
   }
 
   // Main owns failed agent startup too, keeping its reason visible without a terminal service.
-  if (sequencedStartup && (ports.canSpawn || APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN)) {
+  if (sequencedStartup && (ports.canSpawn || LAYOUT_OWNER_IS_MAIN)) {
     try {
       const launchRuntime = args.startupLaunchRuntime
-      if (launchRuntime instanceof Error && !APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN) {
+      if (launchRuntime instanceof Error && !LAYOUT_OWNER_IS_MAIN) {
         throw launchRuntime
       }
       const terminal = await ports.createTerminal(`id:${worktree.id}`, {
@@ -137,7 +137,7 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
         startupCommandDelivery: sequencedStartup.startupCommandDelivery,
         telemetry: sequencedStartup.telemetry,
         // Keep failed starts visible in their panes.
-        ...(APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? { keepPaneOnStartFailure: true as const } : {}),
+        ...(LAYOUT_OWNER_IS_MAIN ? { keepPaneOnStartFailure: true as const } : {}),
         ...ownerSurfacing(shouldActivate)
       })
       request.onStartupTerminalCreated?.(terminal)
@@ -158,8 +158,7 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
   }
 
   // Failed agents retain their pane; do not seed an extra shell.
-  const startupPaneHeld =
-    didSpawnStartup || (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && Boolean(sequencedStartup))
+  const startupPaneHeld = didSpawnStartup || (LAYOUT_OWNER_IS_MAIN && Boolean(sequencedStartup))
   if (shouldActivate) {
     // The host's activation window may be a different viewer from the caller of a plain create.
     const provisionInBackground =
@@ -171,7 +170,7 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
     // Legacy failure hands provisioning to the window, which needs the agent tab first; main provisioning would consume that slot.
     const agentStartFailed = Boolean(sequencedStartup && ports.canSpawn && !didSpawnStartup)
     // Main provisions even without an open window; no window takes over.
-    if (!APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && agentStartFailed && !provisionInBackground) {
+    if (!LAYOUT_OWNER_IS_MAIN && agentStartFailed && !provisionInBackground) {
       ports.activate(repo.id, worktree.id, startup, setup, defaultTabs)
     } else {
       let failedSetup: CreateWorktreeResult['setup']
@@ -203,12 +202,8 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
         repo.id,
         worktree.id,
         // Main retains failed startup presentation, not the window.
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
-          ? undefined
-          : startup && !didSpawnStartup
-            ? startup
-            : undefined,
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? undefined : failedSetup,
+        LAYOUT_OWNER_IS_MAIN ? undefined : startup && !didSpawnStartup ? startup : undefined,
+        LAYOUT_OWNER_IS_MAIN ? undefined : failedSetup,
         undefined,
         ...(args.promisedAgentChat && !startup ? ([true] as const) : [])
       )

@@ -14,7 +14,7 @@ import {
 } from '../../../../../shared/browser/navigation/browser-url'
 import type { BrowserLoadError } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import '../../../../../shared/orca-profiles/constants'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import { BROWSER_GUEST_RECOVERY_ERROR_CODE } from '../host-guest/recovery/browser-page-guest-recovery'
 import {
   getBrowserDisplayTitle,
@@ -91,7 +91,7 @@ export function navigateBrowserPageToUrl({
     issueBrowserGuestNavigation(webview, () => {
       webview.src = targetUrl
     })
-    if (targetUrl !== APIMES_STUDIO_BROWSER_BLANK_URL) {
+    if (targetUrl !== BROWSER_BLANK_URL) {
       focusWebviewNow()
     }
   }

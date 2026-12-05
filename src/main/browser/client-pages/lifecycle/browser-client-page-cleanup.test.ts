@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import type { Session, WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
-import { APIMES_STUDIO_BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
+import { BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
 import type { BrowserClientHostCommandEvent } from '../../../../shared/browser/client-hosting/browser-client-host-protocol'
 import type {
   BrowserClientPageRendererOutcome,
@@ -33,7 +33,7 @@ function createFakeGuest(id: number, guestPartition: string, hostId = RENDERER_I
     session,
     hostWebContents: { id: hostId },
     getType: () => 'webview',
-    getURL: () => APIMES_STUDIO_BROWSER_BLANK_URL,
+    getURL: () => BROWSER_BLANK_URL,
     isDestroyed: () => destroyed,
     setWindowOpenHandler: vi.fn(),
     setWebRTCIPHandlingPolicy: vi.fn(),

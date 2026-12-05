@@ -22,7 +22,7 @@ import { mayShareEditorBackingFile } from '../file-ids/editor-file-ids'
 import { isSameOwnedDocument } from '../file-ids/same-owned-editor-document'
 import { isEditorTabContentType } from '../tabs/editor-tab-content-type'
 import { closeFileTabsThroughLayoutOwner } from '../tabs/editor-tab-close-through-layout-owner'
-import { APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
+import { LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 
 export function createCloseFileAction(
   set: EditorSet,
@@ -105,7 +105,7 @@ export function createCloseFileAction(
 
       // Switch point: the tab's place is read before main's frame drops the tab.
       const closedPosition =
-        APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && preClose
+        LAYOUT_OWNER_IS_MAIN && preClose
           ? getRecentlyClosedTabPosition(get(), placementId ?? preClose.worktreeId, fileId)
           : undefined
       const cleanUp = (): void => {
@@ -113,7 +113,7 @@ export function createCloseFileAction(
           // Switch point: the frame that dropped the tab may have dropped its record already.
           const closedFile =
             s.openFiles.find((f) => f.id === fileId) ??
-            (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN ? preClose : undefined)
+            (LAYOUT_OWNER_IS_MAIN ? preClose : undefined)
           const newFiles = s.openFiles.filter((f) => !fileIdsToClose.has(f.id))
           const newEditorDrafts = { ...s.editorDrafts }
           const newMarkdownViewMode = { ...s.markdownViewMode }
@@ -242,7 +242,7 @@ export function createCloseFileAction(
           ) {
             const snap = closedEditorFileSnapshot(closedFile)
             const stack = s.recentlyClosedEditorTabsByWorktree[wtRecent] ?? []
-            const position = APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN
+            const position = LAYOUT_OWNER_IS_MAIN
               ? closedPosition
               : getRecentlyClosedTabPosition(s, wtRecent, fileId)
             nextRecentlyClosed = {
@@ -305,7 +305,7 @@ export function createCloseFileAction(
       }
 
       // Switch point: the file's content goes once main's frame dropped its tabs; a refusal keeps both.
-      if (APIMES_STUDIO_LAYOUT_OWNER_IS_MAIN && unifiedTabIdsToClose.length > 0) {
+      if (LAYOUT_OWNER_IS_MAIN && unifiedTabIdsToClose.length > 0) {
         closeFileTabsThroughLayoutOwner(
           get,
           unifiedTabIdsToClose,

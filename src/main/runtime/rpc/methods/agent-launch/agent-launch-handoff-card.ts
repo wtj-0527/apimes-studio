@@ -1,7 +1,7 @@
 import type { AgentLaunchResult } from '../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { isOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 
-import { APIMES_STUDIO_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
 import {
   prepareAgentCreationCard,
@@ -47,7 +47,7 @@ function prepareHandoffRecord(
         : ''
     const address =
       outcome.kind === 'structured'
-        ? `${APIMES_STUDIO_SESSION_ADDRESS_PREFIX}${outcome.sessionId}`
+        ? `${SESSION_ADDRESS_PREFIX}${outcome.sessionId}`
         : outcome.handle
     publish(() => ({
       kind: 'agent-handoff',
