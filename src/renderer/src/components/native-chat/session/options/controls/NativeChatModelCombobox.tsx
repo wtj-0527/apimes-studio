@@ -40,6 +40,8 @@ type NativeChatModelComboboxProps = {
   cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
+  /** Mes: what the list says when it has no model at all (rather than none matching a search). */
+  empty?: React.ReactNode
 }
 
 export function NativeChatModelCombobox({
@@ -50,7 +52,8 @@ export function NativeChatModelCombobox({
   busy,
   onSelect,
   cliUpdate,
-  placeholder
+  placeholder,
+  empty
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const searchLabel =
@@ -162,7 +165,9 @@ export function NativeChatModelCombobox({
         }}
       >
         <CommandEmpty>
-          {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
+          {empty && choices.length === 0
+            ? empty
+            : t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
         </CommandEmpty>
         <NativeChatSessionOptionWriteGroup busy={busy}>
           <CommandGroup>

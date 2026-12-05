@@ -6,6 +6,8 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
+import { MesModelPickerSetupContext } from '../../host-access/mes-model-picker-setup'
+import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
@@ -25,7 +27,8 @@ export function NativeChatStructuredDockFooter({
   steerHead,
   transport,
   notices,
-  messages
+  messages,
+  setup
 }: {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
   paneKey: string
@@ -43,6 +46,8 @@ export function NativeChatStructuredDockFooter({
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
+  /** Mes: the chat's host setup, for the composer's model picker (mes-model-picker-setup.ts). */
+  setup?: NativeChatHostSetup | null
 }): React.JSX.Element {
   return (
     <>
@@ -58,20 +63,22 @@ export function NativeChatStructuredDockFooter({
         />
       )}
       {composerShown ? (
-        <NativeChatComposer
-          ref={composerRef}
-          terminalTabId={pane.tabId}
-          paneKey={paneKey}
-          draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
-          targetPtyId={null}
-          agent={pane.agent}
-          {...composerStopControls}
-          unavailableHint={install.unavailableHint}
-          steerHead={steerHead}
-          structuredTransport={transport}
-          notices={notices}
-          recallSource={{ messages, withoutImageMarkers: true }}
-        />
+        <MesModelPickerSetupContext.Provider value={setup ?? null}>
+          <NativeChatComposer
+            ref={composerRef}
+            terminalTabId={pane.tabId}
+            paneKey={paneKey}
+            draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
+            targetPtyId={null}
+            agent={pane.agent}
+            {...composerStopControls}
+            unavailableHint={install.unavailableHint}
+            steerHead={steerHead}
+            structuredTransport={transport}
+            notices={notices}
+            recallSource={{ messages, withoutImageMarkers: true }}
+          />
+        </MesModelPickerSetupContext.Provider>
       ) : null}
     </>
   )

@@ -1,12 +1,10 @@
-// Mes fork layer (docs/mes/FORK.md): the model pickers of the agents APIMes routes
-// (apimes-agent-wiring.ts) list the signed-in key's models (GET /v1/models) that the agent's own
-// protocol carries, after the agent's own listing: Claude Code gets the Claude models, Codex the
-// GPT models, Pi all of them. APIMes converts no protocol, so no agent is offered a model it would
-// have to reach through a conversion. With no listing from the agent (its CLI not installed yet),
-// the picker lists the agent's built-in names and then those APIMes models. Agents APIMes does not
-// route keep their own listing. Only the catalog answer changes; the agent's listing and its stored
-// catalog are left as upstream keeps them. No Electron imports: the catalog may run in the orcad
-// daemon.
+// Mes fork layer (docs/mes/FORK.md): the model pickers. Signed in to APIMes, every agent APIMes
+// routes (apimes-agent-wiring.ts) lists all of the signed-in key's models (GET /v1/models) and
+// nothing else; each agent sends them over its own protocol and APIMes serves them there. Signed
+// out, or for an agent APIMes does not route, an agent lists its own models only where its own
+// login lists them; otherwise the picker is empty and offers both sign-ins. Only the catalog
+// answer changes; the agent's listing and its stored catalog stay as upstream keeps them. No
+// Electron imports: the catalog may run in the orcad daemon.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
 import { apimesBaseUrl, readApimesKey } from '../../../shared/mes/apimes/apimes-agent-routing'
 import {
@@ -128,26 +126,101 @@ export function createApimesModelList(deps: {
   }
 }
 
-function apimesModelOption(model: ApimesModel, pickerId: (id: string) => string) {
-  const option: AgentSessionModelOption = {
-    id: pickerId(model.id),
+/** Claude models on APIMes take these reasoning levels (王总 12-05). */
+const CLAUDE_EFFORTS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra high' },
+  { value: 'max', label: 'Max' }
+]
+
+/** GPT models take the same levels with Codex's descriptions, plus Ultra where the agent takes it
+ *  (Codex; Claude Code's --effort and Pi's --thinking stop at max). */
+const GPT_EFFORTS = [
+  { value: 'low', label: 'Low', description: 'Fast responses with lighter reasoning' },
+  {
+    value: 'medium',
+    label: 'Medium',
+    description: 'Balances speed and reasoning depth for everyday tasks'
+  },
+  { value: 'high', label: 'High', description: 'Greater reasoning depth for complex problems' },
+  {
+    value: 'xhigh',
+    label: 'Extra high',
+    description: 'Extra high reasoning depth for complex problems'
+  },
+  { value: 'max', label: 'Max', description: 'Maximum reasoning depth for the hardest problems' }
+]
+const ULTRA_EFFORT = {
+  value: 'ultra',
+  label: 'Ultra',
+  description: 'Maximum reasoning with automatic task delegation'
+}
+
+function familyEfforts(agent: string, protocol: ApimesProtocol) {
+  if (protocol === 'messages') {
+    return CLAUDE_EFFORTS
+  }
+  return agent === 'codex' ? [...GPT_EFFORTS, ULTRA_EFFORT] : GPT_EFFORTS
+}
+
+/** The reasoning levels a model offers: the Claude or GPT levels for those families, else what the
+ *  agent's own listing (routed to APIMes) or built-in catalog says for that id; else none. */
+function effortsFor(
+  agent: string,
+  model: ApimesModel,
+  pickerId: string,
+  listing: readonly AgentSessionModelOption[]
+): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort'> {
+  if (model.protocol !== 'chat') {
+    return { efforts: familyEfforts(agent, model.protocol) }
+  }
+  const id = pickerId.toLowerCase()
+  const listed = listing.find(
+    (row) => row.id.toLowerCase() === id || row.resolvedModel?.toLowerCase() === id
+  )
+  if (listed?.efforts.length) {
+    return { efforts: listed.efforts, defaultEffort: listed.defaultEffort }
+  }
+  const builtIn = getAgentSessionOptionCatalog(agent)?.models.find(
+    (entry) => entry.id.toLowerCase() === id
+  )
+  return { efforts: builtIn ? agentPickerModelFromCatalogModel(builtIn).efforts : [] }
+}
+
+function apimesModelOption(
+  agent: string,
+  model: ApimesModel,
+  pickerId: (id: string) => string,
+  listing: readonly AgentSessionModelOption[]
+): AgentSessionModelOption {
+  const id = pickerId(model.id)
+  const { efforts, defaultEffort } = effortsFor(agent, model, id, listing)
+  return {
+    id,
     label: model.label,
     description: 'APIMes',
     isDefault: false,
-    efforts: []
+    efforts,
+    ...(defaultEffort ? { defaultEffort } : {})
   }
-  return option
 }
 
-/** The agent's built-in model names (Fable, Opus, … for Claude Code), as rows naming no default. */
-function builtInModelRows(agent: string): AgentSessionModelOption[] {
-  const catalog = getAgentSessionOptionCatalog(agent)
-  return (catalog?.models ?? []).map((model) => ({
-    ...agentPickerModelFromCatalogModel(model),
-    isDefault: false
-  }))
+/** The answer with `models` as its whole listing; status fields stay as they were. */
+function withModels(
+  result: AgentSessionModelCatalogResult,
+  models: AgentSessionModelOption[],
+  now: () => number
+): AgentSessionModelCatalogResult {
+  return { ...result, origin: 'probe', fetchedAt: now(), models }
 }
 
+/**
+ * Signed in to APIMes, an agent APIMes routes lists every model of the plan, and only those: it
+ * sends each over its own protocol and APIMes serves it there. The agent's built-in names and its
+ * own listing are not APIMes's models, so neither is offered.
+ */
 export function withApimesModelRows(
   agent: string,
   result: AgentSessionModelCatalogResult,
@@ -156,54 +229,29 @@ export function withApimesModelRows(
 ): AgentSessionModelCatalogResult {
   const wiring = apimesAgentWiring(agent)
   if (!wiring) {
-    return result
+    return withOwnSignInOnly(result, now)
   }
-  const carried = (models ?? []).filter((model) => wiring.protocols.includes(model.protocol))
-  if (!carried.length) {
-    return result
-  }
-  const toOption = (model: ApimesModel) => apimesModelOption(model, wiring.pickerModelId)
-  if (result.origin === 'unknown') {
-    // No listing from the agent's CLI (not installed yet, or still listing): the picker would
-    // offer only the built-in names. APIMes's list stands in, after those names; no row is the
-    // default, so nothing guesses the model a chat launches with. Status fields stay as they were.
-    const builtIn = builtInModelRows(agent)
-    return {
-      ...result,
-      origin: 'probe',
-      fetchedAt: now(),
-      models: [...builtIn, ...unlisted(builtIn, carried, wiring.pickerModelId).map(toOption)]
-    }
-  }
-  const extra = unlisted(result.models, carried, wiring.pickerModelId)
-  return extra.length === 0
-    ? result
-    : { ...result, models: [...result.models, ...extra.map(toOption)] }
-}
-
-function unlisted(
-  rows: readonly AgentSessionModelOption[],
-  models: readonly ApimesModel[],
-  pickerId: (id: string) => string
-): readonly ApimesModel[] {
-  const listed = new Set(
-    rows.flatMap((row) => [row.id, row.resolvedModel ?? ''].map((id) => id.toLowerCase()))
+  const listing = result.origin === 'unknown' ? [] : result.models
+  return withModels(
+    result,
+    (models ?? []).map((model) => apimesModelOption(agent, model, wiring.pickerModelId, listing)),
+    now
   )
-  return models.filter((model) => !listed.has(pickerId(model.id).toLowerCase()))
 }
 
 /**
- * Before signing in to APIMes the picker offers no model: the agent's own listing (its account's
- * models) is not what Mes runs, and every model comes with the APIMes sign-in. Status fields stay.
+ * The agent's own models, only where its own login lists them: an agent that listed nothing yet
+ * (whose picker would show built-in names) or reports it is not signed in offers no model.
  */
-export function withoutModelsSignedOut(
+export function withOwnSignInOnly(
   result: AgentSessionModelCatalogResult,
   now: () => number = Date.now
 ): AgentSessionModelCatalogResult {
-  return { ...result, origin: 'probe', fetchedAt: now(), models: [] }
+  return result.origin !== 'unknown' && !result.unavailable ? result : withModels(result, [], now)
 }
 
-/** The catalog service, with APIMes's models after every agent's own; none before APIMes sign-in. */
+/** The catalog service: APIMes's models for the agents it routes once signed in, else each
+ *  agent's own models where its own login lists them. */
 export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read' | 'prepareSaved'>>(
   service: S,
   list: ApimesModelList
@@ -220,7 +268,7 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
       ? result
       : list.signedIn()
         ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
-        : withoutModelsSignedOut(result)
+        : withOwnSignInOnly(result)
   return {
     ...service,
     read: async (params) => extend(params, await service.read(params)),

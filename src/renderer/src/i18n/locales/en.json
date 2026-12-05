@@ -32306,6 +32306,10 @@
         "hoursMinutes": "{{h}}h {{m}}m",
         "minutes": "{{m}}m"
       }
+    },
+    "modelPicker": {
+      "empty": "No models available",
+      "signInAgent": "Sign in to {{agent}}"
     }
   }
 }
