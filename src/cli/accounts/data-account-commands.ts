@@ -17,6 +17,7 @@ import {
 } from './interactive-login-interruption'
 import { getWslAccountTarget } from './account-wsl-location'
 import { formatDataAccounts } from './account-list-format'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 export async function assertDataAccountsSupported(ctx: HandlerContext): Promise<void> {
   const status = await ctx.client.call<RuntimeStatus>('status.get')
@@ -64,7 +65,7 @@ export async function addDataAccount(
   }
   const loginOptions = readOpenCodeLoginOptions(ctx, provider)
   await assertDataAccountsSupported(ctx)
-  const directory = mkdtempSync(join(tmpdir(), `orca-account-add-${provider}-`))
+  const directory = mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}account-add-${provider}-`))
   const session: InteractiveLoginSession = {
     child: null,
     registering: false,

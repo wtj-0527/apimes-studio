@@ -11,6 +11,7 @@ import {
 } from './macos-native-provider-process-reaping'
 import { RuntimeClientError } from '../runtime-client-error'
 import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from '../sidecar-transport/computer-sidecar-dev-build-env'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 const HELPER_CONNECT_TIMEOUT_MS = 10_000
 
@@ -98,7 +99,7 @@ export async function startMacOSNativeProviderSocket({
   isCurrent: (socketPath: string) => boolean
   providerProcess: MacOSProviderProcessOwner
 }): Promise<StartedMacOSProviderSocket> {
-  const socketDirectory = mkdtempSync(join(tmpdir(), 'orca-computer-use-'))
+  const socketDirectory = mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}computer-use-`))
   chmodSync(socketDirectory, 0o700)
   const socketPath = join(socketDirectory, 'provider.sock')
   const socketToken = randomUUID()

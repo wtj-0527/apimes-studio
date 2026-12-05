@@ -18,6 +18,7 @@ import { getSetupEnvVars } from '../workspace-hooks/setup-hook-env-vars'
 import { gitCredentialPromptGuardEnv } from '../../shared/git/commands/git-credential-prompt-env'
 import { scriptDeclaresPosixShell } from '../../shared/workspace-setup/setup-script-shebang'
 import type { EnvironmentDoctorCommandResult, EnvironmentDoctorDeps } from './environment-doctor'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 const SETUP_TIMEOUT_MS = 30 * 60_000
 const SETUP_OUTPUT_BYTES = 256 * 1024
@@ -66,7 +67,7 @@ export function createHostEnvironmentDoctorDeps(
       return Number(stats.bavail) * Number(stats.bsize)
     },
     runSetupScript: async ({ worktreePath, rootPath, script }) => {
-      const dir = await mkdtemp(join(tmpdir(), 'orca-env-doctor-'))
+      const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}env-doctor-`))
       try {
         // Like Orca's runner: Windows uses cmd unless the script's shebang asks for a POSIX shell.
         const bash =

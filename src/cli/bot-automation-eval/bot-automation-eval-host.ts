@@ -17,6 +17,7 @@ import type { StandInMessage } from '../bot-orchestration-eval/bot-orchestration
 import type { StandInWorker } from '../bot-orchestration-eval/bot-orchestration-eval-workers'
 import type { EvalGithub } from './bot-automation-eval-gh'
 import type { BotLookState } from '../../main/bots/bot-look-around-state'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 export type EvalAgent = 'claude' | 'codex'
 
@@ -168,7 +169,7 @@ function assertZshLoginShell(): void {
 /** Bundles the stand-in once; `bin/orca` runs it. */
 export async function prepareStandIn(): Promise<{ dir: string; dispose: () => Promise<void> }> {
   assertZshLoginShell()
-  const dir = await mkdtemp(join(tmpdir(), 'orca-bot-eval-cli-'))
+  const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}bot-eval-cli-`))
   await build({
     entryPoints: {
       orca: join(__dirname, 'bot-automation-eval-orca.ts'),

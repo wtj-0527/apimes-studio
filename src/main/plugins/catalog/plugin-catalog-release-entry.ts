@@ -23,6 +23,7 @@ import {
 import { hashPluginTree } from '../artifacts/plugin-content-hash'
 import { readPluginManifestText } from '../artifacts/plugin-manifest-file'
 import { formatPluginSchemaIssues } from '../../../shared/plugins/manifest/plugin-schema-issues'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 const GIT_QUERY_TIMEOUT_MS = 30_000
 const GIT_QUERY_MAX_BYTES = 1024 * 1024
@@ -83,7 +84,7 @@ async function committedReleaseEntry(
   commit: string,
   sourcePath: string | undefined
 ): Promise<{ entry: PluginCatalogRelease } | { note: string }> {
-  const tree = await mkdtemp(join(tmpdir(), 'orca-plugin-release-'))
+  const tree = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}plugin-release-`))
   try {
     try {
       await materializePluginGitTree({

@@ -23,6 +23,7 @@ import {
 import { claudeSignInFolder } from './bot-tools-claude-sign-in-folder'
 import { cliWithLaunchTools } from './bot-launch-tools'
 import { advanceBotToolsEpoch } from './bot-tools-revision'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 const LoginStarted = lazyZodSchema(() => z.object({ authorizationUrl: z.string() }))
 
@@ -210,7 +211,7 @@ async function claudeLogin(
   const folder = await claudeSignInFolder(cli, servers)
   // Windows has no sh for the helper, so Claude opens the browser there itself.
   const capture = process.platform !== 'win32'
-  const dir = await mkdtemp(join(tmpdir(), 'orca-bot-tool-sign-in-'))
+  const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}bot-tool-sign-in-`))
   const helper = join(dir, 'browser')
   if (capture) {
     await writeFile(helper, LINK_HELPER, { mode: 0o700 })

@@ -5,9 +5,10 @@ import { delimiter, join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { EmulatorError } from './emulator-errors'
 import { materializeServeSimRuntime } from './serve-sim-runtime-materializer'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 const EXEC_TIMEOUT_MS = 90_000
-const MAC_OPEN_SHIM_DIR = join(tmpdir(), 'orca-serve-sim-open-shim')
+const MAC_OPEN_SHIM_DIR = join(tmpdir(), `${orcaNamePrefix()}serve-sim-open-shim`)
 const MAC_OPEN_SHIM_PATH = join(MAC_OPEN_SHIM_DIR, 'open')
 const MAC_OPEN_SHIM = `#!/bin/sh
 has_simulator_target=0

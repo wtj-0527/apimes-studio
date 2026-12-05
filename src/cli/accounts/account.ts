@@ -54,6 +54,7 @@ import {
   selectAgentAccount
 } from './account-selection'
 import type { AntigravityAccountState } from '../../shared/agent-accounts/antigravity/antigravity-account-types'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 type AccountsListSnapshot = {
   opencode?: ManagedDataAccountsState
@@ -191,7 +192,7 @@ async function addClaudeAccount({ client, cwd, json }: HandlerContext): Promise<
 }
 
 async function addCodexAccount({ client, cwd, json }: HandlerContext): Promise<void> {
-  const codexHome = mkdtempSync(join(tmpdir(), 'orca-account-add-codex-'))
+  const codexHome = mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}account-add-codex-`))
   const session: InteractiveLoginSession = {
     child: null,
     registering: false,

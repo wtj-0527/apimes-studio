@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { HOSTED_PROVIDER_PIPE_FDS } from '../daemon/protocol/daemon-provider-process-protocol'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 export type ProviderOwnerPipes = ReadonlyMap<number, Socket>
 
@@ -26,7 +27,7 @@ export class ProviderOwnerListener {
   async listen(): Promise<string> {
     // Darwin's Unix socket path limit is 104 bytes; its per-user TMPDIR can already exceed it.
     this.directory = await mkdtemp(
-      join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'orca-provider-')
+      join(process.platform === 'darwin' ? '/tmp' : tmpdir(), `${orcaNamePrefix()}provider-`)
     )
     await chmod(this.directory, 0o700)
     if (this.stopped) {

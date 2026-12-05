@@ -35,6 +35,7 @@ import {
   codexThreadId,
   grokImagePaths
 } from './avatar-image-agent-output'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 const PROMPT_FILE = 'prompt.txt'
 
@@ -185,7 +186,7 @@ export async function runAvatarImageAgent(input: {
   if (signal.aborted) {
     return { ok: false, error: 'canceled' }
   }
-  const cwd = await mkdtemp(join(tmpdir(), 'orca-avatar-'))
+  const cwd = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}avatar-`))
   let cleanup: string[] = []
   let antigravitySnapshot: AntigravityPreRunSnapshot | null = null
   let antigravityOwnedIds: string[] = []

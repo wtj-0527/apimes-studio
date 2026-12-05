@@ -11,6 +11,7 @@ import {
 } from '../native-subscriptions/shallow-watch-delivery-probe'
 import { watchedDirectoryDeletionCheck } from '../../../../../shared/file-watch/windows-deleted-directory-watch'
 import { errorMessage } from '../../../../../shared/errors/error-message'
+import { orcaNamePrefix } from '../../../../../shared/branding/mes-machine-names'
 
 const CANARY_INTERVAL_MS = 10_000
 const CANARY_EVENT_TIMEOUT_MS = 5_000
@@ -64,7 +65,8 @@ export async function startWatcherDeliveryCanary(
   let canaryDir: string
   let lastEventAt = 0
   try {
-    canaryDir = configuredCanaryDir ?? mkdtempSync(join(tmpdir(), 'orca-watcher-canary-'))
+    canaryDir =
+      configuredCanaryDir ?? mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}watcher-canary-`))
     const watcher = await loadParcelWatcher()
     // Match the Windows subscriptions so the canary never probes for Watchman.
     const opts: ParcelWatcher.Options = process.platform === 'win32' ? { backend: 'windows' } : {}

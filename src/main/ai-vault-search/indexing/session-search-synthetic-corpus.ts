@@ -1,6 +1,7 @@
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 // Synthetic inputs keep disk-cost benchmarks reproducible without reading private transcripts.
 
@@ -74,7 +75,7 @@ export async function writeSyntheticTranscriptCorpus(
     }
   }
   const random = mulberry32(options.seed ?? 1)
-  const root = await mkdtemp(join(tmpdir(), 'orca-search-corpus-'))
+  const root = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}search-corpus-`))
   const files: string[] = []
   let transcriptBytes = 0
   let messageCount = 0

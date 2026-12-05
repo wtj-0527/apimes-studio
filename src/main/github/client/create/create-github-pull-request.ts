@@ -26,6 +26,7 @@ import { getOriginGitHubApiRepository } from '../../repositories/github-api-repo
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import { classifyCreatePRError, parseCreatePRPayload } from './create-pr-error-classification'
 import { findOpenPRByHeadBase, readPullRequestTemplate } from './pull-request-template'
+import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
 
 export async function createGitHubPullRequest(
   repoPath: string,
@@ -86,7 +87,7 @@ export async function createGitHubPullRequest(
         }
       }
 
-      const tempDir = await mkdtemp(join(tmpdir(), 'orca-pr-body-'))
+      const tempDir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}pr-body-`))
       await acquire()
       const bodyPath = join(tempDir, 'body.md')
       try {

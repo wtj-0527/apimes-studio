@@ -9,6 +9,7 @@ import {
 import { readProfileStateSnapshot } from '../documents/profile-state-documents'
 import { runProfileStateBackupWorker } from '../backup/profile-state-backup-worker'
 import { ProfileStateWriteWorkerClient } from '../writer/profile-state-writer-worker-client'
+import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
 
 export type ProfileStateRuntimePreflightResult = {
   sqliteVersion: string
@@ -19,7 +20,7 @@ export type ProfileStateRuntimePreflightResult = {
 export async function preflightProfileStateRuntime(
   options: { workerPath?: string; backupWorkerPath?: string; timeoutMs?: number } = {}
 ): Promise<ProfileStateRuntimePreflightResult> {
-  const directory = await mkdtemp(join(tmpdir(), 'orca-profile-preflight-'))
+  const directory = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}profile-preflight-`))
   const databasePath = join(directory, 'profile.db')
   const targetPath = join(directory, 'backup.db')
   const profileId = randomUUID()

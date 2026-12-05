@@ -1,10 +1,11 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { orcaNamePrefix } from '../../../../../shared/branding/mes-machine-names'
 
 export function createWatcherCanaryDirectory(): string | null {
   try {
-    return mkdtempSync(join(tmpdir(), 'orca-watcher-canary-'))
+    return mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}watcher-canary-`))
   } catch (error) {
     // Read-only temp storage must not disable the watcher; the canary is diagnostic.
     console.warn('[parcel-watcher-process] canary directory unavailable:', error)

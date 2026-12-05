@@ -18,6 +18,7 @@ import {
 } from './plugin-install'
 import { inspectPluginInstallTree, installStagedPluginTree } from './plugin-install-staging'
 import { serializePluginMutation } from './plugin-mutation-queue'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 /** Bytes downloaded and verified but not installed yet, so approval can be decided first. */
 export type StagedPluginInstall = {
@@ -63,7 +64,7 @@ export async function stagePluginGitInstall(input: {
   hostVersion: string
   blockedPluginReason?: (pluginKey: string) => string | null
 }): Promise<StagedPluginInstall> {
-  const stagingDir = await mkdtemp(join(tmpdir(), 'orca-plugin-cli-install-'))
+  const stagingDir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}plugin-cli-install-`))
   const dispose = (): Promise<void> => rm(stagingDir, { recursive: true, force: true })
   try {
     const resolvedCommit = await checkoutPluginGitSource({

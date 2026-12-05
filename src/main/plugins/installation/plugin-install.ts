@@ -46,6 +46,7 @@ export {
   pluginLockfilePath,
   readPluginLockfile
 } from './plugin-install-lockfile-store'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 // Use system Git credentials without install scripts; publish immutable trees atomically and retain one rollback.
 
@@ -122,7 +123,7 @@ export async function installPluginFromGit(input: {
       input.pluginsDir,
       (source) => source.kind === 'git' && isSameGitRepository(source.url, input.url)
     )
-    const stagingDir = await mkdtemp(join(tmpdir(), 'orca-plugin-install-'))
+    const stagingDir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}plugin-install-`))
     try {
       const ref = input.ref.trim()
       const resolvedCommit = await checkoutPluginGitSource({
@@ -213,7 +214,9 @@ export async function installPluginFromMarketplace(input: {
     if (takeoverError) {
       return { ok: false, error: takeoverError }
     }
-    const stagingDir = await mkdtemp(join(tmpdir(), 'orca-plugin-marketplace-install-'))
+    const stagingDir = await mkdtemp(
+      join(tmpdir(), `${orcaNamePrefix()}plugin-marketplace-install-`)
+    )
     try {
       const resolvedCommit = await checkoutPluginGitSource({
         url: input.plugin.url,

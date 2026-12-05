@@ -24,6 +24,7 @@ import type { AcpStructuredConnection } from '../process/acp-structured-connecti
 import { isAcpToolWork } from '../session/acp-tool-free-run'
 import type { AcpStructuredSessionAdapterDeps } from '../session/acp-structured-session-adapter-deps'
 import { grokTextTaskPreservesAccount, runGrokTextTask } from '../../grok/grok-text-task'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 type TextInput = Parameters<NonNullable<StructuredAgentSessionAdapter['generateText']>>[0]
 
@@ -132,7 +133,7 @@ export class AcpTextTasks {
       if (!launch) {
         return null
       }
-      cwd = await mkdtemp(join(tmpdir(), 'orca-chat-name-'))
+      cwd = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}chat-name-`))
       if (spec.agent === 'grok') {
         cwd = await realpath(cwd)
       }

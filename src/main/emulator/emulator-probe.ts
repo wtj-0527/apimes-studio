@@ -1,9 +1,10 @@
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 // Opt in because probe data can include typed text and local paths.
-export const EMULATOR_PROBE_LOG = join(tmpdir(), 'orca-android-emu-probe.log')
+export const EMULATOR_PROBE_LOG = join(tmpdir(), `${orcaNamePrefix()}android-emu-probe.log`)
 const EMULATOR_PROBE_ENABLED = process.env.ORCA_EMULATOR_PROBE === '1'
 
 function errorMessage(error: unknown): string {

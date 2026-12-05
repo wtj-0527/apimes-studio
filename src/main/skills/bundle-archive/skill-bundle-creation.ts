@@ -28,6 +28,7 @@ import {
 import { writeSkillTarGzip, type SkillTarWriteEntry } from '../package-archive/skill-package-tar'
 import { startSkillPhaseOperation } from '../observability/skill-operation-observability'
 import { copyPath } from '../../../shared/copy-path'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 export type SkillBundleSource = {
   id?: string
@@ -173,7 +174,7 @@ async function createSkillBundleArchiveUnobserved(
     foldedNames.add(foldedName)
   }
   await dependencies.afterSourcesObserved?.()
-  const workDirectory = await mkdtemp(join(tmpdir(), 'orca-skill-bundle-'))
+  const workDirectory = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}skill-bundle-`))
   const skillsRoot = join(workDirectory, 'skills')
   const verificationDirectory = join(workDirectory, 'verification')
   const temporaryArchive = `${input.archivePath}.${process.pid}.${randomUUID()}.tmp`

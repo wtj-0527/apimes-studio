@@ -30,6 +30,7 @@ import {
   trackPluginInstalled,
   type PluginInstallTrigger
 } from '../../telemetry/plugin-install-telemetry'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 export type PluginMarketplaceInstallPreview = {
   marketplaceSourceId: string
@@ -95,7 +96,9 @@ export class PluginMarketplaceInstaller {
     if (incompatible) {
       throw new Error(incompatible)
     }
-    const stagingDirectory = await mkdtemp(join(tmpdir(), 'orca-plugin-marketplace-preview-'))
+    const stagingDirectory = await mkdtemp(
+      join(tmpdir(), `${orcaNamePrefix()}plugin-marketplace-preview-`)
+    )
     try {
       const [
         { checkoutPluginGitSource },
