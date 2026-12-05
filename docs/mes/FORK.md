@@ -7,6 +7,7 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 - An i18next post-processor, registered in `src/shared/i18n/orca-i18n-instance.ts`, renames "Orca" to "APIMes Studio" (`MES_PRODUCT_NAME`) in every translated string, in main and renderer. Locale catalogs stay identical to upstream.
 - Only the capitalised word is replaced; machine names are handled in `mes-machine-names.ts` (below).
 - Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
+- Bot mascots are APIMes Studio's own cats, replaced in place under the same ids (`src/shared/bot-mascots/<id>.svg`, `.webp`, `-rim.webp`, `mobile/assets/bot-mascots/<id>.webp`). Each SVG keeps the upstream contract (`--avatar-bg` tile, `--avatar-rim`, the `face` group last) and its original face geometry, so upstream outfits still sit on it; the reviewer outfit's face override is recoloured to match. The macOS menu-bar template (`resources/tray/orca-menu-barTemplate*.png`) is a cat head.
 
 ## Release packaging (`config/apimes-builder.config.cjs`, `.github/workflows/apimes-release.yml`)
 
