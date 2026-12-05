@@ -20,7 +20,7 @@ export function apimesModelProtocol(ownedBy: string | null | undefined): ApimesP
 
 export type ApimesAgentWiring = {
   /** The id the agent's model picker passes to its CLI (Pi wants `provider/id`). */
-  pickerModelId: (modelId: string) => string
+  pickerModelId: (modelId: string, protocol: ApimesProtocol) => string
 }
 
 const asIs = (modelId: string): string => modelId
@@ -43,7 +43,14 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   opencode: { pickerModelId: providerScoped },
   opencode2: { pickerModelId: providerScoped },
   codebuddy: { pickerModelId: providerScoped },
-  grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` }
+  grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` },
+  // Kimi lists the `apimes/<id>` aliases of its config.toml (apimes-agent-config-files-more.ts).
+  kimi: { pickerModelId: providerScoped },
+  // Qwen's ACP picker names a configured model `<id>(<authType>)`; Claude models are Anthropic's.
+  'qwen-code': {
+    pickerModelId: (modelId, protocol) =>
+      `${modelId}(${protocol === 'messages' ? 'anthropic' : 'openai'})`
+  }
 }
 
 export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
@@ -51,7 +58,13 @@ export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
 }
 
 /** Agents whose Anthropic environment carries the APIMes URL and key. */
-export const APIMES_ANTHROPIC_ENV_AGENTS: readonly TuiAgent[] = ['claude', 'claude-agent-teams']
+export const APIMES_ANTHROPIC_ENV_AGENTS: readonly TuiAgent[] = [
+  'claude',
+  'claude-agent-teams',
+  // OpenClaude (a Claude Code fork, terminal only) takes the same variables, plus ANTHROPIC_MODEL
+  // (apimes-openclaude-model.ts), which it needs to treat the URL as a custom Anthropic route.
+  'openclaude'
+]
 
 /** Agents whose APIMes config reads the key from MES_APIMES_KEY (Codex's provider, the config
  *  files of apimes-agent-config-files.ts and apimes-pi-models.ts, OpenCode's inline config). */
@@ -62,7 +75,10 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'grok',
   'codebuddy',
   'opencode',
-  'opencode2'
+  'opencode2',
+  'kimi',
+  'qwen-code',
+  'command-code'
 ]
 
 /** Agents that take APIMes's provider inline in OPENCODE_CONFIG_CONTENT (apimes-opencode-config.ts). */

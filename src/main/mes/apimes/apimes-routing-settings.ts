@@ -27,6 +27,7 @@ import {
   apimesEnvSet as envSet
 } from '../../../shared/mes/apimes/apimes-agent-wiring'
 import { opencodeApimesEnvRemove } from './apimes-opencode-config'
+import { openclaudeModelEnvRemove } from './apimes-openclaude-model'
 
 export type ApimesSettingsStore = {
   getSettings: () => GlobalSettings
@@ -121,6 +122,7 @@ export function disconnectApimes(
       ]),
       ...APIMES_KEY_ENV_AGENTS.filter(keyed).map((agent) => envRemove(agent, APIMES_KEY_ENV)),
       ...opencodeApimesEnvRemove(current),
+      ...openclaudeModelEnvRemove(current),
       ...(ownCodexArgs !== codexArgs ? [userArgsMutation(current, ownCodexArgs)] : [])
     ]
   })

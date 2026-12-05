@@ -17,6 +17,7 @@ import { currentDeviceOs } from './apimes-device-os'
 import { parseApimesModels } from './apimes-model-catalog'
 import { refreshApimesAgentConfigs, removeApimesAgentConfigs } from './apimes-agent-providers'
 import { opencodeApimesConfig, opencodeApimesEnvSet } from './apimes-opencode-config'
+import { openclaudeModelEnvSet } from './apimes-openclaude-model'
 import {
   applyMutations,
   connectApimes,
@@ -196,8 +197,8 @@ const modelsLoader = (key: string, baseUrl: string) => async () => {
   return status >= 200 && status < 300 ? parseApimesModels(body) : null
 }
 
-/** Puts the key's models in every agent's APIMes config: the config files, and OpenCode's inline
- *  config in its launch environment. */
+/** Puts the key's models in every agent's APIMes config: the config files, OpenCode's inline
+ *  config in its launch environment, and OpenClaude's model. */
 async function refreshAgentModels(
   store: ApimesSettingsStore,
   key: string,
@@ -206,9 +207,10 @@ async function refreshAgentModels(
 ): Promise<void> {
   const models = await refreshApimesAgentConfigs(baseUrl, modelsLoader(key, baseUrl), { throttled })
   if (models) {
-    applyMutations(store, (settings) =>
-      opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models))
-    )
+    applyMutations(store, (settings) => [
+      ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
+      ...openclaudeModelEnvSet(settings, models)
+    ])
   }
 }
 

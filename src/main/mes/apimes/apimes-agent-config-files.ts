@@ -21,7 +21,7 @@ import { piApimesProvider } from './apimes-pi-models'
 
 type Env = Readonly<Record<string, string | undefined>>
 
-async function readText(path: string): Promise<string | null> {
+export async function readText(path: string): Promise<string | null> {
   try {
     return await readFile(path, 'utf8')
   } catch {
@@ -29,7 +29,7 @@ async function readText(path: string): Promise<string | null> {
   }
 }
 
-async function writeText(path: string, text: string): Promise<void> {
+export async function writeText(path: string, text: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true })
   const temporary = `${path}.${randomUUID()}.tmp`
   await writeFile(temporary, text, { mode: 0o600 })
@@ -77,8 +77,11 @@ export async function removeOmpApimesProvider(path = ompModelsPath()): Promise<v
 
 // --- Grok: a managed block of [model."apimes-<id>"] tables at the end of config.toml. ------------
 
-const GROK_BEGIN = '# >>> APIMes Studio (managed; edits here are replaced) >>>'
-const GROK_END = '# <<< APIMes Studio <<<'
+/** The block APIMes Studio keeps at the end of a TOML config it shares with the user (Grok, Kimi). */
+export const MANAGED_BEGIN = '# >>> APIMes Studio (managed; edits here are replaced) >>>'
+export const MANAGED_END = '# <<< APIMes Studio <<<'
+const GROK_BEGIN = MANAGED_BEGIN
+const GROK_END = MANAGED_END
 
 export function grokConfigPath(env: Env = process.env, home = homedir()): string {
   return join(env.GROK_HOME?.trim() || join(home, '.grok'), 'config.toml')
@@ -103,7 +106,7 @@ export function grokApimesBlock(baseUrl: string, models: readonly ApimesModel[])
 }
 
 /** The file without APIMes's block (and the blank line that set it apart). */
-function withoutGrokBlock(text: string): string {
+export function withoutManagedBlock(text: string): string {
   const start = text.indexOf(GROK_BEGIN)
   const end = text.indexOf(GROK_END)
   if (start === -1 || end < start) {
@@ -117,7 +120,7 @@ export async function writeGrokApimesModels(
   models: readonly ApimesModel[],
   path = grokConfigPath()
 ): Promise<void> {
-  const own = withoutGrokBlock((await readText(path)) ?? '').trimEnd()
+  const own = withoutManagedBlock((await readText(path)) ?? '').trimEnd()
   const block = grokApimesBlock(baseUrl, models)
   await writeText(path, `${own ? `${own}\n\n` : ''}${block}\n`)
 }
@@ -127,7 +130,7 @@ export async function removeGrokApimesModels(path = grokConfigPath()): Promise<v
   if (text === null || !text.includes(GROK_BEGIN)) {
     return
   }
-  const own = withoutGrokBlock(text).trimEnd()
+  const own = withoutManagedBlock(text).trimEnd()
   await writeText(path, own ? `${own}\n` : '')
 }
 
