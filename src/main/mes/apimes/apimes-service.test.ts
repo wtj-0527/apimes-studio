@@ -6,6 +6,19 @@ import { projectAgentLaunchSettings } from '../../../shared/agent-launch/choices
 
 const fetchMock = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ net: { fetch: fetchMock } }))
+const piModels = vi.hoisted(() => ({
+  write: vi.fn(async (_baseUrl: string, _models: unknown) => {}),
+  remove: vi.fn(async () => {})
+}))
+vi.mock('./apimes-pi-models', () => ({
+  refreshPiApimesProvider: async (baseUrl: string, load: () => Promise<unknown>) => {
+    const models = await load().catch(() => null)
+    if (models) {
+      await piModels.write(baseUrl, models)
+    }
+  },
+  removePiApimesProvider: piModels.remove
+}))
 
 import {
   apimesStatus,
@@ -45,9 +58,13 @@ function json(status: number, body: unknown) {
 }
 
 describe('APIMes service', () => {
-  beforeEach(() => fetchMock.mockReset())
+  beforeEach(() => {
+    fetchMock.mockReset()
+    piModels.write.mockClear()
+    piModels.remove.mockClear()
+  })
 
-  it('routes Claude Code and Codex through APIMes and removes it again', () => {
+  it('routes Claude Code, Agent Teams, Codex and Pi through APIMes and removes it again', () => {
     const store = memoryStore(getDefaultSettings('/home/test'))
     const before = store.getSettings()
     const status = connectApimes(store, 'sk-test-12345678', BASE)
@@ -62,9 +79,15 @@ describe('APIMes service', () => {
       ANTHROPIC_BASE_URL: BASE,
       ANTHROPIC_AUTH_TOKEN: 'sk-test-12345678'
     })
-    expect(resolveTuiAgentLaunchEnv('codex', settings)).toMatchObject({
-      MES_APIMES_KEY: 'sk-test-12345678'
+    expect(resolveTuiAgentLaunchEnv('claude-agent-teams', settings)).toMatchObject({
+      ANTHROPIC_BASE_URL: BASE,
+      ANTHROPIC_AUTH_TOKEN: 'sk-test-12345678'
     })
+    for (const agent of ['codex', 'pi']) {
+      expect(resolveTuiAgentLaunchEnv(agent, settings)).toMatchObject({
+        MES_APIMES_KEY: 'sk-test-12345678'
+      })
+    }
     expect(codexUserArgs(settings)).toContain(
       'model_providers.mes_apimes.base_url=https://apimes.example/v1'
     )
@@ -79,9 +102,11 @@ describe('APIMes service', () => {
     expect(resolveTuiAgentLaunchEnv('claude', after)).toEqual(
       resolveTuiAgentLaunchEnv('claude', before)
     )
-    expect(resolveTuiAgentLaunchEnv('codex', after)).toEqual(
-      resolveTuiAgentLaunchEnv('codex', before)
-    )
+    for (const agent of ['claude-agent-teams', 'codex', 'pi']) {
+      expect(resolveTuiAgentLaunchEnv(agent, after)).toEqual(
+        resolveTuiAgentLaunchEnv(agent, before)
+      )
+    }
     expect(codexUserArgs(after)).toBe(codexUserArgs(before))
   })
 
@@ -112,9 +137,23 @@ describe('APIMes service', () => {
     fetchMock.mockResolvedValueOnce(json(400, { error: 'access_denied' }))
     expect(await pollApimesDeviceLogin(store, 'dc', BASE)).toEqual({ state: 'denied' })
     fetchMock.mockResolvedValueOnce(json(200, { api_key: 'sk-approved-0001' }))
+    fetchMock.mockResolvedValueOnce(
+      json(200, {
+        data: [
+          { id: 'claude-opus-5-5', owned_by: 'anthropic' },
+          { id: 'gpt-6-sol', owned_by: 'openai' }
+        ]
+      })
+    )
     const approved = await pollApimesDeviceLogin(store, 'dc', BASE)
     expect(approved).toMatchObject({ state: 'approved', status: { connected: true } })
     expect(apimesStatus(store.getSettings(), BASE).keyHint).toBe('sk-••••0001')
+    // Pi's APIMes provider gets the key's models, each with its protocol.
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${BASE}/v1/models`)
+    expect(piModels.write).toHaveBeenCalledWith(BASE, [
+      { id: 'claude-opus-5-5', label: 'claude-opus-5-5', protocol: 'messages' },
+      { id: 'gpt-6-sol', label: 'gpt-6-sol', protocol: 'responses' }
+    ])
   })
 
   it('surfaces APIMes error descriptions', async () => {
@@ -137,6 +176,7 @@ describe('APIMes service', () => {
       method: 'POST',
       headers: { authorization: 'Bearer sk-device-00001234' }
     })
+    expect(piModels.remove).toHaveBeenCalledTimes(1)
   })
 
   it('still signs out locally when APIMes is unreachable or the key is not a device key', async () => {

@@ -9,7 +9,8 @@ import {
   createApimesModelList,
   parseApimesModels,
   withApimesModelRows,
-  withApimesModels
+  withApimesModels,
+  type ApimesModel
 } from './apimes-model-catalog'
 
 const BASE = 'https://apimes.example'
@@ -22,7 +23,12 @@ function modelsResponse(ids: string[]): Response {
   return new Response(
     JSON.stringify({
       object: 'list',
-      data: ids.map((id) => ({ id, object: 'model', display_name: id.toUpperCase() }))
+      data: ids.map((id) => ({
+        id,
+        object: 'model',
+        owned_by: 'openai',
+        display_name: id.toUpperCase()
+      }))
     }),
     { status: 200, headers: { 'content-type': 'application/json' } }
   )
@@ -46,39 +52,40 @@ function claudeListing(): AgentSessionModelCatalogResult {
 }
 
 describe('APIMes agents', () => {
-  it('leaves only Claude Code and Codex enabled', () => {
+  it('keeps every agent enabled; only the user disables one', () => {
     expect(filterEnabledTuiAgents(['claude', 'codex', 'grok', 'opencode', 'copilot'])).toEqual([
       'claude',
-      'codex'
+      'codex',
+      'grok',
+      'opencode',
+      'copilot'
     ])
-    expect(isTuiAgentEnabled('grok')).toBe(false)
+    expect(isTuiAgentEnabled('grok')).toBe(true)
     expect(isTuiAgentEnabled('codex', ['codex'])).toBe(false)
-    setMesUpstreamTestMode(true)
-    expect(filterEnabledTuiAgents(['claude', 'grok'])).toEqual(['claude', 'grok'])
   })
 })
 
 describe('parseApimesModels', () => {
-  it('keeps every model with its display name, once each', () => {
+  it('keeps every model with its display name and protocol, once each', () => {
     expect(
       parseApimesModels({
         data: [
-          { id: 'gpt-6-sol', display_name: 'GPT-6 Sol' },
-          { id: 'gpt-image-2.6-flare' },
-          { id: 'gpt-image-2' },
-          { id: 'text-embedding-3' },
-          { id: 'claude-fable-5-2' },
+          { id: 'gpt-6-sol', owned_by: 'openai', display_name: 'GPT-6 Sol' },
+          { id: 'gpt-image-2', owned_by: 'OpenAI' },
+          { id: 'claude-fable-5-2', owned_by: 'anthropic' },
+          { id: 'deepseek-v5', owned_by: 'deepseek' },
+          { id: 'mystery' },
           { id: 'gpt-6-sol' },
           { id: '' },
           {}
         ]
       })
     ).toEqual([
-      { id: 'gpt-6-sol', label: 'GPT-6 Sol' },
-      { id: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
-      { id: 'gpt-image-2', label: 'gpt-image-2' },
-      { id: 'text-embedding-3', label: 'text-embedding-3' },
-      { id: 'claude-fable-5-2', label: 'claude-fable-5-2' }
+      { id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' },
+      { id: 'gpt-image-2', label: 'gpt-image-2', protocol: 'responses' },
+      { id: 'claude-fable-5-2', label: 'claude-fable-5-2', protocol: 'messages' },
+      { id: 'deepseek-v5', label: 'deepseek-v5', protocol: 'chat' },
+      { id: 'mystery', label: 'mystery', protocol: 'chat' }
     ])
     expect(parseApimesModels(null)).toEqual([])
     expect(parseApimesModels({ data: 'x' })).toEqual([])
@@ -101,7 +108,9 @@ describe('createApimesModelList', () => {
       now: () => now
     })
     expect(list.signedIn()).toBe(true)
-    expect(await list.current()).toEqual([{ id: 'gpt-6-sol', label: 'GPT-6-SOL' }])
+    expect(await list.current()).toEqual([
+      { id: 'gpt-6-sol', label: 'GPT-6-SOL', protocol: 'responses' }
+    ])
     expect(requests).toEqual([{ url: `${BASE}/v1/models`, authorization: 'Bearer sk-apimes-1' }])
     await list.current()
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -135,45 +144,65 @@ describe('createApimesModelList', () => {
 })
 
 describe('withApimesModelRows', () => {
-  const models = [
-    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
-    { id: 'HAIKU', label: 'Haiku' },
-    { id: 'gpt-6-sol', label: 'GPT-6 Sol' }
+  const models: ApimesModel[] = [
+    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', protocol: 'messages' },
+    { id: 'HAIKU', label: 'Haiku', protocol: 'messages' },
+    { id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' },
+    { id: 'deepseek-v5', label: 'DeepSeek V5', protocol: 'chat' }
   ]
+  const ids = (result: AgentSessionModelCatalogResult) =>
+    result.origin === 'unknown' ? null : result.models.map((row) => row.id)
+  const listing = (...rowIds: string[]): AgentSessionModelCatalogResult => ({
+    origin: 'probe',
+    fetchedAt: 1,
+    models: rowIds.map((id) => ({ id, label: id, isDefault: false, efforts: [] }))
+  })
 
-  it('appends the models the agent does not list itself', () => {
-    const result = withApimesModelRows('claude', claudeListing(), models)
-    expect(result.origin !== 'unknown' && result.models.map((row) => row.id)).toEqual([
-      'opus',
-      'haiku',
-      'gpt-6-sol'
-    ])
-    const added = result.origin !== 'unknown' ? result.models[2] : null
-    expect(added).toEqual({
-      id: 'gpt-6-sol',
-      label: 'GPT-6 Sol',
+  it('gives Claude Code only the Claude models, which it speaks natively', () => {
+    const result = withApimesModelRows('claude', listing('sonnet'), models)
+    expect(ids(result)).toEqual(['sonnet', 'claude-opus-5-5', 'HAIKU'])
+    expect(result.origin !== 'unknown' && result.models[1]).toEqual({
+      id: 'claude-opus-5-5',
+      label: 'Claude Opus 5.5',
       description: 'APIMes',
       isDefault: false,
       efforts: []
     })
+    expect(ids(withApimesModelRows('claude-agent-teams', listing(), models))).toEqual([
+      'claude-opus-5-5',
+      'HAIKU'
+    ])
   })
 
-  it('changes nothing without an APIMes list', () => {
-    const listing = claudeListing()
-    expect(withApimesModelRows('claude', listing, null)).toBe(listing)
+  it('gives Codex only the GPT models', () => {
+    expect(ids(withApimesModelRows('codex', listing('gpt-6-sol'), models))).toEqual(['gpt-6-sol'])
+    expect(ids(withApimesModelRows('codex', listing(), models))).toEqual(['gpt-6-sol'])
+  })
+
+  it('gives Pi every model under its APIMes provider', () => {
+    expect(ids(withApimesModelRows('pi', listing('apimes/HAIKU'), models))).toEqual([
+      'apimes/HAIKU',
+      'apimes/claude-opus-5-5',
+      'apimes/gpt-6-sol',
+      'apimes/deepseek-v5'
+    ])
+  })
+
+  it('leaves an agent APIMes does not route on its own listing', () => {
+    const own = listing('grok-5')
+    expect(withApimesModelRows('grok', own, models)).toBe(own)
+  })
+
+  it('changes nothing without an APIMes model the agent can carry', () => {
+    const own = claudeListing()
+    expect(withApimesModelRows('claude', own, null)).toBe(own)
     const unknown: AgentSessionModelCatalogResult = { origin: 'unknown' }
     expect(withApimesModelRows('claude', unknown, null)).toBe(unknown)
+    const gptOnly = models.filter((model) => model.protocol === 'responses')
+    expect(withApimesModelRows('claude', own, gptOnly)).toBe(own)
   })
 
-  it('lists every APIMes model for an agent outside Claude Code and Codex', () => {
-    const result = withApimesModelRows('grok', { origin: 'unknown' }, models, () => 7)
-    // Grok's own names first, then every APIMes model.
-    expect(result.origin !== 'unknown' && result.models.map((row) => row.id)).toEqual(
-      expect.arrayContaining(models.map((model) => model.id))
-    )
-  })
-
-  it('lists the built-in names and then every APIMes model when the agent lists none', () => {
+  it('lists the built-in names and then the carried APIMes models when the agent lists none', () => {
     const unknown: AgentSessionModelCatalogResult = { origin: 'unknown', listingInProgress: true }
     const result = withApimesModelRows('claude', unknown, models, () => 42)
     expect(result.origin).toBe('probe')
@@ -182,31 +211,33 @@ describe('withApimesModelRows', () => {
     }
     expect(result.fetchedAt).toBe(42)
     expect(result.listingInProgress).toBe(true)
-    const ids = result.models.map((row) => row.id)
-    expect(ids.slice(0, 4)).toEqual(['fable', 'opus', 'sonnet', 'haiku'])
-    // HAIKU is the built-in haiku already; the rest of APIMes's list follows.
-    expect(ids.slice(4)).toEqual(['claude-opus-5-5', 'gpt-6-sol'])
-    // Nothing is presented as the default model.
+    const rows = result.models.map((row) => row.id)
+    expect(rows.slice(0, 4)).toEqual(['fable', 'opus', 'sonnet', 'haiku'])
+    // HAIKU is the built-in haiku already; GPT and DeepSeek are not Claude Code's to carry.
+    expect(rows.slice(4)).toEqual(['claude-opus-5-5'])
     expect(result.models.some((row) => row.isDefault)).toBe(false)
   })
 })
 
 describe('withApimesModels', () => {
-  it('extends read and prepareSaved answers for every agent', async () => {
+  it('extends read and prepareSaved answers for the agents that carry the model', async () => {
     const read = vi.fn(async (_params: { agent: string }) => claudeListing())
     const service = { read, prepareSaved: read }
     const wrapped = withApimesModels(service, {
-      current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }],
+      current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' }],
       signedIn: () => true
     })
     for (const answer of [
       await wrapped.read({ agent: 'codex' }),
-      await wrapped.prepareSaved({ agent: 'claude' })
+      await wrapped.prepareSaved({ agent: 'codex' })
     ]) {
       expect(answer.origin !== 'unknown' && answer.models.at(-1)?.id).toBe('gpt-6-sol')
     }
-    const other = await wrapped.read({ agent: 'grok' })
-    expect(other.origin !== 'unknown' && other.models.at(-1)?.id).toBe('gpt-6-sol')
+    // Claude Code does not speak Responses; Grok is not routed: both keep their own listing.
+    for (const agent of ['claude', 'grok']) {
+      const answer = await wrapped.read({ agent })
+      expect(answer.origin !== 'unknown' && answer.models.at(-1)?.id).toBe('haiku')
+    }
   })
 
   it('answers an unlisted agent with APIMes models, but not a verified-only read', async () => {
@@ -221,13 +252,13 @@ describe('withApimesModels', () => {
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
       {
-        current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol' }],
+        current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' }],
         signedIn: () => true
       }
     )
-    const shown = await wrapped.read({ agent: 'claude' })
+    const shown = await wrapped.read({ agent: 'codex' })
     expect(shown.origin !== 'unknown' && shown.models.at(-1)?.id).toBe('gpt-6-sol')
-    expect((await wrapped.read({ agent: 'claude', verifiedOnly: true })).origin).toBe('unknown')
+    expect((await wrapped.read({ agent: 'codex', verifiedOnly: true })).origin).toBe('unknown')
   })
 
   it('offers no model for any agent before signing in to APIMes', async () => {

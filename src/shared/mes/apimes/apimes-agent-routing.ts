@@ -1,6 +1,6 @@
 // Mes fork layer (see docs/mes/FORK.md): APIMes is Mes's only AI provider. Once the user signs in,
-// Claude Code and Codex launched by Mes send their model traffic to APIMes with the user's Token
-// Plan key. The routing is written into Orca's own per-agent launch settings (Environment and
+// the agents in apimes-agent-wiring.ts (Claude Code, Codex, Pi) send their model traffic to APIMes
+// with the user's Token Plan key, each in its own protocol. The routing is written into Orca's own per-agent launch settings (Environment and
 // Arguments in Settings > Agents), so every launch path (terminals, chats, bots) picks it up and
 // the user can see it. The key lives there and nowhere else; signing out removes it.
 
@@ -13,8 +13,10 @@ export const APIMES_USAGE_POLL_MS = 5 * 60_000
 /** Claude Code reads these; ANTHROPIC_AUTH_TOKEN is sent as a bearer token without a key prompt. */
 export const CLAUDE_BASE_URL_ENV = 'ANTHROPIC_BASE_URL'
 export const CLAUDE_TOKEN_ENV = 'ANTHROPIC_AUTH_TOKEN'
-/** Codex takes the key from the environment variable its provider entry names (`env_key`). */
-export const CODEX_KEY_ENV = 'MES_APIMES_KEY'
+/** Where agents that name their key's environment variable read it: Codex's provider `env_key`,
+ *  Pi's models.json `apiKey`. The key stays in launch settings, never in their config files. */
+export const APIMES_KEY_ENV = 'MES_APIMES_KEY'
+export const CODEX_KEY_ENV = APIMES_KEY_ENV
 export const CODEX_PROVIDER_ID = 'mes_apimes'
 
 /**

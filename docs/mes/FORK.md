@@ -12,14 +12,14 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 
 Release builds wrap upstream's electron-builder config instead of editing it, so PR CI keeps packaging and smoke-testing upstream's "Orca" layout and upstream merges stay conflict-free.
 
-| | Upstream | APIMes Studio release |
-|---|---|---|
-| App name, Dock, Start menu, `.app`, `.exe` | Orca | APIMes Studio |
-| appId / bundle id | `com.stablyai.orca` | `com.apimes.studio` |
-| Linux package / install folder | `orca-ide`, `/opt/Orca` | `apimes-studio`, `/opt/APIMes Studio` |
-| Linux binary, `.desktop`, icons, WM_CLASS | `orca-ide`, `orca-ide.desktop`, `orca` | `apimes-studio` |
-| Data folder (settings, databases, single-instance lock) | `orca` | `apimes-studio` (`~/.config`, `~/Library/Application Support`, `%APPDATA%`) |
-| Installers | `orca-*` | `apimes-studio-windows-x64-setup.exe`, `apimes-studio-macos-{arm64,x64}.dmg`, `apimes-studio-linux-x86_64.AppImage`, `apimes-studio-linux-amd64.deb` |
+|                                                         | Upstream                               | APIMes Studio release                                                                                                                                |
+| ------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name, Dock, Start menu, `.app`, `.exe`              | Orca                                   | APIMes Studio                                                                                                                                        |
+| appId / bundle id                                       | `com.stablyai.orca`                    | `com.apimes.studio`                                                                                                                                  |
+| Linux package / install folder                          | `orca-ide`, `/opt/Orca`                | `apimes-studio`, `/opt/APIMes Studio`                                                                                                                |
+| Linux binary, `.desktop`, icons, WM_CLASS               | `orca-ide`, `orca-ide.desktop`, `orca` | `apimes-studio`                                                                                                                                      |
+| Data folder (settings, databases, single-instance lock) | `orca`                                 | `apimes-studio` (`~/.config`, `~/Library/Application Support`, `%APPDATA%`)                                                                          |
+| Installers                                              | `orca-*`                               | `apimes-studio-windows-x64-setup.exe`, `apimes-studio-macos-{arm64,x64}.dmg`, `apimes-studio-linux-x86_64.AppImage`, `apimes-studio-linux-amd64.deb` |
 
 APIMes Studio installs and runs next to an installed Orca. The renamed binary keeps the deb clear of Orca's `/usr/share` files. The data folder is pinned at startup (`configurePackagedUserDataFolder` in `src/main/startup/configure-process.ts`, unless `--user-data-dir` is given), so the two apps share no settings, databases or instance lock. The CLI (`src/cli/runtime/profile/metadata.ts`) and offline hooks (`codex-home-paths.ts`) resolve the same folder through `mes-package-identity.ts`. The deb's after-install script, run as `apimes-studio`, manages only `/opt/APIMes Studio` and never takes over a `/usr/bin/orca-ide` that points at Orca.
 
@@ -33,14 +33,14 @@ The workflow builds on every push to main (rolling `apimes-nightly` prerelease),
 
 Upstream packaged builds fall back to Orca's hosted services. In Mes every fallback reads from `MES_CLOUD`, and `null` means the feature is off. This is the same state as an upstream build where the service is not configured.
 
-| Service | Upstream default | Mes with `null` |
-|---|---|---|
+| Service                                                      | Upstream default                       | Mes with `null`                                              |
+| ------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------ |
 | Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`, `relay.onorca.dev` | "not configured"; sign-in, connectors and the relay stay off |
-| Phone push | `push.onorca.dev` | push service is not started |
-| Bot, skill and artifact sharing | `share.onorca.dev` | sharing reports "not available in this Mes build" |
-| Feedback and crash reports | `orca.dev/v1/feedback` | submit returns "not available"; nothing is sent |
-| Auto-update | `github.com/stablyai/orca/releases` | behaves like an unpackaged build: no checks, "not available" |
-| What's new and update nudges | `orca.dev/whats-new` | not fetched |
+| Phone push                                                   | `push.onorca.dev`                      | push service is not started                                  |
+| Bot, skill and artifact sharing                              | `share.onorca.dev`                     | sharing reports "not available in this Mes build"            |
+| Feedback and crash reports                                   | `orca.dev/v1/feedback`                 | submit returns "not available"; nothing is sent              |
+| Auto-update                                                  | `github.com/stablyai/orca/releases`    | behaves like an unpackaged build: no checks, "not available" |
+| What's new and update nudges                                 | `orca.dev/whats-new`                   | not fetched                                                  |
 
 Release publishing targets `wtj-0527/apimes-studio`.
 
@@ -58,13 +58,21 @@ Left for later:
 
 Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt and the star buttons in Settings and onboarding. Starring Orca's repository with the user's `gh` is also off.
 
-## APIMes agents and models (`src/shared/mes/apimes/apimes-agents.ts`, `src/main/mes/apimes/apimes-model-catalog.ts`)
+## APIMes agents and models (`src/shared/mes/apimes/apimes-agent-wiring.ts`, `src/main/mes/apimes/apimes-model-catalog.ts`)
 
-APIMes is the only AI provider, and it carries only Claude Code and Codex. `isTuiAgentEnabled` and `filterEnabledTuiAgents` treat every other agent as disabled, so pickers, the new-tab menu, automations and the default agent offer only those two.
+Every agent Orca supports stays enabled; only the user disables one. APIMes converts no protocol, so each APIMes model goes out over the protocol its family speaks: `owned_by: anthropic` over Anthropic Messages, `openai` over OpenAI Responses, everything else over Chat Completions. `apimes-agent-wiring.ts` lists the agents signing in routes to APIMes and the protocols each one speaks:
 
-While Mes is signed in to APIMes, every agent's model picker lists every model the key serves (`GET /v1/models`, unfiltered) after the agent's own models. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes. When the agent has listed nothing (its CLI not installed yet, or still listing), the picker shows the agent's built-in model names followed by the APIMes list instead of the built-in names alone; no row is marked default, and verified-only reads still see no listing. Before signing in to APIMes, every agent's picker offers no model at all; status fields stay (the agent's own account listing is not what Mes runs). The catalog does this for every agent; which agents are enabled is still `apimes-agents.ts`'s call.
+| Agent                           | Routed by                                                                                                                        | Protocols                             | Picker ids    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------- |
+| Claude Code, Claude Agent Teams | Environment `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`                                                                         | Messages                              | model id      |
+| Codex                           | Arguments `-c model_provider=mes_apimes …`, environment `MES_APIMES_KEY`                                                         | Responses                             | model id      |
+| Pi                              | `apimes` provider in `<PI_CODING_AGENT_DIR or ~/.pi/agent>/models.json` with the API set per model, environment `MES_APIMES_KEY` | Messages, Responses, Chat Completions | `apimes/<id>` |
 
-The chat composer's model picker drops Orca's agent tabs (`apimesChatPickerShowsAgentTabs`): it lists the chat agent's models, which already include every APIMes model. The launch forms' agent picker (新建 bot and the other launch forms, `AgentLaunchPickerDropdown`) drops them too: it opens on the form's chosen agent (or the chat default) and lists that agent's models.
+The key never lands in an agent's config file: Codex's provider and Pi's `apiKey` (`$MES_APIMES_KEY`) read it from the launch environment. `apimes-pi-models.ts` writes Pi's provider at sign-in, refreshes it with the usage poll (at most every 10 minutes) and removes it at sign-out; the user's other Pi providers stay. Agents not in the table keep their own provider login.
+
+While Mes is signed in to APIMes, a routed agent's model picker lists the key's models (`GET /v1/models`) that its protocols carry, after the agent's own models: Claude Code the Claude models, Codex the GPT models, Pi all of them. Unrouted agents keep their own listing. The model catalog service is wrapped in `structured-agent-model-catalog-wiring.ts`; the agent's own listing and the stored catalog are unchanged. The list is cached per key for 10 minutes. When the agent has listed nothing (its CLI not installed yet, or still listing), the picker shows the agent's built-in model names followed by the carried APIMes models; no row is marked default, and verified-only reads still see no listing. Before signing in to APIMes, every agent's picker offers no model at all; status fields stay.
+
+The model pickers keep Orca's agent tabs: agents now carry different models, so the agent is chosen first.
 
 ## Tests
 
