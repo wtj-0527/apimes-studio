@@ -17,6 +17,8 @@ type PluginFile = { path: string; size: number }
 export const DEV_FOLDER_SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
   '.git',
   '.orca',
+  // Mes fork layer: this app's own folder, beside Orca's (mes-machine-names.ts).
+  '.apimes-studio',
   'node_modules'
 ])
 

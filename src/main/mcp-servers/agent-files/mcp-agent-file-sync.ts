@@ -45,6 +45,7 @@ import {
   withoutOrcaEntries,
   type McpAgentFileEdit
 } from './mcp-agent-file-text'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** A file that changes under every attempt is left for the next change to sync. */
 const ATTEMPTS = 3
@@ -312,7 +313,7 @@ export function startMcpAgentFileSync(): () => void {
     userDataPath,
     launcher,
     context: { homeDir: homedir(), env: process.env, platform: process.platform },
-    ledger: new McpAgentFileLedger(join(folder, '.orca', 'agent-files-ledger.json')),
+    ledger: new McpAgentFileLedger(join(folder, orcaFileName('.orca'), 'agent-files-ledger.json')),
     log: (message) => console.warn(message)
   })
   let running = false

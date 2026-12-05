@@ -43,3 +43,17 @@ describe('machine folder names', () => {
     )
   })
 })
+
+describe('names written into the user’s and their agents’ folders', () => {
+  it('say apimes-studio, and Orca’s are still recognised as an earlier build’s', async () => {
+    const { orcaFileName, orcaFileNames, orcaMarkerTexts } = await import('./mes-machine-names')
+    expect(orcaFileName('.cline/rules/orca.md')).toBe('.cline/rules/apimes-studio.md')
+    expect(orcaFileNames('orca.json')).toEqual(['apimes-studio.json', 'orca.json'])
+    expect(orcaMarkerTexts('# >>> orca-x (managed by Orca) >>>')).toEqual([
+      '# >>> apimes-studio-x (managed by APIMes Studio) >>>',
+      '# >>> orca-x (managed by Orca) >>>'
+    ])
+    setMesUpstreamTestMode(true)
+    expect(orcaFileNames('orca.json')).toEqual(['orca.json'])
+  })
+})

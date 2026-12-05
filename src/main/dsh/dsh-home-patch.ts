@@ -1,12 +1,19 @@
 /** Edit only Orca's marker-delimited region in the user-owned YAML patch layer. */
 
+import { orcaFileName, orcaMarkerTexts } from '../../shared/branding/mes-machine-names'
 import { DSH_HOOK_EXECUTOR_PACKAGE } from './dsh-hook-packages'
 
-const START_MARKER = '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>'
-const END_MARKER = '# <<< orca-managed-dsh-hooks <<<'
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio's markers name it; a region an earlier build
+// wrote under Orca's markers is still its own, and is replaced or removed like one.
+const START_MARKERS = orcaMarkerTexts(
+  '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>'
+)
+const END_MARKERS = orcaMarkerTexts('# <<< orca-managed-dsh-hooks <<<')
+const START_MARKER = START_MARKERS[0]
+const END_MARKER = END_MARKERS[0]
 
 /** DSH targets patch rows by ID, so keep this stable. */
-const MANAGED_ROW_ID = 'orca-agent-hooks'
+const MANAGED_ROW_ID = orcaFileName('orca-agent-hooks')
 
 const EMPTY_FLOW_SEQUENCE = '[]'
 
@@ -19,11 +26,13 @@ function splitLines(text: string): string[] {
 export function findManagedDshPatchRegion(text: string): ManagedDshPatchRegion | null {
   // Use the nearest start marker so orphan starts cannot extend deletion across user rows.
   let startLine = -1
+  let pair = -1
   for (const [index, line] of splitLines(text).entries()) {
     const trimmed = line.trim()
-    if (trimmed === START_MARKER) {
+    if (START_MARKERS.includes(trimmed)) {
       startLine = index
-    } else if (trimmed === END_MARKER && startLine !== -1) {
+      pair = START_MARKERS.indexOf(trimmed)
+    } else if (startLine !== -1 && trimmed === END_MARKERS[pair]) {
       return { startLine, endLine: index }
     }
   }

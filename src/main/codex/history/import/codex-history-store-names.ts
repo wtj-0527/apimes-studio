@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { rolloutTwinPath } from '../rollouts/codex-rollout-compressed-twin'
 import { removeStagedCopy } from '../rollouts/codex-rollout-staged-copy'
+import { escapeForRegExp, orcaFileNames } from '../../../../shared/branding/mes-machine-names'
 
 export async function readEntries(folder: string): Promise<Dirent[]> {
   try {
@@ -17,7 +18,10 @@ export async function readEntries(folder: string): Promise<Dirent[]> {
 }
 
 // `.orca-import-<runId>-…tmp`: staged by an import, removed by its publish or by a later sweep.
-const IMPORT_STAGED_COPY = /^\.orca-import-([^-]+)-.+\.tmp$/
+// Mes fork layer: this app's staging prefix, and Orca's from an earlier build.
+const IMPORT_STAGED_COPY = new RegExp(
+  `^(?:${orcaFileNames('.orca').map(escapeForRegExp).join('|')})-import-([^-]+)-.+\\.tmp$`
+)
 // Another instance's import may still be staging; one untouched for a day has been abandoned.
 const ABANDONED_AFTER_MS = 24 * 60 * 60_000
 

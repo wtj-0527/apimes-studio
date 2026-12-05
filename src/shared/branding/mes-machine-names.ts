@@ -1,6 +1,7 @@
 // Mes fork layer (docs/mes/FORK.md): the names APIMes Studio gives what it keeps on a machine
 // outside its data folder (home folder, remote/WSL server folders), so it shares nothing with an
 // installed Orca. Upstream suites run in upstream mode and keep Orca's names.
+import { applyMesBrand } from './mes-brand'
 import { isMesForkActive } from './mes-fork-mode'
 
 /** `~/<name>`: agent hooks, credentials, bots and other machine-wide state. */
@@ -60,4 +61,25 @@ export function cliInstallCommandName(platform: NodeJS.Platform): string {
     return 'apimes-studio'
   }
   return platform === 'linux' ? 'orca-ide' : 'orca'
+}
+
+/** A file, folder or marker name this app writes into folders it shares with the user and their
+ *  agents (`.cline/rules/orca.md`, `hooks/orca.json`, `# >>> orca-managed-… >>>`): `orca` in
+ *  Orca's name becomes `apimes-studio`. */
+export function orcaFileName(name: string): string {
+  return isMesForkActive() ? name.replaceAll('orca', 'apimes-studio') : name
+}
+
+/** The names to recognise as this app's own: its name first, then Orca's, which APIMes Studio
+ *  builds before the rename wrote (so they are cleaned up, never left to run twice). */
+export function orcaFileNames(name: string): readonly string[] {
+  const own = orcaFileName(name)
+  return own === name ? [name] : [own, name]
+}
+
+/** A marker line this app writes into a user's file (`# >>> orca-managed-… (managed by Orca) >>>`):
+ *  its own text first, then Orca's, which builds before the rename wrote. */
+export function orcaMarkerTexts(text: string): readonly string[] {
+  const own = applyMesBrand(orcaFileName(text))
+  return own === text ? [text] : [own, text]
 }

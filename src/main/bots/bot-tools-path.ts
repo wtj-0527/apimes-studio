@@ -4,8 +4,10 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
-export const botToolsPath = (folder: string): string => join(folder, '.orca', 'bot-tools.json')
+export const botToolsPath = (folder: string): string =>
+  join(folder, orcaFileName('.orca'), 'bot-tools.json')
 
 const ToolsFile = lazyZodSchema(() =>
   z.object({

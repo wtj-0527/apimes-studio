@@ -34,6 +34,7 @@ import { writeLegacyOpenCodePluginWithAclRetry } from './legacy-plugin-acl-retry
 import {
   OPENCODE_OVERLAY_DIR,
   ORCA_OPENCODE_PLUGIN_FILE,
+  ORCA_OPENCODE2_PLUGIN_FILE,
   sourceOverlayDirName
 } from './overlay-dir-names'
 import { OpenCodeDirGcLifecycle } from './overlay-dir-gc-lifecycle'
@@ -317,7 +318,7 @@ export class OpenCodeHookService {
 
 export const openCodeHookService = new OpenCodeHookService()
 export const openCode2HookService = new OpenCodeHookService({
-  pluginFileName: 'orca-opencode2-status.js',
+  pluginFileName: ORCA_OPENCODE2_PLUGIN_FILE,
   legacyHooksDir: OPENCODE2_LEGACY_HOOKS_DIR,
   overlayDir: 'opencode2-config-overlays',
   pluginSource: getOpenCode2PluginSource,

@@ -9,6 +9,10 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 // Avoid process startup for small copies.
 const MINIMUM_CLONE_BYTES = 8 * 1024 * 1024
@@ -49,7 +53,7 @@ export function copyProfileStateRecoveryFiles(files: readonly RecoveryCopy[]): v
   if (clones.length === 0) {
     return
   }
-  const directory = mkdtempSync(join(dirname(clones[0].target), '.orca-recovery-clone-'))
+  const directory = mkdtempSync(join(dirname(clones[0].target), `${ORCA_DOT}-recovery-clone-`))
   const temporary = (source: string) =>
     join(directory, clones.length === 1 ? 'copy' : basename(source))
   let cloned = false

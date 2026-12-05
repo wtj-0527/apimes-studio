@@ -16,13 +16,19 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { join } from 'node:path'
+import { escapeForRegExp, orcaFileNames } from '../../shared/branding/mes-machine-names'
 
 /** Older launches wrote this fixed name; it is never written or removed now, since its author is unknowable. */
 export const CURSOR_OPENING_RULE_FILE = 'orca-standing-instructions.mdc'
 
 // Each launch writes its own file named after a hash of its bytes, so a crashed launch's rule is
 // provably Orca's only while its bytes are untouched; an edited one is the user's.
-const OWN_RULE_NAME = /^orca-standing-instructions-([0-9a-f]{32})-[0-9a-f-]{36}\.mdc$/
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio's rules carry its name; leftovers an earlier
+// build wrote under Orca's are matched by the same hash proof.
+const RULE_PREFIXES = orcaFileNames('orca-standing-instructions')
+const OWN_RULE_NAME = new RegExp(
+  `^(?:${RULE_PREFIXES.map(escapeForRegExp).join('|')})-([0-9a-f]{32})-[0-9a-f-]{36}\\.mdc$`
+)
 // Another Orca process may be mid-open in this folder; only a rule older than any open is a leftover.
 const LEFTOVER_AGE_MS = 10 * 60_000
 
@@ -86,7 +92,7 @@ export async function placeCursorOpeningRule(
   const cursorDir = join(cwd, '.cursor')
   const rulesDir = join(cursorDir, 'rules')
   const bytes = `---\ndescription: Orca's standing instructions for this chat\nalwaysApply: true\n---\n${text}\n`
-  const path = join(rulesDir, `orca-standing-instructions-${bytesHash(bytes)}-${randomUUID()}.mdc`)
+  const path = join(rulesDir, `${RULE_PREFIXES[0]}-${bytesHash(bytes)}-${randomUUID()}.mdc`)
   try {
     const made = [
       ...((await exists(cursorDir)) ? [] : [cursorDir]),

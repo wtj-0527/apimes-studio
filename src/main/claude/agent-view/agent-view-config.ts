@@ -14,6 +14,7 @@ import {
 } from './agent-view-binding-plan'
 import { refreshClaudeAgentView } from './agent-view-install'
 import { serializeClaudeAgentViewConfig } from './agent-view-config-lock'
+import { moveLegacyClaudeAgentView } from './agent-view-legacy-names'
 
 async function readOptional(path: string): Promise<string | null> {
   try {
@@ -33,6 +34,7 @@ export async function reconcileClaudeAgentViewConfig(
   await refreshClaudeAgentView(configPath)
   await serializeClaudeAgentViewConfig(configPath, async () => {
     const configDir = dirname(configPath)
+    await moveLegacyClaudeAgentView(configDir)
     const markerPath = join(configDir, markerName)
     const markerRaw = await readOptional(markerPath)
     const previous = markerRaw === null ? undefined : parseHooksJsonText(markerRaw)

@@ -2,6 +2,7 @@ import {
   getOpenCode2ModuleSource,
   getOpenCode2EventNormalizationSource
 } from '../../../opencode2/status-plugin-setup-source'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 export function getStatusPluginFactorySource(options: {
   emitSessionStart: boolean
@@ -10,7 +11,9 @@ export function getStatusPluginFactorySource(options: {
 }): string[] {
   const expectedAgent = options.expectedAgent ?? (options.emitNextEvents ? 'opencode2' : 'opencode')
   // Both variants share a config directory; duplicate plugin IDs would disable one.
-  const pluginID = expectedAgent === 'opencode2' ? 'orca-opencode2-status' : 'orca-opencode-status'
+  const pluginID = orcaFileName(
+    expectedAgent === 'opencode2' ? 'orca-opencode2-status' : 'orca-opencode-status'
+  )
   return [
     ...(options.emitNextEvents ? getOpenCode2EventNormalizationSource() : []),
     '// OpenCode may call the factory without context; destructuring would crash startup.',
