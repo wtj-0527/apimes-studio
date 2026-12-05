@@ -6,11 +6,21 @@ import { differentCheckoutAtPathError } from '../../../shared/worktree/removal/r
 import { getErrorCode } from '../../git/worktrees/worktree-operation-options'
 import { getPathOps } from './worktree-removal-home-guard'
 import { readCheckoutMarkerState } from './worktree-removal-gitdir-identity'
+import {
+  escapeForRegExp,
+  orcaFileName,
+  orcaFileNames
+} from '../../../shared/branding/mes-machine-names'
 
-export const WORKTREE_TRASH_SIBLING_PREFIX = '.orca-trash-'
-export const WORKTREE_TRASH_SIBLING_PATTERN =
-  /^\.orca-trash-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const WORKTREE_TRASH_ROLLBACK_MARKER = '-orca-restored-'
+// Mes fork layer: `.apimes-studio-trash-*` in APIMes Studio; sweeps still take an earlier build's
+// `.orca-trash-*` (mes-machine-names.ts).
+const TRASH_PREFIXES = orcaFileNames('.orca-trash-')
+export const WORKTREE_TRASH_SIBLING_PREFIX = TRASH_PREFIXES[0]
+export const WORKTREE_TRASH_SIBLING_PATTERN = new RegExp(
+  `^(?:${TRASH_PREFIXES.map(escapeForRegExp).join('|')})[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+  'i'
+)
+const WORKTREE_TRASH_ROLLBACK_MARKER = orcaFileName('-orca-restored-')
 
 export type WorktreeTrashRenameVerification = {
   expectedRoot?: string

@@ -12,6 +12,7 @@ import {
   writeOpenCodeTuiPlugin,
   writeOpenCodeTuiPluginDirectory
 } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import { removeLegacyOpenCodePlugins } from './opencode-legacy-plugin-files'
 
 let cachedSourceBytes: { source: string; bytes: Buffer } | null = null
 
@@ -34,6 +35,10 @@ export function writeOpenCodePluginConfig(options: {
 }): void {
   const pluginsDir = join(options.configDir, 'plugins')
   mkdirSync(pluginsDir, { recursive: true })
+  // Only this app's own overlays: a shared folder's `orca-…` plugin may be an installed Orca's.
+  if (options.ownership === 'overlay') {
+    removeLegacyOpenCodePlugins(pluginsDir, options.pluginFileName)
+  }
   const pluginPath = join(pluginsDir, options.pluginFileName)
   const source = options.getSource()
   if (options.tuiOnlyDirectory) {

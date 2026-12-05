@@ -31,6 +31,10 @@ import {
 } from './runtime-selection'
 import type { CodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
 import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-system-default-usage'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 type CodexAccountRegistrationDependencies = {
   store: Store
@@ -47,7 +51,7 @@ type CodexAccountRegistrationDependencies = {
   login: (managedHomePath: string) => Promise<void>
 }
 
-const REAUTH_STAGING_DIR_NAME = '.orca-reauth-login'
+const REAUTH_STAGING_DIR_NAME = `${ORCA_DOT}-reauth-login`
 
 function removeStagingHome(stagingHomePath: string): void {
   rmSync(stagingHomePath, {

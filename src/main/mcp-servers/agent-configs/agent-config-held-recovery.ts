@@ -5,8 +5,12 @@ import { link, lstat, readdir, readFile, readlink, rm, symlink } from 'node:fs/p
 import { basename, dirname, join } from 'node:path'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-const HELD_MARKER = '.orca-publishing'
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
+
+const HELD_MARKER = `${ORCA_DOT}-publishing`
 
 /** Per-publish held path so concurrent Orca processes never clobber each other's in-flight hold. */
 export const newHeldPathOf = (target: string): string =>
@@ -54,7 +58,7 @@ export async function restoreHeldAgentConfigAt(held: string, target: string): Pr
     }
     throw error
   }
-  const kept = `${target}.orca-kept-${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}`
+  const kept = `${target}${ORCA_DOT}-kept-${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}`
   for (const dest of [target, kept]) {
     const there = await readFile(dest).catch(() => null)
     if (there?.equals(bytes) || (there === null && (await linkWithoutReplacing(held, dest)))) {

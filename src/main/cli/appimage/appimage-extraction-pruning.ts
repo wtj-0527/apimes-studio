@@ -21,6 +21,10 @@ import {
   removeAppImageLegacyLiveEndpoint,
   resolveAppImageLauncherEndpointPath
 } from './appimage-stable-launcher'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 const EXTRACTION_STAGING_PREFIX = '.extract-'
 const ACTIVE_EXTRACTION_PREFIX = '.active-'
@@ -93,7 +97,7 @@ async function removeInstalledEndpoint(
 
   const displacedPath = join(
     dirname(endpointPath),
-    `.orca-preserved-installed-${process.pid}-${randomUUID()}`
+    `${ORCA_DOT}-preserved-installed-${process.pid}-${randomUUID()}`
   )
   try {
     await rename(endpointPath, displacedPath)

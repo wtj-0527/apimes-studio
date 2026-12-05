@@ -14,10 +14,12 @@ import {
   WslDistroStoppedError,
   WslDistroUnverifiableError
 } from '../wsl/filesystem/wsl-unc-access-gate'
+import { escapeForRegExp, orcaFileName } from '../../shared/branding/mes-machine-names'
 
 type IssueCommandGitOptions = GitRuntimeOptions | (() => GitRuntimeOptions)
 
-const ORCA_DIR = '.orca'
+// Mes fork layer: the repo folder is `.apimes-studio` in APIMes Studio (mes-machine-names.ts).
+const ORCA_DIR = orcaFileName('.orca')
 const ISSUE_COMMAND_FILENAME = 'issue-command'
 
 export function getIssueCommandFilePath(repoPath: string): string {
@@ -247,15 +249,15 @@ function ensureOrcaDirIgnored(repoPath: string): void {
   try {
     if (existsSync(gitignorePath)) {
       const content = readFileSync(gitignorePath, 'utf-8')
-      if (/^\.orca\/?$/m.test(content)) {
+      if (new RegExp(`^${escapeForRegExp(ORCA_DIR)}/?$`, 'm').test(content)) {
         return
       }
       const separator = content.endsWith('\n') ? '' : '\n'
-      writeFileSync(gitignorePath, `${content}${separator}.orca\n`, 'utf-8')
+      writeFileSync(gitignorePath, `${content}${separator}${ORCA_DIR}\n`, 'utf-8')
     } else {
-      writeFileSync(gitignorePath, '.orca\n', 'utf-8')
+      writeFileSync(gitignorePath, `${ORCA_DIR}\n`, 'utf-8')
     }
   } catch {
-    console.warn('[hooks] Could not update .gitignore to exclude .orca')
+    console.warn(`[hooks] Could not update .gitignore to exclude ${ORCA_DIR}`)
   }
 }

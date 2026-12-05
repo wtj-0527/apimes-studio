@@ -7,6 +7,10 @@ import {
   removeStagedCopy,
   stageRolloutCopy
 } from './codex-rollout-staged-copy'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+
+// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+const ORCA_DOT = orcaFileName('.orca')
 
 const HARDLINK_UNSUPPORTED_CODES = new Set(['EPERM', 'EACCES', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'])
 
@@ -82,7 +86,7 @@ export async function copyCodexRolloutWithoutOverwrite(
   sourcePath: string,
   targetPath: string
 ): Promise<'copied' | 'existing'> {
-  const temporaryPath = join(dirname(targetPath), `.orca-backfill-${randomUUID()}.tmp`)
+  const temporaryPath = join(dirname(targetPath), `${ORCA_DOT}-backfill-${randomUUID()}.tmp`)
   const source = await stat(sourcePath, { bigint: true })
   try {
     await stageRolloutCopy(source, sourcePath, temporaryPath)

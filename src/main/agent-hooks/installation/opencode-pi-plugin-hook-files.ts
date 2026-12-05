@@ -5,7 +5,11 @@ import { pathToFileURL } from 'node:url'
 import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
-import { ORCA_OPENCODE_PLUGIN_FILE } from '../../opencode/status-hooks/overlay-dir-names'
+import {
+  LEGACY_OPENCODE_PLUGIN_FILES,
+  ORCA_OPENCODE2_PLUGIN_FILE,
+  ORCA_OPENCODE_PLUGIN_FILE
+} from '../../opencode/status-hooks/overlay-dir-names'
 import { ORCA_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
 import { ORCA_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
 import { ORCA_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
@@ -24,7 +28,13 @@ type Locations = { homeDir?: string; openCodeConfigDir?: string }
 const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
 // Mes fork layer: Orca's names are listed too, for files an earlier APIMes Studio build wrote.
 const PI_MARKERS = orcaFileNames('@orca-managed-pi-extension')
-const OPENCODE_PLUGIN_FILES = [ORCA_OPENCODE_PLUGIN_FILE, 'orca-opencode2-status.js']
+const OPENCODE_PLUGIN_FILES = [
+  ...new Set([
+    ORCA_OPENCODE_PLUGIN_FILE,
+    ORCA_OPENCODE2_PLUGIN_FILE,
+    ...LEGACY_OPENCODE_PLUGIN_FILES
+  ])
+]
 const PI_EXTENSION_FILES = [
   ...new Set([
     ORCA_PI_EXTENSION_FILE,

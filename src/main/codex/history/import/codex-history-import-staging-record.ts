@@ -4,8 +4,12 @@ import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesy
 import { lstatIfPresent } from '../../../filesystem/merged-directory-link'
 import { removeStagedCopy } from '../rollouts/codex-rollout-staged-copy'
 import { replaceImportFile } from './codex-history-import-ledger'
+import { escapeForRegExp, orcaFileNames } from '../../../../shared/branding/mes-machine-names'
 
-const STAGED_IMPORT = /^\.orca-import-[^-]+-.+\.tmp$/
+// Mes fork layer: this app's staging prefix, and Orca's from an earlier build.
+const STAGED_IMPORT = new RegExp(
+  `^(?:${orcaFileNames('.orca').map(escapeForRegExp).join('|')})-import-[^-]+-.+\\.tmp$`
+)
 // Staged copies accumulate here only while removals keep failing; at this many, staging stops.
 const MAX_RECORDED = 32
 

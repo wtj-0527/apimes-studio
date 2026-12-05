@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { parseOrcaYaml } from '../../shared/workspace-setup/orca-yaml'
+import { orcaFileNames } from '../../shared/branding/mes-machine-names'
 import {
   getEphemeralVmRecipeResultProjectRoot,
   type EphemeralVmRecipeDoctorCheck,
@@ -40,8 +41,14 @@ export const VM_HANDLERS: Record<string, CommandHandler> = {
   }
 }
 
+/** Mes fork layer: `apimes-studio.yaml`, else the `orca.yaml` a repo kept from before the rename. */
+function repoYamlPath(repoPath: string): string {
+  const [own, ...legacy] = orcaFileNames('orca.yaml').map((name) => join(repoPath, name))
+  return legacy.find((path) => !existsSync(own) && existsSync(path)) ?? own
+}
+
 function doctorRecipe(repoPath: string, recipeId: string): DoctorResult {
-  const yamlPath = join(repoPath, 'orca.yaml')
+  const yamlPath = repoYamlPath(repoPath)
   if (!existsSync(yamlPath)) {
     return {
       recipeId,
@@ -251,7 +258,7 @@ function buildProvisionFailureRemediation(stderr: string, stdout: string): strin
 }
 
 function loadRecipe(repoPath: string, recipeId: string): OrcaVmRecipe | null {
-  const hooks = parseOrcaYaml(readTextFile(join(repoPath, 'orca.yaml')))
+  const hooks = parseOrcaYaml(readTextFile(repoYamlPath(repoPath)))
   return hooks?.environmentRecipes?.find((entry) => entry.id === recipeId) ?? null
 }
 
