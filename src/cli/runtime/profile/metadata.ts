@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 import { readFileSync, statSync } from 'node:fs'
 import {
   findTransport,
@@ -79,13 +80,16 @@ export function getDefaultUserDataPath(
   return getPlatformUserDataPath(platform, homeDir)
 }
 
+// Mes fork layer: APIMes Studio's folder differs from Orca's (main/startup/configure-process.ts).
+const userDataFolderName = (): string => packagedProductIdentity().userDataFolderName
+
 /** The packaged app's own default profile, ignoring any CLI override. */
 export function getPlatformUserDataPath(
   platform: NodeJS.Platform = process.platform,
   homeDir = homedir()
 ): string {
   if (platform === 'darwin') {
-    return join(homeDir, 'Library', 'Application Support', 'orca')
+    return join(homeDir, 'Library', 'Application Support', userDataFolderName())
   }
   if (platform === 'win32') {
     const appData = process.env.APPDATA
@@ -95,8 +99,8 @@ export function getPlatformUserDataPath(
         'APPDATA is not set, so the Orca runtime metadata path cannot be resolved.'
       )
     }
-    return join(appData, 'orca')
+    return join(appData, userDataFolderName())
   }
   // Match Electron’s packaged userData path.
-  return join(process.env.XDG_CONFIG_HOME || join(homeDir, '.config'), 'orca')
+  return join(process.env.XDG_CONFIG_HOME || join(homeDir, '.config'), userDataFolderName())
 }

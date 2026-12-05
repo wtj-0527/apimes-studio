@@ -19,6 +19,7 @@ import {
 } from './codex-managed-home-resource-copy-marker'
 import { syncSystemCodexRulesIntoManagedHome } from './codex-managed-home-rules'
 import { observe, observeResolvedPathEntry } from '../codex-path-observation'
+import { packagedProductIdentity } from '../../../../shared/branding/mes-package-identity'
 
 const CODEX_GLOBAL_INSTRUCTIONS_ENTRY = 'AGENTS.md'
 
@@ -76,13 +77,14 @@ export function getOrcaUserDataPath(): string {
     return process.env.ORCA_USER_DATA_PATH
   }
   // Offline CLI hooks run outside Electron and must resolve the same userData path.
+  const folder = packagedProductIdentity().userDataFolderName
   if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', 'orca')
+    return join(homedir(), 'Library', 'Application Support', folder)
   }
   if (process.platform === 'win32') {
-    return join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'orca')
+    return join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), folder)
   }
-  return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'orca')
+  return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), folder)
 }
 
 export function syncSystemCodexResourcesIntoManagedHome(managedHomePath?: string): void {

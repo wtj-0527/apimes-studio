@@ -82,7 +82,7 @@ export function installedElectronCandidates(
   environment: NodeJS.ProcessEnv
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
-  const { productName } = packagedProductIdentity()
+  const { productName, linuxExecutableName } = packagedProductIdentity()
   if (platform === 'darwin') {
     return [
       `/Applications/${productName}.app/Contents/MacOS/${productName}`,
@@ -103,7 +103,7 @@ export function installedElectronCandidates(
     joinPath(homePath, '.local', 'bin', 'orca-ide'),
     '/usr/local/bin/orca-ide',
     '/usr/bin/orca-ide',
-    `/opt/${productName}/orca-ide`,
+    `/opt/${productName}/${linuxExecutableName}`,
     // Last: hosts where an installer copy already works keep it.
     ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])
   ]

@@ -17,9 +17,13 @@ Release builds wrap upstream's electron-builder config instead of editing it, so
 | App name, Dock, Start menu, `.app`, `.exe` | Orca | APIMes Studio |
 | appId / bundle id | `com.stablyai.orca` | `com.apimes.studio` |
 | Linux package / install folder | `orca-ide`, `/opt/Orca` | `apimes-studio`, `/opt/APIMes Studio` |
+| Linux binary, `.desktop`, icons, WM_CLASS | `orca-ide`, `orca-ide.desktop`, `orca` | `apimes-studio` |
+| Data folder (settings, databases, single-instance lock) | `orca` | `apimes-studio` (`~/.config`, `~/Library/Application Support`, `%APPDATA%`) |
 | Installers | `orca-*` | `apimes-studio-windows-x64-setup.exe`, `apimes-studio-macos-{arm64,x64}.dmg`, `apimes-studio-linux-x86_64.AppImage`, `apimes-studio-linux-amd64.deb` |
 
-Kept, because upstream code and the bundled CLI find each other by them: data folders (`~/.config/orca`, `~/.orca`), the `orca` / `orca-ide` CLI, `orca://` links, the Linux binary name and WM_CLASS, and the macOS helper apps (`Orca Menu Bar.app`, `Orca Computer Use.app`).
+APIMes Studio installs and runs next to an installed Orca. The renamed binary keeps the deb clear of Orca's `/usr/share` files. The data folder is pinned at startup (`configurePackagedUserDataFolder` in `src/main/startup/configure-process.ts`, unless `--user-data-dir` is given), so the two apps share no settings, databases or instance lock. The CLI (`src/cli/runtime/profile/metadata.ts`) and offline hooks (`codex-home-paths.ts`) resolve the same folder through `mes-package-identity.ts`. The deb's after-install script, run as `apimes-studio`, manages only `/opt/APIMes Studio` and never takes over a `/usr/bin/orca-ide` that points at Orca.
+
+Still shared with Orca: `~/.orca` (upstream's own dev and packaged builds share it too), the `orca` / `orca-ide` CLI command names, `orca://` links (whichever app registered last opens them), and the macOS helper apps (`Orca Menu Bar.app`, `Orca Computer Use.app`).
 
 Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/mes-package-identity.ts`.
 

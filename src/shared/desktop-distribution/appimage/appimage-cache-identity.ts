@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { APPIMAGE_NODE_RUNTIME_SEGMENTS } from './appimage-node-runtime'
+import { packagedProductIdentity } from '../../branding/mes-package-identity'
 
 const CACHE_KEY_PATTERN = /^[0-9a-f]{24}$/u
-const LINUX_EXECUTABLE_NAME = 'orca-ide'
 // Version the namespace so older pruners cannot delete generations a newer build still runs; rollback reopens only the old namespace's risk.
 const NAMESPACE_KEY_VERSION = 'generation-lease-v1'
 /** Beside a namespace's generations; not a cache key, so pruning skips it. */
@@ -43,7 +43,7 @@ export type AppImageGenerationLocation = {
 /** The generation root an executable runs from: its `orca-ide`, or its bundled Node (the daemon). */
 function generationRootOfExecutable(execPath: string): string | null {
   const resolved = resolve(execPath)
-  if (basename(resolved) === LINUX_EXECUTABLE_NAME) {
+  if (basename(resolved) === packagedProductIdentity().linuxExecutableName) {
     return dirname(resolved)
   }
   const nodeSuffix = join('resources', ...APPIMAGE_NODE_RUNTIME_SEGMENTS)

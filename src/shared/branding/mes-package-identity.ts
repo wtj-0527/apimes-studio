@@ -9,19 +9,30 @@ export type PackagedProductIdentity = {
   bundleId: string
   /** deb/rpm package name. */
   linuxPackageName: string
+  /** Linux Electron binary; also names the .desktop file, hicolor icons and MIME package file. */
+  linuxExecutableName: string
+  /** Folder under the platform's app-data root (~/.config, ~/Library/Application Support,
+   *  %APPDATA%) that holds settings, databases and the single-instance lock. */
+  userDataFolderName: string
 }
 
 const UPSTREAM_PACKAGE_IDENTITY: PackagedProductIdentity = {
   productName: 'Orca',
   bundleId: 'com.stablyai.orca',
-  linuxPackageName: 'orca-ide'
+  linuxPackageName: 'orca-ide',
+  linuxExecutableName: 'orca-ide',
+  userDataFolderName: 'orca'
 }
 
 // Keep in sync with config/apimes-builder.config.cjs (asserted by mes-package-identity.test.ts).
 export const APIMES_PACKAGE_IDENTITY: PackagedProductIdentity = {
   productName: 'APIMes Studio',
   bundleId: 'com.apimes.studio',
-  linuxPackageName: 'apimes-studio'
+  linuxPackageName: 'apimes-studio',
+  // Own names, so APIMes Studio installs and runs next to Orca: no shared deb files, settings,
+  // databases or single-instance lock.
+  linuxExecutableName: 'apimes-studio',
+  userDataFolderName: 'apimes-studio'
 }
 
 export function packagedProductIdentity(): PackagedProductIdentity {
