@@ -11,7 +11,7 @@ const UPSTREAM_BRAND = /\bOrca\b/g
 
 /** Replaces the upstream product name in user-facing copy. */
 // Folder names in copy (`~/.orca-remote`, `~/.orca`) follow mes-machine-names.ts.
-const UPSTREAM_HOME_DIRS: ReadonlyArray<[RegExp, string]> = [
+const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/~\/\.orca-remote\b/g, '~/.apimes-studio-remote'],
   [/(~\/|%USERPROFILE%\\)\.orca(?![\w-])/g, '$1.apimes-studio'],
   [/\borca:\/\//g, 'apimes-studio://']

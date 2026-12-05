@@ -23,7 +23,9 @@ Release builds wrap upstream's electron-builder config instead of editing it, so
 
 APIMes Studio installs and runs next to an installed Orca. The renamed binary keeps the deb clear of Orca's `/usr/share` files. The data folder is pinned at startup (`configurePackagedUserDataFolder` in `src/main/startup/configure-process.ts`, unless `--user-data-dir` is given), so the two apps share no settings, databases or instance lock. The CLI (`src/cli/runtime/profile/metadata.ts`) and offline hooks (`codex-home-paths.ts`) resolve the same folder through `mes-package-identity.ts`. The deb's after-install script, run as `apimes-studio`, manages only `/opt/APIMes Studio` and never takes over a `/usr/bin/orca-ide` that points at Orca.
 
-Still shared with Orca: `~/.orca` (upstream's own dev and packaged builds share it too), the `orca` / `orca-ide` CLI command names, `orca://` links (whichever app registered last opens them), and the macOS helper apps (`Orca Menu Bar.app`, `Orca Computer Use.app`).
+Machine folders and links have their own names too (`src/shared/branding/mes-machine-names.ts`): `~/.apimes-studio` (agent hooks, credentials, bots), `~/.apimes-studio-remote` on SSH hosts, `~/.local/share/apimes-studio` in WSL, and the `apimes-studio://` scheme for deep links, plugin links and pairing codes (only this scheme is accepted). Hook commands and the patterns that recognise managed hook entries use the APIMes folder, so Orca's entries in an agent's settings are never taken for APIMes Studio's. The brand post-processor rewrites these folder names and links in copy.
+
+Not yet renamed (in progress, runtime-observable names only; source identifiers stay for upstream sync): `ORCA_*` environment variables, persisted `orca:` prefixes, the `orca` / `orca-ide` CLI command names, bundle and service identifiers, and the macOS helper apps.
 
 Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/mes-package-identity.ts`.
 
