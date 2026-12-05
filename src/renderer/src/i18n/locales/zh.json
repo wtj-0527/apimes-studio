@@ -31276,6 +31276,10 @@
         "hoursMinutes": "{{h}}小时{{m}}分",
         "minutes": "{{m}}分钟"
       }
+    },
+    "modelPicker": {
+      "empty": "没有可用模型",
+      "signInAgent": "登录 {{agent}}"
     }
   }
 }

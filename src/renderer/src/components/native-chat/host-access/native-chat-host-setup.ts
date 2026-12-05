@@ -91,6 +91,9 @@ export type NativeChatHostSetup = {
   unresolvedFailureRows?: ReadonlySet<string>
   /** The composer's notice shows Sign in, so transcript rows only say what wasn't sent. */
   signInInComposer?: boolean
+  /** Mes: the agent's own sign-in (its CLI login), which `signIn` replaces with APIMes for the
+   *  agents APIMes routes; the model picker offers both when it has no model. */
+  agentSignIn?: NativeChatSignIn | null
 }
 
 export const NativeChatHostSetupContext = createContext<NativeChatHostSetup | null>(null)
@@ -239,8 +242,7 @@ function useNativeChatSignIn(
     [agent, command, displayCommand, terminal]
   )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
-  // Mes: APIMes signs Claude Code and Codex in, ahead of every upstream route.
-  return useMesApimesChatSignIn(input.agent) ?? (accountId ? managed : (antigravity ?? viaTerminal))
+  return accountId ? managed : (antigravity ?? viaTerminal)
 }
 
 function useNativeChatInstall(
@@ -315,19 +317,15 @@ function useNativeChatInstall(
 export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeChatHostSetup {
   // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
-  const signIn = useNativeChatSignIn(input, terminal)
+  const agentSignIn = useNativeChatSignIn(input, terminal)
+  // Mes: APIMes signs Claude Code and Codex in, ahead of every upstream route.
+  const signIn = useMesApimesChatSignIn(input.agent) ?? agentSignIn
   const install = useNativeChatInstall(input, terminal)
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
-  const { target } = input
+  const host = input.target
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   return useMemo(
-    () => ({
-      signIn,
-      install,
-      update,
-      host: target,
-      unresolvedFailureRows
-    }),
-    [signIn, install, update, target, unresolvedFailureRows]
+    () => ({ signIn, install, update, host, unresolvedFailureRows, agentSignIn }),
+    [signIn, install, update, host, unresolvedFailureRows, agentSignIn]
   )
 }

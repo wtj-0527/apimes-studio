@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { withMesModelPicker } from './mes/MesModelPicker'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
@@ -380,7 +381,7 @@ function ObservedHarnessSwitcherPopover(
 }
 
 /** Mounted only while the composer model/harness popover is open so closed chats add zero overhead. */
-export function NativeChatHarnessSwitcherPopover(
+function UpstreamHarnessSwitcherPopover(
   props: NativeChatHarnessSwitcherPopoverProps
 ): React.JSX.Element {
   const selectedTuiAgent = isTuiAgent(props.harnessSwitch.selectedAgent)
@@ -406,3 +407,6 @@ export function NativeChatHarnessSwitcherPopover(
     <ObservedHarnessSwitcherPopover {...props} paneAgent={paneAgent} onSelectPane={setPaneAgent} />
   )
 }
+
+// Mes: one model list for the chat's agent, no agent tabs (MesModelPicker.tsx).
+export const NativeChatHarnessSwitcherPopover = withMesModelPicker(UpstreamHarnessSwitcherPopover)

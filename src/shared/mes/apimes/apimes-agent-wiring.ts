@@ -1,8 +1,9 @@
-// Mes fork layer (docs/mes/FORK.md): which agents APIMes Studio routes to APIMes, and over which
-// protocol. APIMes converts nothing between protocols: each model goes out in the protocol its
-// family speaks (Claude models over Messages, GPT models over Responses, everything else over Chat
-// Completions), so an agent only gets the APIMes models its own client protocol can carry. Agents
-// not listed here keep running on their own provider login; APIMes adds nothing to their pickers.
+// Mes fork layer (docs/mes/FORK.md): which agents APIMes Studio routes to APIMes. Every routed
+// agent offers every model of the signed-in plan and sends it over its own client protocol (Claude
+// Code over Messages, Codex over Responses); APIMes's endpoints serve any model in each protocol.
+// Pi picks the API per model, so each model goes out in its family's protocol (Claude models over
+// Messages, GPT models over Responses, the rest over Chat Completions). Agents not listed here keep
+// running on their own provider login; APIMes adds nothing to their pickers.
 import type { AgentLaunchSettingsMutation } from '../../agent-launch/choices/agent-launch-settings'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
@@ -18,8 +19,6 @@ export function apimesModelProtocol(ownedBy: string | null | undefined): ApimesP
 }
 
 export type ApimesAgentWiring = {
-  /** The protocols the agent's client speaks once routed. */
-  protocols: readonly ApimesProtocol[]
   /** The id the agent's model picker passes to its CLI (Pi wants `provider/id`). */
   pickerModelId: (modelId: string) => string
 }
@@ -30,16 +29,11 @@ const asIs = (modelId: string): string => modelId
 export const PI_APIMES_PROVIDER = 'apimes'
 
 export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWiring>>> = {
-  // Claude Code (and its Agent Teams panes) speak Anthropic Messages only.
-  claude: { protocols: ['messages'], pickerModelId: asIs },
-  'claude-agent-teams': { protocols: ['messages'], pickerModelId: asIs },
-  // Codex speaks OpenAI Responses only.
-  codex: { protocols: ['responses'], pickerModelId: asIs },
-  // Pi picks the API per model in models.json, so it carries every APIMes model natively.
-  pi: {
-    protocols: ['messages', 'responses', 'chat'],
-    pickerModelId: (modelId) => `${PI_APIMES_PROVIDER}/${modelId}`
-  }
+  claude: { pickerModelId: asIs },
+  'claude-agent-teams': { pickerModelId: asIs },
+  codex: { pickerModelId: asIs },
+  // Pi names a model by its models.json provider.
+  pi: { pickerModelId: (modelId) => `${PI_APIMES_PROVIDER}/${modelId}` }
 }
 
 export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
