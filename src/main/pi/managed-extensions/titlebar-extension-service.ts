@@ -1,5 +1,6 @@
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFile, rm } from 'node:fs/promises'
 import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -27,16 +28,16 @@ const LEGACY_EXTENSION_FILES = LEGACY_MARKER
   ? ['orca-titlebar-spinner.ts', 'orca-prefill.ts', 'orca-agent-status.ts']
   : []
 
+/** In the background: until it lands, Pi only loads the old copy beside the new one once. */
 function removeLegacyExtensions(extensionsDir: string): void {
   for (const name of LEGACY_EXTENSION_FILES) {
     const path = join(extensionsDir, name)
-    try {
-      if (LEGACY_MARKER && readFileSync(path, 'utf8').includes(LEGACY_MARKER)) {
-        rmSync(path, { force: true })
-      }
-    } catch {
+    void readFile(path, 'utf8')
+      .then((text) =>
+        LEGACY_MARKER && text.includes(LEGACY_MARKER) ? rm(path, { force: true }) : undefined
+      )
       // Absent or unreadable: nothing of this app's to take away.
-    }
+      .catch(() => undefined)
   }
 }
 const OMP_MANAGED_STATUS_EXTENSION_DIR = 'omp-managed-status-extension'

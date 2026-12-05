@@ -100,11 +100,11 @@ describe('Copilot hook file', () => {
     mkdirSync(join(dir, 'hooks'))
     const legacyPath = join(dir, 'hooks', 'orca.json')
     writeFileSync(legacyPath, JSON.stringify({ version: 1, hooks: { sessionStart: [own, orcas] } }))
-    removeLegacyCopilotHooks(dir)
+    await removeLegacyCopilotHooks(dir)
     expect(JSON.parse(readFileSync(legacyPath, 'utf8')).hooks).toEqual({ sessionStart: [orcas] })
 
     writeFileSync(legacyPath, JSON.stringify({ version: 1, hooks: { sessionStart: [own] } }))
-    removeLegacyCopilotHooks(dir)
+    await removeLegacyCopilotHooks(dir)
     expect(existsSync(legacyPath)).toBe(false)
   })
 })

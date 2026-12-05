@@ -48,16 +48,11 @@ function selectsOwnTheme(theme: unknown): boolean {
   )
 }
 
-/** An earlier build's `custom:orca` selection moves to the current name, and its file goes. */
-async function moveLegacyTheme(configDir: string, settingsPath: string): Promise<void> {
-  if (!LEGACY_THEME_NAME) {
-    return
+/** An earlier build's `custom:orca` theme file goes once its selection moved to the current name. */
+async function removeLegacyThemeFile(configDir: string): Promise<void> {
+  if (LEGACY_THEME_NAME) {
+    await rm(themeFilePath(configDir, LEGACY_THEME_NAME), { force: true })
   }
-  const settings = readHooksJson(settingsPath)
-  if (settings?.theme === LEGACY_THEME_SETTING) {
-    writeHooksJson(settingsPath, { ...settings, theme: THEME_SETTING })
-  }
-  await rm(themeFilePath(configDir, LEGACY_THEME_NAME), { force: true })
 }
 
 /** Atomic so Claude Code's theme watcher never reads a half-written file. */
@@ -124,38 +119,45 @@ async function applyToConfigDir(
     if (!settings) {
       return
     }
-    if (entry) {
-      if (settings.theme === LEGACY_THEME_SETTING) {
-        await moveLegacyTheme(configDir, settingsPath)
-        return
-      }
+    // An earlier build's `custom:orca` selection is this app's own: it moves to the current name.
+    const movingLegacy = entry !== undefined && settings.theme === LEGACY_THEME_SETTING
+    if (entry && !movingLegacy) {
       if (settings.theme !== THEME_SETTING) {
         await save({ ...entry, userChangedTheme: true })
       }
       return
     }
-    if (!isReplaceableTheme(settings.theme)) {
+    if (!movingLegacy && !isReplaceableTheme(settings.theme)) {
       return
     }
     // Under the lock, so another Orca's restore cannot leave its look in the file Orca now selects.
     replaced.push(...(await writeThemeFile(configDir, theme)))
     // The record lands first: a crash between the two writes must still leave a way back.
-    await save({
-      owner,
-      previousTheme: typeof settings.theme === 'string' ? settings.theme : null
-    })
+    if (!movingLegacy) {
+      await save({
+        owner,
+        previousTheme: typeof settings.theme === 'string' ? settings.theme : null
+      })
+    }
     // Reread after the last await: Claude Code or the hook installer may have saved meanwhile.
     const current = readHooksJson(settingsPath)
     if (!current || current.theme !== settings.theme) {
-      await save(undefined)
+      if (!movingLegacy) {
+        await save(undefined)
+      }
       return
     }
     try {
       writeHooksJson(settingsPath, { ...current, theme: THEME_SETTING })
     } catch (error) {
       // Without this, the next pass would read the unchanged theme as the user's own pick.
-      await save(undefined)
+      if (!movingLegacy) {
+        await save(undefined)
+      }
       throw error
+    }
+    if (movingLegacy) {
+      await removeLegacyThemeFile(configDir)
     }
   }).catch((error: unknown) => {
     console.warn(`[claude-theme] Could not select the Orca theme in ${settingsPath}:`, error)

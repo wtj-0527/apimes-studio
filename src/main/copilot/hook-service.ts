@@ -31,7 +31,7 @@ import {
   getManagedScriptPath
 } from './copilot-managed-script'
 import { installCopilotHooksRemote } from './copilot-remote-hook-install'
-import { copilotHookFileName, removeLegacyCopilotHooks } from './copilot-legacy-hook-file'
+import { copilotHookFileName, removeLegacyCopilotHooksLater } from './copilot-legacy-hook-file'
 
 function getCopilotHome(): string {
   const fromEnv = process.env.COPILOT_HOME?.trim()
@@ -159,7 +159,7 @@ export class CopilotHookService {
     config.hooks = nextHooks
     writeManagedScript(scriptPath, getManagedScript())
     writeHooksJson(configPath, config)
-    removeLegacyCopilotHooks(getCopilotHome())
+    removeLegacyCopilotHooksLater(getCopilotHome())
     return this.getStatus()
   }
 
@@ -168,7 +168,7 @@ export class CopilotHookService {
   }
 
   remove(): AgentHookInstallStatus {
-    removeLegacyCopilotHooks(getCopilotHome())
+    removeLegacyCopilotHooksLater(getCopilotHome())
     const configPath = getConfigPath()
     if (!existsSync(configPath)) {
       return this.getStatus()
