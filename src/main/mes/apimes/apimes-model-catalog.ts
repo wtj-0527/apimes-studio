@@ -126,9 +126,27 @@ export function createApimesModelList(deps: {
   }
 }
 
-/** The reasoning levels a model offers: what the agent's own listing (routed to APIMes) or its
- *  built-in catalog says for that model; none where neither knows it, so no level is guessed. */
-function effortsFor(agent: string, pickerId: string, listing: readonly AgentSessionModelOption[]) {
+/** Every Claude and GPT model on APIMes takes these reasoning levels (王总 12-05); Claude Code,
+ *  Codex and Pi all accept them by these values. */
+const APIMES_EFFORTS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra high' },
+  { value: 'max', label: 'Max' }
+]
+
+/** The reasoning levels a model offers: the Claude/GPT levels for those families, else what the
+ *  agent's own listing (routed to APIMes) or built-in catalog says for that id; else none. */
+function effortsFor(
+  agent: string,
+  model: ApimesModel,
+  pickerId: string,
+  listing: readonly AgentSessionModelOption[]
+): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort'> {
+  if (model.protocol !== 'chat') {
+    return { efforts: APIMES_EFFORTS }
+  }
   const id = pickerId.toLowerCase()
   const listed = listing.find(
     (row) => row.id.toLowerCase() === id || row.resolvedModel?.toLowerCase() === id
@@ -137,7 +155,7 @@ function effortsFor(agent: string, pickerId: string, listing: readonly AgentSess
     return { efforts: listed.efforts, defaultEffort: listed.defaultEffort }
   }
   const builtIn = getAgentSessionOptionCatalog(agent)?.models.find(
-    (model) => model.id.toLowerCase() === id
+    (entry) => entry.id.toLowerCase() === id
   )
   return { efforts: builtIn ? agentPickerModelFromCatalogModel(builtIn).efforts : [] }
 }
@@ -149,7 +167,7 @@ function apimesModelOption(
   listing: readonly AgentSessionModelOption[]
 ): AgentSessionModelOption {
   const id = pickerId(model.id)
-  const { efforts, defaultEffort } = effortsFor(agent, id, listing)
+  const { efforts, defaultEffort } = effortsFor(agent, model, id, listing)
   return {
     id,
     label: model.label,

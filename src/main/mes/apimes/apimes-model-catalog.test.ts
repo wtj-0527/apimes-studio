@@ -183,23 +183,45 @@ describe('withApimesModelRows', () => {
     expect(ids(withApimesModelRows('claude', unknown, null))).toEqual([])
   })
 
-  it("takes each model's reasoning levels from the agent's listing, else none", () => {
-    const result = withApimesModelRows('claude', claudeListing(), models)
-    expect(result.origin !== 'unknown' && result.models[0]).toEqual({
-      id: 'claude-opus-5-5',
-      label: 'Claude Opus 5.5',
-      description: 'APIMes',
-      isDefault: false,
-      efforts: [{ value: 'high', label: 'High' }]
-    })
-    expect(result.origin !== 'unknown' && result.models[2]?.efforts).toEqual([])
+  it('gives every Claude and GPT model Low, Medium, High, Extra high and Max', () => {
+    for (const agent of ['claude', 'codex', 'pi']) {
+      const result = withApimesModelRows(agent, claudeListing(), models)
+      const levels = (index: number) =>
+        result.origin === 'unknown' ? null : result.models[index]?.efforts.map((e) => e.value)
+      expect(levels(0)).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+      expect(levels(1)).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+      // DeepSeek is neither family and no listing knows it: no levels are guessed.
+      expect(levels(2)).toEqual([])
+    }
   })
 
-  it("takes the agent's built-in levels for a model it knows by that id", () => {
-    const result = withApimesModelRows('claude', listing(), [
-      { id: 'opus', label: 'Opus', protocol: 'messages' }
+  it("takes another model's levels from the agent's listing or built-in catalog", () => {
+    const own: AgentSessionModelCatalogResult = {
+      origin: 'probe',
+      fetchedAt: 1,
+      models: [
+        {
+          id: 'deepseek-v5',
+          label: 'DeepSeek',
+          isDefault: false,
+          efforts: [{ value: 'high', label: 'High' }],
+          defaultEffort: 'high'
+        }
+      ]
+    }
+    const result = withApimesModelRows('codex', own, models)
+    expect(result.origin !== 'unknown' && result.models[2]).toEqual({
+      id: 'deepseek-v5',
+      label: 'DeepSeek V5',
+      description: 'APIMes',
+      isDefault: false,
+      efforts: [{ value: 'high', label: 'High' }],
+      defaultEffort: 'high'
+    })
+    const builtIn = withApimesModelRows('claude', listing(), [
+      { id: 'opus', label: 'Opus', protocol: 'chat' }
     ])
-    expect(result.origin !== 'unknown' && result.models[0]?.efforts.length).toBeGreaterThan(0)
+    expect(builtIn.origin !== 'unknown' && builtIn.models[0]?.efforts.length).toBeGreaterThan(0)
   })
 
   it('keeps an unrouted agent on its own listing only while its own login lists it', () => {
