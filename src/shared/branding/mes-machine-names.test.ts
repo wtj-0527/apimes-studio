@@ -6,6 +6,7 @@ import {
   orcaHomeDirName,
   orcaRemoteDirName,
   orcaShareDirName,
+  orcaUserDirName,
   orcaXdgDataDirName
 } from './mes-machine-names'
 
@@ -18,15 +19,14 @@ describe('machine folder names', () => {
     expect(orcaRemoteDirName()).toBe('.apimes-studio-remote')
     expect(orcaShareDirName()).toBe('apimes-studio')
     expect(orcaXdgDataDirName()).toBe('APIMes Studio')
+    expect(orcaUserDirName()).toBe('apimes-studio')
   })
 
   it('stay Orca’s for upstream suites', () => {
     setMesUpstreamTestMode(true)
-    expect([orcaHomeDirName(), orcaRemoteDirName(), orcaShareDirName()]).toEqual([
-      '.orca',
-      '.apimes-studio-remote',
-      'orca'
-    ])
+    expect([orcaHomeDirName(), orcaRemoteDirName(), orcaShareDirName(), orcaUserDirName()]).toEqual(
+      ['.orca', '.apimes-studio-remote', 'orca', 'orca']
+    )
   })
 
   it('escape for a RegExp', () => {

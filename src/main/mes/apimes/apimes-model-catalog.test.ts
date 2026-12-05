@@ -158,6 +158,19 @@ describe('withApimesModelRows', () => {
     models: rowIds.map((id) => ({ id, label: id, isDefault: false, efforts: [] }))
   })
 
+  it('names each model the way Kimi and Qwen Code list their APIMes entries', () => {
+    expect(ids(withApimesModelRows('kimi', listing(), models))).toEqual([
+      'apimes/claude-opus-5-5',
+      'apimes/gpt-6-sol',
+      'apimes/deepseek-v5'
+    ])
+    expect(ids(withApimesModelRows('qwen-code', listing(), models))).toEqual([
+      'claude-opus-5-5(anthropic)',
+      'gpt-6-sol(openai)',
+      'deepseek-v5(openai)'
+    ])
+  })
+
   it('gives every routed agent every APIMes model and nothing of its own', () => {
     for (const agent of ['claude', 'claude-agent-teams', 'codex']) {
       expect(ids(withApimesModelRows(agent, listing('sonnet', 'gpt-5'), models))).toEqual([
@@ -228,11 +241,11 @@ describe('withApimesModelRows', () => {
   })
 
   it('keeps an unrouted agent on its own listing only while its own login lists it', () => {
-    const own = listing('grok-5')
-    expect(withApimesModelRows('grok', own, models)).toBe(own)
+    const own = listing('cursor-auto')
+    expect(withApimesModelRows('cursor', own, models)).toBe(own)
     const signedOut = { ...own, unavailable: { reason: 'notSignedIn' as const } }
-    expect(ids(withApimesModelRows('grok', signedOut, models))).toEqual([])
-    expect(ids(withApimesModelRows('grok', { origin: 'unknown' }, models))).toEqual([])
+    expect(ids(withApimesModelRows('cursor', signedOut, models))).toEqual([])
+    expect(ids(withApimesModelRows('cursor', { origin: 'unknown' }, models))).toEqual([])
   })
 })
 
@@ -250,8 +263,8 @@ describe('withApimesModels', () => {
     ]) {
       expect(ids(answer)).toEqual(['gpt-6-sol'])
     }
-    // Grok is not routed: it keeps its own listing.
-    expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual(['opus', 'haiku'])
+    // Kimi is not routed: it keeps its own listing.
+    expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual(['opus', 'haiku'])
   })
 
   it('leaves a verified-only read the agent has not listed alone', async () => {
@@ -283,7 +296,7 @@ describe('withApimesModels', () => {
     answer = { ...claudeListing(), unavailable: { reason: 'notSignedIn' } }
     expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual([])
     answer = { origin: 'unknown' }
-    expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
+    expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual([])
   })
 
   it('is the upstream service in upstream mode', () => {

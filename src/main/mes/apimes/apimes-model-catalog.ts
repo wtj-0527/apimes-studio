@@ -192,10 +192,10 @@ function effortsFor(
 function apimesModelOption(
   agent: string,
   model: ApimesModel,
-  pickerId: (id: string) => string,
+  pickerId: (id: string, protocol: ApimesProtocol) => string,
   listing: readonly AgentSessionModelOption[]
 ): AgentSessionModelOption {
-  const id = pickerId(model.id)
+  const id = pickerId(model.id, model.protocol)
   const { efforts, defaultEffort } = effortsFor(agent, model, id, listing)
   return {
     id,

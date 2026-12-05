@@ -1,39 +1,29 @@
 // Mes fork layer (see docs/mes/FORK.md and shared/mes/apimes/apimes-agent-routing.ts).
-// Signs in with APIMes (device authorization, RFC 8628 shape), reads Token Plan usage, and writes
-// or removes the APIMes routing in Orca's per-agent launch settings.
+// Signs in with APIMes (device authorization, RFC 8628 shape), reads Token Plan usage, and keeps
+// every agent's APIMes routing (apimes-routing-settings.ts) and model list in step with the key.
 import { hostname } from 'node:os'
 import { net } from 'electron'
-import {
-  agentLaunchSettingsMutationUpdates,
-  projectAgentLaunchSettings,
-  type AgentLaunchSettingsMutation
-} from '../../../shared/agent-launch/choices/agent-launch-settings'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import {
   apimesBaseUrl,
-  CLAUDE_BASE_URL_ENV,
-  CLAUDE_TOKEN_ENV,
-  APIMES_KEY_ENV,
-  apimesKeyHint,
   parseApimesUsage,
   readApimesKey,
-  withApimesCodexArgs,
-  withoutApimesCodexArgs,
   type ApimesDeviceCode,
   type ApimesDevicePoll,
   type ApimesStatus,
   type ApimesUsage
 } from '../../../shared/mes/apimes/apimes-agent-routing'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { currentDeviceOs } from './apimes-device-os'
-import {
-  APIMES_ANTHROPIC_ENV_AGENTS,
-  APIMES_KEY_ENV_AGENTS,
-  apimesEnvRemove as envRemove,
-  apimesEnvSet as envSet
-} from '../../../shared/mes/apimes/apimes-agent-wiring'
 import { parseApimesModels } from './apimes-model-catalog'
-import { refreshPiApimesProvider, removePiApimesProvider } from './apimes-pi-models'
+import { refreshApimesAgentConfigs, removeApimesAgentConfigs } from './apimes-agent-providers'
+import { opencodeApimesConfig, opencodeApimesEnvSet } from './apimes-opencode-config'
+import { openclaudeModelEnvSet } from './apimes-openclaude-model'
+import {
+  applyMutations,
+  connectApimes,
+  disconnectApimes,
+  type ApimesSettingsStore
+} from './apimes-routing-settings'
 
 const DEVICE_CODE_PATH = '/api/v1/public/tokenplan/device/code'
 const DEVICE_TOKEN_PATH = '/api/v1/public/tokenplan/device/token'
@@ -42,106 +32,13 @@ const USAGE_PATH = '/v1/usage'
 const MODELS_PATH = '/v1/models'
 const REQUEST_TIMEOUT_MS = 20_000
 
-export type ApimesSettingsStore = {
-  getSettings: () => GlobalSettings
-  updateSettings: (
-    updates: Partial<GlobalSettings>,
-    options?: { notifyListeners?: boolean }
-  ) => GlobalSettings
-}
-
 export { apimesBaseUrl }
-
-export function apimesStatus(settings: GlobalSettings, baseUrl = apimesBaseUrl()): ApimesStatus {
-  const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', settings), baseUrl)
-  const codexArgs = currentUserArgs(settings, 'codex')
-  return {
-    connected: key !== null,
-    baseUrl,
-    keyHint: key ? apimesKeyHint(key) : null,
-    codexRouted: codexArgs !== withoutApimesCodexArgs(codexArgs)
-  }
-}
-
-function currentUserArgs(settings: GlobalSettings, agent: 'codex'): string {
-  const projected = projectAgentLaunchSettings(settings, process.platform)
-  return (
-    projected.agentChoices?.userArgs[agent] ??
-    projected.agentPermission?.userArgs[agent] ??
-    projected.agentDefaultArgs[agent] ??
-    ''
-  )
-}
-
-/** The mutation Orca's own Arguments field would send on this host for the user's text. */
-function userArgsMutation(settings: GlobalSettings, value: string): AgentLaunchSettingsMutation {
-  const projected = projectAgentLaunchSettings(settings, process.platform)
-  if (projected.agentChoices) {
-    return { type: 'launch-choices', agent: 'codex', userArgs: value }
-  }
-  if (projected.agentPermission) {
-    return { type: 'user-arguments', agent: 'codex', value }
-  }
-  return { type: 'arguments', agent: 'codex', value }
-}
-
-function applyMutations(
-  store: ApimesSettingsStore,
-  mutations: (settings: GlobalSettings) => AgentLaunchSettingsMutation[]
-): GlobalSettings {
-  for (const mutation of mutations(store.getSettings())) {
-    store.updateSettings(
-      agentLaunchSettingsMutationUpdates(store.getSettings(), mutation, process.platform),
-      { notifyListeners: true }
-    )
-  }
-  return store.getSettings()
-}
-
-/** Routes the wired agents (apimes-agent-wiring.ts) through APIMes with `apiKey`. */
-export function connectApimes(
-  store: ApimesSettingsStore,
-  apiKey: string,
-  baseUrl = apimesBaseUrl()
-): ApimesStatus {
-  const key = apiKey.trim()
-  if (!key) {
-    throw new Error('The APIMes key is empty.')
-  }
-  const settings = applyMutations(store, (current) => [
-    ...APIMES_ANTHROPIC_ENV_AGENTS.flatMap((agent) => [
-      envSet(agent, CLAUDE_BASE_URL_ENV, baseUrl),
-      envSet(agent, CLAUDE_TOKEN_ENV, key)
-    ]),
-    { type: 'environment-set', agent: 'codex', name: APIMES_KEY_ENV, value: key },
-    { type: 'environment-set', agent: 'pi', name: APIMES_KEY_ENV, value: key },
-    userArgsMutation(current, withApimesCodexArgs(currentUserArgs(current, 'codex'), baseUrl))
-  ])
-  return apimesStatus(settings, baseUrl)
-}
-
-/** Removes the APIMes routing and key; the user's own launch settings stay as they were. */
-export function disconnectApimes(
-  store: ApimesSettingsStore,
-  baseUrl = apimesBaseUrl()
-): ApimesStatus {
-  const settings = applyMutations(store, (current) => {
-    const routed = (agent: string) =>
-      readApimesKey(resolveTuiAgentLaunchEnv(agent, current), baseUrl) !== null
-    const keyed = (agent: string) => APIMES_KEY_ENV in resolveTuiAgentLaunchEnv(agent, current)
-    const codexArgs = currentUserArgs(current, 'codex')
-    const ownCodexArgs = withoutApimesCodexArgs(codexArgs)
-    return [
-      ...APIMES_ANTHROPIC_ENV_AGENTS.filter(routed).flatMap((agent) => [
-        envRemove(agent, CLAUDE_BASE_URL_ENV),
-        envRemove(agent, CLAUDE_TOKEN_ENV)
-      ]),
-      ...APIMES_KEY_ENV_AGENTS.filter(keyed).map((agent) => envRemove(agent, APIMES_KEY_ENV)),
-      ...(ownCodexArgs !== codexArgs ? [userArgsMutation(current, ownCodexArgs)] : [])
-    ]
-  })
-  return apimesStatus(settings, baseUrl)
-}
+export {
+  apimesStatus,
+  connectApimes,
+  disconnectApimes,
+  type ApimesSettingsStore
+} from './apimes-routing-settings'
 
 async function request(
   url: string,
@@ -247,7 +144,7 @@ export async function pollApimesDeviceLogin(
       throw new Error('APIMes approved the sign-in but returned no key.')
     }
     const connected = connectApimes(store, key, baseUrl)
-    await refreshPiApimesProvider(baseUrl, modelsLoader(key, baseUrl))
+    await refreshAgentModels(store, key, baseUrl)
     return { state: 'approved', status: connected }
   }
   switch (record.error) {
@@ -288,7 +185,7 @@ export async function readApimesUsage(
   const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', store.getSettings()), baseUrl)
   const usage = key ? await fetchUsage(key, baseUrl) : null
   if (key) {
-    void refreshPiApimesProvider(baseUrl, modelsLoader(key, baseUrl), { throttled: true })
+    void refreshAgentModels(store, key, baseUrl, true)
   }
   return usage
 }
@@ -300,6 +197,23 @@ const modelsLoader = (key: string, baseUrl: string) => async () => {
   return status >= 200 && status < 300 ? parseApimesModels(body) : null
 }
 
+/** Puts the key's models in every agent's APIMes config: the config files, OpenCode's inline
+ *  config in its launch environment, and OpenClaude's model. */
+async function refreshAgentModels(
+  store: ApimesSettingsStore,
+  key: string,
+  baseUrl: string,
+  throttled = false
+): Promise<void> {
+  const models = await refreshApimesAgentConfigs(baseUrl, modelsLoader(key, baseUrl), { throttled })
+  if (models) {
+    applyMutations(store, (settings) => [
+      ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
+      ...openclaudeModelEnvSet(settings, models)
+    ])
+  }
+}
+
 /** Connects a pasted key after APIMes confirms it. */
 export async function connectApimesWithKey(
   store: ApimesSettingsStore,
@@ -308,7 +222,7 @@ export async function connectApimesWithKey(
 ): Promise<ApimesStatus> {
   await fetchUsage(apiKey.trim(), baseUrl)
   const connected = connectApimes(store, apiKey, baseUrl)
-  await refreshPiApimesProvider(baseUrl, modelsLoader(apiKey.trim(), baseUrl))
+  await refreshAgentModels(store, apiKey.trim(), baseUrl)
   return connected
 }
 
@@ -329,8 +243,6 @@ export async function signOutApimes(
       headers: { authorization: `Bearer ${key}` }
     }).catch(() => undefined)
   }
-  await removePiApimesProvider().catch((error: unknown) => {
-    console.warn('[apimes] Pi models still list APIMes:', error)
-  })
+  await removeApimesAgentConfigs()
   return disconnectApimes(store, baseUrl)
 }

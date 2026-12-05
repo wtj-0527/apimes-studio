@@ -9,6 +9,11 @@ export function orcaHomeDirName(): string {
   return isMesForkActive() ? '.apimes-studio' : '.orca'
 }
 
+/** `~/<name>`: the visible folder holding new workspaces and projects (`~/<name>/workspaces`). */
+export function orcaUserDirName(): string {
+  return isMesForkActive() ? 'apimes-studio' : 'orca'
+}
+
 /** `~/<name>` on SSH hosts: the relay and the managed server. */
 export function orcaRemoteDirName(): string {
   return isMesForkActive() ? '.apimes-studio-remote' : '.apimes-studio-remote'

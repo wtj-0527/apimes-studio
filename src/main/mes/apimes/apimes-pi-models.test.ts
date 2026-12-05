@@ -1,11 +1,10 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   piApimesProvider,
   piModelsPath,
-  refreshPiApimesProvider,
   removePiApimesProvider,
   writePiApimesProvider
 } from './apimes-pi-models'
@@ -74,27 +73,5 @@ describe('Pi models.json', () => {
     await writeFile(path, '[1]')
     await expect(writePiApimesProvider(BASE, MODELS, path)).rejects.toThrow('not a JSON object')
     expect(await readFile(path, 'utf8')).toBe('[1]')
-  })
-
-  it("refreshes from the key's list, throttled for the usage poll, never throwing", async () => {
-    const path = join(dir, 'models.json')
-    const load = vi.fn(async () => MODELS.slice(0, 1))
-    await refreshPiApimesProvider(BASE, load, { path })
-    await refreshPiApimesProvider(BASE, load, { path, throttled: true })
-    expect(load).toHaveBeenCalledTimes(1)
-    const written = JSON.parse(await readFile(path, 'utf8'))
-    expect(written.providers.apimes.models.map((m: { id: string }) => m.id)).toEqual([
-      'claude-opus-5-5'
-    ])
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await refreshPiApimesProvider(
-      BASE,
-      async () => {
-        throw new Error('offline')
-      },
-      { path }
-    )
-    expect(warn).toHaveBeenCalled()
-    warn.mockRestore()
   })
 })
