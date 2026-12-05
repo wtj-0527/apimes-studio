@@ -3,15 +3,16 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { hostWindowEvent } from './host-window-event'
+import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
 
 /** A host's MCP server list changed (another window, a phone or the CLI edited it), so its pages re-read. */
-const mcpServersChanged = hostWindowEvent('orca:mcp-servers-changed')
+const mcpServersChanged = hostWindowEvent(`${orcaIdPrefix()}mcp-servers-changed`)
 
 export const emitMcpServersChangedWindowEvent = mcpServersChanged.emit
 export const onMcpServersChanged = mcpServersChanged.on
 
-const STALE_SESSIONS_EVENT = 'orca:mcp-stale-sessions-restarted'
-const STALE_SESSIONS_CHANNEL = 'orca:mcp-stale-sessions-restarted'
+const STALE_SESSIONS_EVENT = `${orcaIdPrefix()}mcp-stale-sessions-restarted`
+const STALE_SESSIONS_CHANNEL = `${orcaIdPrefix()}mcp-stale-sessions-restarted`
 const mcpStaleSessionsRestarted = hostWindowEvent(STALE_SESSIONS_EVENT)
 
 let staleSessionsChannel: BroadcastChannel | null | undefined

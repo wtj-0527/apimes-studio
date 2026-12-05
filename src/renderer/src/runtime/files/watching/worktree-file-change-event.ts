@@ -1,6 +1,10 @@
 import type { FsChangedPayload } from '../../../../../shared/file-watch/filesystem-change-event'
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 
-export const ORCA_WORKTREE_FILE_CHANGE_EVENT = 'orca:worktree-file-change'
+// Mes fork layer: APIMes Studio's own event name (mes-machine-names.ts); both are typed below.
+export const ORCA_WORKTREE_FILE_CHANGE_EVENT = isMesForkActive()
+  ? 'apimes:worktree-file-change'
+  : 'orca:worktree-file-change'
 
 export type WorktreeFileChangeEventDetail = {
   payload: FsChangedPayload
@@ -11,6 +15,7 @@ declare global {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- WindowEventMap requires declaration merging.
   interface WindowEventMap {
     'orca:worktree-file-change': CustomEvent<WorktreeFileChangeEventDetail>
+    'apimes:worktree-file-change': CustomEvent<WorktreeFileChangeEventDetail>
   }
 }
 

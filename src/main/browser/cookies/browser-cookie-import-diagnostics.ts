@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 // Keep import diagnostics in userData, away from shared temporary directories.
 let _diagLog: string | null = null
@@ -10,7 +11,7 @@ export function getDiagLogPath(): string {
     try {
       _diagLog = join(app.getPath('userData'), 'cookie-import-diag.log')
     } catch {
-      _diagLog = join(tmpdir(), 'orca-cookie-import-diag.log')
+      _diagLog = join(tmpdir(), `${orcaNamePrefix()}cookie-import-diag.log`)
     }
   }
   return _diagLog

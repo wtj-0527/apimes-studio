@@ -19,6 +19,7 @@ import {
   PINNED_NODE_GLIBC_FLOOR
 } from '../../managed-server/install/pinned-runtime-host-target'
 import type { WslSpec } from './wsl-runner'
+import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
 
 const downloads = new Map<string, Promise<string>>()
 const DOWNLOAD_TIMEOUT_MS = 180_000
@@ -49,7 +50,7 @@ export async function ensureWslPinnedRuntime(
     throw new Error('WSL did not provide an absolute home directory.')
   }
   const host = getRemoteHostPlatform(arch === 'x86_64' ? 'linux-x64' : 'linux-arm64')
-  const runtimeDir = nodeRuntimeStoreDir(host, `${home}/.cache/orca`, target)
+  const runtimeDir = nodeRuntimeStoreDir(host, `${home}/.cache/${orcaShareDirName()}`, target)
   const executable = posixNodeRuntimeExecutable(host, runtimeDir)
   const probe = await run({
     script: probeRemoteNodeRuntimeCommand(host, runtimeDir, target),

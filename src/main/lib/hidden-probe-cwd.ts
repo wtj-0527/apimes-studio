@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { isRootLikePath } from '../providers/working-directory/path-safety'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 // Folder names predate the generic probe naming; keep them so existing dirs are reused.
 const HIDDEN_PROBE_CWD_DIR = 'rate-limit-pty-cwd'
@@ -27,7 +28,7 @@ function resolveUserDataRoot(userDataPath?: string | null): string {
   if (root && !isRootLikePath(root)) {
     return root
   }
-  return join(tmpdir(), 'orca-rate-limit-pty')
+  return join(tmpdir(), `${orcaNamePrefix()}rate-limit-pty`)
 }
 
 function targetHiddenProbeCwd(options?: { userDataPath?: string | null }): string {

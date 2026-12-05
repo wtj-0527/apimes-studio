@@ -228,6 +228,10 @@ jobs:
       - name: Add the x64 Rust target
         run: rustup target add x86_64-apple-darwin
 
+      # Helper apps, their executables and bundle ids get APIMes Studio names (docs/mes/FORK.md).
+      - name: Rename macOS helper apps
+        run: node config/scripts/release/apimes-helper-rebrand.mjs
+
       - name: Build app
         run: pnpm run build:release
 

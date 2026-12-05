@@ -1,7 +1,8 @@
 import type { EmulatorStreamInfo } from '@/components/emulator-pane/session/emulator-pane-types'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
-export const EMULATOR_MANUAL_LAUNCH_STARTED_EVENT = 'orca:emulator-launch-started'
-export const EMULATOR_MANUAL_LAUNCH_FAILED_EVENT = 'orca:emulator-launch-failed'
+export const EMULATOR_MANUAL_LAUNCH_STARTED_EVENT = `${orcaIdPrefix()}emulator-launch-started`
+export const EMULATOR_MANUAL_LAUNCH_FAILED_EVENT = `${orcaIdPrefix()}emulator-launch-failed`
 
 const manualLaunchesByWorktree = new Set<string>()
 type PrelaunchedSimulatorSession = {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { isAbsolute, join as pathJoin } from 'node:path'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { SshResolvedConfig } from '../config/ssh-g-config-resolution'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 export type SystemSshResolvedConfig = Pick<
   SshResolvedConfig,
@@ -89,7 +90,7 @@ function getControlSocketDirectoryCandidates(uid: number): string[] {
   if (xdgRuntimeDir && isAbsolute(xdgRuntimeDir)) {
     candidates.push(pathJoin(xdgRuntimeDir, 'orca-ssh'))
   }
-  candidates.push(pathJoin(tmpdir(), `orca-ssh-${uid}`))
+  candidates.push(pathJoin(tmpdir(), `${orcaNamePrefix()}ssh-${uid}`))
   return candidates
 }
 

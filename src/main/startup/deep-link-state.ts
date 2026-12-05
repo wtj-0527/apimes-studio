@@ -14,6 +14,7 @@ import {
 } from '../../shared/skills/sharing/skill-share-link'
 import { formatConnectorLinkDeepLink, parseConnectorLinkDeepLink } from './connector-link-deep-link'
 import { PendingDeepLinkState } from './open-routing/skill-share-deep-link-state'
+import { orcaUrlScheme } from '../../shared/branding/mes-machine-names'
 
 export type DeepLink =
   | { kind: 'skill-share'; shareId: string }
@@ -133,11 +134,11 @@ export class DeepLinkState {
     const accessRequest = this.consumeAccessRequest()
     const botShareId = this.consumeBotShare()
     return [
-      ...(shareId ? [`orca://skills/share/${shareId}`] : []),
+      ...(shareId ? [`${orcaUrlScheme()}://skills/share/${shareId}`] : []),
       ...(bot ? [formatBotDeepLink(bot)] : []),
       ...connectorLinks.map(formatConnectorLinkDeepLink),
       ...(accessRequest ? [formatBotAccessRequestDeepLink(accessRequest)] : []),
-      ...(botShareId ? [`orca://bots/share/${botShareId}`] : [])
+      ...(botShareId ? [`${orcaUrlScheme()}://bots/share/${botShareId}`] : [])
     ]
   }
 }

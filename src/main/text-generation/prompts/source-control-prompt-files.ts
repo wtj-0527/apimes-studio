@@ -7,6 +7,7 @@ import { getUtf8ChunkEndIndex } from '../../../shared/text/utf8-byte-limits'
 import { encodePosixPrintfRecords } from '../../../shared/shell/launch/posix-printf-encoding'
 import { toWindowsWslUncPath } from '../../../shared/file-access/wsl-paths'
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 // Reserve the transport signature under the native text attachment cap.
 const PAYLOAD_BYTES = 5 * 1024 * 1024 - 3
@@ -92,7 +93,7 @@ export function stageLocalPromptFiles<T extends GenerationArgument>(
   if (!files.length && !plan.promptFile) {
     return plan
   }
-  const directory = mkdtempSync(join(tmpdir(), 'orca-generation-'))
+  const directory = mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}generation-`))
   own(directory)
   for (const file of files) {
     writeFileSync(join(directory, file.name), policyContent(file, directory), { mode: 0o600 })

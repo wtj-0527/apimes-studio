@@ -1,8 +1,7 @@
 import { conversationNameTaskPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { ownTempPath } from '../../mes/mes-machine-paths'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type { StructuredAgentSessionAdapter } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ProviderAcquisitionStarts } from '../../provider-process/provider-acquisition-starts'
@@ -132,7 +131,7 @@ export class AcpTextTasks {
       if (!launch) {
         return null
       }
-      cwd = await mkdtemp(join(tmpdir(), 'orca-chat-name-'))
+      cwd = await mkdtemp(ownTempPath('chat-name-'))
       if (spec.agent === 'grok') {
         cwd = await realpath(cwd)
       }

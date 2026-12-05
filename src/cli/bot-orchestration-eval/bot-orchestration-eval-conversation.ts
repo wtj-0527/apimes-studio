@@ -34,6 +34,7 @@ import {
   evalWorkStorePath,
   seedEvalWork
 } from './bot-orchestration-eval-work'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 export type EvalTurn = {
   message: string
@@ -127,7 +128,7 @@ export async function runBotThread(input: {
 }): Promise<EvalThreadOutcome> {
   const botName = input.botName ?? EVAL_BOT.name
   // The automation benchmark's home prefix, so agentSessionFolder accepts it.
-  const home = await realpath(await mkdtemp(join(tmpdir(), 'orca-bot-eval-home-')))
+  const home = await realpath(await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}bot-eval-home-`)))
   try {
     await mkdir(evalFolder(home))
     await writeFile(join(home, 'SOUL.md'), input.soul ?? '')

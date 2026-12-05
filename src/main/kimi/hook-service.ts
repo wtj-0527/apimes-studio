@@ -42,6 +42,7 @@ import {
   readManagedKimiHookEvents,
   removeManagedKimiHooks
 } from './kimi-hook-config-toml'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 // Honor the same KIMI_CODE_HOME as the CLI and session scanner.
 function getKimiHome(): string {
@@ -248,7 +249,7 @@ export class KimiHookService {
     const remoteConfigPath = pathPosix.join(remoteHome, '.kimi-code', 'config.toml')
     const remoteScriptPath = pathPosix.join(
       remoteHome,
-      '.orca',
+      orcaHomeDirName(),
       'agent-hooks',
       POSIX_SCRIPT_FILE_NAME
     )

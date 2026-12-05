@@ -12,6 +12,7 @@ import { databaseSameSite, deriveUrl, type ValidatedCookie } from './browser-coo
 import type { DetectedBrowser } from './browser-cookie-source-profiles'
 import { diag } from '../browser-cookie-import-diagnostics'
 import { isMacPrivacyDenial } from './browser-cookie-macos-privacy-denial'
+import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
 
 export async function importCookiesFromFirefox(
   browser: DetectedBrowser,
@@ -20,7 +21,7 @@ export async function importCookiesFromFirefox(
 ): Promise<BrowserCookieImportResult> {
   diag(`importCookiesFromFirefox: partition="${targetPartition}"`)
 
-  const tmpDir = mkdtempSync(join(tmpdir(), 'orca-cookie-import-'))
+  const tmpDir = mkdtempSync(join(tmpdir(), `${orcaNamePrefix()}cookie-import-`))
   const tmpCookiesPath = join(tmpDir, 'cookies.sqlite')
 
   try {

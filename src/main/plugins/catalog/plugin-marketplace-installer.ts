@@ -1,6 +1,6 @@
 import type { PluginBlockNotice } from '../../../shared/plugins/catalog/plugin-kill-list'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { ownTempPath, tmpdir } from '../../mes/mes-machine-paths'
 import { join } from 'node:path'
 import type { PluginManifest } from '../../../shared/plugins/manifest/plugin-manifest'
 import type { PluginHostImages } from '../../../shared/plugins/images/plugin-image-url'
@@ -95,7 +95,7 @@ export class PluginMarketplaceInstaller {
     if (incompatible) {
       throw new Error(incompatible)
     }
-    const stagingDirectory = await mkdtemp(join(tmpdir(), 'orca-plugin-marketplace-preview-'))
+    const stagingDirectory = await mkdtemp(ownTempPath('plugin-marketplace-preview-'))
     try {
       const [
         { checkoutPluginGitSource },

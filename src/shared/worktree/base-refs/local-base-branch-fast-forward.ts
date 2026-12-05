@@ -6,6 +6,7 @@ import type {
   LocalBaseBranchLocalOnlyCommits,
   LocalBaseRefRefreshResult
 } from './base-ref-drift-types'
+import { orcaIdPrefix } from '../../branding/mes-machine-names'
 
 type BranchUse = { reserved: boolean; ownerPath?: string; sharedCheckout?: true }
 
@@ -169,7 +170,7 @@ export async function fastForwardLocalBaseBranch(
       git.updateRefUnlessInUse(repoPath, fullRef, [
         'update-ref',
         '-m',
-        `orca: fast-forward to ${remoteTrackingRef}`,
+        `${orcaIdPrefix()} fast-forward to ${remoteTrackingRef}`,
         fullRef,
         remoteOid,
         localOid

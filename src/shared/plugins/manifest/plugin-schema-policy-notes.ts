@@ -5,6 +5,7 @@ import {
   PLUGIN_PLANNED_CONTRIBUTION_POINTS,
   PLUGIN_RESERVED_CONTRIBUTION_POINTS
 } from '../contributions/plugin-contribution-points'
+import { orcaUrlScheme } from '../../branding/mes-machine-names'
 
 const reservedKeys = Object.keys(PLUGIN_RESERVED_CONTRIBUTION_POINTS).map((key, index) =>
   index === 0 ? `\`contributes.${key}\`` : `\`${key}\``
@@ -78,12 +79,12 @@ export const PLUGIN_CATALOG_POLICY_NOTES: readonly string[] = [
   "An install link opens Orca at a plugin's page in Settings → Plugins. It never installs: the user reads the page and presses Install, and the usual review applies. If plugins are off, the page waits behind **Turn on plugins**.",
   '',
   '```text',
-  'orca://plugins/<publisher>.<id>?catalog=<official | community | catalog Git URL>',
+  `${orcaUrlScheme()}://plugins/<publisher>.<id>?catalog=<official | community | catalog Git URL>`,
   '```',
   '',
   "- `catalog` defaults to `official`. `community` is Orca's community catalog. Any other value must be an HTTPS or SSH Git URL of at most 512 characters, read at its `main` branch, without a password or token. Orca asks **Add catalog …?** before fetching a catalog the user hasn't added, and that includes `community`.",
   "- Reserved publishers (above) are accepted only with the official catalog. A link longer than 2048 characters, with another query parameter, or with an id that isn't `<publisher>.<id>` shows a short error and does nothing else. Repeats of the same link within a few seconds are ignored.",
-  '- Browsers and README viewers often block custom schemes, so link to the directory page instead. It opens the `orca://` link and shows install steps when Orca is missing: `https://orca.dev/plugins/<publisher>.<id>?catalog=<same value>`.',
+  `- Browsers and README viewers often block custom schemes, so link to the directory page instead. It opens the \`${orcaUrlScheme()}://\` link and shows install steps when Orca is missing: \`https://orca.dev/plugins/<publisher>.<id>?catalog=<same value>\`.`,
   '',
   'For a README:',
   '',

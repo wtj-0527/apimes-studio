@@ -1,3 +1,4 @@
+import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
 export type ZoomTargetType = 'ui' | 'editor' | 'terminal'
 
 export type ZoomLevelChangedEventDetail = {
@@ -5,7 +6,7 @@ export type ZoomLevelChangedEventDetail = {
   percent: number
 }
 
-export const ZOOM_LEVEL_CHANGED_EVENT = 'orca:zoom-level-changed'
+export const ZOOM_LEVEL_CHANGED_EVENT = `${orcaIdPrefix()}zoom-level-changed`
 
 export function dispatchZoomLevelChanged(type: ZoomTargetType, percent: number): void {
   window.dispatchEvent(

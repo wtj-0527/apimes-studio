@@ -1,4 +1,5 @@
-export const ORCA_TERMINAL_COMMAND_FINISHED_EVENT = 'orca:terminal-command-finished'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+export const ORCA_TERMINAL_COMMAND_FINISHED_EVENT = `${orcaIdPrefix()}terminal-command-finished`
 
 export type TerminalCommandFinishedEventDetail = {
   worktreeId: string

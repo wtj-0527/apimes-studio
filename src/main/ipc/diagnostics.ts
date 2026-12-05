@@ -20,6 +20,7 @@ import {
   resolveDiagnosticOrcaChannel,
   resolveDiagnosticTokenEndpoint
 } from '../observability/diagnostic-upload-endpoint'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 export type DiagnosticsBundlePreview = Omit<CollectedBundle, 'payload'>
 type UploadBundleIpcResult = UploadBundleResult | { canceled: true }
@@ -147,7 +148,7 @@ function getPreviewDirectory(): string {
   } catch {
     base = tmpdir()
   }
-  return join(base, 'orca-diagnostic-bundle-previews')
+  return join(base, `${orcaNamePrefix()}diagnostic-bundle-previews`)
 }
 
 function writeBundlePreviewFile(bundle: CollectedBundle): string {

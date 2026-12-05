@@ -4,6 +4,7 @@ import {
   rememberPrelaunchedSimulatorSession
 } from '@/lib/simulator/launch/simulator-launch-coordination'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 export function registerContentCreationIpcBridge(
   unsubs: (() => void)[],
@@ -26,7 +27,7 @@ export function registerContentCreationIpcBridge(
       // A watcher can find an already-mounted simulator; publish stream info without reattaching it.
       window.setTimeout(() => {
         window.dispatchEvent(
-          new CustomEvent('orca:emulator-auto-attach', {
+          new CustomEvent(`${orcaIdPrefix()}emulator-auto-attach`, {
             detail: { worktreeId, info }
           })
         )

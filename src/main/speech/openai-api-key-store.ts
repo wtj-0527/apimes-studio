@@ -12,6 +12,7 @@ import {
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 type StoredOpenAiKey = {
   encryptedKeyBase64: string
@@ -21,7 +22,7 @@ const OPENAI_SPEECH_TOKEN_FILE = 'openai-speech-token.enc'
 let cachedOpenAiSpeechApiKey: string | null = null
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return join(homedir(), orcaHomeDirName())
 }
 
 async function ensureOrcaDir(): Promise<void> {

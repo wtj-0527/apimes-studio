@@ -8,6 +8,7 @@ import {
   ensureOwnedTempStagingRoot,
   getOwnedTempStagingRoot
 } from '../../filesystem/owned-temp-staging-root'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 const claims = new Map<string, object>()
 const publications = new Map<string, Promise<void>>()
@@ -28,7 +29,7 @@ const SNAPSHOT_SWEEP_INTERVAL_MS = 60 * 60 * 1000
 
 export function agentSessionContextSnapshotRoot(stateDirectory: string): string {
   const profile = createHash('sha256').update(resolve(stateDirectory)).digest('hex').slice(0, 16)
-  return getOwnedTempStagingRoot(tmpdir(), `orca-handoff-${profile}`)
+  return getOwnedTempStagingRoot(tmpdir(), `${orcaNamePrefix()}handoff-${profile}`)
 }
 
 /** One snapshot per chat, replaced on each hand-off and swept by age and folder size. Parts stream to disk in order. */

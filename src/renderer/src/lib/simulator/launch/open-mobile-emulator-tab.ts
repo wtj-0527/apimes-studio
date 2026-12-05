@@ -25,6 +25,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/ex
 import { emulatorRuntimeTarget } from '../runtime/emulator-runtime-target'
 import { attachEmulatorOnRuntime } from '../runtime/emulator-runtime-attach'
 import type { EmulatorStreamInfo } from '@/components/emulator-pane/session/emulator-pane-types'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 type OpenMobileEmulatorTabOptions = {
   targetGroupId?: string
@@ -42,7 +43,7 @@ function dispatchPrelaunchedSession(worktreeId: string, info: EmulatorStreamInfo
   }
   window.setTimeout(() => {
     window.dispatchEvent(
-      new CustomEvent('orca:emulator-auto-attach', {
+      new CustomEvent(`${orcaIdPrefix()}emulator-auto-attach`, {
         detail: { worktreeId, info }
       })
     )

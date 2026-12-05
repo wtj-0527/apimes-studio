@@ -1,8 +1,9 @@
 import { isEventTargetInsideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
 export type ViewerZoomDirection = 'in' | 'out' | 'reset'
 
-const VIEWER_ZOOM_REQUEST_EVENT = 'orca:viewer-zoom-request'
+const VIEWER_ZOOM_REQUEST_EVENT = `${orcaIdPrefix()}viewer-zoom-request`
 const OPEN_DIALOG_SELECTOR =
   '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
 

@@ -1,6 +1,7 @@
 import { shell } from 'electron'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
-const MACOS_PACKAGED_BUNDLE_ID = 'com.stablyai.orca'
+const MACOS_PACKAGED_BUNDLE_ID = packagedProductIdentity().bundleId
 const MACOS_NOTIFICATION_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.Notifications-Settings.extension'
 

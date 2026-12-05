@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { copyFileWithWindowsRetry } from '../../../../shared/file-write/windows-retry-file-operations'
+import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
 
 const SNAPSHOT_ATTEMPTS = 5
 
@@ -119,7 +120,9 @@ export function createChromiumCookieSnapshot(
   sourcePath: string,
   options: ChromiumCookieSnapshotOptions = {}
 ): ChromiumCookieSnapshot {
-  const snapshotDir = mkdtempSync(join(options.tempRoot ?? tmpdir(), 'orca-cookie-import-'))
+  const snapshotDir = mkdtempSync(
+    join(options.tempRoot ?? tmpdir(), `${orcaNamePrefix()}cookie-import-`)
+  )
   const databasePath = join(snapshotDir, options.fileName ?? 'Cookies')
   let keepSnapshot = false
 

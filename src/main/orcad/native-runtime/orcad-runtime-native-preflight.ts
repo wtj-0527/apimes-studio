@@ -19,6 +19,7 @@ import {
   readWindowsProcessIdentityTableFresh
 } from '../../windows/windows-process-table'
 import { WindowsProcessTableTimeoutError } from '../../windows/windows-process-table-timeout-error'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 // Antivirus and cold arm64 conpty startup can exceed the steady-state budget.
 const WINDOWS_FIRST_PTY_PROBE_TIMEOUT_MS = 15_000
@@ -39,7 +40,7 @@ export async function preflightOrcadNativeRuntime(
   }
   // Ensure the async Rust sidecar probe settles before the first watcher subscribe.
   const rustSidecar = await awaitRustSidecarProbe()
-  const directory = await mkdtemp(join(tmpdir(), 'orca-native-ready-'))
+  const directory = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}native-ready-`))
   const supervisor = new WatcherProcessSupervisor({
     ...(rustSidecar
       ? {}

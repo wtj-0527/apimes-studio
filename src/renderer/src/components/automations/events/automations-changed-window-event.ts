@@ -1,7 +1,8 @@
 /** Fan out authority changes within the renderer without coupling every publisher to the Automations page. */
 import type { AutomationsChangedPayload } from '../../../../../shared/remote-runtime/session-graph/runtime-client-events'
+import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
 
-export const AUTOMATIONS_CHANGED_EVENT = 'orca:automations-changed'
+export const AUTOMATIONS_CHANGED_EVENT = `${orcaIdPrefix()}automations-changed`
 
 /** `environmentId` names the runtime authority that published; absent means desktop. */
 export type AutomationsChangedWindowDetail = AutomationsChangedPayload & {

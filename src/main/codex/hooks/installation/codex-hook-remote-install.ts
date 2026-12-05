@@ -27,6 +27,7 @@ import {
   wrapReadablePosixHookCommand
 } from '../definitions/codex-hook-definition'
 import { getManagedScript } from '../definitions/codex-hook-script'
+import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
 
 export async function installCodexHooksRemote(
   sftp: SFTPWrapper,
@@ -40,8 +41,8 @@ export async function installCodexHooksRemote(
   // WSL must match runtime script paths/commands to avoid trust-key races; SSH uses guest-home scripts.
   const redirectedCodexHome = options?.codexHomeDir?.replace(/\/$/, '')
   const remoteScriptPath = redirectedCodexHome
-    ? `${redirectedCodexHome}/.orca/agent-hooks/codex-hook.sh`
-    : `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/codex-hook.sh`
+    ? `${redirectedCodexHome}/${orcaHomeDirName()}/agent-hooks/codex-hook.sh`
+    : `${remoteHome.replace(/\/$/, '')}/${orcaHomeDirName()}/agent-hooks/codex-hook.sh`
   try {
     const config = await readHooksJsonRemote(sftp, remoteConfigPath)
     if (!config) {

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { splitSlackHtmlReply } from '../../shared/connectors/slack-html-reply'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import type { LocalFile } from '../slack/slack-action-files'
+import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 
 /** A page's file name from its title, never one an earlier page in the reply took. */
 function htmlFileName(document: string, taken: Set<string>): string {
@@ -46,7 +47,7 @@ async function stagePages(
   documents: string[],
   stage: (files: LocalFile[]) => Promise<string[]>
 ): Promise<string[]> {
-  const dir = await mkdtemp(join(tmpdir(), 'orca-reply-html-'))
+  const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}reply-html-`))
   try {
     const files: LocalFile[] = []
     const taken = new Set<string>()

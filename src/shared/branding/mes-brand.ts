@@ -10,10 +10,21 @@ export const MES_PRODUCT_NAME = 'APIMes Studio'
 const UPSTREAM_BRAND = /\bOrca\b/g
 
 /** Replaces the upstream product name in user-facing copy. */
+// Folder names in copy (`~/.orca-remote`, `~/.orca`) follow mes-machine-names.ts.
+const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
+  [/~\/\.orca-remote\b/g, '~/.apimes-studio-remote'],
+  [/(~\/|%USERPROFILE%\\)\.orca(?![\w-])/g, '$1.apimes-studio'],
+  [/\borca:\/\//g, 'apimes-studio://']
+]
+
 export function applyMesBrand(text: string): string {
-  return text.includes('Orca') && isMesForkActive()
-    ? text.replace(UPSTREAM_BRAND, MES_PRODUCT_NAME)
-    : text
+  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\//.test(text)) {
+    return text
+  }
+  return UPSTREAM_HOME_DIRS.reduce(
+    (copy, [pattern, name]) => copy.replace(pattern, name),
+    text.replace(UPSTREAM_BRAND, MES_PRODUCT_NAME)
+  )
 }
 
 /** i18next post-processor: every translated string (t(), <Trans>, fallbacks) passes through it. */

@@ -2,6 +2,7 @@ import { access, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from './serve-bundle-coordination'
+import { escapeForRegExp, orcaNamePrefix } from '../../branding/mes-machine-names'
 
 /** One `orca serve service install` unit; profiles other than the default carry a hash suffix. */
 export type InstalledServeServiceUnit = {
@@ -59,13 +60,17 @@ export async function listInstalledServeServiceUnits(
   }
   if (platform === 'linux') {
     const dir = systemdDir(homeDir)
-    return (await listNames(dir, (file) => /^orca-serve(-[0-9a-f]{8})?\.service$/.test(file))).map(
-      (file): InstalledServeServiceUnit => ({
-        manager: 'systemd',
-        name: file,
-        unitPath: join(dir, file)
-      })
-    )
+    return (
+      await listNames(dir, (file) =>
+        new RegExp(`^${escapeForRegExp(orcaNamePrefix())}serve(-[0-9a-f]{8})?\\.service$`).test(
+          file
+        )
+      )
+    ).map((file): InstalledServeServiceUnit => ({
+      manager: 'systemd',
+      name: file,
+      unitPath: join(dir, file)
+    }))
   }
   return []
 }

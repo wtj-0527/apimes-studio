@@ -1,6 +1,7 @@
 import { recordRendererCrashBreadcrumb } from '@/diagnostics/crash-reporting/crash-breadcrumb-recorder'
+import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
 
-export const TERMINAL_STARTUP_TIMING_KEY = 'orca:terminal-startup-timing'
+export const TERMINAL_STARTUP_TIMING_KEY = `${orcaIdPrefix()}terminal-startup-timing`
 type Disposable = { dispose(): void }
 type Phase = 'connected' | 'liveData' | 'submitted' | 'writeStarted' | 'parsed' | 'renderEvent'
 type Finish = 'observed' | 'timeout' | 'disposed' | 'replaced' | 'error'

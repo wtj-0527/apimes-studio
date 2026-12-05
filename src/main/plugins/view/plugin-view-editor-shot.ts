@@ -22,6 +22,7 @@ import { focusEditorGuestForKeys } from './plugin-view-editor-key-focus'
 import { PLUGIN_SHOT_ACT_WINDOW_SHOWN_MESSAGE, pluginShotThemeDecision } from './plugin-shot-policy'
 import { resolvePluginViewEditor } from './plugin-view-target'
 import type { PluginViewDesktopDeps } from './plugin-view-desktop'
+import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
 
 export type PluginEditorShotResult = {
   pluginKey: string
@@ -117,7 +118,7 @@ export async function shootPluginEditor(
   // Why a copy: acts are real input, and a shot must never change the author's file.
   const scratchDir =
     acts && !params.inPlace
-      ? await mkdtemp(join(deps.shotScratchRoot?.() ?? tmpdir(), 'orca-editor-shot-'))
+      ? await mkdtemp(join(deps.shotScratchRoot?.() ?? tmpdir(), `${orcaNamePrefix()}editor-shot-`))
       : null
   const shotPath = scratchDir ? join(scratchDir, basename(filePath)) : filePath
   const captureId = randomUUID()

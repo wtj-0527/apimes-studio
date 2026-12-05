@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { ownTempPath, tmpdir } from '../../mes/mes-machine-paths'
 import { join } from 'node:path'
 import {
   PLUGIN_MANIFEST_FILENAME,
@@ -122,7 +122,7 @@ export async function installPluginFromGit(input: {
       input.pluginsDir,
       (source) => source.kind === 'git' && isSameGitRepository(source.url, input.url)
     )
-    const stagingDir = await mkdtemp(join(tmpdir(), 'orca-plugin-install-'))
+    const stagingDir = await mkdtemp(ownTempPath('plugin-install-'))
     try {
       const ref = input.ref.trim()
       const resolvedCommit = await checkoutPluginGitSource({
@@ -213,7 +213,7 @@ export async function installPluginFromMarketplace(input: {
     if (takeoverError) {
       return { ok: false, error: takeoverError }
     }
-    const stagingDir = await mkdtemp(join(tmpdir(), 'orca-plugin-marketplace-install-'))
+    const stagingDir = await mkdtemp(ownTempPath('plugin-marketplace-install-'))
     try {
       const resolvedCommit = await checkoutPluginGitSource({
         url: input.plugin.url,

@@ -13,6 +13,7 @@ import {
   requestLazyChunkRecoveryReload,
   type LazyChunkRecoveryAttemptOutcome
 } from './lazy-chunk-recovery-reload'
+import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
 
 /** React.lazy caches rejected imports permanently; retry transient failures, then request a guarded restart-prepared reload so stale/corrupt chunks can recover before the boundary. */
 
@@ -50,7 +51,7 @@ export function isLazyChunkLoadError(error: unknown): error is LazyChunkLoadErro
 }
 
 // Keep the session guard across landed reloads, but let a surviving document clear its own token for another bounded attempt.
-const RELOAD_GUARD_KEY = 'orca:lazy-chunk-reload-attempted'
+const RELOAD_GUARD_KEY = `${orcaIdPrefix()}lazy-chunk-reload-attempted`
 // Reloading reevaluates this fallback, giving the new document a different token.
 const FALLBACK_RELOAD_TOKEN = `doc-${Math.random().toString(36).slice(2)}`
 const DEFAULT_RETRIES = 2
