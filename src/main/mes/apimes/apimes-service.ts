@@ -14,9 +14,14 @@ import {
   type ApimesUsage
 } from '../../../shared/mes/apimes/apimes-agent-routing'
 import { currentDeviceOs } from './apimes-device-os'
-import { parseApimesModels } from './apimes-model-catalog'
+import { parseApimesModels, type ApimesModel } from './apimes-model-catalog'
 import { refreshApimesAgentConfigs, removeApimesAgentConfigs } from './apimes-agent-providers'
 import { opencodeApimesConfig, opencodeApimesEnvSet } from './apimes-opencode-config'
+import {
+  gooseApimesEnvSet,
+  removeGooseApimesProvider,
+  writeGooseApimesProvider
+} from './apimes-goose-config'
 import {
   clineApimesEnvSet,
   removeClineApimesSettings,
@@ -212,6 +217,20 @@ async function routeCline(store: ApimesSettingsStore, key: string, baseUrl: stri
   applyMutations(store, (settings) => clineApimesEnvSet(settings, key))
 }
 
+async function routeGoose(
+  store: ApimesSettingsStore,
+  baseUrl: string,
+  models: readonly ApimesModel[]
+) {
+  try {
+    await writeGooseApimesProvider(baseUrl, models)
+  } catch (error) {
+    console.warn('[apimes] Goose was not routed:', error)
+    return
+  }
+  applyMutations(store, (settings) => gooseApimesEnvSet(settings, models))
+}
+
 /** Puts the key's models in every agent's APIMes config: the config files, OpenCode's inline
  *  config in its launch environment, and OpenClaude's model. */
 async function refreshAgentModels(
@@ -226,6 +245,7 @@ async function refreshAgentModels(
     await routeCline(store, key, baseUrl)
   }
   if (models) {
+    await routeGoose(store, baseUrl, models)
     applyMutations(store, (settings) => [
       ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
       ...openclaudeModelEnvSet(settings, models)
@@ -266,5 +286,6 @@ export async function signOutApimes(
   const status = disconnectApimes(store, baseUrl)
   // Only once no launch environment points Cline at it any more.
   await removeClineApimesSettings().catch(() => undefined)
+  await removeGooseApimesProvider().catch(() => undefined)
   return status
 }

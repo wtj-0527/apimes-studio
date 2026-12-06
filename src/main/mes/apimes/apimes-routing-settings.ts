@@ -29,6 +29,7 @@ import {
 import { opencodeApimesEnvRemove } from './apimes-opencode-config'
 import { openclaudeModelEnvRemove } from './apimes-openclaude-model'
 import { clineApimesEnvRemove } from './apimes-cline-config'
+import { gooseApimesEnvRemove } from './apimes-goose-config'
 
 export type ApimesSettingsStore = {
   getSettings: () => GlobalSettings
@@ -125,6 +126,7 @@ export function disconnectApimes(
       ...opencodeApimesEnvRemove(current),
       ...openclaudeModelEnvRemove(current),
       ...clineApimesEnvRemove(current),
+      ...gooseApimesEnvRemove(current),
       ...(ownCodexArgs !== codexArgs ? [userArgsMutation(current, ownCodexArgs)] : [])
     ]
   })

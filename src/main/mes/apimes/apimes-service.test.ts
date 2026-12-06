@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as ClineConfig from './apimes-cline-config'
+import type * as GooseConfig from './apimes-goose-config'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
@@ -24,6 +25,15 @@ vi.mock('./apimes-agent-providers', () => ({
 const clineFile = vi.hoisted(() => ({
   write: vi.fn(async (_baseUrl: string) => {}),
   remove: vi.fn(async () => {})
+}))
+const gooseFile = vi.hoisted(() => ({
+  write: vi.fn(async (_baseUrl: string, _models: unknown) => {}),
+  remove: vi.fn(async () => {})
+}))
+vi.mock('./apimes-goose-config', async (importActual) => ({
+  ...(await importActual<typeof GooseConfig>()),
+  writeGooseApimesProvider: gooseFile.write,
+  removeGooseApimesProvider: gooseFile.remove
 }))
 vi.mock('./apimes-cline-config', async (importActual) => ({
   ...(await importActual<typeof ClineConfig>()),
@@ -76,6 +86,8 @@ describe('APIMes service', () => {
     piModels.remove.mockClear()
     clineFile.write.mockClear()
     clineFile.remove.mockClear()
+    gooseFile.write.mockClear()
+    gooseFile.remove.mockClear()
   })
 
   it('routes Claude Code, Agent Teams, Codex and Pi through APIMes and removes it again', () => {
@@ -175,6 +187,13 @@ describe('APIMes service', () => {
       CLINE_API_KEY: 'sk-approved-0001',
       CLINE_PROVIDER_SETTINGS_PATH: clineApimesSettingsPath()
     })
+    // Goose starts on its custom_apimes provider once the file lists the models.
+    expect(gooseFile.write).toHaveBeenCalledWith(BASE, expect.any(Array))
+    expect(resolveTuiAgentLaunchEnv('goose', store.getSettings())).toMatchObject({
+      GOOSE_PROVIDER: 'custom_apimes',
+      GOOSE_MODEL: 'claude-opus-5-5',
+      MES_APIMES_KEY: 'sk-approved-0001'
+    })
   })
 
   it('leaves Cline unrouted when its settings file cannot be written', async () => {
@@ -201,6 +220,7 @@ describe('APIMes service', () => {
       expect(env).not.toHaveProperty(name)
     }
     expect(clineFile.remove).toHaveBeenCalledTimes(1)
+    expect(gooseFile.remove).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces APIMes error descriptions', async () => {

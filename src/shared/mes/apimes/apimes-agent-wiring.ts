@@ -47,6 +47,8 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   codex: { pickerModelId: asIs },
   // Cline's ACP takes any model id over its openai-compatible provider (apimes-cline-config.ts).
   cline: { pickerModelId: asIs },
+  // Goose's ACP lists its custom_apimes provider's models by id (apimes-goose-config.ts).
+  goose: { pickerModelId: asIs },
   // These name a model by the provider APIMes's config entry declares.
   pi: { pickerModelId: providerScoped },
   omp: { pickerModelId: providerScoped },
@@ -97,7 +99,8 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'kimi',
   'qwen-code',
   'command-code',
-  'copilot'
+  'copilot',
+  'goose'
 ]
 
 /** OpenCode and its forks take APIMes's provider inline, each in its own config variable, which
