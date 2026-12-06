@@ -211,6 +211,14 @@ describe('withApimesModelRows', () => {
     }
   })
 
+  it('declares no default level, so an unpicked effort shows Default as upstream does', () => {
+    const result = withApimesModelRows('codex', claudeListing(), models)
+    for (const row of result.origin === 'unknown' ? [] : result.models) {
+      expect(row.defaultEffort).toBeUndefined()
+      expect(row.declaredDefaultEffort).toBeNull()
+    }
+  })
+
   it("takes another model's levels from the agent's listing or built-in catalog", () => {
     const own: AgentSessionModelCatalogResult = {
       origin: 'probe',
@@ -232,7 +240,8 @@ describe('withApimesModelRows', () => {
       description: 'APIMes',
       isDefault: false,
       efforts: [{ value: 'high', label: 'High' }],
-      defaultEffort: 'high'
+      defaultEffort: 'high',
+      declaredDefaultEffort: 'high'
     })
     const builtIn = withApimesModelRows('claude', listing(), [
       { id: 'opus', label: 'Opus', protocol: 'chat' }

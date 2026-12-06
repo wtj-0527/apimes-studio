@@ -172,7 +172,7 @@ function effortsFor(
   model: ApimesModel,
   pickerId: string,
   listing: readonly AgentSessionModelOption[]
-): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort'> {
+): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort' | 'declaredDefaultEffort'> {
   if (model.protocol !== 'chat') {
     return { efforts: familyEfforts(agent, model.protocol) }
   }
@@ -181,7 +181,11 @@ function effortsFor(
     (row) => row.id.toLowerCase() === id || row.resolvedModel?.toLowerCase() === id
   )
   if (listed?.efforts.length) {
-    return { efforts: listed.efforts, defaultEffort: listed.defaultEffort }
+    return {
+      efforts: listed.efforts,
+      defaultEffort: listed.defaultEffort,
+      declaredDefaultEffort: listed.declaredDefaultEffort
+    }
   }
   const builtIn = getAgentSessionOptionCatalog(agent)?.models.find(
     (entry) => entry.id.toLowerCase() === id
@@ -196,14 +200,17 @@ function apimesModelOption(
   listing: readonly AgentSessionModelOption[]
 ): AgentSessionModelOption {
   const id = pickerId(model.id, model.protocol)
-  const { efforts, defaultEffort } = effortsFor(agent, model, id, listing)
+  const { efforts, defaultEffort, declaredDefaultEffort } = effortsFor(agent, model, id, listing)
   return {
     id,
     label: model.label,
     description: 'APIMes',
     isDefault: false,
     efforts,
-    ...(defaultEffort ? { defaultEffort } : {})
+    ...(defaultEffort ? { defaultEffort } : {}),
+    // As upstream does for a CLI that declares none: an unpicked effort shows "Default" (the
+    // agent's own), never the first level as if the agent ran at it.
+    declaredDefaultEffort: declaredDefaultEffort ?? defaultEffort ?? null
   }
 }
 
