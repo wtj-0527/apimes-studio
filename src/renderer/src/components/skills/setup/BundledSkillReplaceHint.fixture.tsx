@@ -26,7 +26,7 @@ function seededPlan(folder: string, replaceable: boolean): BundledSkillPlan {
     planDigest: 'b'.repeat(64),
     skills: [
       {
-        name: 'orca-cli',
+        name: 'apimes-studio-cli',
         digest: 'a'.repeat(64),
         ops: [
           {
@@ -99,11 +99,11 @@ function replacedStatus(host: SkillBackupHost) {
     scope: 'global',
     skills: [
       {
-        name: 'orca-cli',
+        name: 'apimes-studio-cli',
         status: 'ran',
         ops: [
           {
-            path: `${HOME}/.agents/skills/orca-cli`,
+            path: `${HOME}/.agents/skills/apimes-studio-cli`,
             kind: 'replace',
             status: 'done',
             backupPath: BACKUP
@@ -145,7 +145,7 @@ export const featureWallReplace = defineFixture({
     const { bundledPlan } = window.api.skills
     window.api.skills.bundledPlan = async () => {
       window.api.skills.bundledPlan = bundledPlan
-      return seededPlan('orca-cli', true)
+      return seededPlan('apimes-studio-cli', true)
     }
   },
   render: () => (

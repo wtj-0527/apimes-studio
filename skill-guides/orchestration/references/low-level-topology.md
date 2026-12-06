@@ -1,13 +1,13 @@
 # Low-level topology
 
 ```text
-ORCA terminal create --worktree active --title <task_name> --command "<agent_command>" --json
-ORCA terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
-ORCA orchestration dispatch --task <task_id> --to <handle> --inject
+STUDIO terminal create --worktree active --title <task_name> --command "<agent_command>" --json
+STUDIO terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+STUDIO orchestration dispatch --task <task_id> --to <handle> --inject
 ```
 
-To give a Task to a terminal or chat Orca did not start:
+To give a Task to a terminal or chat APIMes Studio did not start:
 
 ```text
-ORCA orchestration worker-start --task <task_id> --terminal <handle> --json
+STUDIO orchestration worker-start --task <task_id> --terminal <handle> --json
 ```

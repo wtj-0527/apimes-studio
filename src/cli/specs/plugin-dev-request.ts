@@ -27,7 +27,7 @@ export const PLUGIN_DEV_REQUEST_COMMAND_SPEC: CommandSpec = {
   positionalArgs: ['target', 'name'],
   notes: [
     "Runs the handler the worker registered with `orca.panels.handle(name, …)` through the same bridge an open panel's `plugin.request` uses: the plugin must be an approved development plugin with `main`, and its worker starts if it is not running.",
-    '--data is the input as JSON; without it the handler gets null, as `plugin.request(name)` sends. --panel sets the caller panel id the handler sees (default `orca-cli`); --timeout-ms is how long the handler may take (default 30000, at most 120000).',
+    '--data is the input as JSON; without it the handler gets null, as `plugin.request(name)` sends. --panel sets the caller panel id the handler sees (default `apimes-studio-cli`); --timeout-ms is how long the handler may take (default 30000, at most 120000).',
     "Prints `{ pluginKey, name, result }`. A handler error fails with `plugin_request_failed` and the worker's code in `requestCode` (`unknown_method` when nothing handles the name, `timeout`, `unavailable`, or the code the handler threw).",
     'Installed plugins are refused; load the folder with `orca plugin dev load` first.'
   ],

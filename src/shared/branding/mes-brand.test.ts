@@ -26,6 +26,12 @@ describe('folder names and links in copy', () => {
       'Paste an apimes-studio://pair?code=... link'
     )
   })
+
+  it('names the bundled skills as APIMes Studio ships them', () => {
+    expect(applyMesBrand('Mention /orca-linear')).toBe('Mention /apimes-studio-linear')
+    expect(applyMesBrand('the orca-cli skill')).toBe('the apimes-studio-cli skill')
+    expect(applyMesBrand('orca-plugin.json')).toBe('orca-plugin.json')
+  })
 })
 
 describe('Mes brand post-processor', () => {

@@ -1,3 +1,10 @@
 {
-  "orca-computer-use": ["computer-use"]
+  "apimes-studio-cli": ["orca-cli"],
+  "apimes-studio-computer-use": ["orca-computer-use", "computer-use"],
+  "apimes-studio-emulator": ["orca-emulator"],
+  "apimes-studio-emulator-android": ["orca-emulator-android"],
+  "apimes-studio-jira": ["orca-jira"],
+  "apimes-studio-linear": ["orca-linear"],
+  "apimes-studio-per-workspace-env": ["orca-per-workspace-env"],
+  "apimes-studio-plugin-authoring": ["orca-plugin-authoring"]
 }

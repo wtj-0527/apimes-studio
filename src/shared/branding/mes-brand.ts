@@ -17,11 +17,16 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/\borca:\/\//g, 'apimes-studio://'],
   // The repo config file (`orca.yaml`) and repo folder (`.orca/`) follow mes-machine-names.ts.
   [/\borca\.yaml\b/g, 'apimes-studio.yaml'],
-  [/(^|[\s`'"(])\.orca\//g, '$1.apimes-studio/']
+  [/(^|[\s`'"(])\.orca\//g, '$1.apimes-studio/'],
+  // Bundled skill names (config/scripts/skills/bundle-generation/mes-skill-text.mjs).
+  [
+    /(?<![\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g,
+    'apimes-studio-$1'
+  ]
 ]
 
 export function applyMesBrand(text: string): string {
-  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\/|orca\.yaml/.test(text)) {
+  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\/|orca\.yaml|orca-/.test(text)) {
     return text
   }
   return UPSTREAM_HOME_DIRS.reduce(

@@ -68,7 +68,7 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
       'Use --json for a deterministic object containing canonical topic metadata and content.'
     ],
     examples: [
-      'orca skills get orca-cli',
+      'orca skills get apimes-studio-cli',
       'orca skills get orchestration --full',
       'orca skills get orchestration --references',
       'orca skills get orchestration --reference recovery-and-cleanup'
@@ -100,9 +100,9 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
       'Omit --skill and --all to list installable skill names.'
     ],
     examples: [
-      'orca skills install --skill orca-cli --skill orchestration',
-      'orca skills install --skill orca-cli --local',
-      'orca skills install --skill orca-cli --agent claude,codex',
+      'orca skills install --skill apimes-studio-cli --skill orchestration',
+      'orca skills install --skill apimes-studio-cli --local',
+      'orca skills install --skill apimes-studio-cli --agent claude,codex',
       'orca skills install --all --dry-run'
     ]
   },
@@ -127,7 +127,7 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca skills update --all',
-      'orca skills update --skill orca-cli --dry-run',
+      'orca skills update --skill apimes-studio-cli --dry-run',
       'orca skills update --all --force'
     ]
   }

@@ -36,7 +36,9 @@ Environment variables and build constants use `APIMES_STUDIO_` (formerly `ORCA_`
 
 The macOS helper apps are renamed at release time: `config/scripts/release/apimes-helper-rebrand.mjs` runs in the macOS release job before `build:release` and rewrites whole tokens (`Orca Computer Use`, `Orca Menu Bar`, their executables, `orca-notification-status`, `com.stablyai.orca`) across build scripts, packaging config, Swift sources and runtime lookups, plus "Orca" in the computer-use helper's own copy. Files named with a token (the menu-bar template icons in `resources/tray`) are renamed with them. It fails if a token disappears upstream; its test checks the same.
 
-Not yet renamed: the phone app's `orca` URL scheme (`mobile/app.json`; its tests run shared code in upstream mode, `mobile/vitest.setup.ts`), `APIMES_STUDIO_*` environment variables, the in-app `orca` command that agents run inside APIMes Studio terminals (bundled skills name it and are pinned by released digests), the Windows CLI file names (`resources/bin/orca.exe`/`orca.cmd`, which are also the Windows command), and the Rust daemons `orca-terminal-host` / `orca-sidecar`.
+The bundled skills are APIMes Studio's: `apimes-studio-cli`, `apimes-studio-computer-use`, `apimes-studio-emulator`, `apimes-studio-emulator-android`, `apimes-studio-jira`, `apimes-studio-linear`, `apimes-studio-per-workspace-env`, `apimes-studio-plugin-authoring` (the Orca names are aliases in `src/shared/skills/bundled/bundled-skill-renames.json`, so an installed copy is recognised and moved). Their text names APIMes Studio and the `apimes-studio` command, with `STUDIO` as the executable placeholder; `config/scripts/skills/bundle-generation/mes-skill-text.mjs` holds the rules, and the plugin-authoring reference generator runs its output through them. Managed sessions name the CLI in `APIMES_STUDIO_CLI_COMMAND` on every platform (macOS and Windows terminals too), which the skills read first.
+
+Not yet renamed: the phone app's `orca` URL scheme (`mobile/app.json`; its tests run shared code in upstream mode, `mobile/vitest.setup.ts`), `APIMES_STUDIO_*` environment variables, the CLI's own messages (which still say `orca …`), the launcher and shim file names (`resources/bin/orca`, `orca-ide`, the Linux terminal shim and `~/.local/bin/orca` dispatcher), plugin API names (the `orca` and `orca/testing` modules, `engines.orca`, the `--orca-*` theme tokens, `orca-plugin.json`), the dev CLI `orca-dev`, the Windows CLI file names (`resources/bin/orca.exe`/`orca.cmd`, which are also the Windows command), and the Rust daemons `orca-terminal-host`/`orca-sidecar`.
 
 PR CI's cross-version wire job upgrades from `apimes-nightly` (`APIMES_STUDIO_CROSS_VERSION_BASELINE_REF` in `pr.yml`): the fork has no upstream `vX.Y.Z` tags, and the nightly is what installed copies run.
 
@@ -131,6 +133,9 @@ python3 docs/mes/upstream-sync/autohunk.py   # take the changed side where the o
 git diff --name-only --diff-filter=AMR "$(git merge-base HEAD MERGE_HEAD)" MERGE_HEAD \
   | grep -v -e '^cloud/' -e '^src/cli/skills/bundled-skill-guides.ts$' \
   | xargs -d '\n' python3 docs/mes/upstream-sync/mes_rename.py
+# skills: rename new upstream skill folders (skill-stubs/, skill-guides/, skills/ orca-* -> apimes-studio-*), then
+node config/scripts/skills/bundle-generation/mes-skill-text.mjs text $(find skill-stubs skill-guides -name '*.md')
+pnpm run generate:plugin-authoring-skill-references && pnpm run generate:skill-bundle-manifest
 ```
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
