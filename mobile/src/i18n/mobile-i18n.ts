@@ -7,11 +7,14 @@ import { pseudoLocalizeString } from '../../../src/shared/i18n/pseudo-localizati
 import { DEFAULT_UI_LOCALE, type SupportedUiLocale } from '../../../src/shared/i18n/ui-locale'
 import enRuntimeRequired from './en-runtime-required.json'
 import { importLocaleCatalog, onLocaleCatalogArrival } from './locale-catalog-imports'
+import { MES_BRAND_POST_PROCESSOR } from '../../../src/shared/branding/mes-brand'
 
 export type Translate = (key: string, fallback: string, options?: TOptions) => string
 
 export const mobileI18n: i18n = i18next.createInstance()
 
+// Mes fork layer: the phone pages APIMes Studio serves say its name, like the desktop's copy.
+mobileI18n.use(MES_BRAND_POST_PROCESSOR)
 void mobileI18n.init({
   lng: DEFAULT_UI_LOCALE,
   fallbackLng: DEFAULT_UI_LOCALE,
@@ -22,7 +25,8 @@ void mobileI18n.init({
   resources: { en: { translation: enRuntimeRequired } },
   partialBundledLanguages: true,
   returnEmptyString: false,
-  interpolation: { escapeValue: false }
+  interpolation: { escapeValue: false },
+  postProcess: [MES_BRAND_POST_PROCESSOR.name]
 })
 
 let activeLocale: SupportedUiLocale = DEFAULT_UI_LOCALE
