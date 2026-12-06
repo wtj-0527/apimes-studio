@@ -4,15 +4,19 @@
 // (/etc/machine-id, Windows MachineGuid, macOS IOPlatformUUID) survives reinstalls; it is read
 // asynchronously, as upstream's managed-hook-owner-identity.ts does, and only a salted SHA-256 of
 // it leaves the machine.
-import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { win32 } from 'node:path'
-import { promisify } from 'node:util'
+import { runProcess } from '@orca/process-host'
+import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { parseDarwinPlatformUuid } from '../../persistence/profile-state/access/profile-state-access-identity'
 
 const SALT = 'APIMes Studio device sign-in\0'
-const run = promisify(execFile)
+
+/** stdout of a short OS query; runProcess resolves non-zero exits, so they read as no id. */
+async function query(program: string, args: readonly string[]): Promise<string> {
+  const result = await runProcess({ program, args, timeoutMs: 1_000, maxOutputBytes: 64 * 1024 })
+  return result.code === 0 ? result.stdout : ''
+}
 
 /** The OS machine id, or null when the OS gives no usable one. */
 export async function readOsMachineId(
@@ -24,12 +28,12 @@ export async function readOsMachineId(
       return /^[a-f0-9]{32}$/.test(value) && !/^0+$/.test(value) ? value : null
     }
     if (platform === 'win32') {
-      const reg = win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe')
-      const { stdout } = await run(
-        reg,
-        ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'],
-        { encoding: 'utf8', timeout: 1_000, windowsHide: true }
-      )
+      const stdout = await query(windowsSystem32Binary('reg.exe'), [
+        'query',
+        'HKLM\\SOFTWARE\\Microsoft\\Cryptography',
+        '/v',
+        'MachineGuid'
+      ])
       const guid = /^\s*MachineGuid\s+REG_\w+\s+(.+?)\s*$/im.exec(stdout)?.[1]?.toLowerCase()
       return guid &&
         /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(guid) &&
@@ -38,11 +42,9 @@ export async function readOsMachineId(
         : null
     }
     if (platform === 'darwin') {
-      const { stdout } = await run('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], {
-        encoding: 'utf8',
-        timeout: 1_000
-      })
-      return parseDarwinPlatformUuid(stdout)
+      return parseDarwinPlatformUuid(
+        await query('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'])
+      )
     }
   } catch {
     // No readable id: sign in without one, so APIMes never merges devices on a guess.
