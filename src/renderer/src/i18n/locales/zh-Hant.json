@@ -30894,6 +30894,9 @@
         "minutes": "{{m}}分鐘"
       }
     },
+    "chat": {
+      "agentNotRunnable": "這個代理沒有安裝在這台電腦上，或版本太舊不支援聊天。請安裝或更新後重試。"
+    },
     "modelPicker": {
       "empty": "沒有可用模型",
       "signInAgent": "登入 {{agent}}"

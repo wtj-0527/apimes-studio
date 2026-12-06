@@ -125,7 +125,12 @@ function nativeChatLaunchNotice(
     kind: 'error',
     text: cause ? (saysStartFailure ? cause : joinSentences([message, cause])) : message,
     action:
-      nativeChatSetupAction(failure?.details?.reason, setup, t) ??
+      // Mes: a host that can't run the agent's chat ('agent') most often lacks its CLI: offer Install.
+      nativeChatSetupAction(
+        failure?.hostReason === 'agent' ? 'cliMissing' : failure?.details?.reason,
+        setup,
+        t
+      ) ??
       nativeChatCliUpdateAction(cliTooOld, setup, t) ??
       (!retryable
         ? undefined

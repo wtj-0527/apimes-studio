@@ -33107,6 +33107,9 @@
         "minutes": "{{m}}m"
       }
     },
+    "chat": {
+      "agentNotRunnable": "This agent isn't installed on this computer, or is too old for chats. Install or update it, then try again."
+    },
     "modelPicker": {
       "empty": "No models available",
       "signInAgent": "Sign in to {{agent}}"
