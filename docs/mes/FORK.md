@@ -48,18 +48,18 @@ The workflow builds on every push to main (rolling `apimes-nightly` prerelease),
 
 Upstream packaged builds fall back to Orca's hosted services. In Mes every fallback reads from `MES_CLOUD`, and `null` means the feature is off. This is the same state as an upstream build where the service is not configured.
 
-| Service                                                      | Upstream default                       | Mes with `null`                                              |
-| ------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------ |
-| Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`, `relay.onorca.dev` | "not configured"; sign-in, connectors and the relay stay off |
-| Phone push                                                   | `push.onorca.dev`                      | push service is not started                                  |
-| Bot, skill and artifact sharing                              | `share.onorca.dev`                     | sharing reports "not available in this Mes build"            |
-| Feedback and crash reports                                   | `orca.dev/v1/feedback`                 | submit returns "not available"; nothing is sent              |
-| Auto-update                                                  | `github.com/stablyai/orca/releases`    | behaves like an unpackaged build: no checks, "not available" |
-| What's new and update nudges                                 | `orca.dev/whats-new`                   | not fetched                                                  |
+| Service                                                      | Upstream default                       | Mes with `null`                                                                                                               |
+| ------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`, `relay.onorca.dev` | "not configured"; sign-in, connectors and the relay stay off; Settings hides the account section (`mesCloudAccountAvailable`) |
+| Phone push                                                   | `push.onorca.dev`                      | push service is not started                                                                                                   |
+| Bot, skill and artifact sharing                              | `share.onorca.dev`                     | sharing reports "not available in this Mes build"                                                                             |
+| Feedback and crash reports                                   | `orca.dev/v1/feedback`                 | submit returns "not available"; nothing is sent; Help hides Send Feedback                                                     |
+| Auto-update                                                  | `github.com/stablyai/orca/releases`    | behaves like an unpackaged build: no checks, "not available"                                                                  |
+| What's new and update nudges                                 | `orca.dev/whats-new`                   | not fetched                                                                                                                   |
 
 Release publishing targets `wtj-0527/apimes-studio`.
 
-Telemetry (PostHog) needs no change: it only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`.
+Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`, which Mes release builds never get, so Settings hides Privacy & Telemetry (`mesTelemetryAvailable`).
 
 Development env overrides (`APIMES_STUDIO_CLOUD_API_URL`, `APIMES_STUDIO_PUSH_GATEWAY_URL`, `APIMES_STUDIO_ARTIFACTS_API_URL`, ...) still work for self-hosted testing.
 
@@ -71,7 +71,9 @@ Left for later:
 
 ## Links to Orca's sites (`src/shared/branding/mes-links.ts`)
 
-Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt and the star buttons in Settings and onboarding. Starring Orca's repository with the user's `gh` is also off.
+Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt, the star buttons in Settings and onboarding, and the star entry in Settings search. Starring Orca's repository with the user's `gh` is also off.
+
+The bots introduction's two peeking mascots (`src/renderer/src/assets/bot-mascot-cutouts/`) are cut from the APIMes cats E1 and A1; `BotsTipMascots.tsx` and `bots-tip.css` place their eyelids and paws.
 
 ## APIMes agents and models (`src/shared/mes/apimes/apimes-agent-wiring.ts`, `src/main/mes/apimes/apimes-model-catalog.ts`)
 

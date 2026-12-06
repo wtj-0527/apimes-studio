@@ -52,6 +52,18 @@ export function mesCloud(): Readonly<MesCloudServices> {
   return isMesForkActive() ? MES_CLOUD : UPSTREAM_CLOUD
 }
 
+/** Whether this build has a cloud account to sign in to. Mes has none, so its account settings and
+ *  sign-in entries are hidden rather than offering a sign-in that cannot succeed. */
+export function mesCloudAccountAvailable(): boolean {
+  return mesCloud().accountApiBaseUrl !== null
+}
+
+/** Whether usage data can be sent. It goes only to Orca's analytics project, whose key Mes release
+ *  builds never get, so Mes has no telemetry and hides the Privacy & Telemetry controls. */
+export function mesTelemetryAvailable(): boolean {
+  return !isMesForkActive()
+}
+
 export class MesCloudServiceUnavailableError extends Error {
   constructor(service: string) {
     super(`${service} is not available in this ${MES_PRODUCT_NAME} build.`)

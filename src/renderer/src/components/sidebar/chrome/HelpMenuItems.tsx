@@ -24,6 +24,7 @@ import {
 } from '@/app-shell/updates/update-check-click-options'
 import { openHelpLink } from './help-link-open'
 import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
+import { mesCloud } from '../../../../../shared/branding/mes-cloud'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 
 const DOCS_URL = 'https://orca.dev/docs'
@@ -163,10 +164,13 @@ export function HelpMenuItems({
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.e565171a7c', 'Keyboard Shortcuts')}
       </DropdownMenuItem>
       {innerSeparator}
-      <DropdownMenuItem onSelect={onOpenFeedback}>
-        <MessageSquareText className="size-3.5" />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
-      </DropdownMenuItem>
+      {/* Mes: feedback goes to the build's feedback service; without one it could send nothing. */}
+      {mesCloud().feedbackUrl ? (
+        <DropdownMenuItem onSelect={onOpenFeedback}>
+          <MessageSquareText className="size-3.5" />
+          {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
+        </DropdownMenuItem>
+      ) : null}
       {milestones ? <MilestonesMenuItemContent milestones={milestones} /> : null}
       <DropdownMenuItem
         className="whitespace-nowrap"
