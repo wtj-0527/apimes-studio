@@ -33,13 +33,17 @@ export const GROK_APIMES_PREFIX = 'apimes-'
 
 const providerScoped = (modelId: string): string => `${PI_APIMES_PROVIDER}/${modelId}`
 
-/** Copilot's providers.json gives each provider one API, so APIMes is one provider per protocol;
- *  its picker names a model `<provider>/<id>` (apimes-agent-config-files-copilot.ts). */
-export const COPILOT_APIMES_PROVIDERS: Readonly<Record<ApimesProtocol, string>> = {
+/** Copilot's providers.json and DSH's pi-ai routes give each provider one API, so APIMes is one
+ *  provider per protocol there; their pickers name a model `<provider>/<id>`
+ *  (apimes-agent-config-files-copilot.ts, apimes-dsh-overlay.ts). */
+export const APIMES_PROTOCOL_PROVIDERS: Readonly<Record<ApimesProtocol, string>> = {
   chat: PI_APIMES_PROVIDER,
   responses: `${PI_APIMES_PROVIDER}-responses`,
   messages: `${PI_APIMES_PROVIDER}-messages`
 }
+
+const protocolScoped = (modelId: string, protocol: ApimesProtocol): string =>
+  `${APIMES_PROTOCOL_PROVIDERS[protocol]}/${modelId}`
 
 export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWiring>>> = {
   claude: { pickerModelId: asIs },
@@ -63,9 +67,9 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` },
   // Kimi lists the `apimes/<id>` aliases of its config.toml (apimes-agent-config-files-more.ts).
   kimi: { pickerModelId: providerScoped },
-  copilot: {
-    pickerModelId: (modelId, protocol) => `${COPILOT_APIMES_PROVIDERS[protocol]}/${modelId}`
-  },
+  copilot: { pickerModelId: protocolScoped },
+  // DSH lists `["<provider>","<id>"]`; its dialect resolves `<provider>/<id>` to that tuple.
+  dsh: { pickerModelId: protocolScoped },
   // Qwen's ACP picker names a configured model `<id>(<authType>)`; Claude models are Anthropic's.
   'qwen-code': {
     pickerModelId: (modelId, protocol) =>
@@ -103,7 +107,8 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'command-code',
   'copilot',
   'goose',
-  'hermes'
+  'hermes',
+  'dsh'
 ]
 
 /** OpenCode and its forks take APIMes's provider inline, each in its own config variable, which

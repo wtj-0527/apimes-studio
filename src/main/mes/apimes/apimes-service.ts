@@ -29,6 +29,7 @@ import {
   writeClineApimesSettings
 } from './apimes-cline-config'
 import { openclaudeModelEnvSet } from './apimes-openclaude-model'
+import { routeDsh, unrouteDsh } from './apimes-dsh-overlay'
 import {
   applyMutations,
   connectApimes,
@@ -249,6 +250,7 @@ async function refreshAgentModels(
   }
   if (models) {
     await routeGoose(store, baseUrl, models)
+    await routeDsh(baseUrl, models, store.getSettings())
     applyMutations(store, (settings) => [
       ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
       ...openclaudeModelEnvSet(settings, models)
@@ -290,5 +292,6 @@ export async function signOutApimes(
   // Only once no launch environment points Cline at it any more.
   await removeClineApimesSettings().catch(() => undefined)
   await removeGooseApimesProvider().catch(() => undefined)
+  await unrouteDsh(store.getSettings())
   return status
 }
