@@ -1,6 +1,7 @@
 // Preserve user TOML while managing marker blocks and positively recognized Orca hook tables.
 
 import { orcaMarkerTexts } from '../../shared/branding/mes-machine-names'
+import { parseTomlSingleLineStringValue } from '../codex/configuration/toml/config-toml-line-scan'
 import { MANAGED_HOOK_TIMEOUT_SECONDS } from '../agent-hooks/installation/configuration/hook-config-schema'
 import { isLoadableToml } from '../agent-hooks/installation/configuration/loadable-toml'
 import {
@@ -68,7 +69,6 @@ function matchManagedHookTable(
   if (keysFollowGap(lines, cursor)) {
     return null
   }
-  // Raw (still-escaped) literal; createManagedCommandMatcher normalizes separators itself.
   const command = readTomlString(pairs.get('command'))
   if (!isManagedCommand(command)) {
     return null
@@ -89,7 +89,7 @@ function keysFollowGap(lines: readonly string[], from: number): boolean {
 
 // Basic or literal TOML string, ignoring any inline comment after it.
 function readTomlString(value: string | undefined): string | undefined {
-  return value?.match(/^"((?:[^"\\]|\\.)*)"/)?.[1] ?? value?.match(/^'([^']*)'/)?.[1]
+  return value === undefined ? undefined : parseTomlSingleLineStringValue(value, 0)?.value
 }
 
 // Unreadable command-owned events must report partial, not absent; raw text cannot match a known event.

@@ -3,7 +3,9 @@ import type {
   ClaudeAccountsApi,
   CodexAccountsApi,
   CodexConfigSyncApi,
+  CopilotAccountsApi,
   CursorAccountsApi,
+  DeepSeekCredentialsApi,
   GrokAccountsApi,
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
@@ -42,7 +44,6 @@ import type { LinearApi } from './api/work-items/linear-api'
 import type { MobileApi } from './api/mobile/mobile-api'
 import type { NativeChatApi } from './api/native-chat/native-chat-api'
 import type { OnboardingApi, StarNagApi } from './api/onboarding/onboarding-api'
-import type { AgentHookConsentApi } from './api/agent-hook-consent/agent-hook-consent-api'
 import type { OrcaProfileApi } from './api/profiles/orca-profile-api'
 import type {
   ComputerUsePermissionsApi,
@@ -68,6 +69,7 @@ import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { MesApimesApi } from './api/mes-apimes-api'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
+import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
 import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { SpeechApi } from './api/speech/speech-api'
 import type { SshApi } from './api/ssh/ssh-api'
@@ -80,6 +82,7 @@ import type {
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
+import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
 import type { UiWindowApi } from './api/window-ui/ui-window-api'
 import type { BotLinkEventApi } from './api/bot-link-event-api'
 import type { UpdaterApi } from './api/updater/updater-api'
@@ -125,7 +128,6 @@ export type PreloadApi = {
   linear: LinearApi
   jira: JiraApi
   starNag: StarNagApi
-  agentHookConsent: AgentHookConsentApi
   telemetryTrack: TelemetryApi['telemetryTrack']
   telemetrySetOptIn: TelemetryApi['telemetrySetOptIn']
   diagnostics: DiagnosticsApi
@@ -157,6 +159,7 @@ export type PreloadApi = {
   /** Mes: APIMes sign-in and usage; absent in the web client. */
   mesApimes: MesApimesApi
   slackHandOff: SlackHandOffApi
+  sharedBotHosts: SharedBotHostsApi
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
   pet: PetApi
@@ -181,7 +184,7 @@ export type PreloadApi = {
   nativeChat: NativeChatApi
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
-  ui: Merged<UiCommandEventApi & UiWindowApi & BotLinkEventApi>
+  ui: Merged<UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi>
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
@@ -192,8 +195,10 @@ export type PreloadApi = {
   }
   minimaxCredentials: MinimaxCredentialsApi
   zcodePlanCredentials: ZcodePlanCredentialsApi
+  deepseekCredentials: DeepSeekCredentialsApi
   grokAccounts: GrokAccountsApi
   cursorAccounts: CursorAccountsApi
+  copilotAccounts: CopilotAccountsApi
   ssh: SshApi
   /** Desktop only: an unmanaged ssh login to a host whose move is blocked. */
   plainSsh?: PlainSshTerminalApi

@@ -107,6 +107,7 @@ export function renderAccountsSettingsSection(
         'Claude Code and Codex run on your APIMes plan. Sign in once on this computer.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
+      hideHeaderDivider
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
@@ -162,7 +163,11 @@ export function renderOrchestrationSettingsSection(
       searchEntries={navigation.getSectionSearchEntries('orchestration')}
     >
       {view.isSectionMounted('orchestration') ? (
-        <OrchestrationPane settings={model.settings} updateSettings={model.updateSettings} />
+        <OrchestrationPane
+          hostScope={model.settingsHostScope}
+          settings={model.settings}
+          updateSettings={model.updateSettings}
+        />
       ) : null}
     </SettingsSection>
   )

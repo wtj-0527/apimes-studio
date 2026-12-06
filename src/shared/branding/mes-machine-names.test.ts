@@ -7,7 +7,8 @@ import {
   orcaRemoteDirName,
   orcaShareDirName,
   orcaUserDirName,
-  orcaXdgDataDirName
+  orcaXdgDataDirName,
+  withOrcaHomeDir
 } from './mes-machine-names'
 
 beforeEach(() => setMesUpstreamTestMode(false))
@@ -32,6 +33,15 @@ describe('machine folder names', () => {
   it('escape for a RegExp', () => {
     expect(new RegExp(`^${escapeForRegExp(orcaHomeDirName())}$`).test('.apimes-studio')).toBe(true)
     expect(new RegExp(`^${escapeForRegExp(orcaHomeDirName())}$`).test('xapimes-studio')).toBe(false)
+  })
+
+  it('swap the home folder into upstream hook patterns', () => {
+    const hooks = withOrcaHomeDir(/[\\/]\.orca[\\/]agent-hooks[\\/]/i)
+    expect(hooks.flags).toBe('i')
+    expect(hooks.test('C:\\Users\\dev\\.APIMES-STUDIO\\agent-hooks\\codex-hook.cmd')).toBe(true)
+    expect(hooks.test('/home/dev/.orca/agent-hooks/codex-hook.sh')).toBe(false)
+    setMesUpstreamTestMode(true)
+    expect(withOrcaHomeDir(/\.orca\/x/).test('~/.orca/x')).toBe(true)
   })
 
   it('show in copy that names the folders', () => {

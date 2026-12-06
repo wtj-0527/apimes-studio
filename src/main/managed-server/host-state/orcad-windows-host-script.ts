@@ -9,6 +9,7 @@ import {
   APIMES_DAEMON_RUNTIMES_DIRNAME,
   APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'
 import { APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
   APIMES_DAEMON_STOP_REQUEST_FILENAME,
@@ -192,10 +193,24 @@ const ops = {
     let targetFile = file
     if (path.basename(file) === ${text(APIMES_DAEMON_LAUNCHER_FILENAME)}) {
       const standalone = path.join(path.dirname(file), ${text(APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE)})
-      if (fs.existsSync(standalone)) targetFile = standalone
+      if (fs.existsSync(standalone)) {
+        try {
+          const pre = fs.readFileSync(path.join(path.dirname(file), ${text(APIMES_DAEMON_BUILD_HASH_FILENAME)}), 'utf8').trim().toLowerCase()
+          if (/^[0-9a-f]{16}$/.test(pre)) return answer(${text(`${APIMES_DAEMON_BUILD_HASH_MARKER} `)} + pre + '\\n')
+        } catch {}
+        targetFile = standalone
+      }
     }
-    const digest = crypto.createHash('sha256').update(fs.readFileSync(targetFile)).digest('hex')
-    answer(${text(`${APIMES_DAEMON_BUILD_HASH_MARKER} `)} + digest.slice(0, 16) + '\\n')
+    const hash = crypto.createHash('sha256')
+    const buf = Buffer.allocUnsafe(65536)
+    const fd = fs.openSync(targetFile, 'r')
+    try {
+      let n
+      while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+        hash.update(n === buf.length ? buf : buf.subarray(0, n))
+      }
+    } finally { fs.closeSync(fd) }
+    answer(${text(`${APIMES_DAEMON_BUILD_HASH_MARKER} `)} + hash.digest('hex').slice(0, 16) + '\\n')
   },
 
   'record-read'(file, maxArg) {

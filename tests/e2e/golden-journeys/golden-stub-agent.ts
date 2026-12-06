@@ -40,11 +40,8 @@ export async function configureGoldenStubAgent(
       if (!store) {
         throw new Error('Orca store is unavailable')
       }
-      const { settings, updateSettings } = store.getState()
-      await updateSettings({
+      await store.getState().updateSettings({
         defaultTuiAgent: agent,
-        // The stub's arrival would raise the modal hooks card and swallow typed input; answer it up front.
-        agentHookConsent: { ...settings?.agentHookConsent, [agent]: 'declined' },
         agentCmdOverrides: { [agent]: 'golden-stub-agent' },
         agentDefaultArgs: { [agent]: agentArgs },
         ...(windowsShell ? { terminalWindowsShell: windowsShell } : {})

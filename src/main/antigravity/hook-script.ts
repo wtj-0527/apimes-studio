@@ -1,6 +1,7 @@
-import { posixCurlCommand } from '../agent-hooks/installation/scripts/hook-post-command'
+import { buildPosixFormHookPostCommand } from '../agent-hooks/installation/scripts/hook-post-command'
 import { buildHookProcessCapture } from '../agent-hooks/installation/scripts/hook-process-capture'
 import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
   buildPosixHookPayloadCapture,
   POSIX_HOOK_JSON_STDIN,
   buildPosixHookSpoolLines,
@@ -25,7 +26,7 @@ export function getManagedScript(
       ') else if /I not "%APIMES_STUDIO_ANTIGRAVITY_EVENT%"=="PreToolUse" (',
       '  echo {}',
       ')',
-      'if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
+      WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       ...buildWindowsHookEnvironmentGuardLines(),
       // The native reader skips an Electron start, whose cost under load hit agy's 10 s kill (#41298).
       // Drop its stdout: an older copy prints {}, which agy reads as deny. Only the handled code
@@ -37,8 +38,13 @@ export function getManagedScript(
       '  if not errorlevel 0 exit /b 0',
       ')',
       'set "ELECTRON_RUN_AS_NODE=1"',
+      'set "BUN_BE_BUN=1"',
+      'set "BUN_OPTIONS="',
       `if not defined APIMES_STUDIO_AGENT_HOOK_NODE set "APIMES_STUDIO_AGENT_HOOK_NODE=${windowsRuntimePath.replaceAll('%', '%%')}"`,
+      // Run from Orca's own hooks directory so BUN_BE_BUN cannot autoload untrusted repo bunfig.toml/.env; fail closed if pushd fails.
+      'pushd "%~dp0" >nul 2>nul || exit /b 0',
       '"%APIMES_STUDIO_AGENT_HOOK_NODE%" "%~dp0antigravity-hook-post.cjs" >nul 2>nul',
+      'popd >nul 2>nul',
       'exit /b 0',
       ''
     ].join('\r\n')
@@ -67,21 +73,22 @@ export function getManagedScript(
     '  spool_hook_event',
     '  exit 0',
     'fi',
-    // Keep large payloads off command lines to avoid EDR false positives.
-    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/antigravity" \\`,
-    '  --connect-timeout 0.5 --max-time 1.5 \\',
-    '  -H "Content-Type: application/x-www-form-urlencoded" \\',
-    '  -H "X-Orca-Agent-Hook-Token: ${APIMES_STUDIO_AGENT_HOOK_TOKEN}" \\',
-    '  --data-urlencode "paneKey=${APIMES_STUDIO_PANE_KEY}" \\',
-    '  --data-urlencode "tabId=${APIMES_STUDIO_TAB_ID}" \\',
-    '  --data-urlencode "launchToken=${APIMES_STUDIO_AGENT_LAUNCH_TOKEN}" \\',
-    '  --data-urlencode "worktreeId=${APIMES_STUDIO_WORKTREE_ID}" \\',
-    '  --data-urlencode "env=${APIMES_STUDIO_AGENT_HOOK_ENV}" \\',
-    '  --data-urlencode "version=${APIMES_STUDIO_AGENT_HOOK_VERSION}" \\',
-    '  --data-urlencode "hook_event_name=${APIMES_STUDIO_ANTIGRAVITY_EVENT}" \\',
-    '  --data-urlencode "agentProcess=${orca_agent_process}" \\',
-    '  --data-urlencode "tmuxPane=${orca_tmux_pane}" \\',
-    '  --data-urlencode "payload@-" >/dev/null 2>&1 || spool_hook_event',
+    // Keep large payloads and tokens off command lines.
+    ...buildPosixFormHookPostCommand({
+      pathname: '/hook/antigravity',
+      includeLaunchToken: true,
+      dataUrlencodeFields: [
+        'paneKey=${APIMES_STUDIO_PANE_KEY}',
+        'tabId=${APIMES_STUDIO_TAB_ID}',
+        'worktreeId=${APIMES_STUDIO_WORKTREE_ID}',
+        'env=${APIMES_STUDIO_AGENT_HOOK_ENV}',
+        'version=${APIMES_STUDIO_AGENT_HOOK_VERSION}',
+        'hook_event_name=${APIMES_STUDIO_ANTIGRAVITY_EVENT}',
+        'agentProcess=${orca_agent_process}',
+        'tmuxPane=${orca_tmux_pane}'
+      ],
+      suffix: ' >/dev/null 2>&1 || spool_hook_event'
+    }),
     'exit 0',
     ''
   ].join('\n')
@@ -94,10 +101,9 @@ export function getWindowsWrapperScript(eventName: string): string {
     'setlocal DisableDelayedExpansion',
     `set "APIMES_STUDIO_ANTIGRAVITY_EVENT=${eventName}"`,
     'set "APIMES_STUDIO_ANTIGRAVITY_CORE=%~dp0antigravity-hook.cmd"',
-    'if exist "%APIMES_STUDIO_ANTIGRAVITY_CORE%" (',
-    '  call "%APIMES_STUDIO_ANTIGRAVITY_CORE%"',
-    '  exit /b 0',
-    ')',
+    'if not exist "%APIMES_STUDIO_ANTIGRAVITY_CORE%" goto :missing_core',
+    '"%APIMES_STUDIO_ANTIGRAVITY_CORE%"',
+    ':missing_core',
     'if /I "%APIMES_STUDIO_ANTIGRAVITY_EVENT%"=="Stop" (',
     '  echo {"decision":""}',
     ') else if /I not "%APIMES_STUDIO_ANTIGRAVITY_EVENT%"=="PreToolUse" (',

@@ -36,6 +36,9 @@ describe.skipIf(process.platform !== 'win32')('Codex hook delivery through Power
       mkdirSync(home)
       const scriptPath = join(home, 'codex-hook.cmd')
       writeFileSync(scriptPath, getManagedScript())
+      const endpointDirectory = join(home, 'endpoint %APIMES_STUDIO_HOOK_TEST_PATH% !')
+      mkdirSync(endpointDirectory)
+      const endpointPath = join(endpointDirectory, 'endpoint.cmd')
       const posts: URLSearchParams[] = []
       const tokens: unknown[] = []
       const server = createServer((req, res) => {
@@ -52,13 +55,19 @@ describe.skipIf(process.platform !== 'win32')('Codex hook delivery through Power
       if (!address || typeof address === 'string') {
         throw new Error('Missing listener port')
       }
+      writeFileSync(
+        endpointPath,
+        `@echo off\r\nset APIMES_STUDIO_AGENT_HOOK_PORT=${address.port}\r\nset APIMES_STUDIO_AGENT_HOOK_TOKEN=unicode-test-token\r\n`
+      )
       const env = {
         ...Object.fromEntries(
           Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))
         ),
         APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
-        APIMES_STUDIO_AGENT_HOOK_PORT: String(address.port),
-        APIMES_STUDIO_AGENT_HOOK_TOKEN: 'unicode-test-token',
+        APIMES_STUDIO_AGENT_HOOK_PORT: '1',
+        APIMES_STUDIO_AGENT_HOOK_TOKEN: 'stale-token',
+        APIMES_STUDIO_AGENT_HOOK_ENDPOINT: endpointPath,
+        APIMES_STUDIO_HOOK_TEST_PATH: 'another-directory',
         APIMES_STUDIO_PANE_KEY: 'unicode-tab:unicode-leaf',
         APIMES_STUDIO_WORKTREE_ID: 'C:\\folder workspace\\测试 & repo'
       }

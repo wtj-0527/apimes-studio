@@ -10,14 +10,6 @@ export const APIMES_DAEMON_WSL_DISTRO_GUID_ENV = 'APIMES_STUDIO_WSL_DISTRO_GUID'
 /** The AppImage file `orca serve` runs from: orcad's slot has no Electron, so its browser helper launches this. */
 export const APIMES_STUDIO_SERVE_APPIMAGE_ENV = 'APIMES_STUDIO_SERVE_APPIMAGE'
 
-/** Set by local `orca serve`: this server shares the desktop's profile, so it asks like the desktop. */
-export const APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV = 'APIMES_STUDIO_SERVE_DESKTOP_PROFILE'
-
-/** Remote and WSL servers have no card, so they keep installing every agent; local serve never grants. */
-export function orcadGrantsUnaskedAgentHooks(env: NodeJS.ProcessEnv): boolean {
-  return env[APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV] !== '1'
-}
-
 /**
  * What a client puts in a server's launch env. A user's own `orcad` started from one of the
  * server's shells is not that server, so every pane scrubs these.
@@ -31,7 +23,5 @@ export const APIMES_DAEMON_SERVER_LAUNCH_ENV_KEYS = [
   APIMES_DAEMON_WSL_HOST_ENV,
   APIMES_DAEMON_WSL_DISTRO_GUID_ENV,
   // A user's own orcad must look up its own installed app.
-  APIMES_STUDIO_SERVE_APPIMAGE_ENV,
-  // A user's own orcad has its own profile.
-  APIMES_STUDIO_SERVE_DESKTOP_PROFILE_ENV
+  APIMES_STUDIO_SERVE_APPIMAGE_ENV
 ] as const

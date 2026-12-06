@@ -32,6 +32,8 @@ const CLI_E2E_BUILD_TIMEOUT_MS = 120_000
 const WEB_E2E_BUILD_TIMEOUT_MS = 300_000
 
 export default function globalSetup(): void {
+  // Run from an Orca terminal, orca-dev.mjs would hand spec CLI calls to that Orca's CLI instead of the app under test.
+  delete process.env.APIMES_STUDIO_CLI_COMMAND
   // Why: workers and teardown need this run's path, never another concurrent run's.
   process.env[E2E_TEST_REPO_PATH_FILE_ENV] = TEST_REPO_PATH_FILE
   const root = process.cwd()
@@ -100,8 +102,8 @@ export function seedTestRepository(): string {
   // Resolve macOS /var symlinks like git does when registering repo.path.
   const testRepoDir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-repo-')))
 
-  // Pin the branch: specs name 'main', and the host's init.defaultBranch may say master.
-  execSync('git init -b main', { cwd: testRepoDir, stdio: 'pipe' })
+  execSync('git init', { cwd: testRepoDir, stdio: 'pipe' })
+  execSync('git symbolic-ref HEAD refs/heads/main', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.email "e2e@test.local"', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.name "E2E Test"', { cwd: testRepoDir, stdio: 'pipe' })
 

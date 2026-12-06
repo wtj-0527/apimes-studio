@@ -6,6 +6,7 @@ import {
   BROWSER_CLIENT_PROFILE_SWITCH_RUNTIME_CAPABILITY,
   BROWSER_HEADLESS_RUNTIME_CAPABILITY,
   BROWSER_IDENTITY_RUNTIME_CAPABILITY,
+  BROWSER_FLOATING_WORKSPACE_RUNTIME_CAPABILITY,
   BROWSER_TAB_CREATE_KNOWN_ID_RUNTIME_CAPABILITY
 } from '../../../shared/browser/runtime/browser-runtime-capabilities'
 import { PAGE_HOSTING_RUNTIME_CAPABILITIES } from './runtime-status-page-hosting-capabilities'
@@ -80,7 +81,13 @@ import {
 } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { getRecipeVmWaker } from '../workspaces/sleep/recipe-vm-waker-registry'
 import { HOST_RECIPE_VM_WAKE_CAPABILITY } from '../../../shared/remote-runtime/recipe-vm-wake'
-import { isDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/desktop-browser-bridge-registry'
+import {
+  isDesktopBrowserBridgeHostEnabled,
+  peekDesktopBrowserBridgeRegistry
+} from '../desktop-browser-bridge/desktop-browser-bridge-registry'
+import { peekBrowserHostLeaseRegistry } from '../browser-host/leases/browser-host-lease-registry-instance'
+import { hasActivePairedPageHost } from '../browser-host/leases/browser-host-lease-controllers'
+import { peekBrowserHostRequestRegistry } from '../browser-host/leases/browser-host-request-registry'
 import { DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { darkSwitchRuntimeCapabilities } from '../construction/dark-switch-runtime-capabilities'
 import { supportsDurableTerminalPromptDelivery } from '../terminal/input/durable-terminal-prompt-delivery-support'
@@ -113,10 +120,9 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const supportsProfileCookieClear = runtimeBrowserCommandsFactorySupportsEngineCapability(
       BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY
     )
-    const disableSharedControl =
-      process.env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
-    const disablePairedParking =
-      process.env.APIMES_STUDIO_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
+    const env = process.env
+    const disableSharedControl = env.APIMES_STUDIO_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1'
+    const disablePairedParking = env.APIMES_STUDIO_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1'
     const disableAuthSessionTabs =
       process.env.APIMES_STUDIO_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
     const durablePromptDelivery = supportsDurableTerminalPromptDelivery()
@@ -136,6 +142,12 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const olderUnreadHost = process.env.APIMES_STUDIO_E2E_OLDER_UNREAD_HOST === '1'
     const mobileWebBundle = hasValidBundledMobileWebBundle()
 
+    const settings = this.store?.getSettings?.()
+    const floatingWorkspaceEnabled = settings?.floatingTerminalEnabled === true
+    // Renderer-backed floating browser tabs mount only while the floating panel setting is enabled.
+    const supportsFloatingWorkspaceBrowser = hasRenderer
+      ? floatingWorkspaceEnabled
+      : hasOffscreen || hasHeadlessCommands || canHostClientPages
     const capabilitiesMask =
       (hasRenderer ? 1 : 0) |
       (hasOffscreen ? 1 << 1 : 0) |
@@ -160,7 +172,8 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       (desktopBrowserBridge ? 1 << 20 : 0) |
       (olderUnreadHost ? 1 << 21 : 0) |
       (mobileWebBundle ? 1 << 22 : 0) |
-      (clientPagesTakeAnyProfile ? 1 << 23 : 0)
+      (clientPagesTakeAnyProfile ? 1 << 23 : 0) |
+      (floatingWorkspaceEnabled ? 1 << 24 : 0)
 
     let capabilities = this.cachedCapabilities
     if (capabilities === null || capabilitiesMask !== this.cachedCapabilitiesMask) {
@@ -178,6 +191,8 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
             canBrowse ||
             hasHeadlessCommands ||
             canHostClientPages) &&
+          (capability !== BROWSER_FLOATING_WORKSPACE_RUNTIME_CAPABILITY ||
+            supportsFloatingWorkspaceBrowser) &&
           // Nested-runtime E2E exercises legacy transport without maintaining an old binary.
           (!disableSharedControl || capability !== REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY) &&
           (!disablePairedParking || capability !== TERMINAL_PAIRED_PARKING_RUNTIME_CAPABILITY) &&
@@ -232,7 +247,15 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const windowsProcessStartTimeAvailable =
       process.platform === 'win32' && isWindowsProcessStartTimeAvailable()
     // Report the actual failure so operators are not told to fix already-correct configuration.
-    const cause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
+    const rawCause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
+    const leases =
+      rawCause?.reason === 'unconfigured' ? peekBrowserHostLeaseRegistry(this) : undefined
+    const hasPairedDesktopBrowser =
+      rawCause?.reason === 'unconfigured' &&
+      (Boolean(peekBrowserHostRequestRegistry(this)?.hasVolunteer()) ||
+        (leases !== undefined && hasActivePairedPageHost(leases) === true) ||
+        (desktopBrowserBridge && Boolean(peekDesktopBrowserBridgeRegistry(this)?.hasAttachment())))
+    const cause = hasPairedDesktopBrowser ? null : rawCause
     const terminalDegradation = runtimeTerminalDegradation()
     const persistentPtysUnavailable = !this.canRecoverPersistentLocalPtysFn()
     let degradations: RuntimeDegradation[] | undefined
@@ -259,7 +282,6 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
         })
       }
     }
-    const settings = this.store?.getSettings?.()
     const gitBashAvailable =
       process.platform === 'win32' ? readCachedGitBashAvailability() : undefined
     const terminalWindowsShell =
@@ -285,7 +307,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       machineName: this.readMachineName(),
       terminalWindowsShell,
       ...(gitBashAvailable !== undefined ? { gitBashAvailable } : {}),
-      floatingWorkspaceEnabled: settings?.floatingTerminalEnabled === true,
+      floatingWorkspaceEnabled,
       protocolVersion: RUNTIME_PROTOCOL_VERSION,
       minCompatibleMobileVersion: MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION
     }

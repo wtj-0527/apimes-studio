@@ -3,6 +3,9 @@ import { z } from 'zod'
 
 export const APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG = '--orcad-profile-state-preflight'
 export const APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG = '--orcad-startup-preflight'
+/** Asks a profile preflight to record the slot's startup qualification; a build that predates it ignores the variable. */
+export const APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV =
+  'APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION'
 export const APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS = 90_000
 // Server startup follows the disposable native/SQLite probe on every bundled launch.
 export const APIMES_DAEMON_STARTUP_READINESS_TIMEOUT_MS =
@@ -25,7 +28,20 @@ export const orcadProfilePreflightResponseSchema = z.object({
   sqliteVersion: z.string().min(1),
   revision: z.number().int().positive(),
   /** Daemon generations alive under the served data root, when asked; null when unverifiable. */
-  liveDaemonProtocols: z.array(z.number().int().positive()).nullable().optional()
+  liveDaemonProtocols: z.array(z.number().int().positive()).nullable().optional(),
+  /** Candidate daemon protocol facts so older updaters can check live daemon compatibility. */
+  daemonProtocol: z
+    .object({
+      protocolVersion: z.number().int().positive(),
+      previousProtocolVersions: z.array(z.number().int().positive())
+    })
+    .optional(),
+  /** Declared from the build's own code: it waits for its supervisor's commit and takes no agent work before it. */
+  candidateCommit: z
+    .object({ supervisorIpc: z.string().min(1), heldIngress: z.boolean() })
+    .optional(),
+  /** This run recorded the slot's startup qualification for its next launch. */
+  startupQualified: z.boolean().optional()
 })
 
 export type OrcadProfilePreflightResponse = z.infer<typeof orcadProfilePreflightResponseSchema>

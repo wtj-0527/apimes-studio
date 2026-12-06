@@ -1,5 +1,7 @@
 // Older hosts lack terminalCensus; absent capability means unverifiable, never zero terminals.
 export const APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY = 'orcad.terminal-census.v1' as const
+export const APIMES_DAEMON_MANAGED_STOP_FENCE_RUNTIME_CAPABILITY =
+  'orcad.managed-stop-fence.v1' as const
 
 // Absent capability refuses migration operations instead of calling missing methods on older hosts.
 export const APIMES_DAEMON_MIGRATION_CATALOG_RUNTIME_CAPABILITY =
@@ -52,6 +54,7 @@ export const IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY = 'client.idle-passive-contr
 export const APIMES_DAEMON_RUNTIME_CAPABILITIES = [
   APIMES_DAEMON_STALE_LOCK_RECLAIM_RUNTIME_CAPABILITY,
   APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY,
+  APIMES_DAEMON_MANAGED_STOP_FENCE_RUNTIME_CAPABILITY,
   APIMES_DAEMON_MIGRATION_CATALOG_RUNTIME_CAPABILITY,
   APIMES_DAEMON_MIGRATION_CATALOG_ABORT_BY_REFERENCE_RUNTIME_CAPABILITY,
   HOST_ACCOUNT_LAUNCH_ENV_RUNTIME_CAPABILITY,

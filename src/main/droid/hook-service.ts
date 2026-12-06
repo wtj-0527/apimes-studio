@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { SFTPWrapper } from 'ssh2'
+import { resolveAbsoluteDirOverride } from '../../shared/file-access/absolute-dir-override'
 import type {
   AgentHookInstallState,
   AgentHookInstallStatus
@@ -9,7 +10,7 @@ import { buildWindowsAgentHookPostCommand } from '../agent-hooks/installation/co
 import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/managed-hook-script-path'
 import {
   isPlainObject,
-  readHooksJsonWithRaw
+  readHooksJson
 } from '../agent-hooks/installation/configuration/hooks-json-read'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
@@ -22,11 +23,12 @@ import {
 } from '../agent-hooks/installation/configuration/hooks-json-remote'
 import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
 import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
   buildPosixHookPayloadCapture,
   buildPosixHookSpoolLines,
   buildWindowsHookEnvironmentGuardLines
 } from '../agent-hooks/installation/scripts/hook-stdin-contract'
-import { posixCurlCommand } from '../agent-hooks/installation/scripts/hook-post-command'
+import { buildPosixFormHookPostCommand } from '../agent-hooks/installation/scripts/hook-post-command'
 import { readManagedHookEventsFromJson } from '../agent-hooks/installation/configuration/managed-hooks-json-events'
 import {
   DROID_EVENTS,
@@ -40,7 +42,7 @@ import {
 import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
 
 function getFactoryDir(): string {
-  return join(homedir(), '.factory')
+  return join(resolveAbsoluteDirOverride(process.env.FACTORY_HOME_OVERRIDE, homedir()), '.factory')
 }
 
 function getManagedScriptFileName(): string {
@@ -62,8 +64,8 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   if (target === 'local' && process.platform === 'win32') {
     return [
       '@echo off',
-      'setlocal',
-      'if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
+      'setlocal DisableDelayedExpansion',
+      WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       ...buildWindowsHookEnvironmentGuardLines(),
       buildWindowsAgentHookPostCommand('droid'),
       'exit /b 0',
@@ -82,18 +84,19 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
     '  spool_hook_event',
     '  exit 0',
     'fi',
-    // Bound stalled posts and keep large payloads on stdin to avoid EDR command-line alerts.
-    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/droid" \\`,
-    '  --connect-timeout 0.5 --max-time 1.5 \\',
-    '  -H "Content-Type: application/x-www-form-urlencoded" \\',
-    '  -H "X-Orca-Agent-Hook-Token: ${APIMES_STUDIO_AGENT_HOOK_TOKEN}" \\',
-    '  --data-urlencode "paneKey=${APIMES_STUDIO_PANE_KEY}" \\',
-    '  --data-urlencode "tabId=${APIMES_STUDIO_TAB_ID}" \\',
-    '  --data-urlencode "launchToken=${APIMES_STUDIO_AGENT_LAUNCH_TOKEN}" \\',
-    '  --data-urlencode "worktreeId=${APIMES_STUDIO_WORKTREE_ID}" \\',
-    '  --data-urlencode "env=${APIMES_STUDIO_AGENT_HOOK_ENV}" \\',
-    '  --data-urlencode "version=${APIMES_STUDIO_AGENT_HOOK_VERSION}" \\',
-    '  --data-urlencode "payload@-" >/dev/null 2>&1 || spool_hook_event',
+    // Bound stalled posts and keep large payloads and tokens off argv.
+    ...buildPosixFormHookPostCommand({
+      pathname: '/hook/droid',
+      includeLaunchToken: true,
+      dataUrlencodeFields: [
+        'paneKey=${APIMES_STUDIO_PANE_KEY}',
+        'tabId=${APIMES_STUDIO_TAB_ID}',
+        'worktreeId=${APIMES_STUDIO_WORKTREE_ID}',
+        'env=${APIMES_STUDIO_AGENT_HOOK_ENV}',
+        'version=${APIMES_STUDIO_AGENT_HOOK_VERSION}'
+      ],
+      suffix: ' >/dev/null 2>&1 || spool_hook_event'
+    }),
     'exit 0',
     ''
   ].join('\n')
@@ -111,9 +114,9 @@ type DroidConfigFiles = {
 
 function readDroidConfigFiles(): DroidConfigFiles | AgentHookInstallStatus {
   const settingsPath = join(getFactoryDir(), 'settings.json')
-  const { config: settings, failureKind } = readHooksJsonWithRaw(settingsPath)
+  const settings = readHooksJson(settingsPath)
   if (!settings) {
-    return { ...droidHookError(settingsPath, 'Could not parse Factory settings.json'), failureKind }
+    return droidHookError(settingsPath, 'Could not parse Factory settings.json')
   }
   return { hooksFile: readDroidHooksFile(getFactoryDir()), settingsPath, settings }
 }
