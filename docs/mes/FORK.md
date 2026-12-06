@@ -105,9 +105,19 @@ The persistence workflow fetches an older commit; on this private repo that fetc
 
 ## Syncing upstream
 
+The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `ORCAD_*` → `APIMES_DAEMON_*`) and some on-disk names everywhere, so a plain merge conflicts wherever upstream touched a renamed line. `docs/mes/upstream-sync/` replays that rename (R) instead of resolving by hand:
+
 ```bash
 git fetch upstream
-git merge upstream/main
+git merge --no-commit --no-ff upstream/main
+python3 docs/mes/upstream-sync/remerge.py    # merge-file(ours, R(base), R(upstream)) per conflict
+python3 docs/mes/upstream-sync/autohunk.py   # take the changed side where the other only reformatted
+# resolve what is left by hand, then rename what upstream added:
+git diff --name-only --diff-filter=AMR "$(git merge-base HEAD MERGE_HEAD)" MERGE_HEAD \
+  | grep -v -e '^cloud/' -e '^src/cli/skills/bundled-skill-guides.ts$' \
+  | xargs -d '\n' python3 docs/mes/upstream-sync/mes_rename.py
 ```
 
-Conflicts should only appear in the files listed above.
+R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
+
+R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.

@@ -34,6 +34,12 @@ export function escapeForRegExp(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** `pattern` with Orca's home folder (`\.orca` in its source) as this app's. */
+export function withOrcaHomeDir(pattern: RegExp): RegExp {
+  const home = escapeForRegExp(orcaHomeDirName())
+  return new RegExp(pattern.source.replaceAll(String.raw`\.orca`, home), pattern.flags)
+}
+
 /** The URL scheme the OS routes to this app (`<scheme>://bot/...`, `<scheme>://plugins/...`). */
 export function orcaUrlScheme(): string {
   return isMesForkActive() ? 'apimes-studio' : 'orca'

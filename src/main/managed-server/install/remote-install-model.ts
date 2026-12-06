@@ -6,14 +6,11 @@ import {
 } from '../../ssh/legacy-relay/endpoints/relay-install-artifacts'
 import {
   orcadArtifactFilenames,
-  APIMES_DAEMON_CLI_ENTRY_FILENAME,
-  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
   APIMES_DAEMON_RUNTIMES_DIRNAME,
-  APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { orcadStandaloneTargetNativeArtifacts } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
+import { orcadStandaloneArtifactFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
 import {
   isWindowsRemoteHost,
   type RemoteHostPlatform
@@ -54,12 +51,7 @@ export const APIMES_DAEMON_INSTALL_MODEL: RemoteInstallModel = {
 
 export const APIMES_DAEMON_STANDALONE_INSTALL_MODEL: RemoteInstallModel = {
   ...APIMES_DAEMON_INSTALL_MODEL,
-  requiredArtifacts: (host) => [
-    ...orcadStandaloneTargetNativeArtifacts(`${host.os}-${host.arch}`),
-    APIMES_DAEMON_CLI_ENTRY_FILENAME,
-    APIMES_DAEMON_CLI_PACKAGE_FILENAME,
-    APIMES_DAEMON_SERVER_TARGET_FILENAME
-  ]
+  requiredArtifacts: (host) => orcadStandaloneArtifactFilenames(`${host.os}-${host.arch}`, [])
 }
 
 export const REMOTE_INSTALL_MODELS: readonly RemoteInstallModel[] = [

@@ -17,14 +17,17 @@ export const APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = `${orcaIdPrefix()
 export const APIMES_STUDIO_EDITOR_SAVE_FILE_EVENT = `${orcaIdPrefix()}editor-save-file`
 export const APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT = `${orcaIdPrefix()}save-and-close`
 export const APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT = `${orcaIdPrefix()}editor-file-saved`
-// Drop sibling content caches when their disk baseline advances without cached text.
+// Refresh sibling caches when their disk baseline advances.
 export const APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT = `${orcaIdPrefix()}editor-file-cache-stale`
 
-export function notifyEditorFileCacheStale(fileId: string): void {
+export function notifyEditorFileCacheStale(fileId: string, savedContent?: string): void {
   window.dispatchEvent(
-    new CustomEvent<{ fileId: string }>(APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT, {
-      detail: { fileId }
-    })
+    new CustomEvent<{ fileId: string; savedContent?: string }>(
+      APIMES_STUDIO_EDITOR_FILE_CACHE_STALE_EVENT,
+      {
+        detail: { fileId, savedContent }
+      }
+    )
   )
 }
 export const APIMES_STUDIO_EDITOR_REQUEST_CMD_SAVE_EVENT = `${orcaIdPrefix()}editor-request-cmd-save`

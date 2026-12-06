@@ -2,19 +2,38 @@ import { useCallback, useEffect, useId, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { SparseCheckoutPresetDraftForm } from './SparseCheckoutPresetDraftForm'
+import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
 
-export function SparsePresetInlineEditor(
-  props: ComponentProps<typeof SparseCheckoutPresetDraftForm>
-): React.JSX.Element {
+export function SparsePresetInlineEditor({
+  onDismiss,
+  ...props
+}: ComponentProps<typeof SparseCheckoutPresetDraftForm> & {
+  onDismiss?: () => void
+}): React.JSX.Element {
   const t = useTranslate()
   const titleId = useId()
   const editorRef = useRef<HTMLElement | null>(null)
+  const dismissHandler = onDismiss ?? props.onCancel
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       editorRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' })
     })
     return () => cancelAnimationFrame(frame)
   }, [])
+  useEffect(() => {
+    const node = editorRef.current
+    if (!node) {
+      return
+    }
+    const handleDismissEvent = (): void => {
+      if (!props.submitting) {
+        dismissHandler()
+      }
+    }
+    node.addEventListener(`${orcaIdPrefix()}dismiss-sparse-editor`, handleDismissEvent)
+    return () =>
+      node.removeEventListener(`${orcaIdPrefix()}dismiss-sparse-editor`, handleDismissEvent)
+  }, [dismissHandler, props.submitting])
   const focusName = useCallback((node: HTMLInputElement | null) => {
     node?.focus()
     node?.closest('[data-sparse-preset-editor]')?.scrollIntoView({ block: 'start' })
@@ -31,7 +50,7 @@ export function SparsePresetInlineEditor(
           event.preventDefault()
           event.stopPropagation()
           if (!props.submitting) {
-            props.onCancel()
+            dismissHandler()
           }
         }
       }}

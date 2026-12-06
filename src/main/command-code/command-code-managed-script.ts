@@ -1,8 +1,9 @@
-import { posixCurlCommand } from '../agent-hooks/installation/scripts/hook-post-command'
+import { buildPosixFormHookPostCommand } from '../agent-hooks/installation/scripts/hook-post-command'
 import { APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV } from '../../shared/agent-hook-listener/transport/agent-hook-suppression-env'
 import { buildPosixScrubSafeEnvRestoreLines } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { buildWindowsAgentHookPostCommand } from '../agent-hooks/installation/commands/windows-agent-hook-post-command'
 import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
   buildPosixHookPayloadCapture,
   buildPosixHookSpoolLines,
   buildWindowsHookEnvironmentGuardLines
@@ -16,27 +17,38 @@ export function buildCommandCodeManagedScript(
   if (target === 'local' && process.platform === 'win32') {
     return [
       '@echo off',
-      'setlocal',
+      'setlocal DisableDelayedExpansion',
       `if "%${APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV}%"=="1" exit /b 0`,
-      'if "%APIMES_STUDIO_AGENT_HOOK_PORT%"=="" if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
+      // The pane may still carry a port and token from before Orca restarted.
+      WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       'if "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" if not "%APIMES_STUDIO_AGENT_HOOK_PORT%"=="" call :sourceEndpointByPort',
       ...buildWindowsHookEnvironmentGuardLines(),
       buildWindowsAgentHookPostCommand('command-code'),
       'exit /b 0',
       ':sourceEndpointByPort',
       'if not defined APPDATA exit /b 0',
-      'if exist "%APPDATA%\\orca-dev\\agent-hooks" for /r "%APPDATA%\\orca-dev\\agent-hooks" %%F in (endpoint.cmd) do call :maybeSourceEndpoint "%%~fF"',
-      // Per-worktree `pnpm dev` profiles live one level down; FOR /R cannot take a FOR variable as its root.
-      'if "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" if exist "%APPDATA%\\orca-dev-wt" for /d %%P in ("%APPDATA%\\orca-dev-wt\\*") do call :scanEndpointDir "%%~fP\\agent-hooks"',
-      'if "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" if exist "%APPDATA%\\orca\\agent-hooks" for /r "%APPDATA%\\orca\\agent-hooks" %%F in (endpoint.cmd) do call :maybeSourceEndpoint "%%~fF"',
+      // CALL reparses arguments, so pass paths through variables and read the port without a child cmd.
+      'set "APIMES_STUDIO_COMMAND_CODE_ENDPOINT_DIR=%APPDATA%\\orca-dev\\agent-hooks"',
+      'call :scanEndpointDir',
+      // Per-worktree profiles live one level down; FOR /R needs a literal root.
+      'if not defined APIMES_STUDIO_AGENT_HOOK_TOKEN if exist "%APPDATA%\\orca-dev-wt" for /d %%D in ("%APPDATA%\\orca-dev-wt\\*") do (',
+      '  set "APIMES_STUDIO_COMMAND_CODE_ENDPOINT_DIR=%%~fD\\agent-hooks"',
+      '  call :scanEndpointDir',
+      ')',
+      'set "APIMES_STUDIO_COMMAND_CODE_ENDPOINT_DIR=%APPDATA%\\orca\\agent-hooks"',
+      'call :scanEndpointDir',
       'exit /b 0',
       ':scanEndpointDir',
-      'if not "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" exit /b 0',
-      'if exist "%~1" for /r "%~1" %%F in (endpoint.cmd) do call :maybeSourceEndpoint "%%~fF"',
+      'if defined APIMES_STUDIO_AGENT_HOOK_TOKEN exit /b 0',
+      'if exist "%APIMES_STUDIO_COMMAND_CODE_ENDPOINT_DIR%" for /r "%APIMES_STUDIO_COMMAND_CODE_ENDPOINT_DIR%" %%F in (endpoint.cmd) do if exist "%%~fF" (',
+      '  set "APIMES_STUDIO_COMMAND_CODE_ENDPOINT_FILE=%%~fF"',
+      // A candidate can be locked or disappear between enumeration and FOR /F.
+      '  call :maybeSourceEndpoint 2>nul',
+      ')',
       'exit /b 0',
       ':maybeSourceEndpoint',
-      'if not "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" exit /b 0',
-      'for /f "tokens=2 delims==" %%P in (\'findstr /b /c:"set APIMES_STUDIO_AGENT_HOOK_PORT=" "%~1" 2^>nul\') do if "%%P"=="%APIMES_STUDIO_AGENT_HOOK_PORT%" call "%~1" 2>nul',
+      'if defined APIMES_STUDIO_AGENT_HOOK_TOKEN exit /b 0',
+      'for /f "usebackq tokens=1,* delims==" %%K in ("%APIMES_STUDIO_COMMAND_CODE_ENDPOINT_FILE%") do if "%%K"=="set APIMES_STUDIO_AGENT_HOOK_PORT" if "%%L"=="%APIMES_STUDIO_AGENT_HOOK_PORT%" call "%%APIMES_STUDIO_COMMAND_CODE_ENDPOINT_FILE%%" 2>nul',
       'exit /b 0',
       ''
     ].join('\r\n')
@@ -85,6 +97,7 @@ export function buildCommandCodeManagedScript(
     '  [ -r "$__orca_endpoint_path" ] || return 0',
     '  __orca_endpoint_port=$(__orca_endpoint_value APIMES_STUDIO_AGENT_HOOK_PORT "$__orca_endpoint_path")',
     '  if [ -n "${APIMES_STUDIO_AGENT_HOOK_PORT:-}" ] && [ -n "$__orca_endpoint_port" ] && [ "$__orca_endpoint_port" != "$APIMES_STUDIO_AGENT_HOOK_PORT" ]; then',
+    '    if [ "$__orca_endpoint_path" = "${APIMES_STUDIO_AGENT_HOOK_ENDPOINT:-}" ]; then APIMES_STUDIO_AGENT_HOOK_ENDPOINT=; fi',
     '    return 0',
     '  fi',
     '  for __orca_endpoint_name in APIMES_STUDIO_AGENT_HOOK_PORT APIMES_STUDIO_AGENT_HOOK_TOKEN APIMES_STUDIO_AGENT_HOOK_ENV APIMES_STUDIO_AGENT_HOOK_VERSION; do',
@@ -112,30 +125,33 @@ export function buildCommandCodeManagedScript(
     '    endpoint_port=$(sed -n "s/^APIMES_STUDIO_AGENT_HOOK_PORT=//p" "$endpoint" | head -n 1)',
     '    if [ "$endpoint_port" = "$APIMES_STUDIO_AGENT_HOOK_PORT" ]; then',
     '      __orca_fill_from_endpoint_file "$endpoint"',
+    '      APIMES_STUDIO_AGENT_HOOK_ENDPOINT="$endpoint"',
     '      break',
     '    fi',
     '  done',
     'fi',
     // Last resort for hosts without an endpoint file: read only the token from the parent TUI.
     'if [ -z "$APIMES_STUDIO_AGENT_HOOK_TOKEN" ] && [ -n "$APIMES_STUDIO_PANE_KEY" ] && [ -n "$APIMES_STUDIO_AGENT_HOOK_PORT" ]; then',
+    '  APIMES_STUDIO_AGENT_HOOK_ENDPOINT=',
     '  __orca_fill_token_from_ancestor',
     'fi',
     'if [ -z "$APIMES_STUDIO_AGENT_HOOK_PORT" ] || [ -z "$APIMES_STUDIO_AGENT_HOOK_TOKEN" ] || [ -z "$APIMES_STUDIO_PANE_KEY" ]; then',
     '  spool_hook_event',
     '  exit 0',
     'fi',
-    // Bound stalled posts and pipe large payloads through stdin to avoid EDR command-line false positives.
-    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/command-code" \\`,
-    '  --connect-timeout 0.5 --max-time 1.5 \\',
-    '  -H "Content-Type: application/x-www-form-urlencoded" \\',
-    '  -H "X-Orca-Agent-Hook-Token: ${APIMES_STUDIO_AGENT_HOOK_TOKEN}" \\',
-    '  --data-urlencode "paneKey=${APIMES_STUDIO_PANE_KEY}" \\',
-    '  --data-urlencode "tabId=${APIMES_STUDIO_TAB_ID}" \\',
-    '  --data-urlencode "launchToken=${APIMES_STUDIO_AGENT_LAUNCH_TOKEN}" \\',
-    '  --data-urlencode "worktreeId=${APIMES_STUDIO_WORKTREE_ID}" \\',
-    '  --data-urlencode "env=${APIMES_STUDIO_AGENT_HOOK_ENV}" \\',
-    '  --data-urlencode "version=${APIMES_STUDIO_AGENT_HOOK_VERSION}" \\',
-    '  --data-urlencode "payload@-" >/dev/null 2>&1 || spool_hook_event',
+    // Bound stalled posts and keep payloads and tokens off curl argv.
+    ...buildPosixFormHookPostCommand({
+      pathname: '/hook/command-code',
+      includeLaunchToken: true,
+      dataUrlencodeFields: [
+        'paneKey=${APIMES_STUDIO_PANE_KEY}',
+        'tabId=${APIMES_STUDIO_TAB_ID}',
+        'worktreeId=${APIMES_STUDIO_WORKTREE_ID}',
+        'env=${APIMES_STUDIO_AGENT_HOOK_ENV}',
+        'version=${APIMES_STUDIO_AGENT_HOOK_VERSION}'
+      ],
+      suffix: ' >/dev/null 2>&1 || spool_hook_event'
+    }),
     'exit 0',
     ''
   ].join('\n')

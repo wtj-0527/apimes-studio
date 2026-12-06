@@ -12,6 +12,7 @@ import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ApimesUsagePlans } from './ApimesUsagePlans'
+import { isMesForkActive } from '../../../../../../shared/branding/mes-fork-mode'
 import {
   APIMES_PURCHASE_URL,
   APIMES_USAGE_POLL_MS,
@@ -374,7 +375,10 @@ export function ApimesAccountsSection(): React.JSX.Element {
  * the desktop in, so it shows none.
  */
 export function mesProviderSections(
-  _upstream: readonly (React.ReactElement | null)[]
+  upstream: readonly (React.ReactElement | null)[]
 ): (React.ReactElement | null)[] {
+  if (!isMesForkActive()) {
+    return [...upstream]
+  }
   return isWebClientLocation() ? [] : [<ApimesAccountsSection key="apimes" />]
 }

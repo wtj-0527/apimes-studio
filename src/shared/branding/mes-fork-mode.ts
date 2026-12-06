@@ -13,12 +13,21 @@ function runningUnderVitest(): boolean {
   return typeof process !== 'undefined' && Boolean(process.env?.VITEST)
 }
 
+// Mirrored into the environment so worker threads and child processes a test starts (which get
+// a fresh globalThis but inherit the environment) run in the same mode.
+const UPSTREAM_TEST_MODE_ENV = 'APIMES_STUDIO_MES_UPSTREAM_TEST_MODE'
+
+function upstreamTestMode(): boolean {
+  return globalThis.__mesUpstreamTestMode ?? process.env?.[UPSTREAM_TEST_MODE_ENV] === '1'
+}
+
 /** True when Mes branding and hosted-service replacements apply (always, outside tests). */
 export function isMesForkActive(): boolean {
-  return !(runningUnderVitest() && globalThis.__mesUpstreamTestMode === true)
+  return !(runningUnderVitest() && upstreamTestMode())
 }
 
 /** Test-only: upstream suites run with the Mes layers off; Mes suites turn them back on. */
 export function setMesUpstreamTestMode(on: boolean): void {
   globalThis.__mesUpstreamTestMode = on
+  process.env[UPSTREAM_TEST_MODE_ENV] = on ? '1' : '0'
 }

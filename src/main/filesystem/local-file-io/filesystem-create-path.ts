@@ -6,11 +6,13 @@ import { pipeline } from 'node:stream/promises'
 import { NEW_IPYNB_CONTENT } from '../../../shared/editor/notebooks/new-ipynb-content'
 import { isENOENT } from './filesystem-path-containment'
 import { tryLinkInsideWslDistro } from '../../wsl/filesystem/wsl-unc-hard-link'
+import { assertWindowsUsableNewPath } from '../windows-entry-name'
 
 // Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export async function createLocalFile(filePath: string): Promise<void> {
+  await assertWindowsUsableNewPath(filePath)
   const name = basename(filePath)
   const content = name.toLowerCase().endsWith('.ipynb') ? NEW_IPYNB_CONTENT : ''
   await mkdir(dirname(filePath), { recursive: true })
@@ -18,6 +20,16 @@ export async function createLocalFile(filePath: string): Promise<void> {
     await writeFile(filePath, content, { encoding: 'utf-8', flag: 'wx' })
   } catch (error) {
     throw createPathError(error, name)
+  }
+}
+
+export async function createLocalDir(dirPath: string): Promise<void> {
+  await assertWindowsUsableNewPath(dirPath)
+  await mkdir(dirname(dirPath), { recursive: true })
+  try {
+    await mkdir(dirPath)
+  } catch (error) {
+    throw createPathError(error, basename(dirPath))
   }
 }
 
@@ -86,7 +98,7 @@ function createPathError(error: unknown, name: string): unknown {
   return error
 }
 
-/** Non-atomic existence check for directory creation. */
+/** Non-atomic existence check; the exclusive create that follows is what refuses a taken name. */
 export async function assertNotExists(targetPath: string): Promise<void> {
   try {
     await lstat(targetPath)

@@ -74,7 +74,8 @@ it('lists the models under one search, with no agent tabs, and the model levels'
   expect(screen.getByPlaceholderText('Search models…')).toBeTruthy()
   expect(screen.queryByRole('tab')).toBeNull()
   expect(screen.getByText('gpt-6-sol')).toBeTruthy()
-  expect(screen.getByText('High')).toBeTruthy()
+  // The slider also renders an invisible copy of each label to size its track.
+  expect(screen.getAllByText('High').length).toBeGreaterThan(0)
 })
 
 it('offers both sign-ins when there is no model', async () => {

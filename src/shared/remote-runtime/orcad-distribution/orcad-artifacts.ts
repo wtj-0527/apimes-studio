@@ -22,9 +22,7 @@ export function isOrcadExecutableArtifact(filename: string): boolean {
 }
 
 export function orcadBunRuntimeFilename(target: string): string {
-  return isWindowsTarget(target)
-    ? APIMES_DAEMON_WINDOWS_BUN_RUNTIME_FILENAME
-    : APIMES_DAEMON_BUN_RUNTIME_FILENAME
+  return `${APIMES_DAEMON_BUN_RUNTIME_FILENAME}${isWindowsTarget(target) ? '.exe' : ''}`
 }
 
 function isWindowsTarget(target: string): boolean {
@@ -104,10 +102,10 @@ export function orcadNodePtySlotFiles(target: string): string[] {
     : ['journal-file-lock', 'pty.node']
 }
 
+const NODE_PTY_RELEASE_DIR = `${APIMES_DAEMON_NODE_PTY_DIR}/build/Release`
+
 export function orcadNodePtyNativeArtifacts(target: string): string[] {
-  return orcadNodePtySlotFiles(target).map(
-    (file) => `${APIMES_DAEMON_NODE_PTY_DIR}/build/Release/${file}`
-  )
+  return orcadNodePtySlotFiles(target).map((file) => `${NODE_PTY_RELEASE_DIR}/${file}`)
 }
 
 export const APIMES_DAEMON_PARCEL_WATCHER_ENTRY = 'node_modules/@parcel/watcher/index.js'
@@ -275,6 +273,9 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'bots-db-worker-entry.js' },
   // Codex launch trust grants edit configs and the ownership ledger in this worker thread.
   { filename: 'codex-project-trust-worker-entry.js' },
+  { filename: 'codex-history-disk-usage-worker-entry.js' },
+  { filename: 'codex-account-copies-worker-entry.js' },
+  { filename: 'codex-rollout-history-references-worker-entry.js' },
   // Orchestration read queries (connector worker activity) run in this worker thread, off the event loop.
   { filename: 'orchestration-reader-entry.js' },
   { filename: APIMES_DAEMON_PORT_SCAN_COMMAND_WORKER_ENTRY },

@@ -5,6 +5,7 @@ import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/mes-machine-name
 
 export const APIMES_DAEMON_REMOTE_DIRNAME = orcaRemoteDirName()
 export const APIMES_DAEMON_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'
+export const APIMES_DAEMON_UPDATE_NOTICE_FILENAME = 'orcad-update-notice.json'
 
 /** Version-stable slot files; a newer tarball's full manifest is unknown to an older supervisor. */
 export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
@@ -17,9 +18,21 @@ export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
   '.runtime-node'
 ]
 
+/** Version-stable slot files for standalone Bun server tarballs (zero pinned Node). */
+export const APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS: readonly string[] = [
+  'orcad',
+  'bin/orca-terminal-host',
+  'bin/orca-sidecar',
+  'bin/journal-file-lock',
+  'out/cli/index.js',
+  'out/package.json',
+  'daemon-entry.js',
+  '.version',
+  '.build-hash'
+]
+
 type OrcadServerTarballIdentity = { appVersion: string; orcadVersion: string; target: string }
 
-/** Standalone Bun carries no pinned Node, so it never takes the supervised update path. */
 export type OrcadServerTarballManifest =
   | (OrcadServerTarballIdentity & { runtime: 'node'; nodeVersion: string })
   | (OrcadServerTarballIdentity & { runtime: 'standalone-bun' })
@@ -34,8 +47,21 @@ export type OrcadPendingActivationIntent = {
   incumbentPid: number
 }
 
+/** Left by the supervisor for whichever server runs next, so a client waiting on `targetVersion` learns it failed. */
+export type OrcadUpdateFailureNotice = {
+  schemaVersion: 1
+  failurePhase: 'install'
+  targetVersion: string
+  message: string
+  failedAt: string
+}
+
 export function orcadPendingActivationPath(userDataPath: string): string {
   return join(userDataPath, APIMES_DAEMON_REMOTE_DIRNAME, APIMES_DAEMON_PENDING_ACTIVATION_FILENAME)
+}
+
+export function orcadUpdateNoticePath(userDataPath: string): string {
+  return join(userDataPath, APIMES_DAEMON_REMOTE_DIRNAME, APIMES_DAEMON_UPDATE_NOTICE_FILENAME)
 }
 
 /** Parses the tarball's `VERSION` file; null means it is not one this build understands. */
@@ -125,6 +151,19 @@ export const APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV = 'APIMES_STUDIO_SERVE_SUPER
 export const APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV = 'APIMES_STUDIO_SERVE_CANDIDATE_TXN'
 export const APIMES_DAEMON_SUPERVISOR_IPC_VERSION = '1'
 const SUPERVISOR_MESSAGE_TYPE = `${orcaIdPrefix()}serve-supervisor`
+
+/** What this build's preflight declares about itself as an update candidate. */
+export const APIMES_DAEMON_CANDIDATE_COMMIT_PROOF = {
+  supervisorIpc: APIMES_DAEMON_SUPERVISOR_IPC_VERSION,
+  heldIngress: true
+} as const
+
+/** False for a build that would serve, or take agent work, before its cutover commits. */
+export function orcadCandidateAwaitsCommit(
+  proof: { supervisorIpc: string; heldIngress: boolean } | undefined
+): boolean {
+  return proof?.supervisorIpc === APIMES_DAEMON_SUPERVISOR_IPC_VERSION && proof.heldIngress
+}
 
 /** What a bound candidate proves privately to its supervisor before any client can see it. */
 export type OrcadCandidateBound = {

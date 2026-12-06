@@ -2,8 +2,11 @@ import {
   WINDOWS_CLAUDE_BACKGROUND_JOB_GUARD,
   buildPosixClaudeBackgroundJobGuardLines
 } from '../../agent-hooks/installation/scripts/claude-background-job-guard'
-import { posixCurlCommand } from '../../agent-hooks/installation/scripts/hook-post-command'
-import { WINDOWS_HOOK_STDIN_READER } from '../../agent-hooks/installation/scripts/hook-stdin-contract'
+import { buildPosixFormHookPostCommand } from '../../agent-hooks/installation/scripts/hook-post-command'
+import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
+  WINDOWS_HOOK_STDIN_READER
+} from '../../agent-hooks/installation/scripts/hook-stdin-contract'
 import {
   CLAUDE_STATUSLINE_MIN_POST_INTERVAL_SECONDS,
   CLAUDE_STATUSLINE_PATHNAME
@@ -27,7 +30,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
   if (target === 'local' && process.platform === 'win32') {
     return [
       '@echo off',
-      'setlocal',
+      'setlocal DisableDelayedExpansion',
       WINDOWS_CLAUDE_BACKGROUND_JOB_GUARD,
       // Endpoint refresh never sets the pane key, so this guard can precede stdin capture.
       'if "%APIMES_STUDIO_PANE_KEY%"=="" exit /b 0',
@@ -55,7 +58,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       '"%SystemRoot%\\System32\\findstr.exe" /c:\\"rate_limits\\" "%APIMES_STUDIO_STATUSLINE_PAYLOAD_FILE%" >nul 2>nul',
       `if errorlevel 1 goto :${STATUSLINE_CLEANUP_LABEL}`,
       // Refresh stale endpoint coordinates after Orca restarts, falling back to PTY env.
-      'if defined APIMES_STUDIO_AGENT_HOOK_ENDPOINT if exist "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" call "%APIMES_STUDIO_AGENT_HOOK_ENDPOINT%" 2>nul',
+      WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       `if "%APIMES_STUDIO_AGENT_HOOK_PORT%"=="" goto :${STATUSLINE_CLEANUP_LABEL}`,
       `if "%APIMES_STUDIO_AGENT_HOOK_TOKEN%"=="" goto :${STATUSLINE_CLEANUP_LABEL}`,
       // Stamp only eligible posts so skipped ticks never postpone the next post.
@@ -63,8 +66,25 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       // An always-defined field posts empty configDir when unset, rather than a literal %VAR%.
       'set "APIMES_STUDIO_STATUSLINE_CONFIG_DIR_FIELD=configDir="',
       'if defined CLAUDE_CONFIG_DIR set "APIMES_STUDIO_STATUSLINE_CONFIG_DIR_FIELD=configDir=%CLAUDE_CONFIG_DIR%"',
+      'set "APIMES_STUDIO_HOOK_CURL_CFG="',
+      'if defined APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG if exist "%APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG%" set "APIMES_STUDIO_HOOK_CURL_CFG=%APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG%"',
+      'if defined APIMES_STUDIO_HOOK_CURL_CFG (',
       [
-        '"%SystemRoot%\\System32\\curl.exe" -sS -X POST',
+        '  "%SystemRoot%\\System32\\curl.exe" -sS -X POST',
+        `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
+        '--connect-timeout 0.5 --max-time 1.5',
+        '-H "Content-Type: application/x-www-form-urlencoded"',
+        '-K "%APIMES_STUDIO_HOOK_CURL_CFG%"',
+        '--data-urlencode "paneKey=%APIMES_STUDIO_PANE_KEY%"',
+        '--data-urlencode "%APIMES_STUDIO_STATUSLINE_CONFIG_DIR_FIELD%"',
+        '--data-urlencode "env=%APIMES_STUDIO_AGENT_HOOK_ENV%"',
+        '--data-urlencode "version=%APIMES_STUDIO_AGENT_HOOK_VERSION%"',
+        '--data-urlencode "payload@%APIMES_STUDIO_STATUSLINE_PAYLOAD_FILE%"',
+        '>nul 2>&1'
+      ].join(' '),
+      ') else (',
+      [
+        '  "%SystemRoot%\\System32\\curl.exe" -sS -X POST',
         `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
         '--connect-timeout 0.5 --max-time 1.5',
         '-H "Content-Type: application/x-www-form-urlencoded"',
@@ -76,6 +96,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
         '--data-urlencode "payload@%APIMES_STUDIO_STATUSLINE_PAYLOAD_FILE%"',
         '>nul 2>&1'
       ].join(' '),
+      ')',
       `:${STATUSLINE_CLEANUP_LABEL}`,
       'del "%APIMES_STUDIO_STATUSLINE_PAYLOAD_FILE%" >nul 2>nul',
       'exit /b 0',
@@ -157,15 +178,16 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
     'if [ -n "$orca_statusline_now" ]; then',
     '  printf \'%s\' "$orca_statusline_now" >"$orca_statusline_stamp" 2>/dev/null || :',
     'fi',
-    `printf '%s' "$payload" | ${posixCurlCommand()} -sS -X POST "http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}${CLAUDE_STATUSLINE_PATHNAME}" \\`,
-    '  --connect-timeout 0.5 --max-time 1.5 \\',
-    '  -H "Content-Type: application/x-www-form-urlencoded" \\',
-    '  -H "X-Orca-Agent-Hook-Token: ${APIMES_STUDIO_AGENT_HOOK_TOKEN}" \\',
-    '  --data-urlencode "paneKey=${APIMES_STUDIO_PANE_KEY}" \\',
-    '  --data-urlencode "configDir=${CLAUDE_CONFIG_DIR}" \\',
-    '  --data-urlencode "env=${APIMES_STUDIO_AGENT_HOOK_ENV}" \\',
-    '  --data-urlencode "version=${APIMES_STUDIO_AGENT_HOOK_VERSION}" \\',
-    '  --data-urlencode "payload@-" >/dev/null 2>&1 || true',
+    ...buildPosixFormHookPostCommand({
+      pathname: CLAUDE_STATUSLINE_PATHNAME,
+      dataUrlencodeFields: [
+        'paneKey=${APIMES_STUDIO_PANE_KEY}',
+        'configDir=${CLAUDE_CONFIG_DIR}',
+        'env=${APIMES_STUDIO_AGENT_HOOK_ENV}',
+        'version=${APIMES_STUDIO_AGENT_HOOK_VERSION}'
+      ],
+      suffix: ' >/dev/null 2>&1 || true'
+    }),
     'exit 0',
     ''
   ].join('\n')

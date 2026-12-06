@@ -36,6 +36,18 @@ const APIMES_DAEMON_UPDATE_UNCOUNTED_TERMINALS_CODES: ReadonlySet<string> = new 
   'orcad_update_daemon_protocol_unverifiable'
 ])
 
+/** Chats run inside the server, so a restart ends their turns; only a confirmed full force passes. */
+export const APIMES_DAEMON_UPDATE_CHATS_RUNNING_CODE = 'orcad_update_chats_running'
+/** The server did not count its chats (older builds don't), so passing live terminals may end some. */
+export const APIMES_DAEMON_UPDATE_CHATS_UNCOUNTED_CODE = 'orcad_update_chats_uncounted'
+
+export function isOrcadUpdateChatsDeferral(code: string): boolean {
+  return (
+    code === APIMES_DAEMON_UPDATE_CHATS_RUNNING_CODE ||
+    code === APIMES_DAEMON_UPDATE_CHATS_UNCOUNTED_CODE
+  )
+}
+
 /** Forcing these may end terminals the server runs itself, so the user confirms that first. */
 export function isOrcadUncountedTerminalsDeferral(code: string): boolean {
   return APIMES_DAEMON_UPDATE_UNCOUNTED_TERMINALS_CODES.has(code)
@@ -107,7 +119,7 @@ export type OrcadManagedStopResult =
 /** Refuse restart with live or unverifiable terminals: the daemon outlives orcad and retains its inherited environment. */
 export type OrcadManagedRestartResult =
   | { outcome: 'restarted'; environmentId: string }
-  | { outcome: 'terminals-running'; liveSessions: number | null }
+  | { outcome: 'terminals-running'; liveSessions: number | null; liveRelays?: number | null }
   | { outcome: 'not-restarted'; reason: string }
 
 /** A dry run, or a confirmation pinned to the lock record that dry run showed. */

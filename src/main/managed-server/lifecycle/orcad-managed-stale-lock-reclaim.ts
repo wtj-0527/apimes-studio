@@ -153,6 +153,7 @@ async function runOnActiveSlot(
   // Check support first: old slots might start serving or reclaim an unapproved replacement lock.
   const command =
     `if [ -x ${quotePosixShell(standalone)} ]; then ` +
+    `unset BUN_BE_BUN BUN_OPTIONS; ` +
     `${quotePosixShell(standalone)} ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ` +
     `${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
     `elif grep -qF -- ${quotePosixShell(APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +

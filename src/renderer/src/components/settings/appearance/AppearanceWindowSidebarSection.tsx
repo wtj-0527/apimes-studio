@@ -26,6 +26,7 @@ import {
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
 import { AppearanceStatusBarToggles } from './AppearanceStatusBarToggles'
 import { MesWindowControlStyleSetting } from './MesWindowControlStyleSetting'
+import { WorktreeCardStyleSetting } from './WorktreeCardStyleSetting'
 
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -40,6 +41,7 @@ type AppearanceWindowSidebarSectionProps = {
   /** Mes: present on desktop Windows/Linux. */
   windowControlStyleEntry?: SettingsSearchEntry
   tilingWindowModeEntry?: SettingsSearchEntry
+  worktreeCardStyleEntry?: SettingsSearchEntry
   /** Absent when the drawn cards ignore the layout. */
   workspaceCardLayoutEntry?: SettingsSearchEntry
   forceVisiblePrimary?: boolean
@@ -51,6 +53,7 @@ export function AppearanceWindowSidebarSection({
   updateSettings,
   windowControlStyleEntry,
   tilingWindowModeEntry,
+  worktreeCardStyleEntry,
   workspaceCardLayoutEntry,
   forceVisiblePrimary = false
 }: AppearanceWindowSidebarSectionProps): React.JSX.Element {
@@ -131,6 +134,15 @@ export function AppearanceWindowSidebarSection({
       >
         <LeftSidebarAppearanceSetting settings={settings} updateSettings={updateSettings} />
       </SearchableSetting>
+
+      {worktreeCardStyleEntry ? (
+        <WorktreeCardStyleSetting
+          entry={worktreeCardStyleEntry}
+          settings={settings}
+          updateSettings={updateSettings}
+          forceVisible={forceVisiblePrimary}
+        />
+      ) : null}
 
       <SearchableSetting
         title={statusBarTitle}

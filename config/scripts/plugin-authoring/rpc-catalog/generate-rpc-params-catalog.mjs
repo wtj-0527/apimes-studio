@@ -97,8 +97,10 @@ function loadRegistryAndSchemas(modules) {
       logLevel: 'error',
       packages: 'external',
       // Why: the catalog types every method a build can register, every dark switch's included.
-      define: { APIMES_STUDIO_LAYOUT_OWNER: '"main"', APIMES_STUDIO_SIDEBAR_INPUTS: '"main"' }
+      define: { APIMES_STUDIO_SIDEBAR_INPUTS: '"main"', APIMES_STUDIO_LAYOUT_OWNER: '"main"' }
     })
+    // A layout-owner build's startup setting: the switch module reads it when the bundle loads.
+    process.env.APIMES_STUDIO_LAYOUT_OWNER_RESOLVED = 'main'
     const loaded = createRequire(import.meta.url)(outfile)
     return { methods: loaded.ALL_RPC_METHODS, schemaModules: loaded.SCHEMA_MODULES }
   } finally {
