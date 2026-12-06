@@ -4,13 +4,13 @@
 // <COPILOT_HOME or ~/.copilot>/providers.json; it never expands `$VAR`, but a provider's
 // `apiKeyCommand` runs before each request and its output is the key, so the key stays in
 // MES_APIMES_KEY, which signing in puts in Copilot's launch environment. Each provider has one API,
-// so APIMes is one provider per protocol (COPILOT_APIMES_PROVIDERS); ACP lists every model as
+// so APIMes is one provider per protocol (APIMES_PROTOCOL_PROVIDERS); ACP lists every model as
 // `<provider>/<id>`, and custom providers need no GitHub sign-in. Sign-out removes the entries.
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { APIMES_KEY_ENV, trimBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
 import {
-  COPILOT_APIMES_PROVIDERS,
+  APIMES_PROTOCOL_PROVIDERS,
   type ApimesProtocol
 } from '../../../shared/mes/apimes/apimes-agent-wiring'
 import type { ApimesModel } from './apimes-model-catalog'
@@ -34,7 +34,7 @@ export function copilotKeyCommand(platform: NodeJS.Platform = process.platform):
     : `printenv ${APIMES_KEY_ENV}`
 }
 
-const OWN_PROVIDERS = new Set<string>(Object.values(COPILOT_APIMES_PROVIDERS))
+const OWN_PROVIDERS = new Set<string>(Object.values(APIMES_PROTOCOL_PROVIDERS))
 const isOwnProvider = (entry: unknown): boolean =>
   isRecord(entry) && typeof entry.name === 'string' && OWN_PROVIDERS.has(entry.name)
 const isOwnModel = (entry: unknown): boolean =>
@@ -48,7 +48,7 @@ export function copilotApimesEntries(
 ) {
   const used = new Set<ApimesProtocol>(models.map((model) => model.protocol))
   const provider = (protocol: ApimesProtocol) => ({
-    name: COPILOT_APIMES_PROVIDERS[protocol],
+    name: APIMES_PROTOCOL_PROVIDERS[protocol],
     type: protocol === 'messages' ? 'anthropic' : 'openai',
     baseUrl: protocol === 'messages' ? trimBaseUrl(baseUrl) : `${trimBaseUrl(baseUrl)}/v1`,
     ...(protocol === 'responses' ? { wireApi: 'responses' } : {}),
@@ -60,7 +60,7 @@ export function copilotApimesEntries(
       .map(provider),
     models: models.map((model) => ({
       id: model.id,
-      provider: COPILOT_APIMES_PROVIDERS[model.protocol],
+      provider: APIMES_PROTOCOL_PROVIDERS[model.protocol],
       name: model.label
     }))
   }

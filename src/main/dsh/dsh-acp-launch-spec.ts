@@ -10,6 +10,7 @@ import {
   type StructuredAgentSessionHistory
 } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { DSH_TRANSCRIPT_IMPORT } from './dsh-transcript-import'
+import { apimesDshPatchArgs } from '../mes/apimes/apimes-dsh-patch-args'
 
 // Chats and terminals share DSH's session store under `$DSH_HOME/sessions`; `--resume` reopens by id.
 const DSH_SESSION_HISTORY: StructuredAgentSessionHistory = {
@@ -78,7 +79,8 @@ export const DSH_LAUNCH_SPEC: AcpLaunchSpec = {
   command: 'dsh',
   // The terminal agent's Command setting runs `dsh-tui`, not the official `dsh` ACP server.
   ignoreAgentCommandSetting: true,
-  args: () => ['--profile', 'acp'],
+  // Mes fork layer (docs/mes/FORK.md): APIMes's pi-ai routes, once signed in.
+  args: () => ['--profile', 'acp', ...apimesDshPatchArgs()],
   env: {},
   dialect: DSH_ACP_DIALECT,
   loginCommand: agentSessionSetupFor('dsh')?.loginCommand ?? [],

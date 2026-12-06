@@ -35,6 +35,14 @@ vi.mock('./apimes-goose-config', async (importActual) => ({
   writeGooseApimesProvider: gooseFile.write,
   removeGooseApimesProvider: gooseFile.remove
 }))
+const dshOverlay = vi.hoisted(() => ({
+  route: vi.fn(async (_baseUrl: string, _models: unknown, _settings: unknown) => {}),
+  unroute: vi.fn(async (_settings: unknown) => {})
+}))
+vi.mock('./apimes-dsh-overlay', () => ({
+  routeDsh: dshOverlay.route,
+  unrouteDsh: dshOverlay.unroute
+}))
 vi.mock('./apimes-cline-config', async (importActual) => ({
   ...(await importActual<typeof ClineConfig>()),
   writeClineApimesSettings: clineFile.write,
@@ -88,6 +96,8 @@ describe('APIMes service', () => {
     clineFile.remove.mockClear()
     gooseFile.write.mockClear()
     gooseFile.remove.mockClear()
+    dshOverlay.route.mockClear()
+    dshOverlay.unroute.mockClear()
   })
 
   it('routes Claude Code, Agent Teams, Codex and Pi through APIMes and removes it again', () => {
@@ -189,6 +199,7 @@ describe('APIMes service', () => {
     })
     // Goose starts on its custom_apimes provider once the file lists the models.
     expect(gooseFile.write).toHaveBeenCalledWith(BASE, expect.any(Array))
+    expect(dshOverlay.route).toHaveBeenCalledWith(BASE, expect.any(Array), expect.anything())
     expect(resolveTuiAgentLaunchEnv('goose', store.getSettings())).toMatchObject({
       GOOSE_PROVIDER: 'custom_apimes',
       GOOSE_MODEL: 'claude-opus-5-5',
@@ -221,6 +232,7 @@ describe('APIMes service', () => {
     }
     expect(clineFile.remove).toHaveBeenCalledTimes(1)
     expect(gooseFile.remove).toHaveBeenCalledTimes(1)
+    expect(dshOverlay.unroute).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces APIMes error descriptions', async () => {
