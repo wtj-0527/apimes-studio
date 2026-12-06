@@ -2,6 +2,7 @@ import { agentSessionRefusalError } from '../../../../shared/agent-session/failu
 import type { AgentSessionOptionsReplacement } from '../../../../shared/agent-session/options/protocol/agent-session-options-replacement'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionModelOption } from '../../../../shared/agent-session/options/model-catalog/agent-session-model-option'
+import { effortOnModelPick } from '../../../mes/apimes/apimes-effort-on-model-pick'
 
 export function replaceAgentSessionRecordOptions(
   record: AgentSessionRecord,
@@ -32,11 +33,13 @@ export type AgentSessionOptionPick = {
 
 export function pickAgentSessionOption(
   record: AgentSessionRecord,
-  { key, value, models: _models, ...at }: AgentSessionOptionPick
+  { key, value, models, ...at }: AgentSessionOptionPick
 ): AgentSessionRecord {
+  const options = { ...record.options, [key]: value }
   return replaceAgentSessionRecordOptions(record, {
     ...at,
-    options: { ...record.options, [key]: value }
+    // Mes: an effort the picked model does not offer moves to one it does.
+    options: key === 'model' ? effortOnModelPick(options, value, models) : options
   })
 }
 
