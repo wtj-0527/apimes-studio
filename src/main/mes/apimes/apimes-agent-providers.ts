@@ -28,6 +28,11 @@ import {
   writeKimiApimesModels,
   writeQwenApimesModels
 } from './apimes-agent-config-files-more'
+import {
+  copilotProvidersPath,
+  removeCopilotApimesModels,
+  writeCopilotApimesModels
+} from './apimes-agent-config-files-copilot'
 
 type AgentConfig = {
   agent: string
@@ -86,6 +91,12 @@ const AGENT_CONFIGS: readonly AgentConfig[] = [
     path: () => commandCodeProvidersPath(),
     write: writeCommandCodeApimesProvider,
     remove: removeCommandCodeApimesProvider
+  },
+  {
+    agent: 'copilot',
+    path: () => copilotProvidersPath(),
+    write: writeCopilotApimesModels,
+    remove: removeCopilotApimesModels
   }
 ]
 

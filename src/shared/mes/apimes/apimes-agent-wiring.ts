@@ -33,6 +33,14 @@ export const GROK_APIMES_PREFIX = 'apimes-'
 
 const providerScoped = (modelId: string): string => `${PI_APIMES_PROVIDER}/${modelId}`
 
+/** Copilot's providers.json gives each provider one API, so APIMes is one provider per protocol;
+ *  its picker names a model `<provider>/<id>` (apimes-agent-config-files-copilot.ts). */
+export const COPILOT_APIMES_PROVIDERS: Readonly<Record<ApimesProtocol, string>> = {
+  chat: PI_APIMES_PROVIDER,
+  responses: `${PI_APIMES_PROVIDER}-responses`,
+  messages: `${PI_APIMES_PROVIDER}-messages`
+}
+
 export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWiring>>> = {
   claude: { pickerModelId: asIs },
   'claude-agent-teams': { pickerModelId: asIs },
@@ -49,6 +57,9 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` },
   // Kimi lists the `apimes/<id>` aliases of its config.toml (apimes-agent-config-files-more.ts).
   kimi: { pickerModelId: providerScoped },
+  copilot: {
+    pickerModelId: (modelId, protocol) => `${COPILOT_APIMES_PROVIDERS[protocol]}/${modelId}`
+  },
   // Qwen's ACP picker names a configured model `<id>(<authType>)`; Claude models are Anthropic's.
   'qwen-code': {
     pickerModelId: (modelId, protocol) =>
@@ -83,7 +94,8 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'mimo-code',
   'kimi',
   'qwen-code',
-  'command-code'
+  'command-code',
+  'copilot'
 ]
 
 /** OpenCode and its forks take APIMes's provider inline, each in its own config variable, which
