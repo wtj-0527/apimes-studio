@@ -78,7 +78,7 @@ export function prependOrcaCliDirToChildPath(
     const launcher = getBundledLauncherPath(platform, opts.resourcesPath)
     // Mes fork layer: the bundled skills name `apimes`, not the launcher's file name, so
     // agents here resolve the CLI from this variable, as they do on Linux.
-    if (isMesForkActive()) {
+    if (isMesForkActive() && launcher) {
       env.APIMES_STUDIO_CLI_COMMAND = launcher
     }
     return launcher
