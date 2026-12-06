@@ -3,6 +3,7 @@ import { APIMES_STUDIO_BROWSER_PARTITION } from '../browser/browser-session-part
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { OrcaCloudCapabilities } from './orca-cloud-capabilities'
 import type { OrcaManagedAuthGateState } from './orca-managed-policy'
+import { orcaPartitionName } from '../branding/mes-machine-names'
 
 export const APIMES_STUDIO_PROFILE_INDEX_SCHEMA_VERSION = 1
 export const DEFAULT_LOCAL_ORCA_PROFILE_ID = 'local-default'
@@ -11,7 +12,7 @@ export const DEFAULT_LOCAL_ORCA_PROFILE_NAME = 'Personal'
 export const APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL = 'orcaProfiles:authStatusChanged'
 export const APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL =
   'orcaProfiles:signInProgressChanged'
-const LEGACY_ORCA_BROWSER_SESSION_PARTITION_PREFIX = 'persist:orca-browser-session-'
+const LEGACY_ORCA_BROWSER_SESSION_PARTITION_PREFIX = orcaPartitionName('orca-browser-session-')
 
 export type OrcaProfileAvatar = {
   kind: 'initials'
@@ -337,7 +338,7 @@ export function getOrcaProfileBrowserDefaultPartition(profileId: string): string
   if (profileId === DEFAULT_LOCAL_ORCA_PROFILE_ID) {
     return APIMES_STUDIO_BROWSER_PARTITION
   }
-  return `persist:orca-profile-${getOrcaProfileBrowserPartitionSegment(profileId)}-browser-default`
+  return `${orcaPartitionName('orca-profile-')}${getOrcaProfileBrowserPartitionSegment(profileId)}-browser-default`
 }
 
 export function getOrcaProfileBrowserSessionPartition(
@@ -347,7 +348,7 @@ export function getOrcaProfileBrowserSessionPartition(
   if (profileId === DEFAULT_LOCAL_ORCA_PROFILE_ID) {
     return `${LEGACY_ORCA_BROWSER_SESSION_PARTITION_PREFIX}${browserSessionProfileId}`
   }
-  return `persist:orca-profile-${getOrcaProfileBrowserPartitionSegment(
+  return `${orcaPartitionName('orca-profile-')}${getOrcaProfileBrowserPartitionSegment(
     profileId
   )}-browser-session-${browserSessionProfileId}`
 }

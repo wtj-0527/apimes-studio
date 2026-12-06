@@ -9,6 +9,7 @@ import {
   orcadMigrationOwnerMatchesScope,
   type OrcadMigrationSourceScope
 } from '../catalog/orcad-source-scope'
+import { orcaPartitionName } from '../../../../../shared/branding/mes-machine-names'
 
 /** Filter an export copy; retain unsupported rows in the source profile for downgrade. */
 export function withoutLeftBehindSessionRows(
@@ -182,7 +183,7 @@ function withoutTabs(group: TabGroup, tabIds: ReadonlySet<string>): TabGroup {
 export function isOrcaProfileBrowserDefaultPartition(partition: string): boolean {
   return (
     partition === APIMES_STUDIO_BROWSER_PARTITION ||
-    (partition.startsWith('persist:orca-profile-') &&
+    (partition.startsWith(orcaPartitionName('orca-profile-')) &&
       partition.endsWith('-browser-default') &&
       !partition.includes('-browser-session-'))
   )

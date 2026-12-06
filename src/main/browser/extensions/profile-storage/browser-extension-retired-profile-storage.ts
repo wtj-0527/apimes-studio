@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { durableWriteTempPath, writeFileDurableSync } from '../../../filesystem/durable-file-write'
 import { getBrowserExtensionInstallStore } from '../installation/browser-extension-install-store'
 import { clearBrowserExtensionProfileSessionData } from './browser-extension-data-removal'
+import { escapeForRegExp, orcaPartitionName } from '../../../../shared/branding/mes-machine-names'
 
 const RETIRED_PROFILES_FILE = 'retired-profile-storage.json'
 const queuedThisRun = new Set<string>()
@@ -14,13 +15,12 @@ function retiredProfilesPath(): string {
 }
 
 function readRetiredProfiles(): Set<string> {
+  const ownPartition = new RegExp(`^${escapeForRegExp(orcaPartitionName('orca-'))}[A-Za-z0-9_-]+$`)
   try {
     const raw: unknown = JSON.parse(readFileSync(retiredProfilesPath(), 'utf8'))
     if (
       !Array.isArray(raw) ||
-      !raw.every(
-        (value) => typeof value === 'string' && /^persist:orca-[A-Za-z0-9_-]+$/.test(value)
-      )
+      !raw.every((value) => typeof value === 'string' && ownPartition.test(value))
     ) {
       throw new Error('Invalid retired extension profile partitions')
     }

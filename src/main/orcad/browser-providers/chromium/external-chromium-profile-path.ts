@@ -3,6 +3,7 @@ import { userInfo } from 'node:os'
 import { basename, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import type { ExternalChromiumLaunch } from './external-chromium-browser-session'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 export type ExternalChromiumProfileEnvironment = {
   platform: NodeJS.Platform
@@ -89,5 +90,11 @@ export async function resolveExternalChromiumProfilePath(
   if (!snapName || (await hasChromiumUsedProfile(stateProfilePath))) {
     return stateProfilePath
   }
-  return join(environment.homePath(), 'snap', snapName, 'common', `orca-browser-${sessionIdentity}`)
+  return join(
+    environment.homePath(),
+    'snap',
+    snapName,
+    'common',
+    `${orcaFileName('orca-browser-')}${sessionIdentity}`
+  )
 }
