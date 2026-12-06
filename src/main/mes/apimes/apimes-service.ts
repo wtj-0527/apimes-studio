@@ -106,7 +106,7 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
       device_name: hostname().slice(0, 64),
       device_os: await currentDeviceOs(),
       // Signing in again from this machine replaces its earlier device on APIMes.
-      machine_id: apimesMachineId() ?? undefined
+      machine_id: (await apimesMachineId()) ?? undefined
     })
   })
   const record = asRecord(body)
