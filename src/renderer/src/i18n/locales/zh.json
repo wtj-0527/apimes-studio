@@ -31508,9 +31508,7 @@
         "signIn": "登录 APIMes",
         "inactive": "APIMes Key 已失效",
         "signInHint": "登录后在这里查看 Token Plan 用量。",
-        "left": "剩余 {{percent}}%",
-        "plans": "{{n}} 个套餐",
-        "usedUp": "{{n}} 个已用完"
+        "left": "剩余 {{percent}}%"
       },
       "search": {
         "tokenPlan": "套餐",

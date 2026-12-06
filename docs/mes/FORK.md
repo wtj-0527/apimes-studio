@@ -97,6 +97,8 @@ While Mes is signed in to APIMes, a routed agent's model picker lists every mode
 
 APIMes rows declare no default level (`declaredDefaultEffort: null`, as upstream does for a CLI that names none), so an unpicked effort shows "Default", the agent's own, rather than the first level. Picking a model moves an effort it does not offer to the nearest one it does (Ultra → Max on a Claude model), or drops it when the model has no levels (`src/main/mes/apimes/apimes-effort-on-model-pick.ts`).
 
+The status bar shows each Token Plan of the key the way upstream shows each provider (`src/renderer/src/components/status-bar/mes/ApimesStatusBarPlans.tsx`, using upstream's `UsageBar`, percentage label and reset countdown): the plan's logo, a mini bar for its tightest window, then the used (or left) percentage and time to reset of its 5-hour and weekly windows. The Fable quota and today's totals stay in the tooltip and Settings; signed out or with an inactive key it shows that instead.
+
 The composer's model popover (`MesModelPicker.tsx`) is one searchable list for the chat's agent, with no agent tabs; the reasoning row shows only with a model. An empty list says "No models available" and offers the agent's own sign-in (`agentSignIn` in the chat's host setup, its CLI login) and, for routed agents while signed out, Sign in to APIMes.
 
 The launch forms (New bot, Create workspace) pick their agent from one Agent dropdown (`MesAgentPickerRail.tsx`, in place of Orca's icon rail) over the same model list, and an empty list there shows the composer's "No models available" with its sign-ins (`AgentPickerCatalogStatus.tsx`).

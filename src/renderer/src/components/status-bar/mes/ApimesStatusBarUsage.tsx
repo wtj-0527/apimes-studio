@@ -1,10 +1,12 @@
 // Mes fork layer (docs/mes/FORK.md): APIMes Studio runs every agent on the user's APIMes Token Plan,
-// so the status bar shows that plan's usage instead of upstream's per-provider usage chips.
+// so the status bar shows each of its plans (ApimesStatusBarPlans.tsx) in place of upstream's
+// per-provider usage chips.
 import React, { useCallback, useEffect, useState } from 'react'
 import { BarChart3 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { ApimesPlanSegments, apimesPlanSegments } from './ApimesStatusBarPlans'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
 import { apimesWindowLabel } from '@/components/provider-accounts/apimes-usage-window-label'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -72,40 +74,6 @@ function useApimesUsageSnapshot(): Snapshot {
   return snapshot
 }
 
-/** "5h 23% · 7d 41%": each Token Plan window, used or remaining as the user prefers. */
-function windowsLabel(
-  windows: ApimesUsage['windows'],
-  remaining: boolean,
-  numbers: Intl.NumberFormat
-): string {
-  return windows
-    .map((entry) => {
-      const percent = Math.round(remaining ? 100 - entry.usedPercent : entry.usedPercent)
-      return `${entry.window} ${numbers.format(percent)}%`
-    })
-    .join(' · ')
-}
-
-/**
- * Several plans: their windows are separate quotas, so the tightest one alone reads as if
- * everything were used up. Count the plans and the used-up ones instead; the tooltip lists each.
- */
-function plansLabel(
-  seats: ApimesUsage['seats'],
-  t: ReturnType<typeof useTranslate>,
-  numbers: Intl.NumberFormat
-): string {
-  const usedUp = seats.filter((seat) =>
-    seat.windows.some((w) => (w.window === '5h' || w.window === '7d') && w.usedPercent >= 100)
-  ).length
-  const plans = t('mes.apimes.statusBar.plans', '{{n}} plans', {
-    n: numbers.format(seats.length)
-  })
-  return usedUp > 0
-    ? `${plans} · ${t('mes.apimes.statusBar.usedUp', '{{n}} used up', { n: numbers.format(usedUp) })}`
-    : plans
-}
-
 /** One line per window: "5 hours: 17% used · resets …". */
 function WindowLines({
   windows,
@@ -156,11 +124,9 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
     ? t('mes.apimes.statusBar.signIn', 'Sign in to APIMes')
     : usage && !usage.valid
       ? t('mes.apimes.statusBar.inactive', 'APIMes key inactive')
-      : usage && usage.seats.length > 1
-        ? `APIMes ${plansLabel(usage.seats, t, numbers)}`
-        : usage && usage.windows.length > 0
-          ? `APIMes ${windowsLabel(usage.windows, remaining, numbers)}`
-          : 'APIMes'
+      : 'APIMes'
+  // Each plan as upstream shows each provider; the label stands in while signed out or loading.
+  const plans = status.connected && usage?.valid ? apimesPlanSegments(usage) : []
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -168,10 +134,16 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
           type="button"
           onClick={open}
           aria-label={label}
-          className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+          className="inline-flex h-5 min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
         >
-          <BarChart3 className="size-3.5" />
-          <span className="tabular-nums">{label}</span>
+          {plans.length > 0 ? (
+            <ApimesPlanSegments plans={plans} display={display} />
+          ) : (
+            <>
+              <BarChart3 className="size-3.5" />
+              <span className="tabular-nums">{label}</span>
+            </>
+          )}
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6} className="max-w-80">
