@@ -1,6 +1,11 @@
 import { getAppEnvironment, hasAppEnvironment } from '../app-lifecycle/app-environment'
+import { cliCommandName } from '../branding/mes-machine-names'
 
 export function getOrcaCliCommandNameForPlatform(platform: NodeJS.Platform): string {
+  return cliCommandName(upstreamCliCommandName(platform))
+}
+
+function upstreamCliCommandName(platform: NodeJS.Platform): string {
   if (platform === 'linux') {
     return 'orca-ide'
   }

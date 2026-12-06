@@ -30,6 +30,32 @@ function rebrandStrings(record) {
   )
 }
 
+// The CLI launcher files carry the shell command name, so they become `apimes-studio` too
+// (cliCommandName in src/shared/branding/mes-machine-names.ts finds them under that name).
+const CLI_COMMAND_NAME = 'apimes-studio'
+const CLI_LAUNCHER_RENAMES = {
+  'bin/orca': `bin/${CLI_COMMAND_NAME}`,
+  'bin/orca-ide': `bin/${CLI_COMMAND_NAME}`,
+  'bin/orca.exe': `bin/${CLI_COMMAND_NAME}.exe`
+}
+
+function renameCliLaunchers(extraResources) {
+  return extraResources.map((resource) => {
+    if (typeof resource !== 'object' || resource === null) {
+      return resource
+    }
+    if (resource.to === 'bin/orca.cmd') {
+      // Its own copy: the upstream .cmd hard-codes orca.exe.
+      return {
+        from: `resources/win32/bin/${CLI_COMMAND_NAME}.cmd`,
+        to: `bin/${CLI_COMMAND_NAME}.cmd`
+      }
+    }
+    const to = CLI_LAUNCHER_RENAMES[resource.to]
+    return to ? { ...resource, to } : resource
+  })
+}
+
 // Release builds carry their own version (APIMES_VERSION); upstream's package.json version is Orca's.
 const version = process.env.APIMES_VERSION
 
@@ -49,6 +75,7 @@ module.exports = {
   },
   win: {
     ...upstream.win,
+    extraResources: renameCliLaunchers(upstream.win.extraResources),
     executableName: APIMES_PACKAGE_IDENTITY.productName,
     // Unsigned until APIMes has a code-signing certificate: no SignPath publisher to verify.
     signtoolOptions: { sign: upstream.win.signtoolOptions.sign },
@@ -57,6 +84,7 @@ module.exports = {
   nsis: { ...upstream.nsis, artifactName: 'apimes-studio-windows-x64-setup.${ext}' },
   mac: {
     ...upstream.mac,
+    extraResources: renameCliLaunchers(upstream.mac.extraResources),
     extendInfo: rebrandStrings(upstream.mac.extendInfo),
     target: [{ target: 'dmg', arch: ['arm64', 'x64'] }]
   },
@@ -64,6 +92,7 @@ module.exports = {
   linux: {
     ...upstream.linux,
     maintainer: 'APIMes',
+    extraResources: renameCliLaunchers(upstream.linux.extraResources),
     executableName: APIMES_PACKAGE_IDENTITY.linuxExecutableName,
     desktop: {
       ...upstream.linux.desktop,

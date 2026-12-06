@@ -115,7 +115,8 @@ jobs:
           deb="$(ls dist/apimes-studio-linux-*.deb)"
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/apimes-studio'
-          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/orca-ide'
+          dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/apimes-studio'
+          ! dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/orca-ide'
           desktop="$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/apimes-studio.desktop)"
           grep -x 'Name=APIMes Studio' <<<"$desktop"
           grep -x 'StartupWMClass=apimes-studio' <<<"$desktop"

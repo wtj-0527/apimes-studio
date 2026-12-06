@@ -1,15 +1,17 @@
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 export function resolveOrchestrationCliExecutable(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform
 ): string {
   const configured = env.APIMES_STUDIO_CLI_COMMAND?.trim()
   if (configured) {
-    return configured
+    // The packaged Windows launcher names upstream's command; APIMes Studio's maps over it.
+    return cliCommandName(configured)
   }
   if (env.APIMES_STUDIO_DEV_REPO_ROOT) {
     return 'orca-dev'
   }
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return cliCommandName(platform === 'linux' ? 'orca-ide' : 'orca')
 }
 
 export function buildOrchestrationRecoveryCommand(

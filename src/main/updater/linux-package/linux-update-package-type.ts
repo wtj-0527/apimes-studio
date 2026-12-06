@@ -3,6 +3,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import { hasTrustedPackageManagerFor } from './linux-package-install-command'
 import type { LinuxRootPackageType } from '../../../shared/updater/update-status-types'
+import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
 export type LinuxPackageType = LinuxRootPackageType | 'non-root' | 'unusable'
 
@@ -107,7 +108,9 @@ export function getLinuxRootPackageType(): LinuxRootPackageType | null {
 }
 
 // electron-builder's deb.packageName. dpkg writes this list for every package it installs.
-const DPKG_FILE_LIST = '/var/lib/dpkg/info/orca-ide.list'
+function dpkgFileList(): string {
+  return `/var/lib/dpkg/info/${packagedProductIdentity().linuxPackageName}.list`
+}
 
 /** Repackagers can inherit deb/rpm markers; require the same manager discovery used for installation. */
 export function isExternallyManagedLinuxInstall(): boolean {
@@ -118,7 +121,7 @@ export function isExternallyManagedLinuxInstall(): boolean {
       (!hasTrustedPackageManagerFor(packageType) ||
         // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
         // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
-        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST)))
+        (packageType === 'deb' && !existsSync(dpkgFileList())))
   }
   return cachedExternallyManaged
 }

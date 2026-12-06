@@ -11,6 +11,7 @@ import {
   removeStaleDisplayArtifacts,
   xvfbSocketPath
 } from './x-display-artifacts'
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 // Linux offscreen serve needs X11 before ready; Electron headless/Ozone-headless also crash on page load, so provision Xvfb when absent.
 
@@ -105,7 +106,7 @@ export function hasUsableLinuxDisplay(env: NodeJS.ProcessEnv = process.env): boo
 export const MISSING_LINUX_DISPLAY_MESSAGE = [
   'Orca needs a usable display server, but the selected X11 or Wayland endpoint is unavailable.',
   'Check DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR, and any --ozone-platform override.',
-  `Use \`orca-ide serve\` to run headless. On a bare server, ${XVFB_INSTALL_GUIDANCE}`
+  `Use \`${cliCommandName('orca-ide')} serve\` to run headless. On a bare server, ${XVFB_INSTALL_GUIDANCE}`
 ].join('\n')
 
 export const MISSING_SERVE_DISPLAY_MESSAGE = [

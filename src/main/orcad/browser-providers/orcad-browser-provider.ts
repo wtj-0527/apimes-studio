@@ -19,6 +19,7 @@ import { APIMES_DAEMON_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime
 import { errorMessage } from '../../../shared/errors/error-message'
 import { APIMES_STUDIO_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'
@@ -99,10 +100,11 @@ export function installedElectronCandidates(
     ]
   }
   const servedAppImage = environment[APIMES_STUDIO_SERVE_APPIMAGE_ENV]
+  const linuxCommand = cliCommandName('orca-ide')
   return [
-    joinPath(homePath, '.local', 'bin', 'orca-ide'),
-    '/usr/local/bin/orca-ide',
-    '/usr/bin/orca-ide',
+    joinPath(homePath, '.local', 'bin', linuxCommand),
+    `/usr/local/bin/${linuxCommand}`,
+    `/usr/bin/${linuxCommand}`,
     `/opt/${productName}/${linuxExecutableName}`,
     // Last: hosts where an installer copy already works keep it.
     ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])

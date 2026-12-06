@@ -1078,7 +1078,8 @@ function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {
   if (electronPlatformName === 'win32') {
     return
   }
-  for (const launcherName of ['orca', 'orca-ide']) {
+  // Mes: APIMes Studio packages the launcher as apimes-studio (config/apimes-builder.config.cjs).
+  for (const launcherName of ['orca', 'orca-ide', 'apimes-studio']) {
     const launcherPath = join(resourcesDir, 'bin', launcherName)
     if (!existsSync(launcherPath)) {
       continue

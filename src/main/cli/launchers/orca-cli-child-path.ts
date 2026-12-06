@@ -6,6 +6,7 @@ import { resolvePathEnvKey } from '../../pty/environment/windows-path-segment-me
 import { ensureLinuxTerminalOrcaCliShimDir } from './linux-terminal-orca-cli-shim'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { DEV_COMMAND_NAME } from '../installation/cli-install-constants'
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 export type OrcaCliChildPathOptions = {
   isPackaged: boolean
@@ -59,7 +60,7 @@ export function prependOrcaCliDirToChildPath(
         .split(pathDelimiter)
         .filter((entry) => entry.length > 0 && entry !== shimDir)
       env.PATH = [shimDir, ...inheritedEntries].join(pathDelimiter)
-      const launcher = join(shimDir, 'orca')
+      const launcher = join(shimDir, cliCommandName('orca'))
       env.APIMES_STUDIO_CLI_COMMAND = launcher
       env.APIMES_STUDIO_USER_DATA_PATH = opts.userDataPath
       return launcher
