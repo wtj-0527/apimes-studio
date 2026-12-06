@@ -7,10 +7,12 @@
 import { APIMES_KEY_ENV, trimBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
 import {
   APIMES_OPENCODE_AGENTS,
-  apimesEnvRemove,
-  apimesEnvSet,
   PI_APIMES_PROVIDER
 } from '../../../shared/mes/apimes/apimes-agent-wiring'
+import {
+  apimesEnvRemove,
+  apimesEnvSet
+} from '../../../shared/mes/apimes/apimes-agent-env-mutations'
 import type { AgentLaunchSettingsMutation } from '../../../shared/agent-launch/choices/agent-launch-settings'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'

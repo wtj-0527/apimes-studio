@@ -4,7 +4,6 @@
 // Pi picks the API per model, so each model goes out in its family's protocol (Claude models over
 // Messages, GPT models over Responses, the rest over Chat Completions). Agents not listed here keep
 // running on their own provider login; APIMes adds nothing to their pickers.
-import type { AgentLaunchSettingsMutation } from '../../agent-launch/choices/agent-launch-settings'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
 export type ApimesProtocol = 'messages' | 'responses' | 'chat'
@@ -118,17 +117,4 @@ export const APIMES_OPENCODE_AGENTS: Readonly<Partial<Record<TuiAgent, string>>>
   opencode2: 'OPENCODE_CONFIG_CONTENT',
   kilo: 'KILO_CONFIG_CONTENT',
   'mimo-code': 'MIMOCODE_CONFIG_CONTENT'
-}
-
-/** Sets one variable in an agent's launch environment (Settings > Agents > Environment). */
-export function apimesEnvSet(
-  agent: TuiAgent,
-  name: string,
-  value: string
-): AgentLaunchSettingsMutation {
-  return { type: 'environment-set', agent, name, value }
-}
-
-export function apimesEnvRemove(agent: TuiAgent, name: string): AgentLaunchSettingsMutation {
-  return { type: 'environment-remove', agent, name }
 }

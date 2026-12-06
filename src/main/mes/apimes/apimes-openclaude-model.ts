@@ -5,7 +5,10 @@
 // sign-out removes the model only while it is still the one APIMes set.
 import type { AgentLaunchSettingsMutation } from '../../../shared/agent-launch/choices/agent-launch-settings'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
-import { apimesEnvRemove, apimesEnvSet } from '../../../shared/mes/apimes/apimes-agent-wiring'
+import {
+  apimesEnvRemove,
+  apimesEnvSet
+} from '../../../shared/mes/apimes/apimes-agent-env-mutations'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { ApimesModel } from './apimes-model-catalog'
 

@@ -11,7 +11,10 @@ import { join } from 'node:path'
 import type { AgentLaunchSettingsMutation } from '../../../shared/agent-launch/choices/agent-launch-settings'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { trimBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
-import { apimesEnvRemove, apimesEnvSet } from '../../../shared/mes/apimes/apimes-agent-wiring'
+import {
+  apimesEnvRemove,
+  apimesEnvSet
+} from '../../../shared/mes/apimes/apimes-agent-env-mutations'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { writeText } from './apimes-agent-config-files'
 
