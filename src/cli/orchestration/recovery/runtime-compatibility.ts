@@ -1,5 +1,6 @@
 import { basename } from 'node:path'
 import { RuntimeClientError } from '../../runtime/connection/types'
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 // A packaged launcher and a shared tool process publish APIMES_STUDIO_CLI_COMMAND as their executable's path.
 function compatibilityCommand(
@@ -8,6 +9,10 @@ function compatibilityCommand(
   const name = basename((raw ?? '').trim().replaceAll('\\', '/'))
     .replace(/\.(exe|cmd)$/i, '')
     .toLowerCase()
+  if (name === 'apimes-studio') {
+    // APIMes Studio's one command stands for upstream's per-platform name (cliCommandName).
+    return process.platform === 'linux' ? 'orca-ide' : 'orca'
+  }
   return name === 'orca' || name === 'orca-ide' || name === 'orca-dev' ? name : undefined
 }
 
@@ -55,6 +60,10 @@ export function isDevCliInvocation(): boolean {
 // Orca terminals advertise their shim via APIMES_STUDIO_CLI_COMMAND, dev launchers are `orca-dev`, and
 // SSH/headless Node CLIs stay `orca`.
 export function resolveInvokedCliCommand(): string {
+  return cliCommandName(upstreamInvokedCliCommand())
+}
+
+function upstreamInvokedCliCommand(): string {
   if (process.platform !== 'linux') {
     return 'orca'
   }

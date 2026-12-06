@@ -13,19 +13,20 @@ import { SKILL as securityChecklist } from './bot-template-skills/security-check
 import { SKILL as specFormat } from './bot-template-skills/spec-format'
 import { SKILL as statusBrief } from './bot-template-skills/status-brief'
 import { SKILL as workspaceHygiene } from './bot-template-skills/workspace-hygiene'
+import { applyMesBrand } from '../../shared/branding/mes-brand'
 
 export const BOT_TEMPLATE_SKILL_TEXT: Record<BotTemplateSkill, string> = {
-  'bug-reproduction': bugReproduction,
-  'ci-failure-triage': ciFailureTriage,
-  'dependency-upgrade': dependencyUpgrade,
-  'feedback-themes': feedbackThemes,
-  'incident-timeline': incidentTimeline,
-  'issue-triage': issueTriage,
-  'pr-review-checklist': prReviewChecklist,
-  'release-notes-style': releaseNotesStyle,
-  'release-readiness': releaseReadiness,
-  'security-checklist': securityChecklist,
-  'spec-format': specFormat,
-  'status-brief': statusBrief,
-  'workspace-hygiene': workspaceHygiene
+  'bug-reproduction': applyMesBrand(bugReproduction),
+  'ci-failure-triage': applyMesBrand(ciFailureTriage),
+  'dependency-upgrade': applyMesBrand(dependencyUpgrade),
+  'feedback-themes': applyMesBrand(feedbackThemes),
+  'incident-timeline': applyMesBrand(incidentTimeline),
+  'issue-triage': applyMesBrand(issueTriage),
+  'pr-review-checklist': applyMesBrand(prReviewChecklist),
+  'release-notes-style': applyMesBrand(releaseNotesStyle),
+  'release-readiness': applyMesBrand(releaseReadiness),
+  'security-checklist': applyMesBrand(securityChecklist),
+  'spec-format': applyMesBrand(specFormat),
+  'status-brief': applyMesBrand(statusBrief),
+  'workspace-hygiene': applyMesBrand(workspaceHygiene)
 }

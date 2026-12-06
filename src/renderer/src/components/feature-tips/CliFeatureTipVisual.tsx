@@ -6,13 +6,14 @@ import {
 } from '@/components/feature-wall/agents-orchestration/orchestration-types'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
+import { applyMesBrand } from '../../../../shared/branding/mes-brand'
 
 const CLI_AGENT_COMMANDS = [
   'orca worktree create --name auth-pr-1',
   'orca worktree create --name auth-pr-2',
   'orca orchestration dispatch --task pr1 --to w1',
   'orca orchestration dispatch --task pr2 --to w2'
-]
+].map(applyMesBrand)
 
 export function CliFeatureTipVisual(): JSX.Element {
   const t = useTranslate()

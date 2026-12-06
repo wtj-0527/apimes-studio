@@ -13,9 +13,12 @@ import { botBackgroundCompletionStartsTurn } from './bot-background-completion-w
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { APIMES_STUDIO_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
+import { cliCommandName } from '../../shared/branding/mes-machine-names'
+import { applyMesBrand } from '../../shared/branding/mes-brand'
 
 // Windows shells don't expand the launcher's form.
-export const BOT_ORCA_CLI = process.platform === 'win32' ? 'orca' : APIMES_STUDIO_CLI_SHELL_LAUNCHER
+export const BOT_ORCA_CLI =
+  process.platform === 'win32' ? cliCommandName('orca') : APIMES_STUDIO_CLI_SHELL_LAUNCHER
 
 // Which command does which job, ahead of SOUL.md and MEMORY.md so a remembered listing never outranks it.
 // Workflow only: the soul owns style.
@@ -172,7 +175,9 @@ export function buildBotPreamble(input: {
 }): string {
   const { tools, rules } = botRulesSections(input.agent)
   return [
-    `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
+    applyMesBrand(
+      `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
+    ),
     tools,
     `## SOUL.md\n\n${input.soul?.trim() || '(empty)'}`,
     botNameLine(input.name),
@@ -193,8 +198,8 @@ export function botRulesSections(agent: BotAgent): BotRulesSections {
   if (cached) {
     return cached
   }
-  const tools = `## Tools\n\n${BOT_TOOLS.join('\n')}`
-  const rules = `## Rules\n\n${botRules(agent, sharing).join('\n')}`
+  const tools = applyMesBrand(`## Tools\n\n${BOT_TOOLS.join('\n')}`)
+  const rules = applyMesBrand(`## Rules\n\n${botRules(agent, sharing).join('\n')}`)
   const sections = Object.freeze({ tools, rules, block: `${tools}\n\n${rules}` })
   botRulesByKey.set(key, sections)
   return sections

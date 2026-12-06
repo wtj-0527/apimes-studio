@@ -1,8 +1,9 @@
 import { isCommandToolName } from '../native-chat/tools/native-chat-tool-activity'
 import { escapeRegex } from '../text/regex-escaping'
+import { cliCommandName } from '../branding/mes-machine-names'
 
 /** How bot prompts launch this session's Orca CLI on POSIX shells; a login shell's PATH can name another install. */
-export const APIMES_STUDIO_CLI_SHELL_LAUNCHER = '"${APIMES_STUDIO_CLI_COMMAND:-orca}"'
+export const APIMES_STUDIO_CLI_SHELL_LAUNCHER = `"\${APIMES_STUDIO_CLI_COMMAND:-${cliCommandName('orca')}}"`
 
 // A run position: input start or a command separator, then any reserved word, env assignment or
 // `timeout N` before the command. Quoted strings and escaped characters are consumed whole (quotes to the

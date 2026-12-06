@@ -20,6 +20,7 @@ import {
   formatBotItemReportHint,
   type BotItemReportFact
 } from '../../../../../shared/bots/bot-item-report-hint'
+import { cliCommandName } from '../../../../../shared/branding/mes-machine-names'
 
 // The fields of this host's own bot-request record that name a paired sender, in every shape it
 // has saved them.
@@ -179,7 +180,9 @@ export function formatMessageBannerWithContent(
   const payload = msg.payload ? appendField(msg.payload, '[Payload: ', ']') : undefined
 
   if (authority === 'current' && options.followUp) {
-    lines.push(`[${formatReportFollowUpLine(options.followUp, options.cliCommand ?? 'orca')}]`)
+    lines.push(
+      `[${formatReportFollowUpLine(options.followUp, cliCommandName(options.cliCommand ?? 'orca'))}]`
+    )
   } else if (
     authority === 'current' &&
     msg.from_handle !== BOT_ITEM_MAIL_SENDER &&
@@ -190,11 +193,13 @@ export function formatMessageBannerWithContent(
         ? ''
         : ` --from ${msg.to_handle}`
     lines.push(
-      `[Reply: ${options.cliCommand ?? 'orca'} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`
+      `[Reply: ${cliCommandName(options.cliCommand ?? 'orca')} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`
     )
   }
   if (authority === 'current' && options.reportItem) {
-    lines.push(`[${formatBotItemReportHint(options.reportItem, options.cliCommand ?? 'orca')}]`)
+    lines.push(
+      `[${formatBotItemReportHint(options.reportItem, cliCommandName(options.cliCommand ?? 'orca'))}]`
+    )
   }
   lines.push(SEPARATOR)
 
