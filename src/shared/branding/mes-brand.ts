@@ -21,9 +21,9 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   // The CLI command (cliCommandName): `orca terminal list`, `orca-ide serve`, `orca --help`, a bare
   // `orca` in backticks, and the Windows `orca.cmd`/`orca.exe`. Paths (`/usr/bin/orca`), `orca-dev`,
   // `orcad` and `orca-*` file names are left alone.
-  [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes-studio'],
-  [/`orca(?:-ide)?`/g, '`apimes-studio`'],
-  [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes-studio.$2']
+  [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
+  [/`orca(?:-ide)?`/g, '`apimes`'],
+  [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2']
 ]
 
 export function applyMesBrand(text: string): string {

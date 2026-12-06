@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 // Why `orca-ide` on Linux: GNOME Orca ships /usr/bin/orca, so the CLI never claims that name.
-// Mes fork layer: APIMes Studio's launchers are `apimes-studio` on every platform (cliCommandName).
+// Mes fork layer: APIMes Studio's launchers are `apimes` on every platform (cliCommandName).
 export function linuxCliCommandName(): string {
   return cliCommandName('orca-ide')
 }

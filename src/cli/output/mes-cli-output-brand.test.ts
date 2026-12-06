@@ -27,19 +27,19 @@ describe('APIMes Studio CLI copy', () => {
       spy.mockRestore()
     }
     expect(written[0]).toBe('orca terminal list\n')
-    expect(written[1]).toBe('APIMes Studio: run `apimes-studio terminal list`\n')
+    expect(written[1]).toBe('APIMes Studio: run `apimes terminal list`\n')
     expect(Buffer.isBuffer(written[2])).toBe(true)
   })
 
   it('briefs workers with APIMes Studio’s name and still reads the brief back', () => {
     const pointer = buildWindowsDispatchBriefPointer('ctx_abc')
     expect(pointer).toContain('started by APIMes Studio')
-    expect(pointer).toContain('`apimes-studio orchestration brief --dispatch ctx_abc`')
+    expect(pointer).toContain('`apimes orchestration brief --dispatch ctx_abc`')
     expect(getOrcaDispatchBriefPointerDispatchId(pointer)).toBe('ctx_abc')
   })
 
-  it('recognises agents running the apimes-studio command', () => {
-    expect(runsOrcaOrchestrationWait('apimes-studio orchestration check --wait')).toBe(true)
-    expect(runsOrcaOrchestrationWait('apimes-studio.cmd orchestration check --wait')).toBe(true)
+  it('recognises agents running the apimes command', () => {
+    expect(runsOrcaOrchestrationWait('apimes orchestration check --wait')).toBe(true)
+    expect(runsOrcaOrchestrationWait('apimes.cmd orchestration check --wait')).toBe(true)
   })
 })

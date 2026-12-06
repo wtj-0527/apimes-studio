@@ -9,7 +9,7 @@ function compatibilityCommand(
   const name = basename((raw ?? '').trim().replaceAll('\\', '/'))
     .replace(/\.(exe|cmd)$/i, '')
     .toLowerCase()
-  if (name === 'apimes-studio') {
+  if (name === 'apimes') {
     // APIMes Studio's one command stands for upstream's per-platform name (cliCommandName).
     return process.platform === 'linux' ? 'orca-ide' : 'orca'
   }

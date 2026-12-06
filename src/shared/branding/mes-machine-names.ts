@@ -64,17 +64,17 @@ export function orcaNamePrefix(): string {
  *  uses `orca` (`orca-ide` on Linux, where GNOME's screen reader owns `orca`). */
 export function cliInstallCommandName(platform: NodeJS.Platform): string {
   if (isMesForkActive()) {
-    return 'apimes-studio'
+    return 'apimes'
   }
   return platform === 'linux' ? 'orca-ide' : 'orca'
 }
 
 /** A name the CLI goes by: the command (`orca`, `orca-ide` on Linux desktops, `orca.cmd`) and the
  *  launcher files that carry it (`bin/orca`, `bin/orca-ide`, `bin/orca.exe`). APIMes Studio's is
- *  `apimes-studio` everywhere: it shares no name with Orca or GNOME's screen reader. The dev
+ *  `apimes` everywhere: it shares no name with Orca or GNOME's screen reader. The dev
  *  checkout's `orca-dev` and anything else pass through. */
 export function cliCommandName(name: string): string {
-  return isMesForkActive() ? name.replace(/^orca(?:-ide)?(?=$|\.)/, 'apimes-studio') : name
+  return isMesForkActive() ? name.replace(/^orca(?:-ide)?(?=$|\.)/, 'apimes') : name
 }
 
 /** A file, folder or marker name this app writes into folders it shares with the user and their

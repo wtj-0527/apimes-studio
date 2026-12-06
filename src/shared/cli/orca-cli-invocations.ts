@@ -6,7 +6,7 @@ import { tokenizeCommandLine } from '../agent-status/process/agent-command-line-
 import { cliCommandName } from '../branding/mes-machine-names'
 
 // The published launcher names per platform, plus the dev build's.
-const APIMES_STUDIO_CLI_BASENAME = /^(?:orca(?:-dev|-ide)?|apimes-studio)(?:\.cmd|\.exe)?$/i
+const APIMES_STUDIO_CLI_BASENAME = /^(?:orca(?:-dev|-ide)?|apimes)(?:\.cmd|\.exe)?$/i
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/
 
 /** The arguments of each `orca ...` a shell command line runs, in order. Quoted text is an argument, never a command. */

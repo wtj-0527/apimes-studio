@@ -27,15 +27,15 @@ describe('applyMesBrand', () => {
 
 describe('the CLI command in copy', () => {
   it('names APIMes Studio’s command wherever upstream copy runs `orca`', () => {
-    expect(applyMesBrand('Run `orca bot list`')).toBe('Run `apimes-studio bot list`')
+    expect(applyMesBrand('Run `orca bot list`')).toBe('Run `apimes bot list`')
     expect(applyMesBrand('orca-ide serve --pairing-address <address>')).toBe(
-      'apimes-studio serve --pairing-address <address>'
+      'apimes serve --pairing-address <address>'
     )
     expect(applyMesBrand('Registered `orca` in PATH; orca --help')).toBe(
-      'Registered `apimes-studio` in PATH; apimes-studio --help'
+      'Registered `apimes` in PATH; apimes --help'
     )
     expect(applyMesBrand('a && orca orchestration check\n(orca.cmd refuses)')).toBe(
-      'a && apimes-studio orchestration check\n(apimes-studio.cmd refuses)'
+      'a && apimes orchestration check\n(apimes.cmd refuses)'
     )
   })
 })

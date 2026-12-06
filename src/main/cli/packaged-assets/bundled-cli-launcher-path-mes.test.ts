@@ -11,13 +11,13 @@ beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
 
 describe('CLI command name', () => {
-  it('is apimes-studio for every upstream launcher name in Mes builds', () => {
-    expect(cliCommandName('orca')).toBe('apimes-studio')
-    expect(cliCommandName('orca-ide')).toBe('apimes-studio')
-    expect(cliCommandName('orca.exe')).toBe('apimes-studio.exe')
-    expect(cliCommandName('orca.cmd')).toBe('apimes-studio.cmd')
-    expect(getOrcaCliCommandNameForPlatform('linux')).toBe('apimes-studio')
-    expect(getOrcaCliCommandNameForPlatform('win32')).toBe('apimes-studio.cmd')
+  it('is apimes for every upstream launcher name in Mes builds', () => {
+    expect(cliCommandName('orca')).toBe('apimes')
+    expect(cliCommandName('orca-ide')).toBe('apimes')
+    expect(cliCommandName('orca.exe')).toBe('apimes.exe')
+    expect(cliCommandName('orca.cmd')).toBe('apimes.cmd')
+    expect(getOrcaCliCommandNameForPlatform('linux')).toBe('apimes')
+    expect(getOrcaCliCommandNameForPlatform('win32')).toBe('apimes.cmd')
   })
 
   it('leaves the dev command, paths and other names alone', () => {
@@ -47,7 +47,7 @@ describe('CLI command name', () => {
     expect(packaged('linux')).toContain(launcher('linux'))
     expect(packaged('mac')).toContain(launcher('darwin'))
     expect(packaged('win')).toContain(launcher('win32'))
-    expect(packaged('win')).toContain('bin/apimes-studio.cmd')
+    expect(packaged('win')).toContain('bin/apimes.cmd')
     for (const platform of ['linux', 'mac', 'win'] as const) {
       expect(packaged(platform)).not.toContain('bin/orca')
       expect(packaged(platform)).not.toContain('bin/orca-ide')
