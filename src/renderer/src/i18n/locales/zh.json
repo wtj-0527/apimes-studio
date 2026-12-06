@@ -31531,6 +31531,10 @@
     "modelPicker": {
       "empty": "没有可用模型",
       "signInAgent": "登录 {{agent}}"
+    },
+    "agentPicker": {
+      "agent": "智能体",
+      "notInstalled": "未安装"
     }
   }
 }

@@ -30897,6 +30897,10 @@
     "modelPicker": {
       "empty": "沒有可用模型",
       "signInAgent": "登入 {{agent}}"
+    },
+    "agentPicker": {
+      "agent": "代理程式",
+      "notInstalled": "未安裝"
     }
   }
 }

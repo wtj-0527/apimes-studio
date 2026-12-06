@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { retryAgentPickerCatalog } from './agent-launch-picker-acquisition'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
+import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
+import { MesNoModels } from '../native-chat/session/options/controls/mes/MesModelPicker'
 
 /** Why the agent's model list is short or missing, with Retry when another read can help. */
 export function AgentPickerCatalogStatus({
@@ -15,6 +17,15 @@ export function AgentPickerCatalogStatus({
 }) {
   const t = useTranslate()
   const { ownerKey } = entry
+  // Mes: a settled empty list says so and offers the sign-ins, as the composer's picker does.
+  if (
+    isMesForkActive() &&
+    entry.catalogRead !== 'pending' &&
+    entry.catalogRead !== 'failed' &&
+    (entry.catalog.origin === 'unknown' || entry.catalog.models.length === 0)
+  ) {
+    return <MesNoModels agent={entry.agent} />
+  }
   return (
     <div
       className="flex min-h-9 items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground"

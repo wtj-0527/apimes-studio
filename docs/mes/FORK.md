@@ -97,6 +97,8 @@ While Mes is signed in to APIMes, a routed agent's model picker lists every mode
 
 The composer's model popover (`MesModelPicker.tsx`) is one searchable list for the chat's agent, with no agent tabs; the reasoning row shows only with a model. An empty list says "No models available" and offers the agent's own sign-in (`agentSignIn` in the chat's host setup, its CLI login) and, for routed agents while signed out, Sign in to APIMes.
 
+The launch forms (New bot, Create workspace) pick their agent from one Agent dropdown (`MesAgentPickerRail.tsx`, in place of Orca's icon rail) over the same model list, and an empty list there shows the composer's "No models available" with its sign-ins (`AgentPickerCatalogStatus.tsx`).
+
 ## Tests
 
 Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-mes-upstream-mode.ts` puts the Mes layers in "upstream mode" for them (`src/shared/branding/mes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. Mes tests (`src/shared/branding/*.test.ts`) switch it off and assert Mes behavior.

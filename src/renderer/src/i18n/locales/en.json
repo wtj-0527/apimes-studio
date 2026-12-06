@@ -33110,6 +33110,10 @@
     "modelPicker": {
       "empty": "No models available",
       "signInAgent": "Sign in to {{agent}}"
+    },
+    "agentPicker": {
+      "agent": "Agent",
+      "notInstalled": "Not installed"
     }
   },
   "hosts": {
