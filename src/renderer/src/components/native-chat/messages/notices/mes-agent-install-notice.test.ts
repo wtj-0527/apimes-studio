@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import { agentSessionInstallCommand } from '../../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
-import { structuredChatUnavailableText } from '@/lib/agent-session/launch/structured-agent-session-launch-failure'
+import {
+  structuredChatUnavailableText,
+  type StructuredLaunchFailure
+} from '@/lib/agent-session/launch/structured-agent-session-launch-failure'
 import { structuredSessionNotices } from './native-chat-structured-session-notices'
 
 it('installs Pi from its npm package, so the menus offer Install instead of a grey row', () => {
@@ -12,23 +15,22 @@ it('installs Pi from its npm package, so the menus offer Install instead of a gr
 
 it("offers Install when the host can't run the agent's chat", () => {
   const run = vi.fn()
-  const setup = {
+  const setup: NativeChatHostSetup = {
     signIn: null,
     install: { phase: 'install', busy: false, run },
     update: null,
-    host: null,
-    unresolvedFailureRows: [],
     agentSignIn: null
-  } as unknown as NativeChatHostSetup
+  }
+  const failure: StructuredLaunchFailure = {
+    kind: 'refused',
+    code: 'structured_agent_session_unsupported',
+    causeText: structuredChatUnavailableText('agent'),
+    hostReason: 'agent'
+  }
   const [notice] = structuredSessionNotices({
     launch: {
       lifecycle: 'failed',
-      failure: {
-        kind: 'refused',
-        code: 'structured_agent_session_unsupported',
-        causeText: structuredChatUnavailableText('agent'),
-        hostReason: 'agent'
-      } as never,
+      failure,
       retry: () => {}
     },
     agentLabel: 'Cline',
