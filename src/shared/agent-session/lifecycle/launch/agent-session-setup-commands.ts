@@ -37,7 +37,13 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     installCommand: 'curl -fsSL https://opencode.ai/install | bash'
   },
   { agent: 'opencode2', loginCommand: ['opencode2', 'auth', 'login'] },
-  { agent: 'pi', loginCommand: ['pi'], slashCommand: '/login' },
+  {
+    agent: 'pi',
+    loginCommand: ['pi'],
+    slashCommand: '/login',
+    // Mes: Pi's npm package (its pi binary), so the menus offer Install instead of a grey row.
+    installCommand: 'npm install -g @earendil-works/pi-coding-agent'
+  },
   { agent: 'omp', loginCommand: ['omp'], slashCommand: '/login' },
   {
     agent: 'copilot',

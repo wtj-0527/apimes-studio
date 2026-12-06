@@ -69,10 +69,15 @@ export function structuredChatUnavailableText(reason?: string): string {
               'components.native-chat.explicitChatWorkspaceAccess',
               "Orca doesn't have permission to open this workspace folder. Check the folder's permissions and try again."
             )
-          : translate(
-              'components.native-chat.explicitChatUnavailable',
-              'This workspace cannot run the chat. Check the agent installation or open it in a terminal.'
-            )
+          : reason === 'agent'
+            ? translate(
+                'mes.chat.agentNotRunnable',
+                "This agent isn't installed on this computer, or is too old for chats. Install or update it, then try again."
+              )
+            : translate(
+                'components.native-chat.explicitChatUnavailable',
+                'This workspace cannot run the chat. Check the agent installation or open it in a terminal.'
+              )
 }
 
 /** A toast's words for a declined chat, with the WSL host path for this workspace when it has one. */
