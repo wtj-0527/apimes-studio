@@ -10,6 +10,7 @@ import {
   sshWorkspaceBrowserRouteKey,
   verifiedPartitionByRoute
 } from './ssh-workspace-browser-verified-routes'
+import { orcaPartitionName } from '../../../../../../shared/branding/mes-machine-names'
 
 export type SshWorkspaceBrowserRouteErrorKind = 'forwarding-blocked' | 'ssh-unavailable' | 'unknown'
 
@@ -247,6 +248,16 @@ export function useSshWorkspaceBrowsesThroughHost(worktreeId: string): boolean {
 }
 
 const NO_PORT_FORWARDS: readonly PortForwardEntry[] = []
+
+/** Whether a page browses through an SSH route (its partition is a derived route partition,
+ *  browser-route-identity.ts), and that SSH host's port forwards. */
+export function useSshRoutedPage(
+  worktreeId: string,
+  partition: string | null | undefined
+): { sshRouted: boolean; sshPortForwards: readonly PortForwardEntry[] } {
+  const sshRouted = Boolean(partition?.startsWith(orcaPartitionName('orca-browser-v1-')))
+  return { sshRouted, sshPortForwards: useSshRoutedPagePortForwards(worktreeId, sshRouted) }
+}
 
 /** The port forwards of the SSH host an SSH-routed page browses through; none for a page on this desktop's network. */
 export function useSshRoutedPagePortForwards(
