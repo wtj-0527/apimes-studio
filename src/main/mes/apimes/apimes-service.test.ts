@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as ClineConfig from './apimes-cline-config'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
@@ -20,6 +21,15 @@ vi.mock('./apimes-agent-providers', () => ({
   },
   removeApimesAgentConfigs: piModels.remove
 }))
+const clineFile = vi.hoisted(() => ({
+  write: vi.fn(async (_baseUrl: string) => {}),
+  remove: vi.fn(async () => {})
+}))
+vi.mock('./apimes-cline-config', async (importActual) => ({
+  ...(await importActual<typeof ClineConfig>()),
+  writeClineApimesSettings: clineFile.write,
+  removeClineApimesSettings: clineFile.remove
+}))
 
 import {
   apimesStatus,
@@ -30,6 +40,7 @@ import {
   signOutApimes,
   startApimesDeviceLogin
 } from './apimes-service'
+import { clineApimesSettingsPath } from './apimes-cline-config'
 
 const BASE = 'https://apimes.example'
 
@@ -63,6 +74,8 @@ describe('APIMes service', () => {
     fetchMock.mockReset()
     piModels.write.mockClear()
     piModels.remove.mockClear()
+    clineFile.write.mockClear()
+    clineFile.remove.mockClear()
   })
 
   it('routes Claude Code, Agent Teams, Codex and Pi through APIMes and removes it again', () => {
@@ -155,6 +168,39 @@ describe('APIMes service', () => {
       { id: 'claude-opus-5-5', label: 'claude-opus-5-5', protocol: 'messages' },
       { id: 'gpt-6-sol', label: 'gpt-6-sol', protocol: 'responses' }
     ])
+    // Cline's settings file comes first, then its launch environment points at it.
+    expect(clineFile.write).toHaveBeenCalledWith(BASE)
+    expect(resolveTuiAgentLaunchEnv('cline', store.getSettings())).toMatchObject({
+      CLINE_PROVIDER: 'openai-compatible',
+      CLINE_API_KEY: 'sk-approved-0001',
+      CLINE_PROVIDER_SETTINGS_PATH: clineApimesSettingsPath()
+    })
+  })
+
+  it('leaves Cline unrouted when its settings file cannot be written', async () => {
+    const store = memoryStore(getDefaultSettings('/home/test'))
+    clineFile.write.mockRejectedValueOnce(new Error('read-only'))
+    fetchMock.mockResolvedValueOnce(json(200, { api_key: 'sk-approved-0001' }))
+    fetchMock.mockResolvedValueOnce(json(200, { data: [] }))
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await pollApimesDeviceLogin(store, 'dc', BASE)
+    expect(resolveTuiAgentLaunchEnv('cline', store.getSettings())).not.toHaveProperty(
+      'CLINE_API_KEY'
+    )
+  })
+
+  it('removes Cline routing at sign-out, then its settings file', async () => {
+    const store = memoryStore(getDefaultSettings('/home/test'))
+    fetchMock.mockResolvedValueOnce(json(200, { api_key: 'sk-approved-0001' }))
+    fetchMock.mockResolvedValueOnce(json(200, { data: [] }))
+    await pollApimesDeviceLogin(store, 'dc', BASE)
+    fetchMock.mockResolvedValueOnce(json(200, { revoked: true }))
+    await signOutApimes(store, BASE)
+    const env = resolveTuiAgentLaunchEnv('cline', store.getSettings())
+    for (const name of ['CLINE_PROVIDER', 'CLINE_API_KEY', 'CLINE_PROVIDER_SETTINGS_PATH']) {
+      expect(env).not.toHaveProperty(name)
+    }
+    expect(clineFile.remove).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces APIMes error descriptions', async () => {

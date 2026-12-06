@@ -45,6 +45,8 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   claude: { pickerModelId: asIs },
   'claude-agent-teams': { pickerModelId: asIs },
   codex: { pickerModelId: asIs },
+  // Cline's ACP takes any model id over its openai-compatible provider (apimes-cline-config.ts).
+  cline: { pickerModelId: asIs },
   // These name a model by the provider APIMes's config entry declares.
   pi: { pickerModelId: providerScoped },
   omp: { pickerModelId: providerScoped },
