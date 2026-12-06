@@ -76,6 +76,12 @@ export function orcaFileName(name: string): string {
   return isMesForkActive() ? name.replaceAll('orca', 'apimes-studio') : name
 }
 
+/** An Electron session partition, kept under the data folder's `Partitions/`
+ *  (`persist:orca-browser` → `persist:apimes-studio-browser`). */
+export function orcaPartitionName(name: string): string {
+  return `persist:${orcaFileName(name)}`
+}
+
 /** The names to recognise as this app's own: its name first, then Orca's, which APIMes Studio
  *  builds before the rename wrote (so they are cleaned up, never left to run twice). */
 export function orcaFileNames(name: string): readonly string[] {

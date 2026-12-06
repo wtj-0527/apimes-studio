@@ -22,7 +22,7 @@ import {
   getSshRoutedOpenableExternalUrl,
   toDisplayUrl
 } from '../describe-page/browser-page-url-display'
-import { useSshRoutedPagePortForwards } from './profile-routing/use-ssh-workspace-browser-route'
+import { useSshRoutedPage } from './profile-routing/use-ssh-workspace-browser-route'
 import type { BrowserPagePaneProps } from '../describe-page/browser-page-types'
 import { BrowserPageChromeHeader } from './browser-page-chrome-header'
 import { BrowserPageContextMenu } from './context-menu/browser-page-context-menu'
@@ -289,8 +289,7 @@ export function BrowserPagePane({
   // Why: synchronous webview URL access blocks render; navigation handlers update this cache before their store writes can re-render the pane.
   const liveBrowserUrl = getLiveBrowserUrl(browserTab.id) ?? browserTab.url
   // An SSH-routed page's localhost is the SSH host's; the system browser reaches it only through a forward.
-  const sshRouted = Boolean(sessionPartition?.startsWith('persist:orca-browser-v1-'))
-  const sshPortForwards = useSshRoutedPagePortForwards(worktreeId, sshRouted)
+  const { sshRouted, sshPortForwards } = useSshRoutedPage(worktreeId, sessionPartition)
   const sshRoutedExternalUrl = sshRouted
     ? (url: string) => getSshRoutedOpenableExternalUrl(url, sshPortForwards)
     : undefined

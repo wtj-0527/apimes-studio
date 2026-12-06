@@ -26,6 +26,7 @@ import {
 import { setPluginFrameGuestHooks } from './plugin-frame-guest-registry'
 import { installPluginFrameGuestDiagnostics } from './plugin-frame-guest-diagnostics'
 import { currentPluginFrameThemeSnapshot } from './plugin-frame-theme-snapshot'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 /**
  * One locked-down session per plugin for its `<webview>` frames (plugin-isolated-frames.md):
@@ -254,7 +255,9 @@ setPluginFrameGuestHooks({ admit: admitAttach, attach: attachGuest })
 function hasFramePartition(frameKey: string): boolean {
   return (
     sessionsByKey.has(frameKey) ||
-    existsSync(join(app.getPath('userData'), 'Partitions', `orca-plugin-${frameKey}`))
+    existsSync(
+      join(app.getPath('userData'), 'Partitions', `${orcaFileName('orca-plugin-')}${frameKey}`)
+    )
   )
 }
 

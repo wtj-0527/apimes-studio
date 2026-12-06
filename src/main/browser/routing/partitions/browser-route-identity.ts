@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
+import { escapeForRegExp, orcaPartitionName } from '../../../../shared/branding/mes-machine-names'
 
 const MAX_IDENTITY_LENGTH = 512
 const PARTITION_IDENTITY_VERSION = 1
-const BROWSER_ROUTE_PARTITION_RE = /^persist:orca-browser-v1-[a-f0-9]{64}$/
 
 export type BrowserRoutePartitionIdentity = Readonly<{
   orcaProfileId: string
@@ -36,7 +36,7 @@ export function deriveBrowserRoutePartition(
   }
 
   return {
-    partition: `persist:orca-browser-v${PARTITION_IDENTITY_VERSION}-${digest([
+    partition: `${orcaPartitionName(`orca-browser-v${PARTITION_IDENTITY_VERSION}-`)}${digest([
       'orca-browser-route-partition',
       PARTITION_IDENTITY_VERSION,
       ...components
@@ -76,7 +76,9 @@ export function deriveLocalSshBrowserRoutePartitionStorageScope(scope: {
 }
 
 export function isBrowserRoutePartition(value: string): boolean {
-  return BROWSER_ROUTE_PARTITION_RE.test(value)
+  return new RegExp(`^${escapeForRegExp(orcaPartitionName('orca-browser-v1-'))}[a-f0-9]{64}$`).test(
+    value
+  )
 }
 
 function digest(value: unknown): string {

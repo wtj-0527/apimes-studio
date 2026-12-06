@@ -1,5 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils'
+import { orcaPartitionName } from '../../branding/mes-machine-names'
 
 /**
  * Desktop plugin frames run as `<webview>` guests, one partition (session, process, storage) per
@@ -8,7 +9,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils'
  */
 
 export const PLUGIN_FRAME_SCHEME = 'orca-plugin-frame'
-export const PLUGIN_FRAME_PARTITION_PREFIX = 'persist:orca-plugin-'
+export const PLUGIN_FRAME_PARTITION_PREFIX = orcaPartitionName('orca-plugin-')
 /** `sendToHost` / `webview.send` channel carrying the `{orca:1, …}` envelopes. */
 export const PLUGIN_FRAME_IPC_CHANNEL = 'orca-plugin-frame'
 /** Preload → host only: modifier chords from trusted keydowns, the one source of a guest save. */
