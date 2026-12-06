@@ -1,14 +1,21 @@
 // @vitest-environment happy-dom
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApimesPlanSegments, apimesPlanSegments } from './ApimesStatusBarPlans'
 import { fixtureApimesUsage } from './apimes-plan-fixture-usage'
 
-afterEach(cleanup)
+// The countdowns are relative to the clock, so it is pinned.
+const NOW = Date.parse('2026-12-06T03:00:00Z')
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 it('shows every plan as upstream shows a provider: logo, bar, then percent and reset per window', () => {
-  const now = Date.now()
-  const plans = apimesPlanSegments(fixtureApimesUsage(now))
+  const plans = apimesPlanSegments(fixtureApimesUsage(NOW))
   // The Fable quota stays in the tooltip and Settings, as upstream's chip shows only 5h and weekly.
   expect(plans.map((plan) => plan.windows.map((entry) => entry.window))).toEqual([
     ['5h', '7d'],
