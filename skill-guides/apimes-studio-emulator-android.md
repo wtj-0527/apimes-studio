@@ -31,7 +31,7 @@ tree on Android, a serve-sim node tree on iOS.
 
 Camera and sensor injection are not wrapped; Android virtual-scene is out of scope. Commands
 drive the SDK and devices on the host that runs the APIMes Studio runtime, including a headless
-`apimes-studio serve` or SSH host.
+`apimes serve` or SSH host.
 
 ## Prerequisites
 

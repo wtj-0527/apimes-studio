@@ -41,7 +41,7 @@ export async function registerCliForHeadlessServe(): Promise<void> {
     )
   }
   // Linux installs orca-ide; Claude Team invokes bare orca, requiring a best-effort user-local dispatcher.
-  // APIMes Studio installs its own `apimes-studio` command; bare `orca` stays Orca's.
+  // APIMes Studio installs its own `apimes` command; bare `orca` stays Orca's.
   if (
     process.platform === 'linux' &&
     app.isPackaged &&

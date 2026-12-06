@@ -16,7 +16,7 @@ Choose the executable once and reuse it for every later command:
   in sessions it starts when it knows their executable, such as WSL terminals and agent
   chats.
 - Otherwise, in a dev checkout whose session exposes `APIMES_STUDIO_DEV_REPO_ROOT`, use `orca-dev`.
-- Otherwise, use `apimes-studio`.
+- Otherwise, use `apimes`.
 
 Below, `STUDIO` is a placeholder for the executable you resolved. Substitute it before
 running anything; do not create a shell variable or run `STUDIO` literally. This works the

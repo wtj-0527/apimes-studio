@@ -11,24 +11,21 @@ const SKILL_NAME =
   /(?<![\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g
 
 // The Linux bullet exists because GNOME's screen reader owns `orca`; APIMes Studio's command is
-// `apimes-studio` everywhere (cliInstallCommandName), so the bullet goes.
+// `apimes` everywhere (cliInstallCommandName), so the bullet goes.
 const LINUX_BULLET =
   /- Otherwise, on Linux outside an Orca-managed terminal, use `orca-ide`\.[\s\S]*?on the user's machine\.\n/g
 
 const TEXT = [
-  [/- Otherwise, use `orca`\./g, '- Otherwise, use `apimes-studio`.'],
-  [/Plain `orca` targets/g, 'Plain `apimes-studio` targets'],
+  [/- Otherwise, use `orca`\./g, '- Otherwise, use `apimes`.'],
+  [/Plain `orca` targets/g, 'Plain `apimes` targets'],
   // The CLI by name (the plugin module `orca` keeps its name).
-  [/the `orca` CLI/g, 'the `apimes-studio` CLI'],
-  [/Use `orca` when/g, 'Use `apimes-studio` when'],
-  [/forwards `orca` to/g, 'forwards `apimes-studio` to'],
-  [/Nothing to pass to `orca`;/g, 'Nothing to pass to `apimes-studio`;'],
-  [
-    /`orca` or `orca\.exe`; `orca\.cmd`/g,
-    '`apimes-studio` or `apimes-studio.exe`; `apimes-studio.cmd`'
-  ],
+  [/the `orca` CLI/g, 'the `apimes` CLI'],
+  [/Use `orca` when/g, 'Use `apimes` when'],
+  [/forwards `orca` to/g, 'forwards `apimes` to'],
+  [/Nothing to pass to `orca`;/g, 'Nothing to pass to `apimes`;'],
+  [/`orca` or `orca\.exe`; `orca\.cmd`/g, '`apimes` or `apimes.exe`; `apimes.cmd`'],
   // A CLI invocation (`orca serve`, `orca pair`): APIMes Studio installs no `orca` command.
-  [/(?<![\w/.@'"-])orca(?= [a-z])/g, 'apimes-studio'],
+  [/(?<![\w/.@'"-])orca(?= [a-z])/g, 'apimes'],
   // The executable placeholder.
   [/\bORCA\b(?!_)/g, 'STUDIO'],
   [/\bOrca\b/g, 'APIMes Studio'],

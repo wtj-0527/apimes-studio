@@ -1,7 +1,7 @@
 ---
 name: apimes-studio-computer-use
 description: >-
-  Drives the GUI of a local app window in the background through `apimes-studio computer`,
+  Drives the GUI of a local app window in the background through `apimes computer`,
   without bringing it forward or taking the user's keyboard and pointer where the
   platform allows: accessibility tree, clicks, typing, menus, dialogs, and screenshots
   in native apps and external browser windows (Chrome, Edge, Safari) or webviews.
@@ -22,7 +22,7 @@ Choose the executable once and reuse it for every later command:
   in sessions it starts when it knows their executable, such as WSL terminals and agent
   chats.
 - Otherwise, in a dev checkout whose session exposes `APIMES_STUDIO_DEV_REPO_ROOT`, use `orca-dev`.
-- Otherwise, use `apimes-studio`.
+- Otherwise, use `apimes`.
 
 Below, `STUDIO` is a placeholder for the executable you resolved. Substitute it before
 running anything; do not create a shell variable or run `STUDIO` literally. This works the

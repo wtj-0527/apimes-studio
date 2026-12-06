@@ -76,7 +76,7 @@ export function prependOrcaCliDirToChildPath(
       : bundledCliBin
     // Why the native launcher on Windows: `orca.cmd` refuses message bodies cmd.exe would mangle.
     const launcher = getBundledLauncherPath(platform, opts.resourcesPath)
-    // Mes fork layer: the bundled skills name `apimes-studio`, not the launcher's file name, so
+    // Mes fork layer: the bundled skills name `apimes`, not the launcher's file name, so
     // agents here resolve the CLI from this variable, as they do on Linux.
     if (isMesForkActive()) {
       env.APIMES_STUDIO_CLI_COMMAND = launcher

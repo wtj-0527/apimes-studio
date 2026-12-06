@@ -17,7 +17,7 @@ loads the folder (refreshing `.apimes-studio/types`) and prints one JSON object 
 - `reloaded` (before that reload's logs) and `status` (`errored`/`invalid` with the error).
 - `approval`: an edit asked for new access; it carries the `dev reload … --approve` command to
   show the user. The watch keeps running and never approves.
-- `check` (with `--check`): `apimes-studio plugin check` after the load and each reload, with `panels`
+- `check` (with `--check`): `apimes plugin check` after the load and each reload, with `panels`
   and `editors` (each custom editor checked without running it). `ok` is false
   unless APIMes Studio also runs the plugin; `checkOk` is the check alone, `pluginStatus`/`pluginError`
   what APIMes Studio reports.

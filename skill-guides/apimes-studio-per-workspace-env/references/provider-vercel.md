@@ -141,7 +141,7 @@ vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m 
       node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --config config/electron-vite.vm-serve.config.ts && \
       printf "%s" "$c" > .apimes-studio-built; }' >&2
 
-# 3. (remote) start apimes-studio serve in the background, writing recipe JSON to a file; poll until it parses
+# 3. (remote) start apimes serve in the background, writing recipe JSON to a file; poll until it parses
 recipe_json="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 60s \
   --env "APIMES_STUDIO_PORT=$port" --env "APIMES_STUDIO_PROJECT_ROOT=$project_root" --env "APIMES_STUDIO_PAIRING_ADDRESS=$pairing_ws" \
   -- bash -lc 'set -euo pipefail; cd "$APIMES_STUDIO_PROJECT_ROOT"; rm -f /tmp/orca-recipe.json /tmp/apimes-studio-serve.log; \

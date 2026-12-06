@@ -1,7 +1,7 @@
 ---
 name: apimes-studio-computer-use
 description: >-
-  Drives the GUI of a local app window in the background through `apimes-studio computer`,
+  Drives the GUI of a local app window in the background through `apimes computer`,
   without bringing it forward or taking the user's keyboard and pointer where the
   platform allows: accessibility tree, clicks, typing, menus, dialogs, and screenshots
   in native apps and external browser windows (Chrome, Edge, Safari) or webviews.
@@ -12,7 +12,7 @@ description: >-
 
 # APIMes Studio Computer Use
 
-Use this skill to drive an app window through `apimes-studio computer`, in the background where the platform allows, so the user can keep working. Prefer a programmatic path (shell, filesystem, git, HTTP, existing CLIs) whenever it can complete the task; use this skill only when an app window needs GUI control those cannot reach. Do not use it for APIMes Studio's embedded browser (`apimes-studio-cli`).
+Use this skill to drive an app window through `apimes computer`, in the background where the platform allows, so the user can keep working. Prefer a programmatic path (shell, filesystem, git, HTTP, existing CLIs) whenever it can complete the task; use this skill only when an app window needs GUI control those cannot reach. Do not use it for APIMes Studio's embedded browser (`apimes-studio-cli`).
 
 ## Preconditions
 
@@ -204,7 +204,7 @@ Slack: the accessibility tree may be shallow while the screenshot contains usefu
 
 ## Errors
 
-- `app_not_found`: run `list-apps` and retry with the bundle ID. If the target is a web app such as Gmail, choose the desktop browser app/window that contains it; do not retry `STUDIO computer ... --app Gmail` unchanged because `apimes-studio computer` app selectors refer to desktop apps, not website names.
+- `app_not_found`: run `list-apps` and retry with the bundle ID. If the target is a web app such as Gmail, choose the desktop browser app/window that contains it; do not retry `STUDIO computer ... --app Gmail` unchanged because `apimes computer` app selectors refer to desktop apps, not website names.
 - `app_blocked`: stop; the target is intentionally blocked from computer-use.
 - `system_shortcut_blocked`: the error message says what the shortcut would do. Reach the same goal with a semantic action, such as a button or menu item, or ask the user; retry with `--allow-system-shortcut` only when the user asked for that exact shortcut.
 - `window_not_found` / `window_stale`: run `list-windows`, choose a current selector, then rerun `get-app-state`. If the app has no usable window, ask the user to open or show one; do not add `--restore-window` to observe it.
