@@ -22,10 +22,12 @@ import {
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import {
   APIMES_ANTHROPIC_ENV_AGENTS,
-  APIMES_KEY_ENV_AGENTS,
+  APIMES_KEY_ENV_AGENTS
+} from '../../../shared/mes/apimes/apimes-agent-wiring'
+import {
   apimesEnvRemove as envRemove,
   apimesEnvSet as envSet
-} from '../../../shared/mes/apimes/apimes-agent-wiring'
+} from '../../../shared/mes/apimes/apimes-agent-env-mutations'
 import { opencodeApimesEnvRemove } from './apimes-opencode-config'
 import { openclaudeModelEnvRemove } from './apimes-openclaude-model'
 import { clineApimesEnvRemove } from './apimes-cline-config'

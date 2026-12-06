@@ -14,7 +14,7 @@ import {
   type PreflightRuntimeContext
 } from '../ipc/preflight/preflight-runtime-target'
 import { detectAgentCommandsOnHost } from './agent-command-detection'
-import { normalizeDisabledTuiAgents } from '../../shared/agent-launch/catalog/tui-agent-selection'
+import { unavailableTuiAgents } from '../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { TuiAgentDetectionRuntime } from '../../shared/agent-launch/catalog/tui-agent-config-types'
 import { extractExecutableToken } from '../../shared/agent-launch/installation/managed-agent-command-token'
@@ -33,7 +33,7 @@ export type InstalledAgentDetectionOptions = {
 function activeDetectionCommands(
   options?: InstalledAgentDetectionOptions
 ): TuiAgentDetectionCommand[] {
-  const disabled = new Set(normalizeDisabledTuiAgents(options?.disabledTuiAgents))
+  const disabled = unavailableTuiAgents(options?.disabledTuiAgents)
   const only = options?.onlyTuiAgent
   if (disabled.size === 0 && !only) {
     return KNOWN_TUI_AGENT_DETECTION_COMMANDS
