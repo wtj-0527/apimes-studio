@@ -101,11 +101,8 @@ export function renderAccountsSettingsSection(
     <SettingsSection
       id="accounts"
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
-      // Mes: APIMes is the only provider (see ApimesAccountsSection).
-      description={t(
-        'mes.apimes.paneDescription',
-        'Claude Code and Codex run on your APIMes plan. Sign in once on this computer.'
-      )}
+      // Mes: APIMes is the only provider (see ApimesAccountsSection); its card needs no preface.
+      description={null}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
       hideHeaderDivider
     >

@@ -33,6 +33,7 @@ import {
   Wrench
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { mesTelemetryAvailable } from '../../../../../shared/branding/mes-cloud'
 
 export function buildRemoteSettingsSections(
   {
@@ -90,17 +91,22 @@ export function buildRemoteSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'privacy',
-      title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
-        'Anonymous usage data and telemetry controls.'
-      ),
-      icon: Lock,
-      searchEntries: getPrivacyPaneSearchEntries(),
-      group: 'security'
-    },
+    // Mes: no telemetry to control (mes-cloud.ts).
+    ...(mesTelemetryAvailable()
+      ? [
+          {
+            id: 'privacy',
+            title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
+              'Anonymous usage data and telemetry controls.'
+            ),
+            icon: Lock,
+            searchEntries: getPrivacyPaneSearchEntries(),
+            group: 'security'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {

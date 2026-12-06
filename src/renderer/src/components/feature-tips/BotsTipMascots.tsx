@@ -71,6 +71,9 @@ function Paw({
   )
 }
 
+// Mes fork layer (docs/mes/FORK.md): the cutouts are APIMes Studio's orange and black cats (E1, A1),
+// so the eyelids and paws are measured and coloured for them.
+
 /**
  * Two of the bots peeking over the dialog's top edge: bodies behind it, paws over its edge. They
  * blink, and the monkey's paws tap as page 1's messages land. Still under reduced motion.
@@ -103,33 +106,33 @@ export function BotsTipMascots({
         <span className="bt-mk bt-mk-monkey">
           <img src={monkey} alt="" draggable={false} />
           <Lids
-            color="#fef5d8"
+            color="#f3af6e"
             delay="0s"
             lids={[
-              { left: 35.63, top: 37.94, width: 12.16, height: 12.86 },
-              { left: 75.73, top: 30.19, width: 11.91, height: 12.39 }
+              { left: 33.64, top: 37.93, width: 7.27, height: 8.19 },
+              { left: 61.36, top: 32.76, width: 6.82, height: 7.33 }
             ]}
           />
         </span>
         <span className="bt-mk bt-mk-penguin">
           <img src={penguin} alt="" draggable={false} />
           <Lids
-            color="#fff4dc"
+            color="#403c49"
             delay="2.3s"
             lids={[
-              { left: 33.15, top: 38.6, width: 10.68, height: 14.11 },
-              { left: 70.21, top: 29.42, width: 10.02, height: 13.63 }
+              { left: 32.27, top: 43, width: 7.73, height: 11 },
+              { left: 61.36, top: 36, width: 7.73, height: 10.5 }
             ]}
           />
         </span>
       </div>
       <div className="bt-mascot-paws" data-mascots {...on(risen)}>
         <span className="bt-mk bt-mk-monkey-paws">
-          <Paw left={0} width={30} height={18} rotate={-8} fill="#835137" tapping={tapping} />
-          <Paw left={78} width={30} height={18} rotate={8} fill="#835137" tapping={tapping} />
+          <Paw left={0} width={30} height={18} rotate={-8} fill="#f3af6e" tapping={tapping} />
+          <Paw left={78} width={30} height={18} rotate={8} fill="#f3af6e" tapping={tapping} />
         </span>
         <span className="bt-mk bt-mk-penguin-paws">
-          <Paw left={0} width={26} height={16} rotate={-18} fill="#1a3251" tapping={false} />
+          <Paw left={0} width={26} height={16} rotate={-18} fill="#403c49" tapping={false} />
         </span>
       </div>
     </div>

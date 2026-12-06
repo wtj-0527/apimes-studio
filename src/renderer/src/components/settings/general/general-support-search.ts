@@ -1,8 +1,14 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
 
-export const getGeneralSupportSearchEntries = createLocalizedCatalog(() => [
+// Mes: the star buttons are hidden (mes-links.ts), so search must not lead to them.
+export const getGeneralSupportSearchEntries = createLocalizedCatalog(() =>
+  mesShowsUpstreamCommunity() ? upstreamSupportSearchEntries() : []
+)
+
+const upstreamSupportSearchEntries = () => [
   {
     title: translate('auto.components.settings.general.search.36a72f0d9e', 'Star Orca on GitHub'),
     description: translate(
@@ -17,4 +23,4 @@ export const getGeneralSupportSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.bdfb6dc21b', 'like')
     ]
   }
-])
+]
