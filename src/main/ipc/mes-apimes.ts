@@ -20,9 +20,15 @@ export function registerMesApimesHandlers(store: Store): void {
     const service = await import('../mes/apimes/apimes-service')
     lazy.handle('mesApimes:getStatus', () => service.apimesStatus(store.getSettings()))
     lazy.handle('mesApimes:startDeviceLogin', () => service.startApimesDeviceLogin())
-    lazy.handle('mesApimes:pollDeviceLogin', (_event, deviceCode: unknown) =>
-      service.pollApimesDeviceLogin(store, Text.parse(deviceCode))
-    )
+    lazy.handle('mesApimes:pollDeviceLogin', async (_event, deviceCode: unknown) => {
+      const poll = await service.pollApimesDeviceLogin(store, Text.parse(deviceCode))
+      if (poll.state === 'approved') {
+        // The user approved in the browser; bring them back to APIMes Studio.
+        const { focusExistingWindow } = await import('../startup/main-window/main-window-actions')
+        focusExistingWindow()
+      }
+      return poll
+    })
     lazy.handle('mesApimes:connectKey', (_event, apiKey: unknown) =>
       service.connectApimesWithKey(store, Text.parse(apiKey))
     )

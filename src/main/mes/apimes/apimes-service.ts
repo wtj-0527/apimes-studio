@@ -14,6 +14,7 @@ import {
   type ApimesUsage
 } from '../../../shared/mes/apimes/apimes-agent-routing'
 import { currentDeviceOs } from './apimes-device-os'
+import { apimesMachineId } from './apimes-machine-id'
 import { parseApimesModels } from './apimes-model-catalog'
 import { refreshApimesAgentConfigs, removeApimesAgentConfigs } from './apimes-agent-providers'
 import { opencodeApimesConfig, opencodeApimesEnvSet } from './apimes-opencode-config'
@@ -103,7 +104,9 @@ export async function startApimesDeviceLogin(baseUrl = apimesBaseUrl()): Promise
     body: JSON.stringify({
       client_name: 'APIMes Studio',
       device_name: hostname().slice(0, 64),
-      device_os: await currentDeviceOs()
+      device_os: await currentDeviceOs(),
+      // Signing in again from this machine replaces its earlier device on APIMes.
+      machine_id: apimesMachineId() ?? undefined
     })
   })
   const record = asRecord(body)
