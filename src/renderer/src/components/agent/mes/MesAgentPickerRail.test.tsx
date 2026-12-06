@@ -23,18 +23,23 @@ afterEach(() => {
   setMesUpstreamTestMode(true)
 })
 
-const entry = (agent: string, label: string, installed = true): AgentPickerEntry =>
-  ({
-    agent,
-    label,
-    surfaces: installed ? ['chat'] : [],
-    rows: [],
-    defaultSurface: 'chat',
-    catalog: { origin: 'probe', fetchedAt: 1, models: [] },
-    catalogRead: 'settled'
-  }) as unknown as AgentPickerEntry
+const entry = (
+  agent: AgentPickerEntry['agent'],
+  label: string,
+  installed = true
+): AgentPickerEntry => ({
+  agent,
+  label,
+  surfaces: installed ? ['chat'] : [],
+  rows: [],
+  defaultSurface: 'chat',
+  terminal: {},
+  structured: {},
+  catalog: { origin: 'probe', fetchedAt: 1, models: [] },
+  catalogRead: 'settled'
+})
 
-function renderRail(onSelect: (agent: string) => void) {
+function renderRail(onSelect: (agent: AgentPickerEntry['agent']) => void) {
   return render(
     <TooltipProvider>
       <DropdownMenu open>
@@ -45,7 +50,7 @@ function renderRail(onSelect: (agent: string) => void) {
             searchRef={() => {}}
             entries={[entry('claude', 'Claude'), entry('pi', 'Pi', false)]}
             pane="claude"
-            onSelect={onSelect as never}
+            onSelect={onSelect}
           />
         </DropdownMenuContent>
       </DropdownMenu>

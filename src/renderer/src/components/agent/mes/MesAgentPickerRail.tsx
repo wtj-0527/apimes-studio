@@ -46,7 +46,7 @@ export function MesAgentPickerRail({
               )}
               <span className="truncate">{current?.label ?? blankTerminal?.label}</span>
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+            <DropdownMenuSubContent scrollable>
               {blankTerminal ? (
                 <DropdownMenuItem
                   onSelect={(event) => {
