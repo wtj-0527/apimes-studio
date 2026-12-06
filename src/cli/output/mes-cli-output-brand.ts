@@ -11,9 +11,16 @@ const PASSTHROUGH_COMMANDS: ReadonlySet<string> = new Set(['mcp', 'agent-teams-t
 let installed = false
 
 function brandStream(stream: NodeJS.WriteStream): void {
-  const write = stream.write.bind(stream) as (...args: unknown[]) => boolean
-  stream.write = ((chunk: unknown, ...rest: unknown[]) =>
-    write(typeof chunk === 'string' ? applyMesBrand(chunk) : chunk, ...rest)) as typeof stream.write
+  // A proxy keeps write's overloads and `this`; only string chunks are copy (Buffers pass through).
+  stream.write = new Proxy(stream.write, {
+    apply(write, self, args: unknown[]) {
+      const [chunk, ...rest] = args
+      return Reflect.apply(write, self, [
+        typeof chunk === 'string' ? applyMesBrand(chunk) : chunk,
+        ...rest
+      ])
+    }
+  })
 }
 
 /** Rewrites upstream product and command names in everything the CLI prints (console.* included,

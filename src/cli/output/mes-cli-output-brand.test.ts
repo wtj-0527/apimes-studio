@@ -1,23 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setMesUpstreamTestMode } from '../../shared/branding/mes-fork-mode'
 import { runsOrcaOrchestrationWait } from '../../shared/cli/orca-cli-invocations'
 import {
   buildWindowsDispatchBriefPointer,
   getOrcaDispatchBriefPointerDispatchId
 } from '../../shared/orchestration/workers/dispatch-brief-pointer'
+import { installMesCliOutputBrand } from './mes-cli-output-brand'
 
 beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
 
 describe('APIMes Studio CLI copy', () => {
-  it('rewrites what the CLI prints but passes machine channels through', async () => {
-    const { installMesCliOutputBrand } = await import('./mes-cli-output-brand')
+  it('rewrites what the CLI prints but passes machine channels through', () => {
     const written: unknown[] = []
-    const original = process.stdout.write
-    process.stdout.write = ((chunk: unknown) => {
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
       written.push(chunk)
       return true
-    }) as typeof process.stdout.write
+    })
     try {
       installMesCliOutputBrand(['mcp', 'stdio-bridge'])
       process.stdout.write('orca terminal list\n')
@@ -25,7 +24,7 @@ describe('APIMes Studio CLI copy', () => {
       process.stdout.write('Orca: run `orca terminal list`\n')
       process.stdout.write(Buffer.from('orca'))
     } finally {
-      process.stdout.write = original
+      spy.mockRestore()
     }
     expect(written[0]).toBe('orca terminal list\n')
     expect(written[1]).toBe('APIMes Studio: run `apimes-studio terminal list`\n')
