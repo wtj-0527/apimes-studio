@@ -33086,9 +33086,7 @@
         "signIn": "Sign in to APIMes",
         "inactive": "APIMes key inactive",
         "signInHint": "Sign in to see your Token Plan usage here.",
-        "left": "{{percent}}% left",
-        "plans": "{{n}} plans",
-        "usedUp": "{{n}} used up"
+        "left": "{{percent}}% left"
       },
       "search": {
         "tokenPlan": "token plan",
