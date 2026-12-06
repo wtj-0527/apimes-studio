@@ -27,6 +27,10 @@ afterEach(async () => {
 describe('Hermes providers.apimes', () => {
   it('follows HERMES_HOME', () => {
     expect(hermesConfigPath({ HERMES_HOME: '/hh' })).toBe(join('/hh', 'config.yaml'))
+    expect(hermesConfigPath({}, '/h', 'linux')).toBe(join('/h', '.hermes', 'config.yaml'))
+    expect(hermesConfigPath({ LOCALAPPDATA: '/L' }, '/U', 'win32')).toBe(
+      join('/L', 'hermes', 'config.yaml')
+    )
   })
 
   it('adds a chat-completions endpoint reading MES_APIMES_KEY and keeps the user config', async () => {

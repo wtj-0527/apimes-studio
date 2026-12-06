@@ -7,24 +7,53 @@
 // `custom:apimes:<id>`. Hermes opens no session without a model, so a config with none starts on
 // APIMes's first model (`model.provider: apimes`), removed at sign-out while it still names APIMes.
 // Edited through the YAML document, so the user's comments stay.
-import { join } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, isAbsolute, join } from 'node:path'
 import { isMap, parseDocument } from 'yaml'
 import { APIMES_KEY_ENV, trimBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
 import { PI_APIMES_PROVIDER } from '../../../shared/mes/apimes/apimes-agent-wiring'
 import { resolveHermesActiveProfileHome } from '../../../shared/hermes/hermes-active-profile-home'
-import { getHermesHome } from '../../hermes/hermes-default-home'
 import type { ApimesModel } from './apimes-model-catalog'
 import { readText, writeText } from './apimes-agent-config-files'
 
 const PATH = ['providers', PI_APIMES_PROVIDER]
 
-/** The root home's config.yaml; writes go to the active profile's (hermesProfileConfigPath). */
-export function hermesConfigPath(env: NodeJS.ProcessEnv = process.env, home?: string): string {
-  return join(getHermesHome(env, home), 'config.yaml')
+const isDirectory = (path: string): Promise<boolean> =>
+  stat(path).then(
+    (entry) => entry.isDirectory(),
+    () => false
+  )
+
+/** The root home's config.yaml, as hermes-default-home.ts resolves it but without touching the
+ *  disk: HERMES_HOME, else %LOCALAPPDATA%\hermes on Windows and ~/.hermes elsewhere. */
+export function hermesConfigPath(
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+  platform: NodeJS.Platform = process.platform
+): string {
+  const explicit = env.HERMES_HOME?.trim()
+  const localAppData = env.LOCALAPPDATA?.trim()
+  const root = explicit
+    ? explicit
+    : platform === 'win32' && localAppData && isAbsolute(localAppData)
+      ? join(localAppData, 'hermes')
+      : join(home, '.hermes')
+  return join(root, 'config.yaml')
 }
 
-async function hermesProfileConfigPath(rootConfigPath: string): Promise<string> {
-  const root = rootConfigPath.slice(0, -'config.yaml'.length - 1)
+/** The active profile's config.yaml. A Windows install from before %LOCALAPPDATA% keeps its
+ *  dotfolder, which Hermes still honours while the %LOCALAPPDATA% home does not exist. */
+async function hermesProfileConfigPath(
+  rootConfigPath: string,
+  home = homedir(),
+  platform: NodeJS.Platform = process.platform
+): Promise<string> {
+  let root = dirname(rootConfigPath)
+  const dotfolder = join(home, '.hermes')
+  if (platform === 'win32' && !(await isDirectory(root)) && (await isDirectory(dotfolder))) {
+    root = dotfolder
+  }
   return join(await resolveHermesActiveProfileHome(root), 'config.yaml')
 }
 
