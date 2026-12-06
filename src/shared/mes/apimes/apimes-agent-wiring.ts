@@ -42,6 +42,9 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   omp: { pickerModelId: providerScoped },
   opencode: { pickerModelId: providerScoped },
   opencode2: { pickerModelId: providerScoped },
+  // OpenCode forks: the same `apimes` provider in their own inline config variable.
+  kilo: { pickerModelId: providerScoped },
+  'mimo-code': { pickerModelId: providerScoped },
   codebuddy: { pickerModelId: providerScoped },
   grok: { pickerModelId: (modelId) => `${GROK_APIMES_PREFIX}${modelId}` },
   // Kimi lists the `apimes/<id>` aliases of its config.toml (apimes-agent-config-files-more.ts).
@@ -76,13 +79,21 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'codebuddy',
   'opencode',
   'opencode2',
+  'kilo',
+  'mimo-code',
   'kimi',
   'qwen-code',
   'command-code'
 ]
 
-/** Agents that take APIMes's provider inline in OPENCODE_CONFIG_CONTENT (apimes-opencode-config.ts). */
-export const APIMES_OPENCODE_AGENTS: readonly TuiAgent[] = ['opencode', 'opencode2']
+/** OpenCode and its forks take APIMes's provider inline, each in its own config variable, which
+ *  they load last as one more config layer, trusted for `{env:…}` (apimes-opencode-config.ts). */
+export const APIMES_OPENCODE_AGENTS: Readonly<Partial<Record<TuiAgent, string>>> = {
+  opencode: 'OPENCODE_CONFIG_CONTENT',
+  opencode2: 'OPENCODE_CONFIG_CONTENT',
+  kilo: 'KILO_CONFIG_CONTENT',
+  'mimo-code': 'MIMOCODE_CONFIG_CONTENT'
+}
 
 /** Sets one variable in an agent's launch environment (Settings > Agents > Environment). */
 export function apimesEnvSet(

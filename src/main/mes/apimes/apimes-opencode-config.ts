@@ -1,5 +1,6 @@
-// Mes fork layer (docs/mes/FORK.md): routes OpenCode (and OpenCode 2) to APIMes without touching
-// the user's opencode.json. OpenCode loads OPENCODE_CONFIG_CONTENT last, as one more config layer,
+// Mes fork layer (docs/mes/FORK.md): routes OpenCode (and OpenCode 2, and its forks Kilo and MiMo
+// Code) to APIMes without touching the user's config file. OpenCode loads OPENCODE_CONFIG_CONTENT
+// (Kilo KILO_CONFIG_CONTENT, MiMo MIMOCODE_CONFIG_CONTENT) last, as one more config layer,
 // so signing in puts an `apimes` provider there in OpenCode's launch environment. The provider
 // speaks OpenAI Responses (@ai-sdk/openai) for every model; APIMes serves each one there. The key
 // stays out of the value: `{env:MES_APIMES_KEY}` reads it from the same launch environment.
@@ -14,6 +15,8 @@ import type { AgentLaunchSettingsMutation } from '../../../shared/agent-launch/c
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { ApimesModel } from './apimes-model-catalog'
+import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
+import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 
 export const OPENCODE_CONFIG_CONTENT_ENV = 'OPENCODE_CONFIG_CONTENT'
 
@@ -64,19 +67,28 @@ export function isOpencodeApimesConfig(value: string | undefined): boolean {
   }
 }
 
+/** The agents taking APIMes's inline config, each with its variable. */
+function inlineConfigAgents(): [TuiAgent, string][] {
+  return Object.entries(APIMES_OPENCODE_AGENTS).flatMap(([agent, variable]) =>
+    variable && isTuiAgent(agent) ? [[agent, variable]] : []
+  )
+}
+
 /** Sets `value` for each OpenCode agent whose launch environment holds anything else. */
 export function opencodeApimesEnvSet(
   settings: GlobalSettings,
   value: string
 ): AgentLaunchSettingsMutation[] {
-  return APIMES_OPENCODE_AGENTS.filter(
-    (agent) => resolveTuiAgentLaunchEnv(agent, settings)[OPENCODE_CONFIG_CONTENT_ENV] !== value
-  ).map((agent) => apimesEnvSet(agent, OPENCODE_CONFIG_CONTENT_ENV, value))
+  return inlineConfigAgents()
+    .filter(([agent, variable]) => resolveTuiAgentLaunchEnv(agent, settings)[variable] !== value)
+    .map(([agent, variable]) => apimesEnvSet(agent, variable, value))
 }
 
 /** Removes APIMes's inline config at sign-out; a value the user set stays. */
 export function opencodeApimesEnvRemove(settings: GlobalSettings): AgentLaunchSettingsMutation[] {
-  return APIMES_OPENCODE_AGENTS.filter((agent) =>
-    isOpencodeApimesConfig(resolveTuiAgentLaunchEnv(agent, settings)[OPENCODE_CONFIG_CONTENT_ENV])
-  ).map((agent) => apimesEnvRemove(agent, OPENCODE_CONFIG_CONTENT_ENV))
+  return inlineConfigAgents()
+    .filter(([agent, variable]) =>
+      isOpencodeApimesConfig(resolveTuiAgentLaunchEnv(agent, settings)[variable])
+    )
+    .map(([agent, variable]) => apimesEnvRemove(agent, variable))
 }

@@ -196,6 +196,22 @@ describe('withApimesModelRows', () => {
     expect(ids(withApimesModelRows('claude', unknown, null))).toEqual([])
   })
 
+  it('lists every model for the OpenCode forks; MiMo takes no reasoning level', () => {
+    for (const agent of ['kilo', 'mimo-code']) {
+      expect(ids(withApimesModelRows(agent, listing(), models))).toEqual([
+        'apimes/claude-opus-5-5',
+        'apimes/gpt-6-sol',
+        'apimes/deepseek-v5'
+      ])
+    }
+    const mimo = withApimesModelRows('mimo-code', listing(), models)
+    expect(mimo.origin !== 'unknown' && mimo.models.every((row) => row.efforts.length === 0)).toBe(
+      true
+    )
+    const kilo = withApimesModelRows('kilo', listing(), models)
+    expect(kilo.origin !== 'unknown' && kilo.models[0].efforts.length).toBeGreaterThan(0)
+  })
+
   it('gives Claude models Low to Max and GPT models Low to Max, plus Ultra in Codex', () => {
     const fiveLevels = ['low', 'medium', 'high', 'xhigh', 'max']
     for (const agent of ['claude', 'codex', 'pi']) {

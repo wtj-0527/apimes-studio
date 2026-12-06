@@ -158,6 +158,10 @@ const ULTRA_EFFORT = {
   description: 'Maximum reasoning with automatic task delegation'
 }
 
+/** Agents whose chats take no reasoning level: MiMo's ACP names a variant as a model of its own
+ *  (mimo-acp-launch-spec.ts), so its rows carry none, as upstream's MiMo listing does. */
+const NO_EFFORT_AGENTS: ReadonlySet<string> = new Set(['mimo-code'])
+
 function familyEfforts(agent: string, protocol: ApimesProtocol) {
   if (protocol === 'messages') {
     return CLAUDE_EFFORTS
@@ -173,6 +177,9 @@ function effortsFor(
   pickerId: string,
   listing: readonly AgentSessionModelOption[]
 ): Pick<AgentSessionModelOption, 'efforts' | 'defaultEffort' | 'declaredDefaultEffort'> {
+  if (NO_EFFORT_AGENTS.has(agent)) {
+    return { efforts: [], declaredDefaultEffort: null }
+  }
   if (model.protocol !== 'chat') {
     return { efforts: familyEfforts(agent, model.protocol) }
   }
