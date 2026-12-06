@@ -32,7 +32,7 @@ describe('OpenCode inline config', () => {
     expect(isOpencodeApimesConfig('not json')).toBe(false)
   })
 
-  it('sets it for both OpenCode agents and removes only its own at sign-out', () => {
+  it('sets it for OpenCode and its forks, each in its own variable, and removes only its own', () => {
     let settings = getDefaultSettings('/home/u')
     for (const mutation of opencodeApimesEnvSet(settings, CONFIG)) {
       settings = { ...settings, ...agentLaunchSettingsMutationUpdates(settings, mutation, 'linux') }
@@ -40,10 +40,15 @@ describe('OpenCode inline config', () => {
     for (const agent of ['opencode', 'opencode2'] as const) {
       expect(resolveTuiAgentLaunchEnv(agent, settings).OPENCODE_CONFIG_CONTENT).toBe(CONFIG)
     }
+    expect(resolveTuiAgentLaunchEnv('kilo', settings).KILO_CONFIG_CONTENT).toBe(CONFIG)
+    expect(resolveTuiAgentLaunchEnv('mimo-code', settings).MIMOCODE_CONFIG_CONTENT).toBe(CONFIG)
+    expect(resolveTuiAgentLaunchEnv('kilo', settings).OPENCODE_CONFIG_CONTENT).toBeUndefined()
     expect(opencodeApimesEnvSet(settings, CONFIG)).toEqual([])
     expect(opencodeApimesEnvRemove(settings).map((m) => ('agent' in m ? m.agent : null))).toEqual([
       'opencode',
-      'opencode2'
+      'opencode2',
+      'kilo',
+      'mimo-code'
     ])
   })
 })

@@ -15,9 +15,19 @@ import {
 } from '../../../shared/mes/apimes/apimes-agent-routing'
 import { currentDeviceOs } from './apimes-device-os'
 import { apimesMachineId } from './apimes-machine-id'
-import { parseApimesModels } from './apimes-model-catalog'
+import { parseApimesModels, type ApimesModel } from './apimes-model-catalog'
 import { refreshApimesAgentConfigs, removeApimesAgentConfigs } from './apimes-agent-providers'
 import { opencodeApimesConfig, opencodeApimesEnvSet } from './apimes-opencode-config'
+import {
+  gooseApimesEnvSet,
+  removeGooseApimesProvider,
+  writeGooseApimesProvider
+} from './apimes-goose-config'
+import {
+  clineApimesEnvSet,
+  removeClineApimesSettings,
+  writeClineApimesSettings
+} from './apimes-cline-config'
 import { openclaudeModelEnvSet } from './apimes-openclaude-model'
 import {
   applyMutations,
@@ -200,6 +210,30 @@ const modelsLoader = (key: string, baseUrl: string) => async () => {
   return status >= 200 && status < 300 ? parseApimesModels(body) : null
 }
 
+async function routeCline(store: ApimesSettingsStore, key: string, baseUrl: string) {
+  try {
+    await writeClineApimesSettings(baseUrl)
+  } catch (error) {
+    console.warn('[apimes] Cline was not routed:', error)
+    return
+  }
+  applyMutations(store, (settings) => clineApimesEnvSet(settings, key))
+}
+
+async function routeGoose(
+  store: ApimesSettingsStore,
+  baseUrl: string,
+  models: readonly ApimesModel[]
+) {
+  try {
+    await writeGooseApimesProvider(baseUrl, models)
+  } catch (error) {
+    console.warn('[apimes] Goose was not routed:', error)
+    return
+  }
+  applyMutations(store, (settings) => gooseApimesEnvSet(settings, models))
+}
+
 /** Puts the key's models in every agent's APIMes config: the config files, OpenCode's inline
  *  config in its launch environment, and OpenClaude's model. */
 async function refreshAgentModels(
@@ -209,7 +243,12 @@ async function refreshAgentModels(
   throttled = false
 ): Promise<void> {
   const models = await refreshApimesAgentConfigs(baseUrl, modelsLoader(key, baseUrl), { throttled })
+  // Cline takes no model list, so it is routed even when the models did not load.
+  if (!throttled || models) {
+    await routeCline(store, key, baseUrl)
+  }
   if (models) {
+    await routeGoose(store, baseUrl, models)
     applyMutations(store, (settings) => [
       ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
       ...openclaudeModelEnvSet(settings, models)
@@ -247,5 +286,9 @@ export async function signOutApimes(
     }).catch(() => undefined)
   }
   await removeApimesAgentConfigs()
-  return disconnectApimes(store, baseUrl)
+  const status = disconnectApimes(store, baseUrl)
+  // Only once no launch environment points Cline at it any more.
+  await removeClineApimesSettings().catch(() => undefined)
+  await removeGooseApimesProvider().catch(() => undefined)
+  return status
 }

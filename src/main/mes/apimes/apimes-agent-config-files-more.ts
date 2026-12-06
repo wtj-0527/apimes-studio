@@ -81,12 +81,12 @@ export async function removeKimiApimesModels(path = kimiConfigPath()): Promise<v
 
 // --- JSON files the user may have commented (Qwen's settings.json; Command Code reads plain JSON). --
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** The file's object, or null when it is absent; a file that is not one is left unchanged. */
-async function readJsonObject(
+export async function readJsonObject(
   path: string
 ): Promise<{ text: string; data: Record<string, unknown> } | null> {
   const text = await readText(path)
@@ -102,7 +102,7 @@ async function readJsonObject(
 }
 
 /** Sets (or, with undefined, removes) one path, keeping the user's comments and layout. */
-function edited(text: string, path: (string | number)[], value: unknown): string {
+export function edited(text: string, path: (string | number)[], value: unknown): string {
   const base = text.trim() ? text : '{}\n'
   return applyEdits(
     base,
