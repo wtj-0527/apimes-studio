@@ -29,6 +29,11 @@ import {
   writeQwenApimesModels
 } from './apimes-agent-config-files-more'
 import {
+  hermesConfigPath,
+  removeHermesApimesModels,
+  writeHermesApimesModels
+} from './apimes-hermes-config'
+import {
   copilotProvidersPath,
   removeCopilotApimesModels,
   writeCopilotApimesModels
@@ -97,6 +102,12 @@ const AGENT_CONFIGS: readonly AgentConfig[] = [
     path: () => copilotProvidersPath(),
     write: writeCopilotApimesModels,
     remove: removeCopilotApimesModels
+  },
+  {
+    agent: 'hermes',
+    path: () => hermesConfigPath(),
+    write: writeHermesApimesModels,
+    remove: removeHermesApimesModels
   }
 ]
 

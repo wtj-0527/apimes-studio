@@ -49,6 +49,8 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   cline: { pickerModelId: asIs },
   // Goose's ACP lists its custom_apimes provider's models by id (apimes-goose-config.ts).
   goose: { pickerModelId: asIs },
+  // Hermes's ACP resolves `custom:<endpoint>:<id>` to a named endpoint (apimes-hermes-config.ts).
+  hermes: { pickerModelId: (modelId) => `custom:${PI_APIMES_PROVIDER}:${modelId}` },
   // These name a model by the provider APIMes's config entry declares.
   pi: { pickerModelId: providerScoped },
   omp: { pickerModelId: providerScoped },
@@ -100,7 +102,8 @@ export const APIMES_KEY_ENV_AGENTS: readonly TuiAgent[] = [
   'qwen-code',
   'command-code',
   'copilot',
-  'goose'
+  'goose',
+  'hermes'
 ]
 
 /** OpenCode and its forks take APIMes's provider inline, each in its own config variable, which

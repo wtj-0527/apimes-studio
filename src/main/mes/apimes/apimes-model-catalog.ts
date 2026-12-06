@@ -160,8 +160,9 @@ const ULTRA_EFFORT = {
 
 /** Agents whose chats take no reasoning level: MiMo's ACP names a variant as a model of its own
  *  (mimo-acp-launch-spec.ts), as upstream's MiMo listing has none; Copilot offers none for a custom
- *  provider's model and Cline none at all (ACP config options checked on 1.0.121 and 3.0.76). */
-const NO_EFFORT_AGENTS: ReadonlySet<string> = new Set(['mimo-code', 'copilot', 'cline'])
+ *  provider's model, Cline and Hermes none at all (ACP config options checked on 1.0.121, 3.0.76 and
+ *  0.18.2). */
+const NO_EFFORT_AGENTS: ReadonlySet<string> = new Set(['mimo-code', 'copilot', 'cline', 'hermes'])
 
 function familyEfforts(agent: string, protocol: ApimesProtocol) {
   if (protocol === 'messages') {
