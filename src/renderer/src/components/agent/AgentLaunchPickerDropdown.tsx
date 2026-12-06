@@ -13,6 +13,8 @@ import {
   type AgentPickerAgentRailProps
 } from './AgentPickerAgentRail'
 import { AgentPickerChoiceRows, type AgentPickerChoice } from './agent-picker-search-rows'
+import { MesAgentPickerRail } from './mes/MesAgentPickerRail'
+import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
 import { useAgentPickerSetup } from './agent-launch-picker-drafts'
 import { useRetiredAgentPickerDrafts } from './AgentLaunchPickerMenu'
 import { chatUnavailableLabel, entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
@@ -113,6 +115,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       </DropdownMenuItem>
     )
   }
+  const Rail = isMesForkActive() ? MesAgentPickerRail : AgentPickerAgentRail
   const rail: AgentPickerAgentRailProps = {
     entries,
     pane: terminalPane ? null : pane.agent,
@@ -139,9 +142,10 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28"
       // Room for the rows around the rail: leading and trailing choices, effort, permission, Open as.
       style={{
+        // Mes: the Agent dropdown row stands for the rail (MesAgentPickerRail).
         height: agentPickerBodyHeight(
-          entries.length,
-          Boolean(blankTerminal),
+          isMesForkActive() ? 0 : entries.length,
+          !isMesForkActive() && Boolean(blankTerminal),
           AGENT_PICKER_FOOTER_ROW_HEIGHT *
             (2 + (props.selectAgentOnTab ? 0 : 1.25) + (props.choices?.length ?? 0))
         )
@@ -162,7 +166,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      <AgentPickerAgentRail
+      {/* Mes: one Agent dropdown over the model list in place of the icon rail. */}
+      <Rail
         {...rail}
         paneRef={railPane.paneRef}
         searchRef={terminalPane && blankTerminal ? undefined : railPane.searchRef}
