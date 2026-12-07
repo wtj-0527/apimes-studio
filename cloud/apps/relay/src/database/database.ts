@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
-import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import pg from 'pg'
 import { RELAY_REGIONS } from '@orca-cloud/relay-contract/relay-regions'
@@ -13,6 +12,7 @@ import {
 } from './postgres-pool-pressure.js'
 import { applyPostgresSchema } from '@orca-cloud/postgres-schema/apply-postgres-schema'
 import { POSTGRES_STATEMENT_STATS_MIGRATION } from './postgres-statement-stats.js'
+import { relaySqlitePath } from './relay-sqlite-file.js'
 import { reportPostgresQueryFailure } from './postgres-query-failure.js'
 import { noteStickySlotPoolWait, noteStickySlotStatement } from './sticky-slot-statements.js'
 import { noteConnectionStatement, SlowConnectionRetirement } from './postgres-connection-latency.js'
@@ -1316,7 +1316,7 @@ export class PostgresDatabase implements RelayDatabase {
           if (retryablePostgresTransactionError(error) && options.reportRetries !== false) {
             console.warn(
               JSON.stringify({
-                event: 'orca_relay_postgres_transaction_exhausted',
+                event: 'apimes_relay_postgres_transaction_exhausted',
                 code: String((error as { code?: unknown }).code),
                 attempts: attempt,
                 phase: postgresTransactionErrorPhase(error)
@@ -1328,7 +1328,7 @@ export class PostgresDatabase implements RelayDatabase {
         if (options.reportRetries !== false) {
           console.warn(
             JSON.stringify({
-              event: 'orca_relay_postgres_transaction_retry',
+              event: 'apimes_relay_postgres_transaction_retry',
               code: String((error as { code?: unknown }).code),
               attempt,
               phase: postgresTransactionErrorPhase(error)
@@ -1439,7 +1439,7 @@ function reportPostgresIdleSessionTimeoutOnce(pool: Pick<pg.Pool, 'on'>): void {
       .then((result: pg.QueryResult) => {
         console.log(
           JSON.stringify({
-            event: 'orca_relay_postgres_session_settings',
+            event: 'apimes_relay_postgres_session_settings',
             idleSessionTimeout: String(result.rows[0]?.value)
           })
         )
@@ -1452,7 +1452,7 @@ export function absorbPostgresIdleClientErrors(pool: Pick<pg.Pool, 'on'>): void 
   pool.on('error', () => {
     // Why: node-postgres removes failed idle clients itself; leaving `error`
     // unhandled would crash the cell and turn a SQL outage into autoheal churn.
-    console.warn('[orca-relay] idle PostgreSQL client failed')
+    console.warn('[apimes-relay] idle PostgreSQL client failed')
   })
 }
 
@@ -1566,7 +1566,7 @@ export async function openRelayDatabase(input: RelayDatabaseOpenInput): Promise<
     )
   } else {
     mkdirSync(input.dataDir, { recursive: true })
-    const sqlite = new DatabaseSync(join(input.dataDir, 'orca-relay.sqlite'))
+    const sqlite = new DatabaseSync(relaySqlitePath(input.dataDir))
     sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
     database = new SqliteDatabase(sqlite)
   }

@@ -189,7 +189,7 @@ export class EdgeAssignments {
       const pushed = await this.pushOnto(transaction, identity, epoch, region)
       console.warn(
         JSON.stringify({
-          event: 'orca_relay_edge_moved',
+          event: 'apimes_relay_edge_moved',
           fromCellId: text(row, 'cell_id'),
           assignmentEpoch: pushed
         })
@@ -311,7 +311,7 @@ export class EdgeAssignments {
         )
       }
     })
-    console.warn(JSON.stringify({ event: 'orca_relay_edge_exported', devices: devices.length }))
+    console.warn(JSON.stringify({ event: 'apimes_relay_edge_exported', devices: devices.length }))
     return true
   }
 
@@ -325,7 +325,7 @@ export class EdgeAssignments {
     )
     console.warn(
       JSON.stringify({
-        event: 'orca_relay_edge_export_skipped',
+        event: 'apimes_relay_edge_export_skipped',
         reason,
         ...(failingForMs === undefined ? {} : { failingForMs }),
         devicesRemoved: removed.length

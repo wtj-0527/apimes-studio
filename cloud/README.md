@@ -1,4 +1,4 @@
-# Orca Relay
+# APIMes Relay
 
 The relay that connects the Orca mobile app to a desktop host. Phones and
 desktops never talk to each other directly: each opens an outbound WebSocket
@@ -89,8 +89,8 @@ database, for example:
 
 ```sh
 docker run --rm -d --name orca-relay-pg -e POSTGRES_HOST_AUTH_METHOD=trust \
-  -e POSTGRES_DB=orca_relay_test -p 55440:5432 postgres:16-alpine
-APIMES_STUDIO_RELAY_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55440/orca_relay_test \
+  -e POSTGRES_DB=apimes_relay_test -p 55440:5432 postgres:16-alpine
+APIMES_STUDIO_RELAY_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55440/apimes_relay_test \
   pnpm --filter @orca-cloud/relay test
 docker rm -f orca-relay-pg
 ```

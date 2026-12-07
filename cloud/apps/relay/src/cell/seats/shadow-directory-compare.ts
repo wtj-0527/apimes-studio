@@ -213,7 +213,7 @@ export class ShadowDirectoryCompare {
       const [route, verdictClass, explained] = key.split('\u0000')
       this.log(
         JSON.stringify({
-          event: 'orca_relay_shadow_compare',
+          event: 'apimes_relay_shadow_compare',
           route,
           class: verdictClass,
           explained: explained === 'true',
@@ -241,7 +241,7 @@ export class ShadowDirectoryCompare {
     const seats = this.directory.seatsOf(identity.userId, identity.relayHostId)
     this.log(
       JSON.stringify({
-        event: 'orca_relay_shadow_compare_unexplained',
+        event: 'apimes_relay_shadow_compare_unexplained',
         route,
         class: verdict.class,
         host: relayHostLogDigest(identity.relayHostId),

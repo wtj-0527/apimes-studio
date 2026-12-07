@@ -91,7 +91,7 @@ export async function recordReportedHardCap(
   if (reportedHardCap < configuredHardCap) {
     console.warn(
       JSON.stringify({
-        event: 'orca_relay_cell_reported_cap_below_configured',
+        event: 'apimes_relay_cell_reported_cap_below_configured',
         cellId,
         reportedHardCap,
         configuredHardCap
