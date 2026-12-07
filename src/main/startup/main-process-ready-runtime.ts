@@ -30,6 +30,7 @@ import {
   type DesktopCoreNative
 } from '../core-desktop/desktop-core-composition'
 import type { Store } from '../persistence/loading-store/store'
+import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -136,6 +137,18 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 
+// Mes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint.
+function startMesAppHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isMesForkActive()) {
+    return
+  }
+  runAfterFirstWindowShown(() => {
+    void import('../mes/apimes/apimes-app-heartbeat-startup')
+      .then(({ startMesAppHeartbeat }) => startMesAppHeartbeat(store))
+      .catch((error: unknown) => console.warn('[mes] Could not start the APIMes heartbeat:', error))
+  }, fallbackMs)
+}
+
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
@@ -193,7 +206,10 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
         executeRpc
       }),
     afterFirstWindowShown: runAfterFirstWindowShown,
-    startThemeAndSpeech: (fallbackMs) => startThemeAndSpeech(store, fallbackMs),
+    startThemeAndSpeech: (fallbackMs) => {
+      startThemeAndSpeech(store, fallbackMs)
+      startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
+    },
     startCrashObservers: startProcessCrashObservers
   }
 }

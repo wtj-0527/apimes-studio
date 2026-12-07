@@ -1,0 +1,63 @@
+// Mes fork layer: wires the APIMes app heartbeat (apimes-app-heartbeat.ts) to Electron.
+import { app, net } from 'electron'
+import { apimesBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
+import type { Store } from '../../persistence/loading-store/store'
+import { currentApimesKey } from './apimes-cloud-account'
+import { currentDeviceOs } from './apimes-device-os'
+import {
+  heartbeatDisabled,
+  startApimesAppHeartbeat,
+  type HeartbeatInfo
+} from './apimes-app-heartbeat'
+
+const REQUEST_TIMEOUT_MS = 15_000
+
+let osName: Promise<string> | null = null
+
+async function info(): Promise<HeartbeatInfo> {
+  osName ??= currentDeviceOs().catch(() => '')
+  return {
+    app_version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    os_version: await osName
+  }
+}
+
+async function post(url: string, body: string, headers: Record<string, string>) {
+  const response = await net.fetch(url, {
+    method: 'POST',
+    headers,
+    body,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  })
+  const text = await response.text()
+  let parsed: unknown = null
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    parsed = null
+  }
+  return { status: response.status, body: parsed }
+}
+
+/** Starts the heartbeat unless disabled; returns a stop function. */
+export function startMesAppHeartbeat(store: Store): () => void {
+  if (heartbeatDisabled(process.env, app.isPackaged)) {
+    return () => {}
+  }
+  const stop = startApimesAppHeartbeat({
+    installId: () => store.getSettings().telemetry?.installId,
+    apimesKey: () => currentApimesKey(store),
+    baseUrl: () => apimesBaseUrl(),
+    info,
+    post,
+    schedule: (run, ms) => {
+      const timer = setTimeout(run, ms)
+      timer.unref?.()
+      return () => clearTimeout(timer)
+    }
+  })
+  app.once('will-quit', stop)
+  return stop
+}
