@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mes fork layer: publish APIMes Studio installers to its download site, https://download.apimes.com
-# (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). The source repository is
-# private, so GitHub Releases are not a download channel. Layout: src/shared/mes/apimes-studio-downloads.ts.
+# (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). GitHub Releases are not a
+# download channel. Layout: src/shared/mes/apimes-studio-downloads.ts.
 #
 # Usage:
 #   publish-download-site.sh page

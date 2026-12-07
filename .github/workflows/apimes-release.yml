@@ -136,7 +136,7 @@ jobs:
 
   windows:
     needs: meta
-    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set, private repository) are Linux-only: hosted
+    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: windows-2022
@@ -203,7 +203,7 @@ jobs:
 
   macos:
     needs: meta
-    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set, private repository) are Linux-only: hosted
+    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: macos-15
@@ -325,7 +325,7 @@ jobs:
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
             --target "$SHA" --prerelease --title "$title" --notes-file notes.md
 
-      # The repository is private: users download from download.apimes.com (R2), not GitHub Releases.
+      # Users download from download.apimes.com (R2), not GitHub Releases.
       - name: Publish to download.apimes.com
         env:
           R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}

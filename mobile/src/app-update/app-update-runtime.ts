@@ -30,7 +30,7 @@ function resolveAppUpdateSource(): AppUpdateSource | null {
     if (isGooglePlayInstall) {
       return null
     }
-    // Mes fork layer: APIMes Studio's APKs come from its download site (the repository is private).
+    // Mes fork layer: APIMes Studio's APKs come from its download site, not GitHub Releases.
     return createApimesDownloadUpdateSource((input, init) => fetch(input, init))
   }
   if (Platform.OS === 'ios') {

@@ -200,7 +200,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "APK is $bytes bytes, sha256 $sha256"
 
-      # The repository is private: phones update from download.apimes.com/android/latest.json, not GitHub.
+      # Phones update from download.apimes.com/android/latest.json, not GitHub.
       - name: Publish to download.apimes.com
         working-directory: .
         env:
