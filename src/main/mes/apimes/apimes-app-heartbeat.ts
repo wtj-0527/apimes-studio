@@ -47,7 +47,7 @@ export function heartbeatDisabled(
 export function nextBeatMs(body: unknown): number {
   const seconds =
     typeof body === 'object' && body !== null && 'next_beat_seconds' in body
-      ? Number((body as { next_beat_seconds: unknown }).next_beat_seconds)
+      ? Number(body.next_beat_seconds)
       : Number.NaN
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return DEFAULT_BEAT_MS
