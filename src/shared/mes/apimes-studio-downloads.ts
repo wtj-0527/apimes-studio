@@ -25,3 +25,5 @@ export const APIMES_STUDIO_ANDROID_LATEST_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN
 export function isApimesStudioDownloadUrl(url: URL): boolean {
   return url.origin === APIMES_STUDIO_DOWNLOAD_ORIGIN
 }
+
+// CI probe (temporary): exercises the full PR pipeline on the self-hosted runners.
