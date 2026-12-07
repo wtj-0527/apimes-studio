@@ -1,14 +1,15 @@
 import type { Platform } from './MobileHero'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../shared/mes/apimes-studio-downloads'
 
 export type InstallCopy = { ctaLabel: string; url: string }
 
 export const ANDROID_INSTALL_GUIDE_URL = 'https://orca.dev/docs/android-apk'
 
-// Mes fork layer: APIMes Studio's phone app ships from its own releases page (Android APK); the
+// Mes fork layer: APIMes Studio's phone app ships from its own download site (Android APK); the
 // iOS App Store listing replaces it once it exists.
-const APIMES_STUDIO_MOBILE_RELEASES_URL = 'https://github.com/wtj-0527/apimes-studio/releases'
+const APIMES_STUDIO_MOBILE_RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL
 
 export function getInstallCopy(platform: Platform, t: Translate = translate): InstallCopy {
   return platform === 'ios'

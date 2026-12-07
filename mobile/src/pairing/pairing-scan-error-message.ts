@@ -1,9 +1,14 @@
 import type { Translate } from '../i18n/mobile-i18n'
+import { isApimesStudioDownloadUrl } from '../../../src/shared/mes/apimes-studio-downloads'
 
 function isOrcaInstallUrl(data: string): boolean {
   try {
     const url = new URL(data.trim())
     const path = url.pathname.replace(/\/$/, '')
+    // Mes fork layer: APIMes Studio desktops show its download site.
+    if (isApimesStudioDownloadUrl(url)) {
+      return true
+    }
     switch (url.origin) {
       case 'https://apps.apple.com':
         return /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id6766130217$/.test(path)

@@ -213,14 +213,16 @@ by hand, does this:
 
 - builds the release APK (`gradlew assembleRelease`) signed with the release key, and fails unless
   `apksigner` reports `APIMES_STUDIO_ANDROID_CERT_SHA256` as its signer
-- publishes that APK and its `.sha256` as the `android-v<version>` GitHub pre-release
+- publishes that APK and its `.sha256` to `https://download.apimes.com/android/<version>/` and
+  replaces `android/latest.json`, then as the `android-v<version>` GitHub pre-release
 
 A manual run with `publish_github_release` off only builds the APK and keeps it as a workflow artifact.
 
 Android refuses an update whose versionCode is not higher than the installed one, so bump
 `expo.android.versionCode` with every release.
 
-The app checks GitHub for `android-v` releases on `wtj-0527/apimes-studio` and offers the newest APK.
+The app reads `https://download.apimes.com/android/latest.json` and offers the newest APK. The repository
+is private, so the app never asks GitHub.
 
 ## iOS Release
 

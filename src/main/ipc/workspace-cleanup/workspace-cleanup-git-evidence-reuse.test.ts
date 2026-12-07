@@ -177,6 +177,11 @@ it('reads a row fresh when its index never answers, and stops asking for the res
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
   const first = reuse.read(worktree, null, parts)
+  // The .git pointer read before the stat is real I/O: let it reach the hung stat before the clock
+  // jumps, or the deadline fires first and the stat runs after the test (setImmediate is not faked).
+  while (hungStat.calls === 0) {
+    await new Promise<void>((settle) => setImmediate(settle))
+  }
   await vi.advanceTimersByTimeAsync(8_000)
   expect(await first).toEqual({ local, refs })
 

@@ -66,7 +66,7 @@ Upstream packaged builds fall back to Orca's hosted services. In Mes every fallb
 
 One APIMes sign-in covers the cloud account. When Settings > AI provider accounts > APIMes signs in, `main/mes/apimes/apimes-cloud-account.ts` opens the cloud session with this device's APIMes key (`POST /v1/desktop/auth/key-session`) and commits it like a browser sign-in. Existing sign-ins catch up on the next status read. Signing out of APIMes signs the cloud account out. The account section's own browser sign-in (`/studio/authorize` on APIMes) still works.
 
-Release publishing targets `wtj-0527/apimes-studio`.
+Release publishing targets `wtj-0527/apimes-studio` (private) and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/mes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The page is `config/apimes-download-site/index.html`; a Cloudflare URL rewrite serves it at `/`. Every user-facing download or update link points at that site, never at GitHub, because the repository is private.
 
 Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`, which Mes release builds never get, so Settings hides Privacy & Telemetry (`mesTelemetryAvailable`).
 

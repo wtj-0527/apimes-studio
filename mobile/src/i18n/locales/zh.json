@@ -1718,7 +1718,6 @@
       "mobileTooOldGitHubReleases": "此主机需要更新版本的 Orca Mobile。请从 GitHub Releases 更新 Orca Mobile，然后重新连接此主机",
       "openAppStore": "打开 App Store",
       "openGooglePlay": "打开 Google Play",
-      "openGitHubReleases": "打开 GitHub Releases",
       "refreshRecoveryNote": "如果仍显示此消息，请移除此主机并重新配对",
       "refreshWorkspaceBody": "此主机的工作区缓存版本低于主机要求。请重新连接此主机，下载当前版本",
       "desktopUpdateFeature": "此手机需要那台电脑上有较新版本的 Orca。请在电脑上打开 Orca 并检查更新。",
@@ -8915,6 +8914,9 @@
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
       "subscribe": "订阅 Studio",
       "pairedLimit": "这台电脑的账号经 Relay 配对的手机已达上限。请在电脑「设置 → 移动端」撤销不再使用的手机；或在同一网络下配对，只能局域网直连。"
+    },
+    "download": {
+      "openDownloadPage": "打开下载页"
     }
   }
 }

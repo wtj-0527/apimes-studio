@@ -1,7 +1,7 @@
 name: Mobile Android Release
 
 # Mes fork layer (docs/mes/FORK.md): APIMes Studio's Android app (com.apimes.studio) ships as an APK
-# on GitHub Releases, signed with APIMes Studio's own release key. There is no Google Play listing,
+# on https://download.apimes.com (and the repository's GitHub Releases), signed with APIMes Studio's own release key. There is no Google Play listing,
 # so the APK is the only channel and every update must carry the same key.
 on:
   push:
@@ -194,6 +194,21 @@ jobs:
             echo "sha256=$sha256"
           } >> "$GITHUB_OUTPUT"
           echo "APK is $bytes bytes, sha256 $sha256"
+
+      # The repository is private: phones update from download.apimes.com/android/latest.json, not GitHub.
+      - name: Publish to download.apimes.com
+        working-directory: .
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          VERSION: ${{ needs.android-build.outputs.version }}
+          VERSION_CODE: ${{ needs.android-build.outputs.version_code }}
+          CERT_SHA256: ${{ needs.android-build.outputs.cert_sha256 }}
+        run: |
+          set -euo pipefail
+          config/scripts/release/apimes/publish-download-site.sh android "$VERSION" "$VERSION_CODE" "$CERT_SHA256" "mobile/$APK"
 
       - name: Ensure GitHub release tag
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}

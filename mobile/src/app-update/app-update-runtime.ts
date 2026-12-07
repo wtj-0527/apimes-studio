@@ -11,11 +11,7 @@ import {
 import { appStoreUpdateSource } from './app-store-update-source'
 import { createAppUpdateChecker, type AppUpdateState } from './app-update-checker'
 import type { AppUpdateSource } from './app-update-source'
-import {
-  ANDROID_RELEASE_TAG_PREFIX,
-  createGithubReleaseUpdateSource,
-  RETIRED_ANDROID_RELEASE_TAG_PREFIX
-} from './github-release-update-source'
+import { createApimesDownloadUpdateSource } from './apimes-download-update-source'
 
 // expoConfig is embedded binary manifest because app does not use expo-updates; SDK 55 removed nativeAppVersion. Revisit version source if adopting OTA updates.
 export const installedAppVersion: string | null = Constants.expoConfig?.version ?? null
@@ -34,10 +30,8 @@ function resolveAppUpdateSource(): AppUpdateSource | null {
     if (isGooglePlayInstall) {
       return null
     }
-    return createGithubReleaseUpdateSource(
-      (input, init) => fetch(input, init),
-      isRetiredGithubAndroidApp ? RETIRED_ANDROID_RELEASE_TAG_PREFIX : ANDROID_RELEASE_TAG_PREFIX
-    )
+    // Mes fork layer: APIMes Studio's APKs come from its download site (the repository is private).
+    return createApimesDownloadUpdateSource((input, init) => fetch(input, init))
   }
   if (Platform.OS === 'ios') {
     return appStoreUpdateSource
@@ -73,7 +67,7 @@ export function useAppUpdateState(): AppUpdateState {
   return useSyncExternalStore(appUpdateChecker.subscribe, appUpdateChecker.getSnapshot)
 }
 
-/** Opens the update the check found: the GitHub release (Android) or App Store (iOS). */
+/** Opens the update the check found: the APK on the download site (Android) or App Store (iOS). */
 export function openAppUpdate(url: string): void {
   void Linking.openURL(url).catch(() => {})
 }
