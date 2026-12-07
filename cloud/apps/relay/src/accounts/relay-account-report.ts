@@ -2,7 +2,7 @@ import type { RelayAccountMeter, RelayAccountRefusal } from './relay-account-met
 
 // Every minute the relay tells APIMes, per account, how many desktops and phones it has connected
 // and the bytes forwarded since the last report. APIMes answers with the accounts to block and the
-// phone limit (module studioplan, POST /api/v1/studio-plan/relay/report, shared secret).
+// paired-phone limit (module studioplan, POST /api/v1/studio-plan/relay/report, shared secret).
 
 export const RELAY_ACCOUNT_REPORT_MS = 60_000
 const MIN_REPORT_MS = 15_000
@@ -12,7 +12,7 @@ const REPORT_TIMEOUT_MS = 10_000
 export type RelayAccountActivityRow = { userId: string; hosts: number; phones: number }
 
 type ReportAnswer = {
-  max_phones_per_account?: unknown
+  max_paired_phones_per_account?: unknown
   blocked?: unknown
   blocked_reasons?: unknown
   next_report_seconds?: unknown
@@ -79,7 +79,10 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   }
   const blocked = strings(answer.blocked)
   deps.meter.apply({
-    maxPhonesPerAccount: typeof answer.max_phones_per_account === 'number' ? answer.max_phones_per_account : deps.meter.maxPhonesPerAccount,
+    maxPairedPhonesPerAccount:
+      typeof answer.max_paired_phones_per_account === 'number'
+        ? answer.max_paired_phones_per_account
+        : deps.meter.maxPairedPhonesPerAccount,
     blocked,
     blockedReasons: reasons(answer.blocked_reasons)
   })

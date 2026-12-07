@@ -14,10 +14,9 @@ export const RELAY_PHONE_CLOSE_REASON = {
   // Live control with missed hostAttachDeadlineMs: phone retries same cell once quickly.
   HOST_ATTACH_TIMEOUT: 'attach-timeout',
   // 4429 from the APIMes Studio subscription: the account has no live subscription, used up
-  // the day's relay traffic, or has the most phones it may connect at once. Do not redial.
+  // the day's relay traffic. Do not redial.
   STUDIO_PLAN_REQUIRED: 'studio-plan-required',
-  RELAY_DAILY_LIMIT: 'relay-daily-limit',
-  TOO_MANY_PHONES: 'too-many-phones'
+  RELAY_DAILY_LIMIT: 'relay-daily-limit'
 } as const
 
 export type RelayPhoneCloseReason =

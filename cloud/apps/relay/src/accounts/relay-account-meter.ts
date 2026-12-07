@@ -1,14 +1,16 @@
 // APIMes Studio subscription on the relay: per account (the relay token's subject, the APIMes
 // user id) it counts the bytes forwarded between phones and desktops and enforces what APIMes
-// answered to the last report: the phone limit and the accounts to block (no live subscription,
-// or the day's traffic cap reached). APIMes is the authority; the relay only applies its answer.
+// answered to the last report: the paired-phone limit and the accounts to block (no live
+// subscription, or the day's traffic cap reached). APIMes is the authority; the relay only applies
+// its answer. The paired-phone limit is enforced where a phone gets its relay credential
+// (credentials/credential-store.ts).
 
-export const RELAY_DEFAULT_MAX_PHONES_PER_ACCOUNT = 5
+export const RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT = 5
 
-export type RelayAccountRefusal = 'studio_plan_required' | 'relay_daily_limit' | 'too_many_phones'
+export type RelayAccountRefusal = 'studio_plan_required' | 'relay_daily_limit'
 
 export type RelayAccountAnswer = {
-  maxPhonesPerAccount: number
+  maxPairedPhonesPerAccount: number
   blocked: readonly string[]
   // Why each blocked account is blocked; missing = no subscription.
   blockedReasons?: Readonly<Record<string, string>>
@@ -18,22 +20,15 @@ export type RelayAccountAnswer = {
 export class RelayAccountMeter {
   private bytes = new Map<string, number>()
   private blocked = new Map<string, RelayAccountRefusal>()
-  private maxPhones: number
+  private maxPairedPhones: number
 
-  constructor(maxPhonesPerAccount = RELAY_DEFAULT_MAX_PHONES_PER_ACCOUNT) {
-    this.maxPhones = maxPhonesPerAccount
+  constructor(maxPairedPhonesPerAccount = RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT) {
+    this.maxPairedPhones = maxPairedPhonesPerAccount
   }
 
-  // May this account attach one more phone, with `phonesNow` already attached?
-  admitPhone(userId: string, phonesNow: number): RelayAccountRefusal | null {
-    const blocked = this.blocked.get(userId)
-    if (blocked) {
-      return blocked
-    }
-    if (phonesNow >= this.maxPhones) {
-      return 'too_many_phones'
-    }
-    return null
+  // May this account attach a phone? Null = yes.
+  admitPhone(userId: string): RelayAccountRefusal | null {
+    return this.blocked.get(userId) ?? null
   }
 
   addBytes(userId: string, bytes: number): void {
@@ -58,8 +53,8 @@ export class RelayAccountMeter {
 
   // Applies APIMes' answer and returns the accounts newly blocked (their phones must close).
   apply(answer: RelayAccountAnswer): string[] {
-    if (Number.isInteger(answer.maxPhonesPerAccount) && answer.maxPhonesPerAccount >= 1) {
-      this.maxPhones = Math.min(100, answer.maxPhonesPerAccount)
+    if (Number.isInteger(answer.maxPairedPhonesPerAccount) && answer.maxPairedPhonesPerAccount >= 1) {
+      this.maxPairedPhones = Math.min(100, answer.maxPairedPhonesPerAccount)
     }
     const next = new Map<string, RelayAccountRefusal>()
     for (const id of answer.blocked) {
@@ -77,7 +72,8 @@ export class RelayAccountMeter {
     return this.blocked.get(userId)
   }
 
-  get maxPhonesPerAccount(): number {
-    return this.maxPhones
+  // The most live paired phones (relay credentials) one account may hold.
+  get maxPairedPhonesPerAccount(): number {
+    return this.maxPairedPhones
   }
 }

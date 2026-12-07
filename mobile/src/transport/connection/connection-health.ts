@@ -81,14 +81,6 @@ function relayHostCopy(
         'Relay is back tomorrow. On the same network you can still connect directly.'
       )
     },
-    'phone-limit': {
-      kind: 'unreachable',
-      label: () => t('mes.relayPlan.phoneLimitLabel', 'Too many phones connected'),
-      detail: t(
-        'mes.relayPlan.phoneLimitDetail',
-        'This account has the most phones it can connect through Relay. Disconnect another phone, then retry.'
-      )
-    },
     // Cell reachability failure says nothing about desktop health, so keep it amber.
     unreachable: {
       kind: 'warning',

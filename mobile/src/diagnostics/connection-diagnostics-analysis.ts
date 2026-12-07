@@ -189,11 +189,6 @@ const RELAY_DIAL_ADVICE: Record<
       `The desktop’s account used up today’s Relay traffic (close code ${code}).`,
     nextStep: 'Connect on the same network; Relay is back tomorrow.'
   },
-  'phone-limit': {
-    likelyCause: (code) =>
-      `The desktop’s account has the most phones it may connect through Relay (close code ${code}).`,
-    nextStep: 'Disconnect another phone, then retry.'
-  },
   unreachable: {
     likelyCause: (code) => `The phone could not reach the Relay cell (transport close ${code}).`,
     nextStep: 'Check this phone’s network connection; Relay recovery retries automatically.'

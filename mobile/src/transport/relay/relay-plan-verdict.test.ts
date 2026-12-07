@@ -37,13 +37,8 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
         MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT
       )
     ).toBe('daily-limit')
-    expect(
-      relayHostReachabilityForCloseCode(
-        LIMIT,
-        false,
-        MOBILE_RELAY_PHONE_CLOSE_REASON.TOO_MANY_PHONES
-      )
-    ).toBe('phone-limit')
+    // The paired-phone limit is refused at pairing (relay credential install), never on a close.
+    expect(relayHostReachabilityForCloseCode(LIMIT, false, 'too-many-phones')).toBe('connecting')
     // A plain rate limit, an unknown reason, or a known reason on another code stays a retry.
     expect(relayHostReachabilityForCloseCode(LIMIT, false)).toBe('connecting')
     expect(relayHostReachabilityForCloseCode(LIMIT, false, 'toString')).toBe('connecting')
@@ -72,7 +67,7 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
 
   it('holds the verdict steady so retries under it do not re-project Home', () => {
     const path = new LogicalClientConnectionPath(() => false)
-    path.setRelayHostReachability('phone-limit')
+    path.setRelayHostReachability('daily-limit')
     expect(path.holdsSteadyVerdict()).toBe(true)
   })
 
@@ -121,10 +116,10 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
     const logged: unknown[] = []
     logRelayDialFailure(
       (_message, _detail, evidence) => logged.push(evidence),
-      planClose(MOBILE_RELAY_PHONE_CLOSE_REASON.TOO_MANY_PHONES)
+      planClose(MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT)
     )
     expect(logged).toEqual([
-      expect.objectContaining({ relayCloseCode: LIMIT, relayPlanReason: 'too-many-phones' })
+      expect.objectContaining({ relayCloseCode: LIMIT, relayPlanReason: 'relay-daily-limit' })
     ])
   })
 })

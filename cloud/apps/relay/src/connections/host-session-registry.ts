@@ -302,8 +302,7 @@ type ReregistrationEntry = { key: string; generation: number; attempts: number; 
 // The phone close reason for each APIMes Studio subscription refusal.
 const ACCOUNT_REFUSAL_CLOSE_REASON: Record<RelayAccountRefusal, RelayPhoneCloseReason> = {
   studio_plan_required: RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED,
-  relay_daily_limit: RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT,
-  too_many_phones: RELAY_PHONE_CLOSE_REASON.TOO_MANY_PHONES
+  relay_daily_limit: RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT
 }
 
 export type RelayAccountActivity = { userId: string; hosts: number; phones: number }
@@ -1272,8 +1271,8 @@ export class HostSessionRegistry {
       socket.close(RELAY_CLOSE_CODE.DRAINING, 'host retired during attachment')
       return false
     }
-    // APIMes Studio subscription: no live plan, the day's traffic used up, or too many phones.
-    const accountRefusal = this.accounts?.admitPhone(identity.userId, this.phonesOf(identity.userId)) ?? null
+    // APIMes Studio subscription: no live plan, or the day's traffic used up.
+    const accountRefusal = this.accounts?.admitPhone(identity.userId) ?? null
     if (accountRefusal) {
       session.activeConnIds.delete(connId)
       pending.capacityReservation?.release()
@@ -2784,16 +2783,6 @@ export class HostSessionRegistry {
   // Turns on the APIMes Studio subscription limits for phone attachments.
   setAccountMeter(meter: RelayAccountMeter | null): void {
     this.accounts = meter
-  }
-
-  private phonesOf(userId: string): number {
-    let phones = 0
-    for (const session of this.sessions.values()) {
-      if (session.identity.sub === userId) {
-        phones += session.activeSplices.size
-      }
-    }
-    return phones
   }
 
   // Desktops (live controls) and phones (spliced connections) per account, for the APIMes report.

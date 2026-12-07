@@ -6,6 +6,7 @@ import { AGENT_LAUNCH_TARGET_FORBIDDEN_CODE } from '../../../shared/agent-launch
 import { CONNECTOR_REPLY_ERROR_CODES } from '../../../shared/rpc-contract/connectors/connector-params'
 import { BOT_ERROR_CODES } from '../../../shared/rpc-contract/bots-params'
 import { AGENT_SESSION_RPC_ERROR_CODES } from '../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
+import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../shared/mes/relay-paired-phone-limit'
 
 // Runtime plain Error messages are stable codes; changing this allowlist also requires updating the CLI.
 export const RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
@@ -43,5 +44,7 @@ export const RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
   'external_conversation_not_found',
   ...CONNECTOR_REPLY_ERROR_CODES,
   ...BOT_ERROR_CODES,
-  ...AGENT_SESSION_RPC_ERROR_CODES
+  ...AGENT_SESSION_RPC_ERROR_CODES,
+  // Mes fork layer: the relay refused a new phone past the account's paired-phone limit.
+  RELAY_PAIRED_PHONE_LIMIT_CODE
 ])

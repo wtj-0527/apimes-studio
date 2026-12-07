@@ -451,12 +451,13 @@ export function createRelayServer(
         }
       : undefined
   )
-  // APIMes Studio subscription: phone limits per account, and the minute report to APIMes that
-  // names the accounts to block. Directors carry no phones.
+  // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
+  // minute report to APIMes that names both. Directors carry no phones.
   let stopAccountReport: (() => void) | null = null
   if (config.role !== 'director') {
-    const accountMeter = new RelayAccountMeter(config.maxPhonesPerAccount)
+    const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
     sessions.setAccountMeter(accountMeter)
+    store.setPairedPhoneLimit(() => accountMeter.maxPairedPhonesPerAccount)
     if (config.accountReport) {
       stopAccountReport = startRelayAccountReport({
         cellId: config.cellId,
