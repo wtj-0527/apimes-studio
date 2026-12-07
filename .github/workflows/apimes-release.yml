@@ -5,6 +5,7 @@ name: APIMes Studio Release
 # notarization secrets, so it never runs here.
 # - push to main: rebuilds the rolling "apimes-nightly" prerelease.
 # - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
+# Both also go to https://download.apimes.com (desktop/nightly or desktop/stable), the public channel.
 
 on:
   push:
@@ -261,6 +262,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            config/apimes-download-site
+            config/scripts/release/apimes
+
       - uses: actions/download-artifact@v8
         with:
           pattern: apimes-studio-*
@@ -305,3 +313,18 @@ jobs:
           NOTES
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
             --target "$SHA" --prerelease --title "$title" --notes-file notes.md
+
+      # The repository is private: users download from download.apimes.com (R2), not GitHub Releases.
+      - name: Publish to download.apimes.com
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          NIGHTLY: ${{ needs.meta.outputs.nightly }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$NIGHTLY" = true ]; then channel=nightly; else channel=stable; fi
+          config/scripts/release/apimes/publish-download-site.sh desktop "$channel" "$VERSION" "${SHA:0:12}" dist

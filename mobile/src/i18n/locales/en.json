@@ -9185,6 +9185,9 @@
       "dailyLimitLabel": "Today’s Relay traffic is used up",
       "dailyLimitDetail": "Relay is back tomorrow. On the same network you can still connect directly.",
       "pairedLimit": "This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only."
+    },
+    "download": {
+      "openDownloadPage": "Open the download page"
     }
   }
 }

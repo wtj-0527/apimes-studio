@@ -1,0 +1,27 @@
+// Mes fork layer: APIMes Studio's installers are served from its own download site (Cloudflare R2
+// bucket apimes-studio-downloads behind download.apimes.com). The source repository is private,
+// so no user-facing link may point at its GitHub releases.
+//
+// Layout written by .github/workflows/apimes-release.yml and mobile-android-release.yml
+// (config/scripts/release/apimes/upload-download-site.sh):
+//   /                                    download page (config/apimes-download-site/index.html)
+//   /desktop/<channel>/latest.json       newest desktop build; channel = stable | nightly
+//   /desktop/<channel>/<version>/<file>  installers and SHA256SUMS.txt
+//   /android/latest.json                 newest APK (AndroidLatestManifest)
+//   /android/<version>/<file>            the APK and its .sha256
+
+export const APIMES_STUDIO_DOWNLOAD_ORIGIN = 'https://download.apimes.com'
+
+/** The download page: desktop installers for every system and the Android APK. */
+export const APIMES_STUDIO_DOWNLOAD_PAGE_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/`
+
+/** The download page scrolled to the phone app. iOS points here too until the App Store listing exists. */
+export const APIMES_STUDIO_MOBILE_DOWNLOAD_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/#mobile`
+
+/** Manifest of the newest Android APK. */
+export const APIMES_STUDIO_ANDROID_LATEST_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/android/latest.json`
+
+/** Whether a URL is one of the download site's pages (not a pairing code). */
+export function isApimesStudioDownloadUrl(url: URL): boolean {
+  return url.origin === APIMES_STUDIO_DOWNLOAD_ORIGIN
+}
