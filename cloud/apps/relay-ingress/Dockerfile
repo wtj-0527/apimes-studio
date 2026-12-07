@@ -23,7 +23,7 @@ COPY --from=build /app/packages/relay-contract/package.json packages/relay-contr
 COPY --from=build /app/packages/relay-contract/dist packages/relay-contract/dist
 COPY --from=build /app/apps/relay-ingress/package.json apps/relay-ingress/package.json
 COPY --from=build /app/apps/relay-ingress/dist apps/relay-ingress/dist
-RUN mkdir -p apps/relay-ingress/node_modules/@orca-cloud \
+RUN mkdir -p apps/relay-ingress/node_modules/@apimes-cloud \
   && ln -s ../../../../packages/relay-contract apps/relay-ingress/node_modules/@apimes-cloud/relay-contract \
   && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 USER node
