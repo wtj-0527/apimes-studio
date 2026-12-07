@@ -158,13 +158,74 @@ function withQwenEntries(
   return next
 }
 
+/** The selection Qwen starts with: `security.auth.selectedType`, `model.name`, `model.baseUrl`. */
+function qwenSelection(data: Record<string, unknown>) {
+  const auth = isRecord(data.security) && isRecord(data.security.auth) ? data.security.auth : {}
+  const model = isRecord(data.model) ? data.model : {}
+  const text = (value: unknown) => (typeof value === 'string' ? value : '')
+  return {
+    authType: text(auth.selectedType),
+    name: text(model.name),
+    baseUrl: text(model.baseUrl)
+  }
+}
+
+const isApimesQwenUrl = (url: string, baseUrl: string) =>
+  url !== '' && (url === v1(baseUrl) || url === trimBaseUrl(baseUrl))
+
+/**
+ * Qwen's TUI starts with the provider picker (Qwen 会员, ModelStudio, …) unless the settings name a
+ * selected auth type and model (0.29: `security.auth.selectedType`, `model.name`), so signing in
+ * selects APIMes's first model, unless the user already selected their own. APIMes's selection is
+ * recognised by its APIMes base URL and kept while the plan still offers the model.
+ */
+function withQwenSelection(
+  text: string,
+  data: Record<string, unknown>,
+  baseUrl: string,
+  models: readonly ApimesModel[]
+): string {
+  const current = qwenSelection(data)
+  const ours = isApimesQwenUrl(current.baseUrl, baseUrl)
+  if (current.authType && !ours) {
+    return text
+  }
+  if (ours && models.some((model) => model.id === current.name)) {
+    return text
+  }
+  const model = models[0]
+  if (!model) {
+    return text
+  }
+  const messages = model.protocol === 'messages'
+  let next = edited(text, ['security', 'auth', 'selectedType'], messages ? 'anthropic' : 'openai')
+  next = edited(next, ['model', 'name'], model.id)
+  return edited(next, ['model', 'baseUrl'], messages ? trimBaseUrl(baseUrl) : v1(baseUrl))
+}
+
 export async function writeQwenApimesModels(
   baseUrl: string,
   models: readonly ApimesModel[],
   path = qwenSettingsPath()
 ): Promise<void> {
   const file = (await readJsonObject(path)) ?? { text: '', data: {} }
-  await writeText(path, withQwenEntries(file.text, file.data, qwenApimesEntries(baseUrl, models)))
+  const listed = withQwenEntries(file.text, file.data, qwenApimesEntries(baseUrl, models))
+  await writeText(path, withQwenSelection(listed, file.data, baseUrl, models))
+}
+
+/** Drops each path whose object the removal left empty, innermost first. */
+function withoutEmptyObjects(text: string, paths: readonly string[][]): string {
+  let next = text
+  for (const path of paths) {
+    let value: unknown = parse(next)
+    for (const key of path) {
+      value = isRecord(value) ? value[key] : undefined
+    }
+    if (isRecord(value) && Object.keys(value).length === 0) {
+      next = edited(next, path, undefined)
+    }
+  }
+  return next
 }
 
 export async function removeQwenApimesModels(path = qwenSettingsPath()): Promise<void> {
@@ -178,6 +239,17 @@ export async function removeQwenApimesModels(path = qwenSettingsPath()): Promise
     return
   }
   let next = withQwenEntries(file.text, file.data, { openai: [], anthropic: [] })
+  // APIMes's selection goes with its entries, so Qwen asks for a provider again.
+  const entries = [providers?.openai, providers?.anthropic].flatMap((list) =>
+    Array.isArray(list) ? list.filter(isOwnQwenEntry) : []
+  )
+  const selection = qwenSelection(file.data)
+  if (entries.some((entry) => isRecord(entry) && entry.baseUrl === selection.baseUrl)) {
+    next = edited(next, ['security', 'auth', 'selectedType'], undefined)
+    next = edited(next, ['model', 'name'], undefined)
+    next = edited(next, ['model', 'baseUrl'], undefined)
+    next = withoutEmptyObjects(next, [['security', 'auth'], ['security'], ['model']])
+  }
   const left: unknown = parse(next)
   if (
     isRecord(left) &&

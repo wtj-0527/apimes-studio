@@ -31,8 +31,9 @@ import { openAgentSettingsAction } from '@/components/settings/navigation/open-a
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import { type MesChatSignInCopy, useMesApimesChatSignIn } from './mes-apimes-chat-sign-in'
+import { type MesChatSignInCopy, useMesChatSignIns } from './mes-apimes-chat-sign-in'
 import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
+import { useInstallAutoRecheck } from './use-install-auto-recheck'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -92,8 +93,10 @@ export type NativeChatHostSetup = {
   unresolvedFailureRows?: ReadonlySet<string>
   /** The composer's notice shows Sign in, so transcript rows only say what wasn't sent. */
   signInInComposer?: boolean
-  /** Mes: the agent's own sign-in (its CLI login), which `signIn` replaces with APIMes for the
-   *  agents APIMes routes; the model picker offers both when it has no model. */
+  /** Mes: Sign in to APIMes beside the agent's own `signIn`, for the agents APIMes routes. */
+  secondarySignIn?: NativeChatSignIn | null
+  /** Mes: the agent's own sign-in (its CLI login); the model picker offers it with APIMes's when
+   *  it has no model. */
   agentSignIn?: NativeChatSignIn | null
 }
 
@@ -283,6 +286,11 @@ function useNativeChatInstall(
       .catch(reportFailure)
       .finally(() => setRechecking(false))
   }, [environmentId, worktreeId, onRechecked])
+  const found = useCallback(() => {
+    setOpened(false)
+    onRechecked()
+  }, [onRechecked])
+  useInstallAutoRecheck({ opened, agent: input.agent, environmentId, worktreeId, onFound: found })
   return useMemo(
     () =>
       command && terminal
@@ -309,14 +317,14 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
   const agentSignIn = useNativeChatSignIn(input, terminal)
-  // Mes: APIMes signs Claude Code and Codex in, ahead of every upstream route.
-  const signIn = useMesApimesChatSignIn(input.agent) ?? agentSignIn
+  // Mes: the agent's own login and, for the agents APIMes routes, Sign in to APIMes beside it.
+  const { signIn, secondarySignIn } = useMesChatSignIns(input.agent, agentSignIn)
   const install = useNativeChatInstall(input, terminal)
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const host = input.target
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   return useMemo(
-    () => ({ signIn, install, update, host, unresolvedFailureRows, agentSignIn }),
-    [signIn, install, update, host, unresolvedFailureRows, agentSignIn]
+    () => ({ signIn, secondarySignIn, install, update, host, unresolvedFailureRows, agentSignIn }),
+    [signIn, secondarySignIn, install, update, host, unresolvedFailureRows, agentSignIn]
   )
 }

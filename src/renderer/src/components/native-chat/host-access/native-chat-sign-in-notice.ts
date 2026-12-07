@@ -18,6 +18,8 @@ export type NativeChatSignInButton = {
 export type NativeChatSignInNoticeView = {
   signedIn: boolean
   button: NativeChatSignInButton | null
+  /** Mes: Sign in to APIMes beside the agent's own Sign in. */
+  secondaryButton?: NativeChatSignInButton
   /** Replaces the sentence where Sign in needs a step it can't do itself, so the step never hides in a tooltip. */
   steps?: string
 }
@@ -90,8 +92,19 @@ export function nativeChatSignInNoticeView(
   // Pi and OMP open their CLI; the user still types its login command there.
   const slashCommand =
     signIn.loginCommand && entry && 'slashCommand' in entry ? entry.slashCommand : null
+  const secondary = input.setup?.secondarySignIn
   return {
     signedIn: false,
+    ...(secondary
+      ? {
+          secondaryButton: {
+            label: secondary.label ?? t('components.native-chat.signInNotice.signIn', 'Sign in'),
+            description: signInDescription(entry, secondary, t),
+            busy: secondary.signingIn,
+            onClick: secondary.signIn
+          }
+        }
+      : {}),
     button: {
       label: signIn.signingIn
         ? t('components.native-chat.claudeSignIn.signingIn', 'Signing in…')

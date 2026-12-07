@@ -54,6 +54,9 @@ export function NativeChatSignInRow({
           : (view.steps ?? sentence)}
       </p>
       {view.button && !view.signedIn ? <SignInButton button={view.button} /> : null}
+      {view.secondaryButton && !view.signedIn ? (
+        <SignInButton button={view.secondaryButton} />
+      ) : null}
     </div>
   )
 }
