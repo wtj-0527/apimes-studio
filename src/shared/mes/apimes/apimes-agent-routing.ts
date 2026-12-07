@@ -7,6 +7,8 @@
 export const APIMES_DEFAULT_BASE_URL = 'https://www.apimes.com'
 /** Where people buy or renew a Token Plan. */
 export const APIMES_PURCHASE_URL = 'https://www.apimes.com/token-plan'
+/** Where people subscribe to Studio: phones reach the desktop through the relay only with it. */
+export const APIMES_STUDIO_PLAN_URL = 'https://www.apimes.com/studio-plan'
 /** Usage is a request to APIMes, so views refresh it far less often than the local key status. */
 export const APIMES_USAGE_POLL_MS = 5 * 60_000
 

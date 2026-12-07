@@ -1,0 +1,140 @@
+import type { RelayAccountMeter, RelayAccountRefusal } from './relay-account-meter.js'
+
+// Every minute the relay tells APIMes, per account, how many desktops and phones it has connected
+// and the bytes forwarded since the last report. APIMes answers with the accounts to block and the
+// phone limit (module studioplan, POST /api/v1/studio-plan/relay/report, shared secret).
+
+export const RELAY_ACCOUNT_REPORT_MS = 60_000
+const MIN_REPORT_MS = 15_000
+const MAX_REPORT_MS = 5 * 60_000
+const REPORT_TIMEOUT_MS = 10_000
+
+export type RelayAccountActivityRow = { userId: string; hosts: number; phones: number }
+
+type ReportAnswer = {
+  max_phones_per_account?: unknown
+  blocked?: unknown
+  blocked_reasons?: unknown
+  next_report_seconds?: unknown
+}
+
+export type RelayAccountReportDeps = {
+  cellId: string
+  url: string
+  secret: string
+  meter: RelayAccountMeter
+  activity: () => RelayAccountActivityRow[]
+  closePhones: (userId: string, refusal: RelayAccountRefusal) => number
+  fetch?: typeof fetch
+  schedule?: (run: () => void, ms: number) => () => void
+  log?: (line: string) => void
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+}
+
+function reasons(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {}
+  }
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(value)) {
+    if (typeof v === 'string') {
+      out[k] = v
+    }
+  }
+  return out
+}
+
+// One report; resolves to the delay before the next one.
+export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise<number> {
+  const rows = deps.activity()
+  const bytes = deps.meter.takeBytes()
+  const accounts = new Map<string, { user_id: string; hosts: number; phones: number; bytes: number }>()
+  for (const row of rows) {
+    accounts.set(row.userId, { user_id: row.userId, hosts: row.hosts, phones: row.phones, bytes: 0 })
+  }
+  for (const [userId, n] of bytes) {
+    const row = accounts.get(userId) ?? { user_id: userId, hosts: 0, phones: 0, bytes: 0 }
+    row.bytes += Math.round(n)
+    accounts.set(userId, row)
+  }
+  let answer: ReportAnswer
+  try {
+    const response = await (deps.fetch ?? fetch)(deps.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.secret}` },
+      body: JSON.stringify({ cell: deps.cellId, accounts: [...accounts.values()] }),
+      signal: AbortSignal.timeout(REPORT_TIMEOUT_MS)
+    })
+    if (!response.ok) {
+      throw new Error(`status ${response.status}`)
+    }
+    answer = (await response.json()) as ReportAnswer
+  } catch (error) {
+    // Keep the bytes for the next report; keep enforcing the last answer.
+    deps.meter.restoreBytes(bytes)
+    throw error
+  }
+  const blocked = strings(answer.blocked)
+  deps.meter.apply({
+    maxPhonesPerAccount: typeof answer.max_phones_per_account === 'number' ? answer.max_phones_per_account : deps.meter.maxPhonesPerAccount,
+    blocked,
+    blockedReasons: reasons(answer.blocked_reasons)
+  })
+  // Close the phones of every blocked account still connected (new blocks and late attaches).
+  let closed = 0
+  for (const row of rows) {
+    const refusal = deps.meter.blockedReason(row.userId)
+    if (refusal && row.phones > 0) {
+      closed += deps.closePhones(row.userId, refusal)
+    }
+  }
+  if (closed > 0) {
+    deps.log?.(`[apimes-relay] account report closed ${closed} phone(s) of blocked accounts`)
+  }
+  const seconds = typeof answer.next_report_seconds === 'number' ? answer.next_report_seconds * 1000 : RELAY_ACCOUNT_REPORT_MS
+  return Math.min(MAX_REPORT_MS, Math.max(MIN_REPORT_MS, seconds))
+}
+
+// Reports until stopped. Failures are logged once until a report succeeds again.
+export function startRelayAccountReport(deps: RelayAccountReportDeps): () => void {
+  const schedule =
+    deps.schedule ??
+    ((run: () => void, ms: number) => {
+      const timer = setTimeout(run, ms)
+      timer.unref?.()
+      return () => clearTimeout(timer)
+    })
+  const log = deps.log ?? ((line: string) => console.warn(line))
+  let stopped = false
+  let cancel: (() => void) | null = null
+  let failing = false
+  const tick = (): void => {
+    void reportRelayAccounts({ ...deps, log })
+      .then((next) => {
+        if (failing) {
+          log('[apimes-relay] account report recovered')
+        }
+        failing = false
+        if (!stopped) {
+          cancel = schedule(tick, next)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!failing) {
+          log(`[apimes-relay] account report failed: ${error instanceof Error ? error.message : String(error)}`)
+        }
+        failing = true
+        if (!stopped) {
+          cancel = schedule(tick, RELAY_ACCOUNT_REPORT_MS)
+        }
+      })
+  }
+  cancel = schedule(tick, RELAY_ACCOUNT_REPORT_MS)
+  return () => {
+    stopped = true
+    cancel?.()
+  }
+}

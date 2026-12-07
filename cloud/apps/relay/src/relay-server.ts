@@ -42,6 +42,8 @@ import { defaultIntakePerSec, type CellFlags } from './cell/control-flags/cell-f
 import { CellReserveBook } from './cell/reservations/cell-reserve-book.js'
 import type { DemoteRequest, ReserveRequest } from './cell/reservations/cell-reserve-contract.js'
 import { AssignmentLeaseShadow } from './assignment/assignment-lease-shadow.js'
+import { RelayAccountMeter } from './accounts/relay-account-meter.js'
+import { startRelayAccountReport } from './accounts/relay-account-report.js'
 import { RelayAssignmentStore } from './assignment/assignment-store.js'
 import type { RelayConfig } from './config.js'
 import { RelayCredentialStore } from './credentials/credential-store.js'
@@ -449,6 +451,23 @@ export function createRelayServer(
         }
       : undefined
   )
+  // APIMes Studio subscription: phone limits per account, and the minute report to APIMes that
+  // names the accounts to block. Directors carry no phones.
+  let stopAccountReport: (() => void) | null = null
+  if (config.role !== 'director') {
+    const accountMeter = new RelayAccountMeter(config.maxPhonesPerAccount)
+    sessions.setAccountMeter(accountMeter)
+    if (config.accountReport) {
+      stopAccountReport = startRelayAccountReport({
+        cellId: config.cellId,
+        url: config.accountReport.url,
+        secret: config.accountReport.secret,
+        meter: accountMeter,
+        activity: () => sessions.accountActivity(),
+        closePhones: (userId, refusal) => sessions.closeAccountPhones(userId, refusal)
+      })
+    }
+  }
   // Expire booking units even with no reserving directors; leaving reserve also re-registers memory controls.
   let appliedAdmitMode = effectiveAdmitMode()
   const admitEffective =
@@ -1079,6 +1098,7 @@ export function createRelayServer(
     store.resumeAudit.stop()
     rehomeSwitch?.stop()
     edgeEvacuation?.stop()
+    stopAccountReport?.()
   })
   const resumeAuditDropped = (): number => {
     const drops = store.resumeAudit.drops()

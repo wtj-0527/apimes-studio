@@ -52,6 +52,13 @@ const EnvSchema = z.object({
     .default(RELAY_DEFAULT_AUTH_AUDIENCE)
     .transform((value) => value.split(',')),
   APIMES_STUDIO_RELAY_JWKS_URL: z.string().url(),
+  // APIMes Studio subscription: the relay reports its accounts to APIMes
+  // every minute (desktops, phones, bytes) and closes the phones of the
+  // accounts it is told to block. Both unset: no reports, no blocking.
+  APIMES_STUDIO_RELAY_REPORT_URL: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional()),
+  APIMES_STUDIO_RELAY_REPORT_SECRET: z.preprocess((value) => (value === '' ? undefined : value), z.string().min(16).optional()),
+  // Phones one account may connect at once until APIMes names its own limit.
+  APIMES_STUDIO_RELAY_MAX_PHONES_PER_ACCOUNT: z.coerce.number().int().min(1).max(100).default(5),
   APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: z.string().min(32),
   APIMES_STUDIO_RELAY_ROLE: z.enum(['combined', 'director', 'cell']).default('combined'),
   APIMES_STUDIO_RELAY_CELL_ID: z.string().min(1).max(128).default('combined'),
@@ -233,6 +240,9 @@ export type RelayConfig = {
   authIssuer: string
   authAudience: string[]
   jwksUrl: string
+  // Account report to APIMes (see APIMES_STUDIO_RELAY_REPORT_URL); undefined = off.
+  accountReport?: { url: string; secret: string }
+  maxPhonesPerAccount?: number
   assignmentSigningKey: Uint8Array
   role: 'combined' | 'director' | 'cell'
   cellId: string
@@ -390,6 +400,10 @@ export function loadRelayConfig(env: NodeJS.ProcessEnv = process.env): RelayConf
     authIssuer: canonicalOrigin(parsed.APIMES_STUDIO_RELAY_AUTH_ISSUER, 'APIMES_STUDIO_RELAY_AUTH_ISSUER'),
     authAudience: parsed.APIMES_STUDIO_RELAY_AUTH_AUDIENCE,
     jwksUrl: parsed.APIMES_STUDIO_RELAY_JWKS_URL,
+    ...(parsed.APIMES_STUDIO_RELAY_REPORT_URL && parsed.APIMES_STUDIO_RELAY_REPORT_SECRET
+      ? { accountReport: { url: parsed.APIMES_STUDIO_RELAY_REPORT_URL, secret: parsed.APIMES_STUDIO_RELAY_REPORT_SECRET } }
+      : {}),
+    maxPhonesPerAccount: parsed.APIMES_STUDIO_RELAY_MAX_PHONES_PER_ACCOUNT,
     assignmentSigningKey: new TextEncoder().encode(parsed.APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY),
     role: parsed.APIMES_STUDIO_RELAY_ROLE,
     cellId: ownCell.id,

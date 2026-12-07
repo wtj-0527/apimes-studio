@@ -79,7 +79,9 @@ export class RelayHttpError extends Error {
   constructor(
     readonly operation: 'token-exchange' | 'assignment',
     readonly statusCode: number,
-    readonly retryAfterMs: number | null = null
+    readonly retryAfterMs: number | null = null,
+    // The server's error code (APIMes answers 402 studio_plan_required / relay_daily_limit).
+    readonly serverCode: string | null = null
   ) {
     super(`relay_${operation}_failed_${statusCode}`)
   }
@@ -95,6 +97,16 @@ export class RelayAssignLocallyPacedError extends RelayHttpError {
 
 function relayRetryAfterMs(value: string | null): number | null {
   return parseRetryAfterHeaderMs(value, RELAY_RETRY_AFTER_MAX_MS)
+}
+
+async function relayErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json()
+    const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : null
+    return typeof code === 'string' && /^[a-z0-9_]{1,64}$/.test(code) ? code : null
+  } catch {
+    return null
+  }
 }
 
 export function shouldRetryRelayConnectionError(error: unknown): boolean {
@@ -189,8 +201,12 @@ export async function exchangeRelayAuthorization(input: {
   })
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
-    await cancelUnreadResponseBody(response)
-    throw new RelayHttpError('token-exchange', response.status, retryAfterMs)
+    // Mes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
+    const serverCode = response.status === 402 ? await relayErrorCode(response) : null
+    if (serverCode === null) {
+      await cancelUnreadResponseBody(response)
+    }
+    throw new RelayHttpError('token-exchange', response.status, retryAfterMs, serverCode)
   }
   const parsed = RelayTokenResponseSchema.safeParse(await response.json())
   if (!parsed.success) {
