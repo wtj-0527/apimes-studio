@@ -37,6 +37,10 @@ it('shows every plan as upstream shows a provider: logo, bar, then percent and r
   // 5h has no reset time; 7d resets in 1 day 5 hours.
   expect(rows[0].textContent).toMatch(/^0% · 100% 1d 5h$/)
   expect(rows[3].textContent).toMatch(/^17% 6d 5h$/)
+  // Same colors as Settings' plan cards: red for the exhausted weekly window, green at 17%.
+  expect(rows[0].querySelector('[data-usage-bar] .bg-destructive')).toBeTruthy()
+  expect(rows[3].querySelector('[data-usage-bar] .bg-status-success')).toBeTruthy()
+  expect(rows[0].querySelector('.text-destructive')?.textContent).toBe('100%')
 })
 
 it('falls back to the key’s own windows for a single-plan key', () => {
