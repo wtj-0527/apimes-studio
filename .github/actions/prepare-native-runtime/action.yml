@@ -82,9 +82,11 @@ runs:
     - name: Restore compiled native modules
       id: native-cache-restore
       if: >-
+        runner.environment == 'github-hosted' && (
         inputs.native-runtime != 'none' && inputs.persist-native-cache != 'false' &&
         !(github.event_name == 'pull_request' && (runner.os == 'Windows' ||
         runner.os == 'Linux' && inputs.native-runtime == 'electron' && runner.environment == 'github-hosted'))
+        )
       uses: actions/cache@v5
       with:
         # Post-job saving cannot resolve nested composite step outputs.
@@ -99,9 +101,11 @@ runs:
     - name: Restore compiled native modules without saving
       id: native-cache-restore-only
       if: >-
+        runner.environment == 'github-hosted' && (
         inputs.native-runtime != 'none' && (inputs.persist-native-cache == 'false' ||
         github.event_name == 'pull_request' && (runner.os == 'Windows' ||
         runner.os == 'Linux' && inputs.native-runtime == 'electron' && runner.environment == 'github-hosted'))
+        )
       uses: actions/cache/restore@v5
       with:
         path: |
