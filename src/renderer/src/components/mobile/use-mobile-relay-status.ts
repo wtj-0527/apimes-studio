@@ -35,6 +35,7 @@ export function useMobileRelayStatus(): MobileRelayStatusDetail {
 const PERSISTENT_MINT_FAILURE_CODES: readonly string[] = [
   'relay_signed_out',
   'relay_not_entitled',
+  'relay_daily_limit',
   'relay_clock_skew'
 ]
 

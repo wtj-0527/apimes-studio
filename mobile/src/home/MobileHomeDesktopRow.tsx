@@ -17,6 +17,9 @@ import {
 } from '../worktree/catalog/home-worktree-info'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
+import { MesRelayPlanSubscribeLink } from './mes-relay-plan-subscribe-link'
+import { showsRelayPlanSubscribeLink } from './mes-relay-plan-subscribe'
+import { hostOs } from '../platform/host-os'
 
 const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', LucideIcon> = {
   laptop: Laptop,
@@ -169,6 +172,9 @@ export function MobileHomeDesktopRow(props: {
             {line}
           </Text>
         ))}
+        {credentialHint === null && showsRelayPlanSubscribeLink(props.verdict, hostOs()) ? (
+          <MesRelayPlanSubscribeLink />
+        ) : null}
       </View>
       <View style={styles.trailing}>
         {needsYou > 0 ? (

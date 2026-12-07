@@ -8906,5 +8906,16 @@
     "hostUnavailable": "无法连接到那台电脑",
     "cloneAccessFailed": "找不到此仓库，或它是私有的。请在 {{host}} 上登录 {{service}} 后重试。",
     "cloneFailedLine": "无法克隆 {{name}}。"
+  },
+  "mes": {
+    "relayPlan": {
+      "requiredLabel": "{{host}} 暂不能使用 Relay",
+      "requiredDetail": "这台电脑登录的账号未开通 Relay。在同一网络下仍可直连。",
+      "dailyLimitLabel": "今日 Relay 流量已用完",
+      "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
+      "phoneLimitLabel": "连接的手机数已达上限",
+      "phoneLimitDetail": "该账号通过 Relay 连接的手机已达上限。先断开其他手机，再重试。",
+      "subscribe": "订阅 Studio"
+    }
   }
 }

@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { RelayAccountMeter } from './relay-account-meter.js'
+import { RELAY_ACCOUNT_REPORT_MS, reportRelayAccounts, startRelayAccountReport, type RelayAccountActivityRow } from './relay-account-report.js'
+
+type Sent = { url: string; auth: string; body: { cell: string; accounts: { user_id: string; hosts: number; phones: number; bytes: number }[] } }
+
+function harness(answers: (Response | Error)[], rows: RelayAccountActivityRow[]) {
+  const sent: Sent[] = []
+  const closed: [string, string][] = []
+  const meter = new RelayAccountMeter(5)
+  const fetchStub: typeof fetch = async (input, init) => {
+    const headers = new Headers(init?.headers)
+    sent.push({ url: String(input), auth: headers.get('authorization') ?? '', body: JSON.parse(String(init?.body)) })
+    const next = answers.shift() ?? Response.json({ blocked: [] })
+    if (next instanceof Error) {
+      throw next
+    }
+    return next
+  }
+  const deps = {
+    cellId: 'ovh-1',
+    url: 'http://127.0.0.1:8080/api/v1/studio-plan/relay/report',
+    secret: 'shared-secret-0123456789',
+    meter,
+    activity: () => rows,
+    closePhones: (userId: string, refusal: string) => {
+      closed.push([userId, refusal])
+      return rows.find((r) => r.userId === userId)?.phones ?? 0
+    },
+    fetch: fetchStub
+  }
+  return { deps, sent, closed, meter }
+}
+
+describe('relay account meter', () => {
+  it('admits phones up to the limit and refuses blocked accounts with their reason', () => {
+    const meter = new RelayAccountMeter(2)
+    expect(meter.admitPhone('7', 0)).toBeNull()
+    expect(meter.admitPhone('7', 2)).toBe('too_many_phones')
+    expect(meter.apply({ maxPhonesPerAccount: 3, blocked: ['8', '9'], blockedReasons: { 9: 'relay_daily_limit' } })).toEqual(['8', '9'])
+    expect(meter.admitPhone('7', 2)).toBeNull()
+    expect(meter.admitPhone('8', 0)).toBe('studio_plan_required')
+    expect(meter.admitPhone('9', 0)).toBe('relay_daily_limit')
+    // Only accounts blocked anew are reported; an unblocked account is admitted again.
+    expect(meter.apply({ maxPhonesPerAccount: 0, blocked: ['8'] })).toEqual([])
+    expect(meter.maxPhonesPerAccount).toBe(3)
+    expect(meter.admitPhone('9', 0)).toBeNull()
+  })
+
+  it('hands bytes to one report and takes them back when it fails', () => {
+    const meter = new RelayAccountMeter()
+    meter.addBytes('7', 100)
+    meter.addBytes('7', 50)
+    meter.addBytes('8', -5)
+    const taken = meter.takeBytes()
+    expect([...taken]).toEqual([['7', 150]])
+    expect([...meter.takeBytes()]).toEqual([])
+    meter.addBytes('7', 1)
+    meter.restoreBytes(taken)
+    expect([...meter.takeBytes()]).toEqual([['7', 151]])
+  })
+})
+
+describe('relay account report', () => {
+  it('reports desktops, phones and bytes, then closes the phones of blocked accounts', async () => {
+    const rows = [
+      { userId: '7', hosts: 1, phones: 2 },
+      { userId: '42', hosts: 1, phones: 1 }
+    ]
+    const h = harness(
+      [Response.json({ max_phones_per_account: 4, blocked: ['42'], blocked_reasons: { 42: 'studio_plan_required' }, next_report_seconds: 60 })],
+      rows
+    )
+    h.meter.addBytes('7', 1000)
+    h.meter.addBytes('9', 20) // a phone that left before the report
+    const next = await reportRelayAccounts(h.deps)
+    expect(next).toBe(60_000)
+    expect(h.sent).toHaveLength(1)
+    expect(h.sent[0]?.auth).toBe('Bearer shared-secret-0123456789')
+    expect(h.sent[0]?.body).toEqual({
+      cell: 'ovh-1',
+      accounts: [
+        { user_id: '7', hosts: 1, phones: 2, bytes: 1000 },
+        { user_id: '42', hosts: 1, phones: 1, bytes: 0 },
+        { user_id: '9', hosts: 0, phones: 0, bytes: 20 }
+      ]
+    })
+    expect(h.closed).toEqual([['42', 'studio_plan_required']])
+    expect(h.meter.maxPhonesPerAccount).toBe(4)
+    expect(h.meter.admitPhone('42', 0)).toBe('studio_plan_required')
+  })
+
+  it('keeps the bytes and the last answer when APIMes cannot be reached', async () => {
+    const h = harness([new Error('connect ECONNREFUSED'), new Response('no', { status: 503 })], [{ userId: '7', hosts: 1, phones: 1 }])
+    h.meter.apply({ maxPhonesPerAccount: 5, blocked: ['8'] })
+    h.meter.addBytes('7', 300)
+    await expect(reportRelayAccounts(h.deps)).rejects.toThrow('ECONNREFUSED')
+    await expect(reportRelayAccounts(h.deps)).rejects.toThrow('status 503')
+    expect(h.meter.admitPhone('8', 0)).toBe('studio_plan_required')
+    await reportRelayAccounts(h.deps)
+    expect(h.sent[2]?.body.accounts).toEqual([{ user_id: '7', hosts: 1, phones: 1, bytes: 300 }])
+  })
+
+  it('clamps the server interval and keeps reporting after a failure, logging once', async () => {
+    const timers: { run: () => void; ms: number }[] = []
+    const lines: string[] = []
+    const h = harness([new Error('down'), new Error('down'), Response.json({ blocked: [], next_report_seconds: 1 })], [])
+    const stop = startRelayAccountReport({
+      ...h.deps,
+      schedule: (run, ms) => {
+        timers.push({ run, ms })
+        return () => {}
+      },
+      log: (line) => lines.push(line)
+    })
+    const fire = async () => {
+      timers.at(-1)!.run()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    expect(timers[0]?.ms).toBe(RELAY_ACCOUNT_REPORT_MS)
+    await fire()
+    await fire()
+    expect(lines).toEqual(['[apimes-relay] account report failed: down'])
+    expect(timers.at(-1)!.ms).toBe(RELAY_ACCOUNT_REPORT_MS)
+    await fire()
+    expect(lines.at(-1)).toBe('[apimes-relay] account report recovered')
+    expect(timers.at(-1)!.ms).toBe(15_000)
+    stop()
+  })
+})

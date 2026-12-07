@@ -6,6 +6,8 @@ import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-s
 export type RelayUnavailableReason =
   | 'signed_out'
   | 'not_entitled'
+  // Mes fork layer: the APIMes account used up today's relay traffic (402 relay_daily_limit).
+  | 'daily_limit'
   | 'identity_changed'
   | 'rate_limited'
   | 'tls_untrusted'
@@ -59,6 +61,10 @@ export function relayUnavailableReasonFor(error: unknown): RelayUnavailableReaso
     return 'clock_skew'
   }
   if (error instanceof RelayHttpError) {
+    // Mes fork layer: APIMes refuses relay tokens without a Studio subscription (402).
+    if (error.operation === 'token-exchange' && error.statusCode === 402) {
+      return error.serverCode === 'relay_daily_limit' ? 'daily_limit' : 'not_entitled'
+    }
     return error.statusCode === 429
       ? 'rate_limited'
       : `director_${error.operation === 'token-exchange' ? 'token_exchange' : 'assignment'}_${error.statusCode}`

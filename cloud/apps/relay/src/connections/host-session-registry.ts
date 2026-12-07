@@ -22,6 +22,7 @@ import { SeatDriftConfirmation, unbackedSeatReason, type UnbackedSeatReason } fr
 import { CellSeatLog, type CellSeat, type CellSeatChange, type CellSeatFeedPage } from '../cell/seats/cell-seat-log.js'
 import { isRelayDatabaseTransientError } from '../database/database.js'
 import { printableCloseReason } from './control-close-reason-text.js'
+import type { RelayAccountMeter, RelayAccountRefusal } from '../accounts/relay-account-meter.js'
 import { ControlRenewalBatch } from '../control-leases/control-renewal-batch.js'
 import { RelayStoreError, type RelayCredentialStore, type CredentialReservation } from '../credentials/credential-store.js'
 import { HostCloseReasonMemory } from './host-close-reason-memory.js'
@@ -298,8 +299,19 @@ export function reregisterInFlightLimit(flag: number | undefined, databasePoolMa
 // `attempts` counts refusals from a database that answered; `stalls` paces retries of one that did not.
 type ReregistrationEntry = { key: string; generation: number; attempts: number; stalls?: number; dueAt: number }
 
+// The phone close reason for each APIMes Studio subscription refusal.
+const ACCOUNT_REFUSAL_CLOSE_REASON: Record<RelayAccountRefusal, RelayPhoneCloseReason> = {
+  studio_plan_required: RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED,
+  relay_daily_limit: RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT,
+  too_many_phones: RELAY_PHONE_CLOSE_REASON.TOO_MANY_PHONES
+}
+
+export type RelayAccountActivity = { userId: string; hosts: number; phones: number }
+
 export class HostSessionRegistry {
   private readonly sessions = new Map<string, HostSession>()
+  // APIMes Studio subscription (accounts/relay-account-meter.ts); null = no limits.
+  private accounts: RelayAccountMeter | null = null
   private readonly pendingConnOwners = new Map<string, HostSession>()
   private readonly activationQueues = new Map<string, Promise<void>>()
   // Outlive 30s orphan grace so phones can explain a signed-out host’s absence minutes later.
@@ -1260,6 +1272,24 @@ export class HostSessionRegistry {
       socket.close(RELAY_CLOSE_CODE.DRAINING, 'host retired during attachment')
       return false
     }
+    // APIMes Studio subscription: no live plan, the day's traffic used up, or too many phones.
+    const accountRefusal = this.accounts?.admitPhone(identity.userId, this.phonesOf(identity.userId)) ?? null
+    if (accountRefusal) {
+      session.activeConnIds.delete(connId)
+      pending.capacityReservation?.release()
+      this.closeBasis(pending, connId)
+      this.failReservationBestEffort(pending.reservation)
+      if (spliceActivityId) {
+        this.releaseActivityBestEffort(identity, spliceActivityId)
+      }
+      if (pending.credentialActivityId) {
+        this.releaseActivityBestEffort(identity, pending.credentialActivityId)
+      }
+      const reason = ACCOUNT_REFUSAL_CLOSE_REASON[accountRefusal]
+      this.rejectClient(pending.client, RELAY_CLOSE_CODE.LIMIT_EXCEEDED, reason)
+      socket.close(RELAY_CLOSE_CODE.LIMIT_EXCEEDED, reason)
+      return false
+    }
     const dropLeadingClientFrame = pending.consumeLeadingClientFrame?.()
     const dropLeadingHostFrame = attachedByUpgrade
       ? (data: RawData, binary: boolean) =>
@@ -1280,7 +1310,10 @@ export class HostSessionRegistry {
           this.releaseActivityBestEffort(identity, pending.credentialActivityId)
         }
       },
-      onForwardedBytes: (bytes) => this.observer.recordForwardedBytes(bytes),
+      onForwardedBytes: (bytes) => {
+        this.observer.recordForwardedBytes(bytes)
+        this.accounts?.addBytes(identity.userId, bytes)
+      },
       onClosed: (closeInfo) => {
         this.observer.recordSpliceClose?.(closeInfo.trigger)
         // Only abnormal closes are logged; routine peer disconnects would be
@@ -2748,6 +2781,55 @@ export class HostSessionRegistry {
   }
 
   // Put closeReason only on WebSocket close; shipped strict relay-hello parsers reject unknown keys but tolerate unknown close reasons.
+  // Turns on the APIMes Studio subscription limits for phone attachments.
+  setAccountMeter(meter: RelayAccountMeter | null): void {
+    this.accounts = meter
+  }
+
+  private phonesOf(userId: string): number {
+    let phones = 0
+    for (const session of this.sessions.values()) {
+      if (session.identity.sub === userId) {
+        phones += session.activeSplices.size
+      }
+    }
+    return phones
+  }
+
+  // Desktops (live controls) and phones (spliced connections) per account, for the APIMes report.
+  accountActivity(): RelayAccountActivity[] {
+    const byUser = new Map<string, RelayAccountActivity>()
+    for (const session of this.sessions.values()) {
+      if (session.state === 'closed') {
+        continue
+      }
+      const userId = session.identity.sub
+      const row = byUser.get(userId) ?? { userId, hosts: 0, phones: 0 }
+      if (session.socket && (session.state === 'active' || session.state === 'drain-only')) {
+        row.hosts++
+      }
+      row.phones += session.activeSplices.size
+      byUser.set(userId, row)
+    }
+    return [...byUser.values()]
+  }
+
+  // Closes every phone of an account APIMes blocked; its desktops stay connected.
+  closeAccountPhones(userId: string, refusal: RelayAccountRefusal): number {
+    const reason = ACCOUNT_REFUSAL_CLOSE_REASON[refusal]
+    let closed = 0
+    for (const session of this.sessions.values()) {
+      if (session.identity.sub !== userId) {
+        continue
+      }
+      for (const close of [...session.activeSplices.values()]) {
+        close(RELAY_CLOSE_CODE.LIMIT_EXCEEDED, reason)
+        closed++
+      }
+    }
+    return closed
+  }
+
   private rejectClient(
     socket: WebSocket,
     code: number,

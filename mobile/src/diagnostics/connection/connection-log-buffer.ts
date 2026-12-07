@@ -18,7 +18,8 @@ const repeatKey = (entry: ConnectionLogEntry): string =>
     entry.message,
     entry.detail,
     entry.relayCloseCode,
-    entry.relayCredentialRejected
+    entry.relayCredentialRejected,
+    entry.relayPlanReason
   ])
 
 // A success or new client session ends an episode, so repeats never fold across one.

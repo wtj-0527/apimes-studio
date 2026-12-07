@@ -9176,5 +9176,16 @@
       "removedOne": "1 hidden character removed ({{kinds}}). Hidden characters can carry instructions you can't see.",
       "removedMany": "{{count}} hidden characters removed ({{kinds}}). Hidden characters can carry instructions you can't see."
     }
+  },
+  "mes": {
+    "relayPlan": {
+      "subscribe": "Subscribe to Studio",
+      "requiredLabel": "Relay isn’t available for {{host}}",
+      "requiredDetail": "The account signed in on this desktop doesn’t include Relay. On the same network you can still connect directly.",
+      "dailyLimitLabel": "Today’s Relay traffic is used up",
+      "dailyLimitDetail": "Relay is back tomorrow. On the same network you can still connect directly.",
+      "phoneLimitLabel": "Too many phones connected",
+      "phoneLimitDetail": "This account has the most phones it can connect through Relay. Disconnect another phone, then retry."
+    }
   }
 }

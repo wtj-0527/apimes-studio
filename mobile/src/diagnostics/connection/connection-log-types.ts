@@ -40,6 +40,8 @@ export type ConnectionLogEntry = {
   /** Which kind of relay origin closed (edge, GCE cell, front door, director); never a URL. */
   relayOriginKind?: RelayOriginKind
   relayCredentialRejected?: boolean
+  /** Mes fork layer: the APIMes Studio subscription reason on a 4429 close; only known reasons. */
+  relayPlanReason?: string
   // Identical repeats fold into one entry: ts is the last sighting, firstTs the first.
   repeatCount?: number
   firstTs?: number

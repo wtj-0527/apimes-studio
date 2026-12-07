@@ -6,6 +6,9 @@ import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/r
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { relayClockSkewMessage } from './relay-clock-skew-message'
+import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
+import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/mes/apimes/apimes-agent-routing'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 export function MobileRelayMintFailureNotice({
   failure,
@@ -31,6 +34,8 @@ export function MobileRelayMintFailureNotice({
     useAppStore((state) => state.orcaProfileAuthStatus?.state === 'reconnect-required') ||
     failure.code === 'relay_signed_out'
   const notEntitled = failure.code === 'relay_not_entitled'
+  // Mes fork layer: the relay comes with the APIMes Studio subscription.
+  const studioPlan = isMesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
   const [showBusyFeedback, setShowBusyFeedback] = useState(false)
   useEffect(() => {
     if (!busy) {
@@ -62,6 +67,23 @@ export function MobileRelayMintFailureNotice({
               'auto.components.mobile.MobileRelayMintFailureNotice.title',
               'Couldn’t create a Relay pairing code.'
             )
+  const planTitle =
+    failure.code === 'relay_daily_limit'
+      ? t('mes.relayPlan.dailyLimitTitle', 'Today’s relay traffic is used up.')
+      : t(
+          'mes.relayPlan.requiredTitle',
+          'Pairing a phone over the relay needs a Studio subscription.'
+        )
+  const planBody =
+    failure.code === 'relay_daily_limit'
+      ? t(
+          'mes.relayPlan.dailyLimitBody',
+          'It resets tomorrow. LAN pairing over Tailscale or the same Wi‑Fi still works.'
+        )
+      : t(
+          'mes.relayPlan.requiredBody',
+          'Subscribe to reach this computer from your phone anywhere, or use LAN to pair over Tailscale or the same Wi‑Fi for free.'
+        )
   const body = visibleBusy
     ? t(
         'auto.components.mobile.MobileRelayMintFailureNotice.retryingBody',
@@ -116,13 +138,24 @@ export function MobileRelayMintFailureNotice({
           role={visibleBusy ? 'status' : 'alert'}
           aria-live={visibleBusy ? 'polite' : 'assertive'}
         >
-          <span className="font-medium">{title}</span> {body}
+          <span className="font-medium">{studioPlan && !visibleBusy ? planTitle : title}</span>{' '}
+          {studioPlan && !visibleBusy ? planBody : body}
         </p>
         <div className="flex flex-wrap gap-2">
+          {studioPlan && failure.code === 'relay_not_entitled' ? (
+            <Button
+              type="button"
+              size={compact ? 'xs' : 'sm'}
+              onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}
+              data-testid="relay-studio-plan-subscribe"
+            >
+              {t('mes.relayPlan.subscribe', 'Subscribe')}
+            </Button>
+          ) : null}
           <Button type="button" size={compact ? 'xs' : 'sm'} onClick={onUseLan}>
             {t('auto.components.mobile.MobileRelayMintFailureNotice.useLan', 'Use LAN')}
           </Button>
-          {!reconnectRequired && !notEntitled ? (
+          {!reconnectRequired && !notEntitled && failure.code !== 'relay_daily_limit' ? (
             <Button
               type="button"
               size={compact ? 'xs' : 'sm'}
