@@ -115,7 +115,7 @@ function noDelay(socket: WebSocket): void {
 // Handle ws receiver errors or they crash the process; ws already closes the socket.
 function guardSocketErrors(socket: WebSocket, kind: string): void {
   socket.on('error', (error) => {
-    console.warn(`[orca-relay] ${kind} socket error: ${error.message}`)
+    console.warn(`[apimes-relay] ${kind} socket error: ${error.message}`)
   })
 }
 
@@ -213,11 +213,11 @@ export function createRelayServer(
   options.edgeControl?.onChange(() => edgeEvacuation?.controlChanged())
   if (edgeAssignments) {
     void edgeAssignments.ensureEdgeCell().then(
-      () => console.warn(JSON.stringify({ event: 'orca_relay_edge_cell_ready' })),
+      () => console.warn(JSON.stringify({ event: 'apimes_relay_edge_cell_ready' })),
       (error: unknown) =>
         console.error(
           JSON.stringify({
-            event: 'orca_relay_edge_cell_seed_failed',
+            event: 'apimes_relay_edge_cell_seed_failed',
             reason: error instanceof Error ? error.message : 'unknown'
           })
         )
@@ -295,7 +295,7 @@ export function createRelayServer(
           if (cells.length === 0) return
           console.error(
             JSON.stringify({
-              event: 'orca_relay_reserve_placement_off_with_reserve_cells',
+              event: 'apimes_relay_reserve_placement_off_with_reserve_cells',
               cells,
               placement: reservePlacement?.placementMode ?? 'off',
               configured: config.reservePlacement ?? 'off'
@@ -340,7 +340,7 @@ export function createRelayServer(
           reservePlacement?.raiseEpochFloor(seat, row.epoch)
           console.warn(
             JSON.stringify({
-              event: 'orca_relay_reserve_ledger_seat_behind_row',
+              event: 'apimes_relay_reserve_ledger_seat_behind_row',
               cellId: seat.cellId,
               epoch: seat.epoch,
               rowEpoch: row.epoch
@@ -349,7 +349,7 @@ export function createRelayServer(
         },
         now
       })
-        .catch(() => console.warn('[orca-relay] reserve ledger reconcile deferred'))
+        .catch(() => console.warn('[apimes-relay] reserve ledger reconcile deferred'))
         .finally(schedule)
     }
     // Jittered, so five directors do not reconcile together.
@@ -670,7 +670,7 @@ export function createRelayServer(
       }
       void callback(raw).catch((error: unknown) => {
         console.warn(
-          '[orca-relay] first frame handler failed',
+          '[apimes-relay] first frame handler failed',
           error instanceof Error ? error.message : ''
         )
         closeRelayWebSocket(
@@ -836,7 +836,7 @@ export function createRelayServer(
               consumeLeadingClientFrame
             }).catch((error: unknown) => {
               console.warn(
-                '[orca-relay] early phone auth failed',
+                '[apimes-relay] early phone auth failed',
                 error instanceof Error ? error.message : ''
               )
               closeRelayWebSocket(
@@ -948,7 +948,7 @@ export function createRelayServer(
               })
               .catch((error: unknown) => {
                 console.warn(
-                  '[orca-relay] early host data auth failed',
+                  '[apimes-relay] early host data auth failed',
                   error instanceof Error ? error.message : ''
                 )
                 closeRelayWebSocket(
@@ -1066,7 +1066,7 @@ export function createRelayServer(
     }).catch((error: unknown) => {
       // A throw in the upgrade handling above must cost this socket, not the process.
       console.warn(
-        `[orca-relay] control upgrade failed: ${error instanceof Error ? error.message : 'unknown'}`
+        `[apimes-relay] control upgrade failed: ${error instanceof Error ? error.message : 'unknown'}`
       )
       socket.destroy()
     })

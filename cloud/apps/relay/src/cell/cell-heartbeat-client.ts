@@ -106,7 +106,7 @@ export function startCellHeartbeat(
     } catch (error) {
       // A heartbeat must fail closed without ever logging its bearer token.
       console.warn(
-        '[orca-relay] cell heartbeat failed',
+        '[apimes-relay] cell heartbeat failed',
         error instanceof Error ? error.message : ''
       )
     } finally {

@@ -54,12 +54,16 @@ export function postProofCloseCause(
 
 function formatLine(close: PostProofClose, suppressed: number): string {
   return (
-    `[orca-relay] control refused after proof host=${relayHostLogDigest(close.relayHostId)}` +
-    ` gen=${close.generation}` +
-    ` app=${JSON.stringify(printableCloseReason(close.appVersion))}` +
-    ` code=${close.code ?? 'none'} reason=${JSON.stringify(close.reason)}` +
-    (close.cause ? ` cause=${close.cause}` : '') +
-    // Closing line only: how many more closes the window held back; the fields name the latest.
-    (suppressed > 0 ? ` suppressed=${suppressed}` : '')
+    [
+      `[apimes-relay] control refused after proof host=${relayHostLogDigest(close.relayHostId)}`,
+      `gen=${close.generation}`,
+      `app=${JSON.stringify(printableCloseReason(close.appVersion))}`,
+      `code=${close.code ?? 'none'} reason=${JSON.stringify(close.reason)}`,
+      close.cause ? `cause=${close.cause}` : '',
+      // Closing line only: how many more closes the window held back; the fields name the latest.
+      suppressed > 0 ? `suppressed=${suppressed}` : ''
+    ]
+      .filter(Boolean)
+      .join(' ')
   )
 }

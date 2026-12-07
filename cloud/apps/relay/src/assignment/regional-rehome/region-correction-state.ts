@@ -116,7 +116,7 @@ export async function exchangeRegionCorrection(
     if (Number.parseInt(digest.slice(0, 8), 16) % 10 === 0) {
       console.log(
         JSON.stringify({
-          event: 'orca_relay_region_comparison',
+          event: 'apimes_relay_region_comparison',
           relayHostIdDigest: digest,
           assignmentEpoch,
           generation: request.generation,

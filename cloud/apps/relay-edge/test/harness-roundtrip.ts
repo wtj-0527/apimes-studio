@@ -154,7 +154,7 @@ export async function director(cohort: { allow?: boolean; deny?: boolean }) {
     APIMES_STUDIO_RELAY_EDGE_ALLOW_HOSTS: cohort.allow ? host.relayHostId : '',
     APIMES_STUDIO_RELAY_EDGE_DENY_HOSTS: cohort.deny ? host.relayHostId : ''
   })
-  await ready(DIRECTOR, d.log, 'orca_relay_edge_cell_ready')
+  await ready(DIRECTOR, d.log, 'apimes_relay_edge_cell_ready')
   await heartbeat()
   return d
 }
