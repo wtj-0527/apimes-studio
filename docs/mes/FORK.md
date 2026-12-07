@@ -66,7 +66,7 @@ Upstream packaged builds fall back to Orca's hosted services. In Mes every fallb
 
 One APIMes sign-in covers the cloud account. When Settings > AI provider accounts > APIMes signs in, `main/mes/apimes/apimes-cloud-account.ts` opens the cloud session with this device's APIMes key (`POST /v1/desktop/auth/key-session`) and commits it like a browser sign-in. Existing sign-ins catch up on the next status read. Signing out of APIMes signs the cloud account out. The account section's own browser sign-in (`/studio/authorize` on APIMes) still works.
 
-Release publishing targets `wtj-0527/apimes-studio` (private) and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/mes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The page is `config/apimes-download-site/index.html`; a Cloudflare URL rewrite serves it at `/`. Every user-facing download or update link points at that site, never at GitHub, because the repository is private.
+Release publishing targets `wtj-0527/apimes-studio` and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/mes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The page is `config/apimes-download-site/index.html`; a Cloudflare URL rewrite serves it at `/`. Every user-facing download or update link points at that site, never at GitHub Releases.
 
 Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`, which Mes release builds never get, so Settings hides Privacy & Telemetry (`mesTelemetryAvailable`).
 
@@ -131,7 +131,7 @@ The launch forms (New bot, Create workspace) pick their agent from one Agent dro
 
 Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-mes-upstream-mode.ts` puts the Mes layers in "upstream mode" for them (`src/shared/branding/mes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. Mes tests (`src/shared/branding/*.test.ts`) switch it off and assert Mes behavior.
 
-The persistence workflow fetches an older commit; on this private repo that fetch sends the job token (`.github/workflows/node-server-tests.yml`).
+The persistence workflow fetches an older commit and sends the job token, so the fetch also works while the repository is private (`.github/workflows/node-server-tests.yml`).
 
 ## Syncing upstream
 
@@ -157,11 +157,13 @@ R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts
 
 ## CI runners
 
-The repository is private, so GitHub-hosted minutes are billed. Linux jobs run on the self-hosted nasw runners (`wtj-0527/lazycat-runner`, label `apimes-studio`) when the repository variable `APIMES_STUDIO_LINUX_RUNS_ON` is set to `["self-hosted","apimes-studio"]`. Every Linux `runs-on` in `pr.yml`, the unit-test reusable workflows, `mobile.yml`, `cloud-verify.yml`, `mobile-native-fingerprint.yml`, `pr-description.yml`, `pr-test-loc.yml`, `main-push-lint.yml`, `apimes-release.yml` and `mobile-android-release.yml` reads it, falling back to the upstream hosted label when it is unset. With it set:
+CI runs on GitHub-hosted runners, as upstream: the repository is public, so hosted minutes are free, and every upstream check (24 unit-test shards, Windows and macOS packaging) runs on each PR.
+
+The workflows can also send Linux jobs to self-hosted runners labelled `apimes-studio` when the repository variable `APIMES_STUDIO_LINUX_RUNS_ON` is set to `["self-hosted","apimes-studio"]`. Every Linux `runs-on` in `pr.yml`, the unit-test reusable workflows, `mobile.yml`, `cloud-verify.yml`, `mobile-native-fingerprint.yml`, `pr-description.yml`, `pr-test-loc.yml`, `main-push-lint.yml`, `apimes-release.yml` and `mobile-android-release.yml` reads it, falling back to the upstream hosted label when it is unset. With it set:
 
 - PRs skip the Windows packaging jobs (`package_windows`, `package_windows_tests`), and the `PR checks passed` gate expects them skipped.
 - `apimes-release.yml` nightlies (main pushes) build Linux only; versioned releases (`apimes-v*` tags or a dispatch with a version) still build Windows and macOS on hosted runners.
-- Remote Actions cache steps run only on GitHub-hosted runners (`runner.environment == 'github-hosted'`): nasw reaches GitHub storage slowly, and its pnpm store and work directories persist locally.
-- Unit tests run with `--maxWorkers=4` (four Studio runners share nasw with APIMes).
+- Remote Actions cache steps run only on GitHub-hosted runners (`runner.environment == 'github-hosted'`).
+- Unit tests run with `--maxWorkers=4`.
 
-The switch was made on 2026-12-07: the repository is private, the four `apimes-studio` runners run on nasw (lazycat-runner 1.11.0) and the variable is set. Unset the variable to go back to hosted runners. Upstream workflows that only test Orca's own infrastructure (benchmarks, scheduled compatibility runs, Windows/macOS-only E2E) are disabled in the repository's Actions settings rather than edited (29 on 2026-12-07, every one triggered by push, pull_request, schedule, release or issues outside the list above; `gh workflow enable <file>` restores one).
+The variable is unset. On 2026-12-07 the repository was made private with four such runners on nasw (`wtj-0527/lazycat-runner`) and turned back to public the same day: the full PR pipeline needs about 96 hosted cores at once, and nasw (16 cores, shared with APIMes CI) timed out unit-test shards and package fixtures. Do not register self-hosted runners while the repository is public, since a fork PR would run its code on them.

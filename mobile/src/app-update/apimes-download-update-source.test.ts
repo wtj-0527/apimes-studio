@@ -31,7 +31,7 @@ describe('Android updates from the APIMes Studio download site', () => {
       version: '0.0.30',
       url: APK
     })
-    // Only the download site is asked: the source repository is private.
+    // Only the download site is asked, never GitHub Releases.
     expect(site.urls).toEqual([APIMES_STUDIO_ANDROID_LATEST_URL])
   })
 

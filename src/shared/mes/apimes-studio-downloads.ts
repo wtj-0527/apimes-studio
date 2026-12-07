@@ -1,6 +1,6 @@
 // Mes fork layer: APIMes Studio's installers are served from its own download site (Cloudflare R2
-// bucket apimes-studio-downloads behind download.apimes.com). The source repository is private,
-// so no user-facing link may point at its GitHub releases.
+// bucket apimes-studio-downloads behind download.apimes.com), so user-facing links never depend on
+// the source repository's GitHub releases or its visibility.
 //
 // Layout written by .github/workflows/apimes-release.yml and mobile-android-release.yml
 // (config/scripts/release/apimes/upload-download-site.sh):
