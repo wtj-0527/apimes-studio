@@ -1,4 +1,4 @@
-import { OpaqueIdSchema } from '@orca-cloud/push-contract'
+import { OpaqueIdSchema } from '@apimes-cloud/push-contract'
 import { z } from 'zod'
 
 // POST `…/links/preview` and `…/links/confirm`: the first-use link Linear showed a person who asked a

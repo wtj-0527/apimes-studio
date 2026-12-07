@@ -1,9 +1,9 @@
-import { AssignmentRequestSchema, ResolveRequestSchema } from '@orca-cloud/relay-contract/director-messages'
-import { IdleRegionalRehomeRequestSchema, type IdleRegionalRehomeRequest, type IdleRegionalRehomeResult } from '@orca-cloud/relay-contract/idle-regional-rehome'
-import type { RegionCorrectionResponse } from '@orca-cloud/relay-contract/region-correction'
-import { isRelayCellConnectionHardCap, RELAY_ADMISSION_BUDGETS, RELAY_MAX_CELL_CONNECTION_UNOBSERVED_BOUND, cellPlacementCeiling, relayCellAdmissionBounds, type RelayCellConnectionHardCap } from '@orca-cloud/relay-contract/admission-budgets'
-import { RELAY_DEFAULT_REGION, RelayRegionSchema, type RelayRegion } from '@orca-cloud/relay-contract/relay-regions'
-import { RELAY_PROTOCOL_LIMITS } from '@orca-cloud/relay-contract/protocol-limits'
+import { AssignmentRequestSchema, ResolveRequestSchema } from '@apimes-cloud/relay-contract/director-messages'
+import { IdleRegionalRehomeRequestSchema, type IdleRegionalRehomeRequest, type IdleRegionalRehomeResult } from '@apimes-cloud/relay-contract/idle-regional-rehome'
+import type { RegionCorrectionResponse } from '@apimes-cloud/relay-contract/region-correction'
+import { isRelayCellConnectionHardCap, RELAY_ADMISSION_BUDGETS, RELAY_MAX_CELL_CONNECTION_UNOBSERVED_BOUND, cellPlacementCeiling, relayCellAdmissionBounds, type RelayCellConnectionHardCap } from '@apimes-cloud/relay-contract/admission-budgets'
+import { RELAY_DEFAULT_REGION, RelayRegionSchema, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
+import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-limits'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { SignJWT } from 'jose'
@@ -2324,7 +2324,7 @@ const CellFenceAttemptBaseShape = {
   terraformStateObjectSha256: z.string().regex(/^[a-f0-9]{64}$/),
   requestReason: z
     .string()
-    .regex(/^orca-relay-fence\/[0-9a-f]{8}-[0-9a-f-]{27}$/)
+    .regex(/^apimes-relay-fence\/[0-9a-f]{8}-[0-9a-f-]{27}$/)
 } as const
 const CellFenceAttemptEvidenceShape = {
   ...CellFenceAttemptBaseShape,

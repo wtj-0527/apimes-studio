@@ -1,4 +1,4 @@
-import { OpaqueIdSchema } from '@orca-cloud/push-contract'
+import { OpaqueIdSchema } from '@apimes-cloud/push-contract'
 import { z } from 'zod'
 
 // A GitHub user or organization login: letters, digits and hyphens, not starting with a hyphen,

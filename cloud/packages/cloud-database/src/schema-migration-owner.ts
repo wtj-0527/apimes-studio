@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { applyPostgresSchema, sqlWithoutComments } from '@orca-cloud/postgres-schema'
+import { applyPostgresSchema, sqlWithoutComments } from '@apimes-cloud/postgres-schema'
 import type { CloudDatabase } from './cloud-database.js'
 
 // How long a booting instance waits for another's schema step before its boot fails and retries.

@@ -5,9 +5,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "build:process-host": "tsc -p ../src/packages/process-host/tsconfig.json --typeRoots ./node_modules/@types",
-    "dev": "pnpm --filter @orca-cloud/relay dev",
+    "dev": "pnpm --filter @apimes-cloud/relay dev",
     "lint": "pnpm -r lint",
-    "test": "pnpm build:libs && pnpm -r --config.enable-pre-post-scripts=false --filter \"!@orca-cloud/relay\" test && pnpm --filter @orca-cloud/relay test",
+    "test": "pnpm build:libs && pnpm -r --config.enable-pre-post-scripts=false --filter \"!@apimes-cloud/relay\" test && pnpm --filter @apimes-cloud/relay test",
     "build:libs": "pnpm -r --filter \"./packages/*\" build",
     "typecheck": "pnpm -r typecheck"
   },

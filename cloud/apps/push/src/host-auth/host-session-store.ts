@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { PUSH_LIMITS } from '@orca-cloud/push-contract/push-limits'
-import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/cloud-database'
+import { PUSH_LIMITS } from '@apimes-cloud/push-contract/push-limits'
+import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database/cloud-database'
 
 export type IssuedPushSession = {
   sessionToken: string

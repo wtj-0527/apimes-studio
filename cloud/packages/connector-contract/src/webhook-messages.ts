@@ -1,4 +1,4 @@
-import { EpochMsSchema, SequenceSchema } from '@orca-cloud/push-contract'
+import { EpochMsSchema, SequenceSchema } from '@apimes-cloud/push-contract'
 import { z } from 'zod'
 import { CONNECTOR_LIMITS } from './connector-limits.js'
 import {
