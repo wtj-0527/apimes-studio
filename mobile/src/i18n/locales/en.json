@@ -9184,8 +9184,7 @@
       "requiredDetail": "The account signed in on this desktop doesn’t include Relay. On the same network you can still connect directly.",
       "dailyLimitLabel": "Today’s Relay traffic is used up",
       "dailyLimitDetail": "Relay is back tomorrow. On the same network you can still connect directly.",
-      "phoneLimitLabel": "Too many phones connected",
-      "phoneLimitDetail": "This account has the most phones it can connect through Relay. Disconnect another phone, then retry."
+      "pairedLimit": "This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only."
     }
   }
 }

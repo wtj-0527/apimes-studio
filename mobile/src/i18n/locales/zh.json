@@ -8913,9 +8913,8 @@
       "requiredDetail": "这台电脑登录的账号未开通 Relay。在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
-      "phoneLimitLabel": "连接的手机数已达上限",
-      "phoneLimitDetail": "该账号通过 Relay 连接的手机已达上限。先断开其他手机，再重试。",
-      "subscribe": "订阅 Studio"
+      "subscribe": "订阅 Studio",
+      "pairedLimit": "这台电脑的账号经 Relay 配对的手机已达上限。请在电脑「设置 → 移动端」撤销不再使用的手机；或在同一网络下配对，只能局域网直连。"
     }
   }
 }

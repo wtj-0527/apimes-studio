@@ -33,18 +33,20 @@ function harness(answers: (Response | Error)[], rows: RelayAccountActivityRow[])
 }
 
 describe('relay account meter', () => {
-  it('admits phones up to the limit and refuses blocked accounts with their reason', () => {
+  it('refuses blocked accounts with their reason and keeps the paired-phone limit APIMes sent', () => {
+    // Until APIMes answers, an account may pair 3 phones for the relay.
+    expect(new RelayAccountMeter().maxPairedPhonesPerAccount).toBe(3)
     const meter = new RelayAccountMeter(2)
-    expect(meter.admitPhone('7', 0)).toBeNull()
-    expect(meter.admitPhone('7', 2)).toBe('too_many_phones')
-    expect(meter.apply({ maxPhonesPerAccount: 3, blocked: ['8', '9'], blockedReasons: { 9: 'relay_daily_limit' } })).toEqual(['8', '9'])
-    expect(meter.admitPhone('7', 2)).toBeNull()
-    expect(meter.admitPhone('8', 0)).toBe('studio_plan_required')
-    expect(meter.admitPhone('9', 0)).toBe('relay_daily_limit')
-    // Only accounts blocked anew are reported; an unblocked account is admitted again.
-    expect(meter.apply({ maxPhonesPerAccount: 0, blocked: ['8'] })).toEqual([])
-    expect(meter.maxPhonesPerAccount).toBe(3)
-    expect(meter.admitPhone('9', 0)).toBeNull()
+    expect(meter.admitPhone('7')).toBeNull()
+    expect(meter.apply({ maxPairedPhonesPerAccount: 3, blocked: ['8', '9'], blockedReasons: { 9: 'relay_daily_limit' } })).toEqual(['8', '9'])
+    expect(meter.maxPairedPhonesPerAccount).toBe(3)
+    expect(meter.admitPhone('7')).toBeNull()
+    expect(meter.admitPhone('8')).toBe('studio_plan_required')
+    expect(meter.admitPhone('9')).toBe('relay_daily_limit')
+    // Only accounts blocked anew are reported; an unblocked account is admitted again. An invalid limit is ignored.
+    expect(meter.apply({ maxPairedPhonesPerAccount: 0, blocked: ['8'] })).toEqual([])
+    expect(meter.maxPairedPhonesPerAccount).toBe(3)
+    expect(meter.admitPhone('9')).toBeNull()
   })
 
   it('hands bytes to one report and takes them back when it fails', () => {
@@ -68,7 +70,7 @@ describe('relay account report', () => {
       { userId: '42', hosts: 1, phones: 1 }
     ]
     const h = harness(
-      [Response.json({ max_phones_per_account: 4, blocked: ['42'], blocked_reasons: { 42: 'studio_plan_required' }, next_report_seconds: 60 })],
+      [Response.json({ max_paired_phones_per_account: 4, blocked: ['42'], blocked_reasons: { 42: 'studio_plan_required' }, next_report_seconds: 60 })],
       rows
     )
     h.meter.addBytes('7', 1000)
@@ -86,17 +88,17 @@ describe('relay account report', () => {
       ]
     })
     expect(h.closed).toEqual([['42', 'studio_plan_required']])
-    expect(h.meter.maxPhonesPerAccount).toBe(4)
-    expect(h.meter.admitPhone('42', 0)).toBe('studio_plan_required')
+    expect(h.meter.maxPairedPhonesPerAccount).toBe(4)
+    expect(h.meter.admitPhone('42')).toBe('studio_plan_required')
   })
 
   it('keeps the bytes and the last answer when APIMes cannot be reached', async () => {
     const h = harness([new Error('connect ECONNREFUSED'), new Response('no', { status: 503 })], [{ userId: '7', hosts: 1, phones: 1 }])
-    h.meter.apply({ maxPhonesPerAccount: 5, blocked: ['8'] })
+    h.meter.apply({ maxPairedPhonesPerAccount: 5, blocked: ['8'] })
     h.meter.addBytes('7', 300)
     await expect(reportRelayAccounts(h.deps)).rejects.toThrow('ECONNREFUSED')
     await expect(reportRelayAccounts(h.deps)).rejects.toThrow('status 503')
-    expect(h.meter.admitPhone('8', 0)).toBe('studio_plan_required')
+    expect(h.meter.admitPhone('8')).toBe('studio_plan_required')
     await reportRelayAccounts(h.deps)
     expect(h.sent[2]?.body.accounts).toEqual([{ user_id: '7', hosts: 1, phones: 1, bytes: 300 }])
   })

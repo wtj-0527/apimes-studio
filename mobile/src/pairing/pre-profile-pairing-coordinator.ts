@@ -2,7 +2,10 @@ import { Platform } from 'react-native'
 import { connect, type ConnectOptions } from '../transport/rpc/direct-rpc-connect'
 import { resolvePairingHostIdentity, savePairedHost } from '../host-catalog/host-store'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import { isPairingRelayRpcUnavailable } from './pairing-relay-rpc-unavailable'
+import {
+  isPairingRelayRpcUnavailable,
+  relayPathPairingRefusal
+} from './pairing-relay-rpc-unavailable'
 import {
   relayCredentialProvision,
   relayPairingEndpointsRead
@@ -273,7 +276,7 @@ async function runPairing(
   })
   if (isPairingRelayRpcUnavailable(provision)) {
     if (winner.path !== 'direct') {
-      throw new Error('relay pairing RPC unavailable after relay path authentication')
+      throw relayPathPairingRefusal(provision.error.code)
     }
     // Log the refusal code because LAN-only success otherwise hides why relay was unavailable.
     log('info', 'Relay: desktop will not serve relay pairing', provision.error.code)

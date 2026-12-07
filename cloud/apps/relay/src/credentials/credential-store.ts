@@ -155,12 +155,48 @@ export class RelayCredentialStore {
 
   // Only memory confirms add to it, so its flush timer never starts on a director.
   readonly resumeAudit: ResumeConfirmedAuditBuffer
+  // APIMes Studio subscription: the most live paired phones one account may hold; null = no limit.
+  private pairedPhoneLimit: (() => number) | null = null
 
   constructor(
     private readonly database: RelayDatabase,
     private readonly now: () => number = Date.now
   ) {
     this.resumeAudit = new ResumeConfirmedAuditBuffer(database, now)
+  }
+
+  // The limit is read at each install, so APIMes' latest answer applies at once.
+  setPairedPhoneLimit(limit: (() => number) | null): void {
+    this.pairedPhoneLimit = limit
+  }
+
+  // A phone new to this account (or revoked before) may take a relay credential only while the
+  // account holds fewer live paired phones than the limit. Live = not revoked, and its current or
+  // grace credential not yet expired (a phone unused for the resume TTL stops counting). Phones
+  // already paired keep renewing when the limit is lowered.
+  private async assertPairedPhoneRoom(
+    transaction: Pick<RelayDatabase, 'query'>,
+    input: InstallInput,
+    current: SqlRow | undefined,
+    now: number
+  ): Promise<void> {
+    const limit = this.pairedPhoneLimit?.()
+    if (limit === undefined || !(limit >= 1)) {
+      return
+    }
+    if (current && optionalNumber(current, 'revoked_at') === undefined) {
+      return
+    }
+    const rows = await transaction.query(
+      `SELECT COUNT(*) AS live FROM relay_devices
+       WHERE user_id = ? AND revoked_at IS NULL
+         AND (current_expires_at > ? OR grace_expires_at > ?)
+         AND NOT (relay_host_id = ? AND relay_device_id = ?)`,
+      [input.userId, now, now, input.relayHostId, input.relayDeviceId]
+    )
+    if (Number(rows[0]?.live ?? 0) >= limit) {
+      throw new RelayStoreError('paired_phone_limit')
+    }
   }
 
   async createInvite(identity: RelayIdentity, relayDeviceId: string): Promise<{
@@ -406,6 +442,7 @@ export class RelayCredentialStore {
         [input.userId, input.relayHostId, input.relayDeviceId]
       )
       const current = devices[0]
+      await this.assertPairedPhoneRoom(transaction, input, current, now)
       if (input.expectedCurrentHash) {
         if (!current || !equalHash(string(current, 'current_hash'), input.expectedCurrentHash)) {
           throw new RelayStoreError('current_hash_mismatch')

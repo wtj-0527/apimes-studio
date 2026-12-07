@@ -1,6 +1,7 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { PairingCodeRejectedError } from './pairing-candidate-race'
 import { RuntimeAccessLinkError } from './mobile-pairing-offer-scope'
+import { RelayPairedPhoneLimitError } from './pairing-relay-rpc-unavailable'
 
 /** Failure copy for a first pairing from the scan or confirm screen. */
 export function getPairingFailureMessage(args: {
@@ -23,6 +24,13 @@ export function getPairingFailureMessage(args: {
     return t(
       'app.pairing.codeExpired',
       'This code expired or was already used. Show a new one on your computer.'
+    )
+  }
+  // Mes fork layer: states the fact only; the iOS app may not point at a purchase (App Store 3.1.3(f)).
+  if (error instanceof RelayPairedPhoneLimitError) {
+    return t(
+      'mes.relayPlan.pairedLimit',
+      'This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only.'
     )
   }
   if (error instanceof RuntimeAccessLinkError) {
