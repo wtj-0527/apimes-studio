@@ -1,8 +1,7 @@
 import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
 import { getBridgePathFromCommandPath, getPosixDirname } from './wsl-cli-scripts'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-
-const WSL_COMMAND_NAME = 'orca-ide'
+import { linuxCliCommandName } from '../packaged-assets/bundled-cli-launcher-path'
 
 export type WslCliRunOptions = {
   /** Only the `$PATH` check needs it; everything else reads $HOME or absolute paths. */
@@ -80,7 +79,7 @@ export function buildWslCliStatus(args: {
 }): CliInstallStatus {
   return {
     platform: 'linux',
-    commandName: WSL_COMMAND_NAME,
+    commandName: linuxCliCommandName(),
     commandPath: args.commandPath,
     pathDirectory: getPosixDirname(args.commandPath),
     pathConfigured: args.pathConfigured,
@@ -105,7 +104,7 @@ export function unsupportedWslCliStatus(
 ): CliInstallStatus {
   return {
     platform: 'linux',
-    commandName: WSL_COMMAND_NAME,
+    commandName: linuxCliCommandName(),
     commandPath: null,
     pathDirectory: null,
     pathConfigured: false,
@@ -123,7 +122,7 @@ export function unsupportedWslCliStatus(
 export function deletedDistroWslCliStatus(distro: string): CliInstallStatus {
   return {
     platform: 'linux',
-    commandName: WSL_COMMAND_NAME,
+    commandName: linuxCliCommandName(),
     commandPath: null,
     pathDirectory: null,
     pathConfigured: false,
@@ -218,7 +217,7 @@ export async function resolveReadyWslCliState(args: {
   }
 
   const pathDirectory = `${home}/.local/bin`
-  const commandPath = `${pathDirectory}/${WSL_COMMAND_NAME}`
+  const commandPath = `${pathDirectory}/${linuxCliCommandName()}`
   const pathConfigured = await readPathConfigured(args.run, args.distro, pathDirectory)
 
   return {

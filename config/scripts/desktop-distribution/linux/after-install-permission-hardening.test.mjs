@@ -82,6 +82,18 @@ describe.skipIf(process.platform === 'win32')('after-install.sh permission harde
     )
   })
 
+  it("registers APIMes Studio's apimes launcher as /usr/bin/apimes", () => {
+    const root = runRelocated((r) => {
+      mkdirSync(join(r, 'opt/orca/resources/bin'), { recursive: true })
+      writeFileSync(join(r, 'opt/orca/resources/bin/apimes'), '#!/bin/sh\n')
+      execFileSync('chmod', ['755', join(r, 'opt/orca/resources/bin/apimes')])
+    })
+    expect(readlinkSync(join(root, 'usr/bin/apimes')).toLowerCase()).toBe(
+      join(root, 'opt/orca/resources/bin/apimes').toLowerCase()
+    )
+    expect(() => lstatSync(join(root, 'usr/bin/orca-ide'))).toThrow()
+  })
+
   it('chmods each find match per-path so a hardened parent precedes every child lstat', () => {
     // "{} +" batches paths and runs chmod after the whole walk, reopening the window where a
     // local user swaps an lstat-ed path for a symlink before root chmods it. The race itself

@@ -40,6 +40,8 @@ fi
 
 CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
+# APIMes Studio.app names its executable after the product.
+[ -x "$ELECTRON" ] || ELECTRON="$CONTENTS/MacOS/APIMes Studio"
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export APIMES_STUDIO_NODE_OPTIONS="${NODE_OPTIONS-}"

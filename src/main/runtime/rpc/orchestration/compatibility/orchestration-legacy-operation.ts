@@ -8,6 +8,7 @@ import type {
 import { MESSAGE_TYPES } from '../../../orchestration/db/orchestration-records'
 
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { cliCommandName } from '../../../../../shared/branding/mes-machine-names'
 
 const MESSAGE_TYPE_SET = new Set<string>(MESSAGE_TYPES)
 
@@ -175,7 +176,7 @@ export function supportedLegacyHints(
     return []
   }
   return [
-    `${cliCommand} orchestration reply --id ${message.id} --from ${principal.terminal_handle} --body "..."`
+    `${cliCommandName(cliCommand)} orchestration reply --id ${message.id} --from ${principal.terminal_handle} --body "..."`
   ]
 }
 

@@ -1,7 +1,7 @@
 // Mes is a fork of Orca (https://github.com/stablyai/orca, MIT). Upstream copy keeps saying
 // "Orca"; rewriting it here, at display time, keeps the locale catalogs identical to upstream so
-// syncing them never conflicts. Lowercase identifiers (the `orca` CLI, orca:// links, file
-// names, domains) are not brand copy and stay as they are.
+// syncing them never conflicts. The `orca` CLI command, orca:// links and Orca's folder names are
+// rewritten to APIMes Studio's (mes-machine-names.ts); other lowercase identifiers and domains stay.
 
 import { isMesForkActive } from './mes-fork-mode'
 
@@ -19,14 +19,21 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/\borca\.yaml\b/g, 'apimes-studio.yaml'],
   [/(^|[\s`'"(])\.orca\//g, '$1.apimes-studio/'],
   // Bundled skill names (config/scripts/skills/bundle-generation/mes-skill-text.mjs).
+  // No lookbehind: the phone pages load this and must run on iOS 15.1.
   [
-    /(?<![\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g,
-    'apimes-studio-$1'
-  ]
+    /(^|[^\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g,
+    '$1apimes-studio-$2'
+  ],
+  // The CLI command (cliCommandName): `orca terminal list`, `orca-ide serve`, `orca --help`, a bare
+  // `orca` in backticks, and the Windows `orca.cmd`/`orca.exe`. Paths (`/usr/bin/orca`), `orca-dev`,
+  // `orcad` and `orca-*` file names are left alone.
+  [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
+  [/`orca(?:-ide)?`/g, '`apimes`'],
+  [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2']
 ]
 
 export function applyMesBrand(text: string): string {
-  if (!isMesForkActive() || !/Orca|\.orca|orca:\/\/|orca\.yaml|orca-/.test(text)) {
+  if (!isMesForkActive() || !/Orca|orca/.test(text)) {
     return text
   }
   return UPSTREAM_HOME_DIRS.reduce(

@@ -809,12 +809,13 @@ module.exports = {
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
-        from: 'resources/win32/bin/orca.cmd',
-        to: 'bin/orca.cmd'
+        // Mes: the CLI command is `apimes` (cliCommandName, src/shared/branding/mes-machine-names.ts).
+        from: 'resources/win32/bin/apimes.cmd',
+        to: 'bin/apimes.cmd'
       },
       {
         from: 'native/windows-cli-launcher/.build/orca.exe',
-        to: 'bin/orca.exe'
+        to: 'bin/apimes.exe'
       },
       {
         from: 'native/windows-cli-launcher/.build/orca-administrator-restart.exe',
@@ -896,7 +897,7 @@ module.exports = {
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       {
         from: 'resources/darwin/bin/orca',
-        to: 'bin/orca'
+        to: 'bin/apimes'
       },
       {
         from: 'node_modules/@agent-browser/cli-darwin-${arch}/bin/agent-browser',
@@ -988,7 +989,7 @@ module.exports = {
       },
       {
         from: 'resources/linux/bin/orca-ide',
-        to: 'bin/orca-ide'
+        to: 'bin/apimes'
       },
       {
         from: 'node_modules/@agent-browser/cli-linux-${arch}-gnu/bin/agent-browser',
@@ -1078,7 +1079,8 @@ function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {
   if (electronPlatformName === 'win32') {
     return
   }
-  for (const launcherName of ['orca', 'orca-ide']) {
+  // Mes: the launcher ships as `apimes` (cliCommandName).
+  for (const launcherName of ['apimes']) {
     const launcherPath = join(resourcesDir, 'bin', launcherName)
     if (!existsSync(launcherPath)) {
       continue

@@ -46,11 +46,14 @@ case "$entrypoint_kind" in
   app) entrypoint=("$app_root/AppRun" --no-sandbox) ;;
   appimage) entrypoint=(/input/orca.AppImage --appimage-extract-and-run --no-sandbox) ;;
   launcher)
-    entrypoint=("$app_root/resources/bin/orca-ide")
+    entrypoint=("$app_root/resources/bin/apimes")
     ;;
   *) echo "unsupported entrypoint: $entrypoint_kind" >&2; exit 64 ;;
 esac
 
+# Create the logs first: the readiness poll can run before the background child opens them.
+: >"$stdout_log"
+: >"$stderr_log"
 setsid env -u DISPLAY "${entrypoint[@]}" serve --port 0 --pairing-address 127.0.0.1 --json \
   >"$stdout_log" 2>"$stderr_log" &
 app_pid=$!
@@ -88,10 +91,10 @@ fi
 
 registered_cli_verified=false
 if [[ "$entrypoint_kind" == appimage ]]; then
-  # The packaged app runs with the Mes layers on: it registers apimes-studio and caches the
+  # The packaged app runs with the Mes layers on: it registers apimes and caches the
   # extracted AppImage under its own folder (src/shared/branding/mes-machine-names.ts).
-  registered_cli="$HOME/.local/bin/apimes-studio"
-  expected_target="$XDG_CACHE_HOME/apimes-studio/appimage/launcher/orca-ide"
+  registered_cli="$HOME/.local/bin/apimes"
+  expected_target="$XDG_CACHE_HOME/apimes-studio/appimage/launcher/apimes"
   actual_target=$(readlink "$registered_cli" 2>/dev/null || true)
   if [[ "$actual_target" != "$expected_target" ]]; then
     echo "FAIL: registered CLI target is ${actual_target:-missing}; expected $expected_target" >&2

@@ -21,14 +21,15 @@ function readAppDirArg(argv) {
   return 'dist/linux-unpacked'
 }
 
+// Mes: the CLI launcher ships as `apimes` (config/electron-builder.config.cjs).
 function getPackagedCliPath(appDir) {
   if (process.platform === 'darwin' || appDir.endsWith('.app')) {
-    return join(appDir, 'Contents', 'Resources', 'bin', 'orca')
+    return join(appDir, 'Contents', 'Resources', 'bin', 'apimes')
   }
   if (process.platform === 'win32') {
-    return join(appDir, 'resources', 'bin', 'orca.exe')
+    return join(appDir, 'resources', 'bin', 'apimes.exe')
   }
-  return join(appDir, 'resources', 'bin', 'orca-ide')
+  return join(appDir, 'resources', 'bin', 'apimes')
 }
 
 const appDir = resolve(readAppDirArg(process.argv.slice(2)))

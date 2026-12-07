@@ -3,6 +3,7 @@ import { delimiter, dirname, isAbsolute, join, relative } from 'node:path'
 import { RuntimeClientError } from '../connection/types'
 import { resolveLaunchUserDataPath } from '../profile/launch-user-data-path'
 import { appImageEphemeralRootOf } from '../../../shared/desktop-distribution/appimage/appimage-ephemeral-root'
+import { cliCommandName } from '../../../shared/branding/mes-machine-names'
 
 /** A remote server’s Node-based CLI cannot start a local app server. */
 export function canStartOrcaServer(env: NodeJS.ProcessEnv): boolean {
@@ -14,7 +15,7 @@ export function canStartOrcaServer(env: NodeJS.ProcessEnv): boolean {
 
 /** Linux installs the app's CLI as `orca-ide`: a bare `orca` there is often the screen reader. */
 export function appCliName(platform: NodeJS.Platform): string {
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return cliCommandName(platform === 'linux' ? 'orca-ide' : 'orca')
 }
 
 const NOT_AN_APP_CLI =

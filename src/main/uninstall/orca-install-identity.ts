@@ -29,7 +29,8 @@ export type OrcaInstallIdentityInput = {
 const APIMES_STUDIO_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
 function linuxPackageExecutable(): string {
-  return `/opt/${packagedProductIdentity().productName}/orca-ide`
+  const { productName, linuxExecutableName } = packagedProductIdentity()
+  return `/opt/${productName}/${linuxExecutableName}`
 }
 
 function pathExists(path: string): Promise<boolean> {

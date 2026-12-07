@@ -14,9 +14,29 @@ describe('applyMesBrand', () => {
   })
 
   it('keeps identifiers that are not brand copy', () => {
-    expect(applyMesBrand('Run `orca bot list`')).toBe('Run `orca bot list`')
+    expect(applyMesBrand('/usr/bin/orca and orca-dev serve')).toBe(
+      '/usr/bin/orca and orca-dev serve'
+    )
+    expect(applyMesBrand('orcad, orca-sidecar and orca.yaml.bak')).toBe(
+      'orcad, orca-sidecar and apimes-studio.yaml.bak'
+    )
     expect(applyMesBrand('onorca.dev')).toBe('onorca.dev')
     expect(applyMesBrand('OrcaLinkPreview')).toBe('OrcaLinkPreview')
+  })
+})
+
+describe('the CLI command in copy', () => {
+  it('names APIMes Studio’s command wherever upstream copy runs `orca`', () => {
+    expect(applyMesBrand('Run `orca bot list`')).toBe('Run `apimes bot list`')
+    expect(applyMesBrand('orca-ide serve --pairing-address <address>')).toBe(
+      'apimes serve --pairing-address <address>'
+    )
+    expect(applyMesBrand('Registered `orca` in PATH; orca --help')).toBe(
+      'Registered `apimes` in PATH; apimes --help'
+    )
+    expect(applyMesBrand('a && orca orchestration check\n(orca.cmd refuses)')).toBe(
+      'a && apimes orchestration check\n(apimes.cmd refuses)'
+    )
   })
 })
 
