@@ -8,9 +8,14 @@ import { ClaudeIcon, OpenAIIcon } from '@/components/status-bar/accounts/provide
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { formatLocalizedResetDuration } from '@/components/status-bar/usage/usage-reset-caption'
 import { formatBareUsagePercentage } from '@/components/status-bar/usage/usage-percentage-label'
-import { UsageBar } from '@/components/status-bar/usage/usage-meter'
+import { cn } from '@/lib/class-names'
+import {
+  APIMES_USAGE_URGENT_PERCENT,
+  apimesUsageBarClass
+} from '@/components/provider-accounts/apimes-usage-bar-class'
 import {
   clampUsedPercent,
+  getDisplayedUsagePercentage,
   type UsagePercentageDisplay
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type {
@@ -80,15 +85,29 @@ function PlanSegment({
       <span className="inline-flex text-muted-foreground" data-platform={plan.platform ?? ''}>
         <PlanLogo platform={plan.platform} />
       </span>
-      {/* Plain, as upstream: usage is colored only in Settings' plan cards. */}
-      <UsageBar usedPercent={tightest} display={display} className="h-[6px] w-[48px] shrink-0" />
+      {/* Colored like Settings' plan cards (王总 12-07), unlike upstream's grey chips. */}
+      <span
+        data-usage-bar
+        className="block h-[6px] w-[48px] shrink-0 overflow-hidden rounded-full bg-muted"
+      >
+        <span
+          className={cn('block h-full rounded-full', apimesUsageBarClass(tightest))}
+          style={{ width: `${getDisplayedUsagePercentage(tightest, display)}%` }}
+        />
+      </span>
       <span className="tabular-nums">
         {plan.windows.map((entry, index) => {
           const reset = formatLocalizedResetDuration(resetMs(entry), now, locale)
           return (
             <React.Fragment key={entry.window}>
               {index > 0 ? <span className="text-muted-foreground"> · </span> : null}
-              <span className="text-foreground">
+              <span
+                className={
+                  entry.usedPercent >= APIMES_USAGE_URGENT_PERCENT
+                    ? 'font-medium text-destructive'
+                    : 'text-foreground'
+                }
+              >
                 {formatBareUsagePercentage(clampUsedPercent(entry.usedPercent), display, t)}
               </span>
               {reset ? <span className="text-muted-foreground">{` ${reset}`}</span> : null}

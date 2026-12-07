@@ -7,6 +7,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { ClaudeIcon, OpenAIIcon } from '@/components/status-bar/accounts/provider-icons'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { apimesWindowLabel } from '@/components/provider-accounts/apimes-usage-window-label'
+import {
+  APIMES_USAGE_URGENT_PERCENT,
+  apimesUsageBarClass
+} from '@/components/provider-accounts/apimes-usage-bar-class'
 import type {
   ApimesPlatform,
   ApimesUsage,
@@ -46,16 +50,6 @@ function chipClass(window: string): string {
     return 'bg-secondary text-secondary-foreground'
   }
   return 'bg-status-success-background text-status-success'
-}
-
-function barClass(usedPercent: number): string {
-  if (usedPercent >= 90) {
-    return 'bg-destructive'
-  }
-  if (usedPercent >= 70) {
-    return 'bg-status-warning'
-  }
-  return 'bg-status-success'
 }
 
 /** "3d 5h" / "5h 12m" / "12m" until the reset; null when unknown or past. */
@@ -111,14 +105,14 @@ function WindowRow({
         aria-valuenow={percent}
       >
         <div
-          className={cn('h-full rounded-full', barClass(window.usedPercent))}
+          className={cn('h-full rounded-full', apimesUsageBarClass(window.usedPercent))}
           style={{ width: `${Math.min(100, Math.max(0, window.usedPercent))}%` }}
         />
       </div>
       <span
         className={cn(
           'text-right tabular-nums',
-          window.usedPercent >= 90 ? 'font-medium text-destructive' : ''
+          window.usedPercent >= APIMES_USAGE_URGENT_PERCENT ? 'font-medium text-destructive' : ''
         )}
       >
         {numbers.format(percent)}%
