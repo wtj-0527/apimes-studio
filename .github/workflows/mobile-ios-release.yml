@@ -32,6 +32,9 @@ concurrency:
 
 jobs:
   ios-build:
+    # Mes fork layer (docs/mes/FORK.md): APIMes Studio's App Store app, signed with its own Apple team.
+    if: github.repository == 'wtj-0527/apimes-studio'
+    # GitHub-hosted image (actions/runner-images "Xcode 27", default Xcode 27.1).
     # Xcode 27.1's iOS SDK enables iPhone Duo resizing; Expo SDK 55 requires Swift 6 syntax.
     runs-on: xcode-27
     # Archive + upload is ~30–40m when healthy; 90m leaves margin for setup.
@@ -111,10 +114,10 @@ jobs:
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
         run: |
           set -euo pipefail
-          KEYCHAIN_PATH="$RUNNER_TEMP/orca-signing.keychain-db"
+          KEYCHAIN_PATH="$RUNNER_TEMP/apimes-signing.keychain-db"
           # Random per-run keychain password; never persisted.
           KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
-          CERT_PATH="$RUNNER_TEMP/orca-dist-cert.p12"
+          CERT_PATH="$RUNNER_TEMP/apimes-dist-cert.p12"
 
           echo "$IOS_DIST_CERT_P12" | base64 --decode > "$CERT_PATH"
 
@@ -147,7 +150,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: orca-mobile-ipa
+          name: apimes-studio-ipa
           path: mobile/build/*.ipa
           if-no-files-found: ignore
 
@@ -178,7 +181,7 @@ jobs:
           bundler-cache: true
           working-directory: mobile
 
-      - name: Wait for processing and distribute to peeps
+      - name: Wait for processing and distribute to TestFlight testers
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -192,6 +195,6 @@ jobs:
           if ! bundle exec fastlane ios distribute_testflight \
             version:"$MOBILE_IOS_RELEASE_VERSION" \
             build_number:"$MOBILE_IOS_BUILD_NUMBER"; then
-            echo "::error::TestFlight $MOBILE_IOS_RELEASE_VERSION ($MOBILE_IOS_BUILD_NUMBER) was uploaded but not distributed to peeps. If App Store Connect is still processing it, rerun only this failed job after the build becomes Ready; otherwise inspect the Fastlane error above."
+            echo "::error::TestFlight $MOBILE_IOS_RELEASE_VERSION ($MOBILE_IOS_BUILD_NUMBER) was uploaded but not distributed to the 'APIMes Testers' TestFlight group. If App Store Connect is still processing it, rerun only this failed job after the build becomes Ready; otherwise inspect the Fastlane error above."
             exit 1
           fi

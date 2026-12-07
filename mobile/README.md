@@ -193,41 +193,43 @@ other catalogs may lag and fall back to English. `pnpm verify:mobile-localizatio
 `APIMES_STUDIO_ANDROID_KEY_ALIAS` and `APIMES_STUDIO_ANDROID_KEY_PASSWORD` at build time; nothing is written into the
 project. Without them, local release builds keep Expo's debug key.
 
-The keystore in these secrets is the Play **upload key**. Google re-signs every upload with its own
-Play app signing key (SHA-256 `A0:A6:67:69:…:DA:07`), which no one outside Google holds. The
-workflow fails before building if any of these is missing:
+The keystore is APIMes Studio's **release key**: it signs every APK users install, and Android only
+updates an app with an APK signed by the same key. Losing it means every user must uninstall and
+reinstall, so keep an offline backup. The workflow fails before building if any of these is missing:
 
-| Name                                      | Kind   | Value                                                   |
-| ----------------------------------------- | ------ | ------------------------------------------------------- |
-| `APIMES_STUDIO_ANDROID_KEYSTORE_BASE64`   | secret | the upload keystore, base64-encoded                     |
-| `APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD` | secret | keystore password                                       |
-| `APIMES_STUDIO_ANDROID_KEY_ALIAS`         | secret | key alias                                               |
-| `APIMES_STUDIO_ANDROID_KEY_PASSWORD`      | secret | key password (same as the keystore password for PKCS12) |
-| `APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON` | secret | JSON key of a service account with release access       |
+| Name                                      | Kind     | Value                                                        |
+| ----------------------------------------- | -------- | ------------------------------------------------------------ |
+| `APIMES_STUDIO_ANDROID_KEYSTORE_BASE64`   | secret   | the release keystore (PKCS12), base64-encoded                |
+| `APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD` | secret   | keystore password                                            |
+| `APIMES_STUDIO_ANDROID_KEY_ALIAS`         | secret   | key alias                                                    |
+| `APIMES_STUDIO_ANDROID_KEY_PASSWORD`      | secret   | key password (same as the keystore password for PKCS12)      |
+| `APIMES_STUDIO_ANDROID_CERT_SHA256`       | variable | the key's certificate SHA-256 (`keytool -list -v`), any case |
 
 ## Android Release
 
-Android ships as `dev.orca.app` (iOS keeps `com.stably.orca.mobile`). Pushing an `android-v<version>`
-tag, or running `.github/workflows/mobile-android-release.yml` by hand, does this:
+APIMes Studio ships Android as `com.apimes.studio`, an APK on GitHub Releases (no Google Play
+listing). Pushing an `android-v<version>` tag, or running `.github/workflows/mobile-android-release.yml`
+by hand, does this:
 
-- builds the AAB with the upload key and uploads it to Play's internal testing track
-- downloads Google's signed universal APK for that versionCode (`fastlane android download_signed_apk`)
-  and fails unless its `V3.0 Signer` is Google's app signing key. It also fails if the APK carries
-  Play's automatic-protection code (any `com.pairip` class, such as its license check): that check closes the app
-  wherever Google Play is disabled or unreachable, such as mainland China. Keep **automatic
-  protection off** in Play Console (Test and release > App integrity).
+- builds the release APK (`gradlew assembleRelease`) signed with the release key, and fails unless
+  `apksigner` reports `APIMES_STUDIO_ANDROID_CERT_SHA256` as its signer
 - publishes that APK and its `.sha256` as the `android-v<version>` GitHub pre-release
 
-Play and GitHub installs are the same signed app, so either can update the other. Promotion to
-production is manual in Play Console. A manual run with `publish_github_release` off only builds the
-AAB and validates it with Play (`validate_only`); nothing is released.
+A manual run with `publish_github_release` off only builds the APK and keeps it as a workflow artifact.
 
-Play rejects a versionCode it has seen, so bump `expo.android.versionCode` for every release. The
-upload fails before anything is published when the bump is missing.
+Android refuses an update whose versionCode is not higher than the installed one, so bump
+`expo.android.versionCode` with every release.
 
-The app checks who installed it at runtime (`modules/orca-play-store-presence`). Installed by the
-Play Store, it shows no GitHub update card and no "Check for updates" row. Otherwise it checks
-GitHub for `android-v` releases. The retired `com.stably.orca.mobile` app checks `mobile-android-v`.
+The app checks GitHub for `android-v` releases on `wtj-0527/apimes-studio` and offers the newest APK.
+
+## iOS Release
+
+iOS ships as `com.apimes.studio` through App Store Connect. `.github/workflows/mobile-ios-release.yml`
+runs on GitHub's `xcode-27` image: it resolves the next build number, prebuilds, archives with the
+distribution certificate and uploads to TestFlight, then distributes the build to the
+`APIMes Testers` external group (create it in App Store Connect first). Secrets: `ASC_KEY_ID`,
+`ASC_ISSUER_ID`, `ASC_API_KEY_P8` (base64 App Store Connect API key, App Manager role),
+`IOS_DIST_CERT_P12` (base64 Apple Distribution certificate), `IOS_DIST_CERT_PASSWORD` and `APPLE_TEAM_ID`.
 
 ## Protocol Version Compatibility
 

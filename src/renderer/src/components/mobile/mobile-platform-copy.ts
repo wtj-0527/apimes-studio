@@ -6,14 +6,18 @@ export type InstallCopy = { ctaLabel: string; url: string }
 
 export const ANDROID_INSTALL_GUIDE_URL = 'https://orca.dev/docs/android-apk'
 
+// Mes fork layer: APIMes Studio's phone app ships from its own releases page (Android APK); the
+// iOS App Store listing replaces it once it exists.
+const APIMES_STUDIO_MOBILE_RELEASES_URL = 'https://github.com/wtj-0527/apimes-studio/releases'
+
 export function getInstallCopy(platform: Platform, t: Translate = translate): InstallCopy {
   return platform === 'ios'
     ? {
         ctaLabel: t('auto.components.mobile.mobile.platform.copy.openAppStore', 'Open App Store'),
-        url: 'https://apps.apple.com/app/orca-ide/id6766130217'
+        url: APIMES_STUDIO_MOBILE_RELEASES_URL
       }
     : {
         ctaLabel: t('auto.components.mobile.mobile.platform.copy.downloadApk', 'Download APK'),
-        url: 'https://orca.dev/download/android'
+        url: APIMES_STUDIO_MOBILE_RELEASES_URL
       }
 }

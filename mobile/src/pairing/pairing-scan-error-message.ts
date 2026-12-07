@@ -17,8 +17,12 @@ function isOrcaInstallUrl(data: string): boolean {
       case 'https://testflight.apple.com':
         return path === '/join/YjeGMQBA'
       case 'https://github.com':
-        return /^\/stablyai\/orca\/releases\/download\/mobile-android-v[^/]+\/app-release\.apk$/.test(
-          path
+        // APIMes Studio desktops link its own releases page.
+        return (
+          path === '/wtj-0527/apimes-studio/releases' ||
+          /^\/stablyai\/orca\/releases\/download\/mobile-android-v[^/]+\/app-release\.apk$/.test(
+            path
+          )
         )
       default:
         return false
