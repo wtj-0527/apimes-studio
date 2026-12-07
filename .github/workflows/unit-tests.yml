@@ -54,7 +54,7 @@ permissions:
 jobs:
   test:
     name: ${{ inputs.artifact_prefix != 'unit' && format('{0} ', inputs.artifact_prefix) || '' }}tests node ${{ matrix.node }} ${{ matrix.shard.index }}/${{ matrix.shard.count }}
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ startsWith(inputs.runner, '[') && fromJSON(inputs.runner) || inputs.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -105,7 +105,7 @@ jobs:
       # Source edits are keyed per module by Vitest plus vitest-module-cache-resolution-key.ts.
       - name: Restore unit module cache
         id: module-cache-restore
-        if: inputs.module_cache == 'warm' && steps.module-cache.outputs.key != ''
+        if: runner.environment == 'github-hosted' && (inputs.module_cache == 'warm' && steps.module-cache.outputs.key != '')
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
@@ -147,7 +147,7 @@ jobs:
           export APIMES_STUDIO_SHARD_SOURCE_SHA
           node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts \
             --shard=${{ matrix.shard.index }}/${{ matrix.shard.count }} \
-            ${{ (runner.arch == 'ARM64' || inputs.runner == 'ubuntu-24.04') && '--maxWorkers=4' || '' }}
+            ${{ (runner.arch == 'ARM64' || inputs.runner == 'ubuntu-24.04' || runner.environment == 'self-hosted') && '--maxWorkers=4' || '' }}
 
       - name: Seal unit module cache
         id: module-cache-seal
@@ -160,7 +160,7 @@ jobs:
         run: node config/scripts/ci/unit-cache/ci-unit-module-cache.mjs seal
 
       - name: Save unit module cache
-        if: steps.module-cache-seal.outputs.ready == 'true'
+        if: runner.environment == 'github-hosted' && (steps.module-cache-seal.outputs.ready == 'true')
         continue-on-error: true
         uses: actions/cache/save@v5
         with:

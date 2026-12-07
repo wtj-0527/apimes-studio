@@ -38,9 +38,11 @@ runs:
     - name: Restore the exact Windows server prebuild
       id: orcad-prebuild-cache-restore
       if: >-
+        runner.environment == 'github-hosted' && (
         inputs.restore-windows-cache == 'true' &&
         steps.orcad-prebuild-cache-identity.outcome == 'success' &&
         steps.orcad-prebuild-cache-identity.outputs.key != ''
+        )
       continue-on-error: true
       uses: actions/cache/restore@v5
       with:

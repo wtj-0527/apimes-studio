@@ -50,7 +50,7 @@ runs:
 
     - name: Restore pnpm verification record
       id: verification-cache-restore
-      if: steps.verification-cache.outputs.key != ''
+      if: runner.environment == 'github-hosted' && (steps.verification-cache.outputs.key != '')
       continue-on-error: true
       uses: actions/cache/restore@v5
       with:

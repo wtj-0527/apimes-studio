@@ -154,3 +154,14 @@ pnpm run generate:plugin-authoring-skill-references && pnpm run generate:skill-b
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
 
 R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
+
+## CI runners
+
+The repository is private, so GitHub-hosted minutes are billed. Linux jobs run on the self-hosted nasw runners (`wtj-0527/lazycat-runner`, label `apimes-studio`) when the repository variable `APIMES_STUDIO_LINUX_RUNS_ON` is set to `["self-hosted","apimes-studio"]`. Every Linux `runs-on` in `pr.yml`, the unit-test reusable workflows, `mobile.yml`, `cloud-verify.yml`, `mobile-native-fingerprint.yml`, `pr-description.yml`, `pr-test-loc.yml`, `main-push-lint.yml`, `apimes-release.yml` and `mobile-android-release.yml` reads it, falling back to the upstream hosted label when it is unset. With it set:
+
+- PRs skip the Windows packaging jobs (`package_windows`, `package_windows_tests`), and the `PR checks passed` gate expects them skipped.
+- `apimes-release.yml` nightlies (main pushes) build Linux only; versioned releases (`apimes-v*` tags or a dispatch with a version) still build Windows and macOS on hosted runners.
+- Remote Actions cache steps run only on GitHub-hosted runners (`runner.environment == 'github-hosted'`): nasw reaches GitHub storage slowly, and its pnpm store and work directories persist locally.
+- Unit tests run with `--maxWorkers=4` (four Studio runners share nasw with APIMes).
+
+Unset the variable to go back to hosted runners. Upstream workflows that only test Orca's own infrastructure (benchmarks, scheduled compatibility runs, Windows/macOS-only E2E) are disabled in the repository's Actions settings rather than edited.

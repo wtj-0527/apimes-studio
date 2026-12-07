@@ -33,7 +33,7 @@ env:
 jobs:
   meta:
     if: github.repository == 'wtj-0527/apimes-studio'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -69,7 +69,7 @@ jobs:
 
   linux:
     needs: meta
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
@@ -135,6 +135,9 @@ jobs:
 
   windows:
     needs: meta
+    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set, private repository) are Linux-only: hosted
+    # Windows/macOS minutes are billed. Versioned releases always build every system.
+    if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:
@@ -199,6 +202,9 @@ jobs:
 
   macos:
     needs: meta
+    # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set, private repository) are Linux-only: hosted
+    # Windows/macOS minutes are billed. Versioned releases always build every system.
+    if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: macos-15
     timeout-minutes: 120
     env:
@@ -256,7 +262,12 @@ jobs:
 
   publish:
     needs: [meta, linux, windows, macos]
-    runs-on: ubuntu-24.04
+    # A skipped (Linux-only nightly) system is fine; a failed or cancelled one is not.
+    if: >-
+      !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
+      contains(fromJSON('["success","skipped"]'), needs.windows.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.macos.result)
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     permissions:
       contents: write

@@ -38,6 +38,7 @@ runs:
         NODE
 
     - name: Restore Linux native helpers
+      if: runner.environment == 'github-hosted'
       id: cache
       uses: actions/cache/restore@v5
       continue-on-error: true
@@ -57,7 +58,7 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/build-or-validate.sh"
 
     - name: Save validated Linux native helpers from main
-      if: inputs.build != 'false' && inputs.save-cache == 'true' && steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      if: runner.environment == 'github-hosted' && (inputs.build != 'false' && inputs.save-cache == 'true' && steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
       uses: actions/cache/save@v5
       continue-on-error: true
       with:
