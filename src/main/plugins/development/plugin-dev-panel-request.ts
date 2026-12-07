@@ -24,7 +24,7 @@ export type PluginDevRequestService = PluginDevFolderLookup & {
 export type PluginDevRequestResult = { pluginKey: string; name: string; result: PluginJsonValue }
 
 /** Panel id the handler sees when `--panel` is not passed. */
-export const PLUGIN_DEV_REQUEST_PANEL_ID = 'orca-cli'
+export const PLUGIN_DEV_REQUEST_PANEL_ID = 'apimes-studio-cli'
 
 const LOGS_HINT =
   'Worker errors appear in `orca plugin logs <plugin-key>` and `orca plugin dev watch`.'

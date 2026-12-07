@@ -18,7 +18,7 @@ function status(
 ): React.JSX.Element {
   const result: BundledSkillInstallResult = {
     scope: 'global',
-    skills: [{ name: 'orca-cli', status: 'ran', ops }, ...others]
+    skills: [{ name: 'apimes-studio-cli', status: 'ran', ops }, ...others]
   }
   const state = {
     kind: 'done' as const,
@@ -39,7 +39,7 @@ const refused = (
   path: string,
   fields: Partial<BundledSkillOpOutcome> = {}
 ): BundledSkillOpOutcome => ({
-  path: `${SKILLS}/orca-cli`,
+  path: `${SKILLS}/apimes-studio-cli`,
   kind: 'replace',
   status: 'failed',
   error: 'EXDEV',
@@ -47,7 +47,7 @@ const refused = (
   ...fields
 })
 const linked: BundledSkillOpOutcome = {
-  path: '/Users/sam/.claude/skills/orca-cli',
+  path: '/Users/sam/.claude/skills/apimes-studio-cli',
   kind: 'link',
   status: 'done'
 }
@@ -55,10 +55,10 @@ const linked: BundledSkillOpOutcome = {
 function Lines(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4 bg-background p-4">
-      {status([refused('in-place', '/Volumes/Work/project/.agents/skills/orca-cli')])}
-      {status([refused('in-place', `${SKILLS}/orca-cli`), linked])}
+      {status([refused('in-place', '/Volumes/Work/project/.agents/skills/apimes-studio-cli')])}
+      {status([refused('in-place', `${SKILLS}/apimes-studio-cli`), linked])}
       {status([
-        refused('leftover', `${SKILLS}/.orca-cli.apimes-studio-old-3f2a9c1e`, {
+        refused('leftover', `${SKILLS}/.apimes-studio-cli.apimes-studio-old-3f2a9c1e`, {
           kind: 'keep',
           currentConfirmed: true
         })
@@ -70,13 +70,13 @@ function Lines(): React.JSX.Element {
         })
       ])}
       {status([
-        refused('moved-aside', `${SKILLS}/.orca-cli.apimes-studio-old-7b1d44e0`, {
+        refused('moved-aside', `${SKILLS}/.apimes-studio-cli.apimes-studio-old-7b1d44e0`, {
           kind: 'update',
           contentApplied: true
         })
       ])}
       {status(
-        [refused('in-place', `${SKILLS}/orca-cli`)],
+        [refused('in-place', `${SKILLS}/apimes-studio-cli`)],
         [
           {
             name: 'orchestration',
@@ -103,7 +103,7 @@ function Batch(): React.JSX.Element {
   return (
     <div className="bg-background p-4">
       {status(
-        [refused('in-place', `${SKILLS}/orca-cli`)],
+        [refused('in-place', `${SKILLS}/apimes-studio-cli`)],
         [
           updated('orchestration'),
           {
@@ -180,8 +180,8 @@ function MixedPaths(): React.JSX.Element {
     <div className="bg-background p-4">
       {status([
         putBack({ kind: 'update', contentApplied: true }),
-        refused('in-place', '/Users/sam/.claude/skills/orca-cli', {
-          path: '/Users/sam/.claude/skills/orca-cli',
+        refused('in-place', '/Users/sam/.claude/skills/apimes-studio-cli', {
+          path: '/Users/sam/.claude/skills/apimes-studio-cli',
           kind: 'replace'
         })
       ])}
@@ -198,7 +198,7 @@ function Remote(): React.JSX.Element {
     <div className="bg-background p-4">
       {status(
         [
-          refused('moved-aside', `${SKILLS}/.orca-cli.apimes-studio-old-7b1d44e0`, {
+          refused('moved-aside', `${SKILLS}/.apimes-studio-cli.apimes-studio-old-7b1d44e0`, {
             kind: 'update',
             contentApplied: true,
             backupPath: backup,

@@ -14,7 +14,7 @@ import { skillBackupLocation, type SkillBackupHost } from './skill-backup-locati
 
 // Seeded data only: a made-up home.
 const HOME = '/home/dev'
-const NAME = 'orca-cli'
+const NAME = 'apimes-studio-cli'
 const SHARED = `${HOME}/.agents/skills/${NAME}`
 const FORMER = `${HOME}/.codex/skills/orca`
 const LOCAL: SkillBackupHost = { kind: 'local' }
@@ -138,7 +138,7 @@ export const realEdit = rowFixture([leave(SHARED, SKILL_ONLY, {})])
 export const linkCopy = rowFixture([
   leave(
     `${HOME}/.claude/skills/${NAME}`,
-    { kind: 'link', target: '/opt/skills/orca-cli' },
+    { kind: 'link', target: '/opt/skills/apimes-studio-cli' },
     {
       role: 'agent',
       agents: ['claude'],
