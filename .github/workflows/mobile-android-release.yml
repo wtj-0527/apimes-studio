@@ -1,7 +1,8 @@
 name: Mobile Android Release
 
-# Release Android independently so App Store review cannot block its shipping cadence.
-# dev.orca.app ships on Google Play and as an APK on GitHub; both are the same Play-signed build.
+# Mes fork layer (docs/mes/FORK.md): APIMes Studio's Android app (com.apimes.studio) ships as an APK
+# on GitHub Releases, signed with APIMes Studio's own release key. There is no Google Play listing,
+# so the APK is the only channel and every update must carry the same key.
 on:
   push:
     tags:
@@ -13,7 +14,7 @@ on:
         required: false
         type: string
       publish_github_release:
-        description: 'Release to Play internal testing and publish the android-v<version> GitHub pre-release; off only validates the bundle with Play'
+        description: 'Publish the android-v<version> GitHub pre-release; off only builds and uploads the APK as a workflow artifact'
         required: false
         default: true
         type: boolean
@@ -29,6 +30,7 @@ concurrency:
 
 jobs:
   android-build:
+    if: github.repository == 'wtj-0527/apimes-studio'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -39,6 +41,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       version_code: ${{ steps.release.outputs.android_version_code }}
       tag: ${{ steps.release.outputs.tag }}
+      cert_sha256: ${{ steps.verify.outputs.cert_sha256 }}
 
     defaults:
       run:
@@ -48,23 +51,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # Play only accepts bundles signed with the upload key, and re-signs them with Google's app signing key.
-      - name: Check upload key configuration
+      # A debug-signed APK could never be updated by a later release, so refuse to build without the key.
+      - name: Check release key configuration
         env:
-          APIMES_STUDIO_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
-          APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
-          APIMES_STUDIO_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
-          APIMES_STUDIO_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
+          APIMES_STUDIO_ANDROID_KEYSTORE_BASE64: ${{ secrets.APIMES_STUDIO_ANDROID_KEYSTORE_BASE64 }}
+          APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD }}
+          APIMES_STUDIO_ANDROID_KEY_ALIAS: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_ALIAS }}
+          APIMES_STUDIO_ANDROID_KEY_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_PASSWORD }}
+          APIMES_STUDIO_ANDROID_CERT_SHA256: ${{ vars.APIMES_STUDIO_ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
           missing=()
-          for name in APIMES_STUDIO_ANDROID_KEYSTORE_BASE64 APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD APIMES_STUDIO_ANDROID_KEY_ALIAS APIMES_STUDIO_ANDROID_KEY_PASSWORD; do
+          for name in APIMES_STUDIO_ANDROID_KEYSTORE_BASE64 APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD APIMES_STUDIO_ANDROID_KEY_ALIAS APIMES_STUDIO_ANDROID_KEY_PASSWORD APIMES_STUDIO_ANDROID_CERT_SHA256; do
             if [ -z "${!name:-}" ]; then
               missing+=("$name")
             fi
           done
           if [ "${#missing[@]}" -ne 0 ]; then
-            echo "::error::The Play upload key is not fully configured. Missing secrets: ${missing[*]}. See the Android Release Signing section of mobile/README.md."
+            echo "::error::The Android release key is not fully configured. Missing: ${missing[*]}. See the Android Release section of mobile/README.md."
             exit 1
           fi
 
@@ -98,108 +102,66 @@ jobs:
       - name: Expo prebuild
         run: npx expo prebuild --platform android --no-install
 
-      - name: Decode upload keystore
+      - name: Decode release keystore
         env:
-          APIMES_STUDIO_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
+          APIMES_STUDIO_ANDROID_KEYSTORE_BASE64: ${{ secrets.APIMES_STUDIO_ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           umask 077
-          printf '%s' "$APIMES_STUDIO_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orca-release.keystore"
+          printf '%s' "$APIMES_STUDIO_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/apimes-release.keystore"
 
-      - name: Build Play app bundle
+      - name: Build release APK
         env:
           APIMES_STUDIO_ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
-          APIMES_STUDIO_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/orca-release.keystore
-          APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
-          APIMES_STUDIO_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
-          APIMES_STUDIO_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
-        run: cd android && ./gradlew bundleRelease
+          APIMES_STUDIO_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/apimes-release.keystore
+          APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD }}
+          APIMES_STUDIO_ANDROID_KEY_ALIAS: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_ALIAS }}
+          APIMES_STUDIO_ANDROID_KEY_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_PASSWORD }}
+        run: cd android && ./gradlew assembleRelease
 
-      - name: Remove upload keystore
+      - name: Remove release keystore
         if: always()
-        run: rm -f "$RUNNER_TEMP/orca-release.keystore"
+        run: rm -f "$RUNNER_TEMP/apimes-release.keystore"
 
-      - name: Upload AAB artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: orca-mobile-aab
-          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-
-  # Its own job so a Play outage can be rerun without rebuilding. Play rejects a versionCode it has
-  # seen, so a missed versionCode bump fails here, before anything is published.
-  play-internal-upload:
-    needs: android-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-
-    env:
-      BUNDLE_FROZEN: 'true'
-      FASTLANE_SKIP_UPDATE_CHECK: '1'
-      FASTLANE_HIDE_CHANGELOG: '1'
-      FASTLANE_OPT_OUT_USAGE: '1'
-
-    defaults:
-      run:
-        working-directory: mobile
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Download AAB artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: orca-mobile-aab
-          path: mobile/build/play
-
-      - name: Setup Ruby and fastlane
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: mobile
-
-      - name: Write Play service account key
+      # The signer must be the pinned release key: an APK signed with any other key cannot update installs.
+      - name: Verify the APK signer
+        id: verify
         env:
-          APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ORCA_PLAY_SERVICE_ACCOUNT_JSON }}
+          APIMES_STUDIO_ANDROID_CERT_SHA256: ${{ vars.APIMES_STUDIO_ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          umask 077
-          key="$RUNNER_TEMP/play-service-account.json"
-          printf '%s' "$APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON" > "$key"
-          echo "APIMES_STUDIO_PLAY_JSON_KEY_PATH=$key" >> "$GITHUB_ENV"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          output="$("$apksigner" verify --print-certs "$apk")"
+          expected="$(printf '%s' "$APIMES_STUDIO_ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          actual="$(printf '%s\n' "$output" | sed -n 's/^Signer #1 certificate SHA-256 digest: \([0-9a-f]*\)$/\1/p' | sort -u)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::APK signer '$actual' is not the APIMes Studio release key '$expected'."
+            exit 1
+          fi
+          echo "cert_sha256=$APIMES_STUDIO_ANDROID_CERT_SHA256" >> "$GITHUB_OUTPUT"
+          mkdir -p build/release
+          cp "$apk" build/release/app-release.apk
 
-      # Production promotion stays a manual step in Play Console.
-      - name: Upload to the internal testing track
-        env:
-          VALIDATE_ONLY: ${{ needs.android-build.outputs.publish_release != 'true' }}
-        run: bundle exec fastlane android upload_internal aab:"$PWD/build/play/app-release.aab" validate_only:"$VALIDATE_ONLY"
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apimes-studio-apk
+          path: mobile/build/release/app-release.apk
+          if-no-files-found: error
 
-      - name: Remove Play service account key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/play-service-account.json"
-
-  # The GitHub APK is Google's universal APK for the uploaded bundle, so it carries the same
-  # app signing key as Play installs and either channel can update the other.
   github-release:
-    needs: [android-build, play-internal-upload]
+    needs: android-build
     if: needs.android-build.outputs.publish_release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
     # Grant contents:write for gh release create; build success alone does not authorize publication.
     permissions:
       contents: write
 
     env:
-      BUNDLE_FROZEN: 'true'
-      FASTLANE_SKIP_UPDATE_CHECK: '1'
-      FASTLANE_HIDE_CHANGELOG: '1'
-      FASTLANE_OPT_OUT_USAGE: '1'
-      APK: build/play/app-release.apk
+      APK: build/release/app-release.apk
 
     defaults:
       run:
@@ -209,31 +171,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Ruby and fastlane
-        uses: ruby/setup-ruby@v1
+      - name: Download APK artifact
+        uses: actions/download-artifact@v8
         with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: mobile
-
-      - name: Write Play service account key
-        env:
-          APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ORCA_PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          set -euo pipefail
-          umask 077
-          key="$RUNNER_TEMP/play-service-account.json"
-          printf '%s' "$APIMES_STUDIO_PLAY_SERVICE_ACCOUNT_JSON" > "$key"
-          echo "APIMES_STUDIO_PLAY_JSON_KEY_PATH=$key" >> "$GITHUB_ENV"
-
-      # Fails unless the V3.0 signer is Google's Play app signing key.
-      - name: Download and verify the Play-signed universal APK
-        id: signer
-        run: bundle exec fastlane android download_signed_apk version_code:"${{ needs.android-build.outputs.version_code }}" destination:"$PWD/$APK"
-
-      - name: Remove Play service account key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/play-service-account.json"
+          name: apimes-studio-apk
+          path: mobile/build/release
 
       # Publish size/digest to distinguish truncated downloads (missing tail signature block) from bad APK builds.
       - name: Checksum the APK
@@ -252,14 +194,6 @@ jobs:
             echo "sha256=$sha256"
           } >> "$GITHUB_OUTPUT"
           echo "APK is $bytes bytes, sha256 $sha256"
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: orca-mobile-apk
-          path: |
-            mobile/build/play/app-release.apk
-            mobile/build/play/app-release.apk.sha256
 
       - name: Ensure GitHub release tag
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
@@ -285,7 +219,7 @@ jobs:
 
           # printf rather than a heredoc: YAML block indentation would leak into the Markdown.
           # Both platforms' commands are named because a reader on macOS has no sha256sum.
-          signer_line='- Signing certificate SHA-256: `${{ steps.signer.outputs.cert_sha256 }}`\n'
+          signer_line='- Signing certificate SHA-256: `${{ needs.android-build.outputs.cert_sha256 }}`\n'
           verification_section() {
             printf '\n### Verify your download\n\n- Size: `%s` bytes\n- SHA-256: `%s`\n%b\nA "no certificate" or "problem parsing the package" install failure is usually a truncated download — check the size first, then `sha256sum -c app-release.apk.sha256` (`shasum -a 256 -c` on macOS).\n' \
               '${{ steps.apk.outputs.bytes }}' '${{ steps.apk.outputs.sha256 }}' "$signer_line"
@@ -345,25 +279,16 @@ jobs:
               fi
             fi
             if [ ! -s "$notes_file" ]; then
-              printf 'Orca Mobile Android %s\n' "$tag" > "$notes_file"
+              printf 'APIMes Studio Android %s\n' "$tag" > "$notes_file"
             fi
             write_notes_with_verification
 
             gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Orca Mobile Android $tag" \
+              --title "APIMes Studio Android $tag" \
               --prerelease \
               --latest=false \
               --notes-file "$notes_file" \
               "$APK" \
               "${{ steps.apk.outputs.checksum }}"
           fi
-
-  # Advisory: a failed mirror only leaves the R2 copy of this APK missing.
-  release-mirror-r2:
-    needs: [android-build, github-release]
-    uses: ./.github/workflows/release-mirror-r2.yml
-    with:
-      tag: ${{ needs.android-build.outputs.tag }}
-      assets: app-release.apk
-    secrets: inherit
