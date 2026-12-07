@@ -181,8 +181,12 @@ export class RelayCredentialStore {
     now: number
   ): Promise<void> {
     const limit = this.pairedPhoneLimit?.()
-    if (limit === undefined || !(limit >= 1)) return
-    if (current && optionalNumber(current, 'revoked_at') === undefined) return
+    if (limit === undefined || !(limit >= 1)) {
+      return
+    }
+    if (current && optionalNumber(current, 'revoked_at') === undefined) {
+      return
+    }
     const rows = await transaction.query(
       `SELECT COUNT(*) AS live FROM relay_devices
        WHERE user_id = ? AND revoked_at IS NULL
