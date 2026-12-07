@@ -19,9 +19,10 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/\borca\.yaml\b/g, 'apimes-studio.yaml'],
   [/(^|[\s`'"(])\.orca\//g, '$1.apimes-studio/'],
   // Bundled skill names (config/scripts/skills/bundle-generation/mes-skill-text.mjs).
+  // No lookbehind: the phone pages load this and must run on iOS 15.1.
   [
-    /(?<![\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g,
-    'apimes-studio-$1'
+    /(^|[^\w-])orca-(cli|computer-use|emulator-android|emulator|jira|linear|per-workspace-env|plugin-authoring)(?![\w-])/g,
+    '$1apimes-studio-$2'
   ],
   // The CLI command (cliCommandName): `orca terminal list`, `orca-ide serve`, `orca --help`, a bare
   // `orca` in backticks, and the Windows `orca.cmd`/`orca.exe`. Paths (`/usr/bin/orca`), `orca-dev`,
