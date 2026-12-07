@@ -1,5 +1,6 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { mesCloud, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
+import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
 
 function isPackaged(): boolean {
   try {
@@ -21,14 +22,18 @@ export function resolveArtifactCloudApiUrl(
   }
   const url = new URL(configured)
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-  const firstParty = ['onorca.dev', 'orca.dev'].some(
+  // Mes: sharing is APIMes-hosted (share.apimes.com), never Orca's.
+  const firstPartyDomains = isMesForkActive() ? ['apimes.com'] : ['onorca.dev', 'orca.dev']
+  const firstParty = firstPartyDomains.some(
     (domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`)
   )
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback && !packaged)) {
     throw new Error('Artifact API URLs must use HTTPS; local development may use loopback HTTP.')
   }
   if (!firstParty && !loopback) {
-    throw new Error('Artifact API URLs must use an onorca.dev, orca.dev, or loopback host.')
+    throw new Error(
+      `Artifact API URLs must use an ${firstPartyDomains.join(', ')}, or loopback host.`
+    )
   }
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/') {
     throw new Error('Artifact API URL must be an origin without credentials, paths, or parameters.')

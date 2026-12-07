@@ -8,7 +8,7 @@ import {
 import { mesCloud } from './mes-cloud'
 import { setMesUpstreamTestMode } from './mes-fork-mode'
 
-describe('Mes hosted services in a packaged build', () => {
+describe('APIMes Studio cloud in a packaged build', () => {
   beforeEach(() => {
     setMesUpstreamTestMode(false)
     installFakeAppEnvironment({ isPackaged: () => true })
@@ -20,21 +20,34 @@ describe('Mes hosted services in a packaged build', () => {
 
   it('never falls back to Orca-hosted endpoints', () => {
     for (const value of Object.values(mesCloud())) {
-      expect(value).toBeNull()
+      if (value === null || !value.startsWith('https://')) {
+        continue
+      }
+      expect(new URL(value).hostname).toMatch(/(^|\.)apimes\.com$/)
     }
   })
 
-  it('reads account sign-in as not configured instead of login.onorca.dev', () => {
-    expect(getOrcaCloudAuthConfig({})).toMatchObject({ configured: false })
+  it('signs in to the APIMes account instead of login.onorca.dev', () => {
+    expect(getOrcaCloudAuthConfig({})).toMatchObject({
+      configured: true,
+      config: {
+        apiBaseUrl: 'https://cloud.apimes.com',
+        clientId: 'apimes-studio',
+        sessionEndpoint: 'https://cloud.apimes.com/v1/desktop/auth/session',
+        relayTokenEndpoint: 'https://cloud.apimes.com/v1/desktop/auth/relay-token',
+        relayDirectorUrl: 'https://relay.apimes.com'
+      }
+    })
   })
 
   it('leaves phone push off instead of push.onorca.dev', () => {
     expect(getOrcaPushGatewayUrl({})).toBeNull()
   })
 
-  it('reports sharing as unavailable instead of share.onorca.dev', () => {
-    expect(() => resolveArtifactCloudApiUrl(undefined, {}, true)).toThrow(
-      'Sharing is not available in this APIMes Studio build.'
+  it('shares through APIMes instead of share.onorca.dev', () => {
+    expect(resolveArtifactCloudApiUrl(undefined, {}, true)).toBe('https://share.apimes.com')
+    expect(() => resolveArtifactCloudApiUrl('https://share.onorca.dev', {}, true)).toThrow(
+      'apimes.com'
     )
   })
 

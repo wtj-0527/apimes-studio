@@ -24,12 +24,14 @@ export type MesCloudServices = {
   whatsNewBaseUrl: string | null
 }
 
+// The APIMes Studio cloud: the account is the APIMes account (APIMes backend,
+// tokenplan/studiocloud), the relay is cloud/apps/relay self-hosted, sharing is APIMes-hosted.
 const MES_CLOUD: Readonly<MesCloudServices> = Object.freeze({
-  accountApiBaseUrl: null,
-  accountClientId: null,
-  relayDirectorUrl: null,
+  accountApiBaseUrl: 'https://cloud.apimes.com',
+  accountClientId: 'apimes-studio',
+  relayDirectorUrl: 'https://relay.apimes.com',
   pushGatewayUrl: null,
-  artifactsApiUrl: null,
+  artifactsApiUrl: 'https://share.apimes.com',
   feedbackUrl: null,
   updateFeedUrl: null,
   whatsNewBaseUrl: null

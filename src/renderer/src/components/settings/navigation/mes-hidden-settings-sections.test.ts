@@ -35,8 +35,9 @@ const sectionIds = (): string[] => [
 beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
 
-it("hides Orca's account and the telemetry controls, which have nothing behind them", () => {
-  expect(sectionIds()).not.toContain('orca-account')
+it('shows the APIMes cloud account and hides the telemetry controls, which have nothing behind them', () => {
+  // The account section signs in to the APIMes account (sharing, phone relay).
+  expect(sectionIds()).toContain('orca-account')
   expect(sectionIds()).not.toContain('privacy')
   setMesUpstreamTestMode(true)
   expect(sectionIds()).toEqual(expect.arrayContaining(['orca-account', 'privacy']))
