@@ -5,7 +5,7 @@
 // its answer. The paired-phone limit is enforced where a phone gets its relay credential
 // (credentials/credential-store.ts).
 
-export const RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT = 5
+export const RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT = 3
 
 export type RelayAccountRefusal = 'studio_plan_required' | 'relay_daily_limit'
 

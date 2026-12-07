@@ -34,6 +34,8 @@ function harness(answers: (Response | Error)[], rows: RelayAccountActivityRow[])
 
 describe('relay account meter', () => {
   it('refuses blocked accounts with their reason and keeps the paired-phone limit APIMes sent', () => {
+    // Until APIMes answers, an account may pair 3 phones for the relay.
+    expect(new RelayAccountMeter().maxPairedPhonesPerAccount).toBe(3)
     const meter = new RelayAccountMeter(2)
     expect(meter.admitPhone('7')).toBeNull()
     expect(meter.apply({ maxPairedPhonesPerAccount: 3, blocked: ['8', '9'], blockedReasons: { 9: 'relay_daily_limit' } })).toEqual(['8', '9'])
