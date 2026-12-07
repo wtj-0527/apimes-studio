@@ -227,10 +227,10 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.6
         version: 2.1.6(hono@4.13.17)
-      '@orca-cloud/cloud-database':
+      '@apimes-cloud/cloud-database':
         specifier: workspace:*
         version: link:../../packages/cloud-database
-      '@orca-cloud/push-contract':
+      '@apimes-cloud/push-contract':
         specifier: workspace:*
         version: link:../../packages/push-contract
       google-auth-library:
@@ -270,10 +270,10 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.6
         version: 2.1.6(hono@4.13.17)
-      '@orca-cloud/postgres-schema':
+      '@apimes-cloud/postgres-schema':
         specifier: workspace:*
         version: link:../../packages/postgres-schema
-      '@orca-cloud/relay-contract':
+      '@apimes-cloud/relay-contract':
         specifier: workspace:*
         version: link:../../packages/relay-contract
       hono:
@@ -387,7 +387,7 @@ importers:
 
   apps/relay-ingress:
     dependencies:
-      '@orca-cloud/relay-contract':
+      '@apimes-cloud/relay-contract':
         specifier: workspace:*
         version: link:../../packages/relay-contract
     devDependencies:
@@ -412,7 +412,7 @@ importers:
 
   packages/cloud-database:
     dependencies:
-      '@orca-cloud/postgres-schema':
+      '@apimes-cloud/postgres-schema':
         specifier: workspace:*
         version: link:../postgres-schema
       pg:
@@ -437,7 +437,7 @@ importers:
 
   packages/connector-contract:
     dependencies:
-      '@orca-cloud/push-contract':
+      '@apimes-cloud/push-contract':
         specifier: workspace:*
         version: link:../push-contract
       zod:

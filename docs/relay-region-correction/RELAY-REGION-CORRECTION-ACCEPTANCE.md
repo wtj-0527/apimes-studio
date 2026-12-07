@@ -90,8 +90,8 @@ consumers already consume/cancel bodies, so the audited count is corrected.
 The unit workflow installs locked cloud relay dependencies and builds their contracts.
 From `cloud/`, both commands pass (`ci-relay-dependencies.log`):
 
-- `npx --yes pnpm@10.24.0 --filter '@orca-cloud/relay...' install --frozen-lockfile --ignore-scripts`
-- `npx --yes pnpm@10.24.0 --filter '@orca-cloud/relay^...' build`
+- `npx --yes pnpm@10.24.0 --filter '@apimes-cloud/relay...' install --frozen-lockfile --ignore-scripts`
+- `npx --yes pnpm@10.24.0 --filter '@apimes-cloud/relay^...' build`
 
 Local split patches and draft bodies are in `.tmp/idle-cutover-review/`:
 `cloud-idle.patch`, `desktop-idle.patch`, `cloud-pr-body.md`, `desktop-pr-body.md`.

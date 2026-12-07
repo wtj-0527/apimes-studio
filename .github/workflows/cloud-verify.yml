@@ -128,7 +128,7 @@ jobs:
       - name: Build or resolve the runtime image
         run: |
           set -euo pipefail
-          IMAGE="orca-cloud-security:$APP"
+          IMAGE="apimes-cloud-security:$APP"
           docker build --platform linux/amd64 \
             --file "apps/$APP/Dockerfile" --tag "$IMAGE" .
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"

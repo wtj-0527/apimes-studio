@@ -1,5 +1,5 @@
 import { createAdaptorServer } from '@hono/node-server'
-import { hasAdmissionCapacity, RELAY_ADMISSION_BUDGETS, cellPlacementCeiling } from '@orca-cloud/relay-contract/admission-budgets'
+import { hasAdmissionCapacity, RELAY_ADMISSION_BUDGETS, cellPlacementCeiling } from '@apimes-cloud/relay-contract/admission-budgets'
 import {
   HostDataAuthSchema,
   MAX_EARLY_E2EE_HEADER_BYTES,
@@ -15,11 +15,11 @@ import {
   decodeEarlyE2eeHeader,
   decodeRelayPhoneAuthHeader,
   parseRelayHostCapabilities
-} from '@orca-cloud/relay-contract/control-messages'
-import { RELAY_CLOSE_CODE } from '@orca-cloud/relay-contract/close-codes'
-import { RELAY_DEFAULT_REGION } from '@orca-cloud/relay-contract/relay-regions'
-import { RELAY_PROTOCOL_LIMITS } from '@orca-cloud/relay-contract/protocol-limits'
-import { RelayAuthSchema } from '@orca-cloud/relay-contract/credential-messages'
+} from '@apimes-cloud/relay-contract/control-messages'
+import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
+import { RELAY_DEFAULT_REGION } from '@apimes-cloud/relay-contract/relay-regions'
+import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-limits'
+import { RelayAuthSchema } from '@apimes-cloud/relay-contract/credential-messages'
 import type { IncomingMessage } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'

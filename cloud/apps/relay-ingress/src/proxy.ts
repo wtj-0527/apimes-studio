@@ -7,7 +7,7 @@ import { createServer as createHttpServer, type IncomingMessage, type ServerResp
 import { Agent, createServer as createHttpsServer, request as httpsRequest } from 'node:https'
 import { isIP, type Socket } from 'node:net'
 import { connect as tlsConnect } from 'node:tls'
-import { INGRESS_HEADER, signIngressHeader } from '@orca-cloud/relay-contract/ingress-header'
+import { INGRESS_HEADER, signIngressHeader } from '@apimes-cloud/relay-contract/ingress-header'
 
 export type IngressConfig = {
   name: string

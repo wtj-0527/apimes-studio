@@ -1,5 +1,5 @@
 import { providerRetryAfter } from '../provider-retry-delay.js'
-import { PUSH_DEFAULTS } from '@orca-cloud/push-contract/push-limits'
+import { PUSH_DEFAULTS } from '@apimes-cloud/push-contract/push-limits'
 import { orcaDataStrings, type PushDelivery } from '../../delivery/push-delivery-message.js'
 import type { PushProviderOutcome } from '../push-provider-outcome.js'
 
