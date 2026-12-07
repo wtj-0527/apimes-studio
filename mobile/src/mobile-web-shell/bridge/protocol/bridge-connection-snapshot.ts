@@ -25,7 +25,10 @@ export const BRIDGE_RELAY_HOST_REACHABILITIES = [
   'signed-out',
   'host-offline',
   'credential-refused',
-  'unreachable'
+  'unreachable',
+  'plan-required',
+  'daily-limit',
+  'phone-limit'
 ] as const satisfies readonly RelayHostReachability[]
 
 // Send whole connection snapshots so lost frames cannot leave partial state; generation detects snapshots that need repair.

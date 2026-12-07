@@ -14,6 +14,7 @@ export type RelayRecoveryLog = (
     relayCloseCode?: number
     relayOriginKind?: RelayOriginKind
     relayCredentialRejected?: boolean
+    relayPlanReason?: string
   }
 ) => void
 
@@ -37,6 +38,7 @@ export function createRelayRecoveryLog(
       ...(evidence?.relayCloseCode ? { relayCloseCode: evidence.relayCloseCode } : {}),
       ...(evidence?.relayOriginKind ? { relayOriginKind: evidence.relayOriginKind } : {}),
       ...(evidence?.relayCredentialRejected ? { relayCredentialRejected: true } : {}),
+      ...(evidence?.relayPlanReason ? { relayPlanReason: evidence.relayPlanReason } : {}),
       message: `Relay: ${message}`,
       ...(detail ? { detail } : {})
     })

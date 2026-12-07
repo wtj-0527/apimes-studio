@@ -179,6 +179,21 @@ const RELAY_DIAL_ADVICE: Record<
     likelyCause: (code) => `Relay refused this device’s relay credential (close code ${code}).`,
     nextStep: "Connect once on the desktop's network to refresh Relay access, or re-pair."
   },
+  'plan-required': {
+    likelyCause: (code) =>
+      `Relay refused the desktop’s account: no APIMes Studio subscription (close code ${code}).`,
+    nextStep: 'Connect on the same network, or give the desktop’s account a Studio subscription.'
+  },
+  'daily-limit': {
+    likelyCause: (code) =>
+      `The desktop’s account used up today’s Relay traffic (close code ${code}).`,
+    nextStep: 'Connect on the same network; Relay is back tomorrow.'
+  },
+  'phone-limit': {
+    likelyCause: (code) =>
+      `The desktop’s account has the most phones it may connect through Relay (close code ${code}).`,
+    nextStep: 'Disconnect another phone, then retry.'
+  },
   unreachable: {
     likelyCause: (code) => `The phone could not reach the Relay cell (transport close ${code}).`,
     nextStep: 'Check this phone’s network connection; Relay recovery retries automatically.'
@@ -207,7 +222,8 @@ function relayDialFailure(
   }
   const reachability = relayHostReachabilityForCloseCode(
     code,
-    failure.relayCredentialRejected === true
+    failure.relayCredentialRejected === true,
+    failure.relayPlanReason
   )
   const advice = RELAY_DIAL_ADVICE[reachability]
   const nextStep =

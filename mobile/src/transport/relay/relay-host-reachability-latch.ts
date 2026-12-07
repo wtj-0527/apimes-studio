@@ -2,6 +2,7 @@ import { RelayOuterError } from '../../../../src/shared/remote-runtime/relay/cli
 import { isExplicitCredentialRejection } from './relay-credential-eligibility'
 import { RelayDirectorHttpError } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import {
+  isRelayPlanVerdict,
   relayHostReachabilityForCloseCode,
   type RelayHostReachability
 } from './relay-host-reachability'
@@ -12,7 +13,11 @@ const RELAY_HOST_REACHABILITY_STREAK = 2
 // A director 401 explicitly refuses the credential before the cell is reached.
 export function relayHostReachabilityForFailure(error: Error | null): RelayHostReachability {
   if (error instanceof RelayOuterError) {
-    return relayHostReachabilityForCloseCode(error.code, isExplicitCredentialRejection(error))
+    return relayHostReachabilityForCloseCode(
+      error.code,
+      isExplicitCredentialRejection(error),
+      error.closeReason
+    )
   }
   if (error instanceof RelayDirectorHttpError && error.status === 401) {
     return 'credential-refused'
@@ -49,8 +54,13 @@ export class RelayHostReachabilityLatch {
     }
     this.streak = next === this.candidate ? this.streak + 1 : 1
     this.candidate = next
-    // A relay-hello refusal is the cell's verdict and gates the redial that would repeat it.
-    if (isExplicitCredentialRejection(error) || this.streak >= RELAY_HOST_REACHABILITY_STREAK) {
+    // A relay-hello refusal is the cell's verdict and gates the redial that would repeat it; a subscription
+    // refusal is APIMes' verdict on the account, named outright.
+    if (
+      isExplicitCredentialRejection(error) ||
+      isRelayPlanVerdict(next) ||
+      this.streak >= RELAY_HOST_REACHABILITY_STREAK
+    ) {
       this.publish(next)
     }
   }

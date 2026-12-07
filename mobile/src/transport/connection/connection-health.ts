@@ -62,6 +62,33 @@ function relayHostCopy(
       // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
       detail: ''
     },
+    // Mes fork layer: APIMes Studio subscription refusals. The copy only states the fact: the iOS app may
+    // not point at a purchase (App Store 3.1.3(f)); MobileHomeDesktopRow adds the Android subscribe link.
+    'plan-required': {
+      kind: 'unreachable',
+      label: (host) =>
+        t('mes.relayPlan.requiredLabel', 'Relay isn’t available for {{host}}', { host }),
+      detail: t(
+        'mes.relayPlan.requiredDetail',
+        'The account signed in on this desktop doesn’t include Relay. On the same network you can still connect directly.'
+      )
+    },
+    'daily-limit': {
+      kind: 'unreachable',
+      label: () => t('mes.relayPlan.dailyLimitLabel', 'Today’s Relay traffic is used up'),
+      detail: t(
+        'mes.relayPlan.dailyLimitDetail',
+        'Relay is back tomorrow. On the same network you can still connect directly.'
+      )
+    },
+    'phone-limit': {
+      kind: 'unreachable',
+      label: () => t('mes.relayPlan.phoneLimitLabel', 'Too many phones connected'),
+      detail: t(
+        'mes.relayPlan.phoneLimitDetail',
+        'This account has the most phones it can connect through Relay. Disconnect another phone, then retry.'
+      )
+    },
     // Cell reachability failure says nothing about desktop health, so keep it amber.
     unreachable: {
       kind: 'warning',

@@ -2,6 +2,11 @@ import { RelayOuterError } from '../../../../src/shared/remote-runtime/relay/cli
 import type { RelayRecoveryLog } from './mobile-relay-recovery-log'
 import { isExplicitCredentialRejection } from '../../transport/relay/relay-credential-eligibility'
 import { RelayDirectorHttpError } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
+import { relayPlanReasonOf } from '../../transport/relay/relay-host-reachability'
+
+function relayPlanCloseReason(error: Error): string {
+  return error instanceof RelayOuterError ? relayPlanReasonOf(error.code, error.closeReason) : ''
+}
 
 export function logRelayConnected(log: RelayRecoveryLog): void {
   log('runtime channel migrated to relay', undefined, {
@@ -49,6 +54,7 @@ export function logRelayDialFailure(
     return
   }
   const credentialRejected = isExplicitCredentialRejection(error)
+  const planReason = relayPlanCloseReason(error)
   const base = `${error.name}: ${String(error.message).slice(0, 80)}${credentialRejected ? ' (relay-hello refusal)' : ''}${relayCloseDetail(error)}`
   const detail =
     error instanceof RelayDirectorHttpError && error.retryAfterMs != null
@@ -60,7 +66,8 @@ export function logRelayDialFailure(
     ...(error instanceof RelayOuterError
       ? { relayCloseCode: error.code, relayOriginKind: error.originKind }
       : {}),
-    ...(credentialRejected ? { relayCredentialRejected: true } : {})
+    ...(credentialRejected ? { relayCredentialRejected: true } : {}),
+    ...(planReason ? { relayPlanReason: planReason } : {})
   })
 }
 

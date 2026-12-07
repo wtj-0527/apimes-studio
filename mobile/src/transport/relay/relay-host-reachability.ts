@@ -1,4 +1,7 @@
-import { MOBILE_RELAY_CLOSE_CODE } from '../../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
+import {
+  MOBILE_RELAY_CLOSE_CODE,
+  MOBILE_RELAY_PHONE_CLOSE_REASON
+} from '../../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
 
 // Keep pure for diagnostics consumers outside React Native.
 
@@ -9,6 +12,10 @@ export type RelayHostReachability =
   | 'host-offline' // 4404: the cell answered, the desktop is not attached to it
   | 'credential-refused' // relay-hello 4401 / director 401: this device's relay credential was refused
   | 'unreachable' // 1006: the phone never reached the cell
+  // Mes fork layer: 4429 with an APIMes Studio subscription reason; the desktop's account decides.
+  | 'plan-required' // the desktop's APIMes account has no live Studio subscription
+  | 'daily-limit' // the account used up today's relay traffic
+  | 'phone-limit' // the account already has the most phones it may connect at once
 
 // Only the cell's close reason can name a sign-out; a close code never does.
 export type RelayHostReachabilityFromCloseCode = Exclude<RelayHostReachability, 'signed-out'>
@@ -16,11 +23,41 @@ export type RelayHostReachabilityFromCloseCode = Exclude<RelayHostReachability, 
 // Transport close: the socket errored or closed without a cell-issued code.
 const TRANSPORT_CLOSE_CODE = 1006
 
+// The subscription verdicts the relay names in its 4429 close reason.
+const RELAY_PLAN_VERDICTS: Readonly<Record<string, RelayHostReachabilityFromCloseCode>> = {
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED]: 'plan-required',
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT]: 'daily-limit',
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.TOO_MANY_PHONES]: 'phone-limit'
+}
+
+/** The subscription reason a 4429 close named, or '' for any other close. */
+export function relayPlanReasonOf(code: number, closeReason: string): string {
+  return code === MOBILE_RELAY_CLOSE_CODE.LIMIT_EXCEEDED &&
+    Object.hasOwn(RELAY_PLAN_VERDICTS, closeReason)
+    ? closeReason
+    : ''
+}
+
+/** True for the verdicts that only the desktop's APIMes Studio subscription can lift. */
+export function isRelayPlanVerdict(reachability: RelayHostReachability): boolean {
+  return (
+    reachability === 'plan-required' ||
+    reachability === 'daily-limit' ||
+    reachability === 'phone-limit'
+  )
+}
+
 export function relayHostReachabilityForCloseCode(
   code: number,
-  credentialRejected: boolean
+  credentialRejected: boolean,
+  closeReason = ''
 ): RelayHostReachabilityFromCloseCode {
   switch (code) {
+    case MOBILE_RELAY_CLOSE_CODE.LIMIT_EXCEEDED:
+      // Close reasons are free text; only exact known members count.
+      return Object.hasOwn(RELAY_PLAN_VERDICTS, closeReason)
+        ? RELAY_PLAN_VERDICTS[closeReason]!
+        : 'connecting'
     case MOBILE_RELAY_CLOSE_CODE.HOST_OFFLINE:
       return 'host-offline'
     case MOBILE_RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL:
