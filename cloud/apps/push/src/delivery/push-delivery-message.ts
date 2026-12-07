@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { PushNotification } from '@orca-cloud/push-contract/send-messages'
+import type { PushNotification } from '@apimes-cloud/push-contract/send-messages'
 
 export type PushOrcaData = {
   kind?: 'alert' | 'dismiss' | 'badge'

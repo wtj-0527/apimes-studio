@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EpochMsSchema } from '@orca-cloud/push-contract'
+import { EpochMsSchema } from '@apimes-cloud/push-contract'
 import { CONNECTOR_LIMITS } from './connector-limits.js'
 import {
   CONNECTOR_PLACE_SOURCES,

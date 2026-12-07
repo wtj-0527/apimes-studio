@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { PUSH_LIMITS } from '@orca-cloud/push-contract/push-limits'
+import { PUSH_LIMITS } from '@apimes-cloud/push-contract/push-limits'
 import type {
   ApnsEnvironment,
   PushDeviceSummary,
   PushPlatform
-} from '@orca-cloud/push-contract/device-registration-messages'
+} from '@apimes-cloud/push-contract/device-registration-messages'
 import type {
   CloudDatabase as PushDatabase,
   SqlRow
-} from '@orca-cloud/cloud-database/cloud-database'
+} from '@apimes-cloud/cloud-database/cloud-database'
 
 const DEVICE_CAP_LOCK_PREFIX = 'orca-push-device-cap:'
 

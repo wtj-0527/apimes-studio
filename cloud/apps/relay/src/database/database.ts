@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import { DatabaseSync } from 'node:sqlite'
 import pg from 'pg'
-import { RELAY_REGIONS } from '@orca-cloud/relay-contract/relay-regions'
+import { RELAY_REGIONS } from '@apimes-cloud/relay-contract/relay-regions'
 import {
   emptyPostgresPoolPressureCounts,
   isPostgresPoolConnectFailure,
@@ -10,7 +10,7 @@ import {
   type PostgresPoolLane,
   type PostgresPoolPressureCounts
 } from './postgres-pool-pressure.js'
-import { applyPostgresSchema } from '@orca-cloud/postgres-schema/apply-postgres-schema'
+import { applyPostgresSchema } from '@apimes-cloud/postgres-schema/apply-postgres-schema'
 import { POSTGRES_STATEMENT_STATS_MIGRATION } from './postgres-statement-stats.js'
 import { relaySqlitePath } from './relay-sqlite-file.js'
 import { reportPostgresQueryFailure } from './postgres-query-failure.js'

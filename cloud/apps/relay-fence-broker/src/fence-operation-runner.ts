@@ -88,7 +88,7 @@ async function runRelayFenceCommand(
     brokerServiceAccount: string
   ) => string[]
 ): Promise<void> {
-  const directory = await mkdtemp(join(tmpdir(), 'orca-relay-fence-operation-'))
+  const directory = await mkdtemp(join(tmpdir(), 'apimes-relay-fence-operation-'))
   const topologyFile = join(directory, 'topology.json')
   try {
     await run('terraform', [

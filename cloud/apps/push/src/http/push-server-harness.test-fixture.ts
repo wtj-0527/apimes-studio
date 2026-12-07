@@ -10,7 +10,7 @@ import {
   type PushHostKeypair
 } from '../host-auth/host-challenge-answering.test-fixture.js'
 import { openInMemoryPushDatabase } from '../database/push-database.js'
-import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/cloud-database'
+import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database/cloud-database'
 import { createPushServer } from '../push-server.js'
 
 export const GATEWAY_ORIGIN = 'https://push.onorca.dev'

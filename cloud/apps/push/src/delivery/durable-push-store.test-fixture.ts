@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
-import type { PushNotification } from '@orca-cloud/push-contract/send-messages'
+import type { PushNotification } from '@apimes-cloud/push-contract/send-messages'
 import { openInMemoryPushDatabase, openPushDatabase } from '../database/push-database.js'
-import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/cloud-database'
+import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database/cloud-database'
 import { DurablePushStore } from './durable-push-store.js'
 
 export const durablePushTestDatabaseUrl =
