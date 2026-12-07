@@ -36,12 +36,21 @@ const readinessGraceSchema = (defaultMs: number) =>
     z.coerce.number().int().min(0).max(RELAY_MAX_READINESS_GRACE_MS).default(defaultMs)
   )
 
+export const RELAY_DEFAULT_AUTH_AUDIENCE = 'apimes-studio-relay'
+
 const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8080),
   APIMES_STUDIO_RELAY_PUBLIC_URL: z.string().url(),
   APIMES_STUDIO_RELAY_CELL_URL: z.string().url(),
   APIMES_STUDIO_RELAY_AUTH_ISSUER: z.string().url(),
-  APIMES_STUDIO_RELAY_AUTH_AUDIENCE: z.literal('orca-relay').default('orca-relay'),
+  // Audience(s) the relay accepts on host-control tokens: the APIMes backend
+  // signs aud "apimes-studio-relay". Comma-separated so a rename can roll out
+  // without a window where the backend and the relay disagree.
+  APIMES_STUDIO_RELAY_AUTH_AUDIENCE: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{0,63}(,[a-z0-9][a-z0-9.-]{0,63}){0,3}$/)
+    .default(RELAY_DEFAULT_AUTH_AUDIENCE)
+    .transform((value) => value.split(',')),
   APIMES_STUDIO_RELAY_JWKS_URL: z.string().url(),
   APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: z.string().min(32),
   APIMES_STUDIO_RELAY_ROLE: z.enum(['combined', 'director', 'cell']).default('combined'),
@@ -222,7 +231,7 @@ export type RelayConfig = {
   publicUrl: string
   cellUrl: string
   authIssuer: string
-  authAudience: 'orca-relay'
+  authAudience: string[]
   jwksUrl: string
   assignmentSigningKey: Uint8Array
   role: 'combined' | 'director' | 'cell'
