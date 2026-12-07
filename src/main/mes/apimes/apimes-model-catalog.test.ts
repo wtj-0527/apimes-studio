@@ -324,6 +324,17 @@ describe('withApimesModels', () => {
     expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual([])
   })
 
+  it('lists nothing for an agent whose own login is missing though its listing named models', async () => {
+    const read = vi.fn(async (_params: { agent: string }) => claudeListing())
+    const wrapped = withApimesModels(
+      { read, prepareSaved: read },
+      { current: async () => null, signedIn: () => false },
+      async (agent) => agent === 'grok'
+    )
+    expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
+    expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual(['opus', 'haiku'])
+  })
+
   it('is the upstream service in upstream mode', () => {
     setMesUpstreamTestMode(true)
     const service = { read: vi.fn(async () => claudeListing()), prepareSaved: vi.fn() }

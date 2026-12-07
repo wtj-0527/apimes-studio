@@ -18,6 +18,8 @@ import type { AgentModelCatalogService } from '../../native-chat/agent-model-cat
 import { getAgentSessionOptionCatalog } from '../../../shared/agent-session/options/agent-session-option-catalog'
 import { agentPickerModelFromCatalogModel } from '../../../shared/agent-launch/picker/agent-launch-picker-catalog'
 
+import { ownLoginMissing } from './apimes-own-sign-in'
+
 const MODELS_PATH = '/v1/models'
 /** The list changes when the plan changes; a picker opened within this window reuses it. */
 const FRESH_MS = 10 * 60_000
@@ -261,16 +263,21 @@ export function withApimesModelRows(
  */
 export function withOwnSignInOnly(
   result: AgentSessionModelCatalogResult,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  /** The agent's own login is known to be missing even though its listing named models. */
+  loginMissing = false
 ): AgentSessionModelCatalogResult {
-  return result.origin !== 'unknown' && !result.unavailable ? result : withModels(result, [], now)
+  return result.origin !== 'unknown' && !result.unavailable && !loginMissing
+    ? result
+    : withModels(result, [], now)
 }
 
 /** The catalog service: APIMes's models for the agents it routes once signed in, else each
  *  agent's own models where its own login lists them. */
 export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read' | 'prepareSaved'>>(
   service: S,
-  list: ApimesModelList
+  list: ApimesModelList,
+  loginMissing: (agent: string) => Promise<boolean> = ownLoginMissing
 ): S {
   if (!isMesForkActive()) {
     return service
@@ -284,7 +291,7 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
       ? result
       : list.signedIn()
         ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
-        : withOwnSignInOnly(result)
+        : withOwnSignInOnly(result, Date.now, await loginMissing(params.agent))
   return {
     ...service,
     read: async (params) => extend(params, await service.read(params)),

@@ -1,6 +1,9 @@
 import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
+import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import { apimesAgentWiring } from '../../../../../shared/mes/apimes/apimes-agent-wiring'
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import type { NativeChatSignIn } from './native-chat-host-setup'
 
 /** Replaces the default Sign in label and tooltip (Mes: Sign in to APIMes). */
@@ -9,13 +12,12 @@ export type MesChatSignInCopy = {
   description?: string
 }
 
-// Mes: Claude Code and Codex run on the user's APIMes key, never their own logins, so their
-// Sign in opens the APIMes section instead of `claude auth login` / `codex login`.
+/** Mes: Sign in to APIMes for the agents APIMes routes (apimes-agent-wiring.ts); null elsewhere. */
 export function useMesApimesChatSignIn(agent: string): NativeChatSignIn | null {
   const t = useTranslate()
   return useMemo(
     () =>
-      agent === 'claude' || agent === 'codex'
+      isMesForkActive() && apimesAgentWiring(agent) !== null
         ? {
             signingIn: false,
             signIn: openApimesSignInSettings,
@@ -28,4 +30,34 @@ export function useMesApimesChatSignIn(agent: string): NativeChatSignIn | null {
         : null,
     [agent, t]
   )
+}
+
+/**
+ * Mes: a chat that is not signed in offers both ways in, side by side: the agent's own login
+ * ("Sign in to Claude Code") and, for the agents APIMes routes, Sign in to APIMes. Without the
+ * agent's own login on this host, APIMes is the only button.
+ */
+export function useMesChatSignIns(
+  agent: string,
+  agentSignIn: NativeChatSignIn | null
+): { signIn: NativeChatSignIn | null; secondarySignIn: NativeChatSignIn | null } {
+  const t = useTranslate()
+  const apimes = useMesApimesChatSignIn(agent)
+  return useMemo(() => {
+    if (!apimes) {
+      return { signIn: agentSignIn, secondarySignIn: null }
+    }
+    if (!agentSignIn) {
+      return { signIn: apimes, secondarySignIn: null }
+    }
+    const own: NativeChatSignIn = {
+      ...agentSignIn,
+      label:
+        agentSignIn.label ??
+        t('mes.modelPicker.signInAgent', 'Sign in to {{agent}}', {
+          agent: structuredAgentLabel(agent)
+        })
+    }
+    return { signIn: own, secondarySignIn: apimes }
+  }, [agent, agentSignIn, apimes, t])
 }

@@ -1,4 +1,5 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setMesUpstreamTestMode } from '../../../../../../shared/branding/mes-fork-mode'
 import { agentSessionInstallCommand } from '../../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 import {
@@ -7,10 +8,14 @@ import {
 } from '@/lib/agent-session/launch/structured-agent-session-launch-failure'
 import { structuredSessionNotices } from './native-chat-structured-session-notices'
 
+beforeEach(() => setMesUpstreamTestMode(false))
+afterEach(() => setMesUpstreamTestMode(true))
+
 it('installs Pi from its npm package, so the menus offer Install instead of a grey row', () => {
-  expect(agentSessionInstallCommand('pi', 'linux')).toBe(
-    'npm install -g @earendil-works/pi-coding-agent'
-  )
+  const line = agentSessionInstallCommand('pi', 'linux')
+  // Node.js comes first where npm is missing (mes-npm-install.ts).
+  expect(line).toContain('nvm install --lts')
+  expect(line?.endsWith("&& npm install -g @earendil-works/pi-coding-agent'")).toBe(true)
 })
 
 it("offers Install when the host can't run the agent's chat", () => {

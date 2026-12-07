@@ -118,9 +118,36 @@ describe('Qwen settings.json', () => {
         envKey: 'MES_APIMES_KEY'
       }
     ])
+    // Nothing was selected, so Qwen starts on APIMes's first model instead of its provider picker.
+    expect(settings.security).toEqual({ auth: { selectedType: 'anthropic' } })
+    expect(settings.model).toEqual({ name: 'claude-opus-5-5', baseUrl: 'https://apimes.example' })
     await removeQwenApimesModels(path)
     const left = parseJsonc(await readFile(path, 'utf8'))
     expect(left.modelProviders).toEqual({ openai: [mine] })
+    expect(left.security).toBeUndefined()
+    expect(left.model).toBeUndefined()
+  })
+
+  it('keeps a selection the user made, and replaces its own once the plan drops the model', async () => {
+    const path = join(dir, 'settings.json')
+    const own = {
+      security: { auth: { selectedType: 'qwen-oauth' } },
+      model: { name: 'coder-model' }
+    }
+    await writeFile(path, JSON.stringify(own))
+    await writeQwenApimesModels(BASE, MODELS, path)
+    let settings = parseJsonc(await readFile(path, 'utf8'))
+    expect(settings.security).toEqual(own.security)
+    expect(settings.model).toEqual(own.model)
+    await removeQwenApimesModels(path)
+    expect(parseJsonc(await readFile(path, 'utf8'))).toEqual(own)
+
+    await writeFile(path, '{}')
+    await writeQwenApimesModels(BASE, MODELS, path)
+    await writeQwenApimesModels(BASE, MODELS.slice(1), path)
+    settings = parseJsonc(await readFile(path, 'utf8'))
+    expect(settings.security).toEqual({ auth: { selectedType: 'openai' } })
+    expect(settings.model).toEqual({ name: 'gpt-5.6-sol', baseUrl: 'https://apimes.example/v1' })
   })
 
   it('leaves no modelProviders behind when APIMes added them all', async () => {
