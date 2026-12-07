@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BundledSkillOpOutcome } from './bundled-skill-plan'
 import { summarizeBundledSkillOutcomes } from './bundled-skill-summary'
 
-const shared = '/fixture-home/.agents/skills/orca-cli'
-const agent = '/fixture-home/.claude/skills/orca-cli'
+const shared = '/fixture-home/.agents/skills/apimes-studio-cli'
+const agent = '/fixture-home/.claude/skills/apimes-studio-cli'
 const backup = '/fixture-home/.agents/.apimes-studio-skill-backups/orca-cli-backup'
 const replaced: BundledSkillOpOutcome = { path: shared, kind: 'replace', status: 'done' }
 const linked: BundledSkillOpOutcome = { path: agent, kind: 'link', status: 'done' }
@@ -12,7 +12,7 @@ const restored: BundledSkillOpOutcome = { path: shared, kind: 'restore', status:
 function summarize(...ops: BundledSkillOpOutcome[]) {
   return summarizeBundledSkillOutcomes({
     scope: 'global',
-    skills: [{ name: 'orca-cli', status: 'ran', ops }]
+    skills: [{ name: 'apimes-studio-cli', status: 'ran', ops }]
   })
 }
 
@@ -38,12 +38,16 @@ describe('summarizeBundledSkillOutcomes changedCount', () => {
       summarizeBundledSkillOutcomes({
         scope: 'global',
         skills: [
-          { name: 'orca-cli', status: 'ran', ops: [replaced, linked] },
+          { name: 'apimes-studio-cli', status: 'ran', ops: [replaced, linked] },
           {
-            name: 'orca-linear',
+            name: 'apimes-studio-linear',
             status: 'ran',
             ops: [
-              { path: '/fixture-home/.agents/skills/orca-linear', kind: 'link', status: 'done' }
+              {
+                path: '/fixture-home/.agents/skills/apimes-studio-linear',
+                kind: 'link',
+                status: 'done'
+              }
             ]
           }
         ]
@@ -105,7 +109,7 @@ describe('summarizeBundledSkillOutcomes changedCount', () => {
     expect(
       summarizeBundledSkillOutcomes({
         scope: 'global',
-        skills: [{ name: 'orca-cli', status, ops: [] }]
+        skills: [{ name: 'apimes-studio-cli', status, ops: [] }]
       })
     ).toMatchObject({
       changedCount: 0,

@@ -61,17 +61,26 @@ try {
   ] = await Promise.all([
     run(['--help']),
     run(['skills', 'list', '--json']),
-    run(['skills', 'get', 'orca-cli']),
-    run(['skills', 'get', 'orca-computer-use']),
+    run(['skills', 'get', 'apimes-studio-cli']),
+    run(['skills', 'get', 'apimes-studio-computer-use']),
     run(['skills', 'get', 'computer-use']),
-    run(['skills', 'install', '--skill', 'orca-cli', '--agent', 'codex', '--dry-run', '--json']),
-    run(['skills', 'update', '--skill', 'orca-cli', '--dry-run', '--json'])
+    run([
+      'skills',
+      'install',
+      '--skill',
+      'apimes-studio-cli',
+      '--agent',
+      'codex',
+      '--dry-run',
+      '--json'
+    ]),
+    run(['skills', 'update', '--skill', 'apimes-studio-cli', '--dry-run', '--json'])
   ])
   const list = JSON.parse(listResult.stdout)
-  assert(list.topics.some((topic) => topic.name === 'orca-cli'))
-  assert.match(orcaCliResult.stdout, /name: orca-cli/)
-  assert.match(orcaComputerUseResult.stdout, /name: orca-computer-use/)
-  assert.match(computerUseResult.stdout, /name: orca-computer-use/)
+  assert(list.topics.some((topic) => topic.name === 'apimes-studio-cli'))
+  assert.match(orcaCliResult.stdout, /name: apimes-studio-cli/)
+  assert.match(orcaComputerUseResult.stdout, /name: apimes-studio-computer-use/)
+  assert.match(computerUseResult.stdout, /name: apimes-studio-computer-use/)
   const install = JSON.parse(installResult.stdout)
   const update = JSON.parse(updateResult.stdout)
   assert.equal(install.executed, false)

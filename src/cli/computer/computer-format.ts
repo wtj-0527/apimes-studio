@@ -94,7 +94,7 @@ export function prepareComputerCliJsonResult<TResult>(
 
 const COMPUTER_SCREENSHOT_TEMP_DIR = {
   envVar: 'APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR',
-  dirName: 'orca-computer-use'
+  dirName: 'apimes-studio-computer-use'
 }
 
 export function formatListApps(result: ComputerListAppsResult): string {

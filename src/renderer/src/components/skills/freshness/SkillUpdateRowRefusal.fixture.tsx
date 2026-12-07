@@ -59,7 +59,12 @@ const linked = (name: string): BundledSkillOpOutcome => ({
   status: 'done'
 })
 
-const NARROW_ROWS: ReadonlySet<string> = new Set(['orca-cli', 'electron', 'orca-review', LONG])
+const NARROW_ROWS: ReadonlySet<string> = new Set([
+  'apimes-studio-cli',
+  'electron',
+  'orca-review',
+  LONG
+])
 
 function Rows({
   backup,
@@ -71,10 +76,16 @@ function Rows({
   const show = (name: string): boolean => !only || only.has(name)
   return (
     <div className="bg-background px-4">
-      {show('orca-cli') &&
+      {show('apimes-studio-cli') &&
         row(
-          'orca-cli',
-          [refused('orca-cli', 'in-place', '/Volumes/Work/project/.agents/skills/orca-cli')],
+          'apimes-studio-cli',
+          [
+            refused(
+              'apimes-studio-cli',
+              'in-place',
+              '/Volumes/Work/project/.agents/skills/apimes-studio-cli'
+            )
+          ],
           backup
         )}
       {show('orchestration') &&
@@ -86,20 +97,20 @@ function Rows({
           ],
           backup
         )}
-      {show('orca-linear') &&
+      {show('apimes-studio-linear') &&
         row(
-          'orca-linear',
+          'apimes-studio-linear',
           [
             refused(
-              'orca-linear',
+              'apimes-studio-linear',
               'leftover',
-              `${SKILLS}/.orca-linear.apimes-studio-old-3f2a9c1e`,
+              `${SKILLS}/.apimes-studio-linear.apimes-studio-old-3f2a9c1e`,
               {
                 kind: 'keep',
                 currentConfirmed: true
               }
             ),
-            linked('orca-linear')
+            linked('apimes-studio-linear')
           ],
           backup
         )}

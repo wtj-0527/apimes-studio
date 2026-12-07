@@ -29,7 +29,7 @@ export function buildEnvironmentSetupAgentPrompt(args: {
       : applyMesBrand('`orca vm recipe doctor <recipe-id> --json`')
   const lines = [
     applyMesBrand(
-      'Use the orca-per-workspace-env skill to make this repo run in a per-workspace environment. If the skill is not installed, load it with `orca skills get orca-per-workspace-env`.'
+      'Use the apimes-studio-per-workspace-env skill to make this repo run in a per-workspace environment. If the skill is not installed, load it with `orca skills get apimes-studio-per-workspace-env`.'
     ),
     '',
     'Goal: write or repair `environmentRecipes` and `scripts.setup` in orca.yaml, plus any scripts they call.',

@@ -23,7 +23,7 @@ const getFeatureTipCopyById = createLocalizedCatalog(
       ),
       ctaLabel: translate('featureTips.sessionSearch.cta', 'Enable session search')
     },
-    'orca-cli': {
+    'apimes-studio-cli': {
       title: translate('featureTips.orcaCli.title', 'Let agents drive Orca with the Orca CLI'),
       description: translate(
         'featureTips.orcaCli.description',
