@@ -9,7 +9,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>APIMes Studio 下载</title>
-    <meta name="description" content="Download APIMes Studio for Windows, macOS, Linux and Android." />
+    <meta
+      name="description"
+      content="Download APIMes Studio for Windows, macOS, Linux and Android."
+    />
     <link rel="icon" href="/apimes-studio.webp" type="image/webp" />
     <style>
       :root {
@@ -35,37 +38,122 @@
           --soft: #1e1b4b;
         }
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
         background: var(--bg);
         color: var(--text);
       }
-      main { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
-      header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
-      header img { width: 64px; height: 64px; border-radius: 16px; }
-      h1 { font-size: 28px; margin: 0; }
-      .lead { color: var(--muted); margin: 0 0 32px; }
-      section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
-      h2 { font-size: 18px; margin: 0 0 4px; }
-      .meta { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-      a.dl {
-        display: block; text-decoration: none; color: var(--text);
-        border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 48px 20px 64px;
       }
-      a.dl:hover { border-color: var(--accent); }
-      a.dl.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-      a.dl strong { display: block; font-size: 15px; }
-      a.dl span { font-size: 12px; opacity: 0.8; }
-      .note { background: var(--soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-top: 16px; }
-      .note p { margin: 4px 0; }
-      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
-      details { margin-top: 12px; font-size: 13px; color: var(--muted); }
-      .empty { color: var(--muted); }
-      footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 32px; }
-      footer a { color: inherit; }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      header img {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0;
+      }
+      .lead {
+        color: var(--muted);
+        margin: 0 0 32px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 4px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0 0 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 12px;
+      }
+      a.dl {
+        display: block;
+        text-decoration: none;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      a.dl:hover {
+        border-color: var(--accent);
+      }
+      a.dl.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      a.dl strong {
+        display: block;
+        font-size: 15px;
+      }
+      a.dl span {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .note {
+        background: var(--soft);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13px;
+        margin-top: 16px;
+      }
+      .note p {
+        margin: 4px 0;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        word-break: break-all;
+      }
+      details {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .empty {
+        color: var(--muted);
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        margin-top: 32px;
+      }
+      footer a {
+        color: inherit;
+      }
     </style>
   </head>
   <body>
@@ -128,7 +216,10 @@
           version: ['版本', 'Version'],
           published: ['发布于', 'Published'],
           preview: ['预览版（每次代码合并自动构建）', 'Preview (built on every merge)'],
-          previewOnly: ['暂无正式版，以下为最新预览版。', 'No release yet; this is the newest preview build.'],
+          previewOnly: [
+            '暂无正式版，以下为最新预览版。',
+            'No release yet; this is the newest preview build.'
+          ],
           nightlyLink: ['最新预览版', 'Newest preview build'],
           none: ['暂时没有可下载的版本。', 'Nothing to download yet.'],
           recommended: ['推荐', 'Recommended'],
@@ -159,7 +250,12 @@
 
         const FILES = [
           ['apimes-studio-windows-x64-setup.exe', 'Windows 10 / 11', 'x64', 'windows'],
-          ['apimes-studio-macos-arm64.dmg', 'macOS', zh ? 'Apple 芯片（M 系列）' : 'Apple Silicon', 'mac'],
+          [
+            'apimes-studio-macos-arm64.dmg',
+            'macOS',
+            zh ? 'Apple 芯片（M 系列）' : 'Apple Silicon',
+            'mac'
+          ],
           ['apimes-studio-macos-x64.dmg', 'macOS', 'Intel', 'mac-intel'],
           ['apimes-studio-linux-x86_64.AppImage', 'Linux', 'AppImage', 'linux'],
           ['apimes-studio-linux-amd64.deb', 'Debian / Ubuntu', 'deb', 'linux-deb']
@@ -274,7 +370,9 @@
             list.appendChild(el('p', {}, ['SHA-256: ', el('code', {}, [android.sha256])]))
           }
           if (android.certSha256) {
-            list.appendChild(el('p', {}, [`${t('signer')}: `, el('code', {}, [android.certSha256])]))
+            list.appendChild(
+              el('p', {}, [`${t('signer')}: `, el('code', {}, [android.certSha256])])
+            )
           }
           document.getElementById('android-sums').hidden = list.childNodes.length === 0
         }
