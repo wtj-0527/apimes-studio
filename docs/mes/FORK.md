@@ -164,4 +164,4 @@ The repository is private, so GitHub-hosted minutes are billed. Linux jobs run o
 - Remote Actions cache steps run only on GitHub-hosted runners (`runner.environment == 'github-hosted'`): nasw reaches GitHub storage slowly, and its pnpm store and work directories persist locally.
 - Unit tests run with `--maxWorkers=4` (four Studio runners share nasw with APIMes).
 
-Unset the variable to go back to hosted runners. Upstream workflows that only test Orca's own infrastructure (benchmarks, scheduled compatibility runs, Windows/macOS-only E2E) are disabled in the repository's Actions settings rather than edited.
+The switch was made on 2026-12-07: the repository is private, the four `apimes-studio` runners run on nasw (lazycat-runner 1.11.0) and the variable is set. Unset the variable to go back to hosted runners. Upstream workflows that only test Orca's own infrastructure (benchmarks, scheduled compatibility runs, Windows/macOS-only E2E) are disabled in the repository's Actions settings rather than edited (29 on 2026-12-07, every one triggered by push, pull_request, schedule, release or issues outside the list above; `gh workflow enable <file>` restores one).
