@@ -29,7 +29,19 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   // `orcad` and `orca-*` file names are left alone.
   [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
   [/`orca(?:-ide)?`/g, '`apimes`'],
-  [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2']
+  [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2'],
+  // Share-link examples (skill-share-link.ts): APIMes hosts the share pages.
+  [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/']
+]
+
+// The cloud account is the APIMes account (mes-cloud.ts): "Orca account", "Orca Cloud", "Sign in to
+// Orca" and their Chinese forms name APIMes, not the app. Applied before the product name.
+const UPSTREAM_ACCOUNT_NAMES: readonly [RegExp, string][] = [
+  [/\bOrca Cloud\b/g, 'APIMes'],
+  [/\bOrca (account|Account)\b/g, 'APIMes $1'],
+  [/\b(Sign in|sign in|Reconnect|reconnect) to Orca\b/g, '$1 to APIMes'],
+  [/Orca ?(账户|帐户|账号)/g, 'APIMes 账户'],
+  [/登录 ?Orca(?=$|[\s，。,.！!、])/g, '登录 APIMes']
 ]
 
 export function applyMesBrand(text: string): string {
@@ -38,7 +50,10 @@ export function applyMesBrand(text: string): string {
   }
   return UPSTREAM_HOME_DIRS.reduce(
     (copy, [pattern, name]) => copy.replace(pattern, name),
-    text.replace(UPSTREAM_BRAND, MES_PRODUCT_NAME)
+    UPSTREAM_ACCOUNT_NAMES.reduce(
+      (copy, [pattern, name]) => copy.replace(pattern, name),
+      text
+    ).replace(UPSTREAM_BRAND, MES_PRODUCT_NAME)
   )
 }
 

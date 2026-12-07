@@ -738,6 +738,7 @@
 1 src/main/media/local-preview-grant-file.ts
 1 src/main/media/media-preview-protocol.ts
 1 src/main/memory/hydrate-local-pty-registry.ts
+3 src/main/mes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts
 13 src/main/mimo/hook-service.ts
 1 src/main/muse-usage/muse-usage-provider.ts
 1 src/main/muse-usage/store.ts
@@ -820,7 +821,7 @@
 21 src/main/orca-profiles/cloud-session/profile-cloud-session-owner.ts
 6 src/main/orca-profiles/cloud-session/profile-cloud-session-refresh.ts
 6 src/main/orca-profiles/cloud-session/profile-cloud-session-store.ts
-10 src/main/orca-profiles/orca-account-service.ts # +1 openConsole, +2 accountDeletionPreview/Start: click-time actions read the profile index once
+11 src/main/orca-profiles/orca-account-service.ts # +1 openConsole, +2 accountDeletionPreview/Start: click-time actions read the profile index once; +1 signInWithApimesKey: once per APIMes sign-in, like signInWithCode
 1 src/main/orca-profiles/profile-account-user-id.ts
 21 src/main/orca-profiles/profile-index-store.ts # writeRollingFileBackup replaces copyFileSync (main-sync-fs 12 -> 11)
 1 src/main/orca-profiles/profile-storage-paths.ts

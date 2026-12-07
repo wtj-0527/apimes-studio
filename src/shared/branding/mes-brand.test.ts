@@ -52,6 +52,35 @@ describe('folder names and links in copy', () => {
     expect(applyMesBrand('the orca-cli skill')).toBe('the apimes-studio-cli skill')
     expect(applyMesBrand('orca-plugin.json')).toBe('orca-plugin.json')
   })
+
+  it('names the cloud account as the APIMes account', () => {
+    expect(applyMesBrand('Sign in to Orca')).toBe('Sign in to APIMes')
+    expect(applyMesBrand('Sign in to Orca again to load artifacts.')).toBe(
+      'Sign in to APIMes again to load artifacts.'
+    )
+    expect(applyMesBrand('Reconnect your Orca account before sharing.')).toBe(
+      'Reconnect your APIMes account before sharing.'
+    )
+    expect(applyMesBrand('Orca Account')).toBe('APIMes Account')
+    expect(applyMesBrand('Sign in to Orca Cloud to connect Slack.')).toBe(
+      'Sign in to APIMes to connect Slack.'
+    )
+    expect(applyMesBrand('登录 Orca')).toBe('登录 APIMes')
+    expect(applyMesBrand('请重新登录 Orca 账户后再分享')).toBe('请重新登录 APIMes 账户后再分享')
+    expect(applyMesBrand('使用你的 Orca 帐户上传产物')).toBe('使用你的 APIMes 账户上传产物')
+    expect(applyMesBrand('重新登录 Orca 以加载产物')).toBe('重新登录 APIMes 以加载产物')
+    // The app itself keeps its name.
+    expect(applyMesBrand('Open Orca')).toBe('Open APIMes Studio')
+  })
+
+  it('shows APIMes share links in examples', () => {
+    expect(applyMesBrand('https://app.orca.dev/skills/share/…')).toBe(
+      'https://share.apimes.com/skills/share/…'
+    )
+    expect(applyMesBrand('https://app.orca.dev/bots/share/…')).toBe(
+      'https://share.apimes.com/bots/share/…'
+    )
+  })
 })
 
 describe('Mes brand post-processor', () => {

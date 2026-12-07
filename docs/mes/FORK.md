@@ -50,16 +50,19 @@ The workflow builds on every push to main (rolling `apimes-nightly` prerelease),
 
 ## Hosted services (`src/shared/branding/mes-cloud.ts`)
 
-Upstream packaged builds fall back to Orca's hosted services. In Mes every fallback reads from `MES_CLOUD`, and `null` means the feature is off. This is the same state as an upstream build where the service is not configured.
+Upstream packaged builds fall back to Orca's hosted services. In Mes every fallback reads from `MES_CLOUD`. A value means the APIMes-hosted replacement; `null` means the feature is off, the same state as an upstream build where the service is not configured.
 
-| Service                                                      | Upstream default                       | Mes with `null`                                                                                                               |
-| ------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`, `relay.onorca.dev` | "not configured"; sign-in, connectors and the relay stay off; Settings hides the account section (`mesCloudAccountAvailable`) |
-| Phone push                                                   | `push.onorca.dev`                      | push service is not started                                                                                                   |
-| Bot, skill and artifact sharing                              | `share.onorca.dev`                     | sharing reports "not available in this Mes build"                                                                             |
-| Feedback and crash reports                                   | `orca.dev/v1/feedback`                 | submit returns "not available"; nothing is sent; Help hides Send Feedback                                                     |
-| Auto-update                                                  | `github.com/stablyai/orca/releases`    | behaves like an unpackaged build: no checks, "not available"                                                                  |
-| What's new and update nudges                                 | `orca.dev/whats-new`                   | not fetched                                                                                                                   |
+| Service                                                      | Upstream default                    | Mes                                                                                                                                                                                               |
+| ------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account sign-in (also gates connectors and the mobile relay) | `login.onorca.dev`                  | `https://cloud.apimes.com`, client `apimes-studio`: the APIMes account. Served by the APIMes backend module `tokenplan/studiocloud`; the origin maps `/v1/...` onto `/api/v1/studio-cloud/v1/...` |
+| Phone relay                                                  | `relay.onorca.dev`                  | `https://relay.apimes.com`: `cloud/apps/relay` self-hosted. Its tokens are ES256 JWTs the APIMes backend signs                                                                                    |
+| Phone push                                                   | `push.onorca.dev`                   | `null`: push service is not started                                                                                                                                                               |
+| Bot, skill and artifact sharing                              | `share.onorca.dev`                  | `https://share.apimes.com`. Share links are `https://share.apimes.com/skills/share/<id>` (`skill-share-link.ts`); the artifact API host must be under `apimes.com` (`artifact-cloud-config.ts`)   |
+| Feedback and crash reports                                   | `orca.dev/v1/feedback`              | `null`: submit returns "not available"; nothing is sent; Help hides Send Feedback                                                                                                                 |
+| Auto-update                                                  | `github.com/stablyai/orca/releases` | `null`: behaves like an unpackaged build, with no checks and "not available"                                                                                                                      |
+| What's new and update nudges                                 | `orca.dev/whats-new`                | `null`: not fetched                                                                                                                                                                               |
+
+One APIMes sign-in covers the cloud account. When Settings > AI provider accounts > APIMes signs in, `main/mes/apimes/apimes-cloud-account.ts` opens the cloud session with this device's APIMes key (`POST /v1/desktop/auth/key-session`) and commits it like a browser sign-in. Existing sign-ins catch up on the next status read. Signing out of APIMes signs the cloud account out. The account section's own browser sign-in (`/studio/authorize` on APIMes) still works.
 
 Release publishing targets `wtj-0527/apimes-studio`.
 

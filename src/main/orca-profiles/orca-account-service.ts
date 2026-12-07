@@ -31,6 +31,7 @@ import type {
 } from '../../shared/orca-cloud-console'
 import type { OrcaCloudAuthConfig } from './cloud-auth/profile-cloud-auth-config'
 import { signInCurrentOrcaProfileWithCode } from './cloud-auth/profile-cloud-code-sign-in'
+import { signInCurrentOrcaProfileWithApimesKey } from '../mes/apimes/apimes-cloud-sign-in'
 import type { OrcaCloudAuthorizationCode } from './cloud-auth/profile-cloud-pkce'
 import type {
   CloudAccountTransition,
@@ -137,6 +138,24 @@ export class OrcaAccountService {
       ...guards,
       mayCommit: this.mayCommit
     })
+    if (result.status === 'connected') {
+      this.hooks.onAuthMutation?.()
+      this.hooks.onSignedIn?.()
+    }
+    return result
+  }
+
+  /** Mes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in). */
+  async signInWithApimesKey(
+    config: OrcaCloudAuthConfig,
+    apimesKey: string
+  ): Promise<ConnectCurrentOrcaProfileResult> {
+    const result = await signInCurrentOrcaProfileWithApimesKey(
+      this.userDataPath(),
+      config,
+      apimesKey,
+      { mayCommit: this.mayCommit }
+    )
     if (result.status === 'connected') {
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
