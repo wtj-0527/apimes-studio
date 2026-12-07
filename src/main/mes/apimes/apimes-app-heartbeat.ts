@@ -1,0 +1,113 @@
+// Mes fork layer: tells APIMes the app is running (admin page 「Studio App」: online devices,
+// active installs and users, active time). One small POST every few minutes while the app runs:
+// the install's random id (settings.telemetry.installId), app version, platform, arch and OS
+// name, and the APIMes device key when signed in, so the beat belongs to that account. Nothing
+// about projects, chats or the machine. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
+// and in development builds.
+
+export const HEARTBEAT_PATH = '/api/v1/studio-cloud/v1/app/heartbeat'
+/** Used until the server names its own interval (every answer carries next_beat_seconds). */
+export const DEFAULT_BEAT_MS = 5 * 60_000
+const MIN_BEAT_MS = 60_000
+const MAX_BEAT_MS = 60 * 60_000
+/** After a failure the next try waits twice as long, from the beat interval up to this. */
+const MAX_BACKOFF_MS = 30 * 60_000
+const RATE_LIMITED_MS = 60 * 60_000
+
+export type HeartbeatInfo = {
+  app_version: string
+  platform: string
+  arch: string
+  os_version: string
+}
+
+export type HeartbeatAnswer = { status: number; body: unknown }
+
+export type HeartbeatDeps = {
+  installId: () => string | null | undefined
+  apimesKey: () => string | null
+  baseUrl: () => string
+  info: () => Promise<HeartbeatInfo>
+  post: (url: string, body: string, headers: Record<string, string>) => Promise<HeartbeatAnswer>
+  schedule: (run: () => void, ms: number) => () => void
+}
+
+const TRUTHY = new Set(['1', 'true', 'yes'])
+
+/** True when the user or the build asks for no heartbeat. */
+export function heartbeatDisabled(
+  env: Readonly<Record<string, string | undefined>>,
+  packaged: boolean
+): boolean {
+  const on = (name: string) => TRUTHY.has((env[name] ?? '').trim().toLowerCase())
+  return !packaged || on('DO_NOT_TRACK') || on('APIMES_STUDIO_NO_HEARTBEAT')
+}
+
+/** The server's next interval, clamped; the default when it named none. */
+export function nextBeatMs(body: unknown): number {
+  const seconds =
+    typeof body === 'object' && body !== null && 'next_beat_seconds' in body
+      ? Number(body.next_beat_seconds)
+      : Number.NaN
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return DEFAULT_BEAT_MS
+  }
+  return Math.min(MAX_BEAT_MS, Math.max(MIN_BEAT_MS, Math.round(seconds * 1000)))
+}
+
+/** Starts beating now and returns a stop function. Never throws; failures back off. */
+export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
+  let stopped = false
+  let cancel: (() => void) | null = null
+  let interval = DEFAULT_BEAT_MS
+  let backoff = 0
+
+  const next = (ms: number): void => {
+    if (!stopped) {
+      cancel = deps.schedule(() => void beat(), ms)
+    }
+  }
+
+  const beat = async (): Promise<void> => {
+    cancel = null
+    const installId = deps.installId()
+    if (stopped || !installId) {
+      return
+    }
+    try {
+      const body = JSON.stringify({ install_id: installId, ...(await deps.info()) })
+      const headers: Record<string, string> = { 'content-type': 'application/json' }
+      const key = deps.apimesKey()
+      if (key) {
+        headers.authorization = `Bearer ${key}`
+      }
+      const answer = await deps.post(`${deps.baseUrl()}${HEARTBEAT_PATH}`, body, headers)
+      if (answer.status >= 200 && answer.status < 300) {
+        interval = nextBeatMs(answer.body)
+        backoff = 0
+        next(interval)
+        return
+      }
+      if (answer.status === 429) {
+        next(RATE_LIMITED_MS)
+        return
+      }
+      // 400 means this build sends something the server refuses: stop rather than retry forever.
+      if (answer.status === 400) {
+        stopped = true
+        return
+      }
+    } catch {
+      // Offline or APIMes unreachable: try again later.
+    }
+    backoff = Math.min(MAX_BACKOFF_MS, backoff ? backoff * 2 : interval)
+    next(backoff)
+  }
+
+  void beat()
+  return () => {
+    stopped = true
+    cancel?.()
+    cancel = null
+  }
+}
