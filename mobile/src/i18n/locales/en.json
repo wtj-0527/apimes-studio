@@ -38,9 +38,6 @@
     "aboutScreen": {
       "title": "About",
       "tagline": "Open-source agent IDE for 100x builders",
-      "website": "Orca website",
-      "sourceCode": "Orca source code",
-      "socialProfile": "Orca on X",
       "openLinkFailed": "Could not open the link. Try again."
     },
     "appUpdateSettingsRows": {
@@ -9187,6 +9184,12 @@
     },
     "download": {
       "openDownloadPage": "Open the download page"
+    },
+    "aboutScreen": {
+      "sourceCode": "APIMes Studio source code",
+      "website": "APIMes website",
+      "telegram": "APIMes Telegram group",
+      "x": "APIMes on X"
     }
   }
 }

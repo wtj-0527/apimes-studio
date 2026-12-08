@@ -23,6 +23,8 @@ import {
   settingsScreenStylesSheet
 } from '../settings/settings-screen-frame'
 
+const MES_SENDS_CONNECTION_DIAGNOSTICS: boolean = false
+
 function stateLabel(t: Translate, state: ConnectionState): string {
   switch (state) {
     case 'connecting':
@@ -105,7 +107,9 @@ export function ConnectionDiagnosticsView({
           { state: stateLabel(t, state), attempts: reconnectAttempts }
         )
       : stateLabel(t, state)
-  const canSend = diagnosis?.reportability === 'orca-relay'
+  // Mes fork layer: reports went to Orca's feedback service (orca.dev/v1/feedback), and APIMes Studio
+  // has no counterpart yet, so the report is copied, never sent.
+  const canSend = MES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'orca-relay'
   return (
     <View style={[settingsScreenStyles.container, { paddingTop: insets.top }]}>
       <SettingsNavBar

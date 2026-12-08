@@ -4195,11 +4195,8 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "无法打开链接。请重试",
-      "socialProfile": "Orca 的 X 主页",
-      "sourceCode": "Orca 源代码",
       "tagline": "助力开发者百倍提效的开源智能体 IDE",
-      "title": "关于",
-      "website": "Orca 网站"
+      "title": "关于"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "检查失败",
@@ -8917,6 +8914,12 @@
     },
     "download": {
       "openDownloadPage": "打开下载页"
+    },
+    "aboutScreen": {
+      "sourceCode": "APIMes Studio 源代码",
+      "website": "APIMes 官网",
+      "telegram": "APIMes Telegram 群组",
+      "x": "APIMes 的 X 账号"
     }
   }
 }

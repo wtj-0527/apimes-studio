@@ -4344,11 +4344,8 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Impossible d'ouvrir le lien. Réessayez.",
-      "socialProfile": "Orca sur X",
-      "sourceCode": "Code source d'Orca",
       "tagline": "IDE open source avec agents pour les développeurs 100x",
-      "title": "À propos",
-      "website": "Site web d'Orca"
+      "title": "À propos"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "Échec de la vérification",
@@ -8734,5 +8731,13 @@
     "hostUnavailable": "Cet ordinateur est injoignable",
     "cloneAccessFailed": "Dépôt introuvable ou privé. Connectez-vous à {{service}} sur {{host}} puis réessayez.",
     "cloneFailedLine": "Impossible de cloner {{name}}."
+  },
+  "mes": {
+    "aboutScreen": {
+      "sourceCode": "Code source d’APIMes Studio",
+      "website": "Site web d’APIMes",
+      "telegram": "Groupe Telegram APIMes",
+      "x": "APIMes sur X"
+    }
   }
 }

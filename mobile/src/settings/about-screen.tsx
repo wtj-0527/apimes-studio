@@ -1,8 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { View, Text } from 'react-native'
-import { Globe } from 'lucide-react-native'
+import { Globe, Send } from 'lucide-react-native'
 import Svg, { Path } from 'react-native-svg'
-import { OrcaLogo } from '../components/icons/OrcaLogo'
+import { ApimesStudioLogo } from '../components/icons/ApimesStudioLogo'
+import {
+  APIMES_STUDIO_SOURCE_URL,
+  APIMES_STUDIO_WEBSITE_URL,
+  APIMES_TELEGRAM_URL,
+  APIMES_X_URL
+} from '../../../src/shared/mes/apimes-studio-downloads'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { spacing, type, typography } from '../theme/mobile-theme'
@@ -52,34 +58,42 @@ export default function AboutScreen({
   return (
     <SettingsScreen title={t('settings.aboutScreen.title', 'About')} onBack={onBack}>
       <View style={styles.brand}>
-        <OrcaLogo size={28} />
-        <Text style={styles.brandName}>Orca</Text>
+        <ApimesStudioLogo size={56} />
+        <Text style={styles.brandName}>APIMes Studio</Text>
         <Text style={styles.brandSub}>
           {t('settings.aboutScreen.tagline', 'Open-source agent IDE for 100x builders')}
         </Text>
       </View>
 
+      {/* Mes fork layer: APIMes Studio's own site, source and community, not Orca's. */}
       <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         <ListRow
           key="website"
-          title="orca.dev"
+          title="apimes.com"
           leading={<Globe size={18} color={colors.textSecondary} />}
-          accessibilityLabel={t('settings.aboutScreen.website', 'Orca website')}
-          onPress={() => openLink('https://orca.dev')}
+          accessibilityLabel={t('mes.aboutScreen.website', 'APIMes website')}
+          onPress={() => openLink(APIMES_STUDIO_WEBSITE_URL)}
         />
         <ListRow
           key="source"
-          title="stablyai/orca"
+          title="wtj-0527/apimes-studio"
           leading={<GithubIcon size={18} />}
-          accessibilityLabel={t('settings.aboutScreen.sourceCode', 'Orca source code')}
-          onPress={() => openLink('https://github.com/stablyai/orca')}
+          accessibilityLabel={t('mes.aboutScreen.sourceCode', 'APIMes Studio source code')}
+          onPress={() => openLink(APIMES_STUDIO_SOURCE_URL)}
         />
         <ListRow
-          key="social"
-          title="@orca_build"
+          key="x"
+          title="@apimesunion"
           leading={<XIcon size={18} />}
-          accessibilityLabel={t('settings.aboutScreen.socialProfile', 'Orca on X')}
-          onPress={() => openLink('https://x.com/orca_build')}
+          accessibilityLabel={t('mes.aboutScreen.x', 'APIMes on X')}
+          onPress={() => openLink(APIMES_X_URL)}
+        />
+        <ListRow
+          key="telegram"
+          title="Telegram"
+          leading={<Send size={18} color={colors.textSecondary} />}
+          accessibilityLabel={t('mes.aboutScreen.telegram', 'APIMes Telegram group')}
+          onPress={() => openLink(APIMES_TELEGRAM_URL)}
         />
       </SettingsSection>
 

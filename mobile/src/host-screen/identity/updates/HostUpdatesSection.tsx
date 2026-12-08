@@ -18,7 +18,7 @@ import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/id
 import { useRpcClientContext } from '../../../transport/connection/client-context'
 import { useHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
 import { LIST_LEADING_INSET, ListRow } from '../../../components/list/ListGroup'
-import { OrcaLogo } from '../../../components/icons/OrcaLogo'
+import { ApimesStudioLogo } from '../../../components/icons/ApimesStudioLogo'
 import { MobileBotTextButton } from '../../../bots/MobileBotTextButton'
 import { hostManualUpdateSteps } from '../../../host-descriptors/host-manual-update-steps'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -300,7 +300,7 @@ export function HostUpdatesSection(props: {
           <ListRow
             key="orca"
             title={t('host.updates.orca', 'Orca')}
-            leading={<OrcaLogo size={13} />}
+            leading={<ApimesStudioLogo size={13} />}
             subtitle={
               orcaDue
                 ? t('host.updates.versions', '{{installed}} → {{latest}}', {
