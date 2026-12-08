@@ -5,6 +5,7 @@ import type { AgentSessionModelOption } from '../../../../shared/agent-session/o
 import type { AgentSessionOptionsResult } from '../../../../shared/agent-session/options/protocol/agent-session-options-result'
 import { unlistedModelLabel } from '../../../../shared/agent-session/options/model-catalog/model-id-label'
 import type { AgentModelCatalogLiveListing } from '../../agent-model-catalog/agent-model-catalog-entry'
+import { mesUnlistedCurrentModel } from '../../../mes/models/mes-unlisted-current-model'
 
 export type StructuredAgentSessionOptionProjection = {
   models: readonly AgentSessionModelOption[]
@@ -63,7 +64,13 @@ export function structuredAgentSessionCapabilityView(
   restriction?: AgentSessionOptionsResult['fastModeSupport']
 ) {
   const inventory = 'models' in installed ? installed : { models: fallback }
-  const models = structuredAgentSessionOptionModels(agent, inventory.models, current, (row) => row)
+  // Mes: an emptied listing offers no model, not the agent's built-in default.
+  const models = structuredAgentSessionOptionModels(
+    agent,
+    inventory.models,
+    mesUnlistedCurrentModel(inventory.models, current),
+    (row) => row
+  )
   const support = models.find((row) => row.id === current)?.supportsFastMode
   return {
     models,

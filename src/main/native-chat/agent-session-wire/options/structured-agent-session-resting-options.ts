@@ -1,3 +1,4 @@
+import { mesUnlistedCurrentModel } from '../../../mes/models/mes-unlisted-current-model'
 import type { AgentModelCatalogReadParams } from '../../agent-model-catalog/agent-model-catalog-service-contract'
 import type { AgentSessionModelCatalogResult } from '../../../../shared/agent-session/agent-session-wire'
 import { decodeStructuredAgentSessionOptionValue } from '../../../../shared/agent-session/options/selection/structured-agent-session-option-codec'
@@ -133,7 +134,13 @@ export async function readStructuredAgentSessionOptionsAtRest(
     inventory: catalog,
     fallback: catalog.origin === 'unknown' ? models : [],
     models: listed
-      ? structuredAgentSessionOptionModels(record.provider, models, model, (row) => row)
+      ? structuredAgentSessionOptionModels(
+          record.provider,
+          models,
+          // Mes: an emptied listing offers no model, not the agent's built-in default.
+          mesUnlistedCurrentModel(models, model),
+          (row) => row
+        )
       : [],
     ...(catalog.origin !== 'unknown' && catalog.fastModeSupport
       ? { fastModeSupport: catalog.fastModeSupport }
