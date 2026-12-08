@@ -8,6 +8,7 @@ import { ForeignSqliteReaderClient } from './foreign-sqlite-reader-client'
 import { resolveForeignSqliteReaderEntryPath } from './foreign-sqlite-reader-entry-path'
 import type { BinderSessionRow, OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodeGoStoredCredentialRead } from './opencode-go-credential-result'
+import type { MesStoredLoginRead } from './mes-stored-login-result'
 import type {
   OpenCodePromptFailureQuery,
   OpenCodePromptFailureResult
@@ -115,6 +116,11 @@ export async function readCursorDesktopProfile(
 /** OpenCode writes this database during every session, so a stat stamp would rarely skip the worker. */
 export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
   return getSharedClient().readOpenCodeGoCredential(dbPath)
+}
+
+/** Mes: whether an OpenCode-family CLI database holds a sign-in. */
+export function readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
+  return getSharedClient().readMesStoredLogin(dbPath)
 }
 
 export function readOpenCodePromptFailure(

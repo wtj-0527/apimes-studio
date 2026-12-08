@@ -487,7 +487,7 @@
 7 src/main/filesystem/owner-only-durable-file-write.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
 4 src/main/filesystem/rolling-file-backup.ts # stageRollingFileBackup + commit (same sync copy and rename); the staged-copy rmSync moved into removeFileWithWindowsRetry so Windows AV locks are retried
 1 src/main/foreign-sqlite-readers/foreign-sqlite-reader-entry-path.ts
-6 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts # +1: readOpenCodeGoCredential moves the OpenCode Go credential SQLite reads off main (opencode-go-api-key-source.ts was 4 sync SQLite uses); its only sync step is the entry stat at worker spawn
+7 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts # +1: readOpenCodeGoCredential moves the OpenCode Go credential SQLite reads off main (opencode-go-api-key-source.ts was 4 sync SQLite uses); its only sync step is the entry stat at worker spawn; +1 Mes readMesStoredLogin: the OpenCode-family sign-in check reads its database in the same worker
 6 src/main/gemini/hook-service.ts
 1 src/main/git/command-runner/git-exec-file-sync.ts
 4 src/main/git/command-runner/host-routing/git-command-resolution.ts
@@ -739,6 +739,8 @@
 1 src/main/media/media-preview-protocol.ts
 1 src/main/memory/hydrate-local-pty-registry.ts
 3 src/main/mes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts
+1 src/main/mes/apimes/apimes-model-catalog.ts # Mes: ownLoginMissing reads OpenCode-family sign-ins through the SQLite worker (readMesStoredLogin); only the worker-spawn entry stat is sync
+1 src/main/mes/apimes/apimes-own-sign-in.ts # Mes: readMesStoredLogin, the SQLite worker read; only the worker-spawn entry stat is sync
 13 src/main/mimo/hook-service.ts
 1 src/main/muse-usage/muse-usage-provider.ts
 1 src/main/muse-usage/store.ts

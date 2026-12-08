@@ -9,10 +9,14 @@ export const NVM_INSTALL_URL = 'https://raw.githubusercontent.com/nvm-sh/nvm/v0.
 
 const NPM_GLOBAL_INSTALL = /^npm install -g [@\w./-]+$/
 
+const NVM_DIR_DEFAULT =
+  'export NVM_DIR="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"; ' +
+  'export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"; '
+
 const ENSURE_NODE =
   'command -v npm >/dev/null 2>&1 || ' +
-  `{ [ -s "$HOME/.nvm/nvm.sh" ] || curl -fsSL ${NVM_INSTALL_URL} | bash; ` +
-  '. "$HOME/.nvm/nvm.sh" && nvm install --lts; }'
+  `{ ${NVM_DIR_DEFAULT}[ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL ${NVM_INSTALL_URL} | bash; ` +
+  '. "$NVM_DIR/nvm.sh" && nvm install --lts; }'
 
 /** `command` unchanged, or for an npm global install, one that installs Node.js first if needed. */
 export function withNodeForNpmInstall(command: string): string {
@@ -20,4 +24,32 @@ export function withNodeForNpmInstall(command: string): string {
     return command
   }
   return `bash -c '${ENSURE_NODE} && ${command}'`
+}
+
+// Goose ships Linux builds only as .tar.bz2 (download_cli.sh extracts with `tar -xjf`), and minimal
+// Ubuntu desktops have no bzip2, so the install died at "bzip2: cannot exec". Install bzip2 with the
+// system package manager first where it is missing; without a known one, the script's own error stays.
+const BZIP2_INSTALLERS = [
+  'download_cli.sh' // Goose
+]
+
+const ENSURE_BZIP2 =
+  'command -v bzip2 >/dev/null 2>&1 || ' +
+  '{ if command -v apt-get >/dev/null 2>&1; then ' +
+  'sudo apt-get install -y bzip2 || { sudo apt-get update && sudo apt-get install -y bzip2; }; ' +
+  'elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y bzip2; ' +
+  'elif command -v pacman >/dev/null 2>&1; then sudo pacman -S --noconfirm bzip2; ' +
+  'elif command -v zypper >/dev/null 2>&1; then sudo zypper --non-interactive install bzip2; fi; }'
+
+/** `command` unchanged, or on Linux for an installer that unpacks .tar.bz2, one that gets bzip2 first. */
+export function withBzip2ForInstall(command: string, hostPlatform: string): string {
+  if (
+    !isMesForkActive() ||
+    hostPlatform !== 'linux' ||
+    !BZIP2_INSTALLERS.some((name) => command.includes(name)) ||
+    command.includes("'")
+  ) {
+    return command
+  }
+  return `bash -c '${ENSURE_BZIP2}; ${command}'`
 }

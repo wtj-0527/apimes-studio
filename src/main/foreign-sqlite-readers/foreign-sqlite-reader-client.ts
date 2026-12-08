@@ -27,6 +27,11 @@ import {
   type OpenCodePromptFailureQuery,
   type OpenCodePromptFailureResult
 } from './opencode-prompt-failure-result'
+import {
+  mesStoredLoginUnreadable,
+  parseMesStoredLogin,
+  type MesStoredLoginRead
+} from './mes-stored-login-result'
 
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
 
@@ -36,7 +41,9 @@ const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
   openCodeBinderSessions: 60_000,
   openCodePromptFailure: 2_000,
   // Same WAL-rebuild margin as Cursor; the usage poll waits on this read.
-  openCodeGoCredential: 10_000
+  openCodeGoCredential: 10_000,
+  // Mes: a model listing waits on this read.
+  mesStoredLogin: 10_000
 }
 // Keep workers alive across nearby reads without pinning an idle isolate permanently.
 const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
@@ -44,7 +51,8 @@ const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
   // Unchanged binder polls skip the worker via file stats, so 30s covers active bursts.
   openCodeBinderSessions: 30_000,
   openCodePromptFailure: 30_000,
-  openCodeGoCredential: 30_000
+  openCodeGoCredential: 30_000,
+  mesStoredLogin: 30_000
 }
 const MAX_CONSECUTIVE_DEATHS = 2
 const MAX_QUEUED_READS = 8
@@ -149,6 +157,7 @@ export class ForeignSqliteReaderClient {
   private readonly openCodeBinderSessions: ForeignSqliteReaderLane<BinderSessionRow[]>
   private readonly openCodePromptFailure: ForeignSqliteReaderLane<OpenCodePromptFailureResult>
   private readonly openCodeGoCredential: ForeignSqliteReaderLane<OpenCodeGoStoredCredentialRead>
+  private readonly mesStoredLogin: ForeignSqliteReaderLane<MesStoredLoginRead>
 
   constructor(options: {
     workerFactory: WorkerThreadFactory
@@ -187,6 +196,12 @@ export class ForeignSqliteReaderClient {
       openCodeGoStoredCredentialUnreadable,
       settings('openCodeGoCredential')
     )
+    this.mesStoredLogin = new ForeignSqliteReaderLane(
+      'mesStoredLogin',
+      parseMesStoredLogin,
+      mesStoredLoginUnreadable,
+      settings('mesStoredLogin')
+    )
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -220,6 +235,7 @@ export class ForeignSqliteReaderClient {
     this.openCodeBinderSessions.dispose()
     this.openCodePromptFailure.dispose()
     this.openCodeGoCredential.dispose()
+    this.mesStoredLogin.dispose()
   }
 
   readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
@@ -228,6 +244,10 @@ export class ForeignSqliteReaderClient {
       kind: 'openCodeGoCredential',
       dbPath
     }))
+  }
+
+  readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
+    return this.mesStoredLogin.read(dbPath, (id) => ({ id, kind: 'mesStoredLogin', dbPath }))
   }
 
   readOpenCodePromptFailure(

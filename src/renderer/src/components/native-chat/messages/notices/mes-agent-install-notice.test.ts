@@ -20,6 +20,7 @@ it('installs Pi from its npm package, so the menus offer Install instead of a gr
 
 it("offers Install when the host can't run the agent's chat", () => {
   const run = vi.fn()
+  const retry = vi.fn()
   const setup: NativeChatHostSetup = {
     signIn: null,
     install: { phase: 'install', busy: false, run },
@@ -36,7 +37,7 @@ it("offers Install when the host can't run the agent's chat", () => {
     launch: {
       lifecycle: 'failed',
       failure,
-      retry: () => {}
+      retry
     },
     agentLabel: 'Cline',
     sessionError: null,
@@ -47,4 +48,8 @@ it("offers Install when the host can't run the agent's chat", () => {
   expect(notice?.action?.label).toBe('Install')
   notice?.action?.onClick()
   expect(run).toHaveBeenCalled()
+  // Installed from another terminal: Retry beside Install starts the chat again.
+  expect(notice?.secondaryAction?.label).toBe('Retry')
+  notice?.secondaryAction?.onClick()
+  expect(retry).toHaveBeenCalled()
 })
