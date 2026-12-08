@@ -31475,6 +31475,11 @@
     "rowCount_other": "{{count}} 项"
   },
   "mes": {
+    "mirrors": {
+      "description": "npm、pnpm、pip、uv 的包和 Node.js 从国内镜像（npmmirror、阿里云）下载。只在未配置的地方补上；关闭后会移除应用添加的配置。",
+      "label": "使用国内镜像源",
+      "title": "国内镜像源"
+    },
     "apimes": {
       "denied": "已在 APIMes 页面拒绝登录。",
       "expired": "登录码已过期，请重新开始。",

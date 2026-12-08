@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setMesUpstreamTestMode } from '../../branding/mes-fork-mode'
 import { agentSessionInstallCommand } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
-import { NVM_INSTALL_URL, withBzip2ForInstall, withNodeForNpmInstall } from './mes-npm-install'
+import {
+  NODE_DIST_MIRROR,
+  NVM_INSTALL_URL,
+  NVM_SOURCE_MIRROR,
+  withBzip2ForInstall,
+  withNodeForNpmInstall
+} from './mes-npm-install'
 
 beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
@@ -13,6 +19,13 @@ describe('withNodeForNpmInstall', () => {
     expect(line).toContain(NVM_INSTALL_URL)
     expect(line).toContain('nvm install --lts')
     expect(line.endsWith("&& npm install -g @deepseek-ai/dsh'")).toBe(true)
+  })
+
+  it('gets nvm and Node.js from domestic mirrors unless the user chose others', () => {
+    const line = withNodeForNpmInstall('npm install -g cline')
+    expect(NVM_INSTALL_URL.startsWith('https://gitee.com/mirrors/nvm/')).toBe(true)
+    expect(line).toContain(`NVM_SOURCE="\${NVM_SOURCE:-${NVM_SOURCE_MIRROR}}"`)
+    expect(line).toContain(`NVM_NODEJS_ORG_MIRROR="\${NVM_NODEJS_ORG_MIRROR:-${NODE_DIST_MIRROR}}"`)
   })
 
   it('sources nvm from where its installer puts it, $XDG_CONFIG_HOME/nvm when that is set', () => {

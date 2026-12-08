@@ -33054,6 +33054,11 @@
     }
   },
   "mes": {
+    "mirrors": {
+      "description": "Install npm, pnpm, pip and uv packages and Node.js from mirrors in China (npmmirror, Aliyun). Only fills in where nothing is configured; turning it off removes what the app added.",
+      "label": "Use domestic mirrors",
+      "title": "Domestic mirrors"
+    },
     "apimes": {
       "denied": "Sign-in was declined on the APIMes page.",
       "expired": "The sign-in code expired. Start again.",

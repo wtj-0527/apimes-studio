@@ -5,7 +5,12 @@
 // the agent afterwards) and the current LTS. Runs under bash so it works from any login shell.
 import { isMesForkActive } from '../../branding/mes-fork-mode'
 
-export const NVM_INSTALL_URL = 'https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh'
+// Domestic mirrors (most APIMes users are in mainland China, where GitHub and nodejs.org crawl):
+// Gitee's nvm mirror serves the same install.sh (byte-identical to GitHub's v0.40.3) and the git
+// tree it clones (NVM_SOURCE); npmmirror serves the Node.js builds nvm downloads.
+export const NVM_INSTALL_URL = 'https://gitee.com/mirrors/nvm/raw/v0.40.3/install.sh'
+export const NVM_SOURCE_MIRROR = 'https://gitee.com/mirrors/nvm.git'
+export const NODE_DIST_MIRROR = 'https://npmmirror.com/mirrors/node'
 
 const NPM_GLOBAL_INSTALL = /^npm install -g [@\w./-]+$/
 
@@ -15,7 +20,9 @@ const NVM_DIR_DEFAULT =
 
 const ENSURE_NODE =
   'command -v npm >/dev/null 2>&1 || ' +
-  `{ ${NVM_DIR_DEFAULT}[ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL ${NVM_INSTALL_URL} | bash; ` +
+  `{ ${NVM_DIR_DEFAULT}export NVM_SOURCE="\${NVM_SOURCE:-${NVM_SOURCE_MIRROR}}" ` +
+  `NVM_NODEJS_ORG_MIRROR="\${NVM_NODEJS_ORG_MIRROR:-${NODE_DIST_MIRROR}}"; ` +
+  `[ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL ${NVM_INSTALL_URL} | bash; ` +
   '. "$NVM_DIR/nvm.sh" && nvm install --lts; }'
 
 /** `command` unchanged, or for an npm global install, one that installs Node.js first if needed. */
