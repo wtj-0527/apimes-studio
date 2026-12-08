@@ -127,11 +127,12 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
           {notice.content ?? notice.text}
         </p>
         {notice.secondaryAction ? (
+          // Same size as the action beside it (Install is a large primary button), outlined.
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
-            className="shrink-0"
+            variant="outline"
+            size={notice.action?.primary ? 'lg' : 'xs'}
+            className={cn('shrink-0', notice.action?.primary && 'h-auto min-h-10')}
             disabled={notice.secondaryAction.disabled}
             onClick={notice.secondaryAction.onClick}
           >
