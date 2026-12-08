@@ -174,8 +174,13 @@ jobs:
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           output="$("$apksigner" verify --print-certs "$apk")"
           expected="$(printf '%s' "$APIMES_STUDIO_ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
-          actual="$(printf '%s\n' "$output" | sed -n 's/^Signer #1 certificate SHA-256 digest: \([0-9a-f]*\)$/\1/p' | sort -u)"
+          # The signer label differs across apksigner versions: "Signer #1", "Signer (minSdkVersion=…)"
+          # (ApkSignerTool.java main) and "V3.0 Signer:" (build-tools on the hosted image). Take every
+          # certificate SHA-256 line except the source stamp and lineage entries.
+          actual="$(printf '%s\n' "$output" | grep -E 'certificate SHA-256 digest: [0-9a-f]{64}' \
+            | grep -vE 'Source Stamp| in lineage' | sed -E 's/.*SHA-256 digest: ([0-9a-f]{64}).*/\1/' | sort -u || true)"
           if [ "$actual" != "$expected" ]; then
+            printf '%s\n' "$output"
             echo "::error::APK signer '$actual' is not the APIMes Studio release key '$expected'."
             exit 1
           fi
