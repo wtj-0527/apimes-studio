@@ -4224,11 +4224,8 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Bağlantı açılamadı. Yeniden deneyin.",
-      "socialProfile": "X'te Orca",
-      "sourceCode": "Orca kaynak kodu",
       "tagline": "100 kat daha üretken geliştiriciler için açık kaynaklı ajan IDE'si",
-      "title": "Hakkında",
-      "website": "Orca web sitesi"
+      "title": "Hakkında"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "Kontrol edilemedi",
@@ -8974,5 +8971,11 @@
     "hostUnavailable": "Bu bilgisayara ulaşılamıyor",
     "cloneAccessFailed": "Bu depo bulunamadı ya da özel. {{host}} üzerinde {{service}} hesabına giriş yapıp yeniden deneyin.",
     "cloneFailedLine": "{{name}} klonlanamadı."
+  },
+  "mes": {
+    "aboutScreen": {
+      "sourceCode": "APIMes Studio kaynak kodu",
+      "website": "APIMes web sitesi"
+    }
   }
 }

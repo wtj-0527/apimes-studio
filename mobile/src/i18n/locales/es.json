@@ -4344,11 +4344,8 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "No se pudo abrir el enlace. Vuelve a intentarlo.",
-      "socialProfile": "Orca en X",
-      "sourceCode": "Código fuente de Orca",
       "tagline": "IDE de código abierto con agentes para creadores 100x",
-      "title": "Acerca de",
-      "website": "Sitio web de Orca"
+      "title": "Acerca de"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "No se pudo comprobar",
@@ -8737,5 +8734,11 @@
     "hostUnavailable": "Ese equipo no está disponible",
     "cloneAccessFailed": "No se encontró este repositorio o es privado. Inicia sesión en {{service}} en {{host}} y vuelve a intentarlo.",
     "cloneFailedLine": "No se pudo clonar {{name}}."
+  },
+  "mes": {
+    "aboutScreen": {
+      "sourceCode": "Código fuente de APIMes Studio",
+      "website": "Sitio web de APIMes"
+    }
   }
 }

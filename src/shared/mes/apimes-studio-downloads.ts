@@ -25,3 +25,10 @@ export const APIMES_STUDIO_ANDROID_LATEST_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN
 export function isApimesStudioDownloadUrl(url: URL): boolean {
   return url.origin === APIMES_STUDIO_DOWNLOAD_ORIGIN
 }
+
+// APIMes Studio's own pages for the apps' About and Settings, in place of Orca's (orca.dev, stablyai/orca).
+export const APIMES_STUDIO_WEBSITE_URL = 'https://www.apimes.com/'
+export const APIMES_STUDIO_SOURCE_URL = 'https://github.com/wtj-0527/apimes-studio'
+/** The privacy policy APIMes publishes among its legal documents (settings login_agreement_documents). */
+export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
+export const APIMES_STUDIO_SUPPORT_URL = 'https://github.com/wtj-0527/apimes-studio/issues'

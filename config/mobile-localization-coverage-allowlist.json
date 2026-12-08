@@ -324,28 +324,21 @@
   {
     "filePath": "mobile/src/settings/about-screen.tsx",
     "kind": "jsx-attribute:title",
-    "text": "@orca_build",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "mobile/src/settings/about-screen.tsx",
-    "kind": "jsx-attribute:title",
-    "text": "orca.dev",
+    "text": "apimes.com",
     "dynamic": false,
     "count": 1
   },
   {
     "filePath": "mobile/src/settings/about-screen.tsx",
     "kind": "jsx-text",
-    "text": "Orca",
+    "text": "APIMes Studio",
     "dynamic": false,
     "count": 1
   },
   {
     "filePath": "mobile/src/settings/about-screen.tsx",
     "kind": "jsx-attribute:title",
-    "text": "stablyai/orca",
+    "text": "wtj-0527/apimes-studio",
     "dynamic": false,
     "count": 1
   },

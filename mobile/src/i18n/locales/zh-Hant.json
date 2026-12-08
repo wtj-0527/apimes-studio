@@ -4209,11 +4209,8 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "無法開啟連結，請再試一次。",
-      "socialProfile": "Orca 的 X 帳號",
-      "sourceCode": "Orca 原始碼",
       "tagline": "助開發者發揮 100 倍效率的開源代理程式 IDE",
-      "title": "關於",
-      "website": "Orca 網站"
+      "title": "關於"
     },
     "appUpdateSettingsRows": {
       "checkFailed": "無法檢查",
@@ -8502,5 +8499,11 @@
     "hostUnavailable": "無法連線到那台電腦",
     "cloneAccessFailed": "找不到此儲存庫，或它是私人的。請在 {{host}} 上登入 {{service}} 後重試。",
     "cloneFailedLine": "無法複製 {{name}}。"
+  },
+  "mes": {
+    "aboutScreen": {
+      "sourceCode": "APIMes Studio 原始碼",
+      "website": "APIMes 官網"
+    }
   }
 }

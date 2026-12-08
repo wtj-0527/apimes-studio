@@ -2,7 +2,7 @@
   "expo": {
     "name": "APIMes Studio",
     "slug": "apimes-studio",
-    "version": "0.0.73",
+    "version": "0.0.74",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -80,7 +80,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#111111"
+        "backgroundColor": "#000000"
       },
       "usesCleartextTraffic": true,
       "allowBackup": false,
@@ -91,7 +91,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.apimes.studio",
-      "versionCode": 37
+      "versionCode": 38
     },
     "plugins": [
       "expo-router",
