@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setMesUpstreamTestMode } from '../../branding/mes-fork-mode'
 import { agentSessionInstallCommand } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
@@ -35,6 +39,48 @@ describe('withNodeForNpmInstall', () => {
     expect(line).toContain('. "$NVM_DIR/nvm.sh"')
     expect(line).not.toContain('$HOME/.nvm/nvm.sh')
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'reinstalls a Node.js an interrupted install left without npm, then installs the agent',
+    () => {
+      // A fake nvm: the first install leaves the version without npm ("already installed" on
+      // every later run); after uninstall, install links npm, as a complete extraction does.
+      const home = mkdtempSync(join(tmpdir(), 'mes-npm-repair-'))
+      try {
+        const nvmDir = join(home, '.nvm')
+        const bin = join(home, 'node-bin')
+        mkdirSync(nvmDir)
+        mkdirSync(bin)
+        writeFileSync(
+          join(nvmDir, 'nvm.sh'),
+          [
+            `export PATH="${bin}:$PATH"`,
+            'nvm() { echo "nvm $*" >> "$HOME/calls"',
+            '  if [ "$1" = install ] && [ -f "$HOME/uninstalled" ]; then',
+            `    printf '#!/bin/sh\\necho "npm $*" >> "$HOME/calls"\\n' > "${bin}/npm"; chmod +x "${bin}/npm"`,
+            '  fi',
+            '  if [ "$1" = uninstall ]; then touch "$HOME/uninstalled"; fi; }'
+          ].join('\n')
+        )
+        chmodSync(join(nvmDir, 'nvm.sh'), 0o755)
+        const line = withNodeForNpmInstall('npm install -g cline')
+        execFileSync('/bin/sh', ['-c', line], {
+          env: { HOME: home, PATH: '/usr/bin:/bin' },
+          stdio: 'pipe'
+        })
+        const calls = execFileSync('cat', [join(home, 'calls')], { encoding: 'utf8' })
+        expect(calls.trim().split('\n')).toEqual([
+          'nvm install --lts',
+          'nvm deactivate',
+          'nvm uninstall --lts',
+          'nvm install --lts',
+          'npm install -g cline'
+        ])
+      } finally {
+        rmSync(home, { recursive: true, force: true })
+      }
+    }
+  )
 
   it('leaves other installers and upstream mode alone', () => {
     const curl = 'curl -fsSL https://mimo.xiaomi.com/install | bash'

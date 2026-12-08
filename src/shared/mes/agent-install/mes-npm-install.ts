@@ -23,7 +23,11 @@ const ENSURE_NODE =
   `{ ${NVM_DIR_DEFAULT}export NVM_SOURCE="\${NVM_SOURCE:-${NVM_SOURCE_MIRROR}}" ` +
   `NVM_NODEJS_ORG_MIRROR="\${NVM_NODEJS_ORG_MIRROR:-${NODE_DIST_MIRROR}}"; ` +
   `[ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL ${NVM_INSTALL_URL} | bash; ` +
-  '. "$NVM_DIR/nvm.sh" && nvm install --lts; }'
+  '. "$NVM_DIR/nvm.sh" && nvm install --lts && ' +
+  // An interrupted install leaves the version's folder (so `nvm install` says "already installed")
+  // with a truncated node and no npm link (tar adds links last): reinstall it once.
+  '{ npm -v >/dev/null 2>&1 || { echo "Node.js install is incomplete; reinstalling it." >&2; ' +
+  'nvm deactivate >/dev/null 2>&1; nvm uninstall --lts && nvm install --lts; }; }; }'
 
 /** `command` unchanged, or for an npm global install, one that installs Node.js first if needed. */
 export function withNodeForNpmInstall(command: string): string {

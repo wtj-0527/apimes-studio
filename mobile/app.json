@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "APIMes Studio",
+    "name": "APIMes",
     "slug": "apimes-studio",
-    "version": "0.0.74",
+    "version": "0.0.75",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -36,10 +36,10 @@
       "buildNumber": "1",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "NSLocalNetworkUsageDescription": "APIMes Studio connects to the desktop app on your LAN.",
-        "NSMicrophoneUsageDescription": "Allow APIMes Studio to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
-        "NSPhotoLibraryUsageDescription": "Allow APIMes Studio to attach photos from your library to a terminal session on your paired desktop.",
-        "NSPhotoLibraryAddUsageDescription": "Allow APIMes Studio to save images from your sessions to Photos.",
+        "NSLocalNetworkUsageDescription": "APIMes connects to the desktop app on your LAN.",
+        "NSMicrophoneUsageDescription": "Allow APIMes to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
+        "NSPhotoLibraryUsageDescription": "Allow APIMes to attach photos from your library to a terminal session on your paired desktop.",
+        "NSPhotoLibraryAddUsageDescription": "Allow APIMes to save images from your sessions to Photos.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
@@ -91,7 +91,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.apimes.studio",
-      "versionCode": 38
+      "versionCode": 39
     },
     "plugins": [
       "expo-router",

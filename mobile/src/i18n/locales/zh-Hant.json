@@ -4277,8 +4277,7 @@
       "openInChat": "在聊天中開啟代理程式工作階段"
     },
     "menuScreen": {
-      "privacyPolicy": "隱私權政策",
-      "support": "支援"
+      "privacyPolicy": "隱私權政策"
     },
     "nativeChatText": {
       "heading": "文字",
@@ -8502,7 +8501,6 @@
   },
   "mes": {
     "aboutScreen": {
-      "sourceCode": "APIMes Studio 原始碼",
       "website": "APIMes 官網",
       "telegram": "APIMes Telegram 群組",
       "x": "APIMes 的 X 帳號"

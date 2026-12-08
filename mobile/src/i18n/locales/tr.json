@@ -4292,8 +4292,7 @@
       "openInChat": "Ajan oturumlarını sohbette aç"
     },
     "menuScreen": {
-      "privacyPolicy": "Gizlilik politikası",
-      "support": "Destek"
+      "privacyPolicy": "Gizlilik politikası"
     },
     "nativeNotificationDeliverySettings": {
       "loadFailed": "İletim ayarları yüklenemedi. Yeniden denemek için bu ekranı tekrar açın.",
@@ -8974,7 +8973,6 @@
   },
   "mes": {
     "aboutScreen": {
-      "sourceCode": "APIMes Studio kaynak kodu",
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",
       "x": "X'te APIMes"

@@ -6,7 +6,6 @@ import { useScrollEdgeFades } from '@/lib/list-interaction/use-scroll-edge-fades
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { NATIVE_CHAT_EMPTY_STATE_COPY } from '../../../../../shared/native-chat/native-chat-empty-state'
 import type { NativeChatSession } from '../../../../../shared/native-chat/native-chat-types'
-import { MesEmptyStateSignIns } from './MesEmptyStateSignIns'
 import './native-chat-empty-state.css'
 
 /** Who an empty chat introduces in the agent's place, e.g. a bot. */
@@ -90,7 +89,6 @@ export function NativeChatEmptyState({
             </p>
           ) : null}
           {status}
-          {kind === 'empty' && !shownPersona ? <MesEmptyStateSignIns agent={agent} /> : null}
         </div>
       </div>
     </div>

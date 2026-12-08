@@ -28,12 +28,10 @@ export function isApimesStudioDownloadUrl(url: URL): boolean {
 
 // APIMes Studio's own pages for the apps' About and Settings, in place of Orca's (orca.dev, stablyai/orca).
 export const APIMES_STUDIO_WEBSITE_URL = 'https://www.apimes.com/'
-export const APIMES_STUDIO_SOURCE_URL = 'https://github.com/wtj-0527/apimes-studio'
 /** APIMes community channels (X and Telegram), shown on the About pages. */
 export const APIMES_X_URL = 'https://x.com/apimesunion'
 export const APIMES_TELEGRAM_URL = 'https://t.me/+wlPifeV52R00MTVl'
 /** The privacy policy APIMes publishes among its legal documents (settings login_agreement_documents). */
 export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
-export const APIMES_STUDIO_SUPPORT_URL = 'https://github.com/wtj-0527/apimes-studio/issues'
 /** APIMes support tickets (sign-in required); in-app feedback lands there as category "studio". */
 export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets'

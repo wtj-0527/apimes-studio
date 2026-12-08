@@ -156,8 +156,7 @@
       "retryCleanup": "Retry clearing pairing credentials"
     },
     "menuScreen": {
-      "privacyPolicy": "Privacy policy",
-      "support": "Support"
+      "privacyPolicy": "Privacy policy"
     },
     "uiLanguageSettingsSection": {
       "pseudoLanguage": "Pseudo (en-XA)"
@@ -9186,7 +9185,6 @@
       "openDownloadPage": "Open the download page"
     },
     "aboutScreen": {
-      "sourceCode": "APIMes Studio source code",
       "website": "APIMes website",
       "telegram": "APIMes Telegram group",
       "x": "APIMes on X"

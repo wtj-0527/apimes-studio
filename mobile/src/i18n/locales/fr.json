@@ -4415,8 +4415,7 @@
       "openInChat": "Ouvrir les sessions d'agent dans le chat"
     },
     "menuScreen": {
-      "privacyPolicy": "Politique de confidentialité",
-      "support": "Assistance"
+      "privacyPolicy": "Politique de confidentialité"
     },
     "nativeChatText": {
       "heading": "TEXTE",
@@ -8734,7 +8733,6 @@
   },
   "mes": {
     "aboutScreen": {
-      "sourceCode": "Code source d’APIMes Studio",
       "website": "Site web d’APIMes",
       "telegram": "Groupe Telegram APIMes",
       "x": "APIMes sur X"
