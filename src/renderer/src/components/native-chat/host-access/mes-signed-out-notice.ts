@@ -86,11 +86,8 @@ export function useMesSignedOutNotice({
       ? {
           key: 'mes-sign-in',
           kind: 'error',
-          // The agent's own login may well be fine: say what to do, not that it is signed out.
-          text: t(
-            'mes.chat.signInToStart',
-            'Sign in with the agent’s own account or with APIMes before your first message.'
-          ),
+          // The same sentence every agent's sign-in notice shows.
+          text: signIn.sentence ?? '',
           signIn
         }
       : null

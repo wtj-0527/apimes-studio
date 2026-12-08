@@ -51,7 +51,7 @@ export function NativeChatSignInRow({
       >
         {view.signedIn
           ? t('components.native-chat.signInNotice.signedIn', 'Signed in. Send again.')
-          : (view.steps ?? sentence)}
+          : (view.steps ?? view.sentence ?? sentence)}
       </p>
       {view.button && !view.signedIn ? <SignInButton button={view.button} /> : null}
       {view.secondaryButton && !view.signedIn ? (

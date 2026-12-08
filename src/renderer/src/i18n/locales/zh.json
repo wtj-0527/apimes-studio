@@ -31532,7 +31532,8 @@
     },
     "chat": {
       "agentNotRunnable": "这个代理没有安装在这台电脑上，或版本太旧不支持聊天。请安装或更新后重试。",
-      "signInToStart": "发送第一条消息前，请先用智能体自己的账号或 APIMes 登录。"
+      "signInAgentOrApimes": "开始聊天前，请登录 {{agent}} 或 APIMes。",
+      "signInApimes": "开始聊天前，请登录 APIMes。"
     },
     "modelPicker": {
       "empty": "没有可用模型",
