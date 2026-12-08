@@ -4263,8 +4263,7 @@
       "openInChat": "在聊天中打开智能体会话"
     },
     "menuScreen": {
-      "privacyPolicy": "隐私政策",
-      "support": "支持"
+      "privacyPolicy": "隐私政策"
     },
     "nativeChatText": {
       "heading": "文字",
@@ -8916,7 +8915,6 @@
       "openDownloadPage": "打开下载页"
     },
     "aboutScreen": {
-      "sourceCode": "APIMes Studio 源代码",
       "website": "APIMes 官网",
       "telegram": "APIMes Telegram 群组",
       "x": "APIMes 的 X 账号"

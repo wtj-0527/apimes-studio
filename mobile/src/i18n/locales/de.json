@@ -4292,8 +4292,7 @@
       "openInChat": "Agentensitzungen im Chat öffnen"
     },
     "menuScreen": {
-      "privacyPolicy": "Datenschutzerklärung",
-      "support": "Hilfe"
+      "privacyPolicy": "Datenschutzerklärung"
     },
     "nativeChatText": {
       "heading": "TEXT",
@@ -8545,7 +8544,6 @@
   },
   "mes": {
     "aboutScreen": {
-      "sourceCode": "Quellcode von APIMes Studio",
       "website": "APIMes-Website",
       "telegram": "APIMes-Telegram-Gruppe",
       "x": "APIMes auf X"

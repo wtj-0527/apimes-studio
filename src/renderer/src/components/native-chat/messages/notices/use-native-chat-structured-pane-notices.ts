@@ -7,6 +7,7 @@ import {
   useWslHostChatOfferSettingUp
 } from '@/lib/agent-session/launch/structured-chat-wsl-host-offer'
 import { useNativeChatHostSetup } from '../../host-access/native-chat-host-setup'
+import { useMesSignedOutNotice } from '../../host-access/mes-signed-out-notice'
 import {
   nativeChatAgySignedOutBeforeSend,
   nativeChatSignInAccount
@@ -171,6 +172,20 @@ export function useNativeChatStructuredPaneNotices({
   )
   if (hostNotice) {
     notices.push(hostNotice)
+  }
+  // Mes: before the first message, every chat offers both sign-ins while APIMes is signed out.
+  const mesSignIn = useMesSignedOutNotice({
+    agent: props.agent,
+    setup,
+    shown:
+      !sessionActive &&
+      !kickoffOwed &&
+      !installing &&
+      install.signIn === null &&
+      !notices.some((notice) => notice.signIn !== undefined || notice.kind === 'error')
+  })
+  if (mesSignIn) {
+    notices.push(mesSignIn)
   }
   // One Sign in on screen: while the composer's notice or Antigravity's sign-in strip has it,
   // transcript rows only say what wasn't sent.

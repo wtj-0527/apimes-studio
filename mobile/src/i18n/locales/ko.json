@@ -4300,8 +4300,7 @@
       "openInChat": "채팅에서 에이전트 세션 열기"
     },
     "menuScreen": {
-      "privacyPolicy": "개인정보 처리방침",
-      "support": "지원"
+      "privacyPolicy": "개인정보 처리방침"
     },
     "nativeChatText": {
       "heading": "텍스트",
@@ -8960,7 +8959,6 @@
   },
   "mes": {
     "aboutScreen": {
-      "sourceCode": "APIMes Studio 소스 코드",
       "website": "APIMes 웹사이트",
       "telegram": "APIMes 텔레그램 그룹",
       "x": "APIMes X 계정"

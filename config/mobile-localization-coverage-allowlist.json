@@ -331,14 +331,7 @@
   {
     "filePath": "mobile/src/settings/about-screen.tsx",
     "kind": "jsx-text",
-    "text": "APIMes Studio",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "mobile/src/settings/about-screen.tsx",
-    "kind": "jsx-attribute:title",
-    "text": "wtj-0527/apimes-studio",
+    "text": "APIMes",
     "dynamic": false,
     "count": 1
   },
