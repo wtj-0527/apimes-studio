@@ -8961,7 +8961,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "APIMes Studio 소스 코드",
-      "website": "APIMes 웹사이트"
+      "website": "APIMes 웹사이트",
+      "telegram": "APIMes 텔레그램 그룹",
+      "x": "APIMes X 계정"
     }
   }
 }

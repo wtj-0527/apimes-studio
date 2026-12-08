@@ -8503,7 +8503,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "APIMes Studio 原始碼",
-      "website": "APIMes 官網"
+      "website": "APIMes 官網",
+      "telegram": "APIMes Telegram 群組",
+      "x": "APIMes 的 X 帳號"
     }
   }
 }

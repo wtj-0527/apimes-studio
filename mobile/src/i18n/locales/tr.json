@@ -8975,7 +8975,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "APIMes Studio kaynak kodu",
-      "website": "APIMes web sitesi"
+      "website": "APIMes web sitesi",
+      "telegram": "APIMes Telegram grubu",
+      "x": "X'te APIMes"
     }
   }
 }

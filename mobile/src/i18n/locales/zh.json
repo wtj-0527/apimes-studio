@@ -8917,7 +8917,9 @@
     },
     "aboutScreen": {
       "sourceCode": "APIMes Studio 源代码",
-      "website": "APIMes 官网"
+      "website": "APIMes 官网",
+      "telegram": "APIMes Telegram 群组",
+      "x": "APIMes 的 X 账号"
     }
   }
 }

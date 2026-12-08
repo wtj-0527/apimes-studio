@@ -8546,7 +8546,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "Quellcode von APIMes Studio",
-      "website": "APIMes-Website"
+      "website": "APIMes-Website",
+      "telegram": "APIMes-Telegram-Gruppe",
+      "x": "APIMes auf X"
     }
   }
 }

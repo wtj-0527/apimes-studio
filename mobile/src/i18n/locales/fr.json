@@ -8735,7 +8735,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "Code source d’APIMes Studio",
-      "website": "Site web d’APIMes"
+      "website": "Site web d’APIMes",
+      "telegram": "Groupe Telegram APIMes",
+      "x": "APIMes sur X"
     }
   }
 }

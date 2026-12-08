@@ -8506,7 +8506,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "APIMes Studio のソースコード",
-      "website": "APIMes ウェブサイト"
+      "website": "APIMes ウェブサイト",
+      "telegram": "APIMes の Telegram グループ",
+      "x": "APIMes の X アカウント"
     }
   }
 }

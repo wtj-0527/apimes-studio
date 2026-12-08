@@ -9347,7 +9347,9 @@
   "mes": {
     "aboutScreen": {
       "sourceCode": "Исходный код APIMes Studio",
-      "website": "Сайт APIMes"
+      "website": "Сайт APIMes",
+      "telegram": "Группа APIMes в Telegram",
+      "x": "APIMes в X"
     }
   }
 }

@@ -9187,7 +9187,9 @@
     },
     "aboutScreen": {
       "sourceCode": "APIMes Studio source code",
-      "website": "APIMes website"
+      "website": "APIMes website",
+      "telegram": "APIMes Telegram group",
+      "x": "APIMes on X"
     }
   }
 }

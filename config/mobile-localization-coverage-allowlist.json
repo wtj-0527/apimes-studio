@@ -343,6 +343,20 @@
     "count": 1
   },
   {
+    "filePath": "mobile/src/settings/about-screen.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "@apimesunion",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/settings/about-screen.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Telegram",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "mobile/src/terminal/session/accessory-keys/MobileSessionLatchKeys.tsx",
     "kind": "object-property:label",
     "text": "Shift",
