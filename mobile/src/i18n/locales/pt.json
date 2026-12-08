@@ -8741,6 +8741,10 @@
       "website": "Site da APIMes",
       "telegram": "Grupo do Telegram da APIMes",
       "x": "APIMes no X"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Copiar e abrir ticket da APIMes",
+      "ticketHint": "Entre no apimes.com e cole o relatório em um ticket."
     }
   }
 }

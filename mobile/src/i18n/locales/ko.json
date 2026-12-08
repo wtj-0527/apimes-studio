@@ -8964,6 +8964,10 @@
       "website": "APIMes 웹사이트",
       "telegram": "APIMes 텔레그램 그룹",
       "x": "APIMes X 계정"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "복사하고 APIMes 티켓 열기",
+      "ticketHint": "apimes.com에 로그인한 뒤 보고서를 티켓에 붙여넣으세요."
     }
   }
 }

@@ -8920,6 +8920,10 @@
       "website": "APIMes 官网",
       "telegram": "APIMes Telegram 群组",
       "x": "APIMes 的 X 账号"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "复制并打开 APIMes 工单",
+      "ticketHint": "在 apimes.com 登录后，把报告粘贴到工单里。"
     }
   }
 }

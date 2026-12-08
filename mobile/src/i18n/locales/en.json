@@ -9190,6 +9190,10 @@
       "website": "APIMes website",
       "telegram": "APIMes Telegram group",
       "x": "APIMes on X"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Copy and open APIMes ticket",
+      "ticketHint": "Sign in on apimes.com and paste the report into a ticket."
     }
   }
 }

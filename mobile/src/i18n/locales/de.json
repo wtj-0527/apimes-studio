@@ -8549,6 +8549,10 @@
       "website": "APIMes-Website",
       "telegram": "APIMes-Telegram-Gruppe",
       "x": "APIMes auf X"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Kopieren und APIMes-Ticket öffnen",
+      "ticketHint": "Melde dich auf apimes.com an und füge den Bericht in ein Ticket ein."
     }
   }
 }

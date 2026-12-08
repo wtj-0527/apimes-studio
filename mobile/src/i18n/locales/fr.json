@@ -8738,6 +8738,10 @@
       "website": "Site web d’APIMes",
       "telegram": "Groupe Telegram APIMes",
       "x": "APIMes sur X"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Copier et ouvrir un ticket APIMes",
+      "ticketHint": "Connectez-vous sur apimes.com et collez le rapport dans un ticket."
     }
   }
 }

@@ -30901,6 +30901,14 @@
     "agentPicker": {
       "agent": "代理程式",
       "notInstalled": "未安裝"
+    },
+    "feedback": {
+      "accountNote": "將以你登入的 APIMes 帳號提交為工單，回覆會出現在 apimes.com 的「工單」裡。未登入時會複製回饋內容並開啟工單頁。",
+      "followX": "關注 X",
+      "reachUs": "其他聯絡方式",
+      "signInRequired": "請先登入 APIMes 再於應用內傳送回饋。回饋內容已複製，工單頁已開啟，貼上提交即可。",
+      "telegram": "Telegram 群組",
+      "tickets": "APIMes 工單"
     }
   }
 }
