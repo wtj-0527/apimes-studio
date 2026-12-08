@@ -41,6 +41,13 @@ export function publishSettingsUpdate(
     operations.state.settings
   )
   retireAtRestCommandSettings(Object.keys(changedUpdates))
+  // Mes: the domestic mirrors setting writes or removes the npm/pip/uv configs at once.
+  if ('mesChinaMirrors' in changedUpdates) {
+    const on = operations.state.settings.mesChinaMirrors !== false
+    void import('../../mes/mirrors/mes-china-mirrors')
+      .then(({ applyMesChinaMirrors }) => applyMesChinaMirrors(on))
+      .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
+  }
   if (options.notifyListeners === true && Object.keys(changedUpdates).length > 0) {
     operations.notifySettingsChanged(changedUpdates, options.originWebContentsId)
   }

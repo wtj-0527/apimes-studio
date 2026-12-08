@@ -149,6 +149,20 @@ function startMesAppHeartbeatAfterFirstWindow(store: Store, fallbackMs: number):
   }, fallbackMs)
 }
 
+// Mes fork layer: domestic npm/pip/uv mirrors (on unless turned off), after first paint.
+function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isMesForkActive()) {
+    return
+  }
+  runAfterFirstWindowShown(() => {
+    void import('../mes/mirrors/mes-china-mirrors')
+      .then(({ applyMesChinaMirrors, mesChinaMirrorsOn }) =>
+        applyMesChinaMirrors(mesChinaMirrorsOn(store.getSettings()))
+      )
+      .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
+  }, fallbackMs)
+}
+
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
@@ -209,6 +223,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     startThemeAndSpeech: (fallbackMs) => {
       startThemeAndSpeech(store, fallbackMs)
       startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
+      applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }
