@@ -104,6 +104,34 @@ jobs:
         if: runner.environment != 'github-hosted'
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
 
+      # React Native pins an NDK version the hosted image does not ship. Left to Gradle,
+      # the NDK is fetched mid-build without retries, and one corrupt download fails the release
+      # ("Error reading Zip content"). Install it up front and retry.
+      - name: Install the Android NDK
+        run: |
+          set -euo pipefail
+          ndk="$(sed -n 's/^ndkVersion = "\(.*\)"$/\1/p' node_modules/react-native/gradle/libs.versions.toml)"
+          if [ -z "$ndk" ]; then
+            echo "::error::ndkVersion not found in react-native/gradle/libs.versions.toml"
+            exit 1
+          fi
+          if [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ]; then
+            echo "NDK $ndk already installed"
+            exit 0
+          fi
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$sdkmanager" ] || sdkmanager="$(command -v sdkmanager)"
+          for attempt in 1 2 3; do
+            if yes | "$sdkmanager" --install "ndk;$ndk" >/dev/null; then
+              [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] && exit 0
+            fi
+            echo "::warning::NDK $ndk install attempt $attempt failed"
+            rm -rf "$ANDROID_HOME/ndk/$ndk"
+            sleep 10
+          done
+          echo "::error::could not install NDK $ndk"
+          exit 1
+
       - name: Expo prebuild
         run: npx expo prebuild --platform android --no-install
 
