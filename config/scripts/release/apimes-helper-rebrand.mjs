@@ -16,6 +16,16 @@ export const HELPER_RENAMES = [
   ['orca-notification-status', 'apimes-studio-notification-status']
 ]
 
+// Orca's Developer ID team, which packaging pins when it verifies the signed terminal host. Signed
+// APIMes builds (APPLE_TEAM_ID set) pin APIMes' own team instead.
+export const UPSTREAM_MAC_TEAM_ID = '6CX3WHS9HZ'
+
+/** The renames for this build: the helper names, plus the signing team when one is configured. */
+export function helperRenames(env = process.env) {
+  const team = env.APPLE_TEAM_ID?.trim()
+  return team ? [...HELPER_RENAMES, [UPSTREAM_MAC_TEAM_ID, team]] : HELPER_RENAMES
+}
+
 // Where the helpers are built, packaged and looked up at runtime.
 const ROOTS = [
   'config',
@@ -68,21 +78,21 @@ function rebrandHelperCopy(text) {
 }
 
 /** Returns the rewritten text, or the input unchanged when nothing applies. */
-export function rebrandText(path, text) {
+export function rebrandText(path, text, renames = HELPER_RENAMES) {
   let next = text
-  for (const [from, to] of HELPER_RENAMES) {
+  for (const [from, to] of renames) {
     next = next.split(from).join(to)
   }
   return HELPER_COPY_FILES.some((pattern) => pattern.test(path)) ? rebrandHelperCopy(next) : next
 }
 
-function renameTokenFiles(root, write) {
+function renameTokenFiles(root, write, renames) {
   const renamed = []
-  const named = (name) => HELPER_RENAMES.some(([from]) => name.includes(from))
+  const named = (name) => renames.some(([from]) => name.includes(from))
   for (const top of RENAME_ROOTS) {
     for (const path of listFiles(root, join(root, top), named)) {
       const slash = path.lastIndexOf('/')
-      const target = path.slice(0, slash + 1) + rebrandText(path, path.slice(slash + 1))
+      const target = path.slice(0, slash + 1) + rebrandText(path, path.slice(slash + 1), renames)
       renamed.push([path, target])
       if (write) {
         renameSync(join(root, path), join(root, target))
@@ -93,10 +103,10 @@ function renameTokenFiles(root, write) {
 }
 
 /** Rewrites the tree in place; returns per-token hit counts, the changed and the renamed files. */
-export function rebrandTree(root, { write = true } = {}) {
-  const hits = Object.fromEntries(HELPER_RENAMES.map(([from]) => [from, 0]))
+export function rebrandTree(root, { write = true, renames = HELPER_RENAMES } = {}) {
+  const hits = Object.fromEntries(renames.map(([from]) => [from, 0]))
   const changed = []
-  const renamed = renameTokenFiles(root, write)
+  const renamed = renameTokenFiles(root, write, renames)
   for (const top of ROOTS) {
     const directory = join(root, top)
     if (!statSync(directory, { throwIfNoEntry: false })) {
@@ -107,10 +117,10 @@ export function rebrandTree(root, { write = true } = {}) {
         continue
       }
       const text = readFileSync(join(root, path), 'utf8')
-      for (const [from] of HELPER_RENAMES) {
+      for (const [from] of renames) {
         hits[from] += text.split(from).length - 1
       }
-      const next = rebrandText(path, text)
+      const next = rebrandText(path, text, renames)
       if (next !== text) {
         changed.push(path)
         if (write) {
@@ -124,7 +134,7 @@ export function rebrandTree(root, { write = true } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const root = resolve(import.meta.dirname, '../../..')
-  const { hits, changed, renamed } = rebrandTree(root)
+  const { hits, changed, renamed } = rebrandTree(root, { renames: helperRenames() })
   // A token that no longer appears means upstream renamed it: fail instead of shipping Orca names.
   const missing = Object.entries(hits).filter(([, count]) => count === 0)
   if (missing.length > 0) {

@@ -1,8 +1,9 @@
 name: APIMes Studio Release
 
-# Mes fork layer (docs/mes/FORK.md): unsigned APIMes Studio installers for Linux, Windows and macOS,
-# packaged with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and
-# notarization secrets, so it never runs here.
+# Mes fork layer (docs/mes/FORK.md): APIMes Studio installers for Linux, Windows and macOS, packaged
+# with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and notarization
+# secrets, so it never runs here. macOS builds are signed with APIMes' Developer ID and notarized once
+# the MAC_CERTS secrets exist (see the macos job); until then, and on Windows, they are unsigned.
 # - push to main: rebuilds the rolling "apimes-nightly" prerelease.
 # - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
 # Both also go to https://download.apimes.com (desktop/nightly or desktop/stable), the public channel.
@@ -208,9 +209,23 @@ jobs:
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: macos-15
     timeout-minutes: 120
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
+      # Developer ID signing and notarization need all five secrets (the same names upstream uses):
+      # MAC_CERTS (base64 .p12 with the "Developer ID Application" certificate and key),
+      # MAC_CERTS_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID. Without
+      # MAC_CERTS the build stays ad-hoc signed; with only some of them it fails instead of shipping
+      # a half-signed app.
+      - name: Detect macOS signing
+        id: signing
+        env:
+          MAC_CERTS: ${{ secrets.MAC_CERTS }}
+        run: |
+          if [ -n "$MAC_CERTS" ]; then echo signed=true; else echo signed=false; fi >>"$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -237,21 +252,57 @@ jobs:
         run: rustup target add x86_64-apple-darwin
 
       # Helper apps, their executables and bundle ids get APIMes Studio names (docs/mes/FORK.md).
+      # Signed builds also swap Orca's pinned team id for APIMes' (APPLE_TEAM_ID).
       - name: Rename macOS helper apps
+        env:
+          APPLE_TEAM_ID: ${{ steps.signing.outputs.signed == 'true' && secrets.APPLE_TEAM_ID || '' }}
         run: node config/scripts/release/apimes-helper-rebrand.mjs
 
       - name: Build app
         run: pnpm run build:release
 
+      - name: Verify macOS signing environment
+        if: steps.signing.outputs.signed == 'true'
+        run: node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTS }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
       - name: Package dmg (arm64 + x64)
         env:
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
-          # No Developer ID yet: electron-builder ad-hoc signs, which Apple Silicon requires to launch.
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          SIGNED: ${{ steps.signing.outputs.signed }}
+          CSC_LINK: ${{ secrets.MAC_CERTS }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
+          if [ "$SIGNED" = true ]; then
+            # Upstream's release path: Developer ID signing, hardened runtime and notarization
+            # (config/electron-builder.config.cjs, isMacRelease).
+            export APIMES_STUDIO_MAC_RELEASE=1
+          else
+            # No Developer ID: electron-builder ad-hoc signs, which Apple Silicon requires to launch.
+            unset CSC_LINK CSC_KEY_PASSWORD
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg --arm64 --x64 --publish never
           ls -l dist/apimes-studio-macos-*
+
+      - name: Verify signed and stapled apps
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          for app in "dist/mac/APIMes Studio.app" "dist/mac-arm64/APIMes Studio.app"; do
+            codesign --verify --deep --strict "$app"
+            xcrun stapler validate "$app"
+            spctl --assess --type execute --verbose "$app"
+          done
 
       - uses: actions/upload-artifact@v7
         with:
@@ -277,7 +328,6 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            config/apimes-download-site
             config/scripts/release/apimes
 
       - uses: actions/download-artifact@v8
@@ -293,9 +343,17 @@ jobs:
           TAG: ${{ needs.meta.outputs.tag }}
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
+          MAC_SIGNED: ${{ needs.macos.outputs.signed }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          if [ "$MAC_SIGNED" = true ]; then
+            signing='These builds are signed for macOS (Developer ID, notarized); Windows and Linux are not:'
+            mac_note='- macOS: open the dmg and drag APIMes Studio to Applications.'
+          else
+            signing='These builds are not code-signed yet:'
+            mac_note='- macOS: after dragging APIMes Studio to Applications, run `xattr -cr "/Applications/APIMes Studio.app"` once, then open it.'
+          fi
           cd dist
           sha256sum apimes-studio-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -317,9 +375,9 @@ jobs:
           | Linux (any distro) | \`apimes-studio-linux-x86_64.AppImage\` |
           | Debian / Ubuntu | \`apimes-studio-linux-amd64.deb\` |
 
-          These builds are not code-signed yet:
+          $signing
           - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
-          - macOS: after dragging APIMes Studio to Applications, run \`xattr -cr "/Applications/APIMes Studio.app"\` once, then open it.
+          $mac_note
           - Linux AppImage: \`chmod +x apimes-studio-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-linux-amd64.deb\`.
           NOTES
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
@@ -334,6 +392,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
+          MAC_SIGNED: ${{ needs.macos.outputs.signed }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
