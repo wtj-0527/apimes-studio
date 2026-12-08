@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   APIMES_STUDIO_ANDROID_LATEST_URL,
-  APIMES_STUDIO_DOWNLOAD_ORIGIN
+  APIMES_STUDIO_DOWNLOAD_ORIGIN,
+  APIMES_STUDIO_DOWNLOAD_PAGE_URL,
+  APIMES_STUDIO_MOBILE_DOWNLOAD_URL
 } from '../../../src/shared/mes/apimes-studio-downloads'
 import { createApimesDownloadUpdateSource } from './apimes-download-update-source'
 import { getPairingScanErrorMessage } from '../pairing/pairing-scan-error-message'
@@ -63,9 +65,16 @@ describe('Android updates from the APIMes Studio download site', () => {
 describe('scanning the download code instead of a pairing code', () => {
   const t: Translate = (key) => key
 
-  it('recognizes the download site the desktop shows', () => {
-    expect(getPairingScanErrorMessage(`${APIMES_STUDIO_DOWNLOAD_ORIGIN}/#mobile`, t)).toBe(
-      'app.pairScan.downloadCodeScanned'
+  it('recognizes the download links desktops show, current and older', () => {
+    for (const url of [
+      APIMES_STUDIO_MOBILE_DOWNLOAD_URL,
+      APIMES_STUDIO_DOWNLOAD_PAGE_URL,
+      `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/#mobile`
+    ]) {
+      expect(getPairingScanErrorMessage(url, t)).toBe('app.pairScan.downloadCodeScanned')
+    }
+    expect(getPairingScanErrorMessage('https://www.apimes.com/', t)).toBe(
+      'app.pairScan.invalidQrCode'
     )
     expect(getPairingScanErrorMessage('https://example.com/', t)).toBe('app.pairScan.invalidQrCode')
   })

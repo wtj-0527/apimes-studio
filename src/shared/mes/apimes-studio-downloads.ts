@@ -1,10 +1,11 @@
 // Mes fork layer: APIMes Studio's installers are served from its own download site (Cloudflare R2
 // bucket apimes-studio-downloads behind download.apimes.com), so user-facing links never depend on
-// the source repository's GitHub releases or its visibility.
+// the source repository's GitHub releases or its visibility. The site has no page of its own: the
+// APIMes home page (www.apimes.com) reads its manifests and links the installers directly, and the
+// site root redirects there for links older builds still show.
 //
 // Layout written by .github/workflows/apimes-release.yml and mobile-android-release.yml
-// (config/scripts/release/apimes/upload-download-site.sh):
-//   /                                    download page (config/apimes-download-site/index.html)
+// (config/scripts/release/apimes/publish-download-site.sh):
 //   /desktop/<channel>/latest.json       newest desktop build; channel = stable | nightly
 //   /desktop/<channel>/<version>/<file>  installers and SHA256SUMS.txt
 //   /android/latest.json                 newest APK (AndroidLatestManifest)
@@ -12,18 +13,26 @@
 
 export const APIMES_STUDIO_DOWNLOAD_ORIGIN = 'https://download.apimes.com'
 
-/** The download page: desktop installers for every system and the Android APK. */
-export const APIMES_STUDIO_DOWNLOAD_PAGE_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/`
+/** The APIMes home page, whose download section links every installer. */
+const APIMES_HOME_ORIGINS = new Set(['https://www.apimes.com', 'https://apimes.com'])
+const APIMES_HOME_DOWNLOAD_HASHES = new Set(['#download', '#mobile'])
 
-/** The download page scrolled to the phone app. iOS points here too until the App Store listing exists. */
-export const APIMES_STUDIO_MOBILE_DOWNLOAD_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/#mobile`
+/** The home page's download section: desktop installers for every system and the Android APK. */
+export const APIMES_STUDIO_DOWNLOAD_PAGE_URL = 'https://www.apimes.com/#download'
+
+/** The home page scrolled to the phone app. iOS points here too until the App Store listing exists. */
+export const APIMES_STUDIO_MOBILE_DOWNLOAD_URL = 'https://www.apimes.com/#mobile'
 
 /** Manifest of the newest Android APK. */
 export const APIMES_STUDIO_ANDROID_LATEST_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/android/latest.json`
 
-/** Whether a URL is one of the download site's pages (not a pairing code). */
+/** Whether a URL is a download link (not a pairing code): the home page's download section, or the
+ * download site older desktops showed. */
 export function isApimesStudioDownloadUrl(url: URL): boolean {
-  return url.origin === APIMES_STUDIO_DOWNLOAD_ORIGIN
+  return (
+    url.origin === APIMES_STUDIO_DOWNLOAD_ORIGIN ||
+    (APIMES_HOME_ORIGINS.has(url.origin) && APIMES_HOME_DOWNLOAD_HASHES.has(url.hash))
+  )
 }
 
 // APIMes Studio's own pages for the apps' About and Settings, in place of Orca's (orca.dev, stablyai/orca).

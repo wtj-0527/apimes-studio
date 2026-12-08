@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Mes fork layer: publish APIMes Studio installers to its download site, https://download.apimes.com
 # (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). GitHub Releases are not a
-# download channel. Layout: src/shared/mes/apimes-studio-downloads.ts.
+# download channel. Layout: src/shared/mes/apimes-studio-downloads.ts. The site has no page: the
+# APIMes home page reads latest.json and links the files (the bucket allows its origins via CORS).
 #
 # Usage:
-#   publish-download-site.sh page
 #   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir with apimes-studio-* files>
 #   publish-download-site.sh android <version> <version code> <signer cert sha256> <apk>
 #
 # Environment: R2_ENDPOINT (https://<account>.r2.cloudflarestorage.com), R2_BUCKET, R2_ACCESS_KEY_ID,
-# R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE.
+# R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE. desktop also reads
+# MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket.
 # Needs only bash, curl (7.75+ for --aws-sigv4) and sha256sum.
 #
 # Versioned files are immutable and uploaded first; latest.json is replaced last, so a reader never
@@ -20,7 +21,6 @@ set -euo pipefail
 
 : "${R2_ENDPOINT:?}" "${R2_BUCKET:?}" "${R2_ACCESS_KEY_ID:?}" "${R2_SECRET_ACCESS_KEY:?}"
 PUBLIC_BASE="${PUBLIC_BASE:-https://download.apimes.com}"
-SITE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../apimes-download-site" && pwd)"
 IMMUTABLE='public, max-age=31536000, immutable'
 REVALIDATE='no-cache'
 
@@ -29,8 +29,6 @@ log() { printf '[download-site] %s\n' "$*" >&2; }
 content_type() {
   case "$1" in
     *.json) echo 'application/json; charset=utf-8' ;;
-    *.html) echo 'text/html; charset=utf-8' ;;
-    *.webp) echo 'image/webp' ;;
     *.txt | *.sha256) echo 'text/plain; charset=utf-8' ;;
     *.apk) echo 'application/vnd.android.package-archive' ;;
     *) echo 'application/octet-stream' ;;
@@ -56,7 +54,7 @@ put() {
   got="$(curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 --head \
     "$public?v=$RANDOM$RANDOM" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: *//p' | tail -1)"
   if [ -z "$got" ]; then
-    # The edge drops Content-Length on pages it may rewrite (HTML); those are small, so read them.
+    # The edge may drop Content-Length on compressed text (manifests); those are small, so read them.
     got="$(curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 \
       --output /dev/null --write-out '%{size_download}' "$public?v=$RANDOM$RANDOM")"
   fi
@@ -75,11 +73,6 @@ json_string() {
   printf '"%s"' "$1"
 }
 
-publish_page() {
-  put "$SITE_DIR/apimes-studio.webp" apimes-studio.webp 'public, max-age=86400'
-  put "$SITE_DIR/index.html" index.html "$REVALIDATE"
-}
-
 publish_desktop() {
   local channel="$1" version="$2" commit="$3" dir="$4" prefix manifest first=1 name file
   case "$channel" in stable | nightly) ;; *) log "::error::channel must be stable or nightly"; return 1 ;; esac
@@ -93,9 +86,10 @@ publish_desktop() {
     return 1
   fi
   {
-    printf '{"channel":%s,"version":%s,"commit":%s,"publishedAt":%s,"files":[' \
+    printf '{"channel":%s,"version":%s,"commit":%s,"publishedAt":%s,"macSigned":%s,"files":[' \
       "$(json_string "$channel")" "$(json_string "$version")" "$(json_string "$commit")" \
-      "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
+      "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" \
+      "$([ "${MAC_SIGNED:-}" = true ] && echo true || echo false)"
     for file in "${files[@]}"; do
       name="$(basename "$file")"
       put "$file" "$prefix/$name" "$IMMUTABLE"
@@ -112,7 +106,6 @@ publish_desktop() {
   fi
   put "$manifest" "desktop/$channel/latest.json" "$REVALIDATE"
   rm -f "$manifest"
-  publish_page
 }
 
 publish_android() {
@@ -132,12 +125,10 @@ publish_android() {
     "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" >"$manifest"
   put "$manifest" android/latest.json "$REVALIDATE"
   rm -f "$manifest" "$sidecar"
-  publish_page
 }
 
 case "${1:-}" in
-  page) publish_page ;;
   desktop) shift; [ "$#" -eq 4 ] || { log 'usage: desktop <channel> <version> <commit> <dir>'; exit 2; }; publish_desktop "$@" ;;
   android) shift; [ "$#" -eq 4 ] || { log 'usage: android <version> <code> <cert sha256> <apk>'; exit 2; }; publish_android "$@" ;;
-  *) log 'usage: publish-download-site.sh page | desktop ... | android ...'; exit 2 ;;
+  *) log 'usage: publish-download-site.sh desktop ... | android ...'; exit 2 ;;
 esac

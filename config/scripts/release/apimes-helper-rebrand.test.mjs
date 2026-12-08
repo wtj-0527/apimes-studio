@@ -1,6 +1,12 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { HELPER_RENAMES, rebrandText, rebrandTree } from './apimes-helper-rebrand.mjs'
+import {
+  HELPER_RENAMES,
+  UPSTREAM_MAC_TEAM_ID,
+  helperRenames,
+  rebrandText,
+  rebrandTree
+} from './apimes-helper-rebrand.mjs'
 
 describe('APIMes helper rebrand', () => {
   it('renames helper apps, executables and bundle ids wherever they appear', () => {
@@ -41,5 +47,19 @@ describe('APIMes helper rebrand', () => {
         ]
       ])
     )
+  })
+
+  it("pins the APIMes signing team in place of Orca's only for signed builds", () => {
+    expect(helperRenames({})).toBe(HELPER_RENAMES)
+    expect(helperRenames({ APPLE_TEAM_ID: ' ' })).toBe(HELPER_RENAMES)
+    const renames = helperRenames({ APPLE_TEAM_ID: 'ABCDE12345' })
+    expect(rebrandText('config/x.cjs', `const T = '${UPSTREAM_MAC_TEAM_ID}'`, renames)).toBe(
+      "const T = 'ABCDE12345'"
+    )
+    const { hits } = rebrandTree(resolve(import.meta.dirname, '../../..'), {
+      write: false,
+      renames
+    })
+    expect(hits[UPSTREAM_MAC_TEAM_ID]).toBeGreaterThan(0)
   })
 })
