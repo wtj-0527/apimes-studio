@@ -9350,6 +9350,10 @@
       "website": "Сайт APIMes",
       "telegram": "Группа APIMes в Telegram",
       "x": "APIMes в X"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Скопировать и открыть обращение APIMes",
+      "ticketHint": "Войдите на apimes.com и вставьте отчёт в обращение."
     }
   }
 }

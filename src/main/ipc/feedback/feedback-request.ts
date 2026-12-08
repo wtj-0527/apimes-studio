@@ -5,6 +5,7 @@ import type {
   FeedbackRequestFailure
 } from '../../../shared/feedback/feedback-submit-contract'
 import { mesCloud } from '../../../shared/branding/mes-cloud'
+import { mesFeedbackHeaders } from '../../mes/feedback/mes-feedback'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
 // Mes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
@@ -46,7 +47,7 @@ export async function postFeedback(
   try {
     const init: RequestInit = {
       method: 'POST',
-      ...feedbackRequestBodyInit(body),
+      ...withMesFeedbackHeaders(feedbackRequestBodyInit(body)),
       signal: controller.signal
     }
     const response = await net.fetch(url, init)
@@ -68,6 +69,21 @@ export async function postFeedback(
     clearTimeout(timeout)
     controller.abort()
   }
+}
+
+// Mes: the APIMes device key files the report under the signed-in account; nothing added upstream.
+function withMesFeedbackHeaders(
+  init: Pick<RequestInit, 'body' | 'headers'>
+): Pick<RequestInit, 'body' | 'headers'> {
+  const extra = Object.entries(mesFeedbackHeaders())
+  if (extra.length === 0) {
+    return init
+  }
+  const headers = new Headers(init.headers)
+  for (const [name, value] of extra) {
+    headers.set(name, value)
+  }
+  return { ...init, headers }
 }
 
 function feedbackRequestBodyInit(body: FeedbackSubmitBody): Pick<RequestInit, 'body' | 'headers'> {

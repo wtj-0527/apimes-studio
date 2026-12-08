@@ -8978,6 +8978,10 @@
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",
       "x": "X'te APIMes"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "Kopyala ve APIMes talebini aç",
+      "ticketHint": "apimes.com'da oturum aç ve raporu bir talebe yapıştır."
     }
   }
 }

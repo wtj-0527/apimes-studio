@@ -18,6 +18,7 @@ import {
   type FeedbackSubmissionType,
   type FeedbackSubmitBody
 } from './feedback-request'
+import { mesFeedbackSignedOut } from '../../mes/feedback/mes-feedback'
 
 const FEEDBACK_ATTACHMENT_REQUEST_TIMEOUT_MS = 60_000
 // Content-shaped rejections may still accept small JSON after dropping attachments (corporate filters/body caps).
@@ -181,6 +182,11 @@ export async function submitFeedback(
       status: null,
       error: `Feedback is not available in this ${MES_PRODUCT_NAME} build.`
     }
+  }
+  // Mes: without an APIMes sign-in there is no account to file the ticket under.
+  const signedOut = await mesFeedbackSignedOut(args)
+  if (signedOut) {
+    return signedOut
   }
   // Ignore discarded crash-lane images instead of rejecting over unused attachments.
   if (args.submissionType !== 'crash' && args.images !== undefined) {

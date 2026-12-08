@@ -33122,6 +33122,14 @@
       "subscribe": "Subscribe",
       "dailyLimitTitle": "Today’s relay traffic is used up.",
       "dailyLimitBody": "It resets tomorrow. LAN pairing over Tailscale or the same Wi‑Fi still works."
+    },
+    "feedback": {
+      "accountNote": "Sent as an APIMes support ticket of the account you signed in with; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens.",
+      "followX": "Follow on X",
+      "reachUs": "Other ways to reach us",
+      "signInRequired": "Sign in to APIMes to send feedback from the app. Your feedback was copied and the ticket page opened; paste it there.",
+      "telegram": "Telegram group",
+      "tickets": "APIMes tickets"
     }
   },
   "hosts": {

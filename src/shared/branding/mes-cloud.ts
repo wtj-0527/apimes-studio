@@ -16,7 +16,8 @@ export type MesCloudServices = {
   pushGatewayUrl: string | null
   /** Bot / skill / artifact sharing. Upstream: share.onorca.dev. */
   artifactsApiUrl: string | null
-  /** In-app feedback and crash reports. Upstream: orca.dev/v1/feedback. */
+  /** In-app feedback and crash reports. Upstream: orca.dev/v1/feedback. Mes: APIMes support
+   *  tickets of the signed-in account (src/main/mes/feedback/mes-feedback.ts). */
   feedbackUrl: string | null
   /** Release feed for auto-update. Upstream: github.com/stablyai/orca/releases. */
   updateFeedUrl: string | null
@@ -32,7 +33,7 @@ const MES_CLOUD: Readonly<MesCloudServices> = Object.freeze({
   relayDirectorUrl: 'https://relay.apimes.com',
   pushGatewayUrl: null,
   artifactsApiUrl: 'https://share.apimes.com',
-  feedbackUrl: null,
+  feedbackUrl: 'https://cloud.apimes.com/v1/app/feedback',
   updateFeedUrl: null,
   whatsNewBaseUrl: null
 })

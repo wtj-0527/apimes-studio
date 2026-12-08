@@ -31,6 +31,7 @@ import {
 } from '../core-desktop/desktop-core-composition'
 import type { Store } from '../persistence/loading-store/store'
 import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
+import { setMesFeedbackStore } from '../mes/feedback/mes-feedback-store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -137,11 +138,13 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 
-// Mes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint.
+// Mes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint;
+// feedback reads the APIMes device key from the same store.
 function startMesAppHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
   if (!isMesForkActive()) {
     return
   }
+  setMesFeedbackStore(store)
   runAfterFirstWindowShown(() => {
     void import('../mes/apimes/apimes-app-heartbeat-startup')
       .then(({ startMesAppHeartbeat }) => startMesAppHeartbeat(store))

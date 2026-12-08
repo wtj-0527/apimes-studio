@@ -8509,6 +8509,10 @@
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",
       "x": "APIMes の X アカウント"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "コピーして APIMes チケットを開く",
+      "ticketHint": "apimes.com にサインインし、レポートをチケットに貼り付けてください。"
     }
   }
 }

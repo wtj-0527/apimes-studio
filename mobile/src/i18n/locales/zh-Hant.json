@@ -8506,6 +8506,10 @@
       "website": "APIMes 官網",
       "telegram": "APIMes Telegram 群組",
       "x": "APIMes 的 X 帳號"
+    },
+    "connectionDiagnostics": {
+      "copyToTicket": "複製並開啟 APIMes 工單",
+      "ticketHint": "在 apimes.com 登入後，把報告貼到工單裡。"
     }
   }
 }
