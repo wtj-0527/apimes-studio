@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
 import { useMesModelPickerSetup } from '../../../../host-access/mes-model-picker-setup'
+import { useMesLaunchAgentSignIn } from '../../../../host-access/mes-launch-agent-sign-in'
 import { apimesAgentWiring } from '../../../../../../../../shared/mes/apimes/apimes-agent-wiring'
 import type {
   SessionOptionDescriptor,
@@ -50,16 +51,26 @@ function useApimesConnected(): boolean | null {
   return connected
 }
 
-export function MesNoModels({ agent }: { agent: string }): React.JSX.Element {
+export function MesNoModels({
+  agent,
+  onRetry
+}: {
+  agent: string
+  /** The list failed to load: Retry beside the sign-ins. */
+  onRetry?: () => void
+}): React.JSX.Element {
   const t = useTranslate()
-  const agentSignIn = useMesModelPickerSetup()?.agentSignIn
+  const setup = useMesModelPickerSetup()
+  // Launch pickers have no chat setup: sign in from a terminal of the active workspace instead.
+  const launchSignIn = useMesLaunchAgentSignIn(agent)
+  const agentSignIn = setup ? setup.agentSignIn : launchSignIn
   const connected = useApimesConnected()
   // APIMes brings models only to the agents it routes.
   const offerApimes = connected === false && apimesAgentWiring(agent) !== null
   return (
     <div className="flex flex-col items-center gap-2 px-3 py-1" data-mes-no-models="true">
       <span>{t('mes.modelPicker.empty', 'No models available')}</span>
-      {agentSignIn || offerApimes ? (
+      {agentSignIn || offerApimes || onRetry ? (
         <div className="flex flex-wrap items-center justify-center gap-2">
           {agentSignIn ? (
             <Button
@@ -77,6 +88,11 @@ export function MesNoModels({ agent }: { agent: string }): React.JSX.Element {
           {offerApimes ? (
             <Button type="button" size="xs" onClick={openApimesSignInSettings}>
               {t('mes.apimes.chatSignIn', 'Sign in to APIMes')}
+            </Button>
+          ) : null}
+          {onRetry ? (
+            <Button type="button" size="xs" variant="ghost" onClick={onRetry}>
+              {t('agentPicker.retryModels', 'Retry')}
             </Button>
           ) : null}
         </div>

@@ -5,6 +5,7 @@ import {
 } from '../../host-access/native-chat-sign-in-notice'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 import { translate } from '@/i18n/i18n'
+import { isMesForkActive } from '../../../../../../shared/branding/mes-fork-mode'
 import type { Translate } from '@/i18n/use-translate'
 import type { StructuredAgentSessionLaunchLifecycle } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { agentSessionRefusalCauseParts } from '../../../../../../shared/agent-session/failures/agent-session-refusal-notice'
@@ -120,24 +121,25 @@ function nativeChatLaunchNotice(
   const retryable = !(
     failure?.code === 'agent_session_identity_required' && failure.details?.otherFolder
   )
+  const retry = {
+    label: t('auto.components.native.chat.NativeChatLaunchRetry.retry', 'Retry'),
+    onClick: onRetry
+  }
+  const fix =
+    // Mes: a host that can't run the agent's chat ('agent') most often lacks its CLI: offer Install.
+    nativeChatSetupAction(
+      failure?.hostReason === 'agent' ? 'cliMissing' : failure?.details?.reason,
+      setup,
+      t
+    ) ?? nativeChatCliUpdateAction(cliTooOld, setup, t)
   return {
     key: 'launch',
     kind: 'error',
     text: cause ? (saysStartFailure ? cause : joinSentences([message, cause])) : message,
-    action:
-      // Mes: a host that can't run the agent's chat ('agent') most often lacks its CLI: offer Install.
-      nativeChatSetupAction(
-        failure?.hostReason === 'agent' ? 'cliMissing' : failure?.details?.reason,
-        setup,
-        t
-      ) ??
-      nativeChatCliUpdateAction(cliTooOld, setup, t) ??
-      (!retryable
-        ? undefined
-        : {
-            label: t('auto.components.native.chat.NativeChatLaunchRetry.retry', 'Retry'),
-            onClick: onRetry
-          })
+    action: fix ?? (!retryable ? undefined : retry),
+    // Mes: an agent installed or updated outside this notice (another terminal) leaves Install
+    // showing; Retry beside it starts the chat again, and the start rereads the shell's PATH.
+    ...(fix && retryable && isMesForkActive() ? { secondaryAction: retry } : {})
   }
 }
 

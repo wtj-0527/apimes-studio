@@ -17,14 +17,25 @@ export function AgentPickerCatalogStatus({
 }) {
   const t = useTranslate()
   const { ownerKey } = entry
-  // Mes: a settled empty list says so and offers the sign-ins, as the composer's picker does.
+  // Mes: an empty list says so and offers the sign-ins, as the composer's picker does; a failed
+  // read (often a signed-out agent whose listing errors) keeps Retry beside them.
   if (
     isMesForkActive() &&
     entry.catalogRead !== 'pending' &&
-    entry.catalogRead !== 'failed' &&
-    (entry.catalog.origin === 'unknown' || entry.catalog.models.length === 0)
+    (entry.catalogRead === 'failed' ||
+      entry.catalog.origin === 'unknown' ||
+      entry.catalog.models.length === 0)
   ) {
-    return <MesNoModels agent={entry.agent} />
+    return (
+      <MesNoModels
+        agent={entry.agent}
+        onRetry={
+          entry.catalogRead === 'failed' && retryable && ownerKey
+            ? () => retryAgentPickerCatalog(ownerKey, entry.agent)
+            : undefined
+        }
+      />
+    )
   }
   return (
     <div

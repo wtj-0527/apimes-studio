@@ -23,6 +23,8 @@ export type NativeChatComposerNotice = NativeChatComposerNoticeContent & {
     /** Shown before the button, e.g. a failed run's chip. */
     status?: React.ReactNode
   }
+  /** Mes: a quieter button before `action`, e.g. Retry beside Install once the agent may be there. */
+  secondaryAction?: { label: string; onClick: () => void; disabled?: boolean }
   onDismiss?: () => void
   /** A not-signed-in notice: one neutral line whose own button signs in. */
   signIn?: NativeChatSignInNoticeView

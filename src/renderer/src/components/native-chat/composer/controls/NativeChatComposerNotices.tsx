@@ -126,6 +126,18 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
         >
           {notice.content ?? notice.text}
         </p>
+        {notice.secondaryAction ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="shrink-0"
+            disabled={notice.secondaryAction.disabled}
+            onClick={notice.secondaryAction.onClick}
+          >
+            {notice.secondaryAction.label}
+          </Button>
+        ) : null}
         {notice.action ? <NoticeAction {...notice.action} /> : null}
         {notice.onDismiss ? (
           <Button

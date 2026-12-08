@@ -9,7 +9,10 @@ import {
   renderSignInArgv,
   resolveSignInOverrideHead
 } from './agent-session-sign-in-override'
-import { withNodeForNpmInstall } from '../../../mes/agent-install/mes-npm-install'
+import {
+  withBzip2ForInstall,
+  withNodeForNpmInstall
+} from '../../../mes/agent-install/mes-npm-install'
 
 /** How a chat host installs and signs in each agent. `installCommand` is a POSIX shell line; `windowsInstallScript` is the official PowerShell installer. */
 export const AGENT_SESSION_SETUP_COMMANDS = [
@@ -287,5 +290,7 @@ export function agentSessionInstallCommand(
       ? `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm ${entry.windowsInstallScript} | iex"`
       : null
   }
-  return 'installCommand' in entry ? withNodeForNpmInstall(entry.installCommand) : null
+  return 'installCommand' in entry
+    ? withBzip2ForInstall(withNodeForNpmInstall(entry.installCommand), hostPlatform)
+    : null
 }
