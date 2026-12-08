@@ -121,10 +121,17 @@ jobs:
           fi
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$sdkmanager" ] || sdkmanager="$(command -v sdkmanager)"
+          log="$RUNNER_TEMP/sdkmanager-ndk.log"
           for attempt in 1 2 3; do
-            if yes | "$sdkmanager" --install "ndk;$ndk" >/dev/null; then
-              [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] && exit 0
+            # Not `yes | sdkmanager`: under pipefail, yes exits on SIGPIPE and fails the pipeline even
+            # when the install succeeded. Licenses are accepted up front instead.
+            yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+            "$sdkmanager" --install "ndk;$ndk" </dev/null >"$log" 2>&1 || true
+            if [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ]; then
+              echo "NDK $ndk installed (attempt $attempt)"
+              exit 0
             fi
+            tail -n 20 "$log"
             echo "::warning::NDK $ndk install attempt $attempt failed"
             rm -rf "$ANDROID_HOME/ndk/$ndk"
             sleep 10
