@@ -1,3 +1,5 @@
+import { isMesForkActive } from '../branding/mes-fork-mode'
+
 /** Copy-pasteable client environment fields for bug reports and feedback. */
 export type ClientEnvironmentInfo = {
   appVersion: string
@@ -9,11 +11,16 @@ export type ClientEnvironmentInfo = {
 }
 
 const FOOTER_MARKER = '---'
-const APIMES_STUDIO_LINE_PREFIX = 'Orca:'
+
+// Mes fork layer: the version line names the product; upstream's own tests keep their brand.
+function appLinePrefix(): string {
+  return isMesForkActive() ? 'APIMes Studio:' : 'Orca:'
+}
 
 // Strip the whole prefilled footer including optional Shell while retaining user-authored text above and below it.
+// Either brand's version line matches, so a draft started before the rename is still recognized.
 const CLIENT_ENVIRONMENT_FOOTER_BLOCK =
-  /(^|\r?\n)---\r?\nOrca:[^\r\n]*\r?\nOS:[^\r\n]*(?:\r?\nShell:[^\r\n]*)?/
+  /(^|\r?\n)---\r?\n(?:APIMes Studio|Orca):[^\r\n]*\r?\nOS:[^\r\n]*(?:\r?\nShell:[^\r\n]*)?/
 
 function normalizeEnvironmentValue(value: string): string {
   return value.trim().replace(/[\r\n]+/g, ' ')
@@ -25,7 +32,7 @@ export function formatClientEnvironmentInfo(info: ClientEnvironmentInfo): string
   const osRelease = normalizeEnvironmentValue(info.osRelease)
   const arch = normalizeEnvironmentValue(info.arch)
   const osParts = [platform, osRelease, arch ? `(${arch})` : ''].filter(Boolean)
-  const lines = [`${APIMES_STUDIO_LINE_PREFIX} ${version}`, `OS: ${osParts.join(' ')}`]
+  const lines = [`${appLinePrefix()} ${version}`, `OS: ${osParts.join(' ')}`]
   const shell = info.shell ? normalizeEnvironmentValue(info.shell) : ''
   if (shell) {
     lines.push(`Shell: ${shell}`)

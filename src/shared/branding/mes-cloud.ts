@@ -14,6 +14,9 @@ export type MesCloudServices = {
   relayDirectorUrl: string | null
   /** Phone push gateway. Upstream: push.onorca.dev. */
   pushGatewayUrl: string | null
+  /** Bot connectors (Slack, GitHub, Google wake-ups, team bot sharing). Upstream:
+   *  connector.orca.dev. Mes: none; the connector would receive the cloud session. */
+  connectorUrl: string | null
   /** Bot / skill / artifact sharing. Upstream: share.onorca.dev. */
   artifactsApiUrl: string | null
   /** In-app feedback and crash reports. Upstream: orca.dev/v1/feedback. Mes: APIMes support
@@ -32,6 +35,7 @@ const MES_CLOUD: Readonly<MesCloudServices> = Object.freeze({
   accountClientId: 'apimes-studio',
   relayDirectorUrl: 'https://relay.apimes.com',
   pushGatewayUrl: null,
+  connectorUrl: null,
   artifactsApiUrl: 'https://share.apimes.com',
   feedbackUrl: 'https://cloud.apimes.com/v1/app/feedback',
   updateFeedUrl: null,
@@ -45,6 +49,7 @@ const UPSTREAM_CLOUD: Readonly<MesCloudServices> = Object.freeze({
   accountClientId: 'orca-desktop',
   relayDirectorUrl: 'https://relay.onorca.dev',
   pushGatewayUrl: 'https://push.onorca.dev',
+  connectorUrl: 'https://connector.orca.dev',
   artifactsApiUrl: 'https://share.onorca.dev',
   feedbackUrl: 'https://orca.dev/v1/feedback',
   updateFeedUrl: 'https://github.com/stablyai/orca/releases/latest/download',

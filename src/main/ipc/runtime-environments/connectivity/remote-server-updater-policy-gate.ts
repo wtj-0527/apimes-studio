@@ -24,13 +24,13 @@ import {
   effectiveTeamPolicyForServer,
   readDesktopRemoteServerPolicyContext,
   readTeamRemoteServerPolicyContext,
-  resolveRemoteServerReleaseTarget,
   validatePinnedInstallPolicy,
   type RemoteServerPolicyContext,
   type RemoteServerPolicySettingsReader,
   type RemoteServerReleaseDeps
 } from '../../../updater/releases/remote-server-release-policy'
 import { isPinnedInstallAllowedByDelay } from '../../../updater/releases/updater-pinned-remote-target'
+import { resolveBuildRemoteServerReleaseTarget } from '../../../updater/releases/remote-server-release-target'
 import { getRuntimeEnvironmentStatusSnapshot } from '../connections/runtime-environment-request-connections'
 import { callRuntimeEnvironment } from '../requests/runtime-environment-transport-routing'
 
@@ -90,7 +90,7 @@ export async function enforceRemoteServerUpdaterPolicy(options: {
   signal?: AbortSignal
   getPolicyContext: () => RemoteServerPolicyContext
   getHostStatus: () => Promise<RuntimeStatus | null>
-  resolveTarget?: typeof resolveRemoteServerReleaseTarget
+  resolveTarget?: typeof resolveBuildRemoteServerReleaseTarget
   deps?: RemoteServerReleaseDeps
 }): Promise<RemoteServerUpdaterPolicyDecision> {
   const { method, runtimeId, signal } = options
@@ -186,7 +186,7 @@ export async function enforceRemoteServerUpdaterPolicy(options: {
     )
   }
 
-  const resolveTarget = options.resolveTarget ?? resolveRemoteServerReleaseTarget
+  const resolveTarget = options.resolveTarget ?? resolveBuildRemoteServerReleaseTarget
   const resolved = await resolveTarget(
     {
       currentVersion,
