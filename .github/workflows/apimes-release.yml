@@ -137,6 +137,7 @@ jobs:
             dist/apimes-studio-linux-x86_64.AppImage
             dist/apimes-studio-linux-*.deb
             dist/updater/
+            dist/integrity/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -211,6 +212,7 @@ jobs:
           path: |
             dist/apimes-studio-windows-x64-setup.exe
             dist/updater/
+            dist/integrity/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -326,6 +328,7 @@ jobs:
           path: |
             dist/apimes-studio-macos-*.dmg
             dist/updater/
+            dist/integrity/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

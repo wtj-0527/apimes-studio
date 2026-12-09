@@ -112,6 +112,21 @@ publish_desktop() {
       put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
     done
   fi
+  # The app.asar hashes APIMes checks heartbeats against (asar-integrity.cjs).
+  local integrity hashes=() hash
+  shopt -s nullglob
+  for file in "$dir"/integrity/asar-*.sha256; do
+    hash="$(tr -d '[:space:]' <"$file")"
+    [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || { log "::error::bad hash in $file"; return 1; }
+    hashes+=("$(json_string "$hash")")
+  done
+  shopt -u nullglob
+  if [ "${#hashes[@]}" -gt 0 ]; then
+    integrity="$(mktemp)"
+    printf '{"version":%s,"asar_sha256":[%s]}\n' "$(json_string "$version")" "$(IFS=,; echo "${hashes[*]}")" >"$integrity"
+    put "$integrity" "$prefix/integrity.json" "$IMMUTABLE"
+    rm -f "$integrity"
+  fi
   put "$manifest" "desktop/$channel/latest.json" "$REVALIDATE"
   rm -f "$manifest"
 }
