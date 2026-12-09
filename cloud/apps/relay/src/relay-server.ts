@@ -471,6 +471,7 @@ export function createRelayServer(
         secret: config.accountReport.secret,
         meter: accountMeter,
         activity: () => sessions.accountActivity(),
+        health: observability.reportHealth,
         closePhones: (userId, refusal) => sessions.closeAccountPhones(userId, refusal)
       })
     }

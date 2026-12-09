@@ -1,8 +1,10 @@
 import type { RelayAccountMeter, RelayAccountRefusal } from './relay-account-meter.js'
+import type { RelayReportHealth } from './relay-report-health.js'
 
 // Every minute the relay tells APIMes, per account, how many desktops and phones it has connected
 // and the bytes forwarded since the last report. APIMes answers with the accounts to block and the
 // paired-phone limit (module studioplan, POST /api/v1/studio-plan/relay/report, shared secret).
+// The cell's network health for the same window rides along (relay-report-health.ts).
 
 export const RELAY_ACCOUNT_REPORT_MS = 60_000
 const MIN_REPORT_MS = 15_000
@@ -25,6 +27,8 @@ export type RelayAccountReportDeps = {
   secret: string
   meter: RelayAccountMeter
   activity: () => RelayAccountActivityRow[]
+  /** The cell's network health since the last report; a failed report hands it back. */
+  health?: { take: () => RelayReportHealth; restore: (health: RelayReportHealth) => void }
   closePhones: (userId: string, refusal: RelayAccountRefusal) => number
   fetch?: typeof fetch
   schedule?: (run: () => void, ms: number) => () => void
@@ -52,6 +56,7 @@ function reasons(value: unknown): Record<string, string> {
 export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise<number> {
   const rows = deps.activity()
   const bytes = deps.meter.takeBytes()
+  const health = deps.health?.take()
   const accounts = new Map<string, { user_id: string; hosts: number; phones: number; bytes: number }>()
   for (const row of rows) {
     accounts.set(row.userId, { user_id: row.userId, hosts: row.hosts, phones: row.phones, bytes: 0 })
@@ -66,7 +71,7 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
     const response = await (deps.fetch ?? fetch)(deps.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.secret}` },
-      body: JSON.stringify({ cell: deps.cellId, accounts: [...accounts.values()] }),
+      body: JSON.stringify({ cell: deps.cellId, accounts: [...accounts.values()], health }),
       signal: AbortSignal.timeout(REPORT_TIMEOUT_MS)
     })
     if (!response.ok) {
@@ -76,6 +81,9 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   } catch (error) {
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
+    if (health) {
+      deps.health?.restore(health)
+    }
     throw error
   }
   const blocked = strings(answer.blocked)
