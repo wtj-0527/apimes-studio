@@ -59,6 +59,8 @@ export const RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO = 'early-e2ee-hello-v1'
 // Fast-connect WebSocket upgrade headers (strictly additive; older peers ignore them and use frame auth).
 // Phone auth uses standard Authorization Bearer so mobile HTTP clients strip it on cross-origin redirects.
 export const RELAY_PHONE_AUTH_HEADER = 'authorization'
+// APIMes Studio: the phone's app token (official app on a genuine device), when it has one.
+export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
 export const RELAY_PHONE_E2EE_HELLO_HEADER = 'x-orca-e2ee-hello'
 export const RELAY_HOST_DATA_TICKET_HEADER = 'x-orca-host-data-ticket'
 export const RELAY_HOST_DATA_GENERATION_HEADER = 'x-orca-host-data-generation'

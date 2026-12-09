@@ -8531,6 +8531,10 @@
       "current": "目前版本：{{version}}",
       "download": "下載新版本",
       "recheck": "重新檢查"
+    },
+    "appAttestation": {
+      "requiredLabel": "更新 APIMes Studio 後才能使用 Relay",
+      "requiredDetail": "Relay 只接受最新的官方 App，請到 apimes.com 下載安裝；在同一網路下仍可直接連線。"
     }
   }
 }

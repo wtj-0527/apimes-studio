@@ -189,6 +189,11 @@ const RELAY_DIAL_ADVICE: Record<
       `The desktop’s account used up today’s Relay traffic (close code ${code}).`,
     nextStep: 'Connect on the same network; Relay is back tomorrow.'
   },
+  'app-update-required': {
+    likelyCause: (code) =>
+      `Relay admits only the official APIMes Studio app, and this one could not prove it is (close code ${code}).`,
+    nextStep: 'Install the latest APIMes Studio from apimes.com, or connect on the same network.'
+  },
   unreachable: {
     likelyCause: (code) => `The phone could not reach the Relay cell (transport close ${code}).`,
     nextStep: 'Check this phone’s network connection; Relay recovery retries automatically.'

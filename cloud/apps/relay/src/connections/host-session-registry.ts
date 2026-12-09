@@ -126,6 +126,8 @@ type PendingConnection = {
   timing: ClientAcceptTiming
   earlyE2eeRequested?: boolean
   consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
+  // APIMes Studio: the phone sent a valid app token (official app on a genuine device).
+  appAttested?: boolean
 }
 
 function timingSafeEqualUtf8(a: string, b: string): boolean {
@@ -302,7 +304,8 @@ type ReregistrationEntry = { key: string; generation: number; attempts: number; 
 // The phone close reason for each APIMes Studio subscription refusal.
 const ACCOUNT_REFUSAL_CLOSE_REASON: Record<RelayAccountRefusal, RelayPhoneCloseReason> = {
   studio_plan_required: RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED,
-  relay_daily_limit: RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT
+  relay_daily_limit: RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT,
+  app_attestation_required: RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED
 }
 
 export type RelayAccountActivity = { userId: string; hosts: number; phones: number }
@@ -819,6 +822,7 @@ export class HostSessionRegistry {
     early?: {
       e2eeHello?: string
       consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
+      appAttested?: boolean
     }
   ): Promise<void> {
     const release = this.beginIdleWork(hostId)
@@ -842,6 +846,7 @@ export class HostSessionRegistry {
     early?: {
       e2eeHello?: string
       consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
+      appAttested?: boolean
     }
   ): Promise<void> {
     // Paced drains tell hosts minutes apart; reject phones only after their host is told or the entire window becomes an outage.
@@ -1031,7 +1036,8 @@ export class HostSessionRegistry {
       ...(e2eeHelloSent ? { earlyE2eeRequested: true } : {}),
       ...(early?.consumeLeadingClientFrame
         ? { consumeLeadingClientFrame: early.consumeLeadingClientFrame }
-        : {})
+        : {}),
+      ...(early?.appAttested ? { appAttested: true } : {})
     }
     capacityReservation?.bind(connId)
     session.pendingConns.set(connId, pending)
@@ -1271,8 +1277,9 @@ export class HostSessionRegistry {
       socket.close(RELAY_CLOSE_CODE.DRAINING, 'host retired during attachment')
       return false
     }
-    // APIMes Studio subscription: no live plan, or the day's traffic used up.
-    const accountRefusal = this.accounts?.admitPhone(identity.userId) ?? null
+    // APIMes Studio subscription: no live plan, or the day's traffic used up; and, when APIMes
+    // asks, no valid app token (not the official app on a genuine device).
+    const accountRefusal = this.accounts?.admitPhone(identity.userId, pending.appAttested === true) ?? null
     if (accountRefusal) {
       session.activeConnIds.delete(connId)
       pending.capacityReservation?.release()

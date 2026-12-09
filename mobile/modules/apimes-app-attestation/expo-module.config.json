@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["ApimesAppAttestationModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.apimesappattestation.ApimesAppAttestationModule"]
+  }
+}

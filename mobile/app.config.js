@@ -10,7 +10,13 @@ module.exports = ({ config }) => ({
   buildCacheProvider: { plugin: './scripts/native-build-cache.cjs' },
   ios: {
     ...config.ios,
-    entitlements: { ...config.ios?.entitlements, 'aps-environment': APS_ENVIRONMENT }
+    entitlements: {
+      ...config.ios?.entitlements,
+      'aps-environment': APS_ENVIRONMENT,
+      // Mes fork layer: App Attest (src/app-attestation); release builds attest against Apple's
+      // production environment, so the App ID needs the App Attest capability.
+      'com.apple.developer.devicecheck.appattest-environment': APS_ENVIRONMENT
+    }
   },
   plugins: (config.plugins ?? []).map((plugin) =>
     plugin === 'expo-notifications'

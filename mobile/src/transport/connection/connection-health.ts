@@ -81,6 +81,15 @@ function relayHostCopy(
         'Relay is back tomorrow. On the same network you can still connect directly.'
       )
     },
+    // Mes fork layer: APIMes admits only the official app through Relay (App Attest / key attestation).
+    'app-update-required': {
+      kind: 'unreachable',
+      label: () => t('mes.appAttestation.requiredLabel', 'Update APIMes Studio to use Relay'),
+      detail: t(
+        'mes.appAttestation.requiredDetail',
+        'Relay accepts only the latest official app. Install it from apimes.com; on the same network you can still connect directly.'
+      )
+    },
     // Cell reachability failure says nothing about desktop health, so keep it amber.
     unreachable: {
       kind: 'warning',
