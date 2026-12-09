@@ -13,6 +13,7 @@ import { MobilePairingPathOption } from './MobilePairingPathOption'
 import { MobileRelaySignInPanel } from './MobileRelaySignInPanel'
 import { relayClockSkewMessage } from '../relay-clock-skew-message'
 import { useMobileRelayStatus } from '../use-mobile-relay-status'
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 
 function relayStatusLabel(status: MobileRelayStatus, t: Translate = translate): string {
   if (status === 'registered') {
@@ -31,7 +32,11 @@ function relayStatusLabel(status: MobileRelayStatus, t: Translate = translate): 
 }
 
 // Show the landed Relay cell for support; the scheme offers no actionable detail.
-function relayCellLabel(cellUrl: string): string | null {
+// Mes fork layer: users see no relay host; cells sit behind the director and support reads diagnostics.
+export function relayCellLabel(cellUrl: string | undefined): string | null {
+  if (!cellUrl || isMesForkActive()) {
+    return null
+  }
   try {
     return new URL(cellUrl).host || null
   } catch {
@@ -89,7 +94,7 @@ export function MobilePairingConnectionOptions({
     optionRefs.current[next]?.focus()
   }
 
-  const relayCell = relayStatus.cellUrl ? relayCellLabel(relayStatus.cellUrl) : null
+  const relayCell = relayCellLabel(relayStatus.cellUrl)
   const relayDescription = relayBlocked
     ? t('settings.mobile.teamDisabledRelay', 'Orca Relay is turned off by your team. Use LAN.')
     : relayUnavailable
