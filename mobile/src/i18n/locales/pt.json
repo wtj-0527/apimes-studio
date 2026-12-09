@@ -4344,7 +4344,6 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Não foi possível abrir o link. Tente novamente.",
-      "tagline": "IDE de código aberto com agentes para quem cria 100x mais",
       "title": "Sobre"
     },
     "appUpdateSettingsRows": {

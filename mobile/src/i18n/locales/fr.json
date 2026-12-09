@@ -4344,7 +4344,6 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Impossible d'ouvrir le lien. Réessayez.",
-      "tagline": "IDE open source avec agents pour les développeurs 100x",
       "title": "À propos"
     },
     "appUpdateSettingsRows": {

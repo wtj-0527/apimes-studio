@@ -4224,7 +4224,6 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "Der Link konnte nicht geöffnet werden. Erneut versuchen.",
-      "tagline": "Open-Source-Agenten-IDE für 100-mal produktivere Entwickler",
       "title": "Über Orca"
     },
     "appUpdateSettingsRows": {
