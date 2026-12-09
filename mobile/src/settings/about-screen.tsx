@@ -51,7 +51,8 @@ export default function AboutScreen({
         <ApimesStudioLogo size={56} />
         <Text style={styles.brandName}>APIMes</Text>
         <Text style={styles.brandSub}>
-          {t('settings.aboutScreen.tagline', 'Open-source agent IDE for 100x builders')}
+          {/* Mes fork layer: APIMes Studio's own line, not Orca's tagline. */}
+          {t('mes.aboutScreen.tagline', 'Your desktop’s coding agents, in your pocket')}
         </Text>
       </View>
 

@@ -8501,6 +8501,7 @@
   },
   "mes": {
     "aboutScreen": {
+      "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",
       "website": "APIMes 官網",
       "telegram": "APIMes Telegram 群組",
       "x": "APIMes 的 X 帳號"
