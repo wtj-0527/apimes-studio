@@ -119,7 +119,7 @@ jobs:
       - name: Check the deb installs as APIMes Studio
         run: |
           set -euo pipefail
-          deb="$(ls dist/apimes-studio-linux-*.deb)"
+          deb="$(ls dist/apimes-studio-*-linux-*.deb)"
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/apimes-studio'
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/apimes'
@@ -135,7 +135,7 @@ jobs:
           name: apimes-studio-linux
           path: |
             dist/apimes-studio-*-linux-x86_64.AppImage
-            dist/apimes-studio-linux-*.deb
+            dist/apimes-studio-*-linux-*.deb
             dist/updater/
             dist/integrity/
           if-no-files-found: error
@@ -204,7 +204,7 @@ jobs:
           mv dist/*.yml dist/*.blockmap dist/updater/
           rm -f dist/updater/builder-debug.yml
           test -f dist/updater/latest.yml -o -f dist/updater/nightly.yml
-          ls -l dist/apimes-studio-windows-* dist/updater
+          ls -l dist/apimes-studio-*-windows-* dist/updater
 
       - uses: actions/upload-artifact@v7
         with:
@@ -310,7 +310,7 @@ jobs:
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg zip --arm64 --x64 --publish never
           mkdir -p dist/updater
           mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
-          ls -l dist/apimes-studio-macos-* dist/updater
+          ls -l dist/apimes-studio-*-macos-* dist/updater
 
       - name: Verify signed and stapled apps
         if: steps.signing.outputs.signed == 'true'
@@ -326,7 +326,7 @@ jobs:
         with:
           name: apimes-studio-macos
           path: |
-            dist/apimes-studio-macos-*.dmg
+            dist/apimes-studio-*-macos-*.dmg
             dist/updater/
             dist/integrity/
           if-no-files-found: error
