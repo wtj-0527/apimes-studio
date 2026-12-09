@@ -4,6 +4,8 @@ import { apimesBaseUrl } from '../../../shared/mes/apimes/apimes-agent-routing'
 import type { Store } from '../../persistence/loading-store/store'
 import { currentApimesKey } from './apimes-cloud-account'
 import { currentDeviceOs } from './apimes-device-os'
+import { apimesMachineId } from './apimes-machine-id'
+import { apimesBuildHash } from './apimes-build-hash'
 import {
   heartbeatDisabled,
   startApimesAppHeartbeat,
@@ -13,14 +15,19 @@ import {
 const REQUEST_TIMEOUT_MS = 15_000
 
 let osName: Promise<string> | null = null
+let machineId: Promise<string | null> | null = null
 
 async function info(): Promise<HeartbeatInfo> {
   osName ??= currentDeviceOs().catch(() => '')
+  machineId ??= apimesMachineId().catch(() => null)
+  const [os, machine, build] = await Promise.all([osName, machineId, apimesBuildHash()])
   return {
     app_version: app.getVersion(),
     platform: process.platform,
     arch: process.arch,
-    os_version: await osName
+    os_version: os,
+    ...(machine ? { machine_id: machine } : {}),
+    ...(build ? { build_hash: build } : {})
   }
 }
 
