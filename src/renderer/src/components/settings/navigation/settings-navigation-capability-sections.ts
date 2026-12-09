@@ -78,10 +78,10 @@ export function buildCapabilitySettingsSections(
     {
       id: 'accounts',
       title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      // Mes: APIMes is the only provider, and agents need it, so the pane is not optional.
+      // Mes: APIMes comes first; each provider's own account sign-in stays available below it.
       description: t(
         'mes.apimes.navDescription',
-        'Sign in with APIMes; Claude Code and Codex run on your Token Plan.'
+        "Sign in with APIMes (Claude Code and Codex run on your Token Plan), or with each provider's own account."
       ),
       icon: UserCog,
       searchEntries: getAccountsPaneSearchEntries(),

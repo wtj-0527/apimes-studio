@@ -375,15 +375,15 @@ export function ApimesAccountsSection(): React.JSX.Element {
 }
 
 /**
- * The sections Settings > AI provider accounts shows: APIMes only. Upstream's provider sections stay
- * in AccountsPane, unrendered, so upstream merges keep applying cleanly. The web client cannot sign
- * the desktop in, so it shows none.
+ * The sections Settings > AI provider accounts shows: APIMes first, then upstream's own provider
+ * accounts (Claude, Codex, Gemini, ...), which still sign in with each provider's own login. The web
+ * client cannot sign the desktop in to APIMes, so it shows only upstream's sections.
  */
 export function mesProviderSections(
   upstream: readonly (React.ReactElement | null)[]
 ): (React.ReactElement | null)[] {
-  if (!isMesForkActive()) {
+  if (!isMesForkActive() || isWebClientLocation()) {
     return [...upstream]
   }
-  return isWebClientLocation() ? [] : [<ApimesAccountsSection key="apimes" />]
+  return [<ApimesAccountsSection key="apimes" />, ...upstream]
 }
