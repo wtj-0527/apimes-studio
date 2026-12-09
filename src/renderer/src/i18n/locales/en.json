@@ -33079,7 +33079,6 @@
       "cancel": "Cancel",
       "keyPlaceholder": "Or paste your Token Plan unified key",
       "connect": "Connect",
-      "used": "{{percent}}% used",
       "resets": "resets {{time}}",
       "today": "Today: {{requests}} requests, {{tokens}} tokens",
       "invalid": "This key is not active. Renew your Token Plan or sign in again.",
@@ -33091,7 +33090,8 @@
         "signIn": "Sign in to APIMes",
         "inactive": "APIMes key inactive",
         "signInHint": "Sign in to see your Token Plan usage here.",
-        "left": "{{percent}}% left"
+        "usageTitle": "APIMes usage",
+        "openSettings": "APIMes settings"
       },
       "search": {
         "tokenPlan": "token plan",
