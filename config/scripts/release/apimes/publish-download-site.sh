@@ -7,11 +7,14 @@
 # Usage:
 #   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir with apimes-studio-* files>
 #   publish-download-site.sh android <version> <version code> <signer cert sha256> <apk>
+#   publish-download-site.sh prune <desktop/<channel>|android> <current version>   (DRY_RUN=1: list only)
 #
 # Environment: R2_ENDPOINT (https://<account>.r2.cloudflarestorage.com), R2_BUCKET, R2_ACCESS_KEY_ID,
 # R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE. desktop also reads
 # MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket.
-# Needs only bash, curl (7.75+ for --aws-sigv4) and sha256sum.
+# Needs only bash, curl (7.75+ for --aws-sigv4), sha256sum and sort -V. After each publish the
+# channel keeps only its newest KEEP_VERSIONS versions (default 2), so the bucket stays well inside
+# R2's free 10 GB.
 #
 # Versioned files are immutable and uploaded first; latest.json is replaced last, so a reader never
 # sees a manifest naming files that are not there yet. Every upload is read back through the public
@@ -63,6 +66,63 @@ put() {
     log "::error::$public serves $got bytes, uploaded $bytes"
     return 1
   fi
+}
+
+# Bucket listing and deletes (S3 API), for pruning old versions.
+r2_list() {
+  # r2_list <prefix> [delimiter]: one key or common prefix per line.
+  local prefix="$1" delimiter="${2:-}" token="" page args
+  page="$(mktemp)"
+  while :; do
+    args=(--data-urlencode list-type=2 --data-urlencode max-keys=1000 --data-urlencode "prefix=$prefix")
+    [ -n "$delimiter" ] && args+=(--data-urlencode "delimiter=$delimiter")
+    [ -n "$token" ] && args+=(--data-urlencode "continuation-token=$token")
+    curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 -G "${args[@]}" \
+      --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
+      "$R2_ENDPOINT/$R2_BUCKET" >"$page"
+    if [ -n "$delimiter" ]; then
+      grep -o '<Prefix>[^<]*</Prefix>' "$page" | sed 's/<[^>]*>//g' | grep -vx "$prefix" || true
+    else
+      grep -o '<Key>[^<]*</Key>' "$page" | sed 's/<[^>]*>//g' || true
+    fi
+    token="$(grep -o '<NextContinuationToken>[^<]*</NextContinuationToken>' "$page" | sed 's/<[^>]*>//g' || true)"
+    [ -n "$token" ] || break
+  done
+  rm -f "$page"
+}
+
+r2_delete() {
+  if [ "${DRY_RUN:-}" = 1 ]; then
+    log "would delete $1"
+    return 0
+  fi
+  curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 -X DELETE \
+    --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
+    "$R2_ENDPOINT/$R2_BUCKET/$1" >/dev/null
+}
+
+# Keep the bucket inside R2's free storage (10 GB): under <channel prefix>/ only the newest
+# KEEP_VERSIONS versions stay (default 2: the current one and the one before it, for clients
+# still downloading it). The version just published is never removed.
+prune_versions() {
+  local base="$1" current="$2" keep="${KEEP_VERSIONS:-2}" dir version key
+  [[ "$keep" =~ ^[1-9][0-9]*$ ]] || { log "::error::KEEP_VERSIONS must be a positive number"; return 1; }
+  local versions=()
+  while IFS= read -r dir; do
+    version="${dir#"$base/"}"
+    version="${version%/}"
+    [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] && versions+=("$version")
+  done < <(r2_list "$base/" /)
+  [ "${#versions[@]}" -gt "$keep" ] || return 0
+  local old
+  old="$(printf '%s\n' "${versions[@]}" | sort -V | head -n "-$keep")"
+  while IFS= read -r version; do
+    [ -n "$version" ] && [ "$version" != "$current" ] || continue
+    log "prune $base/$version/"
+    while IFS= read -r key; do
+      [ -n "$key" ] && r2_delete "$key"
+    done < <(r2_list "$base/$version/")
+  done <<<"$old"
 }
 
 json_string() {
@@ -129,6 +189,7 @@ publish_desktop() {
   fi
   put "$manifest" "desktop/$channel/latest.json" "$REVALIDATE"
   rm -f "$manifest"
+  prune_versions "desktop/$channel" "$version"
 }
 
 publish_android() {
@@ -148,10 +209,13 @@ publish_android() {
     "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" >"$manifest"
   put "$manifest" android/latest.json "$REVALIDATE"
   rm -f "$manifest" "$sidecar"
+  prune_versions android "$version"
 }
 
 case "${1:-}" in
   desktop) shift; [ "$#" -eq 4 ] || { log 'usage: desktop <channel> <version> <commit> <dir>'; exit 2; }; publish_desktop "$@" ;;
+  # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
+  prune) shift; [ "$#" -eq 2 ] || { log 'usage: prune <desktop/<channel>|android> <current version>'; exit 2; }; prune_versions "$@" ;;
   android) shift; [ "$#" -eq 4 ] || { log 'usage: android <version> <code> <cert sha256> <apk>'; exit 2; }; publish_android "$@" ;;
   *) log 'usage: publish-download-site.sh desktop ... | android ...'; exit 2 ;;
 esac
