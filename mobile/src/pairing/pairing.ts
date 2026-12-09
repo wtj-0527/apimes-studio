@@ -4,8 +4,13 @@ import {
 } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { normalizePairingBase64 } from '../../../src/shared/remote-runtime/pairing/mobile-pairing-base64'
 import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../src/shared/remote-runtime/pairing/mobile-pairing-protocol-limits'
+import { orcaUrlScheme } from '../../../src/shared/branding/mes-machine-names'
 
 // Keep parsing aligned with src/shared/pairing.ts; use mobile base64 APIs instead of Node Buffer.
+// Mes fork layer: the desktop writes <orcaUrlScheme()>://pair (apimes-studio:// in APIMes Studio).
+function pairingUrlPrefix(): RegExp {
+  return new RegExp(`^${orcaUrlScheme()}:\\/\\/([^/?#]*)([^?#]*)?`, 'i')
+}
 
 export function decodePairingUrl(url: string): PairingOffer | null {
   try {
@@ -25,7 +30,7 @@ export function extractPairingCodeFromUrl(url: string): string | null {
     return null
   }
   const trimmed = url.trim()
-  const match = /^orca:\/\/([^/?#]*)([^?#]*)?/i.exec(trimmed)
+  const match = pairingUrlPrefix().exec(trimmed)
   if (!match) {
     return null
   }
@@ -61,7 +66,7 @@ export function parsePairingCode(input: string): PairingOffer | null {
     return null
   }
   try {
-    if (/^orca:\/\//i.test(trimmed)) {
+    if (pairingUrlPrefix().test(trimmed)) {
       return decodePairingUrl(trimmed)
     }
     return decodePairingBase64(trimmed)
