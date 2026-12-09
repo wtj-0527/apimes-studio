@@ -3,7 +3,6 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import type { RelayHostReachability } from '../relay/relay-host-reachability'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
 import type { ConnectionState } from './connection-state'
-import { isStoreDistribution } from '../../mes/store-distribution'
 
 // Absorb brief wake/network failures before warning; keep unreachable aligned with the retry loop’s GIVE_UP_AFTER_ATTEMPTS.
 // After a prior success, stale time distinguishes a changed/unreachable host from a transient drop.
@@ -63,22 +62,16 @@ function relayHostCopy(
       // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
       detail: ''
     },
-    // Mes fork layer: APIMes Studio subscription refusals. Store builds (iOS, Google Play) say nothing about
-    // the account or a subscription (store-distribution.ts); the sideloaded APK states the fact and
-    // MobileHomeDesktopRow adds its subscribe link.
+    // Mes fork layer: APIMes Studio subscription refusals. No build (iOS, Google Play or the sideloaded
+    // APK) says anything about the account, a subscription or where to buy it (王总 12-10).
     'plan-required': {
       kind: 'unreachable',
       label: (host) =>
         t('mes.relayPlan.requiredLabel', 'Relay isn’t available for {{host}}', { host }),
-      detail: isStoreDistribution()
-        ? t(
-            'mes.relayPlan.requiredDetailStore',
-            'On the same network you can still connect directly.'
-          )
-        : t(
-            'mes.relayPlan.requiredDetail',
-            'The account signed in on this desktop doesn’t include Relay. On the same network you can still connect directly.'
-          )
+      detail: t(
+        'mes.relayPlan.requiredDetail',
+        'On the same network you can still connect directly.'
+      )
     },
     'daily-limit': {
       kind: 'unreachable',
@@ -92,15 +85,10 @@ function relayHostCopy(
     'app-update-required': {
       kind: 'unreachable',
       label: () => t('mes.appAttestation.requiredLabel', 'Update APIMes Studio to use Relay'),
-      detail: isStoreDistribution()
-        ? t(
-            'mes.appAttestation.requiredDetailStore',
-            'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
-          )
-        : t(
-            'mes.appAttestation.requiredDetail',
-            'Relay accepts only the latest official app. Install it from apimes.com; on the same network you can still connect directly.'
-          )
+      detail: t(
+        'mes.appAttestation.requiredDetail',
+        'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
+      )
     },
     // Cell reachability failure says nothing about desktop health, so keep it amber.
     unreachable: {

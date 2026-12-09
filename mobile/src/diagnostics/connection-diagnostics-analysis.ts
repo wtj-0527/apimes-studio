@@ -9,7 +9,6 @@ import type {
   MobileConnectionDiagnosticPath
 } from './connection/connection-log-types'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import { isStoreDistribution } from '../mes/store-distribution'
 
 export type ConnectionDiagnosis = {
   likelyCause: string
@@ -181,16 +180,9 @@ const RELAY_DIAL_ADVICE: Record<
     nextStep: "Connect once on the desktop's network to refresh Relay access, or re-pair."
   },
   'plan-required': {
-    likelyCause: (code) =>
-      isStoreDistribution()
-        ? `Relay refused the desktop’s account (close code ${code}).`
-        : `Relay refused the desktop’s account: no APIMes Studio subscription (close code ${code}).`,
-    // Getter: store builds (store-distribution.ts) name no subscription; the flag is set at startup.
-    get nextStep() {
-      return isStoreDistribution()
-        ? 'Connect on the same network.'
-        : 'Connect on the same network, or give the desktop’s account a Studio subscription.'
-    }
+    // Every build names no subscription or purchase (王总 12-10).
+    likelyCause: (code) => `Relay refused the desktop’s account (close code ${code}).`,
+    nextStep: 'Connect on the same network.'
   },
   'daily-limit': {
     likelyCause: (code) =>
@@ -200,11 +192,7 @@ const RELAY_DIAL_ADVICE: Record<
   'app-update-required': {
     likelyCause: (code) =>
       `Relay admits only the official APIMes Studio app, and this one could not prove it is (close code ${code}).`,
-    get nextStep() {
-      return isStoreDistribution()
-        ? 'Update to the latest APIMes Studio, or connect on the same network.'
-        : 'Install the latest APIMes Studio from apimes.com, or connect on the same network.'
-    }
+    nextStep: 'Update to the latest APIMes Studio, or connect on the same network.'
   },
   unreachable: {
     likelyCause: (code) => `The phone could not reach the Relay cell (transport close ${code}).`,
