@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EVENT_ONLY_SCHEDULE } from '../../../../../shared/automation-event-triggers'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
@@ -75,7 +75,8 @@ describe('ItemAutomationChip popover trigger and focus return', () => {
     expect(
       screen.queryByRole('button', { name: 'Cancel waiting for Watching PR #41230' })
     ).toBeNull()
-    expect(document.activeElement).toBe(chip)
+    // Radix's focus scope returns focus to the trigger on the next task after the content unmounts.
+    await waitFor(() => expect(document.activeElement).toBe(chip))
 
     // Reopen and click the chip again (pointerdown + click): must toggle closed, not race back open.
     act(() => {
