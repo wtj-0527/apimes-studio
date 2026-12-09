@@ -41,7 +41,7 @@ import { botSkillSourceNames, useBotOwnSkills } from '../../settings/bots/use-bo
 import { useBotPictureSetting } from '../../settings/bots/use-bot-picture-setting'
 import { BotNameInlineEdit } from '../BotNameInlineEdit'
 import { BotPictureButton } from '../BotPictureButton'
-import { ACCOUNT_CONNECTORS, useBotConnectorState } from '../bot-connectors'
+import { accountConnectors, useBotConnectorState } from '../bot-connectors'
 import { botAgentLabel } from '../bot-presentation'
 import {
   countValue,
@@ -74,10 +74,9 @@ function useAccessValues(bot: Bot): { connectors: string; whoCanAsk: string } {
   const requests = useAccessRequests().filter(
     (request) => request.botId === bot.id && request.hostId === bot.hostId
   ).length
-  const people = ACCOUNT_CONNECTORS.filter((connector) => connector.id !== 'google').reduce(
-    (sum, connector) => sum + botMembersFrom(bot.members, connector.id).length,
-    0
-  )
+  const people = accountConnectors()
+    .filter((connector) => connector.id !== 'google')
+    .reduce((sum, connector) => sum + botMembersFrom(bot.members, connector.id).length, 0)
   return {
     connectors: countValue(state.catalog.filter(state.added).length),
     whoCanAsk: whoCanAskValue(people, requests)

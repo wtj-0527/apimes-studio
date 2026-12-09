@@ -7,7 +7,8 @@ import {
   type BotConnectorEntry,
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
-import { ACCOUNT_CONNECTORS } from '@/components/bots/bot-connectors'
+import { accountConnectors } from '@/components/bots/bot-connectors'
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import {
   BotComposioAppRow,
   BotComposioProblemRow
@@ -95,16 +96,24 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div className="flex gap-2">
-        {ACCOUNT_CONNECTORS.filter((connector) => connector.available).map((connector) => (
-          <BotAppBrandLogo key={connector.id} app={connector} />
-        ))}
+        {accountConnectors()
+          .filter((connector) => connector.available)
+          .map((connector) => (
+            <BotAppBrandLogo key={connector.id} app={connector} />
+          ))}
       </div>
       <p className="max-w-64 text-xs leading-5 text-muted-foreground">
-        {t(
-          'bots.connectors.emptyNote',
-          'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
-          { name: bot.name }
-        )}
+        {isMesForkActive()
+          ? t(
+              'mes.bots.connectorsEmptyNote',
+              'Let {{name}} work in your Google account and other apps, or wake it from other services with webhooks.',
+              { name: bot.name }
+            )
+          : t(
+              'bots.connectors.emptyNote',
+              'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
+              { name: bot.name }
+            )}
       </p>
       {onAdd ? (
         <Button size="sm" onClick={onAdd}>

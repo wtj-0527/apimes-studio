@@ -16,6 +16,7 @@ import { GoogleIcon } from '../icons/GoogleIcon'
 import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
+import { mesCloud } from '../../../../shared/branding/mes-cloud'
 
 export type BotConnector = {
   id: 'slack' | 'discord' | 'google' | 'linear' | 'github' | 'webhooks'
@@ -45,8 +46,36 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   }
 ]
 
+/** Mes fork layer: Slack, Discord, Linear and GitHub reach a bot through Orca's closed connector
+ *  service; APIMes Studio has none (mesCloud().connectorUrl is null), so they are not offered.
+ *  Google (the user's own OAuth client on this computer) and webhooks stay. */
+const CONNECTOR_SERVICE_IDS: ReadonlySet<BotConnector['id']> = new Set([
+  'slack',
+  'discord',
+  'linear',
+  'github'
+])
+
+/** The connectors this build offers, in BOT_CONNECTORS order. */
+export function offeredBotConnectors(): readonly BotConnector[] {
+  return mesCloud().connectorUrl !== null
+    ? BOT_CONNECTORS
+    : BOT_CONNECTORS.filter((connector) => !CONNECTOR_SERVICE_IDS.has(connector.id))
+}
+
+/** Whether this build offers a connector (a bot's chat offer for a hidden one is not shown). */
+export function connectorOffered(id: string): boolean {
+  return offeredBotConnectors().some((connector) => connector.id === id) || !isConnectorId(id)
+}
+
+function isConnectorId(id: string): boolean {
+  return BOT_CONNECTORS.some((connector) => connector.id === id)
+}
+
 /** The connectors that link an account, for lists of linked accounts across bots. */
-export const ACCOUNT_CONNECTORS = BOT_CONNECTORS.filter((connector) => connector.add === 'link')
+export function accountConnectors(): readonly BotConnector[] {
+  return offeredBotConnectors().filter((connector) => connector.add === 'link')
+}
 
 /** Whether an account connector can be added now on the host: Linear and GitHub also wait for its cloud. */
 export function useBotConnectorAvailable(
@@ -86,7 +115,9 @@ export function useBotConnectorState(bot: Bot): {
   // Slack, Linear and GitHub set up on the bot's host; an older one can't from here.
   const setUpHere = useBotHostHas(bot.hostId, BOTS_CONNECTORS_RUNTIME_CAPABILITY)
   return {
-    catalog: BOT_CONNECTORS.filter((connector) => connector.id !== 'webhooks' || webhooks !== null),
+    catalog: offeredBotConnectors().filter(
+      (connector) => connector.id !== 'webhooks' || webhooks !== null
+    ),
     available: (connector) =>
       connector.id === 'webhooks'
         ? webhooks !== null

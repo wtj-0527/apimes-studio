@@ -31568,6 +31568,9 @@
     "update": {
       "manualBody": "这台电脑上的 APIMes Studio 不能自动安装更新。请下载新版本，直接覆盖安装；设置和会话都会保留。",
       "download": "下载新版本"
+    },
+    "bots": {
+      "connectorsEmptyNote": "让 {{name}} 使用你的 Google 账号和其他应用，或通过 Webhook 让其他服务唤醒它。"
     }
   }
 }

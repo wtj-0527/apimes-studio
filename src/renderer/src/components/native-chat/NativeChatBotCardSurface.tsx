@@ -8,6 +8,7 @@ import type {
 import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
 import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
+import { connectorOffered } from '../bots/bot-connectors'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
@@ -29,12 +30,14 @@ const DESKTOP_BOT_CARDS: {
   [K in NativeChatBlockBotCardKind]: (
     card: NativeChatBotCardValues[K],
     context: NativeChatBotCardContext
-  ) => React.JSX.Element
+  ) => React.JSX.Element | null
 } = {
   memoryUpdated: (note) => <NativeChatMemoryUpdatedRow note={note} />,
-  connectorOffer: (offer, { messageId, fallback }) => (
-    <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  ),
+  // Mes: an offer to connect Slack, Linear or GitHub has nothing to connect to (bot-connectors.ts).
+  connectorOffer: (offer, { messageId, fallback }) =>
+    connectorOffered(offer.source) ? (
+      <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />
+    ) : null,
   importPlan: (plan, { messageId }) => (
     <NativeChatImportPlanCard plan={plan} messageId={messageId} />
   ),
@@ -60,11 +63,11 @@ const DESKTOP_BOT_CARDS: {
 function drawCard<K extends NativeChatBlockBotCardKind>(
   card: { kind: K; value: NativeChatBotCardValues[K] },
   context: NativeChatBotCardContext
-): React.JSX.Element {
+): React.JSX.Element | null {
   const draw: (
     value: NativeChatBotCardValues[K],
     context: NativeChatBotCardContext
-  ) => React.JSX.Element = DESKTOP_BOT_CARDS[card.kind]
+  ) => React.JSX.Element | null = DESKTOP_BOT_CARDS[card.kind]
   return draw(card.value, context)
 }
 
@@ -74,7 +77,7 @@ export function NativeChatBotBlockCardSurface({
 }: {
   card: NativeChatBlockBotCard
   context: NativeChatBotCardContext
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   return drawCard(card, context)
 }
 
