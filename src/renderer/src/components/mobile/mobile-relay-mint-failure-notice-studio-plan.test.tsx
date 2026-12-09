@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Mes fork layer: a relay refused by the APIMes Studio subscription explains why and links to it.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setMesUpstreamTestMode } from '../../../../shared/branding/mes-fork-mode'
 import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/mes/apimes/apimes-agent-routing'
@@ -13,13 +13,18 @@ vi.mock('@/lib/browser/navigation/app-http-link-open', async (importOriginal) =>
 
 import { MobileRelayMintFailureNotice } from './mobile-relay-mint-failure-notice'
 
+const refreshAuth = vi.fn()
+
 beforeEach(() => {
   setMesUpstreamTestMode(false)
   openAppHttpLink.mockReset()
+  refreshAuth.mockReset()
+  vi.stubGlobal('api', { orcaProfiles: { refreshAuth } })
 })
 afterEach(() => {
   cleanup()
   setMesUpstreamTestMode(true)
+  vi.unstubAllGlobals()
 })
 
 function renderNotice(code: string) {
@@ -48,6 +53,7 @@ it('says the day’s relay traffic is used up, without a subscribe button', () =
   renderNotice('relay_daily_limit')
   expect(screen.getByRole('alert').textContent).toContain('relay traffic is used up')
   expect(screen.queryByTestId('relay-studio-plan-subscribe')).toBeNull()
+  expect(screen.queryByTestId('relay-studio-plan-recheck')).toBeNull()
   expect(screen.queryByText('Retry Relay')).toBeNull()
 })
 
@@ -55,4 +61,37 @@ it('keeps other failures as they were', () => {
   renderNotice('relay_network')
   expect(screen.queryByTestId('relay-studio-plan-subscribe')).toBeNull()
   expect(screen.getByText('Retry Relay')).toBeTruthy()
+})
+
+// Subscribing happens in the browser; coming back must not wait for the hourly capability refresh.
+it('rechecks the account after subscribing and retries the relay once entitled', async () => {
+  refreshAuth.mockResolvedValue({ status: 'refreshed' })
+  const handlers = renderNotice('relay_not_entitled')
+  fireEvent.click(screen.getByTestId('relay-studio-plan-recheck'))
+  await waitFor(() => expect(handlers.onRetry).toHaveBeenCalledTimes(1))
+  expect(refreshAuth).toHaveBeenCalledTimes(1)
+})
+
+it('rechecks when the window regains focus, but not on every focus', async () => {
+  refreshAuth.mockResolvedValue({ status: 'refreshed' })
+  const handlers = renderNotice('relay_not_entitled')
+  act(() => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  await waitFor(() => expect(handlers.onRetry).toHaveBeenCalledTimes(1))
+  act(() => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(refreshAuth).toHaveBeenCalledTimes(1)
+})
+
+it('does not retry when the account refresh fails', async () => {
+  refreshAuth.mockResolvedValue({ status: 'failed' })
+  const handlers = renderNotice('relay_not_entitled')
+  fireEvent.click(screen.getByTestId('relay-studio-plan-recheck'))
+  await waitFor(() => expect(refreshAuth).toHaveBeenCalled())
+  await waitFor(() =>
+    expect(screen.getByTestId('relay-studio-plan-recheck').hasAttribute('disabled')).toBe(false)
+  )
+  expect(handlers.onRetry).not.toHaveBeenCalled()
 })
