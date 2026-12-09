@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { Mic } from 'lucide-react'
 import type { SpeechModelManifest, VoiceSettings } from '../../../../../shared/speech/speech-types'
 import { useAppStore } from '@/store/index'
-import { useVoiceMicrophoneTest } from './use-voice-microphone-test'
+import { useVoiceMicrophoneTest, type VoiceMicrophoneTestPhase } from './use-voice-microphone-test'
 import { VoiceMicrophoneTestPanel } from './VoiceMicrophoneTestPanel'
 import { Button } from '../../ui/button'
 import { Label } from '../../ui/label'
@@ -67,6 +67,17 @@ function microphoneAccessErrorMessage(error: unknown): string {
         'auto.components.settings.VoiceMicrophoneSetting.openFailed',
         'Could not open the microphone.'
       )
+}
+
+/** Mes: the test panel below already shows this exact error; say it once (王总 12-09). */
+export function showsInlineAccessError(
+  accessError: string | null,
+  phase: VoiceMicrophoneTestPhase
+): boolean {
+  return (
+    accessError !== null &&
+    !(phase.kind === 'failed' && microphoneAccessErrorMessage(phase.error) === accessError)
+  )
 }
 
 export function VoiceMicrophoneSetting({
@@ -200,6 +211,7 @@ export function VoiceMicrophoneSetting({
     }).kind === 'missing'
 
   const testBusy = ['starting', 'recording', 'playing'].includes(test.phase.kind)
+  const accessErrorShown = showsInlineAccessError(accessError, test.phase)
 
   return (
     <div data-settings-row="" className="space-y-2 py-3">
@@ -229,7 +241,7 @@ export function VoiceMicrophoneSetting({
           </p>
           {showAccessHint && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              {accessError ? (
+              {accessErrorShown ? (
                 <p className="text-xs text-destructive" role="alert">
                   {accessError}
                 </p>
