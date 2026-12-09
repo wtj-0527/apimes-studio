@@ -4,9 +4,11 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
 import type { TroubleshootSection } from './troubleshoot-common-issues'
+import { isStoreDistribution } from '../mes/store-distribution'
 
 export function mesStudioPlanTroubleshootSections(t: Translate): TroubleshootSection[] {
-  if (!isMesForkActive()) {
+  // Store builds say nothing about the subscription or where to buy it (store-distribution.ts).
+  if (!isMesForkActive() || isStoreDistribution()) {
     return []
   }
   return [
@@ -18,10 +20,7 @@ export function mesStudioPlanTroubleshootSections(t: Translate): TroubleshootSec
           'mes.troubleshoot.planRequired',
           'Away from the computer’s network, the phone connects through Relay, which needs a Studio subscription on the computer’s APIMes account.'
         ),
-        t(
-          'mes.troubleshoot.planSubscribe',
-          'Subscribe on apimes.com: 充值 / 购买 → Studio. LAN pairing over Tailscale or the same Wi‑Fi stays free.'
-        ),
+        t('mes.troubleshoot.planSubscribe', 'Subscribe on apimes.com: 充值 / 购买 → Studio.'),
         t(
           'mes.troubleshoot.planRecheck',
           'Just subscribed? On the computer open Settings → Mobile and choose 「I’ve subscribed — check again」, then scan the new QR code.'
