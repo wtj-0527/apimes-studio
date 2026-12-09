@@ -2,6 +2,7 @@ import type {
   ApimesDeviceCode,
   ApimesDevicePoll,
   ApimesStatus,
+  ApimesUnifiedSeatResult,
   ApimesUsage
 } from '../../shared/mes/apimes/apimes-agent-routing'
 
@@ -13,4 +14,6 @@ export type MesApimesApi = {
   connectKey: (apiKey: string) => Promise<ApimesStatus>
   disconnect: () => Promise<ApimesStatus>
   getUsage: () => Promise<ApimesUsage | null>
+  /** Switches a Token Plan seat (by order number) on or off for the unified key. */
+  setUnifiedSeat: (orderNo: string, enabled: boolean) => Promise<ApimesUnifiedSeatResult>
 }

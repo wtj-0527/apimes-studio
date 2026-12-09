@@ -7,5 +7,7 @@ export const mesApimesApi = {
   pollDeviceLogin: (deviceCode) => ipcRenderer.invoke('mesApimes:pollDeviceLogin', deviceCode),
   connectKey: (apiKey) => ipcRenderer.invoke('mesApimes:connectKey', apiKey),
   disconnect: () => ipcRenderer.invoke('mesApimes:disconnect'),
-  getUsage: () => ipcRenderer.invoke('mesApimes:getUsage')
+  getUsage: () => ipcRenderer.invoke('mesApimes:getUsage'),
+  setUnifiedSeat: (orderNo, enabled) =>
+    ipcRenderer.invoke('mesApimes:setUnifiedSeat', orderNo, enabled)
 } satisfies PreloadApi['mesApimes']

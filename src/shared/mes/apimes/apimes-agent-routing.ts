@@ -112,7 +112,14 @@ export type ApimesUsageSeat = {
   /** The plan's product line; null when APIMes does not say (older servers). */
   platform: ApimesPlatform | null
   windows: ApimesUsageWindow[]
+  /** The order number the unified-key switch names; null when APIMes sends none. */
+  orderNo: string | null
+  /** Whether the unified key uses this seat; null when APIMes has no switch (older servers). */
+  unifiedEnabled: boolean | null
 }
+
+/** The answer of switching a seat for the unified key. */
+export type ApimesUnifiedSeatResult = { ok: true; enabled: boolean } | { ok: false; error: string }
 
 export type ApimesPlatform = 'claude' | 'codex'
 
@@ -151,7 +158,9 @@ export function parseApimesUsage(body: unknown): ApimesUsage {
           id: orderNo || `seat-${index}`,
           name: typeof seat.name === 'string' ? seat.name : '',
           platform: seat.platform === 'claude' || seat.platform === 'codex' ? seat.platform : null,
-          windows: parseWindows(seat.windows)
+          windows: parseWindows(seat.windows),
+          orderNo: orderNo || null,
+          unifiedEnabled: typeof seat.unified_enabled === 'boolean' ? seat.unified_enabled : null
         }
       }),
     today: today

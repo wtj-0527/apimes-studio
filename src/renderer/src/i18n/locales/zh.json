@@ -31528,6 +31528,12 @@
         "daysHours": "{{d}}天{{h}}小时",
         "hoursMinutes": "{{h}}小时{{m}}分",
         "minutes": "{{m}}分钟"
+      },
+      "unifiedSeat": {
+        "label": "通用 Key",
+        "hint": "开启时通用 Key 会使用这个套餐；关闭后通用 Key 不再使用它，套餐本身照常计时。",
+        "failed": "保存失败，请重试。",
+        "signIn": "请重新登录 APIMes 后再修改。"
       }
     },
     "chat": {
