@@ -9,6 +9,10 @@ import {
   APIMES_ANNOUNCEMENTS_LIST_METHOD,
   APIMES_ANNOUNCEMENTS_MARK_READ_METHOD
 } from '../../../../shared/mes/apimes/apimes-announcements'
+import {
+  APIMES_ACCOUNT_STATUS_METHOD,
+  APIMES_ACCOUNT_USAGE_METHOD
+} from '../../../../shared/mes/apimes/apimes-host-account'
 import { MOBILE_MANAGED_SERVER_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 
 /** Phone methods the relaying Mac always answers itself, even when the call names a server. */
@@ -59,6 +63,9 @@ export const PAIRED_DESKTOP_METHODS = [
   // apimes.com announcements, fetched with the desktop's APIMes device key.
   APIMES_ANNOUNCEMENTS_LIST_METHOD,
   APIMES_ANNOUNCEMENTS_MARK_READ_METHOD,
+  // Whether this desktop's agents run on APIMes, and its Token Plan usage (Accounts, Usage).
+  APIMES_ACCOUNT_STATUS_METHOD,
+  APIMES_ACCOUNT_USAGE_METHOD,
   'ui.get',
   'ui.recordFeatureInteraction',
   'ui.set',

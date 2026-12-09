@@ -1237,6 +1237,8 @@
     "stats.summary",
     "apimesAnnouncements.list",
     "apimesAnnouncements.markRead",
+    "apimesAccount.status",
+    "apimesAccount.usage",
     "terminal.getAutoRestoreFit",
     "terminal.setAutoRestoreFit",
     "terminal.subscribeClaudeAgentViews",

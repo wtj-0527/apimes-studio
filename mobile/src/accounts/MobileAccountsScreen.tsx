@@ -55,6 +55,7 @@ import {
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
 import { triggerError } from '../platform/haptics/haptics'
+import { useMesApimesAccount } from './mes-apimes-account-section'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -89,6 +90,7 @@ export function MobileAccountsScreen() {
   })
   const { snapshot, live, refreshing, acceptSnapshot } = accounts
   const [providerAccountsReload, setProviderAccountsReload] = useState(0)
+  const apimes = useMesApimesAccount(client, live, providerAccountsReload)
   const refresh = useCallback(async () => {
     setProviderAccountsReload((value) => value + 1)
     await accounts.refresh()
@@ -118,16 +120,7 @@ export function MobileAccountsScreen() {
   })
   // Stored accounts wait on the stream's first answer for their usage.
   const showRefreshLine = useRefreshHint(showsAccounts && !live && offlineBanner === null)
-  const {
-    supported: codexResetSupported,
-    resetting: resettingCodex,
-    resetScope,
-    scopeLabel: resetScopeLabel,
-    confirmReset: confirmCodexReset,
-    confirmation: codexResetConfirmation,
-    acceptReset: acceptCodexReset,
-    cancelReset: cancelCodexReset
-  } = useCodexResetCreditAction({
+  const codexReset = useCodexResetCreditAction({
     client,
     connected: connState === 'connected',
     snapshot,
@@ -222,21 +215,21 @@ export function MobileAccountsScreen() {
     const resetCredit = provider === 'codex' ? getCodexResetCreditSummary(sel, now, t) : null
     const Icon = provider === 'claude' ? ClaudeIcon : OpenAIIcon
     // Stored rows may name a selection or Codex target the desktop has since changed.
-    const switchBlocked = busyAccountId !== null || resettingCodex || !live
+    const switchBlocked = busyAccountId !== null || codexReset.resetting || !live
     const spinner = <ActivityIndicator size="small" color={colors.textSecondary} />
     return (
       <View>
         <SectionHeader
           title={getProviderDisplayName(provider)}
           icon={<Icon size={14} />}
-          first={provider === 'claude'}
+          first={provider === 'claude' && !apimes.shown}
         />
         <ListGroup>
           {/* A blocked row drops its press instead of dimming, so the picked one keeps full contrast. */}
           <ListRow
             key="default"
             title={t('accounts.screen.default', 'System default')}
-            subtitle={t('accounts.screen.agentLogin', "Use the agent's own login")}
+            subtitle={apimes.defaultSubtitle(t)}
             detail={
               hasActiveProviderUsage(sysUsage.limits) ? (
                 <ProviderUsageWindows
@@ -309,14 +302,17 @@ export function MobileAccountsScreen() {
             )
           })}
           {signIn.addRow(provider, state.accounts)}
-          {resetCredit && codexResetSupported && resetScope && connState === 'connected' ? (
+          {resetCredit &&
+          codexReset.supported &&
+          codexReset.resetScope &&
+          connState === 'connected' ? (
             <CodexResetCreditAction
               key="codex-reset"
               summary={resetCredit}
-              scopeLabel={resetScopeLabel}
-              busy={resettingCodex}
-              disabled={resettingCodex || busyAccountId !== null || connState !== 'connected'}
-              onPress={confirmCodexReset}
+              scopeLabel={codexReset.scopeLabel}
+              busy={codexReset.resetting}
+              disabled={codexReset.resetting || busyAccountId !== null || connState !== 'connected'}
+              onPress={codexReset.confirmReset}
             />
           ) : null}
         </ListGroup>
@@ -377,6 +373,7 @@ export function MobileAccountsScreen() {
                 onRetry={offlineBanner.retry}
               />
             ) : null}
+            {apimes.section}
             {renderProviderSection('claude')}
             {renderProviderSection('codex')}
             <ProviderAccountSections
@@ -386,7 +383,7 @@ export function MobileAccountsScreen() {
               now={now}
               reloadKey={providerAccountsReload}
               busyAccountId={busyAccountId}
-              switchBlocked={busyAccountId !== null || resettingCodex || !live}
+              switchBlocked={busyAccountId !== null || codexReset.resetting || !live}
               onBusyAccountId={setBusyAccountId}
               onSwitched={refresh}
               onNotice={setNotice}
@@ -398,12 +395,12 @@ export function MobileAccountsScreen() {
       </ScrollView>
       {signIn.overlay}
       <ConfirmModal
-        visible={codexResetConfirmation !== null}
-        title={codexResetConfirmation?.title ?? ''}
-        message={codexResetConfirmation?.message}
+        visible={codexReset.confirmation !== null}
+        title={codexReset.confirmation?.title ?? ''}
+        message={codexReset.confirmation?.message}
         confirmLabel={t('accounts.screen.useReset', 'Use reset')}
-        onConfirm={acceptCodexReset}
-        onCancel={cancelCodexReset}
+        onConfirm={codexReset.acceptReset}
+        onCancel={codexReset.cancelReset}
       />
       <TransientToast message={toastMessage} bottomInset={insets.bottom} />
       <ConfirmModal
