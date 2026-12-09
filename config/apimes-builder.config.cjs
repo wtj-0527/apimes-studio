@@ -56,7 +56,8 @@ module.exports = {
     signtoolOptions: { sign: upstream.win.signtoolOptions.sign },
     verifyUpdateCodeSignature: false
   },
-  nsis: { ...upstream.nsis, artifactName: 'apimes-studio-windows-x64-setup.${ext}' },
+  // Installer names carry the version (apimes-studio-<version>-<os>-<arch>), so a downloaded file says which build it is.
+  nsis: { ...upstream.nsis, artifactName: 'apimes-studio-${version}-windows-x64-setup.${ext}' },
   mac: {
     ...upstream.mac,
     extendInfo: rebrandStrings(upstream.mac.extendInfo),
@@ -67,7 +68,7 @@ module.exports = {
       { target: 'zip', arch: ['arm64', 'x64'] }
     ]
   },
-  dmg: { ...upstream.dmg, artifactName: 'apimes-studio-macos-${arch}.${ext}' },
+  dmg: { ...upstream.dmg, artifactName: 'apimes-studio-${version}-macos-${arch}.${ext}' },
   linux: {
     ...upstream.linux,
     maintainer: 'APIMes',
@@ -86,7 +87,7 @@ module.exports = {
   deb: {
     ...upstream.deb,
     packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
-    artifactName: 'apimes-studio-linux-${arch}.${ext}'
+    artifactName: 'apimes-studio-${version}-linux-${arch}.${ext}'
   },
   // The hash APIMes checks running apps against (official build); see asar-integrity.cjs.
   afterSign: async (context) => {

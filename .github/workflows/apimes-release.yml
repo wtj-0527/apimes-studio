@@ -108,9 +108,9 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
           # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
-          mv dist/orca-linux.AppImage dist/apimes-studio-linux-x86_64.AppImage
+          mv dist/orca-linux.AppImage "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
           # Auto-update manifest (src/main/updater/mes-update-feed.ts): name the renamed AppImage.
-          sed -i 's/orca-linux\.AppImage/apimes-studio-linux-x86_64.AppImage/g' dist/*-linux.yml
+          sed -i "s/orca-linux\\.AppImage/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage/g" dist/*-linux.yml
           mkdir -p dist/updater
           mv dist/*-linux.yml dist/updater/
           ! grep -F 'orca-' dist/updater/*-linux.yml
@@ -134,7 +134,7 @@ jobs:
         with:
           name: apimes-studio-linux
           path: |
-            dist/apimes-studio-linux-x86_64.AppImage
+            dist/apimes-studio-*-linux-x86_64.AppImage
             dist/apimes-studio-linux-*.deb
             dist/updater/
             dist/integrity/
@@ -210,7 +210,7 @@ jobs:
         with:
           name: apimes-studio-windows
           path: |
-            dist/apimes-studio-windows-x64-setup.exe
+            dist/apimes-studio-*-windows-x64-setup.exe
             dist/updater/
             dist/integrity/
           if-no-files-found: error
@@ -390,16 +390,16 @@ jobs:
 
           | System | Download |
           | --- | --- |
-          | Windows 10/11 (x64) | \`apimes-studio-windows-x64-setup.exe\` |
-          | macOS, Apple Silicon | \`apimes-studio-macos-arm64.dmg\` |
-          | macOS, Intel | \`apimes-studio-macos-x64.dmg\` |
-          | Linux (any distro) | \`apimes-studio-linux-x86_64.AppImage\` |
-          | Debian / Ubuntu | \`apimes-studio-linux-amd64.deb\` |
+          | Windows 10/11 (x64) | \`apimes-studio-$VERSION-windows-x64-setup.exe\` |
+          | macOS, Apple Silicon | \`apimes-studio-$VERSION-macos-arm64.dmg\` |
+          | macOS, Intel | \`apimes-studio-$VERSION-macos-x64.dmg\` |
+          | Linux (any distro) | \`apimes-studio-$VERSION-linux-x86_64.AppImage\` |
+          | Debian / Ubuntu | \`apimes-studio-$VERSION-linux-amd64.deb\` |
 
           $signing
           - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
           $mac_note
-          - Linux AppImage: \`chmod +x apimes-studio-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-linux-amd64.deb\`.
+          - Linux AppImage: \`chmod +x apimes-studio-$VERSION-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-$VERSION-linux-amd64.deb\`.
           NOTES
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
             --target "$SHA" --prerelease --title "$title" --notes-file notes.md
