@@ -18,12 +18,16 @@ export function ShellDownloadProgress({
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const hostTitle = useHostDisplay(host).title
-  const label = t('webShell.shellStateScreen.downloadingLatestApp', 'Downloading the latest app')
+  // Mes fork layer: say what is downloading and that the name is the computer's, not a brand (王总 12-10).
+  const label = t(
+    'mes.webShell.loadingFromComputer',
+    'Loading the latest interface from your computer'
+  )
   const progress = downloadedMegabytesCaption(state.receivedBytes, state.totalBytes, t, intlLocale)
   const caption =
     host === null
       ? progress
-      : t('webShell.shellStateScreen.downloadProgressFromHost', 'from {{host}} · {{progress}}', {
+      : t('mes.webShell.progressFromComputer', 'Computer “{{host}}” · {{progress}}', {
           host: hostTitle,
           progress
         })
