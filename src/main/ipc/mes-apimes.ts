@@ -13,7 +13,8 @@ export const MES_APIMES_IPC_CHANNELS = [
   'mesApimes:getUsage',
   'mesApimes:setUnifiedSeat',
   'mesApimes:listAnnouncements',
-  'mesApimes:markAnnouncementRead'
+  'mesApimes:markAnnouncementRead',
+  'mesApimes:getUpdateRequired'
 ] as const
 
 const OrderNo = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
@@ -79,6 +80,10 @@ export function registerMesApimesHandlers(store: Store): void {
         announcements.appApimesAnnouncementsDeps(),
         z.number().int().positive().parse(id)
       )
+    })
+    lazy.handle('mesApimes:getUpdateRequired', async () => {
+      const state = await import('../mes/apimes/apimes-update-required-state')
+      return state.currentUpdateRequired()
     })
   })
 }

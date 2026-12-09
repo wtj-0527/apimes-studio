@@ -9,6 +9,7 @@ import type {
   ApimesAnnouncementReadResult,
   ApimesAnnouncementsResult
 } from '../../shared/mes/apimes/apimes-announcements'
+import type { ApimesUpdateRequired } from '../../shared/mes/apimes/apimes-update-required'
 
 /** Mes: Settings > AI provider accounts > APIMes; see main/ipc/mes-apimes.ts. */
 export type MesApimesApi = {
@@ -23,4 +24,7 @@ export type MesApimesApi = {
   /** apimes.com announcements for this device's account (read ones included). */
   listAnnouncements: () => Promise<ApimesAnnouncementsResult>
   markAnnouncementRead: (id: number) => Promise<ApimesAnnouncementReadResult>
+  /** What APIMes requires before this install keeps working (null = nothing). */
+  getUpdateRequired: () => Promise<ApimesUpdateRequired | null>
+  onUpdateRequired: (callback: (required: ApimesUpdateRequired | null) => void) => () => void
 }

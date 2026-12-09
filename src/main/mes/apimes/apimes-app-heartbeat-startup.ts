@@ -6,6 +6,7 @@ import { currentApimesKey } from './apimes-cloud-account'
 import { currentDeviceOs } from './apimes-device-os'
 import { apimesMachineId } from './apimes-machine-id'
 import { apimesBuildHash } from './apimes-build-hash'
+import { setUpdateRequired } from './apimes-update-required-state'
 import {
   heartbeatDisabled,
   startApimesAppHeartbeat,
@@ -59,6 +60,7 @@ export function startMesAppHeartbeat(store: Store): () => void {
     baseUrl: () => apimesBaseUrl(),
     info,
     post,
+    onUpdateRequired: setUpdateRequired,
     schedule: (run, ms) => {
       const timer = setTimeout(run, ms)
       timer.unref?.()

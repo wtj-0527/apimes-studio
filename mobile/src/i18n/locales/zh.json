@@ -8938,6 +8938,13 @@
       "hide": "隐藏",
       "gotIt": "知道了",
       "more": "还有 {{count}} 条"
+    },
+    "updateRequired": {
+      "title": "更新 APIMes Studio 后继续使用",
+      "description": "APIMes 已停止为此版本提供服务。请安装 {{min}} 或更高版本后继续使用，智能体和对话都保存在电脑上，不会丢失。",
+      "current": "当前版本：{{version}}",
+      "download": "下载新版本",
+      "recheck": "重新检查"
     }
   }
 }

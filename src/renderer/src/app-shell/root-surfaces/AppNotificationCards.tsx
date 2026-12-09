@@ -30,6 +30,12 @@ const ApimesAnnouncementCard = lazy(() =>
     default: module.ApimesAnnouncementCard
   }))
 )
+// Mes fork layer: full-window "update required" screen (portal; renders nothing upstream).
+const MesUpdateRequiredGate = lazy(() =>
+  import('../../components/mes-update-required/MesUpdateRequiredGate').then((module) => ({
+    default: module.MesUpdateRequiredGate
+  }))
+)
 const UnexpectedSignoutCard = lazy(() =>
   import('../../components/unexpected-signout/UnexpectedSignoutCard').then((module) => ({
     default: module.UnexpectedSignoutCard
@@ -78,6 +84,13 @@ export function AppNotificationCards({
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.apimes-announcement" resetKey={activeView}>
             <ApimesAnnouncementCard />
+          </OverlayBoundary>
+        </Suspense>
+      ) : null}
+      {isMesForkActive() ? (
+        <Suspense fallback={null}>
+          <OverlayBoundary boundaryId="overlay.mes-update-required" resetKey={activeView}>
+            <MesUpdateRequiredGate />
           </OverlayBoundary>
         </Suspense>
       ) : null}

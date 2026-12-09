@@ -133,4 +133,23 @@ describe('APIMes app heartbeat', () => {
     expect(heartbeatDisabled({ APIMES_STUDIO_NO_HEARTBEAT: 'true' }, true)).toBe(true)
     expect(heartbeatDisabled({ DO_NOT_TRACK: '0' }, true)).toBe(false)
   })
+
+  it('reports what APIMes requires after each beat, and nothing after a failure', async () => {
+    const seen: unknown[] = []
+    const h = harness(
+      [
+        { status: 200, body: { update_required: { reason: 'min_version', min_version: '1.3.0' } } },
+        { status: 503, body: null },
+        { status: 200, body: { next_beat_seconds: 300 } }
+      ],
+      { onUpdateRequired: (required) => seen.push(required) }
+    )
+    startApimesAppHeartbeat(h.deps)
+    await h.flush()
+    expect(seen).toEqual([{ reason: 'min_version', minVersion: '1.3.0' }])
+    await h.fire()
+    expect(seen).toHaveLength(1)
+    await h.fire()
+    expect(seen).toEqual([{ reason: 'min_version', minVersion: '1.3.0' }, null])
+  })
 })
