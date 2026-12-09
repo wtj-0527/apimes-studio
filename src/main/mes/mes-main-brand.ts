@@ -110,6 +110,12 @@ function brandedIpcHandler(listener: IpcHandler): IpcHandler {
   }
 }
 
+// Each dialog method has a window-first and an options-only overload; the wrapper forwards
+// whichever the caller used, with only the options object rebranded.
+type DialogDispatch = {
+  apply(thisArg: unknown, args: unknown[]): unknown
+}
+
 let installed = false
 
 /** Patches Electron's user-facing surfaces once, before any module registers a handler or menu. */
@@ -120,12 +126,10 @@ export function installMesMainBrand(): void {
   installed = true
 
   for (const method of DIALOG_METHODS) {
-    const original: unknown = Reflect.get(dialog, method)
-    if (typeof original === 'function') {
-      Reflect.set(dialog, method, (...args: unknown[]) =>
-        Reflect.apply(original, dialog, args.map(brandDialogArgument))
-      )
-    }
+    const original: DialogDispatch = dialog[method]
+    Reflect.set(dialog, method, (...args: unknown[]) =>
+      original.apply(dialog, args.map(brandDialogArgument))
+    )
   }
   const showErrorBox = dialog.showErrorBox
   dialog.showErrorBox = (title: string, content: string) =>
