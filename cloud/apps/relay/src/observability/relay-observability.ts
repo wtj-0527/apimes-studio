@@ -1,4 +1,5 @@
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
+import { RelayReportHealthWindow } from '../accounts/relay-report-health.js'
 import { RELAY_REGION_METRIC_SEGMENTS, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
 import type { ControlRenewalOutcome } from '../control-leases/control-renewal-statement.js'
 import type { ControlRenewalFlush } from '../control-leases/control-renewal-batch.js'
@@ -394,6 +395,9 @@ export class RelayObservability implements RelayRuntimeObserver {
     private readonly write: MetricWriter = (entry) => console.log(JSON.stringify(entry))
   ) {}
 
+  /** Mes fork layer: what the minute report to APIMes carries (relay-report-health.ts). */
+  readonly reportHealth = new RelayReportHealthWindow()
+
   setInstanceZone(zone: string | undefined): void {
     this.instanceZone = zone
   }
@@ -414,6 +418,7 @@ export class RelayObservability implements RelayRuntimeObserver {
   recordAuth(success: boolean): void {
     if (success) this.deltas.authSuccesses++
     else this.deltas.authFailures++
+    this.reportHealth.recordAuth(success)
   }
 
   recordForwardedBytes(bytes: number): void {
@@ -426,6 +431,7 @@ export class RelayObservability implements RelayRuntimeObserver {
 
   recordReconnect(): void {
     this.deltas.reconnects++
+    this.reportHealth.recordReconnect()
   }
 
   recordHostHelloShed(): void {
@@ -601,6 +607,7 @@ export class RelayObservability implements RelayRuntimeObserver {
   }
 
   recordClientAcceptCompleted(sample: RelayClientAcceptSample): void {
+    this.reportHealth.recordPhoneAccepted(sample.totalMs)
     if (sample.phonePath) increment(this.deltas.clientAcceptsByPhonePath, sample.phonePath)
     this.deltas.clientAcceptTotalsMs.push(sample.totalMs)
     for (const stage of RELAY_CLIENT_ACCEPT_TIMED_STAGES) {
@@ -609,6 +616,7 @@ export class RelayObservability implements RelayRuntimeObserver {
   }
 
   recordPhoneRejection(code: number): void {
+    this.reportHealth.recordPhoneRejection()
     increment(this.deltas.phoneRejectionsByCode, String(code))
   }
 
@@ -629,6 +637,7 @@ export class RelayObservability implements RelayRuntimeObserver {
   }
 
   recordControlRtt(rttMs: number): void {
+    this.reportHealth.recordControlRtt(rttMs)
     const observedBefore = this.deltas.controlRttObserved++
     keepInReservoir(
       this.deltas.controlRttSamplesMs,
