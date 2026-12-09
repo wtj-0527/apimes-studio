@@ -3,6 +3,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { execFileSync } from 'node:child_process'
+import { androidReleaseProblems } from './android-release-guard.mts'
 
 const mobileRoot = path.resolve(import.meta.dirname, '..')
 const appConfigPath = process.env.MOBILE_APP_CONFIG_PATH || path.join(mobileRoot, 'app.json')
@@ -72,7 +74,9 @@ if (tagVersion && tagVersion !== currentVersion) {
 }
 
 if (requestedVersion && requestedVersion !== currentVersion) {
-  fail('MOBILE_ANDROID_RELEASE_VERSION must match the committed mobile app version')
+  fail(
+    `MOBILE_ANDROID_RELEASE_VERSION ${requestedVersion} does not match mobile/app.json (${currentVersion}). Leave release_version empty to release the committed version, or bump mobile/app.json in a PR first.`
+  )
 }
 
 const requestedVersionCode = input('MOBILE_ANDROID_VERSION_CODE')
@@ -86,6 +90,63 @@ if (requestedVersionCode || bumpVersionCode) {
 const tag = `android-v${currentVersion}`
 const publishRelease =
   githubRef.startsWith(androidTagRefPrefix) || truthy(input('MOBILE_ANDROID_PUBLISH_RELEASE'))
+
+const publishedManifestUrl =
+  input('MOBILE_ANDROID_PUBLISHED_MANIFEST_URL') ||
+  'https://download.apimes.com/android/latest.json'
+
+async function readPublishedRelease() {
+  const response = await fetch(publishedManifestUrl, { cache: 'no-store' })
+  if (response.status === 404) {
+    return null
+  }
+  if (!response.ok) {
+    fail(
+      `Could not read the published Android release (${publishedManifestUrl}: HTTP ${response.status})`
+    )
+  }
+  const manifest = await response.json()
+  const version = String(manifest.version || '')
+  const versionCode = Number(manifest.versionCode)
+  if (!semverPattern.test(version) || !Number.isSafeInteger(versionCode)) {
+    fail(`The published Android release manifest is malformed (${publishedManifestUrl})`)
+  }
+  return { version, versionCode }
+}
+
+// Commit the release tag points to (peeled for annotated tags), or null when absent.
+function releaseTagCommit(tagName) {
+  const out = execFileSync(
+    'git',
+    ['ls-remote', 'origin', `refs/tags/${tagName}`, `refs/tags/${tagName}^{}`],
+    {
+      encoding: 'utf8'
+    }
+  )
+  const lines = out
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t'))
+  const peeled = lines.find(([, ref]) => ref.endsWith('^{}'))
+  return (peeled || lines[0] || [null])[0]
+}
+
+// Build-only runs (artifact for testing) may rebuild anything; publishing may not.
+if (publishRelease) {
+  const commit =
+    input('GITHUB_SHA') || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  const problems = androidReleaseProblems({
+    version: currentVersion,
+    versionCode: currentVersionCode,
+    published: await readPublishedRelease(),
+    tagCommit: releaseTagCommit(tag),
+    commit
+  })
+  if (problems.length > 0) {
+    fail(problems.join('\n'))
+  }
+}
 
 writeOutput('version', currentVersion)
 writeOutput('android_version_code', String(currentVersionCode))

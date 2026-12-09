@@ -219,7 +219,14 @@ by hand, does this:
 A manual run with `publish_github_release` off only builds the APK and keeps it as a workflow artifact.
 
 Android refuses an update whose versionCode is not higher than the installed one, so bump
-`expo.android.versionCode` with every release.
+`expo.version` and `expo.android.versionCode` in `app.json` in the PR that ships the change, then run
+the release with `release_version` empty (it is only an assertion of the committed version). Before
+publishing, `scripts/prepare-android-release.mjs` checks the published `android/latest.json` and the
+`android-v<version>` tag, and stops when the version is already released from another commit, goes
+backwards, or the versionCode is not higher than the published one (Google Play's rules, maximum
+2100000000). Re-running the release of the same commit is allowed. iOS has different rules (build
+number per marketing version, closed App Store trains); the iOS workflow resolves those from App Store
+Connect.
 
 The app reads `https://download.apimes.com/android/latest.json` and offers the newest APK. The repository
 is private, so the app never asks GitHub.
