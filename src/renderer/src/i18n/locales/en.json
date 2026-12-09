@@ -33107,6 +33107,12 @@
         "daysHours": "{{d}}d {{h}}h",
         "hoursMinutes": "{{h}}h {{m}}m",
         "minutes": "{{m}}m"
+      },
+      "unifiedSeat": {
+        "label": "Unified key",
+        "hint": "On: the unified key may use this plan. Off: it skips this plan; the plan keeps running.",
+        "failed": "Could not save. Try again.",
+        "signIn": "Sign in to APIMes again to change this."
       }
     },
     "chat": {

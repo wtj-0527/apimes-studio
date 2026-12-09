@@ -80,6 +80,7 @@ describe('APIMes agent routing', () => {
               name: 'Claude Max',
               order_no: 'apm_TP-1',
               platform: 'claude',
+              unified_enabled: false,
               windows: [{ window: '5h', used_percent: 23, reset_at: '2026-12-03T15:00:00Z' }]
             },
             { name: 'Codex-01', order_no: 'apm_TP-2', platform: 'gemini', windows: [] }
@@ -102,10 +103,20 @@ describe('APIMes agent routing', () => {
           id: 'apm_TP-1',
           name: 'Claude Max',
           platform: 'claude',
-          windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }]
+          windows: [{ window: '5h', usedPercent: 23, resetAt: '2026-12-03T15:00:00Z' }],
+          orderNo: 'apm_TP-1',
+          unifiedEnabled: false
         },
-        // An unknown or missing platform shows no logo rather than a wrong one.
-        { id: 'apm_TP-2', name: 'Codex-01', platform: null, windows: [] }
+        // An unknown or missing platform shows no logo rather than a wrong one; an older APIMes
+        // without the switch reports null, which hides it.
+        {
+          id: 'apm_TP-2',
+          name: 'Codex-01',
+          platform: null,
+          windows: [],
+          orderNo: 'apm_TP-2',
+          unifiedEnabled: null
+        }
       ],
       today: null
     })

@@ -10,8 +10,11 @@ export const MES_APIMES_IPC_CHANNELS = [
   'mesApimes:pollDeviceLogin',
   'mesApimes:connectKey',
   'mesApimes:disconnect',
-  'mesApimes:getUsage'
+  'mesApimes:getUsage',
+  'mesApimes:setUnifiedSeat'
 ] as const
+
+const OrderNo = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
 
 const Text = lazyZodSchema(() => z.string().trim().min(1).max(4096))
 
@@ -56,5 +59,13 @@ export function registerMesApimesHandlers(store: Store): void {
       return service.signOutApimes(store)
     })
     lazy.handle('mesApimes:getUsage', () => service.readApimesUsage(store))
+    lazy.handle('mesApimes:setUnifiedSeat', async (_event, orderNo: unknown, enabled: unknown) => {
+      const seats = await import('../mes/apimes/apimes-unified-seat')
+      return seats.setApimesUnifiedSeat(
+        { key: () => cloud.currentApimesKey(store), fetch: seats.netUnifiedSeatFetch },
+        OrderNo.parse(orderNo),
+        z.boolean().parse(enabled)
+      )
+    })
   })
 }

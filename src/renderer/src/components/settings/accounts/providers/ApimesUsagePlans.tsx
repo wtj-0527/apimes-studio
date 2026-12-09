@@ -6,6 +6,8 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { ClaudeIcon, OpenAIIcon } from '@/components/status-bar/accounts/provider-icons'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { Switch } from '@/components/ui/switch'
+import { useApimesUnifiedSeatSwitch } from './use-apimes-unified-seat-switch'
 import { apimesWindowLabel } from '@/components/provider-accounts/apimes-usage-window-label'
 import {
   APIMES_USAGE_URGENT_PERCENT,
@@ -14,6 +16,7 @@ import {
 import type {
   ApimesPlatform,
   ApimesUsage,
+  ApimesUsageSeat,
   ApimesUsageWindow
 } from '../../../../../../shared/mes/apimes/apimes-agent-routing'
 
@@ -23,6 +26,8 @@ type Props = {
   formatReset: (iso: string | null) => string
   /** Injected for tests; the countdown is relative to it. */
   now?: number
+  /** Re-reads usage after a plan's unified-key switch is saved. */
+  onSeatsChanged?: () => void
 }
 
 const MINUTE_MS = 60_000
@@ -147,14 +152,52 @@ function useMinuteClock(fixed: number | undefined): number {
   return fixed ?? now
 }
 
+/** 「通用 Key」: whether the unified key (what this app signs in with) uses this plan. */
+function UnifiedSeatToggle({
+  seat,
+  unified
+}: {
+  seat: ApimesUsageSeat
+  unified: ReturnType<typeof useApimesUnifiedSeatSwitch>
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const checked = unified.checked(seat)
+  if (checked === null) {
+    return null
+  }
+  const label = t('mes.apimes.unifiedSeat.label', 'Unified key')
+  return (
+    <label
+      className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"
+      title={t(
+        'mes.apimes.unifiedSeat.hint',
+        'On: the unified key may use this plan. Off: it skips this plan; the plan keeps running.'
+      )}
+    >
+      {label}
+      <Switch
+        checked={checked}
+        size="compact"
+        aria-label={`${label} · ${seat.name}`}
+        pending={unified.pending(seat) ? 'saving' : undefined}
+        disabled={unified.pending(seat)}
+        onCheckedChange={(next) => unified.change(seat, next)}
+        data-testid="apimes-unified-seat-switch"
+      />
+    </label>
+  )
+}
+
 export function ApimesUsagePlans({
   usage,
   numbers,
   formatReset,
-  now: fixedNow
+  now: fixedNow,
+  onSeatsChanged
 }: Props): React.JSX.Element {
   const t = useTranslate()
   const now = useMinuteClock(fixedNow)
+  const unified = useApimesUnifiedSeatSwitch(onSeatsChanged)
   // A single-seat key reports its own windows; the unified key reports every seat.
   const plans =
     usage.seats.length > 0
@@ -164,7 +207,9 @@ export function ApimesUsagePlans({
             id: 'key',
             name: usage.planName ?? t('mes.apimes.plan', 'Token Plan'),
             platform: null,
-            windows: usage.windows
+            windows: usage.windows,
+            orderNo: null,
+            unifiedEnabled: null
           }
         ]
   return (
@@ -173,7 +218,8 @@ export function ApimesUsagePlans({
         <div key={plan.id} className="space-y-2 py-3 first:pt-0 last:pb-0" data-plan={plan.id}>
           <div className="flex items-center gap-2">
             <PlatformLogo platform={plan.platform} />
-            <div className="text-sm font-medium">{plan.name}</div>
+            <div className="min-w-0 flex-1 truncate text-sm font-medium">{plan.name}</div>
+            <UnifiedSeatToggle seat={plan} unified={unified} />
           </div>
           <div className="space-y-1.5">
             {plan.windows.map((window) => (

@@ -345,7 +345,12 @@ export function ApimesAccountsSection(): React.JSX.Element {
 
         {status?.connected && usage ? (
           <div className="space-y-3 border-t py-3">
-            <ApimesUsagePlans usage={usage} numbers={numbers} formatReset={formatReset} />
+            <ApimesUsagePlans
+              usage={usage}
+              numbers={numbers}
+              formatReset={formatReset}
+              onSeatsChanged={() => void refreshUsage()}
+            />
             {usage.today ? (
               <p className="text-xs text-muted-foreground">
                 {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
