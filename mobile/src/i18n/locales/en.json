@@ -9215,6 +9215,10 @@
       "current": "This app: {{version}}",
       "download": "Download the new version",
       "recheck": "Check again"
+    },
+    "appAttestation": {
+      "requiredLabel": "Update APIMes Studio to use Relay",
+      "requiredDetail": "Relay accepts only the latest official app. Install it from apimes.com; on the same network you can still connect directly."
     }
   }
 }

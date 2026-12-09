@@ -16,7 +16,10 @@ export const RELAY_PHONE_CLOSE_REASON = {
   // 4429 from the APIMes Studio subscription: the account has no live subscription, used up
   // the day's relay traffic. Do not redial.
   STUDIO_PLAN_REQUIRED: 'studio-plan-required',
-  RELAY_DAILY_LIMIT: 'relay-daily-limit'
+  RELAY_DAILY_LIMIT: 'relay-daily-limit',
+  // 4429: APIMes requires phones to prove they are the official app (App Attest / Key
+  // Attestation) and this one sent no valid app token. Do not redial; update the app.
+  APP_ATTESTATION_REQUIRED: 'app-attestation-required'
 } as const
 
 export type RelayPhoneCloseReason =

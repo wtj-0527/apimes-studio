@@ -14,5 +14,6 @@ export const MOBILE_RELAY_PHONE_CLOSE_REASON = {
   // 4429 from the APIMes Studio subscription: the account has no live subscription, used up
   // the day's relay traffic. Do not redial.
   STUDIO_PLAN_REQUIRED: 'studio-plan-required',
-  RELAY_DAILY_LIMIT: 'relay-daily-limit'
+  RELAY_DAILY_LIMIT: 'relay-daily-limit',
+  APP_ATTESTATION_REQUIRED: 'app-attestation-required'
 } as const

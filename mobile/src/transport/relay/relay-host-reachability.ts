@@ -15,6 +15,9 @@ export type RelayHostReachability =
   // Mes fork layer: 4429 with an APIMes Studio subscription reason; the desktop's account decides.
   | 'plan-required' // the desktop's APIMes account has no live Studio subscription
   | 'daily-limit' // the account used up today's relay traffic
+  // Mes fork layer: 4429 app-attestation-required; APIMes admits only the official app through the
+  // relay and this one could not prove it is (outdated, modified, or no hardware attestation).
+  | 'app-update-required'
 
 // Only the cell's close reason can name a sign-out; a close code never does.
 export type RelayHostReachabilityFromCloseCode = Exclude<RelayHostReachability, 'signed-out'>
@@ -25,7 +28,8 @@ const TRANSPORT_CLOSE_CODE = 1006
 // The subscription verdicts the relay names in its 4429 close reason.
 const RELAY_PLAN_VERDICTS: Readonly<Record<string, RelayHostReachabilityFromCloseCode>> = {
   [MOBILE_RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED]: 'plan-required',
-  [MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT]: 'daily-limit'
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT]: 'daily-limit',
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED]: 'app-update-required'
 }
 
 /** The subscription reason a 4429 close named, or '' for any other close. */

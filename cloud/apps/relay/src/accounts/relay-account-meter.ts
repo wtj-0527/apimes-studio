@@ -7,7 +7,11 @@
 
 export const RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT = 3
 
-export type RelayAccountRefusal = 'studio_plan_required' | 'relay_daily_limit'
+export type RelayAccountRefusal =
+  | 'studio_plan_required'
+  | 'relay_daily_limit'
+  // The phone sent no valid app token while APIMes requires one (official app on a genuine device).
+  | 'app_attestation_required'
 
 export type RelayAccountAnswer = {
   maxPairedPhonesPerAccount: number
@@ -15,20 +19,31 @@ export type RelayAccountAnswer = {
   // Why each blocked account is blocked; missing = no subscription.
   blockedReasons?: Readonly<Record<string, string>>
   nextReportSeconds?: number
+  // Phones must present a valid app token; absent keeps the last answer.
+  requireAppAttestation?: boolean
 }
 
 export class RelayAccountMeter {
   private bytes = new Map<string, number>()
   private blocked = new Map<string, RelayAccountRefusal>()
   private maxPairedPhones: number
+  private requireApp = false
 
   constructor(maxPairedPhonesPerAccount = RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT) {
     this.maxPairedPhones = maxPairedPhonesPerAccount
   }
 
-  // May this account attach a phone? Null = yes.
-  admitPhone(userId: string): RelayAccountRefusal | null {
-    return this.blocked.get(userId) ?? null
+  // May this account attach this phone? Null = yes. appAttested: the phone sent a valid app token.
+  admitPhone(userId: string, appAttested = true): RelayAccountRefusal | null {
+    const blocked = this.blocked.get(userId)
+    if (blocked) {
+      return blocked
+    }
+    return this.requireApp && !appAttested ? 'app_attestation_required' : null
+  }
+
+  get requireAppAttestation(): boolean {
+    return this.requireApp
   }
 
   addBytes(userId: string, bytes: number): void {
@@ -62,6 +77,9 @@ export class RelayAccountMeter {
         continue
       }
       next.set(id, answer.blockedReasons?.[id] === 'relay_daily_limit' ? 'relay_daily_limit' : 'studio_plan_required')
+    }
+    if (typeof answer.requireAppAttestation === 'boolean') {
+      this.requireApp = answer.requireAppAttestation
     }
     const added = [...next.keys()].filter((id) => !this.blocked.has(id))
     this.blocked = next

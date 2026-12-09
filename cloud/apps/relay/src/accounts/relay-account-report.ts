@@ -16,6 +16,7 @@ type ReportAnswer = {
   blocked?: unknown
   blocked_reasons?: unknown
   next_report_seconds?: unknown
+  require_app_attestation?: unknown
 }
 
 export type RelayAccountReportDeps = {
@@ -84,7 +85,9 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
         ? answer.max_paired_phones_per_account
         : deps.meter.maxPairedPhonesPerAccount,
     blocked,
-    blockedReasons: reasons(answer.blocked_reasons)
+    blockedReasons: reasons(answer.blocked_reasons),
+    // APIMes without the switch (older releases) leaves it off.
+    requireAppAttestation: answer.require_app_attestation === true
   })
   // Close the phones of every blocked account still connected (new blocks and late attaches).
   let closed = 0

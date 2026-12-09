@@ -49,6 +49,22 @@ describe('relay account meter', () => {
     expect(meter.admitPhone('9')).toBeNull()
   })
 
+  it('requires app tokens only while APIMes says so', () => {
+    const meter = new RelayAccountMeter()
+    expect(meter.requireAppAttestation).toBe(false)
+    expect(meter.admitPhone('7', false)).toBeNull()
+    meter.apply({ maxPairedPhonesPerAccount: 3, blocked: ['8'], requireAppAttestation: true })
+    expect(meter.admitPhone('7', false)).toBe('app_attestation_required')
+    expect(meter.admitPhone('7', true)).toBeNull()
+    // The subscription refusal names the real cause first.
+    expect(meter.admitPhone('8', false)).toBe('studio_plan_required')
+    // An answer without the switch keeps it; an explicit false lifts it.
+    meter.apply({ maxPairedPhonesPerAccount: 3, blocked: [] })
+    expect(meter.admitPhone('7', false)).toBe('app_attestation_required')
+    meter.apply({ maxPairedPhonesPerAccount: 3, blocked: [], requireAppAttestation: false })
+    expect(meter.admitPhone('7', false)).toBeNull()
+  })
+
   it('hands bytes to one report and takes them back when it fails', () => {
     const meter = new RelayAccountMeter()
     meter.addBytes('7', 100)
@@ -90,6 +106,16 @@ describe('relay account report', () => {
     expect(h.closed).toEqual([['42', 'studio_plan_required']])
     expect(h.meter.maxPairedPhonesPerAccount).toBe(4)
     expect(h.meter.admitPhone('42')).toBe('studio_plan_required')
+    expect(h.meter.requireAppAttestation).toBe(false)
+  })
+
+  it('takes the app-token requirement from the answer', async () => {
+    const h = harness([Response.json({ blocked: [], require_app_attestation: true }), Response.json({ blocked: [] })], [])
+    await reportRelayAccounts(h.deps)
+    expect(h.meter.admitPhone('7', false)).toBe('app_attestation_required')
+    // APIMes releases without the switch turn it off.
+    await reportRelayAccounts(h.deps)
+    expect(h.meter.admitPhone('7', false)).toBeNull()
   })
 
   it('keeps the bytes and the last answer when APIMes cannot be reached', async () => {

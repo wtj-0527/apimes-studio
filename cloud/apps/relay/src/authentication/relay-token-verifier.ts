@@ -36,3 +36,35 @@ export function readBearer(value: string | undefined): string | null {
   const match = /^Bearer ([^\s]+)$/.exec(value ?? '')
   return match?.[1] ?? null
 }
+
+// APIMes Studio app tokens: the phone proved to APIMes that it is the official app on a genuine
+// device (iOS App Attest, Android Key Attestation). Same issuer and key set as host-control
+// tokens, their own audience and purpose.
+export const APP_TOKEN_AUDIENCE = 'apimes-studio-app'
+
+const AppClaimsSchema = z.object({
+  sub: z.string().min(1),
+  purpose: z.literal('app-attestation'),
+  exp: z.number().int().positive()
+})
+
+export function createAppTokenVerifier(
+  config: Pick<RelayConfig, 'authIssuer'>,
+  jwks: JWTVerifyGetKey
+): (token: string | undefined) => Promise<boolean> {
+  return async (token) => {
+    if (!token || token.length > 4096) {
+      return false
+    }
+    try {
+      const verified = await jwtVerify(token, jwks, {
+        issuer: config.authIssuer,
+        audience: APP_TOKEN_AUDIENCE,
+        algorithms: ['ES256']
+      })
+      return AppClaimsSchema.safeParse(verified.payload).success
+    } catch {
+      return false
+    }
+  }
+}

@@ -1,0 +1,45 @@
+import Constants from 'expo-constants'
+import * as SecureStore from 'expo-secure-store'
+import { AppState, Platform } from 'react-native'
+import { ApimesAppAttestation } from '../../modules/apimes-app-attestation/src'
+import { createAppAttestation, type AttestationNative } from './app-attestation'
+
+const STORE_KEY = 'apimes-app-token'
+
+function nativeAttestation(): AttestationNative | null {
+  const module = ApimesAppAttestation
+  if (!module || !module.isSupported()) {
+    return null
+  }
+  if (Platform.OS === 'ios' && module.attestIos) {
+    return { platform: 'ios', attest: module.attestIos }
+  }
+  if (Platform.OS === 'android' && module.attestAndroid) {
+    return { platform: 'android', attest: module.attestAndroid }
+  }
+  return null
+}
+
+/** Mes fork layer: this install's APIMes app token (app-attestation.ts). */
+export const appAttestation = createAppAttestation({
+  native: nativeAttestation(),
+  appVersion: Constants.expoConfig?.version ?? null,
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+  load: async () => {
+    const raw = await SecureStore.getItemAsync(STORE_KEY)
+    return raw ? JSON.parse(raw) : null
+  },
+  save: (token) =>
+    token
+      ? SecureStore.setItemAsync(STORE_KEY, JSON.stringify(token))
+      : SecureStore.deleteItemAsync(STORE_KEY),
+  subscribeForeground: (onForeground) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        onForeground()
+      }
+    })
+    return () => subscription.remove()
+  }
+})
