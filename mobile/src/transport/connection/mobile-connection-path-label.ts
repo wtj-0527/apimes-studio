@@ -1,9 +1,15 @@
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
+import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
+
+/** Mes: the relay is APIMes's, and it is the usual way in, so it is named in the user's language. */
+function relayLabel(t: Translate): string {
+  return isMesForkActive() ? t('mes.connection.relay', 'APIMes relay') : 'Orca Relay'
+}
 
 export function mobileConnectionPathLabel(path: MobileConnectionPath, t: Translate): string {
   if (path === 'relay') {
-    return 'Orca Relay'
+    return relayLabel(t)
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directTailscale', 'Direct · Tailscale')
@@ -15,7 +21,7 @@ export function mobileConnectionPathAccessibilityLabel(
   t: Translate
 ): string {
   if (path === 'relay') {
-    return 'Orca Relay'
+    return relayLabel(t)
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directViaTailscale', 'Direct via Tailscale')

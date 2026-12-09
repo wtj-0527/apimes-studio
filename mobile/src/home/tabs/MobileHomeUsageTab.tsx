@@ -33,6 +33,8 @@ import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { MobileHomeStats } from '../MobileHomeStats'
 import { selectHomeUsageSections, type HomeUsageCard } from './home-usage-cards'
 import { MobileHomeUsageMeter } from './MobileHomeUsageMeter'
+import { apimesUsageCards, useHostApimesUsage } from './mes-apimes-usage-cards'
+import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
 import { useHomeTabComputer, useHomeTabHost } from './MobileHomeTabComputer'
 import {
   MobileHomeTabHeader,
@@ -78,6 +80,8 @@ export function MobileHomeUsageTab(props: {
   const [refreshingHostId, setRefreshingHostId] = useState<string | null>(null)
   const refreshing = host != null && refreshingHostId === host.id
   const snapshot = host ? (props.accountsByHost[host.id] ?? null) : null
+  const [apimesRefresh, setApimesRefresh] = useState(0)
+  const apimes = useHostApimesUsage(client, connected, apimesRefresh)
 
   // Why: the host pushes the refreshed usage over accounts.subscribe too, so the reply goes unread.
   const refresh = useCallback(async () => {
@@ -85,6 +89,7 @@ export function MobileHomeUsageTab(props: {
       return
     }
     setRefreshingHostId(host.id)
+    setApimesRefresh((value) => value + 1)
     try {
       const displayedAccounts = snapshot
         ? (['claude', 'codex'] as const).filter((provider) =>
@@ -151,6 +156,7 @@ export function MobileHomeUsageTab(props: {
               host={host}
               connected={connected}
               snapshot={snapshot}
+              apimesCards={apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []}
               first={!props.stats}
               onOpenAccounts={props.onOpenAccounts}
             />
@@ -190,6 +196,8 @@ function HostUsage(props: {
   host: HostProfile
   connected: boolean
   snapshot: AccountsSnapshot | null
+  /** Mes: the desktop's APIMes Token Plan seats, shown first. */
+  apimesCards: HomeUsageCard[]
   first: boolean
   onOpenAccounts: (hostId: string) => void
 }) {
@@ -211,19 +219,26 @@ function HostUsage(props: {
       />
     )
   }
-  if (!props.snapshot) {
+  if (!props.snapshot && props.apimesCards.length === 0) {
     return (
       <MobileStateView loading title={t('accounts.screen.loadingAccounts', 'Loading accounts…')} />
     )
   }
-  const sections = selectHomeUsageSections(props.snapshot)
-  if (sections.length === 0) {
+  const sections = props.snapshot ? selectHomeUsageSections(props.snapshot) : []
+  if (sections.length === 0 && props.apimesCards.length === 0) {
     return (
       <UsageEmpty
-        message={t(
-          'home.usage.addAccountsOnComputer',
-          'Add accounts in Orca on your computer, in Settings → Accounts.'
-        )}
+        message={
+          isMesForkActive()
+            ? t(
+                'mes.usage.signInOnComputer',
+                'Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here.'
+              )
+            : t(
+                'home.usage.addAccountsOnComputer',
+                'Add accounts in Orca on your computer, in Settings → Accounts.'
+              )
+        }
       />
     )
   }
@@ -232,6 +247,27 @@ function HostUsage(props: {
       key={props.host.id}
       entering={reducedMotion || props.host.id === initialHostId ? undefined : FadeIn.duration(180)}
     >
+      {props.apimesCards.length > 0 ? (
+        <View key="apimes">
+          <MobileHomeSectionHeading
+            title="APIMes"
+            first={props.first}
+            aside={formatUpdatedLabel(props.apimesCards[0]?.updatedAt ?? null, now, t)}
+          />
+          <View style={homeListStyles.group}>
+            {props.apimesCards.map((card, cardIndex) => (
+              <UsageCard
+                key={card.key}
+                card={card}
+                separated={cardIndex > 0}
+                now={now}
+                reducedMotion={reducedMotion}
+                onPress={() => props.onOpenAccounts(props.host.id)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       {sections.map((section, index) => (
         <View key={section.id}>
           <MobileHomeSectionHeading
@@ -242,7 +278,7 @@ function HostUsage(props: {
                   : t('accounts.screen.otherAgents', 'Other agents')
                 : getProviderDisplayName(section.id)
             }
-            first={props.first && index === 0}
+            first={props.first && index === 0 && props.apimesCards.length === 0}
             aside={formatUpdatedLabel(section.updatedAt, now, t)}
           />
           <View style={homeListStyles.group}>
@@ -275,11 +311,13 @@ function UsageCard(props: {
   const colors = useMobileColors()
   const [pressed, setPressed] = useState(false)
   const { card } = props
-  const title = !card.managedProvider
-    ? getProviderDisplayName(card.provider)
-    : card.email == null
-      ? t('accounts.screen.default', 'System default')
-      : getManagedAccountPrimaryLabel({ email: card.email, displayName: card.displayName })
+  const title = card.title
+    ? card.title
+    : !card.managedProvider
+      ? getProviderDisplayName(card.provider)
+      : card.email == null
+        ? t('accounts.screen.default', 'System default')
+        : getManagedAccountPrimaryLabel({ email: card.email, displayName: card.displayName })
   // A named card keeps its email on the second line, as desktop rows do; other providers carry their own update time.
   const subtitle = !card.managedProvider
     ? (formatUpdatedLabel(card.updatedAt, props.now, t) ?? null)

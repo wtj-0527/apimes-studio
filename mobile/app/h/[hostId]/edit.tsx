@@ -37,6 +37,9 @@ import {
 } from '../../../src/settings/settings-screen-frame'
 import { HostUpdatesSection } from '../../../src/host-screen/identity/updates/HostUpdatesSection'
 import { TransientToast, useTransientToast } from '../../../src/components/feedback/TransientToast'
+import { useConnectionPathStatus } from '../../../src/transport/connection/client-context-connection-metrics'
+import { mobileConnectionPathLabel } from '../../../src/transport/connection/mobile-connection-path-label'
+import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
 
 export default function EditHostScreen() {
   const styles = useThemedStyles(stylesSheet)
@@ -58,6 +61,9 @@ export default function EditHostScreen() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
+  // Mes: the relay is the way in; the direct address stays editable but folded away until asked for.
+  const [directShown, setDirectShown] = useState(false)
+  const { activePath } = useConnectionPathStatus(hostId)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -119,6 +125,12 @@ export default function EditHostScreen() {
     }
   }, [load])
 
+  // A host paired through the relay keeps its direct address out of sight unless it was set by hand.
+  const directFolded =
+    isMesForkActive() &&
+    !directShown &&
+    host?.relay !== undefined &&
+    host.directEndpointOrigin !== 'manual'
   const endpointEdit = useMemo(
     () => (host ? resolveHostEndpointEdit(host.endpoint, address, t) : null),
     [address, host, t]
@@ -279,28 +291,52 @@ export default function EditHostScreen() {
                 returnKeyType="next"
                 style={groupFieldStyles.line}
               />
-              <TextField
-                key="address"
-                label={t('host.edit.address', 'Address')}
-                value={address}
-                onChangeText={(value) => {
-                  setAddress(value)
-                  setSaveError(null)
-                }}
-                placeholder="192.168.1.10:6768"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="off"
-                keyboardType="url"
-                returnKeyType="done"
-                onSubmitEditing={() => {
-                  if (canSave) {
-                    void handleSave()
-                  }
-                }}
-                style={groupFieldStyles.line}
-              />
+              {directFolded ? null : (
+                <TextField
+                  key="address"
+                  label={t('host.edit.address', 'Address')}
+                  value={address}
+                  onChangeText={(value) => {
+                    setAddress(value)
+                    setSaveError(null)
+                  }}
+                  placeholder="192.168.1.10:6768"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="off"
+                  keyboardType="url"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (canSave) {
+                      void handleSave()
+                    }
+                  }}
+                  style={groupFieldStyles.line}
+                />
+              )}
             </SettingsSection>
+
+            {isMesForkActive() ? (
+              <SettingsSection>
+                <ListRow
+                  key="connection"
+                  title={t('mes.hostEdit.connection', 'Connection')}
+                  value={
+                    hostConnection.state === 'connected'
+                      ? mobileConnectionPathLabel(activePath, t)
+                      : t('mes.hostEdit.notConnected', 'Not connected')
+                  }
+                />
+                {directFolded ? (
+                  <ListRow
+                    key="direct"
+                    title={t('mes.hostEdit.directAddress', 'Direct address')}
+                    value={t('mes.hostEdit.directAuto', 'Automatic')}
+                    onPress={() => setDirectShown(true)}
+                  />
+                ) : null}
+              </SettingsSection>
+            ) : null}
 
             <HostUpdatesSection
               hostId={host.id}

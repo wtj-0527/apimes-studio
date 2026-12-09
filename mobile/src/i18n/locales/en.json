@@ -9212,6 +9212,25 @@
     "appAttestation": {
       "requiredLabel": "Update APIMes Studio to use Relay",
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
+    },
+    "accounts": {
+      "apimesSignedIn": "Signed in to APIMes",
+      "apimesRouted": "Claude Code and Codex run on APIMes and use your Token Plan quota or balance.",
+      "apimesSignedOut": "This computer isn’t signed in to APIMes",
+      "apimesSignIn": "Sign in under Settings › Accounts in APIMes Studio on the computer to run agents on your Token Plan.",
+      "apimesDefault": "Runs on APIMes"
+    },
+    "hostEdit": {
+      "connection": "Connection",
+      "notConnected": "Not connected",
+      "directAddress": "Direct address",
+      "directAuto": "Automatic"
+    },
+    "connection": {
+      "relay": "APIMes relay"
+    },
+    "usage": {
+      "signInOnComputer": "Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here."
     }
   }
 }

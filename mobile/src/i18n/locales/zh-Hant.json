@@ -8529,6 +8529,25 @@
     "appAttestation": {
       "requiredLabel": "更新 APIMes Studio 後才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
+    },
+    "accounts": {
+      "apimesSignedIn": "已登入 APIMes",
+      "apimesRouted": "Claude Code 和 Codex 透過 APIMes 執行，使用你的 Token Plan 額度或餘額。",
+      "apimesSignedOut": "這台電腦未登入 APIMes",
+      "apimesSignIn": "在電腦上 APIMes Studio 的「設定 › 帳戶」中登入後，代理會使用你的 Token Plan。",
+      "apimesDefault": "透過 APIMes 執行"
+    },
+    "hostEdit": {
+      "connection": "連線方式",
+      "notConnected": "未連線",
+      "directAddress": "直連位址",
+      "directAuto": "自動"
+    },
+    "connection": {
+      "relay": "APIMes 中繼"
+    },
+    "usage": {
+      "signInOnComputer": "在電腦上的 APIMes Studio 登入 APIMes 後，這裡會顯示你的 Token Plan 用量。"
     }
   }
 }

@@ -1370,6 +1370,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
+  'apimesAccount.status': null,
+  'apimesAccount.usage': null,
   'apimesAnnouncements.list': ApimesAnnouncementListParams,
   'apimesAnnouncements.markRead': ApimesAnnouncementReadParams,
   'artifacts.delete': ArtifactsDeleteParams,
