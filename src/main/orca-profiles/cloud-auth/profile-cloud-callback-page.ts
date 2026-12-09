@@ -1,4 +1,6 @@
 import type { ConnectCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
+// Mes fork layer: these pages are written here, not through i18n, so they rebrand themselves.
+import { applyMesBrand } from '../../../shared/branding/mes-brand'
 
 export const APIMES_STUDIO_CLOUD_CALLBACK_RESPONSE_HEADERS = {
   'cache-control': 'no-store',
@@ -23,7 +25,7 @@ function pageStart(title: string): string {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>${escapeHtml(title)}</title>
+    <title>${escapeHtml(applyMesBrand(title))}</title>
     <style>
       :root {
         --background: #fff;
@@ -103,8 +105,8 @@ function pageMain(
       : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${mark === 'success' ? CHECK_MARK : CROSS_MARK}</svg>`
   return `    <main${className ? ` class="${className}"` : ''}>
       <div class="mark ${mark}" aria-hidden="true">${icon}</div>
-      <h1>${escapeHtml(heading)}</h1>
-${line === null ? '' : `      <p>${escapeHtml(line)}</p>\n`}    </main>
+      <h1>${escapeHtml(applyMesBrand(heading))}</h1>
+${line === null ? '' : `      <p>${escapeHtml(applyMesBrand(line))}</p>\n`}    </main>
 `
 }
 

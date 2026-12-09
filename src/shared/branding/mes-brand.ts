@@ -39,7 +39,7 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
 const UPSTREAM_ACCOUNT_NAMES: readonly [RegExp, string][] = [
   [/\bOrca Cloud\b/g, 'APIMes'],
   [/\bOrca (account|Account)\b/g, 'APIMes $1'],
-  [/\b(Sign in|sign in|Reconnect|reconnect) to Orca\b/g, '$1 to APIMes'],
+  [/\b(Sign in|sign in|Signed in|signed in|Reconnect|reconnect) to Orca\b/g, '$1 to APIMes'],
   [/Orca ?(\u8d26\u6237|\u5e10\u6237|\u8d26\u53f7)/g, 'APIMes \u8d26\u6237'],
   [/\u767b\u5f55 ?Orca(?=$|[\s\uff0c\u3002,.\uff01!\u3001])/g, '\u767b\u5f55 APIMes']
 ]
