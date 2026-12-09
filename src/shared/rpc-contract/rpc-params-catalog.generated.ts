@@ -52,7 +52,10 @@ import {
   DesktopBrowserBridgeResultChunkParams,
   DesktopBrowserBridgeResultParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
-import { ApimesAnnouncementReadParams } from '../mes/apimes/apimes-announcements'
+import {
+  ApimesAnnouncementListParams,
+  ApimesAnnouncementReadParams
+} from '../mes/apimes/apimes-announcements'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
@@ -1367,7 +1370,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
-  'apimesAnnouncements.list': null,
+  'apimesAnnouncements.list': ApimesAnnouncementListParams,
   'apimesAnnouncements.markRead': ApimesAnnouncementReadParams,
   'artifacts.delete': ArtifactsDeleteParams,
   'artifacts.getPublishedLink': SourceRequest,

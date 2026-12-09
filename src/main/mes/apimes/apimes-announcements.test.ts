@@ -42,7 +42,7 @@ it('lists the account announcements with the device key', async () => {
     items: [item, { ...item, id: 11, notify_mode: 'silent', read_at: '2026-12-08T09:00:00Z' }]
   })
   const result = await listApimesAnnouncements(d)
-  expect(d.calls[0].url).toBe('https://cloud.apimes.com/v1/app/announcements')
+  expect(d.calls[0].url).toBe('https://cloud.apimes.com/v1/app/announcements?channel=desktop')
   expect(d.calls[0].init.method).toBe('GET')
   expect(d.calls[0].init.headers).toMatchObject({ authorization: 'Bearer sk-device' })
   expect(result).toEqual({
@@ -67,6 +67,12 @@ it('lists the account announcements with the device key', async () => {
     ]
   })
   expect(result.ok && unreadApimesAnnouncements(result.items).map((a) => a.id)).toEqual([12])
+})
+
+it('asks for the phone platform the paired phone names', async () => {
+  const d = deps(200, { items: [] })
+  expect(await listApimesAnnouncements(d, 'ios')).toEqual({ ok: true, items: [] })
+  expect(d.calls[0].url).toBe('https://cloud.apimes.com/v1/app/announcements?channel=ios')
 })
 
 it('reports sign-out, refusals, bad bodies and network failures', async () => {

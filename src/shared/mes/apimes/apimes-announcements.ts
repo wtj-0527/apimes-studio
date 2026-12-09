@@ -28,6 +28,14 @@ export const ApimesAnnouncementReadParams = lazyZodSchema(() =>
   z.object({ id: z.number().int().positive() })
 )
 
+/** Where the announcements are shown: APIMes lets an operator pick desktop, Android and iOS. */
+export type ApimesAnnouncementChannel = 'desktop' | 'android' | 'ios'
+
+/** The phone names its own platform; the desktop asks for itself. */
+export const ApimesAnnouncementListParams = lazyZodSchema(() =>
+  z.object({ channel: z.enum(['desktop', 'android', 'ios']).optional() }).nullish()
+)
+
 /** The unread ones, newest first (the order APIMes answers in). */
 export function unreadApimesAnnouncements(
   items: readonly ApimesAnnouncement[]

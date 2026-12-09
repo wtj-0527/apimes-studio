@@ -8,6 +8,7 @@ import {
   type ApimesAnnouncement
 } from '../../../src/shared/mes/apimes/apimes-announcements'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import { Platform } from 'react-native'
 
 // Re-read when Home comes back at most this often.
 const REFETCH_MS = 5 * 60_000
@@ -46,7 +47,10 @@ export function useHomeAnnouncements(
     lastRead.current = { client, at: Date.now() }
     let cancelled = false
     void client
-      .sendRequest(APIMES_ANNOUNCEMENTS_LIST_METHOD)
+      // APIMes lets an operator show an announcement on Android or iOS only.
+      .sendRequest(APIMES_ANNOUNCEMENTS_LIST_METHOD, {
+        channel: Platform.OS === 'ios' ? 'ios' : 'android'
+      })
       .then((res) => {
         if (cancelled || !res.ok) {
           return

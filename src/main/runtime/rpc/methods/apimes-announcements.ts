@@ -4,6 +4,7 @@ import { defineMethod } from '../core'
 import {
   APIMES_ANNOUNCEMENTS_LIST_METHOD,
   APIMES_ANNOUNCEMENTS_MARK_READ_METHOD,
+  ApimesAnnouncementListParams,
   ApimesAnnouncementReadParams
 } from '../../../../shared/mes/apimes/apimes-announcements'
 
@@ -12,10 +13,13 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ANNOUNCEMENTS_LIST_METHOD,
     permission: 'workspace',
     share: 'not-shared',
-    params: null,
-    handler: async () => {
+    params: ApimesAnnouncementListParams,
+    handler: async (params) => {
       const announcements = await import('../../../mes/apimes/apimes-announcements')
-      return announcements.listApimesAnnouncements(announcements.appApimesAnnouncementsDeps())
+      return announcements.listApimesAnnouncements(
+        announcements.appApimesAnnouncementsDeps(),
+        params?.channel ?? 'desktop'
+      )
     }
   }),
   defineMethod({

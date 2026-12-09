@@ -6,6 +6,7 @@ import { mesCloud } from '../../../shared/branding/mes-cloud'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type {
   ApimesAnnouncement,
+  ApimesAnnouncementChannel,
   ApimesAnnouncementReadResult,
   ApimesAnnouncementsResult
 } from '../../../shared/mes/apimes/apimes-announcements'
@@ -72,9 +73,10 @@ async function call(
 }
 
 export async function listApimesAnnouncements(
-  deps: ApimesAnnouncementsDeps
+  deps: ApimesAnnouncementsDeps,
+  channel: ApimesAnnouncementChannel = 'desktop'
 ): Promise<ApimesAnnouncementsResult> {
-  const result = await call(deps, announcementsUrl(), 'GET')
+  const result = await call(deps, `${announcementsUrl()}?channel=${channel}`, 'GET')
   if (!result.ok) {
     return result
   }
