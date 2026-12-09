@@ -33125,6 +33125,7 @@
       "requiredTitle": "Pairing a phone over the relay needs a Studio subscription.",
       "requiredBody": "Subscribe to reach this computer from your phone anywhere, or use LAN to pair over Tailscale or the same Wi‑Fi for free.",
       "subscribe": "Subscribe",
+      "recheck": "I’ve subscribed — check again",
       "dailyLimitTitle": "Today’s relay traffic is used up.",
       "dailyLimitBody": "It resets tomorrow. LAN pairing over Tailscale or the same Wi‑Fi still works."
     },

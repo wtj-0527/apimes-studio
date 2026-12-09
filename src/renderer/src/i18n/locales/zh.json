@@ -31546,6 +31546,7 @@
       "requiredTitle": "用 Relay 连接手机需要订阅 Studio。",
       "requiredBody": "订阅后手机可在任何网络连回这台电脑；也可以选「局域网」，通过 Tailscale 或同一 Wi‑Fi 免费配对。",
       "subscribe": "订阅 Studio",
+      "recheck": "我已订阅，重新检查",
       "dailyLimitTitle": "今天的 Relay 流量已用完。",
       "dailyLimitBody": "明天自动恢复；局域网（Tailscale 或同一 Wi‑Fi）配对不受影响。"
     },

@@ -9,6 +9,7 @@ import { relayClockSkewMessage } from './relay-clock-skew-message'
 import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
 import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/mes/apimes/apimes-agent-routing'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { useStudioPlanRecheck } from './use-studio-plan-recheck'
 
 export function MobileRelayMintFailureNotice({
   failure,
@@ -36,6 +37,7 @@ export function MobileRelayMintFailureNotice({
   const notEntitled = failure.code === 'relay_not_entitled'
   // Mes fork layer: the relay comes with the APIMes Studio subscription.
   const studioPlan = isMesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
+  const planRecheck = useStudioPlanRecheck(studioPlan && notEntitled, onRetry)
   const [showBusyFeedback, setShowBusyFeedback] = useState(false)
   useEffect(() => {
     if (!busy) {
@@ -150,6 +152,19 @@ export function MobileRelayMintFailureNotice({
               data-testid="relay-studio-plan-subscribe"
             >
               {t('mes.relayPlan.subscribe', 'Subscribe')}
+            </Button>
+          ) : null}
+          {studioPlan && notEntitled ? (
+            <Button
+              type="button"
+              size={compact ? 'xs' : 'sm'}
+              variant="outline"
+              onClick={planRecheck.recheck}
+              disabled={planRecheck.checking}
+              data-testid="relay-studio-plan-recheck"
+            >
+              {planRecheck.checking ? <Loader2 className="animate-spin" /> : null}
+              {t('mes.relayPlan.recheck', 'I’ve subscribed — check again')}
             </Button>
           ) : null}
           <Button type="button" size={compact ? 'xs' : 'sm'} onClick={onUseLan}>
