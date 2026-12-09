@@ -6,6 +6,7 @@ import { NotificationCardStack } from '../../components/notifications/Notificati
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { OverlayBoundary } from './app-root-surface-boundaries'
+import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -21,6 +22,12 @@ const ChatUiHereCornerCard = lazy(() =>
 const UpdateCard = lazy(() =>
   import('../../components/maintenance/update-card/UpdateCard').then((module) => ({
     default: module.UpdateCard
+  }))
+)
+// Mes fork layer: apimes.com announcements (renders nothing upstream).
+const ApimesAnnouncementCard = lazy(() =>
+  import('../../components/mes-announcements/ApimesAnnouncementCard').then((module) => ({
+    default: module.ApimesAnnouncementCard
   }))
 )
 const UnexpectedSignoutCard = lazy(() =>
@@ -64,6 +71,13 @@ export function AppNotificationCards({
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.update-card" resetKey={activeView}>
             <UpdateCard />
+          </OverlayBoundary>
+        </Suspense>
+      ) : null}
+      {isMesForkActive() ? (
+        <Suspense fallback={null}>
+          <OverlayBoundary boundaryId="overlay.apimes-announcement" resetKey={activeView}>
+            <ApimesAnnouncementCard />
           </OverlayBoundary>
         </Suspense>
       ) : null}

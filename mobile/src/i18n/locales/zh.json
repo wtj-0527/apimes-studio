@@ -8933,6 +8933,11 @@
       "limitExpired": "Studio 订阅可能已到期，到期不会自动续费。请在 apimes.com 续订，时长接在当前到期时间之后。",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自动恢复；期间局域网配对照常可用。",
       "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。"
+    },
+    "announcements": {
+      "hide": "隐藏",
+      "gotIt": "知道了",
+      "more": "还有 {{count}} 条"
     }
   }
 }

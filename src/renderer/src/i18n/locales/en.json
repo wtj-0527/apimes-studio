@@ -33150,6 +33150,11 @@
     },
     "bots": {
       "connectorsEmptyNote": "Let {{name}} work in your Google account and other apps, or wake it from other services with webhooks."
+    },
+    "announcements": {
+      "hide": "Hide",
+      "gotIt": "Got it",
+      "more": "{{count}} more"
     }
   },
   "hosts": {

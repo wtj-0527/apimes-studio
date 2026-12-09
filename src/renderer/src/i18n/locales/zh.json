@@ -31571,6 +31571,11 @@
     },
     "bots": {
       "connectorsEmptyNote": "让 {{name}} 使用你的 Google 账号和其他应用，或通过 Webhook 让其他服务唤醒它。"
+    },
+    "announcements": {
+      "hide": "隐藏",
+      "gotIt": "知道了",
+      "more": "还有 {{count}} 条"
     }
   }
 }

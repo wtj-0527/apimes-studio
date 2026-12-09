@@ -66,6 +66,7 @@ import { USAGE_ANALYTICS_METHODS } from './host-management/usage-analytics'
 import { ACCOUNT_METHODS } from './accounts/accounts'
 import { ANTIGRAVITY_ACCOUNT_METHODS } from './accounts/antigravity-accounts'
 import { APIMES_STUDIO_ACCOUNT_METHODS } from './orca-account'
+import { APIMES_ANNOUNCEMENT_METHODS } from './apimes-announcements'
 import { USAGE_CREDENTIAL_METHODS } from './accounts/usage-credentials'
 import { GITHUB_METHODS } from './source-control/github/github'
 import { APIMES_DAEMON_MIGRATION_METHODS } from './orcad/orcad-migration'
@@ -181,6 +182,7 @@ const SERVICE_RPC_METHODS = [
   ...ACCOUNT_METHODS,
   ...ANTIGRAVITY_ACCOUNT_METHODS,
   ...APIMES_STUDIO_ACCOUNT_METHODS,
+  ...APIMES_ANNOUNCEMENT_METHODS,
   ...USAGE_CREDENTIAL_METHODS,
   SESSION_TAB_OPEN_FILE_METHOD,
   ...GITHUB_METHODS,

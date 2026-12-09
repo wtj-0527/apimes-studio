@@ -30923,6 +30923,11 @@
     },
     "bots": {
       "connectorsEmptyNote": "讓 {{name}} 使用你的 Google 帳號和其他應用程式，或透過 Webhook 讓其他服務喚醒它。"
+    },
+    "announcements": {
+      "hide": "隱藏",
+      "gotIt": "知道了",
+      "more": "還有 {{count}} 則"
     }
   }
 }

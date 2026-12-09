@@ -5,6 +5,10 @@ import {
   SHARED_BOTS_PHONE_PROVISION_METHOD
 } from '../../../../shared/bots/bot-share-phone'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import {
+  APIMES_ANNOUNCEMENTS_LIST_METHOD,
+  APIMES_ANNOUNCEMENTS_MARK_READ_METHOD
+} from '../../../../shared/mes/apimes/apimes-announcements'
 import { MOBILE_MANAGED_SERVER_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 
 /** Phone methods the relaying Mac always answers itself, even when the call names a server. */
@@ -52,6 +56,9 @@ export const PAIRED_DESKTOP_METHODS = [
   'runtime.clientEvents.unsubscribe',
   'diagnostics.memory',
   'stats.summary',
+  // apimes.com announcements, fetched with the desktop's APIMes device key.
+  APIMES_ANNOUNCEMENTS_LIST_METHOD,
+  APIMES_ANNOUNCEMENTS_MARK_READ_METHOD,
   'ui.get',
   'ui.recordFeatureInteraction',
   'ui.set',
