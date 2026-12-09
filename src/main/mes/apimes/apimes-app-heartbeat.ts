@@ -4,8 +4,14 @@
 // name, and the APIMes device key when signed in, so the beat belongs to that account; for the
 // admin page's risk signals also a salted hash of the OS machine id (the same one signing in sends)
 // and the SHA-256 of the app's code archive (official build or not). Nothing about projects or
-// chats. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
+// chats. The answer may require an update (apimes-update-required.ts); the app then blocks until it
+// updates. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
 // and in development builds.
+
+import {
+  parseUpdateRequired,
+  type ApimesUpdateRequired
+} from '../../../shared/mes/apimes/apimes-update-required'
 
 export const HEARTBEAT_PATH = '/api/v1/studio-cloud/v1/app/heartbeat'
 /** Used until the server names its own interval (every answer carries next_beat_seconds). */
@@ -36,6 +42,8 @@ export type HeartbeatDeps = {
   info: () => Promise<HeartbeatInfo>
   post: (url: string, body: string, headers: Record<string, string>) => Promise<HeartbeatAnswer>
   schedule: (run: () => void, ms: number) => () => void
+  /** Called after every successful beat: what APIMes requires now (null = nothing). */
+  onUpdateRequired?: (required: ApimesUpdateRequired | null) => void
 }
 
 const TRUTHY = new Set(['1', 'true', 'yes'])
@@ -91,6 +99,7 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       if (answer.status >= 200 && answer.status < 300) {
         interval = nextBeatMs(answer.body)
         backoff = 0
+        deps.onUpdateRequired?.(parseUpdateRequired(answer.body))
         next(interval)
         return
       }

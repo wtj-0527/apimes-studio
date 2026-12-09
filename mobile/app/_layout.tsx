@@ -33,6 +33,7 @@ import { consumeInitialLaunchIntent } from '../src/navigation/initial-launch-int
 import { recoverMobileRelayPairing } from '../src/pairing/mobile-relay-pairing-recovery'
 import { appUpdateChecker, isRetiredGithubAndroidApp } from '../src/app-update/app-update-runtime'
 import { AppMoveScreen } from '../src/app-move/AppMoveScreen'
+import { AppUpdateRequiredScreen } from '../src/app-update/AppUpdateRequiredScreen'
 import { SideSafeArea } from '../src/layout/side-safe-area'
 import { BotLinkRouter } from '../src/bots/BotLinkRouter'
 import { SideRailProvider } from '../src/layout/side-rail'
@@ -265,6 +266,8 @@ export default function RootLayout() {
             <BotLinkRouter />
           </SideRailProvider>
           {isRetiredGithubAndroidApp ? <AppMoveScreen /> : null}
+          {/* Mes fork layer: last, so it covers everything while APIMes requires an update. */}
+          <AppUpdateRequiredScreen />
         </View>
       </OrcaQueryProvider>
     </RpcClientProvider>

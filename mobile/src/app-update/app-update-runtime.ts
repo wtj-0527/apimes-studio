@@ -12,6 +12,7 @@ import { appStoreUpdateSource } from './app-store-update-source'
 import { createAppUpdateChecker, type AppUpdateState } from './app-update-checker'
 import type { AppUpdateSource } from './app-update-source'
 import { createApimesDownloadUpdateSource } from './apimes-download-update-source'
+import { createVersionPolicyGate } from './apimes-version-policy'
 
 // expoConfig is embedded binary manifest because app does not use expo-updates; SDK 55 removed nativeAppVersion. Revisit version source if adopting OTA updates.
 export const installedAppVersion: string | null = Constants.expoConfig?.version ?? null
@@ -71,3 +72,19 @@ export function useAppUpdateState(): AppUpdateState {
 export function openAppUpdate(url: string): void {
   void Linking.openURL(url).catch(() => {})
 }
+
+/** Mes fork layer: blocks the app while APIMes requires a newer version (apimes-version-policy.ts). */
+export const apimesVersionPolicy = createVersionPolicyGate({
+  platform: Platform.OS === 'ios' ? 'ios' : 'android',
+  installedVersion: installedAppVersion,
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+  subscribeForeground: (onForeground) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        onForeground()
+      }
+    })
+    return () => subscription.remove()
+  }
+})

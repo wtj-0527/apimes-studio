@@ -33155,6 +33155,21 @@
       "hide": "Hide",
       "gotIt": "Got it",
       "more": "{{count}} more"
+    },
+    "updateRequired": {
+      "title": "Update APIMes Studio to continue",
+      "unofficialTitle": "Install the official APIMes Studio",
+      "body": "APIMes no longer serves this version. Update APIMes Studio to keep using it; your settings and sessions are kept.",
+      "minVersionBody": "APIMes no longer serves this version. Update to {{min}} or newer to keep using APIMes Studio; your settings and sessions are kept.",
+      "unofficialBody": "This copy of APIMes Studio is not an official release, and APIMes no longer serves it. Download the official version from apimes.com and install it; your settings and sessions are kept.",
+      "current": "This copy: {{version}}",
+      "checking": "Checking for the new version…",
+      "downloading": "Downloading {{percent}}%",
+      "install": "Restart and install {{version}}",
+      "downloadVersion": "Update to {{version}}",
+      "check": "Check for updates",
+      "failed": "The update did not go through. Try again, or download the new version from the website.",
+      "website": "Download from apimes.com"
     }
   },
   "hosts": {

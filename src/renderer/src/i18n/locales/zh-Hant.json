@@ -30928,6 +30928,21 @@
       "hide": "隱藏",
       "gotIt": "知道了",
       "more": "還有 {{count}} 則"
+    },
+    "updateRequired": {
+      "title": "更新 APIMes Studio 後繼續使用",
+      "unofficialTitle": "請安裝官方版 APIMes Studio",
+      "body": "APIMes 已停止為此版本提供服務。更新 APIMes Studio 後即可繼續使用，設定和工作階段都會保留。",
+      "minVersionBody": "APIMes 已停止為此版本提供服務。請更新到 {{min}} 或更高版本後繼續使用，設定和工作階段都會保留。",
+      "unofficialBody": "這個副本不是 APIMes 官方發布的版本，APIMes 已停止為它提供服務。請從 apimes.com 下載官方版本安裝，設定和工作階段都會保留。",
+      "current": "目前版本：{{version}}",
+      "checking": "正在檢查新版本…",
+      "downloading": "正在下載 {{percent}}%",
+      "install": "重新啟動並安裝 {{version}}",
+      "downloadVersion": "更新到 {{version}}",
+      "check": "檢查更新",
+      "failed": "更新沒有完成。請重試，或從官網下載新版本。",
+      "website": "從 apimes.com 下載"
     }
   }
 }

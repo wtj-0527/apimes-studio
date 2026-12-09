@@ -8524,6 +8524,13 @@
       "hide": "隱藏",
       "gotIt": "知道了",
       "more": "還有 {{count}} 則"
+    },
+    "updateRequired": {
+      "title": "更新 APIMes Studio 後繼續使用",
+      "description": "APIMes 已停止為此版本提供服務。請安裝 {{min}} 或更高版本後繼續使用，代理和對話都保存在電腦上，不會遺失。",
+      "current": "目前版本：{{version}}",
+      "download": "下載新版本",
+      "recheck": "重新檢查"
     }
   }
 }

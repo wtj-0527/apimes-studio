@@ -9208,6 +9208,13 @@
       "hide": "Hide",
       "gotIt": "Got it",
       "more": "{{count}} more"
+    },
+    "updateRequired": {
+      "title": "Update APIMes Studio to continue",
+      "description": "APIMes no longer serves this version. Install {{min}} or newer to keep using the app; your agents and chats stay on your computer.",
+      "current": "This app: {{version}}",
+      "download": "Download the new version",
+      "recheck": "Check again"
     }
   }
 }
