@@ -14,7 +14,7 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/w
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
-import { ApimesStatusBarUsage } from './mes/ApimesStatusBarUsage'
+import { ApimesStatusBarUsageArea } from './mes/ApimesStatusBarUsageArea'
 import { scrollStripSidewaysOnWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -95,12 +95,9 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips. Like upstream's
-          usage area it takes the free width, so the segments after it stay at the right edge. The
-          inset keeps the first plan icon clear of the window's rounded corner. */}
-      <div className="flex min-w-0 flex-1 items-center pl-2">
-        <ApimesStatusBarUsage />
-      </div>
+      {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips; the area takes the
+          free width and starts in the sidebar's column (ApimesStatusBarUsageArea). */}
+      <ApimesStatusBarUsageArea />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
