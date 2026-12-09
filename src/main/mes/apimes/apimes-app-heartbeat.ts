@@ -1,8 +1,10 @@
 // Mes fork layer: tells APIMes the app is running (admin page 「Studio App」: online devices,
 // active installs and users, active time). One small POST every few minutes while the app runs:
 // the install's random id (settings.telemetry.installId), app version, platform, arch and OS
-// name, and the APIMes device key when signed in, so the beat belongs to that account. Nothing
-// about projects, chats or the machine. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
+// name, and the APIMes device key when signed in, so the beat belongs to that account; for the
+// admin page's risk signals also a salted hash of the OS machine id (the same one signing in sends)
+// and the SHA-256 of the app's code archive (official build or not). Nothing about projects or
+// chats. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
 // and in development builds.
 
 export const HEARTBEAT_PATH = '/api/v1/studio-cloud/v1/app/heartbeat'
@@ -19,6 +21,10 @@ export type HeartbeatInfo = {
   platform: string
   arch: string
   os_version: string
+  /** Salted SHA-256 of the OS machine id; absent when the OS gives none. */
+  machine_id?: string
+  /** SHA-256 of resources/app.asar; absent when unreadable. */
+  build_hash?: string
 }
 
 export type HeartbeatAnswer = { status: number; body: unknown }

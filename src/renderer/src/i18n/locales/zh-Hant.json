@@ -30921,6 +30921,9 @@
       "manualBody": "這台電腦上的 APIMes Studio 無法自動安裝更新。請下載新版本並直接覆蓋安裝；設定和工作階段都會保留。",
       "download": "下載新版本"
     },
+    "bots": {
+      "connectorsEmptyNote": "讓 {{name}} 使用你的 Google 帳號和其他應用程式，或透過 Webhook 讓其他服務喚醒它。"
+    },
     "announcements": {
       "hide": "隱藏",
       "gotIt": "知道了",

@@ -8,6 +8,8 @@
 // the .desktop file, icons and MIME file) and the window class. The data folder is renamed at
 // runtime (mes-package-identity.ts). macOS helper apps are renamed by config/scripts/release/apimes-helper-rebrand.mjs.
 const upstream = require('./electron-builder.config.cjs')
+const { Arch } = require('electron-builder')
+const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
 // Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
 const APIMES_PACKAGE_IDENTITY = {
@@ -85,6 +87,13 @@ module.exports = {
     ...upstream.deb,
     packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
     artifactName: 'apimes-studio-linux-${arch}.${ext}'
+  },
+  // The hash APIMes checks running apps against (official build); see asar-integrity.cjs.
+  afterSign: async (context) => {
+    if (typeof upstream.afterSign === 'function') {
+      await upstream.afterSign(context)
+    }
+    await recordAsarIntegrity(context, Arch[context.arch])
   },
   publish: {
     provider: 'github',
