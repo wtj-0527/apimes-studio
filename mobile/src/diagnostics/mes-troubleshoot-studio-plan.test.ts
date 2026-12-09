@@ -7,12 +7,16 @@ const t: Translate = (_key, fallback) => fallback
 
 afterEach(() => setMesUpstreamTestMode(true))
 
-// Mes: the relay comes with the Studio subscription, so its questions lead the list.
-it('leads with the Studio subscription questions in APIMes Studio', () => {
+// Mes: the relay's own limits lead the list; no build says anything about buying (王总 12-10).
+it('leads with the relay limits and never mentions a purchase in APIMes Studio', () => {
   setMesUpstreamTestMode(false)
-  const ids = troubleshootCommonIssues(t).map((section) => section.id)
-  expect(ids.slice(0, 2)).toEqual(['studio-plan', 'studio-plan-limits'])
+  const sections = troubleshootCommonIssues(t)
+  const ids = sections.map((section) => section.id)
+  expect(ids[0]).toBe('studio-plan-limits')
+  expect(ids).not.toContain('studio-plan')
   expect(ids).toContain('wifi')
+  const text = sections.flatMap((section) => [section.title, ...section.steps]).join('\n')
+  expect(text).not.toMatch(/apimes\.com|subscri|renew|购买|订阅/i)
 })
 
 it('keeps upstream’s list in upstream mode', () => {

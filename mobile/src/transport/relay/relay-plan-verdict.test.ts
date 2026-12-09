@@ -8,7 +8,6 @@ import { classifyConnection } from '../connection/connection-health'
 import { LogicalClientConnectionPath } from '../connection/logical-client-connection-path'
 import { BridgeConnectionSnapshotSchema } from '../../mobile-web-shell/bridge/protocol/bridge-connection-snapshot'
 import { logRelayDialFailure } from '../../diagnostics/connection/mobile-relay-diagnostic-log'
-import { showsRelayPlanSubscribeLink } from '../../home/mes-relay-plan-subscribe'
 import { relayHostReachabilityForCloseCode, relayPlanReasonOf } from './relay-host-reachability'
 import { RelayHostReachabilityLatch } from './relay-host-reachability-latch'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -71,7 +70,7 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
     expect(path.holdsSteadyVerdict()).toBe(true)
   })
 
-  it('says what happened on every platform, and links the subscription only on Android', () => {
+  it('says what happened, with no subscription or purchase wording on any build', () => {
     const verdict = classifyConnection(
       {
         state: 'reconnecting',
@@ -84,9 +83,9 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
     )
     expect(verdict).toMatchObject({ kind: 'unreachable', relay: 'plan-required' })
     expect(verdict.label).toBe('mes.relayPlan.requiredLabel|Relay isn’t available for Studio PC')
-    expect('detail' in verdict && verdict.detail).toMatch(/^mes\.relayPlan\.requiredDetail\|/)
-    expect(showsRelayPlanSubscribeLink(verdict, 'android')).toBe(true)
-    expect(showsRelayPlanSubscribeLink(verdict, 'ios')).toBe(false)
+    expect('detail' in verdict && verdict.detail).toBe(
+      'mes.relayPlan.requiredDetail|On the same network you can still connect directly.'
+    )
 
     const daily = classifyConnection(
       {
@@ -98,8 +97,6 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
       t
     )
     expect(daily.label).toBe('mes.relayPlan.dailyLimitLabel|Today’s Relay traffic is used up')
-    // Only buying a subscription lifts plan-required; the daily cap and phone limit are not sold here.
-    expect(showsRelayPlanSubscribeLink(daily, 'android')).toBe(false)
   })
 
   it('carries the verdict to the page shell and the reason into diagnostics', () => {

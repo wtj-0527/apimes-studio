@@ -8904,11 +8904,9 @@
   "mes": {
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
-      "requiredDetail": "这台电脑登录的账号未开通 Relay。在同一网络下仍可直连。",
-      "requiredDetailStore": "在同一网络下仍可直连。",
+      "requiredDetail": "在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
-      "subscribe": "订阅 Studio",
       "pairedLimit": "这台电脑的账号经 Relay 配对的手机已达上限。请在电脑「设置 → 移动端」撤销不再使用的手机；或在同一网络下配对，只能局域网直连。"
     },
     "download": {
@@ -8925,13 +8923,7 @@
       "ticketHint": "在 apimes.com 登录后，把报告粘贴到工单里。"
     },
     "troubleshoot": {
-      "planIssue": "离开家里的网络就连不上（Relay）",
-      "planRequired": "手机不在电脑所在网络时，要经 Relay 连接；Relay 需要电脑登录的 APIMes 账号订阅 Studio。",
-      "planSubscribe": "在 apimes.com「充值 / 购买 → Studio」订阅。",
-      "planRecheck": "刚订阅完？在电脑「设置 → 移动端」点「我已订阅，重新检查」，再扫描新的二维码。",
-      "planAccount": "电脑要用订阅 Studio 的那个 APIMes 账号登录。",
       "limitIssue": "Relay 突然用不了",
-      "limitExpired": "Studio 订阅可能已到期，到期不会自动续费。请在 apimes.com 续订，时长接在当前到期时间之后。",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自动恢复；期间局域网配对照常可用。",
       "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。"
     },
@@ -8949,8 +8941,7 @@
     },
     "appAttestation": {
       "requiredLabel": "更新 APIMes Studio 后才能使用 Relay",
-      "requiredDetail": "Relay 只接受最新的官方 App，请到 apimes.com 下载安装；在同一网络下仍可直接连接。",
-      "requiredDetailStore": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
+      "requiredDetail": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
     }
   }
 }
