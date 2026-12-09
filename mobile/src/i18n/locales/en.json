@@ -1139,8 +1139,6 @@
       "connectToDownload": "Connect to this host to download the latest app",
       "openingWorkspace": "Opening workspace",
       "checkingHost": "Checking host",
-      "downloadingLatestApp": "Downloading the latest app",
-      "downloadProgressFromHost": "from {{host}} · {{progress}}",
       "sameBuildFailed": "Your computer is still serving the same app build. Update Orca on your computer or check diagnostics.",
       "generationUnreadableDetail": "The cached app files could not be read.",
       "pageFaultDetail": "The app ran into an error while opening.",
@@ -9212,6 +9210,9 @@
     "appAttestation": {
       "requiredLabel": "Update APIMes Studio to use Relay",
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
+    },
+    "webShell": {
+      "loadingLatest": "Loading the latest APIMes Studio"
     },
     "accounts": {
       "apimesSignedIn": "Signed in to APIMes",

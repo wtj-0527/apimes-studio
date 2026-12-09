@@ -5758,8 +5758,6 @@
       "connectToDownload": "Connectez-vous à cet hôte pour télécharger la dernière version de l'application",
       "documentLoadFailed": "Impossible d'ouvrir l'application téléchargée.",
       "downloadFailed": "Impossible de télécharger la dernière version de l'application depuis cet hôte.",
-      "downloadProgressFromHost": "depuis {{host}} · {{progress}}",
-      "downloadingLatestApp": "Téléchargement de la dernière version",
       "hostProfileUnreadable": "Impossible de lire les informations de cet hôte sur votre appareil. Réessayez.",
       "isolationUnavailable": "La WebView de cet appareil est trop ancienne pour ouvrir l'espace de travail en toute sécurité.",
       "isolationUnavailableAndroid": "Orca nécessite Android System WebView ou Chrome 99 ou version ultérieure. Mettez-le à jour depuis le Play Store, ou choisissez une version plus récente dans Options pour les développeurs > Implémentation WebView.",
