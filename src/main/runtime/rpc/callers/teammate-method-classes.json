@@ -1235,6 +1235,8 @@
     "ssh.removeTarget",
     "ssh.updateTarget",
     "stats.summary",
+    "apimesAnnouncements.list",
+    "apimesAnnouncements.markRead",
     "terminal.getAutoRestoreFit",
     "terminal.setAutoRestoreFit",
     "terminal.subscribeClaudeAgentViews",

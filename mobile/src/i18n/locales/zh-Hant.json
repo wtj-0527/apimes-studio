@@ -8519,6 +8519,11 @@
       "limitExpired": "Studio 訂閱可能已到期，到期不會自動續費。請在 apimes.com 續訂，時長接在目前到期時間之後。",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自動恢復；期間區域網路配對照常可用。",
       "limitPhones": "經 Relay 配對的手機太多：在電腦「設定 → 行動端」撤銷不再使用的手機。"
+    },
+    "announcements": {
+      "hide": "隱藏",
+      "gotIt": "知道了",
+      "more": "還有 {{count}} 則"
     }
   }
 }

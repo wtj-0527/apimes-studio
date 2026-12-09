@@ -16,6 +16,7 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { AgentListRowHandlers } from '../../agents/MobileAgentListRows'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
+import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
@@ -58,6 +59,10 @@ export function MobileHomeFeedTab(props: {
   // Pull to refresh needs the fold settled after the scroll, not snapped.
   const tabTitle = useMobileHomeTabTitle({ refreshable: true })
   const title = t('home.tabs.feed', 'Feed')
+  // Mes: announcements come from the first connected desktop (each asks with its own APIMes key).
+  const announcementHostId = data.connectedHosts[0]?.id
+  const announcementClient =
+    data.allClients.find((entry) => entry.hostId === announcementHostId)?.client ?? null
   // Settings lives here only, so it shows on every Feed state, pairing and loading included.
   const header = (
     <MobileHomeTabHeader
@@ -125,6 +130,7 @@ export function MobileHomeFeedTab(props: {
         <FeedMotionContext value={animate}>
           <FeedSection>
             <MobileHomeAppMoveBanner />
+            <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
           </FeedSection>
           {hasBots ? (
             <FeedSection>

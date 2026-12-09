@@ -9203,6 +9203,11 @@
       "limitExpired": "The Studio subscription may have expired: it does not renew by itself. Renew it on apimes.com; the time is added after the current end.",
       "limitDaily": "Today’s Relay traffic may be used up: it resets tomorrow. LAN pairing still works meanwhile.",
       "limitPhones": "Too many phones paired over Relay: revoke unused phones on the computer under Settings → Mobile."
+    },
+    "announcements": {
+      "hide": "Hide",
+      "gotIt": "Got it",
+      "more": "{{count}} more"
     }
   }
 }

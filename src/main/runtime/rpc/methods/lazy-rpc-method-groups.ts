@@ -111,6 +111,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     }
   ),
   group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
+  group(
+    ['apimesAnnouncements.'],
+    async () => (await import('./apimes-announcements')).APIMES_ANNOUNCEMENT_METHODS
+  ),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
   group(
     ['usage.'],

@@ -9,5 +9,7 @@ export const mesApimesApi = {
   disconnect: () => ipcRenderer.invoke('mesApimes:disconnect'),
   getUsage: () => ipcRenderer.invoke('mesApimes:getUsage'),
   setUnifiedSeat: (orderNo, enabled) =>
-    ipcRenderer.invoke('mesApimes:setUnifiedSeat', orderNo, enabled)
+    ipcRenderer.invoke('mesApimes:setUnifiedSeat', orderNo, enabled),
+  listAnnouncements: () => ipcRenderer.invoke('mesApimes:listAnnouncements'),
+  markAnnouncementRead: (id) => ipcRenderer.invoke('mesApimes:markAnnouncementRead', id)
 } satisfies PreloadApi['mesApimes']

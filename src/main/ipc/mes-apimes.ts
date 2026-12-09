@@ -11,7 +11,9 @@ export const MES_APIMES_IPC_CHANNELS = [
   'mesApimes:connectKey',
   'mesApimes:disconnect',
   'mesApimes:getUsage',
-  'mesApimes:setUnifiedSeat'
+  'mesApimes:setUnifiedSeat',
+  'mesApimes:listAnnouncements',
+  'mesApimes:markAnnouncementRead'
 ] as const
 
 const OrderNo = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
@@ -65,6 +67,17 @@ export function registerMesApimesHandlers(store: Store): void {
         { key: () => cloud.currentApimesKey(store), fetch: seats.netUnifiedSeatFetch },
         OrderNo.parse(orderNo),
         z.boolean().parse(enabled)
+      )
+    })
+    lazy.handle('mesApimes:listAnnouncements', async () => {
+      const announcements = await import('../mes/apimes/apimes-announcements')
+      return announcements.listApimesAnnouncements(announcements.appApimesAnnouncementsDeps())
+    })
+    lazy.handle('mesApimes:markAnnouncementRead', async (_event, id: unknown) => {
+      const announcements = await import('../mes/apimes/apimes-announcements')
+      return announcements.markApimesAnnouncementRead(
+        announcements.appApimesAnnouncementsDeps(),
+        z.number().int().positive().parse(id)
       )
     })
   })

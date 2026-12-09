@@ -33147,6 +33147,11 @@
     "update": {
       "manualBody": "This copy of APIMes Studio cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",
       "download": "Download the new version"
+    },
+    "announcements": {
+      "hide": "Hide",
+      "gotIt": "Got it",
+      "more": "{{count}} more"
     }
   },
   "hosts": {
