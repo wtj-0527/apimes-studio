@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { canOpenExternalLink, openExternalLink } from '../../platform/external-links/external-link'
 import { translate } from '../../i18n/mobile-i18n'
+import { orcaUrlScheme } from '../../../../src/shared/branding/mes-machine-names'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type {
   BrowserPagePromptRequest,
@@ -25,9 +26,13 @@ type PageEvent = {
 
 const PROMPT_KINDS: ReadonlySet<string> = new Set(['site-permission', 'http-auth', 'external-app'])
 
-/** A host page's link the phone may open; never the app's own `orca:` links. */
+/** A host page's link the phone may open; never the app's own scheme links (apimes-studio: / orca:). */
 function phoneCanOpen(url: string | undefined): url is string {
-  return url !== undefined && !/^orca:/i.test(url) && canOpenExternalLink(url)
+  return (
+    url !== undefined &&
+    !url.toLowerCase().startsWith(`${orcaUrlScheme()}:`) &&
+    canOpenExternalLink(url)
+  )
 }
 
 function downloadNotice(event: PageEvent): string | null {

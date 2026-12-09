@@ -1,6 +1,7 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { endpointPort } from '../transport/hosts/host-endpoint'
 import { mesStudioPlanTroubleshootSections } from './mes-troubleshoot-studio-plan'
+import { isTailscaleEndpoint } from '../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
 
 export type TroubleshootSection = {
   id: string
@@ -35,7 +36,10 @@ export function troubleshootCommonIssues(
   if (ports.size === 0) {
     ports.add('6768')
   }
-  return [
+  // Mes fork layer: phones reach APIMes Studio over the relay or the LAN; Tailscale advice only
+  // helps hosts actually paired by a Tailscale address (100.x / *.ts.net).
+  const usesTailscale = endpoints.some((endpoint) => isTailscaleEndpoint(endpoint))
+  const sections: TroubleshootSection[] = [
     ...mesStudioPlanTroubleshootSections(t),
     {
       id: 'wifi',
@@ -171,4 +175,5 @@ export function troubleshootCommonIssues(
       ]
     }
   ]
+  return usesTailscale ? sections : sections.filter((section) => section.id !== 'tailscale')
 }
