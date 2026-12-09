@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setMesUpstreamTestMode } from '../../shared/branding/mes-fork-mode'
 
-const calls = vi.hoisted(() => ({
-  messageBox: [] as unknown[][],
-  errorBox: [] as unknown[][],
-  menus: [] as unknown[],
-  tooltips: [] as unknown[],
-  shown: [] as Record<string, unknown>[],
-  handlers: new Map<string, (...args: unknown[]) => unknown>()
-}))
+const calls = vi.hoisted(() => {
+  const messageBox: unknown[][] = []
+  const errorBox: unknown[][] = []
+  const menus: unknown[] = []
+  const tooltips: unknown[] = []
+  const shown: Record<string, unknown>[] = []
+  const handlers = new Map<string, (...args: unknown[]) => unknown>()
+  return { messageBox, errorBox, menus, tooltips, shown, handlers }
+})
 
 vi.mock('electron', () => {
   class Tray {
@@ -68,20 +69,20 @@ afterEach(() => setMesUpstreamTestMode(true))
 describe('APIMes Studio main-process copy', () => {
   it('rebrands dialogs, menus, the tray, notifications and IPC errors', async () => {
     const electron = await import('electron')
-    const { installMesMainBrand } = await import('./mes-main-brand')
+    const { brandDialogArgument, installMesMainBrand } = await import('./mes-main-brand')
     installMesMainBrand()
     installMesMainBrand() // once only
 
     const win = new (class BrowserWindow {})()
-    await electron.dialog.showMessageBox(win as never, {
+    expect(brandDialogArgument(win)).toBe(win)
+    await electron.dialog.showMessageBox({
       title: 'Orca',
       message: 'Restart Orca to finish the update.',
       detail: 'Saved in ~/.orca',
       buttons: ['Restart Orca', 'Later'],
       defaultId: 0
     })
-    expect(calls.messageBox[0][0]).toBe(win)
-    expect(calls.messageBox[0][1]).toEqual({
+    expect(calls.messageBox[0][0]).toEqual({
       title: 'APIMes Studio',
       message: 'Restart APIMes Studio to finish the update.',
       detail: 'Saved in ~/.apimes-studio',
@@ -110,7 +111,7 @@ describe('APIMes Studio main-process copy', () => {
       { role: 'quit' }
     ])
 
-    new electron.Tray('' as never).setToolTip('Orca')
+    new electron.Tray('').setToolTip('Orca')
     expect(calls.tooltips).toEqual(['APIMes Studio'])
 
     new electron.Notification({

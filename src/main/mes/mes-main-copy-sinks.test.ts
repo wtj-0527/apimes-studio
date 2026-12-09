@@ -29,7 +29,7 @@ describe('APIMes Studio copy that skips i18n', () => {
   })
 
   it('runtime RPC errors reach the phone, web and CLI rebranded', () => {
-    const meta = { runtimeId: 'r' } as never
+    const meta = { runtimeId: 'r' }
     expect(
       errorResponse('1', meta, 'runtime_unsupported', 'Update Orca on this host.').error
     ).toEqual({
