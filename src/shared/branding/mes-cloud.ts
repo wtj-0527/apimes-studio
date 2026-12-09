@@ -22,7 +22,8 @@ export type MesCloudServices = {
   /** In-app feedback and crash reports. Upstream: orca.dev/v1/feedback. Mes: APIMes support
    *  tickets of the signed-in account (src/main/mes/feedback/mes-feedback.ts). */
   feedbackUrl: string | null
-  /** Release feed for auto-update. Upstream: github.com/stablyai/orca/releases. */
+  /** Release feed for auto-update. Upstream: github.com/stablyai/orca/releases. Mes: the download
+   *  site, <feed>/<channel>/latest.json + <feed>/<channel>/<version>/latest*.yml (mes-update-feed.ts). */
   updateFeedUrl: string | null
   /** "What's new" changelog and update nudges. Upstream: orca.dev/whats-new. */
   whatsNewBaseUrl: string | null
@@ -38,7 +39,7 @@ const MES_CLOUD: Readonly<MesCloudServices> = Object.freeze({
   connectorUrl: null,
   artifactsApiUrl: 'https://share.apimes.com',
   feedbackUrl: 'https://cloud.apimes.com/v1/app/feedback',
-  updateFeedUrl: null,
+  updateFeedUrl: 'https://download.apimes.com/desktop',
   whatsNewBaseUrl: null
 })
 

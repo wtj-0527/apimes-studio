@@ -11,7 +11,7 @@ import { UpdaterCodedError } from './updater-coded-error'
 import { UpdaterScheduling } from './updater-scheduling'
 import { isPendingTeamRestart, ReleaseFeedPreflightError } from './updater-state'
 import type { UpdateCheckVariant } from './updater-types'
-import { mesUpdatesAvailable } from '../mes-update-feed'
+import { mesPinnedReleasesAvailable, mesUpdatesAvailable } from '../mes-update-feed'
 
 export abstract class UpdaterMenuChecks extends UpdaterScheduling {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
@@ -67,7 +67,10 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     }
     this.restoreReleaseUpdateSource()
 
-    const targetTag = options?.targetTag?.trim() || undefined
+    // Mes: a target tag names an Orca GitHub release; Mes checks its own feed instead.
+    const targetTag = mesPinnedReleasesAvailable()
+      ? options?.targetTag?.trim() || undefined
+      : undefined
     const checkVariant = this.getUpdateCheckVariant(options)
     if (checkVariant === 'prerelease') {
       this.clearPrereleaseFallbackContext()

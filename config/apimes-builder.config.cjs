@@ -58,7 +58,12 @@ module.exports = {
   mac: {
     ...upstream.mac,
     extendInfo: rebrandStrings(upstream.mac.extendInfo),
-    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }]
+    // The zip is the auto-update payload (latest-mac.yml); its name keeps it off the download list.
+    artifactName: 'update-macos-${arch}.${ext}',
+    target: [
+      { target: 'dmg', arch: ['arm64', 'x64'] },
+      { target: 'zip', arch: ['arm64', 'x64'] }
+    ]
   },
   dmg: { ...upstream.dmg, artifactName: 'apimes-studio-macos-${arch}.${ext}' },
   linux: {
