@@ -1,5 +1,6 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { endpointPort } from '../transport/hosts/host-endpoint'
+import { mesStudioPlanTroubleshootSections } from './mes-troubleshoot-studio-plan'
 
 export type TroubleshootSection = {
   id: string
@@ -35,6 +36,7 @@ export function troubleshootCommonIssues(
     ports.add('6768')
   }
   return [
+    ...mesStudioPlanTroubleshootSections(t),
     {
       id: 'wifi',
       title: t('diagnostics.troubleshootCommonIssues.wifiIssue', 'Not on the same Wi-Fi'),
