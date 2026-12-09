@@ -1,12 +1,13 @@
 // Mes fork layer (see docs/mes/FORK.md). Upstream Orca draws square minimize/maximize/close
 // buttons on the right of Windows and Linux windows. Mes draws macOS traffic lights on the left
-// by default; like Chrome's "GTK / Classic" choice on Linux, users can switch back to Orca's
-// buttons or to the desktop's own title bar. Window chrome is fixed when the window is created,
+// by default on Linux; Windows keeps its own convention (buttons on the right) by default. Like
+// Chrome's "GTK / Classic" choice on Linux, users can switch styles or use the desktop's own title
+// bar. Window chrome is fixed when the window is created,
 // so the choice travels to the renderer as a launch argument and a change needs a restart.
 
 /**
- * - `mac`: red/yellow/green buttons drawn on the left (Mes default).
- * - `classic`: upstream Orca's buttons on the right.
+ * - `mac`: red/yellow/green buttons drawn on the left (Mes default on Linux).
+ * - `classic`: upstream Orca's buttons on the right (default on Windows, where users expect them).
  * - `system`: the window manager's own title bar and borders (Linux only).
  */
 export type WindowControlStyle = 'mac' | 'classic' | 'system'
@@ -18,7 +19,10 @@ export type MesWindowControlSettings = {
 
 const WINDOW_CONTROLS_ARGUMENT_PREFIX = '--mes-window-controls='
 
-export const DEFAULT_WINDOW_CONTROL_STYLE: WindowControlStyle = 'mac'
+/** Windows users expect minimize/maximize/close on the right; Linux gets the Mes look. */
+export function defaultWindowControlStyle(platform: NodeJS.Platform): WindowControlStyle {
+  return platform === 'win32' ? 'classic' : 'mac'
+}
 
 function isWindowControlStyle(value: unknown): value is WindowControlStyle {
   return value === 'mac' || value === 'classic' || value === 'system'
@@ -32,7 +36,7 @@ export function selectableWindowControlStyles(
     return ['mac', 'classic', 'system']
   }
   if (platform === 'win32') {
-    return ['mac', 'classic']
+    return ['classic', 'mac']
   }
   return []
 }
@@ -49,7 +53,7 @@ export function resolveWindowControlStyle(
   const stored = settings?.windowControlStyle
   return isWindowControlStyle(stored) && selectable.includes(stored)
     ? stored
-    : DEFAULT_WINDOW_CONTROL_STYLE
+    : defaultWindowControlStyle(platform)
 }
 
 export function formatWindowControlsArgument(style: WindowControlStyle): string {
