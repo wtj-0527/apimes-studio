@@ -30871,7 +30871,7 @@
       "today": "今日：{{requests}} 次請求，{{tokens}} tokens",
       "invalid": "這個 Key 未生效。請續費 Token Plan 或重新登入。",
       "plan": "Token Plan",
-      "navDescription": "使用 APIMes 登入；Claude Code 和 Codex 使用你的 Token Plan 執行。",
+      "navDescription": "登入 APIMes（Claude Code、Codex 使用你的 Token Plan），也可登入各提供商自己的帳戶。",
       "chatSignIn": "登入 APIMes",
       "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes",
       "statusBar": {

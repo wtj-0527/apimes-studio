@@ -33084,7 +33084,7 @@
       "today": "Today: {{requests}} requests, {{tokens}} tokens",
       "invalid": "This key is not active. Renew your Token Plan or sign in again.",
       "plan": "Token Plan",
-      "navDescription": "Sign in with APIMes; Claude Code and Codex run on your Token Plan.",
+      "navDescription": "Sign in with APIMes (Claude Code and Codex run on your Token Plan), or with each provider's own account.",
       "chatSignIn": "Sign in to APIMes",
       "chatSignInHint": "Opens Settings → AI provider accounts → APIMes",
       "statusBar": {
