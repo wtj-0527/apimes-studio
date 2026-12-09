@@ -30916,6 +30916,10 @@
       "signInRequired": "請先登入 APIMes 再於應用內傳送回饋。回饋內容已複製，工單頁已開啟，貼上提交即可。",
       "telegram": "Telegram 群組",
       "tickets": "APIMes 工單"
+    },
+    "update": {
+      "manualBody": "這台電腦上的 APIMes Studio 無法自動安裝更新。請下載新版本並直接覆蓋安裝；設定和工作階段都會保留。",
+      "download": "下載新版本"
     }
   }
 }

@@ -31564,6 +31564,10 @@
       "signInRequired": "请先登录 APIMes 再在应用内发送反馈。反馈内容已复制，工单页已打开，粘贴提交即可。",
       "telegram": "Telegram 群组",
       "tickets": "APIMes 工单"
+    },
+    "update": {
+      "manualBody": "这台电脑上的 APIMes Studio 不能自动安装更新。请下载新版本，直接覆盖安装；设置和会话都会保留。",
+      "download": "下载新版本"
     }
   }
 }

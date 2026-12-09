@@ -109,7 +109,12 @@ jobs:
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
           # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
           mv dist/orca-linux.AppImage dist/apimes-studio-linux-x86_64.AppImage
-          ls -l dist/apimes-*
+          # Auto-update manifest (src/main/updater/mes-update-feed.ts): name the renamed AppImage.
+          sed -i 's/orca-linux\.AppImage/apimes-studio-linux-x86_64.AppImage/g' dist/*-linux.yml
+          mkdir -p dist/updater
+          mv dist/*-linux.yml dist/updater/
+          ! grep -F 'orca-' dist/updater/*-linux.yml
+          ls -l dist/apimes-* dist/updater
 
       - name: Check the deb installs as APIMes Studio
         run: |
@@ -131,6 +136,7 @@ jobs:
           path: |
             dist/apimes-studio-linux-x86_64.AppImage
             dist/apimes-studio-linux-*.deb
+            dist/updater/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -192,12 +198,19 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
-          ls -l dist/apimes-studio-windows-*
+          # Auto-update manifest and block map (src/main/updater/mes-update-feed.ts).
+          mkdir -p dist/updater
+          mv dist/*.yml dist/*.blockmap dist/updater/
+          rm -f dist/updater/builder-debug.yml
+          test -f dist/updater/latest.yml -o -f dist/updater/nightly.yml
+          ls -l dist/apimes-studio-windows-* dist/updater
 
       - uses: actions/upload-artifact@v7
         with:
           name: apimes-studio-windows
-          path: dist/apimes-studio-windows-x64-setup.exe
+          path: |
+            dist/apimes-studio-windows-x64-setup.exe
+            dist/updater/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -291,8 +304,11 @@ jobs:
             unset CSC_LINK CSC_KEY_PASSWORD
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg --arm64 --x64 --publish never
-          ls -l dist/apimes-studio-macos-*
+          # zip: the Squirrel.Mac payload electron-updater installs (only once builds are Developer ID signed).
+          pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg zip --arm64 --x64 --publish never
+          mkdir -p dist/updater
+          mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
+          ls -l dist/apimes-studio-macos-* dist/updater
 
       - name: Verify signed and stapled apps
         if: steps.signing.outputs.signed == 'true'
@@ -307,7 +323,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: apimes-studio-macos
-          path: dist/apimes-studio-macos-*.dmg
+          path: |
+            dist/apimes-studio-macos-*.dmg
+            dist/updater/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -397,4 +415,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$NIGHTLY" = true ]; then channel=nightly; else channel=stable; fi
+          # electron-builder names a prerelease's manifests after it (nightly*.yml); electron-updater reads latest*.yml.
+          for f in dist/updater/nightly*.yml; do
+            [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
+          done
           config/scripts/release/apimes/publish-download-site.sh desktop "$channel" "$VERSION" "${SHA:0:12}" dist

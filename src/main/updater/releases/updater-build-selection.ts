@@ -16,7 +16,7 @@ import { UpdaterMenuChecks } from '../lifecycle/updater-menu-checks'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { updaterErrorMessage } from '../lifecycle/updater-coded-error'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
-import { mesUpdatesAvailable } from '../mes-update-feed'
+import { mesPinnedReleasesAvailable, mesUpdatesAvailable } from '../mes-update-feed'
 
 export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
   private readonly releaseBuildCache = new ReleaseBuildListCache((channel) =>
@@ -24,7 +24,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
   )
 
   protected async checkForLocalBuildFromMenu(): Promise<void> {
-    if (process.platform !== 'darwin') {
+    if (process.platform !== 'darwin' || !mesPinnedReleasesAvailable()) {
       this.sendLocalBuildErrorAndRestore(
         'Local build switching is currently available only on macOS.',
         true
@@ -92,7 +92,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
 
   /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   protected async checkForPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
-    if (!mesUpdatesAvailable()) {
+    if (!mesUpdatesAvailable() || !mesPinnedReleasesAvailable()) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }

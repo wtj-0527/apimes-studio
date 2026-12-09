@@ -30,6 +30,7 @@ content_type() {
   case "$1" in
     *.json) echo 'application/json; charset=utf-8' ;;
     *.txt | *.sha256) echo 'text/plain; charset=utf-8' ;;
+    *.yml) echo 'text/yaml; charset=utf-8' ;;
     *.apk) echo 'application/vnd.android.package-archive' ;;
     *) echo 'application/octet-stream' ;;
   esac
@@ -103,6 +104,13 @@ publish_desktop() {
   } >"$manifest"
   if [ -f "$dir/SHA256SUMS.txt" ]; then
     put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
+  fi
+  # electron-updater's manifests, block maps and Mac zips (src/main/updater/mes-update-feed.ts) sit
+  # next to the installers they name; latest.json, written last, is what makes the build visible.
+  if [ -d "$dir/updater" ]; then
+    for file in "$dir"/updater/*; do
+      put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
+    done
   fi
   put "$manifest" "desktop/$channel/latest.json" "$REVALIDATE"
   rm -f "$manifest"

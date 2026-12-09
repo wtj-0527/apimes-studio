@@ -33143,6 +33143,10 @@
       "signInRequired": "Sign in to APIMes to send feedback from the app. Your feedback was copied and the ticket page opened; paste it there.",
       "telegram": "Telegram group",
       "tickets": "APIMes tickets"
+    },
+    "update": {
+      "manualBody": "This copy of APIMes Studio cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",
+      "download": "Download the new version"
     }
   },
   "hosts": {
