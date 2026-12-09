@@ -13,8 +13,9 @@
 # R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE. desktop also reads
 # MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket.
 # Needs only bash, curl (7.75+ for --aws-sigv4), sha256sum and sort -V. After each publish the
-# channel keeps only its newest KEEP_VERSIONS versions (default 2), so the bucket stays well inside
-# R2's free 10 GB.
+# channel keeps only its newest KEEP_VERSIONS versions (default 1), so the bucket stays well inside
+# R2's free 10 GB. Older versions keep only their few-KB integrity.json, so APIMes can still tell an
+# official copy of an old version from a modified one.
 #
 # Versioned files are immutable and uploaded first; latest.json is replaced last, so a reader never
 # sees a manifest naming files that are not there yet. Every upload is read back through the public
@@ -102,10 +103,11 @@ r2_delete() {
 }
 
 # Keep the bucket inside R2's free storage (10 GB): under <channel prefix>/ only the newest
-# KEEP_VERSIONS versions stay (default 2: the current one and the one before it, for clients
-# still downloading it). The version just published is never removed.
+# KEEP_VERSIONS versions stay whole (default 1: the one just published, which is never removed).
+# An older version keeps its integrity.json (the official build hashes the APIMes heartbeat checks
+# installs against); its installers, update manifests and checksums go. Each nightly is ~1.7 GB.
 prune_versions() {
-  local base="$1" current="$2" keep="${KEEP_VERSIONS:-2}" dir version key
+  local base="$1" current="$2" keep="${KEEP_VERSIONS:-1}" dir version key
   [[ "$keep" =~ ^[1-9][0-9]*$ ]] || { log "::error::KEEP_VERSIONS must be a positive number"; return 1; }
   local versions=()
   while IFS= read -r dir; do
@@ -120,7 +122,7 @@ prune_versions() {
     [ -n "$version" ] && [ "$version" != "$current" ] || continue
     log "prune $base/$version/"
     while IFS= read -r key; do
-      [ -n "$key" ] && r2_delete "$key"
+      [ -n "$key" ] && [ "${key##*/}" != integrity.json ] && r2_delete "$key"
     done < <(r2_list "$base/$version/")
   done <<<"$old"
 }
