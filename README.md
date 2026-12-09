@@ -54,7 +54,7 @@ APIMes Studio 是 [Orca](https://github.com/stablyai/orca) 的分支（fork）�
 - APIMes Studio 在上游代码之上的修改同样以 MIT 许可发布。
 - 软件按“原样”提供，不附带任何担保。
 
-APIMes Studio 是独立产品，与 Orca、Lovecast Inc. 没有隶属关系，也未获得其认可。“Orca”名称和标识归其所有者所有。APIMes Studio 使用自己的名称、图标和服务，不会连接 Orca 的账户、云服务或更新源。
+APIMes Studio 是独立产品，与 Orca、Lovecast Inc. 没有隶属关系，也未获得其认可。“Orca”名称和标识归其所有者所有。APIMes Studio 使用自己的名称和图标；账户、手机中转、分享、反馈和应用更新都使用 APIMes 的服务，不会连接 Orca 的账户或云服务，也不会把你的 APIMes 登录信息发给 Orca。插件市场、插件安全名单和智能体状态规则仍从 Orca 公开的 GitHub 仓库和 orca.dev 静态文件下载，这些请求不带任何账户信息。
 
 ---
 
@@ -71,4 +71,4 @@ APIMes Studio 是独立产品，与 Orca、Lovecast Inc. 没有隶属关系，�
 
 **Build from source:** Node.js 24 and pnpm, then `pnpm install` and `pnpm dev`. See [docs/mes/FORK.md](docs/mes/FORK.md) for how APIMes Studio changes the upstream code.
 
-**Upstream and license.** APIMes Studio is a fork of [Orca](https://github.com/stablyai/orca), developed by Lovecast Inc. and released under the [MIT License](LICENSE). As the MIT License requires, the upstream copyright notice and permission notice are kept unchanged in [LICENSE](LICENSE) and ship with the software. APIMes Studio's own changes are also MIT-licensed. The software is provided "as is", without warranty. APIMes Studio is an independent product, not affiliated with or endorsed by Orca or Lovecast Inc. "Orca" and its logo belong to their owners. APIMes Studio uses its own name, icons and services, and does not connect to Orca's accounts, cloud services or update feeds.
+**Upstream and license.** APIMes Studio is a fork of [Orca](https://github.com/stablyai/orca), developed by Lovecast Inc. and released under the [MIT License](LICENSE). As the MIT License requires, the upstream copyright notice and permission notice are kept unchanged in [LICENSE](LICENSE) and ship with the software. APIMes Studio's own changes are also MIT-licensed. The software is provided "as is", without warranty. APIMes Studio is an independent product, not affiliated with or endorsed by Orca or Lovecast Inc. "Orca" and its logo belong to their owners. APIMes Studio uses its own name and icons. Accounts, the phone relay, sharing, feedback and app updates use APIMes services: the app does not connect to Orca's accounts or cloud services and never sends your APIMes sign-in to Orca. The plugin marketplace, the plugin safety list and the agent state rules are still downloaded from Orca's public GitHub repositories and static files on orca.dev, without any account data.

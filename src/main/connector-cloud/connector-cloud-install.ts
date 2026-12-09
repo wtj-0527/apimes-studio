@@ -73,7 +73,9 @@ export function createConnectorCloud({
   google
 }: ConnectorCloudHost): ConnectorCloud | null {
   const auth = getOrcaCloudAuthConfig()
-  if (!auth.configured) {
+  const origin = resolveConnectorOrigin(process.env, getAppEnvironment().isPackaged())
+  // No connector service (Mes): no client, so the cloud session never leaves for one.
+  if (!auth.configured || !origin) {
     return null
   }
   const environment = getAppEnvironment()
@@ -131,7 +133,7 @@ export function createConnectorCloud({
   const muteDeps = threadMuteDeps(runtime, store)
   return new ConnectorCloud({
     userDataPath,
-    origin: resolveConnectorOrigin(process.env, environment.isPackaged()),
+    origin,
     isFenced,
     account: () => connectorAccount(userDataPath),
     ...desktopConnectorCredentials(auth.config, userDataPath),
