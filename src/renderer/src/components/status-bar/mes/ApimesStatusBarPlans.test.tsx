@@ -14,9 +14,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('shows every plan as upstream shows a provider: logo, bar, then percent and reset per window', () => {
+it('shows every plan compactly: logo, bar and its tightest window, with the reset only when nearly used up', () => {
   const plans = apimesPlanSegments(fixtureApimesUsage(NOW))
-  // The Fable quota stays in the tooltip and Settings, as upstream's chip shows only 5h and weekly.
+  // The Fable quota stays in the usage panel and Settings, as upstream's chip shows only 5h and weekly.
   expect(plans.map((plan) => plan.windows.map((entry) => entry.window))).toEqual([
     ['5h', '7d'],
     ['7d'],
@@ -34,9 +34,11 @@ it('shows every plan as upstream shows a provider: logo, bar, then percent and r
   expect(rows[0].querySelector('[data-platform="claude"]')).toBeTruthy()
   expect(rows[3].querySelector('[data-platform="codex"]')).toBeTruthy()
   expect(rows[0].querySelectorAll('[data-usage-bar]')).toHaveLength(1)
-  // 5h has no reset time; 7d resets in 1 day 5 hours.
-  expect(rows[0].textContent).toMatch(/^0% · 100% 1d 5h$/)
-  expect(rows[3].textContent).toMatch(/^17% 6d 5h$/)
+  // One number per plan, its tightest window (Claude-02: the used-up weekly, not the idle 5h).
+  // The labelled 5h / weekly rows are in the click-open panel; only a plan at 90%+ shows its reset.
+  expect(rows.map((row) => row.textContent)).toEqual(['100%1d 5h', '97%1d 18h', '1%', '17%'])
+  expect(rows[0].querySelector('[data-apimes-plan-reset]')?.textContent).toBe('1d 5h')
+  expect(rows[3].querySelector('[data-apimes-plan-reset]')).toBeNull()
   // Same colors as Settings' plan cards: red for the exhausted weekly window, green at 17%.
   expect(rows[0].querySelector('[data-usage-bar] .bg-destructive')).toBeTruthy()
   expect(rows[3].querySelector('[data-usage-bar] .bg-status-success')).toBeTruthy()

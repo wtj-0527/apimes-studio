@@ -31500,7 +31500,6 @@
       "cancel": "取消",
       "keyPlaceholder": "或粘贴你的 Token Plan 通用 Key",
       "connect": "连接",
-      "used": "已用 {{percent}}%",
       "resets": "{{time}} 重置",
       "today": "今日：{{requests}} 次请求，{{tokens}} tokens",
       "invalid": "这个 Key 未生效。请续费 Token Plan 或重新登录。",
@@ -31512,7 +31511,8 @@
         "signIn": "登录 APIMes",
         "inactive": "APIMes Key 已失效",
         "signInHint": "登录后在这里查看 Token Plan 用量。",
-        "left": "剩余 {{percent}}%"
+        "usageTitle": "APIMes 用量",
+        "openSettings": "APIMes 设置"
       },
       "search": {
         "tokenPlan": "套餐",

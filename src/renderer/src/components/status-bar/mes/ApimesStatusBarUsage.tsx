@@ -1,14 +1,15 @@
 // Mes fork layer (docs/mes/FORK.md): APIMes Studio runs every agent on the user's APIMes Token Plan,
 // so the status bar shows each of its plans (ApimesStatusBarPlans.tsx) in place of upstream's
-// per-provider usage chips.
-import React, { useCallback, useEffect, useState } from 'react'
-import { BarChart3 } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+// per-provider usage chips. A click opens the plans with labelled 5-hour / weekly rows, the same
+// cards as Settings (ApimesUsagePlans), like upstream's provider details menu.
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { BarChart3, Settings } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ApimesUsagePlans } from '@/components/settings/accounts/providers/ApimesUsagePlans'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { ApimesPlanSegments, apimesPlanSegments } from './ApimesStatusBarPlans'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
-import { apimesWindowLabel } from '@/components/provider-accounts/apimes-usage-window-label'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import {
@@ -21,6 +22,7 @@ import {
 const STATUS_POLL_MS = 15_000
 
 type Snapshot = { status: ApimesStatus | null; usage: ApimesUsage | null }
+type LiveSnapshot = Snapshot & { refresh: () => void }
 
 function readSnapshot(withUsage: boolean, previous: ApimesUsage | null): Promise<Snapshot> {
   return window.api.mesApimes.getStatus().then((status) =>
@@ -33,8 +35,9 @@ function readSnapshot(withUsage: boolean, previous: ApimesUsage | null): Promise
   )
 }
 
-function useApimesUsageSnapshot(): Snapshot {
+function useApimesUsageSnapshot(): LiveSnapshot {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: null, usage: null })
+  const refreshRef = useRef<() => void>(() => {})
   useEffect(() => {
     let cancelled = false
     let keyHint: string | null | undefined
@@ -59,6 +62,7 @@ function useApimesUsageSnapshot(): Snapshot {
       })
     }
     tick(true)
+    refreshRef.current = () => tick(true)
     // Paused while the window is hidden; a returning window refreshes usage at once.
     const stop = installWindowVisibilityInterval({
       run: () => tick(false),
@@ -71,55 +75,87 @@ function useApimesUsageSnapshot(): Snapshot {
       stop()
     }
   }, [])
-  return snapshot
+  const refresh = useCallback(() => refreshRef.current(), [])
+  return { ...snapshot, refresh }
 }
 
-/** One line per window: "5 hours: 17% used · resets …". */
-function WindowLines({
-  windows,
-  remaining
+function formatResetTime(locale: string, iso: string | null): string {
+  if (!iso) {
+    return ''
+  }
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+}
+
+/** The click-open panel: every plan with labelled 5-hour / weekly rows, as in Settings. */
+export function ApimesUsagePanelBody({
+  usage,
+  onSeatsChanged,
+  onOpenSettings
 }: {
-  windows: ApimesUsage['windows']
-  remaining: boolean
+  usage: ApimesUsage
+  onSeatsChanged?: () => void
+  onOpenSettings: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
   const numbers = new Intl.NumberFormat(locale)
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   return (
     <>
-      {windows.map((entry) => (
-        <div key={entry.window} className="text-muted-foreground">
-          {apimesWindowLabel(t, entry.window)}:{' '}
-          {remaining
-            ? t('mes.apimes.statusBar.left', '{{percent}}% left', {
-                percent: numbers.format(Math.round(100 - entry.usedPercent))
-              })
-            : t('mes.apimes.used', '{{percent}}% used', {
-                percent: numbers.format(Math.round(entry.usedPercent))
-              })}
-          {entry.resetAt
-            ? ` · ${t('mes.apimes.resets', 'resets {{time}}', {
-                time: time.format(new Date(entry.resetAt))
-              })}`
-            : ''}
-        </div>
-      ))}
+      <div className="flex items-baseline justify-between gap-2 border-b border-border px-3 py-2">
+        <span className="text-sm font-medium">
+          {t('mes.apimes.statusBar.usageTitle', 'APIMes usage')}
+        </span>
+        {usage.today ? (
+          <span className="truncate text-xs text-muted-foreground tabular-nums">
+            {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
+              requests: numbers.format(usage.today.requests),
+              tokens: numbers.format(usage.today.totalTokens)
+            })}
+          </span>
+        ) : null}
+      </div>
+      <div className="max-h-[60vh] overflow-y-auto px-3 py-3">
+        <ApimesUsagePlans
+          usage={usage}
+          numbers={numbers}
+          formatReset={(iso) => formatResetTime(locale, iso)}
+          onSeatsChanged={onSeatsChanged}
+        />
+      </div>
+      <div className="border-t border-border px-1.5 py-1.5">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <Settings className="size-3.5" />
+          {t('mes.apimes.statusBar.openSettings', 'APIMes settings')}
+        </button>
+      </div>
     </>
   )
 }
 
 export function ApimesStatusBarUsage(): React.JSX.Element | null {
   const t = useTranslate()
-  const locale = useIntlLocale()
   const display = normalizeUsagePercentageDisplay(useAppStore((s) => s.usagePercentageDisplay))
-  const { status, usage } = useApimesUsageSnapshot()
-  const open = useCallback(() => openApimesSignInSettings(), [])
+  const { status, usage, refresh } = useApimesUsageSnapshot()
+  const [open, setOpen] = useState(false)
+  const openSettings = useCallback(() => {
+    setOpen(false)
+    openApimesSignInSettings()
+  }, [])
   if (!status) {
     return null
   }
-  const numbers = new Intl.NumberFormat(locale)
-  const remaining = display === 'remaining'
   const label = !status.connected
     ? t('mes.apimes.statusBar.signIn', 'Sign in to APIMes')
     : usage && !usage.valid
@@ -127,56 +163,52 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
       : 'APIMes'
   // Each plan as upstream shows each provider; the label stands in while signed out or loading.
   const plans = status.connected && usage?.valid ? apimesPlanSegments(usage) : []
+  const chipClass =
+    'inline-flex h-5 min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground'
+  if (plans.length === 0 || !usage) {
+    // Signed out, inactive or loading: the chip goes straight to APIMes in Settings.
+    return (
+      <button
+        type="button"
+        onClick={openSettings}
+        aria-label={label}
+        title={
+          status.connected
+            ? undefined
+            : t('mes.apimes.statusBar.signInHint', 'Sign in to see your Token Plan usage here.')
+        }
+        className={chipClass}
+      >
+        <BarChart3 className="size-3.5" />
+        <span className="tabular-nums">{label}</span>
+      </button>
+    )
+  }
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <button
           type="button"
-          onClick={open}
-          aria-label={label}
-          className="inline-flex h-5 min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+          aria-label={t('mes.apimes.statusBar.usageTitle', 'APIMes usage')}
+          className={chipClass}
+          data-testid="apimes-status-bar-usage"
         >
-          {plans.length > 0 ? (
-            <ApimesPlanSegments plans={plans} display={display} />
-          ) : (
-            <>
-              <BarChart3 className="size-3.5" />
-              <span className="tabular-nums">{label}</span>
-            </>
-          )}
+          <ApimesPlanSegments plans={plans} display={display} />
         </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} className="max-w-80">
-        {!status.connected ? (
-          t('mes.apimes.statusBar.signInHint', 'Sign in to see your Token Plan usage here.')
-        ) : usage ? (
-          <div className="space-y-1">
-            <div className="font-medium">
-              {usage.planName ?? t('mes.apimes.plan', 'Token Plan')}
-            </div>
-            {usage.seats.length > 0 ? (
-              usage.seats.map((seat) => (
-                <div key={seat.id}>
-                  <div>{seat.name}</div>
-                  <WindowLines windows={seat.windows} remaining={remaining} />
-                </div>
-              ))
-            ) : (
-              <WindowLines windows={usage.windows} remaining={remaining} />
-            )}
-            {usage.today ? (
-              <div>
-                {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
-                  requests: numbers.format(usage.today.requests),
-                  tokens: numbers.format(usage.today.totalTokens)
-                })}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          t('mes.apimes.loading', 'Loading…')
-        )}
-      </TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        sideOffset={6}
+        className="w-[22rem] p-0"
+        data-testid="apimes-status-bar-usage-panel"
+      >
+        <ApimesUsagePanelBody
+          usage={usage}
+          onSeatsChanged={refresh}
+          onOpenSettings={openSettings}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
