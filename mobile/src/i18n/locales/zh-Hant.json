@@ -8508,6 +8508,17 @@
     "connectionDiagnostics": {
       "copyToTicket": "複製並開啟 APIMes 工單",
       "ticketHint": "在 apimes.com 登入後，把報告貼到工單裡。"
+    },
+    "troubleshoot": {
+      "planIssue": "離開家裡的網路就連不上（Relay）",
+      "planRequired": "手機不在電腦所在網路時，要經 Relay 連線；Relay 需要電腦登入的 APIMes 帳號訂閱 Studio。",
+      "planSubscribe": "在 apimes.com「充值 / 購買 → Studio」訂閱；透過 Tailscale 或同一 Wi‑Fi 的區域網路配對一直免費。",
+      "planRecheck": "剛訂閱完？在電腦「設定 → 行動端」點「我已訂閱，重新檢查」，再掃描新的 QR 碼。",
+      "planAccount": "電腦要用訂閱 Studio 的那個 APIMes 帳號登入。",
+      "limitIssue": "Relay 突然無法使用",
+      "limitExpired": "Studio 訂閱可能已到期，到期不會自動續費。請在 apimes.com 續訂，時長接在目前到期時間之後。",
+      "limitDaily": "今天的 Relay 流量可能已用完，明天自動恢復；期間區域網路配對照常可用。",
+      "limitPhones": "經 Relay 配對的手機太多：在電腦「設定 → 行動端」撤銷不再使用的手機。"
     }
   }
 }
