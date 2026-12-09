@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { applyMesBrand } from '../../../../../../shared/branding/mes-brand'
 
 export function formatAttachmentPreviewError(message: string, t: Translate = translate): string {
   switch (message) {
@@ -23,7 +24,11 @@ export function formatAttachmentPreviewError(message: string, t: Translate = tra
         'components.native-chat.textAttachmentPreview.openFailed',
         'Unable to open attachment. Try again.'
       )
+    // Mes fork layer: the host rebrands error messages before they arrive (mes-main-brand.ts).
     case 'This host cannot open text attachments yet. Update Orca on that host, then retry.':
+    case applyMesBrand(
+      'This host cannot open text attachments yet. Update Orca on that host, then retry.'
+    ):
       return t(
         'components.native-chat.textAttachmentPreview.hostUpdate',
         'This host cannot open text attachments yet. Update Orca on that host, then retry.'

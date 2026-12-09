@@ -1,3 +1,4 @@
+import { applyMesBrand } from '../../../shared/branding/mes-brand'
 import type { PluginHostListEntry } from '../../../shared/plugins/plugin-list-entry'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../../runtime/connection/types'
 import type { PluginDevWatchEvent } from './plugin-dev-watch-events'
@@ -31,7 +32,10 @@ export const PLUGIN_DEV_WATCH_SHOOTABLE = new Set(['running', 'idle', 'restartin
 /** A host that cannot capture now never will this session: too old, or no desktop window. */
 export function isLastingShotFailure(error: unknown): boolean {
   if (error instanceof RuntimeRpcFailureError) {
-    return error.response.error.message.includes('only available in the Orca desktop app')
+    // Mes fork layer: the host rebrands RPC error messages (rpc-response.ts), so match both names.
+    const message = error.response.error.message
+    const phrase = 'only available in the Orca desktop app'
+    return message.includes(phrase) || message.includes(applyMesBrand(phrase))
   }
   return error instanceof RuntimeClientError && error.code === 'runtime_unsupported'
 }

@@ -1,3 +1,4 @@
+import { brandRpcError } from '../../../mes/mes-rpc-error-brand'
 import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
 import { BotItemError } from '../../../bots/bot-item-error'
@@ -78,7 +79,7 @@ export function errorResponse(
   return {
     id,
     ok: false,
-    error: data === undefined ? { code, message } : { code, message, data },
+    error: brandRpcError(data === undefined ? { code, message } : { code, message, data }),
     _meta: meta
   }
 }
