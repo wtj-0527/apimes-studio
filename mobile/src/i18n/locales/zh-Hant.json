@@ -8529,8 +8529,7 @@
       "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
     },
     "webShell": {
-      "loadingFromComputer": "正在從電腦載入最新介面",
-      "progressFromComputer": "電腦「{{host}}」 · {{progress}}"
+      "loadingLatest": "正在載入最新版 APIMes Studio"
     }
   }
 }
