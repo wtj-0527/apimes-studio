@@ -10,6 +10,8 @@ import type { NativeChatSignIn } from './native-chat-host-setup'
 export type MesChatSignInCopy = {
   label?: string
   description?: string
+  /** Sign in to APIMes, so the notice words its sentence for it. */
+  apimes?: boolean
 }
 
 /** Mes: Sign in to APIMes for the agents APIMes routes (apimes-agent-wiring.ts); null elsewhere. */
@@ -21,6 +23,7 @@ export function useMesApimesChatSignIn(agent: string): NativeChatSignIn | null {
         ? {
             signingIn: false,
             signIn: openApimesSignInSettings,
+            apimes: true,
             label: t('mes.apimes.chatSignIn', 'Sign in to APIMes'),
             description: t(
               'mes.apimes.chatSignInHint',

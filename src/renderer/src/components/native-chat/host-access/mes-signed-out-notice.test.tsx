@@ -43,6 +43,7 @@ it('signed out of APIMes, a new chat offers the agent’s sign-in beside APIMes'
   const { result } = notice('grok')
   await waitFor(() => expect(result.current).not.toBeNull())
   const view = result.current?.signIn
+  expect(result.current?.text).toBe('Sign in to Grok or APIMes to start chatting.')
   expect(view?.button?.label).toBe('Sign in to grok')
   expect(view?.secondaryButton?.label).toBe('Sign in to APIMes')
   view?.button?.onClick()

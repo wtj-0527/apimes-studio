@@ -33111,7 +33111,8 @@
     },
     "chat": {
       "agentNotRunnable": "This agent isn't installed on this computer, or is too old for chats. Install or update it, then try again.",
-      "signInToStart": "Sign in with the agent’s own account or with APIMes before your first message."
+      "signInAgentOrApimes": "Sign in to {{agent}} or APIMes to start chatting.",
+      "signInApimes": "Sign in to APIMes to start chatting."
     },
     "modelPicker": {
       "empty": "No models available",
