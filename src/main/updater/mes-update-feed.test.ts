@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: true }, net: { fetch: vi.fn() } }))
 
@@ -21,8 +21,10 @@ function manifest(body: unknown, status = 200) {
 }
 
 describe('APIMes Studio update feed', () => {
+  // The test setup runs suites in upstream mode; these check the Mes build.
+  beforeEach(() => setMesUpstreamTestMode(false))
   afterEach(() => {
-    setMesUpstreamTestMode(false)
+    setMesUpstreamTestMode(true)
     setMesManualInstall({ state: 'current' })
     vi.unstubAllGlobals()
   })
