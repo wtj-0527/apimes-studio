@@ -1,6 +1,6 @@
 import type { RelayClientPlatform } from '../../../../src/shared/remote-runtime/relay/client/relay-client-platform'
 import { RELAY_PHONE_APP_TOKEN_HEADER } from '../../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
-import { appAttestation } from '../../app-attestation/app-attestation-runtime'
+import { currentAppToken, requestAppToken } from '../../app-attestation/app-token-source'
 import { inflateMobileCompressedFrame } from './compressed-frame-inflate'
 import { latchHostToE2EEV2 } from './e2ee-v2-host-latch'
 import { MOBILE_PAIRED_E2EE_PRIMITIVES } from './mobile-paired-e2ee-primitives'
@@ -16,10 +16,10 @@ export function createMobileRelayClientPlatform(
     primitives: MOBILE_PAIRED_E2EE_PRIMITIVES,
     createSocket: (url, events, upgradeHeaders) => {
       // Mes fork layer: the relay admits only official apps when APIMes requires it.
-      const appToken = appAttestation.token()
+      const appToken = currentAppToken()
       if (!appToken) {
         // None yet (first launch, offline earlier): get one for the next dial.
-        void appAttestation.refresh()
+        requestAppToken()
       }
       const headers =
         appToken && upgradeHeaders

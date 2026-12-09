@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store'
 import { AppState, Platform } from 'react-native'
 import { ApimesAppAttestation } from '../../modules/apimes-app-attestation/src'
 import { createAppAttestation, type AttestationNative } from './app-attestation'
+import { setAppTokenSource } from './app-token-source'
 
 const STORE_KEY = 'apimes-app-token'
 
@@ -43,3 +44,5 @@ export const appAttestation = createAppAttestation({
     return () => subscription.remove()
   }
 })
+
+setAppTokenSource({ token: appAttestation.token, refresh: () => void appAttestation.refresh() })
