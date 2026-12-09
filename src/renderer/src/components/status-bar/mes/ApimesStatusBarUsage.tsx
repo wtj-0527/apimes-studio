@@ -122,7 +122,7 @@ export function ApimesUsagePanelBody({
           </span>
         ) : null}
       </div>
-      <div className="max-h-[60vh] overflow-y-auto px-3 py-3">
+      <div className="scrollbar-sleek max-h-[60vh] overflow-y-auto px-3 py-3">
         <ApimesUsagePlans
           usage={usage}
           numbers={numbers}
@@ -200,7 +200,8 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
         side="top"
         align="start"
         sideOffset={6}
-        className="w-[22rem] p-0"
+        tone="panel"
+        className="w-[22rem]"
         data-testid="apimes-status-bar-usage-panel"
       >
         <ApimesUsagePanelBody
