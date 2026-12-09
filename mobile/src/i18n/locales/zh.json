@@ -4195,7 +4195,6 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "无法打开链接。请重试",
-      "tagline": "助力开发者百倍提效的开源智能体 IDE",
       "title": "关于"
     },
     "appUpdateSettingsRows": {
@@ -8916,6 +8915,7 @@
       "openDownloadPage": "打开下载页"
     },
     "aboutScreen": {
+      "tagline": "随时随地，用手机掌控电脑上的 AI 编程代理",
       "website": "APIMes 官网",
       "telegram": "APIMes Telegram 群组",
       "x": "APIMes 的 X 账号"

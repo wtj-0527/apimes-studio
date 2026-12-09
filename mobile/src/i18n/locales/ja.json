@@ -4208,7 +4208,6 @@
   "settings": {
     "aboutScreen": {
       "openLinkFailed": "リンクを開けませんでした。再試行してください。",
-      "tagline": "100 倍の生産性を目指す開発者向けのオープンソース Agent IDE",
       "title": "Orca について"
     },
     "appUpdateSettingsRows": {

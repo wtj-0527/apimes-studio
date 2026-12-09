@@ -37,7 +37,6 @@
     },
     "aboutScreen": {
       "title": "About",
-      "tagline": "Open-source agent IDE for 100x builders",
       "openLinkFailed": "Could not open the link. Try again."
     },
     "appUpdateSettingsRows": {
@@ -9186,6 +9185,7 @@
       "openDownloadPage": "Open the download page"
     },
     "aboutScreen": {
+      "tagline": "Your desktop’s coding agents, in your pocket",
       "website": "APIMes website",
       "telegram": "APIMes Telegram group",
       "x": "APIMes on X"
