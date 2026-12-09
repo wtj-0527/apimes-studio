@@ -8536,7 +8536,8 @@
       "apimesRouted": "Claude Code 和 Codex 透過 APIMes 執行，使用你的 Token Plan 額度或餘額。",
       "apimesSignedOut": "這台電腦未登入 APIMes",
       "apimesSignIn": "在電腦上 APIMes Studio 的「設定 › 帳戶」中登入後，代理會使用你的 Token Plan。",
-      "apimesDefault": "透過 APIMes 執行"
+      "apimesDefault": "透過 APIMes 執行",
+      "apimesTitle": "APIMes"
     },
     "hostEdit": {
       "connection": "連線方式",

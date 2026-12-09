@@ -250,7 +250,7 @@ function HostUsage(props: {
       {props.apimesCards.length > 0 ? (
         <View key="apimes">
           <MobileHomeSectionHeading
-            title="APIMes"
+            title={t('mes.accounts.apimesTitle', 'APIMes')}
             first={props.first}
             aside={formatUpdatedLabel(props.apimesCards[0]?.updatedAt ?? null, now, t)}
           />

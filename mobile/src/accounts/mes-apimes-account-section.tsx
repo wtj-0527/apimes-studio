@@ -14,6 +14,17 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 
+function parseHostAccountStatus(value: unknown): ApimesHostAccountStatus | null {
+  if (typeof value !== 'object' || value === null || !('connected' in value)) {
+    return null
+  }
+  const { connected } = value
+  const keyHint = 'keyHint' in value ? value.keyHint : null
+  return typeof connected === 'boolean'
+    ? { connected, keyHint: typeof keyHint === 'string' ? keyHint : null }
+    : null
+}
+
 /** The desktop's answer; null until it answers, and on a desktop too old to know the method. */
 export function useHostApimesAccount(
   client: RpcClient | null,
@@ -32,12 +43,9 @@ export function useHostApimesAccount(
         if (cancelled || !res.ok) {
           return
         }
-        const result = res.result as Partial<ApimesHostAccountStatus> | null
-        if (result && typeof result.connected === 'boolean') {
-          setStatus({
-            connected: result.connected,
-            keyHint: typeof result.keyHint === 'string' ? result.keyHint : null
-          })
+        const status = parseHostAccountStatus(res.result)
+        if (status) {
+          setStatus(status)
         }
       })
       .catch(() => undefined)
@@ -56,7 +64,11 @@ export function MesApimesAccountSection(props: { status: ApimesHostAccountStatus
   }
   return (
     <View>
-      <SectionHeader title="APIMes" icon={<ApimesStudioLogo size={14} />} first />
+      <SectionHeader
+        title={t('mes.accounts.apimesTitle', 'APIMes')}
+        icon={<ApimesStudioLogo size={14} />}
+        first
+      />
       <ListGroup>
         {status.connected ? (
           <ListRow

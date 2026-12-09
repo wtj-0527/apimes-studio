@@ -67,12 +67,8 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (): Promise<ApimesUsage | null> => {
-      const [{ mesFeedbackStore }, { readApimesUsage }] = await Promise.all([
-        import('../../../mes/feedback/mes-feedback-store'),
-        import('../../../mes/apimes/apimes-service')
-      ])
-      const store = mesFeedbackStore()
-      return store ? readApimesUsage(store) : null
+      const { readMesApimesUsage } = await import('../../../mes/feedback/mes-feedback-store')
+      return readMesApimesUsage()
     }
   })
 ]

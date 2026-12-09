@@ -2,6 +2,7 @@
 // agents run on APIMes (apimes-routing-settings), so their own account lists are usually empty;
 // without this the tab says "No usage yet" while the Token Plan is being used.
 import { useEffect, useState } from 'react'
+import * as z from 'zod'
 import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
 import type {
   ApimesUsage,
@@ -80,6 +81,34 @@ export function apimesUsageCards(usage: ApimesUsage, now: number): HomeUsageCard
   ]
 }
 
+const windowSchema = z.object({
+  window: z.string(),
+  usedPercent: z.number(),
+  resetAt: z.string().nullable()
+})
+const usageSchema = z.looseObject({
+  planName: z.string().nullable(),
+  valid: z.boolean(),
+  windows: z.array(windowSchema),
+  seats: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      platform: z.enum(['claude', 'codex']).nullable(),
+      windows: z.array(windowSchema),
+      orderNo: z.string().nullable(),
+      unifiedEnabled: z.boolean().nullable()
+    })
+  ),
+  today: z.object({ requests: z.number(), totalTokens: z.number() }).nullable()
+})
+
+/** The desktop's answer as ApimesUsage; null when signed out or malformed. */
+export function parseApimesUsage(value: unknown): ApimesUsage | null {
+  const parsed = usageSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+
 /** The desktop's usage, read again on each refresh; null while unknown or signed out. */
 export function useHostApimesUsage(
   client: RpcClient | null,
@@ -102,10 +131,7 @@ export function useHostApimesUsage(
         if (cancelled || !res.ok) {
           return
         }
-        const usage = res.result as ApimesUsage | null
-        const valid =
-          usage && Array.isArray(usage.windows) && Array.isArray(usage.seats) ? usage : null
-        setState({ usage: valid, readAt: Date.now() })
+        setState({ usage: parseApimesUsage(res.result), readAt: Date.now() })
       })
       .catch(() => undefined)
     return () => {
