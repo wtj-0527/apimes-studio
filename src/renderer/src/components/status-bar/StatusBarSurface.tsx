@@ -96,8 +96,9 @@ export function StatusBarSurface({
       }}
     >
       {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips. Like upstream's
-          usage area it takes the free width, so the segments after it stay at the right edge. */}
-      <div className="flex min-w-0 flex-1 items-center">
+          usage area it takes the free width, so the segments after it stay at the right edge. The
+          inset keeps the first plan icon clear of the window's rounded corner. */}
+      <div className="flex min-w-0 flex-1 items-center pl-2">
         <ApimesStatusBarUsage />
       </div>
 
