@@ -11,7 +11,8 @@
 #
 # Environment: R2_ENDPOINT (https://<account>.r2.cloudflarestorage.com), R2_BUCKET, R2_ACCESS_KEY_ID,
 # R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE. desktop also reads
-# MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket.
+# MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket, and optional
+# COUNTED_BASE (the APIMes link that counts a download, then redirects to PUBLIC_BASE).
 # Needs only bash, curl (7.75+ for --aws-sigv4), sha256sum and sort -V. After each publish the
 # channel keeps only its newest KEEP_VERSIONS versions (default 1), so the bucket stays well inside
 # R2's free 10 GB. Older versions keep only their few-KB integrity.json, so APIMes can still tell an
@@ -25,6 +26,10 @@ set -euo pipefail
 
 : "${R2_ENDPOINT:?}" "${R2_BUCKET:?}" "${R2_ACCESS_KEY_ID:?}" "${R2_SECRET_ACCESS_KEY:?}"
 PUBLIC_BASE="${PUBLIC_BASE:-https://download.apimes.com}"
+# APIMes counts each installer fetched through it (module studioplan, GET /studio-plan/download/<path>)
+# for the home page's download total, then redirects here. The updater manifests name their
+# installers through it, so an auto-update counts like a download from the home page.
+COUNTED_BASE="${COUNTED_BASE:-https://www.apimes.com/api/v1/studio-plan/download}"
 IMMUTABLE='public, max-age=31536000, immutable'
 REVALIDATE='no-cache'
 
@@ -41,6 +46,14 @@ content_type() {
 }
 
 file_bytes() { wc -c <"$1" | tr -d ' '; }
+
+# counted_manifest <latest*.yml> <key prefix> <out>: the manifest with each installer it lists
+# (`  - url: <file>`) named by its counted link. The block map electron-updater reads next to an
+# installer (<url>.blockmap) is redirected by the same link uncounted. Absolute urls stay as they are.
+counted_manifest() {
+  local base="$COUNTED_BASE/$2"
+  sed -E "s#^([[:space:]]*-[[:space:]]+url:[[:space:]]+)([0-9A-Za-z][0-9A-Za-z._+-]*)[[:space:]]*\$#\1${base//#/\\#}/\2#" "$1" >"$3"
+}
 
 # put <local file> <key> <cache-control>
 put() {
@@ -170,8 +183,17 @@ publish_desktop() {
   # electron-updater's manifests, block maps and Mac zips (src/main/updater/mes-update-feed.ts) sit
   # next to the installers they name; latest.json, written last, is what makes the build visible.
   if [ -d "$dir/updater" ]; then
+    local counted
     for file in "$dir"/updater/*; do
-      put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
+      case "$file" in
+        *.yml)
+          counted="$(mktemp)"
+          counted_manifest "$file" "$prefix" "$counted"
+          put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
+          rm -f "$counted"
+          ;;
+        *) put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE" ;;
+      esac
     done
   fi
   # The app.asar hashes APIMes checks heartbeats against (asar-integrity.cjs).
