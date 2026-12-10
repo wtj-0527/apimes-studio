@@ -118,11 +118,14 @@ jobs:
 
   windows:
     if: github.event_name != 'pull_request'
-    # windows-latest (VS 18) overflows MAX_PATH building windows-process-tree under the longer apimes-studio checkout path.
-    runs-on: windows-2022
+    runs-on: windows-latest
     timeout-minutes: 180
     env:
       APIMES_STUDIO_COMPUTER_E2E: '1'
+      # D:\a\apimes-studio\apimes-studio is 18 chars longer than upstream's checkout; VS 18 MSBuild then overflows
+      # MAX_PATH building @vscode/windows-process-tree under node_modules\.pnpm. A short virtual store keeps it in range.
+      pnpm_config_virtual_store_dir: 'D:\pv'
+      npm_config_virtual_store_dir: 'D:\pv'
     steps:
       - uses: actions/checkout@v6
         with:
