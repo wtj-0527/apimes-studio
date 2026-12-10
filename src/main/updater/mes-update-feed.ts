@@ -50,13 +50,13 @@ const desktopLatestSchema = lazyZodSchema(() =>
   })
 )
 
-/** Reads <feed>/<channel>/latest.json and pins the newer build's folder, if there is one. */
-export async function resolveMesReleaseFeed(
-  currentVersion: string,
-  feedBase: string = mesUpdateFeedUrl(),
-  fetchImpl: FetchLike = (url, init) => net.fetch(url, { ...init, cache: 'no-store' })
-): Promise<MesFeedResolution> {
-  const channel = mesUpdateChannel(currentVersion)
+type FeedLatest = { version: string; macSigned: boolean }
+
+async function readFeedLatest(
+  feedBase: string,
+  channel: MesUpdateChannel,
+  fetchImpl: FetchLike
+): Promise<FeedLatest> {
   const res = await fetchImpl(`${feedBase}/${channel}/latest.json`, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
   })
@@ -67,16 +67,42 @@ export async function resolveMesReleaseFeed(
   if (!parsed.success) {
     throw new Error('APIMes Studio update manifest has no version')
   }
-  const { version, macSigned } = parsed.data
+  return { version: parsed.data.version, macSigned: parsed.data.macSigned === true }
+}
+
+/**
+ * Nightlies from before the first stable release (0.0.0-nightly.N) are what the home page handed
+ * out, so they move to the stable channel once it has a build. Later nightlies are numbered above
+ * the last stable release (apimes-release.yml) and stay on nightly.
+ */
+export function isPreStableNightly(version: string): boolean {
+  return version.startsWith('0.0.0-nightly.')
+}
+
+/** Reads <feed>/<channel>/latest.json and pins the newer build's folder, if there is one. */
+export async function resolveMesReleaseFeed(
+  currentVersion: string,
+  feedBase: string = mesUpdateFeedUrl(),
+  fetchImpl: FetchLike = (url, init) => net.fetch(url, { ...init, cache: 'no-store' })
+): Promise<MesFeedResolution> {
+  if (isPreStableNightly(currentVersion)) {
+    // No stable build yet (404) or an unreadable one: keep following nightly.
+    const stable = await readFeedLatest(feedBase, 'stable', fetchImpl).catch(() => null)
+    if (stable && compareVersions(stable.version, currentVersion) > 0) {
+      return {
+        state: 'newer',
+        version: stable.version,
+        url: `${feedBase}/stable/${stable.version}`,
+        macSigned: stable.macSigned
+      }
+    }
+  }
+  const channel = mesUpdateChannel(currentVersion)
+  const { version, macSigned } = await readFeedLatest(feedBase, channel, fetchImpl)
   if (compareVersions(version, currentVersion) <= 0) {
     return { state: 'current' }
   }
-  return {
-    state: 'newer',
-    version,
-    url: `${feedBase}/${channel}/${version}`,
-    macSigned: macSigned === true
-  }
+  return { state: 'newer', version, url: `${feedBase}/${channel}/${version}`, macSigned }
 }
 
 // macOS installs an update through Squirrel.Mac, which only accepts a build signed with the same

@@ -35,11 +35,11 @@ describe('APIMes Studio update feed', () => {
   })
 
   it('pins the folder of a newer build on the same channel', async () => {
-    const fetchImpl = manifest({ version: '0.0.0-nightly.73', macSigned: false })
-    await expect(resolveMesReleaseFeed('0.0.0-nightly.72', FEED, fetchImpl)).resolves.toEqual({
+    const fetchImpl = manifest({ version: '0.0.2-nightly.73', macSigned: false })
+    await expect(resolveMesReleaseFeed('0.0.2-nightly.72', FEED, fetchImpl)).resolves.toEqual({
       state: 'newer',
-      version: '0.0.0-nightly.73',
-      url: `${FEED}/nightly/0.0.0-nightly.73`,
+      version: '0.0.2-nightly.73',
+      url: `${FEED}/nightly/0.0.2-nightly.73`,
       macSigned: false
     })
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`${FEED}/nightly/latest.json`)
@@ -47,11 +47,42 @@ describe('APIMes Studio update feed', () => {
 
   it('reports no update for the same or an older build', async () => {
     await expect(
-      resolveMesReleaseFeed('0.0.0-nightly.72', FEED, manifest({ version: '0.0.0-nightly.72' }))
+      resolveMesReleaseFeed('0.0.2-nightly.72', FEED, manifest({ version: '0.0.2-nightly.72' }))
     ).resolves.toEqual({ state: 'current' })
     await expect(
       resolveMesReleaseFeed('0.3.0', FEED, manifest({ version: '0.2.9' }))
     ).resolves.toEqual({ state: 'current' })
+  })
+
+  it('moves pre-stable nightlies to the first stable release', async () => {
+    const byChannel = (stable: unknown, stableStatus = 200) =>
+      vi.fn(async (url: string, _init: { signal: AbortSignal }) =>
+        url.includes('/stable/')
+          ? new Response(JSON.stringify(stable), { status: stableStatus })
+          : new Response(JSON.stringify({ version: '0.0.2-nightly.110' }), { status: 200 })
+      )
+    await expect(
+      resolveMesReleaseFeed(
+        '0.0.0-nightly.101',
+        FEED,
+        byChannel({ version: '0.0.1', macSigned: true })
+      )
+    ).resolves.toEqual({
+      state: 'newer',
+      version: '0.0.1',
+      url: `${FEED}/stable/0.0.1`,
+      macSigned: true
+    })
+    // No stable build yet: keep following nightly.
+    await expect(
+      resolveMesReleaseFeed('0.0.0-nightly.101', FEED, byChannel({}, 404))
+    ).resolves.toMatchObject({ state: 'newer', url: `${FEED}/nightly/0.0.2-nightly.110` })
+    // Nightlies numbered after a stable release stay on nightly.
+    const later = byChannel({ version: '0.0.1' })
+    await expect(resolveMesReleaseFeed('0.0.2-nightly.105', FEED, later)).resolves.toMatchObject({
+      url: `${FEED}/nightly/0.0.2-nightly.110`
+    })
+    expect(later.mock.calls.map(([url]) => url)).toEqual([`${FEED}/nightly/latest.json`])
   })
 
   it('fails the check on an unreadable manifest instead of claiming up to date', async () => {
