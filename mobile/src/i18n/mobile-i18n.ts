@@ -8,6 +8,9 @@ import { DEFAULT_UI_LOCALE, type SupportedUiLocale } from '../../../src/shared/i
 import enRuntimeRequired from './en-runtime-required.json'
 import { importLocaleCatalog, onLocaleCatalogArrival } from './locale-catalog-imports'
 import { MES_BRAND_POST_PROCESSOR } from '../../../src/shared/branding/mes-brand'
+import { installMesLocaleFill } from '../../../src/shared/branding/mes-locale-fill'
+import mesFillZh from './mes-locale-fill/zh.json'
+import mesFillZhHant from './mes-locale-fill/zh-Hant.json'
 
 export type Translate = (key: string, fallback: string, options?: TOptions) => string
 
@@ -28,6 +31,8 @@ void mobileI18n.init({
   interpolation: { escapeValue: false },
   postProcess: [MES_BRAND_POST_PROCESSOR.name]
 })
+// Mes fork layer: Chinese copy for keys upstream has not translated yet (small, bundled, synchronous).
+installMesLocaleFill(mobileI18n, { zh: () => mesFillZh, 'zh-Hant': () => mesFillZhHant })
 
 let activeLocale: SupportedUiLocale = DEFAULT_UI_LOCALE
 let pseudoLocalization = false

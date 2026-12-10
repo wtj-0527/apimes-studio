@@ -6,6 +6,7 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 
 - An i18next post-processor, registered in `src/shared/i18n/orca-i18n-instance.ts`, renames "Orca" to "APIMes Studio" (`MES_PRODUCT_NAME`) in every translated string, in main and renderer. Locale catalogs stay identical to upstream.
 - Only the capitalised word is replaced; machine names are handled in `mes-machine-names.ts` (below).
+- Chinese copy for strings upstream has not translated yet lives in the fork's fill catalogs (`src/shared/branding/mes-locale-fill/{zh,zh-Hant}.json`, phone: `mobile/src/i18n/mes-locale-fill/`). `src/shared/branding/mes-locale-fill.ts` merges them under the upstream catalog whenever it loads; upstream values win, so a key upstream translates later stops using the fill. Keep "Orca" in these strings like the upstream catalogs; the brand post-processor renames it. `verify:localization-catalogs` fails while a Chinese string is missing from both.
 - Main-process copy that never passes through i18n is rewritten where it leaves the process (`src/main/mes/mes-main-brand.ts`, loaded first by `src/main/index.ts`): dialog options, `showErrorBox`, menu templates, tray tooltips and titles, notifications at `show()`, and errors thrown by `ipcMain.handle` handlers. The sign-in tabs (`profile-cloud-callback-page.ts`) rebrand their title, heading and line, and runtime RPC errors are rebranded in `errorResponse` (`src/main/mes/mes-rpc-error-brand.ts`), so the phone, web and CLI clients never show "Orca". The two places that match an error's text (`plugin-dev-watch-shot.ts`, `native-chat-text-attachment-error.ts`) accept both names.
 - Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
 - Bot mascots are APIMes Studio's own cats, replaced in place under the same ids (`src/shared/bot-mascots/<id>.svg`, `.webp`, `-rim.webp`, `mobile/assets/bot-mascots/<id>.webp`). Each SVG keeps the upstream contract (`--avatar-bg` tile, `--avatar-rim`, the `face` group last) and its original face geometry, so upstream outfits still sit on it; the reviewer outfit's face override is recoloured to match. The macOS menu-bar template (`resources/tray/orca-menu-barTemplate*.png`) is a cat head.
@@ -14,13 +15,13 @@ Mes (shipped as **APIMes Studio**) is a fork of [Orca](https://github.com/stably
 
 Release builds wrap upstream's electron-builder config instead of editing it, so PR CI keeps packaging and smoke-testing upstream's "Orca" layout and upstream merges stay conflict-free.
 
-|                                                         | Upstream                               | APIMes Studio release                                                                                                                                |
-| ------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App name, Dock, Start menu, `.app`, `.exe`              | Orca                                   | APIMes Studio                                                                                                                                        |
-| appId / bundle id                                       | `com.stablyai.orca`                    | `com.apimes.studio`                                                                                                                                  |
-| Linux package / install folder                          | `orca-ide`, `/opt/Orca`                | `apimes-studio`, `/opt/APIMes Studio`                                                                                                                |
-| Linux binary, `.desktop`, icons, WM_CLASS               | `orca-ide`, `orca-ide.desktop`, `orca` | `apimes-studio`                                                                                                                                      |
-| Data folder (settings, databases, single-instance lock) | `orca`                                 | `apimes-studio` (`~/.config`, `~/Library/Application Support`, `%APPDATA%`)                                                                          |
+|                                                         | Upstream                               | APIMes Studio release                                                                                                                                                                        |
+| ------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name, Dock, Start menu, `.app`, `.exe`              | Orca                                   | APIMes Studio                                                                                                                                                                                |
+| appId / bundle id                                       | `com.stablyai.orca`                    | `com.apimes.studio`                                                                                                                                                                          |
+| Linux package / install folder                          | `orca-ide`, `/opt/Orca`                | `apimes-studio`, `/opt/APIMes Studio`                                                                                                                                                        |
+| Linux binary, `.desktop`, icons, WM_CLASS               | `orca-ide`, `orca-ide.desktop`, `orca` | `apimes-studio`                                                                                                                                                                              |
+| Data folder (settings, databases, single-instance lock) | `orca`                                 | `apimes-studio` (`~/.config`, `~/Library/Application Support`, `%APPDATA%`)                                                                                                                  |
 | Installers                                              | `orca-*`                               | `apimes-studio-<version>-windows-x64-setup.exe`, `apimes-studio-<version>-macos-{arm64,x64}.dmg`, `apimes-studio-<version>-linux-x86_64.AppImage`, `apimes-studio-<version>-linux-amd64.deb` |
 
 APIMes Studio installs and runs next to an installed Orca. The renamed binary keeps the deb clear of Orca's `/usr/share` files. The data folder is pinned at startup (`configurePackagedUserDataFolder` in `src/main/startup/configure-process.ts`, unless `--user-data-dir` is given), so the two apps share no settings, databases or instance lock. The CLI (`src/cli/runtime/profile/metadata.ts`) and offline hooks (`codex-home-paths.ts`) resolve the same folder through `mes-package-identity.ts`. The deb's after-install script, run as `apimes-studio`, manages only `/opt/APIMes Studio` and never takes over a `/usr/bin/orca-ide` that points at Orca.
@@ -152,6 +153,15 @@ git diff --name-only --diff-filter=AMR "$(git merge-base HEAD MERGE_HEAD)" MERGE
 # skills: rename new upstream skill folders (skill-stubs/, skill-guides/, skills/ orca-* -> apimes-studio-*), then
 node config/scripts/skills/bundle-generation/mes-skill-text.mjs text $(find skill-stubs skill-guides -name '*.md')
 pnpm run generate:plugin-authoring-skill-references && pnpm run generate:skill-bundle-manifest
+```
+
+Then translate what upstream added in English only (CI fails until Chinese covers every string):
+
+```bash
+node config/scripts/localization/mes-locale-fill/missing.mjs /tmp/fill-todo.json   # { "desktop/zh": { key: english }, … }
+# translate the values (Simplified for zh; Taiwan usage per config/i18n-traditional-chinese.md for zh-Hant), then
+node config/scripts/localization/mes-locale-fill/apply.mjs /tmp/fill-done.json
+node config/scripts/localization/catalog-validation/verify-mes-locale-fill.mjs --fix   # drops entries upstream now covers
 ```
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.

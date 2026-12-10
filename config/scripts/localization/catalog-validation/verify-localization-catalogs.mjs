@@ -6,6 +6,8 @@ import {
 } from './verify-localization-catalog.mjs'
 import { main as verifyRuntimeCatalog } from './generate-runtime-required-english-catalog.mjs'
 import { main as verifyProtectedCopyKeys } from './protected-copy-keys.mjs'
+// Mes fork layer: Chinese must cover every English string (upstream catalog + fork fill).
+import { main as verifyMesLocaleFill } from './verify-mes-locale-fill.mjs'
 
 export async function main(root = process.cwd()) {
   // Share only this invocation's scan, never cached evidence from another checkout.
@@ -13,7 +15,8 @@ export async function main(root = process.cwd()) {
   const results = await Promise.allSettled([
     verifyCatalog(root, {}, references),
     verifyRuntimeCatalog(root, [], references),
-    verifyProtectedCopyKeys(root, [])
+    verifyProtectedCopyKeys(root, []),
+    verifyMesLocaleFill(root, [])
   ])
   let exitCode = 0
   for (const result of results) {
