@@ -28,7 +28,7 @@ export class PushHostSessionStore {
     const expiresAt = createdAt + PUSH_LIMITS.sessionTtlMs
     await this.database.transaction(async (transaction) => {
       // One active session per desktop bounds rows even for self-minted hosts that flood proofs.
-      await transaction.lockQuotaScope(`orca-push-session:${hostFingerprint}`)
+      await transaction.lockQuotaScope(`apimes-push-session:${hostFingerprint}`)
       await transaction.query('DELETE FROM push_sessions WHERE host_fingerprint = ?', [
         hostFingerprint
       ])

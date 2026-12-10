@@ -91,6 +91,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.apimes.studio",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 100
     },
     "plugins": [

@@ -10,7 +10,7 @@ import type {
   SqlRow
 } from '@apimes-cloud/cloud-database/cloud-database'
 
-const DEVICE_CAP_LOCK_PREFIX = 'orca-push-device-cap:'
+const DEVICE_CAP_LOCK_PREFIX = 'apimes-push-device-cap:'
 
 export type PushDeviceRegistration = {
   registrationId: string

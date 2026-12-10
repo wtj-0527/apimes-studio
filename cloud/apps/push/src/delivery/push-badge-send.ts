@@ -82,7 +82,7 @@ export async function sendRemovalBadge(
     notificationSeq: 0,
     source: 'agent-task-complete',
     agentState: null,
-    title: 'Orca',
+    title: 'APIMes',
     body: ''
   })
 }

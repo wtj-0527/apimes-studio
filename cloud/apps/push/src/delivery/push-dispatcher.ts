@@ -23,10 +23,10 @@ export class PushDispatcher {
     if (!device || device.dead) return { status: 'dead', reason: 'registration_unavailable' }
     let delivery = queued
     // Android launchers count the notifications they show; there is no icon number to set.
-    if (queued.orca.kind === 'badge' && device.platform !== 'ios') {
+    if (queued.apimes.kind === 'badge' && device.platform !== 'ios') {
       return { status: 'sent' }
     }
-    if (device.platform === 'ios' && queued.orca.kind !== 'dismiss') {
+    if (device.platform === 'ios' && queued.apimes.kind !== 'dismiss') {
       // Summed at send time, so a queued push never carries a total another host has since moved.
       const badge = await this.options.badges.total(device.token)
       if (badge !== null) {
@@ -53,7 +53,7 @@ export class PushDispatcher {
     if (outcome.status !== 'sent') {
       console.warn(
         JSON.stringify({
-          event: 'orca_push_delivery_failed',
+          event: 'apimes_push_delivery_failed',
           platform: device.platform,
           status: outcome.status,
           reason: outcome.reason,

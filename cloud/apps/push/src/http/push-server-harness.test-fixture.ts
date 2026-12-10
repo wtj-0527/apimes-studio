@@ -13,7 +13,7 @@ import { openInMemoryPushDatabase } from '../database/push-database.js'
 import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database/cloud-database'
 import { createPushServer } from '../push-server.js'
 
-export const GATEWAY_ORIGIN = 'https://push.onorca.dev'
+export const GATEWAY_ORIGIN = 'https://push.apimes.com'
 export const APNS_TOKEN = 'a'.repeat(64)
 export const FCM_TOKEN = 'cQ1abcDEF_gh:APA91bZZ-zz0123456789abcdefghijklmnopqrstuvwxyz'
 
@@ -44,8 +44,8 @@ export function testPushConfig(): PushConfig {
     dataDir: './data/push-test',
     databasePoolMax: 10,
     apns: { keyPem: privateKey, keyId: 'ABCDE12345', teamId: 'TEAM123456' },
-    apnsTopic: 'com.stably.orca.mobile',
-    fcmProjectId: 'onorca-cloud',
+    apnsTopic: 'com.apimes.studio',
+    fcmProjectId: 'apimes-studio',
     trustedProxyHops: 0
   }
 }
