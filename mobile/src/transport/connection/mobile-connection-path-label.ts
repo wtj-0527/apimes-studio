@@ -11,6 +11,10 @@ export function mobileConnectionPathLabel(path: MobileConnectionPath, t: Transla
   if (path === 'relay') {
     return relayLabel(t)
   }
+  // Mes never names Tailscale: a 100.64.x host may just sit behind carrier-grade NAT.
+  if (isMesForkActive()) {
+    return t('mes.connection.direct', 'Direct')
+  }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directTailscale', 'Direct · Tailscale')
     : t('connection.connectionPathLabel.directLan', 'Direct · LAN')
@@ -22,6 +26,9 @@ export function mobileConnectionPathAccessibilityLabel(
 ): string {
   if (path === 'relay') {
     return relayLabel(t)
+  }
+  if (isMesForkActive()) {
+    return t('mes.connection.direct', 'Direct')
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directViaTailscale', 'Direct via Tailscale')

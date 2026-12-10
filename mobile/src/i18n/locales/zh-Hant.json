@@ -8548,7 +8548,8 @@
       "directAuto": "自動"
     },
     "connection": {
-      "relay": "APIMes 中繼"
+      "relay": "APIMes 中繼",
+      "direct": "直連"
     },
     "usage": {
       "signInOnComputer": "在電腦上的 APIMes Studio 登入 APIMes 後，這裡會顯示你的 Token Plan 用量。"

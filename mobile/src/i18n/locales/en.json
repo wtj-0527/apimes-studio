@@ -9231,7 +9231,8 @@
       "directAuto": "Automatic"
     },
     "connection": {
-      "relay": "APIMes relay"
+      "relay": "APIMes relay",
+      "direct": "Direct"
     },
     "usage": {
       "signInOnComputer": "Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here."
