@@ -1,3 +1,4 @@
+import { applyMesBrand } from '../../../../../src/shared/branding/mes-brand'
 import type {
   AgentSessionMcpServer,
   AgentSessionMcpSignIn
@@ -12,7 +13,7 @@ import type { Translate } from '../../../i18n/mobile-i18n'
 export function mobileMcpSourceLabel(source: string, t: Translate): string {
   switch (source) {
     case 'orca':
-      return 'Orca'
+      return applyMesBrand('Orca')
     case 'claudeai':
       return 'claude.ai'
     case 'project':

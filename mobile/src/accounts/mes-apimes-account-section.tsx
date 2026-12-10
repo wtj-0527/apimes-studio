@@ -71,14 +71,10 @@ export function MesApimesAccountSection(props: { status: ApimesHostAccountStatus
       />
       <ListGroup>
         {status.connected ? (
+          // Signed in is all the phone needs to know; the key and routing stay on the computer.
           <ListRow
             key="apimes"
             title={t('mes.accounts.apimesSignedIn', 'Signed in to APIMes')}
-            subtitle={t(
-              'mes.accounts.apimesRouted',
-              'Claude Code and Codex run on APIMes and use your Token Plan quota or balance.'
-            )}
-            value={status.keyHint ?? undefined}
             selected
           />
         ) : (

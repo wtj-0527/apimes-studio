@@ -7,6 +7,14 @@ import { isMesForkActive } from './mes-fork-mode'
 
 export const MES_PRODUCT_NAME = 'APIMes Studio'
 
+/** The phone app's name on the home screen and in notifications (mobile/app.json expo.name). */
+export const MES_MOBILE_APP_NAME = 'APIMes'
+
+/** The phone app's own name: APIMes in the fork, Orca upstream. */
+export function mobileAppName(): string {
+  return isMesForkActive() ? MES_MOBILE_APP_NAME : 'Orca'
+}
+
 const UPSTREAM_BRAND = /\bOrca\b/g
 
 /** Replaces the upstream product name in user-facing copy. */
