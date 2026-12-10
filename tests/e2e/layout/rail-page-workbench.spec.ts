@@ -469,7 +469,7 @@ test('Artifacts keeps the sign-in and Retry states reachable', async ({ orcaPage
     theme: 'light'
   })
   await expect(root.getByRole('heading', { name: 'Sign in to share artifacts' })).toBeVisible()
-  await expect(root.getByRole('button', { name: 'Sign in to APIMes Studio' })).toBeVisible()
+  await expect(root.getByRole('button', { name: 'Sign in to APIMes' })).toBeVisible()
   await expect(toolbar).toBeHidden()
 
   inventory.artifactsUnavailable = true
