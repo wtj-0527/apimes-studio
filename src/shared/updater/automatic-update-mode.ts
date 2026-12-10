@@ -1,3 +1,5 @@
+import { isMesForkActive } from '../branding/mes-fork-mode'
+
 export const AUTOMATIC_UPDATE_MODES = ['off', 'notify', 'auto'] as const
 
 export type AutomaticUpdateMode = (typeof AUTOMATIC_UPDATE_MODES)[number]
@@ -21,7 +23,11 @@ export function normalizeAutomaticUpdateMode(
 ): AutomaticUpdateMode {
   const explicitMode = isAutomaticUpdateMode(mode) ? mode : null
   if (!explicitMode) {
-    return legacyAutomaticUpdates === true ? 'auto' : 'notify'
+    if (typeof legacyAutomaticUpdates === 'boolean') {
+      return legacyAutomaticUpdates ? 'auto' : 'notify'
+    }
+    // Mes fork layer: APIMes Studio installs updates by itself unless the user picked otherwise.
+    return isMesForkActive() ? 'auto' : 'notify'
   }
   if (
     typeof legacyAutomaticUpdates === 'boolean' &&

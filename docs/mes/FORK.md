@@ -89,6 +89,11 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
 - The release side and the notarization side both write `latest.json` and `<version>/integrity.json` with conditional writes (`If-Match`), so neither drops the other's part.
 - Pruning keeps every version these manifests name.
 
+Restarting onto a new version:
+
+- Updates install by themselves by default: the update behavior setting is "Install" unless the user picked another mode (`src/shared/updater/automatic-update-mode.ts`). Upstream's hold still applies, so the app restarts only when no terminal or agent chat is running.
+- A manual reinstall also restarts the app: a new deb/rpm, or a new app dragged over `/Applications`. `src/main/mes/updates/installed-build-restart.ts` watches the installed executable. Once the new one has stayed the same for two checks 30 s apart, the app restarts on it. While terminals or agents are running it shows one notification and waits for them to finish. AppImage and Windows installers handle the restart themselves.
+
 Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`, which Mes release builds never get, so Settings hides Privacy & Telemetry (`mesTelemetryAvailable`).
 
 Development env overrides (`APIMES_STUDIO_CLOUD_API_URL`, `APIMES_STUDIO_PUSH_GATEWAY_URL`, `APIMES_STUDIO_ARTIFACTS_API_URL`, ...) still work for self-hosted testing.
