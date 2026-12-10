@@ -26392,6 +26392,10 @@
       "cancel": "Cancelar",
       "save": "Salvar",
       "unsupportedHost": "Atualize o Orca em {{host}} para alterar esta configuração lá."
+    },
+    "automaticSwitch": {
+      "saveFailed": "Não foi possível salvar a alternância automática de contas",
+      "title": "Alternar contas automaticamente"
     }
   },
   "fileSearch": {

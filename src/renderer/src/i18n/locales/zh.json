@@ -25576,6 +25576,10 @@
       "claudeWslLanesNotReset": "暂时还不能从这里重置 WSL 的 Claude 账户",
       "codexSystemDefaultIncludingWsl": "使用你当前 {{value0}} 的 Codex 登录（包括 WSL）",
       "systemDefaultIncludingWsl": "{{value0}} · 包括 WSL"
+    },
+    "automaticSwitch": {
+      "saveFailed": "无法保存自动切换账户设置",
+      "title": "自动切换账户"
     }
   },
   "osDocumentOpen": {

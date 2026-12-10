@@ -26186,6 +26186,10 @@
       "cancel": "Annuler",
       "save": "Enregistrer",
       "unsupportedHost": "Mettez à jour Orca sur {{host}} pour y modifier ce paramètre."
+    },
+    "automaticSwitch": {
+      "saveFailed": "Impossible d’enregistrer le changement automatique de compte",
+      "title": "Changer de compte automatiquement"
     }
   },
   "osDocumentOpen": {

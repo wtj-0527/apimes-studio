@@ -25952,6 +25952,10 @@
       "cancel": "Abbrechen",
       "save": "Speichern",
       "unsupportedHost": "Aktualisiere Orca auf {{host}}, um diese Einstellung dort zu ändern."
+    },
+    "automaticSwitch": {
+      "saveFailed": "Automatischer Kontowechsel konnte nicht gespeichert werden",
+      "title": "Konten automatisch wechseln"
     }
   },
   "fileSearch": {
