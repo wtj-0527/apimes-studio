@@ -40,8 +40,8 @@ describe('APIMes Studio cloud in a packaged build', () => {
     })
   })
 
-  it('leaves phone push off instead of push.onorca.dev', () => {
-    expect(getOrcaPushGatewayUrl({})).toBeNull()
+  it('pushes through APIMes instead of push.onorca.dev', () => {
+    expect(getOrcaPushGatewayUrl({})).toBe('https://push.apimes.com')
   })
 
   it('shares through APIMes instead of share.onorca.dev', () => {

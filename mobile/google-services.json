@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "830604729033",
+    "project_id": "apimes-studio",
+    "storage_bucket": "apimes-studio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:830604729033:android:bc7a6e4b975b4a32e40b18",
+        "android_client_info": {
+          "package_name": "com.apimes.studio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFSUqkbjmJ14ftKlY0ESS0jH6ig6eO7aI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

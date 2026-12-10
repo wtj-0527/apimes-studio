@@ -35,7 +35,7 @@ const MES_CLOUD: Readonly<MesCloudServices> = Object.freeze({
   accountApiBaseUrl: 'https://cloud.apimes.com',
   accountClientId: 'apimes-studio',
   relayDirectorUrl: 'https://relay.apimes.com',
-  pushGatewayUrl: null,
+  pushGatewayUrl: 'https://push.apimes.com',
   connectorUrl: null,
   artifactsApiUrl: 'https://share.apimes.com',
   feedbackUrl: 'https://cloud.apimes.com/v1/app/feedback',
