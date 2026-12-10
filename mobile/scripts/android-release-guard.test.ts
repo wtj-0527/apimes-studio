@@ -91,3 +91,28 @@ describe('compareSemver', () => {
     expect(compareSemver('1.2.3', '1.2.3')).toBe(0)
   })
 })
+
+describe('one-time 0.0.1 renumbering', () => {
+  const reset = { ...base, version: '0.0.1', versionCode: 100 }
+  it('allows 0.0.1 after the sideloaded 0.0.81 (versionCode 45)', () => {
+    expect(
+      androidReleaseProblems({ ...reset, published: { version: '0.0.81', versionCode: 45 } })
+    ).toEqual([])
+  })
+  it('still requires a higher versionCode', () => {
+    expect(
+      androidReleaseProblems({
+        ...reset,
+        published: { version: '0.0.81', versionCode: 8100 }
+      }).join('\n')
+    ).toMatch(/must be higher than the published 8100/)
+  })
+  it('does not reopen once a later version is published', () => {
+    expect(
+      androidReleaseProblems({
+        ...reset,
+        published: { version: '0.0.82', versionCode: 8200 }
+      }).join('\n')
+    ).toMatch(/lower than the published 0\.0\.82/)
+  })
+})

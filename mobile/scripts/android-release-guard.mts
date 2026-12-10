@@ -42,6 +42,19 @@ export function compareSemver(a: string, b: string): number {
   return 0
 }
 
+// One-time renumbering (2026-12-10): sideloaded test builds reached 0.0.81 (versionCode 45)
+// before any store listing, and every platform restarts at 0.0.1 for the first stable release.
+// Android only refuses a lower versionCode, and 0.0.1 is 100 > 45, so 0.0.1 may follow a
+// published version up to 0.0.81. Once 0.0.1 is published the normal forward-only rules apply.
+export const NUMBERING_RESET = { version: '0.0.1', maxPublished: '0.0.81' } as const
+
+function isNumberingReset(version: string, published: PublishedAndroidRelease): boolean {
+  return (
+    version === NUMBERING_RESET.version &&
+    compareSemver(published.version, NUMBERING_RESET.maxPublished) <= 0
+  )
+}
+
 const bumpHint =
   'Run the "Mobile Version Bump" workflow (it opens the app.json PR), merge it, then run the release again with release_version left empty.'
 
@@ -69,7 +82,7 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
   }
   if (published && !rerun) {
     const order = compareSemver(version, published.version)
-    if (order < 0) {
+    if (order < 0 && !isNumberingReset(version, published)) {
       problems.push(
         `Version ${version} is lower than the published ${published.version}. ${bumpHint}`
       )
