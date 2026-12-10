@@ -10,7 +10,14 @@ name: APIMes Studio macOS Notarization
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
+  # GitHub skips scheduled runs at will (none fired 12-10 08:01Z–16:00Z), so each run that leaves a
+  # build in Apple's queue dispatches the next one itself; apimes-release.yml starts the chain.
   workflow_dispatch:
+    inputs:
+      hop:
+        description: Self-dispatch count (the chain stops after 72, about 12 hours)
+        required: false
+        default: '0'
 
 permissions:
   contents: read
@@ -26,6 +33,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,6 +42,7 @@ jobs:
             config/scripts/release/apimes
 
       - name: Promote notarized macOS builds
+        id: promote
         env:
           R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
@@ -62,6 +71,7 @@ jobs:
             case "$status" in
               'In Progress')
                 "$site" reconcile "$channel"
+                echo waiting=true >>"$GITHUB_OUTPUT"
                 ;;
               Accepted)
                 "$site" mac-promote "$channel"
@@ -87,3 +97,13 @@ jobs:
             esac
           done
           exit "$failed"
+
+      - name: Check Apple again in 10 minutes
+        if: ${{ !cancelled() && steps.promote.outputs.waiting == 'true' && fromJSON(inputs.hop || '0') < 72 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HOP: ${{ inputs.hop || '0' }}
+        run: |
+          sleep 600
+          gh workflow run apimes-mac-notarize.yml --ref "$GITHUB_REF_NAME" -f hop="$((HOP + 1))"
