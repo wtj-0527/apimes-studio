@@ -1,3 +1,4 @@
+import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -328,17 +329,25 @@ export function MobileHomeScreen() {
                     actionTargetConnected && actionTargetPath
                       ? mobileConnectionPathLabel(actionTargetPath, t)
                       : null,
-                    hostEndpointLabel(actionTarget.endpoint)
+                    // Mes: a relay-paired host is reached through APIMes; its LAN address stays out of sight.
+                    isMesForkActive() && actionTarget.relay
+                      ? null
+                      : hostEndpointLabel(actionTarget.endpoint)
                   ]
                     .filter(Boolean)
                     .join(' · '),
                   // The why behind a row's "same Wi-Fi only".
                   actionTarget.relay
                     ? null
-                    : t(
-                        'home.screen.sameNetworkOnly',
-                        'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
-                      )
+                    : isMesForkActive()
+                      ? t(
+                          'mes.home.sameNetworkOnly',
+                          'Connects on the same network only. To connect from anywhere, sign in to APIMes in APIMes Studio on your computer and pair again.'
+                        )
+                      : t(
+                          'home.screen.sameNetworkOnly',
+                          'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
+                        )
                 ]
                   .filter(Boolean)
                   .join('\n')

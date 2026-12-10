@@ -8923,7 +8923,9 @@
     "troubleshoot": {
       "limitIssue": "Relay 突然用不了",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自动恢复；期间局域网配对照常可用。",
-      "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。"
+      "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。",
+      "sameNetwork": "直连需要手机和电脑在同一网络；不在同一网络时，手机会通过 APIMes 中继连接。",
+      "vpnRouting": "VPN 可能会把局域网流量转发到远程服务器。"
     },
     "announcements": {
       "hide": "隐藏",
@@ -8963,6 +8965,9 @@
     },
     "usage": {
       "signInOnComputer": "在电脑上的 APIMes Studio 登录 APIMes 后，这里会显示你的 Token Plan 用量。"
+    },
+    "home": {
+      "sameNetworkOnly": "仅在同一网络下可连接。要随时随地连接，请在电脑上的 APIMes Studio 登录 APIMes 后重新配对。"
     }
   }
 }

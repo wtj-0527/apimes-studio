@@ -9193,7 +9193,9 @@
     "troubleshoot": {
       "limitIssue": "Relay stopped working",
       "limitDaily": "Today’s Relay traffic may be used up: it resets tomorrow. LAN pairing still works meanwhile.",
-      "limitPhones": "Too many phones paired over Relay: revoke unused phones on the computer under Settings → Mobile."
+      "limitPhones": "Too many phones paired over Relay: revoke unused phones on the computer under Settings → Mobile.",
+      "sameNetwork": "A direct connection needs both devices on the same network; away from it, the phone connects through the APIMes relay.",
+      "vpnRouting": "A VPN can route local traffic through a remote server."
     },
     "announcements": {
       "hide": "Hide",
@@ -9233,6 +9235,9 @@
     },
     "usage": {
       "signInOnComputer": "Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here."
+    },
+    "home": {
+      "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes in APIMes Studio on your computer and pair again."
     }
   }
 }
