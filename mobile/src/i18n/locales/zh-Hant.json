@@ -8546,7 +8546,8 @@
       "connection": "連線方式",
       "notConnected": "未連線",
       "directAddress": "直連位址",
-      "directAuto": "自動"
+      "directAuto": "自動",
+      "directBackToAuto": "改回自動"
     },
     "connection": {
       "relay": "APIMes 中繼",

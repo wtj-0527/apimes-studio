@@ -125,12 +125,18 @@ export default function EditHostScreen() {
     }
   }, [load])
 
-  // A host paired through the relay keeps its direct address out of sight unless it was set by hand.
-  const directFolded =
-    isMesForkActive() &&
-    !directShown &&
-    host?.relay !== undefined &&
-    host.directEndpointOrigin !== 'manual'
+  // A host paired through the relay keeps its direct address out of sight unless it was set by hand:
+  // the 「直连地址」 row opens it under itself and folds it back to 「自动」, dropping an unsaved edit.
+  const directFoldable =
+    isMesForkActive() && host?.relay !== undefined && host.directEndpointOrigin !== 'manual'
+  const directFolded = directFoldable && !directShown
+  const toggleDirect = (): void => {
+    if (directShown && host) {
+      setAddress(displayHostEndpoint(host.endpoint))
+      setSaveError(null)
+    }
+    setDirectShown((shown) => !shown)
+  }
   const endpointEdit = useMemo(
     () => (host ? resolveHostEndpointEdit(host.endpoint, address, t) : null),
     [address, host, t]
@@ -238,6 +244,30 @@ export default function EditHostScreen() {
     leaveHostRoute(router)
   }
 
+  const addressField = (
+    <TextField
+      key="address"
+      label={t('host.edit.address', 'Address')}
+      value={address}
+      onChangeText={(value) => {
+        setAddress(value)
+        setSaveError(null)
+      }}
+      placeholder="192.168.1.10:6768"
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="off"
+      keyboardType="url"
+      returnKeyType="done"
+      onSubmitEditing={() => {
+        if (canSave) {
+          void handleSave()
+        }
+      }}
+      style={groupFieldStyles.line}
+    />
+  )
+
   return (
     <View style={[settingsScreenStyles.container, { paddingTop: insets.top }]}>
       <SettingsNavBar
@@ -291,29 +321,7 @@ export default function EditHostScreen() {
                 returnKeyType="next"
                 style={groupFieldStyles.line}
               />
-              {directFolded ? null : (
-                <TextField
-                  key="address"
-                  label={t('host.edit.address', 'Address')}
-                  value={address}
-                  onChangeText={(value) => {
-                    setAddress(value)
-                    setSaveError(null)
-                  }}
-                  placeholder="192.168.1.10:6768"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  keyboardType="url"
-                  returnKeyType="done"
-                  onSubmitEditing={() => {
-                    if (canSave) {
-                      void handleSave()
-                    }
-                  }}
-                  style={groupFieldStyles.line}
-                />
-              )}
+              {directFoldable ? null : addressField}
             </SettingsSection>
 
             {isMesForkActive() ? (
@@ -327,14 +335,19 @@ export default function EditHostScreen() {
                       : t('mes.hostEdit.notConnected', 'Not connected')
                   }
                 />
-                {directFolded ? (
+                {directFoldable ? (
                   <ListRow
                     key="direct"
                     title={t('mes.hostEdit.directAddress', 'Direct address')}
-                    value={t('mes.hostEdit.directAuto', 'Automatic')}
-                    onPress={() => setDirectShown(true)}
+                    value={
+                      directFolded
+                        ? t('mes.hostEdit.directAuto', 'Automatic')
+                        : t('mes.hostEdit.directBackToAuto', 'Back to automatic')
+                    }
+                    onPress={toggleDirect}
                   />
                 ) : null}
+                {directFoldable && !directFolded ? addressField : null}
               </SettingsSection>
             ) : null}
 

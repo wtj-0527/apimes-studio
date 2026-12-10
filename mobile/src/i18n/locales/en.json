@@ -9229,7 +9229,8 @@
       "connection": "Connection",
       "notConnected": "Not connected",
       "directAddress": "Direct address",
-      "directAuto": "Automatic"
+      "directAuto": "Automatic",
+      "directBackToAuto": "Back to automatic"
     },
     "connection": {
       "relay": "APIMes relay",

@@ -8959,7 +8959,8 @@
       "connection": "连接方式",
       "notConnected": "未连接",
       "directAddress": "直连地址",
-      "directAuto": "自动"
+      "directAuto": "自动",
+      "directBackToAuto": "改回自动"
     },
     "connection": {
       "relay": "APIMes 中继",
