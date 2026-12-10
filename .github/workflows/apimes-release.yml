@@ -240,11 +240,11 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
-      # Developer ID signing and notarization need all five secrets (the same names upstream uses):
-      # MAC_CERTS (base64 .p12 with the "Developer ID Application" certificate and key),
-      # MAC_CERTS_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID. Without
-      # MAC_CERTS the build stays ad-hoc signed; with only some of them it fails instead of shipping
-      # a half-signed app.
+      # Developer ID signing needs MAC_CERTS (base64 .p12 with the "Developer ID Application"
+      # certificate and key), MAC_CERTS_PASSWORD and APPLE_TEAM_ID. Notarization uses the App Store
+      # Connect team key the iOS release already has (ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8 =
+      # base64 .p8) instead of an Apple ID password. Without MAC_CERTS the build stays ad-hoc signed;
+      # with only some of them it fails instead of shipping a half-signed app.
       - name: Detect macOS signing
         id: signing
         env:
@@ -287,15 +287,22 @@ jobs:
       - name: Build app
         run: pnpm run build:release
 
+      # Upstream's verify-macos-release-env.mjs insists on an Apple ID; APIMes notarizes with the API key.
       - name: Verify macOS signing environment
         if: steps.signing.outputs.signed == 'true'
-        run: node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
         env:
           CSC_LINK: ${{ secrets.MAC_CERTS }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          missing=0
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret for $name"; missing=1; fi
+          done
+          exit "$missing"
 
       - name: Package dmg (arm64 + x64)
         env:
@@ -303,15 +310,21 @@ jobs:
           SIGNED: ${{ steps.signing.outputs.signed }}
           CSC_LINK: ${{ secrets.MAC_CERTS }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
           set -euo pipefail
           if [ "$SIGNED" = true ]; then
             # Upstream's release path: Developer ID signing, hardened runtime and notarization
-            # (config/electron-builder.config.cjs, isMacRelease).
+            # (config/electron-builder.config.cjs, isMacRelease). electron-builder's notarytool
+            # step reads the API key from APPLE_API_KEY (a .p8 path), APPLE_API_KEY_ID, APPLE_API_ISSUER.
             export APIMES_STUDIO_MAC_RELEASE=1
+            APPLE_API_KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+            printf '%s' "$ASC_API_KEY_P8" | base64 --decode >"$APPLE_API_KEY"
+            chmod 600 "$APPLE_API_KEY"
+            export APPLE_API_KEY APPLE_API_KEY_ID="$ASC_KEY_ID" APPLE_API_ISSUER="$ASC_ISSUER_ID"
           else
             # No Developer ID: electron-builder ad-hoc signs, which Apple Silicon requires to launch.
             unset CSC_LINK CSC_KEY_PASSWORD
