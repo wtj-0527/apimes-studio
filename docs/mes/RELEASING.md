@@ -44,6 +44,10 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 
 - 不用操作：每次合并 main 自动构建。
 - macOS 包已用 Developer ID 签名并经苹果公证，双击即可打开；Windows、Linux 暂未签名。
+- macOS 包要等苹果公证完才上架（通常几十分钟，首次可能几小时），不会拖住 Windows、Linux：
+  - 这两个平台构建完就先发布。
+  - macOS 包先提交公证；**APIMes Studio macOS Notarization** 每 15 分钟查一次，苹果通过后自动上架 macOS，并加进 GitHub Release。
+  - 苹果拒绝时这个 workflow 会失败一次，日志里有苹果给的原因；这个 macOS 包不会上架，之前的 macOS 版本继续有效。
 - 测试人员从首页下载 nightly，或在 App 里「检查更新」。
 
 ### 3.2 发正式版
@@ -52,7 +56,7 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 2. `version` 填版本号，例如 `0.0.1`，然后运行。
 3. 约 1 小时后：
    - 生成 GitHub Release「APIMes Studio 0.0.1」。
-   - 首页下载按钮和正式版用户的自动更新都切到这个版本。
+   - 首页下载按钮和正式版用户的自动更新都切到这个版本（macOS 等苹果公证通过后再切，见 3.1）。
    - 装了老测试版（`0.0.0-nightly.N`）的用户也会自动升到正式版。
 
 ## 4. 安卓

@@ -61,6 +61,10 @@ module.exports = {
   mac: {
     ...upstream.mac,
     extendInfo: rebrandStrings(upstream.mac.extendInfo),
+    // Release CI signs here and submits the dmgs to Apple without waiting (apimes-release.yml); the
+    // scheduled apimes-mac-notarize.yml publishes them once Apple accepts. A first notarization can
+    // take hours, and waiting here held Linux and Windows back with it.
+    ...(process.env.APIMES_STUDIO_MAC_NOTARIZE_ASYNC === '1' ? { notarize: false } : {}),
     // The zip is the auto-update payload (latest-mac.yml); its name keeps it off the download list.
     artifactName: 'update-macos-${arch}.${ext}',
     target: [

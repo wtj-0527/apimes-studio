@@ -69,7 +69,24 @@ One APIMes sign-in covers the cloud account. When Settings > AI provider account
 
 Release publishing targets `wtj-0527/apimes-studio` and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/mes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The site has no page of its own: the APIMes home page (`https://www.apimes.com/#download`, `#mobile` for the phone) reads `desktop/<channel>/latest.json` and `android/latest.json` (the bucket's CORS policy allows the APIMes origins) and links the installers directly; a Cloudflare redirect sends the bare site root, which older desktops show, to the home page. Every user-facing download or update link points at the home page or that site, never at GitHub Releases.
 
-macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarizes (upstream's `APIMES_STUDIO_MAC_RELEASE` path) when the repository secrets `MAC_CERTS` (base64 .p12 of the "Developer ID Application" certificate), `MAC_CERTS_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` exist; `apimes-helper-rebrand.mjs` then also replaces Orca's pinned team id with `APPLE_TEAM_ID`. Without `MAC_CERTS` the dmg stays ad-hoc signed. `latest.json` records `macSigned`. Windows stays unsigned.
+macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarizes (upstream's `APIMES_STUDIO_MAC_RELEASE` path) when the repository secrets `MAC_CERTS` (base64 .p12 of the "Developer ID Application" certificate), `MAC_CERTS_PASSWORD`, `APPLE_TEAM_ID` and the App Store Connect key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8`) exist; `apimes-helper-rebrand.mjs` then also replaces Orca's pinned team id with `APPLE_TEAM_ID`. Without `MAC_CERTS` the dmg stays ad-hoc signed. `latest.json` records `macSigned`. Windows stays unsigned.
+
+### Desktop releases: macOS joins after notarization
+
+Apple's notarization can take hours (a new team's first submissions longer), so it does not hold Windows and Linux back:
+
+- `apimes-release.yml` publishes Windows and Linux as soon as they are built (`publish-download-site.sh desktop`).
+- The macos job signs with `APIMES_STUDIO_MAC_NOTARIZE_ASYNC=1` (`config/apimes-builder.config.cjs` turns electron-builder's notarize step off). It then submits both dmgs with `notarytool --no-wait`. Notarizing a dmg covers the same app inside the update zip. Nothing is stapled: Gatekeeper fetches the ticket online on first launch.
+- The `macos-stage` job uploads the build to its version folder without listing it, and records the submissions in `desktop/<channel>/mac-pending.json`. An unsigned build is listed at once.
+- `apimes-mac-notarize.yml` runs every 15 minutes and asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
+  - Accepted → it promotes the build into `desktop/<channel>/latest-mac.json` and `latest.json`, and attaches the dmgs to the GitHub release built from the same commit.
+  - Refused → that run fails with Apple's log and the build stays unlisted.
+  - Either way, each run re-merges the listed macOS build into `latest.json`.
+- `latest.json` holds Windows/Linux from the newest release plus the macOS files at `macVersion`:
+  - A Mac follows `macVersion` (`src/main/updater/mes-update-feed.ts`).
+  - Clients from before `macVersion` pin `latest.json`'s folder, so it also gets a copy of the macOS build's `latest-mac.yml`. Its urls are absolute and name the macOS build's folder.
+- The release side and the notarization side both write `latest.json` and `<version>/integrity.json` with conditional writes (`If-Match`), so neither drops the other's part.
+- Pruning keeps every version these manifests name.
 
 Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WRITE_KEY`, which Mes release builds never get, so Settings hides Privacy & Telemetry (`mesTelemetryAvailable`).
 
