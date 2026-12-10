@@ -25398,6 +25398,10 @@
       "cancel": "キャンセル",
       "save": "保存",
       "unsupportedHost": "この設定を変更するには、{{host}} の Orca を更新してください。"
+    },
+    "automaticSwitch": {
+      "saveFailed": "アカウント自動切り替えを保存できませんでした",
+      "title": "アカウントを自動で切り替える"
     }
   },
   "osDocumentOpen": {

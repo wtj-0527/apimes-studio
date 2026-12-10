@@ -25596,6 +25596,10 @@
       "cancel": "取消",
       "save": "儲存",
       "unsupportedHost": "請更新 {{host}} 上的 Orca，才能在那裡變更此設定。"
+    },
+    "automaticSwitch": {
+      "saveFailed": "無法儲存自動切換帳戶設定",
+      "title": "自動切換帳戶"
     }
   },
   "fileSearch": {

@@ -25961,6 +25961,10 @@
       "cancel": "İptal",
       "save": "Kaydet",
       "unsupportedHost": "Bu ayarı orada değiştirmek için {{host}} üzerindeki Orca'yı güncelleyin."
+    },
+    "automaticSwitch": {
+      "saveFailed": "Otomatik hesap değiştirme kaydedilemedi",
+      "title": "Hesapları otomatik değiştir"
     }
   },
   "fileSearch": {
