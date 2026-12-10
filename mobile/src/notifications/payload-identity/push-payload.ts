@@ -25,7 +25,7 @@ export function readAppPushPayload(data: unknown): AppPushPayload | null {
   if (!data || typeof data !== 'object') {
     return null
   }
-  const nested = (data as { apimes?: unknown }).apimes
+  const nested = 'apimes' in data ? data.apimes : undefined
   const record = (nested && typeof nested === 'object' ? nested : data) as Record<string, unknown>
   // Push and socket alerts use the same paired-host identity.
   const hostFingerprint = readString(record.hostFingerprint)
