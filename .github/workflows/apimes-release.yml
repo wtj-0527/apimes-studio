@@ -499,6 +499,9 @@ jobs:
     needs: [meta, macos]
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
     concurrency:
       group: apimes-release-macos-stage-${{ github.ref }}-${{ inputs.version || 'auto' }}
       cancel-in-progress: false
@@ -532,3 +535,12 @@ jobs:
             [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
           done
           config/scripts/release/apimes/publish-download-site.sh desktop-mac "$channel" "$VERSION" "${SHA:0:12}" dist
+
+      # The finisher then re-dispatches itself every 10 minutes while Apple is still working
+      # (apimes-mac-notarize.yml); its cron alone is not reliable.
+      - name: Start checking Apple's notarization
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run apimes-mac-notarize.yml --ref "$DEFAULT_BRANCH"

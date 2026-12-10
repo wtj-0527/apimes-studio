@@ -79,7 +79,7 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
 - `apimes-release.yml` publishes Windows and Linux as soon as they are built (`publish-download-site.sh desktop`).
 - The macos job signs with `APIMES_STUDIO_MAC_NOTARIZE_ASYNC=1` (`config/apimes-builder.config.cjs` turns electron-builder's notarize step off). It then submits both dmgs with `notarytool --no-wait`. Notarizing a dmg covers the same app inside the update zip. Nothing is stapled: Gatekeeper fetches the ticket online on first launch.
 - The `macos-stage` job uploads the build to its version folder without listing it, and records the submissions in `desktop/<channel>/mac-pending.json`. An unsigned build is listed at once.
-- `apimes-mac-notarize.yml` runs every 15 minutes and asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
+- `apimes-mac-notarize.yml` asks Apple. `macos-stage` starts it; while Apple is still working, each run waits 10 minutes and dispatches the next (`hop` input, at most 72 hops, about 12 hours). Its 15-minute cron is only a backup: GitHub skips scheduled runs at will (none fired 12-10 08:01Z–16:00Z). It asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
   - Accepted → it promotes the build into `desktop/<channel>/latest-mac.json` and `latest.json`, and attaches the dmgs to the GitHub release built from the same commit.
   - Refused → that run fails with Apple's log and the build stays unlisted.
   - Either way, each run re-merges the listed macOS build into `latest.json`.
@@ -97,7 +97,7 @@ Left for later:
 
 - The plugin catalog, kill list and stats on `orca.dev/plugins`.
 - Bundled skill guides that mention Orca's hosting.
-- The inherited `.github/workflows`.
+- The inherited `.github/workflows` that still run as checks. The Orca-only release, publish, docs, badge, runner and review workflows were deleted (12-10); after an upstream sync, keep them deleted (`git rm` on a modify/delete conflict).
 
 ## Links to Orca's sites (`src/shared/branding/mes-links.ts`)
 
