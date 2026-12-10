@@ -118,7 +118,8 @@ jobs:
 
   windows:
     if: github.event_name != 'pull_request'
-    runs-on: windows-latest
+    # windows-latest (VS 18) overflows MAX_PATH building windows-process-tree under the longer apimes-studio checkout path.
+    runs-on: windows-2022
     timeout-minutes: 180
     env:
       APIMES_STUDIO_COMPUTER_E2E: '1'
