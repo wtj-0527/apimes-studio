@@ -1,6 +1,7 @@
 import { Smartphone, Trash2 } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PairedMobileDevice } from './paired-mobile-devices'
+import { formatPairedAt } from './paired-device-time'
 
 type HeroPairedProps = {
   devices: readonly PairedMobileDevice[]
@@ -47,7 +48,7 @@ export function HeroPaired({
                 <div className="mp-paired-name">{device.name}</div>
                 <div className="mp-paired-meta">
                   {t('auto.components.mobile.MobileHero.94829abdb1', 'Paired')}{' '}
-                  {new Date(device.pairedAt).toLocaleDateString(intlLocale)}
+                  {formatPairedAt(device.pairedAt, intlLocale)}
                 </div>
               </div>
               <button
