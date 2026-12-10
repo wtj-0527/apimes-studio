@@ -80,11 +80,11 @@ export function MobileRelayMintFailureNotice({
     failure.code === 'relay_daily_limit'
       ? t(
           'mes.relayPlan.dailyLimitBody',
-          'It resets tomorrow. LAN pairing over Tailscale or the same Wi‑Fi still works.'
+          'It resets tomorrow. LAN pairing on the same Wi‑Fi still works.'
         )
       : t(
           'mes.relayPlan.requiredBody',
-          'Subscribe to reach this computer from your phone anywhere, or use LAN to pair over Tailscale or the same Wi‑Fi for free.'
+          'Subscribe to reach this computer from your phone anywhere, or use LAN to pair on the same Wi‑Fi for free.'
         )
   const body = visibleBusy
     ? t(

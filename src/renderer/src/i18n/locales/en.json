@@ -33130,11 +33130,11 @@
     },
     "relayPlan": {
       "requiredTitle": "Pairing a phone over the relay needs a Studio subscription.",
-      "requiredBody": "Subscribe to reach this computer from your phone anywhere, or use LAN to pair over Tailscale or the same Wi‑Fi for free.",
+      "requiredBody": "Subscribe to reach this computer from your phone anywhere, or use LAN to pair on the same Wi‑Fi for free.",
       "subscribe": "Subscribe",
       "recheck": "I’ve subscribed — check again",
       "dailyLimitTitle": "Today’s relay traffic is used up.",
-      "dailyLimitBody": "It resets tomorrow. LAN pairing over Tailscale or the same Wi‑Fi still works."
+      "dailyLimitBody": "It resets tomorrow. LAN pairing on the same Wi‑Fi still works."
     },
     "feedback": {
       "accountNote": "Sent as an APIMes support ticket of the account you signed in with; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens.",
