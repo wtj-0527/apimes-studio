@@ -11,6 +11,7 @@ import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-local
 import { DEFAULT_UI_LOCALE } from './ui-locale'
 import { MES_BRAND_POST_PROCESSOR } from '../branding/mes-brand'
 import { MES_COPY_OVERRIDE_POST_PROCESSOR } from '../branding/mes-copy-overrides'
+import { installMesLocaleFill } from '../branding/mes-locale-fill'
 import type { PluginLanguagePackRegistration } from '../plugins/artifacts/plugin-language-pack-artifact'
 import { replacePluginLanguagePackResources } from '../plugins/plugin-language-pack-i18n-resources'
 
@@ -71,6 +72,13 @@ export function createOrcaI18n(options: {
     interpolation: { escapeValue: false },
     postProcess: [MES_COPY_OVERRIDE_POST_PROCESSOR.name, MES_BRAND_POST_PROCESSOR.name],
     ...options.initOptions
+  })
+
+  // Mes fork layer: Chinese copy for keys upstream has not translated yet, loaded with the catalog.
+  installMesLocaleFill(i18n, {
+    zh: () => import('../branding/mes-locale-fill/zh.json').then((module) => module.default),
+    'zh-Hant': () =>
+      import('../branding/mes-locale-fill/zh-Hant.json').then((module) => module.default)
   })
 
   return {
