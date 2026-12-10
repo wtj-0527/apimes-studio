@@ -8,6 +8,24 @@ import {
   type DiagnosticFetchTimeout
 } from './diagnostic-fetch-timeout'
 import { formatEndpoint, testHostReachability, unreachableHostDetail } from './host-reachability'
+import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
+import { mesCloud } from '../../../src/shared/branding/mes-cloud'
+
+/** The APIMes relay's health route (cloud/apps/relay, GET /health). */
+const MES_RELAY_HEALTH_URL = `${mesCloud().relayDirectorUrl ?? 'https://relay.apimes.com'}/health`
+
+/** Whether the APIMes relay answers, within five seconds. */
+async function relayAnswers(): Promise<boolean> {
+  const check = startDiagnosticFetchTimeout(5000)
+  try {
+    const resp = await fetch(MES_RELAY_HEALTH_URL, { signal: check.signal })
+    return resp.ok
+  } catch {
+    return false
+  } finally {
+    check.dispose()
+  }
+}
 import type { CheckResult, DiagnosticStatus } from './troubleshoot-view'
 
 export function useTroubleshootDiagnostics() {
@@ -103,9 +121,13 @@ export function useTroubleshootDiagnostics() {
     const internetCheck = startDiagnosticFetchTimeout(5000)
     activeInternetCheckRef.current = internetCheck
     try {
-      const resp = await fetch('https://dns.google/resolve?name=example.com&type=A', {
-        signal: internetCheck.signal
-      })
+      // Mes: dns.google is blocked in mainland China; the APIMes relay is what the app needs anyway.
+      const resp = await fetch(
+        isMesForkActive()
+          ? MES_RELAY_HEALTH_URL
+          : 'https://dns.google/resolve?name=example.com&type=A',
+        { signal: internetCheck.signal }
+      )
       if (!isCurrentRun()) {
         return
       }
@@ -153,17 +175,23 @@ export function useTroubleshootDiagnostics() {
           return
         }
         const reachable = await testHostReachability(host.endpoint)
+        // Mes: a relay-paired host away from its network is reached through the APIMes relay; the
+        // direct address not answering is expected then, not a fault.
+        const viaRelay =
+          !reachable && isMesForkActive() && host.relay !== undefined && (await relayAnswers())
         if (!isCurrentRun()) {
           return
         }
         results.push({
           label: host.name,
-          status: reachable ? 'pass' : 'fail',
+          status: reachable || viaRelay ? 'pass' : 'fail',
           detail: reachable
             ? t('diagnostics.useTroubleshootDiagnostics.reachable', 'Reachable at {{endpoint}}', {
                 endpoint: formatEndpoint(host.endpoint)
               })
-            : unreachableHostDetail(host.endpoint)
+            : viaRelay
+              ? t('mes.troubleshoot.viaRelay', 'Connects through the APIMes relay')
+              : unreachableHostDetail(host.endpoint)
         })
         setChecks([...results])
       }

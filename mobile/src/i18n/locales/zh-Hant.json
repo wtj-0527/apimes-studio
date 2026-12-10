@@ -8512,7 +8512,8 @@
       "limitDaily": "今天的 Relay 流量可能已用完，明天自動恢復；期間區域網路配對照常可用。",
       "limitPhones": "經 Relay 配對的手機太多：在電腦「設定 → 行動端」撤銷不再使用的手機。",
       "sameNetwork": "直連需要手機和電腦在同一網路；不在同一網路時，手機會透過 APIMes 中繼連線。",
-      "vpnRouting": "VPN 可能會把區域網路流量轉送到遠端伺服器。"
+      "vpnRouting": "VPN 可能會把區域網路流量轉送到遠端伺服器。",
+      "viaRelay": "透過 APIMes 中繼連線"
     },
     "announcements": {
       "hide": "隱藏",

@@ -8925,7 +8925,8 @@
       "limitDaily": "今天的 Relay 流量可能已用完，明天自动恢复；期间局域网配对照常可用。",
       "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。",
       "sameNetwork": "直连需要手机和电脑在同一网络；不在同一网络时，手机会通过 APIMes 中继连接。",
-      "vpnRouting": "VPN 可能会把局域网流量转发到远程服务器。"
+      "vpnRouting": "VPN 可能会把局域网流量转发到远程服务器。",
+      "viaRelay": "通过 APIMes 中继连接"
     },
     "announcements": {
       "hide": "隐藏",
