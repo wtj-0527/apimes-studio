@@ -20,6 +20,11 @@ on:
         description: 'Optional TestFlight external tester changelog'
         required: false
         type: string
+      distribute_external:
+        description: 'Also send this build to the external "APIMes Testers" group (needs Beta App Review). Leave off until internal testing passes.'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -154,9 +159,12 @@ jobs:
           path: mobile/build/*.ipa
           if-no-files-found: ignore
 
+  # Internal testers ("APIMes 内部测试", access to all builds) get every upload without this job.
+  # External testers only when asked for explicitly, after internal testing passed.
   ios-distribute:
     name: Distribute to external TestFlight testers
     needs: ios-build
+    if: github.event_name == 'workflow_dispatch' && inputs.distribute_external
     runs-on: ubuntu-latest
     # Fastlane's processing wait fails after 20m; this outer bound leaves setup
     # margin without allowing App Store Connect polling to hang for hours.

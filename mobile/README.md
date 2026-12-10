@@ -248,8 +248,9 @@ is private, so the app never asks GitHub.
 
 iOS ships as `com.apimes.studio` through App Store Connect. `.github/workflows/mobile-ios-release.yml`
 runs on GitHub's `xcode-27` image: it resolves the next build number, prebuilds, archives with the
-distribution certificate and uploads to TestFlight, then distributes the build to the
-`APIMes Testers` external group (create it in App Store Connect first). Secrets: `ASC_KEY_ID`,
+distribution certificate and uploads to TestFlight. The internal group `APIMes 内部测试` sees every
+upload; the build goes to the `APIMes Testers` external group only when the run sets
+`distribute_external` (after internal testing). The full process is in `docs/mes/RELEASING.md`. Secrets: `ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (base64 App Store Connect API key, App Manager role),
 `IOS_DIST_CERT_P12` (base64 Apple Distribution certificate), `IOS_DIST_CERT_PASSWORD` and `APPLE_TEAM_ID`.
 
