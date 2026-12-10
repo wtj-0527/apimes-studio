@@ -8949,7 +8949,6 @@
     },
     "accounts": {
       "apimesSignedIn": "已登录 APIMes",
-      "apimesRouted": "Claude Code 和 Codex 通过 APIMes 运行，使用你的 Token Plan 额度或余额。",
       "apimesSignedOut": "这台电脑未登录 APIMes",
       "apimesSignIn": "在电脑上 APIMes Studio 的“设置 › 账户”中登录后，智能体会使用你的 Token Plan。",
       "apimesDefault": "通过 APIMes 运行",

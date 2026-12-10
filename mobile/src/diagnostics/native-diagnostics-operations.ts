@@ -1,3 +1,4 @@
+import { mobileAppName } from '../../../src/shared/branding/mes-brand'
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
 import type { HostProfile } from '../host-catalog/host-profile'
@@ -58,7 +59,7 @@ export function createNativeDiagnosticsOperations(
       const appEntries = await readHydratedConnectionLog(connectionLogStore, NATIVE_APP_LOG_ID)
       if (!host) {
         return {
-          report: `Orca Mobile connection diagnostics\nApp: Orca Mobile ${appVersion} · ${platform}\nNo paired hosts.\n\n${formatConnectionLogHistory(appEntries)}`,
+          report: `${mobileAppName()} connection diagnostics\nApp: ${mobileAppName()} ${appVersion} · ${platform}\nNo paired hosts.\n\n${formatConnectionLogHistory(appEntries)}`,
           appVersion,
           platform,
           incidentId: null

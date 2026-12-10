@@ -1,3 +1,4 @@
+import { mobileAppName } from '../../../src/shared/branding/mes-brand'
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 
@@ -20,5 +21,5 @@ export function resolveMobileDeviceLabel(): string {
       ? 'iPad'
       : 'iPhone'
   }
-  return 'Orca Mobile'
+  return `${mobileAppName()} Mobile`
 }
