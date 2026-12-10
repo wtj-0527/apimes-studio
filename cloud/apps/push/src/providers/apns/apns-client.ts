@@ -29,13 +29,13 @@ function readReason(body: string): string {
 }
 
 export function apnsBody(delivery: PushDelivery): string {
-  // No orca data: an app that predates badges has nothing to present in the foreground.
-  if (delivery.orca.kind === 'badge') {
+  // No apimes data: an app that predates badges has nothing to present in the foreground.
+  if (delivery.apimes.kind === 'badge') {
     return JSON.stringify({ aps: { badge: delivery.badge ?? 0 } })
   }
   return JSON.stringify({
     aps:
-      delivery.orca.kind === 'dismiss'
+      delivery.apimes.kind === 'dismiss'
         ? { 'content-available': 1 }
         : {
             alert: { title: delivery.title, body: delivery.body },
@@ -43,7 +43,7 @@ export function apnsBody(delivery: PushDelivery): string {
             ...(delivery.sound === false ? {} : { sound: 'default' }),
             'thread-id': delivery.hostFingerprint
           },
-    orca: delivery.orca
+    apimes: delivery.apimes
   })
 }
 
@@ -70,11 +70,11 @@ export class ApnsClient {
         headers: {
           authorization: `bearer ${this.authentication.value()}`,
           'apns-topic': this.options.topic,
-          'apns-push-type': delivery.orca.kind === 'dismiss' ? 'background' : 'alert',
-          'apns-priority': delivery.orca.kind === 'dismiss' ? '5' : '10',
+          'apns-push-type': delivery.apimes.kind === 'dismiss' ? 'background' : 'alert',
+          'apns-priority': delivery.apimes.kind === 'dismiss' ? '5' : '10',
           // Never stored: APNs keeps one push per app for an offline phone, and a badge must not displace an alert.
-          'apns-expiration': delivery.orca.kind === 'badge' ? '0' : String(expiration),
-          ...(delivery.orca.kind === 'alert' || delivery.orca.kind === undefined
+          'apns-expiration': delivery.apimes.kind === 'badge' ? '0' : String(expiration),
+          ...(delivery.apimes.kind === 'alert' || delivery.apimes.kind === undefined
             ? { 'apns-collapse-id': delivery.collapseId }
             : {})
         },

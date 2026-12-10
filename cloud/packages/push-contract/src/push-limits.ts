@@ -23,7 +23,7 @@ export const PUSH_LIMITS = {
 
 export const PUSH_DEFAULTS = {
   apnsTopic: 'com.apimes.studio',
-  androidChannelId: 'orca-desktop'
+  androidChannelId: 'apimes-desktop'
 } as const
 
 export const PUSH_HOST_FINGERPRINT_LENGTH = 16

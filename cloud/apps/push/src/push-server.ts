@@ -138,7 +138,7 @@ export function createPushServer(
     observability.record('request_error')
     console.warn(
       JSON.stringify({
-        event: 'orca_push_request_failed',
+        event: 'apimes_push_request_failed',
         error: error instanceof Error ? error.name : 'unknown'
       })
     )

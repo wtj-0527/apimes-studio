@@ -17,6 +17,7 @@ import {
   type PushGatewayResult
 } from './push-gateway-response'
 import { PushGatewaySession } from './push-gateway-session'
+import { brandPushNotification } from '../../mes/mes-push-brand'
 
 const RegisterResponseSchema = lazyZodSchema(() =>
   z.object({ registrationId: z.string().min(1).max(512) })
@@ -131,7 +132,7 @@ export class PushGatewayClient {
       body: {
         v: 1,
         registrationIds: [...input.registrationIds],
-        notification: input.notification
+        notification: brandPushNotification(input.notification)
       }
     })
     const parsed = await readPushGatewayJson(response, SendResponseSchema)

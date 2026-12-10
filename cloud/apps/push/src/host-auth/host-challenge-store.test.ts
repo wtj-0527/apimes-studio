@@ -9,7 +9,7 @@ import { PushHostChallengeStore } from './host-challenge-store.js'
 import { openInMemoryPushDatabase } from '../database/push-database.js'
 import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database/cloud-database'
 
-const GATEWAY_ORIGIN = 'https://push.onorca.dev'
+const GATEWAY_ORIGIN = 'https://push.apimes.com'
 
 describe('push host challenge store', () => {
   let database: PushDatabase
