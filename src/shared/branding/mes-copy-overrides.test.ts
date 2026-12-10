@@ -14,18 +14,34 @@ afterEach(() => setMesUpstreamTestMode(true))
 
 const LOCALES_DIR = join(__dirname, '../../renderer/src/i18n/locales')
 
-function lookup(catalog: unknown, key: string): unknown {
-  return key
-    .split('.')
-    .reduce<unknown>(
-      (node, part) => (node && typeof node === 'object' ? Reflect.get(node, part) : undefined),
-      catalog
-    )
+type Catalog = { readonly [key: string]: string | Catalog }
+
+function isCatalog(value: unknown): value is Catalog {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readCatalog(locale: string): Catalog {
+  const value: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, `${locale}.json`), 'utf8'))
+  if (!isCatalog(value)) {
+    throw new Error(`${locale}.json is not a catalog`)
+  }
+  return value
+}
+
+function lookup(catalog: Catalog, key: string): string | Catalog | undefined {
+  let node: string | Catalog | undefined = catalog
+  for (const part of key.split('.')) {
+    if (node === undefined || typeof node === 'string') {
+      return undefined
+    }
+    node = node[part]
+  }
+  return node
 }
 
 describe('mes copy overrides', () => {
   it('override keys upstream still ships, so an upstream rename cannot silently bring Tailscale back', () => {
-    const zh = JSON.parse(readFileSync(join(LOCALES_DIR, 'zh.json'), 'utf8'))
+    const zh = readCatalog('zh')
     for (const key of Object.keys(MES_COPY_OVERRIDES)) {
       expect(typeof lookup(zh, key), key).toBe('string')
     }
@@ -42,7 +58,7 @@ describe('mes copy overrides', () => {
 
   it('leaves no Tailscale suggestion in the fork’s own relay plan copy', () => {
     for (const locale of ['en', 'zh']) {
-      const catalog = JSON.parse(readFileSync(join(LOCALES_DIR, `${locale}.json`), 'utf8'))
+      const catalog = readCatalog(locale)
       expect(JSON.stringify(lookup(catalog, 'mes.relayPlan'))).not.toMatch(/tailscale/i)
     }
   })
