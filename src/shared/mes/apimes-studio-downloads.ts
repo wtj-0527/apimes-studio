@@ -15,13 +15,16 @@ export const APIMES_STUDIO_DOWNLOAD_ORIGIN = 'https://download.apimes.com'
 
 /** The APIMes home page, whose download section links every installer. */
 const APIMES_HOME_ORIGINS = new Set(['https://www.apimes.com', 'https://apimes.com'])
-const APIMES_HOME_DOWNLOAD_HASHES = new Set(['#download', '#mobile'])
+const APIMES_HOME_DOWNLOAD_HASHES = new Set(['#download', '#mobile', '#android-install'])
 
 /** The home page's download section: desktop installers for every system and the Android APK. */
 export const APIMES_STUDIO_DOWNLOAD_PAGE_URL = 'https://www.apimes.com/#download'
 
 /** The home page scrolled to the phone app. iOS points here too until the App Store listing exists. */
 export const APIMES_STUDIO_MOBILE_DOWNLOAD_URL = 'https://www.apimes.com/#mobile'
+
+/** The home page's Android install steps (allowing unknown apps, later updates in the app). */
+export const APIMES_STUDIO_ANDROID_INSTALL_GUIDE_URL = 'https://www.apimes.com/#android-install'
 
 /** Manifest of the newest Android APK. */
 export const APIMES_STUDIO_ANDROID_LATEST_URL = `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/android/latest.json`
