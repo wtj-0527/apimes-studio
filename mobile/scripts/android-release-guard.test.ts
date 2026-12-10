@@ -1,16 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { androidReleaseProblems, compareSemver } from './android-release-guard.mjs'
+import { androidReleaseProblems, compareSemver, versionCodeBase } from './android-release-guard.mjs'
 
-const published = { version: '0.0.75', versionCode: 39 }
+const published = { version: '0.0.75', versionCode: 7500 }
 const base = {
   version: '0.0.76',
-  versionCode: 40,
+  versionCode: 7600,
   published,
   tagCommit: null,
   commit: 'c'.repeat(40)
 }
 
+describe('versionCodeBase', () => {
+  it('derives the versionCode from the marketing version', () => {
+    expect(versionCodeBase('0.0.82')).toBe(8200)
+    expect(versionCodeBase('1.2.3')).toBe(1020300)
+    expect(versionCodeBase('2099.99.99')).toBeLessThanOrEqual(2100000000)
+  })
+})
+
 describe('androidReleaseProblems', () => {
+  it('rejects a versionCode that does not follow the version', () => {
+    expect(androidReleaseProblems({ ...base, versionCode: 45 }).join('\n')).toMatch(
+      /versionCode 45 does not match version 0\.0\.76; it must be 7600/
+    )
+    expect(androidReleaseProblems({ ...base, versionCode: 7699 })).toEqual([])
+    expect(androidReleaseProblems({ ...base, versionCode: 7700 }).join('\n')).toMatch(
+      /does not match/
+    )
+  })
+
   it('accepts a bumped version and versionCode', () => {
     expect(androidReleaseProblems(base)).toEqual([])
     expect(androidReleaseProblems({ ...base, published: null })).toEqual([])
@@ -20,7 +38,7 @@ describe('androidReleaseProblems', () => {
     const problems = androidReleaseProblems({
       ...base,
       version: '0.0.75',
-      versionCode: 39,
+      versionCode: 7500,
       tagCommit: 'a'.repeat(40)
     })
     expect(problems.join('\n')).toMatch(/android-v0\.0\.75 is already released/)
@@ -32,24 +50,30 @@ describe('androidReleaseProblems', () => {
       androidReleaseProblems({
         ...base,
         version: '0.0.75',
-        versionCode: 39,
+        versionCode: 7500,
         tagCommit: base.commit
       })
     ).toEqual([])
   })
 
   it('rejects a version bump without a versionCode bump', () => {
-    expect(androidReleaseProblems({ ...base, versionCode: 39 }).join('\n')).toMatch(
-      /versionCode 39 must be higher than the published 39/
-    )
+    expect(
+      androidReleaseProblems({
+        ...base,
+        version: '0.0.75',
+        versionCode: 7500,
+        tagCommit: null,
+        published: { version: '0.0.74', versionCode: 7500 }
+      }).join('\n')
+    ).toMatch(/versionCode 7500 must be higher than the published 7500/)
   })
 
   it('rejects going backwards and a published version without a tag', () => {
     expect(
-      androidReleaseProblems({ ...base, version: '0.0.74', versionCode: 41 }).join('\n')
+      androidReleaseProblems({ ...base, version: '0.0.74', versionCode: 7601 }).join('\n')
     ).toMatch(/lower than the published 0\.0\.75/)
     expect(
-      androidReleaseProblems({ ...base, version: '0.0.75', versionCode: 41 }).join('\n')
+      androidReleaseProblems({ ...base, version: '0.0.75', versionCode: 7601 }).join('\n')
     ).toMatch(/0\.0\.75 is already published/)
   })
 

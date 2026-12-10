@@ -1,0 +1,70 @@
+name: Mobile Version Bump
+
+# One button for the next phone app version: bumps expo.version and the derived
+# expo.android.versionCode in mobile/app.json and opens the PR. Merge it, then run
+# Mobile Android Release / Mobile iOS Release from main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Which part of x.y.z to raise'
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: 'Optional exact version instead, e.g. 0.1.0 (must be higher than the current one)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: mobile-version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.repository == 'wtj-0527/apimes-studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Bump mobile/app.json
+        id: bump
+        env:
+          BUMP: ${{ github.event.inputs.bump }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: node mobile/scripts/bump-mobile-version.mjs "$BUMP" "$VERSION"
+
+      - name: Open the version PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          VERSION_CODE: ${{ steps.bump.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          branch="chore/mobile-${VERSION}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -am "chore(mobile): bump to ${VERSION} (versionCode ${VERSION_CODE})"
+          git push origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "chore(mobile): 版本升到 ${VERSION} / versionCode ${VERSION_CODE} PR" \
+            --body "由 Mobile Version Bump 生成：\`mobile/app.json\` 的 \`expo.version\` → ${VERSION}，\`expo.android.versionCode\` → ${VERSION_CODE}（按 主×1000000 + 次×10000 + 修订×100 推算）。合并后从 main 运行 Mobile Android Release / Mobile iOS Release，release_version 留空。"
