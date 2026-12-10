@@ -123,10 +123,10 @@ export async function main(root = process.cwd(), argv = process.argv.slice(2)) {
       )
       result.stale = []
     }
-    for (const [kind, keys] of [
-      ['untranslated (add to the fill catalog)', result.missing],
-      ['no longer in English (run with --fix)', result.stale],
-      ['placeholders differ from English', result.drift]
+    for (const { kind, keys } of [
+      { kind: 'untranslated (add to the fill catalog)', keys: result.missing },
+      { kind: 'no longer in English (run with --fix)', keys: result.stale },
+      { kind: 'placeholders differ from English', keys: result.drift }
     ]) {
       if (keys.length > 0) {
         failed = true
