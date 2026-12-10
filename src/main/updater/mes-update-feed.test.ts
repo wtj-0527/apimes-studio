@@ -85,6 +85,37 @@ describe('APIMes Studio update feed', () => {
     expect(later.mock.calls.map(([url]) => url)).toEqual([`${FEED}/nightly/latest.json`])
   })
 
+  it('follows the macOS build on a Mac, which Apple notarizes after the others', async () => {
+    const fetchImpl = manifest({
+      version: '0.0.2-nightly.80',
+      macVersion: '0.0.2-nightly.78',
+      macSigned: true
+    })
+    await expect(
+      resolveMesReleaseFeed('0.0.2-nightly.77', FEED, fetchImpl, 'darwin')
+    ).resolves.toEqual({
+      state: 'newer',
+      version: '0.0.2-nightly.78',
+      url: `${FEED}/nightly/0.0.2-nightly.78`,
+      macSigned: true
+    })
+    await expect(
+      resolveMesReleaseFeed('0.0.2-nightly.78', FEED, fetchImpl, 'darwin')
+    ).resolves.toEqual({ state: 'current' })
+    await expect(
+      resolveMesReleaseFeed('0.0.2-nightly.78', FEED, fetchImpl, 'linux')
+    ).resolves.toMatchObject({ state: 'newer', version: '0.0.2-nightly.80' })
+    // Manifests from before macVersion name one version for every system.
+    await expect(
+      resolveMesReleaseFeed(
+        '0.0.2-nightly.79',
+        FEED,
+        manifest({ version: '0.0.2-nightly.80' }),
+        'darwin'
+      )
+    ).resolves.toMatchObject({ state: 'newer', version: '0.0.2-nightly.80' })
+  })
+
   it('fails the check on an unreadable manifest instead of claiming up to date', async () => {
     await expect(resolveMesReleaseFeed('0.2.0', FEED, manifest({}, 404))).rejects.toThrow(
       'HTTP 404'

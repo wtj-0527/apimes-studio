@@ -7,6 +7,9 @@ name: APIMes Studio Release
 # - push to main: rebuilds the rolling "apimes-nightly" prerelease.
 # - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
 # Both also go to https://download.apimes.com (desktop/nightly or desktop/stable), the public channel.
+# Windows and Linux publish as soon as they are built. Apple's notarization can take hours, so the
+# macOS build is only submitted here and staged on the download site; apimes-mac-notarize.yml lists
+# it once Apple accepts (docs/mes/FORK.md, "Desktop releases").
 
 on:
   push:
@@ -23,10 +26,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: apimes-release-${{ github.ref }}-${{ inputs.version || 'auto' }}
-  # A newer main push supersedes an unfinished nightly; versioned builds always finish.
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+# No workflow-wide concurrency: a newer main push supersedes an unfinished nightly's Windows, Linux
+# and publish jobs (each has its own group below), but never a macOS build that is signing or
+# uploading to Apple. Versioned builds always finish.
 
 env:
   APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
@@ -82,6 +84,9 @@ jobs:
 
   linux:
     needs: meta
+    concurrency:
+      group: apimes-release-linux-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 90
     steps:
@@ -155,6 +160,9 @@ jobs:
 
   windows:
     needs: meta
+    concurrency:
+      group: apimes-release-windows-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
@@ -235,6 +243,10 @@ jobs:
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: macos-15
     timeout-minutes: 120
+    # One build at a time; a newer push waits rather than cancelling one Apple already has.
+    concurrency:
+      group: apimes-release-macos-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      cancel-in-progress: false
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
     env:
@@ -317,14 +329,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SIGNED" = true ]; then
-            # Upstream's release path: Developer ID signing, hardened runtime and notarization
-            # (config/electron-builder.config.cjs, isMacRelease). electron-builder's notarytool
-            # step reads the API key from APPLE_API_KEY (a .p8 path), APPLE_API_KEY_ID, APPLE_API_ISSUER.
-            export APIMES_STUDIO_MAC_RELEASE=1
-            APPLE_API_KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-            printf '%s' "$ASC_API_KEY_P8" | base64 --decode >"$APPLE_API_KEY"
-            chmod 600 "$APPLE_API_KEY"
-            export APPLE_API_KEY APPLE_API_KEY_ID="$ASC_KEY_ID" APPLE_API_ISSUER="$ASC_ISSUER_ID"
+            # Upstream's release path: Developer ID signing and hardened runtime
+            # (config/electron-builder.config.cjs, isMacRelease). Notarization is the next step's.
+            export APIMES_STUDIO_MAC_RELEASE=1 APIMES_STUDIO_MAC_NOTARIZE_ASYNC=1
           else
             # No Developer ID: electron-builder ad-hoc signs, which Apple Silicon requires to launch.
             unset CSC_LINK CSC_KEY_PASSWORD
@@ -336,15 +343,45 @@ jobs:
           mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
           ls -l dist/apimes-studio-*-macos-* dist/updater
 
-      - name: Verify signed and stapled apps
+      - name: Verify signed apps
         if: steps.signing.outputs.signed == 'true'
         run: |
           set -euo pipefail
           for app in "dist/mac/APIMes Studio.app" "dist/mac-arm64/APIMes Studio.app"; do
             codesign --verify --deep --strict "$app"
-            xcrun stapler validate "$app"
-            spctl --assess --type execute --verbose "$app"
+            codesign -dv "$app" 2>&1 | grep -F 'flags=0x10000(runtime)'
           done
+
+      # Apple notarizes everything inside a dmg, so its ticket also covers the same app in the update
+      # zip. Nothing is stapled: Gatekeeper fetches the ticket online on first launch. The scheduled
+      # apimes-mac-notarize.yml waits for Apple and then lists the build (notary-status.mjs).
+      - name: Submit dmgs for notarization
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$ASC_API_KEY_P8" | base64 --decode >"$key"
+          chmod 600 "$key"
+          submissions=()
+          for dmg in dist/apimes-studio-*-macos-*.dmg; do
+            for attempt in 1 2 3 4; do
+              if out="$(xcrun notarytool submit "$dmg" --key "$key" --key-id "$ASC_KEY_ID" \
+                --issuer "$ASC_ISSUER_ID" --no-wait --output-format json)"; then
+                break
+              fi
+              [ "$attempt" -lt 4 ] || { echo "::error::notarytool could not upload $dmg"; exit 1; }
+              sleep $((attempt * 30))
+            done
+            echo "$out"
+            submissions+=("$(jq -c --arg name "$(basename "$dmg")" '{id, name: $name}' <<<"$out")")
+          done
+          rm -f "$key"
+          printf '%s\n' "${submissions[@]}" | jq -s . >dist/notary.json
+          cat dist/notary.json
 
       - uses: actions/upload-artifact@v7
         with:
@@ -353,19 +390,23 @@ jobs:
             dist/apimes-studio-*-macos-*.dmg
             dist/updater/
             dist/integrity/
+            dist/notary.json
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
 
+  # Windows and Linux. macOS joins later through macos-stage and apimes-mac-notarize.yml.
   publish:
-    needs: [meta, linux, windows, macos]
+    needs: [meta, linux, windows]
     # A skipped (Linux-only nightly) system is fine; a failed or cancelled one is not.
     if: >-
       !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
-      contains(fromJSON('["success","skipped"]'), needs.windows.result) &&
-      contains(fromJSON('["success","skipped"]'), needs.macos.result)
+      contains(fromJSON('["success","skipped"]'), needs.windows.result)
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 15
+    concurrency:
+      group: apimes-release-publish-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     steps:
@@ -377,7 +418,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: apimes-studio-*
+          pattern: apimes-studio-{linux,windows}
           path: dist
           merge-multiple: true
 
@@ -388,16 +429,17 @@ jobs:
           TAG: ${{ needs.meta.outputs.tag }}
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
-          MAC_SIGNED: ${{ needs.macos.outputs.signed }}
+          MAC_CERTS: ${{ secrets.MAC_CERTS }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ "$MAC_SIGNED" = true ]; then
+          # The macOS dmgs are attached once Apple notarizes them (apimes-mac-notarize.yml).
+          if [ -n "$MAC_CERTS" ]; then
             signing='These builds are signed for macOS (Developer ID, notarized); Windows and Linux are not:'
-            mac_note='- macOS: open the dmg and drag APIMes Studio to Applications.'
+            mac_note='- macOS: open the dmg and drag APIMes Studio to Applications. The dmgs are added here once Apple has notarized them.'
           else
             signing='These builds are not code-signed yet:'
-            mac_note='- macOS: after dragging APIMes Studio to Applications, run `xattr -cr "/Applications/APIMes Studio.app"` once, then open it.'
+            mac_note='- macOS: after dragging APIMes Studio to Applications, run `xattr -cr "/Applications/APIMes Studio.app"` once, then open it. The dmgs are on https://download.apimes.com.'
           fi
           cd dist
           sha256sum apimes-studio-* > SHA256SUMS.txt
@@ -440,7 +482,6 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
-          MAC_SIGNED: ${{ needs.macos.outputs.signed }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -450,3 +491,44 @@ jobs:
             [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
           done
           config/scripts/release/apimes/publish-download-site.sh desktop "$channel" "$VERSION" "${SHA:0:12}" dist
+
+  # Puts the macOS build on the download site without listing it, and records the notarization
+  # submissions it waits for in desktop/<channel>/mac-pending.json. An unsigned build is listed at
+  # once. Runs on Linux: publish-download-site.sh needs GNU tools.
+  macos-stage:
+    needs: [meta, macos]
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
+    timeout-minutes: 30
+    concurrency:
+      group: apimes-release-macos-stage-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            config/scripts/release/apimes
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: apimes-studio-macos
+          path: dist
+
+      - name: Stage on download.apimes.com
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          NIGHTLY: ${{ needs.meta.outputs.nightly }}
+          MAC_SIGNED: ${{ needs.macos.outputs.signed }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$NIGHTLY" = true ]; then channel=nightly; else channel=stable; fi
+          for f in dist/updater/nightly*.yml; do
+            [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
+          done
+          config/scripts/release/apimes/publish-download-site.sh desktop-mac "$channel" "$VERSION" "${SHA:0:12}" dist

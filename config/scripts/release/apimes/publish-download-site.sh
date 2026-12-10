@@ -5,22 +5,39 @@
 # APIMes home page reads latest.json and links the files (the bucket allows its origins via CORS).
 #
 # Usage:
-#   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir with apimes-studio-* files>
+#   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir>       Windows + Linux
+#   publish-download-site.sh desktop-mac <stable|nightly> <version> <commit> <dir>   macOS, staged
+#   publish-download-site.sh mac-pending <stable|nightly>     print the staged macOS build awaiting Apple
+#   publish-download-site.sh mac-promote <stable|nightly>     list the staged macOS build in latest.json
+#   publish-download-site.sh mac-fail <stable|nightly>        Apple refused the staged macOS build
+#   publish-download-site.sh reconcile <stable|nightly>       re-merge the macOS build into latest.json
 #   publish-download-site.sh android <version> <version code> <signer cert sha256> <apk>
 #   publish-download-site.sh prune <desktop/<channel>|android> <current version>   (DRY_RUN=1: list only)
 #
 # Environment: R2_ENDPOINT (https://<account>.r2.cloudflarestorage.com), R2_BUCKET, R2_ACCESS_KEY_ID,
-# R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE. desktop also reads
-# MAC_SIGNED=true when the macOS builds carry a Developer ID and notarization ticket, and optional
-# COUNTED_BASE (the APIMes link that counts a download, then redirects to PUBLIC_BASE).
-# Needs only bash, curl (7.75+ for --aws-sigv4), sha256sum and sort -V. After each publish the
-# channel keeps only its newest KEEP_VERSIONS versions (default 1), so the bucket stays well inside
-# R2's free 10 GB. Older versions keep only their few-KB integrity.json, so APIMes can still tell an
-# official copy of an old version from a modified one.
+# R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE and COUNTED_BASE
+# (the APIMes link that counts a download, then redirects to PUBLIC_BASE). desktop-mac reads
+# MAC_SIGNED=true for a Developer ID build, whose <dir>/notary.json lists its Apple notarization
+# submissions, and optional TAG (its GitHub release). Needs bash, curl (7.75+ for --aws-sigv4), jq,
+# sha256sum and sort -V.
 #
-# Versioned files are immutable and uploaded first; latest.json is replaced last, so a reader never
-# sees a manifest naming files that are not there yet. Every upload is read back through the public
-# domain and compared by size.
+# macOS builds wait for Apple's notarization, which can take hours, so they are published on their
+# own (docs/mes/FORK.md, "Desktop releases"): the release workflow stages them under their version
+# folder and records them in desktop/<channel>/mac-pending.json; apimes-mac-notarize.yml promotes
+# them once Apple accepts, into desktop/<channel>/latest-mac.json. latest.json is Windows and Linux
+# from the newest release plus the files of latest-mac.json (macVersion, macSigned). Both sides
+# write latest.json and integrity.json with conditional writes (If-Match), so neither loses the
+# other's part. Clients that predate macVersion pin latest.json's folder, so it also gets a copy of
+# the macOS build's latest-mac.yml.
+#
+# After each publish the channel keeps only its newest KEEP_VERSIONS versions (default 1) and the
+# versions the manifests above name, so the bucket stays well inside R2's free 10 GB. Older versions
+# keep only their few-KB integrity.json, so APIMes can still tell an official copy of an old version
+# from a modified one.
+#
+# Versioned files are uploaded first; latest.json is replaced last, so a reader never sees a
+# manifest naming files that are not there yet. Every upload is read back through the public domain
+# and compared by size.
 
 set -euo pipefail
 
@@ -32,6 +49,8 @@ PUBLIC_BASE="${PUBLIC_BASE:-https://download.apimes.com}"
 COUNTED_BASE="${COUNTED_BASE:-https://www.apimes.com/api/v1/studio-plan/download}"
 IMMUTABLE='public, max-age=31536000, immutable'
 REVALIDATE='no-cache'
+# Files whose name has this in them are the macOS build's (installers, update zips, block maps).
+MAC_MARK='-macos-'
 
 log() { printf '[download-site] %s\n' "$*" >&2; }
 
@@ -47,27 +66,22 @@ content_type() {
 
 file_bytes() { wc -c <"$1" | tr -d ' '; }
 
+check_channel() {
+  case "$1" in stable | nightly) ;; *) log "::error::channel must be stable or nightly"; return 1 ;; esac
+}
+
 # counted_manifest <latest*.yml> <key prefix> <out>: the manifest with each installer it lists
 # (`  - url: <file>`) named by its counted link. The block map electron-updater reads next to an
-# installer (<url>.blockmap) is redirected by the same link uncounted. Absolute urls stay as they are.
+# installer (<url>.blockmap) is redirected by the same link uncounted. Absolute urls stay as they are,
+# so a copy of the manifest in another version's folder still names this version's files.
 counted_manifest() {
   local base="$COUNTED_BASE/$2"
   sed -E "s#^([[:space:]]*-[[:space:]]+url:[[:space:]]+)([0-9A-Za-z][0-9A-Za-z._+-]*)[[:space:]]*\$#\1${base//#/\\#}/\2#" "$1" >"$3"
 }
 
-# put <local file> <key> <cache-control>
-put() {
-  local file="$1" key="$2" cache="$3" bytes public got
-  bytes="$(file_bytes "$file")"
-  log "upload $key ($bytes bytes)"
-  curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 \
-    --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
-    -H 'x-amz-content-sha256: UNSIGNED-PAYLOAD' \
-    -H "Content-Type: $(content_type "$key")" \
-    -H "Cache-Control: $cache" \
-    --upload-file "$file" \
-    "$R2_ENDPOINT/$R2_BUCKET/$key" >/dev/null
-  public="$PUBLIC_BASE/$key"
+# verify_public <key> <bytes>: the public domain serves what was uploaded.
+verify_public() {
+  local public="$PUBLIC_BASE/$1" got
   # HEAD with a cache-busting query: the edge must answer from the bucket, not a cached copy.
   got="$(curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 --head \
     "$public?v=$RANDOM$RANDOM" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: *//p' | tail -1)"
@@ -76,10 +90,98 @@ put() {
     got="$(curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 \
       --output /dev/null --write-out '%{size_download}' "$public?v=$RANDOM$RANDOM")"
   fi
-  if [ "$got" != "$bytes" ]; then
-    log "::error::$public serves $got bytes, uploaded $bytes"
+  if [ "$got" != "$2" ]; then
+    log "::error::$public serves $got bytes, uploaded $2"
     return 1
   fi
+}
+
+s3() {
+  curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
+    --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" "$@"
+}
+
+# put <local file> <key> <cache-control>
+put() {
+  local file="$1" key="$2" cache="$3" bytes
+  bytes="$(file_bytes "$file")"
+  log "upload $key ($bytes bytes)"
+  s3 --fail -H 'x-amz-content-sha256: UNSIGNED-PAYLOAD' \
+    -H "Content-Type: $(content_type "$key")" -H "Cache-Control: $cache" \
+    --upload-file "$file" "$R2_ENDPOINT/$R2_BUCKET/$key" >/dev/null
+  verify_public "$key" "$bytes"
+}
+
+# r2_get <key> <out>: reads a key from the bucket itself (no edge cache) and prints its ETag.
+# Returns 1 when the key does not exist.
+r2_get() {
+  local headers code
+  headers="$(mktemp)"
+  code="$(s3 --dump-header "$headers" --output "$2" --write-out '%{http_code}' "$R2_ENDPOINT/$R2_BUCKET/$1")"
+  case "$code" in
+    200) tr -d '\r' <"$headers" | sed -n 's/^[Ee][Tt][Aa][Gg]: *//p' | tail -1; rm -f "$headers" ;;
+    404) rm -f "$headers"; : >"$2"; return 1 ;;
+    *) rm -f "$headers"; log "::error::GET $1: HTTP $code"; return 2 ;;
+  esac
+}
+
+# put_if <local file> <key> <cache-control> <etag|"">: writes only if the key is still at <etag>
+# (or still missing for ""). Returns 3 when another writer got there first.
+put_if() {
+  local file="$1" key="$2" cache="$3" etag="$4" bytes code condition
+  bytes="$(file_bytes "$file")"
+  if [ -n "$etag" ]; then condition="If-Match: $etag"; else condition='If-None-Match: *'; fi
+  log "upload $key ($bytes bytes, $condition)"
+  code="$(s3 -H 'x-amz-content-sha256: UNSIGNED-PAYLOAD' -H "$condition" \
+    -H "Content-Type: $(content_type "$key")" -H "Cache-Control: $cache" \
+    --upload-file "$file" --output /dev/null --write-out '%{http_code}' "$R2_ENDPOINT/$R2_BUCKET/$key")"
+  case "$code" in
+    200) verify_public "$key" "$bytes" ;;
+    412) log "$key changed meanwhile; merging again"; return 3 ;;
+    *) log "::error::PUT $key: HTTP $code"; return 1 ;;
+  esac
+}
+
+# update_json <key> <cache-control> <merge function> [args]: read, merge, conditionally write, until
+# no other writer interleaves. The function is called as <fn> <current file, empty if missing> <out>
+# [args] and returns 0 to write <out> or 10 when nothing needs writing.
+update_json() {
+  local key="$1" cache="$2" fn="$3" current next etag rc attempt
+  shift 3
+  current="$(mktemp)"
+  next="$(mktemp)"
+  for attempt in 1 2 3 4 5 6 7 8; do
+    rc=0
+    etag="$(r2_get "$key" "$current")" || rc=$?
+    [ "$rc" -le 1 ] || return 1
+    rc=0
+    "$fn" "$current" "$next" "$@" || rc=$?
+    if [ "$rc" = 10 ]; then rm -f "$current" "$next"; return 0; fi
+    [ "$rc" = 0 ] || return 1
+    rc=0
+    put_if "$next" "$key" "$cache" "$etag" || rc=$?
+    if [ "$rc" = 0 ]; then rm -f "$current" "$next"; return 0; fi
+    [ "$rc" = 3 ] || return 1
+    sleep "$attempt"
+  done
+  log "::error::$key kept changing; gave up"
+  return 1
+}
+
+# read_json <key>: the bucket's copy of a manifest, or nothing.
+read_json() {
+  local out rc=0
+  out="$(mktemp)"
+  r2_get "$1" "$out" >/dev/null || rc=$?
+  [ "$rc" -le 1 ] || { rm -f "$out"; return 1; }
+  cat "$out"
+  rm -f "$out"
+}
+
+# version_newer <a> <b>: a sorts after b (sort -V puts 1.0.0-x before 1.0.0, unlike semver; release
+# versions here never share a core version across channels, so that does not matter).
+version_newer() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
 }
 
 # Bucket listing and deletes (S3 API), for pruning old versions.
@@ -91,9 +193,7 @@ r2_list() {
     args=(--data-urlencode list-type=2 --data-urlencode max-keys=1000 --data-urlencode "prefix=$prefix")
     [ -n "$delimiter" ] && args+=(--data-urlencode "delimiter=$delimiter")
     [ -n "$token" ] && args+=(--data-urlencode "continuation-token=$token")
-    curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 -G "${args[@]}" \
-      --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
-      "$R2_ENDPOINT/$R2_BUCKET" >"$page"
+    s3 --fail -G "${args[@]}" "$R2_ENDPOINT/$R2_BUCKET" >"$page"
     if [ -n "$delimiter" ]; then
       grep -o '<Prefix>[^<]*</Prefix>' "$page" | sed 's/<[^>]*>//g' | grep -vx "$prefix" || true
     else
@@ -110,15 +210,23 @@ r2_delete() {
     log "would delete $1"
     return 0
   fi
-  curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 -X DELETE \
-    --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
-    "$R2_ENDPOINT/$R2_BUCKET/$1" >/dev/null
+  s3 --fail -X DELETE "$R2_ENDPOINT/$R2_BUCKET/$1" >/dev/null
+}
+
+# Versions a desktop channel's manifests still name; pruning leaves them whole.
+referenced_versions() {
+  local base="$1" name
+  case "$base" in desktop/*) ;; *) return 0 ;; esac
+  for name in latest.json latest-mac.json mac-pending.json; do
+    read_json "$base/$name" | jq -r '.version // empty, .macVersion // empty' 2>/dev/null || true
+  done
 }
 
 # Keep the bucket inside R2's free storage (10 GB): under <channel prefix>/ only the newest
-# KEEP_VERSIONS versions stay whole (default 1: the one just published, which is never removed).
-# An older version keeps its integrity.json (the official build hashes the APIMes heartbeat checks
-# installs against); its installers, update manifests and checksums go. Each nightly is ~1.7 GB.
+# KEEP_VERSIONS versions stay whole (default 1: the one just published, which is never removed),
+# plus the versions latest.json, latest-mac.json and mac-pending.json name. An older version keeps
+# its integrity.json (the official build hashes the APIMes heartbeat checks installs against); its
+# installers, update manifests and checksums go. Each nightly is ~1.7 GB.
 prune_versions() {
   local base="$1" current="$2" keep="${KEEP_VERSIONS:-1}" dir version key
   [[ "$keep" =~ ^[1-9][0-9]*$ ]] || { log "::error::KEEP_VERSIONS must be a positive number"; return 1; }
@@ -129,10 +237,12 @@ prune_versions() {
     [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] && versions+=("$version")
   done < <(r2_list "$base/" /)
   [ "${#versions[@]}" -gt "$keep" ] || return 0
-  local old
+  local old referenced
   old="$(printf '%s\n' "${versions[@]}" | sort -V | head -n "-$keep")"
+  referenced="$(referenced_versions "$base")"
   while IFS= read -r version; do
     [ -n "$version" ] && [ "$version" != "$current" ] || continue
+    if grep -qxF -- "$version" <<<"$referenced"; then continue; fi
     log "prune $base/$version/"
     while IFS= read -r key; do
       [ -n "$key" ] && [ "${key##*/}" != integrity.json ] && r2_delete "$key"
@@ -149,11 +259,12 @@ json_string() {
   printf '"%s"' "$1"
 }
 
-publish_desktop() {
-  local channel="$1" version="$2" commit="$3" dir="$4" prefix manifest first=1 name file
-  case "$channel" in stable | nightly) ;; *) log "::error::channel must be stable or nightly"; return 1 ;; esac
-  prefix="desktop/$channel/$version"
-  manifest="$(mktemp)"
+now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+# upload_build <prefix> <dir> <files json out>: uploads <dir>/apimes-studio-*, SHA256SUMS.txt and
+# <dir>/updater/* under <prefix>/ and writes the uploaded installers as a JSON array.
+upload_build() {
+  local prefix="$1" dir="$2" out="$3" first=1 name file counted
   shopt -s nullglob
   local files=("$dir"/apimes-studio-*)
   shopt -u nullglob
@@ -162,10 +273,7 @@ publish_desktop() {
     return 1
   fi
   {
-    printf '{"channel":%s,"version":%s,"commit":%s,"publishedAt":%s,"macSigned":%s,"files":[' \
-      "$(json_string "$channel")" "$(json_string "$version")" "$(json_string "$commit")" \
-      "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" \
-      "$([ "${MAC_SIGNED:-}" = true ] && echo true || echo false)"
+    printf '['
     for file in "${files[@]}"; do
       name="$(basename "$file")"
       put "$file" "$prefix/$name" "$IMMUTABLE"
@@ -175,15 +283,14 @@ publish_desktop() {
         "$(json_string "$name")" "$(json_string "$PUBLIC_BASE/$prefix/$name")" \
         "$(file_bytes "$file")" "$(json_string "$(sha256sum "$file" | cut -d ' ' -f 1)")"
     done
-    printf ']}\n'
-  } >"$manifest"
+    printf ']\n'
+  } >"$out"
   if [ -f "$dir/SHA256SUMS.txt" ]; then
     put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
   fi
   # electron-updater's manifests, block maps and Mac zips (src/main/updater/mes-update-feed.ts) sit
-  # next to the installers they name; latest.json, written last, is what makes the build visible.
+  # next to the installers they name.
   if [ -d "$dir/updater" ]; then
-    local counted
     for file in "$dir"/updater/*; do
       case "$file" in
         *.yml)
@@ -196,8 +303,22 @@ publish_desktop() {
       esac
     done
   fi
-  # The app.asar hashes APIMes checks heartbeats against (asar-integrity.cjs).
-  local integrity hashes=() hash
+}
+
+merge_integrity() {
+  # <current> <out> <version> <hashes json array>
+  local base='{}'
+  [ -s "$1" ] && base="$(cat "$1")"
+  jq -c --arg v "$3" --argjson add "$4" '
+    (if .version == $v then (.asar_sha256 // []) else [] end) as $have
+    | if ($add - $have) == [] and .version == $v then halt_error(10) else . end
+    | {version: $v, asar_sha256: (($have + $add) | unique)}' <<<"$base" >"$2" 2>/dev/null || return $?
+}
+
+# The app.asar hashes APIMes checks heartbeats against (asar-integrity.cjs), added to
+# <prefix>/integrity.json next to the other systems' hashes of the same version.
+publish_integrity() {
+  local prefix="$1" version="$2" dir="$3" hashes=() hash file
   shopt -s nullglob
   for file in "$dir"/integrity/asar-*.sha256; do
     hash="$(tr -d '[:space:]' <"$file")"
@@ -205,15 +326,182 @@ publish_desktop() {
     hashes+=("$(json_string "$hash")")
   done
   shopt -u nullglob
-  if [ "${#hashes[@]}" -gt 0 ]; then
-    integrity="$(mktemp)"
-    printf '{"version":%s,"asar_sha256":[%s]}\n' "$(json_string "$version")" "$(IFS=,; echo "${hashes[*]}")" >"$integrity"
-    put "$integrity" "$prefix/integrity.json" "$IMMUTABLE"
-    rm -f "$integrity"
+  [ "${#hashes[@]}" -gt 0 ] || return 0
+  update_json "$prefix/integrity.json" "$REVALIDATE" merge_integrity "$version" "[$(IFS=,; echo "${hashes[*]}")]"
+}
+
+# merge_latest <current latest.json> <out> <mac file or ""> <release file or "">: latest.json with
+# the release's Windows/Linux part (unless the current one is newer) and the macOS build's part.
+merge_latest() {
+  local current='null' mac='null' release='null'
+  [ -s "$1" ] && current="$(cat "$1")"
+  [ -n "$3" ] && [ -s "$3" ] && mac="$(cat "$3")"
+  [ -n "$4" ] && release="$(cat "$4")"
+  if [ "$release" != null ] && [ "$current" != null ]; then
+    local have want
+    have="$(jq -r '.version // ""' <<<"$current")"
+    want="$(jq -r '.version' <<<"$release")"
+    if [ -n "$have" ] && version_newer "$have" "$want"; then
+      log "latest.json already names $have, newer than $want; leaving it"
+      release=null
+    fi
   fi
-  put "$manifest" "desktop/$channel/latest.json" "$REVALIDATE"
-  rm -f "$manifest"
+  [ "$release" != null ] || [ "$current" != null ] || return 10
+  jq -c --arg mark "$MAC_MARK" --argjson current "$current" --argjson mac "$mac" --argjson release "$release" -n '
+    ($release // $current) as $base
+    | (if $mac != null then {version: $mac.version, signed: $mac.signed, files: $mac.files}
+       elif $current != null then {version: ($current.macVersion // $current.version),
+         signed: ($current.macSigned == true),
+         files: [($current.files // [])[] | select(.name | contains($mark))]}
+       else null end) as $m
+    | ($base | {channel, version, commit, publishedAt}
+       + {files: [(.files // [])[] | select(.name | contains($mark) | not)]})
+    | if $m != null and ($m.files | length) > 0
+      then . + {macVersion: $m.version, macSigned: $m.signed, files: (.files + $m.files)}
+      else . + {macSigned: false} end
+    | if . == $current then halt_error(10) else . end' \
+    >"$2" 2>/dev/null || return $?
+}
+
+# Clients that predate macVersion pin latest.json's folder for macOS too, so that folder gets a copy
+# of the macOS build's latest-mac.yml (its urls are absolute, naming the macOS build's own folder).
+copy_mac_manifest() {
+  local channel="$1" into="$2" mac_version="$3" source target rc=0
+  [ -n "$mac_version" ] && [ "$mac_version" != "$into" ] || return 0
+  source="$(mktemp)"
+  target="$(mktemp)"
+  r2_get "desktop/$channel/$mac_version/latest-mac.yml" "$source" >/dev/null || rc=$?
+  if [ "$rc" = 0 ]; then
+    rc=0
+    r2_get "desktop/$channel/$into/latest-mac.yml" "$target" >/dev/null || rc=$?
+    [ "$rc" -le 1 ] || return 1
+    # Not immutable: a later macOS build replaces it.
+    cmp -s "$source" "$target" || put "$source" "desktop/$channel/$into/latest-mac.yml" "$REVALIDATE"
+  elif [ "$rc" = 1 ]; then
+    log "::warning::desktop/$channel/$mac_version has no latest-mac.yml"
+  else
+    return 1
+  fi
+  rm -f "$source" "$target"
+}
+
+# write_latest <channel> [release part file]
+write_latest() {
+  local channel="$1" release="${2:-}" mac current version mac_version
+  mac="$(mktemp)"
+  read_json "desktop/$channel/latest-mac.json" >"$mac"
+  current="$(mktemp)"
+  read_json "desktop/$channel/latest.json" >"$current"
+  version="$( (cat "${release:-/dev/null}"; cat "$current") | jq -rs 'map(select(.version)) | first | .version // ""')"
+  # The macOS build latest.json will name: latest-mac.json's, else the one it names now (manifests
+  # from before macVersion list macOS at the version of everything else).
+  mac_version="$( (cat "$mac"; jq -c --arg mark "$MAC_MARK" \
+    'select(any(.files[]?; .name | contains($mark))) | {version: (.macVersion // .version)}' "$current") |
+    jq -rs 'first | .version // ""')"
+  if [ -n "$version" ]; then copy_mac_manifest "$channel" "$version" "$mac_version"; fi
+  update_json "desktop/$channel/latest.json" "$REVALIDATE" merge_latest "$mac" "$release"
+  # latest.json may now name a newer release than the one the copy went to.
+  read_json "desktop/$channel/latest.json" >"$current"
+  version="$(jq -r '.version // empty' "$current")"
+  mac_version="$(jq -r '.macVersion // empty' "$current")"
+  if [ -n "$version" ]; then copy_mac_manifest "$channel" "$version" "$mac_version"; fi
+  rm -f "$mac" "$current"
+}
+
+publish_desktop() {
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release
+  check_channel "$channel"
+  prefix="desktop/$channel/$version"
+  files="$(mktemp)"
+  upload_build "$prefix" "$dir" "$files"
+  if jq -e --arg mark "$MAC_MARK" 'any(.[]; .name | contains($mark))' "$files" >/dev/null; then
+    log "::error::macOS files go through desktop-mac, not desktop"
+    return 1
+  fi
+  publish_integrity "$prefix" "$version" "$dir"
+  release="$(mktemp)"
+  jq -c --arg c "$channel" --arg v "$version" --arg sha "$commit" --arg at "$(now_utc)" \
+    '{channel: $c, version: $v, commit: $sha, publishedAt: $at, files: .}' "$files" >"$release"
+  write_latest "$channel" "$release"
+  rm -f "$files" "$release"
   prune_versions "desktop/$channel" "$version"
+}
+
+# Stages a macOS build: its files go to its version folder (nothing names them yet) and
+# mac-pending.json records it with its notarization submissions. An unsigned build has nothing to
+# wait for and is promoted at once.
+publish_desktop_mac() {
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files pending submissions='[]' signed=false
+  check_channel "$channel"
+  prefix="desktop/$channel/$version"
+  if [ "${MAC_SIGNED:-}" = true ]; then
+    signed=true
+    [ -s "$dir/notary.json" ] || { log "::error::a signed build needs $dir/notary.json"; return 1; }
+    submissions="$(jq -c '[.[] | {id, name}]' "$dir/notary.json")"
+    jq -e 'length > 0 and all(.[]; .id | test("^[0-9a-f-]{36}$"))' <<<"$submissions" >/dev/null ||
+      { log "::error::$dir/notary.json lists no notarization submissions"; return 1; }
+  fi
+  files="$(mktemp)"
+  upload_build "$prefix" "$dir" "$files"
+  if ! jq -e --arg mark "$MAC_MARK" 'all(.[]; .name | contains($mark))' "$files" >/dev/null; then
+    log "::error::desktop-mac takes only macOS files"
+    return 1
+  fi
+  publish_integrity "$prefix" "$version" "$dir"
+  pending="$(mktemp)"
+  jq -c --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
+    --argjson signed "$signed" --argjson submissions "$submissions" \
+    '{version: $v, commit: $sha, tag: $tag, stagedAt: $at, signed: $signed, submissions: $submissions, files: .}' \
+    "$files" >"$pending"
+  put "$pending" "desktop/$channel/mac-pending.json" "$REVALIDATE"
+  rm -f "$files" "$pending"
+  if [ "$signed" = false ]; then promote_mac "$channel"; fi
+}
+
+# The staged build if it still waits for Apple (not yet promoted, not refused), else nothing.
+mac_pending() {
+  local channel="$1" pending promoted
+  check_channel "$channel"
+  pending="$(read_json "desktop/$channel/mac-pending.json")"
+  [ -n "$pending" ] || return 0
+  promoted="$(read_json "desktop/$channel/latest-mac.json" | jq -r '.version // empty')"
+  jq -c --arg promoted "$promoted" 'select(.failed != true and .version != $promoted)' <<<"$pending"
+}
+
+merge_mac() {
+  # <current latest-mac.json> <out> <pending json>
+  local have want
+  want="$(jq -r .version <<<"$3")"
+  if [ -s "$1" ]; then
+    have="$(jq -r '.version // ""' "$1")"
+    if [ "$have" = "$want" ] || version_newer "$have" "$want"; then
+      log "latest-mac.json already names $have"
+      return 10
+    fi
+  fi
+  jq -c --arg at "$(now_utc)" '{version, commit, tag, signed, publishedAt: $at, files}' <<<"$3" >"$2"
+}
+
+promote_mac() {
+  local channel="$1" pending
+  check_channel "$channel"
+  pending="$(mac_pending "$channel")"
+  if [ -n "$pending" ]; then
+    log "promote macOS $(jq -r .version <<<"$pending")"
+    update_json "desktop/$channel/latest-mac.json" "$REVALIDATE" merge_mac "$pending"
+  fi
+  write_latest "$channel"
+  prune_versions "desktop/$channel" "$(read_json "desktop/$channel/latest.json" | jq -r '.version // "-"')"
+}
+
+fail_mac() {
+  local channel="$1" pending out
+  pending="$(mac_pending "$channel")"
+  [ -n "$pending" ] || return 0
+  out="$(mktemp)"
+  jq -c '. + {failed: true}' <<<"$pending" >"$out"
+  put "$out" "desktop/$channel/mac-pending.json" "$REVALIDATE"
+  rm -f "$out"
 }
 
 publish_android() {
@@ -230,16 +518,23 @@ publish_android() {
   printf '{"version":%s,"versionCode":%s,"apkUrl":%s,"bytes":%s,"sha256":%s,"certSha256":%s,"publishedAt":%s}\n' \
     "$(json_string "$version")" "$(printf '%d' "$code")" "$(json_string "$PUBLIC_BASE/$prefix/$name")" \
     "$bytes" "$(json_string "$sha")" "$(json_string "$cert")" \
-    "$(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" >"$manifest"
+    "$(json_string "$(now_utc)")" >"$manifest"
   put "$manifest" android/latest.json "$REVALIDATE"
   rm -f "$manifest" "$sidecar"
   prune_versions android "$version"
 }
 
+usage() { log "usage: $1"; exit 2; }
+
 case "${1:-}" in
-  desktop) shift; [ "$#" -eq 4 ] || { log 'usage: desktop <channel> <version> <commit> <dir>'; exit 2; }; publish_desktop "$@" ;;
+  desktop) shift; [ "$#" -eq 4 ] || usage 'desktop <channel> <version> <commit> <dir>'; publish_desktop "$@" ;;
+  desktop-mac) shift; [ "$#" -eq 4 ] || usage 'desktop-mac <channel> <version> <commit> <dir>'; publish_desktop_mac "$@" ;;
+  mac-pending) shift; [ "$#" -eq 1 ] || usage 'mac-pending <channel>'; mac_pending "$@" ;;
+  mac-promote) shift; [ "$#" -eq 1 ] || usage 'mac-promote <channel>'; promote_mac "$@" ;;
+  mac-fail) shift; [ "$#" -eq 1 ] || usage 'mac-fail <channel>'; fail_mac "$@" ;;
+  reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1" ;;
   # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
-  prune) shift; [ "$#" -eq 2 ] || { log 'usage: prune <desktop/<channel>|android> <current version>'; exit 2; }; prune_versions "$@" ;;
-  android) shift; [ "$#" -eq 4 ] || { log 'usage: android <version> <code> <cert sha256> <apk>'; exit 2; }; publish_android "$@" ;;
-  *) log 'usage: publish-download-site.sh desktop ... | android ...'; exit 2 ;;
+  prune) shift; [ "$#" -eq 2 ] || usage 'prune <desktop/<channel>|android> <current version>'; prune_versions "$@" ;;
+  android) shift; [ "$#" -eq 4 ] || usage 'android <version> <code> <cert sha256> <apk>'; publish_android "$@" ;;
+  *) usage 'publish-download-site.sh desktop | desktop-mac | mac-pending | mac-promote | mac-fail | reconcile | prune | android' ;;
 esac

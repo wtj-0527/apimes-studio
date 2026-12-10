@@ -1,0 +1,89 @@
+name: APIMes Studio macOS Notarization
+
+# Mes fork layer (docs/mes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
+# submits its dmgs to Apple without waiting and stages it on download.apimes.com
+# (desktop/<channel>/mac-pending.json). This checks Apple every 15 minutes and, once Apple accepts,
+# lists the build in latest.json (macOS updates and the home page) and attaches its dmgs to its
+# GitHub release. A refused build fails this run once, with Apple's log, and stays unlisted.
+# Each run also re-merges the listed macOS build into latest.json, in case a release raced it.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apimes-mac-notarize
+  cancel-in-progress: false
+
+jobs:
+  notarize:
+    if: github.repository == 'wtj-0527/apimes-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            config/scripts/release/apimes
+
+      - name: Promote notarized macOS builds
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          site=config/scripts/release/apimes/publish-download-site.sh
+          failed=0
+          for channel in stable nightly; do
+            pending="$("$site" mac-pending "$channel")"
+            if [ -z "$pending" ]; then
+              "$site" reconcile "$channel"
+              continue
+            fi
+            version="$(jq -r .version <<<"$pending")"
+            mapfile -t ids < <(jq -r '.submissions[].id' <<<"$pending")
+            report="$(node config/scripts/release/apimes/notary-status.mjs "${ids[@]}")"
+            status="$(jq -r .status <<<"$report")"
+            echo "$channel $version: $status"
+            case "$status" in
+              'In Progress')
+                "$site" reconcile "$channel"
+                ;;
+              Accepted)
+                "$site" mac-promote "$channel"
+                tag="$(jq -r '.tag // empty' <<<"$pending")"
+                commit="$(jq -r .commit <<<"$pending")"
+                # Only the release built from this commit gets the dmgs (the rolling nightly moves on).
+                target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
+                if [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]]; then
+                  mkdir -p "dmg-$channel"
+                  jq -r '.files[] | select(.name | endswith(".dmg")) | .url' <<<"$pending" | while read -r url; do
+                    curl --silent --show-error --fail --retry 5 --retry-all-errors --location \
+                      --output "dmg-$channel/${url##*/}" "$url"
+                  done
+                  gh release upload "$tag" dmg-"$channel"/*.dmg --clobber
+                fi
+                ;;
+              *)
+                echo "::error::Apple refused the macOS build $version ($channel):"
+                jq . <<<"$report"
+                "$site" mac-fail "$channel"
+                failed=1
+                ;;
+            esac
+          done
+          exit "$failed"
