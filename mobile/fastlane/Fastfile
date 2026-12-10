@@ -11,10 +11,12 @@ default_platform(:ios)
 MOBILE_ROOT = File.expand_path("..", __dir__)
 # Fastlane runs from mobile/fastlane regardless of the caller’s working directory.
 APP_CONFIG_PATH = File.join(MOBILE_ROOT, "app.json")
-# Expo prebuild names the native project after expo.name ("APIMes Studio" -> APIMesStudio).
-WORKSPACE = File.join(MOBILE_ROOT, "ios", "APIMesStudio.xcworkspace")
+# Expo prebuild names the native project and scheme after expo.name minus non-alphanumerics
+# ("APIMes" -> APIMes.xcworkspace); derive it so renaming the app cannot break archiving.
+NATIVE_PROJECT_NAME = JSON.parse(File.read(APP_CONFIG_PATH)).fetch("expo").fetch("name").gsub(/[^A-Za-z0-9]/, "")
+WORKSPACE = File.join(MOBILE_ROOT, "ios", "#{NATIVE_PROJECT_NAME}.xcworkspace")
 BUILD_OUTPUT_DIRECTORY = File.join(MOBILE_ROOT, "build")
-SCHEME = "APIMesStudio"
+SCHEME = NATIVE_PROJECT_NAME
 BUNDLE_ID = "com.apimes.studio"
 # External TestFlight group; create it in App Store Connect before the first distribution.
 TESTFLIGHT_GROUPS = ["APIMes Testers"].freeze
