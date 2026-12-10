@@ -12,6 +12,14 @@
 
 export const PLAY_MAX_VERSION_CODE = 2100000000
 
+// versionCode follows the marketing version so only one number is ever chosen by hand:
+// major * 1000000 + minor * 10000 + patch * 100 + rebuild (0-99, for store re-uploads of the
+// same version). 0.0.82 -> 8200, 1.2.3 -> 1020300. Majors up to 2099 fit under Play's ceiling.
+export function versionCodeBase(version: string): number {
+  const [major, minor, patch] = version.split('.').map(Number)
+  return major * 1000000 + minor * 10000 + patch * 100
+}
+
 export type PublishedAndroidRelease = { version: string; versionCode: number }
 
 export type AndroidReleaseCheck = {
@@ -35,7 +43,7 @@ export function compareSemver(a: string, b: string): number {
 }
 
 const bumpHint =
-  'Bump expo.version and expo.android.versionCode in mobile/app.json in a PR, merge it, then run the release again with release_version left empty.'
+  'Run the "Mobile Version Bump" workflow (it opens the app.json PR), merge it, then run the release again with release_version left empty.'
 
 // Returns the reasons the release must not publish; empty means it may.
 export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
@@ -48,6 +56,12 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
   }
   // Re-running the release of the same commit (e.g. a failed upload) is allowed.
   const rerun = tagCommit !== null && tagCommit === commit
+  const codeBase = versionCodeBase(version)
+  if (!rerun && (versionCode < codeBase || versionCode > codeBase + 99)) {
+    problems.push(
+      `versionCode ${versionCode} does not match version ${version}; it must be ${codeBase} (up to ${codeBase + 99} for re-uploads). ${bumpHint}`
+    )
+  }
   if (tagCommit !== null && !rerun) {
     problems.push(
       `android-v${version} is already released from commit ${tagCommit.slice(0, 10)}. ${bumpHint}`
@@ -69,4 +83,36 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
     }
   }
   return problems
+}
+
+export type VersionBump = 'patch' | 'minor' | 'major'
+
+// The next marketing version and its versionCode. An explicit version must move forward.
+export function nextMobileVersion(
+  current: string,
+  bump: VersionBump,
+  explicit = ''
+): { version: string; versionCode: number } {
+  let version = explicit.trim()
+  if (version) {
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      throw new Error(`Version ${version} must use x.y.z format`)
+    }
+    if (compareSemver(version, current) <= 0) {
+      throw new Error(`Version ${version} must be higher than the current ${current}`)
+    }
+  } else {
+    const [major, minor, patch] = current.split('.').map(Number)
+    version =
+      bump === 'major'
+        ? `${major + 1}.0.0`
+        : bump === 'minor'
+          ? `${major}.${minor + 1}.0`
+          : `${major}.${minor}.${patch + 1}`
+  }
+  const versionCode = versionCodeBase(version)
+  if (versionCode > PLAY_MAX_VERSION_CODE) {
+    throw new Error(`versionCode ${versionCode} exceeds Google Play's maximum`)
+  }
+  return { version, versionCode }
 }
