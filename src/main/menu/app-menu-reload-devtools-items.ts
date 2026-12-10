@@ -1,7 +1,6 @@
 import { BrowserWindow, MenuItem, webContents } from 'electron'
 import { translateMain } from '../i18n/main-i18n'
 import { reloadWithRendererCheckpoint } from '../window/renderer-relays/native-unload-coordinator'
-import { mesAppWindowDevToolsAllowed } from '../mes/mes-app-devtools'
 
 /** View > Reload, Force Reload and Toggle Developer Tools, which act on what has focus. */
 export function createAppMenuReloadAndDevToolsItems(options: {
@@ -43,10 +42,6 @@ export function createAppMenuReloadAndDevToolsItems(options: {
         const invokingWindow =
           window instanceof BrowserWindow ? window : BrowserWindow.getFocusedWindow()
         if (focused && options.toggleFocusedPageDevTools?.(focused, invokingWindow)) {
-          return
-        }
-        // Mes fork layer: packaged APIMes Studio opens DevTools for browser pages only.
-        if (!mesAppWindowDevToolsAllowed()) {
           return
         }
         nativeDevToolsItem.click(event, window, focused)

@@ -2,7 +2,6 @@ import { webContents } from 'electron'
 import { BrowserManagerRemoteDownloads } from '../downloads/browser-manager-remote-downloads'
 import type { BrowserDevToolsDockBounds } from '../../../../../shared/browser/devtools/browser-devtools-dock'
 import { readBrowserGuestSemanticVisibility } from '../registration/browser-guest-idle-protection'
-import { mesAppWindowDevToolsAllowed } from '../../../../mes/mes-app-devtools'
 
 export abstract class BrowserManagerDevTools extends BrowserManagerRemoteDownloads {
   async openDevTools(
@@ -95,10 +94,7 @@ export abstract class BrowserManagerDevTools extends BrowserManagerRemoteDownloa
           readBrowserGuestSemanticVisibility(guest) !== true)
       ) {
         // A retained guest can inherit root-view focus; never pass it back to native routing.
-        // Mes fork layer: packaged APIMes Studio never opens its own window's DevTools.
-        if (mesAppWindowDevToolsAllowed()) {
-          window.webContents.toggleDevTools()
-        }
+        window.webContents.toggleDevTools()
         return true
       }
       if (
