@@ -12,6 +12,11 @@
     "pairConfirm": {
       "addressLabel": "位址",
       "keyFingerprintLabel": "金鑰指紋"
+    },
+    "pairScan": {
+      "reviewCodeFailed": "無法驗證審核碼，請檢查網路後重試",
+      "reviewCodeInvalid": "審核碼無效或已停用",
+      "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
     }
   },
   "auto": {

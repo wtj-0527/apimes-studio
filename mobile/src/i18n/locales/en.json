@@ -381,6 +381,9 @@
     "pairScan": {
       "invalidQrCode": "Not a valid Orca QR code",
       "invalidPairingCode": "Not a valid pairing code — copy it from your computer and paste again",
+      "reviewCodeInvalid": "This review code is not valid or was disabled",
+      "reviewHostUnavailable": "The review computer is not ready yet — try again in a minute",
+      "reviewCodeFailed": "Could not check the review code — check the network and try again",
       "pairingFailed": "Pairing failed: {{error}}",
       "openSettings": "Open Settings",
       "pasteCodeTitle": "Paste pairing code",

@@ -20,7 +20,7 @@ import {
   CircleAlert,
   Clipboard as ClipboardIcon
 } from 'lucide-react-native'
-import { decodePairingUrl, parsePairingCode } from '../src/pairing/pairing'
+import { decodePairingUrl } from '../src/pairing/pairing'
 import { getPairingScanErrorMessage } from '../src/pairing/pairing-scan-error-message'
 import { takePastedPairingCode } from '../src/pairing/pasted-pairing-code'
 import {
@@ -52,6 +52,7 @@ import {
 } from '../src/pairing/pairing-visuals'
 import { triggerError, triggerSelection, triggerSuccess } from '../src/platform/haptics/haptics'
 import { getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
+import { resolvePastedPairingCode } from '../src/pairing/review-pair-code-input'
 
 // Bound initial pairing at ~25s (one connect timeout plus retry) so broken routes show an actionable error/log; live RPC retries indefinitely.
 const PAIRING_OVERALL_TIMEOUT_MS = 25_000
@@ -138,21 +139,17 @@ export default function PairScanScreen() {
       logsRef.current = []
       setLogs([])
 
-      const offer = parsePairingCode(input)
-      if (!offer) {
+      // Mes fork layer: also takes APIMes review codes (review-pair-code-input.ts).
+      void resolvePastedPairingCode(input, t, () => setStatus('connecting')).then((result) => {
+        if ('offer' in result) {
+          void testAndSave(result.offer)
+          return
+        }
         triggerError()
         setStatus('error')
-        setErrorMessage(
-          t(
-            'app.pairScan.invalidPairingCode',
-            'Not a valid pairing code — copy it from your computer and paste again'
-          )
-        )
+        setErrorMessage(result.error)
         processingRef.current = false
-        return
-      }
-
-      void testAndSave(offer)
+      })
     },
     [t]
   )

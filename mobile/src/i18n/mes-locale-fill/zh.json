@@ -22,6 +22,11 @@
     "pairConfirm": {
       "addressLabel": "地址",
       "keyFingerprintLabel": "密钥指纹"
+    },
+    "pairScan": {
+      "reviewCodeFailed": "无法验证审核码，请检查网络后重试",
+      "reviewCodeInvalid": "审核码无效或已停用",
+      "reviewHostUnavailable": "审核电脑暂未就绪，请一分钟后再试"
     }
   },
   "auto": {

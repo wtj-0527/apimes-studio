@@ -9,6 +9,7 @@ import { resolveServePinnedBindHost } from '../serve-launch/serve-pinned-bind-ho
 import { isOrcadSidecarLaunch } from '../../window/activation/foreground-activation-policy'
 import type { MainWindowOpenOptions } from '../../window/main-window/main-window-contracts'
 import { registerLazyMobileHandlers } from '../../ipc/register-lazy-mobile-handlers'
+import { startMesReviewPairHost } from '../../mes/review-pair/review-pair-host-startup'
 import { createRuntimeEnvironmentMobileRelayHosts } from '../../ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts'
 import { getDesktopRelayStatus } from '../cloud-startup/main-process-relay-status'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
@@ -130,6 +131,7 @@ function installRuntimeRpc(
   })
   // Surface CLI-minted pairing offers and first-time device connections on desktop.
   if (!serveOptions) {
+    void startMesReviewPairHost(runtimeRpc)
     runtimeRpc.setOnDesktopPairingNotification((notification) => {
       const queue = state.core.pendingDesktopPairingNotifications
       const existingIndex = queue.findIndex((item) => item.deviceId === notification.deviceId)
