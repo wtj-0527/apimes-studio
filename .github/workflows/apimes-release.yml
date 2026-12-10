@@ -56,7 +56,18 @@ jobs:
           elif [ "$REF_TYPE" = tag ]; then
             version="${REF_NAME#apimes-v}"; tag="$REF_NAME"; nightly=false
           else
-            version="0.0.0-nightly.$RUN_NUMBER"; tag=apimes-nightly; nightly=true
+            # Number nightlies above the last stable release (0.0.1 -> 0.0.2-nightly.N) so nightly
+            # installs never see a stable build as newer. Before the first stable release they stay
+            # 0.0.0-nightly.N; those installs move to stable once it exists (mes-update-feed.ts).
+            last_stable="$(git ls-remote --tags --refs "https://github.com/${GITHUB_REPOSITORY}" 'apimes-v*' \
+              | sed -E 's#.*refs/tags/apimes-v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+            if [ -n "$last_stable" ]; then
+              IFS=. read -r major minor patch <<<"$last_stable"
+              base="$major.$minor.$((patch + 1))"
+            else
+              base=0.0.0
+            fi
+            version="$base-nightly.$RUN_NUMBER"; tag=apimes-nightly; nightly=true
           fi
           if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::'$version' is not a semantic version (expected e.g. 0.1.0)."
@@ -401,8 +412,11 @@ jobs:
           $mac_note
           - Linux AppImage: \`chmod +x apimes-studio-$VERSION-linux-x86_64.AppImage\` and run it. deb: \`sudo apt install ./apimes-studio-$VERSION-linux-amd64.deb\`.
           NOTES
+          # Only the rolling nightly is a prerelease; a versioned build is the stable release.
+          prerelease=()
+          if [ "$NIGHTLY" = true ]; then prerelease=(--prerelease); fi
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
-            --target "$SHA" --prerelease --title "$title" --notes-file notes.md
+            --target "$SHA" "${prerelease[@]}" --title "$title" --notes-file notes.md
 
       # Users download from download.apimes.com (R2), not GitHub Releases.
       - name: Publish to download.apimes.com
