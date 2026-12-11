@@ -30,7 +30,7 @@ describe('apimes session route', () => {
   it('names the route a Claude or Codex child launched on, keeping it out of the launched account', async () => {
     const acquired = await routedAcquisition(
       { identity: { agent: 'codex' }, options: { model: 'own/gpt-6' } },
-      async (input) => {
+      async (input): Promise<{ acquisitionGeneration: string; accountKey?: string }> => {
         expect(input.options?.model).toBe('gpt-6')
         return { acquisitionGeneration: 'g' }
       }
