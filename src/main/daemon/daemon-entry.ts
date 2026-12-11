@@ -57,7 +57,7 @@ async function main(): Promise<void> {
     logFilePath
   } = parseArgs(process.argv.slice(2))
   const startedAtMs = Date.now() - process.uptime() * 1000
-  // Detached orca-terminal-host lives alongside daemon endpoints so PTYs survive JS daemon upgrades.
+  // Detached apimes-studio-terminal-host lives alongside daemon endpoints so PTYs survive JS daemon upgrades.
   configureDetachedRustPtyHost(dirname(tokenPath))
   // Keep the extracted AppImage generation alive after its launcher exits.
   void leaseAppImageGenerationForCurrentProcess()

@@ -87,9 +87,9 @@ function parseStat(stat: string): LinuxProcess {
   }
 }
 
-// Linux keeps 15 characters of a process name, so `orca-provider-exec` reads `orca-provider-e`.
+// Linux keeps 15 characters of a process name, so `apimes-studio-provider-exec` reads `apimes-studio-p`.
 const isLauncherName = (name: string | undefined): boolean =>
-  (name ?? '').startsWith('orca-provider-e')
+  (name ?? '').startsWith('apimes-studio-provider-exec'.slice(0, 15))
 
 /** Own-user processes with their parent and name, from one `ps` child so Electron main parses one
  *  table instead of walking /proc; the walk is the fallback where ps can't run. */

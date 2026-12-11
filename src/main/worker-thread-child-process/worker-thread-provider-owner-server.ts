@@ -57,7 +57,7 @@ function toErrorPayload(error: unknown): WorkerThreadChildErrorPayload {
   }
 }
 
-/** Spawns orca-provider-exec on the worker thread so posix_spawn never blocks Electron's main thread. */
+/** Spawns apimes-studio-provider-exec on the worker thread so posix_spawn never blocks Electron's main thread. */
 export async function spawnWorkerThreadProviderOwner(
   port: ProviderOwnerPort,
   id: number,

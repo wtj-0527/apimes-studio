@@ -8,7 +8,7 @@ import OrcaComputerUseMacOSCore
 import ScreenCaptureKit
 import Security
 
-private let providerName = "orca-computer-use-macos"
+private let providerName = "apimes-studio-computer-use-macos"
 private let providerVersion = "1.0.0"
 private let providerProtocolVersion = 1
 
@@ -5480,7 +5480,7 @@ if arguments.first == "--agent" {
         becomeSelfResponsible(required: false)
     }
     guard arguments.count >= 2 else {
-        fputs("usage: orca-computer-use-macos --agent <socket-path> --token-file <token-path>\n", stderr)
+        fputs("usage: apimes-studio-computer-use-macos --agent <socket-path> --token-file <token-path>\n", stderr)
         exit(2)
     }
     let tokenFileIndex = arguments.firstIndex(of: "--token-file")
@@ -5492,7 +5492,7 @@ if arguments.first == "--agent" {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
     guard let token, !token.isEmpty else {
-        fputs("orca-computer-use-macos --agent requires a non-empty --token-file\n", stderr)
+        fputs("apimes-studio-computer-use-macos --agent requires a non-empty --token-file\n", stderr)
         exit(2)
     }
     runAgent(socketPath: arguments[1], token: token)

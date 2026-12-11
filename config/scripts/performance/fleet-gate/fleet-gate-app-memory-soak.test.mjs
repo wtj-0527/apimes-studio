@@ -10,7 +10,7 @@ import {
 const APP = '/builds/abc'
 const HOME = '/runs/copy-1/home'
 const ELECTRON = `${APP}/node_modules/electron/dist/electron`
-const PROVIDER_EXEC = `${APP}/native/provider-exec/.build/orca-provider-exec`
+const PROVIDER_EXEC = `${APP}/native/provider-exec/.build/apimes-studio-provider-exec`
 
 // main 10 -> daemon 20 (Electron) -> supervisor 30 -> agent 40 -> watcher 50 (forked under the agent).
 function fakeProc() {
@@ -22,7 +22,14 @@ function fakeProc() {
     [40, { ppid: 30, exe: '/usr/bin/node', home: HOME, mb: 50 }],
     [50, { ppid: 40, exe: PROVIDER_EXEC, home: HOME, mb: 5 }],
     [60, { ppid: 1, exe: '/usr/bin/unrelated', home: '/home/me', mb: 10 }],
-    [70, { ppid: 1, exe: '/other/build/native/provider-exec/.build/orca-provider-exec', mb: 5 }],
+    [
+      70,
+      {
+        ppid: 1,
+        exe: '/other/build/native/provider-exec/.build/apimes-studio-provider-exec',
+        mb: 5
+      }
+    ],
     // Another copy of the same build, launched by another gate.
     [90, { ppid: 1, exe: ELECTRON, home: '/runs/copy-2/home', mb: 600 }]
   ])
@@ -79,7 +86,7 @@ describe('LinuxOrcaCensus', () => {
   })
 
   it('counts a packaged build whose provider runs from resources/bin, outside the app folder', () => {
-    const packaged = '/opt/Orca/resources/bin/orca-provider-exec'
+    const packaged = '/opt/Orca/resources/bin/apimes-studio-provider-exec'
     const proc = fakeProc()
     proc.table.set(30, { ppid: 20, exe: packaged, home: HOME, mb: 5 })
     proc.table.set(50, { ppid: 40, exe: packaged, home: HOME, mb: 5 })
@@ -170,7 +177,7 @@ describe('measureSample', () => {
 
   it('counts provider processes when a directory on the launch path is a symlink', () => {
     const proc = fakeProc()
-    const linked = '/home/me/orca-link/native/provider-exec/.build/orca-provider-exec'
+    const linked = '/home/me/orca-link/native/provider-exec/.build/apimes-studio-provider-exec'
     proc.links.set(linked, PROVIDER_EXEC)
     const result = measureSample({
       proc,

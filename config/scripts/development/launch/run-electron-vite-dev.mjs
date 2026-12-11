@@ -250,9 +250,9 @@ function prepareMacDevElectronApp() {
   )
   const requiredResourcePaths = [
     chromiumResourcePath,
-    path.join(appPath, 'Contents', 'MacOS', 'orca-keyboard-layout'),
-    path.join(appPath, 'Contents', 'MacOS', 'orca-process-footprint'),
-    path.join(appPath, 'Contents', 'MacOS', 'orca-socket-owner')
+    path.join(appPath, 'Contents', 'MacOS', 'apimes-studio-keyboard-layout'),
+    path.join(appPath, 'Contents', 'MacOS', 'apimes-studio-process-footprint'),
+    path.join(appPath, 'Contents', 'MacOS', 'apimes-studio-socket-owner')
   ]
 
   function copiedAppIsUsable() {
@@ -337,7 +337,7 @@ function prepareMacDevElectronApp() {
         bundleId,
         '--single-arch',
         '--output',
-        path.join(appPath, 'Contents', 'MacOS', 'orca-notification-status')
+        path.join(appPath, 'Contents', 'MacOS', 'apimes-studio-notification-status')
       ],
       { stdio: 'inherit' }
     )

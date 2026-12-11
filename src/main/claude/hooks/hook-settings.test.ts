@@ -45,7 +45,7 @@ describe('Windows Claude-compatible hook ownership', () => {
       const agentHooks = win32.join(profile, '.orca', 'agent-hooks')
       const scriptFileName = `${settings.scriptBaseName}.cmd`
       const scriptPath = win32.join(agentHooks, scriptFileName)
-      const exePath = win32.join(agentHooks, 'orca-agent-hook.exe')
+      const exePath = win32.join(agentHooks, 'apimes-studio-agent-hook.exe')
       const hookFor = (eventName: string): HookCommandConfig =>
         getManagedEventHook(eventName, scriptPath, settings, exe ? exePath : null, { execForm })
       const install = (config: HooksConfig): HooksConfig =>

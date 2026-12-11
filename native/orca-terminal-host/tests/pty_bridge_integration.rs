@@ -35,14 +35,14 @@ struct HostHarness {
 
 impl HostHarness {
     fn start() -> Self {
-        let bin = env!("CARGO_BIN_EXE_orca-terminal-host");
+        let bin = env!("CARGO_BIN_EXE_apimes-studio-terminal-host");
         let mut child = Command::new(bin)
             .arg("--pty-bridge")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
-            .expect("spawn orca-terminal-host");
+            .expect("spawn apimes-studio-terminal-host");
         let stdin = child.stdin.take().expect("stdin");
         let stdout = child.stdout.take().expect("stdout");
         let (tx, rx) = mpsc::channel();
@@ -293,7 +293,7 @@ impl Drop for HostHarness {
 
 #[test]
 fn ping_and_version_work() {
-    let bin = env!("CARGO_BIN_EXE_orca-terminal-host");
+    let bin = env!("CARGO_BIN_EXE_apimes-studio-terminal-host");
     let out = Command::new(bin)
         .arg("--version")
         .output()
@@ -301,7 +301,7 @@ fn ping_and_version_work() {
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains("orca-terminal-host 0.2.0"),
+        stdout.contains("apimes-studio-terminal-host 0.2.0"),
         "stdout={stdout}"
     );
 

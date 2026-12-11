@@ -10,13 +10,13 @@ export const APIMES_DAEMON_WINDOWS_SECURITY_FILENAME = 'windows-security.node'
 /** native/windows-cli-launcher: cmd.exe and .ps1 shims cannot carry every argv intact. */
 export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME = 'bin/orca.exe'
 /** native/provider-exec: POSIX provider CLIs launch through it; there is no fallback launcher. */
-export const APIMES_DAEMON_PROVIDER_EXEC_FILENAME = 'bin/orca-provider-exec'
+export const APIMES_DAEMON_PROVIDER_EXEC_FILENAME = 'bin/apimes-studio-provider-exec'
 /** Its path in a POSIX prebuild slot, compiled by the slot's own toolchain at its libc floor. */
-export const APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE = 'provider-exec/orca-provider-exec'
+export const APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE = 'provider-exec/apimes-studio-provider-exec'
 
 /** Files every install path must mark executable; SFTP and plain copies drop the mode. */
 export function isOrcadExecutableArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:orcad|rg|spawn-helper|orca-provider-exec|journal-file-lock|orca-terminal-host|orca-sidecar)$/.test(
+  return /(?:^|\/)(?:orcad|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)$/.test(
     filename
   )
 }

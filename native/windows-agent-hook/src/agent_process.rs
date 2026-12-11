@@ -378,7 +378,7 @@ mod tests {
             (300, 200, "bash.exe", 3000, ""),
             (400, 300, "bash.exe", 4000, ""),
             (500, 400, "CMD.EXE", 5000, ""),
-            (600, 500, "orca-agent-hook.exe", 6000, ""),
+            (600, 500, "apimes-studio-agent-hook.exe", 6000, ""),
         ]);
         assert_eq!(walk(&rows), Some((200, 2000)));
         // A shell this hook doesn't know would exit with it and read as the agent's exit.

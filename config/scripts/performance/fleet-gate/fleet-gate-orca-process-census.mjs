@@ -61,7 +61,7 @@ export class CensusUnsure extends Error {}
 /**
  * Orca's own processes Electron doesn't list, for one copy: those running its Electron binary (the terminal
  * daemon, which hosts the chat relays, and other Node children) and each chat's native provider processes
- * (the `orca-provider-exec` the app launches: supervisor and watcher). A process with one of those executables is
+ * (the `apimes-studio-provider-exec` the app launches: supervisor and watcher). A process with one of those executables is
  * this copy's when its parent chain reaches main, or, when its parent exited or its parent pid was reused
  * mid-scan, when it carries the copy's own HOME; another copy of the same build fails both and is skipped.
  * Orca never makes its processes undumpable, so a process never counted that answers EACCES isn't Orca's

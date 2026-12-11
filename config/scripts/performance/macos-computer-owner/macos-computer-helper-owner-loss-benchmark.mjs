@@ -54,7 +54,7 @@ const helperAppPath = path.join(
   'release',
   'Orca Computer Use.app'
 )
-const helperPath = path.join(helperAppPath, 'Contents', 'MacOS', 'orca-computer-use-macos')
+const helperPath = path.join(helperAppPath, 'Contents', 'MacOS', 'apimes-studio-computer-use-macos')
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))

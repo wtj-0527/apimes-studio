@@ -563,7 +563,7 @@ fn run_canary_loop(
                 && guard.generation == gen_before
             {
                 eprintln!(
-                    "[orca-sidecar] event delivery wedged (stalled for {secs}s); restarting watcher process"
+                    "[apimes-studio-sidecar] event delivery wedged (stalled for {secs}s); restarting watcher process"
                 );
                 std::process::exit(2);
             }

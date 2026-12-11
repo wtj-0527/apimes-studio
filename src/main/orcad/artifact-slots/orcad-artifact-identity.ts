@@ -74,8 +74,8 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
     const exeSuffix = standaloneBin.endsWith('.exe') ? '.exe' : ''
     const candidates = [
       standaloneBin,
-      `bin/orca-terminal-host${exeSuffix}`,
-      `bin/orca-sidecar${exeSuffix}`
+      `bin/apimes-studio-terminal-host${exeSuffix}`,
+      `bin/apimes-studio-sidecar${exeSuffix}`
     ]
     const present = await Promise.all(candidates.map(pathExists))
     return candidates.filter((_, index) => present[index])

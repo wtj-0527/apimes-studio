@@ -218,7 +218,7 @@ export async function importTerminalHostHandover(
     importedCount += 1
   }
 
-  // Drain every byte and exit event buffered by orca-terminal-host during the handover window.
+  // Drain every byte and exit event buffered by apimes-studio-terminal-host during the handover window.
   await rustClient.resumeStream()
   await rm(bundlePath, { force: true }).catch(() => {})
   return { importedCount }

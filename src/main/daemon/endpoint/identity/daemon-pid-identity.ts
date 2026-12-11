@@ -27,7 +27,7 @@ export function commandLineMatchesDaemon(
   const isDaemonBinary =
     commandLine.includes('daemon-entry') ||
     commandLine.includes('daemon-relay-entry') ||
-    commandLine.includes('orca-terminal-host')
+    commandLine.includes('apimes-studio-terminal-host')
   if (!isDaemonBinary) {
     return false
   }

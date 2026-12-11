@@ -19,7 +19,7 @@ export function resetRustSidecarStateForTest(): void {
 }
 
 export function disableRustSidecarAfterFailure(): void {
-  // Standalone Bun orcad excludes @parcel/watcher, so orca-sidecar is its sole watcher backend.
+  // Standalone Bun orcad excludes @parcel/watcher, so apimes-studio-sidecar is its sole watcher backend.
   if (isBunStandaloneRuntime()) {
     return
   }
@@ -40,7 +40,8 @@ export function isRustSidecarEnabled(): boolean {
 export function rustSidecarCandidates(
   layout: WorkerEntryLayout = currentWorkerEntryLayout(__dirname)
 ): string[] {
-  const binName = process.platform === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+  const binName =
+    process.platform === 'win32' ? 'apimes-studio-sidecar.exe' : 'apimes-studio-sidecar'
   const execDir = dirname(process.execPath)
   // Electron's argv[1] is a user argument, not a script: only plain-Node hosts (orcad) get a script dir.
   const scriptDir = resolveEntryScriptDir()

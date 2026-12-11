@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compile a standalone Bun `orcad` binary backed by Rust `orca-terminal-host` and `orca-sidecar`
+// Compile a standalone Bun `orcad` binary backed by Rust `apimes-studio-terminal-host` and `apimes-studio-sidecar`
 // so remote hosts need zero Node.js runtime or N-API (`node-pty` / `@parcel/watcher`) compatibility.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -207,10 +207,10 @@ writeFileSync(join(outDir, '.build-hash'), `${buildHash}\n`)
 
 // 2. Stage sibling Rust & native helper binaries into `bin/`.
 for (const [crateName, binName, required] of [
-  ['orca-terminal-host', 'orca-terminal-host', true],
-  ['orca-sidecar', 'orca-sidecar', true],
+  ['apimes-studio-terminal-host', 'apimes-studio-terminal-host', true],
+  ['apimes-studio-sidecar', 'apimes-studio-sidecar', true],
   ['journal-file-lock', 'journal-file-lock', true],
-  ['provider-exec', 'orca-provider-exec', !isWindowsTarget]
+  ['provider-exec', 'apimes-studio-provider-exec', !isWindowsTarget]
 ]) {
   let source = resolveRustBinary(crateName, binName)
   if (!source && crateName === 'journal-file-lock' && isHostTarget) {
@@ -378,8 +378,8 @@ if (existsSync(join(outDir, APIMES_DAEMON_MOBILE_WEB_MANIFEST))) {
   const artifactHash = createHash('sha256')
   for (const rel of [
     `orcad${exeSuffix}`,
-    `bin/orca-terminal-host${exeSuffix}`,
-    `bin/orca-sidecar${exeSuffix}`
+    `bin/apimes-studio-terminal-host${exeSuffix}`,
+    `bin/apimes-studio-sidecar${exeSuffix}`
   ]) {
     const filePath = join(outDir, rel)
     if (existsSync(filePath)) {

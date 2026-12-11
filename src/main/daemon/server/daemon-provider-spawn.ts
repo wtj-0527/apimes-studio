@@ -9,7 +9,7 @@ import {
 } from '../protocol/daemon-provider-process-protocol'
 
 const CONNECT_TIMEOUT_MS = 5_000
-const PROVIDER_OWNER_EXECUTABLE = 'orca-provider-exec'
+const PROVIDER_OWNER_EXECUTABLE = 'apimes-studio-provider-exec'
 
 const launchString = (value: unknown): value is string =>
   typeof value === 'string' && !value.includes('\0')
