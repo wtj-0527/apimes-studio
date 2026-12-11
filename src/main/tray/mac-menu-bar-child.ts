@@ -17,7 +17,7 @@ export function spawnMenuBarChild(
         'Orca Menu Bar.app',
         'Contents',
         'MacOS',
-        'orca-menu-bar'
+        'apimes-studio-menu-bar'
       ),
     args: qa ? ['--qa'] : [],
     stdio: 'pipe'

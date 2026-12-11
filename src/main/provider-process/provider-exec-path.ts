@@ -8,13 +8,13 @@ export function resolveProviderExecPath(platform: NodeJS.Platform = process.plat
       app.getAppPath(),
       'native/provider-exec/.build',
       `${platform}-${process.arch}`,
-      'orca-provider-exec'
+      'apimes-studio-provider-exec'
     )
   }
   if (process.resourcesPath) {
     return platform === 'darwin'
-      ? join(process.resourcesPath, '..', 'MacOS', 'orca-provider-exec')
-      : join(process.resourcesPath, 'bin', 'orca-provider-exec')
+      ? join(process.resourcesPath, '..', 'MacOS', 'apimes-studio-provider-exec')
+      : join(process.resourcesPath, 'bin', 'apimes-studio-provider-exec')
   }
-  return join(app.getAppPath(), 'bin', 'orca-provider-exec')
+  return join(app.getAppPath(), 'bin', 'apimes-studio-provider-exec')
 }

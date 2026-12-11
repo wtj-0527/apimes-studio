@@ -155,7 +155,7 @@ function startOrcadProcess(): void {
         .then(async (qualified) => {
           onNodePtyLoadFailure(() => void discardBundledOrcadStartupQualification())
           // Probe before deferred node-pty loading can crash this process; skip when the Rust
-          // orca-terminal-host binary is active or a slot qualified on this unchanged host.
+          // apimes-studio-terminal-host binary is active or a slot qualified on this unchanged host.
           const rustPtyHostActive = (await resolveRustPtyHostBinary()) !== null
           if (
             runOrcadNativePreflightVerdict({ qualified: qualified || rustPtyHostActive }) !== 'ok'

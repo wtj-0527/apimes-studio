@@ -24,7 +24,7 @@ export function warmWindowsConptyOnce(spawnPty: typeof pty.spawn = spawnWarmupPt
   setImmediate(() => {
     void (async () => {
       try {
-        // Establish the kill-on-close host job before spawning either orca-terminal-host.exe or node-pty.
+        // Establish the kill-on-close host job before spawning either apimes-studio-terminal-host.exe or node-pty.
         assignHostProcessToKillOnCloseJob()
         if (spawnPty === spawnWarmupPty) {
           const rustHost = await getSharedRustPtyHostClient()

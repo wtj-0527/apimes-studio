@@ -63,7 +63,7 @@ function daemonHostNodePtyDir(sources: DaemonHostSources): string {
 }
 
 export function daemonHostRustPtyBinPath(sources: DaemonHostSources): string {
-  return join(sources.resourcesPath, 'bin', 'orca-terminal-host.exe')
+  return join(sources.resourcesPath, 'bin', 'apimes-studio-terminal-host.exe')
 }
 
 /** Plain-path conpty.dll loading can fail past 250 characters even with Windows long paths enabled. */

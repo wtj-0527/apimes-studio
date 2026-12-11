@@ -10,7 +10,9 @@ import {
 } from '../../worker-threads/worker-thread-entry-path'
 
 function binaryName(): string {
-  return process.platform === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+  return process.platform === 'win32'
+    ? 'apimes-studio-terminal-host.exe'
+    : 'apimes-studio-terminal-host'
 }
 
 function platformArchVariants(): string[] {

@@ -202,12 +202,12 @@ function createPlatformRustHelperResources(platform) {
     {
       from: `${orcaSidecarBuildDir}/${platform}-\${arch}`,
       to: 'bin',
-      filter: [`orca-sidecar${exe}`]
+      filter: [`apimes-studio-sidecar${exe}`]
     },
     {
       from: `${orcaTerminalHostBuildDir}/${platform}-\${arch}`,
       to: 'bin',
-      filter: [`orca-terminal-host${exe}`]
+      filter: [`apimes-studio-terminal-host${exe}`]
     }
   ]
 }
@@ -511,7 +511,9 @@ module.exports = {
       ),
       import('./scripts/native-build/build-orca-sidecar.mjs').then(({ buildOrcaSidecar }) => {
         const sidecarName =
-          context.electronPlatformName === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+          context.electronPlatformName === 'win32'
+            ? 'apimes-studio-sidecar.exe'
+            : 'apimes-studio-sidecar'
         const arch = normalizeElectronArchitecture(context.arch)
         buildOrcaSidecar(
           join(
@@ -532,8 +534,8 @@ module.exports = {
         ({ buildOrcaTerminalHost }) => {
           const binName =
             context.electronPlatformName === 'win32'
-              ? 'orca-terminal-host.exe'
-              : 'orca-terminal-host'
+              ? 'apimes-studio-terminal-host.exe'
+              : 'apimes-studio-terminal-host'
           const arch = normalizeElectronArchitecture(context.arch)
           buildOrcaTerminalHost(
             join(
@@ -733,7 +735,9 @@ module.exports = {
     const packagedTerminalHostBin = join(
       resourcesDir,
       'bin',
-      context.electronPlatformName === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+      context.electronPlatformName === 'win32'
+        ? 'apimes-studio-terminal-host.exe'
+        : 'apimes-studio-terminal-host'
     )
     if (!existsSync(packagedTerminalHostBin)) {
       throw new Error(`Missing required packaged binary: ${packagedTerminalHostBin}`)
@@ -744,7 +748,7 @@ module.exports = {
         'journal file lock',
         context.packager
       )
-      const orcaSidecarBin = join(resourcesDir, 'bin', 'orca-sidecar')
+      const orcaSidecarBin = join(resourcesDir, 'bin', 'apimes-studio-sidecar')
       if (existsSync(orcaSidecarBin)) {
         await signMacStandaloneHelper(orcaSidecarBin, 'orca sidecar', context.packager)
       }
@@ -753,38 +757,38 @@ module.exports = {
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
       await signMacComputerUseHelper(join(resourcesDir, 'Orca Computer Use.app'), context.packager)
       const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
-      if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
+      if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'apimes-studio-menu-bar'))) {
         throw new Error('Missing Orca Menu Bar helper app')
       }
       await signMacStandaloneHelper(
-        join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'),
-        'orca-menu-bar',
+        join(menuBarApp, 'Contents', 'MacOS', 'apimes-studio-menu-bar'),
+        'apimes-studio-menu-bar',
         context.packager
       )
       await signMacStandaloneHelper(menuBarApp, 'Orca Menu Bar app', context.packager)
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-notification-status'),
-        'orca-notification-status',
+        join(resourcesDir, '..', 'MacOS', 'apimes-studio-notification-status'),
+        'apimes-studio-notification-status',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-keyboard-layout'),
-        'orca-keyboard-layout',
+        join(resourcesDir, '..', 'MacOS', 'apimes-studio-keyboard-layout'),
+        'apimes-studio-keyboard-layout',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-process-footprint'),
-        'orca-process-footprint',
+        join(resourcesDir, '..', 'MacOS', 'apimes-studio-process-footprint'),
+        'apimes-studio-process-footprint',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-socket-owner'),
-        'orca-socket-owner',
+        join(resourcesDir, '..', 'MacOS', 'apimes-studio-socket-owner'),
+        'apimes-studio-socket-owner',
         context.packager
       )
       await signMacStandaloneHelper(
         finalizePackagedProviderExec(resourcesDir, 'darwin'),
-        'orca-provider-exec',
+        'apimes-studio-provider-exec',
         context.packager
       )
       await packageMacTerminalHost(join(resourcesDir, '..', '..'), context)
@@ -818,14 +822,14 @@ module.exports = {
         to: 'bin/apimes.exe'
       },
       {
-        from: 'native/windows-cli-launcher/.build/orca-administrator-restart.exe',
-        to: 'bin/orca-administrator-restart.exe'
+        from: 'native/windows-cli-launcher/.build/apimes-studio-administrator-restart.exe',
+        to: 'bin/apimes-studio-administrator-restart.exe'
       },
       // Why resources/bin: SignPath signs every unsigned PE under win-unpacked, and the hook
       // installer copies this signed file into ~/.orca/agent-hooks (#20913).
       {
-        from: 'native/windows-agent-hook/.build/orca-agent-hook.exe',
-        to: 'bin/orca-agent-hook.exe'
+        from: 'native/windows-agent-hook/.build/apimes-studio-agent-hook.exe',
+        to: 'bin/apimes-studio-agent-hook.exe'
       },
       {
         from: 'node_modules/@agent-browser/cli-win32-x64-msvc/bin/agent-browser.exe',
@@ -916,25 +920,25 @@ module.exports = {
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).
     extraFiles: [
       {
-        from: 'native/notification-status-macos/.build/release/orca-notification-status',
-        to: 'MacOS/orca-notification-status'
+        from: 'native/notification-status-macos/.build/release/apimes-studio-notification-status',
+        to: 'MacOS/apimes-studio-notification-status'
       },
       {
-        from: 'native/keyboard-layout-macos/.build/release/orca-keyboard-layout',
-        to: 'MacOS/orca-keyboard-layout'
+        from: 'native/keyboard-layout-macos/.build/release/apimes-studio-keyboard-layout',
+        to: 'MacOS/apimes-studio-keyboard-layout'
       },
       {
-        from: 'native/process-footprint-macos/.build/release/orca-process-footprint',
-        to: 'MacOS/orca-process-footprint'
+        from: 'native/process-footprint-macos/.build/release/apimes-studio-process-footprint',
+        to: 'MacOS/apimes-studio-process-footprint'
       },
       {
-        from: 'native/socket-owner-macos/.build/release/orca-socket-owner',
-        to: 'MacOS/orca-socket-owner'
+        from: 'native/socket-owner-macos/.build/release/apimes-studio-socket-owner',
+        to: 'MacOS/apimes-studio-socket-owner'
       },
       // Nested executables belong in Contents/MacOS, where afterPack signs them before the app.
       {
-        from: 'native/provider-exec/.build/darwin-${arch}/orca-provider-exec',
-        to: 'MacOS/orca-provider-exec'
+        from: 'native/provider-exec/.build/darwin-${arch}/apimes-studio-provider-exec',
+        to: 'MacOS/apimes-studio-provider-exec'
       }
     ],
     target: [
@@ -980,12 +984,12 @@ module.exports = {
       ...createPlatformRustHelperResources('linux'),
       ...createPackagedRuntimeNodeModuleResources('linux'),
       {
-        from: 'native/wayland-clipboard/.build/${arch}/orca-wayland-clipboard',
-        to: 'bin/orca-wayland-clipboard'
+        from: 'native/wayland-clipboard/.build/${arch}/apimes-studio-wayland-clipboard',
+        to: 'bin/apimes-studio-wayland-clipboard'
       },
       {
-        from: 'native/provider-exec/.build/linux-${arch}/orca-provider-exec',
-        to: 'bin/orca-provider-exec'
+        from: 'native/provider-exec/.build/linux-${arch}/apimes-studio-provider-exec',
+        to: 'bin/apimes-studio-provider-exec'
       },
       {
         from: 'resources/linux/bin/orca-ide',

@@ -4,10 +4,10 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 
-# Why `orca-agent-hook`: it ships as resources\bin\orca-agent-hook.exe and installs under the
+# Why `apimes-studio-agent-hook`: it ships as resources\bin\apimes-studio-agent-hook.exe and installs under the
 # same name in ~/.orca/agent-hooks, so the name that runs matches the PE's OriginalFilename.
 [[bin]]
-name = "orca-agent-hook"
+name = "apimes-studio-agent-hook"
 path = "src/main.rs"
 
 [build-dependencies]

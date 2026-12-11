@@ -70,7 +70,7 @@ function macTerminalHostPaths(appPath) {
     daemon,
     entry: join(daemon, 'out', 'main', 'daemon-entry.js'),
     outPackageJson: join(daemon, 'out', 'package.json'),
-    terminalHostBin: join(daemon, 'bin', 'orca-terminal-host'),
+    terminalHostBin: join(daemon, 'bin', 'apimes-studio-terminal-host'),
     nodePty: join(daemon, 'node_modules', 'node-pty'),
     ptyNode: join(ptyRelease, 'pty.node'),
     spawnHelper: join(ptyRelease, 'spawn-helper')
@@ -299,7 +299,7 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
   const resourcesDir = join(appPath, 'Contents', 'Resources')
   const daemonOut = join(resourcesDir, 'app.asar.unpacked', 'out')
   const nodePty = join(resourcesDir, 'node_modules', 'node-pty')
-  const sourceTerminalHostBin = join(resourcesDir, 'bin', 'orca-terminal-host')
+  const sourceTerminalHostBin = join(resourcesDir, 'bin', 'apimes-studio-terminal-host')
   for (const required of [
     join(daemonOut, 'main', 'daemon-entry.js'),
     nodePty,
@@ -436,7 +436,7 @@ async function verifyMacTerminalHost({ appPath, arch, usageDescriptions, expecte
     problems.push('spawn-helper is not executable')
   }
   if (problems.length === 0 && (statSync(paths.terminalHostBin).mode & 0o111) === 0) {
-    problems.push('orca-terminal-host is not executable')
+    problems.push('apimes-studio-terminal-host is not executable')
   }
   if (problems.length > 0) {
     throw new Error(`[macos-terminal-host] ${problems.join('; ')}`)

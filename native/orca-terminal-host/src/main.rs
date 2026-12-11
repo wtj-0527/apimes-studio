@@ -411,18 +411,18 @@ fn start_spawn_workers(state: &Arc<HostState>) {
             Ok(_) => spawned_workers += 1,
             Err(err) => {
                 eprintln!(
-                    "orca-terminal-host: failed to spawn worker thread pty-spawn-w{worker_idx}: {err}"
+                    "apimes-studio-terminal-host: failed to spawn worker thread pty-spawn-w{worker_idx}: {err}"
                 );
             }
         }
     }
     if spawned_workers == 0 {
-        eprintln!("orca-terminal-host: failed to spawn any PTY spawn worker threads; exiting");
+        eprintln!("apimes-studio-terminal-host: failed to spawn any PTY spawn worker threads; exiting");
         std::process::exit(1);
     }
     if spawned_workers < MAX_CONCURRENT_SPAWNS {
         eprintln!(
-            "orca-terminal-host: started {spawned_workers}/{MAX_CONCURRENT_SPAWNS} PTY spawn worker threads"
+            "apimes-studio-terminal-host: started {spawned_workers}/{MAX_CONCURRENT_SPAWNS} PTY spawn worker threads"
         );
     }
 }
@@ -861,20 +861,20 @@ fn run_server(cfg: ServerCliConfig) {
     let expected_token = match read_token_file(&cfg.token_file) {
         Ok(tok) => Arc::new(tok),
         Err(err) => {
-            eprintln!("orca-terminal-host: {err}");
+            eprintln!("apimes-studio-terminal-host: {err}");
             std::process::exit(1);
         }
     };
     let listener = match PlatformListener::bind(&cfg.endpoint) {
         Ok(listener) => listener,
         Err((code, err)) => {
-            eprintln!("orca-terminal-host: {err}");
+            eprintln!("apimes-studio-terminal-host: {err}");
             std::process::exit(code);
         }
     };
     if let Some(pid_file) = &cfg.pid_file {
         if let Err(err) = write_pid_record(pid_file, &cfg.endpoint) {
-            eprintln!("orca-terminal-host: {err}");
+            eprintln!("apimes-studio-terminal-host: {err}");
             listener.cleanup();
             std::process::exit(1);
         }
@@ -961,7 +961,7 @@ fn main() {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--version" | "-V" => {
-                println!("orca-terminal-host {}", env!("CARGO_PKG_VERSION"));
+                println!("apimes-studio-terminal-host {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
             "--kill-on-close-job" => kill_on_close_job_mode = Some(true),
@@ -986,7 +986,7 @@ fn main() {
             #[cfg(windows)]
             {
                 eprintln!(
-                    "orca-terminal-host: --strict-kill-on-close-job failed to assign Windows kill-on-close job object"
+                    "apimes-studio-terminal-host: --strict-kill-on-close-job failed to assign Windows kill-on-close job object"
                 );
                 std::process::exit(1);
             }
@@ -1001,7 +1001,7 @@ fn main() {
 
     if let Some(endpoint) = listen_endpoint {
         let Some(token_path) = token_file else {
-            eprintln!("orca-terminal-host: --listen requires --token-file");
+            eprintln!("apimes-studio-terminal-host: --listen requires --token-file");
             std::process::exit(1);
         };
         run_server(ServerCliConfig {

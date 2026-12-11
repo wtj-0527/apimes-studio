@@ -60,10 +60,10 @@ async function sampleAppMb(electronApp, page, census) {
       mainPid: process.pid,
       // The path the app launches it from, as resolveProviderExecPath (provider-exec-path.ts) picks it.
       providerExe: !app.isPackaged
-        ? `${app.getAppPath()}/native/provider-exec/.build/${process.platform}-${process.arch}/orca-provider-exec`
+        ? `${app.getAppPath()}/native/provider-exec/.build/${process.platform}-${process.arch}/apimes-studio-provider-exec`
         : process.resourcesPath
-          ? `${process.resourcesPath}/bin/orca-provider-exec`
-          : `${app.getAppPath()}/bin/orca-provider-exec`,
+          ? `${process.resourcesPath}/bin/apimes-studio-provider-exec`
+          : `${app.getAppPath()}/bin/apimes-studio-provider-exec`,
       home: process.env.HOME ?? '',
       metrics: app.getAppMetrics().map((metric) => ({
         pid: metric.pid,

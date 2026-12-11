@@ -497,7 +497,7 @@ describe('provider relay exit and inherited pipe lifetime', () => {
         args: [],
         cwd: dir,
         env: {},
-        ownerExecutable: join(dir, 'orca-provider-exec')
+        ownerExecutable: join(dir, 'apimes-studio-provider-exec')
       },
       'chat-close-paused'
     )
@@ -637,7 +637,7 @@ describe('provider relay exit and inherited pipe lifetime', () => {
           args: [],
           cwd: dir,
           env: {},
-          ownerExecutable: join(dir, 'orca-provider-exec')
+          ownerExecutable: join(dir, 'apimes-studio-provider-exec')
         },
         'chat-blocked-replay'
       )
@@ -715,7 +715,7 @@ describe('provider relay exit and inherited pipe lifetime', () => {
           args: [],
           cwd: dir,
           env: {},
-          ownerExecutable: join(dir, 'orca-provider-exec')
+          ownerExecutable: join(dir, 'apimes-studio-provider-exec')
         },
         'chat-close-memory-bound'
       )
@@ -827,7 +827,7 @@ describe('provider relay exit and inherited pipe lifetime', () => {
           args: [],
           cwd: dir,
           env: {},
-          ownerExecutable: join(dir, 'orca-provider-exec')
+          ownerExecutable: join(dir, 'apimes-studio-provider-exec')
         },
         'chat-blank-lines-bound'
       )

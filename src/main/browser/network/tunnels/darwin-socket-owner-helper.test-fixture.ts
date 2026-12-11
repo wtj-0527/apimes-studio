@@ -16,7 +16,7 @@ export async function useVouchingSocketOwnerHelper(
   restore: () => Promise<void>
 }> {
   const dir = await mkdtemp(join(tmpdir(), 'orca-socket-owner-'))
-  const path = join(dir, 'orca-socket-owner')
+  const path = join(dir, 'apimes-studio-socket-owner')
   const log = join(dir, 'scans.log')
   const released = join(dir, 'released')
   await writeFile(log, '')

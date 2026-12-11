@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url'
 import glibcVerification from '../linux/verify-linux-glibc-floor.cjs'
 import { linuxNativeToolchainImage } from '../linux/build-wayland-clipboard.mjs'
 
-const PROVIDER_EXEC_EXECUTABLE = 'orca-provider-exec'
+const PROVIDER_EXEC_EXECUTABLE = 'apimes-studio-provider-exec'
 // Equals the desktop's minimumSystemVersion; the pinned server Node needs a newer macOS anyway.
 export const MACOS_DEPLOYMENT_TARGET = '13.4'
 const SOURCE = 'native/provider-exec/provider-exec.c'

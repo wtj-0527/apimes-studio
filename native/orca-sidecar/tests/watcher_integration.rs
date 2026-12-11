@@ -24,7 +24,7 @@ impl TestSidecar {
     }
 
     fn spawn_with_env(extra_env: &[(&str, &str)]) -> Self {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_orca-sidecar"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_apimes-studio-sidecar"));
         cmd.arg("watch")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -32,7 +32,7 @@ impl TestSidecar {
         for (k, v) in extra_env {
             cmd.env(k, v);
         }
-        let mut child = cmd.spawn().expect("spawn orca-sidecar");
+        let mut child = cmd.spawn().expect("spawn apimes-studio-sidecar");
         let stdin = child.stdin.take().expect("stdin");
         let stdout = child.stdout.take().expect("stdout");
         let stderr_pipe = child.stderr.take().expect("stderr");

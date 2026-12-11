@@ -51,14 +51,14 @@ export type CreateOrAttachRequest = {
     startupNotice?: string
     startupCommandDelivery?: StartupCommandDelivery
     launchAgent?: TuiAgent
-    /** Canonical agent-command classification from main so `orca-terminal-host` enforces exact root-cwd parity. */
+    /** Canonical agent-command classification from main so `apimes-studio-terminal-host` enforces exact root-cwd parity. */
     isRecognizedAgentLaunch?: boolean
     /** Rejects an absent session instead of interpreting mount uncertainty as create permission. */
     attachOnly?: boolean
     /** Preserve the selected shell instead of defaulting to the daemon’s platform fallback. */
     shellOverride?: string
     terminalShellArgs?: string[]
-    /** Orca-generated wrapper startup args for plain shells hosted by `orca-terminal-host`. */
+    /** Orca-generated wrapper startup args for plain shells hosted by `apimes-studio-terminal-host`. */
     shellStartupArgs?: string[]
     /** Preferred WSL distro for generic `wsl.exe` launches. */
     terminalWindowsWslDistro?: string | null
