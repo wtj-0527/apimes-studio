@@ -53,6 +53,10 @@ async function sendRunPrompt(chat: QueuedMessageTestRig): Promise<void> {
 async function quitBeforeTheAgentGotIt(): Promise<QueuedMessageTestRig> {
   const chat = await createQueuedMessageTestRig({
     starting: true,
+    // Codex resumes its thread after a restart. A rig that can't resume fails the restarted start
+    // once its handle reaches the journal, returning the sent card to drafts; whether the test saw
+    // that depended on timing.
+    restartable: true,
     probeOwner: async () => ({ outcome: 'pid-absent' })
   })
   rig = chat
