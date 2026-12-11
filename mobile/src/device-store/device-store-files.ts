@@ -10,7 +10,8 @@ import {
   type DeviceStoreValueBinding
 } from './device-store-seal'
 
-// cache: <Caches>/orca-store/v1 (purgeable, never backed up); draft: <Documents>/orca-drafts/v1.
+// cache: <Caches>/apimes-store/v1 (purgeable, never backed up); draft: <Documents>/apimes-drafts/v1.
+// Builds before the rename used orca-store / orca-drafts (device-store-legacy-roots.ts).
 export type DeviceStoreRoots = Readonly<Record<DeviceStoreTable, string>>
 
 export const DEVICE_STORE_TABLES: readonly DeviceStoreTable[] = ['cache', 'draft']
