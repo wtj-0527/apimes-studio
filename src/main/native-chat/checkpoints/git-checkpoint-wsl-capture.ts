@@ -13,6 +13,7 @@ import { disableLfsFilterConfigArgs, readLfsFilterNames } from './git-checkpoint
 import { stageCheckpointFilesLfsSafe } from './git-checkpoint-lfs-stage'
 import { hasFlaggedIndexEntries, resolveHeadCommit } from './git-checkpoint-repo-probe'
 import { captureHeadCheckpoint, resolveCleanHead } from './git-checkpoint-seed'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** Capture a checkpoint inside WSL using a guest scratch index seeded from the user's index when safe. */
 export async function captureWslCheckpoint(
@@ -45,7 +46,7 @@ export async function captureWslCheckpoint(
     readLfsFilterNames(target)
   ])
   const token = randomUUID()
-  const tempIndex = `/tmp/orca-checkpoint-index-${token}`
+  const tempIndex = `/tmp/${orcaFileName('orca-checkpoint-index-')}${token}`
   const tempLfs = `/tmp/orca-checkpoint-lfs-${token}`
   const hostTempIndex =
     process.platform === 'win32' ? toWindowsWslUncPath(tempIndex, wslDistro) : tempIndex

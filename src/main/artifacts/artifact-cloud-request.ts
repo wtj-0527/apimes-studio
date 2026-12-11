@@ -6,6 +6,7 @@ import {
 import { OrcaCloudRequestError } from '../orca-profiles/cloud-auth/profile-cloud-client'
 import { readArtifactRateLimitResponse } from './artifact-cloud-rate-limit'
 import type { ArtifactRateLimitReplay } from './artifact-cloud-auth-context'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 export type ArtifactWriteBody = {
   content: string
@@ -42,7 +43,7 @@ function sendArtifactRequest(
     method: options.method ?? 'GET',
     headers: {
       authorization: `Bearer ${token}`,
-      ...(options.editToken ? { 'x-orca-edit-token': options.editToken } : {}),
+      ...(options.editToken ? { [orcaFileName('x-orca-edit-token')]: options.editToken } : {}),
       ...(options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {}),
       ...(options.body ? { 'content-type': 'application/json' } : {})
     },

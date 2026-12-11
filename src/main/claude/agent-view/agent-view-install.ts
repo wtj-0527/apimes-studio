@@ -31,6 +31,7 @@ import {
 import { readTextFileRemote } from '../../agent-hooks/installation/remote/hook-text-files-remote'
 import { renamePlain } from '../../agent-hooks/installation/remote/hook-sftp-operations'
 import { CLAUDE_AGENT_VIEW_LEGACY_NAME as CLAUDE_AGENT_VIEW_PLUGIN } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Called only after the user opts in; a surviving marker remembers deletions and edited chords.
 export function installClaudeAgentView(configPath: string): boolean {
@@ -172,6 +173,10 @@ export async function removeClaudeAgentViewRemote(
     }
   }
   if (legacy?.owner === ownership.owner) {
-    await renamePlain(sftp, root, posix.join(configDir, `orca-agent-view-retired-${randomUUID()}`))
+    await renamePlain(
+      sftp,
+      root,
+      posix.join(configDir, `${orcaFileName('orca-agent-view-retired-')}${randomUUID()}`)
+    )
   }
 }

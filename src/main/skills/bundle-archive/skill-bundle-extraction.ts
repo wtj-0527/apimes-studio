@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   AGENT_PLUGIN_MANIFEST_PATH,
-  APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH,
+  SKILL_BUNDLE_MANIFEST_PATHS,
   parseAgentPluginManifest,
   parseSkillBundleManifest,
   type AgentPluginManifestV1,
@@ -49,14 +49,14 @@ function throwIfCancelled(signal?: AbortSignal): void {
 
 export async function readJsonEntry(
   reader: TarByteReader,
-  expectedPath: string,
+  expectedPath: string | readonly string[],
   signal?: AbortSignal
 ): Promise<unknown> {
   throwIfCancelled(signal)
   const header = parseSkillTarHeader(await reader.readExact(SKILL_TAR_BLOCK_BYTES))
   if (
     !header ||
-    header.path !== expectedPath ||
+    !(typeof expectedPath === 'string' ? [expectedPath] : expectedPath).includes(header.path) ||
     header.executable ||
     header.size > SKILL_PACKAGE_MAX_MANIFEST_BYTES
   ) {
@@ -189,7 +189,7 @@ export async function extractSkillBundleArchive(input: {
       await readJsonEntry(archive.reader, AGENT_PLUGIN_MANIFEST_PATH, input.signal)
     )
     const manifest = parseSkillBundleManifest(
-      await readJsonEntry(archive.reader, APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH, input.signal)
+      await readJsonEntry(archive.reader, SKILL_BUNDLE_MANIFEST_PATHS, input.signal)
     )
     if (
       pluginManifest.name !== manifest.bundleName ||

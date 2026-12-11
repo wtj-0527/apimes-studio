@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, open, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
-  SKILL_PACKAGE_CONTENT_TYPE,
+  isSkillPackageContentType,
   SKILL_PACKAGE_MAX_COMPRESSED_BYTES
 } from '../../../shared/skills/packages/skill-package-manifest'
 import {
@@ -207,7 +207,7 @@ async function downloadSkillPackageGrantUnobserved(
     if (!response.ok || !response.body) {
       throw new Error('skill-download-transport-failed')
     }
-    if (response.headers.get('content-type')?.split(';', 1)[0] !== SKILL_PACKAGE_CONTENT_TYPE) {
+    if (!isSkillPackageContentType(response.headers.get('content-type'))) {
       throw new Error('skill-download-content-type-invalid')
     }
     const contentLength = response.headers.get('content-length')

@@ -8,9 +8,21 @@ import {
   runPluginHook
 } from '../../plugins/hooks/plugin-hook-dispatch'
 import { readAgentToolCall, type AgentToolCallOwner } from './agent-tool-call-reader'
+import { orcaHeaderNames } from '../../../shared/branding/mes-machine-names'
 
 /** Sent by hook scripts that print Orca's answer as Claude Code's PreToolUse decision. */
 export const AGENT_TOOL_DECISION_HEADER = 'x-orca-hook-decision'
+
+/** The decision header a hook post carries: this app's name, or Orca's from hooks written before
+ *  the rename. */
+export function readAgentToolDecisionHeader(headers: IncomingHttpHeaders): unknown {
+  for (const name of orcaHeaderNames(AGENT_TOOL_DECISION_HEADER)) {
+    if (headers[name] !== undefined) {
+      return headers[name]
+    }
+  }
+  return undefined
+}
 export const CLAUDE_PRE_TOOL_USE_DECISION = 'claude-pre-tool-use-v1'
 // Why 6 s: the script waits 8 s at most, so Orca answers (or passes) before it gives up.
 const DECISION_BUDGET_MS = 6_000
@@ -49,7 +61,7 @@ export async function answerAgentToolPluginHooks(
     return null
   }
   const decides =
-    source === 'claude' && headers[AGENT_TOOL_DECISION_HEADER] === CLAUDE_PRE_TOOL_USE_DECISION
+    source === 'claude' && readAgentToolDecisionHeader(headers) === CLAUDE_PRE_TOOL_USE_DECISION
   if (!wantsBefore || !decides) {
     notifyPluginHook('agent.tool.before', call.payload)
     return null
@@ -84,8 +96,10 @@ export async function answerAgentToolPluginHooks(
   }
 }
 
-const TOOL_HOOKS_DISABLED_HEADERS = { 'x-orca-tool-hooks': '0' } as const
-const TOOL_HOOKS_ENABLED_HEADERS = { 'x-orca-tool-hooks': '1' } as const
+// Both names: agent plugins installed before the rename read Orca's until they are rewritten.
+function toolHooksHeaders(value: '0' | '1'): Record<string, string> {
+  return Object.fromEntries(orcaHeaderNames('x-orca-tool-hooks').map((name) => [name, value]))
+}
 
 /**
  * Ends a hook post: 200 with the agent's decision when a plugin made one, else 204 as before.
@@ -102,7 +116,7 @@ export async function respondAfterAgentToolPluginHooks(
   const wantsToolHooks =
     pluginHookWanted('agent.tool.before') || pluginHookWanted('agent.tool.after')
   if (!owner || !wantsToolHooks) {
-    res.writeHead(204, wantsToolHooks ? TOOL_HOOKS_ENABLED_HEADERS : TOOL_HOOKS_DISABLED_HEADERS)
+    res.writeHead(204, toolHooksHeaders(wantsToolHooks ? '1' : '0'))
     res.end()
     return
   }
@@ -110,13 +124,10 @@ export async function respondAfterAgentToolPluginHooks(
   res.socket?.setTimeout(0)
   const answer = await answerAgentToolPluginHooks(source, body, headers, owner)
   if (answer) {
-    res.writeHead(200, {
-      'x-orca-tool-hooks': '1',
-      'content-type': 'application/json'
-    })
+    res.writeHead(200, { ...toolHooksHeaders('1'), 'content-type': 'application/json' })
     res.end(answer)
     return
   }
-  res.writeHead(204, TOOL_HOOKS_ENABLED_HEADERS)
+  res.writeHead(204, toolHooksHeaders('1'))
   res.end()
 }

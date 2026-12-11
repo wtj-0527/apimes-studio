@@ -9,6 +9,7 @@ import type {
   BrowserScreenshotResult
 } from '../../../../shared/browser/runtime/runtime-browser-contracts'
 import { BrowserError } from '../../browser-error'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 const Annotation: z.ZodType<BrowserScreenshotAnnotation> = lazyZodSchema(() =>
   z.object({
@@ -38,7 +39,7 @@ export function agentBrowserScreenshotArgs(
   // agent-browser's default name is per millisecond, so two pages could share (and delete) one file.
   const outputPath = join(
     capture.outputDir,
-    `orca-screenshot-${randomUUID()}.${format === 'jpeg' ? 'jpg' : 'png'}`
+    `${orcaFileName('orca-screenshot-')}${randomUUID()}.${format === 'jpeg' ? 'jpg' : 'png'}`
   )
   const args = ['screenshot', outputPath]
   if (capture.fullPage) {

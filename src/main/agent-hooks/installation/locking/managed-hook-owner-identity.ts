@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, readFile, readlink, unlink, writeFile } from 'node:fs/promises'
 import { join, win32 } from 'node:path'
 import { promisify } from 'node:util'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 const runtimeHostIdentity = `runtime:${randomUUID()}`
 const runtimeProcessIdentity = `runtime:${randomUUID()}`
@@ -70,7 +71,7 @@ async function readDurableHostToken(): Promise<string | undefined> {
   if ((process.platform !== 'linux' && process.platform !== 'darwin') || uid === undefined) {
     return undefined
   }
-  const directory = join('/var', 'tmp', `orca-managed-hooks-${uid}`)
+  const directory = join('/var', 'tmp', `${orcaFileName('orca-managed-hooks-')}${uid}`)
   const tokenPath = join(directory, 'host-id')
   try {
     await mkdir(directory, { recursive: true, mode: 0o700 })

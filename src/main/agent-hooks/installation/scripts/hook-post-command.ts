@@ -1,3 +1,4 @@
+import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
 import { APIMES_STUDIO_HOOK_RAW_JSON_TRANSPORT } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { AGENT_HOOK_METADATA_CACHE_DIR } from '../../../../shared/agent-hook-listener/transport/agent-hook-spool'
@@ -48,7 +49,7 @@ export function buildPosixHookMetadataCacheLines(): string[] {
     '  [ -d "${1%/*}" ] || mkdir -m 700 "${1%/*}" 2>/dev/null || return 1',
     '  umask 077',
     // Keep packed metadata (which embeds launchToken) in an owner-only curl config off argv.
-    `  printf 'header = "X-Orca-Agent-Hook-Meta: %s"\\n' "$2" 2>/dev/null > "$1.curl.$$" && mv -f "$1.curl.$$" "$1.curl" 2>/dev/null || { rm -f "$1.curl" "$1.curl.$$" 2>/dev/null; return 1; }`,
+    `  printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: %s"\\n' "$2" 2>/dev/null > "$1.curl.$$" && mv -f "$1.curl.$$" "$1.curl" 2>/dev/null || { rm -f "$1.curl" "$1.curl.$$" 2>/dev/null; return 1; }`,
     '}',
     'orca_hook_pack_metadata() {',
     // Length prefixes keep different inputs from forming the same key.
@@ -61,7 +62,7 @@ export function buildPosixHookMetadataCacheLines(): string[] {
     '    if [ -n "$orca_hook_metadata" ] && [ "${orca_hook_cache_line#* }" = "$orca_hook_meta_key" ]; then',
     '      orca_hook_meta_curl_line=',
     '      [ ! -r "$orca_hook_meta_file.curl" ] || { IFS= read -r orca_hook_meta_curl_line; } 2>/dev/null < "$orca_hook_meta_file.curl"',
-    '      if [ "$orca_hook_meta_curl_line" = "header = \\"X-Orca-Agent-Hook-Meta: $orca_hook_metadata\\"" ] || orca_hook_meta_curl_write "$orca_hook_meta_file" "$orca_hook_metadata"; then',
+    `      if [ "$orca_hook_meta_curl_line" = "header = \\"${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: $orca_hook_metadata\\"" ] || orca_hook_meta_curl_write "$orca_hook_meta_file" "$orca_hook_metadata"; then`,
     '        orca_hook_meta_curl="$orca_hook_meta_file.curl"',
     '      fi',
     '      return 0',
@@ -101,7 +102,7 @@ export function buildPosixAgentHookPostCommand(
   const tmux = source === 'claude' || source === 'codex'
   // Names the decision format the script prints; absent, Orca never waits on plugins.
   const decisionLine = options.decisionHeaderVar
-    ? `-H "X-Orca-Hook-Decision: \${${options.decisionHeaderVar}:-}" \\`
+    ? `-H "${orcaHeaderName('X-Orca-Hook-Decision')}: \${${options.decisionHeaderVar}:-}" \\`
     : null
   const url = `"http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/${source}"`
   const packMetadata = options.cachedMetadata
@@ -119,9 +120,13 @@ export function buildPosixAgentHookPostCommand(
     `${lineIndent}${indent}--noproxy "127.0.0.1" \\`,
     ...cfgFlags.map((flag) => `${lineIndent}${indent}${flag} \\`),
     `${lineIndent}${indent}-H "Content-Type: application/json" \\`,
-    `${lineIndent}${indent}-H "X-Orca-Agent-Hook-Meta-Encoding: base64" \\`,
-    `${lineIndent}${indent}-H "X-Orca-Agent-Process: \${orca_agent_process:-}" \\`,
-    ...(tmux ? [`${lineIndent}${indent}-H "X-Orca-Tmux-Pane: \${orca_tmux_pane:-}" \\`] : []),
+    `${lineIndent}${indent}-H "${orcaHeaderName('X-Orca-Agent-Hook-Meta-Encoding')}: base64" \\`,
+    `${lineIndent}${indent}-H "${orcaHeaderName('X-Orca-Agent-Process')}: \${orca_agent_process:-}" \\`,
+    ...(tmux
+      ? [
+          `${lineIndent}${indent}-H "${orcaHeaderName('X-Orca-Tmux-Pane')}: \${orca_tmux_pane:-}" \\`
+        ]
+      : []),
     ...(decisionLine ? [`${lineIndent}${indent}${decisionLine}`] : []),
     `${lineIndent}${indent}--data-binary @-${suffix}`
   ]
@@ -165,7 +170,7 @@ export function buildPosixAgentHookPostCommand(
         ),
         '          umask 077',
         '          orca_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.orca-hook-curl.XXXXXX" 2>/dev/null) &&',
-        `          printf 'header = "X-Orca-Agent-Hook-Token: %s"\\nheader = "X-Orca-Agent-Hook-Meta: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" > "$orca_win_tmp_cfg" 2>/dev/null &&`,
+        `          printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\nheader = "${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" > "$orca_win_tmp_cfg" 2>/dev/null &&`,
         '          orca_win_tmp_path=$(wslpath -w "$orca_win_tmp_cfg" 2>/dev/null) &&',
         ...rawJsonInvoke(['-K "$orca_win_tmp_path"'], '          '),
         '          orca_win_rc=$?',
@@ -195,7 +200,7 @@ export function buildPosixAgentHookPostCommand(
         ...rawJsonInvoke(
           ['-K "$orca_curl_fd"'],
           `${rawJsonPosixIndent}  `,
-          `printf 'header = "X-Orca-Agent-Hook-Token: %s"\\nheader = "X-Orca-Agent-Hook-Meta: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" | { `,
+          `printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\nheader = "${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" | { `,
           '; } 3<&0'
         ),
         `${rawJsonPosixIndent}fi`
@@ -210,7 +215,7 @@ export function buildPosixAgentHookPostCommand(
         ...rawJsonInvoke(
           ['-K "$orca_curl_fd"'],
           rawJsonPosixIndent,
-          `printf 'header = "X-Orca-Agent-Hook-Token: %s"\\nheader = "X-Orca-Agent-Hook-Meta: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" | { `,
+          `printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\nheader = "${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: %s"\\n' "$orca_curl_tok" "$orca_hook_metadata" | { `,
           '; } 3<&0'
         )
       ]
@@ -231,7 +236,7 @@ export function buildPosixAgentHookPostCommand(
         ),
         '      umask 077',
         '      orca_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.orca-hook-curl.XXXXXX" 2>/dev/null) &&',
-        `      printf 'header = "X-Orca-Agent-Hook-Token: %s"\\ndata-urlencode = "launchToken=%s"\\n' "$orca_curl_tok" "$orca_curl_launch" > "$orca_win_tmp_cfg" 2>/dev/null &&`,
+        `      printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\ndata-urlencode = "launchToken=%s"\\n' "$orca_curl_tok" "$orca_curl_launch" > "$orca_win_tmp_cfg" 2>/dev/null &&`,
         '      orca_win_tmp_path=$(wslpath -w "$orca_win_tmp_cfg" 2>/dev/null) &&',
         ...formInvoke(['-K "$orca_win_tmp_path"'], '      '),
         '      orca_win_rc=$?',
@@ -258,7 +263,7 @@ export function buildPosixAgentHookPostCommand(
     ...formInvoke(
       ['-K "$orca_curl_fd"'],
       formPosixIndent,
-      `printf 'header = "X-Orca-Agent-Hook-Token: %s"\\ndata-urlencode = "launchToken=%s"\\n' "$orca_curl_tok" "$orca_curl_launch" | { `,
+      `printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\ndata-urlencode = "launchToken=%s"\\n' "$orca_curl_tok" "$orca_curl_launch" | { `,
       '; } 3<&0'
     )
   ]

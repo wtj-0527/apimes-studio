@@ -1,3 +1,5 @@
+import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+
 export function getPiAgentStatusWslCurlSourceLines(): string[] {
   return [
     '// WSL identity and host curl availability are process-constant; avoid repeated filesystem probes on failed delivery.',
@@ -67,7 +69,7 @@ export function getPiAgentStatusWslCurlSourceLines(): string[] {
     "  const fs = require('fs')",
     "  const path = require('path')",
     "  const os = require('os')",
-    '  const expectedLine = `header = "X-Orca-Agent-Hook-Token: ${escapeCurlConfigToken(windowsToken)}"`',
+    `  const expectedLine = \`header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: \${escapeCurlConfigToken(windowsToken)}"\``,
     '  const endpoint = process.env.APIMES_STUDIO_AGENT_HOOK_ENDPOINT',
     '  if (endpoint && /^\\/mnt\\/[a-zA-Z]\\//.test(endpoint)) {',
     "    const sibling = path.join(path.dirname(endpoint), 'endpoint.curl')",
@@ -81,7 +83,7 @@ export function getPiAgentStatusWslCurlSourceLines(): string[] {
     '  }',
     '  let tmpDir: string | null = null',
     '  try {',
-    "    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orca-wsl-curl-'))",
+    `    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), '${orcaFileName('orca-wsl-curl-')}'))`,
     '    try { fs.chmodSync(tmpDir, 0o700) } catch {}',
     "    const tmpPath = path.join(tmpDir, 'endpoint.curl')",
     '    fs.writeFileSync(tmpPath, `${expectedLine}\\n`, { mode: 0o600 })',
