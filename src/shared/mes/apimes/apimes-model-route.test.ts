@@ -1,0 +1,69 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setMesUpstreamTestMode } from '../../branding/mes-fork-mode'
+import {
+  apimesModelRoute,
+  apimesRouteAccountKey,
+  ownModelId,
+  providerModelId,
+  routesModelPerChat,
+  withApimesTerminalRoute,
+  withProviderModel,
+  withProviderSessionModel,
+  withoutApimesRoutingEnv
+} from './apimes-model-route'
+
+beforeEach(() => setMesUpstreamTestMode(false))
+afterEach(() => setMesUpstreamTestMode(true))
+
+describe('apimes model route', () => {
+  it('names official-account models own/<id> and keeps bare ids on APIMes', () => {
+    expect(ownModelId('gpt-6-sol')).toBe('own/gpt-6-sol')
+    expect(apimesModelRoute('own/gpt-6-sol')).toBe('own')
+    expect(apimesModelRoute('gpt-6-sol')).toBe('apimes')
+    expect(apimesModelRoute(undefined)).toBe('apimes')
+    expect(providerModelId('own/opus')).toBe('opus')
+    expect(providerModelId('opus')).toBe('opus')
+    expect(apimesRouteAccountKey('own/opus')).not.toBe(apimesRouteAccountKey('opus'))
+    expect(apimesRouteAccountKey(undefined)).toBe(apimesRouteAccountKey('opus'))
+  })
+
+  it('routes per chat only the agents that take APIMes for a whole launch', () => {
+    expect(['claude', 'claude-agent-teams', 'codex'].every(routesModelPerChat)).toBe(true)
+    expect(routesModelPerChat('opencode')).toBe(false)
+  })
+
+  it('hands the CLI the bare id and keeps unchanged options as they are', () => {
+    const apimes = { model: 'opus', effort: 'high' }
+    expect(withProviderModel(apimes)).toBe(apimes)
+    expect(withProviderModel({ model: 'own/opus', effort: 'high' })).toEqual({
+      model: 'opus',
+      effort: 'high'
+    })
+    expect(withProviderSessionModel({ model: 'own/gpt-6', fast: true })).toEqual({
+      model: 'gpt-6',
+      fast: true
+    })
+  })
+
+  it('drops the APIMes routing from an official-account terminal launch only', () => {
+    const env = {
+      ANTHROPIC_BASE_URL: 'https://x',
+      ANTHROPIC_AUTH_TOKEN: 'k',
+      MES_APIMES_KEY: 'k',
+      A: '1'
+    }
+    expect(withoutApimesRoutingEnv(env)).toEqual({ A: '1' })
+    const plan = {
+      agentEnv: env,
+      agentArgs: '--x -c model_provider=mes_apimes -c model_providers.mes_apimes.name=APIMes'
+    }
+    expect(withApimesTerminalRoute('codex', 'own/gpt-6', plan)).toEqual({
+      agentEnv: { A: '1' },
+      agentArgs: '--x'
+    })
+    expect(withApimesTerminalRoute('codex', 'gpt-6', plan)).toBe(plan)
+    expect(withApimesTerminalRoute('opencode', 'own/x', plan)).toBe(plan)
+    setMesUpstreamTestMode(true)
+    expect(withApimesTerminalRoute('codex', 'own/gpt-6', plan)).toBe(plan)
+  })
+})

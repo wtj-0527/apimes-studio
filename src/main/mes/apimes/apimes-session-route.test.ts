@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setMesUpstreamTestMode } from '../../../shared/branding/mes-fork-mode'
+import {
+  apimesRouteLaunchAccountKey,
+  routedAcquisition,
+  withApimesProviderModels,
+  withApimesProviderOptionValue,
+  withApimesRouteAccount,
+  withApimesRouteCurrent
+} from './apimes-session-route'
+import { withoutApimesCodexArgTokens } from './apimes-session-launch-route'
+
+beforeEach(() => setMesUpstreamTestMode(false))
+afterEach(() => setMesUpstreamTestMode(true))
+
+describe('apimes session route', () => {
+  it('gives the agent bare model ids in starts, sends and option writes', () => {
+    expect(
+      withApimesProviderModels({
+        options: { model: 'own/opus' },
+        executionOptions: { model: 'own/opus' }
+      })
+    ).toEqual({ options: { model: 'opus' }, executionOptions: { model: 'opus' } })
+    const apimes = { executionOptions: { model: 'opus' } }
+    expect(withApimesProviderModels(apimes)).toBe(apimes)
+    expect(withApimesProviderOptionValue({ key: 'model', value: 'own/gpt-6' }).value).toBe('gpt-6')
+    expect(withApimesProviderOptionValue({ key: 'effort', value: 'own/x' }).value).toBe('own/x')
+  })
+
+  it('names the route a Claude or Codex child launched on, keeping it out of the launched account', async () => {
+    const acquired = await routedAcquisition(
+      { identity: { agent: 'codex' }, options: { model: 'own/gpt-6' } },
+      async (input): Promise<{ acquisitionGeneration: string; accountKey?: string }> => {
+        expect(input.options?.model).toBe('gpt-6')
+        return { acquisitionGeneration: 'g' }
+      }
+    )
+    expect(acquired).toEqual({
+      acquisitionGeneration: 'g',
+      accountKey: apimesRouteLaunchAccountKey('codex', 'own/gpt-6'),
+      launchedAccountId: ''
+    })
+    // An agent with its own account key keeps it; other agents get none.
+    expect(withApimesRouteAccount('codex', 'own/x', { accountKey: 'a' })).toEqual({
+      accountKey: 'a'
+    })
+    expect(withApimesRouteAccount('opencode', 'own/x', {})).toEqual({})
+    expect(apimesRouteLaunchAccountKey('opencode', 'own/x')).toBeNull()
+  })
+
+  it('makes a pick across the groups read as another account', () => {
+    expect(apimesRouteLaunchAccountKey('claude', 'own/opus')).not.toBe(
+      apimesRouteLaunchAccountKey('claude', 'opus')
+    )
+    expect(apimesRouteLaunchAccountKey('claude', 'sonnet')).toBe(
+      apimesRouteLaunchAccountKey('claude', 'opus')
+    )
+  })
+
+  it("reports the running official-account model under the picker's id", () => {
+    const read = { current: { model: 'opus' } }
+    expect(withApimesRouteCurrent('claude', 'own/opus', read)).toEqual({
+      current: { model: 'own/opus' }
+    })
+    expect(withApimesRouteCurrent('claude', 'opus', read)).toBe(read)
+    expect(withApimesRouteCurrent('claude', 'own/sonnet', read)).toBe(read)
+  })
+
+  it("strips only Codex's APIMes provider overrides from its arguments", () => {
+    expect(
+      withoutApimesCodexArgTokens([
+        '-c',
+        'hooks.state=off',
+        '-c',
+        'model_provider=mes_apimes',
+        '-c',
+        'model_providers.mes_apimes.base_url=https://www.apimes.com/v1',
+        'app-server'
+      ])
+    ).toEqual(['-c', 'hooks.state=off', 'app-server'])
+  })
+})
