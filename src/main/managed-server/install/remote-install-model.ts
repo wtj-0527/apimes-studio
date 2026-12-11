@@ -11,7 +11,6 @@ import {
   APIMES_DAEMON_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadStandaloneArtifactFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 import {
   isWindowsRemoteHost,
   type RemoteHostPlatform
@@ -34,7 +33,7 @@ export type RemoteInstallModel = {
 export const RELAY_INSTALL_MODEL: RemoteInstallModel = {
   id: 'relay',
   dirPrefix: 'relay',
-  nativeDepsPackageName: orcaFileName('orca-relay'),
+  nativeDepsPackageName: 'apimes-studio-relay',
   versionFilename: RELAY_VERSION_FILENAME,
   installCompleteFilename: RELAY_INSTALL_COMPLETE_FILENAME,
   requiredArtifacts: (host) => relayArtifactFilenames(isWindowsRemoteHost(host))
@@ -43,7 +42,7 @@ export const RELAY_INSTALL_MODEL: RemoteInstallModel = {
 export const APIMES_DAEMON_INSTALL_MODEL: RemoteInstallModel = {
   id: 'orcad',
   dirPrefix: 'orcad',
-  nativeDepsPackageName: orcaFileName('orca-orcad'),
+  nativeDepsPackageName: 'apimes-studio-daemon',
   versionFilename: APIMES_DAEMON_VERSION_FILENAME,
   installCompleteFilename: APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
   // libc does not change slot filenames; require the manifest for hashed page assets.
