@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,16 +18,7 @@ const hooks = (processIsAlive: () => boolean) => ({
   dataRootIsOnLocalDisk: () => true
 })
 
-const earlierBuildRecord = JSON.stringify({
-  pid: 424242,
-  startedAtMs: 1,
-  identity: 'uid-1000',
-  version: '0.0.0-old',
-  acquiredAt: '2026-01-01T00:00:00.000Z',
-  nonce: 'old'
-})
-
-describe('server lock across the rename', () => {
+describe('server lock', () => {
   let root: string
   let lock: LockModule
   beforeEach(async () => {
@@ -49,27 +40,5 @@ describe('server lock across the rename', () => {
         hooks(() => false)
       )
       .release()
-  })
-
-  it('refuses while an earlier build still holds orcad.lock', () => {
-    writeFileSync(join(root, 'orcad.lock'), earlierBuildRecord)
-    expect(() =>
-      lock.acquireOrcadInstanceLock(
-        root,
-        hooks(() => true)
-      )
-    ).toThrow(/earlier build/)
-    expect(existsSync(join(root, 'apimes-studio-daemon.lock'))).toBe(false)
-  })
-
-  it("removes a dead earlier build's orcad.lock and takes the new lock", () => {
-    writeFileSync(join(root, 'orcad.lock'), earlierBuildRecord)
-    lock
-      .acquireOrcadInstanceLock(
-        root,
-        hooks(() => false)
-      )
-      .release()
-    expect(existsSync(join(root, 'orcad.lock'))).toBe(false)
   })
 })

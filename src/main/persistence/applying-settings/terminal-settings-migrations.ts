@@ -15,7 +15,6 @@ import {
 } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { expandLeadingHomePath } from '../../filesystem/home-path-expansion'
 import { normalizeWorkspaceDirInput } from '../../../shared/worktree/paths/workspace-dir-input'
-import { withMesDefaultWorkspaceDir } from '../../mes/mes-default-workspace-dir'
 
 /** A raw ~ or padded absolute path resolves inside each repo (#34944, STA-14308); normalize at the store boundary. */
 export function normalizeWorkspaceDirSetting(
@@ -37,8 +36,7 @@ export function normalizeLoadedWorkspaceDirSetting(
   settings: Partial<GlobalSettings>,
   defaults: GlobalSettings
 ): Partial<GlobalSettings> {
-  // Mes: Orca's untouched `~/orca/workspaces` default becomes APIMes Studio's own.
-  const normalized = normalizeWorkspaceDirSetting(withMesDefaultWorkspaceDir(settings))
+  const normalized = normalizeWorkspaceDirSetting(settings)
   if (normalized.workspaceDir === settings.workspaceDir) {
     return normalized
   }

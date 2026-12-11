@@ -12,12 +12,10 @@ import { BOT_TOOL_HEADER_NAME_PATTERN, BOT_TOOL_NAME_PATTERN, BotToolUrl } from 
 import { BOT_AGENTS, BotNameSchema, type BotAgent } from '../bot-types'
 import { validateSkillPackageName } from '../skills/packages/skill-package-manifest'
 import type { BotTextFlagKind } from './bot-text-scan'
-import { sharingDirName, sharingDirNames } from '../branding/mes-machine-names'
+import { sharingDirName } from '../branding/mes-machine-names'
 
 export const BOT_PACKAGE_SCHEMA_VERSION = 1
 export const BOT_PACKAGE_MANIFEST_PATH = `${sharingDirName('bot')}/bot.json`
-/** Where a bot's manifest may be in a package: this app's path, then Orca's. */
-export const BOT_PACKAGE_MANIFEST_PATHS = sharingDirNames('bot').map((dir) => `${dir}/bot.json`)
 export const BOT_PACKAGE_SOUL_PATH = 'SOUL.md'
 export const BOT_PACKAGE_AVATAR_PATH = BOT_AVATAR_FILE
 export const BOT_PACKAGE_MAX_MANIFEST_BYTES = 256 * 1024
@@ -172,7 +170,7 @@ const MEMORY_PATH = /^memory\/([^/]+)\.md$/
 const SKILL_PATH = /^skills\/([^/]+)\/(.+)$/
 
 export function botPackagePartOf(path: string): BotPackagePart | null {
-  if (BOT_PACKAGE_MANIFEST_PATHS.includes(path)) {
+  if (path === BOT_PACKAGE_MANIFEST_PATH) {
     return { role: 'manifest' }
   }
   if (path === BOT_PACKAGE_SOUL_PATH) {

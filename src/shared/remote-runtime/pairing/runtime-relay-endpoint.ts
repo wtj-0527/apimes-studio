@@ -4,16 +4,14 @@ import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { PAIRING_RELAY_OFFER_FIELDS, type PairingRelay } from './mobile-relay-pairing-offer'
 import { encodePairingOffer, parsePairingCode } from './pairing'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { orcaFileNames } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/mes-machine-names'
 
 /**
  * Test-only Relay reach for a paired runtime (dev builds, `APIMES_STUDIO_TEST_RUNTIME_RELAY_PAIRING`): the
  * host's cell, Relay host id and first invite, kept where a paired server keeps its address. No
  * socket opener can dial it, so a host reached this way is reached only over its Relay link.
  */
-// Endpoints saved by builds before the rename start with Orca's prefix; both are read.
-const RELAY_ENDPOINT_PREFIXES = orcaFileNames('orca-relay:')
-const RELAY_ENDPOINT_PREFIX = RELAY_ENDPOINT_PREFIXES[0]
+const RELAY_ENDPOINT_PREFIX = orcaFileName('orca-relay:')
 const RUNTIME_RELAY_PAIRING_TEST_SWITCH = 'APIMES_STUDIO_TEST_RUNTIME_RELAY_PAIRING'
 
 /** Both sides: a host mints runtime offers with a Relay invite, a client pairs over it. */
@@ -64,12 +62,8 @@ export function runtimeRelayEndpoint(relay: PairingRelay): string {
   return `${RELAY_ENDPOINT_PREFIX}${btoa(JSON.stringify(reach))}`
 }
 
-function relayEndpointPrefix(endpoint: string): string | undefined {
-  return RELAY_ENDPOINT_PREFIXES.find((prefix) => endpoint.startsWith(prefix))
-}
-
 export function isRuntimeRelayEndpoint(endpoint: string): boolean {
-  return relayEndpointPrefix(endpoint) !== undefined
+  return endpoint.startsWith(RELAY_ENDPOINT_PREFIX)
 }
 
 /** A host paired over Relay has no address to dial: anything that would open a socket to it refuses. */
@@ -83,13 +77,12 @@ export function relayOnlyEndpointRefusal(endpoint: string): RemoteRuntimeClientE
 }
 
 export function parseRuntimeRelayEndpoint(endpoint: string): RuntimeRelayReach | null {
-  const prefix = relayEndpointPrefix(endpoint)
-  if (prefix === undefined) {
+  if (!isRuntimeRelayEndpoint(endpoint)) {
     return null
   }
   try {
     const parsed = RuntimeRelayReachSchema.safeParse(
-      JSON.parse(atob(endpoint.slice(prefix.length)))
+      JSON.parse(atob(endpoint.slice(RELAY_ENDPOINT_PREFIX.length)))
     )
     return parsed.success ? parsed.data : null
   } catch {

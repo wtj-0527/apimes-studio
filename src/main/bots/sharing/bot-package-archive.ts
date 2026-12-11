@@ -5,7 +5,7 @@ import { mkdir, readFile, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { BOT_AVATAR_FILE, isBotAvatarImage } from '../../../shared/bot-avatar'
 import {
-  BOT_PACKAGE_MANIFEST_PATHS,
+  BOT_PACKAGE_MANIFEST_PATH,
   botPackagePartOf,
   botPackageRole,
   parseBotPackage,
@@ -27,7 +27,6 @@ import {
 import { USTAR_BLOCK_BYTES as SKILL_TAR_BLOCK_BYTES } from '../../archive/ustar-entry-header'
 import {
   BOT_TRANSPORT_MANIFEST_PATH,
-  BOT_TRANSPORT_MANIFEST_PATHS,
   botPackageDigest,
   compareCodeUnits,
   parseBotTransportManifest,
@@ -35,15 +34,6 @@ import {
   type BotTransportFile,
   type BotTransportManifest
 } from './bot-package-transport'
-
-/** Where the package keeps bot.json: this app's path, or Orca's in a package shared before. */
-function botManifestPathOf(files: BotTransportManifest['files']): string {
-  const found = BOT_PACKAGE_MANIFEST_PATHS.find((path) => files.some((file) => file.path === path))
-  if (!found) {
-    throw new Error('bot-package-manifest-missing')
-  }
-  return found
-}
 
 /** The extracted files are exactly the inventory, each with the identity the digest was taken over;
  *  the avatar is a real avatar image, and each skill's SKILL.md names its folder. */
@@ -137,7 +127,7 @@ export async function readBotPackageArchive(input: {
     await mkdir(input.destinationDirectory, { mode: 0o700 })
     created = true
     const transport = parseBotTransportManifest(
-      await readJsonEntry(archive.reader, BOT_TRANSPORT_MANIFEST_PATHS)
+      await readJsonEntry(archive.reader, BOT_TRANSPORT_MANIFEST_PATH)
     )
     const expected = input.expected ?? {}
     if (
@@ -173,7 +163,7 @@ export async function readBotPackageArchive(input: {
     try {
       value = JSON.parse(
         await readFile(
-          join(input.destinationDirectory, ...botManifestPathOf(transport.files).split('/')),
+          join(input.destinationDirectory, ...BOT_PACKAGE_MANIFEST_PATH.split('/')),
           'utf8'
         )
       )

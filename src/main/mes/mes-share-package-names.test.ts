@@ -74,18 +74,19 @@ async function botPackage(archivePath: string) {
 }
 
 describe('skill bundles', () => {
-  it('are written under APIMes Studio’s sharing folder, and Orca-named bundles still open', async () => {
+  it('are written and read under APIMes Studio’s sharing folder only', async () => {
     const legacy = await bundle(join(root, 'legacy.tar.gz'), await skillSource())
     expect(await archiveText(legacy.archivePath)).toContain('dev.orca.skill-sharing/manifest.json')
     asFork()
     const { extractSkillBundleArchive } =
       await import('../skills/bundle-archive/skill-bundle-extraction')
-    const opened = await extractSkillBundleArchive({
-      archivePath: legacy.archivePath,
-      destinationDirectory: join(root, 'legacy-out'),
-      expectedBundleDigest: legacy.manifest.bundleDigest
-    })
-    expect(opened.manifest.skills.map((skill) => skill.name)).toEqual(['alpha-skill'])
+    await expect(
+      extractSkillBundleArchive({
+        archivePath: legacy.archivePath,
+        destinationDirectory: join(root, 'legacy-out'),
+        expectedBundleDigest: legacy.manifest.bundleDigest
+      })
+    ).rejects.toThrow()
 
     const created = await bundle(join(root, 'new.tar.gz'), join(root, 'source', 'alpha-skill'))
     const text = await archiveText(created.archivePath)
@@ -102,7 +103,7 @@ describe('skill bundles', () => {
 })
 
 describe('bot packages', () => {
-  it('are written under APIMes Studio’s sharing folder, and Orca-named packages still open', async () => {
+  it('are written and read under APIMes Studio’s sharing folder only', async () => {
     const legacyPath = join(root, 'legacy-bot.tar.gz')
     await botPackage(legacyPath)
     expect(await archiveText(legacyPath)).toContain('dev.orca.bot-sharing/bot.json')
@@ -110,7 +111,7 @@ describe('bot packages', () => {
     const { readBotPackageArchive } = await import('../bots/sharing/bot-package-archive')
     await expect(
       readBotPackageArchive({ archivePath: legacyPath, destinationDirectory: join(root, 'b1') })
-    ).resolves.toMatchObject({ bot: { name: 'Crafted' } })
+    ).rejects.toThrow()
 
     const newPath = join(root, 'new-bot.tar.gz')
     const written = await botPackage(newPath)
@@ -123,18 +124,16 @@ describe('bot packages', () => {
 })
 
 describe('share requests', () => {
-  it('send APIMes Studio’s header names and accept either download type', async () => {
+  it('send APIMes Studio’s header names and accept only its download type', async () => {
     asFork()
     const { orcaFileName } = await import('../../shared/branding/mes-machine-names')
     expect(['x-orca-edit-token', 'x-orca-client'].map(orcaFileName)).toEqual([
       'x-apimes-studio-edit-token',
       'x-apimes-studio-client'
     ])
-    const { SKILL_PACKAGE_CONTENT_TYPES } =
+    const { isSkillPackageContentType } =
       await import('../../shared/skills/packages/skill-package-manifest')
-    expect(SKILL_PACKAGE_CONTENT_TYPES).toEqual([
-      'application/vnd.orca.skill+tar+gzip',
-      'application/vnd.apimes-studio.skill+tar+gzip'
-    ])
+    expect(isSkillPackageContentType('application/vnd.apimes-studio.skill+tar+gzip')).toBe(true)
+    expect(isSkillPackageContentType('application/vnd.orca.skill+tar+gzip')).toBe(false)
   })
 })

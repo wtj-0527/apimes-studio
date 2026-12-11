@@ -288,11 +288,6 @@ export async function composeDesktopCore(
   // Grok's, Cursor's and Droid's own MCP files follow the host list.
   void providerMaintenanceReady.then(async () => {
     const { startMcpAgentFileSync } = await import('../mcp-servers/agent-files/mcp-agent-file-sync')
-    // Mes fork layer: `.orca` folders an earlier build left in the app's data move first.
-    const { adoptLegacyOrcaDirs } = await import('../mes/mes-legacy-orca-dirs')
-    const { mcpHostListFolder } = await import('../mcp-servers/mcp-host-list-folder')
-    const { botsRootFolder } = await import('../bots/bot-home')
-    await adoptLegacyOrcaDirs([mcpHostListFolder()], [botsRootFolder()])
     deps.registerCleanup(startMcpAgentFileSync())
   })
   // Register launch reconciliation now; defer background probes and scratch cleanup until first paint.

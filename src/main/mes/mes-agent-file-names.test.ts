@@ -1,7 +1,6 @@
 // Mes fork layer (docs/mes/FORK.md): the files APIMes Studio writes into folders it shares with the
-// user and their agents carry its own name, and what builds before the rename wrote under Orca's
-// names is taken over (replaced or removed), so nothing runs twice.
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
+// user and their agents carry its own name; Orca's files are never touched.
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,21 +19,19 @@ afterEach(() => {
 })
 
 describe('folder context files', () => {
-  it('rewrite a file an earlier build wrote under Orca’s header with APIMes Studio’s', async () => {
+  it('carry APIMes Studio’s header and are rewritten as its own', async () => {
     const { writeFolderContextFile } = await import('../acp/launch/acp-folder-context-file')
-    const legacy =
-      '<!-- Orca writes this file for Devin chats in this folder; edits are replaced. -->\n\nold\n'
-    writeFileSync(join(dir, 'AGENTS.local.md'), legacy)
+    await writeFolderContextFile(dir, 'AGENTS.local.md', 'Devin', 'old')
     await writeFolderContextFile(dir, 'AGENTS.local.md', 'Devin', 'new')
     expect(readFileSync(join(dir, 'AGENTS.local.md'), 'utf8')).toBe(
       '<!-- APIMes Studio writes this file for Devin chats in this folder; edits are replaced. -->\n\nnew\n'
     )
   })
 
-  it('replace an Orca-marked block in the user’s file, keeping their text', async () => {
+  it('keep the user’s text beside APIMes Studio’s block', async () => {
     const { writeFolderContextFile, removeFolderContextFile } =
       await import('../acp/launch/acp-folder-context-file')
-    writeFileSync(join(dir, 'QWEN.md'), 'mine\n\n<!-- orca:begin -->\nold\n<!-- orca:end -->\n')
+    writeFileSync(join(dir, 'QWEN.md'), 'mine\n')
     await writeFolderContextFile(dir, 'QWEN.md', 'Qwen Code', 'new')
     expect(readFileSync(join(dir, 'QWEN.md'), 'utf8')).toBe(
       'mine\n\n<!-- apimes-studio:begin -->\nnew\n<!-- apimes-studio:end -->\n'
@@ -45,16 +42,9 @@ describe('folder context files', () => {
 })
 
 describe('Kimi and DSH managed blocks', () => {
-  it('Kimi: an Orca-marked block goes and APIMes Studio’s takes its place', async () => {
+  it('Kimi: the block carries APIMes Studio’s markers', async () => {
     const { applyManagedKimiHooks } = await import('../kimi/kimi-hook-config-toml')
-    const legacy = [
-      'default_model = "k2"',
-      '',
-      '# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>',
-      '# <<< orca-managed-kimi-hooks <<<',
-      ''
-    ].join('\n')
-    const next = applyManagedKimiHooks(legacy, '/bin/true', () => false)
+    const next = applyManagedKimiHooks('default_model = "k2"\n', '/bin/true', () => false)
     expect(next?.text).not.toContain('orca')
     expect(next?.text).toContain(
       '# >>> apimes-studio-managed-kimi-hooks (managed by APIMes Studio; do not edit) >>>'
@@ -62,20 +52,11 @@ describe('Kimi and DSH managed blocks', () => {
     expect(next?.text.startsWith('default_model = "k2"')).toBe(true)
   })
 
-  it('DSH: an Orca-marked region is replaced in place', async () => {
+  it('DSH: the region carries APIMes Studio’s markers and id', async () => {
     const { applyManagedDshPatch, readManagedDshHooksConfigPath } =
       await import('../dsh/dsh-home-patch')
-    const legacy = [
-      '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>',
-      '- insert:',
-      '    - id: orca-agent-hooks',
-      "      name: 'x'",
-      '      config:',
-      "        configPath: '/old'",
-      '# <<< orca-managed-dsh-hooks <<<',
-      ''
-    ].join('\n')
-    const next = applyManagedDshPatch(legacy, '/new') ?? ''
+    const first = applyManagedDshPatch('', '/old') ?? ''
+    const next = applyManagedDshPatch(first, '/new') ?? ''
     expect(next).not.toContain('orca')
     expect(next).toContain('id: apimes-studio-agent-hooks')
     expect(readManagedDshHooksConfigPath(next)).toBe('/new')
@@ -83,29 +64,9 @@ describe('Kimi and DSH managed blocks', () => {
 })
 
 describe('Copilot hook file', () => {
-  it('is hooks/apimes-studio.json; this app’s entries leave Orca’s hooks/orca.json', async () => {
-    const { copilotHookFileName, removeLegacyCopilotHooks } =
-      await import('../copilot/copilot-legacy-hook-file')
-    const { getManagedCommand, getManagedHookDefinition } =
-      await import('../copilot/copilot-managed-hook-definitions')
-    const { getManagedScriptFileName } = await import('../copilot/copilot-managed-script')
+  it('is hooks/apimes-studio.json', async () => {
+    const { copilotHookFileName } = await import('../copilot/copilot-hook-file-name')
     expect(copilotHookFileName()).toBe('apimes-studio.json')
-    const script = getManagedScriptFileName()
-    const own = getManagedHookDefinition(
-      getManagedCommand(join('/home/u/.apimes-studio/agent-hooks', script), 'sessionStart')
-    )
-    const orcas = getManagedHookDefinition(
-      getManagedCommand(join('/home/u/.orca/agent-hooks', script), 'sessionStart')
-    )
-    mkdirSync(join(dir, 'hooks'))
-    const legacyPath = join(dir, 'hooks', 'orca.json')
-    writeFileSync(legacyPath, JSON.stringify({ version: 1, hooks: { sessionStart: [own, orcas] } }))
-    await removeLegacyCopilotHooks(dir)
-    expect(JSON.parse(readFileSync(legacyPath, 'utf8')).hooks).toEqual({ sessionStart: [orcas] })
-
-    writeFileSync(legacyPath, JSON.stringify({ version: 1, hooks: { sessionStart: [own] } }))
-    await removeLegacyCopilotHooks(dir)
-    expect(existsSync(legacyPath)).toBe(false)
   })
 })
 

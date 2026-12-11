@@ -8,21 +8,16 @@ import {
   runPluginHook
 } from '../../plugins/hooks/plugin-hook-dispatch'
 import { readAgentToolCall, type AgentToolCallOwner } from './agent-tool-call-reader'
-import { orcaHeaderNames } from '../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
 
 /** Sent by hook scripts that print Orca's answer as Claude Code's PreToolUse decision. */
 export const AGENT_TOOL_DECISION_HEADER = 'x-orca-hook-decision'
 
-/** The decision header a hook post carries: this app's name, or Orca's from hooks written before
- *  the rename. */
+/** The decision header a hook post carries, in this app's name (Mes fork layer). */
 export function readAgentToolDecisionHeader(headers: IncomingHttpHeaders): unknown {
-  for (const name of orcaHeaderNames(AGENT_TOOL_DECISION_HEADER)) {
-    if (headers[name] !== undefined) {
-      return headers[name]
-    }
-  }
-  return undefined
+  return headers[orcaHeaderName(AGENT_TOOL_DECISION_HEADER)]
 }
+
 export const CLAUDE_PRE_TOOL_USE_DECISION = 'claude-pre-tool-use-v1'
 // Why 6 s: the script waits 8 s at most, so Orca answers (or passes) before it gives up.
 const DECISION_BUDGET_MS = 6_000
@@ -96,9 +91,8 @@ export async function answerAgentToolPluginHooks(
   }
 }
 
-// Both names: agent plugins installed before the rename read Orca's until they are rewritten.
 function toolHooksHeaders(value: '0' | '1'): Record<string, string> {
-  return Object.fromEntries(orcaHeaderNames('x-orca-tool-hooks').map((name) => [name, value]))
+  return { [orcaHeaderName('x-orca-tool-hooks')]: value }
 }
 
 /**

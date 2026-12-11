@@ -4,12 +4,9 @@ import { orcaFileName } from '../../../../branding/mes-machine-names'
 
 export const CLAUDE_AGENT_VIEW_PATH = '/claude/agent-view'
 export const CLAUDE_AGENT_VIEW_RELAY_METHOD = 'agent_hook.claudeAgentView'
-// Mes fork layer: `apimes-studio-agent-view` in APIMes Studio (mes-machine-names.ts); the command
-// and marker an earlier build left are moved over by agent-view-legacy-names.ts.
+// Mes fork layer: `apimes-studio-agent-view` in APIMes Studio (mes-machine-names.ts).
 export const CLAUDE_AGENT_VIEW_COMMAND = orcaFileName('orca-agent-view')
 export const CLAUDE_AGENT_VIEW_PLUGIN = orcaFileName('orca-agent-view')
-/** Orca's name: the retired skills folder, and the command an earlier APIMes Studio build bound. */
-export const CLAUDE_AGENT_VIEW_LEGACY_NAME = 'orca-agent-view'
 export const CLAUDE_AGENT_VIEW_SUBSCRIBE = 'terminal.subscribeClaudeAgentViews'
 
 export const ClaudeAgentViewObservation = lazyZodSchema(() =>

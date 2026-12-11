@@ -16,13 +16,9 @@ import {
   validateSkillPackageName,
   validateSkillPackagePath
 } from '../../../shared/skills/packages/skill-package-manifest'
-import { sharingDirName, sharingDirNames } from '../../../shared/branding/mes-machine-names'
+import { sharingDirName } from '../../../shared/branding/mes-machine-names'
 
 export const BOT_TRANSPORT_MANIFEST_PATH = `${sharingDirName('bot')}/manifest.json`
-/** Where a shared bot's transport manifest may be: this app's path, then Orca's. */
-export const BOT_TRANSPORT_MANIFEST_PATHS = sharingDirNames('bot').map(
-  (dir) => `${dir}/manifest.json`
-)
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const SHA256_PATTERN = /^[a-f0-9]{64}$/

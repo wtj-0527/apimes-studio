@@ -6,14 +6,13 @@ import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import {
-  LEGACY_OPENCODE_PLUGIN_FILES,
   APIMES_STUDIO_OPENCODE2_PLUGIN_FILE,
   APIMES_STUDIO_OPENCODE_PLUGIN_FILE
 } from '../../opencode/status-hooks/overlay-dir-names'
 import { APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
 import { APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
 import { APIMES_STUDIO_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
-import { orcaFileNames } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** OpenCode and Pi load Orca's status code as plugin files, outside the hook registry. */
 export type PluginHookAgent = 'opencode' | 'pi' | 'omp' | 'prime-agent'
@@ -26,24 +25,15 @@ type Locations = { homeDir?: string; openCodeConfigDir?: string }
 
 // Every generated OpenCode plugin reads Orca's hook endpoint variables.
 const OPENCODE_MARKER = 'APIMES_STUDIO_AGENT_HOOK_'
-// Mes fork layer: Orca's names are listed too, for files an earlier APIMes Studio build wrote.
-const PI_MARKERS = orcaFileNames('@orca-managed-pi-extension')
+const PI_MARKER = orcaFileName('@orca-managed-pi-extension')
 const OPENCODE_PLUGIN_FILES = [
-  ...new Set([
-    APIMES_STUDIO_OPENCODE_PLUGIN_FILE,
-    APIMES_STUDIO_OPENCODE2_PLUGIN_FILE,
-    ...LEGACY_OPENCODE_PLUGIN_FILES
-  ])
+  APIMES_STUDIO_OPENCODE_PLUGIN_FILE,
+  APIMES_STUDIO_OPENCODE2_PLUGIN_FILE
 ]
 const PI_EXTENSION_FILES = [
-  ...new Set([
-    APIMES_STUDIO_PI_EXTENSION_FILE,
-    APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE,
-    APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE,
-    'orca-titlebar-spinner.ts',
-    'orca-prefill.ts',
-    'orca-agent-status.ts'
-  ])
+  APIMES_STUDIO_PI_EXTENSION_FILE,
+  APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE,
+  APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE
 ]
 const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = [
   { agent: 'pi', dir: '.pi' },
@@ -51,16 +41,15 @@ const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = [
   { agent: 'prime-agent', dir: '.prime' }
 ]
 
-async function hasMarker(path: string, marker: string | readonly string[]): Promise<boolean> {
+async function hasMarker(path: string, marker: string): Promise<boolean> {
   try {
-    const text = await readFile(path, 'utf8')
-    return typeof marker === 'string' ? text.includes(marker) : marker.some((m) => text.includes(m))
+    return (await readFile(path, 'utf8')).includes(marker)
   } catch {
     return false
   }
 }
 
-async function withMarker(paths: string[], marker: string | readonly string[]): Promise<string[]> {
+async function withMarker(paths: string[], marker: string): Promise<string[]> {
   const marked = await Promise.all(paths.map((path) => hasMarker(path, marker)))
   return paths.filter((_, index) => marked[index])
 }
@@ -86,7 +75,7 @@ export async function findPluginHookFiles(locations: Locations = {}): Promise<Pl
       agent,
       paths: await withMarker(
         PI_EXTENSION_FILES.map((file) => join(home, dir, 'agent', 'extensions', file)),
-        PI_MARKERS
+        PI_MARKER
       )
     }))
   ])

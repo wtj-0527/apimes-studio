@@ -22,7 +22,7 @@ import {
   signalProcessTree
 } from '@orca/process-host/process-tree-termination'
 import { createOutputSink } from '@orca/process-host/bounded-output-sink'
-import { orcaFileNames } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 const HOOK_TIMEOUT = 120_000
 
@@ -104,17 +104,12 @@ async function getHookShell(): Promise<string> {
 
 // A UNC drive-mount repo's file opens only through its drive path.
 export function orcaYamlPath(repoPath: string): string {
-  return orcaYamlPaths(repoPath)[0]
-}
-
-/** Mes fork layer: `apimes-studio.yaml`, then the `orca.yaml` a repo set up before the rename keeps. */
-export function orcaYamlPaths(repoPath: string): string[] {
-  return orcaFileNames('orca.yaml').map((name) => windowsFsPath(join(repoPath, name)))
+  return windowsFsPath(join(repoPath, orcaFileName('orca.yaml')))
 }
 
 export function loadHooks(repoPath: string): OrcaHooks | null {
-  const yamlPath = orcaYamlPaths(repoPath).find(existsSync)
-  if (!yamlPath) {
+  const yamlPath = orcaYamlPath(repoPath)
+  if (!existsSync(yamlPath)) {
     return null
   }
 
@@ -127,7 +122,7 @@ export function loadHooks(repoPath: string): OrcaHooks | null {
 }
 
 export function hasHooksFile(repoPath: string): boolean {
-  return orcaYamlPaths(repoPath).some(existsSync)
+  return existsSync(orcaYamlPath(repoPath))
 }
 
 export function getEffectiveHooks(
