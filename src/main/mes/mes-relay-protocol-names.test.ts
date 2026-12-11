@@ -23,6 +23,8 @@ import type * as ControlProtocolExports from '../runtime/mobile-cloud-relay/cont
 import type * as EndpointExports from '../../shared/remote-runtime/pairing/runtime-relay-endpoint'
 import type * as PhoneProtocolExports from '../../shared/remote-runtime/relay/mobile-relay-phone-protocol'
 
+import type { PairingRelay } from '../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
+
 type HostProofModule = typeof HostProofExports
 type ControlProtocolModule = typeof ControlProtocolExports
 type EndpointModule = typeof EndpointExports
@@ -136,10 +138,14 @@ describe('relay protocol names', () => {
   it('writes relay endpoints under its own prefix and reads saved Orca ones', async () => {
     const endpoint: EndpointModule =
       await import('../../shared/remote-runtime/pairing/runtime-relay-endpoint')
-    const relay = {
+    const relay: PairingRelay = {
+      v: 1,
+      directorUrl: 'https://relay.example',
       cellUrl: 'https://relay.example',
+      assignmentEpoch: 1,
       relayHostId: 'AAAAAAAAAAAAAAAA',
       inviteToken: 'A'.repeat(43),
+      e2eeFraming: 2,
       inviteExpiresAt: 1_800_000_000_000
     }
     const written = endpoint.runtimeRelayEndpoint(relay)

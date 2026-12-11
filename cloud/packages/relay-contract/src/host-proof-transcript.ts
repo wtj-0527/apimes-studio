@@ -6,7 +6,7 @@ export const HOST_CHALLENGE_PLAINTEXT_DOMAIN = 'orca-relay-host-challenge/v1'
 /** The strings a host proof is bound to. APIMes Studio hosts that advertise
  *  RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF get APIMes Studio's; hosts built before the rename
  *  only answer Orca's, so they keep getting those. */
-export interface HostProofDomains {
+export type HostProofDomains = {
   proof: string
   challenge: string
 }
