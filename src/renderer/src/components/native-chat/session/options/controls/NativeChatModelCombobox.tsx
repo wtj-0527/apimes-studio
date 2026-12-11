@@ -106,9 +106,11 @@ export function NativeChatModelCombobox({
     return section ? (
       <div
         key={`mes-section:${section}`}
-        className="px-2 pb-0.5 pt-1.5 text-[11px] font-medium text-muted-foreground"
+        className="px-2 pb-0.5 pt-1.5 text-2xs font-medium text-muted-foreground"
       >
-        {section === 'apimes' ? 'APIMes' : t('mes.modelPicker.ownAccount', 'Official account')}
+        {section === 'apimes'
+          ? t('mes.modelPicker.apimesGroup', 'APIMes')
+          : t('mes.modelPicker.ownAccount', 'Official account')}
       </div>
     ) : null
   }

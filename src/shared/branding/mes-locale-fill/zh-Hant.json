@@ -1490,7 +1490,8 @@
       "buyPlanOrSignInAgent": "使用 APIMes 模型需要 Token Plan。可以購買，或登入 {{agent}} 使用自己的帳號。"
     },
     "modelPicker": {
-      "ownAccount": "官方帳號"
+      "ownAccount": "官方帳號",
+      "apimesGroup": "APIMes"
     },
     "relayPlan": {
       "dailyLimitBody": "流量將於明天重設。在同一個 Wi‑Fi 下仍可使用區域網路配對。",

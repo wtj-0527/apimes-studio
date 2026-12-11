@@ -31552,7 +31552,8 @@
     "modelPicker": {
       "empty": "没有可用模型",
       "signInAgent": "登录 {{agent}}",
-      "ownAccount": "官方账号"
+      "ownAccount": "官方账号",
+      "apimesGroup": "APIMes"
     },
     "agentPicker": {
       "agent": "智能体",

@@ -273,7 +273,7 @@ export function withApimesModelRows(
   models: readonly ApimesModel[] | null,
   now: () => number = Date.now,
   /** The agent's own login is known to be missing even though its listing named models. */
-  ownLoginMissing = false
+  ownSignInGone = false
 ): AgentSessionModelCatalogResult {
   const wiring = apimesAgentWiring(agent)
   if (!wiring) {
@@ -284,7 +284,7 @@ export function withApimesModelRows(
     apimesModelOption(agent, model, wiring.pickerModelId, listing)
   )
   const ownRows = listsOwnModelsBesideApimes(agent)
-    ? ownModelRows(agent, result, new Set(apimesRows.map((row) => row.id)), ownLoginMissing)
+    ? ownModelRows(agent, result, new Set(apimesRows.map((row) => row.id)), ownSignInGone)
     : []
   return withModels(result, [...apimesRows, ...ownRows], now)
 }

@@ -33127,7 +33127,8 @@
     "modelPicker": {
       "empty": "No models available",
       "signInAgent": "Sign in to {{agent}}",
-      "ownAccount": "Official account"
+      "ownAccount": "Official account",
+      "apimesGroup": "APIMes"
     },
     "agentPicker": {
       "agent": "Agent",
