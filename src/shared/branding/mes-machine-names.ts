@@ -29,6 +29,16 @@ export function orcaXdgDataDirName(): string {
   return isMesForkActive() ? 'APIMes Studio' : 'Orca'
 }
 
+/** `TERM_PROGRAM` in this app's terminals. */
+export function terminalProgramName(): string {
+  return isMesForkActive() ? 'APIMes-Studio' : 'Orca'
+}
+
+/** `refs/<name>/…`: the git refs this app keeps in a user's repositories (checkpoints, review heads). */
+export function orcaRefNamespace(): string {
+  return isMesForkActive() ? 'apimes-studio' : 'orca'
+}
+
 /** The name as a RegExp fragment. */
 export function escapeForRegExp(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

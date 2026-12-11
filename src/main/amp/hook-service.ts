@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { removeLegacyAmpPlugin } from '../mes/mes-legacy-agent-integrations'
 import type { SFTPWrapper } from 'ssh2'
 
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
@@ -58,6 +59,7 @@ export class AmpHookService {
       return statusFromState(pluginPath, state)
     }
     await writeTextFileAtomic(pluginPath, getAmpPluginSource(), options?.shouldContinue)
+    await removeLegacyAmpPlugin(dirname(pluginPath)).catch(() => undefined)
     return this.getStatus()
   }
 

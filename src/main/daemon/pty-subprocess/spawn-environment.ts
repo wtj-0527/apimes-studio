@@ -30,6 +30,7 @@ import type { PtySubprocessOptions } from './pty-subprocess'
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 import { APIMES_DAEMON_SERVER_LAUNCH_ENV_KEYS } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import { terminalProgramName } from '../../../shared/branding/mes-machine-names'
 
 const PANE_IDENTITY_ENV_KEYS = [
   'APIMES_STUDIO_PANE_KEY',
@@ -184,7 +185,7 @@ export function createDaemonPtyEnvironment(opts: PtySubprocessOptions): Record<s
     ...mergeGitConfigEnvProtocol(inheritedEnv, opts.env),
     TERM: 'xterm-256color',
     COLORTERM: 'truecolor',
-    TERM_PROGRAM: 'Orca',
+    TERM_PROGRAM: terminalProgramName(),
     TERM_PROGRAM_VERSION: process.env.APIMES_STUDIO_APP_VERSION ?? '0.0.0-dev',
     FORCE_HYPERLINK: '1'
   } satisfies Record<string, string>

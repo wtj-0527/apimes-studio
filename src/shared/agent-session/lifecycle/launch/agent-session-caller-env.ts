@@ -7,6 +7,7 @@ import {
   RUNTIME_SOURCE_INCARNATION_ENV,
   RUNTIME_SOURCE_PROFILE_PATH_ENV
 } from '../../../remote-runtime/host-catalog/runtime-source-env'
+import { orcaFileName } from '../../../branding/mes-machine-names'
 
 export const APIMES_STUDIO_AGENT_SESSION_ID_ENV = 'APIMES_STUDIO_AGENT_SESSION_ID'
 
@@ -31,7 +32,7 @@ export const SHARED_TOOL_PROCESS_SESSION_FILES = [
     sessionIdEnvs: ['HERMES_SESSION_ID', 'HERMES_SESSION_CHAT_ID'],
     homeEnv: 'HERMES_HOME',
     defaultHome: '.hermes',
-    dir: 'orca-sessions',
+    dir: orcaFileName('orca-sessions'),
     readsTokenFromFile: false
   },
   {
@@ -40,7 +41,7 @@ export const SHARED_TOOL_PROCESS_SESSION_FILES = [
     sessionIdEnvs: ['ANTIGRAVITY_CONVERSATION_ID'],
     homeEnv: 'ANTIGRAVITY_APP_DATA_DIR',
     defaultHome: '.gemini/antigravity-cli',
-    dir: 'orca-sessions',
+    dir: orcaFileName('orca-sessions'),
     readsTokenFromFile: true
   }
 ] as const

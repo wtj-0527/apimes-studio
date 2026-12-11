@@ -28,6 +28,7 @@ import {
 import type { RebaseFromBaseResult } from '../../../shared/git/status/git-status-types'
 import { addWslEnvKeys } from '../../../shared/shell/wsl/wsl-env'
 import { headMovedOnlyByRebaseRun, newOrcaRebaseReflogAction } from './orca-rebase-reflog'
+import { orcaRefNamespace } from '../../../shared/branding/mes-machine-names'
 
 export async function gitPullRebaseFromBase(
   worktreePath: string,
@@ -78,7 +79,7 @@ async function gitPullRebaseFromBaseUnlocked(
         }
       }
       // Why: concurrent fetches can replace FETCH_HEAD and remote-tracking refs between fetch and rebase.
-      rebaseRef = `refs/orca/rebase/${randomUUID()}`
+      rebaseRef = `refs/${orcaRefNamespace()}/rebase/${randomUUID()}`
       const fetchArgs = [
         source.remoteName,
         `+refs/heads/${source.branchName}:${rebaseRef}`,

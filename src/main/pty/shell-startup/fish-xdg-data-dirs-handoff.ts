@@ -4,6 +4,7 @@ import { getFishCodexShellLaunchPreflight } from '../../../shared/shell/launch/a
 import { getFishClaudeShellFunction } from '../../../shared/shell/launch/agents/claude-shell-function'
 import { MANAGED_DATA_ACCOUNT_FISH_RESTORE } from '../../../shared/shell/launch/agents/managed-data-account-shell'
 import type { ShellWrapperFile } from './shell-wrapper-file-writer'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** Exactly what Orca prepended, so the snippet can remove that and nothing else. */
 export const FISH_XDG_DATA_DIRS_PREFIX_ENV = 'APIMES_STUDIO_FISH_XDG_DATA_DIRS_PREFIX'
@@ -16,7 +17,7 @@ export function getFishXdgDataDir(wrapperRoot: string): string {
 }
 
 export function getFishVendorConfSnippetPath(wrapperRoot: string): string {
-  return `${getFishXdgDataDir(wrapperRoot)}/fish/vendor_conf.d/orca-shell-integration.fish`
+  return `${getFishXdgDataDir(wrapperRoot)}/fish/vendor_conf.d/${orcaFileName('orca-shell-integration.fish')}`
 }
 
 // No-config flags prevent vendor_conf.d from restoring the handoff environment.

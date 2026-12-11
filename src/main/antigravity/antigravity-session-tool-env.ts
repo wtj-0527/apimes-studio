@@ -13,11 +13,12 @@ import { ANTIGRAVITY_ACP_HOME } from '../../shared/agent-session/lifecycle/provi
 import type { PublishSharedToolProcessSessionEnv } from '../runtime/agent-session/environment/shared-tool-process-session-env'
 import { antigravityOrcaHomeFolder } from './antigravity-agy-orca-home'
 import { antigravityUserHome } from './antigravity-chat-user-skills'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 const SESSION_ID_RE = new RegExp(`^${SHARED_TOOL_PROCESS_SESSION_ID_PATTERN}$`)
 const SESSION_ENV_DIR =
   SHARED_TOOL_PROCESS_SESSION_FILES.find((place) => place.homeEnv === 'ANTIGRAVITY_APP_DATA_DIR')
-    ?.dir ?? 'orca-sessions'
+    ?.dir ?? orcaFileName('orca-sessions')
 const BOT_MARK = SHARED_TOOL_PROCESS_BOT_FIELD
 
 const owners = new Map<string, symbol>()

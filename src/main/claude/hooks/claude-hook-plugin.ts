@@ -5,12 +5,16 @@ import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener
 import { CLAUDE_HOOK_PLUGIN_NAME } from '../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
+import { applyMesBrand } from '../../../shared/branding/mes-brand'
+import { removeLegacyClaudeHookPlugin } from '../../mes/mes-legacy-agent-integrations'
 
 const PLUGIN_MANIFEST = {
   name: CLAUDE_HOOK_PLUGIN_NAME,
   version: '1.0.0',
-  description: 'Orca agent status hooks for Claude config folders Orca does not manage',
-  author: { name: 'stablyai' },
+  description: applyMesBrand(
+    'Orca agent status hooks for Claude config folders Orca does not manage'
+  ),
+  author: { name: applyMesBrand('stablyai') },
   license: 'MIT'
 }
 
@@ -51,6 +55,7 @@ export function publishClaudeHookPlugin(
   }
   const root = getClaudeHookPluginDir(getAppEnvironment().getPath('userData'))
   enqueue('publish', async () => {
+    await removeLegacyClaudeHookPlugin(getAppEnvironment().getPath('userData'))
     await writeHooksJsonAsync(join(root, '.claude-plugin', 'plugin.json'), PLUGIN_MANIFEST)
     await writeHooksJsonAsync(join(root, 'hooks', 'hooks.json'), { hooks: buildHooks() ?? {} })
   })
