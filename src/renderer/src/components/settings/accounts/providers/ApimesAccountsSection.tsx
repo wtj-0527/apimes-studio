@@ -246,17 +246,14 @@ export function ApimesAccountsSection(): React.JSX.Element {
                     <span className="ml-2 font-mono text-muted-foreground">{status.keyHint}</span>
                   ) : null}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {status.codexRouted
-                    ? t(
-                        'mes.apimes.routed',
-                        'Claude Code and Codex started here use this key. See Settings > Agents for the exact variables.'
-                      )
-                    : t(
-                        'mes.apimes.claudeOnly',
-                        'Claude Code uses this key. Sign in again to route Codex too.'
-                      )}
-                </p>
+                {status.codexRouted ? null : (
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      'mes.apimes.claudeOnly',
+                      'Claude Code uses this key. Sign in again to route Codex too.'
+                    )}
+                  </p>
+                )}
               </>
             ) : (
               <>
