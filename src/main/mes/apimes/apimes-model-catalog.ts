@@ -22,6 +22,7 @@ import { getAgentSessionOptionCatalog } from '../../../shared/agent-session/opti
 import { agentPickerModelFromCatalogModel } from '../../../shared/agent-launch/picker/agent-launch-picker-catalog'
 
 import { ownLoginMissing } from './apimes-own-sign-in'
+import { ownModelId, routesModelPerChat } from '../../../shared/mes/apimes/apimes-model-route'
 
 const MODELS_PATH = '/v1/models'
 /** The list changes when the plan changes; a picker opened within this window reuses it. */
@@ -264,8 +265,9 @@ function ownModelRows(
 /**
  * Signed in to APIMes, an agent APIMes routes lists every model of the plan: it sends each over
  * its own protocol and APIMes serves it there. An agent that names a model by its provider
- * (apimes-agent-wiring.ts) also lists its own account's models after them; the others take APIMes
- * for the whole launch, so their built-in names and own listing are not offered.
+ * (apimes-agent-wiring.ts) also lists its own account's models after them. Claude Code and Codex
+ * take APIMes for a whole launch, so theirs come as `own/<id>`, which launches a chat on the
+ * agent's own login (apimes-model-route.ts); Cline, Goose and Qwen Code list APIMes's only.
  */
 export function withApimesModelRows(
   agent: string,
@@ -285,7 +287,13 @@ export function withApimesModelRows(
   )
   const ownRows = listsOwnModelsBesideApimes(agent)
     ? ownModelRows(agent, result, new Set(apimesRows.map((row) => row.id)), ownSignInGone)
-    : []
+    : routesModelPerChat(agent)
+      ? // Its own ids are APIMes's too: `own/<id>` runs the chat on the agent's own login.
+        ownModelRows(agent, result, new Set(), ownSignInGone).map((row) => ({
+          ...row,
+          id: ownModelId(row.id)
+        }))
+      : []
   return withModels(result, [...apimesRows, ...ownRows], now)
 }
 

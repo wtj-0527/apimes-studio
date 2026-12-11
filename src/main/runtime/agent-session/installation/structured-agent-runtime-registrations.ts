@@ -1,3 +1,7 @@
+import {
+  withApimesClaudeLaunchRoute,
+  withApimesCodexLaunchRoute
+} from '../../../mes/apimes/apimes-session-launch-route'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
 import { AcpAtRestCommandCatalog } from '../../../acp/discovery/acp-at-rest-commands'
 import { resolveNativeChatVisualsSkillLocation } from '../../../native-chat/conversation-files/native-chat-visuals-skill-location'
@@ -77,15 +81,18 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
       composeStructuredLaunch(
         CODEX_STRUCTURED_AGENT,
         structuredAgentLaunchSources(context),
-        codexStructuredLaunchPart({
-          resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
-          savedSession: savedProviderTurns(context),
-          ...(deps.prepareLaunchAccountHome
-            ? { prepareLaunchAccountHome: deps.prepareLaunchAccountHome }
-            : {}),
-          ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {}),
-          ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {})
-        })
+        // Mes: an official-account model launches without the APIMes routing.
+        withApimesCodexLaunchRoute(
+          codexStructuredLaunchPart({
+            resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
+            savedSession: savedProviderTurns(context),
+            ...(deps.prepareLaunchAccountHome
+              ? { prepareLaunchAccountHome: deps.prepareLaunchAccountHome }
+              : {}),
+            ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {}),
+            ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {})
+          })
+        )
       ),
       deps.readCodexInstallation
     ),
@@ -142,16 +149,19 @@ function createClaudeAdapter(
     resolveLaunch: composeStructuredLaunch(
       CLAUDE_STRUCTURED_AGENT,
       structuredAgentLaunchSources(context),
-      claudeStructuredLaunchPart({
-        resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
-        ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
-        resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-        attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
-        ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
-        ...(deps.nativeChatPromptSuggestions
-          ? { promptSuggestions: deps.nativeChatPromptSuggestions }
-          : {})
-      })
+      // Mes: an official-account model launches without the APIMes routing.
+      withApimesClaudeLaunchRoute(
+        claudeStructuredLaunchPart({
+          resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
+          ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
+          resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
+          attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
+          ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
+          ...(deps.nativeChatPromptSuggestions
+            ? { promptSuggestions: deps.nativeChatPromptSuggestions }
+            : {})
+        })
+      )
     ),
     ...(deps.resolveClaudeCommand ? { resolveClaudeCommand: deps.resolveClaudeCommand } : {}),
     ...(deps.claudeCliFlags ? { claudeCliFlags: deps.claudeCliFlags } : {}),

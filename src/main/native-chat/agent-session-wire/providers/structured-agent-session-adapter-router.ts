@@ -11,22 +11,25 @@ import type {
 
 import {
   acknowledgeSessionRouteRelease,
-  acquireSessionRoute,
   releaseSessionRoute,
   routeInterruptTurn,
   routeSupportsTurnInterrupt,
   stopSessionRoute,
   type SessionRoute
 } from './structured-agent-session-acquisition-route'
+import { apimesRouterRoutes } from '../../../mes/apimes/apimes-session-route'
 
 export class StructuredAgentSessionAdapterRouter implements Adapter {
   private readonly routes = new Map<string, SessionRoute>()
+  // Mes: model ids as each CLI knows them, and the account route a chat launches on.
+  private readonly mes = apimesRouterRoutes(this.routes, (id) => this.savedModel(id))
   private allAdaptersClosed = false
   private closePromise: Promise<void> | null = null
 
   constructor(
     private readonly agents: StructuredAgentRegistry,
-    private readonly closeAdapters: () => Promise<void>
+    private readonly closeAdapters: () => Promise<void>,
+    private readonly savedModel: (sessionId: string) => string | undefined = () => undefined
   ) {}
 
   supportsCreate = (location: AgentSessionExecutionLocation, agent: string): boolean => {
@@ -43,7 +46,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
       throw new Error('structured session adapter router is closed')
     }
     const registration = this.requireAgent(input.identity)
-    return acquireSessionRoute(input, registration, this.routes, () => this.allAdaptersClosed)
+    return this.mes.acquire(input, registration, () => this.allAdaptersClosed)
   }
 
   async releaseAcquisition(input: { sessionId: string }): Promise<boolean> {
@@ -52,7 +55,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   open: Adapter['open'] = (input) => this.owner(input.sessionId).open(input)
 
-  dispatch: Adapter['dispatch'] = (input) => this.owner(input.sessionId).dispatch(input)
+  dispatch: Adapter['dispatch'] = (input) => this.mes.dispatch(this.owner(input.sessionId), input)
 
   permissionModeRequiresAcquisition = (
     sessionId: string,
@@ -61,7 +64,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
 
   launchAccountKey = (sessionId: string): string | null =>
-    this.liveOwnerOrNull(sessionId)?.launchAccountKey?.(sessionId) ?? null
+    this.liveOwnerOrNull(sessionId)?.launchAccountKey?.(sessionId) ?? this.mes.launchKey(sessionId)
 
   applyPermissionMode: NonNullable<Adapter['applyPermissionMode']> = async (input) => {
     await this.liveOwnerOrNull(input.sessionId)?.applyPermissionMode?.(input)
@@ -142,7 +145,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
 
   changeThreadGoal: NonNullable<Adapter['changeThreadGoal']> = (input) =>
-    this.owner(input.sessionId).changeThreadGoal?.(input) ??
+    this.owner(input.sessionId).changeThreadGoal?.(this.mes.models(input)) ??
     Promise.resolve({ ok: false, rejected: 'Goals are unavailable for this provider.' })
 
   stopBackgroundTasks: NonNullable<Adapter['stopBackgroundTasks']> = (input) =>
@@ -229,7 +232,8 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   answerPrompt: Adapter['answerPrompt'] = (input) => this.owner(input.sessionId).answerPrompt(input)
 
-  setOption: Adapter['setOption'] = (input) => this.owner(input.sessionId).setOption(input)
+  setOption: Adapter['setOption'] = (input) =>
+    this.owner(input.sessionId).setOption(this.mes.option(input))
 
   canSetOptionWhileIdle: Adapter['canSetOptionWhileIdle'] = (input) =>
     this.liveOwnerOrNull(input.sessionId)?.canSetOptionWhileIdle?.(input) === true
@@ -248,7 +252,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (!reader) {
       throw new Error(`structured session ${input.sessionId} does not report options`)
     }
-    return reader(input)
+    return reader(input).then((read) => this.mes.current(input.sessionId, read))
   }
 
   generateText: NonNullable<Adapter['generateText']> = (input) => {

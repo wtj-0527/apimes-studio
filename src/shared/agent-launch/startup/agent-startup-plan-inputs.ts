@@ -1,3 +1,7 @@
+import {
+  withApimesTerminalRoute,
+  withProviderSessionModel
+} from '../../mes/apimes/apimes-model-route'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../catalog/tui-agent'
@@ -54,7 +58,9 @@ export function resolveAgentStartupPlanInputs(args: {
   /** Orca types into this launch after start (worker, automation, handoff), not a user. */
   suppressStartupUpdatePrompt?: boolean
 }): AgentStartupPlanInputs {
-  const { agent, platform, isRemote, sessionOptions } = args
+  const { agent, platform, isRemote } = args
+  // Mes: an official-account model reaches the CLI by its own id (apimes-model-route.ts).
+  const sessionOptions = withProviderSessionModel(args.sessionOptions)
   const settings = agentLaunchPermissionSettings(agent, args.settings, sessionOptions)
   const shell =
     args.shell ??
@@ -73,7 +79,8 @@ export function resolveAgentStartupPlanInputs(args: {
     extraAgentArgs: args.extraAgentArgs,
     shell: resolveStartupShell(platform, shell)
   })
-  return {
+  // Mes: and launches without the APIMes routing, on the agent's own login.
+  return withApimesTerminalRoute(agent, args.sessionOptions?.model, {
     agent,
     cmdOverrides: settings.agentCmdOverrides ?? {},
     agentArgs: options.agentArgs ?? null,
@@ -84,5 +91,5 @@ export function resolveAgentStartupPlanInputs(args: {
     sessionOptionsOverrideAgentArgs: false,
     ...options,
     ...(args.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {})
-  }
+  })
 }

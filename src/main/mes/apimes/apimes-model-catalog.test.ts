@@ -172,7 +172,7 @@ describe('withApimesModelRows', () => {
   })
 
   it('gives every routed agent every APIMes model and nothing of its own', () => {
-    for (const agent of ['claude', 'claude-agent-teams', 'codex']) {
+    for (const agent of ['cline', 'goose']) {
       expect(ids(withApimesModelRows(agent, listing('sonnet', 'gpt-5'), models))).toEqual([
         'claude-opus-5-5',
         'gpt-6-sol',
@@ -218,6 +218,23 @@ describe('withApimesModelRows', () => {
     ).toEqual(['nous/hermes-5'])
     expect(ids(withApimesModelRows('grok', listing('apimes-gpt-6-sol', 'grok-5'), []))).toEqual([
       'grok-5'
+    ])
+  })
+
+  it("lists Claude Code's and Codex's own models as own/<id> after APIMes's", () => {
+    for (const agent of ['claude', 'codex']) {
+      expect(ids(withApimesModelRows(agent, listing('opus', 'gpt-5'), models))).toEqual([
+        'claude-opus-5-5',
+        'gpt-6-sol',
+        'deepseek-v5',
+        'own/opus',
+        'own/gpt-5'
+      ])
+    }
+    expect(ids(withApimesModelRows('cline', listing('x'), models))).toEqual([
+      'claude-opus-5-5',
+      'gpt-6-sol',
+      'deepseek-v5'
     ])
   })
 
@@ -271,7 +288,10 @@ describe('withApimesModelRows', () => {
 
   it('declares no default level, so an unpicked effort shows Default as upstream does', () => {
     const result = withApimesModelRows('codex', claudeListing(), models)
-    for (const row of result.origin === 'unknown' ? [] : result.models) {
+    // APIMes's rows; the official account's keep what the agent's own listing declares.
+    for (const row of result.origin === 'unknown'
+      ? []
+      : result.models.filter((entry) => entry.description === 'APIMes')) {
       expect(row.defaultEffort).toBeUndefined()
       expect(row.declaredDefaultEffort).toBeNull()
     }
@@ -328,7 +348,7 @@ describe('withApimesModels', () => {
       await wrapped.read({ agent: 'claude' }),
       await wrapped.prepareSaved({ agent: 'codex' })
     ]) {
-      expect(ids(answer)).toEqual(['gpt-6-sol'])
+      expect(ids(answer)).toEqual(['gpt-6-sol', 'own/opus', 'own/haiku'])
     }
     // Kimi is not routed: it keeps its own listing.
     expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual(['opus', 'haiku'])
@@ -376,7 +396,7 @@ describe('withApimesModels', () => {
     )
     expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
     expect(ids(await wrapped.read({ agent: 'pi' }))).toEqual(['opus', 'haiku'])
-    expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual([])
+    expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual(['own/opus', 'own/haiku'])
     expect(loginMissing.mock.calls.map(([agent]) => agent)).toEqual(['grok', 'pi'])
   })
 
