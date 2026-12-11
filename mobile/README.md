@@ -207,12 +207,16 @@ reinstall, so keep an offline backup. The workflow fails before building if any 
 
 ## Android Release
 
-APIMes Studio ships Android as `com.apimes.studio`, an APK on GitHub Releases (no Google Play
-listing). Pushing an `android-v<version>` tag, or running `.github/workflows/mobile-android-release.yml`
+APIMes Studio ships Android as `com.apimes.studio`, an APK on GitHub Releases and the download
+site; the Google Play listing gets the AAB from the same run, uploaded by hand in Play Console. Pushing an `android-v<version>` tag, or running `.github/workflows/mobile-android-release.yml`
 by hand, does this:
 
 - builds the release APK (`gradlew assembleRelease`) signed with the release key, and fails unless
   `apksigner` reports `APIMES_STUDIO_ANDROID_CERT_SHA256` as its signer
+- builds the AAB (`gradlew bundleRelease`) with the same key, checks its signer the same way with
+  `keytool -printcert -jarfile`, and keeps it only as the `apimes-studio-aab` workflow artifact. The
+  release key is the Play upload key ("Use my own key" at the first upload), so the AAB is never
+  published to the download site or the GitHub release
 - publishes that APK and its `.sha256` to `https://download.apimes.com/android/<version>/` and
   replaces `android/latest.json`, then as the `android-v<version>` GitHub pre-release
 

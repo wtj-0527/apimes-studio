@@ -1,8 +1,9 @@
 name: Mobile Android Release
 
 # Mes fork layer (docs/mes/FORK.md): APIMes Studio's Android app (com.apimes.studio) ships as an APK
-# on https://download.apimes.com (and the repository's GitHub Releases), signed with APIMes Studio's own release key. There is no Google Play listing,
-# so the APK is the only channel and every update must carry the same key.
+# on https://download.apimes.com (and the repository's GitHub Releases), signed with APIMes Studio's own release key. Every update must carry the
+# same key. The same build also produces an AAB, signed with the same key as the Google Play upload key; it is only kept as a workflow
+# artifact for manual upload in Play Console and is never published to the download site or the GitHub release.
 on:
   push:
     tags:
@@ -150,14 +151,14 @@ jobs:
           umask 077
           printf '%s' "$APIMES_STUDIO_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/apimes-release.keystore"
 
-      - name: Build release APK
+      - name: Build release APK and AAB
         env:
           APIMES_STUDIO_ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
           APIMES_STUDIO_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/apimes-release.keystore
           APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEYSTORE_PASSWORD }}
           APIMES_STUDIO_ANDROID_KEY_ALIAS: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_ALIAS }}
           APIMES_STUDIO_ANDROID_KEY_PASSWORD: ${{ secrets.APIMES_STUDIO_ANDROID_KEY_PASSWORD }}
-        run: cd android && ./gradlew assembleRelease
+        run: cd android && ./gradlew assembleRelease bundleRelease
 
       - name: Remove release keystore
         if: always()
@@ -188,11 +189,35 @@ jobs:
           mkdir -p build/release
           cp "$apk" build/release/app-release.apk
 
+      # Play App Signing pins the upload key on the first upload, so the AAB must carry the same release key.
+      - name: Verify the AAB signer
+        env:
+          APIMES_STUDIO_ANDROID_CERT_SHA256: ${{ vars.APIMES_STUDIO_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          expected="$(printf '%s' "$APIMES_STUDIO_ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          actual="$(keytool -printcert -jarfile "$aab" | sed -nE 's/^[[:space:]]*SHA256: ([0-9A-Fa-f:]+)$/\1/p' \
+            | tr -d ':' | tr 'A-F' 'a-f' | sort -u || true)"
+          if [ "$actual" != "$expected" ]; then
+            keytool -printcert -jarfile "$aab" || true
+            echo "::error::AAB signer '$actual' is not the APIMes Studio release key '$expected'."
+            exit 1
+          fi
+          cp "$aab" build/release/app-release.aab
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: apimes-studio-apk
           path: mobile/build/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apimes-studio-aab
+          path: mobile/build/release/app-release.aab
           if-no-files-found: error
 
   github-release:
