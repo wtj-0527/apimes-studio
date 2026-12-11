@@ -33067,7 +33067,6 @@
       "buy": "Buy or renew Token Plan",
       "loading": "Loading…",
       "signedIn": "Signed in",
-      "routed": "Claude Code and Codex started here use this key. See Settings > Agents for the exact variables.",
       "claudeOnly": "Claude Code uses this key. Sign in again to route Codex too.",
       "signedOut": "Not signed in to APIMes",
       "signInHint": "Sign in opens the APIMes page in your browser. Confirm the code shown here and you are connected automatically.",
