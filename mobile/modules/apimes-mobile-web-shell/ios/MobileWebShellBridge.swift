@@ -3,7 +3,7 @@ import Foundation
 /// Shared page/native bridge contract; framework-free for off-device checks.
 enum MobileWebShellBridge {
   /// Use the same injected global/handler name on Android and iOS.
-  static let handlerName = "orcaBridge"
+  static let handlerName = "apimesBridge"
 
   /// Tells a page booted ahead of its screen to stop asking for init; the screen that adopts it answers.
   static let parkedFrame = #"{"v":1,"type":"parked"}"#

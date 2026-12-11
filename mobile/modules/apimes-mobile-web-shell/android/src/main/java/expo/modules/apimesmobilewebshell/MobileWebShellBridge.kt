@@ -1,7 +1,10 @@
 package expo.modules.apimesmobilewebshell
 
 /** Shared page/native bridge contract; framework-free for off-device checks. */
-internal const val MOBILE_WEB_SHELL_BRIDGE_OBJECT = "orcaBridge"
+internal const val MOBILE_WEB_SHELL_BRIDGE_OBJECT = "apimesBridge"
+
+/** Mes: pages served by desktops before the rename call the bridge by its Orca name. */
+internal const val MOBILE_WEB_SHELL_LEGACY_BRIDGE_OBJECT = "orcaBridge"
 
 /** Tells a page booted ahead of its screen to stop asking for init; the screen that adopts it answers. */
 internal const val MOBILE_WEB_SHELL_PARKED_FRAME = """{"v":1,"type":"parked"}"""

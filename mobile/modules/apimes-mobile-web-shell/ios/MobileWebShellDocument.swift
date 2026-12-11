@@ -1,7 +1,7 @@
 import ExpoModulesCore
 import WebKit
 
-private let networkBlockIdentifier = "dev.orca.mobile-web-shell.network-block-v1"
+private let networkBlockIdentifier = "com.apimes.studio.mobile-web-shell.network-block-v1"
 
 /// Block http(s)/ws(s) beneath CSP; compilation failure is terminal and must load nothing.
 private let networkBlockRules = """
@@ -54,32 +54,34 @@ private let networkApiBlocker = """
   })();
   """
 
-/// Inject the same orcaBridge surface as Android before scripts, alongside the network blocker.
+/// Inject the same apimesBridge surface as Android before scripts, alongside the network blocker.
+/// Mes: also as orcaBridge, the name pages served by desktops before the rename call.
 /// Capture the sink so deleting window.webkit cannot break it; freeze properties against replacement.
 private let bridgeInstaller = """
   (function(){
-  var sink=window.webkit.messageHandlers.orcaBridge;
+  var sink=window.webkit.messageHandlers.apimesBridge;
   var handler=null;
   var bridge={};
   Object.defineProperty(bridge,'postMessage',{value:function(json){
-  if(typeof json!=='string'){throw new TypeError('orcaBridge.postMessage expects a string')}
+  if(typeof json!=='string'){throw new TypeError('apimesBridge.postMessage expects a string')}
   sink.postMessage(json)},configurable:false,writable:false,enumerable:true});
   Object.defineProperty(bridge,'onmessage',{get:function(){return handler},
   set:function(value){handler=typeof value==='function'?value:null},configurable:false,enumerable:true});
   Object.defineProperty(bridge,'__deliver',{value:function(json){if(handler){handler({data:json})}},
   configurable:false,writable:false,enumerable:false});
-  Object.defineProperty(globalThis,'orcaBridge',{value:bridge,configurable:false,writable:false,enumerable:true});
+  Object.defineProperty(globalThis,'apimesBridge',{value:bridge,configurable:false,writable:false,enumerable:true});
+  Object.defineProperty(globalThis,'orcaBridge',{value:bridge,configurable:false,writable:false,enumerable:false});
   })();
   """
 
 /// Bind payload as JS value m, never script text. A missing installer must throw to reject undelivered posts.
 private let bridgeDeliver = """
-  globalThis.orcaBridge.__deliver(m)
+  globalThis.apimesBridge.__deliver(m)
   """
 
 private final class MobileWebShellSchemeHandler: NSObject, WKURLSchemeHandler {
   /// Read up-to-10-MiB assets off WebKit’s main-thread scheme callbacks.
-  private let readQueue = DispatchQueue(label: "dev.orca.mobile-web-shell.read")
+  private let readQueue = DispatchQueue(label: "com.apimes.studio.mobile-web-shell.read")
   /// Main-thread live-task set prevents stopped-task delivery’s uncatchable Objective-C exception.
   private var liveTasks: Set<ObjectIdentifier> = []
 

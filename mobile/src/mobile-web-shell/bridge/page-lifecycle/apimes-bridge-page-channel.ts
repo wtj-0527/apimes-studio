@@ -1,15 +1,19 @@
 import type { BridgeRpcClientOptions } from '../client-state/bridge-rpc-client-contract'
 
 // Expose only postMessage/onmessage, the common surface of Android’s injected listener and Swift’s document-start installer; the page cannot address the wider WebView.
-export type OrcaBridgePageChannel = {
+export type ApimesBridgePageChannel = {
   postMessage: (json: string) => void
   onmessage: ((event: { data: string }) => void) | null
 }
 
 // No channel is valid in a browser or bridge-disabled WebView; let the caller substitute rather than throw.
-export function readOrcaBridgePageChannel(): OrcaBridgePageChannel | null {
-  const scope: typeof globalThis & { orcaBridge?: OrcaBridgePageChannel } = globalThis
-  const channel = scope.orcaBridge
+export function readApimesBridgePageChannel(): ApimesBridgePageChannel | null {
+  const scope: typeof globalThis & {
+    apimesBridge?: ApimesBridgePageChannel
+    orcaBridge?: ApimesBridgePageChannel
+  } = globalThis
+  // Mes: a phone app from before the rename injects the bridge only as orcaBridge.
+  const channel = scope.apimesBridge ?? scope.orcaBridge
   if (channel === undefined || typeof channel.postMessage !== 'function') {
     return null
   }
@@ -17,8 +21,8 @@ export function readOrcaBridgePageChannel(): OrcaBridgePageChannel | null {
 }
 
 // One onmessage slot requires one page client; a second would silently steal the first client’s frames.
-export function createOrcaBridgePageTransport(
-  channel: OrcaBridgePageChannel
+export function createApimesBridgePageTransport(
+  channel: ApimesBridgePageChannel
 ): Pick<BridgeRpcClientOptions, 'send' | 'onMessage'> {
   return {
     send: (json) => {

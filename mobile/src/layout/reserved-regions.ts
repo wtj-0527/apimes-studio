@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { ApimesReservedRegions, type ReservedRegions } from '../../modules/apimes-reserved-regions/src'
+import {
+  ApimesReservedRegions,
+  type ReservedRegions
+} from '../../modules/apimes-reserved-regions/src'
 
 const NO_REGIONS: ReservedRegions = { divisions: [], occlusions: [] }
 

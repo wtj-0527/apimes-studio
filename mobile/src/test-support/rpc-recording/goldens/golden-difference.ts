@@ -30,7 +30,7 @@ export type GroupedDifference = Omit<RecordingDifference, 'checkpoint'> & { chec
 export const IDENTITY_FIELDS = ['operation', 'family', 'namedDeltas'] as const
 
 // Ignore format version for diffs across format changes; recording suites use the strict readGolden reader.
-export function decodeGoldenFile(file: unknown, id: string): DecodedGolden {
+export function decodeGoldenFile(file: unknown, id: string, verifyHashes = true): DecodedGolden {
   if (file === null || typeof file !== 'object' || Array.isArray(file)) {
     throw new Error(`Golden ${id} is not a JSON object`)
   }
@@ -47,7 +47,7 @@ export function decodeGoldenFile(file: unknown, id: string): DecodedGolden {
     family,
     namedDeltas: namedDeltas.map(String),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolveRecording validates every hash reference and field container it reads.
-    recording: resolveRecording(values as ValuePool, recording as InternedRecording)
+    recording: resolveRecording(values as ValuePool, recording as InternedRecording, verifyHashes)
   }
 }
 

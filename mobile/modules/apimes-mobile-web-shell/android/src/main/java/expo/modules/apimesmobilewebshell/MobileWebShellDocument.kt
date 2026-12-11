@@ -132,12 +132,9 @@ internal class MobileWebShellDocument(private val context: Context) {
       return outcome == MobileWebShellBridgeInstall.SKIP
     }
     return runCatching {
-      WebViewCompat.addWebMessageListener(
-        view,
-        MOBILE_WEB_SHELL_BRIDGE_OBJECT,
-        setOf(origin),
-        bridgeListener
-      )
+      for (name in listOf(MOBILE_WEB_SHELL_BRIDGE_OBJECT, MOBILE_WEB_SHELL_LEGACY_BRIDGE_OBJECT)) {
+        WebViewCompat.addWebMessageListener(view, name, setOf(origin), bridgeListener)
+      }
       bridgeInstalled = true
     }.isSuccess
   }
@@ -147,6 +144,7 @@ internal class MobileWebShellDocument(private val context: Context) {
     val view = webView
     if (bridgeInstalled && view != null) {
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BRIDGE_OBJECT)
+      WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_LEGACY_BRIDGE_OBJECT)
     }
     bridgeInstalled = false
     replyProxy = null

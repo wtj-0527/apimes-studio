@@ -123,9 +123,15 @@ export function internRecording(recording: Recording): {
   return { values, recording: { scenario: recording.scenario, checkpoints } }
 }
 
-export function resolveRecording(values: ValuePool, recording: InternedRecording): Recording {
+export function resolveRecording(
+  values: ValuePool,
+  recording: InternedRecording,
+  /** Mes: a committed base may predate a rename that edited pooled values; only the working
+   *  tree's goldens must be content-addressed. */
+  verifyHashes = true
+): Recording {
   // Validate content addresses so editing a pooled value cannot silently change every checkpoint referencing it.
-  for (const [hash, value] of Object.entries(values)) {
+  for (const [hash, value] of verifyHashes ? Object.entries(values) : []) {
     if (valueHash(value) !== hash) {
       throw new Error(`Golden value ${hash} does not hash to its pool key`)
     }
