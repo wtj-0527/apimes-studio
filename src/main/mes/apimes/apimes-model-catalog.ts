@@ -265,9 +265,9 @@ function ownModelRows(
 /**
  * Signed in to APIMes, an agent APIMes routes lists every model of the plan: it sends each over
  * its own protocol and APIMes serves it there. An agent that names a model by its provider
- * (apimes-agent-wiring.ts) also lists its own account's models after them. Claude Code and Codex
- * take APIMes for a whole launch, so theirs come as `own/<id>`, which launches a chat on the
- * agent's own login (apimes-model-route.ts); Cline, Goose and Qwen Code list APIMes's only.
+ * (apimes-agent-wiring.ts) also lists its own account's models after them. Claude Code, Codex,
+ * Cline and Goose take APIMes for a whole launch, so theirs come as `own/<id>`, which launches a
+ * chat on the agent's own login (apimes-model-route.ts).
  */
 export function withApimesModelRows(
   agent: string,
@@ -294,7 +294,21 @@ export function withApimesModelRows(
           id: ownModelId(row.id)
         }))
       : []
-  return withModels(result, [...apimesRows, ...ownRows], now)
+  return withModels(withoutOwnSignOut(agent, result), [...apimesRows, ...ownRows], now)
+}
+
+/** Claude Code and Codex list their own models as their official account sees them
+ *  (apimes-own-catalog-listing.ts). Signed out there, they still run every APIMes model, so that
+ *  sign-out only empties the official group and never reaches the chat as the agent's status. */
+function withoutOwnSignOut(
+  agent: string,
+  result: AgentSessionModelCatalogResult
+): AgentSessionModelCatalogResult {
+  if (!routesModelPerChat(agent) || result.unavailable?.reason !== 'notSignedIn') {
+    return result
+  }
+  const { unavailable: _signedOut, ...rest } = result
+  return rest
 }
 
 /**

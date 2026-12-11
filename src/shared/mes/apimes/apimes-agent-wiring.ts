@@ -78,9 +78,11 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
 
 /** Agents that name a model by its provider (`apimes/<id>`, `["apimes-responses","<id>"]`,
  *  `custom:apimes:<id>`, `apimes-<id>`), so APIMes's models and the agent's own account's models
- *  run side by side in one session: the picked id alone says which account serves it. Claude Code,
- *  Codex, Cline and Goose take APIMes for the whole launch, and Qwen Code's `<id>(<authType>)`
- *  can't tell APIMes's entries from the user's own; they list APIMes's models only. */
+ *  run side by side in one session: the picked id alone says which account serves it. Qwen Code
+ *  lists every configured model as `<id>(<authType>)` and switches the auth type with the model
+ *  (acpAgent buildSelectableModelOptions, 0.29), so its own (Qwen 会员, ModelStudio, OAuth) run
+ *  beside APIMes's. Claude Code, Codex, Cline and Goose take APIMes for the whole launch; theirs
+ *  come as `own/<id>` (apimes-model-route.ts). */
 const OWN_MODELS_BESIDE_APIMES: ReadonlySet<string> = new Set([
   'pi',
   'omp',
@@ -93,7 +95,8 @@ const OWN_MODELS_BESIDE_APIMES: ReadonlySet<string> = new Set([
   'copilot',
   'dsh',
   'hermes',
-  'grok'
+  'grok',
+  'qwen-code'
 ])
 
 export function listsOwnModelsBesideApimes(agent: string): boolean {

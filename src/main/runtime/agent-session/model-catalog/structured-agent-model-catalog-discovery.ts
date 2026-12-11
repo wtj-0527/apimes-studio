@@ -11,6 +11,11 @@ import { createCodexModelCatalogProbe } from '../../../codex/structured/catalog/
 import type { AgentModelCatalogDiscovery } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import type { StructuredAgentModelCatalogContext } from '../installation/structured-agent-runtime-registration-types'
 import type { StructuredAgentSessionRuntimeDeps } from '../installation/structured-agent-session-runtime-contract'
+import {
+  ownListingAcpEnv,
+  ownListingCodexArgs,
+  ownListingEnv
+} from '../../../mes/apimes/apimes-own-catalog-listing'
 
 /** Claude's overlay, laid over its base env minus an inherited config dir; absent when none. */
 export function claudeLaunchEnvOverlay(
@@ -18,6 +23,14 @@ export function claudeLaunchEnvOverlay(
 ): { resolveEnv?: () => Record<string, string> } {
   const resolve = deps.resolveAgentLaunchEnv
   return resolve ? { resolveEnv: () => resolve('claude') } : {}
+}
+
+/** Claude's overlay for its model listing, without the APIMes routing (Mes fork layer). */
+function ownListingClaudeEnv(
+  deps: Pick<StructuredAgentSessionRuntimeDeps, 'resolveAgentLaunchEnv'>
+): { resolveEnv?: () => Record<string, string> } {
+  const resolve = deps.resolveAgentLaunchEnv
+  return resolve ? { resolveEnv: () => ownListingEnv(resolve('claude')) } : {}
 }
 
 export function codexModelCatalogDiscovery({
@@ -31,13 +44,13 @@ export function codexModelCatalogDiscovery({
     probe: createCodexModelCatalogProbe({
       resolveAccountKind: deps.resolveCodexAccountKind,
       ...(deps.runCodexCatalogSession ? { runSession: deps.runCodexCatalogSession } : {}),
-      resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
+      resolveLaunchArgs: () => ownListingCodexArgs(deps.resolveLaunchArgs('codex')),
       ...(deps.prepareCodexCatalogProbeHome
         ? { prepareHome: deps.prepareCodexCatalogProbeHome }
         : {}),
       resolveEnvironment: environment.resolveBaseEnvironment,
       resolveSavedEnvironment: () => environment.resolveBaseEnvironment(true),
-      resolveEnv: () => deps.resolveAgentLaunchEnv?.('codex') ?? {},
+      resolveEnv: () => ownListingEnv(deps.resolveAgentLaunchEnv?.('codex') ?? {}),
       refreshEnvironmentAfterMiss: environment.refreshAfterMissingProgram,
       ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {})
     })
@@ -68,6 +81,7 @@ export function claudeModelCatalogDiscovery(
     listingNamesConfiguredModel: false,
     probe: createClaudeModelCatalogProbe({
       ...claudeListingDeps(context),
+      ...ownListingClaudeEnv(context.deps),
       resolveLaunchArgs: () => context.deps.resolveLaunchArgs('claude')
     })
   }
@@ -99,7 +113,9 @@ export function acpModelCatalogDiscovery(
       resolveSavedEnvironment: () => environment.resolveBaseEnvironment(true),
       refreshEnvironmentAfterMiss: environment.refreshAfterMissingProgram,
       dataDirectory: deps.stateDirectory,
-      ...(deps.resolveAgentLaunchEnv ? { resolveLaunchEnv: deps.resolveAgentLaunchEnv } : {}),
+      ...(deps.resolveAgentLaunchEnv
+        ? { resolveLaunchEnv: ownListingAcpEnv(deps.resolveAgentLaunchEnv) }
+        : {}),
       ...(deps.resolveAgentCommandSettings
         ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
         : {})

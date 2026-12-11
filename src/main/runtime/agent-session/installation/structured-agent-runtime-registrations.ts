@@ -1,5 +1,6 @@
 import {
-  withApimesClaudeLaunchRoute,
+  withApimesAcpLaunchRoute,
+  withApimesOwnLaunchRoute,
   withApimesCodexLaunchRoute
 } from '../../../mes/apimes/apimes-session-launch-route'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
@@ -150,7 +151,7 @@ function createClaudeAdapter(
       CLAUDE_STRUCTURED_AGENT,
       structuredAgentLaunchSources(context),
       // Mes: an official-account model launches without the APIMes routing.
-      withApimesClaudeLaunchRoute(
+      withApimesOwnLaunchRoute(
         claudeStructuredLaunchPart({
           resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
           ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
@@ -192,13 +193,17 @@ function createAcpAdapter(
     const savedSession = savedProviderTurns(context)
     const definition = acpStructuredAgentDefinition(spec)
     const sources = structuredAgentLaunchSources(context)
-    const part = acpStructuredLaunchPart(spec, {
-      savedSession,
-      ...deps.acpLaunchCommand,
-      resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
-      dataDirectory: deps.stateDirectory,
-      logger: deps.logger
-    })
+    // Mes: Cline's and Goose's official-account models launch without the APIMes routing.
+    const part = withApimesAcpLaunchRoute(
+      spec.agent,
+      acpStructuredLaunchPart(spec, {
+        savedSession,
+        ...deps.acpLaunchCommand,
+        resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
+        dataDirectory: deps.stateDirectory,
+        logger: deps.logger
+      })
+    )
     return new AcpStructuredSessionAdapter({
       spec,
       textTaskLaunch: {
