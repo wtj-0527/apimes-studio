@@ -4,6 +4,17 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 export const SKILL_PACKAGE_SCHEMA_VERSION = 1 as const
 export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.orca.skill+tar+gzip'
+/** Download types to accept: APIMes stores Orca's for now (older builds accept only that) and
+ *  may switch to APIMes Studio's. */
+export const SKILL_PACKAGE_CONTENT_TYPES: readonly string[] = [
+  SKILL_PACKAGE_CONTENT_TYPE,
+  'application/vnd.apimes-studio.skill+tar+gzip'
+]
+
+/** Whether a download's `content-type` header names a skill package (parameters ignored). */
+export function isSkillPackageContentType(header: string | null): boolean {
+  return SKILL_PACKAGE_CONTENT_TYPES.includes(header?.split(';', 1)[0] ?? '')
+}
 export const SKILL_PACKAGE_MAX_COMPRESSED_BYTES = 40 * 1024 * 1024
 export const SKILL_PACKAGE_MAX_MANIFEST_BYTES = 1024 * 1024
 
