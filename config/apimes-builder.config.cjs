@@ -93,6 +93,16 @@ module.exports = {
     packageName: APIMES_PACKAGE_IDENTITY.linuxPackageName,
     artifactName: 'apimes-studio-${version}-linux-${arch}.${ext}'
   },
+  // Linux builds are not signed, and electron-builder skips afterSign then ("no signing
+  // occurred"), so their hash is recorded once packing is done; nothing changes app.asar later.
+  afterPack: async (context) => {
+    if (typeof upstream.afterPack === 'function') {
+      await upstream.afterPack(context)
+    }
+    if (context.electronPlatformName === 'linux') {
+      await recordAsarIntegrity(context, Arch[context.arch])
+    }
+  },
   // The hash APIMes checks running apps against (official build); see asar-integrity.cjs.
   afterSign: async (context) => {
     if (typeof upstream.afterSign === 'function') {
