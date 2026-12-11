@@ -2,7 +2,7 @@ import {
   canPresentDocument,
   presentDocument,
   presentPdf
-} from '../../../modules/orca-mobile-web-shell/src/index'
+} from '../../../modules/apimes-mobile-web-shell/src/index'
 import {
   documentViewParamsSchema,
   pdfViewParamsSchema

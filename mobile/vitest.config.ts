@@ -23,13 +23,13 @@ export default defineConfig({
         )
       },
       {
-        find: /^.*\/orca-mobile-web-shell\/src\/spare-document$/,
+        find: /^.*\/apimes-mobile-web-shell\/src\/spare-document$/,
         replacement: fileURLToPath(
           new URL('./src/test-support/spare-document-node.ts', import.meta.url)
         )
       },
       {
-        find: /^.*\/orca-mobile-web-shell\/src\/generation-store-directory$/,
+        find: /^.*\/apimes-mobile-web-shell\/src\/generation-store-directory$/,
         replacement: fileURLToPath(
           new URL('./src/test-support/generation-store-directory-node.ts', import.meta.url)
         )
