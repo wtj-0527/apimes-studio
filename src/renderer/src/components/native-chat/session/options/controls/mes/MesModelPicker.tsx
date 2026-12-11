@@ -128,6 +128,7 @@ export function MesModelPicker({
           cliUpdate={cliUpdate}
           placeholder={t('components.native-chat.composer.searchModels', 'Search models…')}
           empty={<MesNoModels agent={agent} />}
+          agent={agent}
         />
       ) : (
         <NativeChatSessionOptionWriteGroup

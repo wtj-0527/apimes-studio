@@ -3,8 +3,9 @@ import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-s
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
-import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
+import { composeTrayAttentionIcon } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
+import { macAttentionGlyph, macMenuBarIsTemplate } from './mes-menu-bar-icon'
 import { MacMenuBarTray, waitForMacMenuBarRetirement, type TrayMenuItem } from './mac-menu-bar-tray'
 
 import type { MenuBarQACommand } from './mac-menu-bar-protocol'
@@ -77,13 +78,12 @@ function applyTrayImage(): void {
       try {
         // Disabling template tint enables amber attention but requires theme-appropriate literal glyph pixels.
         const useLightGlyph = nativeTheme.shouldUseDarkColors
-        const attentionImage = composeTrayAttentionIcon(
-          tintTrayTemplateForAttention(baseTrayImage, useLightGlyph)
-        )
+        const glyph = macAttentionGlyph(baseTrayImage, useLightGlyph)
+        const attentionImage = composeTrayAttentionIcon(glyph)
         if (baseTrayImage.getScaleFactors().includes(2)) {
           // toBitmap reads 1x only; explicitly rebuild the 2x representation for Retina.
           const retinaAttentionImage = composeTrayAttentionIcon(
-            tintTrayTemplateForAttention(baseTrayImage, useLightGlyph, 2)
+            macAttentionGlyph(baseTrayImage, useLightGlyph, 2)
           )
           attentionImage.addRepresentation({
             scaleFactor: 2,
@@ -104,7 +104,7 @@ function applyTrayImage(): void {
       }
     }
 
-    baseTrayImage.setTemplateImage(true)
+    baseTrayImage.setTemplateImage(macMenuBarIsTemplate())
     tray.setImage(baseTrayImage)
     tray.setToolTip(baseTooltip())
     return

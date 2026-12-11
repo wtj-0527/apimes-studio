@@ -1,3 +1,4 @@
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import type { CodexConfigSyncStatus } from '../../../../../shared/agent-accounts/codex/codex-config-sync-types'
@@ -337,7 +338,10 @@ export function AccountsPane({
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const automaticSwitchLabel = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
   const visibleSections = [
-    automaticSwitching && matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
+    // Mes fork layer: APIMes Studio does not offer upstream's automatic account switching (王总 12-11).
+    automaticSwitching &&
+    !isMesForkActive() &&
+    matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
       <AutomaticAccountSwitchingSetting
         key={`automatic-switch:${accountOwnerKey}`}
         label={automaticSwitchLabel}

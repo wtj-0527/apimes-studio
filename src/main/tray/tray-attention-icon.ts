@@ -31,6 +31,21 @@ export function tintTrayTemplateForAttention(
   })
 }
 
+/** `base`'s pixels at `scaleFactor` as their own image, for a colour (non-template) icon whose
+ *  attention dot is composited per scale like a tinted template's. */
+export function trayImageAtScale(base: NativeImage, scaleFactor = 1): NativeImage {
+  if (scaleFactor === 1) {
+    return base
+  }
+  const { width, height } = base.getSize()
+  return width <= 0 || height <= 0
+    ? base
+    : nativeImage.createFromBitmap(Buffer.from(base.toBitmap({ scaleFactor })), {
+        width: width * scaleFactor,
+        height: height * scaleFactor
+      })
+}
+
 /** Composite BGRA directly because NativeImage has no layering API; preserve the base on empty input so tray creation never blanks it. */
 export function composeTrayAttentionIcon(base: NativeImage): NativeImage {
   const { width, height } = base.getSize()

@@ -26,6 +26,7 @@ import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-exp
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 import { isMesForkActive } from '../../../../../../../shared/branding/mes-fork-mode'
 import { mesModelSectionStarts } from './mes/mes-model-sections'
+import { MesModelSectionHeading } from './mes/MesModelSectionHeading'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -43,6 +44,8 @@ type NativeChatModelComboboxProps = {
   placeholder?: string
   /** Mes: what the list says when it has no model at all (rather than none matching a search). */
   empty?: React.ReactNode
+  /** Mes: the chat's agent, whose name and icon head its own account's models. */
+  agent?: string
 }
 
 export function NativeChatModelCombobox({
@@ -54,7 +57,8 @@ export function NativeChatModelCombobox({
   onSelect,
   cliUpdate,
   placeholder,
-  empty
+  empty,
+  agent
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const searchLabel =
@@ -104,14 +108,13 @@ export function NativeChatModelCombobox({
   const sectionHeading = (choice: SessionOptionSelectChoice) => {
     const section = sectionStarts?.get(choice.value)
     return section ? (
-      <div
+      <MesModelSectionHeading
         key={`mes-section:${section}`}
-        className="px-2 pb-0.5 pt-1.5 text-2xs font-medium text-muted-foreground"
-      >
-        {section === 'apimes'
-          ? t('mes.modelPicker.apimesGroup', 'APIMes')
-          : t('mes.modelPicker.ownAccount', 'Official account')}
-      </div>
+        section={section}
+        agent={agent}
+        apimesLabel={t('mes.modelPicker.apimesGroup', 'APIMes')}
+        ownLabel={t('mes.modelPicker.ownAccount', 'Official account')}
+      />
     ) : null
   }
   const renderChoice = (choice: SessionOptionSelectChoice) => {
