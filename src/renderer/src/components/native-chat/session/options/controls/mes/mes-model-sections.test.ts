@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mesModelSectionStarts } from './mes-model-sections'
+import { mesModelHasBothSections, mesModelInitialSection } from './mes-model-sections'
 
 const row = (value: string, description?: string) => ({
   value,
@@ -7,22 +7,18 @@ const row = (value: string, description?: string) => ({
   ...(description ? { description } : {})
 })
 
-describe('mesModelSectionStarts', () => {
+describe('mes model sections', () => {
   const rows = [row('a', 'APIMes'), row('b', 'APIMes'), row('c'), row('d', 'DeepSeek')]
 
-  it('heads the first shown row of each account while both are shown', () => {
-    expect([...mesModelSectionStarts(rows, () => true)]).toEqual([
-      ['a', 'apimes'],
-      ['c', 'own']
-    ])
-    expect([...mesModelSectionStarts(rows, (choice) => choice.value !== 'a')]).toEqual([
-      ['b', 'apimes'],
-      ['c', 'own']
-    ])
+  it('shows the two tabs only while both accounts list models', () => {
+    expect(mesModelHasBothSections(rows)).toBe(true)
+    expect(mesModelHasBothSections(rows.slice(0, 2))).toBe(false)
+    expect(mesModelHasBothSections(rows.slice(2))).toBe(false)
   })
 
-  it('heads nothing when the rows shown are one account only', () => {
-    expect(mesModelSectionStarts(rows.slice(0, 2), () => true).size).toBe(0)
-    expect(mesModelSectionStarts(rows, (choice) => choice.value === 'd').size).toBe(0)
+  it("opens on the current model's account, else APIMes", () => {
+    expect(mesModelInitialSection(rows, 'd')).toBe('own')
+    expect(mesModelInitialSection(rows, 'b')).toBe('apimes')
+    expect(mesModelInitialSection(rows, undefined)).toBe('apimes')
   })
 })
