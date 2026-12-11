@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 
 // Bundled next to the app executable; it names the account holding a loopback connection's client end.
-const HELPER_EXECUTABLE = 'orca-socket-owner'
+const HELPER_EXECUTABLE = 'apimes-studio-socket-owner'
 // Lookups take about a millisecond; no answer at all for this long means the helper is stuck.
 const STALL_TIMEOUT_MS = 5_000
 // Each listener admits at most 256 connections; a deeper queue is a flood, refused without a lookup.

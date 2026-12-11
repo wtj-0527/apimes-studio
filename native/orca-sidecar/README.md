@@ -1,6 +1,6 @@
-# `orca-sidecar`
+# `apimes-studio-sidecar`
 
-Standalone native Rust filesystem watcher sidecar (`orca-sidecar watch`) that streams coalesced, filtered file-change events to Orca over newline-delimited JSON on `stdin`/`stdout`.
+Standalone native Rust filesystem watcher sidecar (`apimes-studio-sidecar watch`) that streams coalesced, filtered file-change events to Orca over newline-delimited JSON on `stdin`/`stdout`.
 
 ## What It Does
 

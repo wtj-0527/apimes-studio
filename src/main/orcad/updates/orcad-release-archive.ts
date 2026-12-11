@@ -170,7 +170,7 @@ export async function downloadAndExtractOrcadRelease(options: {
       )
     }
     if (versionInfo.runtime === 'standalone-bun') {
-      for (const rel of ['orcad', 'bin/orca-terminal-host', 'bin/orca-sidecar']) {
+      for (const rel of ['orcad', 'bin/apimes-studio-terminal-host', 'bin/apimes-studio-sidecar']) {
         const entryStat = await stat(join(orcadDir, ...rel.split('/')))
         if (!entryStat.isFile() || !(entryStat.mode & 0o111)) {
           throw new Error(`Release archive is missing executable orcad/${rel}.`)

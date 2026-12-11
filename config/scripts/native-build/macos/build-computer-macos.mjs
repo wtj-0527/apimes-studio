@@ -5,9 +5,14 @@ import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const packagePath = path.join(repoRoot, 'native', 'computer-use-macos')
-const binaryPath = path.join(packagePath, '.build', 'release', 'orca-computer-use-macos')
+const binaryPath = path.join(packagePath, '.build', 'release', 'apimes-studio-computer-use-macos')
 const appPath = path.join(packagePath, '.build', 'release', 'Orca Computer Use.app')
-const appExecutablePath = path.join(appPath, 'Contents', 'MacOS', 'orca-computer-use-macos')
+const appExecutablePath = path.join(
+  appPath,
+  'Contents',
+  'MacOS',
+  'apimes-studio-computer-use-macos'
+)
 const appIconPath = path.join(appPath, 'Contents', 'Resources', 'AppIcon.icns')
 const entitlementsPath = path.join(
   repoRoot,
@@ -57,7 +62,7 @@ function buildUniversalBinary() {
       '--build-system',
       'native'
     ])
-    return path.join(packagePath, '.build', triple, 'release', 'orca-computer-use-macos')
+    return path.join(packagePath, '.build', triple, 'release', 'apimes-studio-computer-use-macos')
   })
   // Replace SwiftPM's .build/release symlink with a real directory so CI caches archive the universal outputs.
   rmSync(path.dirname(binaryPath), { recursive: true, force: true })
@@ -132,7 +137,7 @@ function infoPlist() {
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>orca-computer-use-macos</string>
+  <string>apimes-studio-computer-use-macos</string>
   <key>CFBundleIdentifier</key>
   <string>${escapePlist(bundleId)}</string>
   <key>CFBundleInfoDictionaryVersion</key>

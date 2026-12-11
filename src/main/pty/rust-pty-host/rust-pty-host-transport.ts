@@ -71,7 +71,7 @@ export function openRustPtyClientStream(
   })
   const { stdin, stdout, stderr } = child
   if (!stdin || !stdout || !stderr) {
-    throw new Error('orca-terminal-host spawned without stdio pipes')
+    throw new Error('apimes-studio-terminal-host spawned without stdio pipes')
   }
   let childExited = false
   let forceKillTimer: ReturnType<typeof setTimeout> | null = null
@@ -88,7 +88,11 @@ export function openRustPtyClientStream(
       clearTimeout(forceKillTimer)
       forceKillTimer = null
     }
-    onFatal(new Error(`orca-terminal-host exited (code=${String(code)}, signal=${String(signal)})`))
+    onFatal(
+      new Error(
+        `apimes-studio-terminal-host exited (code=${String(code)}, signal=${String(signal)})`
+      )
+    )
   })
   return {
     readable: stdout,

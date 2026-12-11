@@ -378,7 +378,8 @@ export function buildRustBinary(
     throw new Error(`${crateName} cargo build failed with status ${res.status ?? 1}`)
   }
 
-  const binName = platform === 'win32' ? `${crateName}.exe` : crateName
+  const bin = spec.binName ?? crateName
+  const binName = platform === 'win32' ? `${bin}.exe` : bin
   const builtPath = join(targetDir, ...(buildTarget ? [buildTarget] : []), 'release', binName)
   verifyBuiltRustBinary(crateName, builtPath, platform, arch)
 

@@ -115,14 +115,14 @@ let stagedPublisher: Promise<string> | undefined
 
 function publisherPath(): string | Promise<string> {
   const source = app.isPackaged
-    ? join(process.resourcesPath, 'bin', 'orca-wayland-clipboard')
+    ? join(process.resourcesPath, 'bin', 'apimes-studio-wayland-clipboard')
     : join(
         app.getAppPath(),
         'native',
         'wayland-clipboard',
         '.build',
         process.arch,
-        'orca-wayland-clipboard'
+        'apimes-studio-wayland-clipboard'
       )
   if (
     !app.isPackaged ||

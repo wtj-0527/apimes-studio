@@ -316,7 +316,7 @@ pub fn run_watch_loop() -> io::Result<()> {
         let line = match line_res {
             Ok(s) => s,
             Err(err) => {
-                eprintln!("[orca-sidecar] skipped invalid stdin line: {err}");
+                eprintln!("[apimes-studio-sidecar] skipped invalid stdin line: {err}");
                 continue;
             }
         };
@@ -328,7 +328,7 @@ pub fn run_watch_loop() -> io::Result<()> {
             Ok(parsed) => parsed,
             Err(err) => {
                 let err_str = err.to_string();
-                eprintln!("[orca-sidecar] invalid message: {err_str}");
+                eprintln!("[apimes-studio-sidecar] invalid message: {err_str}");
                 reply_to_unparsed_request(trimmed, &err_str, &emitter);
                 continue;
             }

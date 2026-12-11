@@ -1,4 +1,4 @@
-//! Orca's native Windows agent hook, registered as `orca-agent-hook.exe <agent>`: answers
+//! Orca's native Windows agent hook, registered as `apimes-studio-agent-hook.exe <agent>`: answers
 //! the agent's reply, then posts the hook payload to Orca's loopback listener and waits for
 //! the reply, so status events arrive in the order the agent emitted them.
 //!

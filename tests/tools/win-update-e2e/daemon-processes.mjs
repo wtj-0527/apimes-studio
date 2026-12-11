@@ -6,7 +6,7 @@ import path from 'node:path'
 import { assertWin32 } from './platform-guard.mjs'
 import { runCommandSync } from './powershell-runner.mjs'
 
-const DAEMON_ENTRY_MARKERS = ['daemon-entry.js', 'orca-terminal-host']
+const DAEMON_ENTRY_MARKERS = ['daemon-entry.js', 'apimes-studio-terminal-host']
 
 /** Default packaged userData root on Windows: %APPDATA%\Orca. */
 export function defaultUserDataDir() {
@@ -22,7 +22,7 @@ export function findDaemonProcesses(scope = '') {
   // Match entry marker across copied exe names; @() prevents PS 5.1 single-match object unwrapping, a prior production incident.
   const command = [
     `$procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |`,
-    `  Where-Object { $_.CommandLine -and $_.CommandLine -match 'daemon-entry\\.js|orca-terminal-host' })`,
+    `  Where-Object { $_.CommandLine -and $_.CommandLine -match 'daemon-entry\\.js|apimes-studio-terminal-host' })`,
     `$out = @($procs | ForEach-Object {`,
     `  [pscustomobject]@{ pid = $_.ProcessId; ppid = $_.ParentProcessId; name = $_.Name; commandLine = $_.CommandLine } })`,
     `ConvertTo-Json -InputObject @{ processes = $out } -Depth 4 -Compress`

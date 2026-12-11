@@ -17,8 +17,8 @@ describe('applyMesBrand', () => {
     expect(applyMesBrand('/usr/bin/orca and orca-dev serve')).toBe(
       '/usr/bin/orca and orca-dev serve'
     )
-    expect(applyMesBrand('orcad, orca-sidecar and orca.yaml.bak')).toBe(
-      'orcad, orca-sidecar and apimes-studio.yaml.bak'
+    expect(applyMesBrand('orcad, apimes-studio-sidecar and orca.yaml.bak')).toBe(
+      'orcad, apimes-studio-sidecar and apimes-studio.yaml.bak'
     )
     expect(applyMesBrand('onorca.dev')).toBe('onorca.dev')
     expect(applyMesBrand('OrcaLinkPreview')).toBe('OrcaLinkPreview')

@@ -428,8 +428,8 @@ jobs:
           target="$(node -p "\`\${process.platform}-\${process.arch}\`")"
           exe="$(node -p "process.platform === 'win32' ? '.exe' : ''")"
           mkdir -p "out/orcad-rust-bins/$target"
-          cp "native/orca-terminal-host/.build/$target/orca-terminal-host$exe" "out/orcad-rust-bins/$target/"
-          cp "native/orca-sidecar/.build/$target/orca-sidecar$exe" "out/orcad-rust-bins/$target/"
+          cp "native/orca-terminal-host/.build/$target/apimes-studio-terminal-host$exe" "out/orcad-rust-bins/$target/"
+          cp "native/orca-sidecar/.build/$target/apimes-studio-sidecar$exe" "out/orcad-rust-bins/$target/"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: inputs.build_template && inputs.standalone_bun && (runner.os == 'macOS' || matrix.os == 'windows-2022')
         with:
@@ -599,8 +599,8 @@ jobs:
           arch="$(node -p "process.arch")"
           target="linux-${arch}-glibc"
           mkdir -p "out/orcad-rust-bins/$target"
-          cp "native/orca-terminal-host/.build/linux-${arch}/orca-terminal-host" "out/orcad-rust-bins/$target/"
-          cp "native/orca-sidecar/.build/linux-${arch}/orca-sidecar" "out/orcad-rust-bins/$target/"
+          cp "native/orca-terminal-host/.build/linux-${arch}/apimes-studio-terminal-host" "out/orcad-rust-bins/$target/"
+          cp "native/orca-sidecar/.build/linux-${arch}/apimes-studio-sidecar" "out/orcad-rust-bins/$target/"
           APIMES_DAEMON_RUST_BIN_DIR="out/orcad-rust-bins" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --smoke --out-dir out/orcad-bun-smoke
           rm -rf out/orcad-bun-smoke
       - name: Upload glibc 2.28 Rust helpers for standalone Bun desktop template
@@ -752,8 +752,8 @@ jobs:
           node config/scripts/native-build/build-orca-sidecar.mjs --glibc-floor=server
           arch="$(node -p "process.arch")"
           mkdir -p "out/orcad-rust-bins/linux-${arch}-musl"
-          cp "native/orca-terminal-host/.build/linux-${arch}/orca-terminal-host" "out/orcad-rust-bins/linux-${arch}-musl/"
-          cp "native/orca-sidecar/.build/linux-${arch}/orca-sidecar" "out/orcad-rust-bins/linux-${arch}-musl/"
+          cp "native/orca-terminal-host/.build/linux-${arch}/apimes-studio-terminal-host" "out/orcad-rust-bins/linux-${arch}-musl/"
+          cp "native/orca-sidecar/.build/linux-${arch}/apimes-studio-sidecar" "out/orcad-rust-bins/linux-${arch}-musl/"
           MUSL_RUST_HELPERS
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: inputs.build_template && inputs.standalone_bun

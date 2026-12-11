@@ -5,7 +5,7 @@ edition = "2021"
 publish = false
 
 [[bin]]
-name = "orca-sidecar"
+name = "apimes-studio-sidecar"
 path = "src/main.rs"
 
 [dependencies]

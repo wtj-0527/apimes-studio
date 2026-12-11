@@ -11,9 +11,8 @@ export const HELPER_RENAMES = [
   ['com.stablyai.orca', 'com.apimes.studio'],
   ['Orca Computer Use', 'APIMes Studio Computer Use'],
   ['Orca Menu Bar', 'APIMes Studio Menu Bar'],
-  ['orca-computer-use-macos', 'apimes-studio-computer-use-macos'],
-  ['orca-menu-bar', 'apimes-studio-menu-bar'],
-  ['orca-notification-status', 'apimes-studio-notification-status']
+  // The helper executables carry APIMes names in source; this token is left in the tray icons.
+  ['orca-menu-bar', 'apimes-studio-menu-bar']
 ]
 
 // Orca's Developer ID team, which packaging pins when it verifies the signed terminal host. Signed

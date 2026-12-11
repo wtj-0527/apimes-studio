@@ -303,7 +303,7 @@ async function spawnSharedRelay(
       args: ['app-server'],
       cwd: dir,
       env: {},
-      ownerExecutable: '/usr/local/bin/orca-provider-exec'
+      ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
     },
     poolKey,
     undefined,

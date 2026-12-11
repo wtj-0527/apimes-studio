@@ -226,7 +226,7 @@ async function raceWithAbortSignal<T>(promise: Promise<T>, signal?: AbortSignal)
 }
 
 /**
- * Spawns a PTY through the thin Rust `orca-terminal-host` stdio bridge when opted in
+ * Spawns a PTY through the thin Rust `apimes-studio-terminal-host` stdio bridge when opted in
  * (`experimentalRustTerminalHost` or `APIMES_STUDIO_USE_RUST_PTY_HOST=1`) or running under standalone Bun,
  * otherwise using `node-pty`.
  */
@@ -245,7 +245,9 @@ export async function spawnUnifiedPty(
     return rustHost.spawnPty(file, args, options)
   }
   if (isBunStandaloneRuntime()) {
-    throw new Error('orca-terminal-host binary is missing or failed to start under standalone Bun')
+    throw new Error(
+      'apimes-studio-terminal-host binary is missing or failed to start under standalone Bun'
+    )
   }
   await ensureNodePtySpawnHelperExecutableAsync()
   const nodePty = await import('node-pty')

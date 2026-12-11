@@ -397,7 +397,7 @@ impl Drop for OwnedWinJobHandle {
     }
 }
 
-/// Assigns this `orca-terminal-host` process to a process-lifetime kill-on-close Win32 Job Object
+/// Assigns this `apimes-studio-terminal-host` process to a process-lifetime kill-on-close Win32 Job Object
 /// so an abrupt host/daemon crash reaps all ConPTY descendants automatically without `node-pty`.
 #[cfg(windows)]
 pub fn assign_current_process_to_kill_on_close_job(allow_breakaway: bool) -> bool {
