@@ -15,7 +15,9 @@ import {
   RELAY_PHONE_E2EE_HELLO_HEADER,
   decodeEarlyE2eeHeader,
   decodeRelayPhoneAuthHeader,
-  parseRelayHostCapabilities
+  legacyRelayHeaderName,
+  parseRelayHostCapabilities,
+  readRelayHeader
 } from '@apimes-cloud/relay-contract/control-messages'
 import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
 import { RELAY_DEFAULT_REGION } from '@apimes-cloud/relay-contract/relay-regions'
@@ -749,7 +751,7 @@ export function createRelayServer(
       const earlyAuthHeader = firstHeader(request.headers[RELAY_PHONE_AUTH_HEADER])
       // APIMes Studio: checked now, enforced at attach only when APIMes requires it.
       const appAttested = verifyAppToken(firstHeader(request.headers[RELAY_PHONE_APP_TOKEN_HEADER]))
-      const earlyE2eeHelloHeader = firstHeader(request.headers[RELAY_PHONE_E2EE_HELLO_HEADER])
+      const earlyE2eeHelloHeader = firstHeader(readRelayHeader(request.headers, RELAY_PHONE_E2EE_HELLO_HEADER))
       const handlePhoneAuth = async (
         webSocket: WebSocket,
         auth: ReturnType<typeof RelayAuthSchema.safeParse>,
@@ -909,8 +911,8 @@ export function createRelayServer(
         dataUpgrade?.release()
       }
       socket.once('close', releaseDataUpgrade)
-      const ticketHeader = firstHeader(request.headers[RELAY_HOST_DATA_TICKET_HEADER])
-      const generationHeader = firstHeader(request.headers[RELAY_HOST_DATA_GENERATION_HEADER])
+      const ticketHeader = firstHeader(readRelayHeader(request.headers, RELAY_HOST_DATA_TICKET_HEADER))
+      const generationHeader = firstHeader(readRelayHeader(request.headers, RELAY_HOST_DATA_GENERATION_HEADER))
       const earlyDataAuth =
         ticketHeader !== undefined && generationHeader !== undefined
           ? HostDataAuthSchema.safeParse({
@@ -921,7 +923,7 @@ export function createRelayServer(
           : null
       const earlyE2eeReady = earlyDataAuth?.success
         ? decodeEarlyE2eeHeader(
-            firstHeader(request.headers[RELAY_HOST_DATA_E2EE_READY_HEADER]),
+            firstHeader(readRelayHeader(request.headers, RELAY_HOST_DATA_E2EE_READY_HEADER)),
             MAX_EARLY_E2EE_HEADER_BYTES
           )
         : null
@@ -934,12 +936,14 @@ export function createRelayServer(
           )
         : null
       if (earlyDataCheck?.ok) {
-        dataUpgradeHeaders.set(request, [
-          `${RELAY_HOST_DATA_ATTACHED_HEADER}: 1`,
-          ...(earlyDataCheck.forwardE2eeReady
-            ? [`${RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER}: 1`]
-            : [])
-        ])
+        // Both names: desktops built before the rename read only the Orca ones.
+        const attachedHeaders = earlyDataCheck.forwardE2eeReady
+          ? [RELAY_HOST_DATA_ATTACHED_HEADER, RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER]
+          : [RELAY_HOST_DATA_ATTACHED_HEADER]
+        dataUpgradeHeaders.set(
+          request,
+          attachedHeaders.flatMap((name) => [`${name}: 1`, `${legacyRelayHeaderName(name)}: 1`])
+        )
       }
       try {
         dataSockets.handleUpgrade(request, socket, head, (webSocket) => {
@@ -1080,8 +1084,8 @@ export function createRelayServer(
             webSocket,
             identity,
             controlUpgrade?.inclusionWatermark,
-            parseRelayHostCapabilities(request.headers[RELAY_HOST_CAPABILITIES_HEADER]),
-            firstHeader(request.headers[RELAY_ASSIGNMENT_LEASE_HEADER])
+            parseRelayHostCapabilities(readRelayHeader(request.headers, RELAY_HOST_CAPABILITIES_HEADER)),
+            firstHeader(readRelayHeader(request.headers, RELAY_ASSIGNMENT_LEASE_HEADER))
           )
         })
       } catch {

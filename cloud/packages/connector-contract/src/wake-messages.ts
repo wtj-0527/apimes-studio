@@ -6,7 +6,7 @@ export const CONNECTOR_WAKE_FEATURE = 'connector-wake-v1'
 
 export const CONNECTOR_WAKE_PATH = '/v1/connector/wake'
 // Milliseconds since the machine's previous wake socket closed, sent on the upgrade.
-export const CONNECTOR_WAKE_GAP_HEADER = 'x-orca-wake-gap-ms'
+export const CONNECTOR_WAKE_GAP_HEADER = 'x-apimes-studio-wake-gap-ms'
 // The wake token's audience and purpose (minted by auth beside the connector token).
 export const CONNECTOR_WAKE_TOKEN_AUDIENCE = 'orca-connector-wake'
 export const CONNECTOR_WAKE_TOKEN_PURPOSE = 'connector-wake'

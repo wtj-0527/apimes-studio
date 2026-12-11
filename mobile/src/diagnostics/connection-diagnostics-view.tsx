@@ -112,7 +112,7 @@ export function ConnectionDiagnosticsView({
   // Mes fork layer: reports went to Orca's feedback service (orca.dev/v1/feedback). APIMes takes
   // them as support tickets of a signed-in account, and the phone has no APIMes sign-in, so the
   // report is copied and the APIMes ticket page opens for the user to sign in and paste it.
-  const canSend = MES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'orca-relay'
+  const canSend = MES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'apimes-relay'
   const copyToTicket = async (): Promise<void> => {
     await copyDiagnostics()
     await openExternalLink(APIMES_TICKETS_URL)

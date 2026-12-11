@@ -45,9 +45,9 @@ export const HostChallengeAckSchema = z
   .strict()
 
 // Advertise via upgrade header: strict deployed HostHelloSchema rejects new hello keys.
-export const RELAY_HOST_CAPABILITIES_HEADER = 'x-orca-host-capabilities'
+export const RELAY_HOST_CAPABILITIES_HEADER = 'x-apimes-studio-host-capabilities'
 // Echo director assignment lease on upgrade; older cells ignore unknown headers, current cells shadow-check.
-export const RELAY_ASSIGNMENT_LEASE_HEADER = 'x-orca-relay-assignment-lease'
+export const RELAY_ASSIGNMENT_LEASE_HEADER = 'x-apimes-studio-relay-assignment-lease'
 // Advertise before sending pendingConns details: legacy strict parsers would reject the entire ack.
 export const RELAY_HOST_CAPABILITY_PENDING_CONN_DETAILS = 'pending-conn-details'
 export const RELAY_HOST_CAPABILITY_IDLE_REGIONAL_REHOME = 'idle-regional-rehome-v1'
@@ -56,18 +56,34 @@ export const RELAY_HOST_CAPABILITY_IDLE_REGIONAL_REHOME = 'idle-regional-rehome-
 export const RELAY_HOST_CAPABILITY_CLIENT_KEEPALIVE = 'client-keepalive-v1'
 // Host accepts an optional e2eeHello on conn-open and can attach with early auth/e2ee_ready headers.
 export const RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO = 'early-e2ee-hello-v1'
+// The host answers host proofs bound to APIMes Studio's domain strings (host-proof-transcript.ts).
+export const RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF = 'apimes-studio-host-proof-v1'
 // Fast-connect WebSocket upgrade headers (strictly additive; older peers ignore them and use frame auth).
 // Phone auth uses standard Authorization Bearer so mobile HTTP clients strip it on cross-origin redirects.
 export const RELAY_PHONE_AUTH_HEADER = 'authorization'
 // APIMes Studio: the phone's app token (official app on a genuine device), when it has one.
 export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
-export const RELAY_PHONE_E2EE_HELLO_HEADER = 'x-orca-e2ee-hello'
-export const RELAY_HOST_DATA_TICKET_HEADER = 'x-orca-host-data-ticket'
-export const RELAY_HOST_DATA_GENERATION_HEADER = 'x-orca-host-data-generation'
-export const RELAY_HOST_DATA_E2EE_READY_HEADER = 'x-orca-e2ee-ready'
-export const RELAY_HOST_DATA_ATTACHED_HEADER = 'x-orca-data-attached'
-export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = 'x-orca-e2ee-ready-forwarded'
+export const RELAY_PHONE_E2EE_HELLO_HEADER = 'x-apimes-studio-e2ee-hello'
+export const RELAY_HOST_DATA_TICKET_HEADER = 'x-apimes-studio-host-data-ticket'
+export const RELAY_HOST_DATA_GENERATION_HEADER = 'x-apimes-studio-host-data-generation'
+export const RELAY_HOST_DATA_E2EE_READY_HEADER = 'x-apimes-studio-e2ee-ready'
+export const RELAY_HOST_DATA_ATTACHED_HEADER = 'x-apimes-studio-data-attached'
+export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = 'x-apimes-studio-e2ee-ready-forwarded'
 export const MAX_EARLY_E2EE_HEADER_BYTES = 4096
+
+/** The Orca name (`x-orca-…`) of an APIMes Studio relay header: desktops and phones built before
+ *  the rename send and read only those. */
+export function legacyRelayHeaderName(name: string): string {
+  return name.replace(/^x-apimes-studio-/, 'x-orca-')
+}
+
+/** A relay header under its APIMes Studio name, else its Orca name. */
+export function readRelayHeader(
+  headers: Readonly<Record<string, string | string[] | undefined>>,
+  name: string
+): string | string[] | undefined {
+  return headers[name] ?? headers[legacyRelayHeaderName(name)]
+}
 
 const EARLY_E2EE_HEADER_B64URL_RE = /^[A-Za-z0-9_-]+$/
 const EARLY_E2EE_TEXT_DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })

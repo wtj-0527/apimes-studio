@@ -17,10 +17,11 @@ import {
 import { ConnectorWakeChannel } from './connector-wake-channel'
 import type { ConnectorWakeTokenResult } from './connector-transport'
 import type { ConnectorWakeSocketFactory } from './connector-wake-socket'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 // On a share-list answer only while this desktop is in the cloud's rollout; absent, no socket.
-const WAKE_URL_HEADER = 'x-orca-wake-url'
-const MACHINE_ID_HEADER = 'x-orca-machine-id'
+const WAKE_URL_HEADER = orcaFileName('x-orca-wake-url')
+const MACHINE_ID_HEADER = orcaFileName('x-orca-machine-id')
 
 export type InviteWakeEvent = 'opened' | 'closed' | 'shares-changed'
 

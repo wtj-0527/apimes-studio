@@ -26,7 +26,7 @@ export type IngressConfig = {
 }
 
 // Inbound headers a client must never be able to set on the edge hop, and hop-by-hop headers.
-const STRIPPED = /^(host|x-orca-ingress.*|x-edge-.*|cf-.*|x-forwarded-.*|forwarded|x-real-ip|true-client-ip)$/i
+const STRIPPED = /^(host|x-apimes-studio-ingress.*|x-edge-.*|cf-.*|x-forwarded-.*|forwarded|x-real-ip|true-client-ip)$/i
 const HOP = /^(connection|keep-alive|proxy-connection|proxy-authorization|te|trailer|transfer-encoding|upgrade)$/i
 const ROUTED = /^\/(health$|v1\/)/
 

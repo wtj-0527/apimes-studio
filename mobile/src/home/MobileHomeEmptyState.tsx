@@ -61,7 +61,7 @@ export function MobileHomeEmptyState(props: {
         )}
         placeholder={t(
           'app.pairScan.pasteCodePlaceholder',
-          'orca://pair?code=... or paste the code'
+          'apimes-studio://pair?code=... or paste the code'
         )}
         onSubmit={(code) => {
           setPasting(false)

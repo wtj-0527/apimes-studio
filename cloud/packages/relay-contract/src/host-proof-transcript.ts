@@ -2,6 +2,22 @@ const textEncoder = new TextEncoder()
 
 export const HOST_PROOF_TRANSCRIPT_DOMAIN = 'orca-relay-host-proof/v1'
 export const HOST_CHALLENGE_PLAINTEXT_DOMAIN = 'orca-relay-host-challenge/v1'
+
+/** The strings a host proof is bound to. APIMes Studio hosts that advertise
+ *  RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF get APIMes Studio's; hosts built before the rename
+ *  only answer Orca's, so they keep getting those. */
+export interface HostProofDomains {
+  proof: string
+  challenge: string
+}
+export const ORCA_HOST_PROOF_DOMAINS: HostProofDomains = {
+  proof: HOST_PROOF_TRANSCRIPT_DOMAIN,
+  challenge: HOST_CHALLENGE_PLAINTEXT_DOMAIN
+}
+export const APIMES_STUDIO_HOST_PROOF_DOMAINS: HostProofDomains = {
+  proof: 'apimes-studio-relay-host-proof/v1',
+  challenge: 'apimes-studio-relay-host-challenge/v1'
+}
 export const HOST_CHALLENGE_BOX_ALGORITHM = 'Curve25519-XSalsa20-Poly1305'
 export const HOST_PROOF_ALGORITHM = 'HMAC-SHA-256'
 
@@ -57,12 +73,15 @@ function requireByteLength(value: Uint8Array, expected: number, name: string): v
   if (value.byteLength !== expected) throw new Error(`${name} must be ${expected} bytes`)
 }
 
-export function buildHostProofTranscript(input: HostProofTranscriptInput): Uint8Array {
+export function buildHostProofTranscript(
+  input: HostProofTranscriptInput,
+  domains: HostProofDomains = ORCA_HOST_PROOF_DOMAINS
+): Uint8Array {
   requireByteLength(input.relayEphemeralPublicKey, 32, 'relayEphemeralPublicKey')
   requireByteLength(input.challengeNonce, 24, 'challengeNonce')
   requireByteLength(input.hostPublicKey, 32, 'hostPublicKey')
   return concat([
-    field('protocol', text(HOST_PROOF_TRANSCRIPT_DOMAIN)),
+    field('protocol', text(domains.proof)),
     field('version', new Uint8Array([1])),
     field('relayOrigin', text(input.relayOrigin)),
     field('relayEphemeralPublicKey', input.relayEphemeralPublicKey),
@@ -86,18 +105,22 @@ export function buildHostProofTranscript(input: HostProofTranscriptInput): Uint8
 
 export function buildHostChallengePlaintext(
   transcript: Uint8Array,
-  challengeSecret: Uint8Array
+  challengeSecret: Uint8Array,
+  domains: HostProofDomains = ORCA_HOST_PROOF_DOMAINS
 ): Uint8Array {
   if (challengeSecret.byteLength !== 32) throw new Error('challengeSecret must be 32 bytes')
   // Why: the encrypted random secret makes the public transcript insufficient to forge the ack.
   return concat([
-    text(`${HOST_CHALLENGE_PLAINTEXT_DOMAIN}\0`),
+    text(`${domains.challenge}\0`),
     uint32(transcript.byteLength),
     transcript,
     challengeSecret
   ])
 }
 
-export function buildHostProofMacInput(transcript: Uint8Array): Uint8Array {
-  return concat([text(`${HOST_PROOF_TRANSCRIPT_DOMAIN}\0ack\0`), transcript])
+export function buildHostProofMacInput(
+  transcript: Uint8Array,
+  domains: HostProofDomains = ORCA_HOST_PROOF_DOMAINS
+): Uint8Array {
+  return concat([text(`${domains.proof}\0ack\0`), transcript])
 }
