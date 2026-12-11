@@ -15,6 +15,7 @@ export type AppRelaunchReason =
   | 'renderer-request'
   | 'windows-administrator'
   | 'wsl-drive-conversion'
+  | 'installed-build-replaced'
 
 export function relaunchApp(
   reason: AppRelaunchReason,
