@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { appKey } from '../storage/app-storage-names'
 
-const PENDING_STORAGE_KEY = 'orca:pending-host-credential-cleanups'
+const PENDING_STORAGE_KEY = appKey('pending-host-credential-cleanups')
 const CLEANUP_CONFIRM_TIMEOUT_MS = 3_000
 
 type DeleteHostCredential = (hostId: string) => Promise<void>

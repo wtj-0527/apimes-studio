@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { normalizeHostAppVersion } from './host-app-version'
+import { appKey } from '../storage/app-storage-names'
 
-const STORAGE_KEY_PREFIX = 'orca:host-app-version:v1:'
+const STORAGE_KEY_PREFIX = appKey('host-app-version:v1:')
 
 export async function loadHostAppVersion(hostId: string): Promise<string | null> {
   try {

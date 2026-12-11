@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createConnectionLogStore } from './connection-log-buffer'
 import type { ConnectionLogEntry } from './connection-log-types'
+import { appItem } from '../../storage/app-storage-names'
 
-const STORAGE_PREFIX = 'orca.mobile.connection-log.v1.'
+const STORAGE_PREFIX = appItem('mobile.connection-log.v1.')
 const clientSessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 const sessionStartedHosts = new Set<string>()
 

@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSyncExternalStore } from 'react'
 import { AppState, Appearance } from 'react-native'
 import { applyMobileColorScheme } from './mobile-theme'
+import { appKey } from '../storage/app-storage-names'
 
 // Same choices as desktop's theme setting; System follows the phone.
 export type MobileAppearancePreference = 'system' | 'light' | 'dark'
 
-const APPEARANCE_KEY = 'orca:appearance'
+const APPEARANCE_KEY = appKey('appearance')
 
 let preference: MobileAppearancePreference = 'system'
 // A choice made while the saved one is still loading wins over the stale read.

@@ -7,6 +7,7 @@ import { getDesktopReportingOrgIds } from '../../../shared/orca-profiles/orca-cl
 import type { OrcaCloudSessionIdentity } from '../cloud-session/profile-cloud-session-store'
 import { getRequiredPluginFailureHeader } from '../../plugins/catalog/required-plugin-failures'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 let readUpdateStatus: (() => UpdateStatus) | undefined
 
@@ -70,8 +71,10 @@ export function collectAuthorizedDesktopReport(
   }
   const failures = getRequiredPluginFailureHeader(identity)
   return {
-    'x-orca-client': fields.join('; '),
-    'x-orca-app-version': version,
-    ...(failures !== undefined ? { 'x-orca-required-plugin-failures': failures } : {})
+    [orcaFileName('x-orca-client')]: fields.join('; '),
+    [orcaFileName('x-orca-app-version')]: version,
+    ...(failures !== undefined
+      ? { [orcaFileName('x-orca-required-plugin-failures')]: failures }
+      : {})
   }
 }

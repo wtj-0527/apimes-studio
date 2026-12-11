@@ -7,9 +7,10 @@ import {
 } from './pairing-keychain'
 import { generateMobileDeviceKeyPair } from './mobile-device-key'
 import { decodeCanonicalBase64Bytes } from '../transport/encryption/base64-byte-codec'
+import { appItem } from '../storage/app-storage-names'
 
 // SecureStore keys must match [A-Za-z0-9._-].
-const DEVICE_KEY_PREFIX = 'orca.host-device-key.'
+const DEVICE_KEY_PREFIX = appItem('host-device-key.')
 
 const BaseRecordSchema = z
   .object({

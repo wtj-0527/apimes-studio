@@ -49,8 +49,13 @@ import {
   type OrcadLockRecord
 } from './orcad-instance-lock-record'
 import { holdOrcadInstanceLock, type OrcadInstanceLock } from './orcad-instance-lock-hold'
+import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
 
-export const APIMES_DAEMON_LOCK_FILE_NAME = 'orcad.lock'
+export const APIMES_DAEMON_LOCK_FILE_NAME = isMesForkActive()
+  ? 'apimes-studio-daemon.lock'
+  : 'orcad.lock'
+// Mes fork layer: the lock builds before the rename took.
+const RENAMED_LOCK_FILE_NAME = 'orcad.lock'
 // Allow old torn writes time to complete before treating garbled records as abandoned.
 const GARBLED_LOCK_GRACE_MS = 10_000
 
@@ -121,6 +126,21 @@ export function acquireOrcadInstanceLock(
   }
 
   const lockPath = join(dataRoot, APIMES_DAEMON_LOCK_FILE_NAME)
+  // Mes fork layer: a server from a build before the rename still holding `orcad.lock` owns this
+  // root until it exits; a dead holder's file is removed.
+  const renamedLockPath = join(dataRoot, RENAMED_LOCK_FILE_NAME)
+  if (renamedLockPath !== lockPath) {
+    const renamed = parseOrcadInstanceLockRecord(readBoundedLockFile(renamedLockPath) ?? '')
+    if (renamed && renamed.pid !== process.pid && isAlive(renamed.pid)) {
+      if (holderIdentity(renamed) !== 'differs') {
+        throw new OrcadInstanceLockError(
+          'orcad_instance_lock_held',
+          `The orcad data root ${dataRoot} is still held by an earlier build (pid ${renamed.pid}).`
+        )
+      }
+    }
+    unlinkQuietly(renamedLockPath)
+  }
   const machineIdentity = (hooks.machineIdentity ?? profileStateAccessMachineIdentity)()
   const record: OrcadLockRecord = {
     pid: process.pid,

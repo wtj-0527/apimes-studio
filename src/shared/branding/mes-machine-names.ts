@@ -113,3 +113,17 @@ export function orcaMarkerTexts(text: string): readonly string[] {
   const own = applyMesBrand(orcaFileName(text))
   return own === text ? [text] : [own, text]
 }
+
+/** Folder inside a shared skill bundle or bot archive (`<name>/manifest.json`): APIMes Studio's
+ *  `com.apimes.studio.<kind>-sharing`. Shares made before the rename carry Orca's
+ *  `dev.orca.<kind>-sharing`, which stays readable (`sharingDirNames`). */
+export function sharingDirName(kind: 'skill' | 'bot'): string {
+  return isMesForkActive() ? `com.apimes.studio.${kind}-sharing` : `dev.orca.${kind}-sharing`
+}
+
+/** The sharing folders to accept: this app's, then Orca's. */
+export function sharingDirNames(kind: 'skill' | 'bot'): readonly string[] {
+  const own = sharingDirName(kind)
+  const legacy = `dev.orca.${kind}-sharing`
+  return own === legacy ? [own] : [own, legacy]
+}

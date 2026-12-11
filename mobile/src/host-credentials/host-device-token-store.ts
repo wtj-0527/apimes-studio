@@ -5,10 +5,11 @@ import {
   readPairingKeychainItem,
   writePairingKeychainItem
 } from './pairing-keychain'
+import { appKey, appItem } from '../storage/app-storage-names'
 
 // Why: SecureStore keys must match [A-Za-z0-9._-] (colons rejected), so use dots as the separator.
-const TOKEN_KEY_PREFIX = 'orca.host-token.'
-const WEB_TOKEN_KEY_PREFIX = 'orca:web-host-token:'
+const TOKEN_KEY_PREFIX = appItem('host-token.')
+const WEB_TOKEN_KEY_PREFIX = appKey('web-host-token:')
 
 function tokenKey(hostId: string): string {
   return `${TOKEN_KEY_PREFIX}${hostId}`
