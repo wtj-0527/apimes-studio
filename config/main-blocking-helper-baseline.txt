@@ -879,7 +879,7 @@
 6 src/main/orcad/instance-lock/orcad-instance-lock-hold.ts # journal legacy retirement: <=2 reads of the small (64 KiB-capped) profile lock file per attempt; attempts back off 1m->1h and stop once retired or refused
 14 src/main/orcad/instance-lock/orcad-instance-lock-reclaim.ts
 1 src/main/orcad/instance-lock/orcad-instance-lock-record.ts
-22 src/main/orcad/instance-lock/orcad-instance-lock.ts # one-shot startup: also checks the lock builds before the rename took (orcad.lock)
+20 src/main/orcad/instance-lock/orcad-instance-lock.ts # one-shot startup: also checks the lock builds before the rename took (orcad.lock)
 1 src/main/orcad/instance-lock/orcad-lock-clone-machine.ts
 2 src/main/orcad/instance-lock/orcad-lock-holder-locality.ts
 7 src/main/orcad/instance-lock/orcad-process-start-time.ts

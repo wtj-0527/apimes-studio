@@ -19,7 +19,7 @@ import type {
   RemoteFetchResult,
   RemoteTrackingBase
 } from '../runtime/repositories/runtime-remote-fetch-controller'
-import { orcaFileNames } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 // Leaves the 15 s hooks-check RPC room to fall back to the checkout read.
 const CREATE_SOURCE_READ_DEADLINE_MS = 8_000
@@ -148,20 +148,13 @@ async function readOrcaYamlAtRef(
   ref: string,
   gitOptions: LocalGitExecOptions
 ): Promise<{ hooks: OrcaHooks | null } | undefined> {
-  // Mes fork layer: the ref's `apimes-studio.yaml`, else the `orca.yaml` it kept from before.
-  let fileName = ''
-  let entry = ''
-  for (const name of orcaFileNames('orca.yaml')) {
-    const { stdout } = await gitExecFileAsync(['ls-tree', ref, '--', name], {
+  const { stdout: entry } = await gitExecFileAsync(
+    ['ls-tree', ref, '--', orcaFileName('orca.yaml')],
+    {
       cwd: repo.path,
       ...gitOptions
-    })
-    if (stdout.trim()) {
-      fileName = name
-      entry = stdout
-      break
     }
-  }
+  )
   if (!entry.trim()) {
     return { hooks: null }
   }
@@ -169,7 +162,7 @@ async function readOrcaYamlAtRef(
   if (!entry.startsWith('100')) {
     return undefined
   }
-  const { stdout } = await gitExecFileAsync(['show', `${ref}:${fileName}`], {
+  const { stdout } = await gitExecFileAsync(['show', `${ref}:${orcaFileName('orca.yaml')}`], {
     cwd: repo.path,
     ...gitOptions
   })

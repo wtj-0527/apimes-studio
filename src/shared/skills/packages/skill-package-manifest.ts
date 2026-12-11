@@ -5,16 +5,9 @@ import { isMesForkActive } from '../../branding/mes-fork-mode'
 
 export const SKILL_PACKAGE_SCHEMA_VERSION = 1 as const
 export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.orca.skill+tar+gzip'
-/** Download types to accept: APIMes stores Orca's for now (older builds accept only that) and
- *  may switch to APIMes Studio's. */
-export const SKILL_PACKAGE_CONTENT_TYPES: readonly string[] = [
-  SKILL_PACKAGE_CONTENT_TYPE,
-  'application/vnd.apimes-studio.skill+tar+gzip'
-]
 
-/** The type an upload names its archive: APIMes Studio's (APIMes stores every upload under its own
- *  type, whatever the part says), Orca's upstream. */
-export function skillPackageUploadContentType(): string {
+/** A skill package's media type: APIMes Studio's (Mes fork layer), Orca's upstream. */
+export function skillPackageContentType(): string {
   return isMesForkActive()
     ? 'application/vnd.apimes-studio.skill+tar+gzip'
     : SKILL_PACKAGE_CONTENT_TYPE
@@ -22,7 +15,7 @@ export function skillPackageUploadContentType(): string {
 
 /** Whether a download's `content-type` header names a skill package (parameters ignored). */
 export function isSkillPackageContentType(header: string | null): boolean {
-  return SKILL_PACKAGE_CONTENT_TYPES.includes(header?.split(';', 1)[0] ?? '')
+  return header?.split(';', 1)[0] === skillPackageContentType()
 }
 export const SKILL_PACKAGE_MAX_COMPRESSED_BYTES = 40 * 1024 * 1024
 export const SKILL_PACKAGE_MAX_MANIFEST_BYTES = 1024 * 1024

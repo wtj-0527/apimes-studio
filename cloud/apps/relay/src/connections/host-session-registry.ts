@@ -1,13 +1,12 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { ASSIGNMENT_LIMITS } from '@apimes-cloud/relay-contract/assignment-invariants'
 import { RELAY_DEFAULT_REGION, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
-import { AuthRefreshSchema, DeviceRevokeSchema, HostChallengeAckSchema, HostHelloSchema, InviteCreateSchema, MAX_EARLY_E2EE_HEADER_BYTES, RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF, RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO, RELAY_HOST_CAPABILITY_PENDING_CONN_DETAILS, RELAY_HOST_CAPABILITY_IDLE_REGIONAL_REHOME } from '@apimes-cloud/relay-contract/control-messages'
+import { AuthRefreshSchema, DeviceRevokeSchema, HostChallengeAckSchema, HostHelloSchema, InviteCreateSchema, MAX_EARLY_E2EE_HEADER_BYTES, RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO, RELAY_HOST_CAPABILITY_PENDING_CONN_DETAILS, RELAY_HOST_CAPABILITY_IDLE_REGIONAL_REHOME } from '@apimes-cloud/relay-contract/control-messages'
 import {
   APIMES_STUDIO_HOST_PROOF_DOMAINS,
   buildHostChallengePlaintext,
   buildHostProofMacInput,
-  buildHostProofTranscript,
-  ORCA_HOST_PROOF_DOMAINS
+  buildHostProofTranscript
 } from '@apimes-cloud/relay-contract/host-proof-transcript'
 import { CONTROL_CONTINUITY_LIMITS } from '@apimes-cloud/relay-contract/control-continuity'
 import { DeviceCredentialInstallSchema, DeviceCredentialInstallStatusSchema, DeviceResumeConfirmSchema } from '@apimes-cloud/relay-contract/credential-messages'
@@ -1768,12 +1767,8 @@ export class HostSessionRegistry {
     const challengeId = randomUUID()
     const issuedAt = this.now()
     const expiresAt = issuedAt + 10_000
-    // Hosts built before the rename only answer Orca's domain strings.
-    const proofDomains = this.hostCapabilities
-      .get(socket)
-      ?.has(RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF)
-      ? APIMES_STUDIO_HOST_PROOF_DOMAINS
-      : ORCA_HOST_PROOF_DOMAINS
+    // APIMes Studio hosts answer only its own domain strings.
+    const proofDomains = APIMES_STUDIO_HOST_PROOF_DOMAINS
     const transcript = buildHostProofTranscript({
       relayOrigin: this.config.publicUrl,
       relayEphemeralPublicKey: ephemeral.publicKey,

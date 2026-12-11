@@ -2,10 +2,7 @@
 // Advice only: the ask is already posted as written. Linear and bounded: one pass over a prefix, with
 // fixed-width patterns; code, links and paths are skipped, since the bot marked or linked them.
 import type { BotItemAsk } from './bot-item-ask'
-import {
-  LEGACY_SESSION_ADDRESS_PREFIX,
-  SESSION_ADDRESS_PREFIX
-} from '../agent-session/identity/orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX } from '../agent-session/identity/orca-session-address-prefix'
 
 export type BotItemAskAdviceCode =
   | 'prose_choices'
@@ -216,7 +213,7 @@ function hasJargon(words: string): boolean {
     if (isPath(token)) {
       continue
     }
-    if (token.includes(SESSION_ADDRESS_PREFIX) || token.includes(LEGACY_SESSION_ADDRESS_PREFIX)) {
+    if (token.includes(SESSION_ADDRESS_PREFIX)) {
       return true
     }
     for (const raw of token.split(PIECE_SPLIT)) {

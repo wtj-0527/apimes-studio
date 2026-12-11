@@ -25,7 +25,6 @@ import {
   type RawEntryActiveFields
 } from './hook-raw-json-fields'
 import { resolveManagedHookTimeout } from './hook-timeout-policy'
-import { orcaFileNames } from '../../shared/branding/mes-machine-names'
 
 export { indexRawAntigravityBundleFields } from './hook-raw-json-fields'
 export { bundleHasStaleManagedCommand, hasManagedCommand } from './hooks-json-status'
@@ -186,26 +185,6 @@ function removeManagedCommandsFromBundle(
   return { bundle: next, removed }
 }
 
-// Mes fork layer: builds before the rename kept their hooks under Orca's bundle name (`orca-status`),
-// which an installed Orca also uses. Only this app's own commands are taken out of it.
-function dropLegacyBundleCommands(
-  config: HooksConfig,
-  isManagedCommand: ManagedCommandPredicate
-): boolean {
-  const legacy = orcaFileNames('orca-status')[1]
-  const existing = legacy ? config[legacy] : undefined
-  if (!legacy || !isPlainObject(existing)) {
-    return false
-  }
-  const { bundle, removed } = removeManagedCommandsFromBundle({ ...existing }, isManagedCommand)
-  if (Object.keys(bundle).length === 0) {
-    delete config[legacy]
-  } else {
-    config[legacy] = bundle
-  }
-  return removed
-}
-
 export function buildInstalledConfig(
   config: HooksConfig,
   commandForEvent: (event: AntigravityEvent) => string,
@@ -213,7 +192,6 @@ export function buildInstalledConfig(
   defaultTimeoutSeconds = MANAGED_HOOK_TIMEOUT_SECONDS,
   raw?: string | null
 ): void {
-  dropLegacyBundleCommands(config, isManagedCommand)
   const existingBundle = getBundle(config)
   const rawIndex = indexRawAntigravityBundleFields(raw)
   const { bundle } = removeManagedCommandsFromBundle(existingBundle, isManagedCommand, rawIndex)
@@ -240,15 +218,13 @@ export function buildInstalledConfig(
 }
 
 export function removeInstalledConfig(config: HooksConfig, raw?: string | null): boolean {
-  const isManagedCommand = createAntigravityManagedCommandMatcher()
-  const legacyRemoved = dropLegacyBundleCommands(config, isManagedCommand)
   const { bundle, removed } = removeManagedCommandsFromBundle(
     getBundle(config),
-    isManagedCommand,
+    createAntigravityManagedCommandMatcher(),
     indexRawAntigravityBundleFields(raw)
   )
   if (!removed) {
-    return legacyRemoved
+    return false
   }
   if (Object.keys(bundle).length === 0) {
     delete config[ANTIGRAVITY_HOOK_BUNDLE_NAME]

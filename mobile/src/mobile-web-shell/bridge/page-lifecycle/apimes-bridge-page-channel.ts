@@ -8,12 +8,8 @@ export type ApimesBridgePageChannel = {
 
 // No channel is valid in a browser or bridge-disabled WebView; let the caller substitute rather than throw.
 export function readApimesBridgePageChannel(): ApimesBridgePageChannel | null {
-  const scope: typeof globalThis & {
-    apimesBridge?: ApimesBridgePageChannel
-    orcaBridge?: ApimesBridgePageChannel
-  } = globalThis
-  // Mes: a phone app from before the rename injects the bridge only as orcaBridge.
-  const channel = scope.apimesBridge ?? scope.orcaBridge
+  const scope: typeof globalThis & { apimesBridge?: ApimesBridgePageChannel } = globalThis
+  const channel = scope.apimesBridge
   if (channel === undefined || typeof channel.postMessage !== 'function') {
     return null
   }

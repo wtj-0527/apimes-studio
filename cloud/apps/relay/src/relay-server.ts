@@ -15,7 +15,6 @@ import {
   RELAY_PHONE_E2EE_HELLO_HEADER,
   decodeEarlyE2eeHeader,
   decodeRelayPhoneAuthHeader,
-  legacyRelayHeaderName,
   parseRelayHostCapabilities,
   readRelayHeader
 } from '@apimes-cloud/relay-contract/control-messages'
@@ -936,13 +935,12 @@ export function createRelayServer(
           )
         : null
       if (earlyDataCheck?.ok) {
-        // Both names: desktops built before the rename read only the Orca ones.
         const attachedHeaders = earlyDataCheck.forwardE2eeReady
           ? [RELAY_HOST_DATA_ATTACHED_HEADER, RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER]
           : [RELAY_HOST_DATA_ATTACHED_HEADER]
         dataUpgradeHeaders.set(
           request,
-          attachedHeaders.flatMap((name) => [`${name}: 1`, `${legacyRelayHeaderName(name)}: 1`])
+          attachedHeaders.map((name) => `${name}: 1`)
         )
       }
       try {

@@ -11,7 +11,7 @@ export const RELAY_PHONE_AUTH_HEADER = 'authorization'
 export const encodeRelayPhoneAuthHeader = (credential: string): string => `Bearer ${credential}`
 // APIMes Studio: the phone's app token (official app on a genuine device), when it has one.
 export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
-// APIMes Studio's relay reads these and Orca's names (relay-contract readRelayHeader).
+// Mes fork layer: the relay headers carry APIMes Studio's name.
 export const RELAY_PHONE_E2EE_HELLO_HEADER = orcaFileName('x-orca-e2ee-hello')
 export const RELAY_HOST_DATA_TICKET_HEADER = orcaFileName('x-orca-host-data-ticket')
 export const RELAY_HOST_DATA_GENERATION_HEADER = orcaFileName('x-orca-host-data-generation')
@@ -20,14 +20,6 @@ export const RELAY_HOST_DATA_ATTACHED_HEADER = orcaFileName('x-orca-data-attache
 export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = orcaFileName(
   'x-orca-e2ee-ready-forwarded'
 )
-
-/** A header the relay sent: this app's name, or Orca's from a relay deployed before the rename. */
-export function relayResponseHeader(
-  headers: Readonly<Record<string, string | string[] | undefined>>,
-  name: string
-): string | string[] | undefined {
-  return headers[name] ?? headers[name.replace(/^x-apimes-studio-/, 'x-orca-')]
-}
 
 export const RelayPhoneHelloSchema = lazyZodSchema(() =>
   z.union([

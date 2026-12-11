@@ -7,15 +7,11 @@ import {
   parseHostChallengeTranscript,
   readTranscriptUint64
 } from '../../hosts/identity/host-challenge-envelope'
-import { orcaFileNames } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
-// APIMes Studio's relay binds proofs to its own strings for hosts that advertise
-// apimes-studio-host-proof-v1 (relay-control-protocol.ts); a relay deployed before the rename
-// still sends Orca's, so both are answered.
-const HOST_PROOF_DOMAINS = orcaFileNames('orca-relay-host-proof/v1').map((proof, index) => ({
-  proof,
-  challenge: orcaFileNames('orca-relay-host-challenge/v1')[index]
-}))
+// Mes fork layer: APIMes Studio's relay binds proofs to its own strings (relay-control-protocol.ts).
+const HOST_PROOF_TRANSCRIPT_DOMAIN = orcaFileName('orca-relay-host-proof/v1')
+const HOST_CHALLENGE_PLAINTEXT_DOMAIN = orcaFileName('orca-relay-host-challenge/v1')
 // Covers routine NTP drift without extending the signed challenge window.
 const RELAY_HOST_PROOF_CLOCK_SKEW_MS = 30_000
 const MAX_HOST_PROOF_CHALLENGE_WINDOW_MS = 10_000
@@ -54,8 +50,7 @@ function validateTranscript(
   challenge: RelayHostChallenge,
   context: RelayHostProofContext,
   relayKey: Uint8Array,
-  nonce: Uint8Array,
-  proofDomain: string
+  nonce: Uint8Array
 ): boolean {
   const fields = parseHostChallengeTranscript(transcript)
   if (!fields || fields.size !== 16) {
@@ -78,7 +73,7 @@ function validateTranscript(
       issuedAt === null || challenge.expiresAt - issuedAt <= MAX_HOST_PROOF_CHALLENGE_WINDOW_MS
     ],
     ['expiry-consistent', expiresAt === challenge.expiresAt],
-    ['protocol', equalBytes(fields.get('protocol'), encodeText(proofDomain))],
+    ['protocol', equalBytes(fields.get('protocol'), encodeText(HOST_PROOF_TRANSCRIPT_DOMAIN))],
     ['version', equalBytes(fields.get('version'), new Uint8Array([1]))],
     ['relayOrigin', equalBytes(fields.get('relayOrigin'), encodeText(context.relayOrigin))],
     ['relayEphemeralPublicKey', equalBytes(fields.get('relayEphemeralPublicKey'), relayKey)],
@@ -126,36 +121,29 @@ export function answerRelayHostChallenge(
   challenge: RelayHostChallenge,
   context: RelayHostProofContext
 ): string | null {
-  for (const [index, domains] of HOST_PROOF_DOMAINS.entries()) {
-    const envelope = openHostChallengeEnvelope({
-      peerEphemeralPublicKeyB64: challenge.relayEphemeralPublicKeyB64,
-      nonceB64: challenge.nonceB64,
-      ciphertextB64: challenge.ciphertextB64,
-      hostSecretKey: context.hostSecretKey,
-      plaintextDomain: domains.challenge,
-      // The same box opens for every domain; report a failure to open it once.
-      onInvalid: index === 0 ? context.onInvalid : undefined
-    })
-    if (!envelope) {
-      continue
-    }
-    if (
-      !validateTranscript(
-        envelope.transcript,
-        challenge,
-        context,
-        envelope.peerEphemeralPublicKey,
-        envelope.nonce,
-        domains.proof
-      )
-    ) {
-      return null
-    }
-    return hostChallengeAckProof({
-      secret: envelope.secret,
-      transcript: envelope.transcript,
-      proofDomain: domains.proof
-    })
+  const envelope = openHostChallengeEnvelope({
+    peerEphemeralPublicKeyB64: challenge.relayEphemeralPublicKeyB64,
+    nonceB64: challenge.nonceB64,
+    ciphertextB64: challenge.ciphertextB64,
+    hostSecretKey: context.hostSecretKey,
+    plaintextDomain: HOST_CHALLENGE_PLAINTEXT_DOMAIN,
+    onInvalid: context.onInvalid
+  })
+  if (
+    !envelope ||
+    !validateTranscript(
+      envelope.transcript,
+      challenge,
+      context,
+      envelope.peerEphemeralPublicKey,
+      envelope.nonce
+    )
+  ) {
+    return null
   }
-  return null
+  return hostChallengeAckProof({
+    secret: envelope.secret,
+    transcript: envelope.transcript,
+    proofDomain: HOST_PROOF_TRANSCRIPT_DOMAIN
+  })
 }

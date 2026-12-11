@@ -7,7 +7,7 @@ import { parseOrcaYaml } from '../../shared/workspace-setup/orca-yaml'
 import { MAX_ORCA_YAML_BYTES } from '../../shared/workspace-setup/orca-yaml-file-limit'
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { blockedWslDistroForPath } from '../wsl/filesystem/wsl-unc-access-gate'
-import { orcaYamlPaths } from './hooks'
+import { orcaYamlPath } from './hooks'
 import { iterateLfScriptLines } from './setup-runner-script-text'
 
 // Unknown keys suggest a newer config format; let the UI offer an update.
@@ -61,22 +61,7 @@ export async function inspectWorkspaceHooks(
 }
 
 async function readWorkspaceHookConfig(repo: Pick<WorkspaceHookOwner, 'path' | 'kind'>) {
-  // Mes fork layer: the repo's `apimes-studio.yaml`, else the `orca.yaml` it kept from before.
-  const [ownPath, ...legacyPaths] = orcaYamlPaths(repo.path)
-  let yamlPath = ownPath
-  for (const legacy of legacyPaths) {
-    const ownMissing = await access(ownPath).then(
-      () => false,
-      () => true
-    )
-    const legacyPresent = await access(legacy).then(
-      () => true,
-      () => false
-    )
-    if (ownMissing && legacyPresent) {
-      yamlPath = legacy
-    }
-  }
+  const yamlPath = orcaYamlPath(repo.path)
   let content: string
   try {
     const { buffer } = await readNodeFileWithinLimit(yamlPath, MAX_ORCA_YAML_BYTES, {

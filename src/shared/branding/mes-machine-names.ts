@@ -87,13 +87,6 @@ export function cliCommandName(name: string): string {
   return isMesForkActive() ? name.replace(/^orca(?:-ide)?(?=$|\.)/, 'apimes') : name
 }
 
-/** The launcher in a server-only install's `bin/`: APIMes Studio's `apimes`, then Orca's
- *  `orca-ide`, which installs from before the rename carry. */
-export function serverLauncherNames(): readonly string[] {
-  const own = cliCommandName('orca-ide')
-  return own === 'orca-ide' ? ['orca-ide'] : [own, 'orca-ide']
-}
-
 /** A file, folder or marker name this app writes into folders it shares with the user and their
  *  agents (`.cline/rules/orca.md`, `hooks/orca.json`, `# >>> orca-managed-… >>>`): `orca` in
  *  Orca's name becomes `apimes-studio`. */
@@ -107,18 +100,10 @@ export function orcaPartitionName(name: string): string {
   return `persist:${orcaFileName(name)}`
 }
 
-/** The names to recognise as this app's own: its name first, then Orca's, which APIMes Studio
- *  builds before the rename wrote (so they are cleaned up, never left to run twice). */
-export function orcaFileNames(name: string): readonly string[] {
-  const own = orcaFileName(name)
-  return own === name ? [name] : [own, name]
-}
-
-/** A marker line this app writes into a user's file (`# >>> orca-managed-… (managed by Orca) >>>`):
- *  its own text first, then Orca's, which builds before the rename wrote. */
-export function orcaMarkerTexts(text: string): readonly string[] {
-  const own = applyMesBrand(orcaFileName(text))
-  return own === text ? [text] : [own, text]
+/** A marker line this app writes into a user's file (`# >>> orca-managed-… (managed by Orca) >>>`),
+ *  in this app's name. */
+export function orcaMarkerText(text: string): string {
+  return applyMesBrand(orcaFileName(text))
 }
 
 /** An HTTP header or MIME type this app's processes and agent hooks exchange
@@ -131,23 +116,8 @@ export function orcaHeaderName(name: string): string {
     : name
 }
 
-/** A header to read: this app's name first, then Orca's, which hooks installed by builds before
- *  the rename still send until they are rewritten. */
-export function orcaHeaderNames(name: string): readonly string[] {
-  const own = orcaHeaderName(name)
-  return own === name ? [name] : [own, name]
-}
-
 /** Folder inside a shared skill bundle or bot archive (`<name>/manifest.json`): APIMes Studio's
- *  `com.apimes.studio.<kind>-sharing`. Shares made before the rename carry Orca's
- *  `dev.orca.<kind>-sharing`, which stays readable (`sharingDirNames`). */
+ *  `com.apimes.studio.<kind>-sharing`. */
 export function sharingDirName(kind: 'skill' | 'bot'): string {
   return isMesForkActive() ? `com.apimes.studio.${kind}-sharing` : `dev.orca.${kind}-sharing`
-}
-
-/** The sharing folders to accept: this app's, then Orca's. */
-export function sharingDirNames(kind: 'skill' | 'bot'): readonly string[] {
-  const own = sharingDirName(kind)
-  const legacy = `dev.orca.${kind}-sharing`
-  return own === legacy ? [own] : [own, legacy]
 }

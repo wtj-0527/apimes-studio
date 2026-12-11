@@ -1,11 +1,10 @@
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { isWslHookRelayConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
-import { orcaFileName, orcaFileNames } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Encode connection and file in the engine’s single path string so local files cannot answer remote reads.
-// Mes fork layer: APIMes Studio's prefix; records saved before the rename keep Orca's, still read.
+// Mes fork layer: APIMes Studio's prefix.
 const SSH_TRANSCRIPT_PATH_PREFIX = `${orcaFileName('orca-ssh-transcript')}:`
-const SSH_TRANSCRIPT_PATH_PREFIXES = orcaFileNames('orca-ssh-transcript').map((name) => `${name}:`)
 
 export type SshTranscriptLocation = { connectionId: string; remotePath: string }
 
@@ -14,11 +13,10 @@ export function toSshTranscriptPath(connectionId: string, remotePath: string): s
 }
 
 export function parseSshTranscriptPath(path: string): SshTranscriptLocation | null {
-  const prefix = SSH_TRANSCRIPT_PATH_PREFIXES.find((candidate) => path.startsWith(candidate))
-  if (!prefix) {
+  if (!path.startsWith(SSH_TRANSCRIPT_PATH_PREFIX)) {
     return null
   }
-  const rest = path.slice(prefix.length)
+  const rest = path.slice(SSH_TRANSCRIPT_PATH_PREFIX.length)
   const separator = rest.indexOf(':')
   if (separator <= 0) {
     return null

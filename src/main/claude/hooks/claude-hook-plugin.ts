@@ -6,7 +6,6 @@ import { CLAUDE_HOOK_PLUGIN_NAME } from '../../../shared/agent-hook-listener/pro
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
 import { applyMesBrand } from '../../../shared/branding/mes-brand'
-import { removeLegacyClaudeHookPlugin } from '../../mes/mes-legacy-agent-integrations'
 
 const PLUGIN_MANIFEST = {
   name: CLAUDE_HOOK_PLUGIN_NAME,
@@ -55,7 +54,6 @@ export function publishClaudeHookPlugin(
   }
   const root = getClaudeHookPluginDir(getAppEnvironment().getPath('userData'))
   enqueue('publish', async () => {
-    await removeLegacyClaudeHookPlugin(getAppEnvironment().getPath('userData'))
     await writeHooksJsonAsync(join(root, '.claude-plugin', 'plugin.json'), PLUGIN_MANIFEST)
     await writeHooksJsonAsync(join(root, 'hooks', 'hooks.json'), { hooks: buildHooks() ?? {} })
   })

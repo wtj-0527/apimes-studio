@@ -9,7 +9,7 @@ import {
   type EnvironmentDoctorDeps
 } from './environment-doctor-check'
 import type { GitCheckoutProbe } from './environment-doctor-git'
-import { orcaFileNames } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 // Orca writes .cmd or .sh on Windows depending on the script's shell, so look for both.
 const SETUP_RUNNER_NAMES = ['orca/setup-runner.sh', 'orca/setup-runner.cmd'] as const
@@ -24,11 +24,7 @@ export async function checkSetup(
     readRepoFile: (relativePath: string) => Promise<string | null>
   }
 ): Promise<EnvironmentDoctorCheck[]> {
-  // Mes fork layer: `apimes-studio.yaml`, else the `orca.yaml` a repo kept from before the rename.
-  let yaml: string | null = null
-  for (const name of orcaFileNames('orca.yaml')) {
-    yaml = yaml ?? (await context.readRepoFile(name))
-  }
+  const yaml = await context.readRepoFile(orcaFileName('orca.yaml'))
   const script = yaml ? parseOrcaYaml(yaml)?.scripts.setup?.trim() : undefined
   if (!script) {
     return [

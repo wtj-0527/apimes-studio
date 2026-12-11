@@ -55,7 +55,6 @@ private let networkApiBlocker = """
   """
 
 /// Inject the same apimesBridge surface as Android before scripts, alongside the network blocker.
-/// Mes: also as orcaBridge, the name pages served by desktops before the rename call.
 /// Capture the sink so deleting window.webkit cannot break it; freeze properties against replacement.
 private let bridgeInstaller = """
   (function(){
@@ -70,7 +69,6 @@ private let bridgeInstaller = """
   Object.defineProperty(bridge,'__deliver',{value:function(json){if(handler){handler({data:json})}},
   configurable:false,writable:false,enumerable:false});
   Object.defineProperty(globalThis,'apimesBridge',{value:bridge,configurable:false,writable:false,enumerable:true});
-  Object.defineProperty(globalThis,'orcaBridge',{value:bridge,configurable:false,writable:false,enumerable:false});
   })();
   """
 

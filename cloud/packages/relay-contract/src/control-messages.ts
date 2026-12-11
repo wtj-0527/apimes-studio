@@ -71,18 +71,12 @@ export const RELAY_HOST_DATA_ATTACHED_HEADER = 'x-apimes-studio-data-attached'
 export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = 'x-apimes-studio-e2ee-ready-forwarded'
 export const MAX_EARLY_E2EE_HEADER_BYTES = 4096
 
-/** The Orca name (`x-orca-…`) of an APIMes Studio relay header: desktops and phones built before
- *  the rename send and read only those. */
-export function legacyRelayHeaderName(name: string): string {
-  return name.replace(/^x-apimes-studio-/, 'x-orca-')
-}
-
-/** A relay header under its APIMes Studio name, else its Orca name. */
+/** A relay header under its APIMes Studio name. */
 export function readRelayHeader(
   headers: Readonly<Record<string, string | string[] | undefined>>,
   name: string
 ): string | string[] | undefined {
-  return headers[name] ?? headers[legacyRelayHeaderName(name)]
+  return headers[name]
 }
 
 const EARLY_E2EE_HEADER_B64URL_RE = /^[A-Za-z0-9_-]+$/

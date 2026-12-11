@@ -18,10 +18,7 @@ it('names APIMes Studio in the version line', () => {
   )
 })
 
-it('recognizes a footer of either brand, so an older draft is not footed twice', () => {
-  const old = 'Pairing fails\n\n---\nOrca: 0.0.0-nightly.60\nOS: linux 6.18 (x64)'
-  expect(appendClientEnvironmentFooter({ message: old, info })).toBe(old)
-  expect(stripClientEnvironmentFooter(old)).toBe('Pairing fails\n\n')
+it('recognizes its own footer, so a draft is not footed twice', () => {
   const footed = appendClientEnvironmentFooter({ message: 'Pairing fails', info })
   expect(stripClientEnvironmentFooter(footed)).toBe('Pairing fails\n\n')
 })

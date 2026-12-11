@@ -1,3 +1,4 @@
+import { appKey } from '../../storage/app-storage-names'
 /**
  * Which of the app's stored keys the page may read and write, and how much of each.
  *
@@ -6,7 +7,7 @@
  * again on the next remount. A pin that silently forgets itself is worse than one that cannot be
  * set, so the page's store is the app's, reached over the `storage` grant.
  *
- * An allowlist and not a passthrough. Everything the app keeps under `orca:` is in one namespace —
+ * An allowlist and not a passthrough. Everything the app keeps under `apimes:` (`appKey`) is in one namespace —
  * paired hosts, push registrations — and a page that could write any of them could rewrite state
  * the native app owns. A prefix is listed only where the key carries an id the desktop chooses; the
  * rest are exact.
@@ -17,51 +18,51 @@
  * (rulings-ota-c7.md ruling 7).
  */
 export const TERMINAL_SHORTCUT_STORAGE_KEYS = [
-  'orca:terminal-accessory-layout',
-  'orca:custom-accessory-keys'
+  appKey('terminal-accessory-layout'),
+  appKey('custom-accessory-keys')
 ] as const
 
 export const TERMINAL_SETTINGS_STORAGE_KEYS = [
   ...TERMINAL_SHORTCUT_STORAGE_KEYS,
-  'orca:terminalTextScale',
-  'orca:terminalFontStyle',
-  'orca:terminalAutocompleteEnabled',
-  'orca:terminalLinkOpenMode',
+  appKey('terminalTextScale'),
+  appKey('terminalFontStyle'),
+  appKey('terminalAutocompleteEnabled'),
+  appKey('terminalLinkOpenMode'),
   /** Chat text size, font and spacing, so an open chat follows Settings too. */
-  'orca:nativeChatText',
+  appKey('nativeChatText'),
   /** Used or remaining on usage bars, so an open Accounts page follows Settings. */
-  'orca:usagePercentageDisplay',
+  appKey('usagePercentageDisplay'),
   /** Dictation and chat sends from other pages, so an open terminal's History shows them. */
-  'orca:terminal-input-history'
+  appKey('terminal-input-history')
 ] as const
 
 export const PAGE_STORAGE_EXACT_KEYS = [
-  'orca:last-visited-worktree',
-  'orca:hostSidebarWidth',
-  'orca:hostDockWidth',
-  'orca:terminal-accessory-layout',
-  'orca:custom-accessory-keys',
-  'orca:defaultSessionView',
+  appKey('last-visited-worktree'),
+  appKey('hostSidebarWidth'),
+  appKey('hostDockWidth'),
+  appKey('terminal-accessory-layout'),
+  appKey('custom-accessory-keys'),
+  appKey('defaultSessionView'),
   /** Legacy journal access for embedded pages served by older hosts. */
-  'orca:mobileStructuredSendOperations:v1',
-  'orca:terminalTextScale',
-  'orca:terminalAutocompleteEnabled',
+  appKey('mobileStructuredSendOperations:v1'),
+  appKey('terminalTextScale'),
+  appKey('terminalAutocompleteEnabled'),
   /** Whether a terminal link opens in Orca's browser or the phone's. */
-  'orca:terminalLinkOpenMode',
+  appKey('terminalLinkOpenMode'),
   /** The split terminal's chosen direction. */
-  'orca:terminalSplitLayout',
+  appKey('terminalSplitLayout'),
   /** Terminal font, line spacing and weight. */
-  'orca:terminalFontStyle',
+  appKey('terminalFontStyle'),
   /** Chat text size, font and spacing; a pinch in a chat saves here. */
-  'orca:nativeChatText',
+  appKey('nativeChatText'),
   /** The New Tab sheet's Chat or CLI pick. */
-  'orca:newAgentSurface',
+  appKey('newAgentSurface'),
   /** Whether usage bars show the percentage used or remaining. */
-  'orca:usagePercentageDisplay',
+  appKey('usagePercentageDisplay'),
   /** Dictation and sent chat messages, for the terminal toolbar's History. */
-  'orca:terminal-input-history',
+  appKey('terminal-input-history'),
   /** Where the terminal toolbar's D-pad floats, and whether it's locked there. */
-  'orca:terminal-direction-pad'
+  appKey('terminal-direction-pad')
 ] as const
 
 /**
@@ -70,13 +71,13 @@ export const PAGE_STORAGE_EXACT_KEYS = [
  * the host sends these only to a page whose `ready` named them in `storageKeys`.
  */
 export const NEGOTIATED_PAGE_STORAGE_KEYS = [
-  'orca:terminalSplitLayout',
-  'orca:terminalFontStyle',
-  'orca:nativeChatText',
-  'orca:newAgentSurface',
-  'orca:usagePercentageDisplay',
-  'orca:terminal-input-history',
-  'orca:terminal-direction-pad'
+  appKey('terminalSplitLayout'),
+  appKey('terminalFontStyle'),
+  appKey('nativeChatText'),
+  appKey('newAgentSurface'),
+  appKey('usagePercentageDisplay'),
+  appKey('terminal-input-history'),
+  appKey('terminal-direction-pad')
 ] as const
 
 /** Whether a page that declared `storageKeys` (null: declared nothing) reads this key in `init`. */
@@ -101,10 +102,10 @@ export function pageStorageForReader(
 }
 
 export const PAGE_STORAGE_KEY_PREFIXES = [
-  'orca:pins:',
-  'orca:nativeChatTabs:',
-  'orca:terminalLiveInputDisabled:',
-  'orca:terminalDrafts:'
+  appKey('pins:'),
+  appKey('nativeChatTabs:'),
+  appKey('terminalLiveInputDisabled:'),
+  appKey('terminalDrafts:')
 ] as const
 
 export const PAGE_STORAGE_MAX_VALUE_CHARS = 16 * 1024
@@ -143,9 +144,9 @@ export function pageRouteWorkspace(
 }
 
 const WORKSPACE_KEY_PREFIXES = [
-  'orca:nativeChatTabs:',
-  'orca:terminalLiveInputDisabled:',
-  'orca:terminalDrafts:'
+  appKey('nativeChatTabs:'),
+  appKey('terminalLiveInputDisabled:'),
+  appKey('terminalDrafts:')
 ] as const
 
 export function workspaceScopedKey(prefix: string, hostId: string, worktreeId: string): string {
@@ -172,7 +173,9 @@ export function pageStorageKeysForRoute(hostId: string, routePathname: string): 
       : WORKSPACE_KEY_PREFIXES.map((prefix) =>
           workspaceScopedKey(prefix, hostId, workspace.worktreeId)
         )
-  return [...PAGE_STORAGE_EXACT_KEYS, `orca:pins:${hostId}`, ...scoped].filter(isPageStorageKey)
+  return [...PAGE_STORAGE_EXACT_KEYS, `${appKey('pins:')}${hostId}`, ...scoped].filter(
+    isPageStorageKey
+  )
 }
 
 // Narrow key shapes to this host/workspace; host-area pages additionally reach this host’s other workspaces.

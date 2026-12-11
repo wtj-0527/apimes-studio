@@ -8,12 +8,10 @@ import { getPathOps } from './worktree-removal-home-guard'
 import { readCheckoutMarkerState } from './worktree-removal-gitdir-identity'
 import { escapeForRegExp, orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-// Mes fork layer: `.apimes-studio-trash-*` in APIMes Studio; sweeps still take an earlier build's
-// `.apimes-studio-trash-*` (mes-machine-names.ts).
-const TRASH_PREFIXES = ['.apimes-studio-trash-', '.orca-trash-']
-export const WORKTREE_TRASH_SIBLING_PREFIX = TRASH_PREFIXES[0]
+// Mes fork layer: `.apimes-studio-trash-*` in APIMes Studio (mes-machine-names.ts).
+export const WORKTREE_TRASH_SIBLING_PREFIX = '.apimes-studio-trash-'
 export const WORKTREE_TRASH_SIBLING_PATTERN = new RegExp(
-  `^(?:${TRASH_PREFIXES.map(escapeForRegExp).join('|')})[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+  `^${escapeForRegExp(WORKTREE_TRASH_SIBLING_PREFIX)}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
   'i'
 )
 const WORKTREE_TRASH_ROLLBACK_MARKER = orcaFileName('-orca-restored-')

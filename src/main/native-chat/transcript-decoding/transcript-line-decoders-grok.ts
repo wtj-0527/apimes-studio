@@ -9,6 +9,7 @@ import { timestampMs } from '../../ai-vault/parsing/session-record-time'
 import { stripGrokUserQueryEnvelope } from '../../ai-vault/scanners/grok/session-scanner-grok-user-text'
 import { claudeContentBlocks, toolResultOutput } from './transcript-record-blocks'
 import { AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE } from '../../../shared/agent-session/agent-session-attachments'
+import { escapeForRegExp, orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 export function decodeGrokTranscriptLine(
   line: string,
@@ -216,16 +217,20 @@ function normalizeGrokUserQueryBlock(block: NativeChatBlock): NativeChatBlock[] 
   ]
 }
 
-const GROK_PASTED_IMAGE_QUERY = new RegExp(
-  String.raw`^((?:[a-z]:[\\/]|\/|[\\/]{2}[^\\/\r\n]+[\\/][^\\/\r\n]+[\\/])(?:.*?[\\/])?(?:orca|apimes-studio)-paste-[^\\/\r\n]+?` +
-    AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE +
-    String.raw`)([\s\S]*)$`,
-  'i'
-)
+// Mes fork layer: pasted files carry this app's name (`apimes-studio-paste-…`).
+const grokPastedImageQuery = (): RegExp =>
+  new RegExp(
+    String.raw`^((?:[a-z]:[\\/]|\/|[\\/]{2}[^\\/\r\n]+[\\/][^\\/\r\n]+[\\/])(?:.*?[\\/])?` +
+      escapeForRegExp(orcaFileName('orca-paste-')) +
+      String.raw`[^\\/\r\n]+?` +
+      AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE +
+      String.raw`)([\s\S]*)$`,
+    'i'
+  )
 
 function splitGrokPastedImageQuery(text: string): { path: string; query: string } | null {
   // Grok 0.2.93 concatenates clipboard temp paths with prompts; recover the attachment separately.
-  const match = text.match(GROK_PASTED_IMAGE_QUERY)
+  const match = text.match(grokPastedImageQuery())
   if (!match?.[1]) {
     return null
   }

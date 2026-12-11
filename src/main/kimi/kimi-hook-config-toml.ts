@@ -1,6 +1,5 @@
 // Preserve user TOML while managing marker blocks and positively recognized Orca hook tables.
 
-import { orcaMarkerTexts } from '../../shared/branding/mes-machine-names'
 import { parseTomlSingleLineStringValue } from '../codex/configuration/toml/config-toml-line-scan'
 import { MANAGED_HOOK_TIMEOUT_SECONDS } from '../agent-hooks/installation/configuration/hook-config-schema'
 import { isLoadableToml } from '../agent-hooks/installation/configuration/loadable-toml'
@@ -12,6 +11,7 @@ import {
   type ManagedTomlRegion,
   type RecognizedManagedTable
 } from '../agent-hooks/installation/configuration/managed-toml-ownership'
+import { orcaMarkerText } from '../../shared/branding/mes-machine-names'
 
 export const KIMI_HOOK_EVENTS = [
   'SessionStart',
@@ -25,17 +25,11 @@ export const KIMI_HOOK_EVENTS = [
   'Interrupt'
 ] as const
 
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's markers name it; a block an earlier build
-// wrote under Orca's markers is still its own and goes when the block is rewritten.
-const START_MARKERS = orcaMarkerTexts(
-  '# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>'
-)
-const END_MARKERS = orcaMarkerTexts('# <<< orca-managed-kimi-hooks <<<')
-const MARKER_SETS: readonly ManagedTomlMarkers[] = START_MARKERS.map((startMarker, index) => ({
-  startMarker,
-  endMarker: END_MARKERS[index]
-}))
-const MARKERS = MARKER_SETS[0]
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio's markers name it.
+const MARKERS: ManagedTomlMarkers = {
+  startMarker: orcaMarkerText('# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>'),
+  endMarker: orcaMarkerText('# <<< orca-managed-kimi-hooks <<<')
+}
 const HOOK_TABLE_HEADER = '[[hooks]]'
 
 export type ManagedCommandMatcher = (command: string | undefined) => boolean
@@ -115,7 +109,7 @@ function findOwnedRegions(
   isManagedCommand: ManagedCommandMatcher
 ): ManagedTomlRegion[] {
   return [
-    ...MARKER_SETS.flatMap((markers) => findManagedTomlBlocks(configText, markers)),
+    ...findManagedTomlBlocks(configText, MARKERS),
     ...recognizeManagedTables(configText, isManagedCommand)
   ]
 }

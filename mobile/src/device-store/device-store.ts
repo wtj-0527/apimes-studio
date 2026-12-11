@@ -33,7 +33,6 @@ import {
   writeDeviceStoreRow
 } from './device-store-files'
 import { DEVICE_STORE_KEY_ITEM, loadDeviceStoreKey } from './device-store-key'
-import { adoptStoreFolder } from './device-store-legacy-roots'
 import { sealDeviceStoreValue, type DeviceStoreTable } from './device-store-seal'
 import { DEVICE_STORE_MAX_VALUE_LENGTH } from './device-store-value-codec'
 
@@ -262,16 +261,9 @@ let started = false
 
 export function processDeviceStore(): DeviceStore {
   if (processStore === null) {
-    const open = (parent: string, name: string) => new Directory(parent, name)
     const roots = {
-      cache: new Directory(
-        adoptStoreFolder(open, Paths.cache.uri, 'apimes-store', 'orca-store').uri,
-        'v1'
-      ).uri,
-      draft: new Directory(
-        adoptStoreFolder(open, Paths.document.uri, 'apimes-drafts', 'orca-drafts').uri,
-        'v1'
-      ).uri
+      cache: new Directory(Paths.cache, 'apimes-store', 'v1').uri,
+      draft: new Directory(Paths.document, 'apimes-drafts', 'v1').uri
     }
     processStore = createDeviceStore({
       fileSystem: createExpoGenerationFileSystem(roots.cache),

@@ -19,7 +19,7 @@ import {
   writeOpenCodeInstructionsConfigDir
 } from '../../opencode/opencode-instructions-config-dir'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { orcaFileName, orcaFileNames } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** What a launch adds so the agent's own system prompt carries the instructions. */
 export type AcpInstructionsLaunch = {
@@ -231,12 +231,7 @@ export const deliverQwenCodeInstructions = givenEachStart(async ({ text, cwd }) 
 // Cline rebuilds its system prompt from the folder's rules at every start, reopens included
 // (checked live on 3.0.75); `.cline/rules` sits beside the user's own `.clinerules`.
 export const deliverClineInstructions = givenEachStart(async ({ text, cwd }) => {
-  const [own, legacy] = orcaFileNames('orca.md')
-  // Mes fork layer: the file an earlier build wrote under Orca's name goes, so Cline reads one.
-  if (legacy) {
-    await removeFolderContextFile(cwd, join('.cline', 'rules', legacy), 'Cline')
-  }
-  await writeFolderContextFile(cwd, join('.cline', 'rules', own), 'Cline', text)
+  await writeFolderContextFile(cwd, join('.cline', 'rules', orcaFileName('orca.md')), 'Cline', text)
   return {}
 })
 

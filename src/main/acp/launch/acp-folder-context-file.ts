@@ -16,26 +16,19 @@ import { isHardLinkUnsupported } from '../../filesystem/hard-link-unsupported-er
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { realFolderUnderRoot } from '../../filesystem/real-folder-under-root'
-import {
-  escapeForRegExp,
-  orcaFileNames,
-  orcaMarkerTexts
-} from '../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaMarkerText } from '../../../shared/branding/mes-machine-names'
 
-// Mes fork layer (docs/mes/FORK.md): the header and block markers name APIMes Studio. A file or
-// block an earlier build wrote under Orca's is still its own: it is replaced or removed like one.
-const headers = (agentName: string) =>
-  orcaMarkerTexts(
+// Mes fork layer (docs/mes/FORK.md): the header and block markers name APIMes Studio.
+const header = (agentName: string) =>
+  orcaMarkerText(
     `<!-- Orca writes this file for ${agentName} chats in this folder; edits are replaced. -->`
   )
-const header = (agentName: string) => headers(agentName)[0]
-const isOwnFile = (existing: string, agentName: string) =>
-  headers(agentName).some((own) => existing.startsWith(own))
+const isOwnFile = (existing: string, agentName: string) => existing.startsWith(header(agentName))
 
-const MARK_NAMES = orcaFileNames('orca')
-const BLOCK_START = `<!-- ${MARK_NAMES[0]}:begin -->`
-const BLOCK_END = `<!-- ${MARK_NAMES[0]}:end -->`
-const MARK_NAME_PATTERN = MARK_NAMES.map(escapeForRegExp).join('|')
+const MARK_NAME = orcaFileName('orca')
+const BLOCK_START = `<!-- ${MARK_NAME}:begin -->`
+const BLOCK_END = `<!-- ${MARK_NAME}:end -->`
+const MARK_NAME_PATTERN = MARK_NAME
 
 /** Orca's own file is replaced whole; a file the user wrote keeps their text and gets Orca's block. */
 function withOrcaText(existing: string | null, rawText: string, agentName: string): string {

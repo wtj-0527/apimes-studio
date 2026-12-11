@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { parseOrcaYaml } from '../../shared/workspace-setup/orca-yaml'
-import { orcaFileNames } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 import {
   getEphemeralVmRecipeResultProjectRoot,
   type EphemeralVmRecipeDoctorCheck,
@@ -45,10 +45,9 @@ export const VM_HANDLERS: Record<string, CommandHandler> = {
   }
 }
 
-/** Mes fork layer: `apimes-studio.yaml`, else the `orca.yaml` a repo kept from before the rename. */
+/** Mes fork layer: the repo config is `apimes-studio.yaml`. */
 function repoYamlPath(repoPath: string): string {
-  const [own, ...legacy] = orcaFileNames('orca.yaml').map((name) => join(repoPath, name))
-  return legacy.find((path) => !existsSync(own) && existsSync(path)) ?? own
+  return join(repoPath, orcaFileName('orca.yaml'))
 }
 
 function doctorRecipe(repoPath: string, recipeId: string): DoctorResult {

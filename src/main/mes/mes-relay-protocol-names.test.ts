@@ -6,11 +6,9 @@ import {
   buildHostChallengePlaintext,
   buildHostProofMacInput,
   buildHostProofTranscript,
-  ORCA_HOST_PROOF_DOMAINS,
   type HostProofDomains
 } from '../../../cloud/packages/relay-contract/src/host-proof-transcript'
 import {
-  legacyRelayHeaderName,
   readRelayHeader,
   RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF,
   RELAY_HOST_DATA_ATTACHED_HEADER,
@@ -87,14 +85,14 @@ describe('relay protocol names', () => {
     vi.resetModules()
   })
 
-  it('answers host proofs bound to either name, and asks for its own', async () => {
+  it('answers host proofs bound to its own name, and asks for them', async () => {
     const proof: HostProofModule =
       await import('../runtime/mobile-cloud-relay/control-channel/relay-host-proof')
     const control: ControlProtocolModule =
       await import('../runtime/mobile-cloud-relay/control-channel/relay-control-protocol')
     const host = nacl.box.keyPair()
     const now = 1_800_000_000_000
-    for (const domains of [APIMES_STUDIO_HOST_PROOF_DOMAINS, ORCA_HOST_PROOF_DOMAINS]) {
+    for (const domains of [APIMES_STUDIO_HOST_PROOF_DOMAINS]) {
       const { challenge, expectedProof } = relayChallenge(domains, host.publicKey, now)
       const answer = proof.answerRelayHostChallenge(challenge, {
         relayOrigin: ORIGIN,
@@ -117,25 +115,21 @@ describe('relay protocol names', () => {
     )
   })
 
-  it('sends relay headers under its own name; the relay reads both', async () => {
+  it('sends and reads relay headers under its own name only', async () => {
     const phone: PhoneProtocolModule =
       await import('../../shared/remote-runtime/relay/mobile-relay-phone-protocol')
     expect(phone.RELAY_PHONE_E2EE_HELLO_HEADER).toBe(RELAY_PHONE_E2EE_HELLO_HEADER)
     expect(phone.RELAY_HOST_DATA_ATTACHED_HEADER).toBe(RELAY_HOST_DATA_ATTACHED_HEADER)
     expect(RELAY_PHONE_E2EE_HELLO_HEADER).toBe('x-apimes-studio-e2ee-hello')
-    expect(readRelayHeader({ 'x-orca-e2ee-hello': 'old' }, RELAY_PHONE_E2EE_HELLO_HEADER)).toBe(
-      'old'
-    )
+    expect(
+      readRelayHeader({ 'x-orca-e2ee-hello': 'old' }, RELAY_PHONE_E2EE_HELLO_HEADER)
+    ).toBeUndefined()
     expect(
       readRelayHeader({ 'x-apimes-studio-e2ee-hello': 'new' }, RELAY_PHONE_E2EE_HELLO_HEADER)
     ).toBe('new')
-    expect(legacyRelayHeaderName(RELAY_HOST_DATA_ATTACHED_HEADER)).toBe('x-orca-data-attached')
-    expect(
-      phone.relayResponseHeader({ 'x-orca-data-attached': '1' }, RELAY_HOST_DATA_ATTACHED_HEADER)
-    ).toBe('1')
   })
 
-  it('writes relay endpoints under its own prefix and reads saved Orca ones', async () => {
+  it('writes and reads relay endpoints under its own prefix', async () => {
     const endpoint: EndpointModule =
       await import('../../shared/remote-runtime/pairing/runtime-relay-endpoint')
     const relay: PairingRelay = {
@@ -150,10 +144,10 @@ describe('relay protocol names', () => {
     }
     const written = endpoint.runtimeRelayEndpoint(relay)
     expect(written.startsWith('apimes-studio-relay:')).toBe(true)
-    const saved = written.replace(/^apimes-studio-relay:/, 'orca-relay:')
-    for (const value of [written, saved]) {
-      expect(endpoint.isRuntimeRelayEndpoint(value)).toBe(true)
-      expect(endpoint.parseRuntimeRelayEndpoint(value)?.relayHostId).toBe(relay.relayHostId)
-    }
+    expect(endpoint.isRuntimeRelayEndpoint(written)).toBe(true)
+    expect(endpoint.parseRuntimeRelayEndpoint(written)?.relayHostId).toBe(relay.relayHostId)
+    expect(
+      endpoint.isRuntimeRelayEndpoint(written.replace(/^apimes-studio-relay:/, 'orca-relay:'))
+    ).toBe(false)
   })
 })

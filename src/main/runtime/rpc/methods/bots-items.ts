@@ -49,7 +49,10 @@ import {
   botItemsForClient,
   botItemStatusesForClient
 } from './bots-items-waiting-compat'
-import { sessionAddressBody } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
+import {
+  SESSION_ADDRESS_PREFIX,
+  sessionAddressBody
+} from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 const LIST = defineMethod({
   name: 'bots.items.list',
@@ -122,7 +125,7 @@ const SHOW = defineMethod({
   }
 })
 
-const WORKER_REF = /^(dispatch:|orca_session_id:|apimes_session_id:|term_|ctx_)/i
+const WORKER_REF = new RegExp(`^(dispatch:|${SESSION_ADDRESS_PREFIX}|term_|ctx_)`, 'i')
 function fail(code: BotItemError['code'], msg: string): never {
   throw new BotItemError(code, msg)
 }
