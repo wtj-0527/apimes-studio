@@ -1,9 +1,13 @@
 // Mes fork layer (docs/mes/FORK.md): where the APIMes usage sits in the status bar. Like upstream's
-// usage area it takes the free width, so the segments after it stay at the right edge.
+// usage area it takes the free width, so the segments after it stay at the right edge. Providers
+// the APIMes plans don't cover (a DeepSeek API balance, say) follow with upstream's chips.
 import React from 'react'
 import { useAppStore } from '@/store/index'
 import { selectAppRailWidth } from '@/components/app-rail/app-rail-layout'
 import { ApimesStatusBarUsage } from './ApimesStatusBarUsage'
+import { StatusBarUsageArea } from '../StatusBarUsageArea'
+import type { useStatusBarController } from '../composition/use-status-bar-controller'
+import { usageBesideApimes } from './apimes-beside-provider-usage'
 
 /** The status bar's own left padding (px-3.5) and the usage chip's (px-1.5). */
 const STATUS_BAR_PADDING_PX = 14
@@ -27,15 +31,21 @@ export function apimesUsageAreaInset(railWidth: number): number {
   )
 }
 
-export function ApimesStatusBarUsageArea(): React.JSX.Element {
+export function ApimesStatusBarUsageArea({
+  controller
+}: {
+  controller: NonNullable<ReturnType<typeof useStatusBarController>>
+}): React.JSX.Element {
   const railWidth = useAppStore(selectAppRailWidth)
+  const beside = usageBesideApimes(controller)
   return (
     <div
-      className="flex min-w-0 flex-1 items-center"
+      className="flex min-w-0 flex-1 items-center gap-3"
       style={{ paddingLeft: apimesUsageAreaInset(railWidth) }}
       data-testid="apimes-status-bar-usage-area"
     >
       <ApimesStatusBarUsage />
+      {beside ? <StatusBarUsageArea controller={beside} /> : null}
     </div>
   )
 }
