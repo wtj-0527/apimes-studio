@@ -7,6 +7,7 @@ import type { AgentSessionFailureFact } from '../../../../../shared/agent-sessio
 import { agentSessionFailureSentence } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { NativeChatHostSetup, NativeChatSignIn } from './native-chat-host-setup'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import { mesChatSignInSentence } from './mes-apimes-chat-sign-in'
 
 export type NativeChatSignInButton = {
   label: string
@@ -97,13 +98,8 @@ export function nativeChatSignInNoticeView(
     signIn.loginCommand && entry && 'slashCommand' in entry ? entry.slashCommand : null
   const secondary = input.setup?.secondarySignIn
   const agentName = entry ? structuredAgentLabel(entry.agent) : (input.agent ?? '')
-  const sentence = secondary?.apimes
-    ? t('mes.chat.signInAgentOrApimes', 'Sign in to {{agent}} or APIMes to start chatting.', {
-        agent: agentName
-      })
-    : signIn.apimes
-      ? t('mes.chat.signInApimes', 'Sign in to APIMes to start chatting.')
-      : undefined
+  const apimes = secondary?.apimes ? secondary : signIn.apimes ? signIn : null
+  const sentence = mesChatSignInSentence(apimes, apimes === secondary, agentName, t)
   return {
     signedIn: false,
     ...(sentence ? { sentence } : {}),

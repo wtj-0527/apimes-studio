@@ -33113,16 +33113,21 @@
         "hint": "On: the unified key may use this plan. Off: it skips this plan; the plan keeps running.",
         "failed": "Could not save. Try again.",
         "signIn": "Sign in to APIMes again to change this."
-      }
+      },
+      "buyPlan": "Buy a Token Plan",
+      "buyPlanHint": "Opens the Token Plan page on apimes.com"
     },
     "chat": {
       "agentNotRunnable": "This agent isn't installed on this computer, or is too old for chats. Install or update it, then try again.",
       "signInAgentOrApimes": "Sign in to {{agent}} or APIMes to start chatting.",
-      "signInApimes": "Sign in to APIMes to start chatting."
+      "signInApimes": "Sign in to APIMes to start chatting.",
+      "buyPlan": "APIMes models need a Token Plan. Buy one to start chatting.",
+      "buyPlanOrSignInAgent": "APIMes models need a Token Plan. Buy one, or sign in to {{agent}} to use your own account."
     },
     "modelPicker": {
       "empty": "No models available",
-      "signInAgent": "Sign in to {{agent}}"
+      "signInAgent": "Sign in to {{agent}}",
+      "ownAccount": "Official account"
     },
     "agentPicker": {
       "agent": "Agent",

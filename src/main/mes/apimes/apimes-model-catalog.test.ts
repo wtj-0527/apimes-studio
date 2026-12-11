@@ -186,6 +186,48 @@ describe('withApimesModelRows', () => {
     ])
   })
 
+  it("lists the agent's own account's models after APIMes's where the id names the provider", () => {
+    const dsh = withApimesModelRows(
+      'dsh',
+      listing(
+        '["apimes-responses","gpt-6-sol"]',
+        '["deepseek-official","deepseek-v4-flash"]',
+        'apimes-messages/claude-opus-5-5'
+      ),
+      models
+    )
+    expect(ids(dsh)).toEqual([
+      'apimes-messages/claude-opus-5-5',
+      'apimes-responses/gpt-6-sol',
+      'apimes/deepseek-v5',
+      '["deepseek-official","deepseek-v4-flash"]'
+    ])
+    expect(dsh.origin !== 'unknown' && dsh.models.map((row) => row.description ?? null)).toEqual([
+      'APIMes',
+      'APIMes',
+      'APIMes',
+      null
+    ])
+    expect(
+      ids(
+        withApimesModelRows('opencode', listing('apimes/gpt-6-sol', 'deepseek/deepseek-chat'), [])
+      )
+    ).toEqual(['deepseek/deepseek-chat'])
+    expect(
+      ids(withApimesModelRows('hermes', listing('custom:apimes:gpt-6-sol', 'nous/hermes-5'), []))
+    ).toEqual(['nous/hermes-5'])
+    expect(ids(withApimesModelRows('grok', listing('apimes-gpt-6-sol', 'grok-5'), []))).toEqual([
+      'grok-5'
+    ])
+  })
+
+  it("hides the agent's own models while its own login is missing or it has not listed", () => {
+    const own = listing('deepseek/deepseek-chat')
+    expect(ids(withApimesModelRows('opencode', own, [], Date.now, true))).toEqual([])
+    const signedOut = { ...own, unavailable: { reason: 'notSignedIn' as const } }
+    expect(ids(withApimesModelRows('opencode', signedOut, []))).toEqual([])
+  })
+
   it('lists no built-in names while the agent has not listed', () => {
     const unknown: AgentSessionModelCatalogResult = { origin: 'unknown', listingInProgress: true }
     const result = withApimesModelRows('claude', unknown, models, () => 42)
@@ -322,6 +364,20 @@ describe('withApimesModels', () => {
     expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual([])
     answer = { origin: 'unknown' }
     expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual([])
+  })
+
+  it("signed in, asks for the own login only of agents that list their own models beside APIMes's", async () => {
+    const read = vi.fn(async (_params: { agent: string }) => claudeListing())
+    const loginMissing = vi.fn(async (agent: string) => agent === 'grok')
+    const wrapped = withApimesModels(
+      { read, prepareSaved: read },
+      { current: async () => [], signedIn: () => true },
+      loginMissing
+    )
+    expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
+    expect(ids(await wrapped.read({ agent: 'pi' }))).toEqual(['opus', 'haiku'])
+    expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual([])
+    expect(loginMissing.mock.calls.map(([agent]) => agent)).toEqual(['grok', 'pi'])
   })
 
   it('lists nothing for an agent whose own login is missing though its listing named models', async () => {

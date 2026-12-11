@@ -24,6 +24,8 @@ import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
+import { isMesForkActive } from '../../../../../../../shared/branding/mes-fork-mode'
+import { mesModelSectionStarts } from './mes/mes-model-sections'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -92,6 +94,24 @@ export function NativeChatModelCombobox({
   const duplicateDetails = nativeChatModelDuplicateNameDetails(listed, (choice) =>
     nativeChatSessionChoiceLabel(choice, say)
   )
+  // Mes: APIMes's models and the agent's own account's, each under a heading.
+  const sectionStarts = isMesForkActive()
+    ? mesModelSectionStarts(
+        listed.filter((choice) => !folded(choice)),
+        (choice) => !searching || modelChoiceFilter(choice.value, query) === 1
+      )
+    : null
+  const sectionHeading = (choice: SessionOptionSelectChoice) => {
+    const section = sectionStarts?.get(choice.value)
+    return section ? (
+      <div
+        key={`mes-section:${section}`}
+        className="px-2 pb-0.5 pt-1.5 text-[11px] font-medium text-muted-foreground"
+      >
+        {section === 'apimes' ? 'APIMes' : t('mes.modelPicker.ownAccount', 'Official account')}
+      </div>
+    ) : null
+  }
   const renderChoice = (choice: SessionOptionSelectChoice) => {
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
@@ -154,7 +174,11 @@ export function NativeChatModelCombobox({
                     />
                   ))
                 : []),
-              ...listed.filter((choice) => !folded(choice)).map(renderChoice),
+              ...listed
+                .flatMap((choice) =>
+                  folded(choice) ? [] : [sectionHeading(choice), renderChoice(choice)]
+                )
+                .filter((node) => node !== null),
               ...(legacyExpanded ? legacyChoices.map(renderChoice) : []),
               <AgentPickerLegacyModelsToggle
                 key="legacy-toggle"
