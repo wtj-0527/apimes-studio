@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setMesUpstreamTestMode } from '../../shared/branding/mes-fork-mode'
+import type * as LockModuleExports from '../orcad/instance-lock/orcad-instance-lock'
 
-type LockModule = typeof import('../orcad/instance-lock/orcad-instance-lock')
+type LockModule = typeof LockModuleExports
 
 const hooks = (processIsAlive: () => boolean) => ({
   identity: () => 'uid-1000',
