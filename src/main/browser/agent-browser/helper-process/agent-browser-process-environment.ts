@@ -3,8 +3,9 @@ import { chmodSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isolateFromUserAgentBrowserSettings } from './agent-browser-user-settings-isolation'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
-const AGENT_BROWSER_SOCKET_DIRECTORY_PREFIX = 'orca-ab-'
+const AGENT_BROWSER_SOCKET_DIRECTORY_PREFIX = orcaFileName('orca-ab-')
 
 /** Per-tab daemon expiry survives Orca crashes and exceeds the bridge command timeout. */
 export const AGENT_BROWSER_IDLE_TIMEOUT_MS = 10 * 60 * 1000

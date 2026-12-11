@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../shared/branding/mes-machine-names'
 import { applyMesBrand } from '../../shared/branding/mes-brand'
 import {
   APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
@@ -239,7 +239,7 @@ def _post_to_orca(payload: dict[str, Any]) -> None:
         method="POST",
         headers={
             "Content-Type": "application/json",
-            "X-Orca-Agent-Hook-Token": token,
+            "${orcaHeaderName('X-Orca-Agent-Hook-Token')}": token,
         },
     )
     try:

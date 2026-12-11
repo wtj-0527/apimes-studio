@@ -57,6 +57,7 @@ import { localSshBrowserTargetIdForSession } from '../../browser/routing/local-h
 import { isTeamBrowserUseBlocked } from '../../browser/browser-team-policy'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import { onTeamFeatureBlockChanged } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 const ATTACH_TIMEOUT_MS = 15_000
 const BRIDGE_CLIENT_ID = randomUUID()
@@ -73,7 +74,11 @@ function hostFilesFor(candidate: DesktopBrowserBridgeCandidate): DesktopBrowserB
   if (!files) {
     const scope = createHash('sha256').update(candidate.environmentId).digest('hex').slice(0, 16)
     files = new DesktopBrowserBridgeHostFiles({
-      stagingRoot: path.join(app.getPath('temp'), 'orca-desktop-browser-bridge-files', scope),
+      stagingRoot: path.join(
+        app.getPath('temp'),
+        orcaFileName('orca-desktop-browser-bridge-files'),
+        scope
+      ),
       hostLabel: () => hostLabelByEnvironmentId.get(environmentId) ?? candidate.hostLabel
     })
     hostFilesByEnvironmentId.set(candidate.environmentId, files)

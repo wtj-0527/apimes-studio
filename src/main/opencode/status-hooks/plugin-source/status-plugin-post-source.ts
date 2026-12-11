@@ -1,3 +1,5 @@
+import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+
 export function getStatusPluginPostSource(hookPathname: string): string[] {
   return [
     'async function post(hookEventName, extraProperties) {',
@@ -31,7 +33,7 @@ export function getStatusPluginPostSource(hookPathname: string): string[] {
     '      method: "POST",',
     '      headers: {',
     '        "Content-Type": "application/json",',
-    '        "X-Orca-Agent-Hook-Token": coords.token,',
+    `        "${orcaHeaderName('X-Orca-Agent-Hook-Token')}": coords.token,`,
     '      },',
     '      body,',
     '      signal: controller.signal,',

@@ -8,6 +8,7 @@ import type { ConvertedImageDestination } from '../../../shared/native-chat/inpu
 import { shellInertFileName } from '../../window/clipboard/clipboard-image-temp-file'
 import { nativeChatPasteFolder } from '../paste-files/native-chat-paste-files'
 import { getAgentSessionAttachmentStore } from '../agent-session-attachments/agent-session-attachment-store-registry'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Temp copies an upload or staging read once; only these may be discarded.
 const temporaryCopies = new Set<string>()
@@ -36,7 +37,7 @@ export async function saveConvertedAgentImage(args: {
   const temporary = args.destination === 'temp'
   const folder = path.join(
     temporary ? getAppEnvironment().getPath('temp') : nativeChatPasteFolder(),
-    `orca-paste-${randomUUID()}`
+    `${orcaFileName('orca-paste-')}${randomUUID()}`
   )
   const filePath = path.join(folder, name)
   // A photo can be private and temp can be shared with other accounts.

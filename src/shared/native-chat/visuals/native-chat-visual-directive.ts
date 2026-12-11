@@ -1,16 +1,26 @@
-// Shared desktop/web/mobile visual grammar: ::orca-visual{file="chart.html" title="Usage"}. Must occupy a whole case-sensitive line,
+// Shared desktop/web/mobile visual grammar: ::apimes-studio-visual{file="chart.html" title="Usage"}. Must occupy a whole case-sensitive line,
 // with up to three leading spaces/trailing horizontal whitespace or CR. Attributes use lowercase keys and unescaped quoted values
 // (no quote/backslash/control characters). file is required; title optional; reject duplicate keys, ignore unknown keys for newer agents.
 
 import { WEBHOOK_HOOK_ID_PATTERN } from '../../connector-webhook-contract'
+import { orcaFileNames } from '../../branding/mes-machine-names'
 
-export const NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER = '::orca-visual{'
+// APIMes Studio spells them ::apimes-studio-visual{…} / ::apimes-studio-webhook{…}; Orca's names stay
+// readable because transcripts written before the rename hold them.
+export const NATIVE_CHAT_VISUAL_DIRECTIVE_MARKERS: readonly string[] = orcaFileNames(
+  'orca-visual'
+).map((name) => `::${name}{`)
 // ::orca-webhook{hook="wh_…"}: the webhook card. Only the hook id is in the line; the card reads the rest from the host.
-export const NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER = '::orca-webhook{'
-const DIRECTIVE_MARKERS = [
-  NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER,
-  NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER
+const WEBHOOK_DIRECTIVE_MARKERS = orcaFileNames('orca-webhook').map((name) => `::${name}{`)
+/** The marker agents are told to write. */
+export const NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER = NATIVE_CHAT_VISUAL_DIRECTIVE_MARKERS[0]
+export const NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER = WEBHOOK_DIRECTIVE_MARKERS[0]
+/** Every marker a line may start with: this app's, then Orca's. */
+export const NATIVE_CHAT_DIRECTIVE_MARKERS: readonly string[] = [
+  ...NATIVE_CHAT_VISUAL_DIRECTIVE_MARKERS,
+  ...WEBHOOK_DIRECTIVE_MARKERS
 ]
+const DIRECTIVE_MARKERS = NATIVE_CHAT_DIRECTIVE_MARKERS
 
 /** Longest line the grammar considers. Bounds parsing and the streaming-tail check. */
 export const NATIVE_CHAT_VISUAL_DIRECTIVE_MAX_LINE_LENGTH = 512
@@ -101,13 +111,17 @@ function parseAttributes(body: string): Map<string, string> | null {
 }
 
 /** A whole directive line's attributes for this marker, or null when the line is anything else. */
-function directiveAttributes(rawLine: string, marker: string): Map<string, string> | null {
+function directiveAttributes(
+  rawLine: string,
+  markers: readonly string[]
+): Map<string, string> | null {
   const line = stripLineEnding(rawLine)
   if (line.length > NATIVE_CHAT_VISUAL_DIRECTIVE_MAX_LINE_LENGTH || /[\r\n]/.test(line)) {
     return null
   }
   const indent = leadingSpaceCount(line)
-  if (indent > 3 || !line.startsWith(marker, indent)) {
+  const marker = indent > 3 ? undefined : markers.find((m) => line.startsWith(m, indent))
+  if (marker === undefined) {
     return null
   }
   const trimmedEnd = line.replace(/[ \t]+$/, '')
@@ -121,7 +135,7 @@ function directiveAttributes(rawLine: string, marker: string): Map<string, strin
 export function parseNativeChatVisualDirectiveLine(
   rawLine: string
 ): NativeChatVisualDirective | null {
-  const attributes = directiveAttributes(rawLine, NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER)
+  const attributes = directiveAttributes(rawLine, NATIVE_CHAT_VISUAL_DIRECTIVE_MARKERS)
   const file = attributes?.get('file')
   if (!attributes || file === undefined || !isNativeChatVisualFileName(file)) {
     return null
@@ -137,7 +151,7 @@ export function parseNativeChatVisualDirectiveLine(
 export function parseNativeChatWebhookDirectiveLine(
   rawLine: string
 ): NativeChatWebhookDirective | null {
-  const hookId = directiveAttributes(rawLine, NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER)?.get('hook')
+  const hookId = directiveAttributes(rawLine, WEBHOOK_DIRECTIVE_MARKERS)?.get('hook')
   return hookId !== undefined && WEBHOOK_HOOK_ID_PATTERN.test(hookId) ? { hookId } : null
 }
 
@@ -205,7 +219,7 @@ export function withLegacyNativeChatIdeasAsList(text: string): string {
       fence = step.fence
       const idea = step.code
         ? undefined
-        : directiveAttributes(line, LEGACY_IDEA_DIRECTIVE_MARKER)?.get('text')?.trim()
+        : directiveAttributes(line, [LEGACY_IDEA_DIRECTIVE_MARKER])?.get('text')?.trim()
       return idea ? `- ${idea}` : line
     })
     .join('\n')

@@ -61,6 +61,6 @@ clearer.
 
 After the file exists, put this on its own line in your reply, outside any code block:
 
-::orca-visual{file="latency-by-region-7c1e.html" title="Latency by region"}
+::apimes-studio-visual{file="latency-by-region-7c1e.html" title="Latency by region"}
 
 `file` is the bare file name, never a path; `title` is optional. At most 8 per reply.

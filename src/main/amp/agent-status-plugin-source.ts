@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../shared/branding/mes-machine-names'
 import { applyMesBrand } from '../../shared/branding/mes-brand'
 export const AMP_PLUGIN_FILE = orcaFileName('orca-agent-status.ts')
 export const AMP_PLUGIN_MARKER = applyMesBrand(
@@ -104,7 +104,7 @@ export function getAmpPluginSource(): string {
     '      signal: controller.signal,',
     '      headers: {',
     '        "Content-Type": "application/json",',
-    '        "X-Orca-Agent-Hook-Token": coords.token',
+    `        "${orcaHeaderName('X-Orca-Agent-Hook-Token')}": coords.token`,
     '      },',
     '      body: JSON.stringify({',
     '        paneKey,',

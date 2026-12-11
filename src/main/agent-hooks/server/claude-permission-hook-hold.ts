@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
-import { AGENT_TOOL_DECISION_HEADER } from '../tool-events/agent-tool-plugin-hooks'
+import { readAgentToolDecisionHeader } from '../tool-events/agent-tool-plugin-hooks'
 
 /** Sent by hook scripts that wait for, and print, Orca's answer to a Claude Code PermissionRequest. */
 export const CLAUDE_PERMISSION_REQUEST_DECISION = 'claude-permission-request-v1'
@@ -115,7 +115,7 @@ export class ClaudePermissionHookHolds {
     if (
       !holds ||
       event.hookEventName !== 'PermissionRequest' ||
-      req.headers[AGENT_TOOL_DECISION_HEADER] !== CLAUDE_PERMISSION_REQUEST_DECISION
+      readAgentToolDecisionHeader(req.headers) !== CLAUDE_PERMISSION_REQUEST_DECISION
     ) {
       return false
     }

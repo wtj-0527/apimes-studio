@@ -9,8 +9,9 @@ import {
   TYPED_STARTUP_LINE_PROMPT_BUDGET_BYTES
 } from '../../agent-launch/startup/startup-line-prompt-carry'
 import { quoteStartupArg } from '../../agent-launch/startup/tui-agent-startup-shell'
+import { orcaFileName } from '../../branding/mes-machine-names'
 
-export const STAGED_STARTUP_COMMAND_PREFIX = 'orca-launch-'
+export const STAGED_STARTUP_COMMAND_PREFIX = orcaFileName('orca-launch-')
 
 /** Which delivery ran for a spawn's typed startup line, decided by the host that owns the PTY. */
 export type StartupLineDelivery = 'typed' | 'staged' | 'typed-after-stage-failed'

@@ -13,6 +13,7 @@ import {
 } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { wrapWindowsDirectCmdHookCommand } from '../../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { getManagedCommand } from './hook-settings'
+import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
 
 const STATUSLINE_CLEANUP_LABEL = 'orca_statusline_cleanup'
 const STATUSLINE_PROBE_LABEL = 'orca_statusline_probe'
@@ -88,7 +89,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
         `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
         '--connect-timeout 0.5 --max-time 1.5',
         '-H "Content-Type: application/x-www-form-urlencoded"',
-        '-H "X-Orca-Agent-Hook-Token: %APIMES_STUDIO_AGENT_HOOK_TOKEN%"',
+        `-H "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %APIMES_STUDIO_AGENT_HOOK_TOKEN%"`,
         '--data-urlencode "paneKey=%APIMES_STUDIO_PANE_KEY%"',
         '--data-urlencode "%APIMES_STUDIO_STATUSLINE_CONFIG_DIR_FIELD%"',
         '--data-urlencode "env=%APIMES_STUDIO_AGENT_HOOK_ENV%"',

@@ -89,7 +89,7 @@ async function postHook(endpoint, pane, payload) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Orca-Agent-Hook-Token': endpoint.APIMES_STUDIO_AGENT_HOOK_TOKEN
+          'X-APIMes-Studio-Agent-Hook-Token': endpoint.APIMES_STUDIO_AGENT_HOOK_TOKEN
         },
         body: JSON.stringify({
           paneKey: pane.paneKey,
