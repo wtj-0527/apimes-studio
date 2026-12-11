@@ -122,7 +122,7 @@ class OrcaMobileWebShellModule : Module() {
       presentInViewer(
         uri = uri,
         mime = PDF_DOCUMENT_MIME,
-        folder = "orca-pdf",
+        folder = "apimes-studio-pdf",
         allowedMimeByExtension = PDF_MIME_BY_EXTENSION,
         noViewerCode = "native_pdf_no_viewer"
       )
@@ -132,7 +132,7 @@ class OrcaMobileWebShellModule : Module() {
       presentInViewer(
         uri = uri,
         mime = mime,
-        folder = "orca-document",
+        folder = "apimes-studio-document",
         allowedMimeByExtension = OFFICE_MIME_BY_EXTENSION,
         noViewerCode = "native_document_no_viewer"
       )

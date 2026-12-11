@@ -3,9 +3,10 @@ import {
   DICTATION_ENGINE_PREFERENCES,
   type DictationEnginePreference
 } from '../mobile-web-shell/bridge/native-capabilities/bridge-speech-verbs'
+import { appKey } from './app-storage-names'
 
 // Where the phone transcribes dictation. Phone-only: the shell answers it to the page with the speech status.
-const DICTATION_ENGINE_PREFERENCE_KEY = 'orca:dictationEngine'
+const DICTATION_ENGINE_PREFERENCE_KEY = appKey('dictationEngine')
 
 export const DEFAULT_DICTATION_ENGINE_PREFERENCE: DictationEnginePreference = 'automatic'
 

@@ -154,9 +154,9 @@ import Foundation
     let fm = FileManager.default
     let root = fm.temporaryDirectory.appendingPathComponent("orca-doc-policy-\(UUID().uuidString)", isDirectory: true)
     let caches = root.appendingPathComponent("Caches", isDirectory: true)
-    let docRun = caches.appendingPathComponent("orca-document/run-1", isDirectory: true)
-    let pdfRun = caches.appendingPathComponent("orca-pdf/run-1", isDirectory: true)
-    let sibling = caches.appendingPathComponent("orca-document-evil/run-1", isDirectory: true)
+    let docRun = caches.appendingPathComponent("apimes-studio-document/run-1", isDirectory: true)
+    let pdfRun = caches.appendingPathComponent("apimes-studio-pdf/run-1", isDirectory: true)
+    let sibling = caches.appendingPathComponent("apimes-studio-document-evil/run-1", isDirectory: true)
     let outside = root.appendingPathComponent("secret.docx", isDirectory: false)
     defer { try? fm.removeItem(at: root) }
 
@@ -196,7 +196,7 @@ import Foundation
     try! fm.createDirectory(at: externalDir, withIntermediateDirectories: true)
     let externalDocx = externalDir.appendingPathComponent("outside.docx")
     try! Data("ok".utf8).write(to: externalDocx)
-    let symlinkedVerbFolder = redirectedCaches.appendingPathComponent("orca-document", isDirectory: true)
+    let symlinkedVerbFolder = redirectedCaches.appendingPathComponent("apimes-studio-document", isDirectory: true)
     try! fm.createSymbolicLink(at: symlinkedVerbFolder, withDestinationURL: externalDir)
     let viaSymlinkedFolder = symlinkedVerbFolder.appendingPathComponent("outside.docx")
     precondition((try? MobileWebShellDocumentPreviewPolicy.validatedFileURL(viaSymlinkedFolder, kind: .office, cachesDirectory: redirectedCaches)) == nil)

@@ -4,11 +4,12 @@ import { SUPPORTED_UI_LOCALES, type SupportedUiLocale } from '../../../src/share
 import { UI_LANGUAGE_SYSTEM } from '../../../src/shared/i18n/ui-language'
 import { activateMobileUiLocale } from './mobile-i18n'
 import { readDeviceUiLocaleTags, resolveUiLocaleFromTags } from './system-ui-locale'
+import { appKey } from '../storage/app-storage-names'
 
 // Same values as desktop's built-in uiLanguage; System follows the phone's (or per-app) language.
 export type MobileUiLanguagePreference = typeof UI_LANGUAGE_SYSTEM | SupportedUiLocale
 
-const UI_LANGUAGE_KEY = 'orca:uiLanguage'
+const UI_LANGUAGE_KEY = appKey('uiLanguage')
 
 let preference: MobileUiLanguagePreference = UI_LANGUAGE_SYSTEM
 // A choice made while the saved one is still loading wins over the stale read.

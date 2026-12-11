@@ -6,9 +6,10 @@ import {
   withBotChatFold,
   type BotChatFold
 } from '../../../src/shared/bots/bot-chat-tree'
+import { appItem } from '../storage/app-storage-names'
 
 // The phone's manual chat folds, kept like the desktop's (each client keeps its own) and read by every Activity sheet.
-const STORAGE_KEY = 'orca.bots.chatFolds'
+const STORAGE_KEY = appItem('bots.chatFolds')
 
 let folds: Record<string, BotChatFold> = {}
 let loading: Promise<void> | null = null
