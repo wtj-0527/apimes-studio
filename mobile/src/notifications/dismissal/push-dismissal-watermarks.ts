@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { AppPushPayload } from '../payload-identity/push-payload'
 import { nativePushDismissal } from './native-push-dismissal'
+import { appKey } from '../../storage/app-storage-names'
 
-const STORAGE_KEY = 'orca:pushDismissalWatermarks:v1'
+const STORAGE_KEY = appKey('pushDismissalWatermarks:v1')
 // Keep every live fence: count-based eviction lets delayed alerts reappear.
 const RETENTION_MS = 24 * 60 * 60 * 1000
 

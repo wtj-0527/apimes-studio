@@ -7,9 +7,9 @@ enum MobileWebShellDocumentPreviewKind {
   var cacheFolderName: String {
     switch self {
     case .pdf:
-      return "orca-pdf"
+      return "apimes-studio-pdf"
     case .office:
-      return "orca-document"
+      return "apimes-studio-document"
     }
   }
 

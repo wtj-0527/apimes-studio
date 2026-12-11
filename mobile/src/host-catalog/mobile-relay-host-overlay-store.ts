@@ -5,8 +5,9 @@ import {
   toStoredMobileRelayHostOverlay,
   type MobileRelayHostOverlay
 } from './mobile-relay-host-overlay'
+import { appKey } from '../storage/app-storage-names'
 
-const OVERLAY_STORAGE_KEY = 'orca:mobile-relay:host-overlays:v2'
+const OVERLAY_STORAGE_KEY = appKey('mobile-relay:host-overlays:v2')
 let overlayMutation: Promise<void> = Promise.resolve()
 
 function parseOverlays(raw: string | null): MobileRelayHostOverlay[] | null {

@@ -47,7 +47,7 @@ enum MobileWebShellChatVisualFrame {
         return
       }
       var data = event.data
-      if (!data || data.type !== 'orca-visual-document' || typeof data.html !== 'string') return
+      if (!data || data.type !== 'apimes-studio-visual-document' || typeof data.html !== 'string') return
       frame = document.createElement('iframe')
       frame.setAttribute('sandbox', 'allow-scripts')
       frame.setAttribute('referrerpolicy', 'no-referrer')

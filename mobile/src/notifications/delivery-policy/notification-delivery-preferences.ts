@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Platform } from 'react-native'
 import type { MobilePushFilter } from '../../../../src/shared/notifications/mobile-push-contract'
+import { appKey } from '../../storage/app-storage-names'
 
-const KEY = 'orca:notificationDeliveryPreferences'
+const KEY = appKey('notificationDeliveryPreferences')
 export type NotificationDeliveryPreferences = {
   onlyWhenDesktopAway: boolean
   onlyWhenAgentNeedsInput: boolean

@@ -5,10 +5,11 @@ import {
   readTerminalFontStyle,
   type TerminalFontStyle
 } from '../terminal/preferences/terminal-font-style'
+import { appKey } from './app-storage-names'
 
 const PINS_PREFIX = 'orca:pins:'
 // Push-service consent is independent of legacy socket notifications.
-const NOTIF_KEY = 'orca:pushServiceNotificationsEnabled'
+const NOTIF_KEY = appKey('pushServiceNotificationsEnabled')
 
 export type PushNotificationsPreference = {
   readonly value: boolean | null
@@ -35,7 +36,7 @@ export async function savePushNotificationsEnabled(enabled: boolean): Promise<vo
   await AsyncStorage.setItem(NOTIF_KEY, String(enabled))
 }
 
-const REMOTE_PUSH_HOST_REGISTRATIONS_KEY = 'orca:remotePushHostRegistrations'
+const REMOTE_PUSH_HOST_REGISTRATIONS_KEY = appKey('remotePushHostRegistrations')
 
 // Persist unregister retries: disabling while a host is offline otherwise leaves its gateway token live.
 export type RemotePushHostRegistrations = {
