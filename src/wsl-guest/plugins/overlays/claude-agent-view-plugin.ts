@@ -5,6 +5,7 @@ import {
   removeClaudeAgentView
 } from '../../../main/claude/agent-view/agent-view-install'
 import { ensureClaudeAgentViewPlugin } from '../../../main/claude/agent-view/agent-view-plugin'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 export class RelayClaudeAgentViewPlugin {
   private source = ''
@@ -31,7 +32,7 @@ export class RelayClaudeAgentViewPlugin {
     const id = createHash('sha256').update(instance).digest('hex').slice(0, 32)
     return {
       pluginDir: ensureClaudeAgentViewPlugin(
-        join(this.homeDir, '.orca-relay', 'claude-plugins', id),
+        join(this.homeDir, orcaFileName('.orca-relay'), 'claude-plugins', id),
         this.source
       ),
       configDir

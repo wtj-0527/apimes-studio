@@ -6,9 +6,12 @@ import { runProcessSync } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import { removeChromiumDisabledSessionBus } from '../../pty/shell-startup/chromium-session-bus-env'
 import { cgroupPathFromProcLine, userManagerOutlivesCaller } from './daemon-user-manager-lifetime'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 const SYSTEMD_RUN_BINARY = 'systemd-run'
-const UNIT_NAME_PREFIX = 'orca-daemon-'
+const UNIT_NAME_PREFIX = orcaFileName('orca-daemon-')
+// Mes fork layer: builds before the rename ran their daemons in `orca-daemon-` scopes.
+const RENAMED_UNIT_NAME_PREFIX = 'orca-daemon-'
 const SYSTEMD_BOOT_PATH = '/run/systemd/system'
 const SYSTEMD_RUN_PROBE_TIMEOUT_MS = 2_000
 const SYSTEMD_SCOPE_MIGRATION_TIMEOUT_MS = 5_000
@@ -317,7 +320,12 @@ export function detectOwnCgroupScopeUnit(
   for (const line of contents.split('\n')) {
     // Handle both v2 unified and v1 systemd-controller paths.
     const last = line.split('/').at(-1)?.trim()
-    if (last && (last.startsWith(UNIT_NAME_PREFIX) || isLegacyDaemonScopeUnit(last))) {
+    if (
+      last &&
+      (last.startsWith(UNIT_NAME_PREFIX) ||
+        last.startsWith(RENAMED_UNIT_NAME_PREFIX) ||
+        isLegacyDaemonScopeUnit(last))
+    ) {
       return last
     }
   }

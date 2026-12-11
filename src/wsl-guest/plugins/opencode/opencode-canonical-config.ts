@@ -4,8 +4,9 @@ import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plu
 import { isInstalledOpenCodePluginCurrent } from '../../../shared/agent-launch/plugins/opencode/opencode-installed-plugin'
 import { writeCanonicalOpenCodePluginAtomically } from '../../../shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
 import { writeOpenCodeTuiPlugin } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-const RELAY_HOOKS_DIR = '.orca-relay'
+const RELAY_HOOKS_DIR = orcaFileName('.orca-relay')
 
 export type OpenCodeAgent = 'opencode' | 'opencode2'
 

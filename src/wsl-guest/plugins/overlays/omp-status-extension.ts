@@ -1,8 +1,9 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 export function writeRelayOmpStatusExtension(homeDir: string, source: string): string | null {
-  const directory = join(homeDir, '.orca-relay', 'omp-managed-status-extension')
+  const directory = join(homeDir, orcaFileName('.orca-relay'), 'omp-managed-status-extension')
   try {
     mkdirSync(directory, { recursive: true })
     const path = join(directory, 'orca-agent-status.ts')
