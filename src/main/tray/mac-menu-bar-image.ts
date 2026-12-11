@@ -1,17 +1,24 @@
 import { nativeImage, type NativeImage } from 'electron'
 import menuBarIconPath from '../../../resources/tray/orca-menu-barTemplate.png?asset&asarUnpack'
 import menuBarIconRetinaPath from '../../../resources/tray/orca-menu-barTemplate@2x.png?asset&asarUnpack'
+import apimesMenuBarIconPath from '../../../resources/tray/apimes-menu-bar.png?asset&asarUnpack'
+import apimesMenuBarIconRetinaPath from '../../../resources/tray/apimes-menu-bar@2x.png?asset&asarUnpack'
 import { stampTrayDevBadge } from './tray-dev-badge'
+import { macMenuBarIsTemplate } from './mes-menu-bar-icon'
 
 export function createMacMenuBarImage(): NativeImage | null {
-  const image = nativeImage.createFromPath(menuBarIconPath)
+  const image = nativeImage.createFromPath(
+    macMenuBarIsTemplate() ? menuBarIconPath : apimesMenuBarIconPath
+  )
   const { width, height } = image.getSize()
   if (width <= 0 || height <= 0) {
     console.warn('[system-tray] macOS menu bar icon could not be loaded')
     return null
   }
 
-  const retinaImage = nativeImage.createFromPath(menuBarIconRetinaPath)
+  const retinaImage = nativeImage.createFromPath(
+    macMenuBarIsTemplate() ? menuBarIconRetinaPath : apimesMenuBarIconRetinaPath
+  )
   const retinaSize = retinaImage.getSize()
   if (retinaSize.width > 0 && retinaSize.height > 0) {
     try {
@@ -28,7 +35,7 @@ export function createMacMenuBarImage(): NativeImage | null {
     // Report degraded Retina rendering so blurry status icons remain diagnosable.
     console.warn('[system-tray] macOS retina menu bar icon could not be loaded')
   }
-  image.setTemplateImage(true)
+  image.setTemplateImage(macMenuBarIsTemplate())
   return image
 }
 
@@ -44,7 +51,7 @@ export function stampMacDevBadge(base: NativeImage): NativeImage {
         dataURL: retinaStamped.toDataURL()
       })
     }
-    stamped.setTemplateImage(true)
+    stamped.setTemplateImage(macMenuBarIsTemplate())
     return stamped
   } catch (error) {
     // Diagnostic dev badges must degrade to the plain icon rather than abort creation.

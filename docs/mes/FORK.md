@@ -124,6 +124,12 @@ Left for later:
 - Bundled skill guides that mention Orca's hosting.
 - The inherited `.github/workflows` that still run as checks. The Orca-only release, publish, docs, badge, runner and review workflows were deleted (12-10); after an upstream sync, keep them deleted (`git rm` on a modify/delete conflict).
 
+## Menu bar, account switching and model headings (王总 12-11)
+
+- The macOS menu-bar item is the APIMes logo in colour (`resources/tray/apimes-menu-bar*.png`, `mes-menu-bar-icon.ts`), not upstream's template glyph; the attention dot is composited onto the colour pixels.
+- Upstream's automatic account switching card is hidden in Settings → AI provider accounts (`AccountsPane.tsx`).
+- The model picker's group headings carry a logo: APIMes's cat for APIMes's models, and the agent's own icon and name for its own account's (`MesModelSectionHeading.tsx`).
+
 ## Links to Orca's sites (`src/shared/branding/mes-links.ts`)
 
 Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt, the star buttons in Settings and onboarding, and the star entry in Settings search. Starring Orca's repository with the user's `gh` is also off.
