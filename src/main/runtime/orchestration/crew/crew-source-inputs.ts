@@ -18,6 +18,7 @@ import { exposeUtcTimestamp } from '../db/utc-timestamp'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { paneKeyMatchSuffix } from '../db/pane-key-match'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type ProvenanceRow = Pick<CrewParentClaim, 'id' | 'handle' | 'pane' | 'session' | 'process'>
 type Provenance = { local: ProvenanceRow[]; remote: ProvenanceRow[] }
@@ -73,7 +74,7 @@ export function createCrewSourceInputs(db: OrchestrationDb | null, capacity = ()
         for (const key of [
           row.handle,
           row.pane ? paneKey(row.pane) : null,
-          row.session ? `orca_session_id:${row.session}` : null,
+          row.session ? `${SESSION_ADDRESS_PREFIX}${row.session}` : null,
           `dispatch:${row.id}`
         ]) {
           index(claimsByKey, key, id)

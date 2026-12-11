@@ -8,6 +8,7 @@ import type {
   StructuredSessionOpenSource,
   StructuredSessionOpenTarget
 } from './structured-session-open-types'
+import { SESSION_ADDRESS_PREFIX } from '../identity/orca-session-address-prefix'
 
 export {
   readStructuredSessionWorkspaceRemovedDetails,
@@ -68,7 +69,7 @@ export async function resolveStructuredSessionOpenSource(
         ? source
         : source.fallback
   const address =
-    source.kind === 'sender' ? source.party.address : `orca_session_id:${seed?.sessionId}`
+    source.kind === 'sender' ? source.party.address : `${SESSION_ADDRESS_PREFIX}${seed?.sessionId}`
   let found: Located
   try {
     found = await locate(address, source.kind === 'sender' ? source.messageIds : [])

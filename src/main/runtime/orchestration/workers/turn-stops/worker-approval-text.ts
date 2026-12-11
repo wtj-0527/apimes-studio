@@ -1,6 +1,6 @@
 /** What a coordinator is told about a worker's permission prompt: who may answer, and how it closed. */
 import type { WorkerApprovalPayload } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { replaceWrappedDispatchCapabilities } from '../../terminal-authority/views/worker-terminal-redaction'
 
 /** A helper's prompt is held from the worker's terminal: Claude shows it there only after Orca lets go. */
@@ -14,7 +14,7 @@ export function describeCoordinatorAnswer(
   { dispatchId, chatCoordinator }: { dispatchId: string; chatCoordinator?: boolean }
 ): string[] {
   const shown = allowedActions.map((action) => (action === 'allow' ? 'Allow' : 'Deny')).join('/')
-  const where = worker.handle.startsWith(SESSION_ADDRESS_PREFIX)
+  const where = isSessionAddress(worker.handle)
     ? ` in the worker's chat`
     : ` in the worker's terminal`
   const approve = allowedActions.includes('allow') && !personOnly

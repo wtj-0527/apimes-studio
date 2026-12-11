@@ -1,6 +1,6 @@
 import { redactString } from '../../../../../shared/observability/redactor'
 import { replaceWrappedDispatchCapabilities } from '../../terminal-authority/views/worker-terminal-redaction'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { describeCoordinatorAnswer, describeHelperHold } from './worker-approval-text'
 import type { WorkerTurnStop, WorkerTurnStopReason } from './worker-turn-stop-report'
 import type { UsageLimitFacts } from './chat-worker-usage-limit-read'
@@ -127,7 +127,7 @@ export function describeStop(stop: WorkerTurnStop, context: StopContext): string
   if (stop.requestError) {
     const { text, detail, kind } = stop.requestError
     const stalled = stop.requestError.usageLimit?.stalledSince !== undefined
-    const chat = stop.from.startsWith(SESSION_ADDRESS_PREFIX)
+    const chat = isSessionAddress(stop.from)
     return [
       stalled
         ? `Worker ${stop.from} is still stopped on its usage limit, on task ${context.task}.`
@@ -284,7 +284,7 @@ function describeNextStep(
   }
   if (stop.approval) {
     const { summary, approvalId, allowedActions } = stop.approval
-    const where = stop.from.startsWith(SESSION_ADDRESS_PREFIX) ? 'chat' : 'terminal'
+    const where = isSessionAddress(stop.from) ? 'chat' : 'terminal'
     const shown = allowedActions.map((action) => (action === 'allow' ? 'Allow' : 'Deny')).join('/')
     const given = [
       ...(summary.detail ? [replaceWrappedDispatchCapabilities(summary.detail).value] : []),

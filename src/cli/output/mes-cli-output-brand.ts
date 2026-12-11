@@ -3,7 +3,7 @@
 // process, the way the renderer rewrites translated copy (applyMesBrand).
 import { applyMesBrand } from '../../shared/branding/mes-brand'
 import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
-import { withStoredSessionAddresses } from '../../shared/agent-session/identity/orca-session-address-prefix'
+import { withCurrentSessionAddresses } from '../../shared/agent-session/identity/orca-session-address-prefix'
 
 // Machine channels pass bytes through untouched: the MCP bridge and env handoff speak protocols to
 // another process, and the tmux shim relays tmux's own output.
@@ -39,8 +39,8 @@ export function installMesCliOutputBrand(argv: readonly string[]): void {
   brandStream(process.stderr)
 }
 
-/** The arguments with session addresses in the stored spelling: the CLI prints
- *  `apimes_session_id:<id>` (applyMesBrand), and agents pass it back. */
-export function withStoredSessionAddressArgs(argv: string[]): string[] {
-  return argv.map(withStoredSessionAddresses)
+/** The arguments with legacy-spelled session addresses (`orca_session_id:<id>`, which agents may
+ *  remember from before the rename) respelled APIMes Studio's. */
+export function withCurrentSessionAddressArgs(argv: string[]): string[] {
+  return argv.map(withCurrentSessionAddresses)
 }

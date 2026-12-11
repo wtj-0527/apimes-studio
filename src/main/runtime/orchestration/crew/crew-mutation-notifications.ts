@@ -9,6 +9,7 @@ import {
   progressMutations,
   runCoordinatorParties
 } from './crew-mutation-scopes'
+import { sessionAddressBody } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type CrewMutationPrototype = Partial<OrchestrationDb>
 type CrewMutationInvocation = (this: OrchestrationDb, ...args: unknown[]) => unknown
@@ -184,8 +185,9 @@ export function attachCrewMutationNotifications(ctor: { prototype: CrewMutationP
   const insert = prototype.insertMessage
   prototype.insertMessage = function (this: OrchestrationDb, message) {
     const result = insert.call(this, message)
-    if (result.type === 'worker_done' && result.to_handle.startsWith('orca_session_id:')) {
-      this.workerDockSources?.invalidate(result.to_handle.slice('orca_session_id:'.length))
+    const session = result.type === 'worker_done' ? sessionAddressBody(result.to_handle) : null
+    if (session !== null) {
+      this.workerDockSources?.invalidate(session)
     }
     if (result.type !== 'heartbeat') {
       const notice: CrewInvalidation =

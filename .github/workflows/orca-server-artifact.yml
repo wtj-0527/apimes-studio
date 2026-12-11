@@ -118,7 +118,7 @@ jobs:
         run: |
           pnpm build:packages
           EXPECTED_RUNTIME="${{ inputs.standalone_bun && 'standalone-bun' || 'node' }}"
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node config/scripts/orcad-distribution/server-artifact/pack-orcad-server-artifact.mjs --template out/orcad-template --target "$TARGET" --expected-runtime "$EXPECTED_RUNTIME" --out-dir out/orca-server
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node config/scripts/orcad-distribution/server-artifact/pack-orcad-server-artifact.mjs --template out/orcad-template --target "$TARGET" --expected-runtime "$EXPECTED_RUNTIME" --out-dir out/apimes-studio-server
           {
             echo "### apimes-studio-server-linux-${{ matrix.arch }}"
             echo '```'

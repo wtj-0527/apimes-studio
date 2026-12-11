@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { withShownSessionAddresses } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 export type CopyOrcaIdMenuItemCopy = {
   label: string
@@ -21,8 +20,7 @@ async function copyOrcaId(
   try {
     const orcaSessionId = await resolveOrcaSessionId()
     if (orcaSessionId) {
-      // Mes fork layer: copied as APIMes Studio spells it (orca-session-address-prefix.ts).
-      await window.api.ui.writeClipboardText(withShownSessionAddresses(orcaSessionId))
+      await window.api.ui.writeClipboardText(orcaSessionId)
       toast.success(copy.copied)
     } else {
       toast.error(copy.failed)

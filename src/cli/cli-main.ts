@@ -41,7 +41,7 @@ import {
 } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
 import {
   installMesCliOutputBrand,
-  withStoredSessionAddressArgs
+  withCurrentSessionAddressArgs
 } from './output/mes-cli-output-brand'
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
@@ -57,7 +57,7 @@ export async function runCliMain(
   configureExecutable?: (commandPath: readonly string[]) => void
 ): Promise<void> {
   installMesCliOutputBrand(givenArgv)
-  const argv = withStoredSessionAddressArgs(givenArgv)
+  const argv = withCurrentSessionAddressArgs(givenArgv)
   // Why: version audits use the bundled launcher; Electron intercepts direct binary version flags.
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()

@@ -7,6 +7,7 @@ import { resolveOrchestrationParty } from '../../addressing/orchestration-party'
 import { runCoordinatorKey } from '../../addressing/orchestration-caller-identity'
 import { isOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import { getRemoteDispatch } from '../../db/remote-owned/remote-dispatch-records'
+import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type Party = Pick<AgentMessageSender['party'], 'terminalHandle' | 'orcaSessionId'>
 
@@ -165,7 +166,7 @@ export function agentMessageLineage(args: RelationArgs): Lineage {
         ? [db.getDispatchContextById(id)]
         : db.getActiveDispatchMailboxOwners(
             party.terminalHandle ??
-              (party.orcaSessionId ? `orca_session_id:${party.orcaSessionId}` : '')
+              (party.orcaSessionId ? `${SESSION_ADDRESS_PREFIX}${party.orcaSessionId}` : '')
           )
       const matches = candidates.filter((row): row is DispatchContextRow =>
         Boolean(

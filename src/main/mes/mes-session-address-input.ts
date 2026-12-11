@@ -1,10 +1,10 @@
-// Mes fork layer (docs/mes/FORK.md): what the app shows spells a session address
-// apimes_session_id:<id> (orca-session-address-prefix.ts), so agents and people send that spelling
-// back. Requests are respelled to the stored spelling on the way in; replies carry it out again
-// through applyMesBrand.
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio spells a session address apimes_session_id:<id>
+// (orca-session-address-prefix.ts). An agent that remembers an orca_session_id:<id> from before the
+// rename still reaches the session: requests are respelled on the way in.
 import {
-  APIMES_SESSION_ADDRESS_PREFIX,
-  withStoredSessionAddresses
+  LEGACY_SESSION_ADDRESS_PREFIX,
+  SESSION_ADDRESS_PREFIX,
+  withCurrentSessionAddresses
 } from '../../shared/agent-session/identity/orca-session-address-prefix'
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -15,17 +15,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null
 }
 
-/** `value` (RPC params: JSON) with every APIMes-spelled session address in the stored spelling;
+/** `value` (RPC params: JSON) with every legacy-spelled session address respelled;
  *  the same value when nothing changes. */
-export function withStoredSessionAddressParams<T>(value: T): T
-export function withStoredSessionAddressParams(value: unknown): unknown {
+export function withCurrentSessionAddressParams<T>(value: T): T
+export function withCurrentSessionAddressParams(value: unknown): unknown {
   if (typeof value === 'string') {
-    return withStoredSessionAddresses(value)
+    return withCurrentSessionAddresses(value)
   }
   if (Array.isArray(value)) {
     let changed = false
     const next = value.map((item) => {
-      const respelled = withStoredSessionAddressParams(item)
+      const respelled = withCurrentSessionAddressParams(item)
       changed ||= respelled !== item
       return respelled
     })
@@ -37,29 +37,33 @@ export function withStoredSessionAddressParams(value: unknown): unknown {
   let changed = false
   const next: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value)) {
-    const respelled = withStoredSessionAddressParams(item)
+    const respelled = withCurrentSessionAddressParams(item)
     changed ||= respelled !== item
     next[key] = respelled
   }
   return changed ? next : value
 }
 
-/** A request whose params carry no APIMes spelling comes back as is, without a walk. */
-export function withStoredSessionAddressRequest<R extends { readonly params?: unknown }>(
+/** A request whose params carry no legacy spelling comes back as is, without a walk. */
+export function withCurrentSessionAddressRequest<R extends { readonly params?: unknown }>(
   request: R
 ): R {
-  if (request.params === undefined || !mentionsApimesAddress(request.params)) {
+  if (
+    SESSION_ADDRESS_PREFIX === LEGACY_SESSION_ADDRESS_PREFIX ||
+    request.params === undefined ||
+    !mentionsLegacyAddress(request.params)
+  ) {
     return request
   }
-  return { ...request, params: withStoredSessionAddressParams(request.params) }
+  return { ...request, params: withCurrentSessionAddressParams(request.params) }
 }
 
-function mentionsApimesAddress(value: unknown): boolean {
+function mentionsLegacyAddress(value: unknown): boolean {
   if (typeof value === 'string') {
-    return value.includes(APIMES_SESSION_ADDRESS_PREFIX)
+    return value.includes(LEGACY_SESSION_ADDRESS_PREFIX)
   }
   if (Array.isArray(value)) {
-    return value.some(mentionsApimesAddress)
+    return value.some(mentionsLegacyAddress)
   }
-  return isPlainObject(value) && Object.values(value).some(mentionsApimesAddress)
+  return isPlainObject(value) && Object.values(value).some(mentionsLegacyAddress)
 }

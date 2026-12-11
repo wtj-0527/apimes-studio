@@ -1,4 +1,7 @@
-import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
+import {
+  SESSION_ADDRESS_PREFIX,
+  sessionAddressBody
+} from '../../../shared/agent-session/identity/orca-session-address-prefix'
 import {
   isOrcaSessionId,
   parseOrcaSessionAddress,
@@ -109,13 +112,12 @@ export async function resolveAgentConversation(
 /** The Orca ID `text` spells: an `orca_session_id:` address or a bare ID. Older IDs spell their
  *  UUID with underscores, so a hyphenated legacy `<agent>_<uuid>` is respelled to match. */
 function orcaSessionIdOf(text: string): OrcaSessionId | null {
-  const bare = (
-    text.startsWith(SESSION_ADDRESS_PREFIX) ? text.slice(SESSION_ADDRESS_PREFIX.length) : text
-  ).replace(
+  const body = sessionAddressBody(text)
+  const bare = (body ?? text).replace(
     /_([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i,
     '_$1_$2_$3_$4_$5'
   )
-  return text.startsWith(SESSION_ADDRESS_PREFIX)
+  return body !== null
     ? parseOrcaSessionAddress(`${SESSION_ADDRESS_PREFIX}${bare}`)
     : isOrcaSessionId(bare)
       ? bare

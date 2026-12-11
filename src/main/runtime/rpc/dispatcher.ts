@@ -1,4 +1,4 @@
-import { withStoredSessionAddressRequest } from '../../mes/mes-session-address-input'
+import { withCurrentSessionAddressRequest } from '../../mes/mes-session-address-input'
 import { LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { afterRequestWrites } from '../../persistence/request-write-scope'
 import {
@@ -64,7 +64,7 @@ export class RpcDispatcher {
     givenRequest: RpcRequest,
     options?: RpcDispatchStreamingOptions
   ): Promise<RpcResponse> {
-    const request = withStoredSessionAddressRequest(givenRequest)
+    const request = withCurrentSessionAddressRequest(givenRequest)
     const meta = this.meta()
     const pendingAdmission = this.admit(
       request,
@@ -124,7 +124,7 @@ export class RpcDispatcher {
   ): Promise<void> {
     const meta = this.meta()
     const pendingAdmission = this.admit(
-      withStoredSessionAddressRequest(rawRequest),
+      withCurrentSessionAddressRequest(rawRequest),
       options,
       meta,
       (_method: RpcMethod | RpcStreamingMethod): _method is RpcMethod | RpcStreamingMethod => true

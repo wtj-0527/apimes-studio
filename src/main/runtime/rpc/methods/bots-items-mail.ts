@@ -29,6 +29,7 @@ import {
 } from '../../../bots/bot-items-mail-text'
 import type { BotItemMail } from '../../../bots/bot-items-schema'
 import type { OrcaRuntimeService } from '../../orca-runtime'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** A message id from the first item event it carries. */
 export function botItemMailId(eventId: number): string {
@@ -202,7 +203,7 @@ export async function sendBotItemMail(
       // checks it is that chat (conversation-ask-answer.ts).
       ...(asker ? { askedInConversation: asker } : {})
     })
-    const to = `orca_session_id:${sessionId}`
+    const to = `${SESSION_ADDRESS_PREFIX}${sessionId}`
     db.insertMessage({
       id,
       from: BOT_ITEM_MAIL_SENDER,
