@@ -1,5 +1,6 @@
 import { getRepoIdFromWorktreeId } from '../../../../src/shared/worktree/id'
-export const LAST_VISITED_WORKTREE_STORAGE_KEY = 'orca:last-visited-worktree'
+import { appKey } from '../../storage/app-storage-names'
+export const LAST_VISITED_WORKTREE_STORAGE_KEY = appKey('last-visited-worktree')
 
 export type LastVisitedWorktreeRecord = {
   hostId: string
