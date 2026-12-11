@@ -1,6 +1,6 @@
 import { isAgentSessionId } from '../lifecycle/agent-session-record'
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
-import { SESSION_ADDRESS_PREFIX } from './orca-session-address-prefix'
+import { SESSION_ADDRESS_PREFIX, sessionAddressBody } from './orca-session-address-prefix'
 
 /** Orca-minted structured session identity (record id/APIMES_STUDIO_AGENT_SESSION_ID), never provider identity. Orchestration stores bare lineage-root ids after /clear,
  * not live replacement ids; derive mail spelling orca_session_id:<id> alongside run:/dispatch: addresses.
@@ -37,13 +37,11 @@ export function formatOrcaSessionAddress(orcaSessionId: OrcaSessionId): OrcaSess
   return address
 }
 
-/** The bare Orca session id of an `orca_session_id:<id>` address; anything else reads as null. */
+/** The bare Orca session id of an `orca_session_id:<id>` address (either spelling, see
+ *  orca-session-address-prefix.ts); anything else reads as null. */
 export function parseOrcaSessionAddress(address: string | null | undefined): OrcaSessionId | null {
-  if (!address?.startsWith(SESSION_ADDRESS_PREFIX)) {
-    return null
-  }
-  const id = address.slice(SESSION_ADDRESS_PREFIX.length)
-  return isOrcaSessionId(id) ? id : null
+  const id = address ? sessionAddressBody(address) : null
+  return id !== null && isOrcaSessionId(id) ? id : null
 }
 
 function isOrcaSessionAddress(address: string): address is OrcaSessionAddress {

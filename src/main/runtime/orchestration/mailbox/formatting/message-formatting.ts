@@ -1,3 +1,4 @@
+import { withShownSessionAddresses } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -161,7 +162,9 @@ export function formatMessageBannerWithContent(
           ? ' [LEGACY READ-ONLY]'
           : ''
   const paired = pairedSenderOf(msg, options.peerMail)
-  const from = paired ?? `${msg.from_handle.toUpperCase()} (${msg.from_handle})`
+  const from = withShownSessionAddresses(
+    paired ?? `${msg.from_handle.toUpperCase()} (${msg.from_handle})`
+  )
 
   const header = `──── From: ${from}${priorityTag}${authorityTag} (${msg.type}) ────`
 
@@ -191,7 +194,7 @@ export function formatMessageBannerWithContent(
     const explicitFrom =
       msg.to_handle.startsWith('run:') || msg.to_handle.startsWith('dispatch:')
         ? ''
-        : ` --from ${msg.to_handle}`
+        : ` --from ${withShownSessionAddresses(msg.to_handle)}`
     lines.push(
       `[Reply: ${cliCommandName(options.cliCommand ?? 'orca')} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`
     )

@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 import { net } from 'electron'
 import { parse } from 'yaml'
 import {
@@ -168,7 +169,7 @@ async function getReleaseAssetReadiness(
   return (await raceWithAbort(load, signal)) ?? 'unavailable'
 }
 
-export const APIMES_STUDIO_SERVER_SHA256SUMS_ASSET = 'orca-server-sha256sums.txt'
+export const APIMES_STUDIO_SERVER_SHA256SUMS_ASSET = orcaFileName('orca-server-sha256sums.txt')
 
 export function isLinuxHeadlessServerTarget(target: {
   hostPlatform?: NodeJS.Platform

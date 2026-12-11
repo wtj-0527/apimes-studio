@@ -39,7 +39,10 @@ import {
   closeAdmittedEnvironmentStore,
   useInlineEnvironmentStoreForCli
 } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
-import { installMesCliOutputBrand } from './output/mes-cli-output-brand'
+import {
+  installMesCliOutputBrand,
+  withStoredSessionAddressArgs
+} from './output/mes-cli-output-brand'
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
 
@@ -49,11 +52,12 @@ async function loadRuntimeClientClass(): Promise<typeof RuntimeClient> {
 }
 
 export async function runCliMain(
-  argv: string[],
+  givenArgv: string[],
   cwd: string,
   configureExecutable?: (commandPath: readonly string[]) => void
 ): Promise<void> {
-  installMesCliOutputBrand(argv)
+  installMesCliOutputBrand(givenArgv)
+  const argv = withStoredSessionAddressArgs(givenArgv)
   // Why: version audits use the bundled launcher; Electron intercepts direct binary version flags.
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()

@@ -1,4 +1,5 @@
 // Cheap install facts only: nothing here may import the archive, staging or updater graph.
+import { serverLauncherNames } from '../../../shared/branding/mes-machine-names'
 import { access, constants, readFile, realpath, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import {
@@ -65,7 +66,8 @@ export async function classifyStandaloneOrcadInstall(
       await readFile(join(parentDir, 'VERSION'), 'utf8')
     )
     if (manifest) {
-      await stat(join(parentDir, 'bin', 'orca-ide'))
+      // Mes fork layer: APIMes Studio's server launcher (`apimes`), or Orca's on older installs.
+      await Promise.any(serverLauncherNames().map((name) => stat(join(parentDir, 'bin', name))))
       return manifest.runtime === 'standalone-bun' ? 'standalone-bun' : 'node-tarball'
     }
   } catch {

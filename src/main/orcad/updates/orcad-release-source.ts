@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 import {
   isPrereleaseAppVersion,
   isValidAppVersion
@@ -9,7 +10,7 @@ export const APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV =
   'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
 
 const DEFAULT_RELEASES_BASE_URL = `https://github.com/${MAIN_RELEASE_REPO}/releases`
-const CHECKSUMS_FILENAME = 'orca-server-sha256sums.txt'
+const CHECKSUMS_FILENAME = orcaFileName('orca-server-sha256sums.txt')
 const MAX_CHECKSUMS_BYTES = 64 * 1024
 const MAX_REDIRECT_HOPS = 10
 const FETCH_TIMEOUT_MS = 60_000
@@ -37,7 +38,7 @@ export type OrcadReleaseResolution =
   | { available: false; reason: 'not-published' | 'asset-missing' | 'non-stable-latest' }
 
 export function orcadLinuxServerAssetName(arch: LinuxServerArch): string {
-  return `orca-server-linux-${arch}.tar.gz`
+  return orcaFileName(`orca-server-linux-${arch}.tar.gz`)
 }
 
 function hasIsolatedProfile(): boolean {

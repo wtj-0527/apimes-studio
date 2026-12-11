@@ -60,7 +60,7 @@ STUDIO agent launch --agent codex --worktree id:<repoId>::<worktreePath> --promp
 Handoff to an agent that is already running:
 
 ```text
-STUDIO orchestration send --to <terminal handle or orca_session_id:<chat id>> --subject "<task name>" --body "<task brief>" --json
+STUDIO orchestration send --to <terminal handle or apimes_session_id:<chat id>> --subject "<task name>" --body "<task brief>" --json
 ```
 
 ## Starting agents
@@ -73,7 +73,7 @@ If a launch reply is lost, use the returned `operationId` to re-issue the exact 
 
 ## Agents by ID
 
-Every agent, chat or terminal, has an APIMes Studio session ID (`orca_session_id:<id>`; what Copy APIMes Studio Session ID copies). Use it to find, read and message agents:
+Every agent, chat or terminal, has an APIMes Studio session ID (`apimes_session_id:<id>`; what Copy APIMes Studio Session ID copies). Use it to find, read and message agents:
 
 - `STUDIO agent list --json` lists agents in this host's workspaces, with `orcaSessionId`, `kind` (chat or terminal), state, workspace and last reply. A terminal agent has no ID until it first reports to APIMes Studio. Agents on other hosts are not listed; the output names those hosts and the `--environment` to use. A finished terminal agent stays listed as done while asleep, even after APIMes Studio restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to APIMes Studio (for Codex, on its next turn). `agent read <id>` still reads it in all these cases.
 - `STUDIO agent show <id> --json` shows where one agent is (none if closed, two if resumed in two panes). A listed sleeping terminal agent shows its last state and where it wakes when its workspace is reopened.
@@ -92,11 +92,11 @@ Never use heredocs (<<) or here-strings (<<<); they can hang the shell.
 If send, reply or worker-start fails, do only what the CLI prints and keep that file unchanged. Never retry on your own or with a new ID.
 
 ```text
-STUDIO orchestration send --to <terminal handle or orca_session_id:<chat id>> [--type question|dispatch|merge_ready|handoff] --subject "<topic>" --body "<message>" --json
+STUDIO orchestration send --to <terminal handle or apimes_session_id:<chat id>> [--type question|dispatch|merge_ready|handoff] --subject "<topic>" --body "<message>" --json
 ```
 
 - Set `--type` for what you need: `question` when you want an answer (the receiver gets a reply hint), `dispatch` to give it a task, `merge_ready` when your branch is ready to merge, `handoff` to pass work on. Without `--type` the mail is `status`, an update that needs no answer.
-- Address a terminal agent by its terminal handle (`launch.outcome.handle`, or from `terminal list`); its APIMes Studio session ID is refused for sending today. Address a chat by `orca_session_id:<id>`.
+- Address a terminal agent by its terminal handle (`launch.outcome.handle`, or from `terminal list`); its APIMes Studio session ID is refused for sending today. Address a chat by `apimes_session_id:<id>`.
 - To find a terminal agent by its tab's name, match that name to a tab `title` in `terminal list --include-visual-layouts --json` and use the handle of the terminal in that tab. A terminal's own `title` is the agent's running title, and an agent may put the task's words in it, so it can repeat the name you are looking for. Chat tabs are not in that list; find a chat by its `title` in `agent list --json`. If no tab or several terminals match, ask the user. In a terminal, `APIMES_STUDIO_TERMINAL_HANDLE`, when set, is your own handle; never send to it.
 - A one-way message needs no Task or Run. For a terminal, the warning that it "is a live terminal-only mailbox" and delivery "is not durable after that terminal closes" is expected; it only means the mail is lost if that terminal closes.
 - For ordinary mail, the receipt means the mail was stored, not that the agent read it or started work. Exception: a send to a finished worker's `dispatch:<id>` can start a follow-up Task, and APIMes Studio enters its body in the worker as that task's prompt (the receipt says so). Follow progress with `agent read` or `terminal read`.
@@ -233,7 +233,7 @@ STUDIO reference find STA-1234 --json
 - Repeat create `--reference` to seed links before setup/agent startup. Do not combine it with legacy `--pr`, `--issue`, `--linear-issue`, `--gitlab-issue`, or `--gitlab-mr` flags. Legacy `worktree set --pr` still appends/selects; `linkedItems` remains the worktree output field.
 - Find accepts a full URL or native issue key such as `STA-1234`; no bare numbers or custom shorthand. It searches stored links across sources, not conversation text (`STUDIO search`). Narrow with `--worktree` or `--repo`; optionally `--include-archived`, `--limit` (default 50 workspaces). Check `truncated` before assuming complete coverage. Remote selectors refer to the execution host; never use local `current` for a paired host.
 - Find returns all known agents in each matching workspace. `linked: true` requires recorded reference/session evidence; `linked: false` means ownership is unknown. Check `liveness` (`live`, `unverifiable`, `exited`) and choose the intended agent; never infer ownership merely from workspace membership.
-- Message the agent with `orchestration send` to the returned `mailbox` (`dispatch:<id>` / `orca_session_id:<id>`) when there is one, otherwise to its exact `terminal` handle. A `dispatch:<id>` mailbox means the agent is a supervised worker. A `run:<id>` targets a coordinator. Find does not send, and adding links from a shell records no agent ownership.
+- Message the agent with `orchestration send` to the returned `mailbox` (`dispatch:<id>` / `apimes_session_id:<id>`) when there is one, otherwise to its exact `terminal` handle. A `dispatch:<id>` mailbox means the agent is a supervised worker. A `run:<id>` targets a coordinator. Find does not send, and adding links from a shell records no agent ownership.
 
 ```text
 STUDIO orchestration send --to <terminal-from-find> --subject "Status" --body "Status?" --type question --json

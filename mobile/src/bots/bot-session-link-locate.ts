@@ -14,6 +14,7 @@ import {
 } from '../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { scopeRpcClientToExecutionHost } from '../worktree/execution-hosts/execution-host-scoped-rpc-client'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
+import { SESSION_ADDRESS_PREFIX } from '../../../src/shared/agent-session/identity/orca-session-address-prefix'
 
 type LocatedBot = {
   computer: BotLinkComputerAnswer
@@ -141,7 +142,7 @@ export async function locateBotSessionLink(
             const located = structuredOpenLocation.interpret(
               await structuredOpenLocation.request(
                 client,
-                { address: `orca_session_id:${sessionId}` },
+                { address: `${SESSION_ADDRESS_PREFIX}${sessionId}` },
                 options
               )
             )

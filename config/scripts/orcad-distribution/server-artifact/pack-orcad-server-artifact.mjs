@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packs one target's qualified template slot, its pinned Node and a launcher into the server-only
 // tarball `orca serve` runs from on hosts without the desktop app.
-//   node pack-orcad-server-artifact.mjs --template out/orcad-template --target linux-x64-glibc [--out-dir out/orca-server]
+//   node pack-orcad-server-artifact.mjs --template out/orcad-template --target linux-x64-glibc [--out-dir out/apimes-studio-server]
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -50,7 +50,9 @@ import { isDirectInvocation } from '../../tool-invocation/script-entry-detection
 
 const root = resolve(import.meta.dirname, '../../../..')
 const SLOT_DIR = 'orcad'
-const LAUNCHER = 'bin/orca-ide'
+// Mes fork layer (docs/mes/FORK.md): APIMes Studio's server names; `apimes` as on the desktop.
+const LAUNCHER = 'bin/apimes'
+const ARTIFACT_PREFIX = 'apimes-studio-server-'
 
 /** Published name without the libc suffix: only glibc slots are published. */
 export function orcaServerArtifactName(target) {
@@ -60,7 +62,7 @@ export function orcaServerArtifactName(target) {
       `No server-only artifact for ${target}; use linux-x64-glibc or linux-arm64-glibc`
     )
   }
-  return `orca-server-${match[1]}-${match[2]}`
+  return `${ARTIFACT_PREFIX}${match[1]}-${match[2]}`
 }
 
 function sha256(path) {
@@ -164,7 +166,7 @@ function stageSlot(templateDir, target, slotDir, expectedRuntime = null) {
 // `serve` at a desktop app this install does not have.
 function launcherScript(nodeRelativePath) {
   return `#!/bin/sh
-# Orca server-only launcher: runs the bundled Orca CLI under the bundled Node.
+# APIMes Studio server-only launcher: runs the bundled CLI under the bundled Node.
 set -e
 self=$0
 if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/dev/null); then
@@ -181,7 +183,7 @@ exec "$node" "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
 
 function standaloneLauncherScript() {
   return `#!/bin/sh
-# Orca server-only launcher: runs the bundled Orca CLI under standalone Bun (zero Node.js).
+# APIMes Studio server-only launcher: runs the bundled CLI under standalone Bun (zero Node.js).
 set -e
 self=$0
 if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/dev/null); then
@@ -258,7 +260,7 @@ export async function packOrcaServerArtifact({
   assertNotDarkBuild([templateDir])
   const name = orcaServerArtifactName(target)
   const { version: appVersion } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-  const topDir = `orca-server-${appVersion}-${name.slice('orca-server-'.length)}`
+  const topDir = `${ARTIFACT_PREFIX}${appVersion}-${name.slice(ARTIFACT_PREFIX.length)}`
   const stagingRoot = join(outDir, '.staging')
   const staging = join(stagingRoot, topDir)
   rmSync(stagingRoot, { recursive: true, force: true })
@@ -348,7 +350,9 @@ if (isDirectInvocation(import.meta.url, process.argv[1])) {
   const result = await packOrcaServerArtifact({
     templateDir: resolve(templateDir),
     target,
-    outDir: resolve(argument(process.argv, '--out-dir') ?? join(root, 'out', 'orca-server')),
+    outDir: resolve(
+      argument(process.argv, '--out-dir') ?? join(root, 'out', 'apimes-studio-server')
+    ),
     expectedRuntime
   })
   process.stdout.write(`${JSON.stringify(result)}\n`)

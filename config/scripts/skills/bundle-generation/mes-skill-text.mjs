@@ -33,7 +33,9 @@ const TEXT = [
   [/(~\/|%USERPROFILE%\\)\.orca(?![\w-])/g, '$1.apimes-studio'],
   [/\borca:\/\//g, 'apimes-studio://'],
   [/\borca\.yaml\b/g, 'apimes-studio.yaml'],
-  [/(^|[\s`'"(])\.orca\//gm, '$1.apimes-studio/']
+  [/(^|[\s`'"(])\.orca\//gm, '$1.apimes-studio/'],
+  // Session addresses as src/shared/branding/mes-brand.ts shows them.
+  [/(?<![\w-])orca_session_id:/g, 'apimes_session_id:']
 ]
 
 export function mesSkillNames(text) {
