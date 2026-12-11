@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 export type OnePasswordRefQuery = {
   name: string
@@ -55,7 +56,10 @@ async function runBatchOpInjectForAccount(
 ): Promise<Map<string, string>> {
   const delimiter = `__ORCA_OP_SEP_${crypto.randomUUID()}__`
   const template = queries.map((q) => `{{ ${q.reference} }}`).join(delimiter)
-  const tempFile = path.join(os.tmpdir(), `orca-op-inject-${crypto.randomUUID()}.tpl`)
+  const tempFile = path.join(
+    os.tmpdir(),
+    `${orcaFileName('orca-op-inject-')}${crypto.randomUUID()}.tpl`
+  )
 
   try {
     await fs.writeFile(tempFile, template, { encoding: 'utf8', mode: 0o600 })

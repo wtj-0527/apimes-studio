@@ -113,3 +113,20 @@ export function orcaMarkerTexts(text: string): readonly string[] {
   const own = applyMesBrand(orcaFileName(text))
   return own === text ? [text] : [own, text]
 }
+
+/** An HTTP header or MIME type this app's processes and agent hooks exchange
+ *  (`X-Orca-Agent-Hook-Token`, `application/x-orca-tab-id`): `orca` becomes `apimes-studio`. */
+export function orcaHeaderName(name: string): string {
+  return isMesForkActive()
+    ? name
+        .replace(/(^|[-/])orca(?=-)/, '$1apimes-studio')
+        .replace(/(^|[-/])Orca(?=-)/, '$1APIMes-Studio')
+    : name
+}
+
+/** A header to read: this app's name first, then Orca's, which hooks installed by builds before
+ *  the rename still send until they are rewritten. */
+export function orcaHeaderNames(name: string): readonly string[] {
+  const own = orcaHeaderName(name)
+  return own === name ? [name] : [own, name]
+}

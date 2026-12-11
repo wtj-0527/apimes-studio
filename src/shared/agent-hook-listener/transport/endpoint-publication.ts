@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 
 import { sweepStaleAgentHookEndpointTemps } from './agent-hook-endpoint-temp-cleanup'
+import { orcaHeaderName } from '../../branding/mes-machine-names'
 
 export const AGENT_HOOK_CURL_CONFIG_FILE_NAME = 'endpoint.curl'
 
@@ -78,7 +79,8 @@ export function writeEndpointFile(
     }[] = [
       {
         targetPath: curlConfigPath,
-        content: () => `header = "X-Orca-Agent-Hook-Token: ${fields.token}"${separator}`,
+        content: () =>
+          `header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: ${fields.token}"${separator}`,
         optional: true
       },
       {

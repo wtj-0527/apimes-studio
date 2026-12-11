@@ -23,10 +23,11 @@ import {
   readCheckedDragTempSourceBytes,
   type CheckedDragTempSource
 } from './checked-drag-temp-source'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // macOS drag thumbnails require Orca-main TCC attribution; detached PTY daemons get EPERM on TemporaryItems/NSIRD_* originals.
 
-const DRAG_TEMP_COPY_ROOT_NAME = 'orca-drops'
+const DRAG_TEMP_COPY_ROOT_NAME = orcaFileName('orca-drops')
 // No expiry: terminal agents/drafts/messages may still name copies without ownership signals. A local chat's drop goes straight into its chat store instead.
 
 export type DragTempCopyEnvironment = {

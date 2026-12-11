@@ -4,6 +4,7 @@ import {
 } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { parseAgentHookEndpointFile } from '../../../shared/agent-hook-listener/transport/agent-hook-endpoint-file'
 import { applyMesBrand } from '../../../shared/branding/mes-brand'
+import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
 
 export const CLAUDE_AGENT_VIEW_MOD_SOURCE = String.raw`
 const parseEndpoint = ${parseAgentHookEndpointFile.toString()}
@@ -35,7 +36,7 @@ let announceAgain = false
     if (!token || !/^[0-9]+$/.test(String(port)) || Number(port) < 1 || Number(port) > 65535) return undefined
     const response = await $.http.fetch('http://127.0.0.1:' + port + ${JSON.stringify(CLAUDE_AGENT_VIEW_PATH)}, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-orca-agent-hook-token': token },
+      headers: { 'content-type': 'application/json', '${orcaHeaderName('x-orca-agent-hook-token')}': token },
       body: JSON.stringify({ ...session, action, ...data })
     })
     // 204 (Orca not current) is not delivered.

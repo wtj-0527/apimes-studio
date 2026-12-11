@@ -64,7 +64,7 @@ export function nativeChatTextAttachmentParts(
 
 export function chatTextAttachmentName(path: string, pastedText = 'Pasted text'): string {
   const name = path.split(/[\\/]/).at(-1) ?? path
-  return /^orca-paste-.*\.txt$/.test(name) ? pastedText : name
+  return /^(?:orca|apimes-studio)-paste-.*\.txt$/.test(name) ? pastedText : name
 }
 
 /** Every file a message attaches, of any type: an `@` reference to an absolute file path, outside code. */

@@ -5,6 +5,7 @@ import { fsErrorCode, isAbsentFsError } from './git-checkpoint-attributes-guard'
 import { readCommitBlob, type CommitTreeEntry } from './git-checkpoint-commit-attributes-io'
 import type { CheckpointGitTarget } from './git-checkpoint-env'
 import { toHostFsPath } from './git-checkpoint-path-containment'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 export const MAX_CORE_ATTRIBUTES_BYTES = 16 * 1024 * 1024
 const COPY_CHUNK_BYTES = 64 * 1024
@@ -162,7 +163,7 @@ export function createRestoreScratchPaths(
 } {
   const makePath = (name: string) =>
     wslDistro ? `/tmp/${name}-${token}` : path.join(baseDir, `${name}-${token}`)
-  const tempIndex = makePath('orca-restore-index')
+  const tempIndex = makePath(orcaFileName('orca-restore-index'))
   const liveAttrsIndex = makePath('orca-restore-attrs')
   const liveCoreAttrsPath = makePath('orca-restore-core-attrs')
   const checkpointCoreAttrsPath = makePath('orca-restore-ckpt-core-attrs')

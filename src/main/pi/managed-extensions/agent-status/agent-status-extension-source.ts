@@ -7,6 +7,7 @@ import { getPiAgentStatusHandlerSourceLines } from './agent-status-handler-sourc
 import { getPiAgentStatusRuntimeDetectionSourceLines } from './agent-status-runtime-detection-source'
 import { getPiAgentStatusWslCurlSourceLines } from './agent-status-wsl-curl-source'
 import { getPiSubagentSnapshotSourceLines } from './agent-status-subagent-roster-source'
+import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 
 export const APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE = orcaFileName('orca-agent-status.ts')
 
@@ -268,7 +269,7 @@ export function getPiAgentStatusExtensionSource(kind: PiAgentKind = 'pi'): strin
     "        method: 'POST',",
     '        headers: {',
     "          'Content-Type': 'application/json',",
-    "          'X-Orca-Agent-Hook-Token': coords.token,",
+    `          '${orcaHeaderName('X-Orca-Agent-Hook-Token')}': coords.token,`,
     '        },',
     '        body,',
     '        ...(controller ? { signal: controller.signal } : {}),',
@@ -276,7 +277,7 @@ export function getPiAgentStatusExtensionSource(kind: PiAgentKind = 'pi'): strin
     '      timeoutPromise,',
     '    ])',
     "    if (!response.ok) throw new Error('Orca hook HTTP ' + response.status)",
-    "    const wantedHeader = response.headers?.get?.('x-orca-tool-hooks')",
+    `    const wantedHeader = response.headers?.get?.('${orcaHeaderName('x-orca-tool-hooks')}')`,
     "    if (wantedHeader === '1') postQueue.pluginToolHooksWanted = true",
     "    else if (wantedHeader === '0') disablePluginToolHooks()",
     '  } catch (error) {',

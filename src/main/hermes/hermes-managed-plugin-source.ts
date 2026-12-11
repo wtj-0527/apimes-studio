@@ -10,6 +10,7 @@ import {
   SHARED_TOOL_PROCESS_SESSION_FILES,
   SHARED_TOOL_PROCESS_SESSION_ID_PATTERN
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { orcaHeaderName } from '../../shared/branding/mes-machine-names'
 
 export const HERMES_PLUGIN_NAME = orcaFileName('orca-status')
 export const HERMES_PLUGIN_MARKER = applyMesBrand(
@@ -239,7 +240,7 @@ def _post_to_orca(payload: dict[str, Any]) -> None:
         method="POST",
         headers={
             "Content-Type": "application/json",
-            "X-Orca-Agent-Hook-Token": token,
+            "${orcaHeaderName('X-Orca-Agent-Hook-Token')}": token,
         },
     )
     try:

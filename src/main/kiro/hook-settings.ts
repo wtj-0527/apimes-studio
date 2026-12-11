@@ -17,6 +17,7 @@ import {
   wrapWindowsBatchHookCommand,
   wrapWindowsDirectCmdHookCommand
 } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 const KIRO_SCRIPT_BASE = 'kiro-hook'
 
@@ -114,7 +115,7 @@ function buildManagedDefinition(event: string, command: string): HookDefinition 
 /** List-form entry, as in V3 hook files and agents `kiro-cli agent upgrade` rewrote. */
 export function buildKiroListHook(trigger: string, command: string): Record<string, unknown> {
   return {
-    name: `orca-agent-status-${trigger}`,
+    name: `${orcaFileName('orca-agent-status-')}${trigger}`,
     trigger,
     ...(KIRO_TOOL_EVENTS.has(trigger) ? { matcher: '*' } : {}),
     action: { type: 'command', command },

@@ -14,7 +14,7 @@ export const NATIVE_CHAT_IMAGE_LABEL_ENGLISH: NativeChatImageLabelCopy = {
 
 // Older terminal pastes used only a millisecond timestamp and could still appear in chat history.
 const PASTED_IMAGE_NAME = new RegExp(
-  `^orca-paste-(?:\\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}${AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE}|\\d{13}\\.png)$`,
+  `^(?:orca|apimes-studio)-paste-(?:\\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}${AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE}|\\d{13}\\.png)$`,
   'i'
 )
 
@@ -26,7 +26,7 @@ export function isNativeChatPastedImagePath(path: string): boolean {
 /** True for a long text paste Orca saved as a file (`orca-paste-<ts>-<uuid>.txt`). */
 export function isNativeChatPastedTextPath(path: string): boolean {
   const base = path.split(/[\\/]/).findLast(Boolean) ?? path
-  return /^orca-paste-.+\.txt$/i.test(base)
+  return /^(?:orca|apimes-studio)-paste-.+\.txt$/i.test(base)
 }
 
 /** What a chat image is called where it is not drawn: its alt text, else its file's name. */

@@ -3,6 +3,7 @@ import {
   POSIX_HOOK_JSON_STDIN_FIRST_BYTE_TIMEOUT_SECONDS,
   POSIX_HOOK_JSON_STDIN_IDLE_TIMEOUT_SECONDS
 } from '../agent-hooks/installation/scripts/hook-stdin-contract'
+import { orcaHeaderName } from '../../shared/branding/mes-machine-names'
 
 // curl reads payload@- before starting its timeout; agy can keep that pipe open.
 // Fallback when apimes-studio-agent-hook.exe is absent; the 3 s read cap matches it so agy's 10 s kill stays far off.
@@ -49,7 +50,7 @@ function finish() {
     request = http.request({ hostname: '127.0.0.1', port, path: '/hook/antigravity', method: 'POST', headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Content-Length': Buffer.byteLength(body),
-      'X-Orca-Agent-Hook-Token': env.APIMES_STUDIO_AGENT_HOOK_TOKEN
+      '${orcaHeaderName('X-Orca-Agent-Hook-Token')}': env.APIMES_STUDIO_AGENT_HOOK_TOKEN
     } }, response => { response.resume(); response.on('end', () => { clearTimeout(postTimer); exit(); }); });
     request.on('error', () => { clearTimeout(postTimer); exit(); });
     request.end(body);
