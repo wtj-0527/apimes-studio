@@ -37,6 +37,7 @@ import {
   getPluginManifest
 } from './hermes-managed-plugin-source'
 import { installHermesHooksRemote } from './hermes-remote-hook-install'
+import { removeOwnLegacyHermesPlugins } from '../mes/mes-legacy-agent-integrations'
 
 function buildStatus(configPath: string, config: HermesConfig): AgentHookInstallStatus {
   const pluginFiles = getPluginFilesState()
@@ -168,6 +169,7 @@ export class HermesHookService {
     if (next.content !== parsed.content) {
       writeConfigFile(configPath, next.content)
     }
+    void removeOwnLegacyHermesPlugins(dirname(configPath))
     reloadStaleGateway(dirname(configPath))
     // A root's chats and bots run its active profile, which loads only its own plugins.
     updateManagedProfiles(

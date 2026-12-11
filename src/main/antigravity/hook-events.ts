@@ -1,4 +1,5 @@
-export const ANTIGRAVITY_HOOK_BUNDLE_NAME = 'orca-status'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
+export const ANTIGRAVITY_HOOK_BUNDLE_NAME = orcaFileName('orca-status')
 
 export const ANTIGRAVITY_EVENTS = [
   {

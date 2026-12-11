@@ -1,5 +1,9 @@
-export const AMP_PLUGIN_FILE = 'orca-agent-status.ts'
-export const AMP_PLUGIN_MARKER = 'Managed by Orca. Do not edit; changes may be overwritten.'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { applyMesBrand } from '../../shared/branding/mes-brand'
+export const AMP_PLUGIN_FILE = orcaFileName('orca-agent-status.ts')
+export const AMP_PLUGIN_MARKER = applyMesBrand(
+  'Managed by Orca. Do not edit; changes may be overwritten.'
+)
 
 export function getAmpPluginSource(): string {
   return [

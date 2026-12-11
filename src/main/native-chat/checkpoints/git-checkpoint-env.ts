@@ -1,7 +1,8 @@
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
+import { orcaRefNamespace } from '../../../shared/branding/mes-machine-names'
 
-export const CHECKPOINT_REFS_PREFIX = 'refs/orca/checkpoints'
+export const CHECKPOINT_REFS_PREFIX = `refs/${orcaRefNamespace()}/checkpoints`
 export const GIT_INDEX_LOCKED_DETAIL =
   'Git is busy in this workspace (.git/index.lock is held). Wait for the other Git operation to finish and try again.'
 
