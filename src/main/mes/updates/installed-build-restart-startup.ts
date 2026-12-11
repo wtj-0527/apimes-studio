@@ -1,36 +1,46 @@
 // Mes fork layer: wires installed-build-restart.ts into the packaged app (Linux deb/rpm, macOS).
-import { statSync } from 'node:fs'
+// A package manager or Finder replacing the app changes the executable's folder, so a folder
+// watch starts the checks; nothing runs while the install is untouched.
+import { watch, type FSWatcher } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { app, Notification } from 'electron'
 import { hasAutomaticInstallBlockingWork } from '../../updater/lifecycle/automatic-install-blocking-work'
 import { isNativeUpdateInstallUnderWay } from '../../updater/updater-service-slot'
-import { getLinuxRootPackageType } from '../../updater/linux-package/linux-update-package-type'
 import { isProcessQuitRequested, quitProcess } from '../../startup/quit/process-quit-request'
 import { announceRuntimeRelaunch, relaunchApp } from '../../startup/quit/app-relaunch'
 import {
   createInstalledBuildRestartCheck,
+  nextCheckDelayMs,
+  type InstalledBuildCheckResult,
   type InstalledBuildIdentity
 } from './installed-build-restart'
 
-const CHECK_INTERVAL_MS = 30_000
+const SETTLE_DELAY_MS = 5_000
 
-function readExecutableIdentity(): InstalledBuildIdentity | null {
+async function readExecutableIdentity(): Promise<InstalledBuildIdentity | null> {
   try {
-    const stats = statSync(process.execPath)
+    const stats = await stat(process.execPath)
     return { ino: stats.ino, size: stats.size, mtimeMs: stats.mtimeMs }
   } catch {
     return null
   }
 }
 
-/** Only installs a package manager or a drag-and-drop replaces in place; AppImage and Windows differ. */
-export function installedBuildRestartApplies(): boolean {
+/** Only a package manager or a drag-and-drop replaces the app in place; AppImage and Windows differ. */
+async function installedBuildRestartApplies(): Promise<boolean> {
   if (!app.isPackaged) {
     return false
   }
   if (process.platform === 'darwin') {
     return true
   }
-  return process.platform === 'linux' && getLinuxRootPackageType() !== null
+  if (process.platform !== 'linux') {
+    return false
+  }
+  // The deb/rpm packages carry this marker (see linux-update-package-type.ts).
+  const marker = await readFile(join(process.resourcesPath, 'package-type'), 'utf8').catch(() => '')
+  return marker.trim() === 'deb' || marker.trim() === 'rpm'
 }
 
 function notifyWaiting(): void {
@@ -52,21 +62,51 @@ async function restart(): Promise<void> {
   quitProcess()
 }
 
-export function startInstalledBuildRestart(): void {
-  if (!installedBuildRestartApplies()) {
+export async function startInstalledBuildRestart(): Promise<void> {
+  if (!(await installedBuildRestartApplies())) {
     return
   }
-  const check = createInstalledBuildRestartCheck({
+  const check = await createInstalledBuildRestartCheck({
     readIdentity: readExecutableIdentity,
     hasBlockingWork: hasAutomaticInstallBlockingWork,
     isRestartHandledElsewhere: () => isNativeUpdateInstallUnderWay() || isProcessQuitRequested(),
     notifyWaiting,
     restart: () => void restart()
   })
-  const timer = setInterval(() => {
-    if (check() === 'restarting') {
-      clearInterval(timer)
+  let watcher: FSWatcher | null = null
+  let pending: NodeJS.Timeout | null = null
+  let attempt = 0
+  let last: InstalledBuildCheckResult = 'idle'
+
+  const schedule = (delayMs: number): void => {
+    if (pending) {
+      clearTimeout(pending)
     }
-  }, CHECK_INTERVAL_MS)
-  timer.unref()
+    pending = setTimeout(() => {
+      pending = null
+      void check().then((result) => {
+        attempt = result === last ? attempt + 1 : 0
+        last = result
+        if (result === 'restarting') {
+          watcher?.close()
+          return
+        }
+        const delay = nextCheckDelayMs(result, attempt)
+        if (delay !== null) {
+          schedule(delay)
+        }
+      })
+    }, delayMs)
+    pending.unref()
+  }
+
+  try {
+    watcher = watch(dirname(process.execPath), { persistent: false }, () => {
+      attempt = 0
+      schedule(SETTLE_DELAY_MS)
+    })
+    watcher.on('error', () => watcher?.close())
+  } catch (error) {
+    console.warn('[mes] Could not watch the installed app folder:', error)
+  }
 }
