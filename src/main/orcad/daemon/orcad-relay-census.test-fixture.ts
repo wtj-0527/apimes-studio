@@ -170,7 +170,7 @@ export async function createRelayCensusDaemon(
             args: [chatKey],
             cwd: dir,
             env: {},
-            ownerExecutable: join(dir, 'orca-provider-exec')
+            ownerExecutable: join(dir, 'apimes-studio-provider-exec')
           },
           chatKey
         })

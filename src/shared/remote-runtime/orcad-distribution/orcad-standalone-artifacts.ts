@@ -3,7 +3,7 @@
 
 /** Native executable binaries across POSIX and Windows (`.exe`) for format/arch verification. */
 export function isOrcadNativeBinaryArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:(?:orcad|rg|spawn-helper|orca-provider-exec|journal-file-lock|orca-terminal-host|orca-sidecar)|(?:orcad|rg|orca|orca-terminal-host|orca-sidecar|journal-file-lock)\.exe)$/.test(
+  return /(?:^|\/)(?:(?:orcad|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)|(?:orcad|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
     filename
   )
 }
@@ -70,8 +70,8 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
   const exe = isWindowsTarget(target) ? '.exe' : ''
   const files = [
     `orcad${exe}`,
-    `bin/orca-terminal-host${exe}`,
-    `bin/orca-sidecar${exe}`,
+    `bin/apimes-studio-terminal-host${exe}`,
+    `bin/apimes-studio-sidecar${exe}`,
     `bin/journal-file-lock${exe}`,
     ripgrepArtifactForTarget(target)
   ]
@@ -84,7 +84,7 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
       'bin/conpty/OpenConsole.exe'
     )
   } else {
-    files.push('bin/orca-provider-exec')
+    files.push('bin/apimes-studio-provider-exec')
   }
   return files
 }

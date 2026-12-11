@@ -25,7 +25,7 @@ describe.skipIf(process.platform !== 'darwin')('the macOS connection owner check
   let helper = ''
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'orca-socket-owner-'))
-    helper = join(dir, 'orca-socket-owner')
+    helper = join(dir, 'apimes-studio-socket-owner')
     const built = await runProcess({
       program: 'swiftc',
       args: [

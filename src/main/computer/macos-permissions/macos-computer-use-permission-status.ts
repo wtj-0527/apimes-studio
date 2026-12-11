@@ -70,7 +70,7 @@ export function resolveComputerUseHelperUnavailableReason(): string | null {
     return 'Orca Computer Use.app was not found'
   }
   if (!resolveMacOSComputerUseExecutablePath()) {
-    return `${helperAppPath}/Contents/MacOS/orca-computer-use-macos was not found`
+    return `${helperAppPath}/Contents/MacOS/apimes-studio-computer-use-macos was not found`
   }
   return null
 }

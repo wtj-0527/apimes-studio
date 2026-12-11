@@ -21,8 +21,8 @@ export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
 /** Version-stable slot files for standalone Bun server tarballs (zero pinned Node). */
 export const APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS: readonly string[] = [
   'orcad',
-  'bin/orca-terminal-host',
-  'bin/orca-sidecar',
+  'bin/apimes-studio-terminal-host',
+  'bin/apimes-studio-sidecar',
   'bin/journal-file-lock',
   'out/cli/index.js',
   'out/package.json',

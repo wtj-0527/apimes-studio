@@ -4,6 +4,7 @@ import { buildRustBinary, parseGlibcFloorArg, rustBinaryFingerprint } from './ru
 
 const TERMINAL_HOST_SPEC = {
   crateName: 'orca-terminal-host',
+  binName: 'apimes-studio-terminal-host',
   wrapperScript: 'config/scripts/native-build/build-orca-terminal-host.mjs',
   fallbackLabel: 'Node daemon'
 }
@@ -27,7 +28,8 @@ export function buildOrcaTerminalHost(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const binName = process.platform === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+  const binName =
+    process.platform === 'win32' ? 'apimes-studio-terminal-host.exe' : 'apimes-studio-terminal-host'
   buildOrcaTerminalHost(
     resolve('native/orca-terminal-host/.build', `${process.platform}-${process.arch}`, binName),
     process.arch,

@@ -160,7 +160,9 @@ export async function loadLocalPtyRuntimeSpawn(options?: {
     return (params) => spawnWithRustHost(rustHost, params)
   }
   if (isBunStandaloneRuntime()) {
-    throw new Error('orca-terminal-host binary is missing or failed to start under standalone Bun')
+    throw new Error(
+      'apimes-studio-terminal-host binary is missing or failed to start under standalone Bun'
+    )
   }
   const nodePty = await import('node-pty').catch((error: unknown) => {
     reportNodePtyLoadFailure(error)

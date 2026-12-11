@@ -186,7 +186,7 @@ describe('Suspect 1 (#52836+#54375): Windows relay close after graceful stdin-en
         args: ['app-server'],
         cwd: dir,
         env: {},
-        ownerExecutable: '/usr/local/bin/orca-provider-exec'
+        ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
       },
       CHAT_KEY,
       undefined,
@@ -312,7 +312,7 @@ describe('Windows relay forced close when taskkill cannot report the tree termin
         args: [],
         cwd: dir,
         env: {},
-        ownerExecutable: '/usr/local/bin/orca-provider-exec'
+        ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
       },
       'win32-forced-close',
       undefined,

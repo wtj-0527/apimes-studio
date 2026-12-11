@@ -568,7 +568,7 @@ impl PtySession {
                     if !queue.overflow_warned {
                         queue.overflow_warned = true;
                         eprintln!(
-                            "orca-terminal-host: PTY {} write queue saturated ({} bytes pending); dropping overflow write without closing input",
+                            "apimes-studio-terminal-host: PTY {} write queue saturated ({} bytes pending); dropping overflow write without closing input",
                             self.pty_id, queue.queued_bytes
                         );
                     }
@@ -621,7 +621,7 @@ impl PtySession {
                         if !queue.overflow_warned {
                             queue.overflow_warned = true;
                             eprintln!(
-                                "orca-terminal-host: PTY {} write queue saturated ({} bytes pending); dropping overflow write without closing input",
+                                "apimes-studio-terminal-host: PTY {} write queue saturated ({} bytes pending); dropping overflow write without closing input",
                                 self.pty_id, queue.queued_bytes
                             );
                         }
@@ -788,7 +788,7 @@ impl PtySession {
                 if !queue.overflow_warned {
                     queue.overflow_warned = true;
                     eprintln!(
-                        "orca-terminal-host: PTY {} Windows write queue saturated ({} bytes pending); dropping overflow write without closing input",
+                        "apimes-studio-terminal-host: PTY {} Windows write queue saturated ({} bytes pending); dropping overflow write without closing input",
                         self.pty_id, queue.queued_bytes
                     );
                 }

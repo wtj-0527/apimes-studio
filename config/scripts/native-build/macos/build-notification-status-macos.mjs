@@ -13,7 +13,7 @@ const defaultOutputPath = path.join(
   'notification-status-macos',
   '.build',
   'release',
-  'orca-notification-status'
+  'apimes-studio-notification-status'
 )
 
 if (process.platform !== 'darwin') {
@@ -83,7 +83,7 @@ function embeddedInfoPlist(identifier) {
   <key>CFBundleIdentifier</key>
   <string>${identifier}</string>
   <key>CFBundleName</key>
-  <string>orca-notification-status</string>
+  <string>apimes-studio-notification-status</string>
 </dict>
 </plist>
 `

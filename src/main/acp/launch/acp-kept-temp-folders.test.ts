@@ -339,7 +339,7 @@ describe('acp-kept-temp-folders', () => {
       replacement.spawn(
         {
           command: '/usr/bin/agy',
-          ownerExecutable: '/usr/bin/orca-provider-exec',
+          ownerExecutable: '/usr/bin/apimes-studio-provider-exec',
           args: ['acp'],
           cwd: reservation!.folder.path,
           env: {},
@@ -597,7 +597,7 @@ describe('acp-kept-temp-folders', () => {
           args: ['acp'],
           cwd: reservation!.folder.path,
           env: {},
-          ownerExecutable: '/usr/local/bin/orca-provider-exec',
+          ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec',
           spawnFence: reservation!.spawnFence
         },
         reservation!.chatKey,
@@ -640,7 +640,7 @@ describe('acp-kept-temp-folders', () => {
           args: ['acp'],
           cwd: runtimeDir,
           env: {},
-          ownerExecutable: '/usr/local/bin/orca-provider-exec',
+          ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec',
           spawnFence: {
             instance: 'natural-exit-start',
             deadlineAtMs: reservation!.spawnFence.deadlineAtMs + 60_000

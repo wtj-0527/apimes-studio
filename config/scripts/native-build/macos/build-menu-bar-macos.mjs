@@ -16,7 +16,9 @@ export function menuBarBuildIdentity(repoRoot) {
 }
 
 export function menuBarAppFiles(appPath) {
-  return ['MacOS/orca-menu-bar', 'Info.plist'].map((file) => path.join(appPath, 'Contents', file))
+  return ['MacOS/apimes-studio-menu-bar', 'Info.plist'].map((file) =>
+    path.join(appPath, 'Contents', file)
+  )
 }
 
 export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
@@ -40,10 +42,10 @@ export function buildMenuBarApp({
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version.split(
     /[+-]/
   )[0]
-  const executable = path.join(appPath, 'Contents/MacOS/orca-menu-bar')
+  const executable = path.join(appPath, 'Contents/MacOS/apimes-studio-menu-bar')
   buildSwiftCliHelper({
     nativeDir: 'menu-bar-macos',
-    executable: 'orca-menu-bar',
+    executable: 'apimes-studio-menu-bar',
     minimumMacOSVersion: '13.4',
     argv: [...(singleArch ? ['--single-arch'] : []), '--output', executable]
   })
@@ -58,7 +60,7 @@ export function buildMenuBarApp({
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>orca-menu-bar</string>
+<key>CFBundleExecutable</key><string>apimes-studio-menu-bar</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
 <key>CFBundleName</key><string>Orca Menu Bar</string>
 <key>CFBundleDisplayName</key><string>Orca Menu Bar</string>

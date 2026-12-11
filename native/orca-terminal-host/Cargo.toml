@@ -5,7 +5,7 @@ edition = "2021"
 publish = false
 
 [[bin]]
-name = "orca-terminal-host"
+name = "apimes-studio-terminal-host"
 path = "src/main.rs"
 
 [dependencies]

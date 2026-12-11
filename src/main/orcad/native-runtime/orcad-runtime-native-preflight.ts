@@ -34,7 +34,7 @@ export async function preflightOrcadNativeRuntime(
   if (options.nativeFeatures === false) {
     return
   }
-  // Exercises the active PTY backend (thin Rust orca-terminal-host or node-pty fallback).
+  // Exercises the active PTY backend (thin Rust apimes-studio-terminal-host or node-pty fallback).
   try {
     await probePtySpawn()
   } finally {

@@ -20,16 +20,16 @@ fn main() -> ExitCode {
         None | Some("watch") => match watcher::run_watch_loop() {
             Ok(()) => ExitCode::SUCCESS,
             Err(err) => {
-                eprintln!("[orca-sidecar] fatal: {err}");
+                eprintln!("[apimes-studio-sidecar] fatal: {err}");
                 ExitCode::FAILURE
             }
         },
         Some("--version") | Some("-V") => {
-            println!("orca-sidecar {}", env!("CARGO_PKG_VERSION"));
+            println!("apimes-studio-sidecar {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Some(other) => {
-            eprintln!("[orca-sidecar] unknown subcommand: {other}");
+            eprintln!("[apimes-studio-sidecar] unknown subcommand: {other}");
             ExitCode::FAILURE
         }
     }

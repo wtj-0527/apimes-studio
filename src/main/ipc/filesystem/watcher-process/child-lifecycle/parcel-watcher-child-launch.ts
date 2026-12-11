@@ -82,7 +82,7 @@ export function launchWatcherChild(
         trackRustNativeDaemonLaunch({ daemon: 'file_watcher', outcome: 'launched', reason: 'ok' })
       } catch (spawnError) {
         console.error(
-          '[parcel-watcher-process] failed to spawn orca-sidecar, falling back to Node:',
+          '[parcel-watcher-process] failed to spawn apimes-studio-sidecar, falling back to Node:',
           spawnError
         )
         disableRustSidecarAfterFailure()
@@ -140,7 +140,7 @@ export function launchWatcherChild(
         return
       }
       try {
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: orca-sidecar emits the exact WatcherToHostMessage NDJSON schema.
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: apimes-studio-sidecar emits the exact WatcherToHostMessage NDJSON schema.
         onMessage(child, JSON.parse(line) as WatcherToHostMessage)
       } catch (parseError) {
         console.error('[parcel-watcher-process] malformed sidecar stdout line:', parseError)
