@@ -20,6 +20,7 @@ import {
   type ApimesStatus,
   type ApimesUsage
 } from '../../../../../../shared/mes/apimes/apimes-agent-routing'
+import logo from '../../../../../../../resources/logo.svg'
 
 type Login = { code: ApimesDeviceCode; startedAt: number }
 
@@ -209,7 +210,12 @@ export function ApimesAccountsSection(): React.JSX.Element {
   return (
     <div id="accounts-apimes" className="scroll-mt-6">
       <SettingsGroup
-        title={t('mes.apimes.title', 'APIMes')}
+        title={
+          <span className="flex items-center gap-2">
+            <img src={logo} alt="" aria-hidden className="size-4 rounded-sm" />
+            {t('mes.apimes.title', 'APIMes')}
+          </span>
+        }
         description={t('mes.apimes.description', 'Your Token Plan key and usage.')}
         action={
           <button

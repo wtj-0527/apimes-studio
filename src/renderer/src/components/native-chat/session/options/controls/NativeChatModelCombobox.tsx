@@ -25,8 +25,12 @@ import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLega
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 import { isMesForkActive } from '../../../../../../../shared/branding/mes-fork-mode'
-import { mesModelSectionStarts } from './mes/mes-model-sections'
-import { MesModelSectionHeading } from './mes/MesModelSectionHeading'
+import {
+  mesModelHasBothSections,
+  mesModelInitialSection,
+  mesModelSection
+} from './mes/mes-model-sections'
+import { MesModelSectionTabs } from './mes/MesModelSectionTabs'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -65,6 +69,10 @@ export function NativeChatModelCombobox({
     placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…')
   const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
+  // Mes: APIMes's models and the agent's own account's, each on its own tab.
+  const tabbed = isMesForkActive() && mesModelHasBothSections(choices)
+  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue))
+  const inTab = (choice: SessionOptionSelectChoice) => !tabbed || mesModelSection(choice) === tab
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
   )
@@ -88,7 +96,7 @@ export function NativeChatModelCombobox({
   const folded = (choice: SessionOptionSelectChoice) => !searching && Boolean(choice.legacy)
   // The current value stays listed even while a pending pick still carries its hidden flag.
   const listed = choices.filter(
-    (choice) => searching || !choice.hidden || choice.value === currentValue
+    (choice) => inTab(choice) && (searching || !choice.hidden || choice.value === currentValue)
   )
   const legacyChoices = listed.filter(folded)
   // A model the CLI already lists is pickable, whatever the list says it needs.
@@ -98,25 +106,6 @@ export function NativeChatModelCombobox({
   const duplicateDetails = nativeChatModelDuplicateNameDetails(listed, (choice) =>
     nativeChatSessionChoiceLabel(choice, say)
   )
-  // Mes: APIMes's models and the agent's own account's, each under a heading.
-  const sectionStarts = isMesForkActive()
-    ? mesModelSectionStarts(
-        listed.filter((choice) => !folded(choice)),
-        (choice) => !searching || modelChoiceFilter(choice.value, query) === 1
-      )
-    : null
-  const sectionHeading = (choice: SessionOptionSelectChoice) => {
-    const section = sectionStarts?.get(choice.value)
-    return section ? (
-      <MesModelSectionHeading
-        key={`mes-section:${section}`}
-        section={section}
-        agent={agent}
-        apimesLabel={t('mes.modelPicker.apimesGroup', 'APIMes')}
-        ownLabel={t('mes.modelPicker.ownAccount', 'Official account')}
-      />
-    ) : null
-  }
   const renderChoice = (choice: SessionOptionSelectChoice) => {
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
@@ -147,6 +136,15 @@ export function NativeChatModelCombobox({
       defaultValue={currentValue}
     >
       <CommandInput ref={search} placeholder={searchLabel} value={query} onValueChange={setQuery} />
+      {tabbed ? (
+        <MesModelSectionTabs
+          active={tab}
+          onChange={setTab}
+          agent={agent}
+          apimesLabel={t('mes.modelPicker.apimesGroup', 'APIMes')}
+          ownLabel={t('mes.modelPicker.ownAccount', 'Official account')}
+        />
+      ) : null}
       {readOnly && readOnlyReason ? (
         <div className="px-3 py-1.5 text-xs text-muted-foreground">{readOnlyReason}</div>
       ) : null}
@@ -179,11 +177,7 @@ export function NativeChatModelCombobox({
                     />
                   ))
                 : []),
-              ...listed
-                .flatMap((choice) =>
-                  folded(choice) ? [] : [sectionHeading(choice), renderChoice(choice)]
-                )
-                .filter((node) => node !== null),
+              ...listed.filter((choice) => !folded(choice)).map(renderChoice),
               ...(legacyExpanded ? legacyChoices.map(renderChoice) : []),
               <AgentPickerLegacyModelsToggle
                 key="legacy-toggle"
