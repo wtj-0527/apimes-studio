@@ -1,6 +1,7 @@
 // Mes fork layer (docs/mes/FORK.md): the model pickers. Signed in to APIMes, every agent APIMes
-// routes (apimes-agent-wiring.ts) lists all of the signed-in key's models (GET /v1/models) and
-// nothing else; each agent sends them over its own protocol and APIMes serves them there. Signed
+// routes (apimes-agent-wiring.ts) lists all of the signed-in key's models (GET /v1/models); each
+// agent sends them over its own protocol and APIMes serves them there. Agents that name a model by
+// its provider list their own account's models after APIMes's, each usable on its own. Signed
 // out, or for an agent APIMes does not route, an agent lists its own models only where its own
 // login lists them; otherwise the picker is empty and offers both sign-ins. Only the catalog
 // answer changes; the agent's listing and its stored catalog stay as upstream keeps them. No
@@ -10,6 +11,8 @@ import { apimesBaseUrl, readApimesKey } from '../../../shared/mes/apimes/apimes-
 import {
   apimesAgentWiring,
   apimesModelProtocol,
+  isApimesPickerId,
+  listsOwnModelsBesideApimes,
   type ApimesProtocol
 } from '../../../shared/mes/apimes/apimes-agent-wiring'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
@@ -215,7 +218,7 @@ function apimesModelOption(
   return {
     id,
     label: model.label,
-    description: 'APIMes',
+    description: APIMES_MODEL_DESCRIPTION,
     isDefault: false,
     efforts,
     ...(defaultEffort ? { defaultEffort } : {}),
@@ -234,27 +237,56 @@ function withModels(
   return { ...result, origin: 'probe', fetchedAt: now(), models }
 }
 
+/** The description APIMes's rows carry; the picker groups the rest under the agent's own account. */
+export const APIMES_MODEL_DESCRIPTION = 'APIMes'
+
+/** The agent's own account's models, apart from APIMes's entries in its config (王总 12-11: APIMes
+ *  and the official account are independent, each usable). Only where its own login lists them. */
+function ownModelRows(
+  agent: string,
+  result: AgentSessionModelCatalogResult,
+  apimesIds: ReadonlySet<string>,
+  loginMissing: boolean
+): AgentSessionModelOption[] {
+  if (result.origin === 'unknown' || result.unavailable || loginMissing) {
+    return []
+  }
+  return (
+    result.models
+      .filter((row) => !apimesIds.has(row.id) && !isApimesPickerId(agent, row.id))
+      // A row of the agent's own that says APIMes would be grouped with APIMes's.
+      .map(({ description, ...row }) =>
+        description && description !== APIMES_MODEL_DESCRIPTION ? { ...row, description } : row
+      )
+  )
+}
+
 /**
- * Signed in to APIMes, an agent APIMes routes lists every model of the plan, and only those: it
- * sends each over its own protocol and APIMes serves it there. The agent's built-in names and its
- * own listing are not APIMes's models, so neither is offered.
+ * Signed in to APIMes, an agent APIMes routes lists every model of the plan: it sends each over
+ * its own protocol and APIMes serves it there. An agent that names a model by its provider
+ * (apimes-agent-wiring.ts) also lists its own account's models after them; the others take APIMes
+ * for the whole launch, so their built-in names and own listing are not offered.
  */
 export function withApimesModelRows(
   agent: string,
   result: AgentSessionModelCatalogResult,
   models: readonly ApimesModel[] | null,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  /** The agent's own login is known to be missing even though its listing named models. */
+  ownSignInGone = false
 ): AgentSessionModelCatalogResult {
   const wiring = apimesAgentWiring(agent)
   if (!wiring) {
     return withOwnSignInOnly(result, now)
   }
   const listing = result.origin === 'unknown' ? [] : result.models
-  return withModels(
-    result,
-    (models ?? []).map((model) => apimesModelOption(agent, model, wiring.pickerModelId, listing)),
-    now
+  const apimesRows = (models ?? []).map((model) =>
+    apimesModelOption(agent, model, wiring.pickerModelId, listing)
   )
+  const ownRows = listsOwnModelsBesideApimes(agent)
+    ? ownModelRows(agent, result, new Set(apimesRows.map((row) => row.id)), ownSignInGone)
+    : []
+  return withModels(result, [...apimesRows, ...ownRows], now)
 }
 
 /**
@@ -290,7 +322,13 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
     params.verifiedOnly && result.origin === 'unknown'
       ? result
       : list.signedIn()
-        ? withApimesModelRows(params.agent, result, await list.current().catch(() => null))
+        ? withApimesModelRows(
+            params.agent,
+            result,
+            await list.current().catch(() => null),
+            Date.now,
+            listsOwnModelsBesideApimes(params.agent) && (await loginMissing(params.agent))
+          )
         : withOwnSignInOnly(result, Date.now, await loginMissing(params.agent))
   return {
     ...service,

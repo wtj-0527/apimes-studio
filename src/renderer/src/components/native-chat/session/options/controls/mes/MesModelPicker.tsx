@@ -1,14 +1,17 @@
 // Mes fork layer (docs/mes/FORK.md): the composer's model picker is one searchable model list for
 // the chat's agent, with no agent tabs. Its reasoning levels are the picked model's own. With no
-// model, it says so and offers the sign-ins that bring models: the agent's own login and APIMes.
-import { useEffect, useState } from 'react'
+// model, it says so and offers what brings models: the agent's own login, and APIMes's sign-in or,
+// signed in already, its Token Plan.
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useMesModelPickerSetup } from '../../../../host-access/mes-model-picker-setup'
 import { useMesLaunchAgentSignIn } from '../../../../host-access/mes-launch-agent-sign-in'
+import { useApimesConnected } from '../../../../host-access/use-apimes-connected'
 import { apimesAgentWiring } from '../../../../../../../../shared/mes/apimes/apimes-agent-wiring'
+import { APIMES_PURCHASE_URL } from '../../../../../../../../shared/mes/apimes/apimes-agent-routing'
 import type {
   SessionOptionDescriptor,
   SessionOptionsCliUpdate,
@@ -35,22 +38,6 @@ export type MesModelPickerProps = {
   onAction: (descriptor: SessionOptionDescriptor) => void
 }
 
-/** Whether Mes holds an APIMes key; null until the first read answers. */
-function useApimesConnected(): boolean | null {
-  const [connected, setConnected] = useState<boolean | null>(null)
-  useEffect(() => {
-    let live = true
-    void window.api.mesApimes.getStatus().then(
-      (status) => live && setConnected(status.connected),
-      () => live && setConnected(false)
-    )
-    return () => {
-      live = false
-    }
-  }, [])
-  return connected
-}
-
 export function MesNoModels({
   agent,
   onRetry
@@ -65,12 +52,14 @@ export function MesNoModels({
   const launchSignIn = useMesLaunchAgentSignIn(agent)
   const agentSignIn = setup ? setup.agentSignIn : launchSignIn
   const connected = useApimesConnected()
-  // APIMes brings models only to the agents it routes.
-  const offerApimes = connected === false && apimesAgentWiring(agent) !== null
+  // APIMes brings models only to the agents it routes. Signed in with none, the plan is missing.
+  const routed = apimesAgentWiring(agent) !== null
+  const offerApimes = connected === false && routed
+  const offerPlan = connected === true && routed
   return (
     <div className="flex flex-col items-center gap-2 px-3 py-1" data-mes-no-models="true">
       <span>{t('mes.modelPicker.empty', 'No models available')}</span>
-      {agentSignIn || offerApimes || onRetry ? (
+      {agentSignIn || offerApimes || offerPlan || onRetry ? (
         <div className="flex flex-wrap items-center justify-center gap-2">
           {agentSignIn ? (
             <Button
@@ -88,6 +77,11 @@ export function MesNoModels({
           {offerApimes ? (
             <Button type="button" size="xs" onClick={openApimesSignInSettings}>
               {t('mes.apimes.chatSignIn', 'Sign in to APIMes')}
+            </Button>
+          ) : null}
+          {offerPlan ? (
+            <Button type="button" size="xs" onClick={() => openAppHttpLink(APIMES_PURCHASE_URL)}>
+              {t('mes.apimes.buyPlan', 'Buy a Token Plan')}
             </Button>
           ) : null}
           {onRetry ? (

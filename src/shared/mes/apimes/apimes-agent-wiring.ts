@@ -76,6 +76,60 @@ export const APIMES_AGENT_WIRING: Readonly<Partial<Record<string, ApimesAgentWir
   }
 }
 
+/** Agents that name a model by its provider (`apimes/<id>`, `["apimes-responses","<id>"]`,
+ *  `custom:apimes:<id>`, `apimes-<id>`), so APIMes's models and the agent's own account's models
+ *  run side by side in one session: the picked id alone says which account serves it. Claude Code,
+ *  Codex, Cline and Goose take APIMes for the whole launch, and Qwen Code's `<id>(<authType>)`
+ *  can't tell APIMes's entries from the user's own; they list APIMes's models only. */
+const OWN_MODELS_BESIDE_APIMES: ReadonlySet<string> = new Set([
+  'pi',
+  'omp',
+  'opencode',
+  'opencode2',
+  'kilo',
+  'mimo-code',
+  'codebuddy',
+  'kimi',
+  'copilot',
+  'dsh',
+  'hermes',
+  'grok'
+])
+
+export function listsOwnModelsBesideApimes(agent: string): boolean {
+  return OWN_MODELS_BESIDE_APIMES.has(agent)
+}
+
+const APIMES_PROVIDER_IDS: ReadonlySet<string> = new Set(Object.values(APIMES_PROTOCOL_PROVIDERS))
+
+/** The provider a picker id names: DSH's `["<provider>","<id>"]`, Hermes's
+ *  `custom:<provider>:<id>`, else `<provider>/<id>`; null when it names none. */
+function pickerIdProvider(id: string): string | null {
+  if (id.startsWith('[')) {
+    try {
+      const tuple: unknown = JSON.parse(id)
+      return Array.isArray(tuple) && typeof tuple[0] === 'string' ? tuple[0] : null
+    } catch {
+      return null
+    }
+  }
+  const custom = /^custom:([^:]+):/.exec(id)
+  if (custom) {
+    return custom[1] ?? null
+  }
+  const slash = id.indexOf('/')
+  return slash > 0 ? id.slice(0, slash) : null
+}
+
+/** Whether a row of the agent's own listing is one of APIMes's entries (its config names them). */
+export function isApimesPickerId(agent: string, id: string): boolean {
+  if (agent === 'grok' && id.startsWith(GROK_APIMES_PREFIX)) {
+    return true
+  }
+  const provider = pickerIdProvider(id)
+  return provider !== null && APIMES_PROVIDER_IDS.has(provider)
+}
+
 export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {
   return Object.hasOwn(APIMES_AGENT_WIRING, agent) ? (APIMES_AGENT_WIRING[agent] ?? null) : null
 }

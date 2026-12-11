@@ -1476,12 +1476,22 @@
   },
   "mes": {
     "apimes": {
+      "buyPlan": "購買 Token Plan",
+      "buyPlanHint": "開啟 apimes.com 的 Token Plan 頁面",
       "unifiedSeat": {
         "failed": "無法儲存，請再試一次。",
         "hint": "開啟：統一金鑰可使用此方案。關閉：統一金鑰會略過此方案，但方案仍會繼續運作。",
         "label": "統一金鑰",
         "signIn": "請重新登入 APIMes 以變更此項目。"
       }
+    },
+    "chat": {
+      "buyPlan": "使用 APIMes 模型需要 Token Plan，購買後即可開始聊天。",
+      "buyPlanOrSignInAgent": "使用 APIMes 模型需要 Token Plan。可以購買，或登入 {{agent}} 使用自己的帳號。"
+    },
+    "modelPicker": {
+      "ownAccount": "官方帳號",
+      "apimesGroup": "APIMes"
     },
     "relayPlan": {
       "dailyLimitBody": "流量將於明天重設。在同一個 Wi‑Fi 下仍可使用區域網路配對。",
