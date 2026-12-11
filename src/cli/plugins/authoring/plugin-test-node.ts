@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { ProcessResult, ProcessSpec } from '@orca/process-host/process-spec'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 /** `module.register` (the `--import` hooks) arrived in Node 20.6; `node:test` is older. */
 const MIN_NODE = [20, 6] as const
@@ -49,7 +50,7 @@ function supports(version: string): boolean {
 export async function selectPluginTestNode(
   deps: Dependencies = defaults()
 ): Promise<PluginTestNode> {
-  const empty = await mkdtemp(join(tmpdir(), 'orca-plugin-node-'))
+  const empty = await mkdtemp(join(tmpdir(), orcaFileName('orca-plugin-node-')))
   const probe = await deps
     .run({
       program: 'node',

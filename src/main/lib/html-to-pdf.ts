@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { writeFile, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 export class ExportTimeoutError extends Error {
   constructor(message = 'Export timed out') {
@@ -30,7 +31,7 @@ new Promise((resolve) => {
 export async function htmlToPdf(html: string, signal?: AbortSignal): Promise<Buffer> {
   signal?.throwIfAborted()
   const tempDir = app.getPath('temp')
-  const tempPath = path.join(tempDir, `orca-export-${randomUUID()}.html`)
+  const tempPath = path.join(tempDir, `${orcaFileName('orca-export-')}${randomUUID()}.html`)
 
   // Exclusive creation prevents writing through pre-seated symlinks; EEXIST paths belong to someone else.
   try {

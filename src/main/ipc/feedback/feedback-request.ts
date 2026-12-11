@@ -6,6 +6,7 @@ import type {
 } from '../../../shared/feedback/feedback-submit-contract'
 import { mesCloud } from '../../../shared/branding/mes-cloud'
 import { mesFeedbackHeaders } from '../../mes/feedback/mes-feedback'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
 // Mes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
@@ -118,7 +119,7 @@ function feedbackRequestBodyInit(body: FeedbackSubmitBody): Pick<RequestInit, 'b
     formData.append(
       'diagnosticBundleFile',
       new Blob([body.diagnosticBundle.content], { type: DIAGNOSTIC_BUNDLE_CONTENT_TYPE }),
-      `orca-diagnostics-${body.diagnosticBundle.bundleSubmissionId}.ndjson`
+      `${orcaFileName('orca-diagnostics-')}${body.diagnosticBundle.bundleSubmissionId}.ndjson`
     )
   }
   appendFeedbackImagesToFormData(formData, body.images ?? [])

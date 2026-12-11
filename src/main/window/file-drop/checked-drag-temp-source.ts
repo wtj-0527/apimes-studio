@@ -11,8 +11,9 @@ import type {
   DragTempCopyItemResult
 } from './dragged-temp-file-copy'
 import { ensureOwnedTempStagingRoot } from '../../filesystem/owned-temp-staging-root'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
-const COPY_DIR_PREFIX = 'orca-drop-'
+const COPY_DIR_PREFIX = orcaFileName('orca-drop-')
 const COPY_HIGH_WATER_MARK = 1024 * 1024
 
 /** A checked drag-temp file: the handle reads the dropped bytes even after the provider removes

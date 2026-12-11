@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { createSkillCloudDeadline } from './skill-cloud-deadline'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 type SignedPostPolicy = {
   url: string
@@ -58,7 +59,7 @@ export async function uploadSkillPackageToSignedPolicy(input: {
   if (!archive.isFile() || archive.size !== input.expectedBytes) {
     throw new Error('skill-cloud-upload-source-changed')
   }
-  const boundary = `orca-skill-${randomBytes(18).toString('hex')}`
+  const boundary = `${orcaFileName('orca-skill-')}${randomBytes(18).toString('hex')}`
   const fields = Object.entries(input.policy.fields).map(([name, value]) =>
     fieldBytes(boundary, name, value)
   )

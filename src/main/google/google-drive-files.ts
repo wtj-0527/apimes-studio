@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { DriveFileSummary } from '../../shared/google/google-files-types'
 import { GoogleToolError, parseGoogleJson, type GoogleApi } from './google-api-client'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 export const DRIVE = 'https://www.googleapis.com/drive/v3'
 export const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
@@ -156,7 +157,7 @@ export function multipart(
   metadata: Record<string, unknown>,
   media: { body: Buffer; contentType: string }
 ): { body: Uint8Array<ArrayBuffer>; contentType: string } {
-  const boundary = `orca-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+  const boundary = `${orcaFileName('orca-')}${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
   const head = [
     `--${boundary}`,
     'Content-Type: application/json; charset=UTF-8',

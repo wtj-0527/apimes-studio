@@ -8,6 +8,7 @@ import type { HookListenerState } from './listener-state'
 import { parseAgentHookJson } from './request-body'
 import { readFirstString } from './interactive-tool'
 import { readString } from './tool-input-preview'
+import { orcaHeaderNames } from '../branding/mes-machine-names'
 
 // Only known process-exit reasons prove session death; /clear, /resume and unknown reasons do not.
 const CLAUDE_EXIT_SESSION_END_REASONS = new Set([
@@ -32,8 +33,14 @@ export function isProcessExitSessionEnd(
 }
 
 function readHookHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
-  const value = headers[name]
-  return Array.isArray(value) ? value[0] : value
+  // This app's header first; hooks written before the rename still send Orca's.
+  for (const candidate of orcaHeaderNames(name)) {
+    const value = headers[candidate]
+    if (value !== undefined) {
+      return Array.isArray(value) ? value[0] : value
+    }
+  }
+  return undefined
 }
 
 function decodeBase64HookHeader(value: string): string | undefined {

@@ -1,6 +1,7 @@
 // The execution host owns chat attachments; paired clients upload bytes, local pastes write in place, and agents receive only host paths.
 
 import type { ImportSkipReason } from '../file-import/filesystem-import-result'
+import { orcaFileName } from '../branding/mes-machine-names'
 
 /** Host userData store name; clients recognize stored paths without a round trip. */
 export const AGENT_SESSION_ATTACHMENTS_DIR_NAME = 'agent-session-attachments'
@@ -183,10 +184,12 @@ export function agentSessionPastedImageName(
   unique: string,
   extension: AgentSessionPastedImageExtension | null = 'png'
 ): string {
-  return extension ? `orca-paste-${now}-${unique}.${extension}` : `orca-paste-${now}-${unique}`
+  return extension
+    ? `${orcaFileName('orca-paste-')}${now}-${unique}.${extension}`
+    : `${orcaFileName('orca-paste-')}${now}-${unique}`
 }
 
 /** `orca-paste-…txt`, the name a long text paste saved as a file gets, so it reads as "Pasted text". */
 export function agentSessionPastedTextName(now: number, unique: string): string {
-  return `orca-paste-${now}-${unique}.txt`
+  return `${orcaFileName('orca-paste-')}${now}-${unique}.txt`
 }

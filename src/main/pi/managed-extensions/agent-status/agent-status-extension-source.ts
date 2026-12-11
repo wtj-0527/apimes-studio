@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 import { getPiAgentStatusPostQueueSourceLines } from './agent-status-post-queue-source'
 import { getPiAgentStatusToolInputCacheSourceLines } from './agent-status-tool-handlers-source'
 // Pi has no settings hook surface; install a self-contained extension that posts through the pane's Orca endpoint.
@@ -268,7 +268,7 @@ export function getPiAgentStatusExtensionSource(kind: PiAgentKind = 'pi'): strin
     "        method: 'POST',",
     '        headers: {',
     "          'Content-Type': 'application/json',",
-    "          'X-Orca-Agent-Hook-Token': coords.token,",
+    `          '${orcaHeaderName('X-Orca-Agent-Hook-Token')}': coords.token,`,
     '        },',
     '        body,',
     '        ...(controller ? { signal: controller.signal } : {}),',
@@ -276,7 +276,7 @@ export function getPiAgentStatusExtensionSource(kind: PiAgentKind = 'pi'): strin
     '      timeoutPromise,',
     '    ])',
     "    if (!response.ok) throw new Error('Orca hook HTTP ' + response.status)",
-    "    const wantedHeader = response.headers?.get?.('x-orca-tool-hooks')",
+    `    const wantedHeader = response.headers?.get?.('${orcaHeaderName('x-orca-tool-hooks')}')`,
     "    if (wantedHeader === '1') postQueue.pluginToolHooksWanted = true",
     "    else if (wantedHeader === '0') disablePluginToolHooks()",
     '  } catch (error) {',

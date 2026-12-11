@@ -67,6 +67,7 @@ import {
   registerPairedRuntimeBrowserClientHostPageQuery,
   type ClientHostRouteIdentity
 } from './paired-runtime-browser-client-host-state'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 export {
   configurePairedRuntimeBrowserClientHostsForOrcaProfile,
@@ -287,7 +288,7 @@ function createNetworkRoutes(
 
 function browserClientFileStagingRoot(environmentId: string): string {
   const scope = createHash('sha256').update(environmentId).digest('hex').slice(0, 16)
-  return path.join(app.getPath('temp'), 'orca-browser-file-channel', scope)
+  return path.join(app.getPath('temp'), orcaFileName('orca-browser-file-channel'), scope)
 }
 
 function reportBrowserClientHostError(error: Error): void {

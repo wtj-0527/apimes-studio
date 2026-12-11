@@ -39,6 +39,7 @@ import { stageCheckpointFilesLfsSafe } from './git-checkpoint-lfs-stage'
 import { publishPrivateGitObjects } from './git-checkpoint-objects'
 import { captureHeadCheckpoint, resolveCleanHead, seedFromUserIndex } from './git-checkpoint-seed'
 import { captureWslCheckpoint } from './git-checkpoint-wsl-capture'
+import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 const WORKSPACE_FILES_MAX_BUFFER = 16 * 1024 * 1024
 const CHECKPOINT_RECOVERY_MAX_CANDIDATES = 128
@@ -88,7 +89,7 @@ async function captureOnce(
   const { gitCommonDir, indexPath, topLevel, prefix, headExists, head } =
     await resolveCaptureRepository(target)
   const token = randomUUID()
-  const tempIndexPath = path.join(gitCommonDir, `orca-checkpoint-index-${token}`)
+  const tempIndexPath = path.join(gitCommonDir, `${orcaFileName('orca-checkpoint-index-')}${token}`)
   const keptIndexPath = `${tempIndexPath}.keep`
   const sharedObjects = path.join(gitCommonDir, 'objects')
   const privateObjects = await mkdtemp(path.join(sharedObjects, 'tmp_objdir-orca-checkpoint-'))

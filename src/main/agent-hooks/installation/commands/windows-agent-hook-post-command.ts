@@ -1,3 +1,4 @@
+import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
 
 /** Extra form lines precede payload@- and must end with ` ^`. */
@@ -32,7 +33,9 @@ export function buildWindowsAgentHookPostCommand(
     'if defined APIMES_STUDIO_HOOK_CURL_CFG (',
     invoke(`-K "${env('APIMES_STUDIO_HOOK_CURL_CFG')}"`),
     ') else (',
-    invoke(`-H "X-Orca-Agent-Hook-Token: ${env('APIMES_STUDIO_AGENT_HOOK_TOKEN')}"`),
+    invoke(
+      `-H "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: ${env('APIMES_STUDIO_AGENT_HOOK_TOKEN')}"`
+    ),
     ')'
   ].join('\r\n')
 }
@@ -61,7 +64,7 @@ export function buildWindowsAgentHookCurlPostCommand(source: AgentHookSource): s
     'if defined APIMES_STUDIO_HOOK_CURL_CFG (',
     invoke('-K "%APIMES_STUDIO_HOOK_CURL_CFG%"'),
     ') else (',
-    invoke('-H "X-Orca-Agent-Hook-Token: %APIMES_STUDIO_AGENT_HOOK_TOKEN%"'),
+    invoke(`-H "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %APIMES_STUDIO_AGENT_HOOK_TOKEN%"`),
     ')'
   ].join('\r\n')
 }

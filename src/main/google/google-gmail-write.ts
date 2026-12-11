@@ -22,6 +22,7 @@ import { parseGmailRef } from './google-gmail-ref'
 import { randomBytes } from 'node:crypto'
 import { splitAddresses } from '../../shared/google/email-address-list'
 import { buildMimeMessage } from './gmail-mime-message'
+import { orcaFileName } from '../../shared/branding/mes-machine-names'
 
 export type { GmailDraftArgs }
 
@@ -47,7 +48,7 @@ export function parseDraftRef(ref: string): string {
 }
 
 function multipartUpload(metadata: unknown, raw: string): { body: string; contentType: string } {
-  const boundary = `orca-${randomBytes(12).toString('hex')}`
+  const boundary = `${orcaFileName('orca-')}${randomBytes(12).toString('hex')}`
   return {
     contentType: `multipart/related; boundary=${boundary}`,
     body: [
