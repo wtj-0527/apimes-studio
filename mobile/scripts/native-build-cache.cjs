@@ -25,7 +25,7 @@ function resolveCacheDir(env = process.env, platform = process.platform, homedir
   } else {
     base = env.XDG_CACHE_HOME || path.join(homedir, '.cache')
   }
-  return path.join(base, 'orca-mobile', 'native-builds')
+  return path.join(base, 'apimes-mobile', 'native-builds')
 }
 
 function buildVariant(platform, runOptions = {}) {

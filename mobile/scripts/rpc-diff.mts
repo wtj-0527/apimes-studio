@@ -66,7 +66,8 @@ async function readBase(base: string): Promise<Map<string, DecodedGolden>> {
     const body = batch.subarray(newline + 1, newline + 1 + size).toString()
     offset = newline + 1 + size + 1
     const id = goldenId(path)!
-    goldens.set(id, decodeGoldenFile(JSON.parse(body), id))
+    // Mes: the base is history; only the working tree's hashes are checked (see resolveRecording).
+    goldens.set(id, decodeGoldenFile(JSON.parse(body), id, false))
   }
   return goldens
 }

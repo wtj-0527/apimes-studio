@@ -58,8 +58,8 @@ pnpm start --dev-client
 simulator or the running emulator in a few seconds. On a **MISS** it regenerates `ios/` or `android/`,
 runs `expo run:<platform>`, and caches the result. `--rebuild` forces a fresh build.
 
-Builds are cached per fingerprint in the user cache directory (`~/Library/Caches/orca-mobile/native-builds`
-on macOS, `$XDG_CACHE_HOME/orca-mobile/native-builds` on Linux, `%LOCALAPPDATA%\orca-mobile\native-builds`
+Builds are cached per fingerprint in the user cache directory (`~/Library/Caches/apimes-mobile/native-builds`
+on macOS, `$XDG_CACHE_HOME/apimes-mobile/native-builds` on Linux, `%LOCALAPPDATA%\apimes-mobile\native-builds`
 on Windows, or `APIMES_STUDIO_MOBILE_NATIVE_BUILD_CACHE_DIR`), so every worktree reuses them. The newest three
 per platform are kept. `app.config.js` also registers the cache as Expo's `buildCacheProvider`, so a
 plain `pnpm ios` / `pnpm android` installs a cached build instead of compiling. Only `ensure` writes to

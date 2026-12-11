@@ -2,7 +2,7 @@ import Constants from 'expo-constants'
 import * as Linking from 'expo-linking'
 import { useSyncExternalStore } from 'react'
 import { AppState, Platform } from 'react-native'
-import { OrcaPlayStorePresence } from '../../modules/orca-play-store-presence/src'
+import { ApimesPlayStorePresence } from '../../modules/apimes-play-store-presence/src'
 import {
   loadAppUpdatePreferences,
   saveAppUpdateCheck,
@@ -23,7 +23,7 @@ export const isRetiredGithubAndroidApp =
 
 /** Play delivers this install's updates and forbids other update channels. */
 export const isGooglePlayInstall =
-  Platform.OS === 'android' && (OrcaPlayStorePresence?.isInstalledByPlayStore() ?? false)
+  Platform.OS === 'android' && (ApimesPlayStorePresence?.isInstalledByPlayStore() ?? false)
 
 /** The channel that installed this binary. */
 function resolveAppUpdateSource(): AppUpdateSource | null {

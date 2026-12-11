@@ -3,7 +3,7 @@ import { Platform } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { File as FsFile, type Directory, type FileHandle } from 'expo-file-system'
 import { useFocusEffect, useNavigation } from 'expo-router'
-import { saveImageToPhotos, shareFile } from '../../../modules/orca-mobile-web-shell/src/index'
+import { saveImageToPhotos, shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
 import {
   CLIPBOARD_IMAGE_MAX_SOURCE_BYTES,
   CLIPBOARD_IMAGE_TOO_LARGE_ERROR
