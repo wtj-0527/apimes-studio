@@ -5,10 +5,7 @@ import { HOOK_REQUEST_SLOWLORIS_MS } from '../../../shared/agent-hook-listener/l
 import { mergeAgentHookRequestHeaders } from '../../../shared/agent-hook-listener/hook-envelope'
 import { readRequestBody } from '../../../shared/agent-hook-listener/request-body'
 import { resolveHookSource } from '../../../shared/agent-hook-listener/source-routing'
-import {
-  agentHookTokenHeader,
-  isMatchingAgentHookToken
-} from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
+import { hookRequestTokenMatches } from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
 import type { createHookTransportInterferenceTracker } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import { isHookRequestTruncatedError } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import type { HookListenerState } from '../../../shared/agent-hook-listener/listener-state'
@@ -57,7 +54,7 @@ export async function handleRelayHookRequest(
     res.end()
     return
   }
-  if (!isMatchingAgentHookToken(agentHookTokenHeader(req.headers), options.token)) {
+  if (!hookRequestTokenMatches(req.headers, options.token)) {
     res.writeHead(403)
     res.end()
     return

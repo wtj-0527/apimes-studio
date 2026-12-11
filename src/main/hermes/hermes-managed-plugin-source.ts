@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../shared/branding/mes-machine-names'
 import { applyMesBrand } from '../../shared/branding/mes-brand'
 import {
   APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
@@ -10,7 +10,6 @@ import {
   SHARED_TOOL_PROCESS_SESSION_FILES,
   SHARED_TOOL_PROCESS_SESSION_ID_PATTERN
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
-import { orcaHeaderName } from '../../shared/branding/mes-machine-names'
 
 export const HERMES_PLUGIN_NAME = orcaFileName('orca-status')
 export const HERMES_PLUGIN_MARKER = applyMesBrand(

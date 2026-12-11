@@ -24,3 +24,11 @@ export function agentHookTokenHeader(headers: IncomingHttpHeaders): string | str
   }
   return undefined
 }
+
+/** The request carries this listener's hook token, under either header name. */
+export function hookRequestTokenMatches(
+  headers: IncomingHttpHeaders,
+  expectedToken: string
+): boolean {
+  return isMatchingAgentHookToken(agentHookTokenHeader(headers), expectedToken)
+}

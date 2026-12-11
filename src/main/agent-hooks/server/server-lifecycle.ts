@@ -17,10 +17,7 @@ import { readWindowsHookAgentProcess } from './windows-hook-agent-process'
 import { readRequestBody } from '../../../shared/agent-hook-listener/request-body'
 import { hookPathname, resolveHookSource } from '../../../shared/agent-hook-listener/source-routing'
 import { HOOK_REQUEST_SLOWLORIS_MS } from '../../../shared/agent-hook-listener/listener-limits'
-import {
-  agentHookTokenHeader,
-  isMatchingAgentHookToken
-} from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
+import { hookRequestTokenMatches } from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
 import { isHookRequestTruncatedError } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import { clearAllListenerCaches } from '../../../shared/agent-hook-listener/listener-state'
 import { trackEmptyPaneKeyHook } from './server-transport-rules'
@@ -75,7 +72,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
         res.end()
         return
       }
-      if (!isMatchingAgentHookToken(agentHookTokenHeader(req.headers), this.token)) {
+      if (!hookRequestTokenMatches(req.headers, this.token)) {
         res.writeHead(403)
         res.end()
         return

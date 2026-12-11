@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 import { getPiAgentStatusPostQueueSourceLines } from './agent-status-post-queue-source'
 import { getPiAgentStatusToolInputCacheSourceLines } from './agent-status-tool-handlers-source'
 // Pi has no settings hook surface; install a self-contained extension that posts through the pane's Orca endpoint.
@@ -7,7 +7,6 @@ import { getPiAgentStatusHandlerSourceLines } from './agent-status-handler-sourc
 import { getPiAgentStatusRuntimeDetectionSourceLines } from './agent-status-runtime-detection-source'
 import { getPiAgentStatusWslCurlSourceLines } from './agent-status-wsl-curl-source'
 import { getPiSubagentSnapshotSourceLines } from './agent-status-subagent-roster-source'
-import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
 
 export const APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE = orcaFileName('orca-agent-status.ts')
 
