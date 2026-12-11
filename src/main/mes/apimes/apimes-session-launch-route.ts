@@ -1,12 +1,14 @@
-// Mes fork layer (docs/mes/FORK.md): a Claude Code or Codex chat on one of the official account's
-// models (`own/<id>`, apimes-model-route.ts) launches without the APIMes routing signing in wrote
-// into the agent's launch settings, so it runs on the agent's own login, the account upstream
-// binds (CLAUDE_CONFIG_DIR / CODEX_HOME). Bare ids keep the routing, as before.
+// Mes fork layer (docs/mes/FORK.md): a Claude Code, Codex, Cline or Goose chat on one of the
+// official account's models (`own/<id>`, apimes-model-route.ts) launches without the APIMes routing
+// signing in wrote into the agent's launch settings, so it runs on the agent's own login, the
+// account upstream binds (CLAUDE_CONFIG_DIR / CODEX_HOME, Cline's and Goose's own config). Bare
+// ids keep the routing, as before.
 import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
 import { CODEX_PROVIDER_ID } from '../../../shared/mes/apimes/apimes-agent-routing'
 import {
   APIMES_ROUTING_ENV_KEYS,
   apimesModelRoute,
+  routesModelPerChat,
   withoutApimesRoutingEnv,
   withProviderModel
 } from '../../../shared/mes/apimes/apimes-model-route'
@@ -62,8 +64,8 @@ function isOwnRoute(basis: StructuredAgentLaunchBasis): boolean {
   return isMesForkActive() && apimesModelRoute(basis.record.options?.model) === 'own'
 }
 
-/** Claude Code's launch part, on the official account for an `own/` model. */
-export function withApimesClaudeLaunchRoute<L>(
+/** Claude Code's, Cline's or Goose's launch part, on the official account for an `own/` model. */
+export function withApimesOwnLaunchRoute<L>(
   part: StructuredAgentLaunchPartResolver<L>
 ): StructuredAgentLaunchPartResolver<L> {
   return async (basis, identity) =>
@@ -87,4 +89,13 @@ export function withApimesCodexLaunchRoute(
       launch: { ...routed.launch, args: withoutApimesCodexArgTokens(routed.launch.args) }
     }
   }
+}
+
+/** An ACP agent's launch part: Cline's and Goose's take the official account for an `own/` model
+ *  (their APIMes provider comes from the launch environment); other agents' stay as they are. */
+export function withApimesAcpLaunchRoute<L>(
+  agent: string,
+  part: StructuredAgentLaunchPartResolver<L>
+): StructuredAgentLaunchPartResolver<L> {
+  return routesModelPerChat(agent) ? withApimesOwnLaunchRoute(part) : part
 }

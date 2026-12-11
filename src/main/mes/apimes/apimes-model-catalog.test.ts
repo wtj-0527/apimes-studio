@@ -171,18 +171,28 @@ describe('withApimesModelRows', () => {
     ])
   })
 
-  it('gives every routed agent every APIMes model and nothing of its own', () => {
-    for (const agent of ['cline', 'goose']) {
-      expect(ids(withApimesModelRows(agent, listing('sonnet', 'gpt-5'), models))).toEqual([
-        'claude-opus-5-5',
-        'gpt-6-sol',
-        'deepseek-v5'
-      ])
-    }
+  it('gives every routed agent every APIMes model', () => {
     expect(ids(withApimesModelRows('pi', listing('apimes/x'), models))).toEqual([
       'apimes/claude-opus-5-5',
       'apimes/gpt-6-sol',
       'apimes/deepseek-v5'
+    ])
+  })
+
+  it("lists Qwen Code's own auth types beside APIMes's entries", () => {
+    expect(
+      ids(
+        withApimesModelRows(
+          'qwen-code',
+          listing('claude-opus-5-5(anthropic)', 'coder-model(qwen-subscription)'),
+          models
+        )
+      )
+    ).toEqual([
+      'claude-opus-5-5(anthropic)',
+      'gpt-6-sol(openai)',
+      'deepseek-v5(openai)',
+      'coder-model(qwen-subscription)'
     ])
   })
 
@@ -221,8 +231,8 @@ describe('withApimesModelRows', () => {
     ])
   })
 
-  it("lists Claude Code's and Codex's own models as own/<id> after APIMes's", () => {
-    for (const agent of ['claude', 'codex']) {
+  it("lists the own models of agents routed per launch as own/<id> after APIMes's", () => {
+    for (const agent of ['claude', 'codex', 'cline', 'goose']) {
       expect(ids(withApimesModelRows(agent, listing('opus', 'gpt-5'), models))).toEqual([
         'claude-opus-5-5',
         'gpt-6-sol',
@@ -231,11 +241,17 @@ describe('withApimesModelRows', () => {
         'own/gpt-5'
       ])
     }
-    expect(ids(withApimesModelRows('cline', listing('x'), models))).toEqual([
-      'claude-opus-5-5',
-      'gpt-6-sol',
-      'deepseek-v5'
-    ])
+  })
+
+  it("keeps an official sign-out of an agent routed per launch out of the chat's status", () => {
+    const signedOut = {
+      ...listing('opus'),
+      unavailable: { reason: 'notSignedIn' as const }
+    }
+    const claude = withApimesModelRows('claude', signedOut, models)
+    expect(ids(claude)).toEqual(['claude-opus-5-5', 'gpt-6-sol', 'deepseek-v5'])
+    expect(claude.unavailable).toBeUndefined()
+    expect(withApimesModelRows('pi', signedOut, models).unavailable).toEqual(signedOut.unavailable)
   })
 
   it("hides the agent's own models while its own login is missing or it has not listed", () => {

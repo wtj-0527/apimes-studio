@@ -1,5 +1,6 @@
 // Mes fork layer (docs/mes/FORK.md): which account serves a chat's model. Signed in to APIMes,
-// Claude Code and Codex take APIMes for the whole launch (apimes-routing-settings.ts), and their
+// Claude Code, Codex, Cline and Goose take APIMes for the whole launch (apimes-routing-settings.ts,
+// apimes-cline-config.ts, apimes-goose-config.ts), and their
 // own official models share ids with APIMes's (claude-opus-5-5 is both). So the picker names the
 // official account's models `own/<id>` (apimes-model-catalog.ts); a chat on one of them launches
 // without the APIMes routing and on the agent's own login, and the id loses its prefix before the
@@ -18,8 +19,16 @@ export const OWN_MODEL_PREFIX = 'own/'
 
 export type ApimesModelRoute = 'apimes' | 'own'
 
-/** Agents that take APIMes for a whole launch and so pick the account per chat by model id. */
-const ROUTED_PER_CHAT: ReadonlySet<string> = new Set(['claude', 'claude-agent-teams', 'codex'])
+/** Agents that take APIMes for a whole launch and so pick the account per chat by model id:
+ *  Claude Code and Codex, and Cline and Goose, whose ACP takes APIMes's provider from their launch
+ *  environment (apimes-cline-config.ts, apimes-goose-config.ts). */
+const ROUTED_PER_CHAT: ReadonlySet<string> = new Set([
+  'claude',
+  'claude-agent-teams',
+  'codex',
+  'cline',
+  'goose'
+])
 
 export function routesModelPerChat(agent: string): boolean {
   return ROUTED_PER_CHAT.has(agent)
@@ -53,19 +62,37 @@ export function apimesRouteAccountKey(model: string | null | undefined): string 
   return `apimes-route:${apimesModelRoute(model)}`
 }
 
-/** The variables APIMes routing sets; an official-account launch also strips any it inherits. */
+/** The variables APIMes routing sets for every agent; an official-account launch also strips any
+ *  it inherits. */
 export const APIMES_ROUTING_ENV_KEYS: readonly string[] = [
   CLAUDE_BASE_URL_ENV,
   CLAUDE_TOKEN_ENV,
   APIMES_KEY_ENV
 ]
 
+/** Cline's APIMes provider (apimes-cline-config.ts): its settings file sits beside Cline's own. */
+const CLINE_APIMES_ENV_KEYS = ['CLINE_PROVIDER', 'CLINE_API_KEY', 'CLINE_PROVIDER_SETTINGS_PATH']
+const CLINE_APIMES_SETTINGS_FILE = 'apimes-providers.json'
+/** Goose's APIMes provider (apimes-goose-config.ts) and the model it starts on. */
+const GOOSE_APIMES_ENV_KEYS = ['GOOSE_PROVIDER', 'GOOSE_MODEL']
+const GOOSE_APIMES_PROVIDER = 'custom_apimes'
+
+/** The variables of `env` that route the agent to APIMes. Cline's and Goose's count only while
+ *  they name APIMes's provider, so a provider the user set there stays. */
+export function apimesRoutingEnvKeys(env: Readonly<Record<string, string>>): string[] {
+  const settings = env.CLINE_PROVIDER_SETTINGS_PATH?.replaceAll('\\', '/') ?? ''
+  return [
+    ...APIMES_ROUTING_ENV_KEYS,
+    ...(settings.endsWith(`/${CLINE_APIMES_SETTINGS_FILE}`) ? CLINE_APIMES_ENV_KEYS : []),
+    ...(env.GOOSE_PROVIDER === GOOSE_APIMES_PROVIDER ? GOOSE_APIMES_ENV_KEYS : [])
+  ]
+}
+
 export function withoutApimesRoutingEnv(
   env: Readonly<Record<string, string>>
 ): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(env).filter(([key]) => !APIMES_ROUTING_ENV_KEYS.includes(key))
-  )
+  const routing = new Set(apimesRoutingEnvKeys(env))
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !routing.has(key)))
 }
 
 /** A terminal launch of an `own/` model: the CLI gets the bare id, and neither the APIMes env nor

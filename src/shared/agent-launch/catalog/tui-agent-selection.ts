@@ -1,7 +1,6 @@
 import type { TuiAgent } from './tui-agent'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import { isTuiAgent } from './tui-agent-config'
-import { apimesHiddenAgents } from '../../mes/apimes/apimes-visible-agents'
 
 export function installedAgentRefusal(
   agent: TuiAgent,
@@ -84,7 +83,7 @@ export function pickTuiAgent(
   if (preferred === 'blank') {
     return null
   }
-  const disabledSet = unavailableTuiAgents(disabled)
+  const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
   const detectedSet = detected instanceof Set ? detected : new Set(detected)
   // Another build's host can name an agent this one doesn't know as its default.
   if (
@@ -126,14 +125,8 @@ export function haveSameDisabledTuiAgents(left: unknown, right: unknown): boolea
   return leftSet.size === rightSet.size && [...leftSet].every((agent) => rightSet.has(agent))
 }
 
-/** The user's disabled agents plus those APIMes Studio hides (apimes-visible-agents.ts, Mes fork
- *  layer); never saved, so only the user's own choices land in disabledTuiAgents. */
-export function unavailableTuiAgents(disabled?: Iterable<unknown> | null): Set<TuiAgent> {
-  return new Set([...normalizeDisabledTuiAgents(disabled), ...apimesHiddenAgents()])
-}
-
 export function isTuiAgentEnabled(agent: TuiAgent, disabled?: Iterable<unknown> | null): boolean {
-  return !unavailableTuiAgents(disabled).has(agent)
+  return !normalizeDisabledTuiAgents(disabled).includes(agent)
 }
 
 export function buildAgentAvailabilitySettingsUpdate(
@@ -158,6 +151,6 @@ export function filterEnabledTuiAgents<T extends TuiAgent>(
   agents: Iterable<T>,
   disabled?: Iterable<unknown> | null
 ): T[] {
-  const disabledSet = unavailableTuiAgents(disabled)
+  const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
   return [...agents].filter((agent) => !disabledSet.has(agent))
 }

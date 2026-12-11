@@ -28,7 +28,9 @@ describe('apimes model route', () => {
   })
 
   it('routes per chat only the agents that take APIMes for a whole launch', () => {
-    expect(['claude', 'claude-agent-teams', 'codex'].every(routesModelPerChat)).toBe(true)
+    expect(
+      ['claude', 'claude-agent-teams', 'codex', 'cline', 'goose'].every(routesModelPerChat)
+    ).toBe(true)
     expect(routesModelPerChat('opencode')).toBe(false)
   })
 
@@ -65,5 +67,21 @@ describe('apimes model route', () => {
     expect(withApimesTerminalRoute('opencode', 'own/x', plan)).toBe(plan)
     setMesUpstreamTestMode(true)
     expect(withApimesTerminalRoute('codex', 'own/gpt-6', plan)).toBe(plan)
+  })
+
+  it("drops Cline's and Goose's APIMes provider, never one the user set", () => {
+    const cline = {
+      CLINE_PROVIDER: 'openai-compatible',
+      CLINE_API_KEY: 'k',
+      CLINE_PROVIDER_SETTINGS_PATH: 'C:\\Users\\u\\.cline\\data\\settings\\apimes-providers.json',
+      A: '1'
+    }
+    expect(withoutApimesRoutingEnv(cline)).toEqual({ A: '1' })
+    const ownCline = { ...cline, CLINE_PROVIDER_SETTINGS_PATH: '/home/u/my-providers.json' }
+    expect(withoutApimesRoutingEnv(ownCline)).toEqual(ownCline)
+    const goose = { GOOSE_PROVIDER: 'custom_apimes', GOOSE_MODEL: 'gpt-6-sol', MES_APIMES_KEY: 'k' }
+    expect(withoutApimesRoutingEnv(goose)).toEqual({})
+    const ownGoose = { GOOSE_PROVIDER: 'anthropic', GOOSE_MODEL: 'claude-opus-5-5' }
+    expect(withoutApimesRoutingEnv(ownGoose)).toEqual(ownGoose)
   })
 })
