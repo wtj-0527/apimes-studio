@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { orcaFileName } from '../../branding/mes-machine-names'
 
 const EpochMsSchema = lazyZodSchema(() =>
   z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
@@ -10,12 +11,23 @@ export const RELAY_PHONE_AUTH_HEADER = 'authorization'
 export const encodeRelayPhoneAuthHeader = (credential: string): string => `Bearer ${credential}`
 // APIMes Studio: the phone's app token (official app on a genuine device), when it has one.
 export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
-export const RELAY_PHONE_E2EE_HELLO_HEADER = 'x-orca-e2ee-hello'
-export const RELAY_HOST_DATA_TICKET_HEADER = 'x-orca-host-data-ticket'
-export const RELAY_HOST_DATA_GENERATION_HEADER = 'x-orca-host-data-generation'
-export const RELAY_HOST_DATA_E2EE_READY_HEADER = 'x-orca-e2ee-ready'
-export const RELAY_HOST_DATA_ATTACHED_HEADER = 'x-orca-data-attached'
-export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = 'x-orca-e2ee-ready-forwarded'
+// APIMes Studio's relay reads these and Orca's names (relay-contract readRelayHeader).
+export const RELAY_PHONE_E2EE_HELLO_HEADER = orcaFileName('x-orca-e2ee-hello')
+export const RELAY_HOST_DATA_TICKET_HEADER = orcaFileName('x-orca-host-data-ticket')
+export const RELAY_HOST_DATA_GENERATION_HEADER = orcaFileName('x-orca-host-data-generation')
+export const RELAY_HOST_DATA_E2EE_READY_HEADER = orcaFileName('x-orca-e2ee-ready')
+export const RELAY_HOST_DATA_ATTACHED_HEADER = orcaFileName('x-orca-data-attached')
+export const RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER = orcaFileName(
+  'x-orca-e2ee-ready-forwarded'
+)
+
+/** A header the relay sent: this app's name, or Orca's from a relay deployed before the rename. */
+export function relayResponseHeader(
+  headers: Readonly<Record<string, string | string[] | undefined>>,
+  name: string
+): string | string[] | undefined {
+  return headers[name] ?? headers[name.replace(/^x-apimes-studio-/, 'x-orca-')]
+}
 
 export const RelayPhoneHelloSchema = lazyZodSchema(() =>
   z.union([

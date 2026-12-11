@@ -6,7 +6,8 @@ import {
   RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER,
   RELAY_HOST_DATA_E2EE_READY_HEADER,
   RELAY_HOST_DATA_GENERATION_HEADER,
-  RELAY_HOST_DATA_TICKET_HEADER
+  RELAY_HOST_DATA_TICKET_HEADER,
+  relayResponseHeader
 } from '../../../../shared/remote-runtime/relay/mobile-relay-phone-protocol'
 import type { PreparedEarlyRelayE2EE } from '../mobile/mobile-socket-wiring'
 
@@ -77,11 +78,11 @@ export function attachRelayDataSocketLifecycle(args: {
       if (args.isStopped() || finalized) {
         return
       }
-      if (response.headers[RELAY_HOST_DATA_ATTACHED_HEADER] === '1') {
+      if (relayResponseHeader(response.headers, RELAY_HOST_DATA_ATTACHED_HEADER) === '1') {
         attachedByUpgrade = true
         if (
           preparedEarlyE2EE &&
-          response.headers[RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER] === '1'
+          relayResponseHeader(response.headers, RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER) === '1'
         ) {
           earlyE2eeAttached = true
           preparedEarlyE2EE.attach(socket)

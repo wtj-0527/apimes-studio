@@ -16,6 +16,7 @@ import {
   RelayRegionCorrectionResponseSchema,
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
@@ -55,8 +56,8 @@ const AssignmentResponseSchema = lazyZodSchema(() =>
 // RELAY_HOST_CAPABILITY_FRONT_DOOR_AUTH. A header, not a body key, so an older director ignores it;
 // a director sends alternateCellUrls / authOrigin only when it sees the matching capability.
 export const RELAY_ASSIGN_CAPABILITY_HEADERS = {
-  'x-orca-host-capabilities': 'origin-alternates-v1, front-door-auth-v1'
-} as const
+  [orcaFileName('x-orca-host-capabilities')]: 'origin-alternates-v1, front-door-auth-v1'
+}
 
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2

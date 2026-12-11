@@ -1,10 +1,12 @@
 import { z } from 'zod'
+import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import type { RawData } from 'ws'
 import {
   DeviceCredentialInstalledSchema,
   DeviceResumeConfirmedSchema
 } from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
+import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
 
 const OpaqueIdSchema = lazyZodSchema(() => z.string().min(1).max(128))
 const Base64Url32ByteSchema = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{43}$/))
@@ -36,10 +38,12 @@ export const RelayHostChallengeMessageSchema = lazyZodSchema(() =>
 const ConnectionKindSchema = lazyZodSchema(() => z.enum(['invite', 'resume']))
 
 // Strict deployed cells reject new hello keys; mirror contract capabilities in upgrade headers.
+// APIMes Studio also answers host proofs bound to its own domain strings (relay-host-proof.ts).
 export const RELAY_HOST_CAPABILITY_HEADERS = {
-  'x-orca-host-capabilities':
-    'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1'
-} as const
+  [orcaFileName('x-orca-host-capabilities')]: isMesForkActive()
+    ? 'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1,apimes-studio-host-proof-v1'
+    : 'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1'
+}
 
 // Mirror relay-contract RELAY_CLIENT_KEEPALIVE_*: sent only after a relay's keepalive-offer. The
 // relay answers it without waking, so the bytes must match exactly.

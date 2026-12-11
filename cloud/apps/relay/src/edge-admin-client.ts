@@ -7,7 +7,7 @@ import type { RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
 // placing it anywhere else. Each call is signed with its own purpose and audience (desktops never
 // receive one) and bound to the SHA-256 of its exact body.
 
-export const EDGE_ADMIN_AUDIENCE = 'orca-relay-edge-admin'
+export const EDGE_ADMIN_AUDIENCE = 'apimes-studio-relay-edge-admin'
 const EDGE_ADMIN_PURPOSE = 'edge-admin'
 const EDGE_ADMIN_TIMEOUT_MS = 3_000
 // Calls a director makes while it holds a host's assignment row lock (the push of a move), and the
