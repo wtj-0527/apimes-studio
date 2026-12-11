@@ -8,6 +8,7 @@ import { createCanonicalSessionResolver } from '../orchestration/addressing/sess
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type { AgentSenderAssociation } from '../../../shared/orchestration/mailbox/agent-sender-associations'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** Chats with an open tab. Without a recorded tab table the store still knows the workspace's
  *  saved chat tabs, so closed history never counts as open; a reader that can't say counts all. */
@@ -64,7 +65,7 @@ export function readAgentSenderSessions(
       ? []
       : [
           {
-            identity: `orca_session_id:${sessionId}`,
+            identity: `${SESSION_ADDRESS_PREFIX}${sessionId}`,
             paneKey: chatPaneKey(destinationId),
             worktreeId: destination.location.workspaceId,
             sessionId: destinationId

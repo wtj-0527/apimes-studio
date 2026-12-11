@@ -28,6 +28,7 @@ import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automat
 import { OWNER_SLACK_ID } from '../bot-automation-eval/bot-automation-eval-slack'
 import type { StandInIo } from './bot-orchestration-eval-orca'
 import type { StandInMessage } from './bot-orchestration-eval-mail'
+import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** Another bot as the stand-in keeps it. */
 export type StandInBot = EvalHostState['bots'][number]
@@ -142,11 +143,11 @@ export function sendToBot(
   }
   const messageId = `msg_bot_${sent.length + 1}`
   const value = record(state, target, purpose)
-  const from = `orca_session_id:${EVAL_BOT.id}`
+  const from = `${SESSION_ADDRESS_PREFIX}${EVAL_BOT.id}`
   const message: StandInMessage = {
     id: messageId,
     from_handle: from,
-    to_handle: `orca_session_id:${target.id}`,
+    to_handle: `${SESSION_ADDRESS_PREFIX}${target.id}`,
     type: purpose,
     subject: String(params.subject),
     body: String(params.body ?? ''),
@@ -173,11 +174,11 @@ export function botRequestMail(input: {
     fromBotId: input.from.id,
     fromBotName: input.from.name
   }
-  const from = `orca_session_id:${input.from.id}`
+  const from = `${SESSION_ADDRESS_PREFIX}${input.from.id}`
   return {
     id: input.id,
     from_handle: from,
-    to_handle: `orca_session_id:${EVAL_BOT.id}`,
+    to_handle: `${SESSION_ADDRESS_PREFIX}${EVAL_BOT.id}`,
     type: input.purpose,
     subject: input.subject,
     body: input.body,
@@ -195,11 +196,11 @@ export function botAnswerMail(input: {
   subject: string
   body: string
 }): StandInMessage {
-  const from = `orca_session_id:${input.from.id}`
+  const from = `${SESSION_ADDRESS_PREFIX}${input.from.id}`
   return {
     id: input.id,
     from_handle: from,
-    to_handle: `orca_session_id:${EVAL_BOT.id}`,
+    to_handle: `${SESSION_ADDRESS_PREFIX}${EVAL_BOT.id}`,
     type: 'status',
     subject: `Re: ${input.subject}`,
     body: input.body,
@@ -219,11 +220,11 @@ export function botUnansweredMail(input: {
   inReplyTo: string
   subject: string
 }): StandInMessage {
-  const from = `orca_session_id:${input.from.id}`
+  const from = `${SESSION_ADDRESS_PREFIX}${input.from.id}`
   return {
     id: input.id,
     from_handle: from,
-    to_handle: `orca_session_id:${EVAL_BOT.id}`,
+    to_handle: `${SESSION_ADDRESS_PREFIX}${EVAL_BOT.id}`,
     type: 'status',
     subject: `Re: ${input.subject}`,
     body: botRequestUnansweredText(record(input.state, input.from, input.purpose), 'ended'),

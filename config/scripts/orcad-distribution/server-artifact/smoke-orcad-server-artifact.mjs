@@ -2,7 +2,7 @@
 // Installs a server-only tarball the documented way, starts `orca serve --recipe-json`, then pairs a
 // second CLI profile with the printed code. Uses only node: builtins so the archive's own Node can run it
 // on an image that has nothing else.
-//   node smoke-orcad-server-artifact.mjs --archive out/orca-server/orca-server-linux-x64.tar.gz
+//   node smoke-orcad-server-artifact.mjs --archive out/apimes-studio-server/apimes-studio-server-linux-x64.tar.gz
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -20,16 +20,16 @@ import { basename, join, resolve } from 'node:path'
 const argv = process.argv.slice(2)
 const archiveArg = argv[argv.indexOf('--archive') + 1]
 if (!argv.includes('--archive') || !archiveArg) {
-  fail('Usage: smoke-orcad-server-artifact.mjs --archive <orca-server-*.tar.gz>')
+  fail('Usage: smoke-orcad-server-artifact.mjs --archive <apimes-studio-server-*.tar.gz>')
 }
 const archive = resolve(archiveArg)
-const work = mkdtempSync(join(tmpdir(), 'orca-server-smoke-'))
+const work = mkdtempSync(join(tmpdir(), 'apimes-studio-server-smoke-'))
 const install = join(work, 'install')
 const projectRoot = join(work, 'project')
 const serverProfile = join(work, 'server-profile')
 const clientProfile = join(work, 'client-profile')
-// Linux names the CLI orca-ide, like the desktop package.
-const orca = join(install, 'bin', 'orca-ide')
+// The server names the CLI apimes, like the desktop package.
+const orca = join(install, 'bin', 'apimes')
 
 try {
   verifyChecksum()

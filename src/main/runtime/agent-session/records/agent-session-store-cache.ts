@@ -10,6 +10,7 @@ import {
   isReadableAgentSessionStoreOperation,
   isReadableAgentSessionStoreRecord
 } from './agent-session-store-row-rules'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** Acknowledgements preserve the writer's installed lease and explicit recovery verdicts. */
 export function applyAgentSessionStoreCacheRows(
@@ -191,7 +192,7 @@ export function notifyAgentSessionStoreCacheChanges(
     sessionCrewChanges.notify(
       Object.assign(new Set(['records'] as const), {
         recordIds: [...affected],
-        trafficAddresses: new Set([...affected].map((id) => `orca_session_id:${id}`))
+        trafficAddresses: new Set([...affected].map((id) => `${SESSION_ADDRESS_PREFIX}${id}`))
       })
     )
   } else if (renamed.length) {

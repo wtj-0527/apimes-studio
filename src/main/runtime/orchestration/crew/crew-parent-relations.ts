@@ -5,6 +5,7 @@ import { isEquivalentPaneKey } from '../db/pane-key-match'
 import type { CrewParentClaim, CrewParentInputs } from './crew-parent-inputs'
 import type { createCrewPartyRegistry, Party } from './crew-parties'
 import type { CrewReadDependencies } from './crew-read-dependencies'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type Registry = ReturnType<typeof createCrewPartyRegistry>
 export type CrewParentRelation = {
@@ -17,8 +18,10 @@ const claimKey = (row: CrewParentClaim) => JSON.stringify([row.family, row.home,
 
 function sameWorker(a: CrewParentClaim, b: CrewParentClaim, registry: Registry): boolean {
   if (a.session && b.session) {
-    const identity = registry.addressOf(`orca_session_id:${a.session}`)
-    return Boolean(identity && identity === registry.addressOf(`orca_session_id:${b.session}`))
+    const identity = registry.addressOf(`${SESSION_ADDRESS_PREFIX}${a.session}`)
+    return Boolean(
+      identity && identity === registry.addressOf(`${SESSION_ADDRESS_PREFIX}${b.session}`)
+    )
   }
   return Boolean(
     a.process &&
@@ -49,7 +52,7 @@ export function crewParentRelations(
       return false
     }
     if (row.session) {
-      return registry.addressOf(`orca_session_id:${row.session}`) === self.address
+      return registry.addressOf(`${SESSION_ADDRESS_PREFIX}${row.session}`) === self.address
     }
     return Boolean(
       (row.handle && registry.addressOf(row.handle) === self.address) ||

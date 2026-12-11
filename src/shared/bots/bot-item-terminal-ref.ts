@@ -1,4 +1,7 @@
-import { SESSION_ADDRESS_PREFIX } from '../agent-session/identity/orca-session-address-prefix'
+import {
+  SESSION_ADDRESS_PREFIX,
+  sessionAddressBody
+} from '../agent-session/identity/orca-session-address-prefix'
 import { isTerminalHandle } from '../terminal/terminal-handle-prefix'
 
 const TERMINAL_PREFIX = 'terminal:'
@@ -12,9 +15,11 @@ export function terminalWorkerTargetOfRef(ref: string): string | null {
     const body = value.slice(TERMINAL_PREFIX.length)
     return body && HANDLE_BODY.test(body) ? body : null
   }
-  if (value.startsWith(SESSION_ADDRESS_PREFIX)) {
-    const body = value.slice(SESSION_ADDRESS_PREFIX.length)
-    return body && HANDLE_BODY.test(body) ? value : null
+  const sessionBody = sessionAddressBody(value)
+  if (sessionBody !== null) {
+    return sessionBody && HANDLE_BODY.test(sessionBody)
+      ? `${SESSION_ADDRESS_PREFIX}${sessionBody}`
+      : null
   }
   if (isTerminalHandle(value)) {
     const sep = value.indexOf('_')

@@ -1,6 +1,7 @@
 // A status to a bot that is waiting on the sender is refused: the answer has to go as a reply,
 // which wakes it, never as a note it may not read. An ask waits for 24 hours after it was sent,
 // whatever was replied, unless the item it is about is closed.
+import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../../mes/mes-session-address-sql'
 import { canonicalOrcaSessionId } from '../../../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../../../shared/bots/bot-item-note-runs'
@@ -10,6 +11,7 @@ import type { BotItemsRemote } from '../../../../../bots/bot-items-ops'
 import type { BotItemRecord } from '../../../../../bots/bot-items-schema'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
+import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type Ask = { id: string; purpose: string; record: string }
 
@@ -25,7 +27,7 @@ export function itemUidOfRequest(messageId: string | null): string | null {
 
 function chatHandles(sessionId: string): string[] {
   const root = isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
-  return [...new Set([sessionId, root])].map((id) => `orca_session_id:${id}`)
+  return [...new Set([sessionId, root])].map((id) => `${SESSION_ADDRESS_PREFIX}${id}`)
 }
 
 /** Asks from a peer bot to this chat or the Run it coordinates. */
@@ -87,7 +89,7 @@ function* siblingAsks(
        FROM messages m INDEXED BY idx_messages_chat_request_pair
        CROSS JOIN bot_requests br ON br.message_id = m.id
       WHERE m.from_handle = ?2 AND m.to_handle = ?3
-        AND m.type IN ('question', 'handoff') AND substr(m.from_handle, 1, 16) = 'orca_session_id:'
+        AND m.type IN ('question', 'handoff') AND ${SESSION_ADDRESS_FROM_HANDLE_SQL.replace('from_handle', 'm.from_handle')}
         AND m.created_at >= datetime(?4) AND (m.created_at, m.sequence) < (?5, ?6)
         AND br.from_bot_id = ?1 AND br.to_bot_id = ?1 AND br.purpose IN ('question', 'handoff')
         AND br.created_at >= datetime(?4)

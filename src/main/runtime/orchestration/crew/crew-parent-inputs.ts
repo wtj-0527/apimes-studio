@@ -10,6 +10,7 @@ import {
   REMOTE_ATTACHMENT_PANE_KEY_MATCH_SUFFIX_SQL,
   paneKeyMatchSuffix
 } from '../db/pane-key-match'
+import { sessionAddressBody } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 const nullable = lazyZodSchema(() => z.string().nullable())
 const claim = lazyZodSchema(() =>
@@ -68,9 +69,10 @@ const localColumns = `d.id, d.task_id AS task, d.run_id AS run, r.home_database 
 export function readCrewParentInputs(db: OrchestrationDb, addresses: string[], panes: string[]) {
   const handles = JSON.stringify(addresses.filter((value) => value.startsWith('term_')))
   const sessions = JSON.stringify(
-    addresses
-      .filter((value) => value.startsWith('orca_session_id:'))
-      .map((value) => value.slice(16))
+    addresses.flatMap((value) => {
+      const session = sessionAddressBody(value)
+      return session === null ? [] : [session]
+    })
   )
   const ids = JSON.stringify(
     addresses.filter((value) => value.startsWith('dispatch:')).map((value) => value.slice(9))

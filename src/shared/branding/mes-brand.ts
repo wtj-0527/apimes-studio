@@ -38,6 +38,10 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
   [/`orca(?:-ide)?`/g, '`apimes`'],
   [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2'],
+  // Session addresses (orca-session-address-prefix.ts): `orca_session_id:<id>` shows as
+  // `apimes_session_id:<id>`; columns like `creator_orca_session_id` stay.
+  [/(^|[^\w-])orca_session_id:/g, '$1apimes_session_id:'],
+  [/(^|[^\w-])ORCA_SESSION_ID:/g, '$1APIMES_SESSION_ID:'],
   // Share-link examples (skill-share-link.ts): APIMes hosts the share pages.
   [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/']
 ]

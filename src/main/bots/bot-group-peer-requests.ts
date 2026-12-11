@@ -15,6 +15,7 @@ import { requireStructuredHost } from './bot-chat-session'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import type { BotActingTurn } from './bot-request-asker'
 import { mailRoot, mailTurnRan, ownRequestMail, rootOf } from './bot-group-mail-root'
+import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 
 export type GroupPeerScope = NonNullable<Awaited<ReturnType<typeof groupPeerScope>>>
 
@@ -329,7 +330,7 @@ export async function recordGroupWorker(
       .operationMessage(operationId)
       ?.turns.find((turn) => turn.operationId === operationId)?.sessionId
     if (sessionId) {
-      groups.runtime.notifyMessageArrived(`orca_session_id:${sessionId}`, 'message')
+      groups.runtime.notifyMessageArrived(`${SESSION_ADDRESS_PREFIX}${sessionId}`, 'message')
     }
   }
 }

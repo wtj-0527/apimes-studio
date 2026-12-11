@@ -7,7 +7,7 @@ import {
 } from '../../../rpc/methods/orchestration/access/orchestration-method-access'
 import { emptyWorkerListPage } from '../../../rpc/methods/orchestration/worker/worker-list-method'
 import { ORCHESTRATION_FLEET_PAGE_MAX } from '../../../../../shared/orchestration/fleet/orchestration-fleet-projection'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { isSessionAddress as isSessionAddressText } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { WorkerStartParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 import { isOrchestrationMutation } from '../../../../../shared/orchestration/orchestration-rpc-contract'
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -322,7 +322,7 @@ function holdsLocalReceipt(
 }
 
 function isSessionAddress(value: unknown): boolean {
-  return typeof value === 'string' && value.startsWith(SESSION_ADDRESS_PREFIX)
+  return typeof value === 'string' && isSessionAddressText(value)
 }
 
 function stringField(values: Values, field: string): string | undefined {

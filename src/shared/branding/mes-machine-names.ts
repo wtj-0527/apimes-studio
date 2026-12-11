@@ -87,6 +87,13 @@ export function cliCommandName(name: string): string {
   return isMesForkActive() ? name.replace(/^orca(?:-ide)?(?=$|\.)/, 'apimes') : name
 }
 
+/** The launcher in a server-only install's `bin/`: APIMes Studio's `apimes`, then Orca's
+ *  `orca-ide`, which installs from before the rename carry. */
+export function serverLauncherNames(): readonly string[] {
+  const own = cliCommandName('orca-ide')
+  return own === 'orca-ide' ? ['orca-ide'] : [own, 'orca-ide']
+}
+
 /** A file, folder or marker name this app writes into folders it shares with the user and their
  *  agents (`.cline/rules/orca.md`, `hooks/orca.json`, `# >>> orca-managed-… >>>`): `orca` in
  *  Orca's name becomes `apimes-studio`. */

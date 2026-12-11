@@ -9,6 +9,7 @@ import { runLifecycleWriteTransaction } from '../db/lifecycle-write-transaction-
 import { exposeUtcTimestamp } from '../db/utc-timestamp'
 import { readAgentSessionRecordStore } from '../addressing/session-lineage/structured-session-lineage'
 import { workerDockSourceOfSession } from './worker-dock-source'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** A worker counts for a handoff when it was created no later than this long after the newest one. */
 export const WORKER_DOCK_RELATION_WINDOW_MS = 24 * 60 * 60_000
@@ -83,7 +84,7 @@ function storedRecipient(db: OrchestrationDb, to: string): string | null {
   const aliases = db.db
     .prepare(
       `SELECT rc.terminal_handle FROM run_coordinator_handles rc
-       WHERE rc.run_id = ? AND rc.terminal_handle LIKE 'orca_session_id:%' AND NOT ${workerSeatGrabSql('rc')}`
+       WHERE rc.run_id = ? AND rc.terminal_handle LIKE '${SESSION_ADDRESS_PREFIX}%' AND NOT ${workerSeatGrabSql('rc')}`
     )
     .all(run.id)
     .flatMap((row) => parseOrcaSessionAddress(String(row.terminal_handle)) ?? [])

@@ -12,6 +12,7 @@ import type { OrcaRuntimeService } from '../../orca-runtime'
 import { sendItemRequest } from './bots-items-add'
 import type { BotItemWriter } from './bots-items-caller'
 import { botChatTakingMail } from './bots-chats'
+import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** The item's original chat, required before a `--for` maker comments or admits files for it. */
 export async function requireMakerCommentChat(
@@ -47,7 +48,7 @@ export async function commentAsMaker(
   const chat = validatedChat ?? (await requireMakerCommentChat(runtime, item))
   const sent = await sendItemRequest(context, {
     type: 'status',
-    to: `orca_session_id:${chat.sessionId}`,
+    to: `${SESSION_ADDRESS_PREFIX}${chat.sessionId}`,
     chatPicked: true,
     messageId: `msg_item_${randomUUID().replaceAll('-', '')}`,
     ...botItemMakerCommentMail(item, writer.bot.name, text, images)

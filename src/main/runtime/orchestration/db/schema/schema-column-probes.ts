@@ -1,4 +1,8 @@
 import type { OrchestrationDb } from '../orchestration-db'
+import {
+  chatRequestPairIndexResetSql,
+  SESSION_ADDRESS_FROM_HANDLE_SQL
+} from '../../../../mes/mes-session-address-sql'
 import { OUTSTANDING_MAILBOX_INDEX_SQL } from './migrate-v41'
 import {
   DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL,
@@ -28,9 +32,10 @@ export function createMailboxDeliveryIndexesIfPossible(this: OrchestrationDb): v
         ON messages(from_handle, julianday(created_at), to_handle, sequence) WHERE type <> 'heartbeat';
       CREATE INDEX IF NOT EXISTS idx_messages_crew_to
         ON messages(to_handle, julianday(created_at), from_handle, sequence) WHERE type <> 'heartbeat';
+      ${chatRequestPairIndexResetSql(this.db)}
       CREATE INDEX IF NOT EXISTS idx_messages_chat_request_pair
         ON messages(from_handle, to_handle, created_at DESC, sequence DESC)
-        WHERE type IN ('question', 'handoff') AND substr(from_handle, 1, 16) = 'orca_session_id:';
+        WHERE type IN ('question', 'handoff') AND ${SESSION_ADDRESS_FROM_HANDLE_SQL};
       CREATE INDEX IF NOT EXISTS idx_messages_to_handle_sequence
         ON messages(to_handle, sequence DESC);
     `)

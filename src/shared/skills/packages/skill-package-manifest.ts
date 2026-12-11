@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { isMesForkActive } from '../../branding/mes-fork-mode'
 
 export const SKILL_PACKAGE_SCHEMA_VERSION = 1 as const
 export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.orca.skill+tar+gzip'
@@ -10,6 +11,14 @@ export const SKILL_PACKAGE_CONTENT_TYPES: readonly string[] = [
   SKILL_PACKAGE_CONTENT_TYPE,
   'application/vnd.apimes-studio.skill+tar+gzip'
 ]
+
+/** The type an upload names its archive: APIMes Studio's (APIMes stores every upload under its own
+ *  type, whatever the part says), Orca's upstream. */
+export function skillPackageUploadContentType(): string {
+  return isMesForkActive()
+    ? 'application/vnd.apimes-studio.skill+tar+gzip'
+    : SKILL_PACKAGE_CONTENT_TYPE
+}
 
 /** Whether a download's `content-type` header names a skill package (parameters ignored). */
 export function isSkillPackageContentType(header: string | null): boolean {

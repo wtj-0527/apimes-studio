@@ -28,7 +28,7 @@ import {
   readAgentSessionRecordStore,
   resolveLineageRunningSession
 } from '../../../../orchestration/addressing/session-lineage/structured-session-lineage'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { isSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import {
   isOrcaSessionId,
   parseOrcaSessionAddress
@@ -237,7 +237,7 @@ function reachableSender(
 
 /** A known session whose /clear successor has no readable record yet: not proof that it ended. */
 function senderLineageUnproven(from: string): boolean {
-  const sessionId = from.startsWith(SESSION_ADDRESS_PREFIX)
+  const sessionId = isSessionAddress(from)
     ? parseOrcaSessionAddress(from)
     : isOrcaSessionId(from)
       ? from

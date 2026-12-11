@@ -1,7 +1,10 @@
 /** Address any host-local chat by Orca session id, including /clear ancestors.
  * Unbound mail belongs to the root mailbox and points at the live session. Released leases may restart; closed/foreign/unknown chats refuse before storage. */
 
-import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import {
+  SESSION_ADDRESS_PREFIX,
+  isSessionAddress
+} from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import {
   formatOrcaSessionAddress,
   isOrcaSessionId,
@@ -42,7 +45,7 @@ export type SessionRecipientRefusal = {
 
 /** Whether a recipient may name a session, so the caller can install the session host first. */
 export function mayNameSession(recipient: string): boolean {
-  return recipient.startsWith(SESSION_ADDRESS_PREFIX) || isOrcaSessionId(recipient)
+  return isSessionAddress(recipient) || isOrcaSessionId(recipient)
 }
 
 /** A recipient that names one of this host's terminal agents, and where it runs now. */
@@ -58,7 +61,7 @@ export type TerminalAgentRecipient = {
 export async function resolveTerminalAgentRecipient(
   recipient: string
 ): Promise<TerminalAgentRecipient> {
-  const sessionId = recipient.startsWith(SESSION_ADDRESS_PREFIX)
+  const sessionId = isSessionAddress(recipient)
     ? parseOrcaSessionAddress(recipient)
     : isOrcaSessionId(recipient)
       ? recipient
@@ -94,7 +97,7 @@ export function readSessionRecipient(
   store: AgentSessionRecordReader | null,
   terminalRecipient: TerminalAgentRecipient
 ): SessionRecipient | SessionRecipientRefusal | null {
-  if (recipient.startsWith(SESSION_ADDRESS_PREFIX)) {
+  if (isSessionAddress(recipient)) {
     const sessionId = parseOrcaSessionAddress(recipient)
     return sessionId
       ? { sessionId, address: formatOrcaSessionAddress(sessionId) }

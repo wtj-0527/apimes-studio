@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { createSkillCloudDeadline } from './skill-cloud-deadline'
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { skillPackageUploadContentType } from '../../../shared/skills/packages/skill-package-manifest'
 
 type SignedPostPolicy = {
   url: string
@@ -64,7 +65,7 @@ export async function uploadSkillPackageToSignedPolicy(input: {
     fieldBytes(boundary, name, value)
   )
   const fileHeader = Buffer.from(
-    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="package.tar.gz"\r\nContent-Type: application/vnd.orca.skill+tar+gzip\r\n\r\n`,
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="package.tar.gz"\r\nContent-Type: ${skillPackageUploadContentType()}\r\n\r\n`,
     'utf8'
   )
   const ending = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')

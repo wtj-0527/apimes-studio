@@ -2,8 +2,9 @@ import type { OrchestrationCliCommand } from './orchestration-cli-command'
 import { AGENT_MAIL_ANSWER_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
 import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/agent-prompt-write-options'
 import { APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
+import { applyMesBrand } from '../../../../../shared/branding/mes-brand'
 
 export type PreambleParams = {
   taskId: string
@@ -40,22 +41,25 @@ export type PreambleParams = {
 
 /** A session address names a chat worker; any other handle is a terminal. */
 function isSessionHandle(handle: string): boolean {
-  return handle.startsWith(SESSION_ADDRESS_PREFIX)
+  return isSessionAddress(handle)
 }
 
 /** A terminal coordinator's handle is not printed: workers splice a second term_ UUID into their own --from (#14570). */
 function dispatchIdentityLines(params: PreambleParams): string {
-  return [
-    params.coordinatedFrom
-      ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
-      : isSessionHandle(params.coordinatorHandle)
-        ? `Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
-        : 'Your coordinator receives mail you send with no recipient.',
-    `Your task ID is: ${params.taskId}`,
-    ...(isSessionHandle(params.workerHandle)
-      ? [`Your Orca session ID is: ${params.workerHandle}`]
-      : [])
-  ].join('\n')
+  // Mes fork layer: APIMes Studio's name and session-address spelling (mes-brand.ts).
+  return applyMesBrand(
+    [
+      params.coordinatedFrom
+        ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
+        : isSessionHandle(params.coordinatorHandle)
+          ? `Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
+          : 'Your coordinator receives mail you send with no recipient.',
+      `Your task ID is: ${params.taskId}`,
+      ...(isSessionHandle(params.workerHandle)
+        ? [`Your Orca session ID is: ${params.workerHandle}`]
+        : [])
+    ].join('\n')
+  )
 }
 
 function windowsSandboxLine(

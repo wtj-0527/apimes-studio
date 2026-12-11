@@ -29,6 +29,7 @@ import {
   type BotItemWriteResult
 } from './bots-items-write-support'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
+import { sessionAddressBody } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 export async function addItem(
   params: BotItemsAddParams,
@@ -182,11 +183,8 @@ export async function sendItemRequest(
       'That bot already has this request, so nothing was written.'
     )
   }
-  const prefix = 'orca_session_id:'
   return {
-    landed: message.to_handle.startsWith(prefix)
-      ? message.to_handle.slice(prefix.length)
-      : message.to_handle,
+    landed: sessionAddressBody(message.to_handle) ?? message.to_handle,
     nudge: sent.nudge
   }
 }
