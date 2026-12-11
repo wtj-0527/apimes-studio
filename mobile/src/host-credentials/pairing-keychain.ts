@@ -1,27 +1,50 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
+import { appItem, appKey, legacyStorageName } from '../storage/app-storage-names'
 
 // Why: WHEN_UNLOCKED_THIS_DEVICE_ONLY keeps pairing credentials off iCloud Keychain and backup restores.
 const BASE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
 }
 
-const GENERATION_STORAGE_KEY = 'orca:pairing-keychain-generation'
-const PRESENCE_STORAGE_PREFIX = 'orca:pairing-keychain-presence:'
-const SERVICE_PREFIX = 'orca.pairing.v'
+const GENERATION_STORAGE_KEY = appKey('pairing-keychain-generation')
+const PRESENCE_STORAGE_PREFIX = appKey('pairing-keychain-presence:')
+const SERVICE_PREFIX = appItem('pairing.v')
 // Why: every generation adds one read probe per miss; bound pathological recovery cost.
 const MAX_GENERATION = 8
 
 // A new keychain service selects a fresh Android alias to recover alias-local encryption faults (#6600).
-function serviceForGeneration(generation: number): string | undefined {
+function serviceForGeneration(generation: number, prefix = SERVICE_PREFIX): string | undefined {
   // Why: generation 0 must keep expo's default service so existing credentials stay readable.
-  return generation <= 0 ? undefined : `${SERVICE_PREFIX}${generation}`
+  return generation <= 0 ? undefined : `${prefix}${generation}`
 }
 
-function optionsForGeneration(generation: number): SecureStore.SecureStoreOptions {
-  const keychainService = serviceForGeneration(generation)
+function optionsForGeneration(
+  generation: number,
+  prefix = SERVICE_PREFIX
+): SecureStore.SecureStoreOptions {
+  const keychainService = serviceForGeneration(generation, prefix)
   return keychainService ? { ...BASE_OPTIONS, keychainService } : BASE_OPTIONS
+}
+
+// Builds before the rename named rotated services under Orca's prefix; reads and deletes try both.
+const LEGACY_SERVICE_PREFIX = legacyStorageName(SERVICE_PREFIX)
+
+function servicePrefixes(generation: number): readonly string[] {
+  return generation > 0 && LEGACY_SERVICE_PREFIX !== null
+    ? [SERVICE_PREFIX, LEGACY_SERVICE_PREFIX]
+    : [SERVICE_PREFIX]
+}
+
+async function getItemAtGeneration(key: string, generation: number): Promise<string | null> {
+  for (const prefix of servicePrefixes(generation)) {
+    const value = await SecureStore.getItemAsync(key, optionsForGeneration(generation, prefix))
+    if (value !== null) {
+      return value
+    }
+  }
+  return null
 }
 
 type LoadedGeneration =
@@ -152,7 +175,26 @@ async function setItemAtGeneration(key: string, value: string, generation: numbe
 }
 
 // signal: a caller that stopped waiting skips the native read once queued mutations clear.
+// An item builds before the rename stored under Orca's name moves to this app's on first read.
 export async function readPairingKeychainItem(
+  key: string,
+  signal?: AbortSignal
+): Promise<string | null> {
+  const value = await readPairingKeychainItemAt(key, signal)
+  const legacyKey = legacyStorageName(key)
+  if (value !== null || legacyKey === null || signal?.aborted) {
+    return value
+  }
+  const legacyValue = await readPairingKeychainItemAt(legacyKey, signal)
+  if (legacyValue !== null) {
+    await writePairingKeychainItem(key, legacyValue)
+      .then(() => deletePairingKeychainItem(legacyKey))
+      .catch(() => {})
+  }
+  return legacyValue
+}
+
+async function readPairingKeychainItemAt(
   key: string,
   signal?: AbortSignal
 ): Promise<string | null> {
@@ -165,7 +207,7 @@ export async function readPairingKeychainItem(
     return null
   }
   if (presenceGeneration !== null) {
-    const value = await SecureStore.getItemAsync(key, optionsForGeneration(presenceGeneration))
+    const value = await getItemAtGeneration(key, presenceGeneration)
     if (value === null) {
       // Treat Android’s absent/undecryptable null as absent so orphan cleanup remains reachable.
       // Keep presence to prevent resurrecting an older secret; delete or re-pair clears it.
@@ -176,7 +218,7 @@ export async function readPairingKeychainItem(
   const loaded = await loadGeneration()
   const firstCandidate = loaded.reliable ? loaded.generation : MAX_GENERATION
   for (let candidate = firstCandidate; candidate >= 0 && !signal?.aborted; candidate -= 1) {
-    const value = await SecureStore.getItemAsync(key, optionsForGeneration(candidate))
+    const value = await getItemAtGeneration(key, candidate)
     if (value !== null) {
       return value
     }
@@ -239,10 +281,12 @@ async function deletePairingKeychainItemImpl(key: string): Promise<void> {
   const firstCandidate = loaded.reliable ? loaded.generation : MAX_GENERATION
   let firstError: unknown
   for (let candidate = firstCandidate; candidate >= 0; candidate -= 1) {
-    try {
-      await SecureStore.deleteItemAsync(key, optionsForGeneration(candidate))
-    } catch (error) {
-      firstError ??= error
+    for (const prefix of servicePrefixes(candidate)) {
+      try {
+        await SecureStore.deleteItemAsync(key, optionsForGeneration(candidate, prefix))
+      } catch (error) {
+        firstError ??= error
+      }
     }
   }
   if (firstError !== undefined) {
@@ -254,5 +298,11 @@ async function deletePairingKeychainItemImpl(key: string): Promise<void> {
 }
 
 export function deletePairingKeychainItem(key: string): Promise<void> {
-  return enqueueKeychainMutation(() => deletePairingKeychainItemImpl(key))
+  const legacyKey = legacyStorageName(key)
+  return enqueueKeychainMutation(async () => {
+    await deletePairingKeychainItemImpl(key)
+    if (legacyKey !== null) {
+      await deletePairingKeychainItemImpl(legacyKey)
+    }
+  })
 }

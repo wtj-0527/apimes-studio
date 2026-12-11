@@ -15,9 +15,10 @@ import {
   homeWorktreeCountsQuery,
   type HomeWorktreeCounts
 } from '../worktree/catalog/home-host-worktree-fetch'
+import { appKey } from '../storage/app-storage-names'
 
 // Where Home kept its counts before the device store: read once to seed the store, then removed.
-const LEGACY_SNAPSHOT_KEY = 'orca:home-snapshot:v1'
+const LEGACY_SNAPSHOT_KEY = appKey('home-snapshot:v1')
 
 const legacySnapshotSchema = z.object({
   savedAt: z.number(),

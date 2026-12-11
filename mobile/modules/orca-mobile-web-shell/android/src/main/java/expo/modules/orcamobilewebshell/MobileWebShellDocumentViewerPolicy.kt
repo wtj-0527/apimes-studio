@@ -23,9 +23,9 @@ internal val OFFICE_MIME_BY_EXTENSION = mapOf(
 )
 
 private val PROBE_SPEC_BY_MIME: Map<String, Pair<String, String>> = buildMap {
-  put(PDF_DOCUMENT_MIME, "orca-pdf" to "pdf")
+  put(PDF_DOCUMENT_MIME, "apimes-studio-pdf" to "pdf")
   OFFICE_MIME_BY_EXTENSION.forEach { (extension, mime) ->
-    put(mime, "orca-document" to extension)
+    put(mime, "apimes-studio-document" to extension)
   }
 }
 

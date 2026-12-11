@@ -7,6 +7,7 @@ import {
   writePairingKeychainItem
 } from '../../host-credentials/pairing-keychain'
 import { markHostCredentialWrite } from '../../host-credentials/host-credential-write-revision'
+import { appItem } from '../../storage/app-storage-names'
 
 const Base64Url32ByteSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 
@@ -23,7 +24,7 @@ export const MobileRelayDirectUpgradeJournalSchema = z
 export type MobileRelayDirectUpgradeJournal = z.infer<typeof MobileRelayDirectUpgradeJournalSchema>
 
 function journalKey(hostId: string): string {
-  return `orca.mobile-relay.direct-upgrade.${hostId}`
+  return `${appItem('mobile-relay.direct-upgrade.')}${hostId}`
 }
 
 export function createMobileRelayDirectUpgradeJournal(

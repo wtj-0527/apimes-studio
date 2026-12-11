@@ -11,9 +11,10 @@ import {
   readPairingKeychainItem,
   writePairingKeychainItem
 } from '../host-credentials/pairing-keychain'
+import { appKey, appItem } from '../storage/app-storage-names'
 
-const JOURNAL_STORAGE_KEY = 'orca:mobile-relay:pairing-journal:v1'
-const JOURNAL_SECRET_KEY = 'orca.mobile-relay.pairing-journal.v1'
+const JOURNAL_STORAGE_KEY = appKey('mobile-relay:pairing-journal:v1')
+const JOURNAL_SECRET_KEY = appItem('mobile-relay.pairing-journal.v1')
 let journalMutation: Promise<void> = Promise.resolve()
 // Protect only attempts still running in this process; new scans may supersede ended or previous-launch recovery journals.
 const inFlightJournalIds = new Set<string>()

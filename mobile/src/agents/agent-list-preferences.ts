@@ -4,8 +4,9 @@ import {
   DEFAULT_AGENT_LIST_VIEW,
   type AgentListView
 } from './agent-list-model'
+import { appKey } from '../storage/app-storage-names'
 
-const AGENT_LIST_VIEW_KEY = 'orca:agentListView'
+const AGENT_LIST_VIEW_KEY = appKey('agentListView')
 
 export async function loadAgentListView(): Promise<AgentListView> {
   try {

@@ -1,3 +1,5 @@
+// Before anything reads storage: moves keys builds before the rename kept under Orca's names.
+import './src/storage/install-legacy-storage-migration'
 // Before any module that builds i18next plural rules; kept out of mobile-i18n so desktop tests need no mobile deps.
 import './src/i18n/plural-rules-polyfill'
 // Headless notification launches do not mount the router layout.

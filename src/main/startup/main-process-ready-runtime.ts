@@ -169,6 +169,18 @@ function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number):
   }, fallbackMs)
 }
 
+// Mes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
+function startMesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
+  if (!isMesForkActive()) {
+    return
+  }
+  runAfterFirstWindowShown(() => {
+    void import('../mes/updates/installed-build-restart-startup')
+      .then(({ startInstalledBuildRestart }) => startInstalledBuildRestart())
+      .catch((error: unknown) => console.warn('[mes] Could not watch the installed build:', error))
+  }, fallbackMs)
+}
+
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
@@ -230,6 +242,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
       startThemeAndSpeech(store, fallbackMs)
       startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
       applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
+      startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }

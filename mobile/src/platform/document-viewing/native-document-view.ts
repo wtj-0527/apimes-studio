@@ -41,7 +41,7 @@ export function createNativePdfViewer(
   isFocused: () => boolean
 ) {
   const handoff = createNativeHostFileHandoff({
-    folder: 'orca-pdf',
+    folder: 'apimes-studio-pdf',
     noun: 'PDF',
     outdatedHostCode: 'native_pdf_host_outdated',
     allowEmpty: false,
@@ -66,7 +66,7 @@ export function createNativeDocumentViewer(
   isFocused: () => boolean
 ) {
   const handoff = createNativeHostFileHandoff({
-    folder: 'orca-document',
+    folder: 'apimes-studio-document',
     noun: 'document',
     outdatedHostCode: 'native_file_host_outdated',
     allowEmpty: false,

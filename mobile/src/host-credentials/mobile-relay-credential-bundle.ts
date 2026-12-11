@@ -8,6 +8,7 @@ import {
   writePairingKeychainItem
 } from './pairing-keychain'
 import { markHostCredentialWrite } from './host-credential-write-revision'
+import { appItem } from '../storage/app-storage-names'
 
 // Serialize bundle writes/deletes/scrubs per host so post-auth token scrubbing cannot overwrite a concurrent resume rotation.
 const bundleMutationQueues = new Map<string, Promise<void>>()
@@ -63,7 +64,7 @@ export const MobileRelayCredentialBundleSchema = z
 export type MobileRelayCredentialBundle = z.infer<typeof MobileRelayCredentialBundleSchema>
 
 function credentialKey(hostId: string): string {
-  return `orca.mobile-relay.credentials.${hostId}`
+  return `${appItem('mobile-relay.credentials.')}${hostId}`
 }
 
 export function promotePairingJournalCredential(args: {

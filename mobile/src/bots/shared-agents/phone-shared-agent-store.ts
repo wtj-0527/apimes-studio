@@ -10,10 +10,11 @@ import {
   readPairingKeychainItem,
   writePairingKeychainItem
 } from '../../host-credentials/pairing-keychain'
+import { appKey, appItem } from '../../storage/app-storage-names'
 
-const INDEX_KEY = 'orca:shared-agents:v1'
+const INDEX_KEY = appKey('shared-agents:v1')
 // SecureStore keys take [A-Za-z0-9._-] only.
-const secretsKey = (shareId: string) => `orca.shared-agent.${shareId}`
+const secretsKey = (shareId: string) => `${appItem('shared-agent.')}${shareId}`
 
 const Text = z.string().min(1)
 
