@@ -3,6 +3,8 @@
 import { isMesForkActive } from './mes-fork-mode'
 
 export type PackagedProductIdentity = {
+  /** Name shown in menus and the macOS menu bar. productName stays the bundle/Keychain name. */
+  displayName: string
   /** App bundle, Windows executable and install folder name (electron-builder productFilename). */
   productName: string
   /** macOS bundle identifier / electron-builder appId. */
@@ -17,6 +19,7 @@ export type PackagedProductIdentity = {
 }
 
 const UPSTREAM_PACKAGE_IDENTITY: PackagedProductIdentity = {
+  displayName: 'Orca',
   productName: 'Orca',
   bundleId: 'com.stablyai.orca',
   linuxPackageName: 'orca-ide',
@@ -26,6 +29,7 @@ const UPSTREAM_PACKAGE_IDENTITY: PackagedProductIdentity = {
 
 // Keep in sync with config/apimes-builder.config.cjs (asserted by mes-package-identity.test.ts).
 export const APIMES_PACKAGE_IDENTITY: PackagedProductIdentity = {
+  displayName: 'APIMes',
   productName: 'APIMes Studio',
   bundleId: 'com.apimes.studio',
   linuxPackageName: 'apimes-studio',

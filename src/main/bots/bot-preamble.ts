@@ -14,7 +14,7 @@ import { teamSharingOn } from './team-share/team-sharing-switch'
 import { APIMES_STUDIO_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import { cliCommandName } from '../../shared/branding/mes-machine-names'
-import { applyMesBrand } from '../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
 
 // Windows shells don't expand the launcher's form.
 export const BOT_ORCA_CLI =
@@ -175,7 +175,7 @@ export function buildBotPreamble(input: {
 }): string {
   const { tools, rules } = botRulesSections(input.agent)
   return [
-    applyMesBrand(
+    applyMesAgentBrand(
       `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
     ),
     tools,
@@ -198,8 +198,8 @@ export function botRulesSections(agent: BotAgent): BotRulesSections {
   if (cached) {
     return cached
   }
-  const tools = applyMesBrand(`## Tools\n\n${BOT_TOOLS.join('\n')}`)
-  const rules = applyMesBrand(`## Rules\n\n${botRules(agent, sharing).join('\n')}`)
+  const tools = applyMesAgentBrand(`## Tools\n\n${BOT_TOOLS.join('\n')}`)
+  const rules = applyMesAgentBrand(`## Rules\n\n${botRules(agent, sharing).join('\n')}`)
   const sections = Object.freeze({ tools, rules, block: `${tools}\n\n${rules}` })
   botRulesByKey.set(key, sections)
   return sections

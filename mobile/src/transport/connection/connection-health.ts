@@ -62,7 +62,7 @@ function relayHostCopy(
       // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
       detail: ''
     },
-    // Mes fork layer: APIMes Studio subscription refusals. No build (iOS, Google Play or the sideloaded
+    // Mes fork layer: APIMes subscription refusals. No build (iOS, Google Play or the sideloaded
     // APK) says anything about the account, a subscription or where to buy it (王总 12-10).
     'plan-required': {
       kind: 'unreachable',
@@ -84,7 +84,7 @@ function relayHostCopy(
     // Mes fork layer: APIMes admits only the official app through Relay (App Attest / key attestation).
     'app-update-required': {
       kind: 'unreachable',
-      label: () => t('mes.appAttestation.requiredLabel', 'Update APIMes Studio to use Relay'),
+      label: () => t('mes.appAttestation.requiredLabel', 'Update APIMes to use Relay'),
       detail: t(
         'mes.appAttestation.requiredDetail',
         'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'

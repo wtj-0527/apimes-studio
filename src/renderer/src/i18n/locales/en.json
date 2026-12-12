@@ -33154,7 +33154,7 @@
       "tickets": "APIMes tickets"
     },
     "update": {
-      "manualBody": "This copy of APIMes Studio cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",
+      "manualBody": "This copy of APIMes cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",
       "download": "Download the new version"
     },
     "bots": {
@@ -33166,11 +33166,11 @@
       "more": "{{count}} more"
     },
     "updateRequired": {
-      "title": "Update APIMes Studio to continue",
-      "unofficialTitle": "Install the official APIMes Studio",
-      "body": "APIMes no longer serves this version. Update APIMes Studio to keep using it; your settings and sessions are kept.",
-      "minVersionBody": "APIMes no longer serves this version. Update to {{min}} or newer to keep using APIMes Studio; your settings and sessions are kept.",
-      "unofficialBody": "This copy of APIMes Studio is not an official release, and APIMes no longer serves it. Download the official version from apimes.com and install it; your settings and sessions are kept.",
+      "title": "Update APIMes to continue",
+      "unofficialTitle": "Install the official APIMes",
+      "body": "APIMes no longer serves this version. Update APIMes to keep using it; your settings and sessions are kept.",
+      "minVersionBody": "APIMes no longer serves this version. Update to {{min}} or newer to keep using APIMes; your settings and sessions are kept.",
+      "unofficialBody": "This copy of APIMes is not an official release, and APIMes no longer serves it. Download the official version from apimes.com and install it; your settings and sessions are kept.",
       "current": "This copy: {{version}}",
       "checking": "Checking for the new version…",
       "downloading": "Downloading {{percent}}%",

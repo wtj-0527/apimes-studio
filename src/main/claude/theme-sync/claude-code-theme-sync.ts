@@ -21,7 +21,7 @@ import {
   withClaudeThemeOwnership,
   type ClaudeThemeOwnership
 } from './claude-code-theme-ownership'
-import { applyMesBrand } from '../../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../../shared/branding/mes-brand'
 import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 
 // Mes fork layer (docs/mes/FORK.md): the theme is `custom:apimes-studio` in APIMes Studio.
@@ -141,7 +141,7 @@ function releasedTheme(previousTheme: string | null, terminalBase: string): Clau
   // Claude Code's own default is dark; `auto` follows the terminal background.
   const base =
     previousTheme === null ? 'dark' : previousTheme === 'auto' ? terminalBase : previousTheme
-  return { name: applyMesBrand('Orca'), base, overrides: {} }
+  return { name: applyMesAgentBrand('Orca'), base, overrides: {} }
 }
 
 /** Writes the replaced theme back into settings.json; the theme to show running sessions, if it reverted. */

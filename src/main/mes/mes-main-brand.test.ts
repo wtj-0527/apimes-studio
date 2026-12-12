@@ -66,7 +66,7 @@ vi.mock('electron', () => {
 beforeEach(() => setMesUpstreamTestMode(false))
 afterEach(() => setMesUpstreamTestMode(true))
 
-describe('APIMes Studio main-process copy', () => {
+describe('APIMes main-process copy', () => {
   it('rebrands dialogs, menus, the tray, notifications and IPC errors', async () => {
     const electron = await import('electron')
     const { brandDialogArgument, installMesMainBrand } = await import('./mes-main-brand')
@@ -83,10 +83,10 @@ describe('APIMes Studio main-process copy', () => {
       defaultId: 0
     })
     expect(calls.messageBox[0][0]).toEqual({
-      title: 'APIMes Studio',
-      message: 'Restart APIMes Studio to finish the update.',
+      title: 'APIMes',
+      message: 'Restart APIMes to finish the update.',
       detail: 'Saved in ~/.apimes-studio',
-      buttons: ['Restart APIMes Studio', 'Later'],
+      buttons: ['Restart APIMes', 'Later'],
       defaultId: 0
     })
     electron.dialog.showOpenDialogSync({
@@ -94,11 +94,11 @@ describe('APIMes Studio main-process copy', () => {
       defaultPath: '/Users/a/Orca'
     })
     expect(calls.messageBox[1][0]).toEqual({
-      title: 'Choose a folder for APIMes Studio',
+      title: 'Choose a folder for APIMes',
       defaultPath: '/Users/a/Orca'
     })
     electron.dialog.showErrorBox('Orca could not start', 'Reinstall Orca.')
-    expect(calls.errorBox[0]).toEqual(['APIMes Studio could not start', 'Reinstall APIMes Studio.'])
+    expect(calls.errorBox[0]).toEqual(['APIMes could not start', 'Reinstall APIMes.'])
 
     electron.Menu.buildFromTemplate([
       { label: 'Open Orca', toolTip: 'Show Orca' },
@@ -106,13 +106,13 @@ describe('APIMes Studio main-process copy', () => {
       { role: 'quit' }
     ])
     expect(calls.menus[0]).toEqual([
-      { label: 'Open APIMes Studio', toolTip: 'Show APIMes Studio' },
-      { label: 'More', submenu: [{ label: 'Quit APIMes Studio' }, { type: 'separator' }] },
+      { label: 'Open APIMes', toolTip: 'Show APIMes' },
+      { label: 'More', submenu: [{ label: 'Quit APIMes' }, { type: 'separator' }] },
       { role: 'quit' }
     ])
 
     new electron.Tray('').setToolTip('Orca')
-    expect(calls.tooltips).toEqual(['APIMes Studio'])
+    expect(calls.tooltips).toEqual(['APIMes'])
 
     new electron.Notification({
       title: 'Orca notifications are on',
@@ -120,8 +120,8 @@ describe('APIMes Studio main-process copy', () => {
     }).show()
     expect(calls.shown).toEqual([
       {
-        title: 'APIMes Studio notifications are on',
-        body: 'APIMes Studio will tell you when an agent waits.'
+        title: 'APIMes notifications are on',
+        body: 'APIMes will tell you when an agent waits.'
       }
     ])
 
@@ -130,7 +130,7 @@ describe('APIMes Studio main-process copy', () => {
     })
     electron.ipcMain.handle('y', () => 'Orca stays in results')
     await expect(calls.handlers.get('x')!({})).rejects.toThrow(
-      'Update APIMes Studio on that host, then retry.'
+      'Update APIMes on that host, then retry.'
     )
     await expect(calls.handlers.get('y')!({})).resolves.toBe('Orca stays in results')
   })

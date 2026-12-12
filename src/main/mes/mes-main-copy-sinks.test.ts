@@ -24,7 +24,7 @@ describe('APIMes Studio copy that skips i18n', () => {
       '<h1>Signed in to APIMes</h1>'
     )
     expect(orcaCloudCallbackOutcome({ status: 'cancelled' })).toContain(
-      'APIMes Studio stopped waiting for this sign-in. Return to APIMes Studio to sign in again.'
+      'APIMes stopped waiting for this sign-in. Return to APIMes to sign in again.'
     )
   })
 
@@ -34,7 +34,7 @@ describe('APIMes Studio copy that skips i18n', () => {
       errorResponse('1', meta, 'runtime_unsupported', 'Update Orca on this host.').error
     ).toEqual({
       code: 'runtime_unsupported',
-      message: 'Update APIMes Studio on this host.'
+      message: 'Update APIMes on this host.'
     })
   })
 })
