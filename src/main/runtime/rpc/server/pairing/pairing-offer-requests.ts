@@ -112,7 +112,7 @@ export async function requestMobilePairingOffer(
     address: ip,
     connectionMode: args.connectionMode,
     rotate: args.rotate,
-    name: `Mobile ${new Date().toLocaleDateString()}`,
+    name: `Mobile ${new Date().toLocaleString()}`,
     offerTtlMs: args.offerTtlMs,
     createdByDeviceId: args.createdByDeviceId
   })

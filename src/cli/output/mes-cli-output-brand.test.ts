@@ -27,7 +27,7 @@ describe('APIMes Studio CLI copy', () => {
       spy.mockRestore()
     }
     expect(written[0]).toBe('orca terminal list\n')
-    expect(written[1]).toBe('APIMes Studio: run `apimes terminal list`\n')
+    expect(written[1]).toBe('APIMes: run `apimes terminal list`\n')
     expect(Buffer.isBuffer(written[2])).toBe(true)
   })
 

@@ -12,7 +12,7 @@ export function MesManualUpdateNote(): React.JSX.Element {
       <p className="text-xs leading-relaxed text-muted-foreground">
         {t(
           'mes.update.manualBody',
-          'This copy of APIMes Studio cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.'
+          'This copy of APIMes cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.'
         )}
       </p>
       <Button

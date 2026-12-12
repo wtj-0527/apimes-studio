@@ -9,11 +9,13 @@ afterEach(() => setMesUpstreamTestMode(true))
 describe('APIMes Studio attachment errors', () => {
   it('a host error rebranded on the way still gets its translated label', () => {
     const t: Translate = (key: string) => key
-    expect(
-      formatAttachmentPreviewError(
-        'This host cannot open text attachments yet. Update APIMes Studio on that host, then retry.',
-        t
-      )
-    ).toBe('components.native-chat.textAttachmentPreview.hostUpdate')
+    for (const name of ['APIMes', 'APIMes Studio']) {
+      expect(
+        formatAttachmentPreviewError(
+          `This host cannot open text attachments yet. Update ${name} on that host, then retry.`,
+          t
+        )
+      ).toBe('components.native-chat.textAttachmentPreview.hostUpdate')
+    }
   })
 })

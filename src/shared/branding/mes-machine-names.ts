@@ -1,7 +1,7 @@
 // Mes fork layer (docs/mes/FORK.md): the names APIMes Studio gives what it keeps on a machine
 // outside its data folder (home folder, remote/WSL server folders), so it shares nothing with an
 // installed Orca. Upstream suites run in upstream mode and keep Orca's names.
-import { applyMesBrand } from './mes-brand'
+import { applyMesAgentBrand } from './mes-brand'
 import { isMesForkActive } from './mes-fork-mode'
 
 /** `~/<name>`: agent hooks, credentials, bots and other machine-wide state. */
@@ -103,7 +103,7 @@ export function orcaPartitionName(name: string): string {
 /** A marker line this app writes into a user's file (`# >>> orca-managed-… (managed by Orca) >>>`),
  *  in this app's name. */
 export function orcaMarkerText(text: string): string {
-  return applyMesBrand(orcaFileName(text))
+  return applyMesAgentBrand(orcaFileName(text))
 }
 
 /** An HTTP header or MIME type this app's processes and agent hooks exchange

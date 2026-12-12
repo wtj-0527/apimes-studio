@@ -1,5 +1,5 @@
 import { cliCommandName } from '../../branding/mes-machine-names'
-import { applyMesBrand } from '../../branding/mes-brand'
+import { applyMesAgentBrand } from '../../branding/mes-brand'
 // Bounded scan covers the single-line pointer plus an optional same-line sandbox hint and pasted_content wrappers.
 const BRIEF_POINTER_SCAN_LIMIT = 1024
 const BRIEF_POINTER_RE =
@@ -10,7 +10,7 @@ export function buildWindowsDispatchBriefPointer(
   dispatchId: string,
   cli: 'orca' | 'orca-dev' | 'orca-ide' = 'orca'
 ): string {
-  return applyMesBrand(
+  return applyMesAgentBrand(
     `You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running \`${cliCommandName(cli)} orchestration brief --dispatch ${dispatchId}\`, then follow it.`
   )
 }

@@ -1,11 +1,17 @@
 // Mes is a fork of Orca (https://github.com/stablyai/orca, MIT). Upstream copy keeps saying
 // "Orca"; rewriting it here, at display time, keeps the locale catalogs identical to upstream so
 // syncing them never conflicts. The `orca` CLI command, orca:// links and Orca's folder names are
-// rewritten to APIMes Studio's (mes-machine-names.ts); other lowercase identifiers and domains stay.
+// rewritten to APIMes's (mes-machine-names.ts); other lowercase identifiers and domains stay.
 
 import { isMesForkActive } from './mes-fork-mode'
 
-export const MES_PRODUCT_NAME = 'APIMes Studio'
+/** The name people see: UI copy, dialogs, menus, notifications, CLI output. */
+export const MES_PRODUCT_NAME = 'APIMes'
+
+/** The name in what this app writes for agents and into their config files: block markers, plugin
+ *  and hook metadata, theme names, prompts. Earlier builds wrote "APIMes Studio" there and find
+ *  their own entries by it (Codex even hashes the hook status line), so it must not change. */
+export const MES_AGENT_PRODUCT_NAME = 'APIMes Studio'
 
 /** The phone app's name on the home screen and in notifications (mobile/app.json expo.name). */
 export const MES_MOBILE_APP_NAME = 'APIMes'
@@ -56,7 +62,7 @@ const UPSTREAM_ACCOUNT_NAMES: readonly [RegExp, string][] = [
   [/\u767b\u5f55 ?Orca(?=$|[\s\uff0c\u3002,.\uff01!\u3001])/g, '\u767b\u5f55 APIMes']
 ]
 
-export function applyMesBrand(text: string): string {
+function rebrand(text: string, productName: string): string {
   if (!isMesForkActive() || !/Orca|orca/.test(text)) {
     return text
   }
@@ -65,8 +71,17 @@ export function applyMesBrand(text: string): string {
     UPSTREAM_ACCOUNT_NAMES.reduce(
       (copy, [pattern, name]) => copy.replace(pattern, name),
       text
-    ).replace(UPSTREAM_BRAND, MES_PRODUCT_NAME)
+    ).replace(UPSTREAM_BRAND, productName)
   )
+}
+
+export function applyMesBrand(text: string): string {
+  return rebrand(text, MES_PRODUCT_NAME)
+}
+
+/** applyMesBrand for agent-facing and machine-matched text; see MES_AGENT_PRODUCT_NAME. */
+export function applyMesAgentBrand(text: string): string {
+  return rebrand(text, MES_AGENT_PRODUCT_NAME)
 }
 
 /** i18next post-processor: every translated string (t(), <Trans>, fallbacks) passes through it. */

@@ -9207,14 +9207,14 @@
       "more": "{{count}} more"
     },
     "updateRequired": {
-      "title": "Update APIMes Studio to continue",
+      "title": "Update APIMes to continue",
       "description": "APIMes no longer serves this version. Install {{min}} or newer to keep using the app; your agents and chats stay on your computer.",
       "current": "This app: {{version}}",
       "download": "Download the new version",
       "recheck": "Check again"
     },
     "appAttestation": {
-      "requiredLabel": "Update APIMes Studio to use Relay",
+      "requiredLabel": "Update APIMes to use Relay",
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
     },
     "webShell": {
@@ -9223,7 +9223,7 @@
     "accounts": {
       "apimesSignedIn": "Signed in to APIMes",
       "apimesSignedOut": "This computer isn’t signed in to APIMes",
-      "apimesSignIn": "Sign in under Settings › Accounts in APIMes Studio on the computer to run agents on your Token Plan.",
+      "apimesSignIn": "Sign in under Settings › Accounts in APIMes on the computer to run agents on your Token Plan.",
       "apimesDefault": "Runs on APIMes",
       "apimesTitle": "APIMes"
     },
@@ -9239,10 +9239,10 @@
       "direct": "Direct"
     },
     "usage": {
-      "signInOnComputer": "Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here."
+      "signInOnComputer": "Sign in to APIMes on your computer to see your Token Plan usage here."
     },
     "home": {
-      "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes in APIMes Studio on your computer and pair again."
+      "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again."
     },
     "modelPicker": {
       "ownSignedOut": "Sign in to {{agent}} on the computer to use its own models.",

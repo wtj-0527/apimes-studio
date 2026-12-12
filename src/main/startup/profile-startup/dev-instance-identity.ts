@@ -4,6 +4,7 @@ import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-ide
 import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
 
 const BASE_APP_NAME = packagedProductIdentity().productName
+const DISPLAY_APP_NAME = packagedProductIdentity().displayName
 const BASE_APP_USER_MODEL_ID = packagedProductIdentity().bundleId
 const MAX_LABEL_LENGTH = 80
 
@@ -57,7 +58,8 @@ export function getDevInstanceIdentity(
 ): DevInstanceIdentity {
   if (!isDev) {
     return {
-      name: BASE_APP_NAME,
+      // Menus show the short name; appName keeps the bundle name Electron already knows.
+      name: DISPLAY_APP_NAME,
       appName: BASE_APP_NAME,
       isDev: false,
       devLabel: null,
