@@ -109,7 +109,10 @@ describe('ensureOrcadSlotServing', () => {
   })
 
   it('does not misattribute a recycled PID whose start timestamp differs from the logged refusal', async () => {
-    host.exec = ['DEAD', `LIVE ${APIMES_DAEMON_LOCK_FILE_NAME} ${process.pid} 2099-01-01T00:00:00.000Z`]
+    host.exec = [
+      'DEAD',
+      `LIVE ${APIMES_DAEMON_LOCK_FILE_NAME} ${process.pid} 2099-01-01T00:00:00.000Z`
+    ]
     expect(setupFailure(await failedStart()).code).toBeUndefined()
   })
 

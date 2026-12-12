@@ -39,7 +39,7 @@ import {
   parseCodexThreadGoalStatus,
   type CodexStateThreadInfo,
   type CodexThreadGoalStatusRead,
-  type ForeignSqliteReaderKind
+  type ForeignSqliteReaderClientKind
 } from './foreign-sqlite-reader-protocol'
 import {
   openCodeGoStoredCredentialUnreadable,
@@ -52,15 +52,10 @@ import {
   type OpenCodePromptFailureQuery,
   type OpenCodePromptFailureResult
 } from './opencode-prompt-failure-result'
-import {
-  mesStoredLoginUnreadable,
-  parseMesStoredLogin,
-  type MesStoredLoginRead
-} from './mes-stored-login-result'
 
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
 
-const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
+const READ_TIMEOUT_MS: Record<ForeignSqliteReaderClientKind, number> = {
   // Allow margin beyond observed 4–6s WAL-index rebuilds.
   cursorProfile: 10_000,
   openCodeBinderSessions: 60_000,
@@ -75,12 +70,10 @@ const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
   // Browser History DBs can be large; allow extra time for WAL snapshot + query.
   browserHistory: 20_000,
   // Detects every browser profile and snapshots each cookie database.
-  browserSiteCookieSource: 20_000,
-  // Mes: a model listing waits on this read.
-  mesStoredLogin: 10_000
+  browserSiteCookieSource: 20_000
 }
 // Keep workers alive across nearby reads without pinning an idle isolate permanently.
-const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
+const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderClientKind, number> = {
   cursorProfile: 30_000,
   // Unchanged binder polls skip the worker via file stats, so 30s covers active bursts.
   openCodeBinderSessions: 30_000,
@@ -91,8 +84,7 @@ const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
   codexStateDbBackfill: 30_000,
   codexStateDbIndexedThreads: 30_000,
   browserHistory: 30_000,
-  browserSiteCookieSource: 30_000,
-  mesStoredLogin: 30_000
+  browserSiteCookieSource: 30_000
 }
 export class ForeignSqliteReaderClient {
   private readonly cursorProfile: ForeignSqliteReaderLane<CursorDesktopProfileReadResult>
@@ -108,16 +100,15 @@ export class ForeignSqliteReaderClient {
   private readonly codexStateDbIndexedThreadsHost: ForeignSqliteReaderLane<CodexStateDbIndexedThreadsResult>
   private readonly browserHistory: ForeignSqliteReaderLane<BrowserHistorySqliteReadResult>
   private readonly browserSiteCookieSource: ForeignSqliteReaderLane<SiteCookieSourceRead>
-  private readonly mesStoredLogin: ForeignSqliteReaderLane<MesStoredLoginRead>
   private indexedThreadsSeq = 0
 
   constructor(options: {
     workerFactory: WorkerThreadFactory
     log?: (message: string) => void
     timeoutMs?: number
-    idleTeardownMs?: Partial<Record<ForeignSqliteReaderKind, number>>
+    idleTeardownMs?: Partial<Record<ForeignSqliteReaderClientKind, number>>
   }) {
-    const settings = (kind: ForeignSqliteReaderKind): ForeignSqliteReaderLaneSettings => ({
+    const settings = (kind: ForeignSqliteReaderClientKind): ForeignSqliteReaderLaneSettings => ({
       workerFactory: options.workerFactory,
       log: options.log ?? ((message: string) => console.warn(message)),
       timeoutMs: options.timeoutMs ?? READ_TIMEOUT_MS[kind],
@@ -190,12 +181,6 @@ export class ForeignSqliteReaderClient {
       siteCookieSourceReadFailure,
       settings('browserSiteCookieSource')
     )
-    this.mesStoredLogin = new ForeignSqliteReaderLane(
-      'mesStoredLogin',
-      parseMesStoredLogin,
-      mesStoredLoginUnreadable,
-      settings('mesStoredLogin')
-    )
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -241,7 +226,6 @@ export class ForeignSqliteReaderClient {
     this.codexStateDbIndexedThreadsHost.dispose()
     this.browserHistory.dispose()
     this.browserSiteCookieSource.dispose()
-    this.mesStoredLogin.dispose()
   }
 
   readCodexStateThreadInfo(dbPath: string, threadId: string): Promise<CodexStateThreadInfo> {
@@ -307,10 +291,6 @@ export class ForeignSqliteReaderClient {
       kind: 'openCodeGoCredential',
       dbPath
     }))
-  }
-
-  readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
-    return this.mesStoredLogin.read(dbPath, (id) => ({ id, kind: 'mesStoredLogin', dbPath }))
   }
 
   readOpenCodePromptFailure(

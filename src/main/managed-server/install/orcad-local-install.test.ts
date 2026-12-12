@@ -728,9 +728,9 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
       expect(APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, 'linux-x64-musl')).not.toContain(
         'bin/orca-terminal-host'
       )
-      expect(APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, 'linux-x64-glibc217')).not.toContain(
-        'bin/orca-terminal-host'
-      )
+      expect(
+        APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, 'linux-x64-glibc217')
+      ).not.toContain('bin/orca-terminal-host')
 
       for (const artifact of [...glibcArtifacts, '.install-complete']) {
         if (artifact === 'bin/orca-terminal-host') {

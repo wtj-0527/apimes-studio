@@ -714,8 +714,6 @@
 1 src/main/media/media-preview-protocol.ts
 1 src/main/memory/hydrate-local-pty-registry.ts
 3 src/main/mes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts
-1 src/main/mes/apimes/apimes-model-catalog.ts # Mes: ownLoginMissing reads OpenCode-family sign-ins through the SQLite worker (readMesStoredLogin); only the worker-spawn entry stat is sync
-1 src/main/mes/apimes/apimes-own-sign-in.ts # Mes: readMesStoredLogin, the SQLite worker read; only the worker-spawn entry stat is sync
 13 src/main/mimo/hook-service.ts
 1 src/main/muse-usage/muse-usage-provider.ts
 1 src/main/muse-usage/store.ts

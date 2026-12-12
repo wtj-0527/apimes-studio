@@ -74,7 +74,9 @@ function isRustTerminalHostExecutable(commandLine: string): boolean {
   const basename = normalized.slice(
     Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\')) + 1
   )
-  return basename === 'apimes-studio-terminal-host' || basename === 'apimes-studio-terminal-host.exe'
+  return (
+    basename === 'apimes-studio-terminal-host' || basename === 'apimes-studio-terminal-host.exe'
+  )
 }
 
 export function commandLineMatchesDaemon(

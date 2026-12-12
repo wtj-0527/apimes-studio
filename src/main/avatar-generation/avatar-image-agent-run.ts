@@ -43,7 +43,6 @@ import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
 const PROMPT_FILE = 'prompt.txt'
 
 // Image tools take 30 to 60 s; a stuck run is stopped well before the user gives up on it.
-const AVATAR_RUN_TIMEOUT_MS = 4 * 60_000
 const MAX_OUTPUT_CHARS = 2 * 1024 * 1024
 
 type AgentExit =
@@ -242,7 +241,7 @@ export async function runAvatarImageAgent(input: {
       // Cleanup follows the stop, so a dying agent can't write into a folder being removed.
       const timer = setTimeout(() => {
         void stop().then(() => finish({ kind: 'timed-out', stdout }))
-      }, AVATAR_RUN_TIMEOUT_MS)
+      }, 4 * 60_000)
       const onAbort = (): void => void stop()
       signal.addEventListener('abort', onAbort, { once: true })
       if (signal.aborted) {

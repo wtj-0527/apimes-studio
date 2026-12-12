@@ -103,7 +103,11 @@ export function dropInheritedDevInstanceEnv(
     inDevSession &&
     env.APIMES_STUDIO_DEV_USER_DATA_PATH &&
     env.APIMES_STUDIO_USER_DATA_PATH &&
-    sameFilesystemPath(env.APIMES_STUDIO_DEV_USER_DATA_PATH, env.APIMES_STUDIO_USER_DATA_PATH, platform)
+    sameFilesystemPath(
+      env.APIMES_STUDIO_DEV_USER_DATA_PATH,
+      env.APIMES_STUDIO_USER_DATA_PATH,
+      platform
+    )
   )
   // An explicit override differs from the parent app's own userData; an inherited one matches it.
   if (hasInheritedUserDataPath && (fromOtherCheckout || hasExplicitProfile)) {

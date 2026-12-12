@@ -17,7 +17,10 @@ export async function createDesktopOwnerWatchServer(): Promise<
   if (process.platform !== 'linux') {
     return undefined
   }
-  const socketPath = join(tmpdir(), `${orcaFileName('orca-owner-')}${randomUUID().slice(0, 12)}.sock`)
+  const socketPath = join(
+    tmpdir(),
+    `${orcaFileName('orca-owner-')}${randomUUID().slice(0, 12)}.sock`
+  )
   const sockets = new Set<Socket>()
   let closed = false
   const server: Server = createServer((socket) => {

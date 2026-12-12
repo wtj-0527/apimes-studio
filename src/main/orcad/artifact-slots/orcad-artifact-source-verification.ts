@@ -232,7 +232,9 @@ export async function verifyCompleteArtifact(
   nowMs: number
 ): Promise<Record<string, FileSignature> | null> {
   try {
-    if ((await readFile(join(dir, APIMES_DAEMON_VERSION_FILENAME), 'utf8')).trim() !== fullVersion) {
+    if (
+      (await readFile(join(dir, APIMES_DAEMON_VERSION_FILENAME), 'utf8')).trim() !== fullVersion
+    ) {
       return null
     }
     const buffer = Buffer.allocUnsafe(HASH_BUFFER_BYTES)

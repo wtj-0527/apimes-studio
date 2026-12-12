@@ -299,10 +299,14 @@ describe('BackendSupervisor runtime role state machine', () => {
     const warnings: string[] = []
     expect(readDesktopCoreOwner({}, (msg) => warnings.push(msg))).toBe('main')
     expect(
-      readDesktopCoreOwner({ APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend' }, (msg) => warnings.push(msg))
+      readDesktopCoreOwner({ APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend' }, (msg) =>
+        warnings.push(msg)
+      )
     ).toBe('backend')
     expect(
-      readDesktopCoreOwner({ APIMES_STUDIO_DESKTOP_CORE_OWNER: 'invalid' }, (msg) => warnings.push(msg))
+      readDesktopCoreOwner({ APIMES_STUDIO_DESKTOP_CORE_OWNER: 'invalid' }, (msg) =>
+        warnings.push(msg)
+      )
     ).toBe('main')
     expect(warnings).toHaveLength(1)
   })

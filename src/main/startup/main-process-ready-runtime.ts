@@ -40,8 +40,7 @@ import { restartApp } from './quit/app-relaunch'
 import { readInstalledBundleChange } from './quit/installed-bundle-replacement'
 import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-host-ports'
 import type { Store } from '../persistence/loading-store/store'
-import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
-import { setMesApimesUsageReader, setMesFeedbackStore } from '../mes/feedback/mes-feedback-store'
+import { startMesAfterFirstWindow } from '../mes/mes-after-first-window'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -148,49 +147,6 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 
-// Mes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint;
-// feedback reads the APIMes device key from the same store.
-function startMesAppHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isMesForkActive()) {
-    return
-  }
-  setMesFeedbackStore(store)
-  setMesApimesUsageReader(async () =>
-    (await import('../mes/apimes/apimes-service')).readApimesUsage(store)
-  )
-  runAfterFirstWindowShown(() => {
-    void import('../mes/apimes/apimes-app-heartbeat-startup')
-      .then(({ startMesAppHeartbeat }) => startMesAppHeartbeat(store))
-      .catch((error: unknown) => console.warn('[mes] Could not start the APIMes heartbeat:', error))
-  }, fallbackMs)
-}
-
-// Mes fork layer: domestic npm/pip/uv mirrors (on unless turned off), after first paint.
-function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isMesForkActive()) {
-    return
-  }
-  runAfterFirstWindowShown(() => {
-    void import('../mes/mirrors/mes-china-mirrors')
-      .then(({ applyMesChinaMirrors, mesChinaMirrorsOn }) =>
-        applyMesChinaMirrors(mesChinaMirrorsOn(store.getSettings()))
-      )
-      .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
-  }, fallbackMs)
-}
-
-// Mes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
-function startMesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
-  if (!isMesForkActive()) {
-    return
-  }
-  runAfterFirstWindowShown(() => {
-    void import('../mes/updates/installed-build-restart-startup')
-      .then(({ startInstalledBuildRestart }) => startInstalledBuildRestart())
-      .catch((error: unknown) => console.warn('[mes] Could not watch the installed build:', error))
-  }, fallbackMs)
-}
-
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
@@ -214,9 +170,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
         })
         // Main writes the rows of what it owns, so a window page's live fields reach them from here.
         browserManager.setWindowPageRowChangedListener(
-          LAYOUT_OWNER_IS_MAIN
-            ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId)
-            : null
+          LAYOUT_OWNER_IS_MAIN ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId) : null
         )
         runtime.setBrowserTabLiveRowReader((tabId, pageId) =>
           readBrowserTabLiveRowFields(browserManager, liveBrowserGuest, tabId, pageId)
@@ -254,9 +208,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => {
       startThemeAndSpeech(store, fallbackMs)
-      startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
-      applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
-      startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
+      startMesAfterFirstWindow(store, fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }

@@ -213,8 +213,7 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
   pairedDeviceName(deviceId: string): string | null {
     // A teammate's view of another's workspace is named as the device it runs beside.
     const device = viewerDeviceOfView(deviceId) ?? deviceId
-    const share = this.botShareDevices?.get(device)
-    return share
+    return this.botShareDevices?.get(device)
       ? (this.pairedDeviceTypist(device)?.name ?? null)
       : (this.deviceRegistry?.getDevice(device)?.name ?? null)
   }
@@ -230,11 +229,10 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
       const bot = this.runtime.bots.list().find((entry) => entry.id === teammate.botId)
       return { id: teammate.accountId, name: botShareGivenName(bot ?? {}, teammate.accountId) }
     }
-    const registry = this.deviceRegistry
-    return registry
+    return this.deviceRegistry
       ? pairedDeviceTypistOf(
           deviceId,
-          (id) => registry.getDevice(id),
+          (id) => this.deviceRegistry?.getDevice(id) ?? null,
           connectionClaim ?? null,
           (ownerId, instance) => this.declaredDesktopClients.accountOfInstance(ownerId, instance)
         )

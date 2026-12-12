@@ -22,14 +22,13 @@ import { apimesRouterRoutes } from '../../../mes/apimes/apimes-session-route'
 export class StructuredAgentSessionAdapterRouter implements Adapter {
   private readonly routes = new Map<string, SessionRoute>()
   // Mes: model ids as each CLI knows them, and the account route a chat launches on.
-  private readonly mes = apimesRouterRoutes(this.routes, (id) => this.savedModel(id))
+  readonly mes = apimesRouterRoutes(this.routes)
   private allAdaptersClosed = false
   private closePromise: Promise<void> | null = null
 
   constructor(
     private readonly agents: StructuredAgentRegistry,
-    private readonly closeAdapters: () => Promise<void>,
-    private readonly savedModel: (sessionId: string) => string | undefined = () => undefined
+    private readonly closeAdapters: () => Promise<void>
   ) {}
 
   supportsCreate = (location: AgentSessionExecutionLocation, agent: string): boolean => {
@@ -45,8 +44,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (this.allAdaptersClosed) {
       throw new Error('structured session adapter router is closed')
     }
-    const registration = this.requireAgent(input.identity)
-    return this.mes.acquire(input, registration, () => this.allAdaptersClosed)
+    return this.mes.acquire(input, this.requireAgent(input.identity), () => this.allAdaptersClosed)
   }
 
   async releaseAcquisition(input: { sessionId: string }): Promise<boolean> {
@@ -238,8 +236,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   answerPrompt: Adapter['answerPrompt'] = (input) => this.owner(input.sessionId).answerPrompt(input)
 
-  setOption: Adapter['setOption'] = (input) =>
-    this.owner(input.sessionId).setOption(this.mes.option(input))
+  setOption: Adapter['setOption'] = (input) => this.mes.option(this.owner(input.sessionId), input)
 
   canSetOptionWhileIdle: Adapter['canSetOptionWhileIdle'] = (input) =>
     this.liveOwnerOrNull(input.sessionId)?.canSetOptionWhileIdle?.(input) === true

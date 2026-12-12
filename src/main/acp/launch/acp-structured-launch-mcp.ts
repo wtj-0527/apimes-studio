@@ -91,7 +91,9 @@ export function withDirectBridgedMcpEnv(
   spec: Pick<AcpLaunchSpec, 'agent' | 'directBridgedMcp'>,
   env: Record<string, string>
 ): Record<string, string> {
-  return spec.directBridgedMcp ? { ...env, [APIMES_STUDIO_ACP_DIRECT_MCP_AGENT_ENV]: spec.agent } : env
+  return spec.directBridgedMcp
+    ? { ...env, [APIMES_STUDIO_ACP_DIRECT_MCP_AGENT_ENV]: spec.agent }
+    : env
 }
 
 export function directBridgedMcpEnvToDelete(

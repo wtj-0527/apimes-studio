@@ -54,23 +54,26 @@ async function main(): Promise<void> {
   const nonce = randomUUID()
   let router: DaemonPtyRouter | undefined
   try {
-    const original = await waitForCanary(seed, `APIMES_STUDIO_GENERATION_CANARY_READY saved ${nonce}`, () =>
-      seed.spawn({
-        ...geometry,
-        sessionId,
-        isNewSession: true,
-        cwd,
-        shellOverride: '/bin/sh',
-        terminalShellArgs: [
-          '-c',
-          'exec "$@"',
-          'orca-fixture',
-          nodeExecutable,
-          canaryPath,
-          'saved',
-          nonce
-        ]
-      })
+    const original = await waitForCanary(
+      seed,
+      `APIMES_STUDIO_GENERATION_CANARY_READY saved ${nonce}`,
+      () =>
+        seed.spawn({
+          ...geometry,
+          sessionId,
+          isNewSession: true,
+          cwd,
+          shellOverride: '/bin/sh',
+          terminalShellArgs: [
+            '-c',
+            'exec "$@"',
+            'orca-fixture',
+            nodeExecutable,
+            canaryPath,
+            'saved',
+            nonce
+          ]
+        })
     )
     assert.ok(original.incarnationId)
     assert.ok(original.pid)
@@ -151,9 +154,13 @@ async function main(): Promise<void> {
     assert.equal(result.pid, original.pid)
 
     const reconnectNonce = randomUUID()
-    await waitForCanary(reconnect, `APIMES_STUDIO_GENERATION_CANARY_ACK saved ${reconnectNonce}`, () => {
-      reconnect.write(sessionId, `PING saved ${reconnectNonce}\r`)
-    })
+    await waitForCanary(
+      reconnect,
+      `APIMES_STUDIO_GENERATION_CANARY_ACK saved ${reconnectNonce}`,
+      () => {
+        reconnect.write(sessionId, `PING saved ${reconnectNonce}\r`)
+      }
+    )
   } finally {
     // Report teardown failures without replacing the attach outcome.
     const teardown = await Promise.allSettled([router?.disconnectOnly(), seed.disconnectOnly()])

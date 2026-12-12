@@ -179,23 +179,23 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
         <BotHostSignInNotice hostId={computer.hostId} host={computer.name} />
       )}
       <ul className="divide-y divide-border rounded-md border border-border">
-        {accountConnectors().filter(
-          (c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c)
-        ).map((connector) => (
-          <li
-            key={connector.id}
-            aria-disabled={!available(connector)}
-            className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
-          >
-            <connector.Icon className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1">{connector.label}</span>
-            <span className="text-xs text-muted-foreground">
-              {available(connector)
-                ? connectorSummary(connector.id, bots, googleConnected)
-                : t('settings.bots.comingSoon', 'Coming soon')}
-            </span>
-          </li>
-        ))}
+        {accountConnectors()
+          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c))
+          .map((connector) => (
+            <li
+              key={connector.id}
+              aria-disabled={!available(connector)}
+              className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
+            >
+              <connector.Icon className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1">{connector.label}</span>
+              <span className="text-xs text-muted-foreground">
+                {available(connector)
+                  ? connectorSummary(connector.id, bots, googleConnected)
+                  : t('settings.bots.comingSoon', 'Coming soon')}
+              </span>
+            </li>
+          ))}
       </ul>
     </section>
   )

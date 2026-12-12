@@ -43,9 +43,12 @@ export function wrapStagedWindowsRegistry(
   const getKey = raw.getKey
   if (typeof getKey !== 'function' || raw.contractVersion !== WINDOWS_REGISTRY_CONTRACT_VERSION) {
     // A stale binding returns null for unreadable keys, which readers would take as absent.
-    throw Object.assign(new Error(`Stale staged ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}: rebuild it`), {
-      code: 'ERR_ORCA_STALE_NATIVE_ADDON'
-    })
+    throw Object.assign(
+      new Error(`Stale staged ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}: rebuild it`),
+      {
+        code: 'ERR_ORCA_STALE_NATIVE_ADDON'
+      }
+    )
   }
   return {
     HK,
@@ -144,7 +147,9 @@ export function loadWindowsNativeRegistry(): WindowsNativeRegistryModule {
   // always ships the binding, and a bare package lookup from it would walk up to a C:\node_modules
   // another local user can create.
   if (process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE === '1' || isBunCompiledExecutable()) {
-    throw new Error(`This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`)
+    throw new Error(
+      `This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`
+    )
   }
   // Non-Windows installs omit this optional dependency; resolve it only when called.
   if (!packaged) {

@@ -7,7 +7,8 @@ import {
 async function runCli(args: readonly string[]): Promise<void> {
   process.argv = [process.argv[0] ?? process.execPath, process.execPath, ...args]
   const cliCwd =
-    typeof process.env.APIMES_STUDIO_CLI_CWD === 'string' && process.env.APIMES_STUDIO_CLI_CWD.length > 0
+    typeof process.env.APIMES_STUDIO_CLI_CWD === 'string' &&
+    process.env.APIMES_STUDIO_CLI_CWD.length > 0
       ? process.env.APIMES_STUDIO_CLI_CWD
       : process.cwd()
   if (args[0] === 'mcp' && args[1] === 'stdio-bridge') {

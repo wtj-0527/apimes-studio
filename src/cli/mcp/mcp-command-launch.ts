@@ -103,7 +103,9 @@ export function prepareMcpCommandLaunch(
   for (const [key, value] of Object.entries(baseEnv)) {
     const normalized = platform === 'win32' ? key.toLowerCase() : key
     const isUserDataPath =
-      platform === 'win32' ? normalized === 'orca_user_data_path' : key === 'APIMES_STUDIO_USER_DATA_PATH'
+      platform === 'win32'
+        ? normalized === 'orca_user_data_path'
+        : key === 'APIMES_STUDIO_USER_DATA_PATH'
     const isLauncher =
       platform === 'win32'
         ? LAUNCHER_ENV_LOWER.has(normalized) ||

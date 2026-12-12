@@ -279,11 +279,9 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...(expectedOwner ? { expectedOwner } : {}),
       ...(client.isRemote ? {} : callerChat())
     })
-    const environment =
-      getOptionalStringFlag(flags, 'environment') ?? process.env.APIMES_STUDIO_ENVIRONMENT
-    const preserveConnectionSettings = Boolean(
-      (client.isRemote && !environment) || process.env.APIMES_STUDIO_USER_DATA_PATH
-    )
+    const { APIMES_STUDIO_ENVIRONMENT: ambient, APIMES_STUDIO_USER_DATA_PATH: data } = process.env
+    const environment = getOptionalStringFlag(flags, 'environment') ?? ambient
+    const preserveConnectionSettings = Boolean((client.isRemote && !environment) || data)
     printResult(
       { ...result, result: { ...result.result, runId: result.result.run.id } },
       json,

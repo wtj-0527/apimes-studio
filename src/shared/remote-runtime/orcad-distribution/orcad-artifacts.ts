@@ -30,7 +30,9 @@ const isWindowsTarget = (target: string): boolean =>
   target === 'win32' || target.startsWith('win32-')
 
 export const orcadBunRuntimeFilename = (target: string): string =>
-  isWindowsTarget(target) ? APIMES_DAEMON_WINDOWS_BUN_RUNTIME_FILENAME : APIMES_DAEMON_BUN_RUNTIME_FILENAME
+  isWindowsTarget(target)
+    ? APIMES_DAEMON_WINDOWS_BUN_RUNTIME_FILENAME
+    : APIMES_DAEMON_BUN_RUNTIME_FILENAME
 
 /** A Node slot's server target (e.g. linux-x64-musl); `.build-target` would mark it as Bun. */
 export const APIMES_DAEMON_SERVER_TARGET_FILENAME = '.server-target'
@@ -371,9 +373,9 @@ const TARGET_ONLY_ARTIFACTS = new Set([
 
 /** Files shared by every template target; the rest live under `targets/<target>/`. */
 export const orcadTemplateCommonFilenames = (mobileWebAssets: readonly string[]): string[] => [
-  ...APIMES_DAEMON_ARTIFACTS.filter((a) => !a.optional && !TARGET_ONLY_ARTIFACTS.has(a.filename)).map(
-    (a) => a.filename
-  ),
+  ...APIMES_DAEMON_ARTIFACTS.filter(
+    (a) => !a.optional && !TARGET_ONLY_ARTIFACTS.has(a.filename)
+  ).map((a) => a.filename),
   ...mobileWebAssets
 ]
 

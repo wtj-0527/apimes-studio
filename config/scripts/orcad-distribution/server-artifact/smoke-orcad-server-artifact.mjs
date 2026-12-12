@@ -159,7 +159,11 @@ function run(command, profile, { timeout = 30_000 } = {}) {
   const log = join(work, `${basename(profile)}.stderr.log`)
   const fd = openSync(log, 'a')
   try {
-    const env = { ...process.env, APIMES_STUDIO_USER_DATA_PATH: profile, APIMES_STUDIO_BACKGROUND_LAUNCH: '1' }
+    const env = {
+      ...process.env,
+      APIMES_STUDIO_USER_DATA_PATH: profile,
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+    }
     delete env.APIMES_STUDIO_TERMINAL_HOST_BIN
     delete env.APIMES_STUDIO_USE_RUST_PTY_HOST
     const result = spawnSync(program, args, {

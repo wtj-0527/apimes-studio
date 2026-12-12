@@ -15,7 +15,8 @@ async function bootOrcadBunBinary(): Promise<void> {
     if (childName === 'cli') {
       process.argv = [process.argv[0] ?? process.execPath, process.execPath, ...remainingArgs]
       const cliCwd =
-        typeof process.env.APIMES_STUDIO_CLI_CWD === 'string' && process.env.APIMES_STUDIO_CLI_CWD.length > 0
+        typeof process.env.APIMES_STUDIO_CLI_CWD === 'string' &&
+        process.env.APIMES_STUDIO_CLI_CWD.length > 0
           ? process.env.APIMES_STUDIO_CLI_CWD
           : process.cwd()
       if (remainingArgs[0] === 'mcp' && remainingArgs[1] === 'stdio-bridge') {

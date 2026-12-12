@@ -49,7 +49,11 @@ describe('withClaudeResumeFolderEnv', () => {
       )
     ).toMatchObject({ CLAUDE_CONFIG_DIR: '/claude a' })
     expect(
-      withClaudeResumeFolderEnv(env, "APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude '-c'", 'posix')
+      withClaudeResumeFolderEnv(
+        env,
+        "APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude '-c'",
+        'posix'
+      )
     ).toMatchObject({ CLAUDE_CONFIG_DIR: '/own' })
   })
 

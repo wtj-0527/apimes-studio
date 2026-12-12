@@ -20,4 +20,5 @@ export function readDesktopCoreOwner(
 }
 
 export const APIMES_STUDIO_DESKTOP_CORE_OWNER: DesktopCoreOwner = readDesktopCoreOwner()
-export const APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND = APIMES_STUDIO_DESKTOP_CORE_OWNER === 'backend'
+export const APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND =
+  APIMES_STUDIO_DESKTOP_CORE_OWNER === 'backend'

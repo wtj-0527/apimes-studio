@@ -164,6 +164,8 @@ export type ForeignSqliteReaderRequest =
   | MesStoredLoginRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
+/** The kinds ForeignSqliteReaderClient serves; Mes's own lane is in mes-stored-login-result.ts. */
+export type ForeignSqliteReaderClientKind = Exclude<ForeignSqliteReaderKind, 'mesStoredLogin'>
 
 export type ForeignSqliteReaderResponse =
   | { id: number; ok: true; value: unknown }

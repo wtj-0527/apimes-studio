@@ -30,7 +30,10 @@ describe('prepareMcpCommandLaunch APIMES_STUDIO_USER_DATA_PATH boundary', () => 
     expect(
       prepareMcpCommandLaunch(server, process.cwd(), {
         platform: 'linux',
-        baseEnv: { APIMES_STUDIO_USER_DATA_PATH: '/custom/orca-profile', APIMES_STUDIO_STRUCTURED_SESSION: '' },
+        baseEnv: {
+          APIMES_STUDIO_USER_DATA_PATH: '/custom/orca-profile',
+          APIMES_STUDIO_STRUCTURED_SESSION: ''
+        },
         preserveUserDataPath: true
       }).env.APIMES_STUDIO_USER_DATA_PATH
     ).toBeUndefined()

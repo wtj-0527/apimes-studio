@@ -186,7 +186,8 @@ export function isInertAntigravityMcpConnect(
 ): boolean {
   const inSharedAgy = env[APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER_ENV]?.trim() === 'antigravity'
   const inDirectAcp =
-    hasStructuredSessionMarker(env) && env[APIMES_STUDIO_ACP_DIRECT_MCP_AGENT_ENV]?.trim() === 'antigravity'
+    hasStructuredSessionMarker(env) &&
+    env[APIMES_STUDIO_ACP_DIRECT_MCP_AGENT_ENV]?.trim() === 'antigravity'
   if (
     commandPath.length !== 2 ||
     commandPath[0] !== 'mcp' ||

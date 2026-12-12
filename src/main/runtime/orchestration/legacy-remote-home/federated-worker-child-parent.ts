@@ -11,9 +11,7 @@ import { isInBotHome } from '../../../bots/bot-home-membership'
 import { resolveDispatchCallerWorktreeId } from '../../rpc/methods/orchestration/orchestration-caller-workspace'
 
 const sessionIdOf = (from: string): string | undefined =>
-  from.startsWith(SESSION_ADDRESS_PREFIX)
-    ? from.slice(SESSION_ADDRESS_PREFIX.length)
-    : undefined
+  from.startsWith(SESSION_ADDRESS_PREFIX) ? from.slice(SESSION_ADDRESS_PREFIX.length) : undefined
 
 /**
  * The parent a `--on <server>` worktree nests under on this machine: the coordinator's workspace

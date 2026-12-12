@@ -255,7 +255,8 @@ export class BackendSupervisor {
       store: this.store,
       options: this.options,
       stallTimeoutMs: this.options?.stallTimeoutMs ?? BACKEND_RPC_STALL_TIMEOUT_MS,
-      startupTimeoutMs: this.options?.startupProgressTimeoutMs ?? APIMES_DAEMON_SHUTDOWN_DEADLINE_MS * 2,
+      startupTimeoutMs:
+        this.options?.startupProgressTimeoutMs ?? APIMES_DAEMON_SHUTDOWN_DEADLINE_MS * 2,
       killExitGraceMs: this.options?.killExitGraceMs ?? APIMES_DAEMON_SHUTDOWN_DEADLINE_MS,
       isCurrent: (candidate) => this.child === candidate,
       isDesiredRunning: () => this.desiredRunning,

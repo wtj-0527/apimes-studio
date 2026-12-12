@@ -80,7 +80,10 @@ it.skipIf(process.platform === 'win32')(
       const port = typeof addr === 'object' && addr ? addr.port : 0
       const endpoint = join(dir, 'endpoint.sh')
       const script = join(dir, 'antigravity-tui-state.sh')
-      fs.writeFileSync(endpoint, `APIMES_STUDIO_AGENT_HOOK_PORT=${port}\nAPIMES_STUDIO_AGENT_HOOK_TOKEN=tok\n`)
+      fs.writeFileSync(
+        endpoint,
+        `APIMES_STUDIO_AGENT_HOOK_PORT=${port}\nAPIMES_STUDIO_AGENT_HOOK_TOKEN=tok\n`
+      )
       fs.writeFileSync(script, tui.getAntigravityTuiStateScript('posix'))
       fs.chmodSync(script, 0o755)
       const env = {

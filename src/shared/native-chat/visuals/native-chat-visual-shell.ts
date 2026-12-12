@@ -14,7 +14,6 @@ export {
 } from './native-chat-visual-csp'
 
 // Set about:srcdoc base before CSP to keep #links inside the frame; subsequent base-uri none rejects visual-supplied overrides.
-const INERT_BASE = '<base href="about:srcdoc">'
 
 /** Frame names carry this prefix so the main process registers them before content runs. */
 // The <style> element carrying the host theme inside the visual document.
@@ -32,7 +31,6 @@ export const NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS = 5_000
 
 export const NATIVE_CHAT_VISUAL_MIN_HEIGHT = 80
 export const NATIVE_CHAT_VISUAL_MAX_HEIGHT = 4000
-const MAX_LINK_LENGTH = 2048
 
 /** Theme variables a visual may style against: the plugin panel set plus the chart series. */
 export const NATIVE_CHAT_VISUAL_THEME_TOKENS = [
@@ -235,7 +233,7 @@ export function buildNativeChatVisualDocument(args: {
 <html class="${scheme}">
 <head>
 <meta charset="utf-8">
-${INERT_BASE}
+${'<base href="about:srcdoc">'}
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="${THEME_STYLE_ID}">${nativeChatVisualThemeCss(args.theme)}</style>
@@ -285,7 +283,7 @@ export function readNativeChatVisualFrameMessage(
   }
   if (data.type === NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE) {
     const url = 'url' in data ? data.url : undefined
-    if (typeof url !== 'string' || url.length > MAX_LINK_LENGTH) {
+    if (typeof url !== 'string' || url.length > 2048) {
       return null
     }
     try {

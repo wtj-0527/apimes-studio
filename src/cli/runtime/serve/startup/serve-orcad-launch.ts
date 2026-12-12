@@ -71,7 +71,12 @@ export async function resolveLocalServeRuntime(
     }
     return { kind: 'orcad', runtime: process.execPath, entry: '', version }
   }
-  const entry = join(options.appRoot, 'out', 'main', `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`)
+  const entry = join(
+    options.appRoot,
+    'out',
+    'main',
+    `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`
+  )
   const selectionEnv: NodeJS.ProcessEnv = { ...process.env }
   deleteEnvKeys(selectionEnv, ['BUN_OPTIONS'])
   try {

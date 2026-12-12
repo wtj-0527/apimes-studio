@@ -179,7 +179,8 @@ export async function collectOrcadTerminalCensus(
 ): Promise<OrcadTerminalCensus> {
   const provider = getDaemonProvider()
   const signal =
-    stopped && AbortSignal.any([stopped, AbortSignal.timeout(APIMES_DAEMON_DAEMON_CENSUS_BUDGET_MS)])
+    stopped &&
+    AbortSignal.any([stopped, AbortSignal.timeout(APIMES_DAEMON_DAEMON_CENSUS_BUDGET_MS)])
   const [work, inProcess] = await Promise.all([
     provider ? listOrcadDaemonWork(provider, undefined, signal) : null,
     countInProcessTerminals().catch(() => null)

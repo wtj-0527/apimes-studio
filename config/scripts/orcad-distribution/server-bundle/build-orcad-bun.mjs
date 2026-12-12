@@ -198,7 +198,8 @@ function resolveRustBinary(crateName, binName) {
 }
 
 const allowUnsafeOutDir =
-  argv.includes('--allow-unsafe-out-dir') || process.env.APIMES_DAEMON_BUN_ALLOW_UNSAFE_OUT_DIR === '1'
+  argv.includes('--allow-unsafe-out-dir') ||
+  process.env.APIMES_DAEMON_BUN_ALLOW_UNSAFE_OUT_DIR === '1'
 // Generous: a first run of a fresh ~100MB binary can sit behind an AV/Gatekeeper scan on CI.
 const SMOKE_PROBE_TIMEOUT_MS = 60_000
 const SMOKE_SHUTDOWN_TIMEOUT_MS = 15_000
@@ -213,7 +214,8 @@ mkdirSync(join(outDir, 'bin'), { recursive: true })
 
 // 1. Compile the main `orcad` executable via `bun build --compile`.
 // Disable CWD `.env` and `bunfig.toml` autoloading so an untrusted working directory cannot inject preload scripts or env vars.
-const APIMES_DAEMON_BUN_ENTRY_POINT = 'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
+const APIMES_DAEMON_BUN_ENTRY_POINT =
+  'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
 const bunExternalModules = [...APIMES_DAEMON_EXTERNAL_MODULES, 'cpu-features']
 const rootPackageVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 const bunArgs = [

@@ -65,13 +65,15 @@ export function buildBotSettingsSections({
           translate('settings.bots.notifications', 'Notifications'),
           translate('settings.bots.connectors', 'Connectors'),
           // Not Webhooks or gated connectors: only the host/cloud knows whether they're offered.
-          ...accountConnectors().filter(
-            (connector) =>
-              connector.available &&
-              connector.id !== 'discord' &&
-              connector.id !== 'telegram' &&
-              connector.id !== 'lark'
-          ).map((connector) => connector.label),
+          ...accountConnectors()
+            .filter(
+              (connector) =>
+                connector.available &&
+                connector.id !== 'discord' &&
+                connector.id !== 'telegram' &&
+                connector.id !== 'lark'
+            )
+            .map((connector) => connector.label),
           translate('settings.bots.whoCanAsk', 'Who can ask {{bot}}', { bot: bot.name })
         ]
       }

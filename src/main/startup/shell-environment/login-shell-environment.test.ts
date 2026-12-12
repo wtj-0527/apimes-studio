@@ -97,7 +97,9 @@ it('keepCaptured never reprobes a fallback-shell capture on a polling schedule',
   const fallbackShell = 'C:\\fallback-b\\powershell.exe'
   configureWindowsShellPathHydration('pwsh.exe', null, fallbackShell)
   const spawner = fallbackShellSpawner(fallbackShell, () => false)
-  expect((await captureLoginShellEnvironment({ spawner })).env.APIMES_STUDIO_PROBE).toBe('fallback-shell')
+  expect((await captureLoginShellEnvironment({ spawner })).env.APIMES_STUDIO_PROBE).toBe(
+    'fallback-shell'
+  )
   const probesAtStartup = spawner.mock.calls.length
 
   let now = Date.now()

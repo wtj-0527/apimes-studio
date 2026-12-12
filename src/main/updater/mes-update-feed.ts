@@ -4,6 +4,7 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { mesCloud } from '../../shared/branding/mes-cloud'
 import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
 import { compareVersions } from './releases/updater-fallback'
+import { APIMES_STUDIO_DOWNLOAD_PAGE_URL } from '../../shared/mes/apimes-studio-downloads'
 
 // Mes fork layer: APIMes updates come from its download site, not from Orca's GitHub
 // releases. The release workflow (.github/workflows/apimes-release.yml) publishes each build to
@@ -132,3 +133,10 @@ export function isMesManualInstall(): boolean {
 
 /** Where a manual install downloads APIMes (the APIMes home page lists every installer). */
 export { APIMES_STUDIO_DOWNLOAD_PAGE_URL as MES_STUDIO_DOWNLOAD_PAGE } from '../../shared/mes/apimes-studio-downloads'
+
+/** Status fields that send an unsigned Mac build's user to the download page. */
+export function mesManualInstallStatus(): { externallyManaged?: true; releaseUrl?: string } {
+  return isMesManualInstall()
+    ? { externallyManaged: true, releaseUrl: APIMES_STUDIO_DOWNLOAD_PAGE_URL }
+    : {}
+}

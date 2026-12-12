@@ -92,8 +92,14 @@ describe('Windows package architecture', () => {
     expect(publishers.includes(azureSubject.get('CN'))).toBe(true)
 
     for (const devEnv of [
-      { APIMES_STUDIO_WIN_HOURLY: '1', APIMES_STUDIO_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100' },
-      { APIMES_STUDIO_WIN_ADHOC: '1', APIMES_STUDIO_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000' }
+      {
+        APIMES_STUDIO_WIN_HOURLY: '1',
+        APIMES_STUDIO_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100'
+      },
+      {
+        APIMES_STUDIO_WIN_ADHOC: '1',
+        APIMES_STUDIO_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000'
+      }
     ]) {
       const devConfig = loadBuilderConfigWithEnv(devEnv)
       expect(devConfig.win.signtoolOptions.publisherName).toBeUndefined()

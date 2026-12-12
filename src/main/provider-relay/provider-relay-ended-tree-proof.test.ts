@@ -177,7 +177,8 @@ it('treats exited relays with treeCloseUnproven as gone in the run gate while ke
 
 it.skipIf(
   (realPlatform !== 'darwin' && realPlatform !== 'linux') ||
-    (realPlatform === 'linux' && (process.env[APIMES_DAEMON_WSL_HOST_ENV] === '1' || isWslGuestProcess()))
+    (realPlatform === 'linux' &&
+      (process.env[APIMES_DAEMON_WSL_HOST_ENV] === '1' || isWslGuestProcess()))
 )(
   'settles only an allowed exit with an empty POSIX process group on the answering host',
   async () => {

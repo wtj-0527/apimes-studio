@@ -136,7 +136,8 @@ function resolveDevFeatureWallAssetDir(): string {
 export function registerAppHandlers(store: Store, options: RegisterAppHandlersOptions): void {
   setBeforeRelaunchHook(options.onBeforeRelaunch)
   recordLaunchBundleIdentity()
-  if (process.env.APIMES_STUDIO_E2E_MENU_BAR === '1' && process.env.APIMES_STUDIO_E2E_USER_DATA_DIR) {
+  const env = process.env
+  if (env.APIMES_STUDIO_E2E_MENU_BAR === '1' && env.APIMES_STUDIO_E2E_USER_DATA_DIR) {
     ipcMain.handle('e2e:menuBar', (event, command: unknown) => {
       if (
         !isTrustedUIRenderer(event.sender) ||

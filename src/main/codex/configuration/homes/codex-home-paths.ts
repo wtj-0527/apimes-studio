@@ -29,7 +29,6 @@ export const CODEX_BUNDLED_MARKETPLACES_ENTRY = join('.tmp', 'bundled-marketplac
 export const CODEX_BUNDLED_MARKETPLACE_NAMES = ['openai-bundled', 'openai-bundled-alpha'] as const
 
 const CODEX_SKILLS_ENTRY = 'skills'
-const CODEX_SYSTEM_SKILLS_DIR = '.system'
 
 const CODEX_SYSTEM_RESOURCE_ENTRIES = [
   CODEX_SKILLS_ENTRY,
@@ -218,7 +217,7 @@ function holdsOnlyCodexSystemSkills(skillsPath: string): boolean {
   }
   const [entry] = listing.value
   // Dirents report symlinks and junctions as links, so a linked .system is never removed.
-  return entry.name === CODEX_SYSTEM_SKILLS_DIR && entry.isDirectory()
+  return entry.name === '.system' && entry.isDirectory()
 }
 
 function copySystemCodexResourceAsOwnedFallback(

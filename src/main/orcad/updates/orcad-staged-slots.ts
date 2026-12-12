@@ -12,7 +12,10 @@ export function probeOrcadSlotComplete(
 ): Promise<boolean> {
   return isRemoteInstallComplete(
     createLocalOrcadHostTransport({ signal }),
-    { ...APIMES_DAEMON_INSTALL_MODEL, requiredArtifacts: () => [...APIMES_DAEMON_TARBALL_CORE_ARTIFACTS] },
+    {
+      ...APIMES_DAEMON_INSTALL_MODEL,
+      requiredArtifacts: () => [...APIMES_DAEMON_TARBALL_CORE_ARTIFACTS]
+    },
     remoteDir,
     host,
     { signal }

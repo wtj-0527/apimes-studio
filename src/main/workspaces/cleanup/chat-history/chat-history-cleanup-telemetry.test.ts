@@ -127,7 +127,12 @@ describe('chat_history_cleanup_run telemetry', () => {
   })
 
   it('reports per-agent buckets, other_agents in gone folders, out_of_scope and top_kept_reason on completed run', async () => {
-    for (const envVar of ['CI', 'GITHUB_ACTIONS', 'DO_NOT_TRACK', 'APIMES_STUDIO_TELEMETRY_DISABLED']) {
+    for (const envVar of [
+      'CI',
+      'GITHUB_ACTIONS',
+      'DO_NOT_TRACK',
+      'APIMES_STUDIO_TELEMETRY_DISABLED'
+    ]) {
       vi.stubEnv(envVar, '')
     }
     const root = makeTempDir('orca-telemetry-completed-')
@@ -312,7 +317,12 @@ describe('chat_history_cleanup_run telemetry', () => {
   })
 
   it('reports budget_resumed and skips other-agent folder probes when telemetry is off or paused on budget', async () => {
-    for (const envVar of ['CI', 'GITHUB_ACTIONS', 'DO_NOT_TRACK', 'APIMES_STUDIO_TELEMETRY_DISABLED']) {
+    for (const envVar of [
+      'CI',
+      'GITHUB_ACTIONS',
+      'DO_NOT_TRACK',
+      'APIMES_STUDIO_TELEMETRY_DISABLED'
+    ]) {
       vi.stubEnv(envVar, '')
     }
     const root = makeTempDir('orca-telemetry-budget-')

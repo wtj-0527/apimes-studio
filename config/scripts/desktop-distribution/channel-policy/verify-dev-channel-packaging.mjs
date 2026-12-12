@@ -79,7 +79,9 @@ export function collectDevChannelPackagingProblems({ channel, platform, config, 
       problems.push('forceCodeSigning must not be enabled on Linux dev builds.')
     }
     const expectedAppImageName =
-      env.APIMES_STUDIO_LINUX_ARM64_RELEASE === '1' ? 'orca-linux-arm64.${ext}' : 'orca-linux.${ext}'
+      env.APIMES_STUDIO_LINUX_ARM64_RELEASE === '1'
+        ? 'orca-linux-arm64.${ext}'
+        : 'orca-linux.${ext}'
     if (config.appImage?.artifactName !== expectedAppImageName) {
       problems.push(
         `appImage.artifactName is "${config.appImage?.artifactName}" but expected "${expectedAppImageName}".`

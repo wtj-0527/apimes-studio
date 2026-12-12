@@ -118,7 +118,9 @@ describe('findCallerInRemovalTarget', () => {
   const find = findCallerInRemovalTarget
 
   it('names the calling terminal when it belongs to the target worktree or folder workspace', async () => {
-    await expect(find(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_self' })).resolves.toEqual({
+    await expect(
+      find(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_self' })
+    ).resolves.toEqual({
       kind: 'terminal',
       handle: 'term_self'
     })
@@ -167,7 +169,9 @@ describe('findCallerInRemovalTarget', () => {
   })
 
   it('finds no caller for another host, another Orca profile, remote targets, or no caller env', async () => {
-    await expect(find(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_twin' })).resolves.toBeUndefined()
+    await expect(
+      find(host, target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_twin' })
+    ).resolves.toBeUndefined()
     await expect(find(host, target, {})).resolves.toBeUndefined()
     await expect(
       find(makeHost({ isRemote: true }), target, { APIMES_STUDIO_TERMINAL_HANDLE: 'term_self' })

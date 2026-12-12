@@ -18,9 +18,9 @@ it('adds the teammate mode to claude after its own folder assignment', () => {
   expect(addClaudeTeammateModeAuto(resume)).toBe(
     `CLAUDE_CONFIG_DIR='/opt/a'"'"'s claude' claude --teammate-mode auto '--resume' 's-1'`
   )
-  expect(addClaudeTeammateModeInProcess("APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude '-c'")).toBe(
-    "APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude --teammate-mode in-process '-c'"
-  )
+  expect(
+    addClaudeTeammateModeInProcess("APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude '-c'")
+  ).toBe("APIMES_STUDIO_CLAUDE_PROFILE_POINTER=/dev/null claude --teammate-mode in-process '-c'")
   expect(isDirectClaudeCommand("CLAUDE_CONFIG_DIR='/a' claude; rm -rf x")).toBe(false)
   expect(isDirectClaudeCommand('CLAUDE_CONFIG_DIR=$(x) claude')).toBe(false)
 })

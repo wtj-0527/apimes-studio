@@ -37,7 +37,10 @@ export function readOrcaJournalDiscoveryRows(args: {
   if (!existsSync(args.dbPath)) {
     return { rows: [], issues: [] }
   }
-  const pageSize = Math.max(1, Math.floor(args.pageSize ?? APIMES_STUDIO_JOURNAL_DISCOVERY_PAGE_SIZE))
+  const pageSize = Math.max(
+    1,
+    Math.floor(args.pageSize ?? APIMES_STUDIO_JOURNAL_DISCOVERY_PAGE_SIZE)
+  )
   const issues: AiVaultScanIssue[] = []
   try {
     const rows = readOpenCodeDatabase({

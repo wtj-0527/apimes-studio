@@ -124,7 +124,11 @@ describe('startup qualification of a standalone slot', () => {
   )
 
   it.each([
-    ['APIMES_STUDIO_USE_RUST_PTY_HOST', { APIMES_STUDIO_USE_RUST_PTY_HOST: '1' }, { APIMES_STUDIO_USE_RUST_PTY_HOST: '0' }],
+    [
+      'APIMES_STUDIO_USE_RUST_PTY_HOST',
+      { APIMES_STUDIO_USE_RUST_PTY_HOST: '1' },
+      { APIMES_STUDIO_USE_RUST_PTY_HOST: '0' }
+    ],
     [
       'APIMES_STUDIO_TERMINAL_HOST_BIN',
       { APIMES_STUDIO_TERMINAL_HOST_BIN: '/a/orca-terminal-host' },

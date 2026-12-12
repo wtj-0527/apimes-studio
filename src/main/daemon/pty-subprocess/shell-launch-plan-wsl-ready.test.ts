@@ -46,7 +46,9 @@ describe('WSL ready-marker request in the daemon launch plan', () => {
     })
     expect(shellPath).toBe('wsl.exe')
     expect(env.APIMES_STUDIO_SHELL_FEATURES).toBeUndefined()
-    expect(wslenvEntries(env).some((entry) => entry.startsWith('APIMES_STUDIO_SHELL_FEATURES'))).toBe(false)
+    expect(
+      wslenvEntries(env).some((entry) => entry.startsWith('APIMES_STUDIO_SHELL_FEATURES'))
+    ).toBe(false)
   })
 
   it.each(['cmd.exe', 'pwsh.exe', 'C:\\Program Files\\Git\\bin\\bash.exe'])(
@@ -55,9 +57,9 @@ describe('WSL ready-marker request in the daemon launch plan', () => {
       const { shellPath, env } = launch({ cwd: 'C:\\work', shellOverride, command: 'claude' })
       expect(shellPath.toLowerCase()).not.toContain('wsl')
       expect(env.APIMES_STUDIO_SHELL_FEATURES).toBeUndefined()
-      expect(wslenvEntries(env).some((entry) => entry.startsWith('APIMES_STUDIO_SHELL_FEATURES'))).toBe(
-        false
-      )
+      expect(
+        wslenvEntries(env).some((entry) => entry.startsWith('APIMES_STUDIO_SHELL_FEATURES'))
+      ).toBe(false)
     }
   )
 })

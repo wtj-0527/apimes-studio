@@ -168,7 +168,9 @@ export async function assembleOrcadArtifact(args: {
         await chmod(destination, 0o755)
       }
     }
-    await writeFile(join(stagingDir, APIMES_DAEMON_VERSION_FILENAME), `${fullVersion}\n`, { mode: 0o600 })
+    await writeFile(join(stagingDir, APIMES_DAEMON_VERSION_FILENAME), `${fullVersion}\n`, {
+      mode: 0o600
+    })
     if (!(await verifyCompleteArtifact(stagingDir, fullVersion, sources, sourceHashes, nowMs))) {
       throw new Error('Orcad artifact sources changed while copying')
     }

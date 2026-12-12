@@ -16,7 +16,9 @@ export let capturedBootstrap: BackendBootstrap | undefined
 
 /** Capture at the same pre-name-change phase as the former usage path initializers. */
 export function captureBackendBootstrap(): void {
-  const role: BackendSupervisorRole = APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND ? 'runtime' : 'usage'
+  const role: BackendSupervisorRole = APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND
+    ? 'runtime'
+    : 'usage'
   const { services, requiredCapabilities } = backendBootstrapRequirements(role)
   capturedBootstrap = {
     protocol: 1,

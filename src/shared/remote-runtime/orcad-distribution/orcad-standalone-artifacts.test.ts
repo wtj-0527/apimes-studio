@@ -68,7 +68,9 @@ it('accepts packaged ripgrep references for schema 5 and standalone schema 6', (
 it('every Windows slot carries the registry binding, so a build or install without it fails', () => {
   for (const target of ['win32-x64', 'win32-arm64']) {
     expect(orcadArtifactFilenames(target, [])).toContain(APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME)
-    expect(orcadStandaloneTargetNativeArtifacts(target)).toContain(APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME)
+    expect(orcadStandaloneTargetNativeArtifacts(target)).toContain(
+      APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME
+    )
   }
   expect(orcadArtifactFilenames('linux-x64-glibc', [])).not.toContain(
     APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME

@@ -305,7 +305,10 @@ PROMPT_COMMAND='printf "PROMPT_REMATCH:<%s>\\n" "\${BASH_REMATCH[1]-unset}"'
         'true\nexit 0\n',
         getBashShellReadyRcfileContent(),
         bash,
-        { [POSIX_SHELL_STARTUP_COMMAND_ENV]: startup, APIMES_STUDIO_TEST_STARTUP_VALUE: 'PROGRAM_OUTPUT' }
+        {
+          [POSIX_SHELL_STARTUP_COMMAND_ENV]: startup,
+          APIMES_STUDIO_TEST_STARTUP_VALUE: 'PROGRAM_OUTPUT'
+        }
       )
       const echo = output.indexOf(startup)
       const start = output.indexOf('\x1b]133;C\x07')

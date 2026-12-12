@@ -379,7 +379,9 @@ describe('assembleOrcadArtifact verification record', () => {
       const first = await assembleOrcadArtifact({ ...fixture, target: TARGET, now: later })
       expect(await assembleOrcadArtifact({ ...fixture, target: TARGET, now: later })).toBe(first)
       expect(
-        existsSync(join(fixture.cacheRoot, TARGET, APIMES_DAEMON_ARTIFACT_VERIFICATION_RECORD_FILENAME))
+        existsSync(
+          join(fixture.cacheRoot, TARGET, APIMES_DAEMON_ARTIFACT_VERIFICATION_RECORD_FILENAME)
+        )
       ).toBe(false)
 
       const decoy = join(dirname(fixture.templateDir), 'decoy.js')

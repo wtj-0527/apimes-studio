@@ -80,9 +80,7 @@ async function readSlotRuntimePins(
     // A cancelled collection reads no further slot.
     signal?.throwIfAborted()
     const slotDir = computeRemoteInstallDir(INSTALL_MODEL, userDataPath, version, 'posix')
-    const sha = await readFile(join(slotDir, NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(
-      () => ''
-    )
+    const sha = await readFile(join(slotDir, NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(() => '')
     // A missing slot or marker adds no pin; the store keeps any runtime a slot still references.
     if (/^[a-f0-9]{64}$/.test(sha.trim())) {
       pins.add(sha.trim())

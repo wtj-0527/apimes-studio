@@ -11,7 +11,8 @@ const APIMES_STUDIO_WORKTREE_MUTATION_MAX_HOLD_MS =
 
 // Large-repo removals (git worktree remove, branch delete, and cleanup) outlast the create cap;
 // bound the hold so external structural changes cannot stay muted indefinitely.
-export const WORKTREE_REMOVE_MUTATION_MAX_HOLD_MS = 60_000 + APIMES_STUDIO_WORKTREE_MUTATION_SETTLE_MS
+export const WORKTREE_REMOVE_MUTATION_MAX_HOLD_MS =
+  60_000 + APIMES_STUDIO_WORKTREE_MUTATION_SETTLE_MS
 
 const activeMutations = new Map<string, number>()
 // `settleUntil` is 0 while a write runs; the hold ends for good once nothing is active or settling.

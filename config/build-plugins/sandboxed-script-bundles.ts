@@ -8,7 +8,8 @@ import {
 
 type BundledScript = { code: string; moduleIds: string[] }
 
-const SANDBOXED_MINIFY: 'oxc' | false = process.env.APIMES_STUDIO_UNMINIFIED_MAIN === '1' ? false : 'oxc'
+const SANDBOXED_MINIFY: 'oxc' | false =
+  process.env.APIMES_STUDIO_UNMINIFIED_MAIN === '1' ? false : 'oxc'
 
 // Keep ASCII escapes so V8 stores preload scripts as one-byte strings in every renderer.
 export const ONE_BYTE_UNMINIFIED_OUTPUT = {

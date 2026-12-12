@@ -158,7 +158,8 @@ describe('Claude profile namespace', () => {
       readUserClaudeConfigDirAsSet(
         {
           claude_config_dir: 'c:\\Users\\Alice\\orca\\claude-profiles\\a\\home',
-          APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR: 'C:\\Users\\Alice\\orca\\claude-profiles\\a\\home',
+          APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR:
+            'C:\\Users\\Alice\\orca\\claude-profiles\\a\\home',
           orca_claude_user_config_dir: 'C:\\Users\\Alice\\.claude-custom'
         },
         'win32'

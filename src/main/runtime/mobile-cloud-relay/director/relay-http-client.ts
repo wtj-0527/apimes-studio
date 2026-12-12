@@ -17,7 +17,7 @@ import {
   RelayRegionCorrectionResponseSchema,
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './mes-relay-director'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
@@ -53,12 +53,7 @@ const AssignmentResponseSchema = lazyZodSchema(() =>
     .strict()
 )
 
-// Mirror relay-contract RELAY_HOST_CAPABILITY_ORIGIN_ALTERNATES and
-// RELAY_HOST_CAPABILITY_FRONT_DOOR_AUTH. A header, not a body key, so an older director ignores it;
-// a director sends alternateCellUrls / authOrigin only when it sees the matching capability.
-export const RELAY_ASSIGN_CAPABILITY_HEADERS = {
-  [orcaFileName('x-orca-host-capabilities')]: 'origin-alternates-v1, front-door-auth-v1'
-}
+// Mes: RELAY_ASSIGN_CAPABILITY_HEADERS moved to mes-relay-director.ts (its header is renamed).
 
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2
@@ -99,16 +94,6 @@ export class RelayAssignLocallyPacedError extends RelayHttpError {
 
 function relayRetryAfterMs(value: string | null): number | null {
   return parseRetryAfterHeaderMs(value, RELAY_RETRY_AFTER_MAX_MS)
-}
-
-async function relayErrorCode(response: Response): Promise<string | null> {
-  try {
-    const body: unknown = await response.json()
-    const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : null
-    return typeof code === 'string' && /^[a-z0-9_]{1,64}$/.test(code) ? code : null
-  } catch {
-    return null
-  }
 }
 
 export function shouldRetryRelayConnectionError(error: unknown): boolean {
@@ -204,10 +189,7 @@ export async function exchangeRelayAuthorization(input: {
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
     // Mes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
-    const serverCode = response.status === 402 ? await relayErrorCode(response) : null
-    if (serverCode === null) {
-      await cancelUnreadResponseBody(response)
-    }
+    const serverCode = await relayRefusalCode(response)
     throw new RelayHttpError('token-exchange', response.status, retryAfterMs, serverCode)
   }
   const parsed = RelayTokenResponseSchema.safeParse(await response.json())

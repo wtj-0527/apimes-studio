@@ -9,9 +9,7 @@ import { SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identit
 import { resolveDispatchCallerWorktreeId } from '../../rpc/methods/orchestration/orchestration-caller-workspace'
 
 const sessionIdOf = (from: string): string | undefined =>
-  from.startsWith(SESSION_ADDRESS_PREFIX)
-    ? from.slice(SESSION_ADDRESS_PREFIX.length)
-    : undefined
+  from.startsWith(SESSION_ADDRESS_PREFIX) ? from.slice(SESSION_ADDRESS_PREFIX.length) : undefined
 
 /** Durable `botOwner` for the actor on this machine starting a worker on a paired server. */
 export async function resolveCrossMachineActorBotOwner(

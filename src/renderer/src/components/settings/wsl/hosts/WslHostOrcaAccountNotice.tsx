@@ -224,7 +224,10 @@ export function WslHostLiveOrcaAccountNotice(p: {
   const t = useTranslate()
   const signIn = useBotHostSignIn(p.hostId)
   const verified = useBotHostVerified(p.hostId)
-  const approves = useBotHostHas(p.hostId, APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY)
+  const approves = useBotHostHas(
+    p.hostId,
+    APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY
+  )
   return (
     <WslHostOrcaAccountNoticeView
       account={p.account}

@@ -55,7 +55,8 @@ function describeErrorCause(error: unknown): string | undefined {
 
 // Node fetch sends `Accept-Language: *`, which Jira Cloud can answer in any language for accounts without a saved locale.
 function withJiraAcceptLanguage(init: RequestInit, usesNodeFetch: boolean): RequestInit {
-  const language = process.env.APIMES_STUDIO_JIRA_ACCEPT_LANGUAGE?.trim() || (usesNodeFetch ? 'en' : '')
+  const language =
+    process.env.APIMES_STUDIO_JIRA_ACCEPT_LANGUAGE?.trim() || (usesNodeFetch ? 'en' : '')
   const headers = new Headers(init.headers)
   if (!language || headers.has('Accept-Language')) {
     return init

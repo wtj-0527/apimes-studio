@@ -12,8 +12,6 @@ import {
   WINDOWS_POWERSHELL_HOOK_ENVIRONMENT_GUARD
 } from '../scripts/hook-stdin-contract'
 
-const SHELL_METACHAR_PATTERN = /[;&|<>\r\n`]|(?:\$\()/
-const DIRECT_POSIX_SHELL_PREFIX = /^(?:\/bin\/sh|sh|bash)[ \t]+/
 const SIMPLE_ENV_ASSIGNMENT =
   /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'(?:\\''[^']*')*|"[^"\r\n`$]*"|[^\s;&|<>\r\n`"'$]+)[ \t]+/
 const POWERSHELL_ENCODED_COMMAND =
@@ -74,13 +72,13 @@ function isManagedDirectShellCommand(command: string, scriptNames: ReadonlySet<s
   if (rest.endsWith(' || :')) {
     rest = rest.slice(0, -' || :'.length).trimEnd()
   }
-  const withoutShell = rest.replace(DIRECT_POSIX_SHELL_PREFIX, '')
+  const withoutShell = rest.replace(/^(?:\/bin\/sh|sh|bash)[ \t]+/, '')
   return isManagedScriptPath(withoutShell, scriptNames)
 }
 
 function isManagedNativeExecutableCommand(command: string, agentName: string): boolean {
   const trimmed = command.trim()
-  if (!trimmed || SHELL_METACHAR_PATTERN.test(trimmed)) {
+  if (!trimmed || /[;&|<>\r\n`]|(?:\$\()/.test(trimmed)) {
     return false
   }
   let exeToken: string

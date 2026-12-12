@@ -11,7 +11,6 @@ import { orcaFileName } from '../../../shared/branding/mes-machine-names'
 const SYSTEMD_RUN_BINARY = 'systemd-run'
 export const DAEMON_SCOPE_UNIT_PREFIX = orcaFileName('orca-daemon-')
 export const SYSTEMD_BOOT_PATH = '/run/systemd/system'
-const SYSTEMD_RUN_PROBE_TIMEOUT_MS = 2_000
 export const SYSTEMD_SCOPE_MIGRATION_TIMEOUT_MS = 5_000
 const LEGACY_SCOPE_PREFIX = 'app-orca-'
 /** Systemd D-Bus UINT64_MAX encoding for `TasksMax=infinity`. */
@@ -102,7 +101,7 @@ export async function isDurableDaemonScopeSupported(deps: ScopeProbeDeps = {}): 
     return false
   }
   try {
-    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, SYSTEMD_RUN_PROBE_TIMEOUT_MS)
+    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, 2_000)
     // Timeouts and non-zero exits cannot establish usable scope support.
     return probe.code === 0 && !probe.timedOut
   } catch {

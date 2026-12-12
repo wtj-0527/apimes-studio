@@ -33,7 +33,8 @@ function defaultAppDataPath(home: string): string {
 function resolveProfileStatePaths(userDataPath?: string): ProfileStatePaths {
   const home = homedir()
   const hasEnv = hasAppEnvironment()
-  const userData = userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, orcaHomeDirName()))
+  const userData =
+    userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, orcaHomeDirName()))
   const appData = hasEnv ? getAppEnvironment().getPath('appData') : defaultAppDataPath(home)
   return {
     userData,

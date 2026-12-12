@@ -1,4 +1,3 @@
-import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -24,7 +23,7 @@ import {
   useForceReconnect,
   useForgetHostClient
 } from '../transport/connection/host-client-hooks'
-import { hostEndpointLabel } from '../transport/hosts/host-endpoint-label'
+import { hostActionEndpointLabel, sameNetworkOnlyNote } from './mes-host-action-detail'
 import { resolveHomeHostConnectionState } from '../transport/hosts/home-host-auto-connect'
 import { removeHostAndCloseClient } from '../host-catalog/host-removal-lifecycle'
 import { loadHostCatalog } from '../host-catalog/host-store'
@@ -343,25 +342,12 @@ export function MobileHomeScreen() {
                     actionTargetConnected && actionTargetPath
                       ? mobileConnectionPathLabel(actionTargetPath, t)
                       : null,
-                    // Mes: a relay-paired host is reached through APIMes; its LAN address stays out of sight.
-                    isMesForkActive() && actionTarget.relay
-                      ? null
-                      : hostEndpointLabel(actionTarget.endpoint, t)
+                    hostActionEndpointLabel(actionTarget, t)
                   ]
                     .filter(Boolean)
                     .join(' · '),
                   // The why behind a row's "same Wi-Fi only".
-                  actionTarget.relay
-                    ? null
-                    : isMesForkActive()
-                      ? t(
-                          'mes.home.sameNetworkOnly',
-                          'Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again.'
-                        )
-                      : t(
-                          'home.screen.sameNetworkOnly',
-                          'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
-                        )
+                  actionTarget.relay ? null : sameNetworkOnlyNote(t)
                 ]
                   .filter(Boolean)
                   .join('\n')

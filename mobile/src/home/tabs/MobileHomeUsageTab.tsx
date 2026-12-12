@@ -35,8 +35,11 @@ import { selectHomeUsageSections, type HomeUsageCard } from './home-usage-cards'
 import { MobileHomeUsageMeter } from './MobileHomeUsageMeter'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { useHomeTabHost } from './home-tab-host'
-import { apimesUsageCards, useHostApimesUsage } from './mes-apimes-usage-cards'
-import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
+import {
+  apimesUsageCards,
+  mesUsageEmptyMessage,
+  useHostApimesUsage
+} from './mes-apimes-usage-cards'
 import {
   MobileHomeTabHeader,
   MobileHomeTabTitle,
@@ -241,21 +244,7 @@ function HostUsage(props: {
   }
   const sections = props.snapshot ? selectHomeUsageSections(props.snapshot) : []
   if (sections.length === 0 && props.apimesCards.length === 0) {
-    return (
-      <UsageEmpty
-        message={
-          isMesForkActive()
-            ? t(
-                'mes.usage.signInOnComputer',
-                'Sign in to APIMes on your computer to see your Token Plan usage here.'
-              )
-            : t(
-                'home.usage.addAccountsOnComputer',
-                'Add accounts in Orca on your computer, in Settings → Accounts.'
-              )
-        }
-      />
-    )
+    return <UsageEmpty message={mesUsageEmptyMessage(t)} />
   }
   return (
     <Animated.View
