@@ -31573,6 +31573,7 @@
       "accountNote": "将以你登录的 APIMes 账号提交为工单，回复会出现在 apimes.com 的「工单」里。未登录时会复制反馈内容并打开工单页。",
       "followX": "关注 X",
       "reachUs": "其他联系方式",
+      "screenshotsHint": "可直接粘贴截图（Ctrl/⌘+V）。最多 {{count}} 张，单张不超过 {{maxSize}}，支持 PNG / JPEG / WebP / GIF。",
       "signInRequired": "请先登录 APIMes 再在应用内发送反馈。反馈内容已复制，工单页已打开，粘贴提交即可。",
       "telegram": "Telegram 群组",
       "tickets": "APIMes 工单"

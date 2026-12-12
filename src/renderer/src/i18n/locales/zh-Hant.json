@@ -30916,6 +30916,7 @@
       "accountNote": "將以你登入的 APIMes 帳號提交為工單，回覆會出現在 apimes.com 的「工單」裡。未登入時會複製回饋內容並開啟工單頁。",
       "followX": "關注 X",
       "reachUs": "其他聯絡方式",
+      "screenshotsHint": "可直接貼上截圖（Ctrl/⌘+V）。最多 {{count}} 張，單張不超過 {{maxSize}}，支援 PNG / JPEG / WebP / GIF。",
       "signInRequired": "請先登入 APIMes 再於應用內傳送回饋。回饋內容已複製，工單頁已開啟，貼上提交即可。",
       "telegram": "Telegram 群組",
       "tickets": "APIMes 工單"
