@@ -1,4 +1,4 @@
-/** orcad prints this before a startup error, so clients can read its verdict from orcad.log. */
+/** orcad prints this before a startup error, so clients can read its verdict from apimes-studiod.log. */
 export const APIMES_DAEMON_STARTUP_FAILURE_PREFIX = 'orcad: failed to start:'
 
 // Bounded so a hostile log tail cannot backtrack quadratically.

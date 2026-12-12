@@ -17,7 +17,7 @@ import { fileStatSignature } from '../../filesystem/file-stat-signature'
 import { canonicalPath } from '../../filesystem/nearest-existing-realpath'
 import { detectNativeHostAbi } from '../native-runtime/native-host-abi'
 
-export const APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME = '.orcad-startup-qualified'
+export const APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME = '.apimes-studiod-startup-qualified'
 const ARTIFACT_STAT_CONCURRENCY = 16
 
 // Launch environment that changes how Node, its native modules or the probe's temp files behave.

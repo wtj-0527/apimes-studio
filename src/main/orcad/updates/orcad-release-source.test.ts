@@ -318,9 +318,9 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
     const userDataPath = await makeTempDir()
     const remoteRoot = join(userDataPath, '.apimes-studio-remote')
     await mkdir(join(remoteRoot, '.staging-orphan-old'), { recursive: true })
-    await mkdir(join(remoteRoot, 'orcad-0.1.0+abcdef123456'))
+    await mkdir(join(remoteRoot, 'apimes-studiod-0.1.0+abcdef123456'))
     await cleanupStaleOrcadStagingDirs(userDataPath)
-    expect(await readdir(remoteRoot)).toEqual(['orcad-0.1.0+abcdef123456'])
+    expect(await readdir(remoteRoot)).toEqual(['apimes-studiod-0.1.0+abcdef123456'])
   })
 })
 

@@ -3,7 +3,7 @@ import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quo
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { APIMES_DAEMON_PID_FILENAME } from './orcad-remote-host-support'
 
-export const APIMES_DAEMON_LAUNCH_SSH_SESSION_FILENAME = '.orcad-launch-ssh-session'
+export const APIMES_DAEMON_LAUNCH_SSH_SESSION_FILENAME = '.apimes-studiod-launch-ssh-session'
 
 const LOCAL_NETWORK_PRIVACY_MAJOR = 15
 // Bounds the ancestor walk; real chains are a few processes deep.

@@ -42,11 +42,11 @@ describe('classifyStandaloneOrcadInstall', () => {
 
   it('recognizes a slot only once this profile has activated or journaled it', async () => {
     const { data } = await basePackage(identity)
-    const slot = join(data, '.apimes-studio-remote', 'orcad-0.1.0+bbbbbbbbbbbb')
+    const slot = join(data, '.apimes-studio-remote', 'apimes-studiod-0.1.0+bbbbbbbbbbbb')
     await mkdir(slot, { recursive: true })
 
     await expect(classifyStandaloneOrcadInstall(slot, data)).resolves.toBe('none')
-    await writeFile(join(data, '.apimes-studio-remote', 'orcad-active.json'), '{}')
+    await writeFile(join(data, '.apimes-studio-remote', 'apimes-studiod-active.json'), '{}')
     await expect(classifyStandaloneOrcadInstall(slot, data)).resolves.toBe('activated-slot')
 
     // The server sees its own root with links resolved while the data root keeps its configured spelling.

@@ -71,7 +71,7 @@ export function recordingTransport(
 }
 
 export async function installSlot(userDataPath: string, version: string): Promise<string> {
-  const slotDir = join(userDataPath, '.apimes-studio-remote', `orcad-${version}`)
+  const slotDir = join(userDataPath, '.apimes-studio-remote', `apimes-studiod-${version}`)
   await mkdir(join(slotDir, 'out', 'cli'), { recursive: true })
   for (const artifact of APIMES_DAEMON_TARBALL_CORE_ARTIFACTS) {
     await writeFile(
@@ -126,7 +126,12 @@ export async function createProfile(
   const commands: string[] = []
   const conn = recordingTransport(commands)
   const target = { conn, host: HOST, remoteHome: userDataPath }
-  const snapshotDir = join(userDataPath, '.apimes-studio-remote', 'orcad-state-snapshots', SNAPSHOT)
+  const snapshotDir = join(
+    userDataPath,
+    '.apimes-studio-remote',
+    'apimes-studiod-state-snapshots',
+    SNAPSHOT
+  )
   const captured = await execOrcadStateMutationOr(
     target,
     captureOrcadStateSnapshotCommand(
@@ -139,7 +144,7 @@ export async function createProfile(
   expect(parseOrcadSnapshotCapture(captured)).toBe('captured')
   const activeDir = await installSlot(userDataPath, ACTIVE)
   const previousDir = await installSlot(userDataPath, PREVIOUS)
-  const recordPath = join(userDataPath, '.apimes-studio-remote', 'orcad-active.json')
+  const recordPath = join(userDataPath, '.apimes-studio-remote', 'apimes-studiod-active.json')
   const writeRecord = (record: Partial<OrcadActivationRecord>): Promise<void> =>
     writeFile(
       recordPath,
@@ -212,10 +217,10 @@ export async function createCandidateProfile() {
   const remote = join(profile.userDataPath, '.apimes-studio-remote')
   const candidateDir = await installSlot(profile.userDataPath, CANDIDATE)
   const paths = {
-    intent: join(remote, 'orcad-pending-activation.json'),
-    notice: join(remote, 'orcad-update-notice.json'),
-    journal: join(remote, '.orcad-activation-transaction', 'transaction.json'),
-    fence: join(remote, '.orcad-activation-transaction'),
+    intent: join(remote, 'apimes-studiod-pending-activation.json'),
+    notice: join(remote, 'apimes-studiod-update-notice.json'),
+    journal: join(remote, '.apimes-studiod-activation-transaction', 'transaction.json'),
+    fence: join(remote, '.apimes-studiod-activation-transaction'),
     lock: join(profile.userDataPath, 'orcad.lock')
   }
   const record = async () => JSON.parse(await readFile(profile.recordPath, 'utf8'))

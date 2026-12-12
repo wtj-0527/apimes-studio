@@ -42,7 +42,7 @@ function runSlotEntry(entry: string): void {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'orcad-markers-'))
-  versionDir = join(root, '.apimes-studio-remote', 'orcad-0.1.0+old')
+  versionDir = join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+old')
   mkdirSync(versionDir, { recursive: true })
 })
 
@@ -84,7 +84,7 @@ describeOnPosix('liveness of a slot whose markers name no PID', () => {
         [
           '-e',
           'setTimeout(() => {}, 30000)',
-          join(root, '.apimes-studio-remote', 'orcad-0.1.0+new', 'orcad.js')
+          join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+new', 'orcad.js')
         ],
         { stdio: 'ignore' }
       )

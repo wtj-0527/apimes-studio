@@ -229,7 +229,7 @@ describe.skipIf(process.platform === 'win32')('supervised standalone boot select
     const journal = join(
       interrupted.userDataPath,
       '.apimes-studio-remote',
-      '.orcad-activation-transaction'
+      '.apimes-studiod-activation-transaction'
     )
     await mkdir(journal, { recursive: true })
     await writeFile(join(journal, 'transaction.json'), '{"operation":"activate"}')
@@ -265,7 +265,7 @@ describe.skipIf(process.platform === 'win32')('supervised standalone boot select
     const interrupted = recordingTransport([], (command) => {
       // The record write is the first command naming the record after the state comparison.
       compared ||= command.includes(SNAPSHOT)
-      return compared && command.includes('orcad-active.json') && /\bmv\b/u.test(command)
+      return compared && command.includes('apimes-studiod-active.json') && /\bmv\b/u.test(command)
     })
     expect(await profile.select(interrupted)).toMatchObject({ kind: 'blocked', slot: ACTIVE })
     expect(await readFile(profile.recordPath, 'utf8')).toBe(recordBefore)
@@ -278,7 +278,7 @@ describe.skipIf(process.platform === 'win32')('supervised standalone boot select
       join(
         profile.userDataPath,
         '.apimes-studio-remote',
-        '.orcad-activation-transaction',
+        '.apimes-studiod-activation-transaction',
         RELAY_INSTALL_LOCK_NAME
       ),
       { recursive: true }

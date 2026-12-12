@@ -33,7 +33,7 @@ export function readOrcadIdleTimeoutMs(env: NodeJS.ProcessEnv): number | null {
 }
 
 /** Written to the data root just before an idle stop; the next start reports and clears it. */
-export const APIMES_DAEMON_IDLE_STOP_RECORD_FILENAME = 'orcad-idle-stop.json'
+export const APIMES_DAEMON_IDLE_STOP_RECORD_FILENAME = 'apimes-studiod-idle-stop.json'
 
 export const OrcadIdleStopRecordSchema = lazyZodSchema(() =>
   z.object({

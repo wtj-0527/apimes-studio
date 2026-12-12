@@ -24,7 +24,7 @@ import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/s
 import type { OrcadManagedStopRequest } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 
 export const APIMES_DAEMON_ACTIVATION_TRANSACTION_FILENAME = 'transaction.json'
-export const APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME = '.orcad-activation-transaction'
+export const APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME = '.apimes-studiod-activation-transaction'
 
 export function orcadActivationTransactionRoot(
   host: RemoteHostPlatform,

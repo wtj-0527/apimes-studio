@@ -4,8 +4,8 @@ import type { OrcadHealth } from '../orcad-distribution/orcad-health-types'
 import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/mes-machine-names'
 
 export const APIMES_DAEMON_REMOTE_DIRNAME = orcaRemoteDirName()
-export const APIMES_DAEMON_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'
-export const APIMES_DAEMON_UPDATE_NOTICE_FILENAME = 'orcad-update-notice.json'
+export const APIMES_DAEMON_PENDING_ACTIVATION_FILENAME = 'apimes-studiod-pending-activation.json'
+export const APIMES_DAEMON_UPDATE_NOTICE_FILENAME = 'apimes-studiod-update-notice.json'
 
 /** Version-stable slot files; a newer tarball's full manifest is unknown to an older supervisor. */
 export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [

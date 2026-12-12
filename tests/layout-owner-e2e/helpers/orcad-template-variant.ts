@@ -25,7 +25,7 @@ export function readHostOrcadActivation(exec: (command: string) => string): {
   previous?: string
   activeAppVersion?: string
 } {
-  return JSON.parse(exec('cat "$HOME/.apimes-studio-remote/orcad-active.json"'))
+  return JSON.parse(exec('cat "$HOME/.apimes-studio-remote/apimes-studiod-active.json"'))
 }
 
 export function isOrcadFullVersion(value: unknown): boolean {

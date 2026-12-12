@@ -65,7 +65,7 @@ async function makeProfile() {
   const runtimeDir = daemonRuntimeDirFor(userDataPath)
   await mkdir(join(remoteRoot, 'runtimes'), { recursive: true })
   await mkdir(runtimeDir, { recursive: true })
-  const slotDir = (fullVersion: string): string => join(remoteRoot, `orcad-${fullVersion}`)
+  const slotDir = (fullVersion: string): string => join(remoteRoot, `apimes-studiod-${fullVersion}`)
   const runtimePath = (digest: string): string => join(remoteRoot, 'runtimes', `node-${digest}`)
   return {
     userDataPath,
@@ -89,7 +89,7 @@ async function makeProfile() {
     },
     async record(active: string | null, previous: string | null): Promise<void> {
       await writeFile(
-        join(remoteRoot, 'orcad-active.json'),
+        join(remoteRoot, 'apimes-studiod-active.json'),
         serializeOrcadActivationRecord({ ...emptyOrcadActivationRecord(), active, previous })
       )
     },
@@ -202,7 +202,7 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
     await symlink(profile.userDataPath, alias)
     await profile.daemon(
       9001,
-      join(alias, '.apimes-studio-remote', `orcad-${A}`, 'daemon-entry.js')
+      join(alias, '.apimes-studio-remote', `apimes-studiod-${A}`, 'daemon-entry.js')
     )
 
     await profile.gc()
@@ -218,7 +218,7 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
     await symlink(profile.userDataPath, alias)
     await profile.daemon(
       9001,
-      join(alias, '.apimes-studio-remote', `orcad-${A}`, 'daemon-entry.js')
+      join(alias, '.apimes-studio-remote', `apimes-studiod-${A}`, 'daemon-entry.js')
     )
     await rm(join(profile.slotDir(A), 'daemon-entry.js'))
 
@@ -339,7 +339,7 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
   it('keeps the slot of an accepted install request', async () => {
     const profile = await profileAfterTwoUpdates()
     await writeFile(
-      join(profile.remoteRoot, 'orcad-pending-activation.json'),
+      join(profile.remoteRoot, 'apimes-studiod-pending-activation.json'),
       JSON.stringify({
         schemaVersion: 1,
         candidateVersion: D,
@@ -636,7 +636,9 @@ describe.skipIf(process.platform !== 'linux')('staging a release on a real profi
       ).rejects.toThrow(/does not support supervised updates/)
 
       expect(existsSync(profile.slotDir(D))).toBe(false)
-      expect(existsSync(join(profile.remoteRoot, 'orcad-pending-activation.json'))).toBe(false)
+      expect(existsSync(join(profile.remoteRoot, 'apimes-studiod-pending-activation.json'))).toBe(
+        false
+      )
       expect(existsSync(profile.slotDir(C))).toBe(true)
     }
   )

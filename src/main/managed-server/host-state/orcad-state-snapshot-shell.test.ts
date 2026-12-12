@@ -74,7 +74,7 @@ describe.skipIf(process.platform === 'win32')('snapshot commands on a real shell
     expect(readFileSync(join(root, 'profiles', 'p.json'), 'utf8')).toBe('old')
     expect(existsSync(join(root, 'profiles', 'added.json'))).toBe(false)
     expect(readFileSync(join(root, 'daemon', 'token'), 'utf8')).toBe('rotated')
-    expect(existsSync(join(root, '.orcad-state-restore-stage'))).toBe(false)
+    expect(existsSync(join(root, '.apimes-studiod-state-restore-stage'))).toBe(false)
   })
 
   it('captures on a BusyBox before 1.30, whose timeout only takes `-t SECS`', async () => {
@@ -122,7 +122,7 @@ describe.skipIf(process.platform === 'win32')('snapshot commands on a real shell
   it('answers busy and leaves state alone while another state mutation holds the host lock', async () => {
     await sh(captureOrcadStateSnapshotCommand(posix, root, snapshot, remoteBase))
     writeFileSync(join(root, 'profiles', 'p.json'), 'current')
-    const lock = join(remoteBase, 'orcad-state-mutation.lock')
+    const lock = join(remoteBase, 'apimes-studiod-state-mutation.lock')
     mkdirSync(lock)
     writeFileSync(join(lock, 'pid'), String(process.pid))
 
@@ -135,7 +135,7 @@ describe.skipIf(process.platform === 'win32')('snapshot commands on a real shell
   it('takes over a lock whose whole process group is gone, and releases it when done', async () => {
     await sh(captureOrcadStateSnapshotCommand(posix, root, snapshot, remoteBase))
     writeFileSync(join(root, 'profiles', 'p.json'), 'current')
-    const lock = join(remoteBase, 'orcad-state-mutation.lock')
+    const lock = join(remoteBase, 'apimes-studiod-state-mutation.lock')
     mkdirSync(lock)
     const exited = (await runProcess({ program: '/bin/sh', args: ['-c', 'echo $$'] })).stdout
     writeFileSync(join(lock, 'pid'), exited.trim())

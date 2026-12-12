@@ -318,7 +318,9 @@ if (!run) {
 run(...args)
 `
 
-export const APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME = `orcad-host-script-${createHash('sha256')
+export const APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME = `apimes-studiod-host-script-${createHash(
+  'sha256'
+)
   .update(APIMES_DAEMON_WINDOWS_HOST_SCRIPT)
   .digest('hex')
   .slice(0, 16)}.js`

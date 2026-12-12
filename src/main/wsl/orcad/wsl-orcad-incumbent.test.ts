@@ -143,12 +143,12 @@ describe('readWslOrcadIncumbent when waking the incumbent fails', () => {
     expect(plan(recounted, [])).toMatchObject({ action: 'defer' })
   })
 
-  // The launch error carries an orcad.log tail; that must not reach the deferral reason or the UI.
+  // The launch error carries an apimes-studiod.log tail; that must not reach the deferral reason or the UI.
   it('names the failed start by its first line only', async () => {
-    const tail = 'Last lines of orcad.log:\nsecret-ish log line'
+    const tail = 'Last lines of apimes-studiod.log:\nsecret-ish log line'
     const incumbent = await failedWake(async () => true, new Error(`${'x'.repeat(400)}\n${tail}`))
     const because = incumbent.census.unansweredBecause ?? ''
-    expect(because).not.toContain('orcad.log')
+    expect(because).not.toContain('apimes-studiod.log')
     expect(because.length).toBeLessThan(400)
   })
 })

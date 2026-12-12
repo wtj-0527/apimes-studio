@@ -22,19 +22,19 @@ export function assertPosixOrcadHost(host: RemoteHostPlatform): void {
 }
 
 /** Candidate stdout containing readiness; bounded below even if other output follows. */
-export const APIMES_DAEMON_READINESS_FILENAME = '.orcad-readiness'
-export const APIMES_DAEMON_LOG_FILENAME = 'orcad.log'
+export const APIMES_DAEMON_READINESS_FILENAME = '.apimes-studiod-readiness'
+export const APIMES_DAEMON_LOG_FILENAME = 'apimes-studiod.log'
 // Candidate stdout is untrusted in size; never read runaway output whole.
 export const APIMES_DAEMON_READINESS_MAX_BYTES = 256 * 1024
 
-export const APIMES_DAEMON_PID_FILENAME = '.orcad-pid'
+export const APIMES_DAEMON_PID_FILENAME = '.apimes-studiod-pid'
 /** Pair the PID with boot ID and node name; shared home paths cannot identify a machine. */
 export const APIMES_DAEMON_PID_MACHINE_FILENAME = `${APIMES_DAEMON_PID_FILENAME}-machine`
 /** Emit nothing without a boot ID; launch and later wait compare this identity. */
 export const APIMES_DAEMON_LAUNCH_MACHINE_COMMAND = 'cat /proc/sys/kernel/random/boot_id&&uname -n'
 
 /** Windows pairs PID with creation time because PID reuse alone cannot identify the process. */
-export const APIMES_DAEMON_WINDOWS_PROCESS_FILENAME = '.orcad-process.json'
+export const APIMES_DAEMON_WINDOWS_PROCESS_FILENAME = '.apimes-studiod-process.json'
 
 /** ESRCH text: bash, dash and BusyBox print "No such process"; zsh and ksh print it lowercase (#34149). */
 export const POSIX_NO_SUCH_PROCESS_CASE = '*[Nn]"o such process"*'

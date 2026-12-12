@@ -20,13 +20,13 @@ const HOST = process.env[APIMES_DAEMON_CONVERT_HOST_ENV]
 const TEMPLATE_SOURCE = process.env.APIMES_STUDIO_E2E_ORCAD_CONVERT_TEMPLATE
 // Long enough that a connected client's own traffic never lets it lapse mid-test.
 const IDLE_TIMEOUT_MS = 15_000
-const RECORD = '/root/.orca/orcad-idle-stop.json'
+const RECORD = '/root/.orca/apimes-studiod-idle-stop.json'
 
 /** PIDs of running orcad slots; empty once every slot has exited. */
 function runningOrcadPids(target: DockerSshHostTarget): string[] {
   return execDockerSshHostTargetCommand(
     target,
-    'for f in /root/.apimes-studio-remote/orcad-*/.orcad-pid; do pid=$(cat "$f" 2>/dev/null) && ' +
+    'for f in /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid; do pid=$(cat "$f" 2>/dev/null) && ' +
       'kill -0 "$pid" 2>/dev/null && echo "$pid"; done; true'
   )
     .split('\n')
@@ -75,7 +75,7 @@ test('a managed orcad stops after idling and starts again on the next connect', 
           console.error(
             execDockerSshHostTargetCommand(
               target,
-              'tail -n 40 /root/.apimes-studio-remote/orcad-*/orcad.log'
+              'tail -n 40 /root/.apimes-studio-remote/apimes-studiod-*/apimes-studiod.log'
             )
           )
           throw error
@@ -265,7 +265,7 @@ test('a killed managed orcad comes back with its terminal, and starts fresh afte
       // Killed: the daemon keeps the terminal, and the next call starts orcad, which adopts it.
       execDockerSshHostTargetCommand(
         target,
-        'kill -TERM $(cat /root/.apimes-studio-remote/orcad-*/.orcad-pid)'
+        'kill -TERM $(cat /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid)'
       )
       await expect.poll(() => runningOrcadPids(target), { timeout: 60_000 }).toEqual([])
       expect(processAlive(target, marker)).toBe(true)
@@ -330,7 +330,7 @@ test('after a reboot on a host without ps, a recycled server PID does not keep t
       execDockerSshHostTargetCommand(
         target,
         `setsid sleep ${marker} </dev/null >/dev/null 2>&1 & ` +
-          'for f in /root/.apimes-studio-remote/orcad-*/.orcad-pid; do echo $! > "$f"; done; ' +
+          'for f in /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid; do echo $! > "$f"; done; ' +
           'mv "$(command -v ps)" /usr/local/ps-hidden'
       )
       await expect.poll(() => processAlive(target, marker), { timeout: 10_000 }).toBe(true)

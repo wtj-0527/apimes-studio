@@ -230,6 +230,12 @@ git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "comm
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
 
+### Host daemon names (12-12)
+
+The daemon Studio installs on SSH, WSL and local hosts is `apimes-studiod` wherever a person can see it: version slots `~/.apimes-studio-remote/apimes-studiod-<version>/`, the files in and beside them (`.apimes-studiod-pid`, `apimes-studiod.log`, `apimes-studiod-active.json`, `apimes-studiod-state-snapshots/`, …) and "orcad" in copy (`mes-brand.ts`). R's `daemon()` step in `mes_rename.py` lists these names one by one; protocol ids (`orcad.migration.*`, `orcad-host-key-v1`), RPC methods, error codes, JSON keys, source paths, build outputs (`out/orcad`), the launcher files inside a slot (`orcad.js`, `orcad-server.js`, which local `serve` installs still select by name), the secret store (`orcad-secret-store-*.json`) and the desktop's own migration journals keep `orcad`. When upstream adds a host file named `orcad-…`/`.orcad-…`, add it to `DOT_NAMES` or `FILE_NAMES`.
+
+Hosts set up by an earlier build still have `orcad-<version>/` slots and a daemon that only knows the old names. `deployOrcad` first runs `removeLegacyOrcadInstalls` (`src/main/managed-server/install/legacy-orcad-install-cleanup.ts`): it stops that daemon by the PID in `.orcad-pid` (`.orcad-process.json` on Windows), only when the process's command line names that slot, then deletes the old slots and the old root files. Terminals that daemon was serving end. Files marked `mes-rename: keep legacy orcad names` are skipped by R.
+
 R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
 
 ## CI runners

@@ -11,6 +11,7 @@ import type { OrcadActivationVerdict } from '../activation/orcad-activation-gate
 import type { OrcadTerminalCensus } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { installOrcadBundle } from './orcad-remote-install'
+import { removeLegacyOrcadInstalls } from './legacy-orcad-install-cleanup'
 import type { InstallLockWait } from './remote-install-lock'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
@@ -135,6 +136,10 @@ export async function deployOrcad(
       )
     }
     return { outcome: 'installed-not-activated', fullVersion, ...refusal }
+  }
+  if (retryClearedFence) {
+    // Pre-rename slots answer to no current file name; stop and remove them before anything reads host state.
+    await removeLegacyOrcadInstalls(options.conn, options.host, options.remoteHome, options.signal)
   }
   // Refuse before upload, then re-read both admission inputs under fence.
   const preUploadRecord = options.preRead?.record ?? (await readOrcadActivationRecord(options))

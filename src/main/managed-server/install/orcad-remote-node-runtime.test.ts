@@ -73,7 +73,7 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
     const root = mkdtempSync(join(tmpdir(), 'orcad-runtime-store-'))
     directories.push(root)
     const host = getRemoteHostPlatform('linux-x64')
-    const slotDir = join(root, 'orcad-0.1.0+aaaaaaaaaaaa')
+    const slotDir = join(root, 'apimes-studiod-0.1.0+aaaaaaaaaaaa')
     const target = 'linux-x64-glibc'
     const sha = NODE_RUNTIME_ASSETS[target].executableSha256
     mkdirSync(slotDir)
@@ -106,7 +106,7 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
       const root = mkdtempSync(join(tmpdir(), 'orcad-runtime-store-'))
       directories.push(root)
       const host = getRemoteHostPlatform(target === 'darwin-arm64' ? 'darwin-arm64' : 'darwin-x64')
-      const slotDir = join(root, 'orcad-0.1.0+bbbbbbbbbbbb')
+      const slotDir = join(root, 'apimes-studiod-0.1.0+bbbbbbbbbbbb')
       const runtimeDir = remoteNodeRuntimeDir(host, slotDir, target!)
       const probe = probeRemoteNodeRuntimeCommand(host, runtimeDir, target!)
       expect(sh(probe)).toBe(REMOTE_NODE_RUNTIME_MISSING)
@@ -207,7 +207,7 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
       const options = {
         conn: createLocalOrcadHostTransport(),
         host: getRemoteHostPlatform('linux-x64'),
-        slotDir: join(root, 'orcad-0.1.0+111111111111'),
+        slotDir: join(root, 'apimes-studiod-0.1.0+111111111111'),
         target: 'linux-x64-glibc',
         archivePath: () => Promise.reject(new Error('unexpected archive acquisition')),
         bundledNodeExecutablePath: executable,

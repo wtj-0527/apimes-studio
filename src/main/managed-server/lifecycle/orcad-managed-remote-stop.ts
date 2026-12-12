@@ -209,7 +209,11 @@ async function runWindowsSlotCommand(
     throw new Error('The Windows host did not name the runtime this orcad slot needs.')
   }
   const entry = readWindowsOrcadSlotEntry(slotAnswer, options.host, slotDir)
-  const staged = joinRemotePath(options.host, slotDir, `.orcad-stop-command-${randomUUID()}.json`)
+  const staged = joinRemotePath(
+    options.host,
+    slotDir,
+    `.apimes-studiod-stop-command-${randomUUID()}.json`
+  )
   let removeStaged = true
   try {
     await options.conn.writeFile(staged, JSON.stringify(request), {
