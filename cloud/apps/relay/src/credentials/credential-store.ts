@@ -52,7 +52,7 @@ export type InstallInput = RelayIdentity & {
   authorization:
     | { mode: 'relay-basis'; basisConnId: string }
     | { mode: 'authenticated-direct'; directAuthId: string }
-  // APIMes Studio: a hash of the app-token subject the pairing phone sent (its attestation key),
+  // APIMes Studio: a hash naming the pairing phone (its lasting install id, else its app-token subject),
   // so a phone pairing the same desktop again replaces its earlier pairing instead of adding one.
   appKey?: string
 }
@@ -215,7 +215,7 @@ export class RelayCredentialStore {
 
   // A phone pairing this desktop again (a retry after a pairing the phone gave up on, or a new
   // pairing that replaces an old one) is the same phone: revoke its earlier pairings with this
-  // desktop before the limit counts them. The phone is known by its app-token subject.
+  // desktop before the limit counts them. The phone is known by its install id or app-token subject.
   private async replaceSamePhone(
     transaction: RelayDatabase,
     input: InstallInput,

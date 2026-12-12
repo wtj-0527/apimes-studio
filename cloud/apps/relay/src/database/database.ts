@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS relay_devices (
 CREATE INDEX IF NOT EXISTS relay_devices_current_hash ON relay_devices(relay_host_id, current_hash);
 CREATE INDEX IF NOT EXISTS relay_devices_grace_hash ON relay_devices(relay_host_id, grace_hash);
 
--- APIMes Studio: the app-token subject (hashed) each phone paired with, so a phone pairing the
+-- APIMes Studio: the hashed phone key (install id, else app-token subject) of each pairing, so a phone pairing the
 -- same desktop again replaces its earlier pairing (credentials/credential-store.ts).
 CREATE TABLE IF NOT EXISTS relay_phone_app_keys (
   user_id TEXT NOT NULL,

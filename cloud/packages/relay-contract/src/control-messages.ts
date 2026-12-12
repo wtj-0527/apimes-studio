@@ -63,6 +63,8 @@ export const RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF = 'apimes-studio-host-pro
 export const RELAY_PHONE_AUTH_HEADER = 'authorization'
 // APIMes Studio: the phone's app token (official app on a genuine device), when it has one.
 export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
+// APIMes Studio: the phone app install's lasting random id; the relay merges re-pairings by it.
+export const RELAY_PHONE_INSTALL_HEADER = 'x-apimes-phone-install'
 export const RELAY_PHONE_E2EE_HELLO_HEADER = 'x-apimes-studio-e2ee-hello'
 export const RELAY_HOST_DATA_TICKET_HEADER = 'x-apimes-studio-host-data-ticket'
 export const RELAY_HOST_DATA_GENERATION_HEADER = 'x-apimes-studio-host-data-generation'

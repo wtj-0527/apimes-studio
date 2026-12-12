@@ -11,6 +11,7 @@ import {
   RELAY_HOST_DATA_GENERATION_HEADER,
   RELAY_HOST_DATA_TICKET_HEADER,
   RELAY_PHONE_APP_TOKEN_HEADER,
+  RELAY_PHONE_INSTALL_HEADER,
   RELAY_PHONE_AUTH_HEADER,
   RELAY_PHONE_E2EE_HELLO_HEADER,
   decodeEarlyE2eeHeader,
@@ -23,7 +24,7 @@ import { RELAY_DEFAULT_REGION } from '@apimes-cloud/relay-contract/relay-regions
 import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-limits'
 import { RelayAuthSchema } from '@apimes-cloud/relay-contract/credential-messages'
 import type { IncomingMessage } from 'node:http'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { WebSocketServer } from 'ws'
 import type WebSocket from 'ws'
@@ -63,6 +64,7 @@ import { PlacementLoadBand } from './assignment/reserve-placement/placement-load
 import type { AppliedControlFlags } from './cell/control-flags/relay-control-flag-channel.js'
 import { createRelayLocalReadiness } from './process-lifecycle/relay-local-readiness.js'
 import { createRelayReadiness } from './process-lifecycle/relay-readiness.js'
+import { appKeyOf } from './accounts/phone-key.js'
 import {
   createAppTokenSubjectReader,
   createRelayTokenVerifier,
@@ -753,6 +755,7 @@ export function createRelayServer(
       const earlyAuthHeader = firstHeader(request.headers[RELAY_PHONE_AUTH_HEADER])
       // APIMes Studio: checked now, enforced at attach only when APIMes requires it.
       const appSubject = readAppTokenSubject(firstHeader(request.headers[RELAY_PHONE_APP_TOKEN_HEADER]))
+      const phoneInstall = firstHeader(request.headers[RELAY_PHONE_INSTALL_HEADER])
       const earlyE2eeHelloHeader = firstHeader(readRelayHeader(request.headers, RELAY_PHONE_E2EE_HELLO_HEADER))
       const handlePhoneAuth = async (
         webSocket: WebSocket,
@@ -821,7 +824,7 @@ export function createRelayServer(
         }
         await sessions.acceptClient(webSocket, hostId, auth.data.credential, phoneAdmission?.hostData, {
           ...early,
-          ...(await appKeyOf(appSubject))
+          ...(await appKeyOf(appSubject, phoneInstall))
         })
       }
       try {
@@ -1149,15 +1152,4 @@ export function createRelayServer(
     directorId,
     reservePlacement
   }
-}
-
-// APIMes Studio: a valid app token attests the phone; its subject, hashed, names the phone so a
-// repeat pairing of the same desktop replaces the earlier one (credentials/credential-store.ts).
-async function appKeyOf(
-  subject: Promise<string | null>
-): Promise<{ appAttested: boolean; appKey?: string }> {
-  const sub = await subject
-  return sub === null
-    ? { appAttested: false }
-    : { appAttested: true, appKey: createHash('sha256').update(sub).digest('base64url') }
 }
