@@ -141,7 +141,7 @@ jobs:
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/apimes'
           ! dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/orca-ide'
           desktop="$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./usr/share/applications/apimes-studio.desktop)"
-          grep -x 'Name=APIMes Studio' <<<"$desktop"
+          grep -x 'Name=APIMes' <<<"$desktop"
           grep -x 'StartupWMClass=apimes-studio' <<<"$desktop"
           # Nothing the deb installs outside its own folder may carry Orca's file names.
           ! dpkg-deb -c "$deb" | grep -v '/opt/APIMes Studio/' | grep -F 'orca-ide'
