@@ -31,6 +31,7 @@ import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWi
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 import { MesChinaMirrorsSetting } from './mes/MesChinaMirrorsSetting'
+import { MesOpenAtLoginSetting } from './mes/MesOpenAtLoginSetting'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
@@ -252,6 +253,7 @@ function GeneralRootSettings({
           ) : null}
         </SettingsGroup>
       ) : null}
+      <MesOpenAtLoginSetting settings={settings} updateSettings={updateSettings} query={query} />
       <MesChinaMirrorsSetting settings={settings} updateSettings={updateSettings} query={query} />
       <GeneralConfirmationsSection settings={settings} updateSettings={updateSettings} />
       {showNavigation || matchesSettingsSearch(query, autoSaveEntries) ? (

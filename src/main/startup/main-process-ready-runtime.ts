@@ -169,6 +169,18 @@ function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number):
   }, fallbackMs)
 }
 
+// Mes fork layer: re-register open at login, so a moved or updated app keeps starting.
+function applyMesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isMesForkActive() || store.getSettings().mesOpenAtLogin !== true) {
+    return
+  }
+  runAfterFirstWindowShown(() => {
+    void import('../mes/login-item/mes-open-at-login')
+      .then(({ applyMesOpenAtLogin }) => applyMesOpenAtLogin(true))
+      .catch((error: unknown) => console.warn('[mes] Could not apply open at login:', error))
+  }, fallbackMs)
+}
+
 // Mes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
 function startMesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
   if (!isMesForkActive()) {
@@ -242,6 +254,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
       startThemeAndSpeech(store, fallbackMs)
       startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
       applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
+      applyMesOpenAtLoginAfterFirstWindow(store, fallbackMs)
       startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers

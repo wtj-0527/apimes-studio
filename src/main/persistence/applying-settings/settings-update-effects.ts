@@ -48,6 +48,13 @@ export function publishSettingsUpdate(
       .then(({ applyMesChinaMirrors }) => applyMesChinaMirrors(on))
       .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
   }
+  // Mes: open at login registers or removes the login item at once.
+  if ('mesOpenAtLogin' in changedUpdates) {
+    const on = operations.state.settings.mesOpenAtLogin === true
+    void import('../../mes/login-item/mes-open-at-login')
+      .then(({ applyMesOpenAtLogin }) => applyMesOpenAtLogin(on))
+      .catch((error: unknown) => console.warn('[mes] Could not apply open at login:', error))
+  }
   if (options.notifyListeners === true && Object.keys(changedUpdates).length > 0) {
     operations.notifySettingsChanged(changedUpdates, options.originWebContentsId)
   }
