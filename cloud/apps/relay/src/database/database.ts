@@ -170,6 +170,18 @@ CREATE TABLE IF NOT EXISTS relay_devices (
 CREATE INDEX IF NOT EXISTS relay_devices_current_hash ON relay_devices(relay_host_id, current_hash);
 CREATE INDEX IF NOT EXISTS relay_devices_grace_hash ON relay_devices(relay_host_id, grace_hash);
 
+-- APIMes Studio: the app-token subject (hashed) each phone paired with, so a phone pairing the
+-- same desktop again replaces its earlier pairing (credentials/credential-store.ts).
+CREATE TABLE IF NOT EXISTS relay_phone_app_keys (
+  user_id TEXT NOT NULL,
+  relay_host_id TEXT NOT NULL,
+  relay_device_id TEXT NOT NULL,
+  app_key TEXT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  PRIMARY KEY (user_id, relay_host_id, relay_device_id)
+);
+CREATE INDEX IF NOT EXISTS relay_phone_app_keys_phone ON relay_phone_app_keys(user_id, relay_host_id, app_key);
+
 CREATE TABLE IF NOT EXISTS relay_install_results (
   user_id TEXT NOT NULL,
   relay_host_id TEXT NOT NULL,
@@ -775,6 +787,7 @@ const POSTGRES_TRANSACTION_PHASES = [
   ['relay_invites', 'credential'],
   ['relay_devices', 'credential'],
   ['relay_install_results', 'credential'],
+  ['relay_phone_app_keys', 'credential'],
   ['relay_rate_windows', 'rate-limit'],
   ['relay_audit_events', 'audit']
 ] as const

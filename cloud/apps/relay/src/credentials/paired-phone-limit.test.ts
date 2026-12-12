@@ -14,7 +14,8 @@ async function pair(
   identity: RelayIdentity,
   relayDeviceId: string,
   version = 1,
-  deadline = 10_000
+  deadline = 10_000,
+  appKey?: string
 ) {
   const directAuthId = `direct-${++attempt}`
   await store.recordDirectAuthorization({
@@ -30,7 +31,8 @@ async function pair(
     reqId: `req-${attempt}`,
     newResumeTokenHash: hashCredential(`resume-${relayDeviceId}-${version}`),
     owningControlGeneration: 1,
-    authorization: { mode: 'authenticated-direct', directAuthId }
+    authorization: { mode: 'authenticated-direct', directAuthId },
+    ...(appKey ? { appKey } : {})
   })
 }
 
@@ -66,6 +68,42 @@ describe('paired-phone limit per account (APIMes Studio subscription)', () => {
     await expect(pair(store, hostA, 'phone-3')).rejects.toMatchObject({ code: 'paired_phone_limit' })
     now += 31 * 24 * 60 * 60 * 1000
     await pair(store, hostA, 'phone-3', 1, now + 10_000)
+    await database.close()
+  })
+
+  it('lets a phone pairing the same desktop again replace its earlier pairing', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const store = new RelayCredentialStore(database, () => 100)
+    store.setPairedPhoneLimit(() => 2)
+    await pair(store, hostA, 'phone-1', 1, 10_000, 'key-a')
+    // The phone gave up on its first pairing and retried: same app key, new device.
+    await pair(store, hostA, 'phone-1-retry', 1, 10_000, 'key-a')
+    await pair(store, hostA, 'phone-2', 1, 10_000, 'key-b')
+    // Only two live phones: the retry replaced the first pairing.
+    await expect(pair(store, hostA, 'phone-3', 1, 10_000, 'key-c')).rejects.toMatchObject({
+      code: 'paired_phone_limit'
+    })
+    expect(await store.resolveResume(hostA.relayHostId, 'resume-phone-1-1')).toBeNull()
+    // The same phone on another desktop of the account is a separate pairing, and keeps counting.
+    await expect(pair(store, hostB, 'phone-1-b', 1, 10_000, 'key-a')).rejects.toMatchObject({
+      code: 'paired_phone_limit'
+    })
+    // Phones without an app key are never merged.
+    await store.revoke(hostA, 'phone-2')
+    await pair(store, hostA, 'phone-4')
+    await expect(pair(store, hostA, 'phone-5')).rejects.toMatchObject({ code: 'paired_phone_limit' })
+    await database.close()
+  })
+
+  it('frees the review desktop from the limit, and its phones take no place', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const store = new RelayCredentialStore(database, () => 100)
+    store.setPairedPhoneLimit(() => ({ max: 1, exemptHosts: new Set([hostB.relayHostId]) }))
+    await pair(store, hostB, 'reviewer-1')
+    await pair(store, hostB, 'reviewer-2')
+    await pair(store, hostB, 'reviewer-3')
+    await pair(store, hostA, 'phone-1')
+    await expect(pair(store, hostA, 'phone-2')).rejects.toMatchObject({ code: 'paired_phone_limit' })
     await database.close()
   })
 })

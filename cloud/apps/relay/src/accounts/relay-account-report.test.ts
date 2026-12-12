@@ -118,6 +118,15 @@ describe('relay account report', () => {
     expect(h.meter.admitPhone('7', false)).toBeNull()
   })
 
+  it('takes the hosts free of the paired-phone limit from the answer', async () => {
+    const h = harness([Response.json({ blocked: [], limit_exempt_hosts: ['review-host', 7, ''] }), Response.json({ blocked: [] })], [])
+    await reportRelayAccounts(h.deps)
+    expect([...h.meter.limitExemptHosts]).toEqual(['review-host'])
+    // APIMes releases without review pairing codes send none.
+    await reportRelayAccounts(h.deps)
+    expect([...h.meter.limitExemptHosts]).toEqual([])
+  })
+
   it('keeps the bytes and the last answer when APIMes cannot be reached', async () => {
     const h = harness([new Error('connect ECONNREFUSED'), new Response('no', { status: 503 })], [{ userId: '7', hosts: 1, phones: 1 }])
     h.meter.apply({ maxPairedPhonesPerAccount: 5, blocked: ['8'] })

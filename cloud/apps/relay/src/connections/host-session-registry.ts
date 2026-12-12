@@ -133,7 +133,13 @@ type PendingConnection = {
   consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
   // APIMes Studio: the phone sent a valid app token (official app on a genuine device).
   appAttested?: boolean
+  // APIMes Studio: hash of that token's subject; see credential-store.ts InstallInput.appKey.
+  appKey?: string
 }
+
+// APIMes Studio: how long and how many phone app keys the registry keeps (see phoneAppKeys).
+const PHONE_APP_KEY_TTL_MS = 2 * RELAY_PROTOCOL_LIMITS.inviteTtlMs
+const PHONE_APP_KEYS_MAX = 10_000
 
 function timingSafeEqualUtf8(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8')
@@ -333,6 +339,9 @@ export class HostSessionRegistry {
   private readonly postProofCloses: PostProofCloseLog
   private readonly phoneConnections: PhoneConnectionLog
   private readonly memoryConfirmations: MemoryResumeConfirmations
+  // APIMes Studio: phone connection id -> app key, read when the desktop installs that phone's
+  // relay credential on the connection (relay-basis). Kept past the splice; pruned by age.
+  private readonly phoneAppKeys = new Map<string, { appKey: string; at: number }>()
   // Seat key -> the demoted control socket. Its own set, not drainSentHosts: it ends with
   // that socket (close, rebind or a new join), so a later booking here is a fresh seat.
   private readonly demotedSeats = new Map<string, WebSocket>()
@@ -828,6 +837,7 @@ export class HostSessionRegistry {
       e2eeHello?: string
       consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
       appAttested?: boolean
+      appKey?: string
     }
   ): Promise<void> {
     const release = this.beginIdleWork(hostId)
@@ -852,6 +862,7 @@ export class HostSessionRegistry {
       e2eeHello?: string
       consumeLeadingClientFrame?: () => ((data: RawData, binary: boolean) => boolean) | undefined
       appAttested?: boolean
+      appKey?: string
     }
   ): Promise<void> {
     // Paced drains tell hosts minutes apart; reject phones only after their host is told or the entire window becomes an outage.
@@ -1042,7 +1053,11 @@ export class HostSessionRegistry {
       ...(early?.consumeLeadingClientFrame
         ? { consumeLeadingClientFrame: early.consumeLeadingClientFrame }
         : {}),
-      ...(early?.appAttested ? { appAttested: true } : {})
+      ...(early?.appAttested ? { appAttested: true } : {}),
+      ...(early?.appKey ? { appKey: early.appKey } : {})
+    }
+    if (early?.appKey) {
+      this.rememberPhoneAppKey(connId, early.appKey)
     }
     capacityReservation?.bind(connId)
     session.pendingConns.set(connId, pending)
@@ -2694,10 +2709,15 @@ export class HostSessionRegistry {
               deadline: this.now() + RELAY_PROTOCOL_LIMITS.resumeConfirmationDeadlineMs
             })
           }
+          const appKey =
+            request.authorization.mode === 'relay-basis'
+              ? this.phoneAppKeys.get(request.authorization.basisConnId)?.appKey
+              : undefined
           result = await this.store.installCredential({
             ...identity,
             ...request,
-            owningControlGeneration: session.generation
+            owningControlGeneration: session.generation,
+            ...(appKey ? { appKey } : {})
           })
         } finally {
           if (this.config.role === 'cell') {
@@ -2761,6 +2781,18 @@ export class HostSessionRegistry {
       })()
       this.sendControlError(session, reqId, controlErrorCode(type, error))
     }
+  }
+
+  private rememberPhoneAppKey(connId: string, appKey: string): void {
+    const now = this.now()
+    // A pairing installs its credential within the invite's life; older entries are done with.
+    for (const [id, entry] of this.phoneAppKeys) {
+      if (now - entry.at <= PHONE_APP_KEY_TTL_MS && this.phoneAppKeys.size < PHONE_APP_KEYS_MAX) {
+        break
+      }
+      this.phoneAppKeys.delete(id)
+    }
+    this.phoneAppKeys.set(connId, { appKey, at: now })
   }
 
   private recordRenewalFailure(error: unknown): void {
