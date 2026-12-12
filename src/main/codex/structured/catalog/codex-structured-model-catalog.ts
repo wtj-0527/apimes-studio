@@ -19,6 +19,7 @@ import {
   applyCodexConfiguredLaunchDefaults,
   readCodexConfiguredLaunchDefaults
 } from '../launch/codex-configured-launch-defaults'
+import { withCodexOwnProviderModels } from '../../../mes/apimes/apimes-codex-own-provider'
 
 const MODEL_PAGE_LIMIT = 100
 const MAX_MODEL_PAGES = 20
@@ -194,7 +195,11 @@ export async function fetchCodexModelCatalogListing(input: {
   )
   assertStructuredAgentResolutionCurrent(input.operation)
   return {
-    models: applyCodexConfiguredLaunchDefaults(parsedModels, configured),
+    // Mes: a config on the user's own provider lists that provider's models.
+    models: applyCodexConfiguredLaunchDefaults(
+      withCodexOwnProviderModels(parsedModels, configured?.ownProviderModels),
+      configured
+    ),
     complete: complete && configured !== null,
     ...(configured?.authCredentialStore && configured.authCredentialStore !== 'file'
       ? { canPersistVerification: false }

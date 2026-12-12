@@ -47,6 +47,8 @@ export type NativeChatSessionOptionPickersProps = {
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   /** Fixtures only: open the popover on initial mount. */
   defaultOpen?: boolean
+  /** Mes: the chat's agent, whose own account's models get their own tab in the model list. */
+  agent?: string
 }
 
 /** A descriptor write in flight; its value shows until it settles. */
@@ -90,6 +92,8 @@ function pillAccessibleName(title: string, value: string, t: Translate = transla
 }
 
 function SessionOptionPopover(props: {
+  /** Mes: the chat's agent (NativeChatModelCombobox's `agent`). */
+  agent?: string
   demandModelCatalog?: () => void
   cliUpdate?: SessionOptionsCliUpdate
   model: SessionOptionDescriptor
@@ -318,6 +322,7 @@ function SessionOptionPopover(props: {
                 busy={pendingIds.has(model.id)}
                 onSelect={(value) => set(model, value)}
                 cliUpdate={props.cliUpdate}
+                agent={props.agent}
               />
             ) : (
               <NativeChatSessionOptionWriteGroup
@@ -360,7 +365,8 @@ function NativeChatSessionOptionPickersInner({
   pickerRequest,
   focusComposer,
   harnessSwitch,
-  defaultOpen
+  defaultOpen,
+  agent
 }: NativeChatSessionOptionPickersProps): React.JSX.Element | null {
   useUiLanguageRevision()
   // Kept with the chat tab: a view released while a pick is being set returns still showing it pending.
@@ -392,6 +398,7 @@ function NativeChatSessionOptionPickersInner({
   return (
     <div className="flex min-w-0 items-center text-chat-foreground-faint">
       <SessionOptionPopover
+        {...(agent ? { agent } : {})}
         demandModelCatalog={surface.demandModelCatalog}
         cliUpdate={surface.cliUpdate}
         model={model}

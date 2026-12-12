@@ -1,5 +1,6 @@
 import type { AgentSessionModelOption } from '../../../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import type { CodexAppServerConnection } from '../../app-server/codex-app-server-connection-types'
+import { codexOwnProviderModels } from '../../../mes/apimes/apimes-codex-own-provider'
 
 // Bound config reads so a slow app-server cannot hold the model listing.
 const CONFIG_READ_TIMEOUT_MS = 3_000
@@ -10,6 +11,8 @@ type CodexConfiguredLaunchDefaults = {
   personality?: string
   serviceTier?: string
   authCredentialStore?: string
+  /** Mes: the models config.toml runs on a provider of the user's own (apimes-codex-own-provider.ts). */
+  ownProviderModels?: string[]
 }
 
 function configuredText(value: unknown): string | null {
@@ -48,7 +51,9 @@ export async function readCodexConfiguredLaunchDefaults(
       'cli_auth_credentials_store' in config
         ? configuredText(config.cli_auth_credentials_store)
         : null
+    const ownProviderModels = codexOwnProviderModels(config)
     return {
+      ...(ownProviderModels ? { ownProviderModels } : {}),
       ...(personality ? { personality } : {}),
       ...(serviceTier ? { serviceTier } : {}),
       ...(authCredentialStore ? { authCredentialStore } : {}),

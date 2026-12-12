@@ -70,9 +70,10 @@ export function NativeChatModelCombobox({
   const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   // Mes: APIMes's models and the agent's own account's, each on its own tab.
-  const tabbed = isMesForkActive() && mesModelHasBothSections(choices)
-  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue))
-  const inTab = (choice: SessionOptionSelectChoice) => !tabbed || mesModelSection(choice) === tab
+  const tabbed = isMesForkActive() && mesModelHasBothSections(choices, agent)
+  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue, agent))
+  const inTab = (choice: SessionOptionSelectChoice) =>
+    !tabbed || mesModelSection(choice, agent) === tab
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
   )

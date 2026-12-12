@@ -10,6 +10,7 @@ import { isAbsolute, join } from 'node:path'
 import { access, readFile } from 'node:fs/promises'
 import { getGrokAuthPath } from '../../rate-limits/providers/grok/grok-auth'
 import { readMesStoredLogin } from '../../foreign-sqlite-readers/foreign-sqlite-reader-spawn'
+import { dshOwnLoginMissing } from './apimes-dsh-own-key'
 
 type Env = Readonly<Record<string, string | undefined>>
 
@@ -101,6 +102,8 @@ type OwnLoginDeps = {
   readText?: (path: string) => Promise<string>
   readStoredLogin?: (database: string) => Promise<{ status: 'found' | 'missing' | 'unreadable' }>
   fileExists?: (path: string) => Promise<boolean>
+  /** The DeepSeek key Settings saved (apimes-dsh-own-key.ts). */
+  readSavedDeepSeekKey?: () => Promise<string | null>
 }
 
 export async function ownLoginMissing(agent: string, deps: OwnLoginDeps = {}): Promise<boolean> {
@@ -113,6 +116,14 @@ export async function ownLoginMissing(agent: string, deps: OwnLoginDeps = {}): P
       () => ''
     )
     return !grokAuthHoldsToken(text)
+  }
+  if (agent === 'dsh') {
+    // DSH lists its default model with no key, and a chat on it fails at the first send.
+    return dshOwnLoginMissing(env, {
+      ...(deps.home ? { home: deps.home } : {}),
+      ...(deps.readText ? { readText: deps.readText } : {}),
+      ...(deps.readSavedDeepSeekKey ? { readSaved: deps.readSavedDeepSeekKey } : {})
+    })
   }
   const store = openCodeFamilyStore(agent, env, deps.home)
   if (!store) {

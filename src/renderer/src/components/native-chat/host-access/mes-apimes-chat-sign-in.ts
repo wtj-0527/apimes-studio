@@ -8,6 +8,8 @@ import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agen
 import { apimesAgentWiring } from '../../../../../shared/mes/apimes/apimes-agent-wiring'
 import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import type { NativeChatSignIn } from './native-chat-host-setup'
+import { apimesModelAccount } from '../../../../../shared/mes/apimes/apimes-model-account'
+import type { SessionOptionDescriptor } from '../../../../../shared/native-chat/input/native-chat-session-options'
 
 /** Replaces the default Sign in label and tooltip (Mes: Sign in to APIMes). */
 export type MesChatSignInCopy = {
@@ -54,11 +56,14 @@ export function useMesApimesChatSignIn(agent: string): NativeChatSignIn | null {
 /**
  * Mes: a chat that is not signed in offers both ways in, side by side: the agent's own login
  * ("Sign in to Claude Code") and, for the agents APIMes routes, Sign in to APIMes. Without the
- * agent's own login on this host, APIMes is the only button.
+ * agent's own login on this host, APIMes is the only button. A chat on one of the agent's own
+ * models (`model`, apimes-model-account.ts) failed for want of that login, never of a Token Plan,
+ * so it offers the agent's sign-in alone.
  */
 export function useMesChatSignIns(
   agent: string,
-  agentSignIn: NativeChatSignIn | null
+  agentSignIn: NativeChatSignIn | null,
+  model?: string
 ): { signIn: NativeChatSignIn | null; secondarySignIn: NativeChatSignIn | null } {
   const t = useTranslate()
   const apimes = useMesApimesChatSignIn(agent)
@@ -77,8 +82,11 @@ export function useMesChatSignIns(
           agent: structuredAgentLabel(agent)
         })
     }
+    if (model && apimesModelAccount(agent, model) === 'own') {
+      return { signIn: own, secondarySignIn: null }
+    }
     return { signIn: own, secondarySignIn: apimes }
-  }, [agent, agentSignIn, apimes, t])
+  }, [agent, agentSignIn, apimes, model, t])
 }
 
 /** The notice's sentence for APIMes's button: beside the agent's own sign-in, or alone. */
@@ -105,4 +113,11 @@ export function mesChatSignInSentence(
         agent: agentName
       })
     : t('mes.chat.signInApimes', 'Sign in to APIMes to start chatting.')
+}
+
+/** The chat's current model as its option list reports it, for useMesChatSignIns. */
+export function mesChatModel(snapshot: readonly SessionOptionDescriptor[]): { model?: string } {
+  const kind = snapshot.find((descriptor) => descriptor.category === 'model')?.kind
+  const model = kind?.type === 'select' ? kind.currentValue : undefined
+  return typeof model === 'string' && model ? { model } : {}
 }

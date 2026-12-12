@@ -153,6 +153,8 @@ type NativeChatHostSetupInput = {
   journalItems: readonly AgentJournalRenderItem[]
   /** After a recheck reads the host's agents, so the chat can retry what the install fixed. */
   onRechecked: () => void
+  /** Mes: the chat's model, whose account decides which sign-in a failure offers. */
+  model?: string
 }
 
 function useNativeChatSignIn(
@@ -318,7 +320,7 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   const terminal = useNativeChatHostCommandTerminal(input)
   const agentSignIn = useNativeChatSignIn(input, terminal)
   // Mes: the agent's own login and, for the agents APIMes routes, Sign in to APIMes beside it.
-  const { signIn, secondarySignIn } = useMesChatSignIns(input.agent, agentSignIn)
+  const { signIn, secondarySignIn } = useMesChatSignIns(input.agent, agentSignIn, input.model)
   const install = useNativeChatInstall(input, terminal)
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const host = input.target

@@ -14,6 +14,7 @@ import {
 import { refreshAfterCredentialChange } from '../ipc/accounts/credential-change-rate-limit-refresh'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import type { DeepSeekCredentialsStatus } from '../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
+import { refreshDshOwnKey } from '../mes/apimes/apimes-dsh-own-key'
 
 type UsageRefresher = Pick<RateLimitService, 'refresh' | 'invalidateDeepSeekCredentialState'>
 
@@ -55,6 +56,8 @@ export async function saveDeepSeekApiKeyCredential(
   }
   await assertDeepSeekApiKeyOpensHere()
   await saveDeepSeekApiKey(key)
+  // Mes: DSH chats launch with the saved key (apimes-dsh-own-key.ts).
+  await refreshDshOwnKey()
   refreshAfterChange(rateLimits, 'save')
   return getDeepSeekCredentialsStatus()
 }
@@ -63,6 +66,7 @@ export async function clearDeepSeekApiKeyCredential(
   rateLimits: UsageRefresher | null
 ): Promise<DeepSeekCredentialsStatus> {
   await clearDeepSeekApiKey()
+  await refreshDshOwnKey()
   refreshAfterChange(rateLimits, 'clear')
   return getDeepSeekCredentialsStatus()
 }

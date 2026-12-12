@@ -23,6 +23,7 @@ import {
 import type { ApimesModel } from './apimes-model-catalog'
 import { writeText } from './apimes-agent-config-files'
 import { setApimesDshOverlayPath } from './apimes-dsh-patch-args'
+import { refreshDshOwnKey } from './apimes-dsh-own-key'
 
 type Env = Readonly<Record<string, string | undefined>>
 
@@ -190,6 +191,7 @@ export async function routeDsh(
   models: readonly ApimesModel[],
   settings: LaunchSettings
 ): Promise<void> {
+  await refreshDshOwnKey()
   await refreshDshOverlay(baseUrl, models, resolveTuiAgentLaunchEnv('dsh', settings)).catch(
     (error: unknown) => console.warn('[apimes] DSH was not routed:', error)
   )
