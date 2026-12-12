@@ -30,6 +30,7 @@ import type { useNativeChatHostSendGate } from '../../host-access/use-native-cha
 import type { NativeChatComposerNotice } from '../../composer/controls/native-chat-composer-notice'
 import type { AgentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { useTranslate } from '../../../../i18n/use-translate'
+import { mesChatModel } from '../../host-access/mes-apimes-chat-sign-in'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 
 export function useNativeChatStructuredPaneNotices({
@@ -125,6 +126,7 @@ export function useNativeChatStructuredPaneNotices({
   )
   const setup = useNativeChatHostSetup({
     ...props,
+    ...mesChatModel(controller.optionSnapshot),
     worktreeId: ownerWorktreeId,
     account,
     failure: provisionalLaunch.failure,

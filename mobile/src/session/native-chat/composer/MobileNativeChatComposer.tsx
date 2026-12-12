@@ -48,7 +48,6 @@ import { useMobileNativeChatOrcaCommands } from './commands/use-mobile-native-ch
 import type { MobileNativeChatComposerProps } from './mobile-native-chat-composer-props'
 import { MobileNativeChatMcpTray } from '../mcp/MobileNativeChatMcpTray'
 import { MobileNativeChatEdgeTabs } from './hidden-characters/MobileNativeChatEdgeTabs'
-import { tuiAgentDisplayName } from '../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
 const NO_FILE_PATHS: string[] = []
@@ -360,7 +359,7 @@ export function MobileNativeChatComposer({
                     fade={collapse.fade}
                     roomReplies={roomReplies}
                     sessionOptions={sessionOptions}
-                    title={tuiAgentDisplayName(agent ?? '') ?? undefined}
+                    agent={agent ?? undefined}
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}

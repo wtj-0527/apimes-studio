@@ -9218,7 +9218,7 @@
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
     },
     "webShell": {
-      "loadingLatest": "Loading the latest APIMes Studio"
+      "loadingLatest": "Loading the latest APIMes"
     },
     "accounts": {
       "apimesSignedIn": "Signed in to APIMes",
@@ -9243,6 +9243,11 @@
     },
     "home": {
       "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes in APIMes Studio on your computer and pair again."
+    },
+    "modelPicker": {
+      "ownSignedOut": "Sign in to {{agent}} on the computer to use its own models.",
+      "apimesSignedOut": "Sign in to APIMes on the computer, with a Token Plan, to use APIMes's models.",
+      "apimesGroup": "APIMes"
     }
   }
 }

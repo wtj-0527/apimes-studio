@@ -21,8 +21,11 @@ import {
   browsedSelectItems,
   selectItemRow,
   selectListItemKey,
+  SessionOptionCaption,
   type SelectListItem
 } from './MobileNativeChatSessionOptionRows'
+import { useMobileMesModelTabs } from './use-mobile-mes-model-tabs'
+import { mesModelTabbed } from '../../../../../../src/shared/mes/apimes/apimes-model-sections'
 
 // More than fits one sheet gets a search field; more than two sheets opens on it.
 const SEARCH_FROM = 11
@@ -34,19 +37,30 @@ function browsableCount(model: SessionOptionDescriptor): number {
     : 0
 }
 
-/** An agent-picker model is one action row, not a list to search. */
-export function modelListNeedsSearch(model: SessionOptionDescriptor | undefined): boolean {
-  return model !== undefined && !model.action && browsableCount(model) >= SEARCH_FROM
+/** An agent-picker model is one action row, not a list to search. Mes: an APIMes-routed agent's
+ *  models always open here, where their APIMes and own-account tabs are. */
+export function modelListNeedsSearch(
+  model: SessionOptionDescriptor | undefined,
+  agent?: string
+): boolean {
+  if (model === undefined || model.action) {
+    return false
+  }
+  const choices = model.kind.type === 'select' ? model.kind.choices : []
+  return browsableCount(model) >= SEARCH_FROM || mesModelTabbed(choices, agent)
 }
 
 /** The model page of a long catalog (an OpenRouter key lists hundreds): a pinned search over a virtualised list. */
 export function MobileNativeChatModelSearchList({
-  model,
+  model: listed,
+  agent,
   disabled,
   moreChoices,
   onSetOption
 }: {
   model: SessionOptionDescriptor
+  /** Mes: the chat's agent, whose models split into APIMes's and its own tabs. */
+  agent?: string
   disabled: boolean
   moreChoices: { shown: boolean; onToggle: () => void }
   onSetOption: (value: SessionOptionValue) => void
@@ -55,6 +69,9 @@ export function MobileNativeChatModelSearchList({
   const colorScheme = useMobileColorScheme()
   const t = useMobileTranslation()
   const say = mobileNativeChatSessionOptionSay(t)
+  // Mes: the open tab's models; an empty tab says which sign-in brings them.
+  const modelTabs = useMobileMesModelTabs(listed, agent, t)
+  const model = modelTabs.descriptor ?? listed
   const [query, setQuery] = useState('')
   // Decided on arrival, so a listing that grows mid-visit never raises the keyboard.
   const [autoFocus] = useState(() => browsableCount(model) >= FOCUS_FROM)
@@ -76,8 +93,17 @@ export function MobileNativeChatModelSearchList({
     onSetOption(value)
   }
   const only = matches && items.length === 1 ? items[0] : undefined
+  if (modelTabs.empty) {
+    return (
+      <>
+        {modelTabs.tabs}
+        <SessionOptionCaption>{modelTabs.empty}</SessionOptionCaption>
+      </>
+    )
+  }
   return (
     <>
+      {modelTabs.tabs}
       <MobileSearchField
         value={query}
         onChangeText={setQuery}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { translate } from '@/i18n/i18n'
-import { mesChatSignInSentence } from './mes-apimes-chat-sign-in'
+import { mesChatModel, mesChatSignInSentence } from './mes-apimes-chat-sign-in'
+import type { SessionOptionDescriptor } from '../../../../../shared/native-chat/input/native-chat-session-options'
 
 describe('mesChatSignInSentence', () => {
   it('asks a signed-in user for a Token Plan rather than another sign-in', () => {
@@ -20,5 +21,25 @@ describe('mesChatSignInSentence', () => {
       'Sign in to APIMes to start chatting.'
     )
     expect(mesChatSignInSentence(null, false, 'Codex', translate)).toBeUndefined()
+  })
+})
+
+describe('mesChatModel', () => {
+  it("reads the model option's current value", () => {
+    const model: SessionOptionDescriptor = {
+      id: 'model',
+      label: 'Model',
+      category: 'model',
+      kind: {
+        type: 'select',
+        currentValue: '["deepseek-official","deepseek-v4-flash"]',
+        choices: []
+      },
+      valueSource: 'reported',
+      settable: true,
+      transport: 'agent-session'
+    }
+    expect(mesChatModel([model])).toEqual({ model: '["deepseek-official","deepseek-v4-flash"]' })
+    expect(mesChatModel([])).toEqual({})
   })
 })

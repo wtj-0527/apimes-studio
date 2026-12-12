@@ -25,12 +25,9 @@ import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLega
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 import { isMesForkActive } from '../../../../../../../shared/branding/mes-fork-mode'
-import {
-  mesModelHasBothSections,
-  mesModelInitialSection,
-  mesModelSection
-} from './mes/mes-model-sections'
+import { mesModelInitialSection, mesModelSection, mesModelTabbed } from './mes/mes-model-sections'
 import { MesModelSectionTabs } from './mes/MesModelSectionTabs'
+import { MesModelSectionEmpty } from './mes/MesModelSectionEmpty'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -70,9 +67,11 @@ export function NativeChatModelCombobox({
   const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   // Mes: APIMes's models and the agent's own account's, each on its own tab.
-  const tabbed = isMesForkActive() && mesModelHasBothSections(choices)
-  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue))
-  const inTab = (choice: SessionOptionSelectChoice) => !tabbed || mesModelSection(choice) === tab
+  // Mes: an agent APIMes routes always shows both tabs; an empty one offers its sign-in.
+  const tabbed = isMesForkActive() && mesModelTabbed(choices, agent)
+  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue, agent))
+  const inTab = (choice: SessionOptionSelectChoice) =>
+    !tabbed || mesModelSection(choice, agent) === tab
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
   )
@@ -160,9 +159,13 @@ export function NativeChatModelCombobox({
         }}
       >
         <CommandEmpty>
-          {empty && choices.length === 0
-            ? empty
-            : t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
+          {tabbed && agent && !searching && listed.length === 0 ? (
+            <MesModelSectionEmpty section={tab} agent={agent} />
+          ) : empty && choices.length === 0 ? (
+            empty
+          ) : (
+            t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
+          )}
         </CommandEmpty>
         <NativeChatSessionOptionWriteGroup busy={busy}>
           <CommandGroup>

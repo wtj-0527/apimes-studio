@@ -8945,7 +8945,7 @@
       "requiredDetail": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
     },
     "webShell": {
-      "loadingLatest": "正在载入最新版 APIMes Studio"
+      "loadingLatest": "正在载入最新版 APIMes"
     },
     "accounts": {
       "apimesSignedIn": "已登录 APIMes",
@@ -8970,6 +8970,11 @@
     },
     "home": {
       "sameNetworkOnly": "仅在同一网络下可连接。要随时随地连接，请在电脑上的 APIMes Studio 登录 APIMes 后重新配对。"
+    },
+    "modelPicker": {
+      "ownSignedOut": "在电脑上登录 {{agent}} 后可使用它自己的模型。",
+      "apimesSignedOut": "在电脑上登录 APIMes 并订阅 Token Plan 后可使用 APIMes 的模型。",
+      "apimesGroup": "APIMes"
     }
   }
 }

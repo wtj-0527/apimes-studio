@@ -1491,7 +1491,10 @@
     },
     "modelPicker": {
       "ownAccount": "官方帳號",
-      "apimesGroup": "APIMes"
+      "apimesGroup": "APIMes",
+      "ownSignedOut": "登入 {{agent}} 後可使用它自己的模型。",
+      "apimesSignedOut": "登入 APIMes 後可使用 APIMes 的模型。",
+      "apimesNoPlan": "使用 APIMes 的模型需要 Token Plan。"
     },
     "relayPlan": {
       "dailyLimitBody": "流量將於明天重設。在同一個 Wi‑Fi 下仍可使用區域網路配對。",

@@ -142,6 +142,7 @@ function HarnessSwitcherBody({
               busy={pendingIds.has(model.id) || harnessSwitch.switching}
               onSelect={(value) => setLiveOption(model, value)}
               cliUpdate={cliUpdate}
+              agent={harnessSwitch.activeAgent}
               placeholder={t('agentPicker.searchAgentModels', 'Search {{agent}} models…', {
                 agent: activeAgentLabel
               })}

@@ -31552,7 +31552,10 @@
       "empty": "没有可用模型",
       "signInAgent": "登录 {{agent}}",
       "ownAccount": "官方账号",
-      "apimesGroup": "APIMes"
+      "apimesGroup": "APIMes",
+      "ownSignedOut": "登录 {{agent}} 后可使用它自己的模型。",
+      "apimesSignedOut": "登录 APIMes 后可使用 APIMes 的模型。",
+      "apimesNoPlan": "使用 APIMes 的模型需要 Token Plan。"
     },
     "agentPicker": {
       "agent": "智能体",
