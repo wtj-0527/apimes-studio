@@ -79,8 +79,8 @@ async function readSlotRuntimePins(
   for (const version of versions) {
     // A cancelled collection reads no further slot.
     signal?.throwIfAborted()
-    const slotDir = computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, userDataPath, version, 'posix')
-    const sha = await readFile(join(slotDir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(
+    const slotDir = computeRemoteInstallDir(INSTALL_MODEL, userDataPath, version, 'posix')
+    const sha = await readFile(join(slotDir, NODE_RUNTIME_MARKER_FILENAME), 'utf8').catch(
       () => ''
     )
     // A missing slot or marker adds no pin; the store keeps any runtime a slot still references.

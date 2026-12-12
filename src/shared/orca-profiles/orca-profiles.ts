@@ -12,7 +12,6 @@ export {
   APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL,
   APIMES_STUDIO_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL
 } from './orca-profile-channels'
-const LEGACY_ORCA_BROWSER_SESSION_PARTITION_PREFIX = 'persist:orca-browser-session-'
 
 export type OrcaProfileAvatar = {
   kind: 'initials'

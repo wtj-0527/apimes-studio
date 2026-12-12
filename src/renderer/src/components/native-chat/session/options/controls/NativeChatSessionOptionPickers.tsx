@@ -304,6 +304,8 @@ function SessionOptionPopover(props: {
               onSetOption={set}
               onClose={() => setOpen(false)}
               onNotePick={focusReturn.notePick}
+              modelReason={modelReason}
+              onAction={act}
             />
           ) : null
         ) : (

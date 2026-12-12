@@ -12,7 +12,6 @@ import type { BotItemsRemote } from '../../../../../bots/bot-items-ops'
 import type { BotItemRecord } from '../../../../../bots/bot-items-schema'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
-import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 type Ask = { id: string; purpose: string; record: string }
 

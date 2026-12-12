@@ -87,6 +87,9 @@ type NativeChatHarnessSwitcherPopoverProps = {
   onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
   onClose: () => void
   onNotePick: () => void
+  /** Mes: the model picker (MesModelPicker) shows why the model is locked and its action. */
+  modelReason: string | null
+  onAction: (descriptor: SessionOptionDescriptor) => void
 }
 
 function HarnessSwitcherBody({

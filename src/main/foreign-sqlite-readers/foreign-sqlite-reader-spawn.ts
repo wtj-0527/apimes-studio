@@ -128,7 +128,7 @@ export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStor
 
 /** Mes: whether an OpenCode-family CLI database holds a sign-in. */
 export function readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
-  return getSharedClient().readMesStoredLogin(dbPath)
+  return sharedClient.readMesStoredLogin(dbPath)
 }
 
 export function readOpenCodePromptFailure(

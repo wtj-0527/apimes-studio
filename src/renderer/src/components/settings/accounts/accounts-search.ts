@@ -3,12 +3,6 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { ACCOUNTS_COPILOT_SECTION_ID } from './accounts-copilot-search'
-import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
-import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
-import {
-  ACCOUNTS_COPILOT_SECTION_ID,
-  getAccountsCopilotSearchEntries
-} from './accounts-copilot-search'
 import {
   ACCOUNTS_DEEPSEEK_SECTION_ID,
   getAccountsDeepSeekSearchEntries

@@ -85,6 +85,7 @@ export function AppearancePane({
   // Web clients have no local system tray; require desktop Electron.
   const supportsSystemTray = ['win32', 'linux'].includes(getRendererAppPlatform()) && !isWebClient
   const isDesktopMac = getRendererAppPlatform() === 'darwin' && !isWebClient
+  const isDesktopWindows = getRendererAppPlatform() === 'win32' && !isWebClient
   // Mes: tiling mode trims the classic right-hand buttons, so it only applies to that style.
   const tilingWindowModeEntry = supportsLinuxTilingWindowMode
     ? getTilingWindowModeEntry(t)
