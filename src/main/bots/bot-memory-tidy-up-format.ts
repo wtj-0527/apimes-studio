@@ -1,6 +1,7 @@
 // Which reply a bot's Tidy-up asks for: the whole new MEMORY.md, or, for a bot in the ops pilot, ops
 // on numbered lines after the status move. Both are applied through the memory record.
 import { applyBotMemoryChange } from '../../shared/bot-memory-lines'
+import { applyMesAgentBrandOutsideQuotes } from '../../shared/branding/mes-agent-text-brand'
 import { memorySnapshot } from './bot-memory-ops'
 import { type TidyUpChat, type TidyUpMemoryFile, tidyUpPrompt } from './bot-memory-tidy-up'
 import { applyTidyUpDraft, applyTidyUpOps } from './bot-memory-tidy-up-apply'
@@ -51,7 +52,7 @@ export function tidyUpFormat(input: {
   }
 }
 
-export async function prepareTidyUpFormat(
+async function unbrandedTidyUpFormat(
   input: Parameters<typeof tidyUpFormat>[0] & {
     stripChats?: (text: string) => Promise<string>
   }
@@ -70,4 +71,13 @@ export async function prepareTidyUpFormat(
   const chatsStart = markerAt + CHATS_SECTION_MARKER.length
   const cleanChats = await stripChats(format.prompt.slice(chatsStart))
   return { ...format, prompt: `${format.prompt.slice(0, chatsStart)}${cleanChats}` }
+}
+
+/** The tidy-up prompt in this app's name, after the chats budget matched Orca's markers; the
+ *  quoted MEMORY.md, topics and chats stay word for word. */
+export async function prepareTidyUpFormat(
+  input: Parameters<typeof unbrandedTidyUpFormat>[0]
+): Promise<ReturnType<typeof tidyUpFormat>> {
+  const format = await unbrandedTidyUpFormat(input)
+  return { ...format, prompt: applyMesAgentBrandOutsideQuotes(format.prompt) }
 }
