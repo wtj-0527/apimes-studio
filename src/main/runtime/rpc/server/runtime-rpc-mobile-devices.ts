@@ -11,6 +11,7 @@ import {
 } from './pairing/device-entry'
 import type { DeviceSelfRpcContext } from '../core'
 import { pairedDeviceTypistOf } from './pairing/paired-device-typist'
+import { earlierPairingsOfPhone } from './pairing/phone-install-pairings'
 import { botSharePersonName } from '../../../../shared/bots/bot-home-of'
 import { viewerDeviceOfView } from '../../../bots/team-share/teammate-view-caller'
 import type {
@@ -95,6 +96,23 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
   revokeRuntimeAccess(deviceId: string): boolean {
     const device = this.deviceRegistry?.getDevice(deviceId)
     return device?.scope === 'runtime' && this.revokeDevicesNow([device])
+  }
+
+  // Mes fork layer: a phone install keeps one pairing here (phone-install-pairings.ts).
+  protected onMobileDeviceKeyRegistered(deviceId: string): void {
+    this.announcePairedDevicesChanged()
+    this.retireEarlierPhonePairings(deviceId)
+  }
+
+  /** Mes fork layer: revokes this phone install's other pairings once it registered a new one. */
+  protected retireEarlierPhonePairings(deviceId: string): boolean {
+    const registry = this.deviceRegistry
+    const current = registry?.getDevice(deviceId)
+    if (!registry || current?.scope !== 'mobile' || !current.phoneInstallId) {
+      return false
+    }
+    const earlier = earlierPairingsOfPhone(registry.listDevices({ fresh: true }), current)
+    return earlier.length > 0 && this.revokeDevicesNow(earlier)
   }
 
   private revokeDevicesNow(roots: readonly DeviceEntry[]): boolean {

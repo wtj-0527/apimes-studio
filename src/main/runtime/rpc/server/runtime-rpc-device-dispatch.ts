@@ -88,8 +88,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         authenticatedSocket && this.deviceRegistry
           ? {
               registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
-                  this.announcePairedDevicesChanged()
+                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, (id) =>
+                  this.onMobileDeviceKeyRegistered(id)
                 ),
               exchangePairingTicket: (params) =>
                 exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),

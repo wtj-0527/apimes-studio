@@ -1,8 +1,10 @@
 import { Platform } from 'react-native'
 import {
   DEVICE_KEY_RUNTIME_CAPABILITY,
+  PHONE_INSTALL_ID_RUNTIME_CAPABILITY,
   REGISTER_DEVICE_KEY_METHOD
 } from '../../../src/shared/remote-runtime/pairing/device-key-capability'
+import { currentPhoneInstallId } from '../app-attestation/app-token-source'
 import type { RpcResponse } from '../transport/rpc/rpc-wire-types'
 import {
   activateHostDeviceKey,
@@ -57,10 +59,15 @@ async function submitDeviceKeyRegistration(args: {
       'register',
       transcriptHashB64
     )
+    // Mes fork layer: hosts that take it retire this install's earlier pairings.
+    const phoneInstallId = args.capabilities.includes(PHONE_INSTALL_ID_RUNTIME_CAPABILITY)
+      ? currentPhoneInstallId()
+      : null
     const response = await args.client.sendRequest(REGISTER_DEVICE_KEY_METHOD, {
       devicePublicKeyB64: args.keyPair.publicKeyB64,
       deviceProofB64,
-      deviceLabel: args.deviceLabel ?? resolveMobileDeviceLabel()
+      deviceLabel: args.deviceLabel ?? resolveMobileDeviceLabel(),
+      ...(phoneInstallId ? { phoneInstallId } : {})
     })
     if (!response.ok) {
       args.log?.(

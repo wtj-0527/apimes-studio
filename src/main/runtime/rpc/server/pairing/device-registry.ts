@@ -302,7 +302,7 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     legacyDeviceId: string,
     devicePublicKeyB64: string,
     label: string,
-    options: { ephemeral?: boolean } = {}
+    options: { ephemeral?: boolean; phoneInstallId?: string } = {}
   ): DeviceEntry {
     const fork = planDeviceKeyFork(
       this.devices,

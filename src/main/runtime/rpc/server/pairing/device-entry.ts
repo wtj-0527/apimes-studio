@@ -43,6 +43,9 @@ export type DeviceEntry = {
   // names who typed its messages in a bot's Slack thread. A relayed phone reads its parent's.
   orcaAccount?: DeviceOrcaAccount
   phoneKey?: string
+  // Mes fork layer: the phone app install's lasting random id (sent with its device key); a newer
+  // pairing of the same install retires this row.
+  phoneInstallId?: string
   // Grant only at pairing; absent on older rows means no administrative powers.
   grants?: RuntimeDeviceGrant[]
   // Credential changes invalidate bound sockets; absent revision is 0.

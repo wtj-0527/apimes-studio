@@ -28,7 +28,8 @@ export function planDeviceKeyFork(
   devicePublicKeyB64: string,
   label: string,
   now: number,
-  options: { ephemeral?: boolean } = {}
+  // Mes fork layer: phoneInstallId names a phone app install (phone-install-pairings.ts).
+  options: { ephemeral?: boolean; phoneInstallId?: string } = {}
 ): DeviceKeyFork {
   const legacy = devices.find((device) => device.deviceId === legacyDeviceId)
   if (!legacy) {
@@ -70,6 +71,9 @@ export function planDeviceKeyFork(
     devicePublicKeyB64,
     forkedFrom: legacy.deviceId,
     ...(options.ephemeral ? { ephemeral: true as const } : {}),
+    ...(options.phoneInstallId && !options.ephemeral && legacy.scope === 'mobile'
+      ? { phoneInstallId: options.phoneInstallId }
+      : {}),
     // Preserve orchestration ownership through migration.
     callerFingerprint: devicePrincipalOf(legacy).callerFingerprint,
     pairedAt: now,
