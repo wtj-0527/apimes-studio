@@ -22,7 +22,11 @@ describe('phone install id', () => {
     expect(stored).toBe(a)
     expect(ids.current()).toBe(a)
     // The next launch reads the same id back.
-    const again = createPhoneInstallId({ load: async () => stored, save: async () => undefined, randomBytes: bytes(9) })
+    const again = createPhoneInstallId({
+      load: async () => stored,
+      save: async () => undefined,
+      randomBytes: bytes(9)
+    })
     expect(await again.ensure()).toBe(a)
   })
 
