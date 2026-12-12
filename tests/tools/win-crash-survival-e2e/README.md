@@ -4,7 +4,7 @@
 open terminal PTYs — the regression behind
 [GitHub #7742](https://github.com/stablyai/orca/issues/7742) —
 with machine-checkable assertions against an **already-installed, packaged**
-`Orca.exe`.
+`APIMes Studio.exe`.
 
 ## Why this exists
 
@@ -27,7 +27,7 @@ and adds only the crash step + its assertions.
 
 ## What it does
 
-1. **Launch** the installed `Orca.exe` under an isolated `userData` dir
+1. **Launch** the installed `APIMes Studio.exe` under an isolated `userData` dir
    (`APIMES_STUDIO_E2E_USER_DATA_DIR`), seeded with a fresh profile (onboarding dismissed
    plus one throwaway git repo), then open a plain terminal tab (the seeded
    workspace opens an agent tab, not a bare shell).
@@ -70,17 +70,17 @@ a CLI usage error).
 ```powershell
 pnpm win-crash-survival-e2e --expect survival
 # or explicitly point at an installed exe:
-node tests/tools/win-crash-survival-e2e/run.mjs --expect survival --exe-path "C:\Users\<you>\AppData\Local\Programs\orca\Orca.exe"
+node tests/tools/win-crash-survival-e2e/run.mjs --expect survival --exe-path "C:\Users\<you>\AppData\Local\Programs\apimes-studio\APIMes Studio.exe"
 ```
 
 ### Flags
 
-| Flag                 | Meaning                                                                                        |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| `--expect <profile>` | Assertion profile (required): `survival` or `orphaned` (see below)                             |
-| `--exe-path <path>`  | Installed `Orca.exe` to drive (default: per-user install under `%LOCALAPPDATA%\Programs\Orca`) |
-| `--soak-seconds <n>` | Post-crash observation window before relaunch (default `8`)                                    |
-| `--keep-profile`     | Skip temp-profile cleanup (debugging)                                                          |
+| Flag                 | Meaning                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--expect <profile>` | Assertion profile (required): `survival` or `orphaned` (see below)                                               |
+| `--exe-path <path>`  | Installed `APIMes Studio.exe` to drive (default: per-user install under `%LOCALAPPDATA%\Programs\apimes-studio`) |
+| `--soak-seconds <n>` | Post-crash observation window before relaunch (default `8`)                                                      |
+| `--keep-profile`     | Skip temp-profile cleanup (debugging)                                                                            |
 
 ### Profiles
 

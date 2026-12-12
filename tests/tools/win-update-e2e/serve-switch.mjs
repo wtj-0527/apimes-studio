@@ -1,9 +1,9 @@
 // Packaged-Windows D7: a terminal the installed desktop app opened (its daemon forked from the
-// relocated %LOCALAPPDATA%\Orca\daemon-host) survives `orca serve` taking the same profile on
+// relocated %LOCALAPPDATA%\APIMes Studio\daemon-host) survives `orca serve` taking the same profile on
 // orcad, and the desktop reattaches it afterwards. Also proves the desktop still writes its
 // settings once orcad has applied its data-root ACL. Windows-only; run on a disposable runner.
 //
-//   node tests/tools/win-update-e2e/serve-switch.mjs --installer dist/orca-windows-setup.exe \
+//   node tests/tools/win-update-e2e/serve-switch.mjs --installer dist/apimes-studio-<version>-windows-x64-setup.exe \
 //     --template out/orcad-template
 
 import { execFileSync, spawn } from 'node:child_process'

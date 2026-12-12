@@ -25,27 +25,32 @@ const LEGS = [
   {
     platform: Platform.MAC,
     arch: Arch.arm64,
-    file: 'Orca-1.0.0-arm64-mac.zip',
+    file: 'apimes-studio-1.0.0-macos-arm64.zip',
     yml: 'latest-mac.yml'
   },
-  { platform: Platform.WINDOWS, arch: Arch.x64, file: 'orca-windows-setup.exe', yml: 'latest.yml' },
+  {
+    platform: Platform.WINDOWS,
+    arch: Arch.x64,
+    file: 'apimes-studio-1.0.0-windows-x64-setup.exe',
+    yml: 'latest.yml'
+  },
   {
     platform: Platform.WINDOWS,
     arch: Arch.arm64,
-    file: 'orca-windows-setup-arm64.exe',
+    file: 'apimes-studio-1.0.0-windows-arm64-setup.exe',
     yml: 'latest-arm64.yml',
     channel: 'latest-arm64'
   },
   {
     platform: Platform.LINUX,
     arch: Arch.x64,
-    file: 'orca-linux.AppImage',
+    file: 'apimes-studio-1.0.0-linux-x86_64.AppImage',
     yml: 'latest-linux.yml'
   },
   {
     platform: Platform.LINUX,
     arch: Arch.arm64,
-    file: 'orca-linux-arm64.AppImage',
+    file: 'apimes-studio-1.0.0-linux-arm64.AppImage',
     yml: 'latest-linux-arm64.yml'
   }
 ]

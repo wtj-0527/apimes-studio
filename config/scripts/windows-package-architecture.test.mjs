@@ -11,9 +11,11 @@ const {
 describe('Windows package architecture', () => {
   it('gives native ARM64 installers a distinct name', () => {
     expect(getWindowsInstallerArtifactName({ APIMES_STUDIO_WINDOWS_ARM64_BUILD: '1' })).toBe(
-      'orca-windows-setup-arm64.${ext}'
+      'apimes-studio-${version}-windows-arm64-setup.${ext}'
     )
-    expect(getWindowsInstallerArtifactName({})).toBe('orca-windows-setup.${ext}')
+    expect(getWindowsInstallerArtifactName({})).toBe(
+      'apimes-studio-${version}-windows-x64-setup.${ext}'
+    )
   })
 
   it('publishes native ARM64 installers on their own update channel', () => {
