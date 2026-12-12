@@ -6,6 +6,7 @@ import {
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import { newDownloadCancel, type DownloadCancel } from './updater-download-cancel'
 import { isExternallyManagedLinuxInstall } from '../linux-package/linux-update-package-type'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -20,6 +21,9 @@ import type { UpdateInstallTrigger } from './updater-state'
 
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
+  // Mes: the in-flight download's cancel token, the 'available' status it started from, and
+  // whether a cancel should start the download again (Retry).
+  private downloadCancel: DownloadCancel | null = null
 
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
@@ -223,6 +227,10 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     if (this.deferHeadlessServeInstall('download', version)) {
       return
     }
+    const from: UpdateStatus =
+      this.currentStatus.state === 'available'
+        ? this.currentStatus
+        : { state: 'available', version, changelog: null }
     this.finishMacStaging()
     this.automaticDownloadVersion = automatic ? version : null
     this.downloadInFlight = true
@@ -241,10 +249,24 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
         this.downloadInFlight = false
         return
       }
+      const cancel = newDownloadCancel(from)
+      this.downloadCancel = cancel
       this.getAutoUpdater()
-        .downloadUpdate()
+        .downloadUpdate(cancel?.token)
+        .then(() => {
+          if (this.downloadCancel === cancel) {
+            this.downloadCancel = null
+          }
+        })
         .catch((err) => {
           this.downloadInFlight = false
+          if (this.downloadCancel === cancel) {
+            this.downloadCancel = null
+          }
+          if (cancel?.token.cancelled) {
+            this.finishCancelledDownload(cancel)
+            return
+          }
           const message = String(err?.message ?? err)
           if (localBuildDownload) {
             this.sendLocalBuildErrorAndRestore(message)
@@ -264,6 +286,26 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
       void preparingStaging.then(startDownload)
     } else {
       startDownload()
+    }
+  }
+
+  /** Mes: stops the update download; with retry it starts over (a stalled download). */
+  cancelDownload(retry = false): void {
+    const cancel = this.downloadCancel
+    if (!cancel || cancel.token.cancelled || this.currentStatus.state !== 'downloading') {
+      return
+    }
+    cancel.retry = retry
+    recordUpdaterLifecycle('download_cancelled', { version: this.currentStatus.version, retry })
+    cancel.token.cancel()
+  }
+
+  // The card goes back to offering the update; Retry downloads it again straight away.
+  private finishCancelledDownload(cancel: DownloadCancel): void {
+    this.automaticDownloadVersion = null
+    this.sendStatus(cancel.from, { force: true })
+    if (cancel.retry) {
+      this.downloadUpdate()
     }
   }
 

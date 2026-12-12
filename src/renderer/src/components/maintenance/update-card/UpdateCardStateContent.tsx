@@ -141,6 +141,8 @@ export function UpdateCardStateContent({
     )
   }
   if (status.state === 'downloading') {
+    // Mes: a required update cannot be stopped.
+    const required = Boolean(status.requiredByTeam || status.requiredByOrca)
     return (
       <UpdateDownloadingContent
         version={status.version}
@@ -153,6 +155,8 @@ export function UpdateCardStateContent({
         onMediaLoad={onMediaLoad}
         onCollapse={onCollapse}
         showReleaseNotes={!isLocalBuild}
+        onCancel={required ? undefined : () => void window.api.updater.cancelDownload(false)}
+        onRetry={required ? undefined : () => void window.api.updater.cancelDownload(true)}
       />
     )
   }
