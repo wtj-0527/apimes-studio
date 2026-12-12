@@ -1,4 +1,4 @@
-import { EpochMsSchema, OpaqueIdSchema } from '@orca-cloud/push-contract'
+import { EpochMsSchema, OpaqueIdSchema } from '@apimes-cloud/push-contract'
 import { z } from 'zod'
 
 // Global workspace id for linked Discord accounts, DMs, and global default routing.

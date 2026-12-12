@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RELAY_ADMISSION_BUDGETS } from '@orca-cloud/relay-contract/admission-budgets'
-import { RELAY_CLOSE_CODE } from '@orca-cloud/relay-contract/close-codes'
+import { RELAY_ADMISSION_BUDGETS } from '@apimes-cloud/relay-contract/admission-budgets'
+import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
 import type WebSocket from 'ws'
 import {
   ProcessQueuedByteBudget,

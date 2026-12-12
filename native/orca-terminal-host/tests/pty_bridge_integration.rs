@@ -759,7 +759,7 @@ fn listen_preserves_meta_512k_replay_ring_and_pending_exit_across_controller_dro
     let token = "0123456789abcdef0123456789abcdef";
     std::fs::write(&token_path, format!("{token}\n")).expect("write token");
 
-    let bin = env!("CARGO_BIN_EXE_orca-terminal-host");
+    let bin = env!("CARGO_BIN_EXE_apimes-studio-terminal-host");
     let child = Command::new(bin)
         .args([
             "--listen",
