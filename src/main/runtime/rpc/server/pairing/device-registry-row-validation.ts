@@ -102,6 +102,7 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     delegatedBrowser: device.delegatedBrowser === true ? true : undefined,
     orcaAccount: validOrcaAccount(device.orcaAccount),
     phoneKey: typeof device.phoneKey === 'string' ? device.phoneKey : undefined,
+    phoneInstallId: typeof device.phoneInstallId === 'string' ? device.phoneInstallId : undefined,
     credentialRevision:
       typeof device.credentialRevision === 'number' &&
       Number.isSafeInteger(device.credentialRevision) &&

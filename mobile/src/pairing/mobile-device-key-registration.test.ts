@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { verifyDeviceProof } from '../../../src/shared/remote-runtime/pairing/device-key-proof'
 import {
   DEVICE_KEY_RUNTIME_CAPABILITY,
+  PHONE_INSTALL_ID_RUNTIME_CAPABILITY,
   REGISTER_DEVICE_KEY_METHOD
 } from '../../../src/shared/remote-runtime/pairing/device-key-capability'
+import { setAppTokenSource } from '../app-attestation/app-token-source'
 
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (length: number) =>
@@ -142,6 +144,28 @@ describe('mobile Ed25519 device key proofs and peer identity', () => {
     })
     expect(unsupported).toBeNull()
     expect(sendRequest).not.toHaveBeenCalled()
+  })
+
+  it('sends the phone install id only to hosts that take it (Mes fork layer)', async () => {
+    setAppTokenSource({
+      token: () => null,
+      refresh: () => {},
+      installId: () => 'AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+    })
+    const sent: unknown[] = []
+    const sendRequest = vi.fn(async (_method: string, params?: unknown) => {
+      sent.push(params)
+      return { id: '1', ok: true as const, result: { deviceId: 'fork-1', credentialRevision: 0 } }
+    })
+    const client = { sendRequest, getTranscriptHashB64: () => TRANSCRIPT_HASH_B64 }
+    await registerFreshMobileDeviceKey({
+      client,
+      capabilities: [DEVICE_KEY_RUNTIME_CAPABILITY, PHONE_INSTALL_ID_RUNTIME_CAPABILITY]
+    })
+    await registerFreshMobileDeviceKey({ client, capabilities: [DEVICE_KEY_RUNTIME_CAPABILITY] })
+    setAppTokenSource(null)
+    expect(sent[0]).toMatchObject({ phoneInstallId: 'AbCdEfGhIjKlMnOpQrStUvWxYz012345' })
+    expect(sent[1]).not.toHaveProperty('phoneInstallId')
   })
 
   it('formats a deterministic host key fingerprint and redacts endpoint credentials/queries', () => {

@@ -6,9 +6,13 @@ export const DEVICE_KEY_RUNTIME_CAPABILITY = 'pairing.device-key.v1' as const
 // Why: registerDeviceKey's params are strict on older hosts, so `ephemeral` is sent only when advertised.
 export const DEVICE_KEY_EPHEMERAL_RUNTIME_CAPABILITY = 'pairing.device-key-ephemeral.v1' as const
 
+// Mes fork layer: registerDeviceKey takes the phone's lasting install id; older hosts' strict params refuse it.
+export const PHONE_INSTALL_ID_RUNTIME_CAPABILITY = 'pairing.phone-install-id.v1' as const
+
 export const DEVICE_KEY_RUNTIME_CAPABILITIES = [
   DEVICE_KEY_RUNTIME_CAPABILITY,
-  DEVICE_KEY_EPHEMERAL_RUNTIME_CAPABILITY
+  DEVICE_KEY_EPHEMERAL_RUNTIME_CAPABILITY,
+  PHONE_INSTALL_ID_RUNTIME_CAPABILITY
 ] as const
 
 // Hosts that take clientCapabilities on direct v2 token auth; older v2 hosts answer that auth with bad_auth.

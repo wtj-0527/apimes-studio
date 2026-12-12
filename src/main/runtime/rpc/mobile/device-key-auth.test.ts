@@ -191,6 +191,31 @@ describe('device-key authentication (host)', () => {
     expect(registry.validateToken(legacy.token)?.deviceId).toBe(legacy.deviceId)
   })
 
+  it('remembers the phone install id sent with a persistent key, never with a session key (Mes fork layer)', () => {
+    const registry = freshRegistry()
+    const legacy = registry.addDevice('Mobile Device', 'mobile')
+    const { connect } = harness(registry)
+    const signedIn = connect(() => ({ deviceToken: legacy.token }))
+    const key = nacl.sign.keyPair()
+    const forked = registerSocketDeviceKey(registry, signedIn.socket!, {
+      devicePublicKeyB64: Buffer.from(key.publicKey).toString('base64'),
+      deviceProofB64: sign(key, 'register', signedIn.transcriptHashB64),
+      phoneInstallId: 'AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+    })
+    expect(registry.getDevice(forked.deviceId)?.phoneInstallId).toBe(
+      'AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+    )
+    const session = connect(() => ({ deviceToken: legacy.token }))
+    const sessionKey = nacl.sign.keyPair()
+    const ephemeral = registerSocketDeviceKey(registry, session.socket!, {
+      devicePublicKeyB64: Buffer.from(sessionKey.publicKey).toString('base64'),
+      deviceProofB64: sign(sessionKey, 'register', session.transcriptHashB64),
+      ephemeral: true,
+      phoneInstallId: 'AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+    })
+    expect(registry.getDevice(ephemeral.deviceId)?.phoneInstallId).toBeUndefined()
+  })
+
   it('retires a ticket row once its saved-key fork signs in', () => {
     const registry = freshRegistry()
     const ticket = registry.addDevice('Browser', 'runtime')

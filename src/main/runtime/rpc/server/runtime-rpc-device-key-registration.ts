@@ -14,7 +14,7 @@ export function registerSocketDeviceKey(
   registry: DeviceRegistry,
   socket: AuthenticatedMobileSocket,
   params: RegisterDeviceKeyParams,
-  onMobileRegistered?: () => void
+  onMobileRegistered?: (deviceId: string) => void
 ): RegisterDeviceKeyResult {
   if (!socket.transcriptHashB64) {
     throw new Error('device_key_requires_e2ee_v2')
@@ -37,10 +37,10 @@ export function registerSocketDeviceKey(
     legacy.deviceId,
     params.devicePublicKeyB64,
     sanitizeDeviceLabel(params.deviceLabel, legacy.name),
-    { ephemeral: params.ephemeral === true }
+    { ephemeral: params.ephemeral === true, phoneInstallId: params.phoneInstallId }
   )
   if (legacy.scope === 'mobile') {
-    onMobileRegistered?.()
+    onMobileRegistered?.(entry.deviceId)
   }
   return { deviceId: entry.deviceId, credentialRevision: entry.credentialRevision ?? 0 }
 }
