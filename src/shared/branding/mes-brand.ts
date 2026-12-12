@@ -21,7 +21,9 @@ export function mobileAppName(): string {
   return isMesForkActive() ? MES_MOBILE_APP_NAME : 'Orca'
 }
 
-const UPSTREAM_BRAND = /\bOrca\b/g
+// The all-caps wordmark (the landing page's 「ORCA」) is the name too; `ORCA_*` variables and
+// `ORCA-20`-style ticket ids are not.
+const UPSTREAM_BRAND = /\bOrca\b|\bORCA\b(?!-)/g
 
 /** Replaces the upstream product name in user-facing copy. */
 // Folder names in copy (`~/.apimes-studio-remote`, `~/.orca`) follow mes-machine-names.ts.
@@ -63,7 +65,7 @@ const UPSTREAM_ACCOUNT_NAMES: readonly [RegExp, string][] = [
 ]
 
 function rebrand(text: string, productName: string): string {
-  if (!isMesForkActive() || !/Orca|orca/.test(text)) {
+  if (!isMesForkActive() || !/orca/i.test(text)) {
     return text
   }
   return UPSTREAM_HOME_DIRS.reduce(

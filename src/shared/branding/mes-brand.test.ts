@@ -11,6 +11,7 @@ describe('applyMesBrand', () => {
     expect(applyMesBrand('Open Orca')).toBe('Open APIMes')
     expect(applyMesBrand("Orca's bots")).toBe("APIMes's bots")
     expect(applyMesBrand('打开 Orca 设置')).toBe('打开 APIMes 设置')
+    expect(applyMesBrand('ORCA')).toBe('APIMes')
   })
 
   it('keeps the name earlier builds wrote for agents and into their files', () => {
@@ -28,6 +29,9 @@ describe('applyMesBrand', () => {
     )
     expect(applyMesBrand('onorca.dev')).toBe('onorca.dev')
     expect(applyMesBrand('OrcaLinkPreview')).toBe('OrcaLinkPreview')
+    expect(applyMesBrand('Set ORCA_TERMINAL_LIMIT, see ORCA-20')).toBe(
+      'Set ORCA_TERMINAL_LIMIT, see ORCA-20'
+    )
   })
 })
 
