@@ -1,14 +1,14 @@
-name: Mobile Version Bump
+name: 手机端版本号升级（开 PR）
 
 # One button for the next phone app version: bumps expo.version and the derived
 # expo.android.versionCode in mobile/app.json and opens the PR. Merge it, then run
-# Mobile Android Release / Mobile iOS Release from main.
+# 手机端 Android 发布 / 手机端 iOS 发布（TestFlight） from main.
 
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Which part of x.y.z to raise'
+        description: '升级哪一位：patch=修订号（0.0.1→0.0.2），minor=次版本（0.0.x→0.1.0），major=主版本'
         required: true
         default: patch
         type: choice
@@ -17,7 +17,7 @@ on:
           - minor
           - major
       version:
-        description: 'Optional exact version instead, e.g. 0.1.0 (must be higher than the current one)'
+        description: '可选：直接填确切版本号，例如 0.1.0（必须比当前版本高），填了就忽略上一项'
         required: false
         type: string
 
@@ -67,4 +67,4 @@ jobs:
           git push origin "$branch"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "chore(mobile): 版本升到 ${VERSION} / versionCode ${VERSION_CODE} PR" \
-            --body "由 Mobile Version Bump 生成：\`mobile/app.json\` 的 \`expo.version\` → ${VERSION}，\`expo.android.versionCode\` → ${VERSION_CODE}（按 主×1000000 + 次×10000 + 修订×100 推算）。合并后从 main 运行 Mobile Android Release / Mobile iOS Release，release_version 留空。"
+            --body "由 手机端版本号升级（开 PR） 生成：\`mobile/app.json\` 的 \`expo.version\` → ${VERSION}，\`expo.android.versionCode\` → ${VERSION_CODE}（按 主×1000000 + 次×10000 + 修订×100 推算）。合并后从 main 运行 手机端 Android 发布 / 手机端 iOS 发布（TestFlight），release_version 留空。"

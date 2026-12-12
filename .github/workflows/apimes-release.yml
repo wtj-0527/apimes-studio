@@ -1,4 +1,4 @@
-name: APIMes Studio Release
+name: 桌面端发布（APIMes Studio）
 
 # Mes fork layer (docs/mes/FORK.md): APIMes Studio installers for Linux, Windows and macOS, packaged
 # with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and notarization
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version without "v", e.g. 0.1.0. Leave empty for a nightly build of the selected branch.'
+        description: '正式版填版本号（不带 v，例如 0.0.2）；留空则发布当前分支的 nightly 测试版'
         required: false
         default: ''
         type: string

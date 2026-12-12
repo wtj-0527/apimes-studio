@@ -1,4 +1,4 @@
-name: Mobile iOS Release
+name: 手机端 iOS 发布（TestFlight）
 
 # Release iOS independently so App Store review cannot block Android.
 on:
@@ -8,20 +8,20 @@ on:
   workflow_dispatch:
     inputs:
       bump_patch_version:
-        description: 'Use the first open iOS patch version after the checked-in version, skipping versions already closed on the App Store.'
+        description: '勾选：自动改用下一个可用的修订版本号（跳过 App Store 已关闭的版本）。通常不勾，版本号以 mobile/app.json 为准'
         required: false
         default: false
         type: boolean
       release_version:
-        description: 'Optional exact iOS marketing version override, e.g. 0.0.15'
+        description: '可选：直接指定 iOS 版本号，例如 0.0.2；留空用 mobile/app.json 的版本'
         required: false
         type: string
       testflight_changelog:
-        description: 'Optional TestFlight external tester changelog'
+        description: '可选：TestFlight 外部测试员看到的「测试内容」说明'
         required: false
         type: string
       distribute_external:
-        description: 'Also send this build to the external "APIMes Testers" group (needs Beta App Review). Leave off until internal testing passes.'
+        description: '勾选：同时发给外部测试组「APIMes Testers」（需苹果 Beta 审核）。内部测试通过前不要勾'
         required: false
         default: false
         type: boolean

@@ -10,7 +10,7 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 | 开发自测 | 本地 `pnpm dev`                       | 本地 `expo run:android`                              | Mac + Xcode 直装到自己的 iPhone/iPad（第 5.1 节）                                   |
 | 内部测试 | 合并到 main 自动出 **nightly** 测试版 | Android Release，**不勾** publish → 下载 APK 手动装  | iOS Release → TestFlight「APIMes 内部测试」组                                       |
 | 外部测试 | —（nightly 就是公开测试通道）         | —                                                    | iOS Release **勾** `distribute_external` → 「APIMes Testers」组（需苹果 Beta 审核） |
-| 正式版   | APIMes Studio Release 填版本号        | Android Release **勾** publish（以后加 Google Play） | App Store Connect 提交审核 → 手动发布                                               |
+| 正式版   | 桌面端发布（APIMes Studio） 填版本号  | Android Release **勾** publish（以后加 Google Play） | App Store Connect 提交审核 → 手动发布                                               |
 
 原则：**先内部、后外部、最后正式**；任何一步没过，不进入下一步。
 
@@ -19,7 +19,7 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 - 三端统一用 `x.y.z`（semver），从 **0.0.1** 开始。
 - 小修 `z+1`；新功能 `y+1`；大改版 `x+1`。
 - 桌面端版本号只在发正式版时填写。nightly 自动编号为 `<上一个正式版的 patch+1>-nightly.N`。
-- 手机端版本号写在 `mobile/app.json`，只通过 **Mobile Version Bump** 修改：它会开一个 PR，合并即可。
+- 手机端版本号写在 `mobile/app.json`，只通过 **手机端版本号升级（开 PR）** 修改：它会开一个 PR，合并即可。
   - 安卓内部号 versionCode 自动按版本号算：0.0.1 → 100，0.1.0 → 10000，1.2.3 → 1020300。
   - iOS 构建号（build number）由发版流程自动 +1，不用管。
 - **版本号什么时候算「用掉」：**
@@ -46,13 +46,13 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 - macOS 包已用 Developer ID 签名并经苹果公证，双击即可打开；Windows、Linux 暂未签名。
 - macOS 包要等苹果公证完才上架（通常几十分钟，首次可能几小时），不会拖住 Windows、Linux：
   - 这两个平台构建完就先发布。
-  - macOS 包先提交公证；**APIMes Studio macOS Notarization** 每 15 分钟查一次，苹果通过后自动上架 macOS，并加进 GitHub Release。
+  - macOS 包先提交公证；**桌面端 macOS 公证（自动上架）** 每 15 分钟查一次，苹果通过后自动上架 macOS，并加进 GitHub Release。
   - 苹果拒绝时这个 workflow 会失败一次，日志里有苹果给的原因；这个 macOS 包不会上架，之前的 macOS 版本继续有效。
 - 测试人员从首页下载 nightly，或在 App 里「检查更新」。
 
 ### 3.2 发正式版
 
-1. Actions → **APIMes Studio Release** → Run workflow。
+1. Actions → **桌面端发布（APIMes Studio）** → Run workflow。
 2. `version` 填版本号，例如 `0.0.1`，然后运行。
 3. 约 1 小时后：
    - 生成 GitHub Release「APIMes Studio 0.0.1」。
@@ -63,14 +63,14 @@ GitHub → `wtj-0527/apimes-studio` → **Actions**。
 
 ### 4.1 内部测试
 
-1. 如果版本号要升：Actions → **Mobile Version Bump** → 选 patch / minor / major（或填确切版本）→ 运行 → 合并它开出的 PR。
-2. Actions → **Mobile Android Release** → `release_version` 留空，`publish_github_release` **不勾** → 运行。
+1. 如果版本号要升：Actions → **手机端版本号升级（开 PR）** → 选 patch / minor / major（或填确切版本）→ 运行 → 合并它开出的 PR。
+2. Actions → **手机端 Android 发布** → `release_version` 留空，`publish_github_release` **不勾** → 运行。
 3. 运行完，在该次运行页面底部 Artifacts 下载 APK，手动装到测试手机。
    - 这一步不会推送给任何用户。
 
 ### 4.2 发正式版
 
-- 用**同一个提交**再跑一次 Mobile Android Release，这次**勾** `publish_github_release`。
+- 用**同一个提交**再跑一次 手机端 Android 发布，这次**勾** `publish_github_release`。
 - 所有装了 APK 的手机都会收到更新提示。
 - 以后上 Google Play：用备份包里同一把签名钥匙（「上传自己的签名密钥」），把这一步产出的包上传 Play Console。
 
@@ -108,7 +108,7 @@ open ios/APIMes.xcworkspace
 
 ### 5.2 内部测试（TestFlight 内部组）
 
-1. Actions → **Mobile iOS Release** → Run workflow：
+1. Actions → **手机端 iOS 发布（TestFlight）** → Run workflow：
    - `release_version`：填要测的版本（如 `0.0.1`），留空就用 `app.json` 里的版本。
    - `distribute_external`：**不勾**。
 2. 约 40 分钟上传完成，苹果处理 10–20 分钟后：
@@ -120,7 +120,7 @@ open ios/APIMes.xcworkspace
 
 内部测试没问题后：
 
-1. 再跑一次 Mobile iOS Release，**勾** `distribute_external`。也可以在 App Store Connect → TestFlight 里手动把已有构建加入「APIMes Testers」。
+1. 再跑一次 手机端 iOS 发布（TestFlight），**勾** `distribute_external`。也可以在 App Store Connect → TestFlight 里手动把已有构建加入「APIMes Testers」。
 2. 每个新版本的第一个构建要过苹果 Beta 审核，通常一天内。
    - 首次需要在 TestFlight →「测试信息」填好：反馈邮箱、审核联系人（姓名、电话、邮箱）、审核用演示账号。
 3. 审核通过后，外部测试者通过邮箱邀请或公开链接安装。
@@ -133,7 +133,7 @@ open ios/APIMes.xcworkspace
    - App 隐私问卷、年龄分级、出口合规（只用 HTTPS 选「否」）
 2. 「构建版本」选内部 / 外部测试通过的那个构建 → **提交审核**，通常 1–3 天。
 3. 发布方式选「**手动发布**」。审核通过后，按计划和其他平台同一天点「发布」。
-4. 发布后这个版本号就用掉了，下个版本先跑 Mobile Version Bump。
+4. 发布后这个版本号就用掉了，下个版本先跑 手机端版本号升级（开 PR）。
 
 ## 6. 首发 0.0.1 清单
 
@@ -144,7 +144,7 @@ open ios/APIMes.xcworkspace
   - App Store 点发布
   - Google Play 发布
   - 安卓 APK publish（4.2）
-  - 桌面 APIMes Studio Release `version=0.0.1`（3.2）
+  - 桌面 桌面端发布（APIMes Studio） `version=0.0.1`（3.2）
 - 已装旧测试版 0.0.81 APK 的手机：手动装一次 0.0.1 APK（可直接覆盖），之后恢复自动更新。
 
 ## 7. 凭据（都已配置在仓库 Secrets，备份包里有原件）

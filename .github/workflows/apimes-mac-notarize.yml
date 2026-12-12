@@ -1,4 +1,4 @@
-name: APIMes Studio macOS Notarization
+name: 桌面端 macOS 公证（自动上架）
 
 # Mes fork layer (docs/mes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
 # submits its dmgs to Apple without waiting and stages it on download.apimes.com
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       hop:
-        description: Self-dispatch count (the chain stops after 72, about 12 hours)
+        description: '自动续跑的次数，正常不用填。每 15 分钟查一次苹果公证结果，最多续跑 72 次（约 12 小时）'
         required: false
         default: '0'
 
