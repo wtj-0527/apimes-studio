@@ -65,6 +65,8 @@ export type MobileNativeChatSessionOptionPickersProps = {
   isWorking: boolean
   // Block applies during composer send: the host’s body/Enter delay could submit the setting as prompt text.
   sendInFlight?: boolean
+  /** Mes: the chat's agent, whose models split into APIMes's and its own tabs. */
+  agent?: string
 }
 
 type PresentationProps = {
@@ -81,6 +83,7 @@ export function MobileNativeChatSessionOptionPickers({
   controller,
   isWorking,
   sendInFlight = false,
+  agent,
   title,
   context,
   presentation,
@@ -128,8 +131,7 @@ export function MobileNativeChatSessionOptionPickers({
   if (page !== null && page !== searchLayout.page && (homeView || activeDescriptor !== undefined)) {
     setSearchLayout({
       page,
-      search:
-        activeDescriptor !== undefined && activeDescriptor === model && modelListNeedsSearch(model)
+      search: activeDescriptor === model && modelListNeedsSearch(model, agent)
     })
   }
   const searchSheet = searchLayout.search
@@ -289,6 +291,7 @@ export function MobileNativeChatSessionOptionPickers({
                 {modelSearchView ? (
                   <MobileNativeChatModelSearchList
                     model={activeDescriptor}
+                    agent={agent}
                     disabled={locked(activeDescriptor)}
                     moreChoices={moreModels}
                     onSetOption={(value) => applyOption(activeDescriptor, value)}

@@ -10,6 +10,7 @@ import type { useMobileNativeChatPickerPresentation } from '../../input/session-
 import { MobileNativeChatComposerPlanChip } from '../commands/MobileNativeChatComposerPlanChip'
 import type { MobileNativeChatContext } from '../commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerStylesSheet as stylesSheet } from './mobile-native-chat-composer-styles'
+import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
 /** The full composer's model pill and mode chips after +, which the idle pill leaves out. */
@@ -17,7 +18,7 @@ export function MobileNativeChatComposerModeRow({
   fade,
   roomReplies,
   sessionOptions,
-  title,
+  agent,
   context,
   sendInFlight,
   picker: [picker, setPicker],
@@ -28,7 +29,8 @@ export function MobileNativeChatComposerModeRow({
   fade: object | null
   roomReplies: ReactNode
   sessionOptions: MobileNativeChatSessionOptionPickersProps | null | undefined
-  title: string | undefined
+  /** The chat's agent: the sheet's title, and (Mes) its model page's own-account tab. */
+  agent: string | undefined
   context: MobileNativeChatContext
   sendInFlight: boolean
   picker: ReturnType<typeof useMobileNativeChatPickerPresentation>
@@ -51,7 +53,8 @@ export function MobileNativeChatComposerModeRow({
         {sessionOptions ? (
           <MobileNativeChatSessionOptionPickers
             {...sessionOptions}
-            title={title}
+            title={tuiAgentDisplayName(agent ?? '') ?? undefined}
+            {...(agent ? { agent } : {})}
             context={context}
             sendInFlight={sendInFlight}
             presentation={picker}

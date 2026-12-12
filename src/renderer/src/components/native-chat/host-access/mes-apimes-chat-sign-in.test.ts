@@ -36,7 +36,8 @@ describe('mesChatModel', () => {
         choices: []
       },
       valueSource: 'reported',
-      settable: true
+      settable: true,
+      transport: 'agent-session'
     }
     expect(mesChatModel([model])).toEqual({ model: '["deepseek-official","deepseek-v4-flash"]' })
     expect(mesChatModel([])).toEqual({})

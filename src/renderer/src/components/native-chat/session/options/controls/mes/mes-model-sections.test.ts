@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { setMesUpstreamTestMode } from '../../../../../../../../shared/branding/mes-fork-mode'
 import {
   mesModelHasBothSections,
   mesModelInitialSection,
-  mesModelSection
+  mesModelSection,
+  mesModelTabbed
 } from './mes-model-sections'
 
 const row = (value: string, description?: string) => ({
@@ -44,8 +46,27 @@ describe('mes model sections', () => {
     )
   })
 
-  it("reads Codex's own models by their own/ prefix", () => {
+  it("reads Codex's own/ rows as its own, and an unmarked bare id too (signed out of APIMes)", () => {
     expect(mesModelSection(row('own/gpt-6.2-sol'), 'codex')).toBe('own')
-    expect(mesModelSection(row('gpt-6.2-sol'), 'codex')).toBe('apimes')
+    expect(mesModelSection(row('gpt-6.2-sol'), 'codex')).toBe('own')
+    expect(mesModelSection(row('gpt-6.2-sol', 'APIMes'), 'codex')).toBe('apimes')
+  })
+
+  it('always shows both tabs for an agent APIMes routes, else only with both accounts', () => {
+    setMesUpstreamTestMode(false)
+    try {
+      expect(mesModelTabbed([row('claude-opus-5-5', 'APIMes')], 'claude')).toBe(true)
+      expect(mesModelTabbed([], 'dsh')).toBe(true)
+      expect(mesModelTabbed([row('x')], 'droid')).toBe(false)
+      expect(mesModelTabbed(rows)).toBe(true)
+    } finally {
+      setMesUpstreamTestMode(true)
+    }
+    expect(mesModelTabbed([], 'claude')).toBe(false)
+  })
+
+  it('opens on the only account with models', () => {
+    expect(mesModelInitialSection([row('own/opus')], undefined, 'claude')).toBe('own')
+    expect(mesModelInitialSection([], undefined, 'claude')).toBe('apimes')
   })
 })
