@@ -4,16 +4,16 @@ import { orcaPartitionName } from '../../branding/mes-machine-names'
 
 /**
  * Desktop plugin frames run as `<webview>` guests, one partition (session, process, storage) per
- * plugin, served from `orca-plugin-frame://<key>/<path>`. Main and renderer derive the same key.
+ * plugin, served from `apimes-studio-plugin-frame://<key>/<path>`. Main and renderer derive the same key.
  * See docs/reference/plugin-isolated-frames.md.
  */
 
-export const PLUGIN_FRAME_SCHEME = 'orca-plugin-frame'
+export const PLUGIN_FRAME_SCHEME = 'apimes-studio-plugin-frame'
 export const PLUGIN_FRAME_PARTITION_PREFIX = orcaPartitionName('orca-plugin-')
 /** `sendToHost` / `webview.send` channel carrying the `{orca:1, …}` envelopes. */
-export const PLUGIN_FRAME_IPC_CHANNEL = 'orca-plugin-frame'
+export const PLUGIN_FRAME_IPC_CHANNEL = 'apimes-studio-plugin-frame'
 /** Preload → host only: modifier chords from trusted keydowns, the one source of a guest save. */
-export const PLUGIN_FRAME_KEY_CHANNEL = 'orca-plugin-frame-key'
+export const PLUGIN_FRAME_KEY_CHANNEL = 'apimes-studio-plugin-frame-key'
 /** One-shot main-world handoff from the guest preload to Orca's injected frame shell. */
 export const PLUGIN_FRAME_TRANSPORT_GLOBAL = '__orcaPluginFrameTransport'
 /** One-shot main-world hook letting Orca's declarative boot script post `ui.*` events. */

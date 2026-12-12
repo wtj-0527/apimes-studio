@@ -11,6 +11,8 @@ export const HELPER_RENAMES = [
   ['com.stablyai.orca', 'com.apimes.studio'],
   ['Orca Computer Use', 'APIMes Studio Computer Use'],
   ['Orca Menu Bar', 'APIMes Studio Menu Bar'],
+  // The terminal and agent host: Activity Monitor and macOS permission prompts show its name.
+  ['Orca Agents', 'APIMes Studio Agents'],
   // The helper executables carry APIMes names in source; this token is left in the tray icons.
   ['orca-menu-bar', 'apimes-studio-menu-bar']
 ]
@@ -34,6 +36,9 @@ const ROOTS = [
   'src/main',
   'src/shared'
 ]
+// Files outside ROOTS, or not matched by TEXT_FILE, that name a helper: the macOS CLI launcher runs
+// Node from the terminal host's bundle.
+const EXTRA_FILES = ['resources/darwin/bin/orca']
 // Files named with a token (the menu-bar template icons) are renamed too, so the rewritten imports
 // still point at them.
 const RENAME_ROOTS = [...ROOTS, 'resources']
@@ -106,25 +111,26 @@ export function rebrandTree(root, { write = true, renames = HELPER_RENAMES } = {
   const hits = Object.fromEntries(renames.map(([from]) => [from, 0]))
   const changed = []
   const renamed = renameTokenFiles(root, write, renames)
-  for (const top of ROOTS) {
-    const directory = join(root, top)
-    if (!statSync(directory, { throwIfNoEntry: false })) {
+  const paths = [
+    ...ROOTS.flatMap((top) => {
+      const directory = join(root, top)
+      return statSync(directory, { throwIfNoEntry: false }) ? listFiles(root, directory) : []
+    }),
+    ...EXTRA_FILES.filter((path) => statSync(join(root, path), { throwIfNoEntry: false }))
+  ]
+  for (const path of paths) {
+    if (SKIP_PATHS.some((pattern) => pattern.test(path))) {
       continue
     }
-    for (const path of listFiles(root, directory)) {
-      if (SKIP_PATHS.some((pattern) => pattern.test(path))) {
-        continue
-      }
-      const text = readFileSync(join(root, path), 'utf8')
-      for (const [from] of renames) {
-        hits[from] += text.split(from).length - 1
-      }
-      const next = rebrandText(path, text, renames)
-      if (next !== text) {
-        changed.push(path)
-        if (write) {
-          writeFileSync(join(root, path), next)
-        }
+    const text = readFileSync(join(root, path), 'utf8')
+    for (const [from] of renames) {
+      hits[from] += text.split(from).length - 1
+    }
+    const next = rebrandText(path, text, renames)
+    if (next !== text) {
+      changed.push(path)
+      if (write) {
+        writeFileSync(join(root, path), next)
       }
     }
   }

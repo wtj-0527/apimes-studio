@@ -5,7 +5,7 @@ import { translate } from '@/i18n/i18n'
 
 type PdfLoadingTask = ReturnType<typeof pdfjsLib.getDocument>
 
-/** Bytes (raw or base64), or an orca-media URL (with its size) pdf.js reads by range. */
+/** Bytes (raw or base64), or an apimes-studio-media URL (with its size) pdf.js reads by range. */
 export type PdfDocumentSource =
   | { bytes: Uint8Array }
   | { base64: string }
@@ -79,7 +79,7 @@ export function createPdfDocumentLoader({
                   failRange(error)
                 )
               }
-            : // orca-media refuses fetch, so a URL is only readable through its sized range transport.
+            : // apimes-studio-media refuses fetch, so a URL is only readable through its sized range transport.
               pdfLoadFailedMessage()
           : 'bytes' in source
             ? // pdf.js transfers the buffer to its worker; the caller keeps its own copy.

@@ -51,7 +51,7 @@ function getLocalFilePreviewPlan(
   }
 }
 
-/** Use embedded browser tabs locally; remote documents require this desktop’s granted orca-preview scheme because client guests refuse file: and local file URLs would read the wrong machine. */
+/** Use embedded browser tabs locally; remote documents require this desktop’s granted apimes-studio-preview scheme because client guests refuse file: and local file URLs would read the wrong machine. */
 export type WorkspaceFilePreviewPlan =
   | { status: 'browser-tab'; url: string; title: string }
   | { status: 'doc-preview' }

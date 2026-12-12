@@ -34,6 +34,8 @@ describe('APIMes helper rebrand', () => {
       expect(hits[from], from).toBeGreaterThan(0)
     }
     expect(changed.some((path) => path.startsWith('src/main/skills/'))).toBe(false)
+    // The CLI launcher runs Node from the terminal host's bundle, so it follows the rename.
+    expect(changed).toContain('resources/darwin/bin/orca')
     // Renamed references must still find their files: the menu-bar template icons move with them.
     expect(renamed).toEqual(
       expect.arrayContaining([
