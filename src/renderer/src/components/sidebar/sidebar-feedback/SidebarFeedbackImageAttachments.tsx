@@ -3,6 +3,7 @@ import { ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import {
   FEEDBACK_IMAGE_FILE_ACCEPT,
   formatFeedbackImageSize,
@@ -10,6 +11,7 @@ import {
 } from '@/components/sidebar/sidebar-feedback/feedback-image-attachments'
 import {
   MAX_FEEDBACK_IMAGE_COUNT,
+  MAX_FEEDBACK_IMAGE_BYTES,
   MAX_FEEDBACK_IMAGE_TOTAL_BYTES
 } from '../../../../../shared/feedback/feedback-image-limits'
 
@@ -67,14 +69,25 @@ export function SidebarFeedbackImageAttachments({
                 'auto.components.sidebar.SidebarFeedbackImageAttachments.preparing',
                 'Preparing attachments…'
               )
-            : t(
-                'auto.components.sidebar.SidebarFeedbackImageAttachments.screenshotsHint',
-                'Attach up to {{count}} screenshots, {{maxSize}} total',
-                {
-                  count: MAX_FEEDBACK_IMAGE_COUNT,
-                  maxSize: formatFeedbackImageSize(MAX_FEEDBACK_IMAGE_TOTAL_BYTES)
-                }
-              )}
+            : // Mes: worded like the APIMes ticket form, whose limits these are.
+              isMesForkActive()
+              ? t(
+                  'mes.feedback.screenshotsHint',
+                  'You can paste screenshots (Ctrl/⌘+V). Up to {{count}}, {{maxSize}} each; PNG / JPEG / WebP / GIF.',
+                  {
+                    count: MAX_FEEDBACK_IMAGE_COUNT,
+                    // "10 MB", as the ticket form writes it (formatFeedbackImageSize gives "10.0 MB").
+                    maxSize: `${MAX_FEEDBACK_IMAGE_BYTES / (1024 * 1024)} MB`
+                  }
+                )
+              : t(
+                  'auto.components.sidebar.SidebarFeedbackImageAttachments.screenshotsHint',
+                  'Attach up to {{count}} screenshots, {{maxSize}} total',
+                  {
+                    count: MAX_FEEDBACK_IMAGE_COUNT,
+                    maxSize: formatFeedbackImageSize(MAX_FEEDBACK_IMAGE_TOTAL_BYTES)
+                  }
+                )}
         </span>
         <Button
           type="button"
