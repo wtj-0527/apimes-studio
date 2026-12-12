@@ -1,4 +1,4 @@
-name: 手机端 Android 发布
+name: Mobile Android Release
 
 # Mes fork layer (docs/mes/FORK.md): APIMes Studio's Android app (com.apimes.studio) ships as an APK
 # on https://download.apimes.com (and the repository's GitHub Releases), signed with APIMes Studio's own release key. Every update must carry the

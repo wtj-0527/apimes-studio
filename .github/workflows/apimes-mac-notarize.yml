@@ -1,4 +1,4 @@
-name: 桌面端 macOS 公证（自动上架）
+name: APIMes Studio macOS Notarization
 
 # Mes fork layer (docs/mes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
 # submits its dmgs to Apple without waiting and stages it on download.apimes.com

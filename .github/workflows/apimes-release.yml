@@ -1,4 +1,4 @@
-name: 桌面端发布（APIMes Studio）
+name: APIMes Studio Release
 
 # Mes fork layer (docs/mes/FORK.md): APIMes Studio installers for Linux, Windows and macOS, packaged
 # with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and notarization
