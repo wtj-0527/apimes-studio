@@ -353,8 +353,8 @@ jobs:
           done
 
       # Apple notarizes everything inside a dmg, so its ticket also covers the same app in the update
-      # zip. Nothing is stapled: Gatekeeper fetches the ticket online on first launch. The scheduled
-      # apimes-mac-notarize.yml waits for Apple and then lists the build (notary-status.mjs).
+      # zip. The scheduled apimes-mac-notarize.yml waits for Apple (notary-status.mjs), staples the
+      # ticket to the dmgs and then lists the build.
       - name: Submit dmgs for notarization
         if: steps.signing.outputs.signed == 'true'
         env:

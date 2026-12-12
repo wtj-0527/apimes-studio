@@ -8,6 +8,7 @@
 #   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir>       Windows + Linux
 #   publish-download-site.sh desktop-mac <stable|nightly> <version> <commit> <dir>   macOS, staged
 #   publish-download-site.sh mac-pending <stable|nightly>     print the staged macOS build awaiting Apple
+#   publish-download-site.sh mac-restage <stable|nightly> <dir>   swap in the stapled dmgs of <dir>
 #   publish-download-site.sh mac-promote <stable|nightly>     list the staged macOS build in latest.json
 #   publish-download-site.sh mac-fail <stable|nightly>        Apple refused the staged macOS build
 #   publish-download-site.sh reconcile <stable|nightly>       re-merge the macOS build into latest.json
@@ -468,6 +469,36 @@ mac_pending() {
   jq -c --arg promoted "$promoted" 'select(.failed != true and .version != $promoted)' <<<"$pending"
 }
 
+# Once Apple accepts, apimes-mac-notarize.yml staples the ticket to the staged dmgs on a Mac and
+# hands them back here: they replace the staged files (same names; nothing links them before the
+# promotion) and mac-pending.json records their sizes and hashes, with stapled: true so a retry
+# promotes without stapling again. A stapled dmg lets Gatekeeper check the app offline; without it
+# every first launch waits on Apple's servers (seconds on slow networks).
+restage_mac() {
+  local channel="$1" dir="$2" pending prefix name file out
+  check_channel "$channel"
+  pending="$(mac_pending "$channel")"
+  [ -n "$pending" ] || { log "::error::no staged macOS build on $channel"; return 1; }
+  prefix="desktop/$channel/$(jq -r .version <<<"$pending")"
+  shopt -s nullglob
+  local dmgs=("$dir"/*.dmg)
+  shopt -u nullglob
+  [ "${#dmgs[@]}" -gt 0 ] || { log "::error::no dmgs in $dir"; return 1; }
+  for file in "${dmgs[@]}"; do
+    name="$(basename "$file")"
+    jq -e --arg n "$name" 'any(.files[]; .name == $n)' <<<"$pending" >/dev/null ||
+      { log "::error::$name is not part of the staged build"; return 1; }
+    put "$file" "$prefix/$name" "$IMMUTABLE"
+    pending="$(jq -c --arg n "$name" --argjson b "$(file_bytes "$file")" \
+      --arg s "$(sha256sum "$file" | cut -d ' ' -f 1)" \
+      '.files |= map(if .name == $n then .bytes = $b | .sha256 = $s else . end)' <<<"$pending")"
+  done
+  out="$(mktemp)"
+  jq -c '. + {stapled: true}' <<<"$pending" >"$out"
+  put "$out" "desktop/$channel/mac-pending.json" "$REVALIDATE"
+  rm -f "$out"
+}
+
 merge_mac() {
   # <current latest-mac.json> <out> <pending json>
   local have want
@@ -530,11 +561,12 @@ case "${1:-}" in
   desktop) shift; [ "$#" -eq 4 ] || usage 'desktop <channel> <version> <commit> <dir>'; publish_desktop "$@" ;;
   desktop-mac) shift; [ "$#" -eq 4 ] || usage 'desktop-mac <channel> <version> <commit> <dir>'; publish_desktop_mac "$@" ;;
   mac-pending) shift; [ "$#" -eq 1 ] || usage 'mac-pending <channel>'; mac_pending "$@" ;;
+  mac-restage) shift; [ "$#" -eq 2 ] || usage 'mac-restage <channel> <dir>'; restage_mac "$@" ;;
   mac-promote) shift; [ "$#" -eq 1 ] || usage 'mac-promote <channel>'; promote_mac "$@" ;;
   mac-fail) shift; [ "$#" -eq 1 ] || usage 'mac-fail <channel>'; fail_mac "$@" ;;
   reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1" ;;
   # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
   prune) shift; [ "$#" -eq 2 ] || usage 'prune <desktop/<channel>|android> <current version>'; prune_versions "$@" ;;
   android) shift; [ "$#" -eq 4 ] || usage 'android <version> <code> <cert sha256> <apk>'; publish_android "$@" ;;
-  *) usage 'publish-download-site.sh desktop | desktop-mac | mac-pending | mac-promote | mac-fail | reconcile | prune | android' ;;
+  *) usage 'publish-download-site.sh desktop | desktop-mac | mac-pending | mac-restage | mac-promote | mac-fail | reconcile | prune | android' ;;
 esac
