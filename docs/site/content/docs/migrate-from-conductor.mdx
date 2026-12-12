@@ -24,9 +24,9 @@ Timeline: Conductor Cloud shuts down on November 20, 2026, and the Conductor des
 | `~/conductor/workspaces/<repo>/<name>`     | Shown in Orca where they are (hidden by default); new Orca workspaces go in Orca's workspace folder                                           |
 | `conductor.json` setup and archive scripts | `scripts.setup` and `scripts.archive` in `orca.yaml`                                                                                          |
 | Run button and actions                     | [Quick Commands](/docs/terminal#quick-commands) — one click opens a terminal tab and runs it                                                  |
-| `CONDUCTOR_ROOT_PATH`                      | `ORCA_ROOT_PATH` — Orca still sets `CONDUCTOR_ROOT_PATH` for setup and archive scripts                                                        |
-| `CONDUCTOR_WORKSPACE_PATH`                 | `ORCA_WORKTREE_PATH`                                                                                                                          |
-| `CONDUCTOR_WORKSPACE_NAME`                 | `ORCA_WORKSPACE_NAME`                                                                                                                         |
+| `CONDUCTOR_ROOT_PATH`                      | `APIMES_STUDIO_ROOT_PATH` — Orca still sets `CONDUCTOR_ROOT_PATH` for setup and archive scripts                                                        |
+| `CONDUCTOR_WORKSPACE_PATH`                 | `APIMES_STUDIO_WORKTREE_PATH`                                                                                                                          |
+| `CONDUCTOR_WORKSPACE_NAME`                 | `APIMES_STUDIO_WORKSPACE_NAME`                                                                                                                         |
 | `CONDUCTOR_PORT`                           | None — Orca doesn't assign ports                                                                                                              |
 | Archive workspace                          | Delete the worktree                                                                                                                           |
 | Diff, PRs, and checks                      | [Diff viewer](/docs/review/diff-viewer), [Commit & push](/docs/review/commit-push), [GitHub](/docs/review/github)                             |
@@ -70,7 +70,7 @@ Open a worktree in the repo and ask your agent:
 
 ```text
 Convert this repo's Conductor config (conductor.json or .conductor/settings.toml) into orca.yaml,
-following https://orca.dev/docs/migrate-from-conductor. Map CONDUCTOR_* variables to ORCA_*,
+following https://orca.dev/docs/migrate-from-conductor. Map CONDUCTOR_* variables to APIMES_STUDIO_*,
 drop CONDUCTOR_PORT, and list the run actions so I can save them as Quick Commands.
 ```
 
@@ -88,7 +88,7 @@ Put the scripts in `orca.yaml` at the repo root:
 scripts:
   setup: |
     bun install
-    cp "$ORCA_ROOT_PATH/.env" .env
+    cp "$APIMES_STUDIO_ROOT_PATH/.env" .env
   archive: |
     docker compose down
 ```
@@ -113,7 +113,7 @@ Run one from the Quick Commands button in any worktree's tab bar: Orca opens a f
 
 ### Variables and ports
 
-Scripts that read `CONDUCTOR_ROOT_PATH` keep working — Orca sets it to the same path as `ORCA_ROOT_PATH`. Replace `CONDUCTOR_WORKSPACE_PATH` with `ORCA_WORKTREE_PATH` (or just use the current directory) and `CONDUCTOR_WORKSPACE_NAME` with `ORCA_WORKSPACE_NAME`.
+Scripts that read `CONDUCTOR_ROOT_PATH` keep working — Orca sets it to the same path as `APIMES_STUDIO_ROOT_PATH`. Replace `CONDUCTOR_WORKSPACE_PATH` with `APIMES_STUDIO_WORKTREE_PATH` (or just use the current directory) and `CONDUCTOR_WORKSPACE_NAME` with `APIMES_STUDIO_WORKSPACE_NAME`.
 
 Orca doesn't reserve ports per worktree, so drop `--port $CONDUCTOR_PORT`. Most dev servers pick a free port on their own.
 

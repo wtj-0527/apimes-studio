@@ -39,11 +39,11 @@ async function fixture(hello: () => string[] = () => ['actions', 'post.card']) {
   const cwd = await mkdtemp(join(tmpdir(), 'slack-post-card-'))
   onTestFinished(() => rm(cwd, { recursive: true, force: true }))
   await writeFile(join(cwd, CARD_FILE), JSON.stringify(CARD))
-  vi.stubEnv('ORCA_AGENT_SESSION_ID', SESSION)
-  vi.stubEnv('ORCA_AGENT_SESSION_TOOL_TOKEN', undefined)
-  vi.stubEnv('ORCA_SHARED_TOOL_PROCESS_PROVIDER', undefined)
-  vi.stubEnv('ORCA_TERMINAL_HANDLE', undefined)
-  vi.stubEnv('ORCA_CLI_CWD', undefined)
+  vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', SESSION)
+  vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN', undefined)
+  vi.stubEnv('APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER', undefined)
+  vi.stubEnv('APIMES_STUDIO_TERMINAL_HANDLE', undefined)
+  vi.stubEnv('APIMES_STUDIO_CLI_CWD', undefined)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the bot lookup only reads the session's workspace.
   setStructuredAgentSessionHost({
     deps: { store: { getConversation: () => ({ location: { workspaceId: 'folder:bot-home' } }) } }
