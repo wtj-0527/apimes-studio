@@ -29,17 +29,12 @@ function readReason(body: string): string {
 }
 
 export function apnsBody(delivery: PushDelivery): string {
-  // No apimes data: an app that predates badges has nothing to present in the foreground.
-  if (delivery.apimes.kind === 'badge') {
-    return JSON.stringify({ aps: { badge: delivery.badge ?? 0 } })
-  }
   return JSON.stringify({
     aps:
       delivery.apimes.kind === 'dismiss'
         ? { 'content-available': 1 }
         : {
             alert: { title: delivery.title, body: delivery.body },
-            ...(delivery.badge === undefined ? {} : { badge: delivery.badge }),
             ...(delivery.sound === false ? {} : { sound: 'default' }),
             'thread-id': delivery.hostFingerprint
           },
@@ -72,11 +67,8 @@ export class ApnsClient {
           'apns-topic': this.options.topic,
           'apns-push-type': delivery.apimes.kind === 'dismiss' ? 'background' : 'alert',
           'apns-priority': delivery.apimes.kind === 'dismiss' ? '5' : '10',
-          // Never stored: APNs keeps one push per app for an offline phone, and a badge must not displace an alert.
-          'apns-expiration': delivery.apimes.kind === 'badge' ? '0' : String(expiration),
-          ...(delivery.apimes.kind === 'alert' || delivery.apimes.kind === undefined
-            ? { 'apns-collapse-id': delivery.collapseId }
-            : {})
+          'apns-expiration': String(expiration),
+          ...(delivery.apimes.kind === 'dismiss' ? {} : { 'apns-collapse-id': delivery.collapseId })
         },
         body: apnsBody(delivery)
       })

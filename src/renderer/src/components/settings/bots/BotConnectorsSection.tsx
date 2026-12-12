@@ -7,7 +7,7 @@ import {
   type BotConnectorEntry,
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
-import { accountConnectors } from '@/components/bots/bot-connectors'
+import { accountConnectors, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
 import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
 import {
   BotComposioAppRow,
@@ -15,8 +15,11 @@ import {
 } from '@/components/bots/composio/BotComposioAppRow'
 import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-connector'
 import { Button } from '@/components/ui/button'
+import { BotDiscordCard } from '@/components/bots/discord/BotDiscordCard'
 import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
+import { BotTelegramCard } from '@/components/bots/telegram/BotTelegramCard'
 import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
+import { BotLarkCard } from '@/components/bots/lark/BotLarkCard'
 import { BotLinearCard } from '@/components/bots/linear/BotLinearCard'
 import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
@@ -61,6 +64,12 @@ function BotConnectorEntryCard({
       return <BotSlackCard bot={bot} teamId={entry.teamId} title={title} />
     case 'linear':
       return <BotLinearCard bot={bot} linear={entry.linear} title={title} />
+    case 'discord':
+      return <BotDiscordCard bot={bot} server={entry.discord} title={title} />
+    case 'telegram':
+      return <BotTelegramCard bot={bot} link={entry.telegram} title={title} />
+    case 'lark':
+      return <BotLarkCard bot={bot} app={entry.lark} title={title} />
     case 'github':
       return <BotGitHubCard bot={bot} installation={entry.installation} title={title} />
     case 'google':
@@ -93,11 +102,12 @@ export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
 
 function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }): React.JSX.Element {
   const t = useTranslate()
+  const available = useBotConnectorAvailable(bot.hostId)
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div className="flex gap-2">
         {accountConnectors()
-          .filter((connector) => connector.available)
+          .filter((connector) => available(connector))
           .map((connector) => (
             <BotAppBrandLogo key={connector.id} app={connector} />
           ))}

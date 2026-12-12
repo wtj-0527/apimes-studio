@@ -27,6 +27,7 @@ import {
 import { startDevStorageReclaim } from '../../worktree-storage/dev-storage-reclaim.mjs'
 import {
   announceDevInstance,
+  canonicalizeFilesystemPath,
   dropInheritedDevInstanceEnv,
   resolveDevInstancePorts,
   resolveDevProfile,
@@ -93,7 +94,7 @@ if (useStableElectronName) {
 }
 // Why: --help/--version exit immediately; binding probe sockets or printing instance lines is noise.
 const isHelpOrVersion = forwardedRaw.some((a) => a === '--help' || a === '-h' || a === '--version')
-dropInheritedDevInstanceEnv(process.env, repoRoot)
+dropInheritedDevInstanceEnv(process.env, repoRoot, { mode: requestedProfileMode })
 
 function readGitValue(args) {
   try {
@@ -136,7 +137,9 @@ function seedDevInstanceIdentityEnv() {
   const identitySeed = process.env.APIMES_STUDIO_DEV_INSTANCE_KEY || repoRoot
   const dockTitle = process.env.APIMES_STUDIO_DEV_DOCK_TITLE || createDockTitle(branch, label)
 
-  process.env.APIMES_STUDIO_DEV_REPO_ROOT ||= repoRoot
+  process.env.APIMES_STUDIO_DEV_REPO_ROOT = canonicalizeFilesystemPath(
+    process.env.APIMES_STUDIO_DEV_REPO_ROOT || repoRoot
+  )
   process.env.APIMES_STUDIO_DEV_INSTANCE_KEY ||= identitySeed
   if (branch) {
     process.env.APIMES_STUDIO_DEV_BRANCH ||= branch
@@ -473,6 +476,8 @@ const devProfile = resolveDevProfile({
 })
 // Why: Electron main reads this; without it main falls back to the shared orca-dev profile.
 process.env.APIMES_STUDIO_DEV_USER_DATA_PATH = devProfile.userDataPath
+// Why: APIMES_STUDIO_DEV_PROFILE is a launch input; clear it so an overridden mode does not leak into dev terminals.
+delete process.env.APIMES_STUDIO_DEV_PROFILE
 if (!isHelpOrVersion) {
   await prepareDevProfile(devProfile)
 }
@@ -526,7 +531,7 @@ function prepareDevWebClient() {
       viteCli,
       'build',
       '--config',
-      path.join(repoRoot, 'vite.web.config.ts'),
+      path.join(repoRoot, 'config', 'vite.web.config.ts'),
       '--outDir',
       stagingDir,
       '--logLevel',

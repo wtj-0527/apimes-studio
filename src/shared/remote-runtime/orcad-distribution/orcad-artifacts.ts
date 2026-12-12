@@ -7,27 +7,30 @@ export const APIMES_DAEMON_BUILD_TARGET_FILENAME = '.build-target'
 export const APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME = 'windows-process-tree.node'
 /** native/windows-security: secure-file ACLs without spawning icacls. */
 export const APIMES_DAEMON_WINDOWS_SECURITY_FILENAME = 'windows-security.node'
+/** native/windows-registry: the raw binding, since a slot ships no node_modules/@orca package. */
+export const APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME = 'windows-registry.node'
 /** native/windows-cli-launcher: cmd.exe and .ps1 shims cannot carry every argv intact. */
 export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME = 'bin/orca.exe'
 /** native/provider-exec: POSIX provider CLIs launch through it; there is no fallback launcher. */
 export const APIMES_DAEMON_PROVIDER_EXEC_FILENAME = 'bin/apimes-studio-provider-exec'
 /** Its path in a POSIX prebuild slot, compiled by the slot's own toolchain at its libc floor. */
 export const APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE = 'provider-exec/apimes-studio-provider-exec'
+export const APIMES_DAEMON_TERMINAL_HOST_FILENAME = 'bin/apimes-studio-terminal-host'
+export const APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE = 'terminal-host/apimes-studio-terminal-host'
+export const orcadTargetShipsTerminalHost = (target: string): boolean =>
+  target.startsWith('linux-') && target.endsWith('-glibc')
 
 /** Files every install path must mark executable; SFTP and plain copies drop the mode. */
-export function isOrcadExecutableArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:orcad|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)$/.test(
+export const isOrcadExecutableArtifact = (filename: string): boolean =>
+  /(?:^|\/)(?:orcad|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)$/.test(
     filename
   )
-}
 
-export function orcadBunRuntimeFilename(target: string): string {
-  return `${APIMES_DAEMON_BUN_RUNTIME_FILENAME}${isWindowsTarget(target) ? '.exe' : ''}`
-}
+const isWindowsTarget = (target: string): boolean =>
+  target === 'win32' || target.startsWith('win32-')
 
-function isWindowsTarget(target: string): boolean {
-  return target === 'win32' || target.startsWith('win32-')
-}
+export const orcadBunRuntimeFilename = (target: string): string =>
+  isWindowsTarget(target) ? APIMES_DAEMON_WINDOWS_BUN_RUNTIME_FILENAME : APIMES_DAEMON_BUN_RUNTIME_FILENAME
 
 /** A Node slot's server target (e.g. linux-x64-musl); `.build-target` would mark it as Bun. */
 export const APIMES_DAEMON_SERVER_TARGET_FILENAME = '.server-target'
@@ -42,21 +45,21 @@ export const APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE = 'bin/node'
 // Upstream's own name and layout: renaming node.exe is the masquerading pattern EDR scores.
 export const APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE = 'node.exe'
 
-export function orcadNodeRuntimeExecutable(target: string): string {
-  return isWindowsTarget(target)
+export const orcadNodeRuntimeExecutable = (target: string): string =>
+  isWindowsTarget(target)
     ? APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE
     : APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE
-}
 
 /** Slot-relative path segments of the runtime a slot's marker names. */
-export function orcadNodeRuntimeRelativePath(target: string, executableSha256: string): string[] {
-  return [
-    '..',
-    APIMES_DAEMON_RUNTIMES_DIRNAME,
-    `${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}${executableSha256}`,
-    ...orcadNodeRuntimeExecutable(target).split('/')
-  ]
-}
+export const orcadNodeRuntimeRelativePath = (
+  target: string,
+  executableSha256: string
+): string[] => [
+  '..',
+  APIMES_DAEMON_RUNTIMES_DIRNAME,
+  `${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}${executableSha256}`,
+  ...orcadNodeRuntimeExecutable(target).split('/')
+]
 
 /** N-API level the slot addons are built for; equals SLOT_NAPI_VERSION in the prebuild script. */
 export const APIMES_DAEMON_ADDON_NAPI_VERSION = 8
@@ -102,18 +105,13 @@ export function orcadNodePtySlotFiles(target: string): string[] {
     : ['journal-file-lock', 'pty.node']
 }
 
-const NODE_PTY_RELEASE_DIR = `${APIMES_DAEMON_NODE_PTY_DIR}/build/Release`
-
-export function orcadNodePtyNativeArtifacts(target: string): string[] {
-  return orcadNodePtySlotFiles(target).map((file) => `${NODE_PTY_RELEASE_DIR}/${file}`)
-}
+export const orcadNodePtyNativeArtifacts = (target: string): string[] =>
+  orcadNodePtySlotFiles(target).map((file) => `${APIMES_DAEMON_NODE_PTY_DIR}/build/Release/${file}`)
 
 export const APIMES_DAEMON_PARCEL_WATCHER_ENTRY = 'node_modules/@parcel/watcher/index.js'
 export const APIMES_DAEMON_PARCEL_WATCHER_NATIVE = 'node_modules/@parcel/watcher/watcher.node'
 export const APIMES_DAEMON_EMOJI_SHORTCODE_DATASET =
   'node_modules/emojibase-data/en/shortcodes/emojibase.json'
-// linear-sdk.ts loads it through createRequire, which the server bundle cannot follow.
-export const APIMES_DAEMON_LINEAR_SDK_ENTRY = 'node_modules/@linear/sdk/index.js'
 
 export const APIMES_DAEMON_VERSION = '0.1.0'
 export const APIMES_DAEMON_LAUNCHER_FILENAME = 'orcad.js'
@@ -240,9 +238,8 @@ export function orcadMobileWebAssetFilenames(manifestText: string): string[] {
 }
 
 /** Code-unit order: page asset lists feed the install hash, so they must not depend on locale. */
-export function compareCodeUnits(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0
-}
+export const compareCodeUnits = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0
 
 export type OrcadArtifact = {
   filename: string
@@ -275,6 +272,8 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'codex-project-trust-worker-entry.js' },
   { filename: 'codex-history-disk-usage-worker-entry.js' },
   { filename: 'codex-account-copies-worker-entry.js' },
+  // Routine GitHub cache saves commit in this worker thread, off the event loop.
+  { filename: 'github-cache-writer-worker-entry.js' },
   { filename: 'codex-rollout-history-references-worker-entry.js' },
   // Orchestration read queries (connector worker activity) run in this worker thread, off the event loop.
   { filename: 'orchestration-reader-entry.js' },
@@ -290,10 +289,13 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'claude-conversation-fork-worker-entry.js' },
   // Stats & Usage scans this host's agent transcripts in a worker thread, off the event loop.
   { filename: 'usage-scan-worker-entry.js' },
+  { filename: 'workspace-space-scan-worker-entry.js' },
   // Dictation loads the recognizer named by orca serve (#31174).
   { filename: 'stt-worker.js' },
   // Reads a Drive PDF's text off the event loop for `orca drive read`.
   { filename: 'google-pdf-text-worker-entry.js' },
+  // Lists sites with cookies in a source browser profile off the event loop.
+  { filename: 'browser-cookie-source-sites-worker-entry.js' },
   // The forked computer sidecar finds platform runtimes beside itself (#31777).
   { filename: APIMES_DAEMON_COMPUTER_SIDECAR_ENTRY },
   ...APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS.map((filename) => ({ filename })),
@@ -304,7 +306,6 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: APIMES_DAEMON_PARCEL_WATCHER_ENTRY },
   { filename: APIMES_DAEMON_PARCEL_WATCHER_NATIVE },
   { filename: APIMES_DAEMON_EMOJI_SHORTCODE_DATASET },
-  { filename: APIMES_DAEMON_LINEAR_SDK_ENTRY },
   ...APIMES_DAEMON_NODE_PTY_JS_ARTIFACTS.map((filename) => ({ filename })),
   ...APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS.map((filename) => ({ filename })),
   ...APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename })),
@@ -325,28 +326,13 @@ const PACKAGED_COMMON_ALLOWED_PREFIXES = [
 
 /** Validates a Resources/-relative path used by schemaVersion 5 `packagedCommonPaths`. */
 export function isSafeOrcadPackagedCommonPath(value: unknown): value is string {
-  if (
-    typeof value !== 'string' ||
-    value.length === 0 ||
-    value.includes('\\') ||
-    value.includes('\0') ||
-    value.includes(':')
-  ) {
+  if (typeof value !== 'string' || !value || /[\\\0:]/.test(value)) {
     return false
   }
-  if (!PACKAGED_COMMON_ALLOWED_PREFIXES.some((prefix) => value.startsWith(prefix))) {
-    return false
-  }
-  return value
-    .split('/')
-    .every(
-      (segment) =>
-        segment !== '' &&
-        segment !== '.' &&
-        segment !== '..' &&
-        !segment.endsWith('.') &&
-        !segment.endsWith(' ')
-    )
+  return (
+    PACKAGED_COMMON_ALLOWED_PREFIXES.some((prefix) => value.startsWith(prefix)) &&
+    value.split('/').every((s) => s !== '' && !/[. ]$/.test(s))
+  )
 }
 
 /** Written last by the installer; its absence means a torn install. */
@@ -357,38 +343,42 @@ export function orcadArtifactFilenames(
   target: string,
   mobileWebAssets: readonly string[]
 ): string[] {
-  const filenames = APIMES_DAEMON_ARTIFACTS.filter((artifact) => !artifact.optional).map(
-    (artifact) => artifact.filename
-  )
-  filenames.push(...orcadNodePtyNativeArtifacts(target), orcadRipgrepArtifact(target))
-  if (isWindowsTarget(target)) {
-    filenames.push(
-      APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME,
-      APIMES_DAEMON_WINDOWS_SECURITY_FILENAME,
-      APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME
-    )
-  } else {
-    filenames.push(APIMES_DAEMON_PROVIDER_EXEC_FILENAME)
-  }
-  filenames.push(...mobileWebAssets)
-  return filenames
+  const platformFiles = isWindowsTarget(target)
+    ? [
+        APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME,
+        APIMES_DAEMON_WINDOWS_SECURITY_FILENAME,
+        APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME,
+        APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME
+      ]
+    : [
+        APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
+        ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : [])
+      ]
+  return [
+    ...APIMES_DAEMON_ARTIFACTS.filter((artifact) => !artifact.optional).map((a) => a.filename),
+    ...orcadNodePtyNativeArtifacts(target),
+    orcadRipgrepArtifact(target),
+    ...platformFiles,
+    ...mobileWebAssets
+  ]
 }
+
+const TARGET_ONLY_ARTIFACTS = new Set([
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_PARCEL_WATCHER_NATIVE
+])
 
 /** Files shared by every template target; the rest live under `targets/<target>/`. */
-export function orcadTemplateCommonFilenames(mobileWebAssets: readonly string[]): string[] {
-  const filenames = APIMES_DAEMON_ARTIFACTS.filter(
-    (artifact) =>
-      !artifact.optional &&
-      artifact.filename !== APIMES_DAEMON_SERVER_TARGET_FILENAME &&
-      artifact.filename !== APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME &&
-      artifact.filename !== APIMES_DAEMON_PARCEL_WATCHER_NATIVE
-  ).map((artifact) => artifact.filename)
-  filenames.push(...mobileWebAssets)
-  return filenames
-}
+export const orcadTemplateCommonFilenames = (mobileWebAssets: readonly string[]): string[] => [
+  ...APIMES_DAEMON_ARTIFACTS.filter((a) => !a.optional && !TARGET_ONLY_ARTIFACTS.has(a.filename)).map(
+    (a) => a.filename
+  ),
+  ...mobileWebAssets
+]
 
 /** Files stored under the template's `targets/<target>/`, at their slot-relative paths. */
-export function orcadTemplateTargetFilenames(target: string): string[] {
+export const orcadTemplateTargetFilenames = (target: string): string[] => {
   const common = new Set(orcadTemplateCommonFilenames([]))
   return orcadArtifactFilenames(target, []).filter((filename) => !common.has(filename))
 }

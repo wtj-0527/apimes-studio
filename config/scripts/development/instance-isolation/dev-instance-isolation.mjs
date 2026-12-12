@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
@@ -55,9 +62,19 @@ export function getWorktreeDevUserDataPath(
   return path.join(getWorktreeDevProfilesRoot(env, platform), name)
 }
 
+export function canonicalizeFilesystemPath(filePath, platform = process.platform) {
+  const pathApi = platform === 'win32' ? path.win32 : path.posix
+  if (platform === process.platform) {
+    try {
+      return realpathSync.native(filePath)
+    } catch {}
+  }
+  return pathApi.resolve(filePath)
+}
+
 export function sameFilesystemPath(left, right, platform = process.platform) {
-  const a = path.resolve(left)
-  const b = path.resolve(right)
+  const a = canonicalizeFilesystemPath(left, platform)
+  const b = canonicalizeFilesystemPath(right, platform)
   return platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
@@ -71,17 +88,29 @@ function isLinkedWorktree(repoRoot) {
 }
 
 // Nested dev launches must derive their own worktree identity instead of inheriting the parent's.
-export function dropInheritedDevInstanceEnv(env, repoRoot) {
+export function dropInheritedDevInstanceEnv(
+  env,
+  repoRoot,
+  { mode, platform = process.platform } = {}
+) {
   const inheritedRoot = env.APIMES_STUDIO_DEV_REPO_ROOT
-  if (!inheritedRoot || sameFilesystemPath(inheritedRoot, repoRoot)) {
-    return
-  }
-  // An explicit override differs from the parent app's own userData; an inherited one matches it.
-  if (
+  const inDevSession = Boolean(inheritedRoot || env.APIMES_STUDIO_CLI_COMMAND)
+  const fromOtherCheckout = Boolean(
+    inheritedRoot && !sameFilesystemPath(inheritedRoot, repoRoot, platform)
+  )
+  const hasExplicitProfile = Boolean(mode || env.APIMES_STUDIO_DEV_PROFILE)
+  const hasInheritedUserDataPath = Boolean(
+    inDevSession &&
     env.APIMES_STUDIO_DEV_USER_DATA_PATH &&
-    env.APIMES_STUDIO_DEV_USER_DATA_PATH === env.APIMES_STUDIO_USER_DATA_PATH
-  ) {
+    env.APIMES_STUDIO_USER_DATA_PATH &&
+    sameFilesystemPath(env.APIMES_STUDIO_DEV_USER_DATA_PATH, env.APIMES_STUDIO_USER_DATA_PATH, platform)
+  )
+  // An explicit override differs from the parent app's own userData; an inherited one matches it.
+  if (hasInheritedUserDataPath && (fromOtherCheckout || hasExplicitProfile)) {
     delete env.APIMES_STUDIO_DEV_USER_DATA_PATH
+  }
+  if (!fromOtherCheckout) {
+    return
   }
   for (const key of RUNNER_DERIVED_ENV_KEYS) {
     delete env[key]
@@ -96,14 +125,14 @@ export function resolveDevProfile({
   env = process.env,
   platform = process.platform
 }) {
-  if (env.APIMES_STUDIO_DEV_USER_DATA_PATH) {
-    return { kind: 'custom', userDataPath: path.resolve(env.APIMES_STUDIO_DEV_USER_DATA_PATH) }
-  }
   const requested = mode ?? (env.APIMES_STUDIO_DEV_PROFILE || undefined)
   if (requested !== undefined && !DEV_PROFILE_MODES.includes(requested)) {
     throw new Error(
       `APIMES_STUDIO_DEV_PROFILE must be one of ${DEV_PROFILE_MODES.join(', ')} (got ${JSON.stringify(requested)})`
     )
+  }
+  if (env.APIMES_STUDIO_DEV_USER_DATA_PATH) {
+    return { kind: 'custom', userDataPath: path.resolve(env.APIMES_STUDIO_DEV_USER_DATA_PATH) }
   }
   // Why the main checkout keeps orca-dev: it is the long-lived profile developers already use.
   const kind = requested ?? (isLinkedWorktree(repoRoot) ? 'worktree' : 'shared')
@@ -161,7 +190,7 @@ export function resolveDevCliUserDataPath({
   env = process.env,
   platform = process.platform
 }) {
-  dropInheritedDevInstanceEnv(env, repoRoot)
+  dropInheritedDevInstanceEnv(env, repoRoot, { platform })
   if (env.APIMES_STUDIO_DEV_USER_DATA_PATH || env.APIMES_STUDIO_DEV_PROFILE) {
     return resolveDevProfile({
       repoRoot,

@@ -22,6 +22,9 @@ export const APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV = 'APIMES_STUDIO_AGENT_S
 export const APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER_ENV =
   'APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER'
 
+/** Set on an ACP agent process whose synced host MCP bridges are delivered at session open. */
+export const APIMES_STUDIO_ACP_DIRECT_MCP_AGENT_ENV = 'APIMES_STUDIO_ACP_DIRECT_MCP_AGENT'
+
 /** Where Orca publishes each session of a shared tool process: the variable that names the tool's
  *  session, the process's home (and its default) and the folder under it. A bot's file says so, so
  *  Orca's CLI refuses a bot's tool whose token never arrived instead of running it as the owner. */

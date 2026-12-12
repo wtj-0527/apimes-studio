@@ -50,6 +50,7 @@ import {
   LOCAL_SETTINGS_HOST_SCOPE,
   type SettingsHostScope
 } from '../host-scope/settings-host-scope'
+import { appStoreActions } from '@/store/actions'
 
 type AppearancePaneProps = {
   settings: GlobalSettings
@@ -79,12 +80,10 @@ export function AppearancePane({
   const t = useTranslate()
   const searchQuery = useAppStore((state) => state.settingsSearchQuery)
   const appearanceAccordionDeepLink = useAppStore((state) => state.appearanceAccordionDeepLink)
-  const clearAppearanceAccordionDeepLink = useAppStore(
-    (state) => state.clearAppearanceAccordionDeepLink
-  )
+  const clearAppearanceAccordionDeepLink = appStoreActions.clearAppearanceAccordionDeepLink
   const isWebClient = isWebClientLocation()
-  // Windows web clients have no local system tray; require desktop Electron.
-  const isDesktopWindows = getRendererAppPlatform() === 'win32' && !isWebClient
+  // Web clients have no local system tray; require desktop Electron.
+  const supportsSystemTray = ['win32', 'linux'].includes(getRendererAppPlatform()) && !isWebClient
   const isDesktopMac = getRendererAppPlatform() === 'darwin' && !isWebClient
   // Mes: tiling mode trims the classic right-hand buttons, so it only applies to that style.
   const tilingWindowModeEntry = supportsLinuxTilingWindowMode
@@ -136,7 +135,7 @@ export function AppearancePane({
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTitlebarEntries(),
     ...getReduceVisualEffectsEntries(),
-    ...getSystemTrayEntries({ showSystemTray: isDesktopWindows }),
+    ...getSystemTrayEntries({ showSystemTray: supportsSystemTray }),
     ...getMenuBarIconEntries({ showMenuBarIcon: isDesktopMac })
   ]
   const terminalSearchEntries = [
@@ -182,7 +181,7 @@ export function AppearancePane({
             fontSuggestions={fontSuggestions}
             onRequestFontSuggestions={onRequestFontSuggestions}
             isDesktopMac={isDesktopMac}
-            isDesktopWindows={isDesktopWindows}
+            supportsSystemTray={supportsSystemTray}
             forceVisiblePrimary={interfaceLabelMatches}
           />
         </SettingsGroup>

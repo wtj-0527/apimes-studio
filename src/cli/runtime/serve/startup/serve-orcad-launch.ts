@@ -1,5 +1,11 @@
 /** The app selects the local serve runtime; the CLI runs that selection. */
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import {
+  APIMES_DAEMON_VERSION,
+  APIMES_DAEMON_VERSION_FILENAME
+} from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { isBunAotExecutable } from '../../../../shared/runtime/bun-compiled-executable'
 import { runProcess, spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
 import { deleteEnvKeys } from '../../../../shared/runtime/install-sibling-require'
@@ -49,12 +55,23 @@ export async function resolveLocalServeRuntime(
         'packaged macOS serve stays on Electron so paired clients can still update it (orcad has no app updater)'
     }
   }
-  const entry = join(
-    options.appRoot,
-    'out',
-    'main',
-    `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`
-  )
+  // A compiled Bun AOT `orcad` binary cannot run BUN_BE_BUN=1 selection scripts and IS the server runtime itself.
+  if (isBunAotExecutable() && options.executable === process.execPath) {
+    let version = APIMES_DAEMON_VERSION
+    try {
+      const diskVersion = readFileSync(
+        join(dirname(process.execPath), APIMES_DAEMON_VERSION_FILENAME),
+        'utf8'
+      ).trim()
+      if (diskVersion) {
+        version = diskVersion
+      }
+    } catch {
+      // Fall back to compiled APIMES_DAEMON_VERSION when `.version` is absent.
+    }
+    return { kind: 'orcad', runtime: process.execPath, entry: '', version }
+  }
+  const entry = join(options.appRoot, 'out', 'main', `${APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY}.js`)
   const selectionEnv: NodeJS.ProcessEnv = { ...process.env }
   deleteEnvKeys(selectionEnv, ['BUN_OPTIONS'])
   try {
