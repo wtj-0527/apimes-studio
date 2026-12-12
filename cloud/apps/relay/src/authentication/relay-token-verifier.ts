@@ -48,13 +48,14 @@ const AppClaimsSchema = z.object({
   exp: z.number().int().positive()
 })
 
-export function createAppTokenVerifier(
+// Resolves to the token's subject (the phone's attested app key) when it is a valid app token.
+export function createAppTokenSubjectReader(
   config: Pick<RelayConfig, 'authIssuer'>,
   jwks: JWTVerifyGetKey
-): (token: string | undefined) => Promise<boolean> {
+): (token: string | undefined) => Promise<string | null> {
   return async (token) => {
     if (!token || token.length > 4096) {
-      return false
+      return null
     }
     try {
       const verified = await jwtVerify(token, jwks, {
@@ -62,9 +63,18 @@ export function createAppTokenVerifier(
         audience: APP_TOKEN_AUDIENCE,
         algorithms: ['ES256']
       })
-      return AppClaimsSchema.safeParse(verified.payload).success
+      const claims = AppClaimsSchema.safeParse(verified.payload)
+      return claims.success ? claims.data.sub : null
     } catch {
-      return false
+      return null
     }
   }
+}
+
+export function createAppTokenVerifier(
+  config: Pick<RelayConfig, 'authIssuer'>,
+  jwks: JWTVerifyGetKey
+): (token: string | undefined) => Promise<boolean> {
+  const readSubject = createAppTokenSubjectReader(config, jwks)
+  return async (token) => (await readSubject(token)) !== null
 }

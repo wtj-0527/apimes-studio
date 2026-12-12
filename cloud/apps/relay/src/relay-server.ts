@@ -11,6 +11,7 @@ import {
   RELAY_HOST_DATA_GENERATION_HEADER,
   RELAY_HOST_DATA_TICKET_HEADER,
   RELAY_PHONE_APP_TOKEN_HEADER,
+  RELAY_PHONE_INSTALL_HEADER,
   RELAY_PHONE_AUTH_HEADER,
   RELAY_PHONE_E2EE_HELLO_HEADER,
   decodeEarlyE2eeHeader,
@@ -63,8 +64,9 @@ import { PlacementLoadBand } from './assignment/reserve-placement/placement-load
 import type { AppliedControlFlags } from './cell/control-flags/relay-control-flag-channel.js'
 import { createRelayLocalReadiness } from './process-lifecycle/relay-local-readiness.js'
 import { createRelayReadiness } from './process-lifecycle/relay-readiness.js'
+import { appKeyOf } from './accounts/phone-key.js'
 import {
-  createAppTokenVerifier,
+  createAppTokenSubjectReader,
   createRelayTokenVerifier,
   readBearer
 } from './authentication/relay-token-verifier.js'
@@ -181,7 +183,7 @@ export function createRelayServer(
   })
   const relayJwks = createStaleIfErrorJWKSet(new URL(config.jwksUrl))
   const verifyRelayToken = createRelayTokenVerifier(config, relayJwks)
-  const verifyAppToken = createAppTokenVerifier(config, relayJwks)
+  const readAppTokenSubject = createAppTokenSubjectReader(config, relayJwks)
   const store = new RelayCredentialStore(observedDatabase, options.now)
   // Bound once the poller below exists; without one, no poll ever reads as dead.
   const pollEvidence: { deadCellVerdict?: ShadowSeatPoller['deadCellVerdict'] } = {}
@@ -464,7 +466,10 @@ export function createRelayServer(
   if (config.role !== 'director') {
     const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
     sessions.setAccountMeter(accountMeter)
-    store.setPairedPhoneLimit(() => accountMeter.maxPairedPhonesPerAccount)
+    store.setPairedPhoneLimit(() => ({
+      max: accountMeter.maxPairedPhonesPerAccount,
+      exemptHosts: accountMeter.limitExemptHosts
+    }))
     if (config.accountReport) {
       stopAccountReport = startRelayAccountReport({
         cellId: config.cellId,
@@ -749,7 +754,8 @@ export function createRelayServer(
       socket.once('close', releasePhoneUpgrade)
       const earlyAuthHeader = firstHeader(request.headers[RELAY_PHONE_AUTH_HEADER])
       // APIMes Studio: checked now, enforced at attach only when APIMes requires it.
-      const appAttested = verifyAppToken(firstHeader(request.headers[RELAY_PHONE_APP_TOKEN_HEADER]))
+      const appSubject = readAppTokenSubject(firstHeader(request.headers[RELAY_PHONE_APP_TOKEN_HEADER]))
+      const phoneInstall = firstHeader(request.headers[RELAY_PHONE_INSTALL_HEADER])
       const earlyE2eeHelloHeader = firstHeader(readRelayHeader(request.headers, RELAY_PHONE_E2EE_HELLO_HEADER))
       const handlePhoneAuth = async (
         webSocket: WebSocket,
@@ -818,7 +824,7 @@ export function createRelayServer(
         }
         await sessions.acceptClient(webSocket, hostId, auth.data.credential, phoneAdmission?.hostData, {
           ...early,
-          appAttested: await appAttested
+          ...(await appKeyOf(appSubject, phoneInstall))
         })
       }
       try {

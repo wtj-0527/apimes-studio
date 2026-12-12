@@ -1,6 +1,13 @@
 import type { RelayClientPlatform } from '../../../../src/shared/remote-runtime/relay/client/relay-client-platform'
-import { RELAY_PHONE_APP_TOKEN_HEADER } from '../../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
-import { currentAppToken, requestAppToken } from '../../app-attestation/app-token-source'
+import {
+  RELAY_PHONE_APP_TOKEN_HEADER,
+  RELAY_PHONE_INSTALL_HEADER
+} from '../../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
+import {
+  currentAppToken,
+  currentPhoneInstallId,
+  requestAppToken
+} from '../../app-attestation/app-token-source'
 import { inflateMobileCompressedFrame } from './compressed-frame-inflate'
 import { latchHostToE2EEV2 } from './e2ee-v2-host-latch'
 import { MOBILE_PAIRED_E2EE_PRIMITIVES } from './mobile-paired-e2ee-primitives'
@@ -21,10 +28,15 @@ export function createMobileRelayClientPlatform(
         // None yet (first launch, offline earlier): get one for the next dial.
         requestAppToken()
       }
-      const headers =
-        appToken && upgradeHeaders
-          ? { ...upgradeHeaders, [RELAY_PHONE_APP_TOKEN_HEADER]: appToken }
-          : upgradeHeaders
+      // The install id lets the relay merge this phone's re-pairings of one desktop.
+      const installId = currentPhoneInstallId()
+      const headers = upgradeHeaders
+        ? {
+            ...upgradeHeaders,
+            ...(appToken ? { [RELAY_PHONE_APP_TOKEN_HEADER]: appToken } : {}),
+            ...(installId ? { [RELAY_PHONE_INSTALL_HEADER]: installId } : {})
+          }
+        : upgradeHeaders
       const socket = createSocket
         ? createSocket(url, headers)
         : receiveBinaryAsBase64(createNativeRelayWebSocket(url, headers))

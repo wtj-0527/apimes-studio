@@ -21,6 +21,9 @@ export type RelayAccountAnswer = {
   nextReportSeconds?: number
   // Phones must present a valid app token; absent keeps the last answer.
   requireAppAttestation?: boolean
+  // Relay hosts free of the paired-phone limit (the App Store / Google Play review desktop behind
+  // an APIMes review pairing code); absent keeps the last answer.
+  limitExemptHosts?: readonly string[]
 }
 
 export class RelayAccountMeter {
@@ -28,6 +31,7 @@ export class RelayAccountMeter {
   private blocked = new Map<string, RelayAccountRefusal>()
   private maxPairedPhones: number
   private requireApp = false
+  private exemptHosts: ReadonlySet<string> = new Set()
 
   constructor(maxPairedPhonesPerAccount = RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT) {
     this.maxPairedPhones = maxPairedPhonesPerAccount
@@ -81,6 +85,9 @@ export class RelayAccountMeter {
     if (typeof answer.requireAppAttestation === 'boolean') {
       this.requireApp = answer.requireAppAttestation
     }
+    if (answer.limitExemptHosts) {
+      this.exemptHosts = new Set(answer.limitExemptHosts.filter((id) => typeof id === 'string' && id !== ''))
+    }
     const added = [...next.keys()].filter((id) => !this.blocked.has(id))
     this.blocked = next
     return added
@@ -93,5 +100,10 @@ export class RelayAccountMeter {
   // The most live paired phones (relay credentials) one account may hold.
   get maxPairedPhonesPerAccount(): number {
     return this.maxPairedPhones
+  }
+
+  // Phones paired to these relay hosts neither need room under the limit nor take any.
+  get limitExemptHosts(): ReadonlySet<string> {
+    return this.exemptHosts
   }
 }

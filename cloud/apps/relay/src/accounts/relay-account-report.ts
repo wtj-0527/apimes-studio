@@ -19,6 +19,7 @@ type ReportAnswer = {
   blocked_reasons?: unknown
   next_report_seconds?: unknown
   require_app_attestation?: unknown
+  limit_exempt_hosts?: unknown
 }
 
 export type RelayAccountReportDeps = {
@@ -95,7 +96,9 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
     blocked,
     blockedReasons: reasons(answer.blocked_reasons),
     // APIMes without the switch (older releases) leaves it off.
-    requireAppAttestation: answer.require_app_attestation === true
+    requireAppAttestation: answer.require_app_attestation === true,
+    // APIMes without review pairing codes (older releases) sends none: no exempt host.
+    limitExemptHosts: strings(answer.limit_exempt_hosts)
   })
   // Close the phones of every blocked account still connected (new blocks and late attaches).
   let closed = 0
