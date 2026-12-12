@@ -1,4 +1,6 @@
 import { compareAppVersions, isValidAppVersion } from '../app-lifecycle/identity/app-version'
+import { isMesForkActive } from '../branding/mes-fork-mode'
+import { apimesStudioReleaseNotesUrl } from '../mes/apimes-studio-downloads'
 
 export type ReleaseChannel = 'stable' | 'rc' | 'hourly' | 'adhoc'
 
@@ -160,6 +162,10 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
 
 /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
 export function getReleaseNotesUrlForVersion(version: string | null): string {
+  // Mes: release notes live on the APIMes site; the release repos are Orca's (or private).
+  if (isMesForkActive()) {
+    return apimesStudioReleaseNotesUrl(version)
+  }
   const channel = version ? getVersionChannel(version) : null
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   return version

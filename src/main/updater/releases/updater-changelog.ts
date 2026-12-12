@@ -2,6 +2,8 @@ import { net } from 'electron'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
 import { mesCloud } from '../../../shared/branding/mes-cloud'
+import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
+import { APIMES_STUDIO_RELEASE_NOTES_URL } from '../../../shared/mes/apimes-studio-downloads'
 
 type ChangelogEntry = {
   version: string
@@ -11,7 +13,10 @@ type ChangelogEntry = {
   releaseNotesUrl: string
 }
 
-const CHANGELOG_URL = 'https://orca.dev/changelog'
+// Mes: the full changelog is the APIMes release notes page.
+const CHANGELOG_URL = isMesForkActive()
+  ? APIMES_STUDIO_RELEASE_NOTES_URL
+  : 'https://orca.dev/changelog'
 
 function isValidEntry(entry: ChangelogEntry): boolean {
   return (
