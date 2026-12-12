@@ -138,7 +138,7 @@ describe('windows-inner-signing-batch', () => {
     expect(peMatchesUnsignedSource(unsigned, tamperedPad)).toBe(false)
   })
 
-  it('caches Orca.exe and uninstaller, deduplicates remaining identical PEs, and prunes stale cache entries', () => {
+  it('caches APIMes Studio.exe and uninstaller, deduplicates remaining identical PEs, and prunes stale cache entries', () => {
     rootDir = mkdtempSync(join(tmpdir(), 'orca-win-inner-batch-'))
     const inputDir = join(rootDir, 'inner-in')
     const outputDir = join(rootDir, 'combined-inner-stage')
@@ -159,7 +159,7 @@ describe('windows-inner-signing-batch', () => {
     const rgX64 = makeSyntheticUnsignedPe('shared-rg-x64', { extraTailBytes: 5 })
     const uninstaller = makeSyntheticUnsignedPe('identical-uninstaller')
 
-    // Pre-populate cache with valid signed Orca.exe (x64+arm64), rg.exe, a tampered elevate.exe, and a stale unused file.
+    // Pre-populate cache with valid signed APIMes Studio.exe (x64+arm64), rg.exe, a tampered elevate.exe, and a stale unused file.
     const x64OrcaCacheFile = `${sha256(x64Orca)}.exe`
     const arm64OrcaCacheFile = `${sha256(arm64Orca)}.exe`
     writeFileSync(join(cacheDir, x64OrcaCacheFile), makeSyntheticSignedPe(x64Orca))
@@ -172,22 +172,22 @@ describe('windows-inner-signing-batch', () => {
     writeFileSync(join(cacheDir, elevateCacheFile), badElevate)
     writeFileSync(join(cacheDir, 'deadbeef.dll'), 'stale')
 
-    writeStageFile('x64', 'Orca.exe', x64Orca)
+    writeStageFile('x64', 'APIMes Studio.exe', x64Orca)
     writeStageFile('x64', 'resources/elevate.exe', elevate)
     writeStageFile('x64', 'resources/ripgrep/win32-x64/rg.exe', rgX64)
-    writeStageFile('x64', 'uninstaller/orca-uninstaller.exe', uninstaller)
+    writeStageFile('x64', 'uninstaller/apimes-studio-uninstaller.exe', uninstaller)
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
-      'Orca.exe\r\nresources\\elevate.exe\r\nresources\\ripgrep\\win32-x64\\rg.exe\r\n'
+      'APIMes Studio.exe\r\nresources\\elevate.exe\r\nresources\\ripgrep\\win32-x64\\rg.exe\r\n'
     )
 
-    writeStageFile('arm64', 'Orca.exe', arm64Orca)
+    writeStageFile('arm64', 'APIMes Studio.exe', arm64Orca)
     writeStageFile('arm64', 'resources/elevate.exe', elevate)
     writeStageFile('arm64', 'resources/ripgrep/win32-x64/rg.exe', rgX64)
-    writeStageFile('arm64', 'uninstaller/orca-uninstaller.exe', uninstaller)
+    writeStageFile('arm64', 'uninstaller/apimes-studio-uninstaller.exe', uninstaller)
     writeFileSync(
       join(inputDir, 'arm64', 'inner-signing-list.txt'),
-      'Orca.exe\r\nresources\\elevate.exe\r\nresources\\ripgrep\\win32-x64\\rg.exe\r\n'
+      'APIMes Studio.exe\r\nresources\\elevate.exe\r\nresources\\ripgrep\\win32-x64\\rg.exe\r\n'
     )
 
     const keys = collectInnerSigningCacheKeys({ inputDir })
@@ -209,30 +209,34 @@ describe('windows-inner-signing-batch', () => {
       cacheDir
     })
 
-    // Orca.exe (x64+arm64) and rg.exe (x64+arm64) hit cache (4); tampered elevate.exe + uninstaller staged once and deduped across arches (2 unique, 2 deduped).
+    // APIMes Studio.exe (x64+arm64) and rg.exe (x64+arm64) hit cache (4); tampered elevate.exe + uninstaller staged once and deduped across arches (2 unique, 2 deduped).
     expect(result.needsSigning).toBe(true)
     expect(result.cachedFiles).toBe(4)
     expect(result.uniqueFiles).toBe(2)
     expect(result.dedupedFiles).toBe(2)
 
-    expect(existsSync(join(outputDir, 'x64', 'Orca.exe'))).toBe(false)
-    expect(existsSync(join(outputDir, 'arm64', 'Orca.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'APIMes Studio.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'arm64', 'APIMes Studio.exe'))).toBe(false)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'ripgrep', 'win32-x64', 'rg.exe'))).toBe(
       false
     )
     expect(existsSync(join(outputDir, 'x64', 'resources', 'elevate.exe'))).toBe(true)
     expect(existsSync(join(outputDir, 'arm64', 'resources', 'elevate.exe'))).toBe(false)
-    expect(existsSync(join(outputDir, 'x64', 'uninstaller', 'orca-uninstaller.exe'))).toBe(true)
-    expect(existsSync(join(outputDir, 'arm64', 'uninstaller', 'orca-uninstaller.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'uninstaller', 'apimes-studio-uninstaller.exe'))).toBe(
+      true
+    )
+    expect(
+      existsSync(join(outputDir, 'arm64', 'uninstaller', 'apimes-studio-uninstaller.exe'))
+    ).toBe(false)
     expect(existsSync(join(cacheDir, elevateCacheFile))).toBe(false)
 
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
     expect(manifest.needsSigning).toBe(true)
-    expect(manifest.entries.x64['Orca.exe']).toEqual({
+    expect(manifest.entries.x64['APIMes Studio.exe']).toEqual({
       source: 'cache',
       cacheFile: x64OrcaCacheFile
     })
-    expect(manifest.entries.arm64['Orca.exe']).toEqual({
+    expect(manifest.entries.arm64['APIMes Studio.exe']).toEqual({
       source: 'cache',
       cacheFile: arm64OrcaCacheFile
     })
@@ -245,9 +249,9 @@ describe('windows-inner-signing-batch', () => {
       stagedPath: 'x64/resources/elevate.exe',
       cacheFile: elevateCacheFile
     })
-    expect(manifest.entries.arm64['uninstaller/orca-uninstaller.exe']).toEqual({
+    expect(manifest.entries.arm64['uninstaller/apimes-studio-uninstaller.exe']).toEqual({
       source: 'signed',
-      stagedPath: 'x64/uninstaller/orca-uninstaller.exe',
+      stagedPath: 'x64/uninstaller/apimes-studio-uninstaller.exe',
       cacheFile: `${sha256(uninstaller)}.exe`
     })
 
@@ -281,12 +285,12 @@ describe('windows-inner-signing-batch', () => {
     writeFileSync(join(cacheDir, `${sha256(smallAddon)}.node`), makeSyntheticSignedPe(smallAddon))
     writeFileSync(join(cacheDir, `${sha256(uninstaller)}.exe`), makeSyntheticSignedPe(uninstaller))
 
-    writeStageFile('x64', 'Orca.exe', orca)
+    writeStageFile('x64', 'APIMes Studio.exe', orca)
     writeStageFile('x64', 'resources/small.node', smallAddon)
-    writeStageFile('x64', 'uninstaller/orca-uninstaller.exe', uninstaller)
+    writeStageFile('x64', 'uninstaller/apimes-studio-uninstaller.exe', uninstaller)
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
-      'Orca.exe\nresources\\small.node\n'
+      'APIMes Studio.exe\nresources\\small.node\n'
     )
 
     const result = combineInnerSigningBatch({
@@ -300,15 +304,17 @@ describe('windows-inner-signing-batch', () => {
     expect(result.needsSigning).toBe(false)
     expect(result.uniqueFiles).toBe(0)
     expect(result.cachedFiles).toBe(3)
-    expect(existsSync(join(outputDir, 'x64', 'Orca.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'APIMes Studio.exe'))).toBe(false)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'small.node'))).toBe(false)
-    expect(existsSync(join(outputDir, 'x64', 'uninstaller', 'orca-uninstaller.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'uninstaller', 'apimes-studio-uninstaller.exe'))).toBe(
+      false
+    )
 
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
     expect(manifest.needsSigning).toBe(false)
-    expect(manifest.entries.x64['Orca.exe'].source).toBe('cache')
+    expect(manifest.entries.x64['APIMes Studio.exe'].source).toBe('cache')
     expect(manifest.entries.x64['resources/small.node'].source).toBe('cache')
-    expect(manifest.entries.x64['uninstaller/orca-uninstaller.exe'].source).toBe('cache')
+    expect(manifest.entries.x64['uninstaller/apimes-studio-uninstaller.exe'].source).toBe('cache')
   })
 
   it('promotes the smallest cached .node binary when non-.node files need signing and all .node addons hit cache', () => {
@@ -336,14 +342,14 @@ describe('windows-inner-signing-batch', () => {
     writeFileSync(join(cacheDir, `${sha256(bigAddon)}.node`), makeSyntheticSignedPe(bigAddon))
     writeFileSync(join(cacheDir, `${sha256(uninstaller)}.exe`), makeSyntheticSignedPe(uninstaller))
 
-    writeStageFile('x64', 'Orca.exe', orca)
-    writeStageFile('x64', 'resources/bin/orca.exe', helper)
+    writeStageFile('x64', 'APIMes Studio.exe', orca)
+    writeStageFile('x64', 'resources/bin/apimes.exe', helper)
     writeStageFile('x64', 'resources/small.node', smallAddon)
     writeStageFile('x64', 'resources/big.node', bigAddon)
-    writeStageFile('x64', 'uninstaller/orca-uninstaller.exe', uninstaller)
+    writeStageFile('x64', 'uninstaller/apimes-studio-uninstaller.exe', uninstaller)
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
-      'Orca.exe\nresources\\bin\\orca.exe\nresources\\small.node\nresources\\big.node\n'
+      'APIMes Studio.exe\nresources\\bin\\apimes.exe\nresources\\small.node\nresources\\big.node\n'
     )
 
     const result = combineInnerSigningBatch({
@@ -358,8 +364,8 @@ describe('windows-inner-signing-batch', () => {
     expect(result.needsSigning).toBe(true)
     expect(result.cachedFiles).toBe(3)
     expect(result.uniqueFiles).toBe(2)
-    expect(existsSync(join(outputDir, 'x64', 'Orca.exe'))).toBe(false)
-    expect(existsSync(join(outputDir, 'x64', 'resources', 'bin', 'orca.exe'))).toBe(true)
+    expect(existsSync(join(outputDir, 'x64', 'APIMes Studio.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'resources', 'bin', 'apimes.exe'))).toBe(true)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'small.node'))).toBe(true)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'big.node'))).toBe(false)
 
@@ -375,7 +381,7 @@ describe('windows-inner-signing-batch', () => {
     })
   })
 
-  it('promotes the smallest cached .exe (never large Orca.exe) when only .node files miss cache', () => {
+  it('promotes the smallest cached .exe (never large APIMes Studio.exe) when only .node files miss cache', () => {
     rootDir = mkdtempSync(join(tmpdir(), 'orca-win-inner-batch-'))
     const inputDir = join(rootDir, 'inner-in')
     const outputDir = join(rootDir, 'combined-inner-stage')
@@ -398,13 +404,13 @@ describe('windows-inner-signing-batch', () => {
     writeFileSync(join(cacheDir, `${sha256(tinyHelper)}.exe`), makeSyntheticSignedPe(tinyHelper))
     writeFileSync(join(cacheDir, `${sha256(uninstaller)}.exe`), makeSyntheticSignedPe(uninstaller))
 
-    writeStageFile('x64', 'Orca.exe', hugeOrca)
+    writeStageFile('x64', 'APIMes Studio.exe', hugeOrca)
     writeStageFile('x64', 'resources/elevate.exe', tinyHelper)
     writeStageFile('x64', 'resources/changed.node', changedNode)
-    writeStageFile('x64', 'uninstaller/orca-uninstaller.exe', uninstaller)
+    writeStageFile('x64', 'uninstaller/apimes-studio-uninstaller.exe', uninstaller)
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
-      'Orca.exe\nresources\\elevate.exe\nresources\\changed.node\n'
+      'APIMes Studio.exe\nresources\\elevate.exe\nresources\\changed.node\n'
     )
 
     const result = combineInnerSigningBatch({
@@ -417,7 +423,7 @@ describe('windows-inner-signing-batch', () => {
 
     expect(result.needsSigning).toBe(true)
     expect(result.uniqueFiles).toBe(2)
-    expect(existsSync(join(outputDir, 'x64', 'Orca.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'APIMes Studio.exe'))).toBe(false)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'elevate.exe'))).toBe(true)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'changed.node'))).toBe(true)
   })
@@ -430,10 +436,11 @@ describe('windows-inner-signing-batch', () => {
     mkdirSync(cacheDir, { recursive: true })
 
     const files = {
-      'Orca.exe': makeSyntheticUnsignedPe('x'.repeat(2048)),
+      'APIMes Studio.exe': makeSyntheticUnsignedPe('x'.repeat(2048)),
       'resources/elevate.exe': makeSyntheticUnsignedPe('tiny'),
       'resources/addon.node': makeSyntheticUnsignedPe('cached-node-addon'),
-      'uninstaller/orca-uninstaller.exe': makeSyntheticUnsignedPe('uninstaller-medium-size')
+      'uninstaller/apimes-studio-uninstaller.exe':
+        makeSyntheticUnsignedPe('uninstaller-medium-size')
     }
     for (const [relPath, content] of Object.entries(files)) {
       const ext = relPath.slice(relPath.lastIndexOf('.'))
@@ -447,7 +454,7 @@ describe('windows-inner-signing-batch', () => {
     }
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
-      'Orca.exe\nresources\\elevate.exe\nresources\\addon.node\nresources\\changed.dll\n'
+      'APIMes Studio.exe\nresources\\elevate.exe\nresources\\addon.node\nresources\\changed.dll\n'
     )
 
     const result = combineInnerSigningBatch({
@@ -463,19 +470,22 @@ describe('windows-inner-signing-batch', () => {
     expect(existsSync(join(outputDir, 'x64', 'resources', 'changed.dll'))).toBe(true)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'elevate.exe'))).toBe(true)
     expect(existsSync(join(outputDir, 'x64', 'resources', 'addon.node'))).toBe(true)
-    expect(existsSync(join(outputDir, 'x64', 'Orca.exe'))).toBe(false)
+    expect(existsSync(join(outputDir, 'x64', 'APIMes Studio.exe'))).toBe(false)
   })
 
   it('rejects path traversal entries in inner-signing-list.txt', () => {
     rootDir = mkdtempSync(join(tmpdir(), 'orca-win-inner-batch-'))
     const inputDir = join(rootDir, 'inner-in')
     mkdirSync(join(inputDir, 'x64', 'signing-stage', 'uninstaller'), { recursive: true })
-    writeFileSync(join(inputDir, 'x64', 'signing-stage', 'Orca.exe'), 'x64-orca')
+    writeFileSync(join(inputDir, 'x64', 'signing-stage', 'APIMes Studio.exe'), 'x64-orca')
     writeFileSync(
-      join(inputDir, 'x64', 'signing-stage', 'uninstaller', 'orca-uninstaller.exe'),
+      join(inputDir, 'x64', 'signing-stage', 'uninstaller', 'apimes-studio-uninstaller.exe'),
       'x64-uninstaller'
     )
-    writeFileSync(join(inputDir, 'x64', 'inner-signing-list.txt'), 'Orca.exe\n..\\escape.exe\n')
+    writeFileSync(
+      join(inputDir, 'x64', 'inner-signing-list.txt'),
+      'APIMes Studio.exe\n..\\escape.exe\n'
+    )
 
     expect(() =>
       combineInnerSigningBatch({
@@ -504,14 +514,14 @@ describe('windows-inner-signing-batch', () => {
     }
 
     const x64Files = {
-      'Orca.exe': makeSyntheticUnsignedPe('x64-orca'),
+      'APIMes Studio.exe': makeSyntheticUnsignedPe('x64-orca'),
       'resources/ripgrep/win32-arm64/rg.exe': makeSyntheticUnsignedPe('x64-bundled-arm64-rg'),
       'resources/orcad-template/targets/win32-arm64/bin/orca.exe': makeSyntheticUnsignedPe(
         'x64-bundled-arm64-orcad-cli'
       ),
       'resources/node_modules/node-pty/build/Release/conpty_console_list.node':
         makeSyntheticUnsignedPe('x64-conpty-node'),
-      'uninstaller/orca-uninstaller.exe': makeSyntheticUnsignedPe('x64-uninstaller')
+      'uninstaller/apimes-studio-uninstaller.exe': makeSyntheticUnsignedPe('x64-uninstaller')
     }
     for (const [relPath, content] of Object.entries(x64Files)) {
       writeStageFile('x64', relPath, content)
@@ -519,7 +529,7 @@ describe('windows-inner-signing-batch', () => {
     writeFileSync(
       join(inputDir, 'x64', 'inner-signing-list.txt'),
       [
-        'Orca.exe',
+        'APIMes Studio.exe',
         'resources\\ripgrep\\win32-arm64\\rg.exe',
         'resources\\orcad-template\\targets\\win32-arm64\\bin\\orca.exe',
         'resources\\node_modules\\node-pty\\build\\Release\\conpty_console_list.node'

@@ -17,9 +17,9 @@ import {
 export { computeAttemptDeadlineMs, createSigV4Headers }
 
 export const DEFAULT_CLOUDFLARE_ACCOUNT_ID = '57e6ddd3bb755dbf8e8dc7ff557e9014'
-export const DEFAULT_R2_PE_CACHE_BUCKET = 'orca-signpath-pe-cache'
+export const DEFAULT_R2_PE_CACHE_BUCKET = 'apimes-studio-signpath-pe-cache'
 export const DEFAULT_R2_PE_CACHE_PREFIX = 'signpath-signed-pe-v1'
-export const FORBIDDEN_PUBLIC_BUCKETS = new Set(['orca-downloads'])
+export const FORBIDDEN_PUBLIC_BUCKETS = new Set(['apimes-studio-downloads'])
 
 const VALID_CACHE_KEY = /^[0-9a-f]{64}\.(exe|dll|node)$/
 const VALID_BUCKET_NAME = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/

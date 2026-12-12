@@ -8,29 +8,33 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { parseArchesArg } from './windows-inner-signing-batch.mjs'
+import {
+  WINDOWS_APP_EXE,
+  WINDOWS_REQUIRED_BIN_FILES,
+  WINDOWS_UNINSTALLER_REL_PATH,
+  windowsInstallerName
+} from './windows-payload-names.mjs'
 
-const UNINSTALLER_REL_PATH = 'uninstaller/orca-uninstaller.exe'
+const UNINSTALLER_REL_PATH = WINDOWS_UNINSTALLER_REL_PATH
 
 const DEFAULT_ARCH_LAYOUTS = [
   {
     arch: 'x64',
     unpackedDir: 'dist/win-unpacked',
     updateManifest: 'dist/latest.yml',
-    installerName: 'orca-windows-setup.exe'
+    installerName: (version) => windowsInstallerName('x64', version)
   },
   {
     arch: 'arm64',
     unpackedDir: 'dist/win-arm64-unpacked',
     updateManifest: 'dist/latest-arm64.yml',
-    installerName: 'orca-windows-setup-arm64.exe'
+    installerName: (version) => windowsInstallerName('arm64', version)
   }
 ]
 
 const REQUIRED_UNPACKED_FILES = [
-  'Orca.exe',
-  'resources/bin/orca.exe',
-  'resources/bin/orca-agent-hook.exe',
-  'resources/bin/orca-terminal-host.exe',
+  WINDOWS_APP_EXE,
+  ...WINDOWS_REQUIRED_BIN_FILES,
   'resources/elevate.exe'
 ]
 
@@ -100,12 +104,15 @@ function validateUpdateManifestYaml(manifestPath, expectedInstaller, errors) {
     errors.push(`Updater manifest ${manifestPath} is missing top-level sha512 field`)
   }
   const files = Array.isArray(parsed.files) ? parsed.files : []
-  const fileEntry = expectedInstaller
-    ? files.find((item) => item && typeof item === 'object' && item.url === expectedInstaller)
+  // The installer's name carries the version the manifest itself records.
+  const installer =
+    typeof expectedInstaller === 'function' ? expectedInstaller(parsed.version) : expectedInstaller
+  const fileEntry = installer
+    ? files.find((item) => item && typeof item === 'object' && item.url === installer)
     : files[0]
   if (!fileEntry || typeof fileEntry !== 'object') {
     errors.push(
-      `Updater manifest ${manifestPath} is missing files entry for ${expectedInstaller ?? 'installer'}`
+      `Updater manifest ${manifestPath} is missing files entry for ${installer ?? 'installer'}`
     )
     return
   }
@@ -207,8 +214,8 @@ export function runWindowsSigningPreflight({
     }
 
     const listedRelPaths = readSigningList(listPath)
-    if (!listedRelPaths.includes('Orca.exe')) {
-      errors.push(`[${arch}] inner-signing-list-${arch}.txt does not include Orca.exe`)
+    if (!listedRelPaths.includes(WINDOWS_APP_EXE)) {
+      errors.push(`[${arch}] inner-signing-list-${arch}.txt does not include ${WINDOWS_APP_EXE}`)
     }
     if (!listedRelPaths.some((p) => p.endsWith('conpty_console_list.node'))) {
       errors.push(

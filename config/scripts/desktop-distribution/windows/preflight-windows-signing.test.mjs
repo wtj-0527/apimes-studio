@@ -16,15 +16,20 @@ function seedValidWorkspace(
   const manifestEntries = {}
 
   for (const [arch, unpackedName, updateManifest, installerName] of [
-    ['x64', 'win-unpacked', 'latest.yml', 'orca-windows-setup.exe'],
-    ['arm64', 'win-arm64-unpacked', 'latest-arm64.yml', 'orca-windows-setup-arm64.exe']
+    ['x64', 'win-unpacked', 'latest.yml', 'apimes-studio-1.4.302-windows-x64-setup.exe'],
+    [
+      'arm64',
+      'win-arm64-unpacked',
+      'latest-arm64.yml',
+      'apimes-studio-1.4.302-windows-arm64-setup.exe'
+    ]
   ].filter(([arch]) => arches.includes(arch))) {
     const unpacked = join(rootDir, 'dist', unpackedName)
     for (const rel of [
-      'Orca.exe',
-      'resources/bin/orca.exe',
-      'resources/bin/orca-agent-hook.exe',
-      'resources/bin/orca-terminal-host.exe',
+      'APIMes Studio.exe',
+      'resources/bin/apimes.exe',
+      'resources/bin/apimes-studio-agent-hook.exe',
+      'resources/bin/apimes-studio-terminal-host.exe',
       'resources/elevate.exe',
       'resources/node_modules/node-pty/build/Release/conpty_console_list.node'
     ]) {
@@ -40,17 +45,17 @@ function seedValidWorkspace(
     )
 
     const listRelPaths = [
-      'Orca.exe',
-      'resources/bin/orca.exe',
-      'resources/bin/orca-agent-hook.exe',
-      'resources/bin/orca-terminal-host.exe',
+      'APIMes Studio.exe',
+      'resources/bin/apimes.exe',
+      'resources/bin/apimes-studio-agent-hook.exe',
+      'resources/bin/apimes-studio-terminal-host.exe',
       'resources/elevate.exe',
       'resources/node_modules/node-pty/build/Release/conpty_console_list.node'
     ]
     writeFileSync(join(rootDir, `inner-signing-list-${arch}.txt`), `${listRelPaths.join('\n')}\n`)
 
     manifestEntries[arch] = {}
-    for (const rel of [...listRelPaths, 'uninstaller/orca-uninstaller.exe']) {
+    for (const rel of [...listRelPaths, 'uninstaller/apimes-studio-uninstaller.exe']) {
       if (needsSigning && rel.endsWith('conpty_console_list.node') && includeNodeInStage) {
         const stagedPath = `${arch}/${rel}`
         const fullStage = join(rootDir, 'combined-inner-stage', ...stagedPath.split('/'))
@@ -61,7 +66,7 @@ function seedValidWorkspace(
           stagedPath,
           cacheFile: `${'a'.repeat(64)}.node`
         }
-      } else if (needsSigning && rel === 'resources/bin/orca.exe') {
+      } else if (needsSigning && rel === 'resources/bin/apimes.exe') {
         const stagedPath = `${arch}/${rel}`
         const fullStage = join(rootDir, 'combined-inner-stage', ...stagedPath.split('/'))
         mkdirSync(join(fullStage, '..'), { recursive: true })
@@ -126,7 +131,7 @@ describe('preflight-windows-signing', () => {
     // Corrupt files[0].sha512 to null while keeping top-level sha512 populated.
     writeFileSync(
       join(rootDir, 'dist', 'latest.yml'),
-      'version: 1.4.302\nfiles:\n  - url: orca-windows-setup.exe\n    sha512:\n    size: 1000\npath: orca-windows-setup.exe\nsha512: abc123==\n'
+      'version: 1.4.302\nfiles:\n  - url: apimes-studio-1.4.302-windows-x64-setup.exe\n    sha512:\n    size: 1000\npath: apimes-studio-1.4.302-windows-x64-setup.exe\nsha512: abc123==\n'
     )
     // Flip needsSigning to false even though signed entries exist.
     const manifestPath = join(rootDir, 'inner-signing-manifest.json')
@@ -254,26 +259,26 @@ describe('preflight-windows-signing', () => {
       const cacheDir = join(dir, 'pe-cache')
       mkdirSync(cacheDir, { recursive: true })
       const files = {
-        'Orca.exe': makePe('orca-'.repeat(200)),
-        'resources/bin/orca.exe': makePe('cli'),
-        'resources/bin/orca-agent-hook.exe': makePe('hook'),
-        'resources/bin/orca-terminal-host.exe': makePe('host'),
+        'APIMes Studio.exe': makePe('orca-'.repeat(200)),
+        'resources/bin/apimes.exe': makePe('cli'),
+        'resources/bin/apimes-studio-agent-hook.exe': makePe('hook'),
+        'resources/bin/apimes-studio-terminal-host.exe': makePe('host'),
         'resources/elevate.exe': makePe('el'),
         'resources/node_modules/node-pty/build/Release/conpty_console_list.node': makePe('node'),
-        'uninstaller/orca-uninstaller.exe': makePe('uninstaller')
+        'uninstaller/apimes-studio-uninstaller.exe': makePe('uninstaller')
       }
       for (const [rel, buf] of Object.entries(files)) {
         const unpackedPath = join(dir, 'dist', 'win-unpacked', ...rel.split('/'))
         const stagePath = join(dir, 'inner-in', 'x64', 'signing-stage', ...rel.split('/'))
         mkdirSync(join(unpackedPath, '..'), { recursive: true })
         mkdirSync(join(stagePath, '..'), { recursive: true })
-        if (rel !== 'uninstaller/orca-uninstaller.exe') {
+        if (rel !== 'uninstaller/apimes-studio-uninstaller.exe') {
           writeFileSync(unpackedPath, buf)
         }
         writeFileSync(stagePath, buf)
         const isMiss =
           (missOnly === 'node' && rel.endsWith('.node')) ||
-          (missOnly === 'exe' && rel === 'resources/bin/orca.exe')
+          (missOnly === 'exe' && rel === 'resources/bin/apimes.exe')
         if (!isMiss) {
           const ext = rel.endsWith('.node') ? '.node' : '.exe'
           writeFileSync(join(cacheDir, `${sha(buf)}${ext}`), signPe(buf))
@@ -281,12 +286,12 @@ describe('preflight-windows-signing', () => {
       }
       writeFileSync(
         join(dir, 'dist', 'latest.yml'),
-        'version: 1.4.302\nfiles:\n  - url: orca-windows-setup.exe\n    sha512: abc123==\n    size: 1000\npath: orca-windows-setup.exe\nsha512: abc123==\n'
+        'version: 1.4.302\nfiles:\n  - url: apimes-studio-1.4.302-windows-x64-setup.exe\n    sha512: abc123==\n    size: 1000\npath: apimes-studio-1.4.302-windows-x64-setup.exe\nsha512: abc123==\n'
       )
       writeFileSync(
         join(dir, 'inner-in', 'x64', 'inner-signing-list.txt'),
         `${Object.keys(files)
-          .filter((r) => r !== 'uninstaller/orca-uninstaller.exe')
+          .filter((r) => r !== 'uninstaller/apimes-studio-uninstaller.exe')
           .map((r) => r.replaceAll('/', '\\'))
           .join('\n')}\n`
       )
