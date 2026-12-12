@@ -45,5 +45,7 @@ export const APIMES_X_URL = 'https://x.com/apimesunion'
 export const APIMES_TELEGRAM_URL = 'https://t.me/+wlPifeV52R00MTVl'
 /** The privacy policy APIMes publishes among its legal documents (settings login_agreement_documents). */
 export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
-/** APIMes support tickets (sign-in required); in-app feedback lands there as category "studio". */
-export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets'
+/** APIMes support tickets (sign-in required); in-app feedback lands there as category "studio".
+ *  The feedback entries open the new-ticket dialog on that category (APIMes #879; signing in
+ *  keeps the query). */
+export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets?new=1&category=studio'
