@@ -97,10 +97,10 @@ macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarize
 Apple's notarization can take hours (a new team's first submissions longer), so it does not hold Windows and Linux back:
 
 - `apimes-release.yml` publishes Windows and Linux as soon as they are built (`publish-download-site.sh desktop`).
-- The macos job signs with `APIMES_STUDIO_MAC_NOTARIZE_ASYNC=1` (`config/apimes-builder.config.cjs` turns electron-builder's notarize step off). It then submits both dmgs with `notarytool --no-wait`. Notarizing a dmg covers the same app inside the update zip. Nothing is stapled: Gatekeeper fetches the ticket online on first launch.
+- The macos job signs with `APIMES_STUDIO_MAC_NOTARIZE_ASYNC=1` (`config/apimes-builder.config.cjs` turns electron-builder's notarize step off). It then submits both dmgs with `notarytool --no-wait`. Notarizing a dmg covers the same app inside the update zip.
 - The `macos-stage` job uploads the build to its version folder without listing it, and records the submissions in `desktop/<channel>/mac-pending.json`. An unsigned build is listed at once.
 - `apimes-mac-notarize.yml` asks Apple. `macos-stage` starts it; while Apple is still working, each run waits 10 minutes and dispatches the next (`hop` input, at most 72 hops, about 12 hours). Its 15-minute cron is only a backup: GitHub skips scheduled runs at will (none fired 12-10 08:01Z–16:00Z). It asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
-  - Accepted → it promotes the build into `desktop/<channel>/latest-mac.json` and `latest.json`, and attaches the dmgs to the GitHub release built from the same commit.
+  - Accepted → a `macos-15` job staples the ticket to both dmgs (`xcrun stapler`), so Gatekeeper checks a downloaded app offline instead of asking Apple's servers on first launch (8.5 s measured on a MacBook Air, 12-12). `publish-download-site.sh mac-restage` swaps them into the staged folder and records their new sizes and hashes (`stapled: true`, so a retry promotes without stapling again). Then `mac-finish.sh` promotes the build into `desktop/<channel>/latest-mac.json` and `latest.json`, and attaches the dmgs to the GitHub release built from the same commit.
   - Refused → that run fails with Apple's log and the build stays unlisted.
   - Either way, each run re-merges the listed macOS build into `latest.json`.
 - `latest.json` holds Windows/Linux from the newest release plus the macOS files at `macVersion`:

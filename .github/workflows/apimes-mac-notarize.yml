@@ -3,9 +3,11 @@ name: APIMes Studio macOS Notarization
 # Mes fork layer (docs/mes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
 # submits its dmgs to Apple without waiting and stages it on download.apimes.com
 # (desktop/<channel>/mac-pending.json). This checks Apple every 15 minutes and, once Apple accepts,
-# lists the build in latest.json (macOS updates and the home page) and attaches its dmgs to its
-# GitHub release. A refused build fails this run once, with Apple's log, and stays unlisted.
-# Each run also re-merges the listed macOS build into latest.json, in case a release raced it.
+# staples the ticket to the dmgs on a Mac (Gatekeeper then checks the app offline instead of asking
+# Apple's servers on first launch), lists the build in latest.json (macOS updates and the home page)
+# and attaches its dmgs to its GitHub release. A refused build fails this run once, with Apple's
+# log, and stays unlisted. Each run also re-merges the listed macOS build into latest.json, in case
+# a release raced it.
 
 on:
   schedule:
@@ -34,6 +36,9 @@ jobs:
     permissions:
       contents: write
       actions: write
+    outputs:
+      # JSON array of {channel, dmgs: [url]}: accepted builds whose dmgs still need the ticket.
+      staple: ${{ steps.promote.outputs.staple }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -41,7 +46,7 @@ jobs:
           sparse-checkout: |
             config/scripts/release/apimes
 
-      - name: Promote notarized macOS builds
+      - name: Check Apple and promote stapled builds
         id: promote
         env:
           R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
@@ -57,6 +62,7 @@ jobs:
           set -euo pipefail
           site=config/scripts/release/apimes/publish-download-site.sh
           failed=0
+          staple='[]'
           for channel in stable nightly; do
             pending="$("$site" mac-pending "$channel")"
             if [ -z "$pending" ]; then
@@ -74,18 +80,11 @@ jobs:
                 echo waiting=true >>"$GITHUB_OUTPUT"
                 ;;
               Accepted)
-                "$site" mac-promote "$channel"
-                tag="$(jq -r '.tag // empty' <<<"$pending")"
-                commit="$(jq -r .commit <<<"$pending")"
-                # Only the release built from this commit gets the dmgs (the rolling nightly moves on).
-                target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
-                if [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]]; then
-                  mkdir -p "dmg-$channel"
-                  jq -r '.files[] | select(.name | endswith(".dmg")) | .url' <<<"$pending" | while read -r url; do
-                    curl --silent --show-error --fail --retry 5 --retry-all-errors --location \
-                      --output "dmg-$channel/${url##*/}" "$url"
-                  done
-                  gh release upload "$tag" dmg-"$channel"/*.dmg --clobber
+                if [ "$(jq -r '.stapled // false' <<<"$pending")" = true ]; then
+                  config/scripts/release/apimes/mac-finish.sh "$channel" "$pending"
+                else
+                  staple="$(jq -c --arg c "$channel" --argjson p "$pending" \
+                    '. + [{channel: $c, dmgs: [$p.files[] | select(.name | endswith(".dmg")) | .url]}]' <<<"$staple")"
                 fi
                 ;;
               *)
@@ -96,6 +95,7 @@ jobs:
                 ;;
             esac
           done
+          echo "staple=$staple" >>"$GITHUB_OUTPUT"
           exit "$failed"
 
       - name: Check Apple again in 10 minutes
@@ -107,3 +107,85 @@ jobs:
         run: |
           sleep 600
           gh workflow run apimes-mac-notarize.yml --ref "$GITHUB_REF_NAME" -f hop="$((HOP + 1))"
+
+  # stapler only runs on macOS. The ticket is Apple's, fetched by the dmg's cdhash; stapling adds it
+  # to the dmg (the dmgs are not code signed; stapler takes UDIF images either way) without touching
+  # the app inside. The ticket lists the cdhashes of everything in the dmg, so Gatekeeper finds the
+  # app's too. The update zip is left as it is (same app; Gatekeeper finds its ticket online).
+  staple:
+    needs: notarize
+    if: ${{ !cancelled() && needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]' }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.notarize.outputs.staple) }}
+    steps:
+      - name: Staple the notarization ticket
+        env:
+          DMGS: ${{ toJSON(matrix.build.dmgs) }}
+        run: |
+          set -euo pipefail
+          mkdir -p stapled
+          for url in $(jq -r '.[]' <<<"$DMGS"); do
+            dmg="stapled/${url##*/}"
+            # A cache-busting query: the edge must not keep the unstapled copy under the real url.
+            curl --silent --show-error --fail --retry 5 --retry-all-errors --location \
+              --output "$dmg" "$url?staple=$RANDOM$RANDOM"
+            for attempt in 1 2 3 4 5; do
+              if xcrun stapler staple "$dmg"; then break; fi
+              [ "$attempt" -lt 5 ] || { echo "::error::could not staple $dmg"; exit 1; }
+              sleep $((attempt * 20))
+            done
+            xcrun stapler validate "$dmg"
+          done
+          ls -l stapled
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stapled-${{ matrix.build.channel }}
+          path: stapled/*.dmg
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  # Back on Linux (the download-site script needs GNU tools): swap in the stapled dmgs, then list
+  # the build and attach the dmgs to its GitHub release.
+  promote-stapled:
+    needs: [notarize, staple]
+    if: ${{ !cancelled() && needs.staple.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.notarize.outputs.staple) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            config/scripts/release/apimes
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: stapled-${{ matrix.build.channel }}
+          path: stapled
+
+      - name: Publish the stapled build
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          CHANNEL: ${{ matrix.build.channel }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          site=config/scripts/release/apimes/publish-download-site.sh
+          "$site" mac-restage "$CHANNEL" stapled
+          config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$("$site" mac-pending "$CHANNEL")"
