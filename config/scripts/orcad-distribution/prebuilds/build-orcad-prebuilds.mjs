@@ -279,7 +279,14 @@ async function build() {
         [
           APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE,
           buildOrcaTerminalHost(
-            join(ROOT, 'native', 'orca-terminal-host', '.build', slot, 'orca-terminal-host'),
+            join(
+              ROOT,
+              'native',
+              'orca-terminal-host',
+              '.build',
+              slot,
+              'apimes-studio-terminal-host'
+            ),
             process.arch,
             { glibcFloor: 'server' }
           )

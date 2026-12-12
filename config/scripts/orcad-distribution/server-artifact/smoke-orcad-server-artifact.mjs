@@ -51,7 +51,7 @@ try {
     : ''
   const expectsTerminalHost =
     /^linux-.*-glibc$/.test(serverTarget) || existsSync(join(install, 'orcad', '.build-hash'))
-  const terminalHost = join(install, 'orcad', 'bin', 'orca-terminal-host')
+  const terminalHost = join(install, 'orcad', 'bin', 'apimes-studio-terminal-host')
   if (expectsTerminalHost) {
     const hostVersion = spawnSync(terminalHost, ['--version'], {
       encoding: 'utf8',
@@ -59,8 +59,8 @@ try {
     })
     assert(
       hostVersion.status === 0 &&
-        /^orca-terminal-host \d+\.\d+\.\d+/.test((hostVersion.stdout ?? '').trim()),
-      `orca-terminal-host --version failed (status=${hostVersion.status}): ${hostVersion.stdout}${hostVersion.stderr}`
+        /^apimes-studio-terminal-host \d+\.\d+\.\d+/.test((hostVersion.stdout ?? '').trim()),
+      `apimes-studio-terminal-host --version failed (status=${hostVersion.status}): ${hostVersion.stdout}${hostVersion.stderr}`
     )
     console.log(`PASS ${hostVersion.stdout.trim()}`)
   }
@@ -133,8 +133,10 @@ try {
   assert(typeof handle === 'string' && handle.length > 0, `no terminal handle: ${term.stdout}`)
   if (expectsTerminalHost && process.platform === 'linux') {
     const hostPid = findRunningTerminalHostPid(terminalHost)
-    assert(hostPid !== null, `no running orca-terminal-host under ${install}`)
-    console.log(`PASS smoke terminal ${handle} running on orca-terminal-host pid ${hostPid}`)
+    assert(hostPid !== null, `no running apimes-studio-terminal-host under ${install}`)
+    console.log(
+      `PASS smoke terminal ${handle} running on apimes-studio-terminal-host pid ${hostPid}`
+    )
   }
 } finally {
   stopServersFrom(install)
