@@ -420,7 +420,7 @@ describe('main window webview WebRTC IP handling policy boundary', () => {
     const routeGuest = host.attachGuest(routePartition, 'about:blank')
     const docPreviewGuest = host.attachGuest(
       DOC_PREVIEW_PARTITION,
-      'orca-preview://grant/index.html'
+      'apimes-studio-preview://grant/index.html'
     )
     const unknownGuest = host.attachGuest('persist:unrecognized-partition', 'https://example.com')
     cleanups.push(

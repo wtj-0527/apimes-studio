@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mes mechanical renames (PR #33 env vars, #34 on-disk names / ORCAD_). Idempotent.
+"""Mes mechanical renames (PR #33 env vars, #34 on-disk names / ORCAD_, URL schemes). Idempotent.
 Usage: mes_rename.py FILE...   (rewrites in place)  |  mes_rename.py --stdin < in > out"""
 import re, subprocess, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,11 +15,15 @@ def env(s):
     s = s.replace('APIMES_STUDIO_ORCAD_', 'APIMES_STUDIO_DAEMON_')
     s = re.sub(r'(?<![\w])(?<!secrets\.)(?<!vars\.)ORCAD_', 'APIMES_DAEMON_', s)
     return s
+# Custom URL schemes (12-12): orca-preview:// and friends show in process arguments and links.
+SCHEMES = re.compile(r'(?<![\w-])orca-(preview|media|jira-image|extension-api|plugin-image|plugin-frame|connector-avatar)(?![a-z])')
+def schemes(s):
+    return SCHEMES.sub(r'apimes-studio-\1', s)
 def data(s):
     p = subprocess.run(['perl', os.path.join(HERE, 'rename-data.pl')], input=s.encode(), capture_output=True, check=True)
     return p.stdout.decode()
 def rename(s):
-    return data(env(s))
+    return schemes(data(env(s)))
 if __name__ == '__main__':
     if sys.argv[1:] == ['--stdin']:
         sys.stdout.write(rename(sys.stdin.read()))

@@ -2,7 +2,6 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { rm } from '../../../filesystem/asar-transparent-fs'
-import { MAC_TERMINAL_HOST_BUNDLE } from './macos-daemon-bundle'
 
 const LSREGISTER =
   '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
@@ -27,11 +26,13 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
     if (!unused) {
       return
     }
-    // Old copies retain their original bundle name when the helper is renamed.
+    // Old copies retain their original bundle name when the helper is renamed (Orca Agents.app,
+    // Orca Terminal Host.app, and APIMes Studio's release rename), so unregister every bundle the
+    // copy holds; the folder holds nothing else.
     const parent = join(directory, 'app.noindex')
     const bundles = await readdir(parent).catch(() => [])
     for (const bundle of bundles) {
-      if (bundle !== MAC_TERMINAL_HOST_BUNDLE) {
+      if (!bundle.endsWith('.app')) {
         continue
       }
       await runProcess({
