@@ -43,7 +43,7 @@ export function useMobileMesModelTabs(
   const tabs = (
     <MobileSegmentedControl<MesModelSection>
       segments={[
-        { value: 'apimes', label: 'APIMes' },
+        { value: 'apimes', label: t('mes.modelPicker.apimesGroup', 'APIMes') },
         { value: 'own', label: name }
       ]}
       selected={tab}

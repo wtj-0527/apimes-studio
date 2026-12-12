@@ -8973,7 +8973,8 @@
     },
     "modelPicker": {
       "ownSignedOut": "在电脑上登录 {{agent}} 后可使用它自己的模型。",
-      "apimesSignedOut": "在电脑上登录 APIMes 并订阅 Token Plan 后可使用 APIMes 的模型。"
+      "apimesSignedOut": "在电脑上登录 APIMes 并订阅 Token Plan 后可使用 APIMes 的模型。",
+      "apimesGroup": "APIMes"
     }
   }
 }

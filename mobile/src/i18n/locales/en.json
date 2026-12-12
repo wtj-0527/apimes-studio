@@ -9246,7 +9246,8 @@
     },
     "modelPicker": {
       "ownSignedOut": "Sign in to {{agent}} on the computer to use its own models.",
-      "apimesSignedOut": "Sign in to APIMes on the computer, with a Token Plan, to use APIMes's models."
+      "apimesSignedOut": "Sign in to APIMes on the computer, with a Token Plan, to use APIMes's models.",
+      "apimesGroup": "APIMes"
     }
   }
 }
