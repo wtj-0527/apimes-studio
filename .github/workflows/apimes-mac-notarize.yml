@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       hop:
-        description: Self-dispatch count (the chain stops after 72, about 12 hours)
+        description: '自动续跑的次数，正常不用填。每 15 分钟查一次苹果公证结果，最多续跑 72 次（约 12 小时）'
         required: false
         default: '0'
 

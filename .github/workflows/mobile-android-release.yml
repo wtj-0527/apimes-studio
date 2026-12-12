@@ -11,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Optional exact mobile marketing version assertion, e.g. 0.0.22'
+        description: '可选：核对版本号，例如 0.0.2。只用来确认 mobile/app.json 里的版本，填错会直接失败；通常留空'
         required: false
         type: string
       publish_github_release:
-        description: 'Publish the android-v<version> GitHub pre-release; off only builds and uploads the APK as a workflow artifact'
+        description: '勾选：发布到 GitHub（android-v<版本号> 预发布）和下载站；不勾：只打包 APK，作为本次运行的附件供内部测试'
         required: false
         default: true
         type: boolean
