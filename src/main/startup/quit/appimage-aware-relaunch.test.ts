@@ -107,9 +107,9 @@ describe.skipIf(process.platform === 'win32')('FUSE-mounted AppImage', () => {
   beforeEach(() => {
     appImage = join(scratch, 'orca.AppImage')
     output = join(scratch, 'relaunched')
-    // Stands in for orca-provider-exec, which execs its command in place without inherited fds.
+    // Stands in for apimes-studio-provider-exec, which execs its command in place without inherited fds.
     mkdirSync(join(scratch, 'bin'))
-    fdClosingExec = join(scratch, 'bin', 'orca-provider-exec')
+    fdClosingExec = join(scratch, 'bin', 'apimes-studio-provider-exec')
     Object.defineProperty(process, 'resourcesPath', { value: scratch, configurable: true })
     writeFileSync(
       appImage,

@@ -131,8 +131,8 @@ describe('startup qualification of a standalone slot', () => {
     ],
     [
       'APIMES_STUDIO_TERMINAL_HOST_BIN',
-      { APIMES_STUDIO_TERMINAL_HOST_BIN: '/a/orca-terminal-host' },
-      { APIMES_STUDIO_TERMINAL_HOST_BIN: '/b/orca-terminal-host' }
+      { APIMES_STUDIO_TERMINAL_HOST_BIN: '/a/apimes-studio-terminal-host' },
+      { APIMES_STUDIO_TERMINAL_HOST_BIN: '/b/apimes-studio-terminal-host' }
     ]
   ] as const)(
     'invalidates qualification when %s changes',

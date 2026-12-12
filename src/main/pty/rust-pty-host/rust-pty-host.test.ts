@@ -183,7 +183,7 @@ describe.skipIf(process.platform === 'win32')('RustPtyHostClient live bridge', (
     const dir = mkdtempSync(join(tmpdir(), 'rust-pty-probe-'))
     try {
       const validBin = join(dir, 'valid-host')
-      writeFileSync(validBin, '#!/bin/sh\necho "orca-terminal-host 0.1.0"\n')
+      writeFileSync(validBin, '#!/bin/sh\necho "apimes-studio-terminal-host 0.1.0"\n')
       chmodSync(validBin, 0o755)
 
       const bogusBin = join(dir, 'bogus-host')

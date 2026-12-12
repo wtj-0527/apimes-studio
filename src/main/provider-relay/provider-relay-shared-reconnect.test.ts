@@ -562,7 +562,7 @@ describe('shared Codex relay reconnect and ownership invariants', () => {
         args: ['app-server'],
         cwd: dir,
         env: {},
-        ownerExecutable: '/usr/local/bin/orca-provider-exec'
+        ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
       },
       sessionId,
       undefined,
@@ -641,7 +641,7 @@ describe('shared Codex relay reconnect and ownership invariants', () => {
           args: ['app-server'],
           cwd: dir,
           env: {},
-          ownerExecutable: '/usr/local/bin/orca-provider-exec'
+          ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
         },
         chatKey,
         undefined,
@@ -692,7 +692,7 @@ describe('shared Codex relay reconnect and ownership invariants', () => {
         args: ['app-server'],
         cwd: fullHarness.dir,
         env: {},
-        ownerExecutable: '/usr/local/bin/orca-provider-exec'
+        ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
       },
       'chat-full-grant-57881',
       undefined,

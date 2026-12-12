@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { commandLineMatchesDaemon } from './daemon-pid-identity'
 
 describe('commandLineMatchesDaemon', () => {
-  const winPipe = '\\\\?\\pipe\\orca-terminal-host-v72-0123456789ab'
+  const winPipe = '\\\\?\\pipe\\apimes-studio-terminal-host-v72-0123456789ab'
   const winToken = 'C:\\Users\\alice\\AppData\\Roaming\\Orca\\daemon-runtime\\daemon-v72.token'
 
   it('rejects unrelated Windows processes even when command line contains the named pipe path', () => {
@@ -22,14 +22,14 @@ describe('commandLineMatchesDaemon', () => {
     ).toBe(false)
     expect(
       commandLineMatchesDaemon(
-        `cmd /c C:\\Program Files\\Orca\\orca-terminal-host.exe --socket ${winPipe} --token ${winToken}`,
+        `cmd /c C:\\Program Files\\Orca\\apimes-studio-terminal-host.exe --socket ${winPipe} --token ${winToken}`,
         winPipe,
         winToken
       )
     ).toBe(false)
     expect(
       commandLineMatchesDaemon(
-        `cmd.exe /c C:\\Program Files\\Orca\\orca-terminal-host.exe --socket ${winPipe} --token ${winToken}`,
+        `cmd.exe /c C:\\Program Files\\Orca\\apimes-studio-terminal-host.exe --socket ${winPipe} --token ${winToken}`,
         winPipe,
         winToken
       )
@@ -53,24 +53,24 @@ describe('commandLineMatchesDaemon', () => {
     ).toBe(true)
   })
 
-  it('accepts legacy orca-terminal-host executables only when matched as argv[0]', () => {
+  it('accepts legacy apimes-studio-terminal-host executables only when matched as argv[0]', () => {
     expect(
       commandLineMatchesDaemon(
-        `"C:\\Program Files\\Orca\\resources\\bin\\orca-terminal-host.exe" --socket ${winPipe} --token ${winToken}`,
+        `"C:\\Program Files\\Orca\\resources\\bin\\apimes-studio-terminal-host.exe" --socket ${winPipe} --token ${winToken}`,
         winPipe,
         winToken
       )
     ).toBe(true)
     expect(
       commandLineMatchesDaemon(
-        `/Applications/Orca Agents.app/Contents/Resources/bin/orca-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
+        `/Applications/Orca Agents.app/Contents/Resources/bin/apimes-studio-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
         '/tmp/daemon-v65.sock',
         '/tmp/daemon-v65.token'
       )
     ).toBe(true)
     // Packaged macOS staged the binary under userData, whose path has a space and no `.app/`.
     const macUserData = '/Users/alice/Library/Application Support/Orca'
-    const macStagedBin = `${macUserData}/rust-daemon-host/0123456789abcdef/orca-terminal-host`
+    const macStagedBin = `${macUserData}/rust-daemon-host/0123456789abcdef/apimes-studio-terminal-host`
     const macSocket = `${macUserData}/daemon/daemon-v65.sock`
     const macToken = `${macUserData}/daemon/daemon-v65.token`
     expect(
@@ -82,28 +82,28 @@ describe('commandLineMatchesDaemon', () => {
     ).toBe(true)
     expect(
       commandLineMatchesDaemon(
-        `/bin/sh rel dir/orca-terminal-host --socket ${macSocket} --token ${macToken} --entry-path ${macStagedBin}`,
+        `/bin/sh rel dir/apimes-studio-terminal-host --socket ${macSocket} --token ${macToken} --entry-path ${macStagedBin}`,
         macSocket,
         macToken
       )
     ).toBe(false)
     expect(
       commandLineMatchesDaemon(
-        `/app/bin/orca-terminal-host\0--socket\0/tmp/daemon-v65.sock\0--token\0/tmp/daemon-v65.token\0`,
+        `/app/bin/apimes-studio-terminal-host\0--socket\0/tmp/daemon-v65.sock\0--token\0/tmp/daemon-v65.token\0`,
         '/tmp/daemon-v65.sock',
         '/tmp/daemon-v65.token'
       )
     ).toBe(true)
     expect(
       commandLineMatchesDaemon(
-        `/bin/sh -c "/app/bin/orca-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token"`,
+        `/bin/sh -c "/app/bin/apimes-studio-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token"`,
         '/tmp/daemon-v65.sock',
         '/tmp/daemon-v65.token'
       )
     ).toBe(false)
     expect(
       commandLineMatchesDaemon(
-        `/bin/sh rel/orca-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
+        `/bin/sh rel/apimes-studio-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
         '/tmp/daemon-v65.sock',
         '/tmp/daemon-v65.token'
       )

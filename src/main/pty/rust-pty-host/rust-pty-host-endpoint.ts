@@ -7,7 +7,7 @@ import { resolveDaemonUnixSocketPath } from '../../daemon/endpoint/publication/d
 import { isRecord } from './rust-pty-wire'
 
 // Mes fork layer: the binary is apimes-studio-terminal-host in this app's builds.
-const HOST_BINARY = 'apimes-studio-terminal-host'
+export const HOST_BINARY = 'apimes-studio-terminal-host'
 
 const HOST_READY_TIMEOUT_MS = 8_000
 const HOST_CONNECT_TIMEOUT_MS = 5_000

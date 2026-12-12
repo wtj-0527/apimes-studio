@@ -64,7 +64,7 @@ describe('failed processless start', () => {
 
   // #61002: a renamed folder fails the spawn before any process exists, so the start is processless.
   it('names a missing launch folder', async () => {
-    const error = await processlessClaudeStartError('/app/orca-provider-exec', {
+    const error = await processlessClaudeStartError('/app/apimes-studio-provider-exec', {
       cwd: join(root, 'renamed-away'),
       command: '/app/claude'
     })

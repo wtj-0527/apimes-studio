@@ -718,22 +718,22 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
   )
 
   it.skipIf(process.platform !== 'linux')(
-    'requires bin/orca-terminal-host in Linux glibc completeness probes and omits it on musl/compat',
+    'requires bin/apimes-studio-terminal-host in Linux glibc completeness probes and omits it on musl/compat',
     async () => {
       const { slot } = await stagedSources()
       const conn = createLocalOrcadHostTransport()
       const glibcTarget = 'linux-x64-glibc' as const
       const glibcArtifacts = APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, glibcTarget)
-      expect(glibcArtifacts).toContain('bin/orca-terminal-host')
+      expect(glibcArtifacts).toContain('bin/apimes-studio-terminal-host')
       expect(APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, 'linux-x64-musl')).not.toContain(
-        'bin/orca-terminal-host'
+        'bin/apimes-studio-terminal-host'
       )
       expect(
         APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, 'linux-x64-glibc217')
-      ).not.toContain('bin/orca-terminal-host')
+      ).not.toContain('bin/apimes-studio-terminal-host')
 
       for (const artifact of [...glibcArtifacts, '.install-complete']) {
-        if (artifact === 'bin/orca-terminal-host') {
+        if (artifact === 'bin/apimes-studio-terminal-host') {
           continue
         }
         const path = join(slot, artifact)
@@ -743,7 +743,7 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
       await seedRecordedRuntime(remoteNodeRuntimeDir(host, slot, glibcTarget), conn)
       expect(await cachedOrcadSlotInstalled({ conn, host, target: glibcTarget }, slot)).toBe(false)
 
-      const terminalHostPath = join(slot, 'bin/orca-terminal-host')
+      const terminalHostPath = join(slot, 'bin/apimes-studio-terminal-host')
       await mkdir(join(terminalHostPath, '..'), { recursive: true })
       await writeFile(terminalHostPath, '')
       expect(await cachedOrcadSlotInstalled({ conn, host, target: glibcTarget }, slot)).toBe(true)

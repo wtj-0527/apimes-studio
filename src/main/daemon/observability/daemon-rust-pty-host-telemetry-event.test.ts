@@ -85,15 +85,15 @@ describe('observeDaemonRustPtyHostLaunch', () => {
     })
     expect(classifyRustPtyHostLaunchError(spawnEnoent)).toBe('spawn_failed')
     expect(classifyRustPtyHostLaunchError(new Error('connect ECONNREFUSED'))).toBe('connect_failed')
-    expect(classifyRustPtyHostLaunchError(new Error('orca-terminal-host bridge is closed'))).toBe(
-      'connect_failed'
-    )
+    expect(
+      classifyRustPtyHostLaunchError(new Error('apimes-studio-terminal-host bridge is closed'))
+    ).toBe('connect_failed')
     expect(classifyRustPtyHostLaunchError(new Error('exited (code=1)'))).toBe('exited_early')
     expect(classifyRustPtyHostLaunchError(Object.create(null))).toBe('other')
 
     expect(
       classifyHandoverFailureDetail(
-        new Error('Timed out connecting to detached orca-terminal-host'),
+        new Error('Timed out connecting to detached apimes-studio-terminal-host'),
         'import'
       )
     ).toBe('connect_timeout')

@@ -11,7 +11,7 @@ import {
   type AppProviderScopeDeps
 } from './terminal-scopes-runtime'
 
-const OWNER = '/opt/orca/bin/orca-provider-exec'
+const OWNER = '/opt/orca/bin/apimes-studio-provider-exec'
 const OWNER_ARGS = [
   '--cli-input-fd7',
   '1000',
@@ -138,7 +138,7 @@ describe('wrapProviderOwnerInTerminalScope (app side)', () => {
       supportsNoExpandEnvironment: async () => true,
       resolveManagerRuntimeDir: async () => null
     })
-    const pathWithEquals = '/opt/orca=dev/bin/orca-provider-exec'
+    const pathWithEquals = '/opt/orca=dev/bin/apimes-studio-provider-exec'
     const envWithDbus = { ...env, DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus' }
 
     const wrappedWithEquals = wrapProviderOwnerInTerminalScope(

@@ -103,7 +103,7 @@ describe('ProviderRelayHost.spawn for a chat that runs one agent at a time', () 
       args: [],
       cwd: dir,
       env: {},
-      ownerExecutable: '/usr/local/bin/orca-provider-exec'
+      ownerExecutable: '/usr/local/bin/apimes-studio-provider-exec'
     }
     return {
       spawn: (chatKey, exclusive) =>
