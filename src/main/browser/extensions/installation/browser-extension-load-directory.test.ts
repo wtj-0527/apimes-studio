@@ -87,7 +87,9 @@ describe('extension load directories', () => {
     // Under an older build's wrapper (a downgrade), whose own shim already ran.
     expect(importedScripts(worker, '/orca-background.js')).toEqual(['/orca-original-worker.js'])
     expect(readFileSync(join(directory, 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
-    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe('/* shim v1 */')
+    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe(
+      '/* shim v1 */'
+    )
     expect(readJson(join(directory, 'apimes-studio-extension-api-token.json'))).toEqual({
       token: getBrowserExtensionWorkerToken(first.extensionId)
     })
@@ -100,7 +102,9 @@ describe('extension load directories', () => {
     const updated = await prepareBrowserExtensionDirectory({ source: 'webstore', path: directory })
     mocks.shim = '/* shim v1 */'
     expect(updated.workerSignature).not.toBe(first.workerSignature)
-    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe('/* shim v2 */')
+    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe(
+      '/* shim v2 */'
+    )
     // Preparing in place again must never move the wrapper over the extension's own script.
     expect(readFileSync(join(directory, 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
     expect(readFileSync(worker, 'utf8')).toBe(wrapper)
