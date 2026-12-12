@@ -104,7 +104,7 @@ export async function imageClipboardPngDataUrl(
   size: PanZoomSize,
   background: string | null
 ): Promise<string> {
-  // orca-media has no fetch/CORS privileges, so canvas draw taints it; read grant bytes over IPC.
+  // apimes-studio-media has no fetch/CORS privileges, so canvas draw taints it; read grant bytes over IPC.
   if (src.toLowerCase().startsWith(`${MEDIA_PREVIEW_SCHEME}://`)) {
     const blob = await readOrcaMediaBlob(src)
     return `data:image/png;base64,${await blobToBase64(await convertImageBlobToPng(blob))}`

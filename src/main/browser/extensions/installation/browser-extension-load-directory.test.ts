@@ -81,13 +81,15 @@ describe('extension load directories', () => {
     })
     const worker = join(directory, 'bg.js')
     expect(importedScripts(worker, '/bg.js')).toEqual([
-      '/orca-extension-api.js',
+      '/apimes-studio-extension-api.js',
       '/orca-original-worker.js'
     ])
     // Under an older build's wrapper (a downgrade), whose own shim already ran.
     expect(importedScripts(worker, '/orca-background.js')).toEqual(['/orca-original-worker.js'])
     expect(readFileSync(join(directory, 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
-    expect(readFileSync(join(directory, 'orca-extension-api.js'), 'utf8')).toBe('/* shim v1 */')
+    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe(
+      '/* shim v1 */'
+    )
     expect(readJson(join(directory, 'apimes-studio-extension-api-token.json'))).toEqual({
       token: getBrowserExtensionWorkerToken(first.extensionId)
     })
@@ -100,7 +102,9 @@ describe('extension load directories', () => {
     const updated = await prepareBrowserExtensionDirectory({ source: 'webstore', path: directory })
     mocks.shim = '/* shim v1 */'
     expect(updated.workerSignature).not.toBe(first.workerSignature)
-    expect(readFileSync(join(directory, 'orca-extension-api.js'), 'utf8')).toBe('/* shim v2 */')
+    expect(readFileSync(join(directory, 'apimes-studio-extension-api.js'), 'utf8')).toBe(
+      '/* shim v2 */'
+    )
     // Preparing in place again must never move the wrapper over the extension's own script.
     expect(readFileSync(join(directory, 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
     expect(readFileSync(worker, 'utf8')).toBe(wrapper)
@@ -129,7 +133,7 @@ describe('extension load directories', () => {
       background: { service_worker: 'js/bg.js' }
     })
     expect(importedScripts(join(directory, 'js', 'bg.js'), '/js/bg.js')).toEqual([
-      '/orca-extension-api.js',
+      '/apimes-studio-extension-api.js',
       '/js/orca-original-worker.js'
     ])
     expect(readFileSync(join(directory, 'js', 'orca-original-worker.js'), 'utf8')).toBe(WORKER)
@@ -171,14 +175,14 @@ describe('extension load directories', () => {
     writeFileSync(join(source, 'bg.js'), 'self.started = "edited"')
     const cached = await prepareBrowserExtensionDirectory({ source: 'unpacked', path: source })
     expect(readFileSync(join(cached.directory, 'bg.js'), 'utf8')).toBe(
-      `import "/orca-extension-api.js";${WORKER}`
+      `import "/apimes-studio-extension-api.js";${WORKER}`
     )
     const refreshed = await prepareBrowserExtensionDirectory(
       { source: 'unpacked', path: source },
       { refresh: true }
     )
     expect(readFileSync(join(refreshed.directory, 'bg.js'), 'utf8')).toBe(
-      'import "/orca-extension-api.js";self.started = "edited"'
+      'import "/apimes-studio-extension-api.js";self.started = "edited"'
     )
     expect(refreshed.extensionId).toBe(first.extensionId)
     expect(refreshed.directory).toBe(first.directory)

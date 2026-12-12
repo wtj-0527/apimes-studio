@@ -1,4 +1,5 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
+import { applyMesAgentBrandOutsideQuotes } from '../../../../../shared/branding/mes-agent-text-brand'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -163,7 +164,7 @@ export function structuredMailPointerBatchMessage(
 
 /** A card's body for its messages, and whether it carries them whole. `offered`: the message was
  *  offered whole under another send, so it is only pointed at. Null when they go one by one. */
-export function structuredMailCardBody(
+function unbrandedMailCardBody(
   input: Omit<Parameters<typeof structuredMailBatchMessage>[0], 'members' | 'onSplitSources'> & {
     members: readonly (StructuredMailBatchMember & { offered: boolean })[]
     precomputedFrom?: StructuredMailSourceResult
@@ -203,4 +204,18 @@ export function structuredMailCardBody(
     whole: true,
     ...(splitSources ? { splitSources } : {})
   }
+}
+
+/** structuredMailCardBody's text in this app's name; quoted mail stays as written. */
+export function structuredMailCardBody(
+  input: Parameters<typeof unbrandedMailCardBody>[0]
+): ReturnType<typeof unbrandedMailCardBody> {
+  const card = unbrandedMailCardBody(input)
+  if (!card.body) {
+    return card
+  }
+  const blocks = card.body.blocks.map((block) =>
+    block.type === 'text' ? { ...block, text: applyMesAgentBrandOutsideQuotes(block.text) } : block
+  )
+  return { ...card, body: { ...card.body, blocks } }
 }

@@ -64,7 +64,7 @@ import {
 } from '../../plugins/panels/guest-isolation/plugin-frame-guest-registry'
 import { WEB_CONTENTS_MAX_LISTENERS_PER_EVENT } from '../web-contents-listener-budget'
 
-/** orca-preview is outside normal browser URL admission; require the doc partition and a main-minted user-preview grant. */
+/** apimes-studio-preview is outside normal browser URL admission; require the doc partition and a main-minted user-preview grant. */
 function isAdmissibleDocPreviewAttach(partition: string, src: string): boolean {
   if (partition !== DOC_PREVIEW_PARTITION) {
     return false

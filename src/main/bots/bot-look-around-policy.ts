@@ -1,6 +1,8 @@
 // What a look-around run may do: read. Enforced where tools are called and where Orca's own
 // commands are answered, never by asking the model. Anything not listed is refused.
 import type { ConnectorActionArgs } from '../../shared/connector-action-contract'
+import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
+import { cliCommandName } from '../../shared/branding/mes-machine-names'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import {
   BOT_CLI_PREFIX,
@@ -160,7 +162,10 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
   if (parsed.length === 0) {
     return notARead('an empty command runs nothing')
   }
-  const [program, ...rest] = parsed.map((word) => word.text)
+  const [typed, ...rest] = parsed.map((word) => word.text)
+  // This app's CLI is the `orca` the list below names: a bare `apimes` (as Windows bots are told
+  // to type) reads the same.
+  const program = typed === cliCommandName('orca') ? 'orca' : typed
   // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
   // environment assignment (`FOO=1 gh`) is no name at all.
   const allowed = Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
@@ -210,9 +215,13 @@ export function lookAroundCommandRefusal(
       const selector = SELECTOR_FLAG.exec(part)?.[0]
       if (selector) {
         // Named by the flag alone: no refusal may echo the part, or the word a shell check quotes.
-        return notARead(`"${selector}" makes this more than a read of this Orca`)
+        return applyMesAgentBrand(
+          notARead(`"${selector}" makes this more than a read of this Orca`)
+        )
       }
-      return parts.length > 1 ? `${refusal} Refused part: ${part || '(empty)'}` : refusal
+      return applyMesAgentBrand(
+        parts.length > 1 ? `${refusal} Refused part: ${part || '(empty)'}` : refusal
+      )
     }
   }
   return null

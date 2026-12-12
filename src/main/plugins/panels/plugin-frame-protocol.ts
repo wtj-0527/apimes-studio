@@ -104,7 +104,7 @@ type FrameAsset = {
 }
 
 /**
- * Serves `orca-plugin-frame://<key>/<path>` from the plugin root with the same containment and
+ * Serves `apimes-studio-plugin-frame://<key>/<path>` from the plugin root with the same containment and
  * content-integrity checks as panel entries. Anything else, including `__orca/`, is 404.
  */
 export function createPluginFrameRequestHandler(

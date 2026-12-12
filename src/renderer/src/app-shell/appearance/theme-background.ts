@@ -40,7 +40,7 @@ export function applyThemeBackground(
     return
   }
   const [size, repeat, videoFit] = SIZE[background.size ?? 'cover']
-  // Why JSON quoting: registration only admits orca-plugin-image URLs, and a quoted CSS string cannot break out.
+  // Why JSON quoting: registration only admits apimes-studio-plugin-image URLs, and a quoted CSS string cannot break out.
   root.style.setProperty('--orca-theme-background-image', `url(${JSON.stringify(background.url)})`)
   root.style.setProperty('--orca-theme-background-size', size)
   root.style.setProperty('--orca-theme-background-repeat', repeat)

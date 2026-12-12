@@ -28,6 +28,7 @@ import {
   readReplacementCatchUp,
   owedHistoryCatchUp
 } from './structured-agent-session-replacement-catch-up'
+import { applyMesAgentBrandOutsideQuotes } from '../../../shared/branding/mes-agent-text-brand'
 
 export type StructuredAgentSessionRideAlong = {
   /** Claims what rides, after the pending write. A fresh agent started for this send reads the host's
@@ -144,7 +145,7 @@ export function structuredAgentSessionRideAlong(
     },
     outgoing: (sent, handoff) => {
       // A plan may only vouch for what the launch gave, with nothing to say.
-      const text = plan?.text || null
+      const text = plan?.text ? applyMesAgentBrandOutsideQuotes(plan.text) : null
       const ahead = [handoff, catchUp?.text, mentions].filter((part): part is string => !!part)
       if (!carried && text) {
         // One context block ahead of the words: merging them would glue it on with a single `\n`.
@@ -154,7 +155,10 @@ export function structuredAgentSessionRideAlong(
         }
       }
       return prepend(
-        withRideAlong(sent, [...(text ? [text] : []), ...automationResultsRideAlong(results)]),
+        withRideAlong(sent, [
+          ...(text ? [text] : []),
+          ...automationResultsRideAlong(results).map(applyMesAgentBrandOutsideQuotes)
+        ]),
         ahead
       )
     },
