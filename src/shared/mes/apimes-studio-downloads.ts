@@ -49,3 +49,14 @@ export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
  *  The feedback entries open the new-ticket dialog on that category (APIMes #879; signing in
  *  keeps the query). */
 export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets?new=1&category=studio'
+
+/** Desktop release notes on the APIMes site, one section per stable version (#v<version>). */
+export const APIMES_STUDIO_RELEASE_NOTES_URL = 'https://www.apimes.com/studio/changelog'
+
+/** The notes for a stable version; nightly and unknown versions open the whole page. */
+export function apimesStudioReleaseNotesUrl(version: string | null): string {
+  const stable = version?.replace(/^v/, '').match(/^\d+\.\d+\.\d+$/)
+  return stable
+    ? `${APIMES_STUDIO_RELEASE_NOTES_URL}#v${stable[0]}`
+    : APIMES_STUDIO_RELEASE_NOTES_URL
+}
