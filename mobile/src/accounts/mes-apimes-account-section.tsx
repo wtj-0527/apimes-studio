@@ -83,7 +83,7 @@ export function MesApimesAccountSection(props: { status: ApimesHostAccountStatus
             title={t('mes.accounts.apimesSignedOut', 'This computer isn’t signed in to APIMes')}
             subtitle={t(
               'mes.accounts.apimesSignIn',
-              'Sign in under Settings › Accounts in APIMes Studio on the computer to run agents on your Token Plan.'
+              'Sign in under Settings › Accounts in APIMes on the computer to run agents on your Token Plan.'
             )}
           />
         )}

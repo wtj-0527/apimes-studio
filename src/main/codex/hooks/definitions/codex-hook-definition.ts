@@ -25,7 +25,7 @@ import {
   computeCodexTrustedHash,
   normalizeCodexHookTimeoutSec
 } from '../../trust/identity/codex-trust-identity'
-import { applyMesBrand } from '../../../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../../../shared/branding/mes-brand'
 
 // Pre/PostToolUse track in-flight tools; PermissionRequest marks waiting without deciding approval.
 // Interrupt (Codex 0.150+) is the only hook an Esc-cancelled turn fires; older Codex ignores the unknown key.
@@ -73,7 +73,7 @@ export const CODEX_EVENT_LABEL: Record<(typeof CODEX_EVENTS)[number], CodexEvent
 }
 
 // Codex's hook review lists unnamed hooks as "Hook N"; Codex hashes this, so changing it needs a new command form.
-const CODEX_MANAGED_HOOK_STATUS_MESSAGE = applyMesBrand('Reporting status to Orca')
+const CODEX_MANAGED_HOOK_STATUS_MESSAGE = applyMesAgentBrand('Reporting status to Orca')
 
 export function getCodexManagedHookStatusMessage(command: string): string | undefined {
   return codexHookCommandCarriesStatusMessage(command)

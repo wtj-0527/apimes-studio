@@ -49,7 +49,7 @@ function notifyWaiting(): void {
   }
   const zh = app.getLocale().toLowerCase().startsWith('zh')
   new Notification({
-    title: zh ? 'APIMes Studio 已安装新版本' : 'APIMes Studio was updated',
+    title: zh ? 'APIMes 已安装新版本' : 'APIMes was updated',
     body: zh
       ? '正在运行的终端和智能体结束后会自动重启，换用新版本。'
       : 'It restarts on the new version once running terminals and agents finish.'

@@ -342,7 +342,7 @@ export function MobileHomeScreen() {
                     : isMesForkActive()
                       ? t(
                           'mes.home.sameNetworkOnly',
-                          'Connects on the same network only. To connect from anywhere, sign in to APIMes in APIMes Studio on your computer and pair again.'
+                          'Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again.'
                         )
                       : t(
                           'home.screen.sameNetworkOnly',

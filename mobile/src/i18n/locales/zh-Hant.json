@@ -8521,14 +8521,14 @@
       "more": "還有 {{count}} 則"
     },
     "updateRequired": {
-      "title": "更新 APIMes Studio 後繼續使用",
+      "title": "更新 APIMes 後繼續使用",
       "description": "APIMes 已停止為此版本提供服務。請安裝 {{min}} 或更高版本後繼續使用，代理和對話都保存在電腦上，不會遺失。",
       "current": "目前版本：{{version}}",
       "download": "下載新版本",
       "recheck": "重新檢查"
     },
     "appAttestation": {
-      "requiredLabel": "更新 APIMes Studio 後才能使用 Relay",
+      "requiredLabel": "更新 APIMes 後才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
     },
     "webShell": {
@@ -8537,7 +8537,7 @@
     "accounts": {
       "apimesSignedIn": "已登入 APIMes",
       "apimesSignedOut": "這台電腦未登入 APIMes",
-      "apimesSignIn": "在電腦上 APIMes Studio 的「設定 › 帳戶」中登入後，代理會使用你的 Token Plan。",
+      "apimesSignIn": "在電腦上 APIMes 的「設定 › 帳戶」中登入後，代理會使用你的 Token Plan。",
       "apimesDefault": "透過 APIMes 執行",
       "apimesTitle": "APIMes"
     },
@@ -8553,10 +8553,10 @@
       "direct": "直連"
     },
     "usage": {
-      "signInOnComputer": "在電腦上的 APIMes Studio 登入 APIMes 後，這裡會顯示你的 Token Plan 用量。"
+      "signInOnComputer": "在電腦上的 APIMes 中登入帳號後，這裡會顯示你的 Token Plan 用量。"
     },
     "home": {
-      "sameNetworkOnly": "僅在同一網路下可連線。要隨時隨地連線，請在電腦上的 APIMes Studio 登入 APIMes 後重新配對。"
+      "sameNetworkOnly": "僅在同一網路下可連線。要隨時隨地連線，請在電腦上的 APIMes 中登入帳號後重新配對。"
     },
     "modelPicker": {
       "ownSignedOut": "在電腦上登入 {{agent}} 後可使用它自己的模型。",

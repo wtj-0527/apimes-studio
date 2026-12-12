@@ -9,10 +9,13 @@
 // runtime (mes-package-identity.ts). macOS helper apps are renamed by config/scripts/release/apimes-helper-rebrand.mjs.
 const upstream = require('./electron-builder.config.cjs')
 const { Arch } = require('electron-builder')
+const fs = require('node:fs/promises')
+const path = require('node:path')
 const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
 // Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
 const APIMES_PACKAGE_IDENTITY = {
+  displayName: 'APIMes',
   productName: 'APIMes Studio',
   bundleId: 'com.apimes.studio',
   linuxPackageName: 'apimes-studio',
@@ -26,10 +29,35 @@ function rebrandStrings(record) {
     Object.entries(record).map(([key, value]) => [
       key,
       typeof value === 'string'
-        ? value.replace(UPSTREAM_BRAND, APIMES_PACKAGE_IDENTITY.productName)
+        ? value.replace(UPSTREAM_BRAND, APIMES_PACKAGE_IDENTITY.displayName)
         : value
     ])
   )
+}
+
+// The menu bar, Dock and Finder show the short name. CFBundleName itself stays the bundle name:
+// Electron finds its helper apps and the Keychain "Safe Storage" entry through it, so renaming it
+// would break launches and lose saved secrets. Localized names are display-only.
+async function writeLocalizedBundleName(context) {
+  const resources = path.join(
+    context.appOutDir,
+    `${context.packager.appInfo.productFilename}.app`,
+    'Contents',
+    'Resources'
+  )
+  const name = APIMES_PACKAGE_IDENTITY.displayName
+  const strings = `CFBundleName = "${name}";\nCFBundleDisplayName = "${name}";\n`
+  const entries = await fs.readdir(resources)
+  const lprojs = entries.filter((entry) => entry.endsWith('.lproj'))
+  for (const required of ['en.lproj', 'zh_CN.lproj']) {
+    if (!lprojs.includes(required)) {
+      lprojs.push(required)
+    }
+  }
+  for (const lproj of lprojs) {
+    await fs.mkdir(path.join(resources, lproj), { recursive: true })
+    await fs.writeFile(path.join(resources, lproj, 'InfoPlist.strings'), strings)
+  }
 }
 
 // Release builds carry their own version (APIMES_VERSION); upstream's package.json version is Orca's.
@@ -60,7 +88,7 @@ module.exports = {
   nsis: { ...upstream.nsis, artifactName: 'apimes-studio-${version}-windows-x64-setup.${ext}' },
   mac: {
     ...upstream.mac,
-    extendInfo: rebrandStrings(upstream.mac.extendInfo),
+    extendInfo: { ...rebrandStrings(upstream.mac.extendInfo), LSHasLocalizedDisplayName: true },
     // Release CI signs here and submits the dmgs to Apple without waiting (apimes-release.yml); the
     // scheduled apimes-mac-notarize.yml publishes them once Apple accepts. A first notarization can
     // take hours, and waiting here held Linux and Windows back with it.
@@ -81,6 +109,7 @@ module.exports = {
       ...upstream.linux.desktop,
       entry: {
         ...upstream.linux.desktop.entry,
+        Name: APIMES_PACKAGE_IDENTITY.displayName,
         StartupWMClass: APIMES_PACKAGE_IDENTITY.linuxExecutableName
       }
     },
@@ -101,6 +130,9 @@ module.exports = {
     }
     if (context.electronPlatformName === 'linux') {
       await recordAsarIntegrity(context, Arch[context.arch])
+    }
+    if (context.electronPlatformName === 'darwin' || context.electronPlatformName === 'mas') {
+      await writeLocalizedBundleName(context)
     }
   },
   // The hash APIMes checks running apps against (official build); see asar-integrity.cjs.

@@ -4,7 +4,7 @@ import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/age
 import { APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
-import { applyMesBrand } from '../../../../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../../../../shared/branding/mes-brand'
 
 export type PreambleParams = {
   taskId: string
@@ -47,7 +47,7 @@ function isSessionHandle(handle: string): boolean {
 /** A terminal coordinator's handle is not printed: workers splice a second term_ UUID into their own --from (#14570). */
 function dispatchIdentityLines(params: PreambleParams): string {
   // Mes fork layer: APIMes Studio's name and session-address spelling (mes-brand.ts).
-  return applyMesBrand(
+  return applyMesAgentBrand(
     [
       params.coordinatedFrom
         ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`

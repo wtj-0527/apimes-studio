@@ -62,7 +62,7 @@ export function AppUpdateRequiredScreen() {
         <View style={styles.hero}>
           <ApimesStudioLogo size={44} />
           <Text style={styles.title} accessibilityRole="header">
-            {t('mes.updateRequired.title', 'Update APIMes Studio to continue')}
+            {t('mes.updateRequired.title', 'Update APIMes to continue')}
           </Text>
           <Text style={styles.body}>
             {t(

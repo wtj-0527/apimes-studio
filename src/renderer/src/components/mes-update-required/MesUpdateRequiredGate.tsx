@@ -105,17 +105,17 @@ export function MesUpdateRequiredGate(): React.JSX.Element | null {
   const body = unofficial
     ? t(
         'mes.updateRequired.unofficialBody',
-        'This copy of APIMes Studio is not an official release, and APIMes no longer serves it. Download the official version from apimes.com and install it; your settings and sessions are kept.'
+        'This copy of APIMes is not an official release, and APIMes no longer serves it. Download the official version from apimes.com and install it; your settings and sessions are kept.'
       )
     : required.minVersion
       ? t(
           'mes.updateRequired.minVersionBody',
-          'APIMes no longer serves this version. Update to {{min}} or newer to keep using APIMes Studio; your settings and sessions are kept.',
+          'APIMes no longer serves this version. Update to {{min}} or newer to keep using APIMes; your settings and sessions are kept.',
           { min: required.minVersion }
         )
       : t(
           'mes.updateRequired.body',
-          'APIMes no longer serves this version. Update APIMes Studio to keep using it; your settings and sessions are kept.'
+          'APIMes no longer serves this version. Update APIMes to keep using it; your settings and sessions are kept.'
         )
 
   return createPortal(
@@ -135,8 +135,8 @@ export function MesUpdateRequiredGate(): React.JSX.Element | null {
           <div className="space-y-1.5">
             <h1 id="mes-update-required-title" className="text-base font-semibold">
               {unofficial
-                ? t('mes.updateRequired.unofficialTitle', 'Install the official APIMes Studio')
-                : t('mes.updateRequired.title', 'Update APIMes Studio to continue')}
+                ? t('mes.updateRequired.unofficialTitle', 'Install the official APIMes')
+                : t('mes.updateRequired.title', 'Update APIMes to continue')}
             </h1>
             <p className="text-sm leading-5 text-muted-foreground">{body}</p>
             {version ? (

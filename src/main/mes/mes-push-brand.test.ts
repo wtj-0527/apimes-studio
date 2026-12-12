@@ -6,10 +6,10 @@ describe('push copy leaving for the gateway', () => {
   beforeEach(() => setMesUpstreamTestMode(false))
   afterEach(() => setMesUpstreamTestMode(true))
 
-  it('names APIMes Studio instead of Orca', () => {
+  it('names APIMes instead of Orca', () => {
     expect(
       brandPushNotification({ title: 'Orca', body: 'An agent finished. Open Orca to view.' })
-    ).toEqual({ title: 'APIMes Studio', body: 'An agent finished. Open APIMes Studio to view.' })
+    ).toEqual({ title: 'APIMes', body: 'An agent finished. Open APIMes to view.' })
   })
 
   it('passes copy without the upstream name through unchanged', () => {

@@ -11,6 +11,7 @@ afterEach(() => setMesUpstreamTestMode(true))
 describe('packaged product identity', () => {
   it('is APIMes Studio in Mes builds', () => {
     expect(packagedProductIdentity()).toEqual({
+      displayName: 'APIMes',
       productName: 'APIMes Studio',
       bundleId: 'com.apimes.studio',
       linuxPackageName: 'apimes-studio',
@@ -33,6 +34,8 @@ describe('packaged product identity', () => {
     expect(config.win.executableName).toBe(APIMES_PACKAGE_IDENTITY.productName)
     expect(config.deb.packageName).toBe(APIMES_PACKAGE_IDENTITY.linuxPackageName)
     expect(JSON.stringify(config.mac.extendInfo)).not.toMatch(/\bOrca\b/)
+    expect(config.mac.extendInfo.LSHasLocalizedDisplayName).toBe(true)
+    expect(config.linux.desktop.entry.Name).toBe(APIMES_PACKAGE_IDENTITY.displayName)
     // Nothing installed outside its own folder may collide with an installed Orca.
     expect(config.linux.executableName).toBe(APIMES_PACKAGE_IDENTITY.linuxExecutableName)
     expect(config.linux.desktop.entry.StartupWMClass).toBe(

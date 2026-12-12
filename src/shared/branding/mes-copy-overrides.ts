@@ -1,4 +1,4 @@
-// Mes fork layer: APIMes Studio connects phones through the APIMes relay, else the same Wi‑Fi.
+// Mes fork layer: APIMes connects phones through the APIMes relay, else the same Wi‑Fi.
 // Tailscale keeps working for whoever sets it up, but the app never suggests it (王总 12-10).
 // Upstream copy that recommends Tailscale is swapped here, by i18n key, at display time, so the
 // locale catalogs and components stay identical to upstream. Strings that only label an address
@@ -52,7 +52,7 @@ const NEARBY_ADDRESS_HINT: LocalizedCopy = {
   de: 'Optional. Wähle die WLAN-Adresse, die das Telefon im selben Netzwerk nutzt – meist schneller als Relay. Unterwegs funktioniert Relay weiterhin.'
 }
 
-/** Upstream i18n key → APIMes Studio copy per UI locale. */
+/** Upstream i18n key → APIMes copy per UI locale. */
 export const MES_COPY_OVERRIDES: Readonly<Record<string, LocalizedCopy>> = {
   'auto.components.settings.MobilePairingConnectionOptions.localDescription': {
     en: 'Phone must be on the same Wi‑Fi as this computer. No account needed.',
@@ -110,30 +110,30 @@ export const MES_COPY_OVERRIDES: Readonly<Record<string, LocalizedCopy>> = {
   },
   'auto.components.mobile.MobileRelayMintFailureNotice.body': PAIR_ON_WIFI,
   'auto.components.mobile.MobileRelayMintFailureNotice.reconnectBody': {
-    en: 'Sign in to APIMes again to use APIMes Studio Relay, or use LAN to pair on the same Wi‑Fi.',
-    zh: '请重新登录 APIMes 以使用 APIMes Studio Relay，或改用局域网在同一 Wi‑Fi 下配对',
-    'zh-Hant': '請重新登入 APIMes 以使用 APIMes Studio Relay，或改用區域網路在同一 Wi‑Fi 下配對',
-    ja: 'APIMes Studio Relay を使うには APIMes に再ログインするか、同じ Wi‑Fi で LAN ペアリングを使用してください。',
-    ko: 'APIMes Studio Relay를 사용하려면 APIMes에 다시 로그인하거나, 같은 Wi‑Fi에서 LAN으로 페어링하세요.',
-    es: 'Vuelve a iniciar sesión en APIMes para usar APIMes Studio Relay, o usa LAN para emparejar en la misma red Wi‑Fi.',
-    fr: 'Reconnectez-vous à APIMes pour utiliser APIMes Studio Relay, ou utilisez le réseau local pour associer sur le même Wi‑Fi.',
-    pt: 'Entre novamente no APIMes para usar o APIMes Studio Relay ou use a LAN para parear na mesma rede Wi‑Fi.',
-    ru: 'Войдите в APIMes снова, чтобы пользоваться APIMes Studio Relay, или выполните сопряжение по локальной сети в той же сети Wi‑Fi.',
-    tr: 'APIMes Studio Relay’i kullanmak için APIMes’e yeniden giriş yapın veya aynı Wi‑Fi üzerinde LAN ile eşleştirin.',
-    de: 'Melde dich erneut bei APIMes an, um APIMes Studio Relay zu nutzen, oder kopple per LAN im selben WLAN.'
+    en: 'Sign in to APIMes again to use APIMes Relay, or use LAN to pair on the same Wi‑Fi.',
+    zh: '请重新登录 APIMes 以使用 APIMes Relay，或改用局域网在同一 Wi‑Fi 下配对',
+    'zh-Hant': '請重新登入 APIMes 以使用 APIMes Relay，或改用區域網路在同一 Wi‑Fi 下配對',
+    ja: 'APIMes Relay を使うには APIMes に再ログインするか、同じ Wi‑Fi で LAN ペアリングを使用してください。',
+    ko: 'APIMes Relay를 사용하려면 APIMes에 다시 로그인하거나, 같은 Wi‑Fi에서 LAN으로 페어링하세요.',
+    es: 'Vuelve a iniciar sesión en APIMes para usar APIMes Relay, o usa LAN para emparejar en la misma red Wi‑Fi.',
+    fr: 'Reconnectez-vous à APIMes pour utiliser APIMes Relay, ou utilisez le réseau local pour associer sur le même Wi‑Fi.',
+    pt: 'Entre novamente no APIMes para usar o APIMes Relay ou use a LAN para parear na mesma rede Wi‑Fi.',
+    ru: 'Войдите в APIMes снова, чтобы пользоваться APIMes Relay, или выполните сопряжение по локальной сети в той же сети Wi‑Fi.',
+    tr: 'APIMes Relay’i kullanmak için APIMes’e yeniden giriş yapın veya aynı Wi‑Fi üzerinde LAN ile eşleştirin.',
+    de: 'Melde dich erneut bei APIMes an, um APIMes Relay zu nutzen, oder kopple per LAN im selben WLAN.'
   },
   'auto.components.mobile.MobileRelayMintFailureNotice.rateLimitedBody': {
-    en: 'APIMes Studio Relay is busy. Wait a minute and retry, or use LAN to pair on the same Wi‑Fi.',
-    zh: 'APIMes Studio Relay 正忙，请等一分钟再重试，或改用局域网在同一 Wi‑Fi 下配对',
-    'zh-Hant': 'APIMes Studio Relay 忙碌中，請等一分鐘再重試，或改用區域網路在同一 Wi‑Fi 下配對',
-    ja: 'APIMes Studio Relay は混雑しています。1 分ほど待って再試行するか、同じ Wi‑Fi で LAN ペアリングを使用してください。',
-    ko: 'APIMes Studio Relay가 사용 중입니다. 1분 후 다시 시도하거나 같은 Wi‑Fi에서 LAN으로 페어링하세요.',
-    es: 'APIMes Studio Relay está ocupado. Espera un minuto y reintenta, o usa LAN para emparejar en la misma red Wi‑Fi.',
-    fr: 'APIMes Studio Relay est occupé. Attendez une minute et réessayez, ou utilisez le réseau local pour associer sur le même Wi‑Fi.',
-    pt: 'O APIMes Studio Relay está ocupado. Aguarde um minuto e tente novamente, ou use a LAN para parear na mesma rede Wi‑Fi.',
-    ru: 'APIMes Studio Relay занят. Подождите минуту и повторите попытку или выполните сопряжение по локальной сети в той же сети Wi‑Fi.',
-    tr: 'APIMes Studio Relay meşgul. Bir dakika bekleyip yeniden deneyin veya aynı Wi‑Fi üzerinde LAN ile eşleştirin.',
-    de: 'APIMes Studio Relay ist ausgelastet. Warte eine Minute und versuche es erneut, oder kopple per LAN im selben WLAN.'
+    en: 'APIMes Relay is busy. Wait a minute and retry, or use LAN to pair on the same Wi‑Fi.',
+    zh: 'APIMes Relay 正忙，请等一分钟再重试，或改用局域网在同一 Wi‑Fi 下配对',
+    'zh-Hant': 'APIMes Relay 忙碌中，請等一分鐘再重試，或改用區域網路在同一 Wi‑Fi 下配對',
+    ja: 'APIMes Relay は混雑しています。1 分ほど待って再試行するか、同じ Wi‑Fi で LAN ペアリングを使用してください。',
+    ko: 'APIMes Relay가 사용 중입니다. 1분 후 다시 시도하거나 같은 Wi‑Fi에서 LAN으로 페어링하세요.',
+    es: 'APIMes Relay está ocupado. Espera un minuto y reintenta, o usa LAN para emparejar en la misma red Wi‑Fi.',
+    fr: 'APIMes Relay est occupé. Attendez une minute et réessayez, ou utilisez le réseau local pour associer sur le même Wi‑Fi.',
+    pt: 'O APIMes Relay está ocupado. Aguarde um minuto e tente novamente, ou use a LAN para parear na mesma rede Wi‑Fi.',
+    ru: 'APIMes Relay занят. Подождите минуту и повторите попытку или выполните сопряжение по локальной сети в той же сети Wi‑Fi.',
+    tr: 'APIMes Relay meşgul. Bir dakika bekleyip yeniden deneyin veya aynı Wi‑Fi üzerinde LAN ile eşleştirin.',
+    de: 'APIMes Relay ist ausgelastet. Warte eine Minute und versuche es erneut, oder kopple per LAN im selben WLAN.'
   },
   'auto.components.settings.RuntimePairingUrlGenerator.custom-description': {
     en: 'Advertise an address another device can reach — a LAN host or a full ws(s):// URL.',
@@ -208,7 +208,7 @@ function overrideLocale(language: string | undefined): OverrideLocale {
   return MES_COPY_OVERRIDE_LOCALES.find((locale) => locale === language) ?? 'en'
 }
 
-/** The APIMes Studio copy for an upstream key, or null when the key keeps upstream's text. */
+/** The APIMes copy for an upstream key, or null when the key keeps upstream's text. */
 export function mesCopyOverride(key: string, language: string | undefined): string | null {
   if (!isMesForkActive()) {
     return null

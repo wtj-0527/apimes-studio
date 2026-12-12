@@ -232,7 +232,7 @@ function HostUsage(props: {
           isMesForkActive()
             ? t(
                 'mes.usage.signInOnComputer',
-                'Sign in to APIMes in APIMes Studio on your computer to see your Token Plan usage here.'
+                'Sign in to APIMes on your computer to see your Token Plan usage here.'
               )
             : t(
                 'home.usage.addAccountsOnComputer',

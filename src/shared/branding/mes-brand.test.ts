@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createOrcaI18n } from '../i18n/orca-i18n-instance'
-import { applyMesBrand } from './mes-brand'
+import { applyMesAgentBrand, applyMesBrand } from './mes-brand'
 import { setMesUpstreamTestMode } from './mes-fork-mode'
 
 beforeEach(() => setMesUpstreamTestMode(false))
@@ -8,9 +8,15 @@ afterEach(() => setMesUpstreamTestMode(true))
 
 describe('applyMesBrand', () => {
   it('renames the upstream product in copy', () => {
-    expect(applyMesBrand('Open Orca')).toBe('Open APIMes Studio')
-    expect(applyMesBrand("Orca's bots")).toBe("APIMes Studio's bots")
-    expect(applyMesBrand('打开 Orca 设置')).toBe('打开 APIMes Studio 设置')
+    expect(applyMesBrand('Open Orca')).toBe('Open APIMes')
+    expect(applyMesBrand("Orca's bots")).toBe("APIMes's bots")
+    expect(applyMesBrand('打开 Orca 设置')).toBe('打开 APIMes 设置')
+  })
+
+  it('keeps the name earlier builds wrote for agents and into their files', () => {
+    expect(applyMesAgentBrand('Managed by Orca. Do not edit.')).toBe(
+      'Managed by APIMes Studio. Do not edit.'
+    )
   })
 
   it('keeps identifiers that are not brand copy', () => {
@@ -70,7 +76,7 @@ describe('folder names and links in copy', () => {
     expect(applyMesBrand('使用你的 Orca 帐户上传产物')).toBe('使用你的 APIMes 账户上传产物')
     expect(applyMesBrand('重新登录 Orca 以加载产物')).toBe('重新登录 APIMes 以加载产物')
     // The app itself keeps its name.
-    expect(applyMesBrand('Open Orca')).toBe('Open APIMes Studio')
+    expect(applyMesBrand('Open Orca')).toBe('Open APIMes')
   })
 
   it('shows APIMes share links in examples', () => {
@@ -89,9 +95,9 @@ describe('Mes brand post-processor', () => {
       loadCatalog: () => undefined,
       englishResources: { greeting: 'Welcome to Orca' }
     })
-    expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to APIMes Studio')
-    expect(translate('missing.key', 'Orca is ready')).toBe('APIMes Studio is ready')
-    expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 APIMes Studio bots')
+    expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to APIMes')
+    expect(translate('missing.key', 'Orca is ready')).toBe('APIMes is ready')
+    expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 APIMes bots')
   })
 })
 

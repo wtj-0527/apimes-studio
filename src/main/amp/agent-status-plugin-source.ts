@@ -1,7 +1,7 @@
 import { orcaFileName, orcaHeaderName } from '../../shared/branding/mes-machine-names'
-import { applyMesBrand } from '../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
 export const AMP_PLUGIN_FILE = orcaFileName('orca-agent-status.ts')
-export const AMP_PLUGIN_MARKER = applyMesBrand(
+export const AMP_PLUGIN_MARKER = applyMesAgentBrand(
   'Managed by Orca. Do not edit; changes may be overwritten.'
 )
 

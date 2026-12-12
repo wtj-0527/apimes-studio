@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { orcaFileName, orcaHeaderName } from '../../shared/branding/mes-machine-names'
-import { applyMesBrand } from '../../shared/branding/mes-brand'
+import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
 import {
   APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
   APIMES_STUDIO_SCRUB_SAFE_PANE_ENV
@@ -12,7 +12,7 @@ import {
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 
 export const HERMES_PLUGIN_NAME = orcaFileName('orca-status')
-export const HERMES_PLUGIN_MARKER = applyMesBrand(
+export const HERMES_PLUGIN_MARKER = applyMesAgentBrand(
   'Managed by Orca. Do not edit; changes may be overwritten.'
 )
 
@@ -59,10 +59,10 @@ export function getPluginManifest(): string {
     `# ${HERMES_PLUGIN_MARKER}`,
     `name: ${HERMES_PLUGIN_NAME}`,
     'version: 1.0.0',
-    applyMesBrand(
+    applyMesAgentBrand(
       'description: "Reports Hermes Agent lifecycle events to Orca and runs each Orca chat\'s tools as that chat."'
     ),
-    applyMesBrand('author: "Orca"'),
+    applyMesAgentBrand('author: "Orca"'),
     'kind: standalone',
     'provides_hooks:',
     ...HERMES_EVENTS.map((event) => `  - ${event}`),

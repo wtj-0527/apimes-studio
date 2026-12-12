@@ -1,5 +1,5 @@
 import { redactEphemeralVmRecipeDiagnosticText } from '../../remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-diagnostic-redaction'
-import { applyMesBrand } from '../../branding/mes-brand'
+import { applyMesAgentBrand } from '../../branding/mes-brand'
 
 export type EnvironmentSetupFailureContext = {
   /** The step that failed, in the words the user saw (for example "Provision VM"). */
@@ -25,16 +25,16 @@ export function buildEnvironmentSetupAgentPrompt(args: {
 }): string {
   const recipeDoctor =
     args.recipeId && SAFE_RECIPE_ID.test(args.recipeId)
-      ? applyMesBrand(`\`orca vm recipe doctor ${args.recipeId} --json\``)
-      : applyMesBrand('`orca vm recipe doctor <recipe-id> --json`')
+      ? applyMesAgentBrand(`\`orca vm recipe doctor ${args.recipeId} --json\``)
+      : applyMesAgentBrand('`orca vm recipe doctor <recipe-id> --json`')
   const lines = [
-    applyMesBrand(
+    applyMesAgentBrand(
       'Use the apimes-studio-per-workspace-env skill to make this repo run in a per-workspace environment. If the skill is not installed, load it with `orca skills get apimes-studio-per-workspace-env`.'
     ),
     '',
     'Goal: write or repair `environmentRecipes` and `scripts.setup` in orca.yaml, plus any scripts they call.',
     `- Run ${recipeDoctor} and fix every failing check.`,
-    applyMesBrand(
+    applyMesAgentBrand(
       '- Inside the environment, run `orca vm env doctor --run-setup --json` and fix what fails: missing CLIs, agent sign-in, Git access, the setup script, disk space.'
     ),
     '- Re-run both doctors after each fix until no check fails, and resolve or explain every warning.',

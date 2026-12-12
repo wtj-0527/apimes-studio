@@ -193,8 +193,8 @@ const RELAY_DIAL_ADVICE: Record<
   },
   'app-update-required': {
     likelyCause: (code) =>
-      `Relay admits only the official APIMes Studio app, and this one could not prove it is (close code ${code}).`,
-    nextStep: 'Update to the latest APIMes Studio, or connect on the same network.'
+      `Relay admits only the official APIMes app, and this one could not prove it is (close code ${code}).`,
+    nextStep: 'Update to the latest APIMes, or connect on the same network.'
   },
   unreachable: {
     likelyCause: (code) => `The phone could not reach the Relay cell (transport close ${code}).`,
