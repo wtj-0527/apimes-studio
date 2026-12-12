@@ -220,6 +220,12 @@ node config/scripts/localization/mes-locale-fill/apply.mjs /tmp/fill-done.json
 node config/scripts/localization/catalog-validation/verify-mes-locale-fill.mjs --fix   # drops entries upstream now covers
 ```
 
+Last, record the upstream commit the merge brought in. The APIMes admin page reads this file to show how far Studio is behind Orca; Orca's `package.json` version on `main` never changes, because releases are cut on their own commits:
+
+```bash
+git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/mes/upstream-sync/upstream.json
+```
+
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
 
 R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
