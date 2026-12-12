@@ -22,8 +22,9 @@ function googleLines(event: AutomationRunEvent): string[] {
   if (!google) {
     return []
   }
-  const read =
-    event.source === 'gmail' ? applyMesAgentBrand('orca gmail read') : 'orca calendar get'
+  const read = applyMesAgentBrand(
+    event.source === 'gmail' ? 'orca gmail read' : 'orca calendar get'
+  )
   return [
     `Google account ${google.account}: \`${read} ${google.ref} --account ${google.account}\` reads it in full.`
   ]
@@ -111,13 +112,15 @@ export function automationRunPrompt(
   if (!event) {
     return prompt
   }
-  const header = [
-    `[Orca event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
-    ...(event.source === 'slack' ? slackLines(event) : []),
-    ...(event.webhook ? webhookLines(event.webhook) : []),
-    ...googleLines(event),
-    ...(asker ? [ASKER_LINES[asker]] : [])
-  ].join('\n')
+  const header = applyMesAgentBrand(
+    [
+      `[Orca event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
+      ...(event.source === 'slack' ? slackLines(event) : []),
+      ...(event.webhook ? webhookLines(event.webhook) : []),
+      ...googleLines(event),
+      ...(asker ? [ASKER_LINES[asker]] : [])
+    ].join('\n')
+  )
   // Anyone in the place may start a run, so the text says whose it is.
   const text = event.text?.slice(0, MAX_AUTOMATION_EVENT_TEXT_LENGTH)
   const authored = text && event.source !== 'webhook'
@@ -152,5 +155,5 @@ export function automationDeadlinePrompt(
   const line = waitedForEvent
     ? `[Orca: the deadline ${new Date(by).toISOString()} came before the event you were waiting for. This is the wait's only run.]`
     : `[Orca: it is ${new Date(by).toISOString()}, the time you were asked to act at. This is the only run.]`
-  return [prompt, '', line].join('\n')
+  return [prompt, '', applyMesAgentBrand(line)].join('\n')
 }

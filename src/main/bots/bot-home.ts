@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory-lines'
+import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
 import type { Bot } from '../../shared/bot-types'
 import { starterSoul } from '../../shared/bot-soul'
 import { normalizeRuntimePathForComparison } from '../../shared/file-access/cross-platform-path'
@@ -166,13 +167,15 @@ export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
       text: [
         `# ${bot.name}`,
         '',
-        `You are ${bot.name}, a bot that runs in Orca. This folder is your home.`,
+        `You are ${bot.name}, ${applyMesAgentBrand('a bot that runs in Orca.')} This folder is your home.`,
         '',
         '- SOUL.md says who you are and how you work. Change it only when your owner asks.',
         '- MEMORY.md is your memory: one line per fact, details in memory/<topic>.md.',
-        `- Keep it current: date new lines, never store secrets. Remove or replace a line with \`orca bot memory forget --fact '<its words>'\` (single quotes, so the shell runs nothing in them; ${BOT_SHELL_QUOTING}); a line taken out any other way is put back.`,
+        `- Keep it current: date new lines, never store secrets. Remove or replace a line with ${applyMesAgentBrand("`orca bot memory forget --fact '<its words>'`")} (single quotes, so the shell runs nothing in them; ${BOT_SHELL_QUOTING}); a line taken out any other way is put back.`,
         '',
-        'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.',
+        applyMesAgentBrand(
+          'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.'
+        ),
         ''
       ].join('\n')
     },
