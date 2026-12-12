@@ -1,4 +1,4 @@
-import { Minus } from 'lucide-react'
+import { Minus, RotateCw, X } from 'lucide-react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-failure-copy'
@@ -21,7 +21,9 @@ export function UpdateDownloadingContent({
   onMediaError,
   onMediaLoad,
   onCollapse,
-  showReleaseNotes
+  showReleaseNotes,
+  onCancel,
+  onRetry
 }: {
   version: string
   percent: number
@@ -33,6 +35,9 @@ export function UpdateDownloadingContent({
   onMediaLoad: () => void
   onCollapse: () => void
   showReleaseNotes: boolean
+  /** Mes: stop the download, or start it over when it stalls. Absent for required updates. */
+  onCancel?: () => void
+  onRetry?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const release = changelog?.release
@@ -99,11 +104,25 @@ export function UpdateDownloadingContent({
       )}
       <div className="flex flex-col gap-2 mt-1">
         <Progress value={percent} className="h-1.5" />
-        <p className="text-xs text-muted-foreground">
-          {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
-            percent
-          })}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
+              percent
+            })}
+          </p>
+          {onCancel && onRetry && (
+            <div className="flex shrink-0 items-center gap-1">
+              <Button variant="ghost" size="xs" onClick={onRetry}>
+                <RotateCw className="size-3" />
+                {t('mes.update.retryDownload', 'Retry')}
+              </Button>
+              <Button variant="ghost" size="xs" onClick={onCancel}>
+                <X className="size-3" />
+                {t('mes.update.cancelDownload', 'Cancel')}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
