@@ -7,8 +7,8 @@
 ; #10138/#23225: electron-builder’s APP_ASSOCIATE overwrites the extension’s default without backup,
 ; and APP_UNASSOCIATE never restores it. Register only additive ProgID/OpenWithProgids/SupportedTypes
 ; entries; never write the extension’s default handler. Sync extensions with isOsOpenedDocumentName().
-!define MARKDOWN_PROGID "Orca.Markdown"
-!define TABULAR_PROGID "Orca.Tabular"
+!define MARKDOWN_PROGID "APIMesStudio.Markdown"
+!define TABULAR_PROGID "APIMesStudio.Tabular"
 
 !macro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH EXT PROGID
   WriteRegNone SHELL_CONTEXT "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
@@ -28,7 +28,7 @@
 !macroend
 
 ; keepShortcuts leaves the first install's .lnk untouched on update. If the shell resolved it while the
-; old uninstaller had moved Orca.exe to $PLUGINSDIR\old-install, link tracking retargeted it there.
+; old uninstaller had moved APIMes Studio.exe to $PLUGINSDIR\old-install, link tracking retargeted it there.
 ; Rewrite only a shortcut whose stored target is that moved copy, with the same args and AUMI as
 ; electron-builder's addStartMenuLink/addDesktopLink, so pins, taskbar grouping and any user
 ; customization (args, icon, hotkey, working dir) on a healthy shortcut are kept.
@@ -109,7 +109,8 @@
 
 ; Relocated hosts escape $INSTDIR’s process/file sweep, surviving updates but requiring real-uninstall cleanup.
 ; Keep ${isUpdated}: uninstallOldVersion runs this hook on every update and must preserve terminals.
-; Sync LOCALAPPDATA root with LOCAL_HOST_ROOT_NAME in src/main/daemon/daemon-host-relocation.ts;
+; Sync the LOCALAPPDATA root (the product name) with localHostRootName() in
+; src/main/daemon/executable-host/windows/daemon-host-relocation.ts;
 ; see docs/reference/windows-daemon-host-relocation.md.
 !macro customUnInstall
   ${ifNot} ${isUpdated}
@@ -199,8 +200,14 @@
       ${if} $installMode == "all"
         SetShellVarContext current
       ${endIf}
-      RMDir /r "$LOCALAPPDATA\Orca\daemon-host"
-      RMDir /r "$LOCALAPPDATA\Orca\daemon-host-profiles"
+      ; APP_PRODUCT_FILENAME is defined only when it differs from APP_FILENAME.
+      !ifdef APP_PRODUCT_FILENAME
+        RMDir /r "$LOCALAPPDATA\${APP_PRODUCT_FILENAME}\daemon-host"
+        RMDir /r "$LOCALAPPDATA\${APP_PRODUCT_FILENAME}\daemon-host-profiles"
+      !else
+        RMDir /r "$LOCALAPPDATA\${APP_FILENAME}\daemon-host"
+        RMDir /r "$LOCALAPPDATA\${APP_FILENAME}\daemon-host-profiles"
+      !endif
       ${if} $installMode == "all"
         SetShellVarContext all
       ${endIf}

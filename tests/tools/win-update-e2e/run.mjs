@@ -172,7 +172,7 @@ async function runProof(ctx, args) {
   const seedProfile = buildFreshProfile({ repo: seededRepo })
 
   // A LOCALAPPDATA this deep puts the daemon-host copy past conpty's 250-character path budget, so
-  // the daemon starts from the install folder's Orca.exe (daemon-host-relocation.ts).
+  // the daemon starts from the install folder's APIMes Studio.exe (daemon-host-relocation.ts).
   const appEnv = opts.daemonFallback
     ? { LOCALAPPDATA: path.join(runDir, 'deep-local-app-data', 'x'.repeat(180)) }
     : {}

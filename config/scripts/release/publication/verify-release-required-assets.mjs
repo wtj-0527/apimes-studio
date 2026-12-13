@@ -25,24 +25,27 @@ export function getRequiredReleaseAssetNames(tag) {
     WINDOWS_X64_BRIDGE_MANIFEST_ASSET,
     WINDOWS_ARM64_MANIFEST_ASSET,
     WINDOWS_ARM64_BRIDGE_MANIFEST_ASSET,
-    'orca-linux.AppImage',
-    'orca-linux-arm64.AppImage',
-    `orca-ide_${version}_amd64.deb`,
-    `orca-ide_${version}_arm64.deb`,
-    `orca-ide-${version}.x86_64.rpm`,
-    `orca-ide-${version}.aarch64.rpm`,
-    'orca-windows-setup.exe',
-    'orca-windows-setup.exe.blockmap',
-    'orca-windows-setup-arm64.exe',
-    'orca-windows-setup-arm64.exe.blockmap',
-    `Orca-${version}-mac.zip`,
-    `Orca-${version}-mac.zip.blockmap`,
-    `Orca-${version}-arm64-mac.zip`,
-    `Orca-${version}-arm64-mac.zip.blockmap`,
-    'orca-macos-x64.dmg',
-    'orca-macos-x64.dmg.blockmap',
-    'orca-macos-arm64.dmg',
-    'orca-macos-arm64.dmg.blockmap'
+    // Mes: the base config's artifact names (apimes-studio-<version>-<os>-<arch>).
+    `apimes-studio-${version}-linux-x86_64.AppImage`,
+    `apimes-studio-${version}-linux-arm64.AppImage`,
+    `apimes-studio-${version}-linux-amd64.deb`,
+    `apimes-studio-${version}-linux-arm64.deb`,
+    `apimes-studio-${version}-linux-x86_64.rpm`,
+    `apimes-studio-${version}-linux-aarch64.rpm`,
+    `apimes-studio-${version}-windows-x64-setup.exe`,
+    `apimes-studio-${version}-windows-x64-setup.exe.blockmap`,
+    // Upstream's ARM64 carry-forward copies the previous release's installer under fixed names
+    // (windows-arm64-manifest.mjs); the verifier below checks it by those names.
+    WINDOWS_ARM64_INSTALLER_ASSET,
+    WINDOWS_ARM64_BLOCKMAP_ASSET,
+    `apimes-studio-${version}-macos-x64.zip`,
+    `apimes-studio-${version}-macos-x64.zip.blockmap`,
+    `apimes-studio-${version}-macos-arm64.zip`,
+    `apimes-studio-${version}-macos-arm64.zip.blockmap`,
+    `apimes-studio-${version}-macos-x64.dmg`,
+    `apimes-studio-${version}-macos-x64.dmg.blockmap`,
+    `apimes-studio-${version}-macos-arm64.dmg`,
+    `apimes-studio-${version}-macos-arm64.dmg.blockmap`
   ]
 }
 

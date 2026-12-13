@@ -1,11 +1,11 @@
 import type { Plugin } from 'vite'
 import { createInheritedOrcaIdentityDropBanner } from './inherited-orca-identity-banner'
+import { packagedProductIdentity } from '../../src/shared/branding/mes-package-identity'
 
 const MAIN_RUNTIME_FILE_NAME = 'main-runtime.js'
 const MAIN_RUNTIME_MAP_FILE_NAME = `${MAIN_RUNTIME_FILE_NAME}.map`
 const MAIN_COMPILE_CACHE_DIRNAME = 'node-compile-cache'
 const GENERATE_COMPILE_CACHE_ENV = 'APIMES_STUDIO_GENERATE_COMPILE_CACHE'
-const MACOS_COMPILE_CACHE_APP_ID = 'com.stablyai.orca'
 
 /** Enable the shipped portable compile cache beside app.asar, or per-user cache on macOS, before requiring main-runtime.js. */
 export function createMainCompileCacheEnableBanner(): string {
@@ -28,7 +28,7 @@ export function createMainCompileCacheEnableBanner(): string {
       const version = typeof app.getVersion === 'function' ? app.getVersion().trim() : ''
       if (!home || !version || /[\\\\/]/.test(version) || version === '.' || version === '..') return
       const result = mod.enableCompileCache({
-        directory: path.join(home, 'Library', 'Caches', ${JSON.stringify(MACOS_COMPILE_CACHE_APP_ID)}, ${JSON.stringify(MAIN_COMPILE_CACHE_DIRNAME)}, version),
+        directory: path.join(home, 'Library', 'Caches', ${JSON.stringify(packagedProductIdentity().bundleId)}, ${JSON.stringify(MAIN_COMPILE_CACHE_DIRNAME)}, version),
         portable: true
       })
       if (result.status !== mod.constants.compileCacheStatus.ENABLED) return

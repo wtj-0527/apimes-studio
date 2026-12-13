@@ -34765,6 +34765,11 @@
       "label": "Use domestic mirrors",
       "title": "Domestic mirrors"
     },
+    "openAtLogin": {
+      "description": "Start APIMes Studio when you log in to this computer, so bots and automations keep running after a restart.",
+      "label": "Open at login",
+      "title": "Startup"
+    },
     "apimes": {
       "denied": "Sign-in was declined on the APIMes page.",
       "expired": "The sign-in code expired. Start again.",

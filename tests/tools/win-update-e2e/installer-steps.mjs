@@ -1,4 +1,4 @@
-// Drive per-user oneClick NSIS /S install/update/uninstall. Discover Orca.exe under Programs with case tolerance; install directory casing varies.
+// Drive per-user oneClick NSIS /S install/update/uninstall. Discover APIMes Studio.exe under Programs with case tolerance; install directory casing varies.
 
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,8 +7,10 @@ import { spawnSync } from 'node:child_process'
 import { assertWin32 } from './platform-guard.mjs'
 import { runCommandSync } from './powershell-runner.mjs'
 
-const PRODUCT_NAME = 'Orca'
-const EXE_NAME = 'Orca.exe'
+const PRODUCT_NAME = 'APIMes Studio'
+// Per-user oneClick installs are named after the package (electron-builder sanitizedName).
+const INSTALL_DIR_NAME = 'apimes-studio'
+const EXE_NAME = 'APIMes Studio.exe'
 
 /** Programs root that per-user oneClick NSIS installs into. */
 function programsRoot() {
@@ -120,7 +122,7 @@ function waitForInstalledExe(timeoutMs, installDir = null, expectedVersion = nul
   return null
 }
 
-// Use fixed isolated installDir/Orca.exe or case-tolerant per-user Programs discovery.
+// Use fixed isolated installDir/APIMes Studio.exe or case-tolerant per-user Programs discovery.
 export function locateInstalledExe(installDir = null) {
   if (installDir) {
     const exe = path.join(installDir, EXE_NAME)
@@ -186,7 +188,7 @@ export function silentUninstall(installDir, { allowDefaultLocation = false } = {
     throw new Error('silentUninstall requires an explicit install directory (no scan fallback)')
   }
   const resolved = path.resolve(installDir)
-  if (!allowDefaultLocation && pathsEqual(resolved, path.join(programsRoot(), PRODUCT_NAME))) {
+  if (!allowDefaultLocation && pathsEqual(resolved, path.join(programsRoot(), INSTALL_DIR_NAME))) {
     throw new Error(
       `Refusing to uninstall the default install location "${resolved}" — this is where a ` +
         `developer's REAL Orca lives. Isolated mode must target a separate --install-dir.`

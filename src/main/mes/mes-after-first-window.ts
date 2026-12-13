@@ -11,6 +11,7 @@ export function startMesAfterFirstWindow(store: Store, fallbackMs: number): void
   }
   startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
   applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
+  applyMesOpenAtLoginAfterFirstWindow(store, fallbackMs)
   startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
 }
 
@@ -37,6 +38,23 @@ function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number):
       )
       .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
   }, fallbackMs)
+}
+
+// Open at login follows the setting, and is re-registered when on, so a moved or updated app keeps
+// starting. Here, not in the settings effects: orcad bundles those and has no login item.
+function applyMesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
+  const apply = (on: boolean) =>
+    void import('./login-item/mes-open-at-login')
+      .then(({ applyMesOpenAtLogin }) => applyMesOpenAtLogin(on))
+      .catch((error: unknown) => console.warn('[mes] Could not apply open at login:', error))
+  store.onSettingsChanged((updates, settings) => {
+    if ('mesOpenAtLogin' in updates) {
+      apply(settings.mesOpenAtLogin === true)
+    }
+  })
+  if (store.getSettings().mesOpenAtLogin === true) {
+    runAfterFirstWindowShown(() => apply(true), fallbackMs)
+  }
 }
 
 // Restart on the new version after a manual deb/rpm or macOS reinstall.
