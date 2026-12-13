@@ -1,14 +1,13 @@
 import { ScrollView, Text, View } from 'react-native'
-import { MessageSquare } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { MobileOnboardingStep } from './mobile-onboarding-plan'
 import { mobileOnboardingStylesSheet } from './mobile-onboarding-styles'
 import { NotificationOnboardingPreview } from './NotificationOnboardingPreview'
+import { SessionViewOnboardingPreview } from './SessionViewOnboardingPreview'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import type { MobileSessionView } from '../storage/session-view-preferences'
 import { useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 
 export type NotificationOnboardingChoice = 'enable' | 'skip'
 export type MobileOnboardingBusyChoice = MobileSessionView | NotificationOnboardingChoice | null
@@ -32,7 +31,6 @@ export function MobileOnboardingPage({
   onSessionChoice,
   onNotificationChoice
 }: Props) {
-  const colors = useMobileColors()
   const styles = useThemedStyles(mobileOnboardingStylesSheet)
   const t = useMobileTranslation()
   const busy = busyChoice !== null
@@ -48,9 +46,7 @@ export function MobileOnboardingPage({
     >
       <View style={[styles.content, !isSessionView && styles.notificationContent]}>
         {isSessionView ? (
-          <View style={styles.iconSurface}>
-            <MessageSquare size={30} color={colors.textPrimary} />
-          </View>
+          <SessionViewOnboardingPreview />
         ) : (
           <NotificationOnboardingPreview active={active} />
         )}
