@@ -97,7 +97,8 @@ function nativeChatLaunchNotice(
       kind: 'error',
       text: nativeChatNotSignedInSentence(
         agentLabel ?? sayAgentSessionFailureTranslated('theAgent'),
-        t
+        t,
+        setup
       ),
       signIn,
       ...(signInDetails ? { signInDetails } : {})

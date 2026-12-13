@@ -1,6 +1,8 @@
 import {
   isPairedWebClientWindow,
   canUseLinuxTilingWindowMode,
+  resolveWindowControlsWidth,
+  shouldRenderCustomWindowControls,
   shouldRenderDesktopWindowChrome
 } from '@/app-shell/chrome/desktop-window-chrome'
 import { activeWindowControlStyle } from '@/app-shell/chrome/mes-window-control-style'
@@ -20,13 +22,17 @@ const drawsDesktopChrome =
 // Mes: red/yellow/green buttons drawn on the left in place of the right-hand controls.
 export const hasDrawnTrafficLights = drawsDesktopChrome && windowControlStyle === 'mac'
 export const hasCustomTitleBar = drawsDesktopChrome
-// Mes: upstream's right-hand minimize/maximize/close buttons ("classic" style).
+// Mes: upstream's right-hand minimize/maximize/close buttons ("classic" style), native or drawn.
 export const hasRightWindowControls = drawsDesktopChrome && !hasDrawnTrafficLights
+export const hasCustomWindowControls =
+  shouldRenderCustomWindowControls(windowChrome) && hasRightWindowControls
 export const supportsLinuxTilingWindowMode =
   canUseLinuxTilingWindowMode(windowChrome) && hasRightWindowControls
 
 // Offset surfaces by three 46px controls and their 36px titlebar.
-export const WINDOW_CONTROLS_WIDTH = hasRightWindowControls ? '138px' : '0px'
+export const WINDOW_CONTROLS_WIDTH = hasRightWindowControls
+  ? resolveWindowControlsWidth(windowChrome)
+  : '0px'
 export const WINDOW_CONTROLS_HEIGHT = hasRightWindowControls ? '36px' : '0px'
 
 // Only macOS desktop windows (and Mes's drawn traffic lights) need left-side traffic-light clearance.

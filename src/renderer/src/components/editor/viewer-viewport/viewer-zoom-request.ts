@@ -1,11 +1,10 @@
 import { isEventTargetInsideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
 import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { getFrontOpenDialog } from '@/lib/overlay-interaction/visible-overlay'
 
 export type ViewerZoomDirection = 'in' | 'out' | 'reset'
 
 const VIEWER_ZOOM_REQUEST_EVENT = `${orcaIdPrefix()}viewer-zoom-request`
-const OPEN_DIALOG_SELECTOR =
-  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
 
 function dispatchViewerZoomRequest(
   direction: ViewerZoomDirection,
@@ -28,8 +27,7 @@ export function requestViewerZoom(direction: ViewerZoomDirection): boolean {
 
 /** Offers an app zoom command to a viewer in the frontmost open dialog; true when one took it. */
 export function requestFrontDialogViewerZoom(direction: ViewerZoomDirection): boolean {
-  // Why: dialogs portal to the end of the body as they open, so the last open one is drawn on top.
-  const frontDialog = [...document.querySelectorAll(OPEN_DIALOG_SELECTOR)].at(-1)
+  const frontDialog = getFrontOpenDialog()
   return frontDialog ? dispatchViewerZoomRequest(direction, frontDialog) : false
 }
 

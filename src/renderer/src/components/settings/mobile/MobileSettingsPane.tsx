@@ -2,6 +2,13 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { MobilePane } from './MobilePane'
+import { RemoteMobilePairingPane } from './pairing/RemoteMobilePairingPane'
+import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
+import {
+  LOCAL_SETTINGS_HOST_SCOPE,
+  type SettingsHostScope
+} from '../host-scope/settings-host-scope'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
   getMobileOverviewSearchEntry,
   getMobileSidebarShortcutSearchEntry
@@ -11,16 +18,25 @@ import { useAppStore } from '@/store/index'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../../shared/mes/apimes-studio-downloads'
+import { appStoreActions } from '@/store/actions'
 
 // APIMes Studio's own download site until its App Store listing exists.
 const APIMES_STUDIO_MOBILE_RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL
 const APIMES_STUDIO_IOS_APP_STORE_URL = APIMES_STUDIO_MOBILE_RELEASES_URL
 const APIMES_STUDIO_ANDROID_APK_URL = APIMES_STUDIO_MOBILE_RELEASES_URL
 
-export function MobileSettingsPane(): React.JSX.Element {
+export function MobileSettingsPane({
+  hostScope = LOCAL_SETTINGS_HOST_SCOPE
+}: {
+  hostScope?: SettingsHostScope
+}): React.JSX.Element {
   const t = useTranslate()
   const showMobileButton = useAppStore((s) => s.settings?.showMobileButton === true)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
+  const remoteEnvironmentId =
+    hostScope.target.kind === 'environment' && !isPairedWebClientWindow()
+      ? hostScope.target.environmentId
+      : null
 
   return (
     <div className="space-y-8">
@@ -90,7 +106,20 @@ export function MobileSettingsPane(): React.JSX.Element {
       </SettingsGroup>
 
       <SettingsGroup>
-        <MobilePane />
+        {remoteEnvironmentId !== null ? (
+          !hostScope.available ? (
+            <div className="py-4">
+              <SettingsHostScopeUnavailableNotice />
+            </div>
+          ) : (
+            <RemoteMobilePairingPane
+              key={remoteEnvironmentId}
+              environmentId={remoteEnvironmentId}
+            />
+          )
+        ) : (
+          <MobilePane />
+        )}
       </SettingsGroup>
     </div>
   )

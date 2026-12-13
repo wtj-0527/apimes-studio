@@ -18,14 +18,14 @@ import {
 import { UpdaterRequiredRestart } from './updater-required-restart'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
-import { isPrunedReleaseDownload } from '../mes-pruned-release-download'
+import { isPrunedReleaseDownload } from '../apimes-pruned-release-download'
 
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
   // Mes: the in-flight download's cancel token, the 'available' status it started from, and
   // whether a cancel should start the download again (Retry).
   private downloadCancel: DownloadCancel | null = null
-  // Mes: the version whose removed files already triggered one fresh check.
+  // APIMes Studio: the version whose removed files already triggered one fresh check.
   private prunedDownloadRecheckVersion: string | null = null
 
   protected quitAndInstall(

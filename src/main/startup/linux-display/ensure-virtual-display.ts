@@ -24,6 +24,12 @@ const XVFB_INSTALL_GUIDANCE =
   'install an X virtual framebuffer: `xvfb` on Debian/Ubuntu, `xorg-x11-server-Xvfb` on RPM-based systems, or `xorg-server-xvfb` on Arch.'
 
 let xvfbProcess: ChildProcess | null = null
+let servesOnOwnVirtualDisplay = false
+
+/** True once serve runs on an Xvfb Orca started or reused for itself, where no window can be seen. */
+export function isServeOnOwnVirtualDisplay(): boolean {
+  return servesOnOwnVirtualDisplay
+}
 
 function configureHeadlessServeChromiumFlags(): void {
   // Small sandbox /dev/shm mounts can exhaust and crash Chromium utility services; use disk-backed temp.
@@ -160,6 +166,7 @@ function hasUsableWaylandDisplay(env: NodeJS.ProcessEnv): boolean {
 
 /** Safe across platforms; false means headless Linux serve cannot support browser panes. */
 export function ensureVirtualDisplayForHeadlessServe(options: { isServeMode: boolean }): boolean {
+  servesOnOwnVirtualDisplay = false
   if (!options.isServeMode || process.platform !== 'linux') {
     return process.platform !== 'linux'
   }
@@ -193,6 +200,7 @@ export function ensureVirtualDisplayForHeadlessServe(options: { isServeMode: boo
       if (isManagedDisplayServerAlive(displayNumber)) {
         if (isUnixSocket(xvfbSocketPath(displayNumber))) {
           process.env.DISPLAY = `:${displayNumber}`
+          servesOnOwnVirtualDisplay = true
           return true
         }
         // A live lock without its socket belongs to a server still starting; leave it alone.
@@ -202,6 +210,7 @@ export function ensureVirtualDisplayForHeadlessServe(options: { isServeMode: boo
     }
     const started = startVirtualDisplay(displayNumber)
     if (started === 'ready') {
+      servesOnOwnVirtualDisplay = true
       return true
     }
     if (started !== 'taken') {

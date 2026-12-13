@@ -6,7 +6,7 @@ import { APIMES_DAEMON_COMMONJS_MODULE_OPTIONS } from '../../../config/scripts/o
 import { LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 
 const SWITCH_ENTRY = path.resolve(__dirname, '../../shared/workspace-layout/layout-owner-switch.ts')
-const WEB_CONFIG_PATH = path.resolve(__dirname, '../../../vite.web.config.ts')
+const WEB_CONFIG_PATH = path.resolve(__dirname, '../../../config/vite.web.config.ts')
 
 describe.runIf(!LAYOUT_OWNER_IS_MAIN)(
   'switch-off parity: switch folding in shipped orcad and web builds',
@@ -27,7 +27,7 @@ describe.runIf(!LAYOUT_OWNER_IS_MAIN)(
       expect(code).not.toContain('APIMES_STUDIO_LAYOUT_OWNER_RESOLVED')
     })
 
-    it('shipped vite.web.config.ts drops startup layout-owner reader and folds LAYOUT_OWNER_IS_MAIN', async () => {
+    it('shipped config/vite.web.config.ts drops startup layout-owner reader and folds LAYOUT_OWNER_IS_MAIN', async () => {
       expect(LAYOUT_OWNER_IS_MAIN).toBe(false)
       const loaded: unknown = await import(pathToFileURL(WEB_CONFIG_PATH).href)
       const webConfig =

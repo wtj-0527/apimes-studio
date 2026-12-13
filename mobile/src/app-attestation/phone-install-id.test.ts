@@ -48,4 +48,45 @@ describe('phone install id', () => {
     })
     expect(await failing.ensure()).toMatch(/^[A-Za-z0-9_-]{32}$/)
   })
+
+  it('uses the platform id that survives a reinstall over a stored random one', async () => {
+    const STABLE = 'q2Zx3k9H0vYc5bP7mN1sT4wE8rU6aL2dF0gJ3hK5iO8'
+    let stored: string | null = 'oldRandomInstallIdFromBeforeTheFix0'
+    const ids = createPhoneInstallId({
+      load: async () => stored,
+      save: async (id) => {
+        stored = id
+      },
+      randomBytes: bytes(5),
+      stable: () => STABLE
+    })
+    expect(await ids.ensure()).toBe(STABLE)
+    expect(stored).toBe(STABLE)
+    // A reinstall wipes SecureStore; the platform id comes back the same.
+    const reinstalled = createPhoneInstallId({
+      load: async () => null,
+      save: async () => undefined,
+      randomBytes: bytes(11),
+      stable: () => STABLE
+    })
+    expect(await reinstalled.ensure()).toBe(STABLE)
+  })
+
+  it('falls back to the stored id when the platform id is missing, malformed or throws', async () => {
+    for (const stable of [
+      () => null,
+      () => 'short',
+      () => {
+        throw new Error('no context')
+      }
+    ]) {
+      const ids = createPhoneInstallId({
+        load: async () => 'storedRandomInstallIdThatIsValid00',
+        save: async () => undefined,
+        randomBytes: bytes(2),
+        stable
+      })
+      expect(await ids.ensure()).toBe('storedRandomInstallIdThatIsValid00')
+    }
+  })
 })

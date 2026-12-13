@@ -12,6 +12,7 @@ import { APIMES_ACCOUNT_USAGE_METHOD } from '../../../../src/shared/mes/apimes/a
 import type { ProviderRateLimits } from '../../accounts/accounts-snapshot'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { HomeUsageCard } from './home-usage-cards'
+import type { Translate } from '../../i18n/mobile-i18n'
 
 const WINDOW_MINUTES: Record<string, number> = { '5h': 300, '1d': 1440, '7d': 10080, '30d': 43200 }
 
@@ -139,4 +140,17 @@ export function useHostApimesUsage(
     }
   }, [client, connected, refreshKey])
   return state
+}
+
+/** The usage tab's empty state: Mes asks for the APIMes sign-in on the computer. */
+export function mesUsageEmptyMessage(t: Translate): string {
+  return isMesForkActive()
+    ? t(
+        'mes.usage.signInOnComputer',
+        'Sign in to APIMes on your computer to see your Token Plan usage here.'
+      )
+    : t(
+        'home.usage.addAccountsOnComputer',
+        'Add accounts in Orca on your computer, in Settings → Accounts.'
+      )
 }

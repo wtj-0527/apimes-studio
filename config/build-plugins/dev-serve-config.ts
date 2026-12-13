@@ -39,7 +39,11 @@ export function createDevServeConfig(
           ...config.main?.build,
           minify: false,
           sourcemap:
-            env.APIMES_STUDIO_DEV_MAIN_SOURCEMAPS === '0' ? false : config.main?.build?.sourcemap
+            env.APIMES_STUDIO_DEV_MAIN_SOURCEMAPS === '1'
+              ? 'hidden'
+              : env.APIMES_STUDIO_DEV_MAIN_SOURCEMAPS === '0'
+                ? false
+                : config.main?.build?.sourcemap
         }
       }
     },

@@ -52,7 +52,7 @@ Commands and events are declared in `src/wire.rs`, `src/main.rs` (`CommandOp`), 
 
 ## Rollout & Controls
 
-- Desktop Orca and Node-based servers use `node-pty` by default. Opt in via **Settings → Experimental → Rust terminal host** (`experimentalRustTerminalHost`) or `APIMES_STUDIO_USE_RUST_PTY_HOST=1`.
+- Desktop Orca and Node-based servers use `apimes-studio-terminal-host` by default. Set `APIMES_STUDIO_USE_RUST_PTY_HOST=0` to fall back to `node-pty`.
 - Standalone Bun `orcad` always uses `apimes-studio-terminal-host` because it ships without `node-pty`; a missing or failed binary is a hard error there.
 - Binary discovery (`src/main/pty/rust-pty-host/rust-pty-binary-path.ts`) checks `APIMES_STUDIO_TERMINAL_HOST_BIN` (absolute paths only), packaged resource paths (including macOS staged `Orca Agents.app` and Windows relocated daemon host directories), then local `.build/` outputs.
 - On Linux, dev builds are probed in `.build/<platform>-<arch>-glibc`, `-musl`, then `<platform>-<arch>` order. `build-orca-terminal-host.mjs` writes the plain variant, so remove stale suffixed variants or set `APIMES_STUDIO_TERMINAL_HOST_BIN` when testing a local build.

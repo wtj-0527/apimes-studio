@@ -1,0 +1,8 @@
+import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
+
+const MACOS_PACKAGED_BUNDLE_ID = packagedProductIdentity().bundleId
+
+// Dev launches run a rebranded Electron.app whose bundle ID the launcher exports.
+export function getMacosNotificationBundleId(): string {
+  return process.env.APIMES_STUDIO_DEV_MACOS_BUNDLE_ID ?? MACOS_PACKAGED_BUNDLE_ID
+}

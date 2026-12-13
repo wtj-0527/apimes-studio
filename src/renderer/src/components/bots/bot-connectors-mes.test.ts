@@ -8,8 +8,17 @@ describe('connectors APIMes Studio offers', () => {
   afterEach(() => setMesUpstreamTestMode(true))
 
   it('hides the connectors that need Orca’s connector service', () => {
-    expect(offeredBotConnectors().map((connector) => connector.id)).toEqual(['google', 'webhooks'])
-    expect(accountConnectors().map((connector) => connector.id)).toEqual(['google'])
+    expect(offeredBotConnectors().map((connector) => connector.id)).toEqual([
+      'telegram',
+      'lark',
+      'google',
+      'webhooks'
+    ])
+    expect(accountConnectors().map((connector) => connector.id)).toEqual([
+      'telegram',
+      'lark',
+      'google'
+    ])
     expect(connectorOffered('slack')).toBe(false)
     expect(connectorOffered('github')).toBe(false)
     expect(connectorOffered('google')).toBe(true)
@@ -22,6 +31,8 @@ describe('connectors APIMes Studio offers', () => {
     expect(offeredBotConnectors().map((connector) => connector.id)).toEqual([
       'slack',
       'discord',
+      'telegram',
+      'lark',
       'google',
       'linear',
       'github',

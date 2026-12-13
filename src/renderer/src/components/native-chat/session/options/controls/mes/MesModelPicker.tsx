@@ -22,8 +22,16 @@ import { sayNativeChatSessionOptionTranslated as say } from '../native-chat-sess
 import { NativeChatModelCombobox } from '../NativeChatModelCombobox'
 import { NativeChatSessionOptionRows } from '../NativeChatSessionOptionRows'
 import { NativeChatSessionOptionWriteGroup } from '../NativeChatSessionOptionWriteGroup'
-import { isInlineHarnessOptionRow } from '../native-chat-harness-switcher-options'
 import { isMesForkActive } from '../../../../../../../../shared/branding/mes-fork-mode'
+
+/** Reasoning, fast mode and service tier sit beside the list; other options stay in the menu. */
+function isInlineHarnessOptionRow(descriptor: SessionOptionDescriptor): boolean {
+  return (
+    (descriptor.category === 'thought_level' && descriptor.kind.type === 'select') ||
+    descriptor.id === 'fastMode' ||
+    descriptor.id === 'serviceTier'
+  )
+}
 
 export type MesModelPickerProps = {
   agent: string
