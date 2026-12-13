@@ -9,6 +9,11 @@ import { withoutByteOrderMark } from '../../../shared/text/byte-order-mark'
 import { getMainHttpClient } from '../../network/http-client'
 import type { ManagedRuntime, ManagedRuntimePin } from '../../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../../node-runtime/managed-runtime-latest-release'
+import {
+  apimesMirrorFirst,
+  unpackApimesNpmPackage,
+  type NpmNativeBuild
+} from '../../apimes/mirrors/apimes-npm-runtime-mirror'
 import { requireRuntimeAnswersVersion } from '../../node-runtime/managed-runtime-version-check'
 import { isMuslHost } from '../../node-runtime/linux-libc-probe'
 import { claudeManagedSettingsFile } from '../configuration/claude-managed-settings-file'
@@ -103,6 +108,19 @@ async function fetchLatestPin(signal?: AbortSignal): Promise<ManagedRuntimePin |
   }
 }
 
+const claudeNpmBuild = (): NpmNativeBuild | null => {
+  const platform = claudeManagedPlatform()
+  return platform
+    ? {
+        label: 'Claude',
+        pkg: '@anthropic-ai/claude-code',
+        tag: () => claudeUpdateChannel(),
+        build: (version) => ({ pkg: `@anthropic-ai/claude-code-${platform}`, version }),
+        executables: [process.platform === 'win32' ? 'claude.exe' : 'claude']
+      }
+    : null
+}
+
 async function validateClaudeRelease(
   folder: string,
   pin: ManagedRuntimePin,
@@ -120,7 +138,9 @@ async function validateClaudeRelease(
 export const CLAUDE_MANAGED_RUNTIME: ManagedRuntime = {
   label: 'Claude',
   root: (dataDirectory) => join(dataDirectory, 'agent-runtimes', 'claude'),
-  ...followLatestRelease(fetchLatestPin),
+  // APIMes fork layer: npmmirror first (apimes-npm-runtime-mirror.ts); its dist-tags are Claude's channels.
+  ...followLatestRelease(apimesMirrorFirst(claudeNpmBuild(), fetchLatestPin)),
+  prepare: (folder) => unpackApimesNpmPackage(folder),
   validate: validateClaudeRelease
 }
 

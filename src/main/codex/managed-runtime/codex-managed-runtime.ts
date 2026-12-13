@@ -3,6 +3,11 @@
 import { join } from 'node:path'
 import type { ManagedRuntime, ManagedRuntimePin } from '../../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../../node-runtime/managed-runtime-latest-release'
+import {
+  apimesMirrorFirst,
+  unpackApimesNpmPackage,
+  type NpmNativeBuild
+} from '../../apimes/mirrors/apimes-npm-runtime-mirror'
 import { githubLatestReleaseAsset } from '../../node-runtime/github-latest-release'
 import { requireRuntimeAnswersVersion } from '../../node-runtime/managed-runtime-version-check'
 import { parseCodexCliVersion } from '../../../shared/agent-launch/startup/codex-cli-installation'
@@ -69,10 +74,27 @@ export function codexManagedExecutable(folder: string): string {
   return join(folder, 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex')
 }
 
+// APIMes fork layer: npmmirror first (apimes-npm-runtime-mirror.ts); the npm build is the same package.
+const codexNpmBuild = (): NpmNativeBuild | null => {
+  const target = codexManagedTarget()
+  return target
+    ? {
+        label: 'Codex',
+        pkg: '@openai/codex',
+        build: (version) => ({
+          pkg: '@openai/codex',
+          version: `${version}-${process.platform}-${process.arch}`
+        }),
+        executables: codexPackageExecutables()
+      }
+    : null
+}
+
 export const CODEX_MANAGED_RUNTIME: ManagedRuntime = {
   label: 'Codex',
   root: (dataDirectory) => join(dataDirectory, 'agent-runtimes', 'codex'),
-  ...followLatestRelease(fetchLatestPin),
+  ...followLatestRelease(apimesMirrorFirst(codexNpmBuild(), fetchLatestPin)),
+  prepare: (folder) => unpackApimesNpmPackage(folder, join('vendor', codexManagedTarget() ?? '')),
   validate: (folder, pin, signal) =>
     requireRuntimeAnswersVersion(
       codexManagedExecutable(folder),

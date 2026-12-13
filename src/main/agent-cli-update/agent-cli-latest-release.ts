@@ -20,6 +20,7 @@ import {
 } from '../claude/managed-runtime/claude-managed-runtime'
 import { isMuslHost } from '../node-runtime/linux-libc-probe'
 import { createAgentCliCachedLookup, type AgentCliCachedLookup } from './agent-cli-cached-lookup'
+import { apimesNpmRegistries } from '../apimes/mirrors/apimes-npm-runtime-mirror'
 
 /** Where an agent publishes the release its own update command installs. */
 export type AgentCliReleaseSource =
@@ -91,8 +92,17 @@ async function fetchText(url: string): Promise<string> {
 }
 
 async function npmDistTagVersion(pkg: string, tag = 'latest'): Promise<string> {
-  const url = `https://registry.npmjs.org/${pkg.replace('/', '%2f')}/${tag}`
-  return versionFieldSchema.parse(await fetchJson(url)).version
+  // APIMes fork layer: npmmirror first while Domestic mirrors is on (apimes-npm-runtime-mirror.ts).
+  let failure: unknown = new Error(`${pkg} has no npm registry to ask`)
+  for (const registry of apimesNpmRegistries()) {
+    try {
+      const url = `${registry}/${pkg.replace('/', '%2f')}/${tag}`
+      return versionFieldSchema.parse(await fetchJson(url)).version
+    } catch (error) {
+      failure = error
+    }
+  }
+  throw failure
 }
 
 // The version `brew upgrade` installs, which can trail the release the cask follows.

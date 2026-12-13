@@ -3,6 +3,11 @@
 import { join } from 'node:path'
 import type { ManagedAgentCli, ManagedRuntimePin } from '../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../node-runtime/managed-runtime-latest-release'
+import {
+  apimesMirrorFirst,
+  unpackApimesNpmPackage,
+  type NpmNativeBuild
+} from '../apimes/mirrors/apimes-npm-runtime-mirror'
 import { githubLatestReleaseAsset } from '../node-runtime/github-latest-release'
 import { requireRuntimeAnswersVersion } from '../node-runtime/managed-runtime-version-check'
 import { isMuslHost } from '../node-runtime/linux-libc-probe'
@@ -56,11 +61,25 @@ async function fetchLatestPin(signal?: AbortSignal): Promise<ManagedRuntimePin |
 
 const executable = (folder: string): string => join(folder, copilotCommand())
 
+const copilotNpmBuild = (): NpmNativeBuild | null => {
+  const target = copilotManagedTarget()
+  return target
+    ? {
+        label: LABEL,
+        pkg: '@github/copilot',
+        build: (version) => ({ pkg: `@github/copilot-${target}`, version }),
+        executables: [copilotCommand()]
+      }
+    : null
+}
+
 export const COPILOT_MANAGED_CLI: ManagedAgentCli = {
   runtime: {
     label: LABEL,
     root: (dataDirectory) => join(dataDirectory, 'agent-runtimes', 'copilot'),
-    ...followLatestRelease(fetchLatestPin),
+    // APIMes fork layer: npmmirror first (apimes-npm-runtime-mirror.ts), the same binary on npm.
+    ...followLatestRelease(apimesMirrorFirst(copilotNpmBuild(), fetchLatestPin)),
+    prepare: (folder) => unpackApimesNpmPackage(folder),
     validate: (folder, pin, signal) =>
       requireRuntimeAnswersVersion(
         executable(folder),
