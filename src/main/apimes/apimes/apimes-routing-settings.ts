@@ -63,7 +63,10 @@ export function currentUserArgs(settings: GlobalSettings, agent: 'codex'): strin
 }
 
 /** The mutation Orca's own Arguments field would send on this host for the user's text. */
-export function userArgsMutation(settings: GlobalSettings, value: string): AgentLaunchSettingsMutation {
+export function userArgsMutation(
+  settings: GlobalSettings,
+  value: string
+): AgentLaunchSettingsMutation {
   const projected = projectAgentLaunchSettings(settings, process.platform)
   if (projected.agentChoices) {
     return { type: 'launch-choices', agent: 'codex', userArgs: value }

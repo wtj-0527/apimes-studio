@@ -73,7 +73,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       [
         '  "%SystemRoot%\\System32\\curl.exe" -sS -X POST',
         `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
-        '--connect-timeout 0.5 --max-time 1.5',
+        '--connect-timeout 0.5 --max-time 1.5 --noproxy "127.0.0.1"',
         '-H "Content-Type: application/x-www-form-urlencoded"',
         '-K "%APIMES_STUDIO_HOOK_CURL_CFG%"',
         '--data-urlencode "paneKey=%APIMES_STUDIO_PANE_KEY%"',
@@ -87,7 +87,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       [
         '  "%SystemRoot%\\System32\\curl.exe" -sS -X POST',
         `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
-        '--connect-timeout 0.5 --max-time 1.5',
+        '--connect-timeout 0.5 --max-time 1.5 --noproxy "127.0.0.1"',
         '-H "Content-Type: application/x-www-form-urlencoded"',
         `-H "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %APIMES_STUDIO_AGENT_HOOK_TOKEN%"`,
         '--data-urlencode "paneKey=%APIMES_STUDIO_PANE_KEY%"',

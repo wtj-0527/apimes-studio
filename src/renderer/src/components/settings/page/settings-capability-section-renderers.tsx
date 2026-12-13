@@ -104,7 +104,6 @@ export function renderAccountsSettingsSection(
       // APIMes: APIMes is the only provider (see ApimesAccountsSection); its card needs no preface.
       description={null}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
-      hideHeaderDivider
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />

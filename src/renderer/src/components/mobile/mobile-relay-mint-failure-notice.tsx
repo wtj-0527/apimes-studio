@@ -5,11 +5,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
+import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 import { relayClockSkewMessage } from './relay-clock-skew-message'
 import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/apimes/apimes/apimes-agent-routing'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useStudioPlanRecheck } from './use-studio-plan-recheck'
+import { relaySignInPrompt } from './relay-sign-in-prompt'
 
 export function MobileRelayMintFailureNotice({
   failure,
@@ -29,11 +31,13 @@ export function MobileRelayMintFailureNotice({
   busy?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const authStatus = useAppStore((state) => state.orcaProfileAuthStatus)
+  const browserWaiting = useAppStore((state) => Boolean(state.orcaProfileSignInProgress?.link))
   const providerMissing = failure.stage === 'provider_missing'
-  // Why: a revoked cloud session fails every mint; "retry or use LAN" hides the one action that works.
-  const reconnectRequired =
-    useAppStore((state) => state.orcaProfileAuthStatus?.state === 'reconnect-required') ||
-    failure.code === 'relay_signed_out'
+  // Why: a signed-out Relay fails every mint; "retry or use LAN" hides the one action that works.
+  const signInPrompt = relaySignInPrompt(authStatus?.state, failure.code)
+  const reconnectRequired = signInPrompt !== null
+  const canSignIn = reconnectRequired && authStatus?.configured !== false
   const notEntitled = failure.code === 'relay_not_entitled'
   // APIMes fork layer: the relay comes with the APIMes Studio subscription.
   const studioPlan = isApimesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
@@ -55,20 +59,25 @@ export function MobileRelayMintFailureNotice({
           'auto.components.mobile.MobileRelayMintFailureNotice.unavailableTitle',
           'Orca Relay isn’t available on this desktop.'
         )
-      : reconnectRequired
+      : signInPrompt === 'expired'
         ? t(
             'auto.components.mobile.MobileRelayMintFailureNotice.reconnectTitle',
             'Your Orca account session expired.'
           )
-        : notEntitled
+        : signInPrompt === 'sign-in'
           ? t(
-              'auto.components.mobile.MobileRelayMintFailureNotice.notEntitledTitle',
-              'Orca Relay isn’t included with this Orca account.'
+              'auto.components.mobile.MobileRelayMintFailureNotice.signInTitle',
+              'Orca Relay needs an Orca account.'
             )
-          : t(
-              'auto.components.mobile.MobileRelayMintFailureNotice.title',
-              'Couldn’t create a Relay pairing code.'
-            )
+          : notEntitled
+            ? t(
+                'auto.components.mobile.MobileRelayMintFailureNotice.notEntitledTitle',
+                'Orca Relay isn’t included with this Orca account.'
+              )
+            : t(
+                'auto.components.mobile.MobileRelayMintFailureNotice.title',
+                'Couldn’t create a Relay pairing code.'
+              )
   const planTitle =
     failure.code === 'relay_daily_limit'
       ? t('apimes.relayPlan.dailyLimitTitle', 'Today’s relay traffic is used up.')
@@ -96,27 +105,32 @@ export function MobileRelayMintFailureNotice({
           'auto.components.mobile.MobileRelayMintFailureNotice.unavailableBody',
           'Use LAN to pair over Tailscale or the same Wi‑Fi.'
         )
-      : reconnectRequired
+      : signInPrompt === 'expired'
         ? t(
             'auto.components.mobile.MobileRelayMintFailureNotice.reconnectBody',
             'Sign in again to use Orca Relay, or use LAN to pair over Tailscale or the same Wi‑Fi.'
           )
-        : notEntitled
+        : signInPrompt === 'sign-in'
           ? t(
-              'auto.components.mobile.MobileRelayMintFailureNotice.unavailableBody',
-              'Use LAN to pair over Tailscale or the same Wi‑Fi.'
+              'auto.components.mobile.MobileRelayMintFailureNotice.signInBody',
+              'Sign in under Settings > Orca Account to use Orca Relay, or use LAN to pair over Tailscale or the same Wi‑Fi.'
             )
-          : failure.code === 'relay_rate_limited'
+          : notEntitled
             ? t(
-                'auto.components.mobile.MobileRelayMintFailureNotice.rateLimitedBody',
-                'Orca Relay is busy. Wait a minute and retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+                'auto.components.mobile.MobileRelayMintFailureNotice.unavailableBody',
+                'Use LAN to pair over Tailscale or the same Wi‑Fi.'
               )
-            : failure.code === 'relay_clock_skew' && failure.clockOffsetMs !== undefined
-              ? relayClockSkewMessage(failure.clockOffsetMs, t)
-              : t(
-                  'auto.components.mobile.MobileRelayMintFailureNotice.body',
-                  'Retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+            : failure.code === 'relay_rate_limited'
+              ? t(
+                  'auto.components.mobile.MobileRelayMintFailureNotice.rateLimitedBody',
+                  'Orca Relay is busy. Wait a minute and retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
                 )
+              : failure.code === 'relay_clock_skew' && failure.clockOffsetMs !== undefined
+                ? relayClockSkewMessage(failure.clockOffsetMs, t)
+                : t(
+                    'auto.components.mobile.MobileRelayMintFailureNotice.body',
+                    'Retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+                  )
 
   return (
     <div
@@ -167,7 +181,25 @@ export function MobileRelayMintFailureNotice({
               {t('apimes.relayPlan.recheck', 'I’ve subscribed — check again')}
             </Button>
           ) : null}
-          <Button type="button" size={compact ? 'xs' : 'sm'} onClick={onUseLan}>
+          {canSignIn ? (
+            <OrcaSignInButton size={compact ? 'xs' : 'sm'} onConnected={onRetry} disabled={busy}>
+              {signInPrompt === 'expired'
+                ? t(
+                    'auto.components.settings.MobilePairingConnectionOptions.signInAgain',
+                    'Sign in again'
+                  )
+                : t(
+                    'auto.components.settings.MobilePairingConnectionOptions.signIn',
+                    'Sign in for Relay'
+                  )}
+            </OrcaSignInButton>
+          ) : null}
+          <Button
+            type="button"
+            size={compact ? 'xs' : 'sm'}
+            variant={canSignIn ? 'outline' : 'default'}
+            onClick={onUseLan}
+          >
             {t('auto.components.mobile.MobileRelayMintFailureNotice.useLan', 'Use LAN')}
           </Button>
           {!reconnectRequired && !notEntitled && failure.code !== 'relay_daily_limit' ? (
@@ -197,6 +229,7 @@ export function MobileRelayMintFailureNotice({
             )}
           </Button>
         </div>
+        {canSignIn && browserWaiting ? <OrcaSignInWaitNotice /> : null}
       </div>
     </div>
   )

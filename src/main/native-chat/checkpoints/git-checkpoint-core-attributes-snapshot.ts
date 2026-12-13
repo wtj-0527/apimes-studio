@@ -164,7 +164,7 @@ export function createRestoreScratchPaths(
   const makePath = (name: string) =>
     wslDistro ? `/tmp/${name}-${token}` : path.join(baseDir, `${name}-${token}`)
   const tempIndex = makePath(orcaFileName('orca-restore-index'))
-  const liveAttrsIndex = makePath('orca-restore-attrs')
+  const liveAttrsIndex = makePath(orcaFileName('orca-restore-attrs'))
   const liveCoreAttrsPath = makePath('orca-restore-core-attrs')
   const checkpointCoreAttrsPath = makePath('orca-restore-ckpt-core-attrs')
   const cleanup = async () => {

@@ -1,4 +1,4 @@
-import { net } from 'electron'
+import { mainSessionFetch } from '../../network/main-session-fetch'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
@@ -30,7 +30,6 @@ function hasRichContent(entry: ChangelogEntry): boolean {
   return Boolean(entry.mediaUrl)
 }
 
-// Electron net.fetch honors app proxy/certificate settings and avoids renderer CORS.
 export async function fetchChangelog(
   incomingVersion: string,
   localVersion: string
@@ -39,7 +38,7 @@ export async function fetchChangelog(
   if (!whatsNew) {
     return null
   }
-  const res = await net.fetch(`${whatsNew}/changelog.json`, {
+  const res = await mainSessionFetch(`${whatsNew}/changelog.json`, {
     signal: AbortSignal.timeout(5000)
   })
   if (!res.ok) {

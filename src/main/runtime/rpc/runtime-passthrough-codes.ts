@@ -7,6 +7,7 @@ import { CONNECTOR_REPLY_ERROR_CODES } from '../../../shared/rpc-contract/connec
 import { BOT_ERROR_CODES } from '../../../shared/rpc-contract/bots-params'
 import { AGENT_SESSION_RPC_ERROR_CODES } from '../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../shared/apimes/relay-paired-phone-limit'
+import { BOT_TELEGRAM_OFF } from '../../../shared/connector-bot-telegram-contract'
 
 // Runtime plain Error messages are stable codes; changing this allowlist also requires updating the CLI.
 export const RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
@@ -40,7 +41,9 @@ export const RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
   'remote_update_not_available',
   'remote_update_not_downloaded',
   'remote_update_version_mismatch',
+  'remote_update_server_policy_blocked',
   'connectors_disabled',
+  BOT_TELEGRAM_OFF,
   'external_conversation_not_found',
   ...CONNECTOR_REPLY_ERROR_CODES,
   ...BOT_ERROR_CODES,

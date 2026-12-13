@@ -2,7 +2,7 @@
 // with up to three leading spaces/trailing horizontal whitespace or CR. Attributes use lowercase keys and unescaped quoted values
 // (no quote/backslash/control characters). file is required; title optional; reject duplicate keys, ignore unknown keys for newer agents.
 
-import { WEBHOOK_HOOK_ID_PATTERN } from '../../connector-webhook-contract'
+import { WEBHOOK_HOOK_ID_PATTERN } from '../../connector-webhook-id-pattern'
 import { orcaFileName } from '../../branding/apimes-machine-names'
 
 // APIMes fork layer: APIMes Studio spells them ::apimes-studio-visual{…} / ::apimes-studio-webhook{…}.
@@ -143,7 +143,11 @@ export function parseNativeChatWebhookDirectiveLine(
   return hookId !== undefined && WEBHOOK_HOOK_ID_PATTERN.test(hookId) ? { hookId } : null
 }
 
-function isDirectiveLine(line: string): boolean {
+/** Whether a whole line is a visual or webhook directive. */
+export function isNativeChatDirectiveLine(line: string): boolean {
+  if (!line.startsWith('::', leadingSpaceCount(line))) {
+    return false
+  }
   return (
     parseNativeChatVisualDirectiveLine(line) !== null ||
     parseNativeChatWebhookDirectiveLine(line) !== null
@@ -236,7 +240,7 @@ export function withoutNativeChatVisualDirectiveLines(text: string): string {
       kept.push(line)
       continue
     }
-    if (isDirectiveLine(line)) {
+    if (isNativeChatDirectiveLine(line)) {
       // Drop one blank neighbour too, so the gap closes; every other line keeps its spacing.
       const previous = kept.at(-1)
       skipBlank = previous === undefined || previous.replace(/\r$/, '').trim().length === 0
@@ -250,4 +254,20 @@ export function withoutNativeChatVisualDirectiveLines(text: string): string {
     .replace(/^(?:[ \t]*\r?\n)+/, '')
     .replace(/(?:\r?\n[ \t]*)+$/, '')
     .replace(/\r$/, '')
+}
+
+/** Collect visual filenames referenced outside fenced code blocks in message text. */
+export function collectNativeChatVisualFiles(text: string, out: Set<string>): void {
+  if (!text.includes(NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER)) {
+    return
+  }
+  let fence: string | null = null
+  for (const line of text.split('\n')) {
+    const step = fenceStep(fence, line.replace(/\r$/, ''))
+    fence = step.fence
+    const parsed = step.code ? null : parseNativeChatVisualDirectiveLine(line)
+    if (parsed) {
+      out.add(parsed.file)
+    }
+  }
 }

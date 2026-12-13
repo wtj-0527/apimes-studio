@@ -11,6 +11,8 @@
 //   /android/latest.json                 newest APK (AndroidLatestManifest)
 //   /android/<version>/<file>            the APK and its .sha256
 
+import { isApimesForkActive } from '../branding/apimes-fork-mode'
+
 export const APIMES_STUDIO_DOWNLOAD_ORIGIN = 'https://download.apimes.com'
 
 /** The APIMes home page, whose download section links every installer. */
@@ -59,4 +61,11 @@ export function apimesStudioReleaseNotesUrl(version: string | null): string {
   return stable
     ? `${APIMES_STUDIO_RELEASE_NOTES_URL}#v${stable[0]}`
     : APIMES_STUDIO_RELEASE_NOTES_URL
+}
+
+/** Where an update card's manual-download button goes: upstream opens the GitHub release, which
+ *  holds the installers; APIMes Studio's release notes page has none, so the home page's download
+ *  section (every installer, newest build) is the target. Release-notes links stay as they are. */
+export function apimesManualDownloadUrl(releaseUrl: string): string {
+  return isApimesForkActive() ? APIMES_STUDIO_DOWNLOAD_PAGE_URL : releaseUrl
 }

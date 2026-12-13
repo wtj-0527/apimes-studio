@@ -1,4 +1,4 @@
-import { net } from 'electron'
+import { mainSessionFetch } from '../../network/main-session-fetch'
 import { compareVersions, isValidVersion } from '../releases/updater-fallback'
 import { recordRolloutPayload } from '../rollout/rollout-flags'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
@@ -15,7 +15,7 @@ export async function fetchNudge(): Promise<NudgeConfig | null> {
     return null
   }
   try {
-    const res = await net.fetch(`${whatsNew}/nudge.json`, {
+    const res = await mainSessionFetch(`${whatsNew}/nudge.json`, {
       signal: AbortSignal.timeout(5000)
     })
     if (!res.ok) {

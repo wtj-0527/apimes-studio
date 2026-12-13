@@ -12,7 +12,10 @@ import {
   resolveGrokSessionsDir
 } from '../../shared/agent-hook-listener/providers/grok/grok-session-paths'
 import { removeTree } from '../../shared/file-write/windows-transient-lock-removal'
-import { spawnSourceControlAgent } from '../text-generation/execution/source-control-agent-launch'
+import {
+  findSourceControlAgentBinary,
+  spawnSourceControlAgent
+} from '../text-generation/execution/source-control-agent-launch'
 import { killSourceControlAgentProcess } from '../text-generation/execution/source-control-agent-termination'
 import {
   cleanupOwnedAntigravityConversations,
@@ -40,7 +43,6 @@ import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 const PROMPT_FILE = 'prompt.txt'
 
 // Image tools take 30 to 60 s; a stuck run is stopped well before the user gives up on it.
-const AVATAR_RUN_TIMEOUT_MS = 4 * 60_000
 const MAX_OUTPUT_CHARS = 2 * 1024 * 1024
 
 type AgentExit =
@@ -202,20 +204,27 @@ export async function runAvatarImageAgent(input: {
         return { ok: false, error: 'failed' }
       }
     }
-    // An abort while the folder or snapshot was made has no listener to hear it.
+    const launch = { cwd, env, useCwdForNative: true }
+    const binary = await findSourceControlAgentBinary({
+      ...launch,
+      binary: AGENT_BINARIES[agent],
+      signal
+    }).catch((error: unknown) => (signal.aborted ? null : Promise.reject(error)))
+    // An abort before the spawn has no listener to hear it.
     if (signal.aborted) {
       return { ok: false, error: 'canceled' }
+    }
+    if (!binary) {
+      return { ok: false, error: 'failed' }
     }
     const exit = await new Promise<AgentExit>((resolve) => {
       let child: ReturnType<typeof spawnSourceControlAgent>
       try {
         child = spawnSourceControlAgent({
-          binary: AGENT_BINARIES[agent],
+          ...launch,
+          binary,
           args: agentArgs(agent, cwd, prompt),
-          cwd,
-          env,
-          stdinMode: agent === 'codex' ? 'pipe' : 'ignore',
-          useCwdForNative: true
+          stdinMode: agent === 'codex' ? 'pipe' : 'ignore'
         })
       } catch (error) {
         console.error('[avatar-generation] Failed to start the image agent:', error)
@@ -232,7 +241,7 @@ export async function runAvatarImageAgent(input: {
       // Cleanup follows the stop, so a dying agent can't write into a folder being removed.
       const timer = setTimeout(() => {
         void stop().then(() => finish({ kind: 'timed-out', stdout }))
-      }, AVATAR_RUN_TIMEOUT_MS)
+      }, 4 * 60_000)
       const onAbort = (): void => void stop()
       signal.addEventListener('abort', onAbort, { once: true })
       if (signal.aborted) {

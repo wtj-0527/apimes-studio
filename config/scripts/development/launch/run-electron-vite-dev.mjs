@@ -27,6 +27,7 @@ import {
 import { startDevStorageReclaim } from '../../worktree-storage/dev-storage-reclaim.mjs'
 import {
   announceDevInstance,
+  canonicalizeFilesystemPath,
   dropInheritedDevInstanceEnv,
   resolveDevInstancePorts,
   resolveDevProfile,
@@ -61,6 +62,8 @@ const require = createRequire(import.meta.url)
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const STABLE_NAME_FLAG = '--stable-name'
 const rawForwardedArgs = process.argv.slice(2)
+// APIMes: the renamed APIMES_STUDIO_* lines read `env` where process.env would wrap them.
+const { env } = process
 // Runner-only escape hatch for tools requiring stock Electron name; never forward to Chromium/electron-vite.
 const useStableElectronName =
   process.env.APIMES_STUDIO_DEV_STABLE_NAME === '1' || rawForwardedArgs.includes(STABLE_NAME_FLAG)
@@ -85,15 +88,13 @@ const requestedProfileMode = rawForwardedArgs.includes(SHARED_PROFILE_FLAG)
     : undefined
 // `--seed-profile` uses the default source; `--seed-profile=<dir>` or APIMES_STUDIO_DEV_SEED_PROFILE=<dir|1> pick one.
 const seedProfileRequest =
-  seedProfileArg?.slice(SEED_PROFILE_FLAG.length + 1) ??
-  process.env.APIMES_STUDIO_DEV_SEED_PROFILE ??
-  null
+  seedProfileArg?.slice(SEED_PROFILE_FLAG.length + 1) ?? env.APIMES_STUDIO_DEV_SEED_PROFILE ?? null
 if (useStableElectronName) {
   process.env.APIMES_STUDIO_DEV_STABLE_NAME = '1'
 }
 // Why: --help/--version exit immediately; binding probe sockets or printing instance lines is noise.
 const isHelpOrVersion = forwardedRaw.some((a) => a === '--help' || a === '-h' || a === '--version')
-dropInheritedDevInstanceEnv(process.env, repoRoot)
+dropInheritedDevInstanceEnv(process.env, repoRoot, { mode: requestedProfileMode })
 
 function readGitValue(args) {
   try {
@@ -131,12 +132,13 @@ function seedDevInstanceIdentityEnv() {
     readGitValue(['symbolic-ref', '--quiet', '--short', 'HEAD']) ||
     readGitValue(['rev-parse', '--short', 'HEAD'])
   const worktreeName = process.env.APIMES_STUDIO_DEV_WORKTREE_NAME || path.basename(repoRoot)
-  const label =
-    process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL || formatDevInstanceLabel(branch, worktreeName)
+  const label = env.APIMES_STUDIO_DEV_INSTANCE_LABEL || formatDevInstanceLabel(branch, worktreeName)
   const identitySeed = process.env.APIMES_STUDIO_DEV_INSTANCE_KEY || repoRoot
   const dockTitle = process.env.APIMES_STUDIO_DEV_DOCK_TITLE || createDockTitle(branch, label)
 
-  process.env.APIMES_STUDIO_DEV_REPO_ROOT ||= repoRoot
+  process.env.APIMES_STUDIO_DEV_REPO_ROOT = canonicalizeFilesystemPath(
+    process.env.APIMES_STUDIO_DEV_REPO_ROOT || repoRoot
+  )
   process.env.APIMES_STUDIO_DEV_INSTANCE_KEY ||= identitySeed
   if (branch) {
     process.env.APIMES_STUDIO_DEV_BRANCH ||= branch
@@ -473,6 +475,8 @@ const devProfile = resolveDevProfile({
 })
 // Why: Electron main reads this; without it main falls back to the shared orca-dev profile.
 process.env.APIMES_STUDIO_DEV_USER_DATA_PATH = devProfile.userDataPath
+// Why: APIMES_STUDIO_DEV_PROFILE is a launch input; clear it so an overridden mode does not leak into dev terminals.
+delete process.env.APIMES_STUDIO_DEV_PROFILE
 if (!isHelpOrVersion) {
   await prepareDevProfile(devProfile)
 }
@@ -503,10 +507,7 @@ function prepareDevWebClient() {
     return
   }
   // Start fresh worktree immediately: pairing can use non-browser URLs while optional web bundle is unavailable.
-  if (
-    !existsSync(getDevWebClientIndexPath()) &&
-    process.env.APIMES_STUDIO_DEV_WEB_PREPARE !== '1'
-  ) {
+  if (!existsSync(getDevWebClientIndexPath()) && env.APIMES_STUDIO_DEV_WEB_PREPARE !== '1') {
     console.error(
       '[orca-dev] Web client bundle missing; skipping pairing web build. Run `pnpm run build:web` or set APIMES_STUDIO_DEV_WEB_PREPARE=1 when you need browser pairing.'
     )
@@ -526,7 +527,7 @@ function prepareDevWebClient() {
       viteCli,
       'build',
       '--config',
-      path.join(repoRoot, 'vite.web.config.ts'),
+      path.join(repoRoot, 'config', 'vite.web.config.ts'),
       '--outDir',
       stagingDir,
       '--logLevel',

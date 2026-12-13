@@ -13,6 +13,7 @@ type CodexConfiguredLaunchDefaults = {
   authCredentialStore?: string
   /** APIMes: the models config.toml runs on a provider of the user's own (apimes-codex-own-provider.ts). */
   ownProviderModels?: string[]
+  usesLocalModelCatalog?: true
 }
 
 function configuredText(value: unknown): string | null {
@@ -52,11 +53,14 @@ export async function readCodexConfiguredLaunchDefaults(
         ? configuredText(config.cli_auth_credentials_store)
         : null
     const ownProviderModels = codexOwnProviderModels(config)
+    const modelCatalogJson =
+      'model_catalog_json' in config ? configuredText(config.model_catalog_json) : null
     return {
       ...(ownProviderModels ? { ownProviderModels } : {}),
       ...(personality ? { personality } : {}),
       ...(serviceTier ? { serviceTier } : {}),
       ...(authCredentialStore ? { authCredentialStore } : {}),
+      ...(modelCatalogJson ? { usesLocalModelCatalog: true as const } : {}),
       model: 'model' in config ? configuredText(config.model) : null,
       effort:
         'model_reasoning_effort' in config ? configuredText(config.model_reasoning_effort) : null

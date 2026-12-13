@@ -90,9 +90,9 @@ describe('settings keys saved before the APIMes rename', () => {
   })
 
   it('prefers a value saved under the current name and adds nothing when unset', () => {
-    expect(
-      withApimesSettingsRenamed({ mesChinaMirrors: false, apimesChinaMirrors: true })
-    ).toEqual({ apimesChinaMirrors: true })
+    expect(withApimesSettingsRenamed({ mesChinaMirrors: false, apimesChinaMirrors: true })).toEqual(
+      { apimesChinaMirrors: true }
+    )
     expect(withApimesSettingsRenamed({})).toEqual({})
     expect(withApimesSettingsRenamed(undefined)).toBeUndefined()
   })

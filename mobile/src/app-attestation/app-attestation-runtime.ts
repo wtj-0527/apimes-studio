@@ -52,7 +52,9 @@ export const appAttestation = createAppAttestation({
 export const phoneInstallId = createPhoneInstallId({
   load: () => SecureStore.getItemAsync(INSTALL_ID_KEY),
   save: (id) => SecureStore.setItemAsync(INSTALL_ID_KEY, id),
-  randomBytes
+  randomBytes,
+  stable: () =>
+    Platform.OS === 'android' ? (ApimesAppAttestation?.stableInstallId?.() ?? null) : null
 })
 void phoneInstallId.ensure()
 

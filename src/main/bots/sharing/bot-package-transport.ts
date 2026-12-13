@@ -17,6 +17,7 @@ import {
   validateSkillPackagePath
 } from '../../../shared/skills/packages/skill-package-manifest'
 import { sharingDirName } from '../../../shared/branding/apimes-machine-names'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 
 export const BOT_TRANSPORT_MANIFEST_PATH = `${sharingDirName('bot')}/manifest.json`
 
@@ -35,7 +36,7 @@ export const BOT_DESCRIPTION_MAX = 200
 
 /** Text as one landing line: unsafe characters become spaces, whitespace collapses, cut to `maximum`. */
 export function landingLine(text: string, maximum: number): string {
-  return withoutUnsafeText(text).replace(/\s+/g, ' ').trim().slice(0, maximum).trim()
+  return sliceAtCodeUnitLimit(withoutUnsafeText(text).replace(/\s+/g, ' ').trim(), maximum).trim()
 }
 
 export function isLandingText(value: string, maximum: number): boolean {

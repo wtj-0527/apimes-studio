@@ -15,6 +15,7 @@ export function buildWindowsAgentHookPostCommand(
     [
       `  ${stdinPrefix}"${env('SystemRoot')}\\System32\\curl.exe" -sS -X POST "http://127.0.0.1:${env('APIMES_STUDIO_AGENT_HOOK_PORT')}/hook/${sourceName}" ^`,
       '    --connect-timeout 0.5 --max-time 1.5 ^',
+      '    --noproxy "127.0.0.1" ^',
       '    -H "Content-Type: application/x-www-form-urlencoded" ^',
       `    ${authArg} ^`,
       `    --data-urlencode "paneKey=${env('APIMES_STUDIO_PANE_KEY')}" ^`,
@@ -46,7 +47,7 @@ export function buildWindowsAgentHookCurlPostCommand(source: AgentHookSource): s
     [
       '  "%SystemRoot%\\System32\\curl.exe" -sS -X POST',
       `"http://127.0.0.1:%APIMES_STUDIO_AGENT_HOOK_PORT%/hook/${source}"`,
-      '--connect-timeout 0.5 --max-time 1.5',
+      '--connect-timeout 0.5 --max-time 1.5 --noproxy "127.0.0.1"',
       '-H "Content-Type: application/x-www-form-urlencoded"',
       authArg,
       '--data-urlencode "paneKey=%APIMES_STUDIO_PANE_KEY%"',

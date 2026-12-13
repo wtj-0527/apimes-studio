@@ -27,7 +27,7 @@ export function cachedOrcadSlotProbeCommand(
     recordedRemoteNodeRuntimeProbeCommand(host, runtimeDir, target),
     `printf '\\n%s\\n' ${SECTION_END}`,
     probeRemoteInstallCompleteCommand(host, remoteDir, [
-      ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host),
+      ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, target),
       APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
     ])
   ].join('; ')

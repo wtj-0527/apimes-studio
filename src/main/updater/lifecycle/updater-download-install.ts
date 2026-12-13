@@ -25,7 +25,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   // APIMes: the in-flight download's cancel token, the 'available' status it started from, and
   // whether a cancel should start the download again (Retry).
   private downloadCancel: DownloadCancel | null = null
-  // APIMes: the version whose removed files already triggered one fresh check.
+  // APIMes Studio: the version whose removed files already triggered one fresh check.
   private prunedDownloadRecheckVersion: string | null = null
 
   protected quitAndInstall(

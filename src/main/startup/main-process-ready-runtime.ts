@@ -3,6 +3,7 @@ import { LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner
 import { app, nativeTheme, shell, webContents } from 'electron'
 import { performance } from 'node:perf_hooks'
 import { initializeSharedCodexServerRollout } from '../codex/app-server/shared-servers/codex-shared-server-rollout'
+import { shouldLoadRealtimeSchedulingGuard } from './linux-runtime/linux-rttime-limit'
 import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import { setAgentBrowserBridgeRef } from '../ipc/browser/browser'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
@@ -29,12 +30,17 @@ import {
   composeDesktopCore,
   type DesktopCoreNative
 } from '../core-desktop/desktop-core-composition'
-import type { Store } from '../persistence/loading-store/store'
-import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { WORKTREE_TRASH_SWEEP_FALLBACK_MS } from '../core-desktop/desktop-core-deferred-maintenance'
+import { recordDurableCrashBreadcrumb } from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import {
-  setApimesUsageReader,
-  setApimesFeedbackStore
-} from '../apimes/feedback/apimes-feedback-store'
+  showMainWindowFromTray,
+  showMessageBoxOnMainWindow
+} from './main-window/main-window-actions'
+import { restartApp } from './quit/app-relaunch'
+import { readInstalledBundleChange } from './quit/installed-bundle-replacement'
+import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-host-ports'
+import type { Store } from '../persistence/loading-store/store'
+import { startApimesAfterFirstWindow } from '../apimes/apimes-after-first-window'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -141,77 +147,6 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 
-// APIMes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint;
-// feedback reads the APIMes device key from the same store.
-function startApimesStoreHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isApimesForkActive()) {
-    return
-  }
-  setApimesFeedbackStore(store)
-  // Before any agent launches: routing saved before the 12-13 rename moves to the current names.
-  void import('../apimes/apimes/apimes-legacy-routing')
-    .then(({ migrateLegacyApimesRouting }) => migrateLegacyApimesRouting(store))
-    .catch((error: unknown) => console.warn('[apimes] Could not rename the saved routing:', error))
-  setApimesUsageReader(async () =>
-    (await import('../apimes/apimes/apimes-service')).readApimesUsage(store)
-  )
-  runAfterFirstWindowShown(() => {
-    void import('../apimes/apimes/apimes-app-heartbeat-startup')
-      .then(({ startApimesStoreHeartbeat }) => startApimesStoreHeartbeat(store))
-      .catch((error: unknown) =>
-        console.warn('[apimes] Could not start the APIMes heartbeat:', error)
-      )
-  }, fallbackMs)
-}
-
-// APIMes fork layer: domestic npm/pip/uv mirrors (on unless turned off), after first paint.
-function applyApimesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isApimesForkActive()) {
-    return
-  }
-  runAfterFirstWindowShown(() => {
-    void import('../apimes/mirrors/apimes-china-mirrors')
-      .then(({ applyApimesChinaMirrors, apimesChinaMirrorsOn }) =>
-        applyApimesChinaMirrors(apimesChinaMirrorsOn(store.getSettings()))
-      )
-      .catch((error: unknown) => console.warn('[apimes] Could not apply the mirrors:', error))
-  }, fallbackMs)
-}
-
-// APIMes fork layer: open at login follows the setting, and is re-registered when on, so a moved or
-// updated app keeps starting. Here, not in the settings effects: orcad bundles those and has no login item.
-function applyApimesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isApimesForkActive()) {
-    return
-  }
-  const apply = (on: boolean) =>
-    void import('../apimes/login-item/apimes-open-at-login')
-      .then(({ applyApimesOpenAtLogin }) => applyApimesOpenAtLogin(on))
-      .catch((error: unknown) => console.warn('[apimes] Could not apply open at login:', error))
-  store.onSettingsChanged((updates, settings) => {
-    if ('apimesOpenAtLogin' in updates) {
-      apply(settings.apimesOpenAtLogin === true)
-    }
-  })
-  if (store.getSettings().apimesOpenAtLogin === true) {
-    runAfterFirstWindowShown(() => apply(true), fallbackMs)
-  }
-}
-
-// APIMes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
-function startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
-  if (!isApimesForkActive()) {
-    return
-  }
-  runAfterFirstWindowShown(() => {
-    void import('../apimes/updates/installed-build-restart-startup')
-      .then(({ startInstalledBuildRestart }) => startInstalledBuildRestart())
-      .catch((error: unknown) =>
-        console.warn('[apimes] Could not watch the installed build:', error)
-      )
-  }, fallbackMs)
-}
-
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
@@ -222,38 +157,40 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     startObservers: () => initializeMainProcessObservers(store),
     getWorkingAgentCount: () => state.agentAwakeService?.getWorkingAgentCount() ?? 0,
     startUsageBackend,
-    getDesktopWindowStatus,
-    sendTerminalSideEffects: (batch) => {
-      if (state.mainWindow && !state.mainWindow.isDestroyed() && windowHearsPty(batch.ptyId)) {
-        state.mainWindow.webContents.send('pty:sideEffect', batch)
-      }
-    },
-    attachBrowserHost: (runtime) => {
-      browserManager.setBrowserGuestStateChangedListener((worktreeId) => {
-        runtime.notifyMobileSessionTabsChanged(worktreeId)
-      })
-      // Main writes the rows of what it owns, so a window page's live fields reach them from here.
-      browserManager.setWindowPageRowChangedListener(
-        LAYOUT_OWNER_IS_MAIN ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId) : null
-      )
-      runtime.setBrowserTabLiveRowReader((tabId, pageId) =>
-        readBrowserTabLiveRowFields(browserManager, liveBrowserGuest, tabId, pageId)
-      )
-      browserManager.setOffscreenTabOpener(async (request) => {
-        const { openOffscreenBrowserPageLink } =
-          await import('../runtime/browser/commands/offscreen-browser-page-link')
-        return openOffscreenBrowserPageLink(
-          (params, caller) => runtime.browserTabCreate(params, caller),
-          request
-        )
-      })
-      browserManager.setServerPagePopupPresenter((popup) => {
-        void runtime.showServerPagePopupToClient(popup).catch((error: unknown) => {
-          console.warn('[browser] could not show a page popup to its client:', error)
+    desktopHost: createElectronRuntimeDesktopHostPorts({
+      getDesktopWindowStatus,
+      sendTerminalSideEffects: (batch) => {
+        if (state.mainWindow && !state.mainWindow.isDestroyed() && windowHearsPty(batch.ptyId)) {
+          state.mainWindow.webContents.send('pty:sideEffect', batch)
+        }
+      },
+      attachBrowserHost: (runtime) => {
+        browserManager.setBrowserGuestStateChangedListener((worktreeId) => {
+          runtime.notifyMobileSessionTabsChanged(worktreeId)
         })
-      })
-      browserSessionRegistry.onProfilesChanged = () => runtime.notifyBrowserProfilesChanged()
-    },
+        // Main writes the rows of what it owns, so a window page's live fields reach them from here.
+        browserManager.setWindowPageRowChangedListener(
+          LAYOUT_OWNER_IS_MAIN ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId) : null
+        )
+        runtime.setBrowserTabLiveRowReader((tabId, pageId) =>
+          readBrowserTabLiveRowFields(browserManager, liveBrowserGuest, tabId, pageId)
+        )
+        browserManager.setOffscreenTabOpener(async (request) => {
+          const { openOffscreenBrowserPageLink } =
+            await import('../runtime/browser/commands/offscreen-browser-page-link')
+          return openOffscreenBrowserPageLink(
+            (params, caller) => runtime.browserTabCreate(params, caller),
+            request
+          )
+        })
+        browserManager.setServerPagePopupPresenter((popup) => {
+          void runtime.showServerPagePopupToClient(popup).catch((error: unknown) => {
+            console.warn('[browser] could not show a page popup to its client:', error)
+          })
+        })
+        browserSessionRegistry.onProfilesChanged = () => runtime.notifyBrowserProfilesChanged()
+      }
+    }),
     createAgentBrowserBridge: async (onTabsChanged) => {
       const { AgentBrowserBridge: Ctor } =
         await import('../browser/agent-browser/agent-browser-bridge')
@@ -271,13 +208,45 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => {
       startThemeAndSpeech(store, fallbackMs)
-      startApimesStoreHeartbeatAfterFirstWindow(store, fallbackMs)
-      applyApimesChinaMirrorsAfterFirstWindow(store, fallbackMs)
-      applyApimesOpenAtLoginAfterFirstWindow(store, fallbackMs)
-      startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs)
+      startApimesAfterFirstWindow(store, fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }
+}
+
+function startInstalledBundleReplacedWatch(fallbackMs: number): void {
+  if (!app.isPackaged) {
+    return
+  }
+  runAfterFirstWindowShown(() => {
+    void import('./quit/installed-bundle-replaced-prompt')
+      .then(({ createInstalledBundleReplacedWatch }) => {
+        const watch = createInstalledBundleReplacedWatch({
+          readChange: readInstalledBundleChange,
+          isQuitting: () => state.isQuitting || isNativeUpdateInstallUnderWay(),
+          showMessageBox: (options) => {
+            if (state.mainWindow && !state.mainWindow.isDestroyed()) {
+              showMainWindowFromTray()
+            }
+            return showMessageBoxOnMainWindow(options)
+          },
+          restart: () => {
+            void restartApp('installed-bundle-replaced').catch((error: unknown) => {
+              console.warn('[app] Failed to restart for replaced bundle:', error)
+            })
+          },
+          recordBreadcrumb: (change) =>
+            recordDurableCrashBreadcrumb('installed_bundle_replaced', {
+              runningVersion: change.runningVersion,
+              installedVersion: change.installedVersion
+            })
+        })
+        app.on('browser-window-focus', watch.onAppFocused)
+      })
+      .catch((error: unknown) =>
+        console.warn('[startup] Could not load installed bundle replaced watch:', error)
+      )
+  }, fallbackMs)
 }
 
 export async function initializeReadyRuntimeServices(): Promise<void> {
@@ -290,7 +259,7 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     store.getSettings().telemetry?.installId ?? null
   )
   // Renderers fork from zygotes that exist already, so this must land before the first window.
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && (await shouldLoadRealtimeSchedulingGuard())) {
     const { refuseRealtimeSchedulingUnderZeroRtTime } =
       await import('./linux-runtime/linux-realtime-scheduling-guard')
     await refuseRealtimeSchedulingUnderZeroRtTime()
@@ -306,4 +275,6 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     native: desktopCoreNative(store),
     registerCleanup: (cleanup) => app.once('will-quit', cleanup)
   })
+  // Offer a restart once the bundle on disk stops matching this process, before a lazy chunk fails.
+  startInstalledBundleReplacedWatch(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
 }

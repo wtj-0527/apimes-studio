@@ -241,7 +241,7 @@ export function botMentionContext(
       const target = /^[\w-]+$/.test(id) && /^[\w-]+$/.test(client.installationId)
       return target
         ? applyApimesAgentBrand(
-            `${shown} is an agent on ${computer}. To message it, run \`orca orchestration send --on-client ${client.installationId} --to ${address} --type question|handoff --subject … --body-file …\`; that computer's owner may need to let this server's agents in first (Settings → Bots → Messages from other computers there). Don't message it unless asked.`
+            `${shown} is an agent on ${computer}. To message it, run \`orca orchestration send --on-client ${client.installationId} --to ${address} --type question|handoff --subject … --body-file …\`; if always-allow is off there, the send still goes through and asks the owner. Don't message it unless asked.`
           )
         : `${shown} is an agent on ${computer}, but its mention can't be used. Tell the user.`
     }

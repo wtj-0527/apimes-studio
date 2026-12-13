@@ -17,6 +17,9 @@ export type ApimesAppAttestationModule = {
   attestIos?(challenge: string): Promise<ApimesIosAttestation>
   /** Android: a fresh hardware key's attestation chain (base64 DER, leaf first) for challenge. */
   attestAndroid?(challenge: string): Promise<string[]>
+  /** Android: a hash of ANDROID_ID, the same across reinstalls; null where there is none. Absent
+   *  in binaries built before it existed. */
+  stableInstallId?(): string | null
 }
 
 /** Null on the web and in a binary built before the module existed. */

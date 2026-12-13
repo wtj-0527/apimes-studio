@@ -1,14 +1,11 @@
-import {
-  withApimesAcpLaunchRoute,
-  withApimesOwnLaunchRoute,
-  withApimesCodexLaunchRoute
-} from '../../../apimes/apimes/apimes-session-launch-route'
+import * as apimesRoute from '../../../apimes/apimes/apimes-session-launch-route'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
 import { AcpAtRestCommandCatalog } from '../../../acp/discovery/acp-at-rest-commands'
 import { resolveNativeChatVisualsSkillLocation } from '../../../native-chat/conversation-files/native-chat-visuals-skill-location'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
+import { withClaudeWorkspaceTrust } from '../../../claude/structured/launch/claude-structured-workspace-trust'
 import { claudeNamingInvocation } from '../../../claude/conversation-naming/claude-naming-invocation'
 import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog/claude-command-catalog-probe'
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
@@ -19,7 +16,10 @@ import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
 import { createStructuredClaudeRuntimeAdapter } from './structured-claude-runtime-adapter'
-import { nameChatFromClaudeRename } from '../naming/claude-user-rename'
+import {
+  acpConversationTitleSyncDeps,
+  nameChatFromClaudeRename
+} from '../naming/claude-user-rename'
 import { claudeAtRestDiscovery, codexAtRestSkillRoots } from './structured-agent-at-rest-discovery'
 import { acpListsCommandsAtRest } from '../../../acp/discovery/acp-model-discovery-policy'
 import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
@@ -83,7 +83,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
         CODEX_STRUCTURED_AGENT,
         structuredAgentLaunchSources(context),
         // APIMes: an official-account model launches without the APIMes routing.
-        withApimesCodexLaunchRoute(
+        apimesRoute.withApimesCodexLaunchRoute(
           codexStructuredLaunchPart({
             resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
             savedSession: savedProviderTurns(context),
@@ -151,17 +151,20 @@ function createClaudeAdapter(
       CLAUDE_STRUCTURED_AGENT,
       structuredAgentLaunchSources(context),
       // APIMes: an official-account model launches without the APIMes routing.
-      withApimesOwnLaunchRoute(
-        claudeStructuredLaunchPart({
-          resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
-          ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
-          resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-          attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
-          ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
-          ...(deps.nativeChatPromptSuggestions
-            ? { promptSuggestions: deps.nativeChatPromptSuggestions }
-            : {})
-        })
+      apimesRoute.withApimesOwnLaunchRoute(
+        withClaudeWorkspaceTrust(
+          claudeStructuredLaunchPart({
+            resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
+            ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
+            resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
+            attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
+            ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
+            ...(deps.nativeChatPromptSuggestions
+              ? { promptSuggestions: deps.nativeChatPromptSuggestions }
+              : {})
+          }),
+          deps.workspaceTrust
+        )
       )
     ),
     ...(deps.resolveClaudeCommand ? { resolveClaudeCommand: deps.resolveClaudeCommand } : {}),
@@ -194,7 +197,7 @@ function createAcpAdapter(
     const definition = acpStructuredAgentDefinition(spec)
     const sources = structuredAgentLaunchSources(context)
     // APIMes: Cline's and Goose's official-account models launch without the APIMes routing.
-    const part = withApimesAcpLaunchRoute(
+    const part = apimesRoute.withApimesAcpLaunchRoute(
       spec.agent,
       acpStructuredLaunchPart(spec, {
         savedSession,
@@ -247,7 +250,8 @@ function createAcpAdapter(
       keptWork: async (sessionId) => {
         const work = await context.host()?.currentWork(sessionId)
         // The oldest unanswered send is the prompt the agent owes; later ones are queued behind it.
-        const send = work?.restatedSubmissions()[0]
+        const sends = work?.restatedSubmissions() ?? []
+        const send = sends[0]
         const turn = work?.activeTurn()
         const body = turn?.item.body
         const sentAt =
@@ -255,6 +259,7 @@ function createAcpAdapter(
         return {
           turnId: turn?.turnId ?? null,
           unansweredSendId: send?.clientMessageId ?? null,
+          unansweredSendIds: sends.map((s) => s.clientMessageId),
           sentAt: sentAt ?? null
         }
       },
@@ -267,6 +272,12 @@ function createAcpAdapter(
         })
       },
       logger: deps.logger,
+      ...acpConversationTitleSyncDeps({
+        source: spec.agent,
+        store: context.store,
+        naming: deps.conversationNaming,
+        logger: deps.logger
+      }),
       onEvent: context.deliverLifecycle
     })
   }
