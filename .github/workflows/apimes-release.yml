@@ -489,6 +489,9 @@ jobs:
           for f in dist/updater/nightly*.yml; do
             [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
           done
+          # Windows clients since the 12-12 upstream sync read stable.yml (WINDOWS_X64_UPDATE_CHANNEL,
+          # src/shared/updater/release-channel.ts); older ones read latest.yml. Publish both.
+          cp dist/updater/latest.yml dist/updater/stable.yml
           config/scripts/release/apimes/publish-download-site.sh desktop "$channel" "$VERSION" "${SHA:0:12}" dist
 
   # Puts the macOS build on the download site without listing it, and records the notarization
