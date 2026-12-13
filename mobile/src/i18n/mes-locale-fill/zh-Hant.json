@@ -17,5 +17,17 @@
       "requiredDetail": "在同一個網路中，你仍可直接連線。",
       "requiredLabel": "{{host}} 無法使用 Relay"
     }
+  },
+  "onboarding": {
+    "sessionViewPreview": {
+      "chatTitle": "聊天",
+      "chatCaption": "Claude Code、Codex 等的對話顯示成聊天氣泡，直接打字傳送訊息。",
+      "terminalTitle": "終端機",
+      "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
+      "sampleAsk": "修復登入 bug",
+      "sampleReply": "已完成：改了 2 個檔案，測試通過。",
+      "sampleEdit": "● 編輯 src/login.ts",
+      "sampleTests": "✓ 12 項測試通過"
+    }
   }
 }

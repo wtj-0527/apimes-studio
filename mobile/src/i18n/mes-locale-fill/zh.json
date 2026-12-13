@@ -5,5 +5,17 @@
       "reviewCodeInvalid": "审核码无效或已停用",
       "reviewHostUnavailable": "审核电脑暂未就绪，请一分钟后再试"
     }
+  },
+  "onboarding": {
+    "sessionViewPreview": {
+      "chatTitle": "聊天",
+      "chatCaption": "Claude Code、Codex 等的对话显示成聊天气泡，直接打字发消息。",
+      "terminalTitle": "终端",
+      "terminalCaption": "和电脑上的终端画面完全一样，可以按键操作。",
+      "sampleAsk": "修复登录 bug",
+      "sampleReply": "已完成：改了 2 个文件，测试通过。",
+      "sampleEdit": "● 编辑 src/login.ts",
+      "sampleTests": "✓ 12 项测试通过"
+    }
   }
 }
