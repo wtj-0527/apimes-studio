@@ -263,7 +263,7 @@ async function prepare(
       if (!download) {
         download = materializeNodeRuntimeArchive(
           target,
-          join(app.getPath('userData'), 'orcad-artifacts'),
+          join(app.getPath('userData'), 'apimes-studiod-artifacts'),
           { signal: AbortSignal.timeout(PREPARATION_TIMEOUT_MS) }
         ).finally(() => downloads.delete(target))
         downloads.set(target, download)

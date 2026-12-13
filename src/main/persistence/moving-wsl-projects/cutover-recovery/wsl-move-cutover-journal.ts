@@ -33,7 +33,7 @@ export function onWslMoveJournalChange(listener: (userDataPath: string) => void)
 }
 
 const journals = createMigrationJournalDirectory({
-  directoryName: 'orcad-migration-cutovers-wsl',
+  directoryName: 'apimes-studiod-migration-cutovers-wsl',
   // Journals embed catalog/session manifests; blobs use a separate channel.
   maxFileBytes: 16 * 1024 * 1024,
   parse: parseVerifiedWslMoveCutover,

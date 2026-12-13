@@ -4,7 +4,7 @@ import type { SshManagedServerStatus } from '../../../../../../shared/remote-run
 import { SshHostRecoverServerDialog } from './SshHostRecoverServerAction'
 
 const DETAIL =
-  'orcad holds the data root. If it is not running anywhere, run `/opt/bun /slot/orcad.js --reclaim-stale-lock --data-root /home/dev/.orca` on the machine it ran on.'
+  'orcad holds the data root. If it is not running anywhere, run `/opt/bun /slot/apimes-studiod.js --reclaim-stale-lock --data-root /home/dev/.orca` on the machine it ran on.'
 
 const status: SshManagedServerStatus = {
   kind: 'managed',

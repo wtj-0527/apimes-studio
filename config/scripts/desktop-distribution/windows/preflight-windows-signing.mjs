@@ -199,10 +199,10 @@ export function runWindowsSigningPreflight({
     }
 
     if (shipsOrcadTemplate) {
-      const templateDir = fromPosix(absUnpackedDir, 'resources/orcad-template')
+      const templateDir = fromPosix(absUnpackedDir, 'resources/apimes-studiod-template')
       if (!existsSync(templateDir)) {
         errors.push(
-          `[${arch}] Missing unpacked orcad-template directory: ${unpackedDir}/resources/orcad-template`
+          `[${arch}] Missing unpacked apimes-studiod-template directory: ${unpackedDir}/resources/apimes-studiod-template`
         )
       }
     }

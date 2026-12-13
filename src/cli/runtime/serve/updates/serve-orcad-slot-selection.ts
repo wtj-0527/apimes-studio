@@ -133,7 +133,7 @@ async function recoverInterruptedActivation(
   options: BootOptions,
   base: OrcadServerTarballManifest
 ): Promise<SupervisedOrcadBootBlocked | null> {
-  const baseDir = join(options.appRoot, 'orcad')
+  const baseDir = join(options.appRoot, 'apimes-studiod')
   const recovery = await recoverInterruptedOrcadActivation({
     ...supervisedOrcadRecoveryOptions(options),
     fallbackIncumbent: async () => ({
@@ -183,7 +183,7 @@ async function rollBackUnusableSlot(
           ? { runtimeDir: predecessor.slotDir }
           : { refusal: `The previous slot ${current.previous} is missing ${lacks}.` }
       }
-      const baseDir = join(options.appRoot, 'orcad')
+      const baseDir = join(options.appRoot, 'apimes-studiod')
       const recorded = current.previousBase
       if (!recorded) {
         return { refusal: 'The record does not identify the base build this update replaced.' }

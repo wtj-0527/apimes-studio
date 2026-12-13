@@ -5,10 +5,10 @@ import {
   APIMES_DAEMON_INSTALL_MODEL
 } from '../install/remote-install-model'
 
-export const APIMES_DAEMON_ACTIVATION_FILENAME = 'orcad-active.json'
+export const APIMES_DAEMON_ACTIVATION_FILENAME = 'apimes-studiod-active.json'
 export const APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION = 1
 
-export const APIMES_DAEMON_STATE_SNAPSHOT_DIR = 'orcad-state-snapshots'
+export const APIMES_DAEMON_STATE_SNAPSHOT_DIR = 'apimes-studiod-state-snapshots'
 
 export type OrcadStateSnapshot = {
   dirName: string

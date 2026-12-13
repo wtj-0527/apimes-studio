@@ -10,7 +10,7 @@ import { dfAvailableKb } from './remote-filesystem-space'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 /** Claim arbiter under ~/.apimes-studio-remote when hard links cannot elect an owner. */
-export const APIMES_DAEMON_MACHINE_CLAIM_ARBITER_DIRNAME = 'orcad-machine.arbiter'
+export const APIMES_DAEMON_MACHINE_CLAIM_ARBITER_DIRNAME = 'apimes-studiod-machine.arbiter'
 
 export const APIMES_DAEMON_MACHINE_CLAIM_FAILED = 'CLAIM_FAILED'
 export const APIMES_DAEMON_MACHINE_CLAIM_SPACE = 'CLAIM_SPACE'

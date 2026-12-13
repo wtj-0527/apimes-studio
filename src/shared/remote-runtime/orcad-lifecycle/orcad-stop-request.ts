@@ -4,11 +4,11 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { openEnum } from '../../validation/zod-salvage'
 
 /** Plain request in the slot directory: the same graceful stop as SIGTERM. */
-export const APIMES_DAEMON_STOP_REQUEST_FILENAME = '.orcad-stop-request'
+export const APIMES_DAEMON_STOP_REQUEST_FILENAME = '.apimes-studiod-stop-request'
 /** Prefix of an instance-bound request in the data root; older listeners never match it. */
-export const APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX = '.orcad-managed-stop-request'
+export const APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX = '.apimes-studiod-managed-stop-request'
 export const APIMES_DAEMON_MANAGED_STOP_REQUEST_MAX_BYTES = 32 * 1024
-export const APIMES_DAEMON_STOP_RECEIPTS_DIRNAME = 'orcad-stop-receipts'
+export const APIMES_DAEMON_STOP_RECEIPTS_DIRNAME = 'apimes-studiod-stop-receipts'
 export const APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG = '--complete-managed-stop'
 /** Names a staged request file instead of inline JSON; Windows hosts never put the JSON on argv. */
 export const APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG = '--request-file'

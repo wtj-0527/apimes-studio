@@ -51,7 +51,7 @@ import { verifyNativeBinaryFormat } from '../../native-build/native-binary-forma
 import glibcVerification from '../../native-build/linux/verify-linux-glibc-floor.cjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
-const outputDir = join(root, 'out', 'orcad-template')
+const outputDir = join(root, 'out', 'apimes-studiod-template')
 const buildDir = join(root, 'out', '.orcad-template-build')
 
 function copy(source, destination, executable = false) {

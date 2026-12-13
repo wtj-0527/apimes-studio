@@ -4,7 +4,7 @@ import { orcadServeProcessSpec } from './serve-orcad-launch'
 const nodeSelection = {
   kind: 'orcad',
   runtime: '/runtimes/node-abc/bin/node',
-  entry: '/slots/1.0.0/orcad-server.js',
+  entry: '/slots/1.0.0/apimes-studiod-server.js',
   version: '1.0.0+abc'
 } as const
 

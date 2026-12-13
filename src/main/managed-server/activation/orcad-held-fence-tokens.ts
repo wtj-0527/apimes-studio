@@ -4,7 +4,7 @@ import { hostname, uptime } from 'node:os'
 import { dirname, join } from 'node:path'
 import { writeDurableSecureJsonFile } from '../../../shared/secure-storage/secure-file'
 
-export const APIMES_DAEMON_HELD_FENCE_TOKENS_FILE_NAME = 'orcad-held-fence-tokens.json'
+export const APIMES_DAEMON_HELD_FENCE_TOKENS_FILE_NAME = 'apimes-studiod-held-fence-tokens.json'
 // Older entries are leaks from releases never confirmed; the fence went stale long ago anyway.
 const MAX_AGE_MS = 24 * 60 * 60_000
 // Boot time from uptime drifts by the clock's resolution; a reboot moves it far more.

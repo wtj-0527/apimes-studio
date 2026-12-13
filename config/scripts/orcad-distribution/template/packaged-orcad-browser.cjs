@@ -19,7 +19,7 @@ function targetBrowserName(target) {
 }
 
 function manifestPath(resourcesDir) {
-  return join(resourcesDir, 'orcad-template', APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
+  return join(resourcesDir, 'apimes-studiod-template', APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
 }
 
 /** The template omits drivers for size; point a target at the app's own copy so its slot still gets one (#33846). */

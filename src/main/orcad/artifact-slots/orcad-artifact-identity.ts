@@ -35,10 +35,10 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
       () => true,
       () => false
     )
-  const standaloneBin = (await pathExists('orcad.exe'))
-    ? 'orcad.exe'
-    : (await pathExists('orcad'))
-      ? 'orcad'
+  const standaloneBin = (await pathExists('apimes-studiod.exe'))
+    ? 'apimes-studiod.exe'
+    : (await pathExists('apimes-studiod'))
+      ? 'apimes-studiod'
       : null
   if (standaloneBin) {
     if (await pathExists(APIMES_DAEMON_SERVER_TARGET_FILENAME)) {

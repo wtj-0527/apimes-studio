@@ -1253,6 +1253,16 @@
       "claudeNeedsInput": "Claude needs input",
       "waitingOnYou": "Waiting on you.",
       "now": "now"
+    },
+    "sessionViewPreview": {
+      "chatTitle": "Chat",
+      "chatCaption": "Claude Code, Codex and others as chat bubbles; type to send.",
+      "terminalTitle": "Terminal",
+      "terminalCaption": "The same screen as the terminal on your computer, keys included.",
+      "sampleAsk": "Fix the login bug",
+      "sampleReply": "Done: 2 files changed, tests pass.",
+      "sampleEdit": "● Edit src/login.ts",
+      "sampleTests": "✓ 12 tests passed"
     }
   },
   "connection": {

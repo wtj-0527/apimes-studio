@@ -102,7 +102,9 @@ export function javascriptInventory(directory, prefix = '', { excludeHostOutput 
     .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
     .flatMap((entry) => {
       const name = prefix ? `${prefix}/${entry.name}` : entry.name
-      const hostOutput = ['relay', 'orcad-template', 'orcad-prebuilds'].includes(name.split('/')[0])
+      const hostOutput = ['relay', 'apimes-studiod-template', 'orcad-prebuilds'].includes(
+        name.split('/')[0]
+      )
       if (excludeHostOutput && hostOutput) {
         return []
       }

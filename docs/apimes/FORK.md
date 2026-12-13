@@ -193,13 +193,6 @@ Installing agents: a chat whose agent's CLI is missing says so with Install as s
 
 The launch forms (New bot, Create workspace) pick their agent from one Agent dropdown (`ApimesAgentPickerRail.tsx`, in place of Orca's icon rail) over the same model list, and an empty list there shows the composer's "No models available" with its sign-ins (`AgentPickerCatalogStatus.tsx`).
 
-## Names from before the APIMes rename (王总 12-13)
-
-The fork's own layer was called "Mes" until 12-13; its files, identifiers, i18n keys, settings and launch variables now say `apimes`. Installs from before still hold three kinds of old names, which `src/shared/apimes/apimes-legacy-names.ts` (the only place they are spelled) maps:
-
-- settings keys `mesChinaMirrors` / `mesOpenAtLogin` load as `apimesChinaMirrors` / `apimesOpenAtLogin` (`normalizeLoadedGlobalSettings`);
-- launch variables `MES_APIMES_KEY` / `MES_APIMES_MODEL` and Codex's `mes_apimes` provider flags are rewritten to `APIMES_KEY` / `APIMES_MODEL` / `apimes` at startup (`src/main/apimes/apimes/apimes-legacy-routing.ts`); the agents' own config files follow on the next model refresh, and Qwen also recognises entries naming the old variable.
-
 ## Tests
 
 Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `config/scripts/test-runtime/environment/vitest-apimes-upstream-mode.ts` puts the APIMes layers in "upstream mode" for them (`src/shared/branding/apimes-fork-mode.ts`, honored only while Vitest runs), so upstream tests need no edits. APIMes tests (`src/shared/branding/*.test.ts`) switch it off and assert APIMes behavior.
@@ -241,6 +234,12 @@ git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "comm
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
 
+### Host daemon names (12-12, all of them 12-13)
+
+The daemon Studio installs on SSH, WSL and local hosts is `apimes-studiod` wherever a file or process shows it: version slots `~/.apimes-studio-remote/apimes-studiod-<version>/`, the launcher and server entry in a slot (`apimes-studiod.js`, `apimes-studiod-server.js`), the standalone binary (`apimes-studiod`, `apimes-studiod.exe`), the files in and beside the slots (`.apimes-studiod-pid`, `apimes-studiod.log`, `apimes-studiod-active.json`, `apimes-studiod-state-snapshots/`, …), the secret store (`apimes-studiod-secret-store-*.json`), the app's template folder (`Resources/apimes-studiod-template/`, manifest `apimes-studiod-template.json`), the desktop's cache and migration journals in userData (`apimes-studiod-artifacts/`, `apimes-studiod-migration-*`), the server artifact's `<app root>/apimes-studiod/` folder, the macOS browser launchd label and "orcad" in copy (`apimes-brand.ts`). R's `daemon()` step in `apimes_rename.py` (`DOT_NAMES`, `FILE_NAMES`, `SLOT`, `LITERALS`) lists them one by one. Not user-visible and kept: protocol ids (`orcad.migration.*`, `orcad-host-key-v1`), RPC methods, error codes, JSON keys and enum values (`kind: 'orcad'`, `runtime: 'orcad'`), source paths, the build folder `out/orcad/` and package script names. When upstream adds a file named `orcad…`, add it to those lists.
+
+Hosts set up by an earlier build still have `orcad-<version>/` slots and a daemon that only knows the old names. `deployOrcad` first runs `removeLegacyOrcadInstalls` (`src/main/managed-server/install/legacy-orcad-install-cleanup.ts`): it stops that daemon by the PID in `.orcad-pid` (`.orcad-process.json` on Windows), only when the process's command line names that slot, then deletes the old slots and the old root files. Terminals that daemon was serving end. Files marked `apimes-rename: keep legacy orcad names` are skipped by R.
+
 R is mechanical. Names that go through `src/shared/branding/apimes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
 
 ## CI runners
@@ -255,3 +254,10 @@ The workflows can also send Linux jobs to self-hosted runners labelled `apimes-s
 - Unit tests run with `--maxWorkers=4`.
 
 The variable is unset. On 2026-12-07 the repository was made private with four such runners on nasw (`wtj-0527/lazycat-runner`) and turned back to public the same day: the full PR pipeline needs about 96 hosted cores at once, and nasw (16 cores, shared with APIMes CI) timed out unit-test shards and package fixtures. Do not register self-hosted runners while the repository is public, since a fork PR would run its code on them.
+
+## Names from before the APIMes rename (王总 12-13)
+
+The fork's own layer was called "Mes" until 12-13; its files, identifiers, i18n keys, settings and launch variables now say `apimes`. Installs from before still hold three kinds of old names, which `src/shared/apimes/apimes-legacy-names.ts` (the only place they are spelled) maps:
+
+- settings keys `mesChinaMirrors` / `mesOpenAtLogin` load as `apimesChinaMirrors` / `apimesOpenAtLogin` (`normalizeLoadedGlobalSettings`);
+- launch variables `MES_APIMES_KEY` / `MES_APIMES_MODEL` and Codex's `mes_apimes` provider flags are rewritten to `APIMES_KEY` / `APIMES_MODEL` / `apimes` at startup (`src/main/apimes/apimes/apimes-legacy-routing.ts`); the agents' own config files follow on the next model refresh, and Qwen also recognises entries naming the old variable.

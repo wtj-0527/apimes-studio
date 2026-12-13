@@ -173,7 +173,7 @@ jobs:
           pnpm build:orcad-prebuilds
           pnpm build:orcad-prebuilds --require-slots linux-x64-glibc
           node config/scripts/orcad-distribution/template/build-orcad-template.mjs --targets linux-x64-glibc --dark-test-template
-          mv out/orcad-template "$RUNNER_TEMP/orcad-convert-template"
+          mv out/apimes-studiod-template "$RUNNER_TEMP/orcad-convert-template"
       # Reuse the window leg's build as soon as it is uploaded, without waiting for its tests.
       - name: Wait for the window leg's build
         uses: actions/github-script@v8

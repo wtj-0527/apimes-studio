@@ -45,8 +45,8 @@ describe('machine folder names', () => {
   })
 
   it('show in copy that names the folders', () => {
-    expect(applyApimesBrand('Check orcad.log under ~/.apimes-studio-remote/server.')).toBe(
-      'Check orcad.log under ~/.apimes-studio-remote/server.'
+    expect(applyApimesBrand('Check apimes-studiod.log under ~/.apimes-studio-remote/server.')).toBe(
+      'Check apimes-studiod.log under ~/.apimes-studio-remote/server.'
     )
     expect(applyApimesBrand('A bot lives in ~/.orca/bots.')).toBe(
       'A bot lives in ~/.apimes-studio/bots.'

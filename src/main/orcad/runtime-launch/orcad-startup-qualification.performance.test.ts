@@ -78,7 +78,7 @@ describe.skipIf(process.platform === 'win32')('startup qualification read contra
       const slot = await createQualifiableOrcadSlot()
       const count = slot.artifacts.length
       state.slotDir = slot.slotDir
-      process.argv[1] = join(slot.slotDir, 'orcad-server.js')
+      process.argv[1] = join(slot.slotDir, 'apimes-studiod-server.js')
       process.env.APIMES_STUDIO_USER_DATA = slot.userDataPath
       if (configuredAs === 'a symlink') {
         // The server still resolves its own slot through the link.

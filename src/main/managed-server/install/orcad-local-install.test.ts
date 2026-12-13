@@ -99,7 +99,7 @@ const executableName = orcadStandaloneExecutable(target)
 async function stagedSources(standalone = true) {
   const root = await makeTempDir('orca-local-install-')
   const source = join(root, 'source')
-  const slot = join(root, '.apimes-studio-remote', `orcad-${version}`)
+  const slot = join(root, '.apimes-studio-remote', `apimes-studiod-${version}`)
   const conn = createLocalOrcadHostTransport({ signal: new AbortController().signal })
   await mkdir(source)
   if (standalone) {
@@ -481,7 +481,7 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
       }
       const macHost = getRemoteHostPlatform('darwin-x64')
       const remoteVersion = '0.1.1+222222222222'
-      const remoteSlot = join(slot, '..', `orcad-${remoteVersion}`)
+      const remoteSlot = join(slot, '..', `apimes-studiod-${remoteVersion}`)
       const lock = join(remoteSlot, RELAY_INSTALL_LOCK_NAME)
       await mkdir(lock, { recursive: true })
       await writeFile(join(lock, '.apimes-studio-fence-owner'), 'old-ssh-writer')
@@ -754,7 +754,7 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
     const root = await makeTempDir('orca-node-promotion-abort-')
     const controller = new AbortController()
     const host = getRemoteHostPlatform('linux-x64')
-    const slotDir = join(root, '.apimes-studio-remote', 'orcad-0.1.0+111111111111')
+    const slotDir = join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+111111111111')
     const bundledNode = join(root, 'bundled-node')
     const entered = join(root, 'self-test-entered')
     const script = `#!/bin/sh\nprintf started > ${quotePosixShell(entered)}\nexec sleep 30\n`
@@ -786,7 +786,7 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
     async () => {
       const root = await makeTempDir('orca-local-install-abort-')
       const source = join(root, 'source')
-      const slot = join(root, '.apimes-studio-remote', 'orcad-0.1.0+111111111111')
+      const slot = join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+111111111111')
       const target = 'linux-x64-glibc'
       await mkdir(source)
       // A standalone fixture avoids the unrelated Node archive acquisition path.

@@ -31,7 +31,7 @@ async function installWithHeldGate(signal?: AbortSignal) {
   const root = await mkdtemp(join(tmpdir(), 'orca-upload-reservation-'))
   roots.push(root)
   const store = join(root, '.apimes-studio-remote')
-  const slot = join(store, `orcad-${version}`)
+  const slot = join(store, `apimes-studiod-${version}`)
   const source = join(root, 'source')
   const gate = join(store, LOCAL_INSTALL_GATE_FILENAME)
   const target = 'linux-x64-glibc'

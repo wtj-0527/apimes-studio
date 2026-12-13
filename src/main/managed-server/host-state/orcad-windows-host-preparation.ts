@@ -28,7 +28,7 @@ export async function prepareWindowsOrcadHost(options: {
     archivePath: () =>
       materializeNodeRuntimeArchive(
         options.serverTarget,
-        join(getAppEnvironment().getPath('userData'), 'orcad-artifacts'),
+        join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts'),
         { signal: options.signal }
       ),
     signal: options.signal

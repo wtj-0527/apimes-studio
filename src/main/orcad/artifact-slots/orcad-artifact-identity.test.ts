@@ -30,7 +30,7 @@ describe('standalone orcad artifact identity without mobile-web/manifest.json', 
     const dir = seedStandaloneSlot('linux-x64-glibc')
     const filenames = await listOrcadArtifactFilenames(dir)
 
-    expect(filenames).toContain('orcad')
+    expect(filenames).toContain('apimes-studiod')
     expect(filenames).toContain('out/cli/index.js')
     expect(filenames).toContain('out/package.json')
     expect(filenames).toContain('daemon-entry.js')
@@ -47,7 +47,7 @@ describe('standalone orcad artifact identity without mobile-web/manifest.json', 
     const dir = seedStandaloneSlot('win32-x64')
     const filenames = await listOrcadArtifactFilenames(dir)
 
-    expect(filenames).toContain('orcad.exe')
+    expect(filenames).toContain('apimes-studiod.exe')
     expect(filenames).toContain('windows-process-tree.node')
     expect(filenames).toContain('windows-security.node')
     expect(filenames).toContain('windows-registry.node')

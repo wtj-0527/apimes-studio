@@ -27,7 +27,7 @@ export function getTraceFilePath(): string {
 }
 
 export function getOrcadTraceFilePath(): string {
-  return join(getLogsDirectory(), 'orcad.trace.ndjson')
+  return join(getLogsDirectory(), 'apimes-studiod.trace.ndjson')
 }
 
 export function getDaemonLogFilePath(): string {

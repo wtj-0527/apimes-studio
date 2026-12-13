@@ -55,7 +55,7 @@ async function readOrcadLogTail(
     })
     return parseOrcadLogTail(target.host, output)
   } catch (error) {
-    console.warn('[ssh] Could not read the orcad.log tail:', error)
+    console.warn('[ssh] Could not read the apimes-studiod.log tail:', error)
     return null
   }
 }
@@ -66,5 +66,5 @@ export async function withOrcadLogTail(
   message: string
 ): Promise<string> {
   const tail = await readOrcadLogTail(target, slotDir)
-  return tail ? `${message}\nLast lines of orcad.log:\n${tail}` : message
+  return tail ? `${message}\nLast lines of apimes-studiod.log:\n${tail}` : message
 }

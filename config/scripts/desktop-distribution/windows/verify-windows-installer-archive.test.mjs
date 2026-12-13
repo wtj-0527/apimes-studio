@@ -22,7 +22,7 @@ describe('verify-windows-installer-archive', () => {
     expect(
       buildSevenZipExtractArgs(
         'dist/apimes-studio-1.4.302-windows-x64-setup.exe',
-        'resources\\orcad-template\\orcad-template.json'
+        'resources\\apimes-studiod-template\\apimes-studiod-template.json'
       )
     ).toEqual([
       'e',
@@ -30,7 +30,7 @@ describe('verify-windows-installer-archive', () => {
       '-sccUTF-8',
       '-so',
       'dist/apimes-studio-1.4.302-windows-x64-setup.exe',
-      'resources\\orcad-template\\orcad-template.json'
+      'resources\\apimes-studiod-template\\apimes-studiod-template.json'
     ])
   })
 
@@ -85,11 +85,11 @@ describe('verify-windows-installer-archive', () => {
     ])
   })
 
-  it('resolves every payload path listed in orcad-template.json', () => {
+  it('resolves every payload path listed in apimes-studiod-template.json', () => {
     const paths = expectedOrcadTemplatePayloadPaths({
       schemaVersion: 5,
       commonSha256: {
-        'orcad.js': 'a'.repeat(64),
+        'apimes-studiod.js': 'a'.repeat(64),
         'out/cli/index.js': 'b'.repeat(64)
       },
       packagedCommonPaths: {
@@ -120,12 +120,12 @@ describe('verify-windows-installer-archive', () => {
 
     expect(paths).toEqual([
       'resources/agent-browser-win32-x64.exe',
+      'resources/apimes-studiod-template/apimes-studiod-template.json',
+      'resources/apimes-studiod-template/apimes-studiod.js',
+      'resources/apimes-studiod-template/targets/win32-arm64/agent-browser-win32-arm64.exe',
+      'resources/apimes-studiod-template/targets/win32-arm64/bin/orca.exe',
+      'resources/apimes-studiod-template/targets/win32-x64/bin/orca.exe',
       'resources/app.asar.unpacked/out/cli/index.js',
-      'resources/orcad-template/orcad-template.json',
-      'resources/orcad-template/orcad.js',
-      'resources/orcad-template/targets/win32-arm64/agent-browser-win32-arm64.exe',
-      'resources/orcad-template/targets/win32-arm64/bin/orca.exe',
-      'resources/orcad-template/targets/win32-x64/bin/orca.exe',
       'resources/ripgrep/win32-arm64/rg.exe',
       'resources/ripgrep/win32-x64/rg.exe'
     ])

@@ -516,7 +516,7 @@ describe('windows-inner-signing-batch', () => {
     const x64Files = {
       'APIMes Studio.exe': makeSyntheticUnsignedPe('x64-orca'),
       'resources/ripgrep/win32-arm64/rg.exe': makeSyntheticUnsignedPe('x64-bundled-arm64-rg'),
-      'resources/orcad-template/targets/win32-arm64/bin/orca.exe': makeSyntheticUnsignedPe(
+      'resources/apimes-studiod-template/targets/win32-arm64/bin/orca.exe': makeSyntheticUnsignedPe(
         'x64-bundled-arm64-orcad-cli'
       ),
       'resources/node_modules/node-pty/build/Release/conpty_console_list.node':
@@ -531,7 +531,7 @@ describe('windows-inner-signing-batch', () => {
       [
         'APIMes Studio.exe',
         'resources\\ripgrep\\win32-arm64\\rg.exe',
-        'resources\\orcad-template\\targets\\win32-arm64\\bin\\orca.exe',
+        'resources\\apimes-studiod-template\\targets\\win32-arm64\\bin\\orca.exe',
         'resources\\node_modules\\node-pty\\build\\Release\\conpty_console_list.node'
       ].join('\n')
     )
@@ -554,7 +554,7 @@ describe('windows-inner-signing-batch', () => {
           outputDir,
           'x64',
           'resources',
-          'orcad-template',
+          'apimes-studiod-template',
           'targets',
           'win32-arm64',
           'bin',

@@ -7,7 +7,7 @@ import {
   APIMES_DAEMON_VERSION
 } from '../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
-const ENTRY = 'orcad.js'
+const ENTRY = 'apimes-studiod.js'
 
 /** Rewrites `templateDir` in place; its manifest keeps verifying. */
 export function makeOrcadTemplateVariant(templateDir: string, tag: string): void {
@@ -25,7 +25,7 @@ export function readHostOrcadActivation(exec: (command: string) => string): {
   previous?: string
   activeAppVersion?: string
 } {
-  return JSON.parse(exec('cat "$HOME/.apimes-studio-remote/orcad-active.json"'))
+  return JSON.parse(exec('cat "$HOME/.apimes-studio-remote/apimes-studiod-active.json"'))
 }
 
 export function isOrcadFullVersion(value: unknown): boolean {

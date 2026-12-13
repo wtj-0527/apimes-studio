@@ -152,7 +152,7 @@ export async function executeSupervisedOrcadCutover(options: {
             if (!base) {
               throw new Error('the base tarball manifest is missing.')
             }
-            const remoteDir = join(options.appRoot, 'orcad')
+            const remoteDir = join(options.appRoot, 'apimes-studiod')
             const buildHash = await readRemoteOrcadBuildHash(slotOpts, remoteDir)
             incumbent = { version: base.orcadVersion, remoteDir, buildHash }
             previousBase = { orcadVersion: base.orcadVersion, buildHash }

@@ -6,7 +6,7 @@ describe('orcad event loop watchdog', () => {
     vi.useRealTimers()
   })
 
-  it('timestamps the stall line like every other orcad.log line', () => {
+  it('timestamps the stall line like every other apimes-studiod.log line', () => {
     vi.useFakeTimers({ now: new Date('2026-12-09T18:59:17.169Z') })
     const lines: string[] = []
     const workerModules: Record<string, unknown> = {
