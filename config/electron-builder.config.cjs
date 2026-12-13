@@ -138,7 +138,6 @@ const isWinHourly = process.env.APIMES_STUDIO_WIN_HOURLY === '1'
 const isWinAdhoc = process.env.APIMES_STUDIO_WIN_ADHOC === '1'
 const isWinDevChannel = isWinHourly || isWinAdhoc
 const isMacRelease = process.env.APIMES_STUDIO_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
-const isLinuxArm64Release = process.env.APIMES_STUDIO_LINUX_ARM64_RELEASE === '1'
 const localBuildVersion =
   isMacRelease || isWinDevChannel ? undefined : process.env.APIMES_STUDIO_LOCAL_BUILD_VERSION
 const isHourlyChannel = isMacHourly || isWinHourly
@@ -150,7 +149,7 @@ const devChannelBuildVersion = isHourlyChannel
     : undefined
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+const appId = 'com.apimes.studio'
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -277,29 +276,29 @@ const windowsRuntimeResources = existsSync(
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
 const macUsageDescriptions = {
   NSAppleEventsUsageDescription:
-    'Orca allows terminal-launched developer tools to automate local apps when you request it.',
+    'APIMes allows terminal-launched developer tools to automate local apps when you request it.',
   NSBluetoothAlwaysUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'APIMes allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSBluetoothPeripheralUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'APIMes allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSCalendarsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'APIMes allows terminal-launched developer tools to access your calendars when you request it.',
   NSCalendarsFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'APIMes allows terminal-launched developer tools to access your calendars when you request it.',
   NSCameraUsageDescription: "Application requests access to the device's camera.",
   NSContactsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your contacts when you request it.',
+    'APIMes allows terminal-launched developer tools to access your contacts when you request it.',
   NSLocationUsageDescription:
-    'Orca allows terminal-launched developer tools to access location when you request it.',
+    'APIMes allows terminal-launched developer tools to access location when you request it.',
   NSLocalNetworkUsageDescription:
-    'Orca allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
+    'APIMes allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
   NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
   NSRemindersUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'APIMes allows terminal-launched developer tools to access your reminders when you request it.',
   NSRemindersFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'APIMes allows terminal-launched developer tools to access your reminders when you request it.',
   NSAudioCaptureUsageDescription:
-    'Orca allows terminal-launched developer tools to capture desktop audio when you request it.',
+    'APIMes allows terminal-launched developer tools to capture desktop audio when you request it.',
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
@@ -309,15 +308,22 @@ const APIMES_STUDIO_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
+  // APIMes: APIMes Studio's own identity (src/shared/branding/apimes-package-identity.ts), so it installs
+  // and runs next to Orca; its own URL scheme leaves orca:// links to Orca.
+  productName: 'APIMes Studio',
+  protocols: [{ name: 'APIMes Studio', schemes: ['apimes-studio'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
-  ...(devChannelBuildVersion
-    ? { extraMetadata: { version: devChannelBuildVersion } }
-    : localBuildVersion
-      ? { extraMetadata: { version: localBuildVersion } }
-      : {}),
+  extraMetadata: {
+    // Electron names the Linux window class (WM_CLASS) after the package name.
+    name: 'apimes-studio',
+    desktopName: 'apimes-studio.desktop',
+    ...(devChannelBuildVersion
+      ? { version: devChannelBuildVersion }
+      : localBuildVersion
+        ? { version: localBuildVersion }
+        : {})
+  },
   directories: {
     buildResources: 'resources/build'
   },
@@ -755,17 +761,20 @@ module.exports = {
       await signMacStandaloneHelper(packagedTerminalHostBin, 'orca terminal host', context.packager)
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
-      await signMacComputerUseHelper(join(resourcesDir, 'Orca Computer Use.app'), context.packager)
-      const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
+      await signMacComputerUseHelper(
+        join(resourcesDir, 'APIMes Studio Computer Use.app'),
+        context.packager
+      )
+      const menuBarApp = join(resourcesDir, 'APIMes Studio Menu Bar.app')
       if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'apimes-studio-menu-bar'))) {
-        throw new Error('Missing Orca Menu Bar helper app')
+        throw new Error('Missing APIMes Studio Menu Bar helper app')
       }
       await signMacStandaloneHelper(
         join(menuBarApp, 'Contents', 'MacOS', 'apimes-studio-menu-bar'),
         'apimes-studio-menu-bar',
         context.packager
       )
-      await signMacStandaloneHelper(menuBarApp, 'Orca Menu Bar app', context.packager)
+      await signMacStandaloneHelper(menuBarApp, 'APIMes Studio Menu Bar app', context.packager)
       await signMacStandaloneHelper(
         join(resourcesDir, '..', 'MacOS', 'apimes-studio-notification-status'),
         'apimes-studio-notification-status',
@@ -799,7 +808,7 @@ module.exports = {
     }
   },
   win: {
-    executableName: 'Orca',
+    executableName: 'APIMes Studio',
     // SignPath signs Windows installers after packaging, so set release publisherName explicitly.
     // Unsigned dev channels omit it or updater signature checks reject dev updates and return to stable.
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
@@ -852,6 +861,8 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    // APIMes: the auto-update zip is named like the dmg (apimes-studio-<version>-macos-<arch>).
+    artifactName: 'apimes-studio-${version}-macos-${arch}.${ext}',
     // Alternate rank preserves Finder’s default; one entry per extension because app-builder globs the value as a string.
     fileAssociations: [
       ...MARKDOWN_FILE_EXTENSIONS.map((ext) => ({
@@ -884,9 +895,9 @@ module.exports = {
       // afterPack signs it before the orcad template hashes it.
       '/Contents/Resources/agent-browser-darwin-[^/]+$',
       // afterPack signs this permission-free nested app before sealing the outer bundle.
-      '/Contents/Resources/Orca Menu Bar\\.app(?:/|$)',
+      '/Contents/Resources/APIMes Studio Menu Bar\\.app(?:/|$)',
       // afterPack signs these with their own entitlements; osx-sign would replace them with entitlementsInherit (#27320).
-      '/Contents/Resources/Orca Computer Use\\.app(?:/|$)',
+      '/Contents/Resources/APIMes Studio Computer Use\\.app(?:/|$)',
       '/Contents/MacOS/orca-(notification-status|keyboard-layout|process-footprint|socket-owner|provider-exec)$',
       ...macTerminalHostSignIgnore
     ],
@@ -908,12 +919,12 @@ module.exports = {
         to: 'agent-browser-darwin-${arch}'
       },
       {
-        from: 'native/computer-use-macos/.build/release/Orca Computer Use.app',
-        to: 'Orca Computer Use.app'
+        from: 'native/computer-use-macos/.build/release/APIMes Studio Computer Use.app',
+        to: 'APIMes Studio Computer Use.app'
       },
       {
-        from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
-        to: 'Orca Menu Bar.app'
+        from: 'native/menu-bar-macos/.build/release/APIMes Studio Menu Bar.app',
+        to: 'APIMes Studio Menu Bar.app'
       },
       featureWallResources
     ],
@@ -956,7 +967,8 @@ module.exports = {
   // silently downgrading to ad-hoc artifacts that look shippable in CI logs.
   forceCodeSigning: isMacRelease,
   dmg: {
-    artifactName: 'orca-macos-${arch}.${ext}',
+    // Installer names carry the version (apimes-studio-<version>-<os>-<arch>), so a downloaded file says which build it is.
+    artifactName: 'apimes-studio-${version}-macos-${arch}.${ext}',
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
     format: 'ULFO'
   },
@@ -964,17 +976,17 @@ module.exports = {
     // shared-mime-info already maps md/markdown: advertise handler only, leaving mimeapps.list defaults intact.
     // Omit mdx because Ubuntu 24.04 maps it to application/x-genesis-32x-rom; claiming it would need a glob override.
     mimeTypes: ['text/markdown', 'text/csv', 'text/tab-separated-values'],
-    // Avoid GNOME Orca’s orca package and /usr/bin/orca names.
-    executableName: 'orca-ide',
+    // Own names, so it installs next to Orca (and away from GNOME Orca's /usr/bin/orca).
+    executableName: 'apimes-studio',
     // Use icns to generate hicolor sizes; some Linux docks ignore a lone 1024px PNG.
     icon: 'resources/build/icon.icns',
     desktop: {
       entry: {
-        // Why: Electron reports WM_CLASS=orca for the visible Linux window;
-        // GNOME docks need an exact match to group it with orca-ide.desktop.
-        StartupWMClass: 'orca',
-        // Why: without GenericName/Keywords, searches like "coding" or "agent" miss Orca,
-        // and the bare name collides with the GNOME screen reader.
+        Name: 'APIMes',
+        // Why: Electron reports WM_CLASS=apimes-studio (extraMetadata.name) for the visible Linux
+        // window; GNOME docks need an exact match to group it with apimes-studio.desktop.
+        StartupWMClass: 'apimes-studio',
+        // Why: without GenericName/Keywords, searches like "coding" or "agent" miss the app.
         GenericName: 'IDE',
         Keywords: 'IDE;agent;agents;AI;coding;terminal;git;worktree;'
       }
@@ -1007,15 +1019,16 @@ module.exports = {
     ],
     // Keep local artifacts aligned with the release pipeline.
     target: ['AppImage', 'deb', 'rpm'],
-    maintainer: 'stablyai',
+    maintainer: 'APIMes',
     category: 'Development;IDE'
   },
   appImage: {
-    artifactName: isLinuxArm64Release ? 'orca-linux-arm64.${ext}' : 'orca-linux.${ext}'
+    // ${arch} is x86_64 or arm64 here (static-appimage-package-contract.cjs reads it back).
+    artifactName: 'apimes-studio-${version}-linux-${arch}.${ext}'
   },
   deb: {
-    packageName: 'orca-ide',
-    artifactName: 'orca-ide_${version}_${arch}.${ext}',
+    packageName: 'apimes-studio',
+    artifactName: 'apimes-studio-${version}-linux-${arch}.${ext}',
     // Headless Chromium still needs display service; orca serve starts packaged Xvfb when available (ensure-virtual-display.ts).
     depends: [
       ...debElectronRuntimeDependencies,
@@ -1034,8 +1047,8 @@ module.exports = {
     fpm: appImageNodeRuntimeFpmArgs
   },
   rpm: {
-    packageName: 'orca-ide',
-    artifactName: 'orca-ide-${version}.${arch}.${ext}',
+    packageName: 'apimes-studio',
+    artifactName: 'apimes-studio-${version}-linux-${arch}.${ext}',
     // Why: see deb depends. RPM distros ship Xvfb as xorg-x11-server-Xvfb (there
     // is no `xvfb` package), so the name differs from the deb here.
     depends: [
@@ -1117,7 +1130,7 @@ function stripGroupWorldWritePermissions(rootDir) {
 async function signMacComputerUseHelper(helperAppPath, packager) {
   if (!existsSync(helperAppPath)) {
     if (isMacRelease) {
-      throw new Error(`Missing Orca Computer Use helper app at ${helperAppPath}`)
+      throw new Error(`Missing APIMes Studio Computer Use helper app at ${helperAppPath}`)
     }
     return
   }
@@ -1131,10 +1144,10 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
     findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
     (isMacRelease ? null : '-')
   if (!identity) {
-    throw new Error('Missing signing identity for Orca Computer Use helper app')
+    throw new Error('Missing signing identity for APIMes Studio Computer Use helper app')
   }
   // Why: TCC grants attach to this nested app's code identity. Sign it before
-  // the outer Orca.app is sealed so production builds preserve that identity.
+  // the outer APIMes Studio.app is sealed so production builds preserve that identity.
   execFileSync('codesign', codesignArgs(identity, helperAppPath), { stdio: 'inherit' })
   execFileSync('codesign', ['--verify', '--deep', '--strict', helperAppPath], {
     stdio: 'inherit'

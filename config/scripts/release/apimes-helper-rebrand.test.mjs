@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -26,29 +27,25 @@ describe('APIMes helper rebrand', () => {
     expect(rebrandText('src/main/x.ts', '"Orca can"')).toBe('"Orca can"')
   })
 
-  it('still finds every token in the tree, so an upstream rename cannot ship Orca names', () => {
+  it('finds nothing left to rename: the helpers carry APIMes names in source', () => {
     const { hits, changed, renamed } = rebrandTree(resolve(import.meta.dirname, '../../..'), {
       write: false
     })
+    // The release step still runs, so a name an upstream sync brings back never ships.
     for (const [from] of HELPER_RENAMES) {
-      expect(hits[from], from).toBeGreaterThan(0)
+      expect(hits[from] ?? 0, from).toBe(0)
     }
-    expect(changed.some((path) => path.startsWith('src/main/skills/'))).toBe(false)
-    // The CLI launcher runs Node from the terminal host's bundle, so it follows the rename.
-    expect(changed).toContain('resources/darwin/bin/orca')
-    // Renamed references must still find their files: the menu-bar template icons move with them.
-    expect(renamed).toEqual(
-      expect.arrayContaining([
-        [
-          'resources/tray/orca-menu-barTemplate.png',
-          'resources/tray/apimes-studio-menu-barTemplate.png'
-        ],
-        [
-          'resources/tray/orca-menu-barTemplate@2x.png',
-          'resources/tray/apimes-studio-menu-barTemplate@2x.png'
-        ]
-      ])
-    )
+    expect(changed).toEqual([])
+    expect(renamed).toEqual([])
+    // The renamed menu-bar template icons are what the tray imports.
+    for (const icon of [
+      'apimes-studio-menu-barTemplate.png',
+      'apimes-studio-menu-barTemplate@2x.png'
+    ]) {
+      expect(existsSync(resolve(import.meta.dirname, '../../../resources/tray', icon)), icon).toBe(
+        true
+      )
+    }
   })
 
   it("pins the APIMes signing team in place of Orca's only for signed builds", () => {

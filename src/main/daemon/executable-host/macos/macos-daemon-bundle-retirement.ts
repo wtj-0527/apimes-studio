@@ -26,7 +26,7 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
     if (!unused) {
       return
     }
-    // Old copies retain their original bundle name when the helper is renamed (Orca Agents.app,
+    // Old copies retain their original bundle name when the helper is renamed (APIMes Studio Agents.app,
     // Orca Terminal Host.app, and APIMes Studio's release rename), so unregister every bundle the
     // copy holds; the folder holds nothing else.
     const parent = join(directory, 'app.noindex')

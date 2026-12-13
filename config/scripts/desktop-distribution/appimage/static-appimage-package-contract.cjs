@@ -1,10 +1,17 @@
 const { closeSync, fstatSync, openSync, readSync } = require('node:fs')
 const { basename } = require('node:path')
 
-const EXPECTED_ARCHITECTURE_BY_FILENAME = new Map([
-  ['orca-linux.AppImage', 'x64'],
-  ['orca-linux-arm64.AppImage', 'arm64']
+// APIMes: apimes-studio-<version>-linux-<arch>.AppImage (electron-builder's AppImage arch names).
+const ARTIFACT_NAME = /^apimes-studio-[0-9A-Za-z.+-]+-linux-(x86_64|arm64)\.AppImage$/
+const ARCHITECTURE_BY_NAME_ARCH = new Map([
+  ['x86_64', 'x64'],
+  ['arm64', 'arm64']
 ])
+
+function filenameArchitectureOf(filename) {
+  const match = ARTIFACT_NAME.exec(filename)
+  return match ? ARCHITECTURE_BY_NAME_ARCH.get(match[1]) : undefined
+}
 const APPIMAGE_MAGIC = Buffer.from([0x41, 0x49, 0x02])
 const RUNTIME_SOURCE = Buffer.from('https://github.com/AppImage/type2-runtime')
 const TARGET_ARCHITECTURE_BY_ENUM = new Map([
@@ -24,11 +31,11 @@ const MAX_DYNAMIC_BYTES = 1024 * 1024
 
 function verifyStaticAppImagePackage(filePath, targetArch) {
   const filename = basename(filePath)
-  const filenameArchitecture = EXPECTED_ARCHITECTURE_BY_FILENAME.get(filename)
+  const filenameArchitecture = filenameArchitectureOf(filename)
   if (!filenameArchitecture) {
     invalid(
       filename,
-      `unsupported artifact name; expected ${[...EXPECTED_ARCHITECTURE_BY_FILENAME.keys()].join(' or ')}`
+      'unsupported artifact name; expected apimes-studio-<version>-linux-<x86_64|arm64>.AppImage'
     )
   }
   const targetArchitecture = normalizeTargetArchitecture(targetArch, filename)

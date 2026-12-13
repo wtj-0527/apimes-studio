@@ -18,7 +18,10 @@ function validateWindowsPackageArchitecture(platform, architecture, env = proces
 }
 
 function getWindowsInstallerArtifactName(env = process.env) {
-  return isWindowsArm64Build(env) ? 'orca-windows-setup-arm64.${ext}' : 'orca-windows-setup.${ext}'
+  // APIMes: installer names carry the version (apimes-studio-<version>-windows-<arch>-setup).
+  return isWindowsArm64Build(env)
+    ? 'apimes-studio-${version}-windows-arm64-setup.${ext}'
+    : 'apimes-studio-${version}-windows-x64-setup.${ext}'
 }
 
 // Why: electron-updater reads latest.yml on every Windows arch; arm64 installs need their own manifest.

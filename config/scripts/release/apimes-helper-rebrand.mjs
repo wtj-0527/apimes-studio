@@ -48,6 +48,8 @@ const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 // Bundled skill text is pinned by released digests; this script must not rewrite its own map.
 const SKIP_PATHS = [
   /^src\/main\/skills\//,
+  // Its upstream identity is Orca's on purpose: upstream suites run against it.
+  /^src\/shared\/branding\/apimes-package-identity\.ts$/,
   /^config\/scripts\/release\/apimes-helper-rebrand\.mjs$/
 ]
 // User-facing copy the computer-use helper shows (permission window, errors): "Orca" inside

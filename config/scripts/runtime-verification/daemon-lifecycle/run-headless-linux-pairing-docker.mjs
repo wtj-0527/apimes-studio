@@ -7,7 +7,7 @@ const STARTUP_TIMEOUT_MS = 20_000
 const commandArgs = process.argv.slice(2)
 const appImageArg = valueAfter('--appimage')
 if (!appImageArg) {
-  fail('Usage: run-headless-linux-pairing-docker.mjs --appimage /path/to/orca.AppImage')
+  fail('Usage: run-headless-linux-pairing-docker.mjs --appimage /path/to/apimes-studio.AppImage')
 }
 const appImage = resolve(appImageArg)
 if (!existsSync(appImage)) {
@@ -89,12 +89,12 @@ function extractAppImage(image) {
     '--entrypoint',
     'bash',
     '-v',
-    `${appImage}:/input/orca.AppImage:ro`,
+    `${appImage}:/input/apimes-studio.AppImage:ro`,
     '-v',
     `${artifactVolume}:/artifacts`,
     image,
     '-lc',
-    'cp /input/orca.AppImage /artifacts/orca.AppImage && chmod +x /artifacts/orca.AppImage && cd /artifacts && ./orca.AppImage --appimage-extract >/dev/null && chmod -R a+rX /artifacts/squashfs-root'
+    'cp /input/apimes-studio.AppImage /artifacts/apimes-studio.AppImage && chmod +x /artifacts/apimes-studio.AppImage && cd /artifacts && ./apimes-studio.AppImage --appimage-extract >/dev/null && chmod -R a+rX /artifacts/squashfs-root'
   ])
 }
 

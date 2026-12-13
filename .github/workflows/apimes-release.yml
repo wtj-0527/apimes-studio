@@ -123,10 +123,9 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
-          # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
-          mv dist/orca-linux.AppImage "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
-          # Auto-update manifest (src/main/updater/apimes-update-feed.ts): name the renamed AppImage.
-          sed -i "s/orca-linux\\.AppImage/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage/g" dist/*-linux.yml
+          # The base config names it apimes-studio-<version>-linux-x86_64.AppImage, and so does the
+          # auto-update manifest (src/main/updater/apimes-update-feed.ts).
+          test -f "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
           mkdir -p dist/updater
           mv dist/*-linux.yml dist/updater/
           ! grep -F 'orca-' dist/updater/*-linux.yml

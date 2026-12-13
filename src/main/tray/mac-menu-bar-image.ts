@@ -1,6 +1,6 @@
 import { nativeImage, type NativeImage } from 'electron'
-import menuBarIconPath from '../../../resources/tray/orca-menu-barTemplate.png?asset&asarUnpack'
-import menuBarIconRetinaPath from '../../../resources/tray/orca-menu-barTemplate@2x.png?asset&asarUnpack'
+import menuBarIconPath from '../../../resources/tray/apimes-studio-menu-barTemplate.png?asset&asarUnpack'
+import menuBarIconRetinaPath from '../../../resources/tray/apimes-studio-menu-barTemplate@2x.png?asset&asarUnpack'
 import apimesMenuBarIconPath from '../../../resources/tray/apimes-menu-bar.png?asset&asarUnpack'
 import apimesMenuBarIconRetinaPath from '../../../resources/tray/apimes-menu-bar@2x.png?asset&asarUnpack'
 import { stampTrayDevBadge } from './tray-dev-badge'

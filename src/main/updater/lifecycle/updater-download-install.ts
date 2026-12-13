@@ -18,12 +18,15 @@ import {
 import { UpdaterRequiredRestart } from './updater-required-restart'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
+import { isPrunedReleaseDownload } from '../apimes-pruned-release-download'
 
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
   // APIMes: the in-flight download's cancel token, the 'available' status it started from, and
   // whether a cancel should start the download again (Retry).
   private downloadCancel: DownloadCancel | null = null
+  // APIMes: the version whose removed files already triggered one fresh check.
+  private prunedDownloadRecheckVersion: string | null = null
 
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
@@ -272,7 +275,12 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
             this.sendLocalBuildErrorAndRestore(message)
           } else {
             this.sendErrorStatus(message)
-            if (this.isRequiredTeamUpdate(version)) {
+            if (isPrunedReleaseDownload(message) && this.prunedDownloadRecheckVersion !== version) {
+              // Ask the feed again once instead of offering a retry of a removed release.
+              this.prunedDownloadRecheckVersion = version
+              this.clearAvailableUpdateContext()
+              this.checkForUpdatesFromMenu()
+            } else if (this.isRequiredTeamUpdate(version)) {
               this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
             }
           }
