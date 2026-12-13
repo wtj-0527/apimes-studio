@@ -43,7 +43,11 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   // The CLI command (cliCommandName): `orca terminal list`, `orca-ide serve`, `orca --help`, a bare
   // `orca` in backticks, and the Windows `orca.cmd`/`orca.exe`. Paths (`/usr/bin/orca`), `orca-dev`,
   // and `orca-*` file names are left alone.
-  [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
+  // Chinese copy puts the command after full-width punctuation (：，、。（) and before Han words.
+  [
+    /(^|[\s`'"([{=|;&>\uff1a\uff0c\u3001\u3002\uff08])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<|[\u4e00-\u9fff]))/gm,
+    '$1apimes'
+  ],
   // The host daemon (docs/apimes/upstream-sync/apimes_rename.py daemon names): "(orcad)", `apimes-studiod.log`;
   // protocol ids like `orcad.migration.v1` and paths stay.
   [/(^|[^\w./\\-])orcad(?![\w-]|\.(?!log\b)\w)/g, '$1apimes-studiod'],
@@ -54,7 +58,9 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/(^|[^\w-])orca_session_id:/g, '$1apimes_session_id:'],
   [/(^|[^\w-])APIMES_STUDIO_SESSION_ID:/g, '$1APIMES_SESSION_ID:'],
   // Share-link examples (skill-share-link.ts): APIMes hosts the share pages.
-  [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/']
+  [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/'],
+  // The stats share card's footer link names the product's site, not Orca's repo.
+  [/\bgithub\.com\/stablyai\/orca\b/g, 'www.apimes.com']
 ]
 
 // The cloud account is the APIMes account (apimes-cloud.ts): "Orca account", "Orca Cloud", "Sign in to

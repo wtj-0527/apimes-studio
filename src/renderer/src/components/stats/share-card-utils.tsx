@@ -1,3 +1,4 @@
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import type {
   ClaudeUsageDailyPoint,
   ClaudeUsageSummary
@@ -209,14 +210,17 @@ export function CardFooter(props: {
         </span>
       </div>
       <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
-        <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
-          <GitHubIcon
-            width={13}
-            height={13}
-            fill="#888"
-            style={{ opacity: 0.6, verticalAlign: 'middle' }}
-          />
-        </span>
+        {/* APIMes fork layer: the card links apimes.com (apimes-brand.ts), not Orca's GitHub repo. */}
+        {isApimesForkActive() ? null : (
+          <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+            <GitHubIcon
+              width={13}
+              height={13}
+              fill="#888"
+              style={{ opacity: 0.6, verticalAlign: 'middle' }}
+            />
+          </span>
+        )}
         <span
           style={{
             fontSize: 11,

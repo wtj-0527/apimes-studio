@@ -35,6 +35,7 @@ import {
   scopeTokens,
   withRegisteredScope
 } from './bot-tool-oauth-scope'
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 
 /**
  * One sign-in waiting for the browser. The caller that started it owns it: the callback that
@@ -72,7 +73,7 @@ function clientMetadata(redirectUri: string, metadata: AuthorizationServerMetada
       ? 'client_secret_post'
       : undefined
   return {
-    client_name: 'Orca',
+    client_name: applyApimesBrand('Orca'),
     redirect_uris: [redirectUri],
     grant_types: ['authorization_code', 'refresh_token'],
     response_types: ['code'],

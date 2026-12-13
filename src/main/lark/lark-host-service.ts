@@ -16,6 +16,7 @@ import { LarkRouter } from './lark-router'
 import { LarkStateStore } from './lark-state-store'
 import { larkConnectorOn, onLarkConnectorSwitched } from './lark-switch'
 import { LarkWsManager } from './lark-ws-manager'
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 
 export type { LarkAppRuntimeState, LarkHostServiceDeps } from './lark-host-service-types'
 
@@ -56,7 +57,11 @@ export class LarkHostService {
       listConnectedAppIds: () => [...this.clients.keys()],
       getBotNameForApp: (appId) => {
         const app = this.appsCache.get(appId)
-        return this.deps.getBots().find((b) => b.id === app?.botId)?.name ?? app?.botName ?? 'Orca'
+        return (
+          this.deps.getBots().find((b) => b.id === app?.botId)?.name ??
+          app?.botName ??
+          applyApimesBrand('Orca')
+        )
       },
       resolveActorName: (appId, openId) =>
         resolveLarkActorName(appId, openId, {

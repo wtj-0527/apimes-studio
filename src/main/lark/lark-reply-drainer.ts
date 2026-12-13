@@ -6,6 +6,7 @@ import { deliverLarkAnswer, type LarkDeliveryTarget } from './lark-bridge-delive
 import { larkReplyAccount, parseLarkConversationExternalId } from './lark-message-text'
 import type { LarkRestClient } from './lark-rest-client'
 import type { LarkStateStore } from './lark-state-store'
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 
 export { larkReplyAccount } from './lark-message-text'
 
@@ -182,7 +183,9 @@ export class LarkReplyDrainer {
       return
     }
     const markdown =
-      outcome === 'answered' && prose ? prose : outcomeSentence(outcome, 'Orca', toolsRan)
+      outcome === 'answered' && prose
+        ? prose
+        : outcomeSentence(outcome, applyApimesBrand('Orca'), toolsRan)
     const footerText =
       outcome === 'answered' && tookMs !== undefined
         ? `${target.botName} · Took ${Math.max(1, Math.round(tookMs / 1_000))}s`

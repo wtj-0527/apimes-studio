@@ -63,6 +63,34 @@ describe('the CLI command in copy', () => {
   })
 })
 
+describe('the CLI command in Chinese copy', () => {
+  it('names the command after full-width punctuation and before Han words', () => {
+    expect(applyApimesBrand('教授智能体此工作区的 orca 模拟器命令')).toBe(
+      '教授智能体此工作区的 apimes 模拟器命令'
+    )
+    expect(applyApimesBrand('请通过命令行重置：orca browser identity set')).toBe(
+      '请通过命令行重置：apimes browser identity set'
+    )
+    expect(applyApimesBrand('移除智能体钩子、orca 命令、orca serve 服务器')).toBe(
+      '移除智能体钩子、apimes 命令、apimes serve 服务器'
+    )
+    expect(applyApimesBrand('apimes status、orca terminal 和编排')).toBe(
+      'apimes status、apimes terminal 和编排'
+    )
+  })
+
+  it('keeps file names and paths', () => {
+    expect(applyApimesBrand('包含 orca-plugin.json 的文件夹')).toBe(
+      '包含 orca-plugin.json 的文件夹'
+    )
+    expect(applyApimesBrand('/usr/bin/orca 模拟器')).toBe('/usr/bin/orca 模拟器')
+  })
+
+  it("points the share card at APIMes's site", () => {
+    expect(applyApimesBrand('github.com/stablyai/orca')).toBe('www.apimes.com')
+  })
+})
+
 describe('folder names and links in copy', () => {
   it('name APIMes Studio’s own folders and scheme, never Orca’s', () => {
     expect(applyApimesBrand('Paste an orca://pair?code=... link')).toBe(
