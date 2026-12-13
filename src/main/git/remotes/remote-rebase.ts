@@ -28,7 +28,7 @@ import {
 import type { RebaseFromBaseResult } from '../../../shared/git/status/git-status-types'
 import { addWslEnvKeys } from '../../../shared/shell/wsl/wsl-env'
 import { headMovedOnlyByRebaseRun, newOrcaRebaseReflogAction } from './orca-rebase-reflog'
-import { orcaRefNamespace } from '../../../shared/branding/mes-machine-names'
+import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
 
 export async function gitPullRebaseFromBase(
   worktreePath: string,

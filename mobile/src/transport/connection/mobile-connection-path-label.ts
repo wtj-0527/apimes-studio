@@ -1,19 +1,19 @@
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
-import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
 
-/** Mes: the relay is APIMes's, and it is the usual way in, so it is named in the user's language. */
+/** APIMes: the relay is APIMes's, and it is the usual way in, so it is named in the user's language. */
 function relayLabel(t: Translate): string {
-  return isMesForkActive() ? t('mes.connection.relay', 'APIMes relay') : 'Orca Relay'
+  return isApimesForkActive() ? t('apimes.connection.relay', 'APIMes relay') : 'Orca Relay'
 }
 
 export function mobileConnectionPathLabel(path: MobileConnectionPath, t: Translate): string {
   if (path === 'relay') {
     return relayLabel(t)
   }
-  // Mes never names Tailscale: a 100.64.x host may just sit behind carrier-grade NAT.
-  if (isMesForkActive()) {
-    return t('mes.connection.direct', 'Direct')
+  // APIMes never names Tailscale: a 100.64.x host may just sit behind carrier-grade NAT.
+  if (isApimesForkActive()) {
+    return t('apimes.connection.direct', 'Direct')
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directTailscale', 'Direct · Tailscale')
@@ -27,8 +27,8 @@ export function mobileConnectionPathAccessibilityLabel(
   if (path === 'relay') {
     return relayLabel(t)
   }
-  if (isMesForkActive()) {
-    return t('mes.connection.direct', 'Direct')
+  if (isApimesForkActive()) {
+    return t('apimes.connection.direct', 'Direct')
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directViaTailscale', 'Direct via Tailscale')

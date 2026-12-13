@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
-import { orcaHeaderName } from '../../branding/mes-machine-names'
+import { orcaHeaderName } from '../../branding/apimes-machine-names'
 
 export function isMatchingAgentHookToken(
   headerValue: string | string[] | undefined,
@@ -14,7 +14,7 @@ export function isMatchingAgentHookToken(
   return actual.length === expected.length && timingSafeEqual(actual, expected)
 }
 
-/** The request carries this listener's hook token, in this app's header (Mes fork layer). */
+/** The request carries this listener's hook token, in this app's header (APIMes fork layer). */
 export function hookRequestTokenMatches(
   headers: IncomingHttpHeaders,
   expectedToken: string

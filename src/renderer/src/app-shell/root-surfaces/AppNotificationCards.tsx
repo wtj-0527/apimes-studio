@@ -6,7 +6,7 @@ import { NotificationCardStack } from '../../components/notifications/Notificati
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { OverlayBoundary } from './app-root-surface-boundaries'
-import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -24,16 +24,16 @@ const UpdateCard = lazy(() =>
     default: module.UpdateCard
   }))
 )
-// Mes fork layer: apimes.com announcements (renders nothing upstream).
+// APIMes fork layer: apimes.com announcements (renders nothing upstream).
 const ApimesAnnouncementCard = lazy(() =>
-  import('../../components/mes-announcements/ApimesAnnouncementCard').then((module) => ({
+  import('../../components/apimes-announcements/ApimesAnnouncementCard').then((module) => ({
     default: module.ApimesAnnouncementCard
   }))
 )
-// Mes fork layer: full-window "update required" screen (portal; renders nothing upstream).
-const MesUpdateRequiredGate = lazy(() =>
-  import('../../components/mes-update-required/MesUpdateRequiredGate').then((module) => ({
-    default: module.MesUpdateRequiredGate
+// APIMes fork layer: full-window "update required" screen (portal; renders nothing upstream).
+const ApimesUpdateRequiredGate = lazy(() =>
+  import('../../components/apimes-update-required/ApimesUpdateRequiredGate').then((module) => ({
+    default: module.ApimesUpdateRequiredGate
   }))
 )
 const UnexpectedSignoutCard = lazy(() =>
@@ -80,17 +80,17 @@ export function AppNotificationCards({
           </OverlayBoundary>
         </Suspense>
       ) : null}
-      {isMesForkActive() ? (
+      {isApimesForkActive() ? (
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.apimes-announcement" resetKey={activeView}>
             <ApimesAnnouncementCard />
           </OverlayBoundary>
         </Suspense>
       ) : null}
-      {isMesForkActive() ? (
+      {isApimesForkActive() ? (
         <Suspense fallback={null}>
-          <OverlayBoundary boundaryId="overlay.mes-update-required" resetKey={activeView}>
-            <MesUpdateRequiredGate />
+          <OverlayBoundary boundaryId="overlay.apimes-update-required" resetKey={activeView}>
+            <ApimesUpdateRequiredGate />
           </OverlayBoundary>
         </Suspense>
       ) : null}

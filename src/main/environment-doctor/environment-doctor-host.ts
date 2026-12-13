@@ -18,7 +18,7 @@ import { getSetupEnvVars } from '../workspace-hooks/setup-hook-env-vars'
 import { gitCredentialPromptGuardEnv } from '../../shared/git/commands/git-credential-prompt-env'
 import { scriptDeclaresPosixShell } from '../../shared/workspace-setup/setup-script-shebang'
 import type { EnvironmentDoctorCommandResult, EnvironmentDoctorDeps } from './environment-doctor'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 const SETUP_TIMEOUT_MS = 30 * 60_000
 const SETUP_OUTPUT_BYTES = 256 * 1024

@@ -1,4 +1,4 @@
-// Mes fork layer: APIMes refuses relay tokens without a Studio subscription (402
+// APIMes fork layer: APIMes refuses relay tokens without a Studio subscription (402
 // studio_plan_required) or over the day's relay traffic (402 relay_daily_limit).
 import { describe, expect, it } from 'vitest'
 import { relayUnavailableReasonFor } from '../authentication/relay-readiness'

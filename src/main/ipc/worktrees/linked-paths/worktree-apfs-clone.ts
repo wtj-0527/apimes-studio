@@ -4,7 +4,7 @@ import { mkdir, stat, rm, link, rmdir, chmod } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 type ExecFileAsync = (

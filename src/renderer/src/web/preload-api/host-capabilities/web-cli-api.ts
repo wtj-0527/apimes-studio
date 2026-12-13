@@ -1,6 +1,6 @@
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { getBrowserPlatform } from '../web-storage'
-import { cliInstallCommandName } from '../../../../../shared/branding/mes-machine-names'
+import { cliInstallCommandName } from '../../../../../shared/branding/apimes-machine-names'
 
 export function createCliApi(): NonNullable<Partial<PreloadApi>['cli']> {
   const status = {

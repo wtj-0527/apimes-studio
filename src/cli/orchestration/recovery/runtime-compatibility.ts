@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
 import { RuntimeClientError } from '../../runtime/connection/types'
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 
 // A packaged launcher and a shared tool process publish APIMES_STUDIO_CLI_COMMAND as their executable's path.
 function compatibilityCommand(

@@ -8968,7 +8968,7 @@
     "cloneAccessFailed": "Bu depo bulunamadı ya da özel. {{host}} üzerinde {{service}} hesabına giriş yapıp yeniden deneyin.",
     "cloneFailedLine": "{{name}} klonlanamadı."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",

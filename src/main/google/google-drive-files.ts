@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { DriveFileSummary } from '../../shared/google/google-files-types'
 import { GoogleToolError, parseGoogleJson, type GoogleApi } from './google-api-client'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export const DRIVE = 'https://www.googleapis.com/drive/v3'
 export const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3'

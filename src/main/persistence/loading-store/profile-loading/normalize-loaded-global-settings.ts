@@ -36,6 +36,7 @@ import type { PreparedLoadedProfileSettings } from './prepare-loaded-profile-set
 import { normalizeWslHostsDefaultOn } from '../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 import { ONE_SHOT_MIGRATION_MARKERS } from './new-profile-cohort-seeds'
 import { isTaskViewPresetId } from '../../../../shared/work-items/task-preset-query'
+import { withApimesSettingsRenamed } from '../../../../shared/apimes/apimes-legacy-names'
 
 export function normalizeLoadedGlobalSettings(
   parsed: PersistedState,
@@ -98,7 +99,7 @@ export function normalizeLoadedGlobalSettings(
     ...defaults.settings,
     // Legacy stored booleans cannot distinguish opt-in from the old default; retain explicit true.
     ...normalizeLoadedWorkspaceDirSetting(
-      stripRetiredGlobalSettings(parsed.settings),
+      stripRetiredGlobalSettings(withApimesSettingsRenamed(parsed.settings)),
       defaults.settings
     ),
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),

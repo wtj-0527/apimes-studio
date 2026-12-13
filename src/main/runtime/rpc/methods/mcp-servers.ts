@@ -54,7 +54,7 @@ import {
   listAgentMcpServers,
   moveAgentMcpServer
 } from './mcp-servers-import'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /** The list's last epoch told to clients: concurrent calls that see the same write tell them once. */
 let announcedEpoch: number | null = null

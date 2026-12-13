@@ -1,4 +1,4 @@
-import { mobileAppName } from '../../../src/shared/branding/mes-brand'
+import { mobileAppName } from '../../../src/shared/branding/apimes-brand'
 import { useEffect, useRef } from 'react'
 import { Animated, Easing, Text, View } from 'react-native'
 import { ApimesStudioLogo } from '../components/icons/ApimesStudioLogo'

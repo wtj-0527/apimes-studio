@@ -6,7 +6,7 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
-import { MesModelPickerSetupContext } from '../../host-access/mes-model-picker-setup'
+import { ApimesModelPickerSetupContext } from '../../host-access/apimes-model-picker-setup'
 import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
@@ -46,7 +46,7 @@ export function NativeChatStructuredDockFooter({
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
-  /** Mes: the chat's host setup, for the composer's model picker (mes-model-picker-setup.ts). */
+  /** APIMes: the chat's host setup, for the composer's model picker (apimes-model-picker-setup.ts). */
   setup?: NativeChatHostSetup | null
 }): React.JSX.Element {
   return (
@@ -63,7 +63,7 @@ export function NativeChatStructuredDockFooter({
         />
       )}
       {composerShown ? (
-        <MesModelPickerSetupContext.Provider value={setup ?? null}>
+        <ApimesModelPickerSetupContext.Provider value={setup ?? null}>
           <NativeChatComposer
             ref={composerRef}
             terminalTabId={pane.tabId}
@@ -78,7 +78,7 @@ export function NativeChatStructuredDockFooter({
             notices={notices}
             recallSource={{ messages, withoutImageMarkers: true }}
           />
-        </MesModelPickerSetupContext.Provider>
+        </ApimesModelPickerSetupContext.Provider>
       ) : null}
     </>
   )

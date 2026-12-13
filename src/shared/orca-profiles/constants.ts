@@ -28,7 +28,7 @@ import { DEFAULT_STATUS_BAR_USAGE_MODE } from '../status-bar/status-bar-usage-mo
 import { DEFAULT_STATUS_BAR_USAGE_FORMAT } from '../status-bar/status-bar-usage-format'
 import { buildDefaultSettings } from '../settings/default-global-settings'
 import { DEFAULT_BROWSER_PAGE_ZOOM_LEVEL } from '../browser/site-settings/browser-page-zoom'
-import { orcaUserDirName } from '../branding/mes-machine-names'
+import { orcaUserDirName } from '../branding/apimes-machine-names'
 import { getDefaultNotificationSettings } from '../notifications/notification-settings-defaults'
 import { getDefaultOnboardingState } from '../onboarding/onboarding-defaults'
 import {

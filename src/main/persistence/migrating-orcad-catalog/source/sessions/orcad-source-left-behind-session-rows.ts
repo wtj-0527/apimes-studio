@@ -9,7 +9,7 @@ import {
   orcadMigrationOwnerMatchesScope,
   type OrcadMigrationSourceScope
 } from '../catalog/orcad-source-scope'
-import { orcaPartitionName } from '../../../../../shared/branding/mes-machine-names'
+import { orcaPartitionName } from '../../../../../shared/branding/apimes-machine-names'
 
 /** Filter an export copy; retain unsupported rows in the source profile for downgrade. */
 export function withoutLeftBehindSessionRows(

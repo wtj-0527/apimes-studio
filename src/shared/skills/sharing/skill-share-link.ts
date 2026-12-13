@@ -1,17 +1,17 @@
-import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/mes-machine-names'
-import { isMesForkActive } from '../../branding/mes-fork-mode'
+import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/apimes-machine-names'
+import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const UPSTREAM_HOSTS = new Set(['app.orca.dev', 'share.orca.dev', 'share.onorca.dev'])
-// Mes: share pages are APIMes-hosted; Orca's links belong to another product's accounts.
-const MES_SHARE_HOST = 'share.apimes.com'
+// APIMes: share pages are APIMes-hosted; Orca's links belong to another product's accounts.
+const APIMES_SHARE_HOST = 'share.apimes.com'
 
 function productionHosts(): ReadonlySet<string> {
-  return isMesForkActive() ? new Set([MES_SHARE_HOST]) : UPSTREAM_HOSTS
+  return isApimesForkActive() ? new Set([APIMES_SHARE_HOST]) : UPSTREAM_HOSTS
 }
 
 /** The https page of a skill share, as links handed to people read. */
 export function skillSharePageUrl(shareId: string): string {
-  const host = isMesForkActive() ? MES_SHARE_HOST : 'app.orca.dev'
+  const host = isApimesForkActive() ? APIMES_SHARE_HOST : 'app.orca.dev'
   return `https://${host}/skills/share/${encodeURIComponent(shareId)}`
 }
 

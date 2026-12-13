@@ -16,7 +16,7 @@ import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { buildBareOrcaCliScript } from './linux-bare-orca-dispatcher'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { cliCommandName, orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName, orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const SHIM_DIR_NAME = orcaFileName('linux-orca-cli-shim')
 

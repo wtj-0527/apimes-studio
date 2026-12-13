@@ -9,7 +9,7 @@ import {
   sweepExpiredOwnedDirectories
 } from '../../filesystem/owned-temp-staging-root'
 import { isSafeOwnedDirectory } from '../../../shared/secure-storage/owned-private-directory'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const REMOTE_CLIPBOARD_STAGING_ROOT_NAME = orcaFileName('orca-clipboard-files')
 const REMOTE_CLIPBOARD_LEGACY_PREFIX = 'orca-clipboard-file-'

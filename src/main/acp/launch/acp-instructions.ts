@@ -19,7 +19,7 @@ import {
   writeOpenCodeInstructionsConfigDir
 } from '../../opencode/opencode-instructions-config-dir'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 /** What a launch adds so the agent's own system prompt carries the instructions. */
 export type AcpInstructionsLaunch = {

@@ -1,6 +1,6 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export function writeRelayOmpStatusExtension(homeDir: string, source: string): string | null {
   const directory = join(homeDir, orcaFileName('.orca-relay'), 'omp-managed-status-extension')

@@ -1,4 +1,4 @@
-// APIMes Studio release step (Mes fork layer, docs/mes/FORK.md): renames the macOS helper apps
+// APIMes Studio release step (APIMes fork layer, docs/apimes/FORK.md): renames the macOS helper apps
 // and their identifiers in the checked-out tree right before `pnpm run build:release`, so the
 // shipped helpers never carry Orca's names while upstream source (and PR CI) keeps them.
 //

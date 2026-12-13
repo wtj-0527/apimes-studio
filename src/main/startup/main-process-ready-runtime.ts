@@ -30,8 +30,11 @@ import {
   type DesktopCoreNative
 } from '../core-desktop/desktop-core-composition'
 import type { Store } from '../persistence/loading-store/store'
-import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
-import { setMesApimesUsageReader, setMesFeedbackStore } from '../mes/feedback/mes-feedback-store'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import {
+  setApimesUsageReader,
+  setApimesFeedbackStore
+} from '../apimes/feedback/apimes-feedback-store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -138,66 +141,74 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 
-// Mes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint;
+// APIMes fork layer: the APIMes app heartbeat (admin 「Studio App」 online devices), after first paint;
 // feedback reads the APIMes device key from the same store.
-function startMesAppHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isMesForkActive()) {
+function startApimesStoreHeartbeatAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isApimesForkActive()) {
     return
   }
-  setMesFeedbackStore(store)
-  setMesApimesUsageReader(async () =>
-    (await import('../mes/apimes/apimes-service')).readApimesUsage(store)
+  setApimesFeedbackStore(store)
+  // Before any agent launches: routing saved before the 12-13 rename moves to the current names.
+  void import('../apimes/apimes/apimes-legacy-routing')
+    .then(({ migrateLegacyApimesRouting }) => migrateLegacyApimesRouting(store))
+    .catch((error: unknown) => console.warn('[apimes] Could not rename the saved routing:', error))
+  setApimesUsageReader(async () =>
+    (await import('../apimes/apimes/apimes-service')).readApimesUsage(store)
   )
   runAfterFirstWindowShown(() => {
-    void import('../mes/apimes/apimes-app-heartbeat-startup')
-      .then(({ startMesAppHeartbeat }) => startMesAppHeartbeat(store))
-      .catch((error: unknown) => console.warn('[mes] Could not start the APIMes heartbeat:', error))
+    void import('../apimes/apimes/apimes-app-heartbeat-startup')
+      .then(({ startApimesStoreHeartbeat }) => startApimesStoreHeartbeat(store))
+      .catch((error: unknown) =>
+        console.warn('[apimes] Could not start the APIMes heartbeat:', error)
+      )
   }, fallbackMs)
 }
 
-// Mes fork layer: domestic npm/pip/uv mirrors (on unless turned off), after first paint.
-function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isMesForkActive()) {
+// APIMes fork layer: domestic npm/pip/uv mirrors (on unless turned off), after first paint.
+function applyApimesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isApimesForkActive()) {
     return
   }
   runAfterFirstWindowShown(() => {
-    void import('../mes/mirrors/mes-china-mirrors')
-      .then(({ applyMesChinaMirrors, mesChinaMirrorsOn }) =>
-        applyMesChinaMirrors(mesChinaMirrorsOn(store.getSettings()))
+    void import('../apimes/mirrors/apimes-china-mirrors')
+      .then(({ applyApimesChinaMirrors, apimesChinaMirrorsOn }) =>
+        applyApimesChinaMirrors(apimesChinaMirrorsOn(store.getSettings()))
       )
-      .catch((error: unknown) => console.warn('[mes] Could not apply the mirrors:', error))
+      .catch((error: unknown) => console.warn('[apimes] Could not apply the mirrors:', error))
   }, fallbackMs)
 }
 
-// Mes fork layer: open at login follows the setting, and is re-registered when on, so a moved or
+// APIMes fork layer: open at login follows the setting, and is re-registered when on, so a moved or
 // updated app keeps starting. Here, not in the settings effects: orcad bundles those and has no login item.
-function applyMesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
-  if (!isMesForkActive()) {
+function applyApimesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isApimesForkActive()) {
     return
   }
   const apply = (on: boolean) =>
-    void import('../mes/login-item/mes-open-at-login')
-      .then(({ applyMesOpenAtLogin }) => applyMesOpenAtLogin(on))
-      .catch((error: unknown) => console.warn('[mes] Could not apply open at login:', error))
+    void import('../apimes/login-item/apimes-open-at-login')
+      .then(({ applyApimesOpenAtLogin }) => applyApimesOpenAtLogin(on))
+      .catch((error: unknown) => console.warn('[apimes] Could not apply open at login:', error))
   store.onSettingsChanged((updates, settings) => {
-    if ('mesOpenAtLogin' in updates) {
-      apply(settings.mesOpenAtLogin === true)
+    if ('apimesOpenAtLogin' in updates) {
+      apply(settings.apimesOpenAtLogin === true)
     }
   })
-  if (store.getSettings().mesOpenAtLogin === true) {
+  if (store.getSettings().apimesOpenAtLogin === true) {
     runAfterFirstWindowShown(() => apply(true), fallbackMs)
   }
 }
 
-// Mes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
-function startMesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
-  if (!isMesForkActive()) {
+// APIMes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
+function startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
+  if (!isApimesForkActive()) {
     return
   }
   runAfterFirstWindowShown(() => {
-    void import('../mes/updates/installed-build-restart-startup')
+    void import('../apimes/updates/installed-build-restart-startup')
       .then(({ startInstalledBuildRestart }) => startInstalledBuildRestart())
-      .catch((error: unknown) => console.warn('[mes] Could not watch the installed build:', error))
+      .catch((error: unknown) =>
+        console.warn('[apimes] Could not watch the installed build:', error)
+      )
   }, fallbackMs)
 }
 
@@ -260,10 +271,10 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => {
       startThemeAndSpeech(store, fallbackMs)
-      startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
-      applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
-      applyMesOpenAtLoginAfterFirstWindow(store, fallbackMs)
-      startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
+      startApimesStoreHeartbeatAfterFirstWindow(store, fallbackMs)
+      applyApimesChinaMirrorsAfterFirstWindow(store, fallbackMs)
+      applyApimesOpenAtLoginAfterFirstWindow(store, fallbackMs)
+      startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }

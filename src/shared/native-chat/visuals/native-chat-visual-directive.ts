@@ -3,9 +3,9 @@
 // (no quote/backslash/control characters). file is required; title optional; reject duplicate keys, ignore unknown keys for newer agents.
 
 import { WEBHOOK_HOOK_ID_PATTERN } from '../../connector-webhook-contract'
-import { orcaFileName } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/apimes-machine-names'
 
-// Mes fork layer: APIMes Studio spells them ::apimes-studio-visual{…} / ::apimes-studio-webhook{…}.
+// APIMes fork layer: APIMes Studio spells them ::apimes-studio-visual{…} / ::apimes-studio-webhook{…}.
 export const NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER = `::${orcaFileName('orca-visual')}{`
 // ::orca-webhook{hook="wh_…"}: the webhook card. Only the hook id is in the line; the card reads the rest from the host.
 export const NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER = `::${orcaFileName('orca-webhook')}{`

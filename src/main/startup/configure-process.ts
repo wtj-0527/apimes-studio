@@ -5,7 +5,7 @@ import { quitProcess } from './quit/process-quit-request'
 import { existsSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
-import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../shared/branding/apimes-package-identity'
 import { getVersionManagerBinPaths } from '../codex-cli/command'
 import { isWindowsFnmDefaultAliasDir } from '../../shared/shell/command-resolution/fnm-default-alias-dirs'
 import { getMainE2EConfig } from './testing/e2e-config'
@@ -234,7 +234,7 @@ export function configureDevUserDataPath(isDev: boolean): void {
   app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
 }
 
-/** Mes fork layer: APIMes Studio keeps its own data folder so it runs next to an installed Orca
+/** APIMes fork layer: APIMes Studio keeps its own data folder so it runs next to an installed Orca
  *  (separate settings, databases and single-instance lock). An explicit --user-data-dir wins. */
 function configurePackagedUserDataFolder(): void {
   const folder = packagedProductIdentity().userDataFolderName

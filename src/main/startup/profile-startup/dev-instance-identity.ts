@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 const BASE_APP_NAME = packagedProductIdentity().productName
 const DISPLAY_APP_NAME = packagedProductIdentity().displayName

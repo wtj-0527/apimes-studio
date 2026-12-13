@@ -5,15 +5,15 @@ import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener
 import { CLAUDE_HOOK_PLUGIN_NAME } from '../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
-import { applyMesAgentBrand } from '../../../shared/branding/mes-brand'
+import { applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
 
 const PLUGIN_MANIFEST = {
   name: CLAUDE_HOOK_PLUGIN_NAME,
   version: '1.0.0',
-  description: applyMesAgentBrand(
+  description: applyApimesAgentBrand(
     'Orca agent status hooks for Claude config folders Orca does not manage'
   ),
-  author: { name: applyMesAgentBrand('stablyai') },
+  author: { name: applyApimesAgentBrand('stablyai') },
   license: 'MIT'
 }
 

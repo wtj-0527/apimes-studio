@@ -6,7 +6,7 @@ import {
   type ConnectorLinkSource
 } from './connectors/connector-return-link-url'
 import { CONNECTOR_SOURCES, type ConnectorSource } from './connectors/external-conversation-link'
-import { isOrcaUrlProtocol, orcaUrlScheme } from './branding/mes-machine-names'
+import { isOrcaUrlProtocol, orcaUrlScheme } from './branding/apimes-machine-names'
 
 /** `orca://bot/<botId>?conversation=<source>:<externalId>`, the "Open in Orca" link on bot thread posts; bare `orca://bot/<botId>` opens the bot's Home. `&botItem=<n>` opens that item instead. */
 export type BotDeepLink = {

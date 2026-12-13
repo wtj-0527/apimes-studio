@@ -1,6 +1,6 @@
 /** Share renderer attachment limits with main’s IPC guard to prevent drift causing silent 413 failures. */
 
-// Mes fork layer: feedback becomes an APIMes support ticket (cloud.apimes.com/v1/app/feedback), so the
+// APIMes fork layer: feedback becomes an APIMes support ticket (cloud.apimes.com/v1/app/feedback), so the
 // limits are the ticket's (backend service.SupportTicketAttachmentMaxCount / MaxSize): 3 images,
 // 10 MB each, PNG / JPEG / WebP / GIF, the same as the web ticket form says.
 export const MAX_FEEDBACK_IMAGE_COUNT = 3

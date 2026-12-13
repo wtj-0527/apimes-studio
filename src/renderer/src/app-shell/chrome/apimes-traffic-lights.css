@@ -1,0 +1,74 @@
+/* APIMes fork layer: macOS traffic lights drawn for Windows/Linux (ApimesTrafficLights.tsx).
+   Sizes are window pixels, like the native lights: divide by the UI zoom the renderer applies. */
+.apimes-traffic-lights {
+  --apimes-tl-unit: calc(1px / var(--ui-zoom-factor, 1));
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--apimes-tl-unit));
+  height: 100%;
+  padding-left: calc(16 * var(--apimes-tl-unit));
+}
+
+.apimes-traffic-light {
+  -webkit-app-region: no-drag;
+  width: calc(12 * var(--apimes-tl-unit));
+  height: calc(12 * var(--apimes-tl-unit));
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  /* Unfocused windows show grey lights, as on macOS. */
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.apimes-traffic-light svg {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.apimes-traffic-light svg .apimes-traffic-light-fill {
+  fill: rgb(0 0 0 / 0.55);
+  stroke: none;
+}
+
+.apimes-traffic-lights[data-focused] .apimes-traffic-light-close,
+.apimes-traffic-lights:hover .apimes-traffic-light-close {
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px #e0443e;
+}
+
+.apimes-traffic-lights[data-focused] .apimes-traffic-light-minimize,
+.apimes-traffic-lights:hover .apimes-traffic-light-minimize {
+  background: #febc2e;
+  box-shadow: inset 0 0 0 0.5px #dea123;
+}
+
+.apimes-traffic-lights[data-focused] .apimes-traffic-light-maximize,
+.apimes-traffic-lights:hover .apimes-traffic-light-maximize {
+  background: #28c840;
+  box-shadow: inset 0 0 0 0.5px #1aab29;
+}
+
+/* Glyphs appear on hover over the group, as on macOS. */
+.apimes-traffic-lights:hover .apimes-traffic-light svg,
+.apimes-traffic-light:focus-visible svg {
+  opacity: 1;
+}
+
+.apimes-traffic-light:active {
+  filter: brightness(0.85);
+}
+
+.apimes-traffic-light:focus-visible {
+  outline: 2px solid var(--ring, #3b82f6);
+  outline-offset: 1px;
+}

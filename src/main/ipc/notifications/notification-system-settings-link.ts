@@ -1,5 +1,5 @@
 import { shell } from 'electron'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 const MACOS_PACKAGED_BUNDLE_ID = packagedProductIdentity().bundleId
 const MACOS_NOTIFICATION_SETTINGS_URL =

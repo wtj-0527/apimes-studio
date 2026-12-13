@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { isRootLikePath } from '../providers/working-directory/path-safety'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 // Folder names predate the generic probe naming; keep them so existing dirs are reused.
 const HIDDEN_PROBE_CWD_DIR = 'rate-limit-pty-cwd'

@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core'
 
-// Mes fork layer: proves to APIMes that this is the official APIMes Studio app on a genuine device
+// APIMes fork layer: proves to APIMes that this is the official APIMes Studio app on a genuine device
 // (src/app-attestation/). iOS: App Attest (DeviceCheck); Android: hardware key attestation.
 
 export type ApimesIosAttestation = {

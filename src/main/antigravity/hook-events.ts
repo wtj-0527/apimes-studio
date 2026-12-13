@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 export const ANTIGRAVITY_HOOK_BUNDLE_NAME = orcaFileName('orca-status')
 
 export const ANTIGRAVITY_EVENTS = [

@@ -4,7 +4,7 @@ import {
   startRenderDesyncSampleBurst,
   stopRenderDesyncSampleBurst
 } from './terminal-render-desync-sentinel'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 /** Opt-in Cmd/Ctrl+click samples divergence for 10s; add Shift for immediate capture without detection/recovery. Enable through localStorage or the live hidden-experimental toggle. */
 export const RENDER_DESYNC_SENTINEL_FLAG = `${orcaIdPrefix()}render-desync-sentinel`

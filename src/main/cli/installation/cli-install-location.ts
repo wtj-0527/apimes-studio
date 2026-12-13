@@ -31,7 +31,7 @@ import {
   readWindowsUserPathRegistry,
   type WindowsUserPathReadResult
 } from '../command-paths/windows-user-path-registry'
-import { cliInstallCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliInstallCommandName } from '../../../shared/branding/apimes-machine-names'
 
 export abstract class CliInstallLocation {
   protected abstract inspectSymlink(

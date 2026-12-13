@@ -10,7 +10,7 @@ import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export type ClaudeTrustPathStyle = 'posix' | 'win32'

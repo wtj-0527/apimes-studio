@@ -7,7 +7,7 @@ import { getDesktopReportingOrgIds } from '../../../shared/orca-profiles/orca-cl
 import type { OrcaCloudSessionIdentity } from '../cloud-session/profile-cloud-session-store'
 import { getRequiredPluginFailureHeader } from '../../plugins/catalog/required-plugin-failures'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 let readUpdateStatus: (() => UpdateStatus) | undefined
 

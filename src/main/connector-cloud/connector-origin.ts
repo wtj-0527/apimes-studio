@@ -1,14 +1,15 @@
 import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
-import { mesCloud } from '../../shared/branding/mes-cloud'
+import { apimesCloud } from '../../shared/branding/apimes-cloud'
 
 // The connector's canonical host. connector.onorca.dev still serves the same service, so released
 // desktops that default to it keep working.
 export const DEFAULT_CONNECTOR_ORIGIN = 'https://connector.orca.dev'
 
-/** The connector service origin; null when this build has none (Mes: APIMes hosts no connector,
+/** The connector service origin; null when this build has none (APIMes: APIMes hosts no connector,
  *  and the cloud session must never be sent to another vendor's server). */
 export function resolveConnectorOrigin(env: NodeJS.ProcessEnv, packaged: boolean): string | null {
   return (
-    cleanCloudServiceOrigin(env.APIMES_STUDIO_CONNECTOR_URL, !packaged) ?? mesCloud().connectorUrl
+    cleanCloudServiceOrigin(env.APIMES_STUDIO_CONNECTOR_URL, !packaged) ??
+    apimesCloud().connectorUrl
   )
 }

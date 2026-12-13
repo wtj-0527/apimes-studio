@@ -8731,7 +8731,7 @@
     "cloneAccessFailed": "Não foi possível encontrar este repositório, ou ele é privado. Entre no {{service}} em {{host}} e tente novamente.",
     "cloneFailedLine": "Não foi possível clonar {{name}}."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "Site da APIMes",
       "telegram": "Grupo do Telegram da APIMes",

@@ -9,7 +9,7 @@ import type {
   BrowserScreenshotResult
 } from '../../../../shared/browser/runtime/runtime-browser-contracts'
 import { BrowserError } from '../../browser-error'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 const Annotation: z.ZodType<BrowserScreenshotAnnotation> = lazyZodSchema(() =>
   z.object({

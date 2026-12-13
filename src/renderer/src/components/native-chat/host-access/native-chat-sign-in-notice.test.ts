@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { nativeChatSignInNoticeView } from './native-chat-sign-in-notice'
 import type { NativeChatHostSetup } from './native-chat-host-setup'
 
-describe('nativeChatSignInNoticeView (Mes)', () => {
+describe('nativeChatSignInNoticeView (APIMes)', () => {
   it("offers the agent's own Sign in and Sign in to APIMes side by side", () => {
     const own = vi.fn()
     const apimes = vi.fn()

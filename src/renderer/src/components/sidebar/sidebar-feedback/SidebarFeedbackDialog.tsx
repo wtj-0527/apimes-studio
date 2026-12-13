@@ -26,9 +26,9 @@ import { useSidebarFeedbackEnvironmentPrefill } from './use-sidebar-feedback-env
 import { useSidebarFeedbackImages } from './use-sidebar-feedback-images'
 import { openHelpLink } from '../chrome/help-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
-import { MES_FEEDBACK_SIGN_IN_REQUIRED_STATUS } from '../../../../../shared/mes/mes-feedback-status'
-import { MesFeedbackAccountNote, MesFeedbackChannels } from './mes-feedback-parts'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { APIMES_FEEDBACK_SIGN_IN_REQUIRED_STATUS } from '../../../../../shared/apimes/apimes-feedback-status'
+import { ApimesFeedbackAccountNote, ApimesFeedbackChannels } from './apimes-feedback-parts'
 
 const GITHUB_ISSUES_URL = 'https://github.com/stablyai/orca/issues/'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
@@ -174,11 +174,11 @@ export function SidebarFeedbackDialog({
             images: images.map((image) => ({ contentType: image.contentType, data: image.data }))
           })
           if (!result.ok) {
-            // Mes: signed out, main copied the feedback and opened the APIMes ticket page.
-            if (isMesForkActive() && result.status === MES_FEEDBACK_SIGN_IN_REQUIRED_STATUS) {
+            // APIMes: signed out, main copied the feedback and opened the APIMes ticket page.
+            if (isApimesForkActive() && result.status === APIMES_FEEDBACK_SIGN_IN_REQUIRED_STATUS) {
               toast.info(
                 t(
-                  'mes.feedback.signInRequired',
+                  'apimes.feedback.signInRequired',
                   'Sign in to APIMes to send feedback from the app. Your feedback was copied and the ticket page opened; paste it there.'
                 )
               )
@@ -281,8 +281,8 @@ export function SidebarFeedbackDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {isMesForkActive() ? (
-          <MesFeedbackChannels />
+        {isApimesForkActive() ? (
+          <ApimesFeedbackChannels />
         ) : (
           <div className="space-y-2 rounded-md border border-border/70 bg-muted/30 p-3">
             <div className="text-xs font-medium text-foreground">
@@ -354,8 +354,8 @@ export function SidebarFeedbackDialog({
           onRemove={handleRemoveImage}
         />
 
-        {isMesForkActive() ? (
-          <MesFeedbackAccountNote />
+        {isApimesForkActive() ? (
+          <ApimesFeedbackAccountNote />
         ) : (
           <div className="min-h-9 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
             {viewer ? (

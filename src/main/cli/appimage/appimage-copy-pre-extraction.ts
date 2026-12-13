@@ -12,7 +12,7 @@ import {
   type AppImageExtractRunner
 } from './appimage-extracted-root'
 import { pruneAppImageExtractedRoots } from './appimage-extraction-pruning'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 import { leaseAppImageGenerationForCurrentProcess } from './appimage-generation-lease'
 import { withAppImageRegistrationLock } from './appimage-registration-lock'
 import { probeAppImageCache } from './appimage-serve-preparation'

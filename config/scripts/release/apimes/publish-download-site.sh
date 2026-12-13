@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Mes fork layer: publish APIMes Studio installers to its download site, https://download.apimes.com
+# APIMes fork layer: publish APIMes Studio installers to its download site, https://download.apimes.com
 # (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). GitHub Releases are not a
-# download channel. Layout: src/shared/mes/apimes-studio-downloads.ts. The site has no page: the
+# download channel. Layout: src/shared/apimes/apimes-studio-downloads.ts. The site has no page: the
 # APIMes home page reads latest.json and links the files (the bucket allows its origins via CORS).
 #
 # Usage:
@@ -23,7 +23,7 @@
 # sha256sum and sort -V.
 #
 # macOS builds wait for Apple's notarization, which can take hours, so they are published on their
-# own (docs/mes/FORK.md, "Desktop releases"): the release workflow stages them under their version
+# own (docs/apimes/FORK.md, "Desktop releases"): the release workflow stages them under their version
 # folder and records them in desktop/<channel>/mac-pending.json; apimes-mac-notarize.yml promotes
 # them once Apple accepts, into desktop/<channel>/latest-mac.json. latest.json is Windows and Linux
 # from the newest release plus the files of latest-mac.json (macVersion, macSigned). Both sides
@@ -289,7 +289,7 @@ upload_build() {
   if [ -f "$dir/SHA256SUMS.txt" ]; then
     put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
   fi
-  # electron-updater's manifests, block maps and Mac zips (src/main/updater/mes-update-feed.ts) sit
+  # electron-updater's manifests, block maps and Mac zips (src/main/updater/apimes-update-feed.ts) sit
   # next to the installers they name.
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do

@@ -1,4 +1,4 @@
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 export type ZoomTargetType = 'ui' | 'editor' | 'terminal'
 
 export type ZoomLevelChangedEventDetail = {

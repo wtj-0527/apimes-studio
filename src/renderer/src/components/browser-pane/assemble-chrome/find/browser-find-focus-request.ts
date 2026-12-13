@@ -1,5 +1,5 @@
 const BROWSER_FIND_FOCUS_REQUEST_EVENT = `${orcaIdPrefix()}browser-find-focus-request`
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 
 /** Refocuses an already-mounted find bar for this page; a closed bar takes focus when it mounts. */
 export function requestBrowserFindFocus(browserPageId: string): void {

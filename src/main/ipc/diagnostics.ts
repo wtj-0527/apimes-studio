@@ -20,7 +20,7 @@ import {
   resolveDiagnosticOrcaChannel,
   resolveDiagnosticTokenEndpoint
 } from '../observability/diagnostic-upload-endpoint'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export type DiagnosticsBundlePreview = Omit<CollectedBundle, 'payload'>
 type UploadBundleIpcResult = UploadBundleResult | { canceled: true }

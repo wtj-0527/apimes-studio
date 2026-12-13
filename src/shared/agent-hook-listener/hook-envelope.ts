@@ -8,7 +8,7 @@ import type { HookListenerState } from './listener-state'
 import { parseAgentHookJson } from './request-body'
 import { readFirstString } from './interactive-tool'
 import { readString } from './tool-input-preview'
-import { orcaHeaderName } from '../branding/mes-machine-names'
+import { orcaHeaderName } from '../branding/apimes-machine-names'
 
 // Only known process-exit reasons prove session death; /clear, /resume and unknown reasons do not.
 const CLAUDE_EXIT_SESSION_END_REASONS = new Set([
@@ -33,7 +33,7 @@ export function isProcessExitSessionEnd(
 }
 
 function readHookHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
-  // Mes fork layer: hooks send the header in this app's name.
+  // APIMes fork layer: hooks send the header in this app's name.
   const value = headers[orcaHeaderName(name)]
   return Array.isArray(value) ? value[0] : value
 }

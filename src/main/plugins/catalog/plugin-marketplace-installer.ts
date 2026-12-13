@@ -1,6 +1,6 @@
 import type { PluginBlockNotice } from '../../../shared/plugins/catalog/plugin-kill-list'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { ownTempPath, tmpdir } from '../../mes/mes-machine-paths'
+import { ownTempPath, tmpdir } from '../../apimes/apimes-machine-paths'
 import { join } from 'node:path'
 import type { PluginManifest } from '../../../shared/plugins/manifest/plugin-manifest'
 import type { PluginHostImages } from '../../../shared/plugins/images/plugin-image-url'

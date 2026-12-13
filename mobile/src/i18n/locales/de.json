@@ -8539,7 +8539,7 @@
     "cloneAccessFailed": "Repository nicht gefunden oder privat. Melde dich auf {{host}} bei {{service}} an und versuche es erneut.",
     "cloneFailedLine": "{{name}} konnte nicht geklont werden."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "APIMes-Website",
       "telegram": "APIMes-Telegram-Gruppe",

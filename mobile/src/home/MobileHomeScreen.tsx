@@ -1,4 +1,4 @@
-import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -329,8 +329,8 @@ export function MobileHomeScreen() {
                     actionTargetConnected && actionTargetPath
                       ? mobileConnectionPathLabel(actionTargetPath, t)
                       : null,
-                    // Mes: a relay-paired host is reached through APIMes; its LAN address stays out of sight.
-                    isMesForkActive() && actionTarget.relay
+                    // APIMes: a relay-paired host is reached through APIMes; its LAN address stays out of sight.
+                    isApimesForkActive() && actionTarget.relay
                       ? null
                       : hostEndpointLabel(actionTarget.endpoint)
                   ]
@@ -339,9 +339,9 @@ export function MobileHomeScreen() {
                   // The why behind a row's "same Wi-Fi only".
                   actionTarget.relay
                     ? null
-                    : isMesForkActive()
+                    : isApimesForkActive()
                       ? t(
-                          'mes.home.sameNetworkOnly',
+                          'apimes.home.sameNetworkOnly',
                           'Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again.'
                         )
                       : t(

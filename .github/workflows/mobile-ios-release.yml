@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   ios-build:
-    # Mes fork layer (docs/mes/FORK.md): APIMes Studio's App Store app, signed with its own Apple team.
+    # APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's App Store app, signed with its own Apple team.
     if: github.repository == 'wtj-0527/apimes-studio'
     # GitHub-hosted image (actions/runner-images "Xcode 27", default Xcode 27.1).
     # Xcode 27.1's iOS SDK enables iPhone Duo resizing; Expo SDK 55 requires Swift 6 syntax.

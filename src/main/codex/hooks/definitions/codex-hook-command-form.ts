@@ -1,6 +1,6 @@
 // Shared HOME builds must freeze command bytes per form to avoid rewrite/trust loops.
 // Bump the form to change bytes; preserve entries from higher forms.
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 export const CODEX_HOOK_COMMAND_FORM = 2
 
 const FORM_MARKER = /orca-agent-hook-form=(\d+)/

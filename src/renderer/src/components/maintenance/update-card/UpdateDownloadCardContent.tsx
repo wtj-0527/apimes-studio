@@ -35,7 +35,7 @@ export function UpdateDownloadingContent({
   onMediaLoad: () => void
   onCollapse: () => void
   showReleaseNotes: boolean
-  /** Mes: stop the download, or start it over when it stalls. Absent for required updates. */
+  /** APIMes: stop the download, or start it over when it stalls. Absent for required updates. */
   onCancel?: () => void
   onRetry?: () => void
 }): React.JSX.Element {
@@ -114,11 +114,11 @@ export function UpdateDownloadingContent({
             <div className="flex shrink-0 items-center gap-1">
               <Button variant="ghost" size="xs" onClick={onRetry}>
                 <RotateCw className="size-3" />
-                {t('mes.update.retryDownload', 'Retry')}
+                {t('apimes.update.retryDownload', 'Retry')}
               </Button>
               <Button variant="ghost" size="xs" onClick={onCancel}>
                 <X className="size-3" />
-                {t('mes.update.cancelDownload', 'Cancel')}
+                {t('apimes.update.cancelDownload', 'Cancel')}
               </Button>
             </div>
           )}

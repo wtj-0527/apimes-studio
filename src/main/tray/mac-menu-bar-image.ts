@@ -4,7 +4,7 @@ import menuBarIconRetinaPath from '../../../resources/tray/orca-menu-barTemplate
 import apimesMenuBarIconPath from '../../../resources/tray/apimes-menu-bar.png?asset&asarUnpack'
 import apimesMenuBarIconRetinaPath from '../../../resources/tray/apimes-menu-bar@2x.png?asset&asarUnpack'
 import { stampTrayDevBadge } from './tray-dev-badge'
-import { macMenuBarIsTemplate } from './mes-menu-bar-icon'
+import { macMenuBarIsTemplate } from './apimes-menu-bar-icon'
 
 export function createMacMenuBarImage(): NativeImage | null {
   const image = nativeImage.createFromPath(

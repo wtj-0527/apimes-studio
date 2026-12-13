@@ -47,7 +47,7 @@ export type NativeChatSessionOptionPickersProps = {
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   /** Fixtures only: open the popover on initial mount. */
   defaultOpen?: boolean
-  /** Mes: the chat's agent, whose own account's models get their own tab in the model list. */
+  /** APIMes: the chat's agent, whose own account's models get their own tab in the model list. */
   agent?: string
 }
 
@@ -92,7 +92,7 @@ function pillAccessibleName(title: string, value: string, t: Translate = transla
 }
 
 function SessionOptionPopover(props: {
-  /** Mes: the chat's agent (NativeChatModelCombobox's `agent`). */
+  /** APIMes: the chat's agent (NativeChatModelCombobox's `agent`). */
   agent?: string
   demandModelCatalog?: () => void
   cliUpdate?: SessionOptionsCliUpdate

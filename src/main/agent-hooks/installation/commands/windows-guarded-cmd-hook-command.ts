@@ -1,12 +1,12 @@
 import { getSystem32ExePath } from '../../../windows/windows-command-paths'
 import { isSafeUnicodeWindowsBatchHookPath, wrapWindowsHookCommand } from './windows-hook-command'
-import { withOrcaHomeDir } from '../../../../shared/branding/mes-machine-names'
+import { withOrcaHomeDir } from '../../../../shared/branding/apimes-machine-names'
 
 // Strict ASCII drive-letter file path with no spaces, quotes, wildcards, double backslashes,
 // trailing slashes, extra colons, or cmd.exe/PowerShell metacharacters.
 const SAFE_WINDOWS_CMD_FILE_PATH = /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*[A-Za-z0-9_.~-]+$/
 const SAFE_WINDOWS_CMD_EXE_PATH = /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*System32\\cmd\.exe$/i
-// Mes fork layer: the home folder name comes from mes-machine-names (APIMes Studio's own).
+// APIMes fork layer: the home folder name comes from apimes-machine-names (APIMes Studio's own).
 const SAFE_ORCA_MANAGED_WINDOWS_CMD_PATH = withOrcaHomeDir(
   /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*\.orca\\agent-hooks\\[A-Za-z0-9_.~-]+$/i
 )

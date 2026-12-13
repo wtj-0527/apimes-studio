@@ -28,7 +28,7 @@ import {
 import { writeSkillTarGzip, type SkillTarWriteEntry } from '../package-archive/skill-package-tar'
 import { startSkillPhaseOperation } from '../observability/skill-operation-observability'
 import { copyPath } from '../../../shared/copy-path'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 export type SkillBundleSource = {
   id?: string

@@ -23,7 +23,7 @@ import {
 import { claudeSignInFolder } from './bot-tools-claude-sign-in-folder'
 import { cliWithLaunchTools } from './bot-launch-tools'
 import { advanceBotToolsEpoch } from './bot-tools-revision'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 const LoginStarted = lazyZodSchema(() => z.object({ authorizationUrl: z.string() }))
 

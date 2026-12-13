@@ -2,7 +2,7 @@
 // them for that session only (Pi 0.99+); nothing is written to the owner's mcp.json or the folder's.
 import type { BotToolServer } from '../../shared/bot-tools'
 import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export const PI_BOT_TOOLS_ENV = 'APIMES_STUDIO_PI_BOT_TOOLS'
 export const PI_BOT_TOOLS_EXTENSION_FILE = orcaFileName('orca-bot-tools.ts')

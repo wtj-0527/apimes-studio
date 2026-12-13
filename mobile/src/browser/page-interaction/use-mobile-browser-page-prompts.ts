@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { canOpenExternalLink, openExternalLink } from '../../platform/external-links/external-link'
 import { translate } from '../../i18n/mobile-i18n'
-import { orcaUrlScheme } from '../../../../src/shared/branding/mes-machine-names'
+import { orcaUrlScheme } from '../../../../src/shared/branding/apimes-machine-names'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type {
   BrowserPagePromptRequest,

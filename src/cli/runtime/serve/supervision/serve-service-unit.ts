@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
-import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export type ServeServiceManager = 'launchd' | 'systemd'
 

@@ -23,7 +23,7 @@ import {
   writeWindowsRemoteFile,
   type WindowsWriteSource
 } from './system-ssh-windows-write-strategy'
-import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 type SystemSshOperationOptions = SystemSshBuildArgsOptions & {
   signal?: AbortSignal

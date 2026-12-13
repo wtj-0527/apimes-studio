@@ -1,6 +1,6 @@
 import { getLinuxDisplayServer } from '../renderer/renderer-runtime'
 import { parseWindowMaterialArgument } from '../../shared/app-lifecycle/windows/window-material'
-import { parseWindowControlsArgument } from '../../shared/app-lifecycle/windows/mes-window-controls'
+import { parseWindowControlsArgument } from '../../shared/app-lifecycle/windows/apimes-window-controls'
 import type { PreloadApi } from '../api-types'
 
 type PlatformInfo = ReturnType<PreloadApi['platform']['get']>

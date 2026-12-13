@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { EmulatorPaneSession, SimulatorDeviceRow } from './emulator-pane-types'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export const EMULATOR_LOCAL_SHUTDOWN_EVENT = `${orcaIdPrefix()}emulator-shutdown`
 

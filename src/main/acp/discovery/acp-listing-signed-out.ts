@@ -21,7 +21,7 @@ export const signedOutAsUnavailable =
     throw new AgentModelCatalogUnavailableError({ reason: 'notSignedIn' })
   }
 
-// Mes: a listing whose spawn proved the CLI absent says so, as Claude Code's does, so a chat of an
+// APIMes: a listing whose spawn proved the CLI absent says so, as Claude Code's does, so a chat of an
 // agent that is not installed (MiMo Code, Kilo, …) offers Install as soon as it opens instead of
 // staying empty until a send fails.
 // Returns for any other error, so the caller goes on to its own checks.

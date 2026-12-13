@@ -1,5 +1,5 @@
 import { recordRendererCrashBreadcrumb } from '@/diagnostics/crash-reporting/crash-breadcrumb-recorder'
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 
 export const TERMINAL_STARTUP_TIMING_KEY = `${orcaIdPrefix()}terminal-startup-timing`
 type Disposable = { dispose(): void }

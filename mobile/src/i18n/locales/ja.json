@@ -8499,7 +8499,7 @@
     "cloneAccessFailed": "このリポジトリが見つからないか、非公開です。{{host}} で {{service}} にサインインしてから再試行してください。",
     "cloneFailedLine": "{{name}} をクローンできませんでした。"
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",

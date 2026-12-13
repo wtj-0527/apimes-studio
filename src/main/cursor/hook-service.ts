@@ -40,7 +40,7 @@ import {
   isCursorManagedCommand,
   stripManagedCursorHookEntries
 } from './hook-script'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 function getConfigPath(): string {
   return join(homedir(), '.cursor', 'hooks.json')

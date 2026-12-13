@@ -21,7 +21,7 @@ import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
 import { hasCustomTitleBar, hasDrawnTrafficLights, hasMacTrafficLights } from './app-window-chrome'
-import { MesTrafficLights } from './MesTrafficLights'
+import { ApimesTrafficLights } from './ApimesTrafficLights'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
   registerTitlebarSidebarToggle,
@@ -146,7 +146,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       <div className="flex h-full items-center">
         {hasMacTrafficLights && !isFullScreen ? (
           <div className="titlebar-traffic-light-pad">
-            {hasDrawnTrafficLights && <MesTrafficLights />}
+            {hasDrawnTrafficLights && <ApimesTrafficLights />}
           </div>
         ) : null}
         {hasCustomTitleBar ? (

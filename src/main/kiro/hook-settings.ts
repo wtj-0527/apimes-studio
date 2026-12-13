@@ -17,7 +17,7 @@ import {
   wrapWindowsBatchHookCommand,
   wrapWindowsDirectCmdHookCommand
 } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 const KIRO_SCRIPT_BASE = 'kiro-hook'
 

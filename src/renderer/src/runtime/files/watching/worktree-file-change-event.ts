@@ -1,8 +1,8 @@
 import type { FsChangedPayload } from '../../../../../shared/file-watch/filesystem-change-event'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 
-// Mes fork layer: APIMes Studio's own event name (mes-machine-names.ts); both are typed below.
-export const APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT = isMesForkActive()
+// APIMes fork layer: APIMes Studio's own event name (apimes-machine-names.ts); both are typed below.
+export const APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT = isApimesForkActive()
   ? 'apimes:worktree-file-change'
   : 'orca:worktree-file-change'
 

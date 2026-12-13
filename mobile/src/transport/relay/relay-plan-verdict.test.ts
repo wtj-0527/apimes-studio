@@ -82,9 +82,9 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
       t
     )
     expect(verdict).toMatchObject({ kind: 'unreachable', relay: 'plan-required' })
-    expect(verdict.label).toBe('mes.relayPlan.requiredLabel|Relay isn’t available for Studio PC')
+    expect(verdict.label).toBe('apimes.relayPlan.requiredLabel|Relay isn’t available for Studio PC')
     expect('detail' in verdict && verdict.detail).toBe(
-      'mes.relayPlan.requiredDetail|On the same network you can still connect directly.'
+      'apimes.relayPlan.requiredDetail|On the same network you can still connect directly.'
     )
 
     const daily = classifyConnection(
@@ -96,7 +96,7 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
       },
       t
     )
-    expect(daily.label).toBe('mes.relayPlan.dailyLimitLabel|Today’s Relay traffic is used up')
+    expect(daily.label).toBe('apimes.relayPlan.dailyLimitLabel|Today’s Relay traffic is used up')
   })
 
   it('carries the verdict to the page shell and the reason into diagnostics', () => {

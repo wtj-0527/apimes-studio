@@ -1,5 +1,5 @@
 import { getAppEnvironment, hasAppEnvironment } from '../app-lifecycle/app-environment'
-import { cliCommandName } from '../branding/mes-machine-names'
+import { cliCommandName } from '../branding/apimes-machine-names'
 
 export function getOrcaCliCommandNameForPlatform(platform: NodeJS.Platform): string {
   return cliCommandName(upstreamCliCommandName(platform))

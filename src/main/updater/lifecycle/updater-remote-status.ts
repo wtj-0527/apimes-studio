@@ -12,7 +12,7 @@ import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
 import { UpdaterNudge } from '../nudges/updater-nudge'
 import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
-import { mesUpdatesAvailable } from '../mes-update-feed'
+import { apimesUpdatesAvailable } from '../apimes-update-feed'
 
 export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   protected getUpdateStatus(): UpdateStatus {
@@ -20,7 +20,7 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   }
 
   protected getRemoteServerUpdateSupport(): RemoteServerUpdateSupport {
-    if (!mesUpdatesAvailable()) {
+    if (!apimesUpdatesAvailable()) {
       return {
         installMode: this.updateInstallMode,
         automatic: false,

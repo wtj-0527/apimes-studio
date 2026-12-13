@@ -7,7 +7,7 @@ import { resolveCachedAppImagePayloadRoot } from './appimage-cache-layout'
 
 import { removeExtractedAppImagePayload } from './appimage-payload-removal'
 import { linuxCliCommandName } from '../packaged-assets/bundled-cli-launcher-path'
-import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaShareDirName } from '../../../shared/branding/apimes-machine-names'
 import {
   APPIMAGE_SOURCE_RECORD_NAME,
   appImageCacheDigest,

@@ -813,7 +813,7 @@ module.exports = {
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
-        // Mes: the CLI command is `apimes` (cliCommandName, src/shared/branding/mes-machine-names.ts).
+        // APIMes: the CLI command is `apimes` (cliCommandName, src/shared/branding/apimes-machine-names.ts).
         from: 'resources/win32/bin/apimes.cmd',
         to: 'bin/apimes.cmd'
       },
@@ -1058,7 +1058,7 @@ module.exports = {
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  // Mes: publish to our own releases, never Orca's.
+  // APIMes: publish to our own releases, never Orca's.
   publish: {
     provider: 'github',
     owner: 'wtj-0527',
@@ -1083,7 +1083,7 @@ function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {
   if (electronPlatformName === 'win32') {
     return
   }
-  // Mes: the launcher ships as `apimes` (cliCommandName).
+  // APIMes: the launcher ships as `apimes` (cliCommandName).
   for (const launcherName of ['apimes']) {
     const launcherPath = join(resourcesDir, 'bin', launcherName)
     if (!existsSync(launcherPath)) {

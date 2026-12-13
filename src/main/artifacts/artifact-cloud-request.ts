@@ -6,7 +6,7 @@ import {
 import { OrcaCloudRequestError } from '../orca-profiles/cloud-auth/profile-cloud-client'
 import { readArtifactRateLimitResponse } from './artifact-cloud-rate-limit'
 import type { ArtifactRateLimitReplay } from './artifact-cloud-auth-context'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export type ArtifactWriteBody = {
   content: string

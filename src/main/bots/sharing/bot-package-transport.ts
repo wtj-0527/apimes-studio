@@ -16,7 +16,7 @@ import {
   validateSkillPackageName,
   validateSkillPackagePath
 } from '../../../shared/skills/packages/skill-package-manifest'
-import { sharingDirName } from '../../../shared/branding/mes-machine-names'
+import { sharingDirName } from '../../../shared/branding/apimes-machine-names'
 
 export const BOT_TRANSPORT_MANIFEST_PATH = `${sharingDirName('bot')}/manifest.json`
 

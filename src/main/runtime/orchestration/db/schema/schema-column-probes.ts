@@ -1,5 +1,5 @@
 import type { OrchestrationDb } from '../orchestration-db'
-import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../mes/mes-session-address-sql'
+import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../apimes/apimes-session-address-sql'
 import { OUTSTANDING_MAILBOX_INDEX_SQL } from './migrate-v41'
 import {
   DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL,

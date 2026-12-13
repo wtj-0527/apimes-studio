@@ -16,7 +16,7 @@ import {
   RelayRegionCorrectionResponseSchema,
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
@@ -202,7 +202,7 @@ export async function exchangeRelayAuthorization(input: {
   })
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
-    // Mes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
+    // APIMes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
     const serverCode = response.status === 402 ? await relayErrorCode(response) : null
     if (serverCode === null) {
       await cancelUnreadResponseBody(response)

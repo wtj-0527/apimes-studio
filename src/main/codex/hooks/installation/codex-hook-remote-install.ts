@@ -27,7 +27,7 @@ import {
   wrapReadablePosixHookCommand
 } from '../definitions/codex-hook-definition'
 import { getManagedScript } from '../definitions/codex-hook-script'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export async function installCodexHooksRemote(
   sftp: SFTPWrapper,

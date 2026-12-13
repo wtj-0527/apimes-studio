@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mes fork layer (docs/mes/FORK.md, "Desktop releases"): lists a notarized (and stapled) macOS
+# APIMes fork layer (docs/apimes/FORK.md, "Desktop releases"): lists a notarized (and stapled) macOS
 # build and attaches its dmgs to the GitHub release built from the same commit.
 #
 # Usage: mac-finish.sh <stable|nightly> <mac-pending.json content>

@@ -17,7 +17,7 @@ import {
 } from './interactive-login-interruption'
 import { getWslAccountTarget } from './account-wsl-location'
 import { formatDataAccounts } from './account-list-format'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export async function assertDataAccountsSupported(ctx: HandlerContext): Promise<void> {
   const status = await ctx.client.call<RuntimeStatus>('status.get')

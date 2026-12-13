@@ -5,7 +5,7 @@ import {
 } from '../../host-access/native-chat-sign-in-notice'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 import { translate } from '@/i18n/i18n'
-import { isMesForkActive } from '../../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../../shared/branding/apimes-fork-mode'
 import type { Translate } from '@/i18n/use-translate'
 import type { StructuredAgentSessionLaunchLifecycle } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { agentSessionRefusalCauseParts } from '../../../../../../shared/agent-session/failures/agent-session-refusal-notice'
@@ -126,7 +126,7 @@ function nativeChatLaunchNotice(
     onClick: onRetry
   }
   const fix =
-    // Mes: a host that can't run the agent's chat ('agent') most often lacks its CLI: offer Install.
+    // APIMes: a host that can't run the agent's chat ('agent') most often lacks its CLI: offer Install.
     nativeChatSetupAction(
       failure?.hostReason === 'agent' ? 'cliMissing' : failure?.details?.reason,
       setup,
@@ -137,9 +137,9 @@ function nativeChatLaunchNotice(
     kind: 'error',
     text: cause ? (saysStartFailure ? cause : joinSentences([message, cause])) : message,
     action: fix ?? (!retryable ? undefined : retry),
-    // Mes: an agent installed or updated outside this notice (another terminal) leaves Install
+    // APIMes: an agent installed or updated outside this notice (another terminal) leaves Install
     // showing; Retry beside it starts the chat again, and the start rereads the shell's PATH.
-    ...(fix && retryable && isMesForkActive() ? { secondaryAction: retry } : {})
+    ...(fix && retryable && isApimesForkActive() ? { secondaryAction: retry } : {})
   }
 }
 

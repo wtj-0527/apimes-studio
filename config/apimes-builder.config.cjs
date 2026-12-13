@@ -1,4 +1,4 @@
-// APIMes Studio release packaging (Mes fork layer, see docs/mes/FORK.md and
+// APIMes Studio release packaging (APIMes fork layer, see docs/apimes/FORK.md and
 // .github/workflows/apimes-release.yml). It wraps upstream's config instead of editing it, so PR CI
 // keeps packaging and smoke-testing the upstream "Orca" layout unchanged and upstream merges stay
 // conflict-free. Packaging hooks read names from context.packager.appInfo, so they follow along.
@@ -6,14 +6,14 @@
 // Renamed here: everything a user sees in an installer, Dock, Start menu, Applications folder or
 // package manager, plus what would collide with an installed Orca: the Linux binary (and with it
 // the .desktop file, icons and MIME file) and the window class. The data folder is renamed at
-// runtime (mes-package-identity.ts). macOS helper apps are renamed by config/scripts/release/apimes-helper-rebrand.mjs.
+// runtime (apimes-package-identity.ts). macOS helper apps are renamed by config/scripts/release/apimes-helper-rebrand.mjs.
 const upstream = require('./electron-builder.config.cjs')
 const { Arch } = require('electron-builder')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
-// Keep in sync with src/shared/branding/mes-package-identity.ts (asserted by its unit test).
+// Keep in sync with src/shared/branding/apimes-package-identity.ts (asserted by its unit test).
 const APIMES_PACKAGE_IDENTITY = {
   displayName: 'APIMes',
   productName: 'APIMes Studio',
@@ -68,7 +68,7 @@ module.exports = {
   ...upstream,
   appId: APIMES_PACKAGE_IDENTITY.bundleId,
   productName: APIMES_PACKAGE_IDENTITY.productName,
-  // Its own scheme (src/shared/branding/mes-machine-names.ts), so orca:// links stay Orca's.
+  // Its own scheme (src/shared/branding/apimes-machine-names.ts), so orca:// links stay Orca's.
   protocols: [{ name: APIMES_PACKAGE_IDENTITY.productName, schemes: ['apimes-studio'] }],
   extraMetadata: {
     ...upstream.extraMetadata,

@@ -9340,7 +9340,7 @@
     "cloneAccessFailed": "Репозиторий не найден или он закрытый. Войдите в {{service}} на {{host}} и повторите попытку.",
     "cloneFailedLine": "Не удалось клонировать {{name}}."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "Сайт APIMes",
       "telegram": "Группа APIMes в Telegram",

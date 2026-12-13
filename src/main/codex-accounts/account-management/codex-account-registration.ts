@@ -32,7 +32,7 @@ import {
 import type { CodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
 import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-system-default-usage'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 type CodexAccountRegistrationDependencies = {

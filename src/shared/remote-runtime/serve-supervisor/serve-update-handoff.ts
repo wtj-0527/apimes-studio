@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { isMesForkActive } from '../../branding/mes-fork-mode'
+import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 
 export const SERVE_UPDATE_HANDOFF_PATH_ENV = 'APIMES_STUDIO_SERVE_UPDATE_HANDOFF_PATH'
 export const SERVE_UPDATE_HANDOFF_FILE = 'serve-update-handoff.json'
@@ -29,8 +29,8 @@ export type ServeUpdateHandoffState =
       runtimeId: string
     }
 
-/** Mes fork layer: APIMes Studio's own message name (mes-machine-names.ts). */
-export const SERVE_READY_MESSAGE_TYPE = isMesForkActive()
+/** APIMes fork layer: APIMes Studio's own message name (apimes-machine-names.ts). */
+export const SERVE_READY_MESSAGE_TYPE = isApimesForkActive()
   ? 'apimes:serve-ready'
   : 'orca:serve-ready'
 

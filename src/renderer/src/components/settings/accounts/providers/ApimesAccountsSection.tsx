@@ -1,6 +1,6 @@
-// Mes fork layer (see docs/mes/FORK.md): APIMes is the only AI provider in Mes. Signing in writes
+// APIMes fork layer (see docs/apimes/FORK.md): APIMes is the only AI provider in APIMes. Signing in writes
 // the Token Plan key into Claude Code's and Codex's launch settings (Settings > Agents), so every
-// agent Mes starts runs on APIMes; signing out removes it again.
+// agent APIMes starts runs on APIMes; signing out removes it again.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -12,14 +12,14 @@ import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ApimesUsagePlans } from './ApimesUsagePlans'
-import { isMesForkActive } from '../../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../../shared/branding/apimes-fork-mode'
 import {
   APIMES_PURCHASE_URL,
   APIMES_USAGE_POLL_MS,
   type ApimesDeviceCode,
   type ApimesStatus,
   type ApimesUsage
-} from '../../../../../../shared/mes/apimes/apimes-agent-routing'
+} from '../../../../../../shared/apimes/apimes/apimes-agent-routing'
 import logo from '../../../../../../../resources/logo.svg'
 
 type Login = { code: ApimesDeviceCode; startedAt: number }
@@ -46,7 +46,7 @@ async function runDeviceLogin(
   t: ReturnType<typeof useTranslate>,
   onCode: (code: ApimesDeviceCode) => void
 ): Promise<ApimesStatus | null> {
-  const code = await window.api.mesApimes.startDeviceLogin()
+  const code = await window.api.apimes.startDeviceLogin()
   onCode(code)
   openApimesSignInPage(code.verificationUriComplete)
   let interval = code.interval * 1000
@@ -56,12 +56,12 @@ async function runDeviceLogin(
     if (signal.aborted) {
       return null
     }
-    const poll = await window.api.mesApimes.pollDeviceLogin(code.deviceCode)
+    const poll = await window.api.apimes.pollDeviceLogin(code.deviceCode)
     if (poll.state === 'approved') {
       return poll.status
     }
     if (poll.state === 'denied') {
-      throw new Error(t('mes.apimes.denied', 'Sign-in was declined on the APIMes page.'))
+      throw new Error(t('apimes.apimes.denied', 'Sign-in was declined on the APIMes page.'))
     }
     if (poll.state === 'expired') {
       break
@@ -70,7 +70,7 @@ async function runDeviceLogin(
       interval += 5000
     }
   }
-  throw new Error(t('mes.apimes.expired', 'The sign-in code expired. Start again.'))
+  throw new Error(t('apimes.apimes.expired', 'The sign-in code expired. Start again.'))
 }
 
 /** The APIMes sign-in page opens in the system browser, where the user is signed in to APIMes. */
@@ -92,7 +92,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
 
   const refreshUsage = useCallback((): Promise<void> => {
     setUsageLoading(true)
-    return window.api.mesApimes
+    return window.api.apimes
       .getUsage()
       .then(
         (next) => {
@@ -106,7 +106,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false
-    void window.api.mesApimes.getStatus().then(
+    void window.api.apimes.getStatus().then(
       (next) => {
         if (!cancelled) {
           setStatus(next)
@@ -180,11 +180,11 @@ export function ApimesAccountsSection(): React.JSX.Element {
       .finally(() => setBusy(false))
   }
 
-  const connectKey = (): void => settle(window.api.mesApimes.connectKey(keyDraft).then(connected))
+  const connectKey = (): void => settle(window.api.apimes.connectKey(keyDraft).then(connected))
 
   const signOut = (): void =>
     settle(
-      window.api.mesApimes.disconnect().then((next) => {
+      window.api.apimes.disconnect().then((next) => {
         setStatus(next)
         setUsage(null)
         setError(null)
@@ -213,17 +213,17 @@ export function ApimesAccountsSection(): React.JSX.Element {
         title={
           <span className="flex items-center gap-2">
             <img src={logo} alt="" aria-hidden className="size-4 rounded-sm" />
-            {t('mes.apimes.title', 'APIMes')}
+            {t('apimes.apimes.title', 'APIMes')}
           </span>
         }
-        description={t('mes.apimes.description', 'Your Token Plan key and usage.')}
+        description={t('apimes.apimes.description', 'Your Token Plan key and usage.')}
         action={
           <button
             type="button"
             onClick={() => openAppHttpLink(APIMES_PURCHASE_URL)}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
-            {t('mes.apimes.buy', 'Buy or renew Token Plan')}
+            {t('apimes.apimes.buy', 'Buy or renew Token Plan')}
             <ExternalLink className="size-3" />
           </button>
         }
@@ -237,11 +237,13 @@ export function ApimesAccountsSection(): React.JSX.Element {
           />
           <div className="min-w-0 flex-1 space-y-1">
             {status === null ? (
-              <p className="text-xs text-muted-foreground">{t('mes.apimes.loading', 'Loading…')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('apimes.apimes.loading', 'Loading…')}
+              </p>
             ) : status.connected ? (
               <>
                 <p className="text-xs font-medium">
-                  {t('mes.apimes.signedIn', 'Signed in')}
+                  {t('apimes.apimes.signedIn', 'Signed in')}
                   {status.keyHint ? (
                     <span className="ml-2 font-mono text-muted-foreground">{status.keyHint}</span>
                   ) : null}
@@ -249,7 +251,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 {status.codexRouted ? null : (
                   <p className="text-xs text-muted-foreground">
                     {t(
-                      'mes.apimes.claudeOnly',
+                      'apimes.apimes.claudeOnly',
                       'Claude Code uses this key. Sign in again to route Codex too.'
                     )}
                   </p>
@@ -258,11 +260,11 @@ export function ApimesAccountsSection(): React.JSX.Element {
             ) : (
               <>
                 <p className="text-xs font-medium">
-                  {t('mes.apimes.signedOut', 'Not signed in to APIMes')}
+                  {t('apimes.apimes.signedOut', 'Not signed in to APIMes')}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {t(
-                    'mes.apimes.signInHint',
+                    'apimes.apimes.signInHint',
                     'Sign in opens the APIMes page in your browser. Confirm the code shown here and you are connected automatically.'
                   )}
                 </p>
@@ -283,17 +285,17 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 ) : (
                   <RefreshCw className="size-3" />
                 )}
-                {t('mes.apimes.refresh', 'Refresh usage')}
+                {t('apimes.apimes.refresh', 'Refresh usage')}
               </Button>
               <Button variant="outline" size="xs" disabled={busy} onClick={signOut}>
                 <LogOut className="size-3" />
-                {t('mes.apimes.signOut', 'Sign out')}
+                {t('apimes.apimes.signOut', 'Sign out')}
               </Button>
             </div>
           ) : status ? (
             <Button size="xs" className="shrink-0" disabled={busy} onClick={signIn}>
               {busy && login ? <Loader2 className="size-3 animate-spin" /> : null}
-              {t('mes.apimes.signIn', 'Sign in with APIMes')}
+              {t('apimes.apimes.signIn', 'Sign in with APIMes')}
             </Button>
           ) : null}
         </div>
@@ -302,7 +304,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
           <div className="space-y-2 border-t py-3">
             <p className="text-xs text-muted-foreground">
               {t(
-                'mes.apimes.confirmCode',
+                'apimes.apimes.confirmCode',
                 'Confirm this code on the APIMes page. Waiting for approval…'
               )}
             </p>
@@ -315,10 +317,10 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 size="xs"
                 onClick={() => openApimesSignInPage(login.code.verificationUriComplete)}
               >
-                {t('mes.apimes.openPage', 'Open the page again')}
+                {t('apimes.apimes.openPage', 'Open the page again')}
               </Button>
               <Button variant="ghost" size="xs" onClick={cancelSignIn}>
-                {t('mes.apimes.cancel', 'Cancel')}
+                {t('apimes.apimes.cancel', 'Cancel')}
               </Button>
             </div>
           </div>
@@ -331,9 +333,12 @@ export function ApimesAccountsSection(): React.JSX.Element {
               type="password"
               value={keyDraft}
               onChange={(event) => setKeyDraft(event.target.value)}
-              placeholder={t('mes.apimes.keyPlaceholder', 'Or paste your Token Plan unified key')}
+              placeholder={t(
+                'apimes.apimes.keyPlaceholder',
+                'Or paste your Token Plan unified key'
+              )}
               variant="code"
-              aria-label={t('mes.apimes.keyPlaceholder', 'Or paste your Token Plan unified key')}
+              aria-label={t('apimes.apimes.keyPlaceholder', 'Or paste your Token Plan unified key')}
             />
             <Button
               variant="outline"
@@ -341,7 +346,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
               disabled={busy || keyDraft.trim().length === 0}
               onClick={connectKey}
             >
-              {t('mes.apimes.connect', 'Connect')}
+              {t('apimes.apimes.connect', 'Connect')}
             </Button>
           </div>
         ) : null}
@@ -356,7 +361,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
             />
             {usage.today ? (
               <p className="text-xs text-muted-foreground">
-                {t('mes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
+                {t('apimes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
                   requests: numbers.format(usage.today.requests),
                   tokens: numbers.format(usage.today.totalTokens)
                 })}
@@ -365,7 +370,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
             {!usage.valid ? (
               <p className="text-xs text-destructive">
                 {t(
-                  'mes.apimes.invalid',
+                  'apimes.apimes.invalid',
                   'This key is not active. Renew your Token Plan or sign in again.'
                 )}
               </p>
@@ -382,10 +387,10 @@ export function ApimesAccountsSection(): React.JSX.Element {
  * accounts (Claude, Codex, Gemini, ...), which still sign in with each provider's own login. The web
  * client cannot sign the desktop in to APIMes, so it shows only upstream's sections.
  */
-export function mesProviderSections(
+export function apimesProviderSections(
   upstream: readonly (React.ReactElement | null)[]
 ): (React.ReactElement | null)[] {
-  if (!isMesForkActive() || isWebClientLocation()) {
+  if (!isApimesForkActive() || isWebClientLocation()) {
     return [...upstream]
   }
   return [<ApimesAccountsSection key="apimes" />, ...upstream]

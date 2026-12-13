@@ -1,9 +1,9 @@
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { isWslHookRelayConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // Encode connection and file in the engine’s single path string so local files cannot answer remote reads.
-// Mes fork layer: APIMes Studio's prefix.
+// APIMes fork layer: APIMes Studio's prefix.
 const SSH_TRANSCRIPT_PATH_PREFIX = `${orcaFileName('orca-ssh-transcript')}:`
 
 export type SshTranscriptLocation = { connectionId: string; remotePath: string }

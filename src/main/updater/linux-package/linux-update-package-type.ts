@@ -3,7 +3,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import { hasTrustedPackageManagerFor } from './linux-package-install-command'
 import type { LinuxRootPackageType } from '../../../shared/updater/update-status-types'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 export type LinuxPackageType = LinuxRootPackageType | 'non-root' | 'unusable'
 

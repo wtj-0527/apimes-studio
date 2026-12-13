@@ -1,5 +1,5 @@
 import { leadingJsonEnvelope } from '../../../shared/json-stream/json-rpc-record-prefix'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 /** The methods ACP agents send session updates under: the standard one and Grok's. */
 export const ACP_SESSION_UPDATE_METHODS = new Set([

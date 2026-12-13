@@ -35,7 +35,7 @@ import {
   codexThreadId,
   grokImagePaths
 } from './avatar-image-agent-output'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 const PROMPT_FILE = 'prompt.txt'
 

@@ -9,7 +9,7 @@ import {
   validateSkillPackagePath,
   type SkillPackageFile
 } from './skill-package-manifest'
-import { sharingDirName } from '../../branding/mes-machine-names'
+import { sharingDirName } from '../../branding/apimes-machine-names'
 
 export const SKILL_BUNDLE_SCHEMA_VERSION = 1 as const
 export const AGENT_PLUGIN_SCHEMA_V1 =

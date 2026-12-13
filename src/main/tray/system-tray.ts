@@ -5,7 +5,7 @@ import { translateMain } from '../i18n/main-i18n'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
 import { composeTrayAttentionIcon } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
-import { macAttentionGlyph, macMenuBarIsTemplate } from './mes-menu-bar-icon'
+import { macAttentionGlyph, macMenuBarIsTemplate } from './apimes-menu-bar-icon'
 import { MacMenuBarTray, waitForMacMenuBarRetirement, type TrayMenuItem } from './mac-menu-bar-tray'
 
 import type { MenuBarQACommand } from './mac-menu-bar-protocol'

@@ -1,10 +1,10 @@
-// Mes fork layer (docs/mes/FORK.md): once a chat's Install opened the installer terminal, the
+// APIMes fork layer (docs/apimes/FORK.md): once a chat's Install opened the installer terminal, the
 // chat re-reads the host's agents on its own until the agent shows up, so it never keeps saying
 // "Install" after the installer finished (upstream waits for a Check again press).
 import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 
 export const INSTALL_RECHECK_INTERVAL_MS = 5_000
 /** Installers that take longer than this are left to the Check again button. */
@@ -71,7 +71,7 @@ export function useInstallAutoRecheck(input: { opened: boolean } & RecheckTarget
   const { opened, agent, environmentId, worktreeId, onFound } = input
   useEffect(
     () =>
-      opened && isMesForkActive()
+      opened && isApimesForkActive()
         ? startInstallAutoRecheck({ agent, environmentId, worktreeId, onFound })
         : undefined,
     [opened, agent, environmentId, worktreeId, onFound]

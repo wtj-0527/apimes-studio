@@ -11,7 +11,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 const LAUNCH_STORAGE_KEY = `${orcaIdPrefix()}structuredAgentLaunches:v1`
 const TOMBSTONE_STORAGE_KEY = `${orcaIdPrefix()}structuredAgentLaunchCancelledSessions:v1`

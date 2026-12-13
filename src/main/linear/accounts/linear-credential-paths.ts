@@ -2,7 +2,7 @@ import { credentialFileExists } from '../../credentials/credential-file-io'
 import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 export const LEGACY_WORKSPACE_ID = 'legacy'
 

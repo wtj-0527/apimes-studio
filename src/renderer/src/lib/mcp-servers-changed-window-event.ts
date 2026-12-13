@@ -3,7 +3,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { hostWindowEvent } from './host-window-event'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 /** A host's MCP server list changed (another window, a phone or the CLI edited it), so its pages re-read. */
 const mcpServersChanged = hostWindowEvent(`${orcaIdPrefix()}mcp-servers-changed`)

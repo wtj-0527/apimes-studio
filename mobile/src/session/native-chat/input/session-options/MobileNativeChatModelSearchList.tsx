@@ -24,8 +24,8 @@ import {
   SessionOptionCaption,
   type SelectListItem
 } from './MobileNativeChatSessionOptionRows'
-import { useMobileMesModelTabs } from './use-mobile-mes-model-tabs'
-import { mesModelTabbed } from '../../../../../../src/shared/mes/apimes/apimes-model-sections'
+import { useMobileApimesModelTabs } from './use-mobile-apimes-model-tabs'
+import { apimesModelTabbed } from '../../../../../../src/shared/apimes/apimes/apimes-model-sections'
 
 // More than fits one sheet gets a search field; more than two sheets opens on it.
 const SEARCH_FROM = 11
@@ -37,7 +37,7 @@ function browsableCount(model: SessionOptionDescriptor): number {
     : 0
 }
 
-/** An agent-picker model is one action row, not a list to search. Mes: an APIMes-routed agent's
+/** An agent-picker model is one action row, not a list to search. APIMes: an APIMes-routed agent's
  *  models always open here, where their APIMes and own-account tabs are. */
 export function modelListNeedsSearch(
   model: SessionOptionDescriptor | undefined,
@@ -47,7 +47,7 @@ export function modelListNeedsSearch(
     return false
   }
   const choices = model.kind.type === 'select' ? model.kind.choices : []
-  return browsableCount(model) >= SEARCH_FROM || mesModelTabbed(choices, agent)
+  return browsableCount(model) >= SEARCH_FROM || apimesModelTabbed(choices, agent)
 }
 
 /** The model page of a long catalog (an OpenRouter key lists hundreds): a pinned search over a virtualised list. */
@@ -59,7 +59,7 @@ export function MobileNativeChatModelSearchList({
   onSetOption
 }: {
   model: SessionOptionDescriptor
-  /** Mes: the chat's agent, whose models split into APIMes's and its own tabs. */
+  /** APIMes: the chat's agent, whose models split into APIMes's and its own tabs. */
   agent?: string
   disabled: boolean
   moreChoices: { shown: boolean; onToggle: () => void }
@@ -69,8 +69,8 @@ export function MobileNativeChatModelSearchList({
   const colorScheme = useMobileColorScheme()
   const t = useMobileTranslation()
   const say = mobileNativeChatSessionOptionSay(t)
-  // Mes: the open tab's models; an empty tab says which sign-in brings them.
-  const modelTabs = useMobileMesModelTabs(listed, agent, t)
+  // APIMes: the open tab's models; an empty tab says which sign-in brings them.
+  const modelTabs = useMobileApimesModelTabs(listed, agent, t)
   const model = modelTabs.descriptor ?? listed
   const [query, setQuery] = useState('')
   // Decided on arrival, so a listing that grows mid-visit never raises the keyboard.

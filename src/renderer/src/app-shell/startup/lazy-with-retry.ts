@@ -13,7 +13,7 @@ import {
   requestLazyChunkRecoveryReload,
   type LazyChunkRecoveryAttemptOutcome
 } from './lazy-chunk-recovery-reload'
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 
 /** React.lazy caches rejected imports permanently; retry transient failures, then request a guarded restart-prepared reload so stale/corrupt chunks can recover before the boundary. */
 

@@ -5,7 +5,7 @@ import { openOwnedHttpLink } from './http-link-routing'
 import type { HttpLinkDestination, HttpLinkSourceOwner } from './http-link-routing'
 import { getShortcutPlatform } from '../../keyboard/shortcut-platform'
 import type { AppState } from '@/store/types'
-import { mesOpensExternalUrl } from '../../../../../shared/branding/mes-links'
+import { apimesOpensExternalUrl } from '../../../../../shared/branding/apimes-links'
 
 // The store registers itself so link buttons need not import it.
 let appStateAccessor: (() => AppState) | null = null
@@ -42,8 +42,8 @@ export function openAppHttpLink(
   if (!/^https?:\/\//i.test(url)) {
     return 'none'
   }
-  // Mes: Orca's own sites are not opened; see mes-links.ts.
-  if (!mesOpensExternalUrl(url)) {
+  // APIMes: Orca's own sites are not opened; see apimes-links.ts.
+  if (!apimesOpensExternalUrl(url)) {
     return 'none'
   }
   const state = appStateAccessor?.()

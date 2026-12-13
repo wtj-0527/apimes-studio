@@ -139,7 +139,7 @@ export default function PairScanScreen() {
       logsRef.current = []
       setLogs([])
 
-      // Mes fork layer: also takes APIMes review codes (review-pair-code-input.ts).
+      // APIMes fork layer: also takes APIMes review codes (review-pair-code-input.ts).
       void resolvePastedPairingCode(input, t, () => setStatus('connecting')).then((result) => {
         if ('offer' in result) {
           void testAndSave(result.offer)

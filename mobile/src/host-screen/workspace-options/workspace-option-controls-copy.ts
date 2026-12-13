@@ -1,4 +1,4 @@
-import { applyMesBrand } from '../../../../src/shared/branding/mes-brand'
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 import * as viewOptions from '../../../../src/shared/workspace-view/workspace-view-options'
 import type { WorkspaceViewChoice } from '../../../../src/shared/workspace-view/workspace-view-options'
 import type { WorktreeCardProperty } from '../../../../src/shared/ui-chrome/ui-chrome-types'
@@ -110,7 +110,7 @@ export function cardDisplayChoices(
       pr: t('hostScreen.workspaceOptionControls.prMrLink', 'PR/MR link'),
       comment: t('hostScreen.workspaceOptionControls.notes', 'Notes'),
       automation: t('hostScreen.workspaceOptionControls.automation', 'Automation'),
-      cli: applyMesBrand('Orca CLI'),
+      cli: applyApimesBrand('Orca CLI'),
       ports: t('hostScreen.workspaceOptionControls.ports', 'Ports'),
       'inline-agents': t('hostScreen.workspaceOptionControls.agentStatuses', 'Agent statuses'),
       host: t('hostScreen.workspaceOptionControls.host', 'Host'),

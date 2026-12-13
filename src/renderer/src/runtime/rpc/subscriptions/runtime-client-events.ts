@@ -13,7 +13,7 @@ import { readHostPRAutoRefreshCadence } from '@/store/github/refresh/remote-host
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { hostWindowEvent } from '@/lib/host-window-event'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 const automaticAccountSwitchChanged = hostWindowEvent(
   `${orcaIdPrefix()}automatic-account-switch-changed`

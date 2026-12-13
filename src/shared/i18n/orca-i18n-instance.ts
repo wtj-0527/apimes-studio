@@ -9,9 +9,9 @@ import i18next, {
 import { withEnglishPluralDefault } from './i18n-plural-family'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
-import { MES_BRAND_POST_PROCESSOR } from '../branding/mes-brand'
-import { MES_COPY_OVERRIDE_POST_PROCESSOR } from '../branding/mes-copy-overrides'
-import { installMesLocaleFill } from '../branding/mes-locale-fill'
+import { APIMES_BRAND_POST_PROCESSOR } from '../branding/apimes-brand'
+import { APIMES_COPY_OVERRIDE_POST_PROCESSOR } from '../branding/apimes-copy-overrides'
+import { installApimesLocaleFill } from '../branding/apimes-locale-fill'
 import type { PluginLanguagePackRegistration } from '../plugins/artifacts/plugin-language-pack-artifact'
 import { replacePluginLanguagePackResources } from '../plugins/plugin-language-pack-i18n-resources'
 
@@ -53,8 +53,8 @@ export function createOrcaI18n(options: {
   }
 
   i18n.use(backend)
-  i18n.use(MES_COPY_OVERRIDE_POST_PROCESSOR)
-  i18n.use(MES_BRAND_POST_PROCESSOR)
+  i18n.use(APIMES_COPY_OVERRIDE_POST_PROCESSOR)
+  i18n.use(APIMES_BRAND_POST_PROCESSOR)
   for (const module of options.modules ?? []) {
     i18n.use(module)
   }
@@ -70,15 +70,15 @@ export function createOrcaI18n(options: {
     // An empty catalog value falls back to English instead of rendering blank.
     returnEmptyString: false,
     interpolation: { escapeValue: false },
-    postProcess: [MES_COPY_OVERRIDE_POST_PROCESSOR.name, MES_BRAND_POST_PROCESSOR.name],
+    postProcess: [APIMES_COPY_OVERRIDE_POST_PROCESSOR.name, APIMES_BRAND_POST_PROCESSOR.name],
     ...options.initOptions
   })
 
-  // Mes fork layer: Chinese copy for keys upstream has not translated yet, loaded with the catalog.
-  installMesLocaleFill(i18n, {
-    zh: () => import('../branding/mes-locale-fill/zh.json').then((module) => module.default),
+  // APIMes fork layer: Chinese copy for keys upstream has not translated yet, loaded with the catalog.
+  installApimesLocaleFill(i18n, {
+    zh: () => import('../branding/apimes-locale-fill/zh.json').then((module) => module.default),
     'zh-Hant': () =>
-      import('../branding/mes-locale-fill/zh-Hant.json').then((module) => module.default)
+      import('../branding/apimes-locale-fill/zh-Hant.json').then((module) => module.default)
   })
 
   return {

@@ -1,7 +1,7 @@
 /** Files the standalone server and its `orca serve --supervise` parent exchange across a cutover. */
 import { join } from 'node:path'
 import type { OrcadHealth } from '../orcad-distribution/orcad-health-types'
-import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/mes-machine-names'
+import { orcaRemoteDirName, orcaIdPrefix } from '../../branding/apimes-machine-names'
 
 export const APIMES_DAEMON_REMOTE_DIRNAME = orcaRemoteDirName()
 export const APIMES_DAEMON_PENDING_ACTIVATION_FILENAME = 'orcad-pending-activation.json'

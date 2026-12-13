@@ -39,7 +39,7 @@ import { HostUpdatesSection } from '../../../src/host-screen/identity/updates/Ho
 import { TransientToast, useTransientToast } from '../../../src/components/feedback/TransientToast'
 import { useConnectionPathStatus } from '../../../src/transport/connection/client-context-connection-metrics'
 import { mobileConnectionPathLabel } from '../../../src/transport/connection/mobile-connection-path-label'
-import { isMesForkActive } from '../../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
 
 export default function EditHostScreen() {
   const styles = useThemedStyles(stylesSheet)
@@ -61,7 +61,7 @@ export default function EditHostScreen() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
-  // Mes: the relay is the way in; the direct address stays editable but folded away until asked for.
+  // APIMes: the relay is the way in; the direct address stays editable but folded away until asked for.
   const [directShown, setDirectShown] = useState(false)
   const { activePath } = useConnectionPathStatus(hostId)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -128,7 +128,7 @@ export default function EditHostScreen() {
   // A host paired through the relay keeps its direct address out of sight unless it was set by hand:
   // the 「直连地址」 row opens it under itself and folds it back to 「自动」, dropping an unsaved edit.
   const directFoldable =
-    isMesForkActive() && host?.relay !== undefined && host.directEndpointOrigin !== 'manual'
+    isApimesForkActive() && host?.relay !== undefined && host.directEndpointOrigin !== 'manual'
   const directFolded = directFoldable && !directShown
   const toggleDirect = (): void => {
     if (directShown && host) {
@@ -324,25 +324,25 @@ export default function EditHostScreen() {
               {directFoldable ? null : addressField}
             </SettingsSection>
 
-            {isMesForkActive() ? (
+            {isApimesForkActive() ? (
               <SettingsSection>
                 <ListRow
                   key="connection"
-                  title={t('mes.hostEdit.connection', 'Connection')}
+                  title={t('apimes.hostEdit.connection', 'Connection')}
                   value={
                     hostConnection.state === 'connected'
                       ? mobileConnectionPathLabel(activePath, t)
-                      : t('mes.hostEdit.notConnected', 'Not connected')
+                      : t('apimes.hostEdit.notConnected', 'Not connected')
                   }
                 />
                 {directFoldable ? (
                   <ListRow
                     key="direct"
-                    title={t('mes.hostEdit.directAddress', 'Direct address')}
+                    title={t('apimes.hostEdit.directAddress', 'Direct address')}
                     value={
                       directFolded
-                        ? t('mes.hostEdit.directAuto', 'Automatic')
-                        : t('mes.hostEdit.directBackToAuto', 'Back to automatic')
+                        ? t('apimes.hostEdit.directAuto', 'Automatic')
+                        : t('apimes.hostEdit.directBackToAuto', 'Back to automatic')
                     }
                     onPress={toggleDirect}
                   />

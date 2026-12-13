@@ -3,7 +3,7 @@ import {
   findGitSubcommandIndex
 } from '../../../shared/git/commands/git-command-classification'
 import { beginGitRefMutation } from '../refs/git-ref-change-signal'
-import { orcaRefNamespace } from '../../../shared/branding/mes-machine-names'
+import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
 
 const CHECKPOINT_REFS_PREFIX = `refs/${orcaRefNamespace()}/checkpoints/`
 

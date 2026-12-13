@@ -8,7 +8,7 @@ import { ForeignSqliteReaderClient } from './foreign-sqlite-reader-client'
 import { resolveForeignSqliteReaderEntryPath } from './foreign-sqlite-reader-entry-path'
 import type { BinderSessionRow, OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodeGoStoredCredentialRead } from './opencode-go-credential-result'
-import type { MesStoredLoginRead } from './mes-stored-login-result'
+import type { ApimesStoredLoginRead } from './apimes-stored-login-result'
 import type {
   OpenCodePromptFailureQuery,
   OpenCodePromptFailureResult
@@ -118,9 +118,9 @@ export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStor
   return getSharedClient().readOpenCodeGoCredential(dbPath)
 }
 
-/** Mes: whether an OpenCode-family CLI database holds a sign-in. */
-export function readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
-  return getSharedClient().readMesStoredLogin(dbPath)
+/** APIMes: whether an OpenCode-family CLI database holds a sign-in. */
+export function readApimesStoredLogin(dbPath: string): Promise<ApimesStoredLoginRead> {
+  return getSharedClient().readApimesStoredLogin(dbPath)
 }
 
 export function readOpenCodePromptFailure(

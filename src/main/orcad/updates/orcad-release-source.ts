@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import {
   isPrereleaseAppVersion,
   isValidAppVersion

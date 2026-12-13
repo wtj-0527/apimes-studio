@@ -1,5 +1,5 @@
 import { parsePairingCode } from '../pairing/pairing'
-import { orcaUrlScheme } from '../../branding/mes-machine-names'
+import { orcaUrlScheme } from '../../branding/apimes-machine-names'
 
 import {
   getEphemeralVmRecipeResultConnection,

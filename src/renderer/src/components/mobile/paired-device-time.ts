@@ -1,4 +1,4 @@
-// Mes fork layer: paired phones show when they paired to the second (2026/12/10 21:07:33), so
+// APIMes fork layer: paired phones show when they paired to the second (2026/12/10 21:07:33), so
 // several phones paired the same day can be told apart.
 export function formatPairedAt(pairedAt: number, locale: string | undefined): string {
   return new Date(pairedAt).toLocaleString(locale, {

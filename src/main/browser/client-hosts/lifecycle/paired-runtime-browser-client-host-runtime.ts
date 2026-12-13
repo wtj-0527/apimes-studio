@@ -67,7 +67,7 @@ import {
   registerPairedRuntimeBrowserClientHostPageQuery,
   type ClientHostRouteIdentity
 } from './paired-runtime-browser-client-host-state'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 export {
   configurePairedRuntimeBrowserClientHostsForOrcaProfile,

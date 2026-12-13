@@ -17,7 +17,7 @@ import type { StandInMessage } from '../bot-orchestration-eval/bot-orchestration
 import type { StandInWorker } from '../bot-orchestration-eval/bot-orchestration-eval-workers'
 import type { EvalGithub } from './bot-automation-eval-gh'
 import type { BotLookState } from '../../main/bots/bot-look-around-state'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export type EvalAgent = 'claude' | 'codex'
 

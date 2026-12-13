@@ -3,7 +3,7 @@ import { powerShellCommand } from '../../remote-exec/ssh-remote-powershell'
 import { quotePowerShellLiteral as powerShellLiteral } from '../../../../shared/shell/launch/powershell-native-argument'
 import { normalizeWindowsRemotePath } from '../../remote-host/ssh-remote-platform'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 /** Unique staging names avoid locks from prior writers: contact loss never proves their death (docs/reference/ssh-execution-boundary.md). */

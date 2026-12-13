@@ -23,7 +23,7 @@ import {
 } from '../../codex/history/shared-store/codex-account-history-cleanup-manifest'
 import { ManagedCodexHomeTemporarilyUnavailableError } from './host-codex-managed-home-ownership'
 import type { CodexManagedHomePath } from './codex-managed-home-path'
-import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaShareDirName } from '../../../shared/branding/apimes-machine-names'
 
 const WSL_MANAGED_HOME_TIMEOUT_MS = 5_000
 

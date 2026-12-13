@@ -1,5 +1,5 @@
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 
 const ONBOARDING_REOPENED_EVENT = `${orcaIdPrefix()}onboarding-reopened`
 

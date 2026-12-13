@@ -1,10 +1,10 @@
 import { isBenignCheckFailure } from '../releases/updater-fallback'
 import { ReleaseFeedPreflightError } from './updater-state'
 import type { CheckFailureSource } from './updater-state'
-import { MesUpdaterReleaseFeed } from '../releases/mes-updater-release-feed'
+import { ApimesUpdaterReleaseFeed } from '../releases/apimes-updater-release-feed'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 
-export abstract class UpdaterCheckFailure extends MesUpdaterReleaseFeed {
+export abstract class UpdaterCheckFailure extends ApimesUpdaterReleaseFeed {
   protected isRetryableReleaseFeedPreflightFailure(sourceError: unknown): boolean {
     return (
       sourceError instanceof ReleaseFeedPreflightError &&

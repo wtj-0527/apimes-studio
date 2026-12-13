@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { BrowserAddressBarSuggestion } from './browser-address-bar-suggestions'
 import BrowserHistoryRowRemoveButton from '../../history/BrowserHistoryRowRemoveButton'
 import { isRemovableHistoryRow } from '../../history/browser-history-row-removal'
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 
 const NO_SELECTED_ROW = `${orcaIdPrefix()}no-selected-row`
 

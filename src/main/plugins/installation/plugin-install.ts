@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { ownTempPath, tmpdir } from '../../mes/mes-machine-paths'
+import { ownTempPath, tmpdir } from '../../apimes/apimes-machine-paths'
 import { join } from 'node:path'
 import {
   PLUGIN_MANIFEST_FILENAME,

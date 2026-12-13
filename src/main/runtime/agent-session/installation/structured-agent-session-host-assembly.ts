@@ -73,7 +73,7 @@ export async function installOnJournal(
     async () => {
       await Promise.all(registrations.map((registration) => registration.adapter.closeAll()))
     },
-    // Mes: the saved model names the account route a chat's next start launches on.
+    // APIMes: the saved model names the account route a chat's next start launches on.
     (sessionId) => store.getRecord(sessionId)?.options?.model
   )
   const providerNaming = createStructuredAgentSessionProviderNaming({

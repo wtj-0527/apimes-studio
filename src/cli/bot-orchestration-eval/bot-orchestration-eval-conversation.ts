@@ -34,7 +34,7 @@ import {
   evalWorkStorePath,
   seedEvalWork
 } from './bot-orchestration-eval-work'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export type EvalTurn = {
   message: string

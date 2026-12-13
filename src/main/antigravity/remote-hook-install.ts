@@ -8,7 +8,7 @@ import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/ma
 import type { AntigravityEvent } from './hook-events'
 import { getManagedScript } from './hook-script'
 import { buildInstalledConfig, createAntigravityManagedCommandMatcher } from './hooks-json-bundle'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 const MAX_REMOTE_INSTALL_CAS_ATTEMPTS = 3
 

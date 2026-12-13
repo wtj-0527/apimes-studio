@@ -13,20 +13,20 @@ import { SKILL as securityChecklist } from './bot-template-skills/security-check
 import { SKILL as specFormat } from './bot-template-skills/spec-format'
 import { SKILL as statusBrief } from './bot-template-skills/status-brief'
 import { SKILL as workspaceHygiene } from './bot-template-skills/workspace-hygiene'
-import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
+import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
 
 export const BOT_TEMPLATE_SKILL_TEXT: Record<BotTemplateSkill, string> = {
-  'bug-reproduction': applyMesAgentBrand(bugReproduction),
-  'ci-failure-triage': applyMesAgentBrand(ciFailureTriage),
-  'dependency-upgrade': applyMesAgentBrand(dependencyUpgrade),
-  'feedback-themes': applyMesAgentBrand(feedbackThemes),
-  'incident-timeline': applyMesAgentBrand(incidentTimeline),
-  'issue-triage': applyMesAgentBrand(issueTriage),
-  'pr-review-checklist': applyMesAgentBrand(prReviewChecklist),
-  'release-notes-style': applyMesAgentBrand(releaseNotesStyle),
-  'release-readiness': applyMesAgentBrand(releaseReadiness),
-  'security-checklist': applyMesAgentBrand(securityChecklist),
-  'spec-format': applyMesAgentBrand(specFormat),
-  'status-brief': applyMesAgentBrand(statusBrief),
-  'workspace-hygiene': applyMesAgentBrand(workspaceHygiene)
+  'bug-reproduction': applyApimesAgentBrand(bugReproduction),
+  'ci-failure-triage': applyApimesAgentBrand(ciFailureTriage),
+  'dependency-upgrade': applyApimesAgentBrand(dependencyUpgrade),
+  'feedback-themes': applyApimesAgentBrand(feedbackThemes),
+  'incident-timeline': applyApimesAgentBrand(incidentTimeline),
+  'issue-triage': applyApimesAgentBrand(issueTriage),
+  'pr-review-checklist': applyApimesAgentBrand(prReviewChecklist),
+  'release-notes-style': applyApimesAgentBrand(releaseNotesStyle),
+  'release-readiness': applyApimesAgentBrand(releaseReadiness),
+  'security-checklist': applyApimesAgentBrand(securityChecklist),
+  'spec-format': applyApimesAgentBrand(specFormat),
+  'status-brief': applyApimesAgentBrand(statusBrief),
+  'workspace-hygiene': applyApimesAgentBrand(workspaceHygiene)
 }

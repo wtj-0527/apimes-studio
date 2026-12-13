@@ -8728,7 +8728,7 @@
     "cloneAccessFailed": "Dépôt introuvable ou privé. Connectez-vous à {{service}} sur {{host}} puis réessayez.",
     "cloneFailedLine": "Impossible de cloner {{name}}."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "Site web d’APIMes",
       "telegram": "Groupe Telegram APIMes",

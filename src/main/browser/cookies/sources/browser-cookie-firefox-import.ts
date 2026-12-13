@@ -13,7 +13,7 @@ import { databaseSameSite, deriveUrl, type ValidatedCookie } from './browser-coo
 import type { DetectedBrowser } from './browser-cookie-source-profiles'
 import { diag } from '../browser-cookie-import-diagnostics'
 import { isMacPrivacyDenial } from './browser-cookie-macos-privacy-denial'
-import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 type FirefoxRow = Record<string, unknown> & {
   name: string

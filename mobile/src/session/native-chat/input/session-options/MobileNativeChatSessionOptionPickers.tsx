@@ -65,7 +65,7 @@ export type MobileNativeChatSessionOptionPickersProps = {
   isWorking: boolean
   // Block applies during composer send: the host’s body/Enter delay could submit the setting as prompt text.
   sendInFlight?: boolean
-  /** Mes: the chat's agent, whose models split into APIMes's and its own tabs. */
+  /** APIMes: the chat's agent, whose models split into APIMes's and its own tabs. */
   agent?: string
 }
 

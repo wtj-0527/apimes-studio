@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
-import { escapeForRegExp, orcaPartitionName } from '../../../../shared/branding/mes-machine-names'
+import {
+  escapeForRegExp,
+  orcaPartitionName
+} from '../../../../shared/branding/apimes-machine-names'
 
 const MAX_IDENTITY_LENGTH = 512
 const PARTITION_IDENTITY_VERSION = 1

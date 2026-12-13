@@ -25,7 +25,7 @@ import {
 
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
 import { AppearanceStatusBarToggles } from './AppearanceStatusBarToggles'
-import { MesWindowControlStyleSetting } from './MesWindowControlStyleSetting'
+import { ApimesWindowControlStyleSetting } from './ApimesWindowControlStyleSetting'
 import { WorktreeCardStyleSetting } from './WorktreeCardStyleSetting'
 
 import { useTranslate } from '@/i18n/use-translate'
@@ -38,7 +38,7 @@ import {
 type AppearanceWindowSidebarSectionProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
-  /** Mes: present on desktop Windows/Linux. */
+  /** APIMes: present on desktop Windows/Linux. */
   windowControlStyleEntry?: SettingsSearchEntry
   tilingWindowModeEntry?: SettingsSearchEntry
   worktreeCardStyleEntry?: SettingsSearchEntry
@@ -106,7 +106,7 @@ export function AppearanceWindowSidebarSection({
     <>
       {windowControlStyleEntry && (
         <SearchableSetting {...windowControlStyleEntry} forceVisible={forceVisiblePrimary}>
-          <MesWindowControlStyleSetting
+          <ApimesWindowControlStyleSetting
             entry={windowControlStyleEntry}
             settings={settings}
             updateSettings={updateSettings}
@@ -187,7 +187,7 @@ export function AppearanceWindowSidebarSection({
               />
             </SearchableSetting>
 
-            {/* Mes: no usage-format template; the APIMes usage segment has one fixed form. */}
+            {/* APIMes: no usage-format template; the APIMes usage segment has one fixed form. */}
             <AppearanceStatusBarToggles
               toggles={visibleStatusBarToggles}
               statusBarItems={statusBarItems}

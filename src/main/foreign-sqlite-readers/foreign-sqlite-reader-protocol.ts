@@ -27,10 +27,10 @@ type OpenCodeGoCredentialRequest = {
   dbPath: string
 }
 
-// Mes: whether an OpenCode-family CLI database holds a sign-in (readers/mes-stored-login.ts).
-type MesStoredLoginRequest = {
+// APIMes: whether an OpenCode-family CLI database holds a sign-in (readers/apimes-stored-login.ts).
+type ApimesStoredLoginRequest = {
   id: number
-  kind: 'mesStoredLogin'
+  kind: 'apimesStoredLogin'
   dbPath: string
 }
 
@@ -39,7 +39,7 @@ export type ForeignSqliteReaderRequest =
   | OpenCodeBinderSessionsRequest
   | OpenCodePromptFailureRequest
   | OpenCodeGoCredentialRequest
-  | MesStoredLoginRequest
+  | ApimesStoredLoginRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
 

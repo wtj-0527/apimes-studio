@@ -13,7 +13,7 @@ import { disableLfsFilterConfigArgs, readLfsFilterNames } from './git-checkpoint
 import { stageCheckpointFilesLfsSafe } from './git-checkpoint-lfs-stage'
 import { hasFlaggedIndexEntries, resolveHeadCommit } from './git-checkpoint-repo-probe'
 import { captureHeadCheckpoint, resolveCleanHead } from './git-checkpoint-seed'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 /** Capture a checkpoint inside WSL using a guest scratch index seeded from the user's index when safe. */
 export async function captureWslCheckpoint(

@@ -1,5 +1,5 @@
 import type { App } from 'electron'
-import { orcaUrlScheme } from '../../../shared/branding/mes-machine-names'
+import { orcaUrlScheme } from '../../../shared/branding/apimes-machine-names'
 
 /**
  * Registers `orca://` with Windows, which NSIS installs leave unregistered; macOS reads it from

@@ -1,4 +1,4 @@
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 export const WORKTREE_CREATE_PREPARATION_DIRECTORY = `${APIMES_STUDIO_DOT}-preparing`
 export const WORKTREE_CREATE_PREPARATION_LOCK_PREFIX = 'orca-create-preparation:v1:'

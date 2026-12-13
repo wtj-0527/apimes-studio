@@ -1,4 +1,4 @@
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 export function resolveOrchestrationCliExecutable(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform

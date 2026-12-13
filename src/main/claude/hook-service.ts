@@ -65,7 +65,7 @@ import {
   OPENCLAUDE_MANAGED_HOOK_PLAN,
   type ClaudeManagedHookPlan
 } from './hooks/claude-managed-hook-events'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 type ClaudeHookServiceOptions = {
   agent: AgentHookInstallStatus['agent']

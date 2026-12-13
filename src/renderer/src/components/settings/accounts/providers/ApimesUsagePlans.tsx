@@ -1,4 +1,4 @@
-// Mes fork layer (docs/mes/FORK.md): one block per Token Plan the APIMes key covers, laid out like
+// APIMes fork layer (docs/apimes/FORK.md): one block per Token Plan the APIMes key covers, laid out like
 // the APIMes Token Plan page: the platform logo and card title, then per window a label chip, a
 // progress bar, the used percentage and the time left until it resets.
 import { useEffect, useState } from 'react'
@@ -18,7 +18,7 @@ import type {
   ApimesUsage,
   ApimesUsageSeat,
   ApimesUsageWindow
-} from '../../../../../../shared/mes/apimes/apimes-agent-routing'
+} from '../../../../../../shared/apimes/apimes/apimes-agent-routing'
 
 type Props = {
   usage: ApimesUsage
@@ -72,12 +72,12 @@ export function apimesResetCountdown(
   const hours = Math.floor((minutes % 1440) / 60)
   const mins = minutes % 60
   if (days > 0) {
-    return t('mes.apimes.countdown.daysHours', '{{d}}d {{h}}h', { d: days, h: hours })
+    return t('apimes.apimes.countdown.daysHours', '{{d}}d {{h}}h', { d: days, h: hours })
   }
   if (hours > 0) {
-    return t('mes.apimes.countdown.hoursMinutes', '{{h}}h {{m}}m', { h: hours, m: mins })
+    return t('apimes.apimes.countdown.hoursMinutes', '{{h}}h {{m}}m', { h: hours, m: mins })
   }
-  return t('mes.apimes.countdown.minutes', '{{m}}m', { m: mins })
+  return t('apimes.apimes.countdown.minutes', '{{m}}m', { m: mins })
 }
 
 function WindowRow({
@@ -126,7 +126,7 @@ function WindowRow({
         className="truncate text-muted-foreground tabular-nums"
         title={
           window.resetAt
-            ? t('mes.apimes.resets', 'resets {{time}}', { time: formatReset(window.resetAt) })
+            ? t('apimes.apimes.resets', 'resets {{time}}', { time: formatReset(window.resetAt) })
             : undefined
         }
       >
@@ -165,12 +165,12 @@ function UnifiedSeatToggle({
   if (checked === null) {
     return null
   }
-  const label = t('mes.apimes.unifiedSeat.label', 'Unified key')
+  const label = t('apimes.apimes.unifiedSeat.label', 'Unified key')
   return (
     <label
       className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"
       title={t(
-        'mes.apimes.unifiedSeat.hint',
+        'apimes.apimes.unifiedSeat.hint',
         'On: the unified key may use this plan. Off: it skips this plan; the plan keeps running.'
       )}
     >
@@ -205,7 +205,7 @@ export function ApimesUsagePlans({
       : [
           {
             id: 'key',
-            name: usage.planName ?? t('mes.apimes.plan', 'Token Plan'),
+            name: usage.planName ?? t('apimes.apimes.plan', 'Token Plan'),
             platform: null,
             windows: usage.windows,
             orderNo: null,

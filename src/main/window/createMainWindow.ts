@@ -14,7 +14,7 @@ import {
 import {
   formatWindowControlsArgument,
   resolveWindowControlStyle
-} from '../../shared/app-lifecycle/windows/mes-window-controls'
+} from '../../shared/app-lifecycle/windows/apimes-window-controls'
 import { windowMaterialOptions } from './presentation/window-material-options'
 import { rememberWindowMaterial } from './presentation/window-material-suppression'
 import { markSystemSessionEnding } from '../crash-reporting/process-exits/expected-teardown-state'
@@ -128,7 +128,7 @@ export function createMainWindow(
     nativeTheme.prefersReducedTransparency
   )
 
-  // Mes: macOS-style, classic or desktop-native window buttons (see mes-window-controls.ts).
+  // APIMes: macOS-style, classic or desktop-native window buttons (see apimes-window-controls.ts).
   const windowControlStyle = resolveWindowControlStyle(settings, process.platform)
 
   const pumpHiddenFrames = shouldPumpHiddenWindowFrames(process.env, process.platform)
@@ -157,7 +157,7 @@ export function createMainWindow(
           ? 'hidden'
           : undefined,
     // Linux ignores hidden titleBarStyle; remove its native frame to avoid duplicate titlebars.
-    // Mes: the "system" style keeps the window manager's own title bar instead.
+    // APIMes: the "system" style keeps the window manager's own title bar instead.
     ...(process.platform === 'linux' && windowControlStyle !== 'system' ? { frame: false } : {}),
     // Start at 1x traffic-light position; syncTrafficLightPosition follows zoom.
     ...(process.platform === 'darwin'

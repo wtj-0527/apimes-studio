@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto'
 import { grantDirAcl } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTarget } from './locked-executable-rename'
-import { orcaScriptVariables } from '../../../mes/mes-hook-script-names'
+import { orcaScriptVariables } from '../../../apimes/apimes-hook-script-names'
 
 // Atomic replacement protects scripts being read by in-flight hooks.
 export function writeManagedScript(

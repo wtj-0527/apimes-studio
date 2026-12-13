@@ -23,7 +23,7 @@ import {
   readCheckedDragTempSourceBytes,
   type CheckedDragTempSource
 } from './checked-drag-temp-source'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // macOS drag thumbnails require Orca-main TCC attribution; detached PTY daemons get EPERM on TemporaryItems/NSIRD_* originals.
 

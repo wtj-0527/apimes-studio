@@ -13,7 +13,7 @@ import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
 import { readWorktreeMetaForHost } from '../../../persistence/host-qualified-worktree-meta'
 import { isTaskFolderGitDirty, runTaskFolderGit } from './task-folder-git'
 import { removeSymlinkOrJunction } from './task-folder-symlink'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 type WorktreeMetaStore = {
   getWorktreeMetaForHost?: (

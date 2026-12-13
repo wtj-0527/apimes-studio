@@ -8,6 +8,10 @@ import {
   AiVaultSearchStatusRequestSchema,
   AiVaultSetSearchEnabledParamsSchema
 } from '../ai-vault/search/ai-vault-search-contract'
+import {
+  ApimesAnnouncementListParams,
+  ApimesAnnouncementReadParams
+} from '../apimes/apimes/apimes-announcements'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
   BotGroupCreate,
@@ -52,10 +56,6 @@ import {
   DesktopBrowserBridgeResultChunkParams,
   DesktopBrowserBridgeResultParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
-import {
-  ApimesAnnouncementListParams,
-  ApimesAnnouncementReadParams
-} from '../mes/apimes/apimes-announcements'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'

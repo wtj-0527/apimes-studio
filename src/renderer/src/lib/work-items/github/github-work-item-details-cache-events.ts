@@ -1,5 +1,5 @@
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export type GitHubWorkItemDetailsCacheMutation = {
   repoPath: string

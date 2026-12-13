@@ -12,7 +12,7 @@ import {
 import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
 import { COPILOT_EVENTS, getPosixManagedCommand } from './copilot-managed-hook-definitions'
 import { getManagedScript } from './copilot-managed-script'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 import { copilotHookFileName } from './copilot-hook-file-name'
 
 function getRemoteManagedHookDefinition(command: string): HookDefinition {

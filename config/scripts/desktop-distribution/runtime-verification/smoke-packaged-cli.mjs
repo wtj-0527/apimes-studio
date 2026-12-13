@@ -21,7 +21,7 @@ function readAppDirArg(argv) {
   return 'dist/linux-unpacked'
 }
 
-// Mes: the CLI launcher ships as `apimes` (config/electron-builder.config.cjs).
+// APIMes: the CLI launcher ships as `apimes` (config/electron-builder.config.cjs).
 function getPackagedCliPath(appDir) {
   if (process.platform === 'darwin' || appDir.endsWith('.app')) {
     return join(appDir, 'Contents', 'Resources', 'bin', 'apimes')

@@ -1,7 +1,7 @@
 import { resolve, relative, isAbsolute, posix, sep, win32 } from 'node:path'
 import type { WorktreePathSettings } from './worktree-path-settings'
 import type { OrcaWorkspaceLayout } from '../../../../shared/worktree/paths/orca-workspace-layout'
-import { orcaUserDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaUserDirName } from '../../../../shared/branding/apimes-machine-names'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   isWindowsAbsolutePathLike,

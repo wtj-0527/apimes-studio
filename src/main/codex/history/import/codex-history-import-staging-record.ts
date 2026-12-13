@@ -4,9 +4,9 @@ import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesy
 import { lstatIfPresent } from '../../../filesystem/merged-directory-link'
 import { removeStagedCopy } from '../rollouts/codex-rollout-staged-copy'
 import { replaceImportFile } from './codex-history-import-ledger'
-import { escapeForRegExp, orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
-// Mes fork layer: this app's staging prefix (`.apimes-studio-import-…`).
+// APIMes fork layer: this app's staging prefix (`.apimes-studio-import-…`).
 const STAGED_IMPORT = new RegExp(
   `^${escapeForRegExp(orcaFileName('.orca'))}-import-[^-]+-.+\\.tmp$`
 )

@@ -3,7 +3,7 @@ import { userInfo } from 'node:os'
 import { basename, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import type { ExternalChromiumLaunch } from './external-chromium-browser-session'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 export type ExternalChromiumProfileEnvironment = {
   platform: NodeJS.Platform

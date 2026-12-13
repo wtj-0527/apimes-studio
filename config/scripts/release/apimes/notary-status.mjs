@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mes fork layer: reports Apple notarization submissions for apimes-mac-notarize.yml, through the
+// APIMes fork layer: reports Apple notarization submissions for apimes-mac-notarize.yml, through the
 // Notary API (https://developer.apple.com/documentation/notaryapi) with the App Store Connect team
 // key the release already signs with. Ubuntu runners have no notarytool, so this signs its own JWT.
 //

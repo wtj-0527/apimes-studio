@@ -1,6 +1,6 @@
 import { isAllowedPluginGitUrl } from '../installation/plugin-install-lockfile'
 import { isQualifiedPluginKey } from '../frames/plugin-tab-key'
-import { orcaUrlScheme } from '../../branding/mes-machine-names'
+import { orcaUrlScheme } from '../../branding/apimes-machine-names'
 import {
   isOfficialMarketplaceGitSource,
   isReservedPluginIdentity,
@@ -9,7 +9,7 @@ import {
 
 export const PLUGIN_INSTALL_LINK_MAX_LENGTH = 2048
 const CATALOG_URL_MAX_LENGTH = 512
-// Mes fork layer: this app's own scheme (mes-machine-names.ts).
+// APIMes fork layer: this app's own scheme (apimes-machine-names.ts).
 const pluginInstallLinkPrefix = (): string => `${orcaUrlScheme()}://plugins`
 
 export const COMMUNITY_MARKETPLACE_GIT_SOURCE: PluginMarketplaceGitSource = {

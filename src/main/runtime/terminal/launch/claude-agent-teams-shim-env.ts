@@ -15,7 +15,7 @@ import {
 import { getOrcaCliCommandNameForPlatform } from '../../../../shared/cli/orca-cli-command-name'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 import { resolvePathEnvKey } from '../../../pty/environment/windows-path-segment-merge'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export type ClaudeAgentTeamsLaunchPlan = {
   command: string

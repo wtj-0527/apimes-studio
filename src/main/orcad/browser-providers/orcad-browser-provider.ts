@@ -18,8 +18,8 @@ import { openServeBundlePark } from '../../../shared/remote-runtime/serve-superv
 import { APIMES_DAEMON_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { APIMES_STUDIO_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 
 export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'

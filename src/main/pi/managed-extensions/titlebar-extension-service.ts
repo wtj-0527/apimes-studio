@@ -1,6 +1,6 @@
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -22,7 +22,7 @@ import { migrateLegacyOmpOverlayState } from './legacy-omp-overlay-migration'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
 
 const PI_AGENT_SUBDIR = 'agent'
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's extension files and marker carry its name.
+// APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's extension files and marker carry its name.
 export const APIMES_STUDIO_MANAGED_EXTENSION_MARKER = orcaFileName('@orca-managed-pi-extension')
 const OMP_MANAGED_STATUS_EXTENSION_DIR = 'omp-managed-status-extension'
 

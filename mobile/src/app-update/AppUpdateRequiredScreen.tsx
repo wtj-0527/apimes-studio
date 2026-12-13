@@ -11,11 +11,11 @@ import { openNewAppDownload } from '../app-move/new-app-download'
 import { feedback, radii, spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../src/shared/mes/apimes-studio-downloads'
+import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 import { apimesVersionPolicy, installedAppVersion } from './app-update-runtime'
 import { useRequiredMinimum } from './apimes-version-policy'
 
-/** Mes fork layer: full-screen and blocking while APIMes requires a newer app; Back never
+/** APIMes fork layer: full-screen and blocking while APIMes requires a newer app; Back never
  *  dismisses it. Android downloads the newest APK; iOS opens the download page. */
 export function AppUpdateRequiredScreen() {
   const t = useMobileTranslation()
@@ -62,18 +62,18 @@ export function AppUpdateRequiredScreen() {
         <View style={styles.hero}>
           <ApimesStudioLogo size={44} />
           <Text style={styles.title} accessibilityRole="header">
-            {t('mes.updateRequired.title', 'Update APIMes to continue')}
+            {t('apimes.updateRequired.title', 'Update APIMes to continue')}
           </Text>
           <Text style={styles.body}>
             {t(
-              'mes.updateRequired.description',
+              'apimes.updateRequired.description',
               'APIMes no longer serves this version. Install {{min}} or newer to keep using the app; your agents and chats stay on your computer.',
               { min: minimum }
             )}
           </Text>
           {installedAppVersion ? (
             <Text style={styles.finePrint}>
-              {t('mes.updateRequired.current', 'This app: {{version}}', {
+              {t('apimes.updateRequired.current', 'This app: {{version}}', {
                 version: installedAppVersion
               })}
             </Text>
@@ -94,7 +94,7 @@ export function AppUpdateRequiredScreen() {
         >
           <Download size={18} color={colors.onAccent} strokeWidth={2.2} />
           <Text style={styles.ctaLabel}>
-            {t('mes.updateRequired.download', 'Download the new version')}
+            {t('apimes.updateRequired.download', 'Download the new version')}
           </Text>
         </Pressable>
         <Pressable
@@ -103,7 +103,7 @@ export function AppUpdateRequiredScreen() {
           onPress={() => void apimesVersionPolicy.check()}
         >
           <Text style={styles.secondaryLabel}>
-            {t('mes.updateRequired.recheck', 'Check again')}
+            {t('apimes.updateRequired.recheck', 'Check again')}
           </Text>
         </Pressable>
       </View>

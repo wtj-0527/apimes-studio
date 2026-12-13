@@ -1,11 +1,11 @@
 import type { Translate } from '../i18n/mobile-i18n'
-import { isApimesStudioDownloadUrl } from '../../../src/shared/mes/apimes-studio-downloads'
+import { isApimesStudioDownloadUrl } from '../../../src/shared/apimes/apimes-studio-downloads'
 
 function isOrcaInstallUrl(data: string): boolean {
   try {
     const url = new URL(data.trim())
     const path = url.pathname.replace(/\/$/, '')
-    // Mes fork layer: APIMes Studio desktops show its download site.
+    // APIMes fork layer: APIMes Studio desktops show its download site.
     if (isApimesStudioDownloadUrl(url)) {
       return true
     }

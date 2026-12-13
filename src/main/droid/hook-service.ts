@@ -39,7 +39,7 @@ import {
   type DroidHookEvents,
   type DroidHooksFile
 } from './droid-hook-config-files'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 function getFactoryDir(): string {
   return join(resolveAbsoluteDirOverride(process.env.FACTORY_HOME_OVERRIDE, homedir()), '.factory')

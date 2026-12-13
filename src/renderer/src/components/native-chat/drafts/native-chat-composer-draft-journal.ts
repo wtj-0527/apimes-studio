@@ -9,7 +9,7 @@ import {
   parseStoredNativeChatComposerDraft,
   type StoredNativeChatComposerDraft
 } from './native-chat-composer-draft-storage'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 const JOURNAL_KEY = `${orcaIdPrefix()}nativeChatComposerDraftJournal:v1`
 // Cap whole drafts and additions separately to protect localStorage quota; always retain tiny removal entries to prevent sent drafts returning.

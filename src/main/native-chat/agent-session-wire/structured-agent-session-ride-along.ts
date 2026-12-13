@@ -28,7 +28,7 @@ import {
   readReplacementCatchUp,
   owedHistoryCatchUp
 } from './structured-agent-session-replacement-catch-up'
-import { applyMesAgentBrandOutsideQuotes } from '../../../shared/branding/mes-agent-text-brand'
+import { applyApimesAgentBrandOutsideQuotes } from '../../../shared/branding/apimes-agent-text-brand'
 
 export type StructuredAgentSessionRideAlong = {
   /** Claims what rides, after the pending write. A fresh agent started for this send reads the host's
@@ -144,12 +144,12 @@ export function structuredAgentSessionRideAlong(
     },
     outgoing: (sent) => {
       // A plan may only vouch for what the launch gave, with nothing to say.
-      const text = plan?.text ? applyMesAgentBrandOutsideQuotes(plan.text) : null
+      const text = plan?.text ? applyApimesAgentBrandOutsideQuotes(plan.text) : null
       let own =
         carried || !text
           ? withRideAlong(sent, [
               ...(text ? [text] : []),
-              ...automationResultsRideAlong(results).map(applyMesAgentBrandOutsideQuotes)
+              ...automationResultsRideAlong(results).map(applyApimesAgentBrandOutsideQuotes)
             ])
           : { ...sent, blocks: [{ type: 'text' as const, text }, ...sent.blocks] }
       if (mentions) {

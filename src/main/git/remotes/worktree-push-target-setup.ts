@@ -6,7 +6,7 @@ import {
   buildNarrowForkFetchRefspec,
   ensureRemoteTracksBranchNarrowly
 } from '../refs/fork-remotes/fork-remote-refspec'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // One remote -v avoids a subprocess per configured remote (#17914).
 export async function findRemoteForUrl(

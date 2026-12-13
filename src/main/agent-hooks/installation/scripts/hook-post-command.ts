@@ -1,4 +1,4 @@
-import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
 import { APIMES_STUDIO_HOOK_RAW_JSON_TRANSPORT } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { AGENT_HOOK_METADATA_CACHE_DIR } from '../../../../shared/agent-hook-listener/transport/agent-hook-spool'

@@ -17,7 +17,7 @@ import {
 import { resolveCommitMessageSettings as resolveTextGenerationParams } from '../text-generation/commit-message-text-generation'
 import { generateDictationCleanup } from '../text-generation/requests/dictation-cleanup-generation-request'
 import { cancelLocalGeneration } from '../text-generation/execution/source-control-generation-lanes'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export type DictationCleanupDeps = {
   getSettings: () => Parameters<typeof resolveTextGenerationParams>[0] & { voice?: VoiceSettings }

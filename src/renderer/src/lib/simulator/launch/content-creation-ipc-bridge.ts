@@ -4,7 +4,7 @@ import {
   rememberPrelaunchedSimulatorSession
 } from '@/lib/simulator/launch/simulator-launch-coordination'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export function registerContentCreationIpcBridge(
   unsubs: (() => void)[],

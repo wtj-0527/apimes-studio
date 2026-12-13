@@ -1,11 +1,11 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
+import { apimesShowsUpstreamCommunity } from '../../../../../shared/branding/apimes-links'
 
-// Mes: the star buttons are hidden (mes-links.ts), so search must not lead to them.
+// APIMes: the star buttons are hidden (apimes-links.ts), so search must not lead to them.
 export const getGeneralSupportSearchEntries = createLocalizedCatalog(() =>
-  mesShowsUpstreamCommunity() ? upstreamSupportSearchEntries() : []
+  apimesShowsUpstreamCommunity() ? upstreamSupportSearchEntries() : []
 )
 
 const upstreamSupportSearchEntries = () => [

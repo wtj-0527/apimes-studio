@@ -71,7 +71,7 @@ function Paw({
   )
 }
 
-// Mes fork layer (docs/mes/FORK.md): the cutouts are APIMes Studio's orange and black cats (E1, A1),
+// APIMes fork layer (docs/apimes/FORK.md): the cutouts are APIMes Studio's orange and black cats (E1, A1),
 // so the eyelids and paws are measured and coloured for them.
 
 /**

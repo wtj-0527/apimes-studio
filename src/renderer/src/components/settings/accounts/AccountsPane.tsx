@@ -1,4 +1,4 @@
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import type { CodexConfigSyncStatus } from '../../../../../shared/agent-accounts/codex/codex-config-sync-types'
@@ -51,7 +51,7 @@ import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencod
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
-import { mesProviderSections } from './providers/ApimesAccountsSection'
+import { apimesProviderSections } from './providers/ApimesAccountsSection'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
 import {
@@ -338,9 +338,9 @@ export function AccountsPane({
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const automaticSwitchLabel = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
   const visibleSections = [
-    // Mes fork layer: APIMes Studio does not offer upstream's automatic account switching (王总 12-11).
+    // APIMes fork layer: APIMes Studio does not offer upstream's automatic account switching (王总 12-11).
     automaticSwitching &&
-    !isMesForkActive() &&
+    !isApimesForkActive() &&
     matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
       <AutomaticAccountSwitchingSetting
         key={`automatic-switch:${accountOwnerKey}`}
@@ -404,7 +404,7 @@ export function AccountsPane({
     <div className="space-y-8">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <AccountRenameDialog model={model} target={renameTarget} />
-      <SettingsSectionStack sections={mesProviderSections(visibleSections)} />
+      <SettingsSectionStack sections={apimesProviderSections(visibleSections)} />
     </div>
   )
 }

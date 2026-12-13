@@ -1,6 +1,6 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { mesCloud, MesCloudServiceUnavailableError } from '../../shared/branding/mes-cloud'
-import { isMesForkActive } from '../../shared/branding/mes-fork-mode'
+import { apimesCloud, ApimesCloudServiceUnavailableError } from '../../shared/branding/apimes-cloud'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 
 function isPackaged(): boolean {
   try {
@@ -16,14 +16,14 @@ export function resolveArtifactCloudApiUrl(
   packaged = isPackaged()
 ): string {
   const candidate = override?.trim() || env.APIMES_STUDIO_ARTIFACTS_API_URL?.trim()
-  const configured = candidate || mesCloud().artifactsApiUrl
+  const configured = candidate || apimesCloud().artifactsApiUrl
   if (!configured) {
-    throw new MesCloudServiceUnavailableError('Sharing')
+    throw new ApimesCloudServiceUnavailableError('Sharing')
   }
   const url = new URL(configured)
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-  // Mes: sharing is APIMes-hosted (share.apimes.com), never Orca's.
-  const firstPartyDomains = isMesForkActive() ? ['apimes.com'] : ['onorca.dev', 'orca.dev']
+  // APIMes: sharing is APIMes-hosted (share.apimes.com), never Orca's.
+  const firstPartyDomains = isApimesForkActive() ? ['apimes.com'] : ['onorca.dev', 'orca.dev']
   const firstParty = firstPartyDomains.some(
     (domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`)
   )

@@ -395,7 +395,7 @@ export class RelayObservability implements RelayRuntimeObserver {
     private readonly write: MetricWriter = (entry) => console.log(JSON.stringify(entry))
   ) {}
 
-  /** Mes fork layer: what the minute report to APIMes carries (relay-report-health.ts). */
+  /** APIMes fork layer: what the minute report to APIMes carries (relay-report-health.ts). */
   readonly reportHealth = new RelayReportHealthWindow()
 
   setInstanceZone(zone: string | undefined): void {

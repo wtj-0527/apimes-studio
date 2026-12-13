@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { withMesModelPicker } from './mes/MesModelPicker'
+import { withApimesModelPicker } from './apimes/ApimesModelPicker'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
@@ -317,5 +317,7 @@ function UpstreamHarnessSwitcherPopover(
   )
 }
 
-// Mes: one model list for the chat's agent, no agent tabs (MesModelPicker.tsx).
-export const NativeChatHarnessSwitcherPopover = withMesModelPicker(UpstreamHarnessSwitcherPopover)
+// APIMes: one model list for the chat's agent, no agent tabs (ApimesModelPicker.tsx).
+export const NativeChatHarnessSwitcherPopover = withApimesModelPicker(
+  UpstreamHarnessSwitcherPopover
+)

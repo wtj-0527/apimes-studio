@@ -1,7 +1,7 @@
 import './constants'
 import { APIMES_STUDIO_BROWSER_PARTITION } from '../browser/browser-session-partition'
 import type { ExecutionHostId } from '../execution-host/execution-host'
-import { orcaPartitionName } from '../branding/mes-machine-names'
+import { orcaPartitionName } from '../branding/apimes-machine-names'
 import type { OrcaCloudCapabilities } from './orca-cloud-capabilities'
 import type { OrcaManagedAuthGateState } from './orca-managed-policy'
 

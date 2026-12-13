@@ -80,7 +80,7 @@ function windowMaterialHint(
     : description
 }
 
-/** Also used by Mes's window-button setting, with its own description. */
+/** Also used by APIMes's window-button setting, with its own description. */
 export function RestartBanner({ description }: { description?: string }): React.JSX.Element {
   const t = useTranslate()
   const [relaunching, setRelaunching] = useState(false)

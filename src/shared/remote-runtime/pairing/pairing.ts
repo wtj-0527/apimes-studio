@@ -1,6 +1,6 @@
 import { PairingOfferSchema, type PairingOffer } from './mobile-relay-pairing-offer'
 import { normalizePairingBase64 } from './mobile-pairing-base64'
-import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/mes-machine-names'
+import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/apimes-machine-names'
 import {
   PAIRING_CODE_MAX_CHARACTERS,
   PAIRING_INPUT_MAX_CHARACTERS

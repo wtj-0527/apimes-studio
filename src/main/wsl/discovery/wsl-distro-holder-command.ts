@@ -8,7 +8,7 @@ import { resolveWslInteropSpawnCwd } from '../execution/wsl-interop-spawn-direct
 import { resolveWslExecutablePath } from '../execution/wsl-executable-path'
 import { pinnedWslHostLinuxUser } from '../orcad/wsl-orcad-host-user'
 import type { WslDistroHolderChild } from './wsl-distro-holder-types'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 /** `$0` of the holder's shell; the token that identifies our holder in a process command line. */
 export const WSL_DISTRO_HOLDER_MARKER = 'orca-wsl-distro-holder'

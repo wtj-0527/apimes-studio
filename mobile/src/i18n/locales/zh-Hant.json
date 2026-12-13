@@ -8496,7 +8496,7 @@
     "cloneAccessFailed": "找不到此儲存庫，或它是私人的。請在 {{host}} 上登入 {{service}} 後重試。",
     "cloneFailedLine": "無法複製 {{name}}。"
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",
       "website": "APIMes 官網",

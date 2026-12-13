@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export const OPENCODE_OVERLAY_DIR = 'opencode-config-overlays'
-// Mes fork layer: `apimes-studio-opencode-status.js` in APIMes Studio (mes-machine-names.ts).
+// APIMes fork layer: `apimes-studio-opencode-status.js` in APIMes Studio (apimes-machine-names.ts).
 export const APIMES_STUDIO_OPENCODE_PLUGIN_FILE = orcaFileName('orca-opencode-status.js')
 export const APIMES_STUDIO_OPENCODE2_PLUGIN_FILE = orcaFileName('orca-opencode2-status.js')
 

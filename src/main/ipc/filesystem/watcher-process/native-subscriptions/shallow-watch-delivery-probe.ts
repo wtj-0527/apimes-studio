@@ -2,7 +2,7 @@ import { watch } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { orcaNamePrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 // Broken notification backends can accept fs.watch yet stay silent; probe delivery before trusting shallow watches.
 const PROBE_TIMEOUT_MS = 2_000

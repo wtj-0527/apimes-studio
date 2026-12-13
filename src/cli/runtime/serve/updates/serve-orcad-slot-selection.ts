@@ -1,5 +1,5 @@
 /** Chooses what a supervised standalone server boots. A committed slot never falls through to the base tarball unproven. */
-import { cliCommandName } from '../../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../../shared/branding/apimes-machine-names'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -78,7 +78,7 @@ export async function readBaseTarballManifest(
   try {
     const [raw] = await Promise.all([
       readFile(join(appRoot, 'VERSION'), 'utf8'),
-      // Mes fork layer: APIMes Studio's server launcher (`apimes`).
+      // APIMes fork layer: APIMes Studio's server launcher (`apimes`).
       stat(join(appRoot, 'bin', cliCommandName('orca-ide')))
     ])
     return parseOrcadServerTarballManifest(raw)

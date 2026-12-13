@@ -1,9 +1,9 @@
 /** Edit only Orca's marker-delimited region in the user-owned YAML patch layer. */
 
 import { DSH_HOOK_EXECUTOR_PACKAGE } from './dsh-hook-packages'
-import { orcaFileName, orcaMarkerText } from '../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaMarkerText } from '../../shared/branding/apimes-machine-names'
 
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's markers name it.
+// APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's markers name it.
 const START_MARKER = orcaMarkerText(
   '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>'
 )

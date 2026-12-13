@@ -74,7 +74,7 @@ export function createConnectorCloud({
 }: ConnectorCloudHost): ConnectorCloud | null {
   const auth = getOrcaCloudAuthConfig()
   const origin = resolveConnectorOrigin(process.env, getAppEnvironment().isPackaged())
-  // No connector service (Mes): no client, so the cloud session never leaves for one.
+  // No connector service (APIMes): no client, so the cloud session never leaves for one.
   if (!auth.configured || !origin) {
     return null
   }

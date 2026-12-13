@@ -9,7 +9,7 @@ import {
 } from './orcad-machine-name-home'
 import { APIMES_DAEMON_ACTIVATION_FILENAME } from '../activation/orcad-activation-record'
 import { parseDarwinPlatformUuid } from '../../persistence/profile-state/access/profile-state-access-identity'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 import {
   joinRemotePath,
   normalizeRemoteHome,

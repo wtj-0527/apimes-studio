@@ -34,7 +34,7 @@ import {
   terminalDaemonEntry
 } from './orca-uninstall-background-processes'
 import { orcaUninstallErrorText as errorText } from './orca-uninstall-error-text'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 /** What the desktop app supplies to the cleanup. */
 export type OrcaUninstallHost = {

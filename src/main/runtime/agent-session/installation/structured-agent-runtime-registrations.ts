@@ -2,7 +2,7 @@ import {
   withApimesAcpLaunchRoute,
   withApimesOwnLaunchRoute,
   withApimesCodexLaunchRoute
-} from '../../../mes/apimes/apimes-session-launch-route'
+} from '../../../apimes/apimes/apimes-session-launch-route'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
 import { AcpAtRestCommandCatalog } from '../../../acp/discovery/acp-at-rest-commands'
 import { resolveNativeChatVisualsSkillLocation } from '../../../native-chat/conversation-files/native-chat-visuals-skill-location'
@@ -82,7 +82,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
       composeStructuredLaunch(
         CODEX_STRUCTURED_AGENT,
         structuredAgentLaunchSources(context),
-        // Mes: an official-account model launches without the APIMes routing.
+        // APIMes: an official-account model launches without the APIMes routing.
         withApimesCodexLaunchRoute(
           codexStructuredLaunchPart({
             resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
@@ -150,7 +150,7 @@ function createClaudeAdapter(
     resolveLaunch: composeStructuredLaunch(
       CLAUDE_STRUCTURED_AGENT,
       structuredAgentLaunchSources(context),
-      // Mes: an official-account model launches without the APIMes routing.
+      // APIMes: an official-account model launches without the APIMes routing.
       withApimesOwnLaunchRoute(
         claudeStructuredLaunchPart({
           resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
@@ -193,7 +193,7 @@ function createAcpAdapter(
     const savedSession = savedProviderTurns(context)
     const definition = acpStructuredAgentDefinition(spec)
     const sources = structuredAgentLaunchSources(context)
-    // Mes: Cline's and Goose's official-account models launch without the APIMes routing.
+    // APIMes: Cline's and Goose's official-account models launch without the APIMes routing.
     const part = withApimesAcpLaunchRoute(
       spec.agent,
       acpStructuredLaunchPart(spec, {

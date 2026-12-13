@@ -33,7 +33,7 @@ const DESKTOP_BOT_CARDS: {
   ) => React.JSX.Element | null
 } = {
   memoryUpdated: (note) => <NativeChatMemoryUpdatedRow note={note} />,
-  // Mes: an offer to connect Slack, Linear or GitHub has nothing to connect to (bot-connectors.ts).
+  // APIMes: an offer to connect Slack, Linear or GitHub has nothing to connect to (bot-connectors.ts).
   connectorOffer: (offer, { messageId, fallback }) =>
     connectorOffered(offer.source) ? (
       <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />

@@ -1,4 +1,4 @@
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's mark, the desktop app's cat
+// APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's mark, the desktop app's cat
 // (resources/build/icon.png), in place of Orca's logo wherever the app shows its own brand.
 import { Image } from 'react-native'
 

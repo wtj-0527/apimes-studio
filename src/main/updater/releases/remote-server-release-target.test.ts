@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { setMesUpstreamTestMode } from '../../../shared/branding/mes-fork-mode'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 
 const resolveRemoteServerReleaseTarget = vi.hoisted(() => vi.fn())
 vi.mock('./remote-server-release-policy', () => ({ resolveRemoteServerReleaseTarget }))
@@ -7,7 +7,7 @@ vi.mock('./remote-server-release-policy', () => ({ resolveRemoteServerReleaseTar
 import { resolveBuildRemoteServerReleaseTarget } from './remote-server-release-target'
 
 afterEach(() => {
-  setMesUpstreamTestMode(true)
+  setApimesUpstreamTestMode(true)
   resolveRemoteServerReleaseTarget.mockReset()
 })
 
@@ -18,9 +18,9 @@ const policy = {
   getUpdateDelayDays: () => 0
 }
 
-// Mes: a paired server's update check must not fetch Orca's GitHub releases.
+// APIMes: a paired server's update check must not fetch Orca's GitHub releases.
 it('answers no update in APIMes Studio without resolving Orca releases', async () => {
-  setMesUpstreamTestMode(false)
+  setApimesUpstreamTestMode(false)
   await expect(
     resolveBuildRemoteServerReleaseTarget(
       { currentVersion: '2.0.0', hostPlatform: 'linux' },
@@ -32,7 +32,7 @@ it('answers no update in APIMes Studio without resolving Orca releases', async (
 })
 
 it('resolves as upstream does in upstream mode', async () => {
-  setMesUpstreamTestMode(true)
+  setApimesUpstreamTestMode(true)
   resolveRemoteServerReleaseTarget.mockResolvedValue({ kind: 'disabled' })
   await expect(
     resolveBuildRemoteServerReleaseTarget(

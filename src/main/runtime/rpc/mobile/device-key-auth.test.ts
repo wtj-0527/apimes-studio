@@ -191,7 +191,7 @@ describe('device-key authentication (host)', () => {
     expect(registry.validateToken(legacy.token)?.deviceId).toBe(legacy.deviceId)
   })
 
-  it('remembers the phone install id sent with a persistent key, never with a session key (Mes fork layer)', () => {
+  it('remembers the phone install id sent with a persistent key, never with a session key (APIMes fork layer)', () => {
     const registry = freshRegistry()
     const legacy = registry.addDevice('Mobile Device', 'mobile')
     const { connect } = harness(registry)

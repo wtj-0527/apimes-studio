@@ -15,7 +15,7 @@ import { isSafeOwnedDirectory } from '../../../shared/secure-storage/owned-priva
 import { awaitDaemonValueWithinCallerDeadline } from '../launch/daemon-request-deadline'
 import { DEFAULT_MAX_HOST_TERMINALS, resolveMaxHostTerminals } from './host-terminal-ledger'
 import { SystemPtyLimit } from './system-pty-limit'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 export function hostTerminalPolicyPath(home: string, machine: string | null): string | null {
   if (!machine) {

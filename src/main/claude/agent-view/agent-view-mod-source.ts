@@ -3,8 +3,8 @@ import {
   CLAUDE_AGENT_VIEW_PATH
 } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { parseAgentHookEndpointFile } from '../../../shared/agent-hook-listener/transport/agent-hook-endpoint-file'
-import { applyMesAgentBrand } from '../../../shared/branding/mes-brand'
-import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
+import { applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
+import { orcaHeaderName } from '../../../shared/branding/apimes-machine-names'
 
 export const CLAUDE_AGENT_VIEW_MOD_SOURCE = String.raw`
 const parseEndpoint = ${parseAgentHookEndpointFile.toString()}
@@ -154,7 +154,7 @@ export function register(on) {
     configDir = await $.env.get('CLAUDE_CONFIG_DIR') || await $.env.get('APIMES_STUDIO_CLAUDE_CONFIG_DIR')
     if (!configDir) return result
     endedSessionId = undefined
-    await $.command.register({ name: ${JSON.stringify(CLAUDE_AGENT_VIEW_COMMAND)}, description: ${JSON.stringify(applyMesAgentBrand('Open the agent selected in Orca'))}, immediate: true })
+    await $.command.register({ name: ${JSON.stringify(CLAUDE_AGENT_VIEW_COMMAND)}, description: ${JSON.stringify(applyApimesAgentBrand('Open the agent selected in Orca'))}, immediate: true })
     void announce($)
     return result
   })

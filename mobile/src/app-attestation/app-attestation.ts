@@ -1,4 +1,4 @@
-// Mes fork layer: proves to APIMes that this is the official APIMes Studio app on a genuine device
+// APIMes fork layer: proves to APIMes that this is the official APIMes Studio app on a genuine device
 // (iOS App Attest, Android hardware key attestation) and keeps the day-long app token APIMes
 // returns. The relay asks for it (header x-apimes-app-token) when APIMes requires official apps;
 // without one the relay refuses the phone with 4429 app-attestation-required. LAN pairing never

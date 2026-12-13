@@ -19,7 +19,7 @@ import {
 } from './codex-managed-home-resource-copy-marker'
 import { syncSystemCodexRulesIntoManagedHome } from './codex-managed-home-rules'
 import { observe, observeResolvedPathEntry } from '../codex-path-observation'
-import { packagedProductIdentity } from '../../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../../shared/branding/apimes-package-identity'
 
 const CODEX_GLOBAL_INSTRUCTIONS_ENTRY = 'AGENTS.md'
 

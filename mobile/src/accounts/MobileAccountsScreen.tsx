@@ -55,7 +55,7 @@ import {
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
 import { triggerError } from '../platform/haptics/haptics'
-import { useMesApimesAccount } from './mes-apimes-account-section'
+import { useApimesAccount } from './apimes-account-section'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -90,7 +90,7 @@ export function MobileAccountsScreen() {
   })
   const { snapshot, live, refreshing, acceptSnapshot } = accounts
   const [providerAccountsReload, setProviderAccountsReload] = useState(0)
-  const apimes = useMesApimesAccount(client, live, providerAccountsReload)
+  const apimes = useApimesAccount(client, live, providerAccountsReload)
   const refresh = useCallback(async () => {
     setProviderAccountsReload((value) => value + 1)
     await accounts.refresh()

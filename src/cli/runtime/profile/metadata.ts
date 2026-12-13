@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 import { readFileSync, statSync } from 'node:fs'
 import {
   findTransport,
@@ -80,7 +80,7 @@ export function getDefaultUserDataPath(
   return getPlatformUserDataPath(platform, homeDir)
 }
 
-// Mes fork layer: APIMes Studio's folder differs from Orca's (main/startup/configure-process.ts).
+// APIMes fork layer: APIMes Studio's folder differs from Orca's (main/startup/configure-process.ts).
 const userDataFolderName = (): string => packagedProductIdentity().userDataFolderName
 
 /** The packaged app's own default profile, ignoring any CLI override. */

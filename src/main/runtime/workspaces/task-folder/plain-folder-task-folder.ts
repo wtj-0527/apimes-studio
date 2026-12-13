@@ -18,7 +18,7 @@ import type {
   ResolvedWorktreeMember
 } from './project-worktree-companion-members'
 import { removeSymlinkOrJunction } from './task-folder-symlink'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 function pathsOverlap(left: string, right: string): boolean {
   const a = left.toLowerCase()

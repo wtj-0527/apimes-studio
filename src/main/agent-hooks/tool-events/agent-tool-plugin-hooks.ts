@@ -8,12 +8,12 @@ import {
   runPluginHook
 } from '../../plugins/hooks/plugin-hook-dispatch'
 import { readAgentToolCall, type AgentToolCallOwner } from './agent-tool-call-reader'
-import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../shared/branding/apimes-machine-names'
 
 /** Sent by hook scripts that print Orca's answer as Claude Code's PreToolUse decision. */
 export const AGENT_TOOL_DECISION_HEADER = 'x-orca-hook-decision'
 
-/** The decision header a hook post carries, in this app's name (Mes fork layer). */
+/** The decision header a hook post carries, in this app's name (APIMes fork layer). */
 export function readAgentToolDecisionHeader(headers: IncomingHttpHeaders): unknown {
   return headers[orcaHeaderName(AGENT_TOOL_DECISION_HEADER)]
 }

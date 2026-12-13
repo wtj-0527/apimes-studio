@@ -33,7 +33,7 @@ import {
   Wrench
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
-import { mesTelemetryAvailable } from '../../../../../shared/branding/mes-cloud'
+import { apimesTelemetryAvailable } from '../../../../../shared/branding/apimes-cloud'
 
 export function buildRemoteSettingsSections(
   {
@@ -91,8 +91,8 @@ export function buildRemoteSettingsSections(
           }
         ]
       : []),
-    // Mes: no telemetry to control (mes-cloud.ts).
-    ...(mesTelemetryAvailable()
+    // APIMes: no telemetry to control (apimes-cloud.ts).
+    ...(apimesTelemetryAvailable()
       ? [
           {
             id: 'privacy',

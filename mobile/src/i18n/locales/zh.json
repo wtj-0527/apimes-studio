@@ -8899,7 +8899,7 @@
     "cloneAccessFailed": "找不到此仓库，或它是私有的。请在 {{host}} 上登录 {{service}} 后重试。",
     "cloneFailedLine": "无法克隆 {{name}}。"
   },
-  "mes": {
+  "apimes": {
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
       "requiredDetail": "在同一网络下仍可直连。",

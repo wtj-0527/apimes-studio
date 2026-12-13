@@ -19,7 +19,7 @@ import type {
   RemoteFetchResult,
   RemoteTrackingBase
 } from '../runtime/repositories/runtime-remote-fetch-controller'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 // Leaves the 15 s hooks-check RPC room to fall back to the checkout read.
 const CREATE_SOURCE_READ_DEADLINE_MS = 8_000

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { grantDirAclAsync } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTargetAsync } from './locked-executable-rename'
-import { orcaScriptVariables } from '../../../mes/mes-hook-script-names'
+import { orcaScriptVariables } from '../../../apimes/apimes-hook-script-names'
 
 type ExistingScript = { exists: false } | { exists: true; content: Buffer | null }
 

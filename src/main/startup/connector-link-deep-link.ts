@@ -2,7 +2,7 @@
 // src/shared because it checks the result against the cloud contract, which the CLI build cannot reach.
 import { CONNECTOR_CONNECT_CODE_PATTERN } from '../../../cloud/packages/connector-contract/src/connect-messages'
 import { parseConnectorLinkUrl, type ConnectorLinkDeepLink } from '../../shared/bot-deep-link'
-import { orcaUrlScheme } from '../../shared/branding/mes-machine-names'
+import { orcaUrlScheme } from '../../shared/branding/apimes-machine-names'
 
 export function parseConnectorLinkDeepLink(value: string): ConnectorLinkDeepLink | null {
   const link = parseConnectorLinkUrl(value)

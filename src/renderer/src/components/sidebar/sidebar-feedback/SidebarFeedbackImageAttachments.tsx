@@ -3,7 +3,7 @@ import { ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import {
   FEEDBACK_IMAGE_FILE_ACCEPT,
   formatFeedbackImageSize,
@@ -69,10 +69,10 @@ export function SidebarFeedbackImageAttachments({
                 'auto.components.sidebar.SidebarFeedbackImageAttachments.preparing',
                 'Preparing attachments…'
               )
-            : // Mes: worded like the APIMes ticket form, whose limits these are.
-              isMesForkActive()
+            : // APIMes: worded like the APIMes ticket form, whose limits these are.
+              isApimesForkActive()
               ? t(
-                  'mes.feedback.screenshotsHint',
+                  'apimes.feedback.screenshotsHint',
                   'You can paste screenshots (Ctrl/⌘+V). Up to {{count}}, {{maxSize}} each; PNG / JPEG / WebP / GIF.',
                   {
                     count: MAX_FEEDBACK_IMAGE_COUNT,

@@ -7,7 +7,7 @@ import {
   APIMES_STUDIO_WEBSITE_URL,
   APIMES_TELEGRAM_URL,
   APIMES_X_URL
-} from '../../../src/shared/mes/apimes-studio-downloads'
+} from '../../../src/shared/apimes/apimes-studio-downloads'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { spacing, type, typography } from '../theme/mobile-theme'
@@ -51,32 +51,32 @@ export default function AboutScreen({
         <ApimesStudioLogo size={56} />
         <Text style={styles.brandName}>APIMes</Text>
         <Text style={styles.brandSub}>
-          {/* Mes fork layer: APIMes Studio's own line, not Orca's tagline. */}
-          {t('mes.aboutScreen.tagline', 'Your desktop’s coding agents, in your pocket')}
+          {/* APIMes fork layer: APIMes Studio's own line, not Orca's tagline. */}
+          {t('apimes.aboutScreen.tagline', 'Your desktop’s coding agents, in your pocket')}
         </Text>
       </View>
 
-      {/* Mes fork layer: APIMes's own site and community, not Orca's. */}
+      {/* APIMes fork layer: APIMes's own site and community, not Orca's. */}
       <SettingsSection first separatorInset={LIST_LEADING_INSET}>
         <ListRow
           key="website"
           title="apimes.com"
           leading={<Globe size={18} color={colors.textSecondary} />}
-          accessibilityLabel={t('mes.aboutScreen.website', 'APIMes website')}
+          accessibilityLabel={t('apimes.aboutScreen.website', 'APIMes website')}
           onPress={() => openLink(APIMES_STUDIO_WEBSITE_URL)}
         />
         <ListRow
           key="x"
           title="@apimesunion"
           leading={<XIcon size={18} />}
-          accessibilityLabel={t('mes.aboutScreen.x', 'APIMes on X')}
+          accessibilityLabel={t('apimes.aboutScreen.x', 'APIMes on X')}
           onPress={() => openLink(APIMES_X_URL)}
         />
         <ListRow
           key="telegram"
           title="Telegram"
           leading={<Send size={18} color={colors.textSecondary} />}
-          accessibilityLabel={t('mes.aboutScreen.telegram', 'APIMes Telegram group')}
+          accessibilityLabel={t('apimes.aboutScreen.telegram', 'APIMes Telegram group')}
           onPress={() => openLink(APIMES_TELEGRAM_URL)}
         />
       </SettingsSection>

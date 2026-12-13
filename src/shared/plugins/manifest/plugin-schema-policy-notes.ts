@@ -5,7 +5,7 @@ import {
   PLUGIN_PLANNED_CONTRIBUTION_POINTS,
   PLUGIN_RESERVED_CONTRIBUTION_POINTS
 } from '../contributions/plugin-contribution-points'
-import { orcaUrlScheme } from '../../branding/mes-machine-names'
+import { orcaUrlScheme } from '../../branding/apimes-machine-names'
 
 const reservedKeys = Object.keys(PLUGIN_RESERVED_CONTRIBUTION_POINTS).map((key, index) =>
   index === 0 ? `\`contributes.${key}\`` : `\`${key}\``

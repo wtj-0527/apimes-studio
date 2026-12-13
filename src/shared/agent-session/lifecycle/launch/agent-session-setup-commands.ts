@@ -12,7 +12,7 @@ import {
 import {
   withBzip2ForInstall,
   withNodeForNpmInstall
-} from '../../../mes/agent-install/mes-npm-install'
+} from '../../../apimes/agent-install/apimes-npm-install'
 
 /** How a chat host installs and signs in each agent. `installCommand` is a POSIX shell line; `windowsInstallScript` is the official PowerShell installer. */
 export const AGENT_SESSION_SETUP_COMMANDS = [
@@ -45,7 +45,7 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     agent: 'pi',
     loginCommand: ['pi'],
     slashCommand: '/login',
-    // Mes: Pi's npm package (its pi binary), so the menus offer Install instead of a grey row.
+    // APIMes: Pi's npm package (its pi binary), so the menus offer Install instead of a grey row.
     installCommand: 'npm install -g @earendil-works/pi-coding-agent'
   },
   { agent: 'omp', loginCommand: ['omp'], slashCommand: '/login' },

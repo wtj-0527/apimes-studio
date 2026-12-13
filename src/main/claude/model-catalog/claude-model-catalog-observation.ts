@@ -12,7 +12,7 @@ import {
   wireClaudeModels
 } from '../structured/launch/claude-structured-catalog-listing'
 import { readClaudeSettingsApplied } from '../structured/launch/claude-structured-session-options'
-import { withClaudeOwnEndpointModels } from '../../mes/apimes/apimes-claude-own-endpoint'
+import { withClaudeOwnEndpointModels } from '../../apimes/apimes/apimes-claude-own-endpoint'
 
 export function readClaudeCatalogObservation(
   replies: ReadonlyMap<string, unknown>,
@@ -35,7 +35,7 @@ export function readClaudeCatalogObservation(
   const usesKeychain =
     process.platform === 'darwin' && !CLAUDE_AUTH_ENV_VARS.some((key) => env[key])
   return {
-    // Mes: settings on the user's own endpoint list the models they name there.
+    // APIMes: settings on the user's own endpoint list the models they name there.
     models: withClaudeOwnEndpointModels(
       wireClaudeModels(models),
       record(record(record(settings)?.effective)?.env),

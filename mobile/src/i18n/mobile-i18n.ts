@@ -7,17 +7,17 @@ import { pseudoLocalizeString } from '../../../src/shared/i18n/pseudo-localizati
 import { DEFAULT_UI_LOCALE, type SupportedUiLocale } from '../../../src/shared/i18n/ui-locale'
 import enRuntimeRequired from './en-runtime-required.json'
 import { importLocaleCatalog, onLocaleCatalogArrival } from './locale-catalog-imports'
-import { MES_BRAND_POST_PROCESSOR } from '../../../src/shared/branding/mes-brand'
-import { installMesLocaleFill } from '../../../src/shared/branding/mes-locale-fill'
-import mesFillZh from './mes-locale-fill/zh.json'
-import mesFillZhHant from './mes-locale-fill/zh-Hant.json'
+import { APIMES_BRAND_POST_PROCESSOR } from '../../../src/shared/branding/apimes-brand'
+import { installApimesLocaleFill } from '../../../src/shared/branding/apimes-locale-fill'
+import apimesFillZh from './apimes-locale-fill/zh.json'
+import apimesFillZhHant from './apimes-locale-fill/zh-Hant.json'
 
 export type Translate = (key: string, fallback: string, options?: TOptions) => string
 
 export const mobileI18n: i18n = i18next.createInstance()
 
-// Mes fork layer: the phone pages APIMes Studio serves say its name, like the desktop's copy.
-mobileI18n.use(MES_BRAND_POST_PROCESSOR)
+// APIMes fork layer: the phone pages APIMes Studio serves say its name, like the desktop's copy.
+mobileI18n.use(APIMES_BRAND_POST_PROCESSOR)
 void mobileI18n.init({
   lng: DEFAULT_UI_LOCALE,
   fallbackLng: DEFAULT_UI_LOCALE,
@@ -29,10 +29,10 @@ void mobileI18n.init({
   partialBundledLanguages: true,
   returnEmptyString: false,
   interpolation: { escapeValue: false },
-  postProcess: [MES_BRAND_POST_PROCESSOR.name]
+  postProcess: [APIMES_BRAND_POST_PROCESSOR.name]
 })
-// Mes fork layer: Chinese copy for keys upstream has not translated yet (small, bundled, synchronous).
-installMesLocaleFill(mobileI18n, { zh: () => mesFillZh, 'zh-Hant': () => mesFillZhHant })
+// APIMes fork layer: Chinese copy for keys upstream has not translated yet (small, bundled, synchronous).
+installApimesLocaleFill(mobileI18n, { zh: () => apimesFillZh, 'zh-Hant': () => apimesFillZhHant })
 
 let activeLocale: SupportedUiLocale = DEFAULT_UI_LOCALE
 let pseudoLocalization = false

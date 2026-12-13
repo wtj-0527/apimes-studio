@@ -6,7 +6,7 @@ import type {
   LocalBaseBranchLocalOnlyCommits,
   LocalBaseRefRefreshResult
 } from './base-ref-drift-types'
-import { orcaIdPrefix } from '../../branding/mes-machine-names'
+import { orcaIdPrefix } from '../../branding/apimes-machine-names'
 
 type BranchUse = { reserved: boolean; ownerPath?: string; sharedCheckout?: true }
 

@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { createSkillCloudDeadline } from './skill-cloud-deadline'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { skillPackageContentType } from '../../../shared/skills/packages/skill-package-manifest'
 
 type SignedPostPolicy = {

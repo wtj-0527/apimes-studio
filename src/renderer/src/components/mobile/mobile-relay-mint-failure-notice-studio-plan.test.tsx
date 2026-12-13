@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-// Mes fork layer: a relay refused by the APIMes Studio subscription explains why and links to it.
+// APIMes fork layer: a relay refused by the APIMes Studio subscription explains why and links to it.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { setMesUpstreamTestMode } from '../../../../shared/branding/mes-fork-mode'
-import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/mes/apimes/apimes-agent-routing'
+import { setApimesUpstreamTestMode } from '../../../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/apimes/apimes/apimes-agent-routing'
 
 const openAppHttpLink = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/browser/navigation/app-http-link-open', async (importOriginal) => ({
@@ -16,14 +16,14 @@ import { MobileRelayMintFailureNotice } from './mobile-relay-mint-failure-notice
 const refreshAuth = vi.fn()
 
 beforeEach(() => {
-  setMesUpstreamTestMode(false)
+  setApimesUpstreamTestMode(false)
   openAppHttpLink.mockReset()
   refreshAuth.mockReset()
   vi.stubGlobal('api', { orcaProfiles: { refreshAuth } })
 })
 afterEach(() => {
   cleanup()
-  setMesUpstreamTestMode(true)
+  setApimesUpstreamTestMode(true)
   vi.unstubAllGlobals()
 })
 

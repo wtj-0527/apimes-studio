@@ -30,7 +30,7 @@ import type { PtySubprocessOptions } from './pty-subprocess'
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 import { APIMES_DAEMON_SERVER_LAUNCH_ENV_KEYS } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
-import { terminalProgramName } from '../../../shared/branding/mes-machine-names'
+import { terminalProgramName } from '../../../shared/branding/apimes-machine-names'
 
 const PANE_IDENTITY_ENV_KEYS = [
   'APIMES_STUDIO_PANE_KEY',

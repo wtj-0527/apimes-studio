@@ -8,11 +8,11 @@ import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar
 import {
   APIMES_ANNOUNCEMENTS_LIST_METHOD,
   APIMES_ANNOUNCEMENTS_MARK_READ_METHOD
-} from '../../../../shared/mes/apimes/apimes-announcements'
+} from '../../../../shared/apimes/apimes/apimes-announcements'
 import {
   APIMES_ACCOUNT_STATUS_METHOD,
   APIMES_ACCOUNT_USAGE_METHOD
-} from '../../../../shared/mes/apimes/apimes-host-account'
+} from '../../../../shared/apimes/apimes/apimes-host-account'
 import { MOBILE_MANAGED_SERVER_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 
 /** Phone methods the relaying Mac always answers itself, even when the call names a server. */

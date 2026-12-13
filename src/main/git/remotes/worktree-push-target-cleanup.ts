@@ -6,7 +6,7 @@ import type { GitPushTarget } from '../../../shared/worktree/types'
 import { parseGitHubOwnerRepo } from '../../github/repositories/github-remote-identity-parsing'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { iterateProcessOutputLines } from '../../../shared/process-observation/process-output-field-scanner'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export type GitRemoteExec = (
   args: string[],

@@ -12,7 +12,7 @@ import { BOT_TOOL_HEADER_NAME_PATTERN, BOT_TOOL_NAME_PATTERN, BotToolUrl } from 
 import { BOT_AGENTS, BotNameSchema, type BotAgent } from '../bot-types'
 import { validateSkillPackageName } from '../skills/packages/skill-package-manifest'
 import type { BotTextFlagKind } from './bot-text-scan'
-import { sharingDirName } from '../branding/mes-machine-names'
+import { sharingDirName } from '../branding/apimes-machine-names'
 
 export const BOT_PACKAGE_SCHEMA_VERSION = 1
 export const BOT_PACKAGE_MANIFEST_PATH = `${sharingDirName('bot')}/bot.json`

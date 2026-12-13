@@ -10,7 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../../shared/mes/apimes-studio-downloads'
+import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../../shared/apimes/apimes-studio-downloads'
 
 // APIMes Studio's own download site until its App Store listing exists.
 const APIMES_STUDIO_MOBILE_RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL

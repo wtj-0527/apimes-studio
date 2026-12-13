@@ -1,6 +1,6 @@
 name: APIMes Studio Release
 
-# Mes fork layer (docs/mes/FORK.md): APIMes Studio installers for Linux, Windows and macOS, packaged
+# APIMes fork layer (docs/apimes/FORK.md): APIMes Studio installers for Linux, Windows and macOS, packaged
 # with config/apimes-builder.config.cjs. Upstream's release-cut needs Orca's signing and notarization
 # secrets, so it never runs here. macOS builds are signed with APIMes' Developer ID and notarized once
 # the MAC_CERTS secrets exist (see the macos job); until then, and on Windows, they are unsigned.
@@ -9,7 +9,7 @@ name: APIMes Studio Release
 # Both also go to https://download.apimes.com (desktop/nightly or desktop/stable), the public channel.
 # Windows and Linux publish as soon as they are built. Apple's notarization can take hours, so the
 # macOS build is only submitted here and staged on the download site; apimes-mac-notarize.yml lists
-# it once Apple accepts (docs/mes/FORK.md, "Desktop releases").
+# it once Apple accepts (docs/apimes/FORK.md, "Desktop releases").
 
 on:
   push:
@@ -60,7 +60,7 @@ jobs:
           else
             # Number nightlies above the last stable release (0.0.1 -> 0.0.2-nightly.N) so nightly
             # installs never see a stable build as newer. Before the first stable release they stay
-            # 0.0.0-nightly.N; those installs move to stable once it exists (mes-update-feed.ts).
+            # 0.0.0-nightly.N; those installs move to stable once it exists (apimes-update-feed.ts).
             last_stable="$(git ls-remote --tags --refs "https://github.com/${GITHUB_REPOSITORY}" 'apimes-v*' \
               | sed -E 's#.*refs/tags/apimes-v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
             if [ -n "$last_stable" ]; then
@@ -125,7 +125,7 @@ jobs:
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
           # The AppImage contract only accepts upstream's file name; publish it under APIMes Studio's.
           mv dist/orca-linux.AppImage "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
-          # Auto-update manifest (src/main/updater/mes-update-feed.ts): name the renamed AppImage.
+          # Auto-update manifest (src/main/updater/apimes-update-feed.ts): name the renamed AppImage.
           sed -i "s/orca-linux\\.AppImage/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage/g" dist/*-linux.yml
           mkdir -p dist/updater
           mv dist/*-linux.yml dist/updater/
@@ -218,7 +218,7 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
-          # Auto-update manifest and block map (src/main/updater/mes-update-feed.ts).
+          # Auto-update manifest and block map (src/main/updater/apimes-update-feed.ts).
           mkdir -p dist/updater
           mv dist/*.yml dist/*.blockmap dist/updater/
           rm -f dist/updater/builder-debug.yml
@@ -289,7 +289,7 @@ jobs:
       - name: Add the x64 Rust target
         run: rustup target add x86_64-apple-darwin
 
-      # Helper apps, their executables and bundle ids get APIMes Studio names (docs/mes/FORK.md).
+      # Helper apps, their executables and bundle ids get APIMes Studio names (docs/apimes/FORK.md).
       # Signed builds also swap Orca's pinned team id for APIMes' (APPLE_TEAM_ID).
       - name: Rename macOS helper apps
         env:

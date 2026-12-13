@@ -1,4 +1,4 @@
-import { mobileAppName } from '../../../src/shared/branding/mes-brand'
+import { mobileAppName } from '../../../src/shared/branding/apimes-brand'
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 

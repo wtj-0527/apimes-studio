@@ -288,16 +288,16 @@ export const getAccountsDeepSeekSearchEntries = createLocalizedCatalog(() => [
   }
 ])
 
-// Mes: the pane holds only APIMes (ApimesAccountsSection), so other providers' entries would
+// APIMes: the pane holds only APIMes (ApimesAccountsSection), so other providers' entries would
 // lead search to sections that are not there.
 export const getAccountsPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
-    title: translate('mes.apimes.title', 'APIMes'),
-    description: translate('mes.apimes.description', 'Your Token Plan key and usage.'),
+    title: translate('apimes.apimes.title', 'APIMes'),
+    description: translate('apimes.apimes.description', 'Your Token Plan key and usage.'),
     keywords: [
-      ...translateSearchKeyword('mes.apimes.search.tokenPlan', 'token plan'),
-      ...translateSearchKeyword('mes.apimes.search.usage', 'usage'),
-      ...translateSearchKeyword('mes.apimes.search.signIn', 'sign in')
+      ...translateSearchKeyword('apimes.apimes.search.tokenPlan', 'token plan'),
+      ...translateSearchKeyword('apimes.apimes.search.usage', 'usage'),
+      ...translateSearchKeyword('apimes.apimes.search.signIn', 'sign in')
     ]
   }
 ])

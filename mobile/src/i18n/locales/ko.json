@@ -8954,7 +8954,7 @@
     "cloneAccessFailed": "저장소를 찾을 수 없거나 비공개입니다. {{host}}에서 {{service}}에 로그인한 후 다시 시도하세요.",
     "cloneFailedLine": "{{name}}을(를) 복제할 수 없습니다."
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "APIMes 웹사이트",
       "telegram": "APIMes 텔레그램 그룹",

@@ -28,7 +28,7 @@ export function planDeviceKeyFork(
   devicePublicKeyB64: string,
   label: string,
   now: number,
-  // Mes fork layer: phoneInstallId names a phone app install (phone-install-pairings.ts).
+  // APIMes fork layer: phoneInstallId names a phone app install (phone-install-pairings.ts).
   options: { ephemeral?: boolean; phoneInstallId?: string } = {}
 ): DeviceKeyFork {
   const legacy = devices.find((device) => device.deviceId === legacyDeviceId)

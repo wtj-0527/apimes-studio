@@ -1,4 +1,4 @@
-// Mes fork layer: review pairing codes. An APIMes admin hands app reviewers a long-lived short
+// APIMes fork layer: review pairing codes. An APIMes admin hands app reviewers a long-lived short
 // code (APM-XXXX-XXXX). Pasted here, APIMes trades it for a fresh one-time pairing link from the
 // review desktop; the link then pairs exactly as a scanned QR does. APIMes logs each use and can
 // reset, disable or revoke the code at any time.

@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Keep import diagnostics in userData, away from shared temporary directories.
 let _diagLog: string | null = null

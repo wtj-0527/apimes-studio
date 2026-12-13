@@ -14,7 +14,7 @@ import {
 } from '../../shared/skills/sharing/skill-share-link'
 import { formatConnectorLinkDeepLink, parseConnectorLinkDeepLink } from './connector-link-deep-link'
 import { PendingDeepLinkState } from './open-routing/skill-share-deep-link-state'
-import { orcaUrlScheme } from '../../shared/branding/mes-machine-names'
+import { orcaUrlScheme } from '../../shared/branding/apimes-machine-names'
 
 export type DeepLink =
   | { kind: 'skill-share'; shareId: string }

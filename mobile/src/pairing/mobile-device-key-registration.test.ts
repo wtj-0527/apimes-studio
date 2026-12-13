@@ -146,7 +146,7 @@ describe('mobile Ed25519 device key proofs and peer identity', () => {
     expect(sendRequest).not.toHaveBeenCalled()
   })
 
-  it('sends the phone install id only to hosts that take it (Mes fork layer)', async () => {
+  it('sends the phone install id only to hosts that take it (APIMes fork layer)', async () => {
     setAppTokenSource({
       token: () => null,
       refresh: () => {},

@@ -1,4 +1,4 @@
-import { packagedProductIdentity } from '../../branding/mes-package-identity'
+import { packagedProductIdentity } from '../../branding/apimes-package-identity'
 export const LOCAL_BUILD_COMPATIBILITY_CONTRACT = {
   formatVersion: 1,
   appId: packagedProductIdentity().bundleId,

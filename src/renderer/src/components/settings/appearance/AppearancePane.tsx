@@ -39,7 +39,7 @@ import { TerminalAppearanceSection } from '../terminal/appearance/TerminalAppear
 import type { UseTerminalConfigImportReturn } from '../terminal/configuration/useTerminalConfigImport'
 import type { UseWarpThemeImportReturn } from '../terminal/themes/useWarpThemeImport'
 import { AppIconSelector } from './AppIconSelector'
-import { getWindowControlStyleEntry } from './MesWindowControlStyleSetting'
+import { getWindowControlStyleEntry } from './ApimesWindowControlStyleSetting'
 import { normalizeAppIconId } from '../../../../../shared/app-lifecycle/identity/app-icon'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { supportsLinuxTilingWindowMode } from '@/app-shell/chrome/app-window-chrome'
@@ -86,11 +86,11 @@ export function AppearancePane({
   // Windows web clients have no local system tray; require desktop Electron.
   const isDesktopWindows = getRendererAppPlatform() === 'win32' && !isWebClient
   const isDesktopMac = getRendererAppPlatform() === 'darwin' && !isWebClient
-  // Mes: tiling mode trims the classic right-hand buttons, so it only applies to that style.
+  // APIMes: tiling mode trims the classic right-hand buttons, so it only applies to that style.
   const tilingWindowModeEntry = supportsLinuxTilingWindowMode
     ? getTilingWindowModeEntry(t)
     : undefined
-  // Mes: window buttons (macOS / classic / system), desktop Windows and Linux only.
+  // APIMes: window buttons (macOS / classic / system), desktop Windows and Linux only.
   const windowControlStyleEntry =
     (getRendererAppPlatform() === 'linux' || isDesktopWindows) && !isWebClient
       ? getWindowControlStyleEntry(t)

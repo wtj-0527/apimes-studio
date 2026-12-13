@@ -8,7 +8,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
-import { mesTelemetryAvailable } from '../../../../../shared/branding/mes-cloud'
+import { apimesTelemetryAvailable } from '../../../../../shared/branding/apimes-cloud'
 
 export function renderServersSettingsSection(
   context: SettingsRenderContext,
@@ -95,7 +95,7 @@ export function renderPrivacySettingsSection(
   t: Translate = translate
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
-  return !mesTelemetryAvailable() ? null : (
+  return !apimesTelemetryAvailable() ? null : (
     <SettingsSection
       id="privacy"
       title={t('auto.components.settings.Settings.742ca66ea6', 'Privacy & telemetry')}

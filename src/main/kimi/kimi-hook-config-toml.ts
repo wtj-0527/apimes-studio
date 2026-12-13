@@ -11,7 +11,7 @@ import {
   type ManagedTomlRegion,
   type RecognizedManagedTable
 } from '../agent-hooks/installation/configuration/managed-toml-ownership'
-import { orcaMarkerText } from '../../shared/branding/mes-machine-names'
+import { orcaMarkerText } from '../../shared/branding/apimes-machine-names'
 
 export const KIMI_HOOK_EVENTS = [
   'SessionStart',
@@ -25,7 +25,7 @@ export const KIMI_HOOK_EVENTS = [
   'Interrupt'
 ] as const
 
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's markers name it.
+// APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's markers name it.
 const MARKERS: ManagedTomlMarkers = {
   startMarker: orcaMarkerText('# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>'),
   endMarker: orcaMarkerText('# <<< orca-managed-kimi-hooks <<<')

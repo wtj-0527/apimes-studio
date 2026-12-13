@@ -1,7 +1,7 @@
 import { net } from 'electron'
 import { compareVersions, isValidVersion } from '../releases/updater-fallback'
 import { recordRolloutPayload } from '../rollout/rollout-flags'
-import { mesCloud } from '../../../shared/branding/mes-cloud'
+import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 
 export type NudgeConfig = {
   id: string
@@ -10,7 +10,7 @@ export type NudgeConfig = {
 }
 
 export async function fetchNudge(): Promise<NudgeConfig | null> {
-  const whatsNew = mesCloud().whatsNewBaseUrl
+  const whatsNew = apimesCloud().whatsNewBaseUrl
   if (!whatsNew) {
     return null
   }

@@ -19,7 +19,7 @@ import {
   ustarPaddingBytes
 } from '../../archive/ustar-entry-header'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export const WSL_GUEST_SOURCE_UNAVAILABLE = 'APIMES_STUDIO_WSL_GUEST_SOURCE_UNAVAILABLE'

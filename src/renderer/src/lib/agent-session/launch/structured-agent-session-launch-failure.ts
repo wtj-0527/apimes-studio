@@ -71,7 +71,7 @@ export function structuredChatUnavailableText(reason?: string): string {
             )
           : reason === 'agent'
             ? translate(
-                'mes.chat.agentNotRunnable',
+                'apimes.chat.agentNotRunnable',
                 "This agent isn't installed on this computer, or is too old for chats. Install or update it, then try again."
               )
             : translate(

@@ -3,7 +3,7 @@ import { posix as pathPosix, win32 as pathWin32 } from 'node:path'
 import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import { wslExeProcessSpec, wslExeStdout } from '../../../wsl/execution/wsl-exe-process'
 import { blockedWslDistroForExec } from '../../../wsl/discovery/wsl-background-exec-gate'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export type CodexWslRuntimeHookTarget = {
   runtime?: 'host' | 'wsl'

@@ -26,7 +26,7 @@ import {
   resolveInheritedZdotdir
 } from '../../pty/shell-startup/zsh-wrapper-dir-ownership'
 import { SHELL_READY_MARKER } from './daemon-shell-ready-marker'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 const APIMES_STUDIO_USER_DATA_PATH_ENV = 'APIMES_STUDIO_USER_DATA_PATH'
 

@@ -91,8 +91,8 @@ fi
 
 registered_cli_verified=false
 if [[ "$entrypoint_kind" == appimage ]]; then
-  # The packaged app runs with the Mes layers on: it registers apimes and caches the
-  # extracted AppImage under its own folder (src/shared/branding/mes-machine-names.ts).
+  # The packaged app runs with the APIMes layers on: it registers apimes and caches the
+  # extracted AppImage under its own folder (src/shared/branding/apimes-machine-names.ts).
   registered_cli="$HOME/.local/bin/apimes"
   expected_target="$XDG_CACHE_HOME/apimes-studio/appimage/launcher/apimes"
   actual_target=$(readlink "$registered_cli" 2>/dev/null || true)

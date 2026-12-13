@@ -21,7 +21,7 @@ import type { UpdateInstallTrigger } from './updater-state'
 
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
-  // Mes: the in-flight download's cancel token, the 'available' status it started from, and
+  // APIMes: the in-flight download's cancel token, the 'available' status it started from, and
   // whether a cancel should start the download again (Retry).
   private downloadCancel: DownloadCancel | null = null
 
@@ -289,7 +289,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     }
   }
 
-  /** Mes: stops the update download; with retry it starts over (a stalled download). */
+  /** APIMes: stops the update download; with retry it starts over (a stalled download). */
   cancelDownload(retry = false): void {
     const cancel = this.downloadCancel
     if (!cancel || cancel.token.cancelled || this.currentStatus.state !== 'downloading') {

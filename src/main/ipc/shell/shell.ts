@@ -1,5 +1,5 @@
 import { translateMain } from '../../i18n/main-i18n'
-import { mesOpensExternalUrl } from '../../../shared/branding/mes-links'
+import { apimesOpensExternalUrl } from '../../../shared/branding/apimes-links'
 import { BrowserWindow, ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { showSingleFlightOpenDialog } from '../dialogs/single-flight-open-dialog'
@@ -188,8 +188,8 @@ export function registerShellHandlers(
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return
     }
-    // Mes: Orca's own sites (docs, GitHub, community) are not opened; see mes-links.ts.
-    if (!mesOpensExternalUrl(parsed.toString())) {
+    // APIMes: Orca's own sites (docs, GitHub, community) are not opened; see apimes-links.ts.
+    if (!apimesOpensExternalUrl(parsed.toString())) {
       return
     }
 

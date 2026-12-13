@@ -18,7 +18,7 @@ import {
   recentAutomaticAdmits,
   type OtherAutomaticWork
 } from '../../../shared/terminal/pty/admission/host-automatic-work-budget'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Leave roughly half the default macOS PTY limit for other terminals and agent-owned PTYs.
 export const DEFAULT_MAX_HOST_TERMINALS = 256

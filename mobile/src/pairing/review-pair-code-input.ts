@@ -1,4 +1,4 @@
-// Mes fork layer: the paste box takes a pairing code as before, or an APIMes review code
+// APIMes fork layer: the paste box takes a pairing code as before, or an APIMes review code
 // (review-pair-code.ts), which APIMes trades for a fresh one-time pairing link.
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'

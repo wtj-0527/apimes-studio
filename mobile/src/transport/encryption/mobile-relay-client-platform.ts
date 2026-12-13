@@ -22,7 +22,7 @@ export function createMobileRelayClientPlatform(
   return {
     primitives: MOBILE_PAIRED_E2EE_PRIMITIVES,
     createSocket: (url, events, upgradeHeaders) => {
-      // Mes fork layer: the relay admits only official apps when APIMes requires it.
+      // APIMes fork layer: the relay admits only official apps when APIMes requires it.
       const appToken = currentAppToken()
       if (!appToken) {
         // None yet (first launch, offline earlier): get one for the next dial.

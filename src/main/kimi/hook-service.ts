@@ -43,7 +43,7 @@ import {
   readManagedKimiHookEvents,
   removeManagedKimiHooks
 } from './kimi-hook-config-toml'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 // Honor the same KIMI_CODE_HOME as the CLI and session scanner.
 function getKimiHome(): string {

@@ -1,5 +1,5 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
-import { applyMesAgentBrandOutsideQuotes } from '../../../../../shared/branding/mes-agent-text-brand'
+import { applyApimesAgentBrandOutsideQuotes } from '../../../../../shared/branding/apimes-agent-text-brand'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -215,7 +215,9 @@ export function structuredMailCardBody(
     return card
   }
   const blocks = card.body.blocks.map((block) =>
-    block.type === 'text' ? { ...block, text: applyMesAgentBrandOutsideQuotes(block.text) } : block
+    block.type === 'text'
+      ? { ...block, text: applyApimesAgentBrandOutsideQuotes(block.text) }
+      : block
   )
   return { ...card, body: { ...card.body, blocks } }
 }

@@ -1,4 +1,4 @@
-import { orcaIdPrefix } from '../../branding/mes-machine-names'
+import { orcaIdPrefix } from '../../branding/apimes-machine-names'
 export const APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT = `${orcaIdPrefix()}renderer-unload-prevented`
 export const APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_FAILED_EVENT = `${orcaIdPrefix()}renderer-shutdown-checkpoint-failed`
 export const APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT = `${orcaIdPrefix()}renderer-shutdown-checkpoint-aborted`

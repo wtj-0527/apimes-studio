@@ -1,4 +1,4 @@
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 // Validated guest IPC synchronously dispatches panel events because browser keystrokes bypass DOM; shared close handlers record reclaim before webview teardown.
 export const FLOATING_WORKSPACE_GUEST_CLOSE_EVENT = `${orcaIdPrefix()}floating-workspace-guest-close`
 export const FLOATING_WORKSPACE_GUEST_SELECT_INDEX_EVENT = `${orcaIdPrefix()}floating-workspace-guest-select-index`

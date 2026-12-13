@@ -1,6 +1,6 @@
 import os from 'node:os'
 import { app, ipcMain } from 'electron'
-import { MES_PRODUCT_NAME } from '../../../shared/branding/mes-brand'
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { readFeedbackImagesDelivered, validateFeedbackImages } from './feedback-image-attachments'
 import type {
@@ -18,7 +18,7 @@ import {
   type FeedbackSubmissionType,
   type FeedbackSubmitBody
 } from './feedback-request'
-import { mesFeedbackSignedOut } from '../../mes/feedback/mes-feedback'
+import { apimesFeedbackSignedOut } from '../../apimes/feedback/apimes-feedback'
 
 const FEEDBACK_ATTACHMENT_REQUEST_TIMEOUT_MS = 60_000
 // Content-shaped rejections may still accept small JSON after dropping attachments (corporate filters/body caps).
@@ -180,11 +180,11 @@ export async function submitFeedback(
     return {
       ok: false,
       status: null,
-      error: `Feedback is not available in this ${MES_PRODUCT_NAME} build.`
+      error: `Feedback is not available in this ${APIMES_PRODUCT_NAME} build.`
     }
   }
-  // Mes: without an APIMes sign-in there is no account to file the ticket under.
-  const signedOut = await mesFeedbackSignedOut(args)
+  // APIMes: without an APIMes sign-in there is no account to file the ticket under.
+  const signedOut = await apimesFeedbackSignedOut(args)
   if (signedOut) {
     return signedOut
   }
