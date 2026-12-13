@@ -4481,12 +4481,13 @@ private enum PermissionKind: CaseIterable {
         }
     }
 
-    func dragInstruction(copy: PermissionWindowCopy) -> String {
+    func dragInstruction(copy: PermissionWindowCopy, appName: String) -> String {
         switch self {
         case .accessibility:
             copy.dragAccessibilityInstruction
         case .screenshots:
-            copy.dragScreenshotsInstruction
+            // The copy names the helper; name the app the tile actually carries (permissionGrantAppURL).
+            copy.dragScreenshotsInstruction.replacingOccurrences(of: "APIMes Studio Computer Use", with: appName)
         }
     }
 
@@ -4802,7 +4803,7 @@ private final class PermissionDragAssistantController: NSWindowController {
         window.contentView = PermissionDragAssistantView(
             permission: permission,
             copy: copy,
-            appURL: Bundle.main.bundleURL
+            appURL: permissionGrantAppURL(for: permission)
         ) { [weak self] in
             self?.dismissFromCloseButton()
         }
@@ -5122,7 +5123,11 @@ private final class PermissionDragAssistantView: NSView {
         closeButton.action = #selector(ButtonTarget.run)
         objc_setAssociatedObject(closeButton, "orca-action", target, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
 
-        let instruction = label(permission.dragInstruction(copy: copy), size: 12, weight: .semibold)
+        let instruction = label(
+            permission.dragInstruction(copy: copy, appName: appDisplayName(appURL)),
+            size: 12,
+            weight: .semibold
+        )
         instruction.textColor = PermissionPalette.primaryText
         instruction.maximumNumberOfLines = 2
 
@@ -5205,7 +5210,7 @@ private final class DraggableAppTile: NSView, NSDraggingSource {
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: "APIMes Studio Computer Use")
+        let title = NSTextField(labelWithString: appDisplayName(appURL))
         title.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
         title.textColor = PermissionPalette.primaryText
         title.translatesAutoresizingMaskIntoConstraints = false
@@ -5228,6 +5233,43 @@ private final class DraggableAppTile: NSView, NSDraggingSource {
         icon.size = NSSize(width: size, height: size)
         return icon
     }
+}
+
+// APIMes fork layer: on macOS 27 Screen Recording is judged against the app this helper ships inside
+// (APIMes Studio.app), not the helper's own entry, while Accessibility still follows the helper. Measured
+// on macOS 27.2.1 (2026-12-13): with only the helper's Screen Recording switch on,
+// CGPreflightScreenCaptureAccess() reports false; with only APIMes's on, true, both when the helper
+// disclaims its parent and when LaunchServices launches it. So the Screenshots step hands over the
+// enclosing app there; older systems keep the helper, as upstream does.
+private func permissionGrantAppURL(for permission: PermissionKind) -> URL {
+    let helperURL = Bundle.main.bundleURL
+    guard permission == .screenshots,
+          ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27,
+          let hostURL = enclosingAppURL(of: helperURL)
+    else {
+        return helperURL
+    }
+    return hostURL
+}
+
+/// The .app whose Contents/Resources holds this helper, if it ships inside one.
+private func enclosingAppURL(of helperURL: URL) -> URL? {
+    let hostURL = helperURL
+        .deletingLastPathComponent() // Resources
+        .deletingLastPathComponent() // Contents
+        .deletingLastPathComponent() // <Host>.app
+    guard hostURL.pathExtension == "app",
+          FileManager.default.fileExists(atPath: hostURL.appendingPathComponent("Contents/Info.plist").path)
+    else {
+        return nil
+    }
+    return hostURL
+}
+
+/// The name System Settings lists for an app (its localized display name, without ".app").
+private func appDisplayName(_ appURL: URL) -> String {
+    let name = FileManager.default.displayName(atPath: appURL.path)
+    return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
 }
 
 private enum PermissionPalette {
