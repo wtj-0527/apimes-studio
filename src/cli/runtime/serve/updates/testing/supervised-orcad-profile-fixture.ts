@@ -90,7 +90,7 @@ export async function createProfile(
   tempDirs.push(root)
   const appRoot = join(root, 'orca-server')
   const userDataPath = join(root, 'profile')
-  await mkdir(join(appRoot, 'orcad'), { recursive: true })
+  await mkdir(join(appRoot, 'apimes-studiod'), { recursive: true })
   await mkdir(join(appRoot, 'bin'), { recursive: true })
   await writeFile(
     join(appRoot, 'VERSION'),
@@ -100,9 +100,9 @@ export async function createProfile(
   await writeFile(join(appRoot, 'bin', 'orca-ide'), '#!/bin/sh\n')
   // A whole base build: every file it needs to run, its launcher, and its own pinned Node.
   for (const artifact of APIMES_DAEMON_TARBALL_CORE_ARTIFACTS) {
-    await mkdir(join(appRoot, 'orcad', artifact, '..'), { recursive: true })
+    await mkdir(join(appRoot, 'apimes-studiod', artifact, '..'), { recursive: true })
     await writeFile(
-      join(appRoot, 'orcad', artifact),
+      join(appRoot, 'apimes-studiod', artifact),
       artifact === '.runtime-node' ? `${NODE_SHA}\n` : '// base launcher\n'
     )
   }
@@ -180,7 +180,9 @@ export async function createProfile(
     select: (transport: OrcadHostTransport = conn) =>
       selectSupervisedOrcadBoot({ appRoot, userDataPath, conn: transport, host: HOST }),
     baseHashCommands: () =>
-      commands.filter((command) => command.includes(join(appRoot, 'orcad', 'orcad.js')))
+      commands.filter((command) =>
+        command.includes(join(appRoot, 'apimes-studiod', 'apimes-studiod.js'))
+      )
   }
 }
 

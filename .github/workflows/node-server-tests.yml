@@ -42,7 +42,7 @@ on:
         type: string
         default: ''
       build_template:
-        description: Upload each lane's release slot and merge them into the orcad-template artifact
+        description: Upload each lane's release slot and merge them into the apimes-studiod-template artifact
         type: boolean
         default: false
       reuse_windows_prebuild_cache:
@@ -222,7 +222,7 @@ jobs:
           GIT_FETCH_TOKEN: ${{ github.token }}
         run: |
           if [ "$RUNNER_OS" != Linux ]; then exit 0; fi
-          if [ "$BUN_ORCAD_CACHE_HIT" = true ] && [ -f "$RUNNER_TEMP/bun-orcad/orcad.js" ]; then
+          if [ "$BUN_ORCAD_CACHE_HIT" = true ] && [ -f "$RUNNER_TEMP/bun-orcad/apimes-studiod.js" ]; then
             echo "Using cached Bun orcad from $RUNNER_TEMP/bun-orcad"
             echo "slot=$RUNNER_TEMP/bun-orcad" >> "$GITHUB_OUTPUT"
             echo "executable=$(command -v bun)" >> "$GITHUB_OUTPUT"
@@ -460,8 +460,8 @@ jobs:
         if: runner.arch == 'X64'
         shell: bash
         run: |
-          node out/orcad/orcad.js --orcad-smoke-load-check
-          node out/orcad/orcad.js --orcad-profile-state-preflight 00000000-0000-4000-8000-000000000018 | tee "$RUNNER_TEMP/preflight.json"
+          node out/orcad/apimes-studiod.js --orcad-smoke-load-check
+          node out/orcad/apimes-studiod.js --orcad-profile-state-preflight 00000000-0000-4000-8000-000000000018 | tee "$RUNNER_TEMP/preflight.json"
           node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(r.runtime!=='node'||!/^24\./.test(r.runtimeVersion))process.exit(1)" "$RUNNER_TEMP/preflight.json"
       - name: Save the freshly qualified Windows server prebuild
         if: >-
@@ -987,14 +987,14 @@ jobs:
           {
             echo '### orcad template'
             echo '```'
-            du -sh out/orcad-template
-            du -sh out/orcad-template/targets/*
+            du -sh out/apimes-studiod-template
+            du -sh out/apimes-studiod-template/targets/*
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
-          name: orcad-template
-          path: out/orcad-template/
+          name: apimes-studiod-template
+          path: out/apimes-studiod-template/
           # The per-target .server-target and .runtime-node markers are dotfiles.
           include-hidden-files: true
           if-no-files-found: error

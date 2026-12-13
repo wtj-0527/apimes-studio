@@ -172,7 +172,7 @@ async function buildAndVerifyAll(root) {
 
   const tempOrcadDir = mkdtempSync(join(tmpdir(), 'orca-prod-seams-orcad-'))
   try {
-    const orcadOutfile = join(tempOrcadDir, 'orcad.js')
+    const orcadOutfile = join(tempOrcadDir, 'apimes-studiod.js')
     const orcadBuildModule = pathToFileURL(
       join(root, 'config/scripts/orcad-distribution/server-bundle/orcad-entry-build.mjs')
     ).href
@@ -204,7 +204,8 @@ async function main() {
     await buildAndVerifyAll(root)
     return
   }
-  const orcadPath = argumentValue(argv, '--orcad') ?? join(root, 'out', 'orcad', 'orcad.js')
+  const orcadPath =
+    argumentValue(argv, '--orcad') ?? join(root, 'out', 'orcad', 'apimes-studiod.js')
   verifyAllTargets(root, resolve(root, orcadPath))
 }
 

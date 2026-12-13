@@ -38,7 +38,7 @@ const PROFILE_REMOVAL = { recursive: true, force: true, maxRetries: 50, retryDel
 
 /** The pinned Node an unpackaged `out/orcad` runs on (its natives are built for it). */
 export function orcadNodeExecutable(): string | null {
-  if (!existsSync(path.join(APIMES_DAEMON_SLOT, 'orcad.js'))) {
+  if (!existsSync(path.join(APIMES_DAEMON_SLOT, 'apimes-studiod.js'))) {
     return null
   }
   const packaged = resolveBundledOrcadRuntime(APIMES_DAEMON_SLOT)
@@ -99,7 +99,7 @@ async function startOrcadHost(
       label: 'orcad serve',
       program: node,
       args: [
-        path.join(APIMES_DAEMON_SLOT, 'orcad.js'),
+        path.join(APIMES_DAEMON_SLOT, 'apimes-studiod.js'),
         // A mobile offer needs every interface; the offer still names loopback for this machine's client.
         ...(mobilePairing
           ? ['--mobile-pairing', '--pairing-address', '127.0.0.1']

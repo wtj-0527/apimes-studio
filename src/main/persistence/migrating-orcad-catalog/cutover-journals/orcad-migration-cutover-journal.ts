@@ -27,7 +27,7 @@ export function setOrcadMigrationJournalChangeListener(
 }
 
 const journals = createMigrationJournalDirectory({
-  directoryName: 'orcad-migration-cutovers',
+  directoryName: 'apimes-studiod-migration-cutovers',
   // A manifest carries catalog rows and dormant session state, never scrollback bytes.
   maxFileBytes: 16 * 1024 * 1024,
   parse: parseOrcadMigrationSourceCutover,

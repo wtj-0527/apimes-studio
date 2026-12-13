@@ -126,7 +126,7 @@ const isHostTarget =
   (targetPlatform !== 'linux' || targetLibc === hostLibc)
 const formatOptions = targetLibc ? { libc: targetLibc } : {}
 const exeSuffix = isWindowsTarget ? '.exe' : ''
-const orcadBinPath = join(outDir, `orcad${exeSuffix}`)
+const orcadBinPath = join(outDir, `apimes-studiod${exeSuffix}`)
 
 function resolveRustBinary(crateName, binName) {
   const filename = `${binName}${exeSuffix}`
@@ -377,7 +377,7 @@ if (existsSync(join(outDir, APIMES_DAEMON_MOBILE_WEB_MANIFEST))) {
   const exeSuffix = isWindowsTarget ? '.exe' : ''
   const artifactHash = createHash('sha256')
   for (const rel of [
-    `orcad${exeSuffix}`,
+    `apimes-studiod${exeSuffix}`,
     `bin/apimes-studio-terminal-host${exeSuffix}`,
     `bin/apimes-studio-sidecar${exeSuffix}`
   ]) {

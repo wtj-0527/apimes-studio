@@ -22,7 +22,7 @@ import { getForkedChildEntryPath } from '../../worker-threads/forked-child-entry
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from './computer-sidecar-dev-build-env'
 
-// Bundled beside orcad.js on servers and under out/main on desktop.
+// Bundled beside apimes-studiod.js on servers and under out/main on desktop.
 export const COMPUTER_SIDECAR_ENTRY_FILENAME = 'computer-sidecar.js'
 
 type ComputerSidecarMethod =

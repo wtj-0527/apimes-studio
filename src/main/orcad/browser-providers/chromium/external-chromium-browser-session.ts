@@ -109,7 +109,7 @@ export class ExternalChromiumBrowserSession {
       .update(`${statePath}:${launch.provider}`)
       .digest('hex')
       .slice(0, 16)
-    this.sessionName = `orca-orcad-${this.identity}`
+    this.sessionName = `apimes-studiod-${this.identity}`
   }
 
   private profilePath(): Promise<string> {

@@ -3,7 +3,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   LEGACY_ORCAD_CLEANED_MARKER,
   legacyOrcadCleanupPosixCommand,
@@ -28,19 +28,6 @@ function idle(...args: string[]): ChildProcess {
   })
   children.push(child)
   return child
-}
-
-function exited(child: ChildProcess): Promise<boolean> {
-  if (child.exitCode !== null || child.signalCode !== null) {
-    return Promise.resolve(true)
-  }
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), 3000)
-    child.once('exit', () => {
-      clearTimeout(timer)
-      resolve(true)
-    })
-  })
 }
 
 describe.skipIf(process.platform === 'win32')('legacyOrcadCleanupPosixCommand', () => {
@@ -69,7 +56,7 @@ describe.skipIf(process.platform === 'win32')('legacyOrcadCleanupPosixCommand', 
     })
 
     expect(output).toContain(LEGACY_ORCAD_CLEANED_MARKER)
-    expect(await exited(daemon)).toBe(true)
+    await vi.waitFor(() => expect(daemon.exitCode ?? daemon.signalCode).not.toBeNull())
     expect(unrelated.exitCode).toBeNull()
     expect(readdirSync(root).sort()).toEqual(['apimes-studiod-1.2.4', 'orcad-secret-store-x.json'])
   })

@@ -66,7 +66,7 @@ export async function materializeOrcadArtifact(
   options.signal?.throwIfAborted()
   const templateDir = options.templateDir ?? resolveOrcadTemplateDir()
   const cacheRoot =
-    options.cacheRoot ?? join(getAppEnvironment().getPath('userData'), 'orcad-artifacts')
+    options.cacheRoot ?? join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts')
   const trustVerificationRecord = options.trustVerificationRecord === true
   // SSH/local callers must not join fills that trust verification records.
   const key = `${templateDir}\0${cacheRoot}\0${target}\0${trustVerificationRecord}`
@@ -223,12 +223,12 @@ export function getOrcadTemplateCandidates(): string[] {
     candidates.push(process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH)
   }
   if (process.resourcesPath) {
-    candidates.push(join(process.resourcesPath, 'orcad-template'))
+    candidates.push(join(process.resourcesPath, 'apimes-studiod-template'))
   }
   const appPath = getAppEnvironment().getAppPath()
   candidates.push(
-    join(appPath, 'out', 'orcad-template'),
-    join(appPath, 'resources', 'orcad-template')
+    join(appPath, 'out', 'apimes-studiod-template'),
+    join(appPath, 'resources', 'apimes-studiod-template')
   )
   return [...new Set(candidates)]
 }

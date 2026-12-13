@@ -116,8 +116,8 @@ export const APIMES_DAEMON_EMOJI_SHORTCODE_DATASET =
 export const APIMES_DAEMON_LINEAR_SDK_ENTRY = 'node_modules/@linear/sdk/index.js'
 
 export const APIMES_DAEMON_VERSION = '0.1.0'
-export const APIMES_DAEMON_LAUNCHER_FILENAME = 'orcad.js'
-export const APIMES_DAEMON_SERVER_ENTRY_FILENAME = 'orcad-server.js'
+export const APIMES_DAEMON_LAUNCHER_FILENAME = 'apimes-studiod.js'
+export const APIMES_DAEMON_SERVER_ENTRY_FILENAME = 'apimes-studiod-server.js'
 
 // Equals FOREIGN_SQLITE_READER_ENTRY_FILENAME; that module is not loadable under type stripping.
 export const APIMES_DAEMON_FOREIGN_SQLITE_READER_ENTRY = 'foreign-sqlite-reader-entry.js'
@@ -314,7 +314,7 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
 
 /** Written after the artifacts, so it is never an input to its own hash. */
 export const APIMES_DAEMON_VERSION_FILENAME = '.version'
-export const APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME = 'orcad-template.json'
+export const APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME = 'apimes-studiod-template.json'
 export const APIMES_DAEMON_TEMPLATE_TARGETS_DIR = 'targets'
 
 const PACKAGED_COMMON_ALLOWED_PREFIXES = [

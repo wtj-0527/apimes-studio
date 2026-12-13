@@ -348,7 +348,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
       const stranger = spawn('/bin/sh', ['-c', 'sleep 30'], { stdio: 'ignore' })
       const slot = spawn(
         process.execPath,
-        ['-e', 'setTimeout(() => {}, 30000)', join(versionDir, 'orcad.js')],
+        ['-e', 'setTimeout(() => {}, 30000)', join(versionDir, 'apimes-studiod.js')],
         { stdio: 'ignore' }
       )
       try {
@@ -401,7 +401,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
     })
   })
 
-  it.each(['orcad.js', 'orcad-server.js'])(
+  it.each(['apimes-studiod.js', 'apimes-studiod-server.js'])(
     'reports LIVE and stops a running %s even without entry files',
     async (entry) => {
       const child = spawn(

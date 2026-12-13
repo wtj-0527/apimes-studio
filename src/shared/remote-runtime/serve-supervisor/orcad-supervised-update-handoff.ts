@@ -9,8 +9,8 @@ export const APIMES_DAEMON_UPDATE_NOTICE_FILENAME = 'apimes-studiod-update-notic
 
 /** Version-stable slot files; a newer tarball's full manifest is unknown to an older supervisor. */
 export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
-  'orcad.js',
-  'orcad-server.js',
+  'apimes-studiod.js',
+  'apimes-studiod-server.js',
   'out/cli/index.js',
   'out/package.json',
   'daemon-entry.js',
@@ -20,7 +20,7 @@ export const APIMES_DAEMON_TARBALL_CORE_ARTIFACTS: readonly string[] = [
 
 /** Version-stable slot files for standalone Bun server tarballs (zero pinned Node). */
 export const APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS: readonly string[] = [
-  'orcad',
+  'apimes-studiod',
   'bin/apimes-studio-terminal-host',
   'bin/apimes-studio-sidecar',
   'bin/journal-file-lock',

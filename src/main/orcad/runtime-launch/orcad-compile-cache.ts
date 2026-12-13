@@ -2,7 +2,7 @@ import module from 'node:module'
 import { join } from 'node:path'
 import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
 
-export const APIMES_DAEMON_COMPILE_CACHE_DIRNAME = '.orcad-compile-cache'
+export const APIMES_DAEMON_COMPILE_CACHE_DIRNAME = '.apimes-studiod-compile-cache'
 
 type CompileCacheModule = {
   enableCompileCache?: (directory: string) => unknown

@@ -102,7 +102,8 @@ export async function deployOrcad(
       ? readOrcadBundleTarget(input.localOrcadDir)
       : await resolveOrcadRuntimeTarget(input))
   const runtimeCacheRoot =
-    input.runtimeCacheRoot ?? join(getAppEnvironment().getPath('userData'), 'orcad-artifacts')
+    input.runtimeCacheRoot ??
+    join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts')
   const options = {
     ...input,
     target,

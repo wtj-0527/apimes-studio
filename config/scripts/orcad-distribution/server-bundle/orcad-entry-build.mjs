@@ -55,7 +55,7 @@ export const APIMES_DAEMON_CHILD_ENTRY_POINTS = {
   googlePdfText: 'src/main/google/google-pdf-text-worker-entry.ts'
 }
 
-/** Each child ships flat beside orcad.js under its source basename; the runtime resolvers look there. */
+/** Each child ships flat beside apimes-studiod.js under its source basename; the runtime resolvers look there. */
 export function orcadChildOutputFilename(entryPoint) {
   return basename(entryPoint).replace(/\.ts$/, '.js')
 }

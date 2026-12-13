@@ -65,7 +65,7 @@ function quotedArgument(value: string): string {
 
 function isStandaloneWindowsOrcadExecutable(program: string): boolean {
   const lower = program.toLowerCase()
-  return lower === 'orcad.exe' || lower.endsWith('\\orcad.exe')
+  return lower === 'apimes-studiod.exe' || lower.endsWith('\\apimes-studiod.exe')
 }
 
 export function orcadWindowsNodeCommandLine(executable: string, args: readonly string[]): string {

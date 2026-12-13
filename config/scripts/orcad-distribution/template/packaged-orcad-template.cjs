@@ -27,9 +27,9 @@ const {
   resealSignedPackagedBrowser
 } = require('./packaged-orcad-browser.cjs')
 
-const APIMES_DAEMON_TEMPLATE_RESOURCE_DIR = 'orcad-template'
+const APIMES_DAEMON_TEMPLATE_RESOURCE_DIR = 'apimes-studiod-template'
 const orcadTemplateExtraResource = {
-  from: 'out/orcad-template',
+  from: 'out/apimes-studiod-template',
   to: APIMES_DAEMON_TEMPLATE_RESOURCE_DIR
 }
 // Why a second entry: electron-builder's copy filter always drops a source's root node_modules.
@@ -38,11 +38,11 @@ const orcadTemplateNodeModulesExtraResource = {
   to: `${APIMES_DAEMON_TEMPLATE_RESOURCE_DIR}/node_modules`
 }
 // Exclude whole tree from automatic codesign (ELF/PE); afterPack signs darwin files and reseals their hashes before app signing.
-const orcadTemplateMacSignIgnore = ['/orcad-template/']
+const orcadTemplateMacSignIgnore = ['/apimes-studiod-template/']
 
 /** Only the orcad server binary gets the app entitlements; template helpers sign with defaults. */
 function orcadTemplateMacEntitlements(binaryPath, appEntitlementsPath) {
-  return basename(binaryPath) === 'orcad' ? appEntitlementsPath : undefined
+  return basename(binaryPath) === 'apimes-studiod' ? appEntitlementsPath : undefined
 }
 
 // Mach-O thin (both byte orders, 32/64-bit) and fat headers.
@@ -115,9 +115,9 @@ function resealOrcadTemplateManifest(templateDir, signedPaths) {
     if (target?.files && Object.hasOwn(target.files, filename)) {
       const newDigest = digest()
       target.files[filename] = newDigest
-      // Signing mutates `orcad` / `orcad.exe` bytes, so refresh `.build-hash` to match the signed binary.
+      // Signing mutates `orcad` / `apimes-studiod.exe` bytes, so refresh `.build-hash` to match the signed binary.
       if (
-        (filename === 'orcad' || filename === 'orcad.exe') &&
+        (filename === 'apimes-studiod' || filename === 'apimes-studiod.exe') &&
         Object.hasOwn(target.files, '.build-hash')
       ) {
         const buildHashPath = join(

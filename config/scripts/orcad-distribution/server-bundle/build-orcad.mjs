@@ -76,7 +76,7 @@ const ROOT = join(import.meta.dirname, '../../..', '..')
 const OUT_DIR = process.env.APIMES_DAEMON_OUT_DIR
   ? resolve(process.env.APIMES_DAEMON_OUT_DIR)
   : join(ROOT, 'out', 'orcad')
-// Ship fork/worker entries beside orcad.js: remote deployments have no desktop out/main fallback, and a missing daemon loses terminals on restart.
+// Ship fork/worker entries beside apimes-studiod.js: remote deployments have no desktop out/main fallback, and a missing daemon loses terminals on restart.
 const childOutFile = (role) =>
   join(OUT_DIR, orcadChildOutputFilename(APIMES_DAEMON_CHILD_ENTRY_POINTS[role]))
 const WATCHER_OUT_FILE = childOutFile('watcher')
@@ -246,7 +246,7 @@ for (const artifact of APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS) {
 }
 stageOrcadMobileWebBundle(OUT_DIR)
 
-// Build children individually to land flat beside orcad.js; multi-entry outdir mirrors source directories and breaks runtime resolution.
+// Build children individually to land flat beside apimes-studiod.js; multi-entry outdir mirrors source directories and breaks runtime resolution.
 function buildForkedChild(entryPoint, outfile) {
   return build({
     ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,

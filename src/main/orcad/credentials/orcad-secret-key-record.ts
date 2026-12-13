@@ -93,7 +93,7 @@ function machineTag(machineId: string | null): string {
 
 /** Machine-specific records prevent hosts sharing a home from overwriting each other's keys. */
 export function orcadSecretStateFileName(machineId: string | null): string {
-  return `orcad-secret-store-${machineTag(machineId)}.json`
+  return `apimes-studiod-secret-store-${machineTag(machineId)}.json`
 }
 
 function isInside(root: string, path: string): boolean {

@@ -66,19 +66,19 @@ async function buildSampleTarball(
   const topName = `orca-server-1.4.300-linux-${arch}`
   const topDir = join(dir, topName)
   const nodeDir = join(topDir, 'runtimes', `node-${digest}`, 'bin')
-  await mkdir(join(topDir, 'orcad'), { recursive: true })
+  await mkdir(join(topDir, 'apimes-studiod'), { recursive: true })
   await mkdir(nodeDir, { recursive: true })
   await writeFile(
     join(topDir, 'VERSION'),
     `orca 1.4.300\norcad 0.1.0+abcdef123456\n${options.runtimeLine ?? 'node 22.14.0'}\ntarget linux-${arch}-glibc\n`
   )
-  await writeFile(join(topDir, 'orcad', '.version'), '0.1.0+abcdef123456\n')
-  await writeFile(join(topDir, 'orcad', '.runtime-node'), `${digest}\n`)
+  await writeFile(join(topDir, 'apimes-studiod', '.version'), '0.1.0+abcdef123456\n')
+  await writeFile(join(topDir, 'apimes-studiod', '.runtime-node'), `${digest}\n`)
   await writeFile(join(nodeDir, 'node'), 'hello', { mode: 0o755 })
   // The name cannot fit in a ustar header's name field.
-  await writeFile(join(topDir, 'orcad', 'p'.repeat(120)), 'pax')
+  await writeFile(join(topDir, 'apimes-studiod', 'p'.repeat(120)), 'pax')
   if (options.payload) {
-    await writeFile(join(topDir, 'orcad', 'large.bin'), options.payload)
+    await writeFile(join(topDir, 'apimes-studiod', 'large.bin'), options.payload)
   }
   const archive = join(dir, 'package.tar.gz')
   await createTar({ file: archive, cwd: dir, gzip: true, portable: true }, [topName])

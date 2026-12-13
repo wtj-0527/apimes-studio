@@ -10,7 +10,7 @@ const USER_MARKER = '__ORCA_WSL_USER__ '
 const KEY_MARKER = '__ORCA_WSL_KEY__ '
 const PEER_MARKER = '__ORCA_WSL_PEER__ '
 // Every managed orcad's argv names its entry this way; the probe's own argv runs as this account.
-const APIMES_DAEMON_ARGV = '/orcad.js --json --bind '
+const APIMES_DAEMON_ARGV = '/apimes-studiod.js --json --bind '
 
 /** Test seam: where the probe reads the process list. */
 type FactsSources = { processes: string }

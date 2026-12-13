@@ -95,7 +95,7 @@ process.on('message', (m) => {
 /** Like the real launcher: loads the server entry only while it matches the digest built into the launcher. */
 const FAKE_LAUNCHER = `
 const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs');
-const server = require('node:path').join(__dirname, 'orcad-server.js');
+const server = require('node:path').join(__dirname, 'apimes-studiod-server.js');
 if (createHash('sha256').update(readFileSync(server)).digest('hex') !== '${createHash('sha256').update(FAKE_SERVER).digest('hex')}') process.exit(78);
 require(server);
 `
@@ -104,8 +104,8 @@ afterEach(() => resetSupervisedServeStop())
 async function createCutoverProfile(options: { fromBase?: boolean; from?: string } = {}) {
   const profile = await createCandidateProfile()
   const { paths } = profile
-  await writeFile(join(profile.candidateDir, 'orcad-server.js'), FAKE_SERVER)
-  await writeFile(join(profile.candidateDir, 'orcad.js'), FAKE_LAUNCHER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod-server.js'), FAKE_SERVER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod.js'), FAKE_LAUNCHER)
   if (options.fromBase) {
     await profile.writeRecord({ active: null, previous: null, activatedAt: null, snapshot: null })
   }
@@ -220,7 +220,10 @@ describe.skipIf(process.platform === 'win32')('supervised server cutover', () =>
     const profile = await createCutoverProfile()
     const before = await profile.record()
     // A replaced server entry that still runs and would report the requested build.
-    await writeFile(join(profile.candidateDir, 'orcad-server.js'), `${FAKE_SERVER}\n// replaced\n`)
+    await writeFile(
+      join(profile.candidateDir, 'apimes-studiod-server.js'),
+      `${FAKE_SERVER}\n// replaced\n`
+    )
 
     expect(await profile.cutover('healthy')).toMatchObject({ kind: 'rolled-back' })
 

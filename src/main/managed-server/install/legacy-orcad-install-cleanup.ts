@@ -18,7 +18,7 @@ import { quotePowerShellLiteral } from '../../../shared/shell/launch/powershell-
 const LEGACY_SLOT_PREFIX = 'orcad'
 const LEGACY_POSIX_PID_FILE = '.orcad-pid'
 const LEGACY_WINDOWS_PROCESS_FILE = '.orcad-process.json'
-/** Root bookkeeping of the old names. The secret store keeps its name and is never listed here. */
+/** Root bookkeeping of the old names. The old secret store lives with the profile data and is left alone. */
 export const LEGACY_ORCAD_ROOT_ENTRIES = [
   'orcad-active.json',
   'orcad-held-fence-tokens.json',

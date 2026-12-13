@@ -9,7 +9,7 @@ import { parseExpectedSigners } from './verify-windows-inner-signature.mjs'
 
 const WINDOWS_BINARY_EXTENSION = /\.(exe|dll|node)$/iu
 // The orcad template's Linux/macOS addons are data for SSH hosts, not Windows binaries.
-const NON_WINDOWS_ORCAD_TEMPLATE = /^resources\/orcad-template\/targets\/(?!win32-)/iu
+const NON_WINDOWS_ORCAD_TEMPLATE = /^resources\/apimes-studiod-template\/targets\/(?!win32-)/iu
 
 const SCRIPT_PATH =
   'config/scripts/desktop-distribution/windows/verify-windows-payload-signatures.mjs'

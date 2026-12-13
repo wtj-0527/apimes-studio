@@ -7,7 +7,7 @@ import {
   APIMES_DAEMON_VERSION
 } from '../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
-const ENTRY = 'orcad.js'
+const ENTRY = 'apimes-studiod.js'
 
 /** Rewrites `templateDir` in place; its manifest keeps verifying. */
 export function makeOrcadTemplateVariant(templateDir: string, tag: string): void {

@@ -67,7 +67,7 @@ describeOnPosix('liveness of a slot whose markers name no PID', () => {
     expect(probe()).toBe('DEAD')
   })
 
-  it.each(['orcad.js', 'orcad-server.js'])(
+  it.each(['apimes-studiod.js', 'apimes-studiod-server.js'])(
     'stays UNKNOWN while a process still runs the slot %s',
     (entry) => {
       writeMarkers('')
@@ -84,7 +84,7 @@ describeOnPosix('liveness of a slot whose markers name no PID', () => {
         [
           '-e',
           'setTimeout(() => {}, 30000)',
-          join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+new', 'orcad.js')
+          join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+new', 'apimes-studiod.js')
         ],
         { stdio: 'ignore' }
       )
@@ -122,7 +122,7 @@ describeOnPosix('PID marker writes', () => {
   })
 
   const launch = (detach: 'nohup' | 'setsid', slot: string): string => {
-    writeFileSync(join(versionDir, 'orcad.js'), slot)
+    writeFileSync(join(versionDir, 'apimes-studiod.js'), slot)
     return orcadLaunchCommand(
       host,
       {

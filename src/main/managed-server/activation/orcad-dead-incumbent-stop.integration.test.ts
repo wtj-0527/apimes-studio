@@ -215,7 +215,7 @@ describeOnPosix('stopping an incumbent that is serving after all', () => {
   it('reports the signal, so rollback relaunches it', async () => {
     const child = spawn(
       process.execPath,
-      ['-e', 'setTimeout(() => {}, 30000)', join(remoteDir, 'orcad.js')],
+      ['-e', 'setTimeout(() => {}, 30000)', join(remoteDir, 'apimes-studiod.js')],
       { stdio: 'ignore' }
     )
     try {

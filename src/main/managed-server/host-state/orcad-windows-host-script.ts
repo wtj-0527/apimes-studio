@@ -270,7 +270,7 @@ const ops = {
     answer('')
   },
 
-  // The standalone orcad.exe or node.exe a slot's marker names; with clear-stop-request, also drops a stale request.
+  // The standalone apimes-studiod.exe or node.exe a slot's marker names; with clear-stop-request, also drops a stale request.
   'slot-runtime'(slotDir, mode) {
     const standalone = path.join(slotDir, ${text(APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE)})
     let runtime

@@ -27,11 +27,37 @@ FILE_NAMES = ('active\\.json|held-fence-tokens\\.json|idle-stop\\.json|machine\\
 DAEMON = re.compile(r'(?<![\w-])(?:(\.)orcad(?=-(?:' + DOT_NAMES + r')(?![\w-]))|orcad(?=-(?:' + FILE_NAMES + r')(?![\w-])|\.log\b|\.trace\.ndjson\b))')
 # Version slot dirs in tests and fixtures: `orcad-0.1.0+old`, `orcad-${version}`, `orcad-*/`.
 SLOT = re.compile(r'(?<![\w-])orcad-(?=v?[0-9]+\.[0-9]|\(\\d|\*/|\$\{(?:version|fullVersion|remoteVersion|[A-D])\})')
+# More host and app files (12-13, 王总: rename all of them): slot launchers, the template folder and its manifest,
+# the standalone binary, the secret store, the desktop's artifact cache and migration journals, labels.
+# Import paths (`./orcad-artifacts`) and source files (`orcad-template-variant.ts`) are left alone.
+LITERALS = [
+    (re.compile(r'(?<![\w.-])orcad(-server)?\.js\b'), r'apimes-studiod\1.js'),
+    (re.compile(r'(?<![\w.:-])orcad-template(?=\.json\b|[^\w.-]|$)', re.M), 'apimes-studiod-template'),
+    (re.compile(r'(?<![\w/.-])orcad-artifacts(?![\w.-])'), 'apimes-studiod-artifacts'),
+    (re.compile(r'(?<![\w-])orcad-secret-store-(?=\$\{|\*)'), 'apimes-studiod-secret-store-'),
+    (re.compile(r'(?<![\w-])orcad-migration-(blobs|cutovers)(?![\w])'), r'apimes-studiod-migration-\1'),
+    (re.compile(r'(?<![\w-])\.orcad-(compile-cache|migration-staging|browser)(?![\w-])'), r'.apimes-studiod-\1'),
+    (re.compile(r'`orca-orcad-\$\{'), '`apimes-studiod-${'),
+    # Standalone binary and the server-artifact slot folder (`<app root>/orcad/`).
+    (re.compile(r"(?<![\w.-])orcad\.exe\b"), 'apimes-studiod.exe'),
+    (re.compile(r'\\\\orcad\.exe'), r'\\\\apimes-studiod.exe'),
+    (re.compile(r"(STANDALONE_POSIX_EXECUTABLE = |SLOT_DIR = |pathExists\(|pathExists\('apimes-studiod'\)\)\n\s+\? |basename\(binaryPath\) === |\(filename === |'apimes-studiod\.exe' : |STANDALONE_TARBALL_CORE_ARTIFACTS: readonly string\[\] = \[\n  |rel of \[)'orcad'"), r"\1'apimes-studiod'"),
+    (re.compile(r"(join\((?:options\.appRoot|appRoot|topDir|slot)|joinRemotePath\((?:host, remoteInstallDir|slot\.host, slotDir)), 'orcad'"), r"\1, 'apimes-studiod'"),
+    (re.compile(r'\$\{SLOT_DIR\}/orcad"'), '${SLOT_DIR}/apimes-studiod"'),
+    (re.compile(r'`orcad\$\{exeSuffix\}`'), '`apimes-studiod${exeSuffix}`'),
+    (re.compile(r'\(orcad\|rg\|'), '(apimes-studiod|rg|'),
+    (re.compile(r"(?<=')orcad/(?=(?:apimes-studiod|daemon-entry|\.version|\.runtime-node|out/)[\w./-]*')"), 'apimes-studiod/'),
+    (re.compile(r"('targets', 'darwin-arm64', )'orcad'"), r"\1'apimes-studiod'"),
+    (re.compile(r'Release archive (orcad/)'), 'Release archive apimes-studiod/'),
+    (re.compile(r'executable orcad/\$\{rel\}'), 'executable apimes-studiod/${rel}'),
+]
 def daemon(s):
     if 'mes-rename: keep legacy orcad names' in s:
         return s
     s = s.replace("dirPrefix: 'orcad',", "dirPrefix: 'apimes-studiod',")
     s = SLOT.sub('apimes-studiod-', s)
+    for pattern, name in LITERALS:
+        s = pattern.sub(name, s)
     return DAEMON.sub(r'\1apimes-studiod', s)
 def data(s):
     p = subprocess.run(['perl', os.path.join(HERE, 'rename-data.pl')], input=s.encode(), capture_output=True, check=True)

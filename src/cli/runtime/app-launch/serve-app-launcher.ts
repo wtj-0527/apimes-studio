@@ -35,7 +35,7 @@ function isVersionScopedDir(dir: string, userData: string): boolean {
   return (
     inside === '' ||
     (!inside.startsWith('..') && !isAbsolute(inside)) ||
-    dir.includes('orcad-artifacts') ||
+    dir.includes('apimes-studiod-artifacts') ||
     appImageEphemeralRootOf(dir) !== null
   )
 }

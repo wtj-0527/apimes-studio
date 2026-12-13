@@ -4,7 +4,7 @@
 // settings once orcad has applied its data-root ACL. Windows-only; run on a disposable runner.
 //
 //   node tests/tools/win-update-e2e/serve-switch.mjs --installer dist/orca-windows-setup.exe \
-//     --template out/orcad-template
+//     --template out/apimes-studiod-template
 
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync } from 'node:fs'
@@ -128,7 +128,9 @@ async function run(ctx) {
   const installed = silentInstall(installer)
   ctx.installDir = path.dirname(installed.exePath)
   // The per-target template packaging would verify in full; this leg needs only win32-x64.
-  cpSync(template, path.join(ctx.installDir, 'resources', 'orcad-template'), { recursive: true })
+  cpSync(template, path.join(ctx.installDir, 'resources', 'apimes-studiod-template'), {
+    recursive: true
+  })
   log('install', `${installed.exePath} (${installed.version})`)
 
   const seedProfile = buildFreshProfile({ repo: createSeededRepo(path.join(runDir, 'repo')) })

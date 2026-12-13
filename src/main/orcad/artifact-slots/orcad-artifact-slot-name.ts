@@ -1,4 +1,4 @@
-// Grammar of the version slot directories under orcad-artifacts/<target>/.
+// Grammar of the version slot directories under apimes-studiod-artifacts/<target>/.
 const SLOT_NAME = /^([0-9A-Za-z.-]+\+[a-f0-9]{12})(?:\.repair-\d+)?$/u
 
 /** A repair attempt sits beside the original slot so readers of the old bytes are undisturbed. */
