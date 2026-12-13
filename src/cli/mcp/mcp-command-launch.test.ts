@@ -42,9 +42,9 @@ describe('prepareMcpCommandLaunch APIMES_STUDIO_USER_DATA_PATH boundary', () => 
   it('matches structured marker and APIMES_STUDIO_USER_DATA_PATH case-insensitively on Windows', () => {
     const server = { command: 'C:\\node\\node.exe', args: ['server.js'], env: {} }
     const winBase = {
-      orca_structured_session: '1',
-      orca_user_data_path: 'C:\\Users\\alice\\AppData\\Roaming\\orca-dev',
-      orca_mcp_stdio_target_0: 'chunk'
+      apimes_studio_structured_session: '1',
+      apimes_studio_user_data_path: 'C:\\Users\\alice\\AppData\\Roaming\\orca-dev',
+      apimes_studio_mcp_stdio_target_0: 'chunk'
     }
 
     const kept = prepareMcpCommandLaunch(server, 'C:\\work', {
@@ -52,8 +52,8 @@ describe('prepareMcpCommandLaunch APIMES_STUDIO_USER_DATA_PATH boundary', () => 
       baseEnv: winBase,
       preserveUserDataPath: true
     })
-    expect(kept.env.orca_user_data_path).toBe('C:\\Users\\alice\\AppData\\Roaming\\orca-dev')
-    expect(kept.env.orca_mcp_stdio_target_0).toBeUndefined()
+    expect(kept.env.apimes_studio_user_data_path).toBe('C:\\Users\\alice\\AppData\\Roaming\\orca-dev')
+    expect(kept.env.apimes_studio_mcp_stdio_target_0).toBeUndefined()
 
     const overridden = prepareMcpCommandLaunch(
       { ...server, env: { APIMES_STUDIO_USER_DATA_PATH: 'C:\\explicit\\profile' } },
@@ -61,6 +61,6 @@ describe('prepareMcpCommandLaunch APIMES_STUDIO_USER_DATA_PATH boundary', () => 
       { platform: 'win32', baseEnv: winBase, preserveUserDataPath: true }
     )
     expect(overridden.env.APIMES_STUDIO_USER_DATA_PATH).toBe('C:\\explicit\\profile')
-    expect(overridden.env.orca_user_data_path).toBeUndefined()
+    expect(overridden.env.apimes_studio_user_data_path).toBeUndefined()
   })
 })

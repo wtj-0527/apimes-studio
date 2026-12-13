@@ -200,7 +200,7 @@ async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }
     touch()
     return page
       .evaluate(
-        (data) => globalThis.orcaBridge.onmessage({ data }),
+        (data) => globalThis.apimesBridge.onmessage({ data }),
         JSON.stringify({ v: init.v, ...frame })
       )
       .then((value) => {
@@ -355,7 +355,7 @@ async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }
     }
   })
   await page.addInitScript(() => {
-    globalThis.orcaBridge = {
+    globalThis.apimesBridge = {
       postMessage: (json) => globalThis.postToMockShell(json),
       onmessage: null
     }

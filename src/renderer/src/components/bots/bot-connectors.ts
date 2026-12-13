@@ -78,7 +78,8 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
 
 /** Mes fork layer: Slack, Discord, Linear and GitHub reach a bot through Orca's closed connector
  *  service; APIMes Studio has none (mesCloud().connectorUrl is null), so they are not offered.
- *  Google (the user's own OAuth client on this computer) and webhooks stay. */
+ *  Google (the user's own OAuth client on this computer), Telegram (the user's own bot token),
+ *  Feishu / Lark (Feishu's own sign-in) and webhooks stay. */
 const CONNECTOR_SERVICE_IDS: ReadonlySet<BotConnector['id']> = new Set([
   'slack',
   'discord',

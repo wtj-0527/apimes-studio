@@ -87,7 +87,7 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
       pathname: `/h/mock-host/session/${encodedDefaultWorktree}`,
       params: { name: 'manta-1' }
     },
-    initialStorage: { 'orca:defaultSessionView': 'chat' },
+    initialStorage: { 'apimes:defaultSessionView': 'chat' },
     mockOptions: { nativeChat: { enabled: true, chatAgent: 'omp' } },
     async run(ctx) {
       const { page, post, calls, subscriptions } = ctx

@@ -5,6 +5,7 @@ import {
   selectMockClaudeAccount,
   selectMockCodexAccount
 } from './mock-server-account-state'
+import { handleMesMockApimesRequest } from './mes-mock-server-apimes-rpc'
 
 type Respond = (response: RpcResponse) => void
 type Success = (id: string, result: unknown, streaming?: boolean) => RpcResponse
@@ -28,6 +29,9 @@ export function handleMockAccountRequest(
   success: Success,
   error: ErrorResponse
 ): boolean {
+  if (handleMesMockApimesRequest(request, respond, success)) {
+    return true
+  }
   try {
     switch (request.method) {
       case 'accounts.list':

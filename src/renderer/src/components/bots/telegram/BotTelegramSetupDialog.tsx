@@ -17,13 +17,13 @@ import {
 } from './BotTelegramSetupSteps'
 import {
   formatTelegramCountdown,
-  INITIAL_TELEGRAM_SETUP_STEP,
   reduceTelegramSetupStep,
   startTelegramPairingPollLoop,
   telegramClaimGone,
   telegramTokenConnectLeftover,
   type TelegramSetupStep
 } from './telegram-setup-step'
+import { mesTelegramInitialSetupStep } from './mes-telegram-setup-step'
 
 const POLL_MS = 2_000
 const TICK_MS = 1_000
@@ -45,7 +45,7 @@ export function BotTelegramSetupDialog({
   open,
   onOpenChange,
   replaceTelegramBotId,
-  initialStep = INITIAL_TELEGRAM_SETUP_STEP
+  initialStep = mesTelegramInitialSetupStep()
 }: {
   bot: Bot
   /** Reconnect: the link the new bot replaces once it pairs. */

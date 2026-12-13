@@ -160,7 +160,7 @@ describe('Claude profile namespace', () => {
           claude_config_dir: 'c:\\Users\\Alice\\orca\\claude-profiles\\a\\home',
           APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR:
             'C:\\Users\\Alice\\orca\\claude-profiles\\a\\home',
-          orca_claude_user_config_dir: 'C:\\Users\\Alice\\.claude-custom'
+          apimes_studio_claude_user_config_dir: 'C:\\Users\\Alice\\.claude-custom'
         },
         'win32'
       )

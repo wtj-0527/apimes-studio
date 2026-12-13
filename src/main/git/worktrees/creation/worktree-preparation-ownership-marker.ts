@@ -78,7 +78,7 @@ export function parsePreparationCheckoutIdentity(raw: string): PreparationChecko
   return { dev: BigInt(match[1]), ino, birthtimeNs: BigInt(match[3]) }
 }
 
-/** Resolve the sibling `.orca-prep.json` marker path for a checkout directly under `.apimes-studio-preparing/`. */
+/** Resolve the sibling `.apimes-studio-prep.json` marker path for a checkout directly under `.apimes-studio-preparing/`. */
 export function resolvePreparationOwnershipMarkerPath(
   worktreePath: string,
   options: GitMetadataPathOptions = {}

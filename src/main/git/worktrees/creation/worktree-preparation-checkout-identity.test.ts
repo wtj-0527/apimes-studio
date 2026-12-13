@@ -228,7 +228,7 @@ describe('prepared checkout identity guard when .git is missing', () => {
       encoding: 'utf8'
     }).trim()
     await rm(orphanedAdmin, { recursive: true, force: true })
-    const orphanMarker = join(prepRoot, `${orphanId}.orca-prep.json`)
+    const orphanMarker = join(prepRoot, `${orphanId}.apimes-studio-prep.json`)
     expect((await lstat(orphanMarker)).isFile()).toBe(true)
 
     // 2. Unowned checkout with a copied/dangling .git file and NO Orca marker must be preserved.
@@ -310,7 +310,7 @@ describe('prepared checkout identity guard when .git is missing', () => {
     // Preexisting unrelated file at marker path must survive discard even when lockReason includes machine identity.
     const collidingId = `${process.pid}-cccccccc-cccc-4ccc-8ccc-cccccccccccc`
     const collidingPrep = join(prepRoot, collidingId)
-    const collidingMarker = join(prepRoot, `${collidingId}.orca-prep.json`)
+    const collidingMarker = join(prepRoot, `${collidingId}.apimes-studio-prep.json`)
     await writeFile(collidingMarker, 'unrelated user file\n')
     const collidingReason = createWorktreePreparationLockReason('session-collision', machine)
     await addLockedWorktreePreparation(repo, collidingPrep, 'HEAD', collidingReason, {})
@@ -338,7 +338,7 @@ describe('prepared checkout identity guard when .git is missing', () => {
       prepRoot,
       `${interruptedId}.reclaiming-${deadPid}-eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee`
     )
-    const interruptedMarker = join(prepRoot, `${interruptedId}.orca-prep.json`)
+    const interruptedMarker = join(prepRoot, `${interruptedId}.apimes-studio-prep.json`)
     await rename(interruptedOrig, interruptedQuarantine)
 
     // Live-PID quarantine must retain BOTH the quarantine tree and its ownership marker.
@@ -360,7 +360,7 @@ describe('prepared checkout identity guard when .git is missing', () => {
       prepRoot,
       `${liveQuarantineId}.reclaiming-${process.pid}-12121212-1212-4121-8121-121212121212`
     )
-    const liveQuarantineMarker = join(prepRoot, `${liveQuarantineId}.orca-prep.json`)
+    const liveQuarantineMarker = join(prepRoot, `${liveQuarantineId}.apimes-studio-prep.json`)
     await rename(liveQuarantineOrig, liveQuarantineDir)
 
     // Interrupted dead-PID quarantine containing a locked live Orca preparation descendant must be preserved.
@@ -382,7 +382,7 @@ describe('prepared checkout identity guard when .git is missing', () => {
       prepRoot,
       `${nestedPrepQuarantineId}.reclaiming-${deadPid}-14141414-1414-4141-8141-141414141414`
     )
-    const nestedPrepMarker = join(prepRoot, `${nestedPrepQuarantineId}.orca-prep.json`)
+    const nestedPrepMarker = join(prepRoot, `${nestedPrepQuarantineId}.apimes-studio-prep.json`)
     await rename(nestedPrepOrig, nestedPrepQuarantine)
     const nestedLivePrep = join(nestedPrepQuarantine, 'nested-live-prep')
     await addLockedWorktreePreparation(
