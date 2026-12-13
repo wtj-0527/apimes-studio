@@ -23,6 +23,7 @@ import {
 } from './codex-app-server-process-tree-kill'
 import { createProviderRecordReader } from '../../provider-process/provider-record-reader'
 import { oversizedLineError } from './codex-app-server-frame-size-error'
+import { codexAppServerClientInfo } from './codex-app-server-handshake'
 import { withHiddenProbeCwdRecovery } from '../../lib/hidden-probe-cwd'
 
 export type CodexAppServerInvocation = {
@@ -59,8 +60,6 @@ export type CodexAppServerRpc = {
   ) => Promise<unknown>
   notify: (method: string, params?: Record<string, unknown>) => void
 }
-
-const CODEX_APP_SERVER_KILL_SITE = 'codex-app-server-session'
 
 /** Runs a bounded JSONL session; the POSIX supervisor also stops its group if Orca dies. */
 export async function runCodexAppServerSession<T>(
@@ -100,7 +99,7 @@ async function runCodexAppServerSessionOnce<T>(
   const managed = spawnManagedProviderProcess(
     { command: invocation.command, args: invocation.args, cwd: invocation.cwd },
     {
-      site: CODEX_APP_SERVER_KILL_SITE,
+      site: 'codex-app-server-session',
       inheritedEnv: pairedEnv,
       allowHost: invocation.allowHost ?? spawnImpl === spawnCodexAppServerProcess,
       spawnImpl: (spec) =>
@@ -292,7 +291,7 @@ async function runCodexAppServerSessionOnce<T>(
   try {
     const session = async (): Promise<T> => {
       await requestRpc('initialize', {
-        clientInfo: { name: 'orca_desktop', title: 'Orca', version: '0.0.0' },
+        clientInfo: codexAppServerClientInfo(),
         ...(invocation.experimentalApi ? { capabilities: { experimentalApi: true } } : {})
       })
       notify('initialized')
