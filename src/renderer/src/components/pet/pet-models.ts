@@ -9,6 +9,7 @@ import {
   isBundledPetId,
   type BundledPetId
 } from './pet-model-ids'
+import { apimesBundledPet } from './apimes-bundled-pets'
 
 export { DEFAULT_PET_ID, GREMLIN_PET_ID, OPENCODE_PET_ID, isBundledPetId, type BundledPetId }
 
@@ -22,23 +23,38 @@ export const BUNDLED_PETS: readonly BundledPet[] = [
   {
     id: DEFAULT_PET_ID,
     get label() {
-      return translate('auto.components.pet.pet.models.2528586aa7', 'Claudino')
+      return (
+        apimesBundledPet(DEFAULT_PET_ID)?.label ??
+        translate('auto.components.pet.pet.models.2528586aa7', 'Claudino')
+      )
     },
-    url: claudeUrl
+    get url() {
+      return apimesBundledPet(DEFAULT_PET_ID)?.url ?? claudeUrl
+    }
   },
   {
     id: OPENCODE_PET_ID,
     get label() {
-      return translate('auto.components.pet.pet.models.a84d5677ff', 'OpenCode')
+      return (
+        apimesBundledPet(OPENCODE_PET_ID)?.label ??
+        translate('auto.components.pet.pet.models.a84d5677ff', 'OpenCode')
+      )
     },
-    url: opencodeUrl
+    get url() {
+      return apimesBundledPet(OPENCODE_PET_ID)?.url ?? opencodeUrl
+    }
   },
   {
     id: GREMLIN_PET_ID,
     get label() {
-      return translate('auto.components.pet.pet.models.7433516faf', 'Gremlin')
+      return (
+        apimesBundledPet(GREMLIN_PET_ID)?.label ??
+        translate('auto.components.pet.pet.models.7433516faf', 'Gremlin')
+      )
     },
-    url: gremlinUrl
+    get url() {
+      return apimesBundledPet(GREMLIN_PET_ID)?.url ?? gremlinUrl
+    }
   }
 ] as const
 

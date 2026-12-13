@@ -1,0 +1,20 @@
+// APIMes fork layer: APIMes Studio's own three bundled pets replace Orca's (Claudino, OpenCode,
+// Gremlin). They keep upstream's ids, so a pet picked before stays picked; only the picture and
+// the name change. The art is drawn by docs/apimes/pets/generate-apimes-pets.py.
+import momoUrl from '../../../../../resources/apimes-pets/apimes-momo.webp?url'
+import lumiUrl from '../../../../../resources/apimes-pets/apimes-lumi.webp?url'
+import hexoUrl from '../../../../../resources/apimes-pets/apimes-hexo.webp?url'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import { DEFAULT_PET_ID, GREMLIN_PET_ID, OPENCODE_PET_ID, type BundledPetId } from './pet-model-ids'
+
+const APIMES_PETS: Record<BundledPetId, { label: string; url: string }> = {
+  // Momo, the APIMes cat, is the default pet.
+  [DEFAULT_PET_ID]: { label: 'Momo', url: momoUrl },
+  [OPENCODE_PET_ID]: { label: 'Lumi', url: lumiUrl },
+  [GREMLIN_PET_ID]: { label: 'Hexo', url: hexoUrl }
+}
+
+/** The APIMes pet shown for an upstream bundled id, or null upstream. */
+export function apimesBundledPet(id: BundledPetId): { label: string; url: string } | null {
+  return isApimesForkActive() ? APIMES_PETS[id] : null
+}
