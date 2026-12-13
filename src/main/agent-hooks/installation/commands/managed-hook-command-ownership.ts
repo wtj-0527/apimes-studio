@@ -1,6 +1,7 @@
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './windows-native-hook-executable'
 import { parseWindowsGuardedCmdHookCommand } from './windows-guarded-cmd-hook-command'
 import { isOrcaPosixCondition, unquoteSinglePosixToken } from './posix-condition-clauses'
+import { POSIX_HOOK_ASYNC_FLAG } from './posix-hook-command'
 import { HOOK_PARENT_CAPTURE } from '../scripts/hook-process-capture'
 import { withOrcaHomeDir } from '../../../../shared/branding/mes-machine-names'
 import {
@@ -11,8 +12,6 @@ import {
   WINDOWS_POWERSHELL_HOOK_ENVIRONMENT_GUARD
 } from '../scripts/hook-stdin-contract'
 
-const SHELL_METACHAR_PATTERN = /[;&|<>\r\n`]|(?:\$\()/
-const DIRECT_POSIX_SHELL_PREFIX = /^(?:\/bin\/sh|sh|bash)[ \t]+/
 const SIMPLE_ENV_ASSIGNMENT =
   /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'(?:\\''[^']*')*|"[^"\r\n`$]*"|[^\s;&|<>\r\n`"'$]+)[ \t]+/
 const POWERSHELL_ENCODED_COMMAND =
@@ -34,6 +33,7 @@ const POWERSHELL_HOME_BRANCH = withOrcaHomeDir(
   /^(?:\$homePath\s*=\s*\$env:HOME\s+-replace\s+'\^\/\(\[A-Za-z\]\)\/',\s*'\$1:\/';\s*\$scriptPath\s*=\s*Join-Path\s+\$homePath|\$scriptPath\s*=\s*Join-Path\s+\$env:USERPROFILE)\s+'\.orca\\agent-hooks\\([^'\\]+)';\s*if\s*\(\s*Test-Path\s+-LiteralPath\s+\$scriptPath\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*\$scriptPath;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
 )
 const POSIX_WRAPPER_LEADING_PREFIXES = [
+  new RegExp(`^${escapeRegExp(POSIX_HOOK_ASYNC_FLAG)}`),
   /^:\s+orca-agent-hook-form=\d+;\s*/,
   new RegExp(`^${escapeRegExp(HOOK_PARENT_CAPTURE)}`),
   /^\[ -n "\$\{APIMES_STUDIO_PANE_KEY-[^"\r\n]*" \]\s*\|\|\s*exit 0;\s*/
@@ -72,13 +72,13 @@ function isManagedDirectShellCommand(command: string, scriptNames: ReadonlySet<s
   if (rest.endsWith(' || :')) {
     rest = rest.slice(0, -' || :'.length).trimEnd()
   }
-  const withoutShell = rest.replace(DIRECT_POSIX_SHELL_PREFIX, '')
+  const withoutShell = rest.replace(/^(?:\/bin\/sh|sh|bash)[ \t]+/, '')
   return isManagedScriptPath(withoutShell, scriptNames)
 }
 
 function isManagedNativeExecutableCommand(command: string, agentName: string): boolean {
   const trimmed = command.trim()
-  if (!trimmed || SHELL_METACHAR_PATTERN.test(trimmed)) {
+  if (!trimmed || /[;&|<>\r\n`]|(?:\$\()/.test(trimmed)) {
     return false
   }
   let exeToken: string

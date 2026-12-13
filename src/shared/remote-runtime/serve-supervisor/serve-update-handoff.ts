@@ -2,6 +2,8 @@ import { join } from 'node:path'
 import { isMesForkActive } from '../../branding/mes-fork-mode'
 
 export const SERVE_UPDATE_HANDOFF_PATH_ENV = 'APIMES_STUDIO_SERVE_UPDATE_HANDOFF_PATH'
+// The AppImage a Linux supervisor restarts from once replaced; empty when it watches none.
+export const SERVE_APPIMAGE_RELAUNCH_ENV = 'APIMES_STUDIO_SERVE_APPIMAGE_RELAUNCH'
 export const SERVE_UPDATE_HANDOFF_FILE = 'serve-update-handoff.json'
 
 export type ServeUpdateHandoffState =

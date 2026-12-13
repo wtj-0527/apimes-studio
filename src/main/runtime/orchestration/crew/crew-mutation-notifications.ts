@@ -9,7 +9,7 @@ import {
   progressMutations,
   runCoordinatorParties
 } from './crew-mutation-scopes'
-import { sessionAddressBody } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { invalidateFinishedWorkerDock } from './mes-worker-dock-invalidation'
 
 type CrewMutationPrototype = Partial<OrchestrationDb>
 type CrewMutationInvocation = (this: OrchestrationDb, ...args: unknown[]) => unknown
@@ -140,6 +140,18 @@ export function attachCrewMutationNotifications(ctor: { prototype: CrewMutationP
   ) {
     throw new Error('Crew notifications require installed orchestration methods')
   }
+  if (hasDomainMethod(prototype, 'requestWorkerTerminalRelease')) {
+    const request = prototype.requestWorkerTerminalRelease
+    prototype.requestWorkerTerminalRelease = function (this: OrchestrationDb, dispatchId, options) {
+      const result = request.call(this, dispatchId, options)
+      if (result.disposition === 'released') {
+        this.crewChanges.notify(
+          scopedCrewChange(['topology'], { dispatchIds: new Set([dispatchId]) })
+        )
+      }
+      return result
+    }
+  }
   if (hasDomainMethod(prototype, 'settleWorkerTerminalRelease')) {
     const release = prototype.settleWorkerTerminalRelease
     // Forward every argument: the owner fence is part of the settle, not of the notification.
@@ -185,10 +197,7 @@ export function attachCrewMutationNotifications(ctor: { prototype: CrewMutationP
   const insert = prototype.insertMessage
   prototype.insertMessage = function (this: OrchestrationDb, message) {
     const result = insert.call(this, message)
-    const session = result.type === 'worker_done' ? sessionAddressBody(result.to_handle) : null
-    if (session !== null) {
-      this.workerDockSources?.invalidate(session)
-    }
+    invalidateFinishedWorkerDock(this, result)
     if (result.type !== 'heartbeat') {
       const notice: CrewInvalidation =
         result.delivery_contract === 'legacy_direct'

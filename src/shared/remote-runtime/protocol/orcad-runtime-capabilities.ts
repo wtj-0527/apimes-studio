@@ -51,7 +51,13 @@ export const APIMES_DAEMON_IDLE_PASSIVE_CONTROL_RUNTIME_CAPABILITY =
   'orcad.idle-passive-control.v1' as const
 export const IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY = 'client.idle-passive-control.v1' as const
 
+// repo.add honours allowWindowsDrive for a folder project. Older hosts drop the field and refuse,
+// so a client offers the agents-only Windows-drive folder only to a host advertising this.
+export const WSL_HOST_WINDOWS_DRIVE_FOLDER_RUNTIME_CAPABILITY =
+  'repo.add.windows-drive-folder.v1' as const
+
 export const APIMES_DAEMON_RUNTIME_CAPABILITIES = [
+  WSL_HOST_WINDOWS_DRIVE_FOLDER_RUNTIME_CAPABILITY,
   APIMES_DAEMON_STALE_LOCK_RECLAIM_RUNTIME_CAPABILITY,
   APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY,
   APIMES_DAEMON_MANAGED_STOP_FENCE_RUNTIME_CAPABILITY,

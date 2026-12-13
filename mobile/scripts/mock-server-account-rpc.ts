@@ -5,12 +5,17 @@ import {
   selectMockClaudeAccount,
   selectMockCodexAccount
 } from './mock-server-account-state'
+import { handleMesMockApimesRequest } from './mes-mock-server-apimes-rpc'
 
 type Respond = (response: RpcResponse) => void
 type Success = (id: string, result: unknown, streaming?: boolean) => RpcResponse
 type ErrorResponse = (id: string, code: string, message: string) => RpcResponse
 
 const accountSubscribers = new Map<string, { requestId: string; respond: Respond }>()
+
+export function resetMockAccountSubscriptions(): void {
+  accountSubscribers.clear()
+}
 
 function notifyAccountSubscribers(success: Success): void {
   for (const { requestId, respond } of accountSubscribers.values()) {
@@ -24,6 +29,9 @@ export function handleMockAccountRequest(
   success: Success,
   error: ErrorResponse
 ): boolean {
+  if (handleMesMockApimesRequest(request, respond, success)) {
+    return true
+  }
   try {
     switch (request.method) {
       case 'accounts.list':

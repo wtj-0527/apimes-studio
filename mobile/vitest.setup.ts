@@ -9,7 +9,9 @@ setMesUpstreamTestMode(true)
 vi.mock('react-native-svg', () => ({
   default: 'Svg',
   Svg: 'Svg',
+  Circle: 'Circle',
   Defs: 'Defs',
+  Ellipse: 'Ellipse',
   G: 'G',
   LinearGradient: 'LinearGradient',
   Path: 'Path',

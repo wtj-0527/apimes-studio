@@ -109,16 +109,17 @@ export async function routedAcquisition<
 }
 
 /** The adapter router's hooks (structured-agent-session-adapter-router.ts), over its routes and
- *  each chat's saved model. */
-export function apimesRouterRoutes(
-  routes: Map<string, SessionRoute>,
-  savedModel: (sessionId: string) => string | undefined
-) {
+ *  each chat's saved model (the host assembly hands that lookup over with `useSavedModel`). */
+export function apimesRouterRoutes(routes: Map<string, SessionRoute>) {
+  let savedModel: (sessionId: string) => string | undefined = () => undefined
   const liveAgent = (sessionId: string): string | undefined => {
     const route = routes.get(sessionId)
     return route?.state === 'live' ? route.registration.definition.agent : undefined
   }
   return {
+    useSavedModel: (lookup: (sessionId: string) => string | undefined): void => {
+      savedModel = lookup
+    },
     acquire: (
       input: StructuredAgentSessionAcquireInput,
       registration: StructuredAgentRegistration,
@@ -132,7 +133,10 @@ export function apimesRouterRoutes(
       owner: StructuredAgentSessionAdapter,
       input: Parameters<StructuredAgentSessionAdapter['dispatch']>[0]
     ) => owner.dispatch(withApimesProviderModels(input)),
-    option: withApimesProviderOptionValue,
+    option: (
+      owner: StructuredAgentSessionAdapter,
+      input: Parameters<StructuredAgentSessionAdapter['setOption']>[0]
+    ) => owner.setOption(withApimesProviderOptionValue(input)),
     launchKey: (sessionId: string) =>
       apimesRouteLaunchAccountKey(liveAgent(sessionId), savedModel(sessionId)),
     current: <R extends { readonly current: { readonly model?: string } }>(

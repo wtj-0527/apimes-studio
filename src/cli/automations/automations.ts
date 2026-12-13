@@ -21,8 +21,10 @@ import {
 import { printResult } from '../output/command-result-output'
 import {
   getOptionalPositiveIntegerFlag,
+  getOptionalPromptFlag,
   getOptionalStringFlag,
   getPresentStringFlag,
+  getPromptFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
 import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
@@ -39,9 +41,7 @@ import { getExplicitTarget } from './automation-target-flags'
 import {
   getBaseBranchFlag,
   getEnabledFlag,
-  getOptionalPromptFlag,
   getOptionalProviderFlag,
-  getPromptFlag,
   getProviderFlag,
   getReuseSessionFlag,
   getScheduleFlag,
@@ -276,13 +276,12 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     const { owner: expectedOwner } = await resolveAutomationMutationState(client, id)
     const result = await client.call<{ run: AutomationRun }>('automation.runNow', {
       id,
-      ...(expectedOwner ? { expectedOwner } : {})
+      ...(expectedOwner ? { expectedOwner } : {}),
+      ...(client.isRemote ? {} : callerChat())
     })
-    const environment =
-      getOptionalStringFlag(flags, 'environment') ?? process.env.APIMES_STUDIO_ENVIRONMENT
-    const preserveConnectionSettings = Boolean(
-      (client.isRemote && !environment) || process.env.APIMES_STUDIO_USER_DATA_PATH
-    )
+    const { APIMES_STUDIO_ENVIRONMENT: ambient, APIMES_STUDIO_USER_DATA_PATH: data } = process.env
+    const environment = getOptionalStringFlag(flags, 'environment') ?? ambient
+    const preserveConnectionSettings = Boolean((client.isRemote && !environment) || data)
     printResult(
       { ...result, result: { ...result.result, runId: result.result.run.id } },
       json,
