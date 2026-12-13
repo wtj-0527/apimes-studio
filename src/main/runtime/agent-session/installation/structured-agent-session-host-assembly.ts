@@ -81,7 +81,7 @@ export async function installOnJournal(
     await Promise.all(registrations.map((registration) => registration.adapter.closeAll()))
   })
   // APIMes: the saved model names the account route a chat's next start launches on.
-  adapter.apimes.useSavedModel((sessionId) => store.getRecord(sessionId)?.options?.model)
+  adapter.ext.useSavedModel((sessionId) => store.getRecord(sessionId)?.options?.model)
   const providerNaming = createStructuredAgentSessionProviderNaming({
     adapter,
     logger: deps.logger

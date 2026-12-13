@@ -21,8 +21,8 @@ import { apimesRouterRoutes } from '../../../apimes/apimes/apimes-session-route'
 
 export class StructuredAgentSessionAdapterRouter implements Adapter {
   private readonly routes = new Map<string, SessionRoute>()
-  // APIMes: model ids as each CLI knows them, and the account route a chat launches on.
-  readonly apimes = apimesRouterRoutes(this.routes)
+  // APIMes fork extension (ext): model ids as each CLI knows them, and the account route a chat launches on.
+  readonly ext = apimesRouterRoutes(this.routes)
   private allAdaptersClosed = false
   private closePromise: Promise<void> | null = null
 
@@ -44,11 +44,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (this.allAdaptersClosed) {
       throw new Error('structured session adapter router is closed')
     }
-    return this.apimes.acquire(
-      input,
-      this.requireAgent(input.identity),
-      () => this.allAdaptersClosed
-    )
+    return this.ext.acquire(input, this.requireAgent(input.identity), () => this.allAdaptersClosed)
   }
 
   async releaseAcquisition(input: { sessionId: string }): Promise<boolean> {
@@ -57,8 +53,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   open: Adapter['open'] = (input) => this.owner(input.sessionId).open(input)
 
-  dispatch: Adapter['dispatch'] = (input) =>
-    this.apimes.dispatch(this.owner(input.sessionId), input)
+  dispatch: Adapter['dispatch'] = (input) => this.ext.dispatch(this.owner(input.sessionId), input)
 
   permissionModeRequiresAcquisition = (
     sessionId: string,
@@ -67,8 +62,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
 
   launchAccountKey = (sessionId: string): string | null =>
-    this.liveOwnerOrNull(sessionId)?.launchAccountKey?.(sessionId) ??
-    this.apimes.launchKey(sessionId)
+    this.liveOwnerOrNull(sessionId)?.launchAccountKey?.(sessionId) ?? this.ext.launchKey(sessionId)
 
   applyPermissionMode: NonNullable<Adapter['applyPermissionMode']> = (input) =>
     this.liveOwnerOrNull(input.sessionId)?.applyPermissionMode?.(input) ?? Promise.resolve()
@@ -153,7 +147,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
 
   changeThreadGoal: NonNullable<Adapter['changeThreadGoal']> = (input) =>
-    this.owner(input.sessionId).changeThreadGoal?.(this.apimes.models(input)) ??
+    this.owner(input.sessionId).changeThreadGoal?.(this.ext.models(input)) ??
     Promise.resolve({ ok: false, rejected: 'Goals are unavailable for this provider.' })
 
   stopBackgroundTasks: NonNullable<Adapter['stopBackgroundTasks']> = (input) =>
@@ -242,8 +236,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   answerPrompt: Adapter['answerPrompt'] = (input) => this.owner(input.sessionId).answerPrompt(input)
 
-  setOption: Adapter['setOption'] = (input) =>
-    this.apimes.option(this.owner(input.sessionId), input)
+  setOption: Adapter['setOption'] = (input) => this.ext.option(this.owner(input.sessionId), input)
 
   canSetOptionWhileIdle: Adapter['canSetOptionWhileIdle'] = (input) =>
     this.liveOwnerOrNull(input.sessionId)?.canSetOptionWhileIdle?.(input) === true
@@ -262,7 +255,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (!reader) {
       throw new Error(`structured session ${input.sessionId} does not report options`)
     }
-    return reader(input).then((read) => this.apimes.current(input.sessionId, read))
+    return reader(input).then((read) => this.ext.current(input.sessionId, read))
   }
 
   generateText: NonNullable<Adapter['generateText']> = (input) => {
