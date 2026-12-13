@@ -141,11 +141,14 @@ export function rebrandTree(root, { write = true, renames = HELPER_RENAMES } = {
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const root = resolve(import.meta.dirname, '../../..')
-  const { hits, changed, renamed } = rebrandTree(root, { renames: helperRenames() })
-  // A token that no longer appears means upstream renamed it: fail instead of shipping Orca names.
-  const missing = Object.entries(hits).filter(([, count]) => count === 0)
-  if (missing.length > 0) {
-    console.error(`helper rebrand: no occurrences of ${missing.map(([t]) => t).join(', ')}`)
+  const renames = helperRenames()
+  const { hits, changed, renamed } = rebrandTree(root, { renames })
+  // The helper names are APIMes' in source, so their tokens normally find nothing; this step only
+  // catches an upstream sync that brings one back. A signed build must still find Orca's team id,
+  // or packaging would verify the terminal host against the wrong team.
+  const pinsTeam = renames.some(([from]) => from === UPSTREAM_MAC_TEAM_ID)
+  if (pinsTeam && hits[UPSTREAM_MAC_TEAM_ID] === 0) {
+    console.error(`helper rebrand: no occurrences of the signing team ${UPSTREAM_MAC_TEAM_ID}`)
     process.exit(1)
   }
   console.log(`helper rebrand: ${changed.length} files rewritten, ${renamed.length} renamed`, hits)
