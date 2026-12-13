@@ -4,17 +4,22 @@
 import momoUrl from '../../../../../resources/apimes-pets/apimes-momo.webp?url'
 import lumiUrl from '../../../../../resources/apimes-pets/apimes-lumi.webp?url'
 import hexoUrl from '../../../../../resources/apimes-pets/apimes-hexo.webp?url'
+import { translate } from '@/i18n/i18n'
 import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { DEFAULT_PET_ID, GREMLIN_PET_ID, OPENCODE_PET_ID, type BundledPetId } from './pet-model-ids'
 
-const APIMES_PETS: Record<BundledPetId, { label: string; url: string }> = {
+const APIMES_PETS: Record<BundledPetId, { label: () => string; url: string }> = {
   // Momo, the APIMes cat, is the default pet.
-  [DEFAULT_PET_ID]: { label: 'Momo', url: momoUrl },
-  [OPENCODE_PET_ID]: { label: 'Lumi', url: lumiUrl },
-  [GREMLIN_PET_ID]: { label: 'Hexo', url: hexoUrl }
+  [DEFAULT_PET_ID]: { label: () => translate('apimes.pets.momo', 'Momo'), url: momoUrl },
+  [OPENCODE_PET_ID]: { label: () => translate('apimes.pets.lumi', 'Lumi'), url: lumiUrl },
+  [GREMLIN_PET_ID]: { label: () => translate('apimes.pets.hexo', 'Hexo'), url: hexoUrl }
 }
 
 /** The APIMes pet shown for an upstream bundled id, or null upstream. */
 export function apimesBundledPet(id: BundledPetId): { label: string; url: string } | null {
-  return isApimesForkActive() ? APIMES_PETS[id] : null
+  if (!isApimesForkActive()) {
+    return null
+  }
+  const pet = APIMES_PETS[id]
+  return { label: pet.label(), url: pet.url }
 }
