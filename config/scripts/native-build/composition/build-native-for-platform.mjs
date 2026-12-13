@@ -26,9 +26,9 @@ if (process.env.APIMES_STUDIO_REUSE_MACOS_NATIVE_HELPERS === '1') {
   const repoRoot = path.resolve(import.meta.dirname, '../../../..')
   const cachedOutputs = [
     'native/computer-use-macos/.build/release/apimes-studio-computer-use-macos',
-    'native/computer-use-macos/.build/release/Orca Computer Use.app/Contents/MacOS/apimes-studio-computer-use-macos',
+    'native/computer-use-macos/.build/release/APIMes Studio Computer Use.app/Contents/MacOS/apimes-studio-computer-use-macos',
     'native/keyboard-layout-macos/.build/release/apimes-studio-keyboard-layout',
-    'native/menu-bar-macos/.build/release/Orca Menu Bar.app/Contents/MacOS/apimes-studio-menu-bar',
+    'native/menu-bar-macos/.build/release/APIMes Studio Menu Bar.app/Contents/MacOS/apimes-studio-menu-bar',
     'native/notification-status-macos/.build/release/apimes-studio-notification-status',
     'native/process-footprint-macos/.build/release/apimes-studio-process-footprint',
     'native/socket-owner-macos/.build/release/apimes-studio-socket-owner'

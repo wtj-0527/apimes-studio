@@ -44,7 +44,7 @@ chmod 700 "$XDG_RUNTIME_DIR"
 
 case "$entrypoint_kind" in
   app) entrypoint=("$app_root/AppRun" --no-sandbox) ;;
-  appimage) entrypoint=(/input/orca.AppImage --appimage-extract-and-run --no-sandbox) ;;
+  appimage) entrypoint=(/input/apimes-studio.AppImage --appimage-extract-and-run --no-sandbox) ;;
   launcher)
     entrypoint=("$app_root/resources/bin/apimes")
     ;;
@@ -108,7 +108,7 @@ if [[ "$entrypoint_kind" == appimage ]]; then
   # Pre-lease builds prune every generation under sha256(AppImage path); this build must not extract there.
   installed_target=$(readlink "$XDG_CACHE_HOME/apimes-studio/appimage/launcher/installed" 2>/dev/null || true)
   installed_namespace=$(basename "$(dirname "$(dirname "$(dirname "$(dirname "$installed_target")")")")")
-  legacy_namespace=$(printf '%s' /input/orca.AppImage | sha256sum | cut -c1-24)
+  legacy_namespace=$(printf '%s' /input/apimes-studio.AppImage | sha256sum | cut -c1-24)
   if [[ ! -x "$installed_target" || "$installed_namespace" == "$legacy_namespace" ]]; then
     echo "FAIL: installed CLI payload ${installed_target:-missing} is in the legacy namespace or missing" >&2
     exit 1
@@ -208,7 +208,7 @@ for shutdown_poll in {0..50}; do
     fi
   done
   owned_residue=$(ps -eo pid=,ppid=,stat=,args= | awk -v state="$state_dir" \
-    '($0 ~ state || $0 ~ /\/artifacts\/root\/orca-ide/ || $0 ~ /[X]vfb :99 /) && $0 !~ /awk -v state=/ {print}' || true)
+    '($0 ~ state || $0 ~ /\/artifacts\/root\/apimes-studio/ || $0 ~ /[X]vfb :99 /) && $0 !~ /awk -v state=/ {print}' || true)
   if [[ -z "$listener_after" && -z "$owned_residue" ]] \
     && ((${#survivors[@]} == 0)); then
     break

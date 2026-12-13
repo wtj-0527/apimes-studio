@@ -6,7 +6,7 @@ import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const packagePath = path.join(repoRoot, 'native', 'computer-use-macos')
 const binaryPath = path.join(packagePath, '.build', 'release', 'apimes-studio-computer-use-macos')
-const appPath = path.join(packagePath, '.build', 'release', 'Orca Computer Use.app')
+const appPath = path.join(packagePath, '.build', 'release', 'APIMes Studio Computer Use.app')
 const appExecutablePath = path.join(
   appPath,
   'Contents',
@@ -21,8 +21,8 @@ const entitlementsPath = path.join(
   'entitlements.computer-use.mac.plist'
 )
 const bundleId =
-  process.env.APIMES_STUDIO_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use'
-const displayName = 'Orca Computer Use'
+  process.env.APIMES_STUDIO_COMPUTER_MACOS_BUNDLE_ID ?? 'com.apimes.studio.computer-use'
+const displayName = 'APIMes Studio Computer Use'
 const signingIdentity = resolveSigningIdentity()
 const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
 
@@ -159,9 +159,9 @@ function infoPlist() {
   <key>LSUIElement</key>
   <true/>
   <key>NSAccessibilityUsageDescription</key>
-  <string>Orca Computer Use needs Accessibility permission to read and interact with app interfaces when you ask Orca to use apps.</string>
+  <string>APIMes Studio Computer Use needs Accessibility permission to read and interact with app interfaces when you ask APIMes Studio to use apps.</string>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>Orca Computer Use needs Screen Recording permission to capture app windows when you ask Orca to inspect your screen.</string>
+  <string>APIMes Studio Computer Use needs Screen Recording permission to capture app windows when you ask APIMes Studio to inspect your screen.</string>
 </dict>
 </plist>
 `
