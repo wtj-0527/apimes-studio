@@ -131,6 +131,14 @@ jobs:
           ! grep -F 'orca-' dist/updater/*-linux.yml
           ls -l dist/apimes-* dist/updater
 
+      # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
+      - name: Build Bun AOT runtime
+        uses: ./.github/actions/build-bun-aot-runtime-asset
+
+      - name: Stage Bun AOT runtime
+        shell: bash
+        run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
+
       - name: Check the deb installs as APIMes Studio
         run: |
           set -euo pipefail
@@ -153,6 +161,7 @@ jobs:
             dist/apimes-studio-*-linux-*.deb
             dist/updater/
             dist/integrity/
+            dist/runtime/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -224,6 +233,14 @@ jobs:
           test -f dist/updater/latest.yml -o -f dist/updater/nightly.yml
           ls -l dist/apimes-studio-*-windows-* dist/updater
 
+      # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
+      - name: Build Bun AOT runtime
+        uses: ./.github/actions/build-bun-aot-runtime-asset
+
+      - name: Stage Bun AOT runtime
+        shell: bash
+        run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
+
       - uses: actions/upload-artifact@v7
         with:
           name: apimes-studio-windows
@@ -231,6 +248,7 @@ jobs:
             dist/apimes-studio-*-windows-x64-setup.exe
             dist/updater/
             dist/integrity/
+            dist/runtime/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -342,6 +360,14 @@ jobs:
           mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
           ls -l dist/apimes-studio-*-macos-* dist/updater
 
+      # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
+      - name: Build Bun AOT runtime
+        uses: ./.github/actions/build-bun-aot-runtime-asset
+
+      - name: Stage Bun AOT runtime
+        shell: bash
+        run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
+
       - name: Verify signed apps
         if: steps.signing.outputs.signed == 'true'
         run: |
@@ -390,6 +416,7 @@ jobs:
             dist/updater/
             dist/integrity/
             dist/notary.json
+            dist/runtime/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
