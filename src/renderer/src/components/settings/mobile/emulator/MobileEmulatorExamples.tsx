@@ -5,6 +5,7 @@ import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { applyApimesBrand } from '../../../../../../shared/branding/apimes-brand'
 
 const EMULATOR_EXAMPLE_PROMPTS = [
   'Using Orca CLI, attach to the active iPhone simulator, sign in with the test account, complete onboarding, and tell me where the flow feels confusing.',
@@ -60,7 +61,7 @@ export function MobileEmulatorExamples({
         )}
       </p>
       <ul className="mt-3 space-y-2">
-        {EMULATOR_EXAMPLE_PROMPTS.map((prompt) => (
+        {EMULATOR_EXAMPLE_PROMPTS.map(applyApimesBrand).map((prompt) => (
           <li
             key={prompt}
             className="flex items-start gap-2 rounded-lg border border-border bg-background px-3 py-2"

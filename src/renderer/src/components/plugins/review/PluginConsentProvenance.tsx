@@ -5,6 +5,7 @@ import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { managedCatalogLabel } from '../presentation/plugin-author'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 
 export type PluginConsentSource = {
   kind: 'local-path' | 'git' | 'marketplace' | 'bundled'
@@ -51,6 +52,10 @@ function provenanceBadge(
 ): React.JSX.Element {
   if (props.managedByTeams) {
     return <Badge variant="outline">{managedCatalogLabel(props.managedByTeams, t)}</Badge>
+  }
+  // The "official" catalog is Orca's, not APIMes's: the fork names the publisher only.
+  if (props.official && isApimesForkActive()) {
+    return <Badge variant="secondary">{props.publisher}</Badge>
   }
   if (props.official) {
     return (

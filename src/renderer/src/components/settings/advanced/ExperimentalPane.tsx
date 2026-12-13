@@ -16,6 +16,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
 import { BunAotRuntimeExperimentalSetting } from './BunAotRuntimeExperimentalSetting'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
 import { ActivityCenterExperimentalSetting } from '../../activity/settings/ActivityCenterExperimentalSetting'
 import {
@@ -232,7 +233,10 @@ export function ExperimentalPane({
 
         <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />
 
-        <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        {/* APIMes releases ship no Bun AOT runtime binaries; the download would 404. */}
+        {isApimesForkActive() ? null : (
+          <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        )}
       </SettingsGroup>
 
       {hiddenExperimentalUnlocked ? <HiddenExperimentalGroup /> : null}

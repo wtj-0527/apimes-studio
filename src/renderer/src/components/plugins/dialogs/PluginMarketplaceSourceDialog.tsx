@@ -15,6 +15,7 @@ import {
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { managedCatalogLabel } from '../presentation/plugin-author'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 
 type PluginMarketplaceSourceDialogProps = {
   open: boolean
@@ -228,7 +229,7 @@ export function PluginMarketplaceSourceDialog({
                           <Badge variant="outline" className="ml-2 align-middle">
                             {managedCatalogLabel(source.managedByTeams ?? [], t)}
                           </Badge>
-                        ) : source.official ? (
+                        ) : source.official && !isApimesForkActive() ? (
                           <Badge variant="outline" className="ml-2 align-middle">
                             {t(
                               'auto.components.settings.PluginMarketplaceSourceDialog.official',

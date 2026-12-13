@@ -1,4 +1,5 @@
 import { Download, ExternalLink } from 'lucide-react'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { PluginLanguagePackRegistration } from '../../../../../shared/plugins/artifacts/plugin-language-pack-artifact'
 import {
@@ -88,15 +89,19 @@ export function languageDropdownGroups({
             key: 'community',
             heading: t('languages.community', 'Community translations'),
             separated: true,
-            headingAction: {
-              label: t('languages.browseOnline', 'Browse'),
-              ariaLabel: t(
-                'languages.browseOnlineLabel',
-                'Browse community translations on orca.dev (opens in your browser)'
-              ),
-              icon: <ExternalLink className="size-3" />,
-              onSelect: () => openAppHttpLink(COMMUNITY_TRANSLATIONS_URL, { destination: 'system' })
-            },
+            // The browse link opens Orca's marketplace; the fork has no translation catalog of its own.
+            headingAction: isApimesForkActive()
+              ? undefined
+              : {
+                  label: t('languages.browseOnline', 'Browse'),
+                  ariaLabel: t(
+                    'languages.browseOnlineLabel',
+                    'Browse community translations on orca.dev (opens in your browser)'
+                  ),
+                  icon: <ExternalLink className="size-3" />,
+                  onSelect: () =>
+                    openAppHttpLink(COMMUNITY_TRANSLATIONS_URL, { destination: 'system' })
+                },
             options: community
           }
         ]
