@@ -156,7 +156,6 @@ export function UpdateCardStateContent({
         onCollapse={onCollapse}
         showReleaseNotes={!isLocalBuild}
         onCancel={required ? undefined : () => void window.api.updater.cancelDownload(false)}
-        onRetry={required ? undefined : () => void window.api.updater.cancelDownload(true)}
       />
     )
   }

@@ -1,4 +1,4 @@
-import { Minus, RotateCw, X } from 'lucide-react'
+import { Minus } from 'lucide-react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-failure-copy'
@@ -22,8 +22,7 @@ export function UpdateDownloadingContent({
   onMediaLoad,
   onCollapse,
   showReleaseNotes,
-  onCancel,
-  onRetry
+  onCancel
 }: {
   version: string
   percent: number
@@ -35,9 +34,8 @@ export function UpdateDownloadingContent({
   onMediaLoad: () => void
   onCollapse: () => void
   showReleaseNotes: boolean
-  /** APIMes: stop the download, or start it over when it stalls. Absent for required updates. */
+  /** APIMes: stop the download. Absent for required updates; a failed download offers retry on the error card. */
   onCancel?: () => void
-  onRetry?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const release = changelog?.release
@@ -104,26 +102,20 @@ export function UpdateDownloadingContent({
       )}
       <div className="flex flex-col gap-2 mt-1">
         <Progress value={percent} className="h-1.5" />
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
-              percent
-            })}
-          </p>
-          {onCancel && onRetry && (
-            <div className="flex shrink-0 items-center gap-1">
-              <Button variant="ghost" size="xs" onClick={onRetry}>
-                <RotateCw className="size-3" />
-                {t('apimes.update.retryDownload', 'Retry')}
-              </Button>
-              <Button variant="ghost" size="xs" onClick={onCancel}>
-                <X className="size-3" />
-                {t('apimes.update.cancelDownload', 'Cancel')}
-              </Button>
-            </div>
-          )}
-        </div>
+        <p className="text-xs text-muted-foreground">
+          {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
+            percent
+          })}
+        </p>
       </div>
+      {onCancel && (
+        // Same button as the error card's Download Manually (UpdateErrorCardContent.tsx).
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onCancel} className="flex-1">
+            {t('apimes.update.cancelDownload', 'Cancel')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
