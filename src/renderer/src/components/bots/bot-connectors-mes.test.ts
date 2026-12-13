@@ -14,7 +14,11 @@ describe('connectors APIMes Studio offers', () => {
       'google',
       'webhooks'
     ])
-    expect(accountConnectors().map((connector) => connector.id)).toEqual(['telegram', 'lark', 'google'])
+    expect(accountConnectors().map((connector) => connector.id)).toEqual([
+      'telegram',
+      'lark',
+      'google'
+    ])
     expect(connectorOffered('slack')).toBe(false)
     expect(connectorOffered('github')).toBe(false)
     expect(connectorOffered('google')).toBe(true)

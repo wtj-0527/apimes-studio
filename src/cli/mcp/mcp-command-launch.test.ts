@@ -52,7 +52,9 @@ describe('prepareMcpCommandLaunch APIMES_STUDIO_USER_DATA_PATH boundary', () => 
       baseEnv: winBase,
       preserveUserDataPath: true
     })
-    expect(kept.env.apimes_studio_user_data_path).toBe('C:\\Users\\alice\\AppData\\Roaming\\orca-dev')
+    expect(kept.env.apimes_studio_user_data_path).toBe(
+      'C:\\Users\\alice\\AppData\\Roaming\\orca-dev'
+    )
     expect(kept.env.apimes_studio_mcp_stdio_target_0).toBeUndefined()
 
     const overridden = prepareMcpCommandLaunch(
