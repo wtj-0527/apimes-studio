@@ -13,6 +13,7 @@ import {
 import type { UpdateInstallBlocker } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { apimesManualDownloadUrl } from '../../../../../shared/mes/apimes-studio-downloads'
 
 export type UpdateErrorCardAction = {
   label: string
@@ -219,7 +220,8 @@ export function UpdateErrorCardContent({
               variant="outline"
               size="sm"
               onClick={() => {
-                void window.api.shell.openUrl(releaseUrl).catch((error) => {
+                const downloadUrl = apimesManualDownloadUrl(releaseUrl)
+                void window.api.shell.openUrl(downloadUrl).catch((error) => {
                   console.error('[updates] failed to open the release page:', error)
                 })
               }}
