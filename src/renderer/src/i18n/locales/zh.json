@@ -31484,6 +31484,11 @@
       "label": "使用国内镜像源",
       "title": "国内镜像源"
     },
+    "openAtLogin": {
+      "description": "登录这台电脑时自动启动 APIMes Studio，重启后 Bot 和自动化会继续运行。",
+      "label": "开机自动启动",
+      "title": "启动"
+    },
     "apimes": {
       "denied": "已在 APIMes 页面拒绝登录。",
       "expired": "登录码已过期，请重新开始。",

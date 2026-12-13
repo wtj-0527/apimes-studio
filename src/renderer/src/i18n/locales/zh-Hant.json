@@ -30850,6 +30850,11 @@
       "label": "使用國內鏡像源",
       "title": "國內鏡像源"
     },
+    "openAtLogin": {
+      "description": "登入這台電腦時自動啟動 APIMes Studio，重新開機後 Bot 和自動化會繼續執行。",
+      "label": "開機自動啟動",
+      "title": "啟動"
+    },
     "apimes": {
       "denied": "已在 APIMes 頁面拒絕登入。",
       "expired": "登入碼已過期，請重新開始。",

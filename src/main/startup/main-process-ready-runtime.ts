@@ -169,6 +169,26 @@ function applyMesChinaMirrorsAfterFirstWindow(store: Store, fallbackMs: number):
   }, fallbackMs)
 }
 
+// Mes fork layer: open at login follows the setting, and is re-registered when on, so a moved or
+// updated app keeps starting. Here, not in the settings effects: orcad bundles those and has no login item.
+function applyMesOpenAtLoginAfterFirstWindow(store: Store, fallbackMs: number): void {
+  if (!isMesForkActive()) {
+    return
+  }
+  const apply = (on: boolean) =>
+    void import('../mes/login-item/mes-open-at-login')
+      .then(({ applyMesOpenAtLogin }) => applyMesOpenAtLogin(on))
+      .catch((error: unknown) => console.warn('[mes] Could not apply open at login:', error))
+  store.onSettingsChanged((updates, settings) => {
+    if ('mesOpenAtLogin' in updates) {
+      apply(settings.mesOpenAtLogin === true)
+    }
+  })
+  if (store.getSettings().mesOpenAtLogin === true) {
+    runAfterFirstWindowShown(() => apply(true), fallbackMs)
+  }
+}
+
 // Mes fork layer: restart on the new version after a manual deb/rpm or macOS reinstall.
 function startMesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): void {
   if (!isMesForkActive()) {
@@ -242,6 +262,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
       startThemeAndSpeech(store, fallbackMs)
       startMesAppHeartbeatAfterFirstWindow(store, fallbackMs)
       applyMesChinaMirrorsAfterFirstWindow(store, fallbackMs)
+      applyMesOpenAtLoginAfterFirstWindow(store, fallbackMs)
       startMesInstalledBuildRestartAfterFirstWindow(fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
