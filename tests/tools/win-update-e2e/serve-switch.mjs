@@ -158,7 +158,7 @@ async function run(ctx) {
   ctx.daemonPid = before.pid
   check(
     'desktop daemon runs from the relocated daemon-host',
-    /\\Orca\\(?:rust-)?daemon-host(?:-profiles)?\\/i.test(before.commandLine),
+    /\\APIMes Studio\\(?:rust-)?daemon-host(?:-profiles)?\\/i.test(before.commandLine),
     before.commandLine.slice(0, 160)
   )
   await closeApp(ctx.session.app, 45_000, { allowForceKill: false })
