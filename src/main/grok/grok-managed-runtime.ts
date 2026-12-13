@@ -11,6 +11,7 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getMainHttpClient } from '../network/http-client'
 import type { ManagedAgentCli, ManagedRuntimePin } from '../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../node-runtime/managed-runtime-latest-release'
+import { apimesMirrorFirst, type NpmNativeBuild } from '../apimes/mirrors/apimes-npm-runtime-mirror'
 import { requireRuntimeAnswersVersion } from '../node-runtime/managed-runtime-version-check'
 import { runtimeDownloadBytes } from '../node-runtime/runtime-download-size'
 import { parseCliVersion } from '../../shared/app-lifecycle/identity/app-version'
@@ -87,6 +88,18 @@ async function fetchLatestPin(signal?: AbortSignal): Promise<ManagedRuntimePin |
 
 const executable = (folder: string): string => join(folder, ...grokCommand().split('/'))
 
+const grokNpmBuild = (): NpmNativeBuild | null => {
+  const platformPackage = grokPlatformPackage()
+  return platformPackage
+    ? {
+        label: LABEL,
+        pkg: PACKAGE,
+        build: (version) => ({ pkg: platformPackage, version }),
+        executables: [grokCommand()]
+      }
+    : null
+}
+
 // The package ships its binary brotli-compressed to fit npm's size limit.
 async function unpackGrok(folder: string): Promise<void> {
   const command = executable(folder)
@@ -104,7 +117,8 @@ export const GROK_MANAGED_CLI: ManagedAgentCli = {
   runtime: {
     label: LABEL,
     root: (dataDirectory) => join(dataDirectory, 'agent-runtimes', 'grok'),
-    ...followLatestRelease(fetchLatestPin),
+    // APIMes fork layer: npmmirror first (apimes-npm-runtime-mirror.ts), then registry.npmjs.org.
+    ...followLatestRelease(apimesMirrorFirst(grokNpmBuild(), fetchLatestPin)),
     prepare: unpackGrok,
     validate: (folder, pin, signal) =>
       requireRuntimeAnswersVersion(

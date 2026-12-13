@@ -108,8 +108,9 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
   },
   codex: {
     parseVersion: parseCodexCliVersion,
-    // Codex's npm, Homebrew and standalone builds all publish from this release.
-    latest: () => ({ kind: 'github', repo: 'openai/codex', tagPrefix: 'rust-v' }),
+    // Codex's npm, Homebrew and standalone builds all publish from one release; APIMes reads npm's
+    // copy (npmmirror first), not GitHub's API, whose anonymous limit is 60 lookups an hour per IP.
+    latest: () => npm('@openai/codex'),
     plan: (installed, realPath) =>
       compareAppVersions(installed, CODEX_UPDATE_COMMAND_SINCE) >= 0
         ? { runnable: true, args: ['update'] }

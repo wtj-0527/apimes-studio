@@ -8,6 +8,7 @@
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { setApimesNpmRuntimeMirror } from './apimes-npm-runtime-mirror'
 
 export const APIMES_NPM_MIRROR = 'https://registry.npmmirror.com/'
 export const APIMES_PYPI_MIRROR = 'https://mirrors.aliyun.com/pypi/simple/'
@@ -91,6 +92,8 @@ export async function applyApimesChinaMirrors(
   on: boolean,
   deps: { env?: Env; platform?: NodeJS.Platform; home?: string; fs?: MirrorFs } = {}
 ): Promise<MirrorChange[]> {
+  // Studio's own agent CLIs follow the same setting (apimes-npm-runtime-mirror.ts).
+  setApimesNpmRuntimeMirror(on)
   const env = deps.env ?? process.env
   const fs = deps.fs ?? realFs
   const paths = mirrorPaths(env, deps.platform ?? process.platform, deps.home ?? homedir())
