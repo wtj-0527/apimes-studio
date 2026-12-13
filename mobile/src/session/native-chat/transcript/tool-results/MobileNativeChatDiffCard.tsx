@@ -36,9 +36,18 @@ import {
   mobileDiffWordRanges,
   type MobileDiffSegment
 } from './mobile-native-chat-diff-words'
+import {
+  ApimesTerminalToolDot,
+  useApimesTerminalLook,
+  useApimesToolType
+} from '../../apimes-terminal-look'
 
 function VerbIcon({ kind, size }: { kind: NativeChatEditFile['changeKind']; size: number }) {
   const colors = useMobileColors()
+  const terminal = useApimesTerminalLook()
+  if (terminal) {
+    return <ApimesTerminalToolDot size={size} color={colors.agentDone} />
+  }
   const Icon = kind === 'added' ? FilePlus2 : kind === 'deleted' ? FileMinus2 : FilePen
   return <Icon size={size} color={colors.textMuted} strokeWidth={2} />
 }
@@ -197,7 +206,7 @@ export function MobileNativeChatDiffCard({
   const [expanded, setExpanded] = useMobileNativeChatDisclosure(disclosureKey, initialOpen)
   const hasBody = file.lines.length > 0
   const copyText = useMemo(() => nativeChatEditFilePatchText(file.lines), [file.lines])
-  const type = toolType(fontScale)
+  const type = useApimesToolType(toolType(fontScale))
   const iconSize = TOOL_GLYPH_SIZE * fontScale
   const chatOpenFile = useMobileNativeChatOpenFile()
   const openFile = file.changeKind === 'deleted' ? undefined : chatOpenFile

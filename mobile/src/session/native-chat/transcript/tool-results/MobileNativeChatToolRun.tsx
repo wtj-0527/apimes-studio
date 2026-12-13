@@ -33,6 +33,7 @@ import { buildNativeChatTaskListRows } from '../../../../../../src/shared/native
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatToolGlyph } from './MobileNativeChatToolIcon'
+import { useApimesToolType, useApimesTerminalLook } from '../../apimes-terminal-look'
 import { MobileNativeChatToolLine } from './MobileNativeChatToolLine'
 import { MobileNativeChatDiffCard } from './MobileNativeChatDiffCard'
 import { MobileNativeChatTaskList } from '../../input/tasks/MobileNativeChatTaskList'
@@ -184,7 +185,8 @@ export function ToolRun({
   const t = useMobileTranslation()
   const locale = intlLocaleFor(useMobileUiLocale())
   const runKey = disclosureId === undefined ? undefined : `run:${disclosureId}`
-  const [open, setOpen] = useMobileNativeChatDisclosure(runKey, false)
+  // A terminal shows every tool line as it runs, so the terminal look opens runs by default.
+  const [open, setOpen] = useMobileNativeChatDisclosure(runKey, useApimesTerminalLook())
   const asideCount = asides
     ? asides.after.length +
       Array.from(asides.before.values()).reduce((count, rows) => count + rows.length, 0)
@@ -216,7 +218,7 @@ export function ToolRun({
       ? nativeChatToolActivityCopy(t, { value0: header.interruptedCallCount }).interruptedCount
       : null
   ].filter((mark) => mark !== null)
-  const type = toolType(fontScale)
+  const type = useApimesToolType(toolType(fontScale))
   const iconSize = TOOL_GLYPH_SIZE * fontScale
 
   return (

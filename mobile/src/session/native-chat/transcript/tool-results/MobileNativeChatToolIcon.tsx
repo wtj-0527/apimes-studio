@@ -13,6 +13,7 @@ import {
   Wrench,
   type LucideIcon
 } from 'lucide-react-native'
+import { ApimesTerminalToolDot, useApimesTerminalLook } from '../../apimes-terminal-look'
 import type { NativeChatToolIconName } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-icon'
 
 const GLYPHS: Record<NativeChatToolIconName, LucideIcon> = {
@@ -40,5 +41,9 @@ export function MobileNativeChatToolGlyph({
   color: string
 }): React.JSX.Element {
   const Glyph = GLYPHS[name]
+  const terminal = useApimesTerminalLook()
+  if (terminal) {
+    return <ApimesTerminalToolDot size={size} color={color} />
+  }
   return <Glyph size={size} color={color} strokeWidth={2} />
 }

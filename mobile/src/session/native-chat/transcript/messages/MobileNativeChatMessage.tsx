@@ -53,7 +53,7 @@ import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
 import * as Marks from './MobileNativeChatUserMessageMarks'
-import { useThemedStyles } from '../../../../theme/themed-styles'
+import * as Terminal from '../../apimes-terminal-look'
 
 const ASK_PROMPT_TARGET = { kind: 'ask' } as const
 
@@ -90,7 +90,7 @@ function MobileNativeChatMessageImpl({
   onToggleUserMessage,
   withoutMeta
 }: MobileNativeChatMessageProps): React.JSX.Element {
-  const styles = useThemedStyles(stylesSheet)
+  const styles = Terminal.useApimesMessageStyles(stylesSheet)
   const t = useMobileTranslation()
   const { shown: message, showFull, recovery } = useMobileNativeChatFullMessage(rowMessage)
   const agentFrom = message.role === 'user' || message.agentStart ? message.from : undefined
@@ -294,6 +294,7 @@ function MobileNativeChatMessageImpl({
       <View style={[styles.row, isUser && styles.rowUser]} testID={mobileNativeChatRowId(rowId)}>
         <Marks.MobileNativeChatConnectorMarks message={message} tagged={!agentFrom} end={isUser} />
         <Content onLongPress={onLongPress} style={[styles.content, isUser && styles.userBubble]}>
+          {isUser ? <Terminal.ApimesTerminalPrompt fontScale={fontScale} /> : null}
           {agentFrom ? (
             <MobileNativeChatAgentMessageCard
               message={message}
