@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useApimesTerminalLook } from '../apimes-terminal-look'
 import { useEffect, useSyncExternalStore } from 'react'
 import { Dimensions } from 'react-native'
 import { getResponsiveLayoutMetrics } from '../../../layout/responsive-layout-metrics'
@@ -258,7 +259,7 @@ export function useNativeChatProseText(
   lineSpacing: number
 } {
   const { font, lineSpacing } = useNativeChatTextSettings()
-  const face = mine ? 'system' : font
+  const face = useApimesTerminalLook() ? 'mono' : mine ? 'system' : font
   return {
     ramp: 'chat',
     // The chat ramp's 17 pt is the size a serif reply always took, so every face reads at it.

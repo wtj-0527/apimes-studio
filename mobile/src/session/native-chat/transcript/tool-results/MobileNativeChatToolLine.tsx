@@ -25,6 +25,7 @@ import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { highlightMobileCode } from '../../../../files/session-documents/mobile-file-syntax'
 import { MobileNativeChatToolGlyph } from './MobileNativeChatToolIcon'
+import { useApimesToolType, useApimesTerminalLook } from '../../apimes-terminal-look'
 import { MobileNativeChatToolOutput } from '../message-content/MobileNativeChatFullContent'
 import { useMobileNativeChatOpenedDetail } from '../../visual/mobile-native-chat-opened-detail'
 import { useMobileNativeChatDisclosure } from '../viewport/mobile-native-chat-disclosure-store'
@@ -210,7 +211,8 @@ export function MobileNativeChatToolLine({
     : t('chat.nativeChatToolLine.result', 'Result')
   const target = label ? label.target : resultPreview
   const filePath = label?.filePath ?? null
-  const type = toolType(fontScale)
+  const type = useApimesToolType(toolType(fontScale))
+  const terminal = useApimesTerminalLook()
   const iconSize = TOOL_GLYPH_SIZE * fontScale
   // Success is the norm, so only a failing exit code is shown.
   const exitCode =
@@ -232,7 +234,7 @@ export function MobileNativeChatToolLine({
               <MobileNativeChatToolGlyph
                 name={nativeChatToolIconName(call.name, call.mcpIdentity, call.input)}
                 size={iconSize}
-                color={failed ? colors.statusRed : colors.textMuted}
+                color={failed ? colors.statusRed : terminal ? colors.agentDone : colors.textMuted}
               />
             ) : null}
           </View>
