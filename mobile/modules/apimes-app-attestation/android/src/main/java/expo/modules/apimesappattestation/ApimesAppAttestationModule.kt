@@ -2,6 +2,7 @@ package expo.modules.apimesappattestation
 
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
@@ -11,6 +12,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
 
@@ -25,6 +27,18 @@ class ApimesAppAttestationModule : Module() {
 
     Function("isSupported") {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+    }
+
+    // This install's lasting id (src/app-attestation/phone-install-id.ts): ANDROID_ID, which Android
+    // scopes to this app's signing key, user and device and keeps across reinstalls, hashed here so
+    // the raw value never leaves the app. Null where Android offers none.
+    Function("stableInstallId") {
+      val context = appContext.reactContext ?: return@Function null
+      val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+      if (androidId.isNullOrBlank()) return@Function null
+      val digest = MessageDigest.getInstance("SHA-256")
+        .digest("apimes-phone-install:$androidId".toByteArray(Charsets.UTF_8))
+      Base64.encodeToString(digest, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
     }
 
     AsyncFunction("attestAndroid") { challenge: String ->
