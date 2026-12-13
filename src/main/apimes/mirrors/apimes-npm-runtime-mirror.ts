@@ -6,6 +6,7 @@
 import { readdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { getMainHttpClient } from '../../network/http-client'
 import { runtimeDownloadBytes } from '../../node-runtime/runtime-download-size'
 import type { ManagedRuntimePin } from '../../node-runtime/managed-runtime-release'
@@ -29,11 +30,15 @@ export function apimesNpmRegistries(): readonly string[] {
   return mirrorOn ? [APIMES_NPM_MIRROR_REGISTRY, NPM_OFFICIAL_REGISTRY] : [NPM_OFFICIAL_REGISTRY]
 }
 
-const versionSchema = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/) })
-const buildSchema = z.object({
-  version: z.string(),
-  dist: z.object({ tarball: z.string().url(), integrity: z.string().startsWith('sha512-') })
-})
+const versionSchema = lazyZodSchema(() =>
+  z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/) })
+)
+const buildSchema = lazyZodSchema(() =>
+  z.object({
+    version: z.string(),
+    dist: z.object({ tarball: z.string().url(), integrity: z.string().startsWith('sha512-') })
+  })
+)
 
 const encodePackage = (pkg: string): string => pkg.replace('/', '%2f')
 
