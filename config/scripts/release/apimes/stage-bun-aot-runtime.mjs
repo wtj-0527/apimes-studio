@@ -1,0 +1,42 @@
+// APIMes fork layer: copies the optional Bun AOT runtime that .github/actions/build-bun-aot-runtime-asset
+// built (orca-runtime-<platform>-<arch>[.exe]) into the release artifact as
+// runtime/apimes-studio-runtime-<platform>-<arch>[.exe] plus its .sha256, the names the client asks
+// the download site for (src/main/apimes/updates/apimes-bun-aot-runtime.ts). The runtime is
+// optional: when Bun could not build it, this stages nothing and the release goes on without it.
+//
+// Usage: node stage-bun-aot-runtime.mjs <build dir> <out dir>
+
+import { createHash } from 'node:crypto'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
+import { join } from 'node:path'
+
+const [buildDir, outDir] = process.argv.slice(2)
+if (!buildDir || !outDir) {
+  console.error('usage: stage-bun-aot-runtime.mjs <build dir> <out dir>')
+  process.exit(2)
+}
+
+const binaries = existsSync(buildDir)
+  ? readdirSync(buildDir).filter((name) => /^orca-runtime-[a-z0-9]+-[a-z0-9]+(\.exe)?$/.test(name))
+  : []
+if (binaries.length === 0) {
+  console.log(`::warning::No Bun AOT runtime in ${buildDir}; this release ships without it.`)
+  process.exit(0)
+}
+
+mkdirSync(outDir, { recursive: true })
+for (const name of binaries) {
+  const staged = name.replace(/^orca-runtime-/, 'apimes-studio-runtime-')
+  const target = join(outDir, staged)
+  copyFileSync(join(buildDir, name), target)
+  const sha256 = createHash('sha256').update(readFileSync(target)).digest('hex')
+  writeFileSync(`${target}.sha256`, `${sha256}  ${staged}\n`)
+  console.log(`${staged} ${sha256}`)
+}

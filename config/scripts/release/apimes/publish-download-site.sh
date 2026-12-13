@@ -265,8 +265,8 @@ json_string() {
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# upload_build <prefix> <dir> <files json out>: uploads <dir>/apimes-studio-*, SHA256SUMS.txt and
-# <dir>/updater/* under <prefix>/ and writes the uploaded installers as a JSON array.
+# upload_build <prefix> <dir> <files json out>: uploads <dir>/apimes-studio-*, SHA256SUMS.txt,
+# <dir>/updater/* and <dir>/runtime/* under <prefix>/ and writes the uploaded installers as a JSON array.
 upload_build() {
   local prefix="$1" dir="$2" out="$3" first=1 name file counted
   shopt -s nullglob
@@ -305,6 +305,12 @@ upload_build() {
           ;;
         *) put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE" ;;
       esac
+    done
+  fi
+  # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
+  if [ -d "$dir/runtime" ]; then
+    for file in "$dir"/runtime/*; do
+      put "$file" "$prefix/runtime/$(basename "$file")" "$IMMUTABLE"
     done
   fi
 }

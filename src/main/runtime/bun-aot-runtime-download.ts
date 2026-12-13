@@ -10,6 +10,10 @@ import {
   normalizeTagToVersion
 } from '../../shared/updater/release-channel'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import {
+  apimesBunAotRuntimeUrl,
+  apimesBunAotTargetPublished
+} from '../apimes/updates/apimes-bun-aot-runtime'
 
 export type BunAotDownloadErrorCode =
   | 'aborted'
@@ -58,6 +62,9 @@ export function resolveBunAotTarget(
   if (arch !== 'arm64' && arch !== 'x64') {
     return null
   }
+  if (!apimesBunAotTargetPublished(platform, arch)) {
+    return null
+  }
   return { platform, arch }
 }
 
@@ -78,6 +85,10 @@ export function bunAotRuntimeDownloadUrl(
   const override = process.env.APIMES_STUDIO_BUN_AOT_RUNTIME_URL?.trim()
   if (override) {
     return override
+  }
+  const apimesUrl = apimesBunAotRuntimeUrl(appVersion, platform, arch)
+  if (apimesUrl) {
+    return apimesUrl
   }
   const channel = getVersionChannel(appVersion)
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
