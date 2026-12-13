@@ -140,3 +140,6 @@ export function apimesManualInstallStatus(): { externallyManaged?: true; release
     ? { externallyManaged: true, releaseUrl: APIMES_STUDIO_DOWNLOAD_PAGE_URL }
     : {}
 }
+
+// The update-downloaded hook in updater-events.ts records the package for apimes-installed-update-cleanup.ts.
+export { noteDownloadedUpdate } from './apimes-installed-update-cleanup'
