@@ -34891,6 +34891,11 @@
       "check": "Check for updates",
       "failed": "The update did not go through. Try again, or download the new version from the website.",
       "website": "Download from apimes.com"
+    },
+    "pets": {
+      "momo": "Momo",
+      "lumi": "Lumi",
+      "hexo": "Hexo"
     }
   },
   "hosts": {
