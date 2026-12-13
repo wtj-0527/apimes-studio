@@ -11,6 +11,7 @@ import {
   verifiedPartitionByRoute
 } from './ssh-workspace-browser-verified-routes'
 import { orcaPartitionName } from '../../../../../../shared/branding/mes-machine-names'
+import { appStoreActions } from '@/store/actions'
 
 export type SshWorkspaceBrowserRouteErrorKind = 'forwarding-blocked' | 'ssh-unavailable' | 'unknown'
 
@@ -69,15 +70,20 @@ export function useSshWorkspaceBrowserRoute(
   browseFromThisDevice: () => void
 } {
   const executionHostId = useAppStore((s) => getExecutionHostIdForWorktree(s, worktreeId))
-  const browserRoutingSettings = useAppStore((s) => s.settings)
+  const browserSshWorkspaceRoutingEnabled = useAppStore(
+    (s) => s.settings?.browserSshWorkspaceRoutingEnabled
+  )
+  const browserSshWorkspaceRoutingDisabledTargetIds = useAppStore(
+    (s) => s.settings?.browserSshWorkspaceRoutingDisabledTargetIds
+  )
   const environments = useAppStore((s) => s.runtimeEnvironments)
   const probeSkippedTargetIds = useAppStore(
     (s) => s.settings?.browserSshWorkspaceRoutingProbeSkippedTargetIds
   )
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const routeEligibility = resolveSshWorkspaceBrowserRouteEligibility(
     executionHostId,
-    browserRoutingSettings,
+    { browserSshWorkspaceRoutingEnabled, browserSshWorkspaceRoutingDisabledTargetIds },
     environments
   )
   const sshTargetId = routeEligibility?.targetId ?? null
@@ -103,7 +109,7 @@ export function useSshWorkspaceBrowserRoute(
         })
       : { kind: 'unrouted' }
   )
-  const hostConnection = useWorktreeHostConnection(worktreeId, targetId)
+  const hostConnection = useWorktreeHostConnection(worktreeId, { browserRouteTargetId: targetId })
   const routeHost =
     targetId !== null && hostConnection.targetId === targetId ? hostConnection : null
   // Dialing must preserve ready/error views; unrouted or wrong-target state remains unsettled until this target is answered.
@@ -211,7 +217,7 @@ export function useSshWorkspaceBrowserRoute(
       if (!sshTargetId) {
         return
       }
-      const disabled = browserRoutingSettings?.browserSshWorkspaceRoutingDisabledTargetIds ?? []
+      const disabled = browserSshWorkspaceRoutingDisabledTargetIds ?? []
       if (!disabled.includes(sshTargetId)) {
         updateSettings({
           browserSshWorkspaceRoutingDisabledTargetIds: [...disabled, sshTargetId]
@@ -275,7 +281,7 @@ export function useSshWorkspaceProbeSkipRecheck(worktreeId: string): (() => void
   const probeSkippedTargetIds = useAppStore(
     (s) => s.settings?.browserSshWorkspaceRoutingProbeSkippedTargetIds
   )
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const targetId = useSshWorkspaceRouteTargetId(worktreeId)
   if (!targetId || probeSkippedTargetIds?.includes(targetId) !== true) {
     return null
@@ -294,7 +300,8 @@ export function useSshWorkspaceBrowserLoadFailureRoute(worktreeId: string): {
 } {
   const recheck = useSshWorkspaceProbeSkipRecheck(worktreeId)
   const targetId = useSshWorkspaceRouteTargetId(worktreeId)
-  const routeConnected = useWorktreeHostConnection(worktreeId, targetId).phase === 'connected'
+  const routeConnected =
+    useWorktreeHostConnection(worktreeId, { browserRouteTargetId: targetId }).phase === 'connected'
   // Why: after "Try anyway" nothing proved the host forwards ports, so a SOCKS failure can't mean "nothing is running".
   return { route: recheck ? null : { routed: true, routeConnected }, recheck }
 }

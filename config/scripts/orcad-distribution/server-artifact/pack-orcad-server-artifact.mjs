@@ -183,14 +183,17 @@ exec "$node" "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
 
 function standaloneLauncherScript() {
   return `#!/bin/sh
-# APIMes Studio server-only launcher: runs the bundled CLI under standalone Bun (zero Node.js).
+# APIMes Studio server-only launcher: dispatches compiled-in CLI for AOT slots, or BUN_BE_BUN for legacy non-AOT slots.
 set -e
 self=$0
 if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/dev/null); then
   self=$resolved
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
-unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME BUN_OPTIONS NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
+unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME BUN_OPTIONS BUN_BE_BUN NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
+if [ -f "$root/${SLOT_DIR}/.aot" ] && [ "$(cat "$root/${SLOT_DIR}/.aot" 2>/dev/null)" = "1" ]; then
+  exec "$root/${SLOT_DIR}/apimes-studiod" --orca-internal-child cli "$@"
+fi
 BUN_BE_BUN=1
 export BUN_BE_BUN
 exec "$root/${SLOT_DIR}/apimes-studiod" --config=/dev/null --no-env-file "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"

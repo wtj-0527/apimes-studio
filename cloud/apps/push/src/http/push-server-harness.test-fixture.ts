@@ -14,7 +14,6 @@ import type { CloudDatabase as PushDatabase } from '@apimes-cloud/cloud-database
 import { createPushServer } from '../push-server.js'
 
 export const GATEWAY_ORIGIN = 'https://push.apimes.com'
-export const APNS_TOKEN = 'a'.repeat(64)
 export const FCM_TOKEN = 'cQ1abcDEF_gh:APA91bZZ-zz0123456789abcdefghijklmnopqrstuvwxyz'
 
 export function notification(overrides: Record<string, unknown> = {}): Record<string, unknown> {

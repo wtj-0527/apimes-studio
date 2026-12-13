@@ -1,3 +1,4 @@
+import { mainSessionFetch } from '../../../network/main-session-fetch'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
@@ -16,7 +17,7 @@ import {
   RelayRegionCorrectionResponseSchema,
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './mes-relay-director'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
@@ -52,12 +53,7 @@ const AssignmentResponseSchema = lazyZodSchema(() =>
     .strict()
 )
 
-// Mirror relay-contract RELAY_HOST_CAPABILITY_ORIGIN_ALTERNATES and
-// RELAY_HOST_CAPABILITY_FRONT_DOOR_AUTH. A header, not a body key, so an older director ignores it;
-// a director sends alternateCellUrls / authOrigin only when it sees the matching capability.
-export const RELAY_ASSIGN_CAPABILITY_HEADERS = {
-  [orcaFileName('x-orca-host-capabilities')]: 'origin-alternates-v1, front-door-auth-v1'
-}
+// Mes: RELAY_ASSIGN_CAPABILITY_HEADERS moved to mes-relay-director.ts (its header is renamed).
 
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2
@@ -98,16 +94,6 @@ export class RelayAssignLocallyPacedError extends RelayHttpError {
 
 function relayRetryAfterMs(value: string | null): number | null {
   return parseRetryAfterHeaderMs(value, RELAY_RETRY_AFTER_MAX_MS)
-}
-
-async function relayErrorCode(response: Response): Promise<string | null> {
-  try {
-    const body: unknown = await response.json()
-    const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : null
-    return typeof code === 'string' && /^[a-z0-9_]{1,64}$/.test(code) ? code : null
-  } catch {
-    return null
-  }
 }
 
 export function shouldRetryRelayConnectionError(error: unknown): boolean {
@@ -191,7 +177,7 @@ export async function exchangeRelayAuthorization(input: {
   requestDeadlineMs?: number
 }): Promise<RelayAuthorization> {
   const relayHostId = deriveRelayHostId(input.keypair.publicKey)
-  const response = await (input.fetch ?? globalThis.fetch)(input.endpoint, {
+  const response = await (input.fetch ?? mainSessionFetch)(input.endpoint, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${input.accessToken}`,
@@ -203,10 +189,7 @@ export async function exchangeRelayAuthorization(input: {
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
     // Mes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
-    const serverCode = response.status === 402 ? await relayErrorCode(response) : null
-    if (serverCode === null) {
-      await cancelUnreadResponseBody(response)
-    }
+    const serverCode = await relayRefusalCode(response)
     throw new RelayHttpError('token-exchange', response.status, retryAfterMs, serverCode)
   }
   const parsed = RelayTokenResponseSchema.safeParse(await response.json())
@@ -227,6 +210,9 @@ type RelayAssignmentRequest = {
   requestDeadlineMs?: number
   isCurrent?: () => boolean
   assignRateGate?: RelayAssignRateGate
+  // The front door the host was last handed (its assignment's authOrigin or cellUrl): asked once
+  // when the director never answers, as where the director's hostname is unreachable (China).
+  fallbackOrigin?: string
 }
 
 export async function requestRelayAssignment(
@@ -246,49 +232,75 @@ export async function requestRelayAssignment(
     }
     throw error
   }
-  return await sendRelayAssignment(input, gate, rateKey)
+  return await sendRelayAssignment(input, (retryAfterMs) =>
+    gate.noteRetryAfter(rateKey, retryAfterMs)
+  )
 }
 
 // Compatibility field retries are one logical attempt/slot; rebooking would add 5s per fallback.
 async function sendRelayAssignment(
   input: RelayAssignmentRequest,
-  gate: RelayAssignRateGate,
-  rateKey: string
+  noteRetryAfter: (retryAfterMs: number) => void
 ): Promise<RelayAssignment> {
   // Superseded callers cannot assign after booking or between compatibility retries.
   if (input.isCurrent && !input.isCurrent()) {
     throw new RelayAssignAbortedError()
   }
-  const response = await (input.fetch ?? globalThis.fetch)(`${input.directorUrl}/v1/assign`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${input.relayToken}`,
-      'content-type': 'application/json',
-      ...RELAY_ASSIGN_CAPABILITY_HEADERS
-    },
-    signal: AbortSignal.timeout(input.requestDeadlineMs ?? RELAY_HTTP_REQUEST_DEADLINE_MS),
-    body: JSON.stringify({
-      v: 1,
-      relayHostId: input.relayHostId,
-      ...(input.regionCorrection ? { regionCorrection: input.regionCorrection } : {}),
-      ...(input.preferredRegion ? { preferredRegion: input.preferredRegion } : {}),
-      ...(input.reconnect ? { reconnect: true } : {})
-    })
-  })
+  let response: Response
+  try {
+    response = await postRelayAssignment(input)
+  } catch (error) {
+    const fallback = input.fallbackOrigin
+    if (!fallback || fallback === input.directorUrl || !isCanonicalHttpsOrigin(fallback)) {
+      throw error
+    }
+    if (input.isCurrent && !input.isCurrent()) {
+      throw new RelayAssignAbortedError()
+    }
+    // Only an assignment naming the front door itself is used, so a fallback answer can never
+    // send this host, or its token renewal, anywhere it did not just ask. A pause the front door
+    // asks for (429/503 Retry-After) is surfaced and paces the gate; any other refusal keeps the
+    // director's error and paces nothing.
+    let assignment: RelayAssignment
+    try {
+      assignment = await sendRelayAssignment(
+        { ...input, directorUrl: fallback, fallbackOrigin: undefined },
+        () => {}
+      )
+    } catch (fallbackError) {
+      if (fallbackError instanceof RelayAssignAbortedError) {
+        throw fallbackError
+      }
+      if (
+        fallbackError instanceof RelayHttpError &&
+        fallbackError.retryAfterMs !== null &&
+        [429, 503].includes(fallbackError.statusCode)
+      ) {
+        noteRetryAfter(fallbackError.retryAfterMs)
+        throw fallbackError
+      }
+      throw error
+    }
+    const { cellUrl, authOrigin, alternateCellUrls } = assignment
+    if (cellUrl !== fallback || (authOrigin ?? fallback) !== fallback || alternateCellUrls) {
+      throw error
+    }
+    return assignment
+  }
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
     if (retryAfterMs !== null) {
-      gate.noteRetryAfter(rateKey, retryAfterMs)
+      noteRetryAfter(retryAfterMs)
     }
     await cancelUnreadResponseBody(response)
     if (input.regionCorrection && response.status === 400) {
-      return await sendRelayAssignment({ ...input, regionCorrection: undefined }, gate, rateKey)
+      return await sendRelayAssignment({ ...input, regionCorrection: undefined }, noteRetryAfter)
     }
     if (input.preferredRegion && response.status === 400) {
-      return await sendRelayAssignment({ ...input, preferredRegion: undefined }, gate, rateKey)
+      return await sendRelayAssignment({ ...input, preferredRegion: undefined }, noteRetryAfter)
     }
     if (input.reconnect && response.status === 400) {
-      return await sendRelayAssignment({ ...input, reconnect: false }, gate, rateKey)
+      return await sendRelayAssignment({ ...input, reconnect: false }, noteRetryAfter)
     }
     throw new RelayHttpError('assignment', response.status, retryAfterMs)
   }
@@ -308,4 +320,23 @@ async function sendRelayAssignment(
     ...(alternateCellUrls ? { alternateCellUrls } : {}),
     ...(authOrigin ? { authOrigin } : {})
   }
+}
+
+function postRelayAssignment(input: RelayAssignmentRequest): Promise<Response> {
+  return (input.fetch ?? mainSessionFetch)(`${input.directorUrl}/v1/assign`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${input.relayToken}`,
+      'content-type': 'application/json',
+      ...RELAY_ASSIGN_CAPABILITY_HEADERS
+    },
+    signal: AbortSignal.timeout(input.requestDeadlineMs ?? RELAY_HTTP_REQUEST_DEADLINE_MS),
+    body: JSON.stringify({
+      v: 1,
+      relayHostId: input.relayHostId,
+      ...(input.regionCorrection ? { regionCorrection: input.regionCorrection } : {}),
+      ...(input.preferredRegion ? { preferredRegion: input.preferredRegion } : {}),
+      ...(input.reconnect ? { reconnect: true } : {})
+    })
+  })
 }

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { PushNotification } from '@apimes-cloud/push-contract/send-messages'
 
 export type PushAppData = {
-  kind?: 'alert' | 'dismiss' | 'badge'
+  kind?: 'alert' | 'dismiss'
   hostFingerprint: string
   worktreeId?: string
   paneKey?: string
@@ -17,8 +17,6 @@ export type PushAppData = {
 export type PushDelivery = {
   expiresAt: number
   sound?: boolean
-  /** The phone's total across hosts, filled in at send time for the badge kind. */
-  badge?: number
   registrationId: string
   hostFingerprint: string
   title: string

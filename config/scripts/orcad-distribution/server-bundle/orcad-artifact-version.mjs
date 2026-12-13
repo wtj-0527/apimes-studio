@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  APIMES_DAEMON_MOBILE_WEB_MANIFEST,
   APIMES_DAEMON_VERSION,
   orcadArtifactFilenames
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
@@ -15,7 +16,12 @@ export function computeOrcadFullVersion(
 ) {
   const hash = createHash('sha256')
   const filenames = standalone
-    ? orcadStandaloneArtifactFilenames(target, readOrcadMobileWebAssetFilenames(artifactDir))
+    ? orcadStandaloneArtifactFilenames(
+        target,
+        existsSync(join(artifactDir, APIMES_DAEMON_MOBILE_WEB_MANIFEST))
+          ? readOrcadMobileWebAssetFilenames(artifactDir)
+          : null
+      )
     : orcadArtifactFilenames(target, readOrcadMobileWebAssetFilenames(artifactDir))
   for (const filename of filenames) {
     const artifactPath = join(artifactDir, filename)

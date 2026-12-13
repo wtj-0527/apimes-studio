@@ -56,10 +56,6 @@ async function readEntries(): Promise<Entry[]> {
   }
 }
 
-export async function rememberPushDismissal(payload: AppPushPayload): Promise<void> {
-  return rememberPushDismissals([payload])
-}
-
 export async function rememberPushDismissals(payloads: readonly AppPushPayload[]): Promise<void> {
   const valid = payloads.flatMap((payload) => {
     const key = eventKey(payload)

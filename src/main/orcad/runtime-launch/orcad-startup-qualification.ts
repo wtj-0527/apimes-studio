@@ -20,12 +20,14 @@ import { detectNativeHostAbi } from '../native-runtime/native-host-abi'
 export const APIMES_DAEMON_STARTUP_QUALIFIED_FILENAME = '.apimes-studiod-startup-qualified'
 const ARTIFACT_STAT_CONCURRENCY = 16
 
-// Launch environment that changes how Node, its native modules or the probe's temp files behave.
+// Launch environment that changes how Node, its native modules, PTY host selection, or temp files behave.
 const APIMES_DAEMON_STARTUP_QUALIFICATION_ENV = [
   'NODE_OPTIONS',
   'LD_PRELOAD',
   'LD_LIBRARY_PATH',
-  'TMPDIR'
+  'TMPDIR',
+  'APIMES_STUDIO_USE_RUST_PTY_HOST',
+  'APIMES_STUDIO_TERMINAL_HOST_BIN'
 ] as const
 
 /**

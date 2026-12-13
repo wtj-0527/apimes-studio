@@ -11,7 +11,7 @@ import {
   getExecutableAppArgs,
   resolveAppChildCwd,
   resolveForegroundOrcaExecutable,
-  stripElectronRunAsNode
+  appLaunchEnv
 } from '../orca-app-executable'
 import { RuntimeClientError } from '../connection/types'
 import { canStartOrcaServer } from '../app-launch/serve-app-launcher'
@@ -35,7 +35,7 @@ export async function launchProfileStateRecovery(
     ],
     cwd: resolveAppChildCwd(userDataPath),
     env: {
-      ...stripElectronRunAsNode(process.env),
+      ...appLaunchEnv(),
       APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
       APIMES_STUDIO_USER_DATA_PATH: userDataPath
     },
