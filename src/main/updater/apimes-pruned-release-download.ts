@@ -1,4 +1,4 @@
-// Mes: download.apimes.com keeps one desktop version per channel (publish-download-site.sh prune).
+// APIMes Studio: download.apimes.com keeps one desktop version per channel (publish-download-site.sh prune).
 // A client that saw an offer before a newer build replaced it downloads files that are gone; the
 // download fails with HTTP 404, and Retry Download would ask for the same dead URL again.
 

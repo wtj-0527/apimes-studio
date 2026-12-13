@@ -9,6 +9,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { linuxPackageCommandUnavailableText } from '@/app-shell/updates/updater-message-copy'
 import { useMountedRef } from '@/hooks/useMountedRef'
+import { apimesManualDownloadUrl } from '../../../../../shared/mes/apimes-studio-downloads'
 
 function copiedNote(packageFileName: string): string {
   return translate(
@@ -159,11 +160,13 @@ export function LinuxPackageInstallRecoveryCard({
         label: t('auto.components.UpdateCard.47126bcf57', 'Download Manually'),
         onClick: () => {
           setActionError(null)
-          void window.api.shell.openUrl(releaseUrl).catch((error: unknown) => {
-            if (isCurrentRecovery()) {
-              setActionError(toMessage(error))
-            }
-          })
+          void window.api.shell
+            .openUrl(apimesManualDownloadUrl(releaseUrl))
+            .catch((error: unknown) => {
+              if (isCurrentRecovery()) {
+                setActionError(toMessage(error))
+              }
+            })
         }
       }
     : undefined

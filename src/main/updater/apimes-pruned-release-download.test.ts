@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPrunedReleaseDownload } from './mes-pruned-release-download'
+import { isPrunedReleaseDownload } from './apimes-pruned-release-download'
 
 describe('isPrunedReleaseDownload', () => {
   it('matches the 404 electron-updater reports for a removed release file', () => {
