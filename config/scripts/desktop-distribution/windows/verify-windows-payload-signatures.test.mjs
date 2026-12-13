@@ -40,7 +40,7 @@ describe('listWindowsPayloadBinaries', () => {
       'APIMes Studio.exe',
       'resources/app.asar',
       'resources/node_modules/node-pty/build/Release/conpty.node',
-      'resources/orcad-template/targets/linux-x64-musl/node_modules/node-pty/build/Release/pty.node'
+      'resources/apimes-studiod-template/targets/linux-x64-musl/node_modules/node-pty/build/Release/pty.node'
     ])
     expect(listWindowsPayloadBinaries(root)).toEqual([
       'APIMes Studio.exe',

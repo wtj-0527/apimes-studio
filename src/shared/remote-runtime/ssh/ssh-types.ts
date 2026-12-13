@@ -287,7 +287,7 @@ export type SshManagedServerLinkedProject = {
   automations: number
 }
 
-/** A managed server that did not answer and was not proven serving, with why (and orcad.log's tail). */
+/** A managed server that did not answer and was not proven serving, with why (and apimes-studiod.log's tail). */
 export type SshManagedServerServingNote = { state: 'unverifiable'; detail: string }
 
 export const SSH_MANAGED_SERVER_RELAY_REASONS = [

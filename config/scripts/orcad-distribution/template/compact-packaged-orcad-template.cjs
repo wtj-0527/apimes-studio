@@ -82,11 +82,11 @@ function pruneEmptyDirs(dir, rootDir) {
 
 /**
  * Deduplicates byte-identical common files (`out/mobile-web/**`, `out/cli/**`, `node_modules/**`)
- * in the desktop's copy of `orcad-template` against `Resources/`. Only regular, non-symlink files
+ * in the desktop's copy of `apimes-studiod-template` against `Resources/`. Only regular, non-symlink files
  * whose SHA-256 matches the template manifest are shared.
  */
 function compactPackagedOrcadTemplate(resourcesDir) {
-  const templateDir = join(resourcesDir, 'orcad-template')
+  const templateDir = join(resourcesDir, 'apimes-studiod-template')
   const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
   verifyPackagedOrcadTemplate(resourcesDir)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))

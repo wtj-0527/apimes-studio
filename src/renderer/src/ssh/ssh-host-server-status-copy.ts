@@ -23,7 +23,7 @@ import { sshHostSetupRemedyText } from './ssh-host-setup-remedy-copy'
 export type SshHostServerStatusLine = {
   text: string
   tone: 'muted' | 'warning' | 'destructive'
-  /** Main's untranslated cause, with the host's orcad.log tail when there is one; shown on request. */
+  /** Main's untranslated cause, with the host's apimes-studiod.log tail when there is one; shown on request. */
   detail?: string
   /** A muted second line, e.g. what moving onto the host does and doesn't touch. */
   hint?: string

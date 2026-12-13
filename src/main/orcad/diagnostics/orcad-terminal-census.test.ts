@@ -492,8 +492,11 @@ describe.skipIf(process.platform === 'win32')('managed kept-chat census', () => 
 
     // The WSL move fence routes through the same targeted liveness helper.
     const fencedUserData = join(fixture.dir, 'fenced-wsl')
-    await mkdir(join(fencedUserData, 'orcad-migration-cutovers-wsl'), { recursive: true })
-    await writeFile(join(fencedUserData, 'orcad-migration-cutovers-wsl', 'corrupt.json'), '{')
+    await mkdir(join(fencedUserData, 'apimes-studiod-migration-cutovers-wsl'), { recursive: true })
+    await writeFile(
+      join(fencedUserData, 'apimes-studiod-migration-cutovers-wsl', 'corrupt.json'),
+      '{'
+    )
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     loadWslMoveFence(fencedUserData)
     try {

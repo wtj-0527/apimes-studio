@@ -71,7 +71,7 @@ export class ColdRestoreReplayWriter {
     this.countOperation(started, 0)
   }
 
-  /** One orcad.log line when a replay ran long enough to explain a stall; counters only. */
+  /** One apimes-studiod.log line when a replay ran long enough to explain a stall; counters only. */
   reportIfSlow(sessionId: string): void {
     const elapsedMs = performance.now() - this.startedAt
     if (elapsedMs < SLOW_REPLAY_REPORT_MS) {

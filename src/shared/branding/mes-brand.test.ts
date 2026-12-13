@@ -20,17 +20,30 @@ describe('applyMesBrand', () => {
     )
   })
 
+  it('names the host daemon apimes-studiod in copy', () => {
+    expect(applyMesBrand('as Orca’s Node server (orcad) does')).toBe(
+      'as APIMes’s Node server (apimes-studiod) does'
+    )
+    expect(applyMesBrand('Close Orca and orcad, then read apimes-studiod.log.')).toBe(
+      'Close APIMes and apimes-studiod, then read apimes-studiod.log.'
+    )
+    expect(applyMesBrand('Node 服务器（orcad）')).toBe('Node 服务器（apimes-studiod）')
+    expect(applyMesBrand('~/.apimes-studio-remote/apimes-studiod-1.0.0/x')).toBe(
+      '~/.apimes-studio-remote/apimes-studiod-1.0.0/x'
+    )
+  })
+
   it('keeps identifiers that are not brand copy', () => {
     expect(applyMesBrand('/usr/bin/orca and orca-dev serve')).toBe(
       '/usr/bin/orca and orca-dev serve'
     )
-    expect(applyMesBrand('orcad, apimes-studio-sidecar and orca.yaml.bak')).toBe(
-      'orcad, apimes-studio-sidecar and apimes-studio.yaml.bak'
+    expect(applyMesBrand('orcad.migration.v1, apimes-studio-sidecar and orca.yaml.bak')).toBe(
+      'orcad.migration.v1, apimes-studio-sidecar and apimes-studio.yaml.bak'
     )
     expect(applyMesBrand('onorca.dev')).toBe('onorca.dev')
     expect(applyMesBrand('OrcaLinkPreview')).toBe('OrcaLinkPreview')
-    expect(applyMesBrand('Set ORCA_TERMINAL_LIMIT, see ORCA-20')).toBe(
-      'Set ORCA_TERMINAL_LIMIT, see ORCA-20'
+    expect(applyMesBrand('Set APIMES_STUDIO_TERMINAL_LIMIT, see ORCA-20')).toBe(
+      'Set APIMES_STUDIO_TERMINAL_LIMIT, see ORCA-20'
     )
   })
 })

@@ -71,7 +71,7 @@ export function readWindowsOrcadSlotEntry(
 ): string {
   return (
     readOrcadWindowsEncodedAnswer(output, APIMES_DAEMON_WINDOWS_ENTRY_MARKER) ??
-    joinRemotePath(host, slotDir, 'orcad.js')
+    joinRemotePath(host, slotDir, 'apimes-studiod.js')
   )
 }
 
@@ -79,7 +79,7 @@ export function windowsOrcadLaunchCommand(
   host: RemoteHostPlatform,
   spec: OrcadLaunchSpec,
   slotRuntime: string,
-  slotEntry = joinRemotePath(host, spec.remoteInstallDir, 'orcad.js')
+  slotEntry = joinRemotePath(host, spec.remoteInstallDir, 'apimes-studiod.js')
 ): string {
   const dir = spec.remoteInstallDir
   return orcadWindowsNodeCommandLine(slotRuntime, [

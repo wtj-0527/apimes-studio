@@ -127,7 +127,7 @@ async function withHeldDataRootCode(
     return error
   }
   try {
-    // orcad.log is append-only, so the refusal may predate this launch; the owner it named must still be live
+    // apimes-studiod.log is append-only, so the refusal may predate this launch; the owner it named must still be live
     // with the same start timestamp so a recycled decimal PID cannot be misattributed.
     const admission = await dataRootOwnerAdmission(options, identity.remoteDir)
     if (admission.decision !== 'defer' || admission.livePid !== owner.pid) {
@@ -226,7 +226,7 @@ export async function dataRootOwnerAdmission(
   )
 }
 
-/** A dead `.orcad-pid` can name an older launcher's shell; the data-root owner records must be clear too. */
+/** A dead `.apimes-studiod-pid` can name an older launcher's shell; the data-root owner records must be clear too. */
 export async function slotProvenStopped(
   options: OrcadSlotOptions,
   remoteDir: string,

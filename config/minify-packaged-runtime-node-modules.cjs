@@ -9,7 +9,7 @@ const {
 function readProtectedOrcadNodeModulePaths(resourcesDir) {
   const manifestPath = join(
     resourcesDir,
-    'orcad-template',
+    'apimes-studiod-template',
     APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
   )
   if (!existsSync(manifestPath)) {
@@ -17,7 +17,7 @@ function readProtectedOrcadNodeModulePaths(resourcesDir) {
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   const protectedPaths = new Set()
-  // Keep any node_modules file that orcad-template can deduplicate against or already references by SHA-256.
+  // Keep any node_modules file that apimes-studiod-template can deduplicate against or already references by SHA-256.
   for (const filename of Object.keys(manifest.commonSha256 ?? {})) {
     if (filename.startsWith('node_modules/')) {
       protectedPaths.add(filename)

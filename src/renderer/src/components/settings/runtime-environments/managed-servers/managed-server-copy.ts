@@ -255,13 +255,13 @@ export function managedServerOutcomeLabel(
   if (code === 'orcad_outgoing_stop_incomplete') {
     return t(
       'auto.components.settings.managedServers.outcome.stopIncomplete',
-      'Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check orcad.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
+      'Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check apimes-studiod.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
     )
   }
   if (code === 'orcad_rollback_stop_incomplete') {
     return t(
       'auto.components.settings.managedServers.outcome.rollbackStopIncomplete',
-      'Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check orcad.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
+      'Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check apimes-studiod.log in the server’s install folder under ~/.apimes-studio-remote on the host before trying again.'
     )
   }
   if (result.outcome === 'deferred' || result.outcome === 'pending') {

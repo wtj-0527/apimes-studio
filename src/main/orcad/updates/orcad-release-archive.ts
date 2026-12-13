@@ -160,20 +160,24 @@ export async function downloadAndExtractOrcadRelease(options: {
     ) {
       throw new Error(`Release archive ${release.assetName} has incompatible target metadata.`)
     }
-    const orcadDir = join(topDir, 'orcad')
+    const orcadDir = join(topDir, 'apimes-studiod')
     const fullVersion = (
       await readReleaseMarker(join(orcadDir, APIMES_DAEMON_VERSION_FILENAME), signal)
     ).trim()
     if (fullVersion !== versionInfo.orcadVersion) {
       throw new Error(
-        `Release archive orcad/.version (${fullVersion}) does not match VERSION (${versionInfo.orcadVersion}).`
+        `Release archive apimes-studiod/.version (${fullVersion}) does not match VERSION (${versionInfo.orcadVersion}).`
       )
     }
     if (versionInfo.runtime === 'standalone-bun') {
-      for (const rel of ['orcad', 'bin/apimes-studio-terminal-host', 'bin/apimes-studio-sidecar']) {
+      for (const rel of [
+        'apimes-studiod',
+        'bin/apimes-studio-terminal-host',
+        'bin/apimes-studio-sidecar'
+      ]) {
         const entryStat = await stat(join(orcadDir, ...rel.split('/')))
         if (!entryStat.isFile() || !(entryStat.mode & 0o111)) {
-          throw new Error(`Release archive is missing executable orcad/${rel}.`)
+          throw new Error(`Release archive is missing executable apimes-studiod/${rel}.`)
         }
       }
       signal?.throwIfAborted()

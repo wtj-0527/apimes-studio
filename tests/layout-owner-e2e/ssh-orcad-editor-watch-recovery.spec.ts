@@ -63,11 +63,13 @@ for (const recovery of ['conversion', 'server restart'] as const) {
         await ready
         const serverPids = (): string =>
           execute(
-            'for f in /root/.apimes-studio-remote/orcad-*/.orcad-pid; do pid=$(cat "$f" 2>/dev/null) && kill -0 "$pid" 2>/dev/null && echo "$pid"; done; true'
+            'for f in /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid; do pid=$(cat "$f" 2>/dev/null) && kill -0 "$pid" 2>/dev/null && echo "$pid"; done; true'
           ).trim()
         const before = serverPids()
         expect(before).toMatch(/^\d+$/)
-        execute('kill -TERM $(cat /root/.apimes-studio-remote/orcad-*/.orcad-pid)')
+        execute(
+          'kill -TERM $(cat /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid)'
+        )
         await expect.poll(serverPids, { timeout: 30_000 }).toBe('')
         console.log('[managed-server-terminated]', before)
       }
@@ -95,7 +97,7 @@ for (const recovery of ['conversion', 'server restart'] as const) {
           .toContain(updatedMarker)
         console.log(
           '[managed-server-restarted]',
-          execute('cat /root/.apimes-studio-remote/orcad-*/.orcad-pid').trim()
+          execute('cat /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid').trim()
         )
       }
       const content = await serverCall(page, environmentId, 'files.read', {

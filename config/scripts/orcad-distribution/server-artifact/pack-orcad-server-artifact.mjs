@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packs one target's qualified template slot, its pinned Node and a launcher into the server-only
 // tarball `orca serve` runs from on hosts without the desktop app.
-//   node pack-orcad-server-artifact.mjs --template out/orcad-template --target linux-x64-glibc [--out-dir out/apimes-studio-server]
+//   node pack-orcad-server-artifact.mjs --template out/apimes-studiod-template --target linux-x64-glibc [--out-dir out/apimes-studio-server]
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -49,7 +49,7 @@ import { assertNotDarkBuild } from '../../../dark-build-switches.cjs'
 import { isDirectInvocation } from '../../tool-invocation/script-entry-detection.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
-const SLOT_DIR = 'orcad'
+const SLOT_DIR = 'apimes-studiod'
 // Mes fork layer (docs/mes/FORK.md): APIMes Studio's server names; `apimes` as on the desktop.
 const LAUNCHER = 'bin/apimes'
 const ARTIFACT_PREFIX = 'apimes-studio-server-'
@@ -192,18 +192,18 @@ fi
 root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
 unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME BUN_OPTIONS BUN_BE_BUN NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
 if [ -f "$root/${SLOT_DIR}/.aot" ] && [ "$(cat "$root/${SLOT_DIR}/.aot" 2>/dev/null)" = "1" ]; then
-  exec "$root/${SLOT_DIR}/orcad" --orca-internal-child cli "$@"
+  exec "$root/${SLOT_DIR}/apimes-studiod" --orca-internal-child cli "$@"
 fi
 BUN_BE_BUN=1
 export BUN_BE_BUN
-exec "$root/${SLOT_DIR}/orcad" --config=/dev/null --no-env-file "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
+exec "$root/${SLOT_DIR}/apimes-studiod" --config=/dev/null --no-env-file "$root/${SLOT_DIR}/${APIMES_DAEMON_CLI_ENTRY_FILENAME}" "$@"
 `
 }
 
 // The CLI asks `<app root>/out/main/<entry>.js` which server to run; here the answer is fixed.
 function selectionEntryScript(standalone = false) {
   const selectionExpr = standalone
-    ? `{ kind: 'orcad', runtime: join(slot, 'orcad'), entry: '', version }`
+    ? `{ kind: 'orcad', runtime: join(slot, 'apimes-studiod'), entry: '', version }`
     : `{ kind: 'orcad', runtime: process.execPath, entry: join(slot, ${JSON.stringify(APIMES_DAEMON_SERVER_ENTRY_FILENAME)}), version }`
   return `'use strict'
 // Answers \`orca serve\`'s runtime question for the server-only artifact (src/shared/orcad-local-serve-selection.ts).

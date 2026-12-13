@@ -73,11 +73,11 @@ for (const workspace of ['worktree', 'folder'] as const) {
       })
       const serverPids = (): string =>
         execute(
-          'for f in /root/.apimes-studio-remote/orcad-*/.orcad-pid; do pid=$(cat "$f" 2>/dev/null) && kill -0 "$pid" 2>/dev/null && echo "$pid"; done; true'
+          'for f in /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid; do pid=$(cat "$f" 2>/dev/null) && kill -0 "$pid" 2>/dev/null && echo "$pid"; done; true'
         ).trim()
       const before = serverPids()
       expect(before).toMatch(/^\d+$/)
-      execute('kill -TERM $(cat /root/.apimes-studio-remote/orcad-*/.orcad-pid)')
+      execute('kill -TERM $(cat /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid)')
       await expect.poll(serverPids, { timeout: 30_000 }).toBe('')
       execute(`printf 'changed during outage\n' > '${rootPath}/DURING_OUTAGE.txt'`)
       await expect

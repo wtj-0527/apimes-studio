@@ -127,7 +127,7 @@ export function scheduleDeferredMaintenance(
     void import('../orcad/artifact-slots/orcad-artifact-cache-retention')
       .then(({ pruneDesktopOrcadArtifactCache }) => pruneDesktopOrcadArtifactCache(paths.userData))
       .catch((error) => {
-        console.warn('[orcad-artifacts] Failed to bound the slot cache:', error)
+        console.warn('[apimes-studiod-artifacts] Failed to bound the slot cache:', error)
       })
   })
   // The startup pass ran before browser sessions and any window existed, so `browser-cookies` paused.

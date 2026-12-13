@@ -18,7 +18,7 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 
-export const APIMES_DAEMON_MACHINE_CLAIM_FILENAME = 'orcad-machine.json'
+export const APIMES_DAEMON_MACHINE_CLAIM_FILENAME = 'apimes-studiod-machine.json'
 export const APIMES_DAEMON_MACHINE_HOMES_DIRNAME = 'hosts'
 export const APIMES_DAEMON_MACHINE_CLAIM_SCHEMA_VERSION = 1
 

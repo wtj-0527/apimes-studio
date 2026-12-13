@@ -41,11 +41,11 @@ describe('Windows install commands sent inline', () => {
         ...RELAY_INSTALL_MODEL.requiredArtifacts(host),
         RELAY_INSTALL_MODEL.installCompleteFilename
       ]),
-      ...probeRemoteInstallCompleteCommands(host, `${base}/orcad-0.1.0+0123456789ab`, [
+      ...probeRemoteInstallCompleteCommands(host, `${base}/apimes-studiod-0.1.0+0123456789ab`, [
         ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host),
         APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
       ]),
-      ...probeRemoteInstallCompleteCommands(host, `${base}/orcad-0.1.0+0123456789ab`, [
+      ...probeRemoteInstallCompleteCommands(host, `${base}/apimes-studiod-0.1.0+0123456789ab`, [
         ...APIMES_DAEMON_STANDALONE_INSTALL_MODEL.requiredArtifacts(host),
         APIMES_DAEMON_STANDALONE_INSTALL_MODEL.installCompleteFilename
       ]),

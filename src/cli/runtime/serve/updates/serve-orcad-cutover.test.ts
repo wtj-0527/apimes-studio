@@ -74,12 +74,12 @@ process.on('message', (m) => {
   if (m.kind === 'arm' && mode === 'stalls-before-lock' && !m.unstalled) return whenUnstalled(() => process.emit('message', { ...m, unstalled: true }));
   if (m.kind === 'arm') {
     if (mode === 'loses-profile') process.exit(1);
-    const journal = JSON.parse(fs.readFileSync(join(root, '.apimes-studio-remote', '.orcad-activation-transaction', 'transaction.json'), 'utf8'));
+    const journal = JSON.parse(fs.readFileSync(join(root, '.apimes-studio-remote', '.apimes-studiod-activation-transaction', 'transaction.json'), 'utf8'));
     fs.writeFileSync(lock, JSON.stringify({ ...journal.candidateProcess, identity: 'tester', version: '${CANDIDATE}',
       acquiredAt: '2026-12-01T00:00:00.000Z', nonce: 'candidate-lock' }));
     if (!m.admitted) return whenAdmitted(() => process.emit('message', { ...m, unstalled: true, admitted: true }));
     if (mode === 'changes-state' || mode === 'loses-snapshot') fs.writeFileSync(join(root, 'apimes-studio-data.json'), '{"state":"candidate"}\\n');
-    if (mode === 'loses-snapshot') { const snaps = join(root, '.apimes-studio-remote', 'orcad-state-snapshots');
+    if (mode === 'loses-snapshot') { const snaps = join(root, '.apimes-studio-remote', 'apimes-studiod-state-snapshots');
       for (const dir of fs.readdirSync(snaps)) fs.rmSync(join(snaps, dir, 'state.tar'), { force: true }); }
     if (mode === 'never-binds') return;
     if (mode === 'crashes-before-bound') { fs.rmSync(lock); process.exit(7); }
@@ -89,13 +89,13 @@ process.on('message', (m) => {
         ownsFreshSessions: true, selfTest: { ok: true, coverage: 'pty-spawn', verdict: 'healthy', durationMs: 1 } } } } });
   }
   if (m.kind === 'commit') committed = true;
-  if (m.kind === 'commit') fs.copyFileSync(join(root, '.apimes-studio-remote', 'orcad-active.json'), join(root, 'record-when-serving'));
+  if (m.kind === 'commit') fs.copyFileSync(join(root, '.apimes-studio-remote', 'apimes-studiod-active.json'), join(root, 'record-when-serving'));
 });
 `
 /** Like the real launcher: loads the server entry only while it matches the digest built into the launcher. */
 const FAKE_LAUNCHER = `
 const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs');
-const server = require('node:path').join(__dirname, 'orcad-server.js');
+const server = require('node:path').join(__dirname, 'apimes-studiod-server.js');
 if (createHash('sha256').update(readFileSync(server)).digest('hex') !== '${createHash('sha256').update(FAKE_SERVER).digest('hex')}') process.exit(78);
 require(server);
 `
@@ -104,8 +104,8 @@ afterEach(() => resetSupervisedServeStop())
 async function createCutoverProfile(options: { fromBase?: boolean; from?: string } = {}) {
   const profile = await createCandidateProfile()
   const { paths } = profile
-  await writeFile(join(profile.candidateDir, 'orcad-server.js'), FAKE_SERVER)
-  await writeFile(join(profile.candidateDir, 'orcad.js'), FAKE_LAUNCHER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod-server.js'), FAKE_SERVER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod.js'), FAKE_LAUNCHER)
   if (options.fromBase) {
     await profile.writeRecord({ active: null, previous: null, activatedAt: null, snapshot: null })
   }
@@ -220,7 +220,10 @@ describe.skipIf(process.platform === 'win32')('supervised server cutover', () =>
     const profile = await createCutoverProfile()
     const before = await profile.record()
     // A replaced server entry that still runs and would report the requested build.
-    await writeFile(join(profile.candidateDir, 'orcad-server.js'), `${FAKE_SERVER}\n// replaced\n`)
+    await writeFile(
+      join(profile.candidateDir, 'apimes-studiod-server.js'),
+      `${FAKE_SERVER}\n// replaced\n`
+    )
 
     expect(await profile.cutover('healthy')).toMatchObject({ kind: 'rolled-back' })
 
@@ -263,7 +266,7 @@ describe.skipIf(process.platform === 'win32')('supervised server cutover', () =>
     const reached = Promise.withResolvers<void>()
     const resume = Promise.withResolvers<void>()
     const conn = recordingTransport([], undefined, (command) => {
-      if (profile.candidate() && command.includes('orcad-active.json')) {
+      if (profile.candidate() && command.includes('apimes-studiod-active.json')) {
         reached.resolve()
         return resume.promise
       }
@@ -287,7 +290,9 @@ describe.skipIf(process.platform === 'win32')('supervised server cutover', () =>
     for (const failure of [true, 'after'] as const) {
       const profile = await createCutoverProfile()
       const conn = recordingTransport([], (command) =>
-        profile.candidate() && command.includes('orcad-active.json') && command.includes('printf')
+        profile.candidate() &&
+        command.includes('apimes-studiod-active.json') &&
+        command.includes('printf')
           ? failure
           : false
       )
@@ -365,9 +370,9 @@ describe.skipIf(process.platform === 'win32')('supervised server cutover', () =>
     const profile = await createCutoverProfile()
     // Slot files left by an older launch agree on a dead pid; they prove nothing about who holds the profile now.
     const dead = 2 ** 22 + 77
-    writeFileSync(join(profile.candidateDir, '.orcad-pid'), `${dead}\n`)
+    writeFileSync(join(profile.candidateDir, '.apimes-studiod-pid'), `${dead}\n`)
     writeFileSync(
-      join(profile.candidateDir, '.orcad-readiness'),
+      join(profile.candidateDir, '.apimes-studiod-readiness'),
       `${JSON.stringify({ type: 'orca_server_ready', health: { pid: dead } })}\n`
     )
     let second: ChildProcess | undefined

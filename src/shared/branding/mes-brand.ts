@@ -21,7 +21,7 @@ export function mobileAppName(): string {
   return isMesForkActive() ? MES_MOBILE_APP_NAME : 'Orca'
 }
 
-// The all-caps wordmark (the landing page's 「ORCA」) is the name too; `ORCA_*` variables and
+// The all-caps wordmark (the landing page's 「ORCA」) is the name too; `APIMES_STUDIO_*` variables and
 // `ORCA-20`-style ticket ids are not.
 const UPSTREAM_BRAND = /\bOrca\b|\bORCA\b(?!-)/g
 
@@ -42,14 +42,17 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   ],
   // The CLI command (cliCommandName): `orca terminal list`, `orca-ide serve`, `orca --help`, a bare
   // `orca` in backticks, and the Windows `orca.cmd`/`orca.exe`. Paths (`/usr/bin/orca`), `orca-dev`,
-  // `orcad` and `orca-*` file names are left alone.
+  // and `orca-*` file names are left alone.
   [/(^|[\s`'"([{=|;&>])orca(?:-ide)?(?=[ \t]+(?:[a-z][\w-]*|--?[a-z]|<))/gm, '$1apimes'],
+  // The host daemon (docs/mes/upstream-sync/mes_rename.py daemon names): "(orcad)", `apimes-studiod.log`;
+  // protocol ids like `orcad.migration.v1` and paths stay.
+  [/(^|[^\w./\\-])orcad(?![\w-]|\.(?!log\b)\w)/g, '$1apimes-studiod'],
   [/`orca(?:-ide)?`/g, '`apimes`'],
   [/(^|[^\w./\\-])orca\.(cmd|exe)\b/g, '$1apimes.$2'],
   // Session addresses (orca-session-address-prefix.ts): `orca_session_id:<id>` shows as
   // `apimes_session_id:<id>`; columns like `creator_orca_session_id` stay.
   [/(^|[^\w-])orca_session_id:/g, '$1apimes_session_id:'],
-  [/(^|[^\w-])ORCA_SESSION_ID:/g, '$1APIMES_SESSION_ID:'],
+  [/(^|[^\w-])APIMES_STUDIO_SESSION_ID:/g, '$1APIMES_SESSION_ID:'],
   // Share-link examples (skill-share-link.ts): APIMes hosts the share pages.
   [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/']
 ]

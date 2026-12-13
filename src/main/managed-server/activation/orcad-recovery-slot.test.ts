@@ -41,7 +41,7 @@ vi.mock('../install/orcad-remote-log-tail', async (importOriginal) => {
   const actual = await importOriginal<typeof LogTail>()
   // The real parser applies the same bounds and redaction as a host read.
   const withOrcadLogTail: typeof actual.withOrcadLogTail = async (target, _dir, message) =>
-    `${message}\nLast lines of orcad.log:\n${actual.parseOrcadLogTail(target.host, host.log)}`
+    `${message}\nLast lines of apimes-studiod.log:\n${actual.parseOrcadLogTail(target.host, host.log)}`
   return { ...actual, withOrcadLogTail }
 })
 
@@ -63,7 +63,7 @@ const identity = {
 
 let dataRoot = ''
 
-/** What orcad's failStartup writes to orcad.log when acquiring the data root's lock is refused. */
+/** What orcad's failStartup writes to apimes-studiod.log when acquiring the data root's lock is refused. */
 function refusedStartupFailure(): string {
   try {
     acquireOrcadInstanceLock(dataRoot)

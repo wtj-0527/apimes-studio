@@ -148,7 +148,7 @@ const allowAotCodeFromDisk =
     process.env.APIMES_DAEMON_BUN_AOT_ALLOW_CODE_FROM_DISK === '1')
 const formatOptions = targetLibc ? { libc: targetLibc } : {}
 const exeSuffix = isWindowsTarget ? '.exe' : ''
-const orcadBinPath = join(outDir, `orcad${exeSuffix}`)
+const orcadBinPath = join(outDir, `apimes-studiod${exeSuffix}`)
 
 function resolveRustBinary(crateName, binName) {
   const filename = `${binName}${exeSuffix}`

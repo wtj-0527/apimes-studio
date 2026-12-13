@@ -17,9 +17,9 @@ import {
 
 const HOST = process.env[APIMES_DAEMON_CONVERT_HOST_ENV]
 const TEMPLATE_SOURCE = process.env.APIMES_STUDIO_E2E_ORCAD_CONVERT_TEMPLATE
-const LOGIN_HOME_SLOTS = '/root/.apimes-studio-remote/orcad-*/.orcad-pid'
+const LOGIN_HOME_SLOTS = '/root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid'
 const MACHINE_HOME_SLOTS =
-  '/root/.apimes-studio-remote/hosts/*/.apimes-studio-remote/orcad-*/.orcad-pid'
+  '/root/.apimes-studio-remote/hosts/*/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid'
 
 // Require recorded PID command lines to match the slot in this container; another namespace can reuse that PID.
 function runningPids(target: DockerSshHostTarget, pattern: string): string[] {

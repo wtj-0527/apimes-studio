@@ -109,7 +109,7 @@ export class FakeOrcadHost {
     this.mutate(() => {
       if (path.endsWith('transaction.json')) {
         this.journal = contents
-      } else if (path.endsWith('orcad-active.json')) {
+      } else if (path.endsWith('apimes-studiod-active.json')) {
         this.record = contents
       }
     })
@@ -154,13 +154,13 @@ export class FakeOrcadHost {
       return ''
     }
     // Fence release removes its owner token; mutation heartbeats only inspect it.
-    if (command.includes(WAKE_OWNER) && !command.includes('orcad-state-mutation.lock')) {
+    if (command.includes(WAKE_OWNER) && !command.includes('apimes-studiod-state-mutation.lock')) {
       return this.wakeOwner === null || !this.fence
         ? '__ORCAD_RECORD_ABSENT__\n'
         : `__ORCAD_RECORD_PRESENT__\n${this.wakeOwner}`
     }
-    const version = /\/orcad-(\d+\.\d+\.\d+\+[0-9a-f]+)/u.exec(command)?.[1] ?? null
-    const snapshot = /orcad-state-snapshots\/([A-Za-z0-9][A-Za-z0-9.+-]*)/u.exec(command)?.[1]
+    const version = /\/apimes-studiod-(\d+\.\d+\.\d+\+[0-9a-f]+)/u.exec(command)?.[1] ?? null
+    const snapshot = /-state-snapshots\/([A-Za-z0-9][A-Za-z0-9.+-]*)/u.exec(command)?.[1]
     if (command.includes('__ORCAD_RECORD_PRESENT__') && command.includes('orcad.lock')) {
       const owner = [...this.alive][0]
       return owner
@@ -233,7 +233,7 @@ export class FakeOrcadHost {
         return 'CAPTURED'
       })
     }
-    if (command.includes('.orcad-state-restore-stage') && snapshot) {
+    if (command.includes('.apimes-studiod-state-restore-stage') && snapshot) {
       return this.mutate(() => {
         const restored = this.snapshots.get(snapshot)
         if (restored === undefined) {

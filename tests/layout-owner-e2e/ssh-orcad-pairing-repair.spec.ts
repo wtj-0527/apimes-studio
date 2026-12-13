@@ -19,7 +19,8 @@ test.skip(process.platform === 'win32', 'The Docker SSH host uses POSIX tooling'
 
 const DEVICES = '/root/.orca/apimes-studio-devices.json'
 const KEYPAIR = '/root/.orca/apimes-studio-e2ee-keypair.json'
-const KILL_ORCAD = 'kill -TERM $(cat /root/.apimes-studio-remote/orcad-*/.orcad-pid)'
+const KILL_ORCAD =
+  'kill -TERM $(cat /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid)'
 // Ids only: the rows also hold device tokens, which must stay out of CI logs.
 const DEVICE_IDS =
   `node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))` +
@@ -131,17 +132,17 @@ test('a server that now holds another host key is never paired, and connecting s
 
 // Restart behind the network cut so the first client observation is the refusal from the deliberately staged offer.
 const CAPTURE_LAUNCH =
-  'f=$(ls /root/.apimes-studio-remote/orcad-*/.orcad-pid) && pid=$(cat "$f") && echo "$pid" > /tmp/orcad-old-pid && dirname "$f" > /tmp/orcad-dir && ' +
+  'f=$(ls /root/.apimes-studio-remote/apimes-studiod-*/.apimes-studiod-pid) && pid=$(cat "$f") && echo "$pid" > /tmp/orcad-old-pid && dirname "$f" > /tmp/orcad-dir && ' +
   "tr '\\0' '\\n' < /proc/$pid/cmdline > /tmp/orcad-cmd && tr '\\0' '\\n' < /proc/$pid/environ > /tmp/orcad-env"
 const RELAUNCH =
-  'd=$(cat /tmp/orcad-dir) && cd "$d" && : > .orcad-readiness && ' +
+  'd=$(cat /tmp/orcad-dir) && cd "$d" && : > .apimes-studiod-readiness && ' +
   'mapfile -t c < /tmp/orcad-cmd && mapfile -t e < /tmp/orcad-env && ' +
-  '{ env -i "${e[@]}" nohup "${c[@]}" > .orcad-readiness 2>/dev/null < /dev/null & echo $! > .orcad-pid; }'
+  '{ env -i "${e[@]}" nohup "${c[@]}" > .apimes-studiod-readiness 2>/dev/null < /dev/null & echo $! > .apimes-studiod-pid; }'
 const WITHDRAW_OFFER =
   `node -e 'const fs=require("fs");const f=process.argv[1];fs.writeFileSync(f,fs.readFileSync(f,"utf8")` +
   `.split("\\n").map((l)=>{try{const j=JSON.parse(l);if(j&&j.pairing){j.pairing={available:false,` +
   `reason:"disabled_by_operator",guidance:"no offer in this test"}}return JSON.stringify(j)}catch{return l}})` +
-  `.join("\\n"))' "$(cat /tmp/orcad-dir)/.orcad-readiness"`
+  `.join("\\n"))' "$(cat /tmp/orcad-dir)/.apimes-studiod-readiness"`
 
 test('a failed re-pair says why, and the pane stops reconnecting with that verdict', async (// oxlint-disable-next-line no-empty-pattern -- Owns its app launch through a restart session.
 {}, testInfo) => {
@@ -172,7 +173,9 @@ test('a failed re-pair says why, and the pane stops reconnecting with that verdi
       await expect
         .poll(
           () =>
-            host.exec!('test -s "$(cat /tmp/orcad-dir)/.orcad-readiness" && echo ready || true'),
+            host.exec!(
+              'test -s "$(cat /tmp/orcad-dir)/.apimes-studiod-readiness" && echo ready || true'
+            ),
           {
             timeout: 60_000
           }
@@ -199,7 +202,9 @@ test('a failed re-pair says why, and the pane stops reconnecting with that verdi
               (id) => window.__store?.getState().sshConnectionStates.get(id),
               seeded.targetId
             ),
-            readiness: host.exec!('cat "$(cat /tmp/orcad-dir)/.orcad-readiness" | head -c 600')
+            readiness: host.exec!(
+              'cat "$(cat /tmp/orcad-dir)/.apimes-studiod-readiness" | head -c 600'
+            )
           })
         )
         await page.screenshot({ path: testInfo.outputPath('repair-failed-evidence.png') })

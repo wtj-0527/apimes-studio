@@ -41,7 +41,7 @@ export const RELAY_INSTALL_MODEL: RemoteInstallModel = {
 
 export const APIMES_DAEMON_INSTALL_MODEL: RemoteInstallModel = {
   id: 'orcad',
-  dirPrefix: 'orcad',
+  dirPrefix: 'apimes-studiod',
   nativeDepsPackageName: 'apimes-studio-daemon',
   versionFilename: APIMES_DAEMON_VERSION_FILENAME,
   installCompleteFilename: APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
@@ -90,8 +90,12 @@ export function remoteInstallGcTombstoneRegex(model: RemoteInstallModel): RegExp
 }
 
 export function remoteInstallListingRegexSource(model: RemoteInstallModel): string {
-  assertSafeDirPrefix(model.dirPrefix)
-  return `^${model.dirPrefix}-(${VERSION_PATTERN})(${TOMBSTONE_PATTERN})?$`
+  return remoteInstallListingRegexSourceForPrefix(model.dirPrefix)
+}
+
+export function remoteInstallListingRegexSourceForPrefix(dirPrefix: string): string {
+  assertSafeDirPrefix(dirPrefix)
+  return `^${dirPrefix}-(${VERSION_PATTERN})(${TOMBSTONE_PATTERN})?$`
 }
 
 export function remoteInstallDirOwner(dirName: string): RemoteInstallDirOwner | null {

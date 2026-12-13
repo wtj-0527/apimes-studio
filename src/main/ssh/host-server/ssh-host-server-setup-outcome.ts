@@ -80,7 +80,7 @@ async function unfinished(
   // Re-read the journal: abort may have released the fence or discovered commit.
   const held = !empty && !unavailable && deps.hasUnfinishedConversion(target)
   if (!unavailable) {
-    // Publish host-specific setup detail, including bounded orcad.log tail when available.
+    // Publish host-specific setup detail, including bounded apimes-studiod.log tail when available.
     return {
       route: 'unserved',
       reason,

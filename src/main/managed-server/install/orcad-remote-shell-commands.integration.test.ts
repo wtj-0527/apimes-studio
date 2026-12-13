@@ -49,7 +49,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'orcad-shell-'))
   dataDir = join(root, '.orca')
   snapshotDir = join(root, 'snapshots', 'pre-0.2.0+bb01-1000')
-  versionDir = join(root, '.apimes-studio-remote', 'orcad-0.2.0+bb01')
+  versionDir = join(root, '.apimes-studio-remote', 'apimes-studiod-0.2.0+bb01')
   mkdirSync(join(dataDir, 'profiles', 'p1'), { recursive: true })
   mkdirSync(join(dataDir, 'daemon'), { recursive: true })
   mkdirSync(versionDir, { recursive: true })
@@ -348,7 +348,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
       const stranger = spawn('/bin/sh', ['-c', 'sleep 30'], { stdio: 'ignore' })
       const slot = spawn(
         process.execPath,
-        ['-e', 'setTimeout(() => {}, 30000)', join(versionDir, 'orcad.js')],
+        ['-e', 'setTimeout(() => {}, 30000)', join(versionDir, 'apimes-studiod.js')],
         { stdio: 'ignore' }
       )
       try {
@@ -401,7 +401,7 @@ describeOnPosix('liveness and stop commands, run for real', () => {
     })
   })
 
-  it.each(['orcad.js', 'orcad-server.js'])(
+  it.each(['apimes-studiod.js', 'apimes-studiod-server.js'])(
     'reports LIVE and stops a running %s even without entry files',
     async (entry) => {
       const child = spawn(

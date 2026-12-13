@@ -17,7 +17,7 @@ import {
 let root: string
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'orcad-migration-blobs-'))
+  root = mkdtempSync(join(tmpdir(), 'apimes-studiod-migration-blobs-'))
 })
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))

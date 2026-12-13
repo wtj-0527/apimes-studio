@@ -234,6 +234,12 @@ git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "comm
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.
 
+### Host daemon names (12-12, all of them 12-13)
+
+The daemon Studio installs on SSH, WSL and local hosts is `apimes-studiod` wherever a file or process shows it: version slots `~/.apimes-studio-remote/apimes-studiod-<version>/`, the launcher and server entry in a slot (`apimes-studiod.js`, `apimes-studiod-server.js`), the standalone binary (`apimes-studiod`, `apimes-studiod.exe`), the files in and beside the slots (`.apimes-studiod-pid`, `apimes-studiod.log`, `apimes-studiod-active.json`, `apimes-studiod-state-snapshots/`, …), the secret store (`apimes-studiod-secret-store-*.json`), the app's template folder (`Resources/apimes-studiod-template/`, manifest `apimes-studiod-template.json`), the desktop's cache and migration journals in userData (`apimes-studiod-artifacts/`, `apimes-studiod-migration-*`), the server artifact's `<app root>/apimes-studiod/` folder, the macOS browser launchd label and "orcad" in copy (`mes-brand.ts`). R's `daemon()` step in `mes_rename.py` (`DOT_NAMES`, `FILE_NAMES`, `SLOT`, `LITERALS`) lists them one by one. Not user-visible and kept: protocol ids (`orcad.migration.*`, `orcad-host-key-v1`), RPC methods, error codes, JSON keys and enum values (`kind: 'orcad'`, `runtime: 'orcad'`), source paths, the build folder `out/orcad/` and package script names. When upstream adds a file named `orcad…`, add it to those lists.
+
+Hosts set up by an earlier build still have `orcad-<version>/` slots and a daemon that only knows the old names. `deployOrcad` first runs `removeLegacyOrcadInstalls` (`src/main/managed-server/install/legacy-orcad-install-cleanup.ts`): it stops that daemon by the PID in `.orcad-pid` (`.orcad-process.json` on Windows), only when the process's command line names that slot, then deletes the old slots and the old root files. Terminals that daemon was serving end. Files marked `mes-rename: keep legacy orcad names` are skipped by R.
+
 R is mechanical. Names that go through `src/shared/branding/mes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
 
 ## CI runners

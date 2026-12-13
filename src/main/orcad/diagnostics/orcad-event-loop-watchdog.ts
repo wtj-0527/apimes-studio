@@ -30,7 +30,7 @@ export const APIMES_DAEMON_EVENT_LOOP_WATCHDOG_WORKER_SOURCE = `
 const { workerData: data, parentPort } = require('node:worker_threads')
 const fs = require('node:fs')
 const beat = new Int32Array(data.beat)
-// Stamp like the main thread's console so the stall lines up with the rest of orcad.log.
+// Stamp like the main thread's console so the stall lines up with the rest of apimes-studiod.log.
 const log = (line) => { try { fs.writeSync(2, new Date().toISOString() + ' ' + line + '\\n') } catch {} }
 let lastBeat = Atomics.load(beat, 0)
 let lastBeatSeenAt = Date.now()

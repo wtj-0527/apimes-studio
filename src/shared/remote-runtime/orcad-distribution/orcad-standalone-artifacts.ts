@@ -3,7 +3,7 @@
 
 /** Native executable binaries across POSIX and Windows (`.exe`) for format/arch verification. */
 export function isOrcadNativeBinaryArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:(?:orcad|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)|(?:orcad|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
+  return /(?:^|\/)(?:(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)|(?:apimes-studiod|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
     filename
   )
 }
@@ -71,7 +71,7 @@ function ripgrepArtifactForTarget(target: string): string {
 export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
   const exe = isWindowsTarget(target) ? '.exe' : ''
   const files = [
-    `orcad${exe}`,
+    `apimes-studiod${exe}`,
     `bin/apimes-studio-terminal-host${exe}`,
     `bin/apimes-studio-sidecar${exe}`,
     `bin/journal-file-lock${exe}`,

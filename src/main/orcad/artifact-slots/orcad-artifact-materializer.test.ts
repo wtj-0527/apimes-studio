@@ -111,7 +111,7 @@ function commonContents(filename: string): string {
   if (filename === APIMES_DAEMON_MOBILE_WEB_MANIFEST) {
     return JSON.stringify({ assets: [{ path: 'index.html' }] })
   }
-  return filename === 'orcad.js' ? 'orcad-entry' : filename
+  return filename === 'apimes-studiod.js' ? 'orcad-entry' : filename
 }
 
 function createTemplate(target: NodeRuntimeTarget = TARGET): {
@@ -253,15 +253,15 @@ describe('assembleOrcadArtifact', () => {
   it('repairs corrupt artifacts beside the old entry and reuses the repair', async () => {
     const fixture = createTemplate()
     const first = await assembleOrcadArtifact({ ...fixture, target: TARGET })
-    write(join(first, 'orcad.js'), 'corrupted-cache-entry')
+    write(join(first, 'apimes-studiod.js'), 'corrupted-cache-entry')
 
     const repaired = await assembleOrcadArtifact({ ...fixture, target: TARGET })
     expect(repaired).not.toBe(first)
-    expect(readFileSync(join(repaired, 'orcad.js'))).toEqual(
-      readFileSync(join(fixture.templateDir, 'orcad.js'))
+    expect(readFileSync(join(repaired, 'apimes-studiod.js'))).toEqual(
+      readFileSync(join(fixture.templateDir, 'apimes-studiod.js'))
     )
     expect(await assembleOrcadArtifact({ ...fixture, target: TARGET })).toBe(repaired)
-    expect(readFileSync(join(first, 'orcad.js'), 'utf8')).toBe('corrupted-cache-entry')
+    expect(readFileSync(join(first, 'apimes-studiod.js'), 'utf8')).toBe('corrupted-cache-entry')
   })
 
   // Desktop templates omit drivers; the app's resources copy must still reach the slot (#33846).
@@ -314,7 +314,7 @@ describe('assembleOrcadArtifact verification record', () => {
   it('hashes again when a template file is rewritten in place at the same size', async () => {
     const fixture = createTemplate()
     await assembleUntilSlotRecorded(fixture)
-    const templateEntry = join(fixture.templateDir, 'orcad.js')
+    const templateEntry = join(fixture.templateDir, 'apimes-studiod.js')
     writeFileSync(templateEntry, 'orcad-ENTRY')
 
     await expect(
@@ -324,14 +324,14 @@ describe('assembleOrcadArtifact verification record', () => {
         now: later,
         trustVerificationRecord: true
       })
-    ).rejects.toThrow('orcad template orcad.js checksum mismatch')
+    ).rejects.toThrow('orcad template apimes-studiod.js checksum mismatch')
   })
 
   it('hashes again when the manifest no longer lists the recorded digest', async () => {
     const fixture = createTemplate()
     await assembleUntilSlotRecorded(fixture)
     rewriteManifest(fixture.templateDir, (manifest) => {
-      manifest.commonSha256['orcad.js'] = 'f'.repeat(64)
+      manifest.commonSha256['apimes-studiod.js'] = 'f'.repeat(64)
     })
 
     await expect(
@@ -341,13 +341,13 @@ describe('assembleOrcadArtifact verification record', () => {
         now: later,
         trustVerificationRecord: true
       })
-    ).rejects.toThrow('orcad template orcad.js checksum mismatch')
+    ).rejects.toThrow('orcad template apimes-studiod.js checksum mismatch')
   })
 
   it('repairs a recorded slot whose file was rewritten in place at the same size', async () => {
     const fixture = createTemplate()
     const slot = await assembleUntilSlotRecorded(fixture)
-    writeFileSync(join(slot, 'orcad.js'), 'orcad-ENTRY')
+    writeFileSync(join(slot, 'apimes-studiod.js'), 'orcad-ENTRY')
 
     const repaired = await assembleOrcadArtifact({
       ...fixture,
@@ -356,14 +356,14 @@ describe('assembleOrcadArtifact verification record', () => {
       trustVerificationRecord: true
     })
     expect(repaired).toBe(`${slot}.repair-1`)
-    expect(readFileSync(join(repaired, 'orcad.js'), 'utf8')).toBe('orcad-entry')
+    expect(readFileSync(join(repaired, 'apimes-studiod.js'), 'utf8')).toBe('orcad-entry')
   })
 
   it.skipIf(process.platform === 'win32')(
     'returns no fileSignature for a symlink so a symlink swap cannot spoof a cached slot',
     async () => {
       const fixture = createTemplate()
-      const regularFile = join(fixture.templateDir, 'orcad.js')
+      const regularFile = join(fixture.templateDir, 'apimes-studiod.js')
       const linkPath = join(dirname(fixture.templateDir), 'orcad-link.js')
       symlinkSync(regularFile, linkPath)
 
@@ -386,20 +386,20 @@ describe('assembleOrcadArtifact verification record', () => {
 
       const decoy = join(dirname(fixture.templateDir), 'decoy.js')
       writeFileSync(decoy, 'orcad-DECOY')
-      unlinkSync(join(first, 'orcad.js'))
-      symlinkSync(decoy, join(first, 'orcad.js'))
+      unlinkSync(join(first, 'apimes-studiod.js'))
+      symlinkSync(decoy, join(first, 'apimes-studiod.js'))
 
       const repaired = await assembleOrcadArtifact({ ...fixture, target: TARGET, now: later })
       expect(repaired).toBe(`${first}.repair-1`)
-      expect(readFileSync(join(repaired, 'orcad.js'), 'utf8')).toBe('orcad-entry')
+      expect(readFileSync(join(repaired, 'apimes-studiod.js'), 'utf8')).toBe('orcad-entry')
 
       // Settle the repaired slot in process memory, then rewrite in place at the same size.
       expect(await assembleOrcadArtifact({ ...fixture, target: TARGET, now: later })).toBe(repaired)
-      writeFileSync(join(repaired, 'orcad.js'), 'orcad-ENTRY')
+      writeFileSync(join(repaired, 'apimes-studiod.js'), 'orcad-ENTRY')
 
       const repairedAgain = await assembleOrcadArtifact({ ...fixture, target: TARGET, now: later })
       expect(repairedAgain).toBe(`${first}.repair-2`)
-      expect(readFileSync(join(repairedAgain, 'orcad.js'), 'utf8')).toBe('orcad-entry')
+      expect(readFileSync(join(repairedAgain, 'apimes-studiod.js'), 'utf8')).toBe('orcad-entry')
     }
   )
 
@@ -456,7 +456,7 @@ describe('materializeOrcadArtifact cancellation', () => {
     first.abort(new Error('first cancelled'))
     await expect(one).rejects.toThrow('first cancelled')
     const artifact = await two
-    expect(readFileSync(join(artifact, 'orcad.js'), 'utf8')).toBe('orcad-entry')
+    expect(readFileSync(join(artifact, 'apimes-studiod.js'), 'utf8')).toBe('orcad-entry')
   })
 })
 
@@ -489,7 +489,7 @@ describe('packaged template lookup', () => {
     const root = dirname(fixture.templateDir)
     const resourcesDir = join(root, 'Resources')
     mkdirSync(resourcesDir)
-    renameSync(fixture.templateDir, join(resourcesDir, 'orcad-template'))
+    renameSync(fixture.templateDir, join(resourcesDir, 'apimes-studiod-template'))
     const userData = join(root, 'userData')
     delete process.env.APIMES_STUDIO_DAEMON_TEMPLATE_PATH
     Object.defineProperty(process, 'resourcesPath', {
@@ -510,19 +510,19 @@ describe('packaged template lookup', () => {
     return { resourcesDir, userData }
   }
 
-  it('materializes from Resources/orcad-template into userData with no explicit paths', async () => {
+  it('materializes from Resources/apimes-studiod-template into userData with no explicit paths', async () => {
     const { resourcesDir, userData } = installPackagedApp()
 
-    expect(getOrcadTemplateCandidates()[0]).toBe(join(resourcesDir, 'orcad-template'))
+    expect(getOrcadTemplateCandidates()[0]).toBe(join(resourcesDir, 'apimes-studiod-template'))
     const artifact = await materializeOrcadArtifact(TARGET)
-    expect(dirname(dirname(artifact))).toBe(join(userData, 'orcad-artifacts'))
-    expect(readFileSync(join(artifact, 'orcad.js'), 'utf8')).toBe('orcad-entry')
+    expect(dirname(dirname(artifact))).toBe(join(userData, 'apimes-studiod-artifacts'))
+    expect(readFileSync(join(artifact, 'apimes-studiod.js'), 'utf8')).toBe('orcad-entry')
   })
 
   it('materializes schemaVersion 5 deduplicated common files and darwin ripgrep from Resources/', async () => {
     const darwinTarget: NodeRuntimeTarget = 'darwin-arm64'
     const { resourcesDir } = installPackagedApp(darwinTarget)
-    const templateDir = join(resourcesDir, 'orcad-template')
+    const templateDir = join(resourcesDir, 'apimes-studiod-template')
     const manifestPath = join(templateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 
@@ -570,7 +570,7 @@ describe('packaged template lookup', () => {
     const { resourcesDir } = installPackagedApp()
     const manifestPath = join(
       resourcesDir,
-      'orcad-template',
+      'apimes-studiod-template',
       APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
     )
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))

@@ -167,7 +167,7 @@ async function runOnActiveSlot(
     }
   }
   const slotDir = orcadSlotDir(slot, active)
-  const standalone = joinRemotePath(slot.host, slotDir, 'orcad')
+  const standalone = joinRemotePath(slot.host, slotDir, 'apimes-studiod')
   const entry = joinRemotePath(slot.host, slotDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   const bundle = joinRemotePath(slot.host, slotDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   const confirm = request.yes

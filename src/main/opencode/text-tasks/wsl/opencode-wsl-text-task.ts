@@ -85,7 +85,7 @@ async function prepareGuestRuntime(distro: string): Promise<OpenCodeWslGuestRunt
   if (!node?.startsWith('/')) {
     node = await ensureWslPinnedRuntime(
       run,
-      join(getAppEnvironment().getPath('userData'), 'orcad-artifacts'),
+      join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts'),
       AbortSignal.timeout(PREPARATION_TIMEOUT_MS)
     )
   }

@@ -38,7 +38,7 @@ export function remoteOrcadBuildHashCommand(
   const buildHashPath = quotePosixShell(
     joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_BUILD_HASH_FILENAME)
   )
-  const standalonePath = quotePosixShell(joinRemotePath(host, remoteInstallDir, 'orcad'))
+  const standalonePath = quotePosixShell(joinRemotePath(host, remoteInstallDir, 'apimes-studiod'))
   const path = quotePosixShell(
     joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   )

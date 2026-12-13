@@ -131,7 +131,7 @@ function resolveOrcadTemplateCommonResourcePath(filename, packagedCommonPaths) {
     }
     return { resourceRelPath: sharedRel, isShared: true }
   }
-  return { resourceRelPath: `orcad-template/${filename}`, isShared: false }
+  return { resourceRelPath: `apimes-studiod-template/${filename}`, isShared: false }
 }
 
 function parseOrcadTemplateTargetManifest(target, value, schemaVersion) {
@@ -164,7 +164,7 @@ function parseOrcadTemplateTargetManifest(target, value, schemaVersion) {
       throw new Error(`[verify-packaged-orcad-template] ${target} browserName is invalid`)
     }
   }
-  const targetPrefix = `orcad-template/${APIMES_DAEMON_TEMPLATE_TARGETS_DIR}/${target}`
+  const targetPrefix = `apimes-studiod-template/${APIMES_DAEMON_TEMPLATE_TARGETS_DIR}/${target}`
   return {
     targetManifest,
     files,
@@ -182,13 +182,13 @@ function parseOrcadTemplateTargetManifest(target, value, schemaVersion) {
   }
 }
 
-/** Returns every `resources/`-relative file path referenced by an `orcad-template.json` manifest. */
+/** Returns every `resources/`-relative file path referenced by an `apimes-studiod-template.json` manifest. */
 function listOrcadTemplateResourcePaths(manifest) {
   const record = requireRecord(manifest, 'manifest')
   const packagedCommonPaths = readPackagedCommonPaths(record)
   const commonSha256 = requireRecord(record.commonSha256, 'commonSha256')
   const manifestTargets = requireRecord(record.targets, 'targets')
-  const paths = new Set([`orcad-template/${APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME}`])
+  const paths = new Set([`apimes-studiod-template/${APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME}`])
   for (const filename of Object.keys(commonSha256)) {
     paths.add(resolveOrcadTemplateCommonResourcePath(filename, packagedCommonPaths).resourceRelPath)
   }
@@ -244,7 +244,7 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
     `${target} server target`
   )
   if (standalone) {
-    const orcadExe = targetPlatform === 'win32' ? 'orcad.exe' : 'orcad'
+    const orcadExe = targetPlatform === 'win32' ? 'apimes-studiod.exe' : 'apimes-studiod'
     requireContent(
       join(targetDir, '.build-hash'),
       requireSha256(files[orcadExe], `${target} ${orcadExe} checksum`).slice(0, 16),
@@ -274,7 +274,7 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
 
 /** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
 function verifyPackagedOrcadTemplate(resourcesDir, targets = APIMES_DAEMON_TEMPLATE_TARGETS) {
-  const templateDir = join(resourcesDir, 'orcad-template')
+  const templateDir = join(resourcesDir, 'apimes-studiod-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4, 5, 6].includes(manifest.schemaVersion)) {
     throw new Error(

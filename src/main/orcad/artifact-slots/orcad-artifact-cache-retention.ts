@@ -63,7 +63,7 @@ export async function pruneOrcadArtifactCache(
         await rm(path, { recursive: true, force: true })
         removed.push(path)
       } catch (error) {
-        console.warn(`[orcad-artifacts] could not evict ${path}:`, error)
+        console.warn(`[apimes-studiod-artifacts] could not evict ${path}:`, error)
       }
     }
   }
@@ -74,7 +74,7 @@ export function pruneDesktopOrcadArtifactCache(
   userDataPath: string,
   alsoInUse: readonly string[] = []
 ): Promise<string[]> {
-  const cacheRoot = join(userDataPath, 'orcad-artifacts')
+  const cacheRoot = join(userDataPath, 'apimes-studiod-artifacts')
   const judge = defaultOrcadSlotPeerJudge()
   const daemonSlots = liveDaemonOrcadSlots(userDataPath, cacheRoot, isProcessAlive, judge)
   if (!daemonSlots) {
