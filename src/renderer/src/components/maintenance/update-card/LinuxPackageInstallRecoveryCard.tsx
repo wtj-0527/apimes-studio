@@ -160,13 +160,12 @@ export function LinuxPackageInstallRecoveryCard({
         label: t('auto.components.UpdateCard.47126bcf57', 'Download Manually'),
         onClick: () => {
           setActionError(null)
-          void window.api.shell
-            .openUrl(apimesManualDownloadUrl(releaseUrl))
-            .catch((error: unknown) => {
-              if (isCurrentRecovery()) {
-                setActionError(toMessage(error))
-              }
-            })
+          const downloadUrl = apimesManualDownloadUrl(releaseUrl)
+          void window.api.shell.openUrl(downloadUrl).catch((error: unknown) => {
+            if (isCurrentRecovery()) {
+              setActionError(toMessage(error))
+            }
+          })
         }
       }
     : undefined

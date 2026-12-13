@@ -220,11 +220,10 @@ export function UpdateErrorCardContent({
               variant="outline"
               size="sm"
               onClick={() => {
-                void window.api.shell
-                  .openUrl(apimesManualDownloadUrl(releaseUrl))
-                  .catch((error) => {
-                    console.error('[updates] failed to open the release page:', error)
-                  })
+                const downloadUrl = apimesManualDownloadUrl(releaseUrl)
+                void window.api.shell.openUrl(downloadUrl).catch((error) => {
+                  console.error('[updates] failed to open the release page:', error)
+                })
               }}
               className="flex-1"
             >
