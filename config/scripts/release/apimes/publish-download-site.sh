@@ -379,6 +379,12 @@ copy_mac_manifest() {
     rc=0
     r2_get "desktop/$channel/$into/latest-mac.yml" "$target" >/dev/null || rc=$?
     [ "$rc" -le 1 ] || return 1
+    # The folder's own macOS build is staged there (awaiting Apple): an older build's copy would
+    # replace it, and promotion copies nothing back (its version is the folder's).
+    if [ "$rc" = 0 ] && grep -qxF "version: $into" "$target"; then
+      rm -f "$source" "$target"
+      return 0
+    fi
     # Not immutable: a later macOS build replaces it.
     cmp -s "$source" "$target" || put "$source" "desktop/$channel/$into/latest-mac.yml" "$REVALIDATE"
   elif [ "$rc" = 1 ]; then
