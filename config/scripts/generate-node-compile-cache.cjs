@@ -21,6 +21,9 @@ const GENERATION_MARKER = '.generating'
 const READY_MARKER = '.ready'
 const MANIFEST_FILE = 'manifest.json'
 const GENERATION_TIMEOUT_MS = 120_000
+// x64 packed on an arm64 Mac runs under Rosetta, whose first launch translates the whole app:
+// CI saw ~104 s against the 120 s limit, so translated runs get four times as long.
+const TRANSLATED_TIMEOUT_FACTOR = 4
 const KILL_ESCALATION_MS = 5_000
 const WIN_UNLOCK_TIMEOUT_MS = 15_000
 const MAX_OUTPUT_CHARS = 32_768
@@ -469,7 +472,7 @@ async function generateNodeCompileCache({
       }
       await runGenerationProcess(command, args, env, {
         cacheDir,
-        timeoutMs,
+        timeoutMs: prefix.length > 0 ? timeoutMs * TRANSLATED_TIMEOUT_FACTOR : timeoutMs,
         killEscalationMs,
         onCancel
       })
