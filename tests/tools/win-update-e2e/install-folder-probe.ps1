@@ -1,7 +1,7 @@
 # Snapshot of an Orca install folder for the update scenarios. Prints one JSON object.
 param([Parameter(Mandatory = $true)][string]$InstallDir)
 
-$exe = Join-Path $InstallDir 'Orca.exe'
+$exe = Join-Path $InstallDir 'APIMes Studio.exe'
 $present = Test-Path -LiteralPath $exe
 $uninstall = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
   ForEach-Object { Get-ItemProperty $_.PSPath } |

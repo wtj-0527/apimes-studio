@@ -1,4 +1,4 @@
-//! Launches the Orca CLI by running the packaged Electron binary as Node.
+//! Launches the APIMes Studio CLI by running the packaged Electron binary as Node.
 //!
 //! Why a native binary rather than the `.cmd` alone: `cmd.exe` reparses `%*` and
 //! executes or truncates embedded newlines, so orchestration message bodies
@@ -28,7 +28,7 @@ fn main() {
     administrator_status::run_if_requested();
     let launcher = match env::current_exe() {
         Ok(path) => path,
-        Err(error) => fail(&format!("Unable to start the Orca CLI: {error}")),
+        Err(error) => fail(&format!("Unable to start the APIMes Studio CLI: {error}")),
     };
     if let Some(config) = launcher
         .parent()
@@ -40,21 +40,21 @@ fn main() {
 
     let Some(resources_directory) = launcher.parent().and_then(Path::parent) else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate APIMes Studio.exe next to \"{}\"",
             launcher.display()
         ))
     };
     let Some(app_directory) = resources_directory.parent() else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate APIMes Studio.exe next to \"{}\"",
             resources_directory.display()
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let electron_path = app_directory.join("APIMes Studio.exe");
     if !electron_path.is_file() {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate APIMes Studio.exe next to \"{}\"",
             resources_directory.display()
         ));
     }
@@ -66,7 +66,7 @@ fn main() {
         .join("index.js");
     if !cli_path.is_file() {
         fail(&format!(
-            "Unable to locate the Orca CLI entrypoint at \"{}\"",
+            "Unable to locate the APIMes Studio CLI entrypoint at \"{}\"",
             cli_path.display()
         ));
     }
@@ -97,7 +97,7 @@ fn main() {
 fn run_server_cli(config_path: &Path) -> ! {
     let config = fs::read_to_string(config_path).unwrap_or_else(|error| {
         fail(&format!(
-            "Unable to read the Orca CLI configuration at \"{}\": {error}",
+            "Unable to read the APIMes Studio CLI configuration at \"{}\": {error}",
             config_path.display()
         ))
     });
@@ -108,7 +108,7 @@ fn run_server_cli(config_path: &Path) -> ! {
     for path in [&node_path, &cli_path] {
         if !path.is_file() {
             fail(&format!(
-                "Unable to locate \"{}\"; reconnect to the Orca server to refresh the CLI",
+                "Unable to locate \"{}\"; reconnect to the APIMes Studio server to refresh the CLI",
                 path.display()
             ));
         }
@@ -166,7 +166,7 @@ fn optional_config_value<'a>(config: &'a str, key: &str) -> Option<&'a str> {
 fn config_value<'a>(config: &'a str, key: &str, config_path: &Path) -> &'a str {
     optional_config_value(config, key).unwrap_or_else(|| {
         fail(&format!(
-            "The Orca CLI configuration at \"{}\" has no {key}",
+            "The APIMes Studio CLI configuration at \"{}\" has no {key}",
             config_path.display()
         ))
     })
@@ -187,7 +187,7 @@ fn run_cli_with_prefix(program: &Path, prefix_args: &[std::ffi::OsString], cli_p
 
     match command.status() {
         Ok(status) => exit(status.code().unwrap_or(1)),
-        Err(error) => fail(&format!("Unable to start the Orca CLI: {error}")),
+        Err(error) => fail(&format!("Unable to start the APIMes Studio CLI: {error}")),
     }
 }
 

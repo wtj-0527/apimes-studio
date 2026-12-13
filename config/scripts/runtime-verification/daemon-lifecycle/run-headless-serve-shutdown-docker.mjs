@@ -28,7 +28,7 @@ const cases = allEntrypoints
     ]
   : [{ entrypoint, signalTarget, intDelivery }]
 if (!appImageArg) {
-  fail('Usage: run-headless-serve-shutdown-docker.mjs --appimage /path/to/orca.AppImage')
+  fail('Usage: run-headless-serve-shutdown-docker.mjs --appimage /path/to/apimes-studio.AppImage')
 }
 if (!['app', 'serving-electron'].includes(signalTarget)) {
   fail(`Unsupported --signal-target: ${signalTarget}`)
@@ -97,17 +97,17 @@ try {
     '--entrypoint',
     'bash',
     '-v',
-    `${appImage}:/input/orca.AppImage:ro`,
+    `${appImage}:/input/apimes-studio.AppImage:ro`,
     '-v',
     `${artifactVolume}:/artifacts`,
     image,
     '-lc',
     [
       'trap \'status=$?; if [ "$status" -ne 0 ]; then cat /artifacts/appimage-help.log /artifacts/appimage-extract.log 2>/dev/null || true; fi; exit "$status"\' EXIT',
-      'test -r /input/orca.AppImage && test -x /input/orca.AppImage || { echo "FAIL: AppImage bind must be readable and executable" >&2; exit 1; }',
-      'timeout --kill-after=5s 15s /input/orca.AppImage --appimage-help > /artifacts/appimage-help.log 2>&1',
+      'test -r /input/apimes-studio.AppImage && test -x /input/apimes-studio.AppImage || { echo "FAIL: AppImage bind must be readable and executable" >&2; exit 1; }',
+      'timeout --kill-after=5s 15s /input/apimes-studio.AppImage --appimage-help > /artifacts/appimage-help.log 2>&1',
       'cd /artifacts',
-      'timeout --kill-after=10s 120s /input/orca.AppImage --appimage-extract > /artifacts/appimage-extract.log 2>&1',
+      'timeout --kill-after=10s 120s /input/apimes-studio.AppImage --appimage-extract > /artifacts/appimage-extract.log 2>&1',
       'mv squashfs-root root',
       launcherExecOverlay
         ? "sed -i 's/^ELECTRON_RUN_AS_NODE=1 /export ELECTRON_RUN_AS_NODE=1\\nexec /' /artifacts/root/resources/bin/apimes"
@@ -150,7 +150,7 @@ try {
         '-e',
         `APIMES_STUDIO_INT_DELIVERY=${intDelivery}`,
         '-v',
-        `${appImage}:/input/orca.AppImage:ro`,
+        `${appImage}:/input/apimes-studio.AppImage:ro`,
         '-v',
         `${artifactVolume}:/artifacts:ro`,
         image,
@@ -218,10 +218,10 @@ function runDesktopStartupOracle({ image, appImage, platform }) {
     '-e',
     'APIMES_STUDIO_STARTUP_DIAGNOSTICS=1',
     '-v',
-    `${appImage}:/input/orca.AppImage:ro`
+    `${appImage}:/input/apimes-studio.AppImage:ro`
   ]
   const launch = (extraOptions = []) =>
-    docker([...startupOptions, ...extraOptions, image, '/input/orca.AppImage'], {
+    docker([...startupOptions, ...extraOptions, image, '/input/apimes-studio.AppImage'], {
       allowFailure: true
     })
   let result = launch()

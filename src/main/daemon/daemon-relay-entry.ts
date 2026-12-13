@@ -29,7 +29,7 @@ function canHostProviderSpawn(): boolean {
   ) {
     return false
   }
-  return process.execPath.endsWith('/Orca Agents.app/Contents/MacOS/Orca Agents')
+  return process.execPath.endsWith('/APIMes Studio Agents.app/Contents/MacOS/APIMes Studio Agents')
 }
 
 export async function runRelayDaemonEntry(argv = process.argv.slice(2)): Promise<void> {

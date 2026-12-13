@@ -132,6 +132,10 @@ Left for later:
 - Upstream's automatic account switching card is hidden in Settings → AI provider accounts (`AccountsPane.tsx`).
 - The model picker shows the two accounts as tabs under the search field, APIMes on the left and the agent's own account on the right, each listing only its own models (王总 12-11; `MesModelSectionTabs.tsx`). Each tab carries its logo: APIMes's cat, and the agent's own icon and name. The picker opens on the current model's tab; with only one account listing models there are no tabs. Settings → AI providers heads the APIMes card with the same cat.
 
+## Open at login (`src/main/mes/login-item/mes-open-at-login.ts`)
+
+Settings → General → Startup → Open at login (`mesOpenAtLogin`, off unless turned on; unset never touches the login item). Bots and automations run only while the app runs, so an unattended machine needs it after a restart. macOS and Windows use Electron's login item; Linux gets `~/.config/autostart/apimes-studio.desktop` (the AppImage path when there is one). Applied when the setting changes and re-registered after the first window when on, so a moved or updated app keeps starting. Dev builds never register.
+
 ## Links to Orca's sites (`src/shared/branding/mes-links.ts`)
 
 Mes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt, the star buttons in Settings and onboarding, and the star entry in Settings search. Starring Orca's repository with the user's `gh` is also off.

@@ -14,7 +14,7 @@ export function spawnMenuBarChild(
         dirname(process.execPath),
         '..',
         'Resources',
-        'Orca Menu Bar.app',
+        'APIMes Studio Menu Bar.app',
         'Contents',
         'MacOS',
         'apimes-studio-menu-bar'

@@ -23,7 +23,7 @@ instruments:
   and returns correct output" but flashes a window is still caught, because the
   window watch runs independently.
 - **The daemon is identified by command-line marker, never by exe name.** With
-  `ELECTRON_RUN_AS_NODE` the daemon image is `Orca.exe`; a relocated
+  `ELECTRON_RUN_AS_NODE` the daemon image is `APIMes Studio.exe`; a relocated
   host may be a differently-named copied binary. See `daemon-processes.mjs`.
 - **Each run uses an isolated userData dir** so its daemon's socket/token path
   is unique and never collides with the many other daemons a dev box or CI
@@ -41,15 +41,15 @@ Or directly: `node tests/tools/win-update-e2e/run.mjs --from ... --to ... --expe
 
 ### Flags
 
-| Flag                                          | Meaning                                                     |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| `--from <path>` / `--to <path>`               | Local `orca-windows-setup.exe` for base (N) / update (N+1)  |
-| `--from-release <tag>` / `--to-release <tag>` | Download the setup asset from a GitHub release tag via `gh` |
-| `--expect cold-restore \| survival`           | Assertion profile (required)                                |
-| `--install-dir <path>`                        | Isolated-install mode (see below) — install into `<path>`   |
-| `--asset-pattern <glob>`                      | gh asset glob (default `*windows-setup.exe`)                |
-| `--soak-seconds <n>`                          | Post-relaunch window-watch soak (default `180`)             |
-| `--keep-install`                              | Skip teardown/uninstall for debugging (ignored in isolated) |
+| Flag                                          | Meaning                                                                           |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--from <path>` / `--to <path>`               | Local `apimes-studio-<version>-windows-x64-setup.exe` for base (N) / update (N+1) |
+| `--from-release <tag>` / `--to-release <tag>` | Download the setup asset from a GitHub release tag via `gh`                       |
+| `--expect cold-restore \| survival`           | Assertion profile (required)                                                      |
+| `--install-dir <path>`                        | Isolated-install mode (see below) — install into `<path>`                         |
+| `--asset-pattern <glob>`                      | gh asset glob (default `*windows-setup.exe`)                                      |
+| `--soak-seconds <n>`                          | Post-relaunch window-watch soak (default `180`)                                   |
+| `--keep-install`                              | Skip teardown/uninstall for debugging (ignored in isolated)                       |
 
 ### Profiles
 
@@ -89,7 +89,7 @@ Uninstall behavior at teardown follows ownership:
 ## Isolated install mode
 
 On a clean CI/VM the harness installs into the default per-user location
-(`%LOCALAPPDATA%\Programs\Orca`). **Isolated mode** (`--install-dir <path>`)
+(`%LOCALAPPDATA%\Programs\apimes-studio`). **Isolated mode** (`--install-dir <path>`)
 installs into a separate directory instead.
 
 **It does not protect a real install.** Before installing to `/D`, the oneClick
@@ -161,7 +161,7 @@ node tests/tools/win-update-e2e/registry-shortcut-backup.mjs
    did not start (it is printed and the run aborts — the harness never kills a
    user's processes); with `--install-dir`, **refuse** if a per-user install is
    registered outside it; snapshot the baseline set of visible top-level windows.
-2. **Install N** silently (`<setup.exe> /S`) and locate `Orca.exe`.
+2. **Install N** silently (`<setup.exe> /S`) and locate `APIMes Studio.exe`.
 3. **Launch** the installed app (Playwright `_electron`, isolated userData),
    create ≥2 terminals, start a **marker** in one: a `powershell` loop that sets
    a unique window-title **canary**, records its PID, and heartbeats a file.

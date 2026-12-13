@@ -92,7 +92,7 @@ jobs:
         run: |
           mkdir -p artifacts
           node tests/tools/win-update-e2e/serve-switch.mjs \
-            --installer dist/orca-windows-setup.exe \
+            --installer dist/apimes-studio-*-windows-x64-setup.exe \
             --template out/apimes-studiod-template 2>&1 | tee artifacts/serve-switch.log
           exit "${PIPESTATUS[0]}"
 
