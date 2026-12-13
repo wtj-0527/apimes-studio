@@ -340,5 +340,5 @@ function nextPermissionStep(
   if (!missing) {
     return null
   }
-  return `Grant ${missing.id === 'accessibility' ? 'Accessibility' : 'Screen Recording'} to APIMes Studio Computer Use, then retry get-app-state.`
+  return `Grant ${missing.id === 'accessibility' ? 'Accessibility to APIMes Studio Computer Use' : 'Screen Recording to APIMes (APIMes Studio Computer Use before macOS 27)'}, then retry get-app-state.`
 }
