@@ -16,7 +16,7 @@ import {
   shouldIgnoreDownloadedUpdateEvent
 } from './linux-package/linux-package-downloaded-status'
 import { isExternallyManagedLinuxInstall } from './linux-package/linux-update-package-type'
-import { apimesManualInstallStatus } from './apimes-update-feed'
+import { apimesManualInstallStatus, noteDownloadedUpdate } from './apimes-update-feed'
 import * as linuxPackageRecovery from './linux-package/linux-package-update-recovery'
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
 import { prestageBunAotRuntimeForUpdate } from '../runtime/bun-aot-runtime-lifecycle'
@@ -274,6 +274,8 @@ export function registerAutoUpdaterHandlers({
     }
     const macInstallerReady = process.platform === 'darwin' ? isMacInstallerReady() : true
     recordUpdaterLifecycle('update_downloaded', { version: info.version, macInstallerReady })
+    // APIMes: the next launch on this version deletes the package (apimes-installed-update-cleanup.ts).
+    noteDownloadedUpdate(info)
     // Launch the updated daemon from its unpacked runtime, not the mounted AppImage.
     void preExtractDownloadedAppImageUpdate(info.downloadedFile, (filePath) =>
       linuxPackageRecovery.isInUpdaterPendingCache(filePath)

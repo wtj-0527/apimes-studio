@@ -1,5 +1,6 @@
 // APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's startup work after first paint, started beside
 // upstream's theme and speech in main-process-ready-runtime.ts.
+import { app } from 'electron'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import type { Store } from '../persistence/loading-store/store'
 import { runAfterFirstWindowShown } from '../startup/main-window/first-window-deferral'
@@ -13,6 +14,7 @@ export function startApimesAfterFirstWindow(store: Store, fallbackMs: number): v
   applyApimesChinaMirrorsAfterFirstWindow(store, fallbackMs)
   applyApimesOpenAtLoginAfterFirstWindow(store, fallbackMs)
   startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs)
+  deleteInstalledUpdatePackageAfterFirstWindow(fallbackMs)
 }
 
 // The APIMes app heartbeat (admin 「Studio App」 online devices), after first paint; feedback reads
@@ -68,6 +70,19 @@ function startApimesInstalledBuildRestartAfterFirstWindow(fallbackMs: number): v
       .then(({ startInstalledBuildRestart }) => startInstalledBuildRestart())
       .catch((error: unknown) =>
         console.warn('[apimes] Could not watch the installed build:', error)
+      )
+  }, fallbackMs)
+}
+
+// The update package this version was installed from is no longer needed (100–200 MB).
+function deleteInstalledUpdatePackageAfterFirstWindow(fallbackMs: number): void {
+  runAfterFirstWindowShown(() => {
+    void import('../updater/apimes-installed-update-cleanup')
+      .then(({ deleteInstalledUpdatePackage }) =>
+        deleteInstalledUpdatePackage(app.getPath('userData'), app.getVersion())
+      )
+      .catch((error: unknown) =>
+        console.warn('[apimes] Could not delete the installed update package:', error)
       )
   }, fallbackMs)
 }
