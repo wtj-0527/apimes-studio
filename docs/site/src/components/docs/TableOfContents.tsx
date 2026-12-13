@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { PageActions } from './PageActions'
 
 export type TocHeading = {
   id: string
