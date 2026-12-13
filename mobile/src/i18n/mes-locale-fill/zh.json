@@ -382,7 +382,9 @@
       "terminalTitle": "终端",
       "terminalCaption": "和电脑上的终端画面完全一样，可以按键操作。",
       "sampleAsk": "修复登录 bug",
-      "sampleReply": "已完成：改了 2 个文件，测试通过。"
+      "sampleReply": "已完成：改了 2 个文件，测试通过。",
+      "sampleEdit": "● 编辑 src/login.ts",
+      "sampleTests": "✓ 12 项测试通过"
     }
   }
 }

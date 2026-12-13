@@ -760,7 +760,9 @@
       "terminalTitle": "終端機",
       "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
       "sampleAsk": "修復登入 bug",
-      "sampleReply": "已完成：改了 2 個檔案，測試通過。"
+      "sampleReply": "已完成：改了 2 個檔案，測試通過。",
+      "sampleEdit": "● 編輯 src/login.ts",
+      "sampleTests": "✓ 12 項測試通過"
     }
   }
 }

@@ -58,10 +58,10 @@ export function SessionViewOnboardingPreview() {
             {ask}
           </Text>
           <Text style={[styles.terminalText, styles.terminalMuted]} numberOfLines={1}>
-            ● Edit src/login.ts
+            {t('onboarding.sessionViewPreview.sampleEdit', '● Edit src/login.ts')}
           </Text>
           <Text style={[styles.terminalText, styles.terminalMuted]} numberOfLines={1}>
-            ✓ 12 tests passed
+            {t('onboarding.sessionViewPreview.sampleTests', '✓ 12 tests passed')}
           </Text>
         </View>
         <Text style={styles.caption}>

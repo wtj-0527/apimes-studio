@@ -1224,7 +1224,9 @@
       "terminalTitle": "Terminal",
       "terminalCaption": "The same screen as the terminal on your computer, keys included.",
       "sampleAsk": "Fix the login bug",
-      "sampleReply": "Done: 2 files changed, tests pass."
+      "sampleReply": "Done: 2 files changed, tests pass.",
+      "sampleEdit": "● Edit src/login.ts",
+      "sampleTests": "✓ 12 tests passed"
     }
   },
   "connection": {
