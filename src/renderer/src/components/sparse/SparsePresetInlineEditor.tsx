@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { SparseCheckoutPresetDraftForm } from './SparseCheckoutPresetDraftForm'
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export function SparsePresetInlineEditor({
   onDismiss,

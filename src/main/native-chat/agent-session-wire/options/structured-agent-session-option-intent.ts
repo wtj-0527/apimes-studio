@@ -129,7 +129,7 @@ export async function recordStructuredAgentSessionOptionIntent(
     // Preserve the wire’s permission mode within options.
     options = { ...record.options, [input.key]: input.value }
   } else {
-    // Mes: a model pick reads the models (APIMes's included) to keep the effort one it offers.
+    // APIMes: a model pick reads the models (APIMes's included) to keep the effort one it offers.
     const models =
       input.key === 'model'
         ? await savedAgentSessionCatalogModels(deps, record.provider, sessionId, undefined, false)

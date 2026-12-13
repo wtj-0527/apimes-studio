@@ -2,7 +2,7 @@ import {
   getOpenCode2ModuleSource,
   getOpenCode2EventNormalizationSource
 } from '../../../opencode2/status-plugin-setup-source'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 export function getStatusPluginFactorySource(options: {
   emitSessionStart: boolean

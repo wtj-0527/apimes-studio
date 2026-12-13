@@ -24,7 +24,7 @@ import { wrapWindowsDirectCmdHookCommand } from '../../agent-hooks/installation/
 import { buildWindowsNativeHookGuard } from '../../agent-hooks/installation/commands/windows-native-hook-guard-command'
 import { hookDefaultConfigDir } from './hook-default-config-dir'
 import { withPlannedAsync, type ClaudeManagedHookPlan } from './claude-managed-hook-events'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 import {
   claudeManagedHookForms,
   withClaudeAsyncPermissionRequest

@@ -1,4 +1,4 @@
-import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 
 export function getStatusPluginPostSource(hookPathname: string): string[] {
   return [

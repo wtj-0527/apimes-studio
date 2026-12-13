@@ -4,8 +4,8 @@ import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { useAppStore } from '../../../store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
-import { MesManualUpdateNote } from './mes-manual-update-note'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { ApimesManualUpdateNote } from './apimes-manual-update-note'
 
 function isAnimatedGif(url: string | undefined): boolean {
   return typeof url === 'string' && url.toLowerCase().endsWith('.gif')
@@ -14,8 +14,8 @@ function isAnimatedGif(url: string | undefined): boolean {
 /** A package manager owns this install: the release is real but Orca can never apply it here. */
 function ExternallyManagedNote(): React.JSX.Element {
   const t = useTranslate()
-  if (isMesForkActive()) {
-    return <MesManualUpdateNote />
+  if (isApimesForkActive()) {
+    return <ApimesManualUpdateNote />
   }
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">

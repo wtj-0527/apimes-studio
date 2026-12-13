@@ -50,7 +50,7 @@ import {
   removeKiroStandaloneHooks,
   withKiroStandaloneHooksStatus
 } from './standalone-hooks'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 // Kiro injects hook stdout into model context; every path must stay silent.
 function getManagedScript(target: 'local' | 'posix' = 'local'): string {

@@ -14,7 +14,7 @@ import {
 import {
   formatWindowControlsArgument,
   resolveWindowControlStyle
-} from '../../shared/app-lifecycle/windows/mes-window-controls'
+} from '../../shared/app-lifecycle/windows/apimes-window-controls'
 import { windowMaterialOptions } from './presentation/window-material-options'
 import { rememberWindowMaterial } from './presentation/window-material-suppression'
 import {
@@ -137,11 +137,11 @@ export function createMainWindow(
     nativeTheme.prefersReducedTransparency
   )
 
-  // Mes: macOS-style, classic or desktop-native window buttons (see mes-window-controls.ts).
+  // APIMes: macOS-style, classic or desktop-native window buttons (see apimes-window-controls.ts).
   const windowControlStyle = resolveWindowControlStyle(settings, process.platform)
 
   const pumpHiddenFrames = shouldPumpHiddenWindowFrames(process.env, process.platform)
-  // Mes: only the classic style uses the native overlay's buttons.
+  // APIMes: only the classic style uses the native overlay's buttons.
   const hasNativeTitleBarOverlay =
     (windowControlStyle === null || windowControlStyle === 'classic') &&
     usesNativeTitleBarOverlay(process.platform, linuxTilingWindowMode)
@@ -162,7 +162,7 @@ export function createMainWindow(
       process.platform,
       nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff'
     ),
-    // Mes: "classic" gets upstream's native title-bar buttons; "mac" draws traffic lights on the left
+    // APIMes: "classic" gets upstream's native title-bar buttons; "mac" draws traffic lights on the left
     // with no native buttons; "system" keeps the Linux window manager's own title bar.
     ...(windowControlStyle === 'system'
       ? {}

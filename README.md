@@ -42,7 +42,7 @@ pnpm install
 pnpm dev
 ```
 
-APIMes Studio 在上游代码之上的改动和维护方式见 [docs/mes/FORK.md](docs/mes/FORK.md)。
+APIMes Studio 在上游代码之上的改动和维护方式见 [docs/apimes/FORK.md](docs/apimes/FORK.md)。
 
 ## 与 Orca 的关系和许可
 
@@ -69,6 +69,6 @@ APIMes Studio 是独立产品，与 Orca、Lovecast Inc. 没有隶属关系，�
 
 **Download:** installers and auto-update will be offered on the APIMes website. Until then, test builds are published under this repository's Releases (`apimes-nightly`). They are not signed yet.
 
-**Build from source:** Node.js 24 and pnpm, then `pnpm install` and `pnpm dev`. See [docs/mes/FORK.md](docs/mes/FORK.md) for how APIMes Studio changes the upstream code.
+**Build from source:** Node.js 24 and pnpm, then `pnpm install` and `pnpm dev`. See [docs/apimes/FORK.md](docs/apimes/FORK.md) for how APIMes Studio changes the upstream code.
 
 **Upstream and license.** APIMes Studio is a fork of [Orca](https://github.com/stablyai/orca), developed by Lovecast Inc. and released under the [MIT License](LICENSE). As the MIT License requires, the upstream copyright notice and permission notice are kept unchanged in [LICENSE](LICENSE) and ship with the software. APIMes Studio's own changes are also MIT-licensed. The software is provided "as is", without warranty. APIMes Studio is an independent product, not affiliated with or endorsed by Orca or Lovecast Inc. "Orca" and its logo belong to their owners. APIMes Studio uses its own name and icons. Accounts, the phone relay, sharing, feedback and app updates use APIMes services: the app does not connect to Orca's accounts or cloud services and never sends your APIMes sign-in to Orca. The plugin marketplace, the plugin safety list and the agent state rules are still downloaded from Orca's public GitHub repositories and static files on orca.dev, without any account data.

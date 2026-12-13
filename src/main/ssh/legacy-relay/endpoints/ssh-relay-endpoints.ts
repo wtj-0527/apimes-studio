@@ -4,7 +4,7 @@ import {
   joinRemotePath,
   type RemoteHostPlatform
 } from '../../remote-host/ssh-remote-platform'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 function relayEndpointForHost(
   hostPlatform: RemoteHostPlatform,

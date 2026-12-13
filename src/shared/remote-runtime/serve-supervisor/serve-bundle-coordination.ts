@@ -1,7 +1,7 @@
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
 import { createHash } from 'node:crypto'
 import { dirname, join, win32 } from 'node:path'
-import { packagedProductIdentity } from '../../branding/mes-package-identity'
+import { packagedProductIdentity } from '../../branding/apimes-package-identity'
 
 /** launchd label prefix `orca serve service install` writes; only those supervisors register. */
 export const SERVE_LAUNCHD_LABEL_PREFIX = `${packagedProductIdentity().bundleId}.serve`

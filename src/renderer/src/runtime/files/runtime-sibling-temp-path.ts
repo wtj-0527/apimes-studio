@@ -1,5 +1,5 @@
 import { normalizeRelativePath } from '../../../../shared/file-access/cross-platform-path'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /**
  * Hidden temp sibling of a runtime-relative path, so a failed write never leaves a

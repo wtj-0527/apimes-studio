@@ -6,7 +6,7 @@ import {
   WINDOWS_REG_SZ,
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = packagedProductIdentity().bundleId
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'

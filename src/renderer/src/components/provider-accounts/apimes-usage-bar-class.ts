@@ -1,4 +1,4 @@
-// Mes fork layer (docs/mes/FORK.md): one fill color for APIMes usage, so the status bar and the
+// APIMes fork layer (docs/apimes/FORK.md): one fill color for APIMes usage, so the status bar and the
 // Settings plan cards show the same bar: green, yellow from 70% used, red from 90%.
 
 /** Used % at which the percentage also turns red. */

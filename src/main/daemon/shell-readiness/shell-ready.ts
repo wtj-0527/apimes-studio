@@ -26,7 +26,7 @@ import {
   resolveInheritedZdotdir
 } from '../../pty/shell-startup/zsh-wrapper-dir-ownership'
 import { SHELL_READY_MARKER } from './daemon-shell-ready-marker'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 import { isWslShellName } from '../../../shared/shell/launch/local-windows-terminal-runtime'
 import { addWslEnvKeys } from '../../../shared/shell/wsl/wsl-env'
 

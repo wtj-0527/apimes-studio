@@ -342,7 +342,7 @@ const APIMES_STUDIO_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  // Mes: APIMes Studio's own identity (src/shared/branding/mes-package-identity.ts), so it installs
+  // APIMes: APIMes Studio's own identity (src/shared/branding/apimes-package-identity.ts), so it installs
   // and runs next to Orca; its own URL scheme leaves orca:// links to Orca.
   productName: 'APIMes Studio',
   protocols: [{ name: 'APIMes Studio', schemes: ['apimes-studio'] }],
@@ -887,7 +887,7 @@ module.exports = {
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
-        // Mes: the CLI command is `apimes` (cliCommandName, src/shared/branding/mes-machine-names.ts).
+        // APIMes: the CLI command is `apimes` (cliCommandName, src/shared/branding/apimes-machine-names.ts).
         from: 'resources/win32/bin/apimes.cmd',
         to: 'bin/apimes.cmd'
       },
@@ -926,7 +926,7 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
-    // Mes: the auto-update zip is named like the dmg (apimes-studio-<version>-macos-<arch>).
+    // APIMes: the auto-update zip is named like the dmg (apimes-studio-<version>-macos-<arch>).
     artifactName: 'apimes-studio-${version}-macos-${arch}.${ext}',
     // Alternate rank preserves Finder’s default; one entry per extension because app-builder globs the value as a string.
     fileAssociations: [
@@ -1147,7 +1147,7 @@ module.exports = {
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  // Mes: publish to our own releases, never Orca's.
+  // APIMes: publish to our own releases, never Orca's.
   publish: {
     provider: 'github',
     owner: 'wtj-0527',
@@ -1172,7 +1172,7 @@ function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {
   if (electronPlatformName === 'win32') {
     return
   }
-  // Mes: the launcher ships as `apimes` (cliCommandName).
+  // APIMes: the launcher ships as `apimes` (cliCommandName).
   for (const launcherName of ['apimes']) {
     const launcherPath = join(resourcesDir, 'bin', launcherName)
     if (!existsSync(launcherPath)) {

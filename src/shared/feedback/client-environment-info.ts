@@ -1,4 +1,4 @@
-import { isMesForkActive } from '../branding/mes-fork-mode'
+import { isApimesForkActive } from '../branding/apimes-fork-mode'
 
 /** Copy-pasteable client environment fields for bug reports and feedback. */
 export type ClientEnvironmentInfo = {
@@ -12,9 +12,9 @@ export type ClientEnvironmentInfo = {
 
 const FOOTER_MARKER = '---'
 
-// Mes fork layer: the version line names the product; upstream's own tests keep their brand.
+// APIMes fork layer: the version line names the product; upstream's own tests keep their brand.
 function appLinePrefix(): string {
-  return isMesForkActive() ? 'APIMes Studio:' : 'Orca:'
+  return isApimesForkActive() ? 'APIMes Studio:' : 'Orca:'
 }
 
 // Strip the whole prefilled footer including optional Shell while retaining user-authored text above and below it.

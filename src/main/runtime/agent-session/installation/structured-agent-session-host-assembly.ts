@@ -80,8 +80,8 @@ export async function installOnJournal(
   const adapter = new StructuredAgentSessionAdapterRouter(agents, async () => {
     await Promise.all(registrations.map((registration) => registration.adapter.closeAll()))
   })
-  // Mes: the saved model names the account route a chat's next start launches on.
-  adapter.mes.useSavedModel((sessionId) => store.getRecord(sessionId)?.options?.model)
+  // APIMes: the saved model names the account route a chat's next start launches on.
+  adapter.ext.useSavedModel((sessionId) => store.getRecord(sessionId)?.options?.model)
   const providerNaming = createStructuredAgentSessionProviderNaming({
     adapter,
     logger: deps.logger

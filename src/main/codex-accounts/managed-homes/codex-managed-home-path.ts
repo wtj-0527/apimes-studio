@@ -11,7 +11,7 @@ import {
   assertOwnedHostCodexManagedHomePath,
   readOwnedHostCodexManagedHome
 } from './host-codex-managed-home-ownership'
-import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaShareDirName } from '../../../shared/branding/apimes-machine-names'
 
 const WSL_MANAGED_HOME_TIMEOUT_MS = 5_000
 

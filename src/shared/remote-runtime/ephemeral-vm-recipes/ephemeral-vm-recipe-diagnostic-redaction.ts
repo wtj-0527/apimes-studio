@@ -1,5 +1,5 @@
 import { stripCredentialsFromMessage } from '../../git/remotes/git-remote-error'
-import { orcaUrlScheme } from '../../branding/mes-machine-names'
+import { orcaUrlScheme } from '../../branding/apimes-machine-names'
 
 const SENSITIVE_JSON_KEY_PREFIX = String.raw`("(?:pairingCode|deviceToken|publicKeyB64|token|secret|password|apiKey|accessToken|identityFile|identityAgent|proxyCommand)"\s*:\s*)`
 

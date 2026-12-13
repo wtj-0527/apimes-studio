@@ -19,7 +19,7 @@ import {
   type HostTerminalPolicyWatcher
 } from './host-terminal-policy-watch'
 import { SystemPtyLimit } from './system-pty-limit'
-import { orcaHomeDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 export function hostTerminalPolicyPath(home: string, machine: string | null): string | null {
   if (!machine) {

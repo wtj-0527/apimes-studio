@@ -6,7 +6,7 @@ import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
 import { GeneralSupportStarAction } from './GeneralSupportSection'
-import { mesShowsUpstreamCommunity } from '../../../../../shared/branding/mes-links'
+import { apimesShowsUpstreamCommunity } from '../../../../../shared/branding/apimes-links'
 import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
 import {
   GeneralWorkspaceSettingsSection,
@@ -35,8 +35,8 @@ import {
 } from './DefaultWorktreeHostSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
-import { MesChinaMirrorsSetting } from './mes/MesChinaMirrorsSetting'
-import { MesOpenAtLoginSetting } from './mes/MesOpenAtLoginSetting'
+import { ApimesChinaMirrorsSetting } from './apimes/ApimesChinaMirrorsSetting'
+import { ApimesOpenAtLoginSetting } from './apimes/ApimesOpenAtLoginSetting'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
@@ -270,8 +270,12 @@ function GeneralRootSettings({
           ) : null}
         </SettingsGroup>
       ) : null}
-      <MesOpenAtLoginSetting settings={settings} updateSettings={updateSettings} query={query} />
-      <MesChinaMirrorsSetting settings={settings} updateSettings={updateSettings} query={query} />
+      <ApimesOpenAtLoginSetting settings={settings} updateSettings={updateSettings} query={query} />
+      <ApimesChinaMirrorsSetting
+        settings={settings}
+        updateSettings={updateSettings}
+        query={query}
+      />
       <GeneralConfirmationsSection settings={settings} updateSettings={updateSettings} />
       {showNavigation || matchesSettingsSearch(query, autoSaveEntries) ? (
         <SettingsGroup
@@ -306,8 +310,8 @@ function GeneralRootSettings({
       ) : null}
       {aboutMatches ? (
         <GeneralUpdateSettingsSection
-          // Mes: the action stars Orca's GitHub repository, so it is hidden.
-          headerAction={mesShowsUpstreamCommunity() ? <GeneralSupportStarAction /> : undefined}
+          // APIMes: the action stars Orca's GitHub repository, so it is hidden.
+          headerAction={apimesShowsUpstreamCommunity() ? <GeneralSupportStarAction /> : undefined}
         />
       ) : null}
     </>

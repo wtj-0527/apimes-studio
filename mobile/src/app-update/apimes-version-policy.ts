@@ -3,9 +3,9 @@ import {
   compareAppVersions,
   isValidAppVersion
 } from '../../../src/shared/app-lifecycle/identity/app-version'
-import { APIMES_APP_POLICY_URL } from '../../../src/shared/mes/apimes/apimes-update-required'
+import { APIMES_APP_POLICY_URL } from '../../../src/shared/apimes/apimes/apimes-update-required'
 
-// Mes fork layer: APIMes can require a minimum app version (admin page 「Studio App」 > 版本策略).
+// APIMes fork layer: APIMes can require a minimum app version (admin page 「Studio App」 > 版本策略).
 // The phone has no APIMes identity of its own, so it reads the public policy on launch and when it
 // comes back to the foreground, and blocks with an update screen while it is too old. Offline or
 // unreadable: the app keeps working.

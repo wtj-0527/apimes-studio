@@ -12,7 +12,7 @@ import {
 } from '../../../shared/agent-session/agent-session-attachments'
 import { detectImageFileExtension } from '../../../shared/file-content/image-file-signature'
 import { nativeChatPasteFolder } from '../../native-chat/paste-files/native-chat-paste-files'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export type SaveClipboardImageAsTempFileArgs = {
   connectionId?: string | null

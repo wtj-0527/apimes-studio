@@ -8,7 +8,7 @@ import {
   wrapWindowsStartWait
 } from '../../../../shared/shell/launch/windows-batch-spawn'
 import { getSystem32ExePath } from '../../../windows/windows-command-paths'
-import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export type WindowsHostInteractiveLoginSpawn = {
   command: string

@@ -6,7 +6,7 @@ import {
   CLAUDE_AGENT_VIEW_SHORTCUTS,
   normalizeClaudeAgentViewChord
 } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export function withClaudeAgentViewShortcut(config: HooksConfig): HooksConfig | null {
   const bindings = config.bindings ?? []
@@ -48,7 +48,7 @@ export function withClaudeAgentViewShortcut(config: HooksConfig): HooksConfig | 
     : null
 }
 
-// Mes fork layer: APIMes Studio's marker and owner carry its name (mes-machine-names.ts).
+// APIMes fork layer: APIMes Studio's marker and owner carry its name (apimes-machine-names.ts).
 export const LEGACY_OWNER = 'stablyai/orca/claude-agent-view'
 export const ownership = { owner: orcaFileName(LEGACY_OWNER) }
 export const LEGACY_MARKER_NAME = 'orca-agent-view.json'

@@ -10,7 +10,7 @@ import {
   sshWorkspaceBrowserRouteKey,
   verifiedPartitionByRoute
 } from './ssh-workspace-browser-verified-routes'
-import { orcaPartitionName } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaPartitionName } from '../../../../../../shared/branding/apimes-machine-names'
 import { appStoreActions } from '@/store/actions'
 
 export type SshWorkspaceBrowserRouteErrorKind = 'forwarding-blocked' | 'ssh-unavailable' | 'unknown'

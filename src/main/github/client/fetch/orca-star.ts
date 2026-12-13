@@ -1,4 +1,4 @@
-import { mesShowsUpstreamCommunity } from '../../../../shared/branding/mes-links'
+import { apimesShowsUpstreamCommunity } from '../../../../shared/branding/apimes-links'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { acquire, release } from '../../execution/github-operation-slots'
 import { runAsDefaultWslCliUserAct } from '../../../git/command-runner/hosted-cli/default-wsl-cli-fallback'
@@ -69,8 +69,8 @@ async function runOrcaStarredCheck(): Promise<boolean | null> {
 }
 
 export async function starOrca(): Promise<boolean> {
-  // Mes: never stars Orca's repository from the user's GitHub account.
-  if (!mesShowsUpstreamCommunity()) {
+  // APIMes: never stars Orca's repository from the user's GitHub account.
+  if (!apimesShowsUpstreamCommunity()) {
     return false
   }
   await acquire()

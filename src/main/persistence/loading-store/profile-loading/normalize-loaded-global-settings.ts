@@ -42,6 +42,7 @@ import type { PreparedLoadedProfileSettings } from './prepare-loaded-profile-set
 import { normalizeWslHostsDefaultOn } from '../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 import { ONE_SHOT_MIGRATION_MARKERS } from './new-profile-cohort-seeds'
 import { isTaskViewPresetId } from '../../../../shared/work-items/task-preset-query'
+import { withApimesSettingsRenamed } from '../../../../shared/apimes/apimes-legacy-names'
 import { normalizeAllowedUncHosts } from '../../../../shared/file-access/unc-host'
 import { normalizePausedAccounts } from '../../../../shared/settings/paused-accounts'
 import { normalizeWorkspaceDirHistory } from '../../../../shared/worktree/paths/orca-workspace-layout'
@@ -109,7 +110,7 @@ export function normalizeLoadedGlobalSettings(
     // Legacy stored booleans cannot distinguish opt-in from the old default; retain explicit true.
     ...normalizeLoadedWorkspaceDirSetting(
       {
-        ...stripRetiredGlobalSettings(parsed.settings),
+        ...stripRetiredGlobalSettings(withApimesSettingsRenamed(parsed.settings)),
         workspaceDirHistory: normalizeWorkspaceDirHistory(parsed.settings?.workspaceDirHistory)
       },
       defaults.settings

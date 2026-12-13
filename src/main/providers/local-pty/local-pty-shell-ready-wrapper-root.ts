@@ -6,7 +6,7 @@ import {
   buildLocalShellReadyWrapperFiles,
   getLocalShellReadyWrapperPaths
 } from './local-pty-shell-ready-wrapper-fileset'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 function getShellReadyWrapperBaseDir(): string {
   // Plain-node daemon forks share APIMES_STUDIO_USER_DATA_PATH with main; empty values must fall back, never form relative roots.

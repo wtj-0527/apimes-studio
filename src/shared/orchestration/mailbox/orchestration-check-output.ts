@@ -6,7 +6,7 @@ import { formatBotItemReportHint, type BotItemReportFact } from '../../bots/bot-
 import { BOT_ITEM_MAIL_SENDER } from '../../bots/bot-item-mail-sender'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../orchestration-rpc-contract'
 import { escapeTerminalControlCharacters } from '../../terminal/output/terminal-control-character-escape'
-import { cliCommandName } from '../../branding/mes-machine-names'
+import { cliCommandName } from '../../branding/apimes-machine-names'
 
 export type OrchestrationMessageSummary = {
   id: string

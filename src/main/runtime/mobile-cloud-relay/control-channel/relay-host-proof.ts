@@ -7,9 +7,9 @@ import {
   parseHostChallengeTranscript,
   readTranscriptUint64
 } from '../../hosts/identity/host-challenge-envelope'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
-// Mes fork layer: APIMes Studio's relay binds proofs to its own strings (relay-control-protocol.ts).
+// APIMes fork layer: APIMes Studio's relay binds proofs to its own strings (relay-control-protocol.ts).
 const HOST_PROOF_TRANSCRIPT_DOMAIN = orcaFileName('orca-relay-host-proof/v1')
 const HOST_CHALLENGE_PLAINTEXT_DOMAIN = orcaFileName('orca-relay-host-challenge/v1')
 // Covers routine NTP drift without extending the signed challenge window.

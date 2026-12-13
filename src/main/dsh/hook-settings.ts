@@ -9,7 +9,7 @@ import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
 import { wrapWindowsBatchHookCommand } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { readManagedHookEventsFromJson } from '../agent-hooks/installation/configuration/managed-hooks-json-events'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 const DSH_SCRIPT_BASE = 'dsh-hook'
 

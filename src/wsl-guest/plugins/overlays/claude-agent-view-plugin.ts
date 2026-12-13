@@ -5,7 +5,7 @@ import {
   removeClaudeAgentView
 } from '../../../main/claude/agent-view/agent-view-install'
 import { ensureClaudeAgentViewPlugin } from '../../../main/claude/agent-view/agent-view-plugin'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export class RelayClaudeAgentViewPlugin {
   private source = ''

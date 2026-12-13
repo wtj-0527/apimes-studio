@@ -9,7 +9,7 @@ import { timestampMs } from '../../ai-vault/parsing/session-record-time'
 import { stripGrokUserQueryEnvelope } from '../../ai-vault/scanners/grok/session-scanner-grok-user-text'
 import { claudeContentBlocks, toolResultOutput } from './transcript-record-blocks'
 import { AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE } from '../../../shared/agent-session/agent-session-attachments'
-import { escapeForRegExp, orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export function decodeGrokTranscriptLine(
   line: string,
@@ -217,7 +217,7 @@ function normalizeGrokUserQueryBlock(block: NativeChatBlock): NativeChatBlock[] 
   ]
 }
 
-// Mes fork layer: pasted files carry this app's name (`apimes-studio-paste-…`).
+// APIMes fork layer: pasted files carry this app's name (`apimes-studio-paste-…`).
 const grokPastedImageQuery = (): RegExp =>
   new RegExp(
     String.raw`^((?:[a-z]:[\\/]|\/|[\\/]{2}[^\\/\r\n]+[\\/][^\\/\r\n]+[\\/])(?:.*?[\\/])?` +

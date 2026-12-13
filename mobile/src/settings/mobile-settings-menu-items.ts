@@ -11,7 +11,7 @@ import {
 } from 'lucide-react-native'
 import type { MobileSettingsMenuItem } from './mobile-settings-menu'
 import type { Translate } from '../i18n/mobile-i18n'
-import { APIMES_STUDIO_PRIVACY_URL } from '../../../src/shared/mes/apimes-studio-downloads'
+import { APIMES_STUDIO_PRIVACY_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 
 /** Settings' rows in three groups: how the app looks and sounds, its surfaces, then help. */
 export function mobileSettingsMenuGroups({

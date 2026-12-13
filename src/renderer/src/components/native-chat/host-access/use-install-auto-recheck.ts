@@ -1,4 +1,4 @@
-// Mes fork layer (docs/mes/FORK.md): once a chat's Install opened the installer terminal, the
+// APIMes fork layer (docs/apimes/FORK.md): once a chat's Install opened the installer terminal, the
 // chat re-reads the host's agents on its own until the agent shows up, so it never keeps saying
 // "Install" after the installer finished (upstream waits for a Check again press).
 import { useAppStore } from '@/store/index'

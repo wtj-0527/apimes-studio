@@ -7,7 +7,7 @@ import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesyste
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { linkWithoutReplacing } from '../../filesystem/link-without-replacing'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 const HELD_MARKER = `${APIMES_STUDIO_DOT}-publishing`

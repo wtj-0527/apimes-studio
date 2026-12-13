@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import { useObservedAccountUsage } from './use-observed-account-usage'
 import { useAppStore } from '../../../store/index'
@@ -44,7 +44,7 @@ import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencod
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
-import { mesProviderSections } from './providers/ApimesAccountsSection'
+import { apimesProviderSections } from './providers/ApimesAccountsSection'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
 import { useAccountsPaneUsageActions } from './use-accounts-pane-usage-actions'
@@ -314,9 +314,9 @@ export function AccountsPane({
   const automaticSwitchLabel = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
   const devinKey = `devin:${accountOwnerKey}`
   const visibleSections = [
-    // Mes fork layer: APIMes Studio does not offer upstream's automatic account switching (王总 12-11).
+    // APIMes fork layer: APIMes Studio does not offer upstream's automatic account switching (王总 12-11).
     automaticSwitching &&
-    !isMesForkActive() &&
+    !isApimesForkActive() &&
     matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
       <AutomaticAccountSwitchingSetting
         key={`automatic-switch:${accountOwnerKey}`}
@@ -402,7 +402,7 @@ export function AccountsPane({
     <div className="space-y-8">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <CodexResetConfirmation {...resetDialogProps} />
-      <SettingsSectionStack sections={mesProviderSections(visibleSections)} />
+      <SettingsSectionStack sections={apimesProviderSections(visibleSections)} />
     </div>
   )
 }

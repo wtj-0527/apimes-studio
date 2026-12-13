@@ -4,7 +4,7 @@ import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { PAIRING_RELAY_OFFER_FIELDS, type PairingRelay } from './mobile-relay-pairing-offer'
 import { encodePairingOffer, parsePairingCode } from './pairing'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { orcaFileName } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/apimes-machine-names'
 
 /**
  * Test-only Relay reach for a paired runtime (dev builds, `APIMES_STUDIO_TEST_RUNTIME_RELAY_PAIRING`): the

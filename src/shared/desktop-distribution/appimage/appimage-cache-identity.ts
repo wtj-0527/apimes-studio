@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, type Stats } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { APPIMAGE_NODE_RUNTIME_SEGMENTS } from './appimage-node-runtime'
-import { packagedProductIdentity } from '../../branding/mes-package-identity'
+import { packagedProductIdentity } from '../../branding/apimes-package-identity'
 
 const CACHE_KEY_PATTERN = /^[0-9a-f]{24}$/u
 // Version the namespace so older pruners cannot delete generations a newer build still runs; rollback reopens only the old namespace's risk.

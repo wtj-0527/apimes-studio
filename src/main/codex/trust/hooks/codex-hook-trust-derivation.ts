@@ -21,7 +21,7 @@ import {
 import type { CodexEventLabel } from '../toml/config-toml-trust'
 import { normalizeCodexHookTrustLookupKey as normalizeHookTrustKeyForLookup } from '../identity/codex-trust-identity'
 import { upsertProjectTrustContent as upsertProjectTrustLevelInContent } from '../toml/config-toml-project-trust'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /** Absent: unlisted event; null: listed by pre-0.129 Codex without hook approvals. */
 export type CodexHookHashes = Readonly<Partial<Record<CodexEventLabel, string | null>>>

@@ -12,7 +12,7 @@ import { readManagedHookEventsFromJson } from '../agent-hooks/installation/confi
 import { wrapWindowsBatchHookCommand } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { refreshManagedScriptIfPresent } from '../agent-hooks/installation/scripts/managed-hook-script-refresh'
 import { parseMuseSettingsText } from './hook-config-json'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 const MUSE_SCRIPT_BASE = 'muse-hook'
 

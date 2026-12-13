@@ -1,4 +1,4 @@
-import { mesShowsUpstreamCommunity } from '../../shared/branding/mes-links'
+import { apimesShowsUpstreamCommunity } from '../../shared/branding/apimes-links'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { STAR_NAG_INITIAL_THRESHOLD } from '../../shared/feature-education/star-nag/star-nag-threshold'
@@ -100,8 +100,8 @@ export class StarNagService {
     source: StarNagPromptSource,
     surface: StarNagSurface = 'card'
   ): Promise<boolean> {
-    // Mes: the prompt asks to star Orca's GitHub repository; Mes never shows it.
-    if (this.promptVisible || this.evaluating || !mesShowsUpstreamCommunity()) {
+    // APIMes: the prompt asks to star Orca's GitHub repository; APIMes never shows it.
+    if (this.promptVisible || this.evaluating || !apimesShowsUpstreamCommunity()) {
       return false
     }
     this.setEvaluating(true)

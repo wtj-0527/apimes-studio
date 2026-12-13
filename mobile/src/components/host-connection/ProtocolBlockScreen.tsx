@@ -11,9 +11,9 @@ import type { CompatVerdict } from '../../transport/connection/protocol-compat'
 import type { MobileWebBundleCompatVerdict } from '../../transport/web-bundle/mobile-web-bundle-compat'
 import type { PageRouteRefusalVerdict } from '../../mobile-web-shell/routing/page-route-policy'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../src/shared/mes/apimes-studio-downloads'
+import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../src/shared/apimes/apimes-studio-downloads'
 
-// Mes fork layer: APIMes Studio's own channels. Until its App Store listing exists, iOS falls back to the download page.
+// APIMes fork layer: APIMes Studio's own channels. Until its App Store listing exists, iOS falls back to the download page.
 const RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL
 const IOS_APP_STORE_URL = RELEASES_URL
 const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apimes.studio'
@@ -68,7 +68,7 @@ function mobileUpdateChannelTarget(t: Translate): { label: string; url: string }
       }
     case 'github-releases':
       return {
-        label: t('mes.download.openDownloadPage', 'Open the download page'),
+        label: t('apimes.download.openDownloadPage', 'Open the download page'),
         url: RELEASES_URL
       }
   }

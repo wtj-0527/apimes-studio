@@ -8,7 +8,7 @@ import {
   ensureOwnedTempStagingRoot,
   getOwnedTempStagingRoot
 } from '../../filesystem/owned-temp-staging-root'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 const claims = new Map<string, object>()
 const publications = new Map<string, Promise<void>>()

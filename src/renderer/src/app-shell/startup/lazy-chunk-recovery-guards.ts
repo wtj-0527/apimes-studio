@@ -1,5 +1,5 @@
 // Keep the reload guard across landed reloads, but let a surviving document clear its own token.
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 const RELOAD_GUARD_KEY = `${orcaIdPrefix()}lazy-chunk-reload-attempted`
 // Kept across the session up to MAX_RESTART_ATTEMPTS_PER_SESSION so reload-landed recovery cannot loop.
 const RESTART_GUARD_KEY = `${orcaIdPrefix()}lazy-chunk-restart-attempted`

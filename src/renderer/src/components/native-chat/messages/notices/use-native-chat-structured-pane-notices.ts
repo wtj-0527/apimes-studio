@@ -7,7 +7,7 @@ import {
   useWslHostChatOfferSettingUp
 } from '@/lib/agent-session/launch/structured-chat-wsl-host-offer'
 import { useNativeChatHostSetup } from '../../host-access/native-chat-host-setup'
-import { useMesSignedOutNotice } from '../../host-access/mes-signed-out-notice'
+import { useApimesSignedOutNotice } from '../../host-access/apimes-signed-out-notice'
 import {
   nativeChatAgySignedOutBeforeSend,
   nativeChatSignInAccount
@@ -33,7 +33,7 @@ import {
   type AgentSessionFailureFact
 } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { useTranslate } from '../../../../i18n/use-translate'
-import { mesChatModel } from '../../host-access/mes-apimes-chat-sign-in'
+import { apimesChatModel } from '../../host-access/apimes-chat-sign-in'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 
 export function useNativeChatStructuredPaneNotices({
@@ -137,7 +137,7 @@ export function useNativeChatStructuredPaneNotices({
       readAgentSessionFailureFact(latestSubmission.rejection)?.kind === 'notSignedIn')
   const setup = useNativeChatHostSetup({
     ...props,
-    ...mesChatModel(controller.optionSnapshot),
+    ...apimesChatModel(controller.optionSnapshot),
     worktreeId: ownerWorktreeId,
     account,
     hasSignInNotice,
@@ -187,8 +187,8 @@ export function useNativeChatStructuredPaneNotices({
   if (hostNotice) {
     notices.push(hostNotice)
   }
-  // Mes: before the first message, every chat offers both sign-ins while APIMes is signed out.
-  const mesSignIn = useMesSignedOutNotice({
+  // APIMes: before the first message, every chat offers both sign-ins while APIMes is signed out.
+  const apimesSignIn = useApimesSignedOutNotice({
     agent: props.agent,
     setup,
     shown:
@@ -198,8 +198,8 @@ export function useNativeChatStructuredPaneNotices({
       install.signIn === null &&
       !notices.some((notice) => notice.signIn !== undefined || notice.kind === 'error')
   })
-  if (mesSignIn) {
-    notices.push(mesSignIn)
+  if (apimesSignIn) {
+    notices.push(apimesSignIn)
   }
   // One Sign in on screen: while the composer's notice or Antigravity's sign-in strip has it,
   // transcript rows only say what wasn't sent.

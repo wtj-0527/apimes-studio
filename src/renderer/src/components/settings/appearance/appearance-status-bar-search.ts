@@ -278,8 +278,8 @@ const getUpstreamStatusBarToggles = createLocalizedCatalog(
   ]
 )
 
-// Mes: usage shows the APIMes Token Plan (ApimesStatusBarUsage), never other providers' accounts.
-const MES_HIDDEN_STATUS_BAR_TOGGLES: ReadonlySet<StatusBarItem> = new Set<StatusBarItem>([
+// APIMes: usage shows the APIMes Token Plan (ApimesStatusBarUsage), never other providers' accounts.
+const APIMES_HIDDEN_STATUS_BAR_TOGGLES: ReadonlySet<StatusBarItem> = new Set<StatusBarItem>([
   'claude',
   'codex',
   'opencode-go',
@@ -293,5 +293,5 @@ const MES_HIDDEN_STATUS_BAR_TOGGLES: ReadonlySet<StatusBarItem> = new Set<Status
 ])
 
 export const getStatusBarToggles = createLocalizedCatalog(() =>
-  getUpstreamStatusBarToggles().filter((toggle) => !MES_HIDDEN_STATUS_BAR_TOGGLES.has(toggle.id))
+  getUpstreamStatusBarToggles().filter((toggle) => !APIMES_HIDDEN_STATUS_BAR_TOGGLES.has(toggle.id))
 )

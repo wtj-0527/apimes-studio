@@ -18,7 +18,7 @@ export type HomeUsageCard = {
   provider: string
   /** Unique key within its section. */
   key: string
-  /** A title of its own (Mes: an APIMes Token Plan seat) in place of the provider's name. */
+  /** A title of its own (APIMes: an APIMes Token Plan seat) in place of the provider's name. */
   title?: string
   /** The managed account's id, or null for System default / single-login providers. */
   accountId: string | null

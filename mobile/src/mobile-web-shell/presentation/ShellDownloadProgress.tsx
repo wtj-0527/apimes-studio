@@ -17,8 +17,8 @@ export function ShellDownloadProgress({
 }) {
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
-  // Mes fork layer: name the product, never the computer (王总 12-10: only 「APIMes Studio」).
-  const label = t('mes.webShell.loadingLatest', 'Loading the latest APIMes')
+  // APIMes fork layer: name the product, never the computer (王总 12-10: only 「APIMes Studio」).
+  const label = t('apimes.webShell.loadingLatest', 'Loading the latest APIMes')
   const caption = downloadedMegabytesCaption(state.receivedBytes, state.totalBytes, t, intlLocale)
   return (
     <ShellWaitingFrame

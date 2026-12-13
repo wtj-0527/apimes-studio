@@ -18,14 +18,14 @@ import type { DiagnosticsSubmissionState } from './connection-diagnostics-screen
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { openExternalLink } from '../platform/external-links/external-link'
-import { APIMES_TICKETS_URL } from '../../../src/shared/mes/apimes-studio-downloads'
+import { APIMES_TICKETS_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 import {
   SettingsNavBar,
   SettingsSection,
   settingsScreenStylesSheet
 } from '../settings/settings-screen-frame'
 
-const MES_SENDS_CONNECTION_DIAGNOSTICS: boolean = false
+const APIMES_SENDS_CONNECTION_DIAGNOSTICS: boolean = false
 
 function stateLabel(t: Translate, state: ConnectionState): string {
   switch (state) {
@@ -109,10 +109,10 @@ export function ConnectionDiagnosticsView({
           { state: stateLabel(t, state), attempts: reconnectAttempts }
         )
       : stateLabel(t, state)
-  // Mes fork layer: reports went to Orca's feedback service (orca.dev/v1/feedback). APIMes takes
+  // APIMes fork layer: reports went to Orca's feedback service (orca.dev/v1/feedback). APIMes takes
   // them as support tickets of a signed-in account, and the phone has no APIMes sign-in, so the
   // report is copied and the APIMes ticket page opens for the user to sign in and paste it.
-  const canSend = MES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'apimes-relay'
+  const canSend = APIMES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'apimes-relay'
   const copyToTicket = async (): Promise<void> => {
     await copyDiagnostics()
     await openExternalLink(APIMES_TICKETS_URL)
@@ -216,10 +216,10 @@ export function ConnectionDiagnosticsView({
             },
             {
               id: 'ticket',
-              label: t('mes.connectionDiagnostics.copyToTicket', 'Copy and open APIMes ticket'),
+              label: t('apimes.connectionDiagnostics.copyToTicket', 'Copy and open APIMes ticket'),
               icon: LifeBuoy,
               hint: t(
-                'mes.connectionDiagnostics.ticketHint',
+                'apimes.connectionDiagnostics.ticketHint',
                 'Sign in on apimes.com and paste the report into a ticket.'
               ),
               onPress: () => void copyToTicket()

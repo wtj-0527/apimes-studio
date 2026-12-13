@@ -16,9 +16,9 @@ import { isHardLinkUnsupported } from '../../filesystem/hard-link-unsupported-er
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { realFolderUnderRoot } from '../../filesystem/real-folder-under-root'
-import { orcaFileName, orcaMarkerText } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 
-// Mes fork layer (docs/mes/FORK.md): the header and block markers name APIMes Studio.
+// APIMes fork layer (docs/apimes/FORK.md): the header and block markers name APIMes Studio.
 const header = (agentName: string) =>
   orcaMarkerText(
     `<!-- Orca writes this file for ${agentName} chats in this folder; edits are replaced. -->`

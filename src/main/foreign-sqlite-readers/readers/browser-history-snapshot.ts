@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { copyFileWithWindowsRetry } from '../../../shared/file-write/windows-retry-file-operations'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const HISTORY_SNAPSHOT_PREFIX = orcaFileName('orca-history-import-')
 const STALE_SNAPSHOT_MS = 10 * 60_000

@@ -13,7 +13,7 @@ import {
 import type { UpdateInstallBlocker } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { apimesManualDownloadUrl } from '../../../../../shared/mes/apimes-studio-downloads'
+import { apimesManualDownloadUrl } from '../../../../../shared/apimes/apimes-studio-downloads'
 
 export type UpdateErrorCardAction = {
   label: string

@@ -1,7 +1,7 @@
 const { closeSync, fstatSync, openSync, readSync } = require('node:fs')
 const { basename } = require('node:path')
 
-// Mes: apimes-studio-<version>-linux-<arch>.AppImage (electron-builder's AppImage arch names).
+// APIMes: apimes-studio-<version>-linux-<arch>.AppImage (electron-builder's AppImage arch names).
 const ARTIFACT_NAME = /^apimes-studio-[0-9A-Za-z.+-]+-linux-(x86_64|arm64)\.AppImage$/
 const ARCHITECTURE_BY_NAME_ARCH = new Map([
   ['x86_64', 'x64'],

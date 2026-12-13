@@ -20,7 +20,7 @@ import {
   formatBotItemReportHint,
   type BotItemReportFact
 } from '../../../../../shared/bots/bot-item-report-hint'
-import { cliCommandName } from '../../../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../../../shared/branding/apimes-machine-names'
 
 // The fields of this host's own bot-request record that name a paired sender, in every shape it
 // has saved them.

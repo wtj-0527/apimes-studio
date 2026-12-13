@@ -1,9 +1,9 @@
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
-import { mesCloud } from '../../../shared/branding/mes-cloud'
-import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
-import { APIMES_STUDIO_RELEASE_NOTES_URL } from '../../../shared/mes/apimes-studio-downloads'
+import { apimesCloud } from '../../../shared/branding/apimes-cloud'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_RELEASE_NOTES_URL } from '../../../shared/apimes/apimes-studio-downloads'
 
 type ChangelogEntry = {
   version: string
@@ -13,8 +13,8 @@ type ChangelogEntry = {
   releaseNotesUrl: string
 }
 
-// Mes: the full changelog is the APIMes release notes page.
-const CHANGELOG_URL = isMesForkActive()
+// APIMes: the full changelog is the APIMes release notes page.
+const CHANGELOG_URL = isApimesForkActive()
   ? APIMES_STUDIO_RELEASE_NOTES_URL
   : 'https://orca.dev/changelog'
 
@@ -34,7 +34,7 @@ export async function fetchChangelog(
   incomingVersion: string,
   localVersion: string
 ): Promise<ChangelogData | null> {
-  const whatsNew = mesCloud().whatsNewBaseUrl
+  const whatsNew = apimesCloud().whatsNewBaseUrl
   if (!whatsNew) {
     return null
   }

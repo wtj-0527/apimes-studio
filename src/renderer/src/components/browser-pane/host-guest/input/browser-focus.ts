@@ -1,4 +1,4 @@
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 export type BrowserFocusTarget = 'webview' | 'address-bar'
 
 export type BrowserFocusRequestDetail = {

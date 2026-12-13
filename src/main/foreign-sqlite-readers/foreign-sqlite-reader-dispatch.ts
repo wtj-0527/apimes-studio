@@ -7,7 +7,7 @@ import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
 import { readOpenCodeGoStoredCredential } from './readers/opencode-go-credential'
-import { readMesStoredLogin } from './readers/mes-stored-login'
+import { readApimesStoredLogin } from './readers/apimes-stored-login'
 import { readCodexStateThreadInfo } from './readers/codex-state-thread-info'
 import { readCodexThreadGoalStatus } from './readers/codex-thread-goal-status'
 import { readCodexStateDbBackfillInWorker } from './readers/codex-state-db-backfill'
@@ -89,8 +89,8 @@ export function handleForeignSqliteReaderRequest(
           ok: true,
           value: readBrowserHistorySqlite(request.dbPath, request.format)
         }
-      case 'mesStoredLogin':
-        return { id, ok: true, value: readMesStoredLogin(request.dbPath) }
+      case 'apimesStoredLogin':
+        return { id, ok: true, value: readApimesStoredLogin(request.dbPath) }
     }
     return unknownKind(id, kind)
   } catch (err) {

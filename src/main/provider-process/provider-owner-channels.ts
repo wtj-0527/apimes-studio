@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { HOSTED_PROVIDER_PIPE_FDS } from '../daemon/protocol/daemon-provider-process-protocol'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
 export type ProviderOwnerPipes = ReadonlyMap<number, Socket>
 

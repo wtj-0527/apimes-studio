@@ -10,7 +10,7 @@ import {
   WINDOWS_POWERSHELL_HOOK_SWITCHES
 } from './windows-powershell-hook-launcher'
 import { POSIX_ORCA_PANE_GUARD } from './posix-hook-command'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 const MANAGED_SCRIPT_BASE_NAME = /^[A-Za-z0-9_-]+$/
 const WINDOWS_GIT_BASH_RUNTIME_HOME_UNSAFE = '*\\&*|*\\^*|*\\(*|*\\)*|*\\;*|*,*|*=*|*%*|*\\!*'

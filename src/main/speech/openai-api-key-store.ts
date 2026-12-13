@@ -12,7 +12,7 @@ import {
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 type StoredOpenAiKey = {
   encryptedKeyBase64: string

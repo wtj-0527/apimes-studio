@@ -792,8 +792,8 @@ jobs:
     # Why ARM: source-only: tagged checkout plus in-process vitest, no docker or browser.
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 180
-    # Mes: the fork carries no upstream vX.Y.Z tags; installed APIMes Studio builds come from the
-    # rolling apimes-nightly release (docs/mes/FORK.md), so that is the build to upgrade from.
+    # APIMes: the fork carries no upstream vX.Y.Z tags; installed APIMes Studio builds come from the
+    # rolling apimes-nightly release (docs/apimes/FORK.md), so that is the build to upgrade from.
     env:
       APIMES_STUDIO_CROSS_VERSION_BASELINE_REF: apimes-nightly
 
@@ -807,7 +807,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
-      # Mes: the wire tests pin upstream release tags (e.g. v1.4.199) the fork does not carry.
+      # APIMes: the wire tests pin upstream release tags (e.g. v1.4.199) the fork does not carry.
       - name: Fetch upstream tags the wire tests pin
         run: |
           set -euo pipefail
@@ -1096,7 +1096,7 @@ jobs:
   package_windows_tests:
     name: package tests (windows)
     needs: [code_paths]
-    # Mes fork layer: with Linux jobs on self-hosted nasw (vars.APIMES_STUDIO_LINUX_RUNS_ON set) the repository is private and
+    # APIMes fork layer: with Linux jobs on self-hosted nasw (vars.APIMES_STUDIO_LINUX_RUNS_ON set) the repository is private and
     # hosted Windows minutes are billed, so PRs skip Windows packaging; releases still build it.
     if: needs.code_paths.outputs.package_windows_tests == 'true' && vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: windows-2022
@@ -1135,7 +1135,7 @@ jobs:
   package_windows:
     name: package (windows)
     needs: [code_paths]
-    # Mes fork layer: with Linux jobs on self-hosted nasw (vars.APIMES_STUDIO_LINUX_RUNS_ON set) the repository is private and
+    # APIMes fork layer: with Linux jobs on self-hosted nasw (vars.APIMES_STUDIO_LINUX_RUNS_ON set) the repository is private and
     # hosted Windows minutes are billed, so PRs skip Windows packaging; releases still build it.
     if: needs.code_paths.outputs.package_windows == 'true' && vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: windows-2022

@@ -126,7 +126,7 @@ export function internRecording(recording: Recording): {
 export function resolveRecording(
   values: ValuePool,
   recording: InternedRecording,
-  /** Mes: a committed base may predate a rename that edited pooled values; only the working
+  /** APIMes: a committed base may predate a rename that edited pooled values; only the working
    *  tree's goldens must be content-addressed. */
   verifyHashes = true
 ): Recording {

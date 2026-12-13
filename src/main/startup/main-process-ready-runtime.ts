@@ -40,7 +40,7 @@ import { restartApp } from './quit/app-relaunch'
 import { readInstalledBundleChange } from './quit/installed-bundle-replacement'
 import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-host-ports'
 import type { Store } from '../persistence/loading-store/store'
-import { startMesAfterFirstWindow } from '../mes/mes-after-first-window'
+import { startApimesAfterFirstWindow } from '../apimes/apimes-after-first-window'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
@@ -208,7 +208,7 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => {
       startThemeAndSpeech(store, fallbackMs)
-      startMesAfterFirstWindow(store, fallbackMs)
+      startApimesAfterFirstWindow(store, fallbackMs)
     },
     startCrashObservers: startProcessCrashObservers
   }

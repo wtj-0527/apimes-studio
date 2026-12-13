@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { orcaNamePrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export function createWatcherCanaryDirectory(): string | null {
   try {

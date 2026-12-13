@@ -2,7 +2,7 @@ import { access, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from './serve-bundle-coordination'
-import { escapeForRegExp, orcaNamePrefix } from '../../branding/mes-machine-names'
+import { escapeForRegExp, orcaNamePrefix } from '../../branding/apimes-machine-names'
 import { resolveSystemdServeUnitDirectory } from './systemd-serve-unit-directory'
 
 /** One `orca serve service install` unit; profiles other than the default carry a hash suffix. */

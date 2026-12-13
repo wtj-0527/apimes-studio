@@ -1,4 +1,4 @@
-import { orcaRefNamespace } from '../../branding/mes-machine-names'
+import { orcaRefNamespace } from '../../branding/apimes-machine-names'
 // Durable review refs avoid FETCH_HEAD races and keep commits reachable through worktree creation; main/relay share these paths.
 
 // Bound review-head fetches on both client and relay so unreachable remotes cannot hang creation.

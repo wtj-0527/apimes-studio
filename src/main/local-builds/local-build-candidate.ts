@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../shared/branding/apimes-package-identity'
 import { spawn } from 'node:child_process'
 import { constants } from 'node:fs'
 import { lstat, open, realpath, type FileHandle } from 'node:fs/promises'

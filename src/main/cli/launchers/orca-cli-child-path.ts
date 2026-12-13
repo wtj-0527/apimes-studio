@@ -6,8 +6,8 @@ import { resolvePathEnvKey } from '../../pty/environment/windows-path-segment-me
 import { ensureLinuxTerminalOrcaCliShimDir } from './linux-terminal-orca-cli-shim'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { DEV_COMMAND_NAME } from '../installation/cli-install-constants'
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
-import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 
 export type OrcaCliChildPathOptions = {
   isPackaged: boolean
@@ -77,9 +77,9 @@ export function prependOrcaCliDirToChildPath(
       : bundledCliBin
     // Why the native launcher on Windows: `orca.cmd` refuses message bodies cmd.exe would mangle.
     const launcher = getBundledLauncherPath(platform, opts.resourcesPath)
-    // Mes fork layer: the bundled skills name `apimes`, not the launcher's file name, so
+    // APIMes fork layer: the bundled skills name `apimes`, not the launcher's file name, so
     // agents here resolve the CLI from this variable, as they do on Linux.
-    if (isMesForkActive() && launcher) {
+    if (isApimesForkActive() && launcher) {
       env.APIMES_STUDIO_CLI_COMMAND = launcher
     }
     return launcher

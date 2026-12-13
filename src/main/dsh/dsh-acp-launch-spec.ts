@@ -12,8 +12,8 @@ import {
   type StructuredAgentSessionHistory
 } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { DSH_TRANSCRIPT_IMPORT } from './dsh-transcript-import'
-import { apimesDshPatchArgs } from '../mes/apimes/apimes-dsh-patch-args'
-import { dshOwnKeyEnv } from '../mes/apimes/apimes-dsh-own-key'
+import { apimesDshPatchArgs } from '../apimes/apimes/apimes-dsh-patch-args'
+import { dshOwnKeyEnv } from '../apimes/apimes/apimes-dsh-own-key'
 import { deepSeekApiKeyEnvelopeFile } from '../deepseek/deepseek-api-key-store'
 
 // Chats and terminals share DSH's session store under `$DSH_HOME/sessions`; `--resume` reopens by id.
@@ -113,9 +113,9 @@ export const DSH_LAUNCH_SPEC: AcpLaunchSpec = {
   command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.dsh.command,
   // The terminal agent's Command setting runs `dsh-tui`, not the official `dsh` ACP server.
   ignoreAgentCommandSetting: true,
-  // Mes fork layer (docs/mes/FORK.md): APIMes's pi-ai routes, once signed in.
+  // APIMes fork layer (docs/apimes/FORK.md): APIMes's pi-ai routes, once signed in.
   args: () => [...ACP_CHAT_COMMAND_IGNORING_TERMINAL.dsh.args, ...apimesDshPatchArgs()],
-  // Mes fork layer: the DeepSeek key saved in Settings serves DSH's official route too.
+  // APIMes fork layer: the DeepSeek key saved in Settings serves DSH's official route too.
   get env() {
     return dshOwnKeyEnv()
   },
@@ -145,7 +145,7 @@ export const DSH_LAUNCH_SPEC: AcpLaunchSpec = {
       join(dshHome, 'storages', 'settings.json'),
       join(dshHome, 'profiles', 'acp', 'cordis.patch.yml'),
       join(dshHome, 'profiles', 'acp', 'package.json'),
-      // Mes: saving or forgetting Settings' DeepSeek key changes what DSH lists.
+      // APIMes: saving or forgetting Settings' DeepSeek key changes what DSH lists.
       deepSeekApiKeyEnvelopeFile().path
     ]
   },

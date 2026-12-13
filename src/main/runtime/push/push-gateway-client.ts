@@ -18,7 +18,7 @@ import {
   type PushGatewayResult
 } from './push-gateway-response'
 import { PushGatewaySession } from './push-gateway-session'
-import { brandPushNotification } from '../../mes/mes-push-brand'
+import { brandPushNotification } from '../../apimes/apimes-push-brand'
 
 const RegisterResponseSchema = lazyZodSchema(() =>
   z.object({ registrationId: z.string().min(1).max(512) })

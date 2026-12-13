@@ -19,7 +19,7 @@ import { UpdaterMenuChecks } from '../lifecycle/updater-menu-checks'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { UpdaterCodedError, updaterErrorMessage } from '../lifecycle/updater-coded-error'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
-import { mesPinnedReleasesAvailable, mesUpdatesAvailable } from '../mes-update-feed'
+import { apimesPinnedReleasesAvailable, apimesUpdatesAvailable } from '../apimes-update-feed'
 import { getPlatformManifestName, requestReleaseHead } from './updater-release-readiness'
 
 function profileStateRollbackError(targetVersion: string): UpdaterCodedError | null {
@@ -36,7 +36,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
   )
 
   protected async checkForLocalBuildFromMenu(): Promise<void> {
-    if (process.platform !== 'darwin' || !mesPinnedReleasesAvailable()) {
+    if (process.platform !== 'darwin' || !apimesPinnedReleasesAvailable()) {
       this.sendLocalBuildErrorAndRestore(
         'Local build switching is currently available only on macOS.',
         true
@@ -101,7 +101,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
 
   /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   protected async checkForPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
-    if (!mesUpdatesAvailable() || !mesPinnedReleasesAvailable()) {
+    if (!apimesUpdatesAvailable() || !apimesPinnedReleasesAvailable()) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }

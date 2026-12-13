@@ -11,7 +11,7 @@ import { UpdaterCodedError } from './updater-coded-error'
 import { UpdaterScheduling } from './updater-scheduling'
 import { isPendingTeamRestart, ReleaseFeedPreflightError } from './updater-state'
 import type { UpdateCheckVariant } from './updater-types'
-import { mesPinnedReleasesAvailable, mesUpdatesAvailable } from '../mes-update-feed'
+import { apimesPinnedReleasesAvailable, apimesUpdatesAvailable } from '../apimes-update-feed'
 
 export abstract class UpdaterMenuChecks extends UpdaterScheduling {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
@@ -25,7 +25,7 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     ) {
       return
     }
-    if (!mesUpdatesAvailable()) {
+    if (!apimesUpdatesAvailable()) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }
@@ -67,8 +67,8 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     }
     this.restoreReleaseUpdateSource()
 
-    // Mes: a target tag names an Orca GitHub release; Mes checks its own feed instead.
-    const targetTag = mesPinnedReleasesAvailable()
+    // APIMes: a target tag names an Orca GitHub release; APIMes checks its own feed instead.
+    const targetTag = apimesPinnedReleasesAvailable()
       ? options?.targetTag?.trim() || undefined
       : undefined
     const checkVariant = this.getUpdateCheckVariant(options)

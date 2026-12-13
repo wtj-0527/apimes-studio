@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export const APIMES_DAEMON_FENCE_OWNER_FILENAME = `${APIMES_STUDIO_DOT}-fence-owner`

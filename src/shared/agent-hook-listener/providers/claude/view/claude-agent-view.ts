@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../schema/lazy-zod-schema'
-import { orcaFileName } from '../../../../branding/mes-machine-names'
+import { orcaFileName } from '../../../../branding/apimes-machine-names'
 
 export const CLAUDE_AGENT_VIEW_PATH = '/claude/agent-view'
 export const CLAUDE_AGENT_VIEW_RELAY_METHOD = 'agent_hook.claudeAgentView'
-// Mes fork layer: `apimes-studio-agent-view` in APIMes Studio (mes-machine-names.ts).
+// APIMes fork layer: `apimes-studio-agent-view` in APIMes Studio (apimes-machine-names.ts).
 export const CLAUDE_AGENT_VIEW_COMMAND = orcaFileName('orca-agent-view')
 export const CLAUDE_AGENT_VIEW_PLUGIN = orcaFileName('orca-agent-view')
 export const CLAUDE_AGENT_VIEW_SUBSCRIBE = 'terminal.subscribeClaudeAgentViews'

@@ -1,4 +1,4 @@
-import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 
 export function getPiAgentStatusWslCurlSourceLines(): string[] {
   return [

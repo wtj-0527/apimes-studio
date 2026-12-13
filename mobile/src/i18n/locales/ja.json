@@ -9600,7 +9600,7 @@
       "unknown": "不明なエンドポイント"
     }
   },
-  "mes": {
+  "apimes": {
     "aboutScreen": {
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",

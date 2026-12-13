@@ -3,7 +3,7 @@ import {
   POSIX_HOOK_JSON_STDIN_FIRST_BYTE_TIMEOUT_SECONDS,
   POSIX_HOOK_JSON_STDIN_IDLE_TIMEOUT_SECONDS
 } from '../agent-hooks/installation/scripts/hook-stdin-contract'
-import { orcaHeaderName } from '../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../shared/branding/apimes-machine-names'
 
 // curl reads payload@- before starting its timeout; agy can keep that pipe open.
 // Fallback when apimes-studio-agent-hook.exe is absent; the 3 s read cap matches it so agy's 10 s kill stays far off.

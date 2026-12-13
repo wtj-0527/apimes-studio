@@ -9,7 +9,7 @@ import {
   TYPED_STARTUP_LINE_PROMPT_BUDGET_BYTES
 } from './startup-command-submission'
 import { quoteStartupArg } from '../../agent-launch/startup/tui-agent-startup-shell'
-import { orcaFileName } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/apimes-machine-names'
 
 export const STAGED_STARTUP_COMMAND_PREFIX = orcaFileName('orca-launch-')
 

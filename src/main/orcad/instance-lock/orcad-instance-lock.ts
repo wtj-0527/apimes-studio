@@ -49,9 +49,9 @@ import {
   type OrcadLockRecord
 } from './orcad-instance-lock-record'
 import { holdOrcadInstanceLock, type OrcadInstanceLock } from './orcad-instance-lock-hold'
-import { isMesForkActive } from '../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 
-export const APIMES_DAEMON_LOCK_FILE_NAME = isMesForkActive()
+export const APIMES_DAEMON_LOCK_FILE_NAME = isApimesForkActive()
   ? 'apimes-studio-daemon.lock'
   : 'orcad.lock'
 // Allow old torn writes time to complete before treating garbled records as abandoned.

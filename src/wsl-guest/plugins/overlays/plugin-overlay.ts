@@ -7,7 +7,7 @@ import {
 } from '../../../shared/agent-launch/plugins/opencode/opencode-startup-prompt-install'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 // Install remotely because host paths and Electron services are unavailable to the relay.
 // Receive plugin source at session-ready: relay and desktop update independently, so bundled copies could stay stale.
 import { createHash } from 'node:crypto'

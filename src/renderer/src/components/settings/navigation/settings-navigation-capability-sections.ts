@@ -8,7 +8,7 @@ import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skil
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
-import { mesCloudAccountAvailable } from '../../../../../shared/branding/mes-cloud'
+import { apimesCloudAccountAvailable } from '../../../../../shared/branding/apimes-cloud'
 import { OrcaLogoSettingsIcon } from '@/components/settings/page/orca-logo-settings-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
 import { getVoicePaneSearchEntries } from '@/components/settings/voice/voice-pane-search'
@@ -78,9 +78,9 @@ export function buildCapabilitySettingsSections(
     {
       id: 'accounts',
       title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      // Mes: APIMes comes first; each provider's own account sign-in stays available below it.
+      // APIMes: APIMes comes first; each provider's own account sign-in stays available below it.
       description: t(
-        'mes.apimes.navDescription',
+        'apimes.apimes.navDescription',
         "Sign in with APIMes (Claude Code and Codex run on your Token Plan), or with each provider's own account."
       ),
       icon: UserCog,
@@ -155,8 +155,8 @@ export function buildSetupSettingsSections(
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
   return [
-    // Mes: no cloud account to sign in to (mes-cloud.ts).
-    ...(showDesktopOnlySettings && mesCloudAccountAvailable()
+    // APIMes: no cloud account to sign in to (apimes-cloud.ts).
+    ...(showDesktopOnlySettings && apimesCloudAccountAvailable()
       ? [
           {
             id: 'orca-account',

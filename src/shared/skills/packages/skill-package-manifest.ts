@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { isMesForkActive } from '../../branding/mes-fork-mode'
+import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 
 export const SKILL_PACKAGE_SCHEMA_VERSION = 1 as const
 export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.orca.skill+tar+gzip'
 
-/** A skill package's media type: APIMes Studio's (Mes fork layer), Orca's upstream. */
+/** A skill package's media type: APIMes Studio's (APIMes fork layer), Orca's upstream. */
 export function skillPackageContentType(): string {
-  return isMesForkActive()
+  return isApimesForkActive()
     ? 'application/vnd.apimes-studio.skill+tar+gzip'
     : SKILL_PACKAGE_CONTENT_TYPE
 }

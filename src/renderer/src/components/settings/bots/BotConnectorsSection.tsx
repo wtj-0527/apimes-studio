@@ -8,7 +8,7 @@ import {
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
 import { accountConnectors, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
-import { isMesForkActive } from '../../../../../shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import {
   BotComposioAppRow,
   BotComposioProblemRow
@@ -113,9 +113,9 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
           ))}
       </div>
       <p className="max-w-64 text-xs leading-5 text-muted-foreground">
-        {isMesForkActive()
+        {isApimesForkActive()
           ? t(
-              'mes.bots.connectorsEmptyNote',
+              'apimes.bots.connectorsEmptyNote',
               'Let {{name}} work in your Google account and other apps, or wake it from other services with webhooks.',
               { name: bot.name }
             )

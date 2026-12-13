@@ -59,7 +59,7 @@ export function MobileHomeFeedTab(props: {
   // Pull to refresh needs the fold settled after the scroll, not snapped.
   const tabTitle = useMobileHomeTabTitle({ refreshable: true })
   const title = t('home.tabs.feed', 'Feed')
-  // Mes: announcements come from the first connected desktop (each asks with its own APIMes key).
+  // APIMes: announcements come from the first connected desktop (each asks with its own APIMes key).
   const announcementHostId = data.connectedHosts[0]?.id
   const announcementClient =
     data.allClients.find((entry) => entry.hostId === announcementHostId)?.client ?? null

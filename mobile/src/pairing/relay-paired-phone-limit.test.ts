@@ -32,7 +32,7 @@ describe('paired-phone limit while pairing (APIMes Studio subscription)', () => 
       timeoutMs: 30_000,
       t
     })
-    expect(message).toMatch(/^mes\.relayPlan\.pairedLimit\|/)
+    expect(message).toMatch(/^apimes\.relayPlan\.pairedLimit\|/)
     expect(message).not.toMatch(/subscri|buy|purchase/i)
   })
 })

@@ -1,6 +1,6 @@
 import type { MessageRow } from '../../db/orchestration-records'
 import type { OrchestrationDb } from '../../db/orchestration-db'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 /** How long FYI-only mail waits before it starts an idle chat, so a burst lands in one turn. */
 export const STRUCTURED_MAIL_COALESCE_MS = 2_000

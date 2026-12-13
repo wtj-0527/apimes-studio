@@ -141,7 +141,7 @@ export function UpdateCardStateContent({
     )
   }
   if (status.state === 'downloading') {
-    // Mes: a required update cannot be stopped.
+    // APIMes: a required update cannot be stopped.
     const required = Boolean(status.requiredByTeam || status.requiredByOrca)
     return (
       <UpdateDownloadingContent

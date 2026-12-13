@@ -1,5 +1,5 @@
 import type { ITheme } from '@xterm/xterm'
-import { applyMesAgentBrand } from '../../../shared/branding/mes-brand'
+import { applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
 import {
   contrastRatio,
   mix,
@@ -91,7 +91,7 @@ export function claudeCodeThemeFromTerminal(palette: ITheme | null): ClaudeCodeT
     selectionBg: selection && contrastRatio(text, selection) >= MIN_TEXT_CONTRAST ? selection : null
   }
   return {
-    name: applyMesAgentBrand('Orca'),
+    name: applyApimesAgentBrand('Orca'),
     base: light ? 'light' : 'dark',
     overrides: Object.fromEntries(
       Object.entries(overrides).flatMap(([key, value]) =>

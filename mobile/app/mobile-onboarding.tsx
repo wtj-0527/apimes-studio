@@ -1,4 +1,4 @@
-import { mobileAppName } from '../../src/shared/branding/mes-brand'
+import { mobileAppName } from '../../src/shared/branding/apimes-brand'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Animated, BackHandler, Easing, Text, View, type LayoutChangeEvent } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'

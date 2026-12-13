@@ -1,5 +1,5 @@
 // Lightweight pure-scalar connector return-link contract (zero runtime dependencies) so WebView
-import { isOrcaUrlProtocol } from '../branding/mes-machine-names'
+import { isOrcaUrlProtocol } from '../branding/apimes-machine-names'
 // boot code can validate and parse `orca://<source>/link?t=<token>` without pulling cloud schemas.
 
 /** The services a person connects in one browser trip (checked against the cloud contract by connector-mirrored-constants.test.ts). */

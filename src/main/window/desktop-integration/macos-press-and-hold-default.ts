@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 // Opt out of the accent picker once so terminal keys repeat (#14746); later user choices win.
 // The separate defaults process may affect only the next launch. Reverting this also requires deleting the key.

@@ -7,7 +7,7 @@ import type { AgentSessionFailureFact } from '../../../../../shared/agent-sessio
 import { agentSessionFailureSentence } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { NativeChatHostSetup, NativeChatSignIn } from './native-chat-host-setup'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
-import { mesChatSignInSentence } from './mes-apimes-chat-sign-in'
+import { apimesChatSignInSentence } from './apimes-chat-sign-in'
 
 export type NativeChatSignInButton = {
   label: string
@@ -20,11 +20,11 @@ export type NativeChatSignInButton = {
 export type NativeChatSignInNoticeView = {
   signedIn: boolean
   button: NativeChatSignInButton | null
-  /** Mes: Sign in to APIMes beside the agent's own Sign in. */
+  /** APIMes: Sign in to APIMes beside the agent's own Sign in. */
   secondaryButton?: NativeChatSignInButton
   /** Replaces the sentence where Sign in needs a step it can't do itself, so the step never hides in a tooltip. */
   steps?: string
-  /** Mes: one sentence for every agent whose notice offers Sign in to APIMes, whatever found it signed out. */
+  /** APIMes: one sentence for every agent whose notice offers Sign in to APIMes, whatever found it signed out. */
   sentence?: string
 }
 
@@ -118,7 +118,7 @@ export function nativeChatSignInNoticeView(
   const secondary = input.setup?.secondarySignIn
   const agentName = entry ? structuredAgentLabel(entry.agent) : (input.agent ?? '')
   const apimes = secondary?.apimes ? secondary : signIn.apimes ? signIn : null
-  const sentence = mesChatSignInSentence(apimes, apimes === secondary, agentName, t)
+  const sentence = apimesChatSignInSentence(apimes, apimes === secondary, agentName, t)
   return {
     signedIn: false,
     ...(sentence ? { sentence } : {}),

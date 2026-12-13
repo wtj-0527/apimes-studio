@@ -8,7 +8,7 @@ import {
   cgroupPathFromProc,
   scopeUnitFromCgroupPath
 } from './daemon-cgroup-scope'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export const TERMINAL_HOST_SCOPE_UNIT_PREFIX = orcaFileName('orca-terminal-host-')
 export const TERMINAL_HOST_OWNER_FILE_NAME = 'pty-host-v1.owner'

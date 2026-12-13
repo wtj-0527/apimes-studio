@@ -1,6 +1,6 @@
 import { basename, posix } from 'node:path'
 import { describeClaudeProfile, type ClaudeProfileDescriptor } from '../claude-profile-paths'
-import { orcaShareDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaShareDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export function wslClaudeProfile(
   guestHome: string,

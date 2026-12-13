@@ -19,7 +19,7 @@ import {
 import { extractSkillPackageArchive } from './skill-package-extraction'
 import { writeSkillTarGzip, type SkillTarWriteEntry } from './skill-package-tar'
 import { copyPath } from '../../../shared/copy-path'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 export type CreatedSkillPackage = {
   manifest: SkillPackageManifestV1

@@ -33,7 +33,7 @@ import type { AgentPermissionGlobalSettings } from '../agent-launch/permissions/
 import type { TerminalColorOverrideGlobalSettings } from '../terminal-themes/terminal-color-overrides'
 import type { BotsGlobalSettings } from '../bots-global-settings'
 import type { WindowMaterialSettings } from '../app-lifecycle/windows/window-material'
-import type { MesWindowControlSettings } from '../app-lifecycle/windows/mes-window-controls'
+import type { ApimesWindowControlSettings } from '../app-lifecycle/windows/apimes-window-controls'
 import type { EditorSaveSettings } from '../editor/saving/editor-save-settings'
 import type { NestedWorkerDepthSettings } from '../orchestration/workers/nested-worker-depth'
 import type { SshRemoteControlSettings } from '../remote-runtime/ssh/ssh-remote-control-settings'
@@ -51,7 +51,7 @@ import type { ChatDeleteSettings } from '../agent-session/chat-deletion/orca-cha
 import type { UpdateGlobalSettings } from '../updater/automatic-update-mode'
 import type { AutomaticAccountSwitchSettings } from './host-owned-settings'
 import type { GeminiUsageSettings } from '../agent-usage/gemini-usage-settings'
-import type { MesGlobalSettings } from './mes-global-settings'
+import type { ApimesGlobalSettings } from './apimes-global-settings'
 import type { UncHostGlobalSettings } from '../file-access/unc-host'
 import type {
   WslBridgeRemovalNoticeSetting,
@@ -73,7 +73,7 @@ type DesktopWindowSettings = {
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
-  MesGlobalSettings &
+  ApimesGlobalSettings &
   PairingInterfaceSettings &
   DefaultWorktreeHostSettings &
   UncHostGlobalSettings &
@@ -107,7 +107,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   TerminalBoldBrightSettings &
   TerminalColorOverrideGlobalSettings &
   WindowMaterialSettings &
-  MesWindowControlSettings &
+  ApimesWindowControlSettings &
   DesktopWindowSettings &
   EditorSaveSettings &
   BotsGlobalSettings &

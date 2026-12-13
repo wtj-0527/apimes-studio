@@ -3,7 +3,7 @@ import { track } from '../../telemetry/client'
 import type { EventProps } from '../../../shared/telemetry/telemetry-event-classification'
 import type { DaemonAuditObservation } from './daemon-audit-classifier'
 import { PROTOCOL_VERSION } from '../protocol/daemon-protocol-version'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Rate-limit identical observations so audit heartbeats cannot consume the shared telemetry budget.
 const REPEATED_OBSERVATION_INTERVAL_MS = 5 * 60_000

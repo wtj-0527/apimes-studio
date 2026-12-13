@@ -1,7 +1,7 @@
 /** Drop inherited Orca history paths so nested apps cannot reuse the outer pane's worktree history. */
 
 /** Must match hashWorktreeId. */
-import { orcaRemoteDirName, escapeForRegExp } from '../../../shared/branding/mes-machine-names'
+import { orcaRemoteDirName, escapeForRegExp } from '../../../shared/branding/apimes-machine-names'
 const WORKTREE_HASH = '[0-9a-f]{16}'
 const HISTORY_FILE = '(?:zsh|bash)_history'
 

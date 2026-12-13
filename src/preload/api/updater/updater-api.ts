@@ -11,7 +11,7 @@ export type UpdaterApi = {
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
-  /** Mes: stops the update download; `true` starts it over. */
+  /** APIMes: stops the update download; `true` starts it over. */
   cancelDownload: (retry?: boolean) => Promise<void>
   quitAndInstall: () => Promise<void>
   dismissNudge: () => Promise<void>

@@ -37,7 +37,7 @@ class TestMobileDevices extends RuntimeRpcMobileDevices {
   }
 }
 
-describe('one phone install keeps one pairing (Mes fork layer)', () => {
+describe('one phone install keeps one pairing (APIMes fork layer)', () => {
   it('revokes the install’s earlier pairing, its hidden anchor and that anchor’s Relay credential', () => {
     const registry = new DeviceRegistry(mkdtempSync(join(tmpdir(), 'apimes-phone-install-')))
     // First pairing: a token anchor bound to Relay, forked into the phone's key row.

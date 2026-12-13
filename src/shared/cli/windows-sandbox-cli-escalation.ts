@@ -1,4 +1,4 @@
-import { cliCommandName } from '../branding/mes-machine-names'
+import { cliCommandName } from '../branding/apimes-machine-names'
 /** Codex's Windows sandbox account cannot read Orca's install (#49301) or its runtime metadata (#56562),
  *  so its shell cannot run the CLI or reach Orca. `laterCommand` names the command the agent most needs
  *  to keep working, such as worker_done. */

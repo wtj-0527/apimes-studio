@@ -1,7 +1,7 @@
 // Generates the apimes-studio-plugin-authoring skill references from the plugin source of truth.
 // `--write` rewrites them; the default (`--check`) fails when one is stale.
 import { readFile, writeFile } from 'node:fs/promises'
-import { mesSkillText } from './mes-skill-text.mjs'
+import { apimesSkillText } from './apimes-skill-text.mjs'
 import path from 'node:path'
 import process from 'node:process'
 import { readTypingsModule } from '../../plugin-authoring/generated-contracts/plugin-authoring-typings-outline.mjs'
@@ -456,8 +456,8 @@ export async function buildPluginAuthoringReferences(repoRoot = REPO_ROOT) {
   }
   return Object.entries(files).map(([name, content]) => ({
     path: path.join(repoRoot, ...REFERENCE_DIR, name),
-    // Mes fork layer: the skill is APIMes Studio's (mes-skill-text.mjs).
-    content: mesSkillText(content)
+    // APIMes fork layer: the skill is APIMes Studio's (apimes-skill-text.mjs).
+    content: apimesSkillText(content)
   }))
 }
 

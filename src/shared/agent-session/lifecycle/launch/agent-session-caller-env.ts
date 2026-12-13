@@ -7,7 +7,7 @@ import {
   RUNTIME_SOURCE_INCARNATION_ENV,
   RUNTIME_SOURCE_PROFILE_PATH_ENV
 } from '../../../remote-runtime/host-catalog/runtime-source-env'
-import { orcaFileName } from '../../../branding/mes-machine-names'
+import { orcaFileName } from '../../../branding/apimes-machine-names'
 
 export const APIMES_STUDIO_AGENT_SESSION_ID_ENV = 'APIMES_STUDIO_AGENT_SESSION_ID'
 

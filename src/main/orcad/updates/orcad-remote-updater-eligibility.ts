@@ -1,6 +1,6 @@
 // Cheap install facts only: nothing here may import the archive, staging or updater graph.
 import { access, constants, mkdir, readFile, realpath, rm, stat } from 'node:fs/promises'
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 import { dirname, join, resolve } from 'node:path'
 import type { OrcadTerminalCensus } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import {
@@ -88,7 +88,7 @@ export async function classifyStandaloneOrcadInstall(
       await readFile(join(parentDir, 'VERSION'), 'utf8')
     )
     if (manifest) {
-      // Mes fork layer: APIMes Studio's server launcher (`apimes`).
+      // APIMes fork layer: APIMes Studio's server launcher (`apimes`).
       await stat(join(parentDir, 'bin', cliCommandName('orca-ide')))
       return manifest.runtime === 'standalone-bun' ? 'standalone-bun' : 'node-tarball'
     }

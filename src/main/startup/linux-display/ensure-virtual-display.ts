@@ -11,7 +11,7 @@ import {
   removeStaleDisplayArtifacts,
   xvfbSocketPath
 } from './x-display-artifacts'
-import { cliCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 
 // Linux offscreen serve needs X11 before ready; Electron headless/Ozone-headless also crash on page load, so provision Xvfb when absent.
 

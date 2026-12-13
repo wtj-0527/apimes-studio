@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Command, CommandList } from '@/components/ui/command'
-import { withMesModelPicker } from './mes/MesModelPicker'
+import { withApimesModelPicker } from './apimes/ApimesModelPicker'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
@@ -87,7 +87,7 @@ type NativeChatHarnessSwitcherPopoverProps = {
   onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
   onClose: () => void
   onNotePick: () => void
-  /** Mes: the model picker (MesModelPicker) shows why the model is locked and its action. */
+  /** APIMes: the model picker (ApimesModelPicker) shows why the model is locked and its action. */
   modelReason: string | null
   onAction: (descriptor: SessionOptionDescriptor) => void
 }
@@ -285,5 +285,7 @@ function UpstreamHarnessSwitcherPopover(
   )
 }
 
-// Mes: one model list for the chat's agent, no agent tabs (MesModelPicker.tsx).
-export const NativeChatHarnessSwitcherPopover = withMesModelPicker(UpstreamHarnessSwitcherPopover)
+// APIMes: one model list for the chat's agent, no agent tabs (ApimesModelPicker.tsx).
+export const NativeChatHarnessSwitcherPopover = withApimesModelPicker(
+  UpstreamHarnessSwitcherPopover
+)

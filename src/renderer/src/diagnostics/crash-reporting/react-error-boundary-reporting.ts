@@ -4,7 +4,7 @@ import type {
   ReactErrorBoundaryReportArgs
 } from '../../../../shared/crash-reporting/crash-reporting'
 import { getReactErrorBoundaryAttribution } from '../../../../shared/crash-reporting/react-update-depth-attribution'
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 
 type RendererErrorContext = Pick<
   ReactErrorBoundaryReportArgs,

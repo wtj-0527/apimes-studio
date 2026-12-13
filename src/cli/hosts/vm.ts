@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { parseOrcaYaml } from '../../shared/workspace-setup/orca-yaml'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import {
   getEphemeralVmRecipeResultProjectRoot,
   type EphemeralVmRecipeDoctorCheck,
@@ -45,7 +45,7 @@ export const VM_HANDLERS: Record<string, CommandHandler> = {
   }
 }
 
-/** Mes fork layer: the repo config is `apimes-studio.yaml`. */
+/** APIMes fork layer: the repo config is `apimes-studio.yaml`. */
 function repoYamlPath(repoPath: string): string {
   return join(repoPath, orcaFileName('orca.yaml'))
 }

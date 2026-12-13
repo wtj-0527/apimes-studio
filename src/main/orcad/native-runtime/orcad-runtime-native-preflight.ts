@@ -19,7 +19,7 @@ import {
   readWindowsProcessIdentityTableFresh
 } from '../../windows/windows-process-table'
 import { WindowsProcessTableTimeoutError } from '../../windows/windows-process-table-timeout-error'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Antivirus and cold arm64 conpty startup can exceed the steady-state budget.
 const WINDOWS_FIRST_PTY_PROBE_TIMEOUT_MS = 15_000

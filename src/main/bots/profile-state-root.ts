@@ -8,7 +8,7 @@ import {
   escapeForRegExp,
   orcaHomeDirName,
   orcaXdgDataDirName
-} from '../../shared/branding/mes-machine-names'
+} from '../../shared/branding/apimes-machine-names'
 
 export type ProfileStatePaths = {
   userData: string

@@ -1,5 +1,5 @@
 // Upstream's "Other ways to reach us" links, split out of SidebarFeedbackDialog.tsx so the
-// Mes fork can swap them for APIMes's channels (mes-feedback-parts.tsx) within the line limit.
+// APIMes fork can swap them for APIMes's channels (apimes-feedback-parts.tsx) within the line limit.
 import { ExternalLink, Github } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'

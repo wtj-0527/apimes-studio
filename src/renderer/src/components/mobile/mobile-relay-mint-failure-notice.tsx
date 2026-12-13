@@ -7,8 +7,8 @@ import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 import { relayClockSkewMessage } from './relay-clock-skew-message'
-import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
-import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/mes/apimes/apimes-agent-routing'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/apimes/apimes/apimes-agent-routing'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useStudioPlanRecheck } from './use-studio-plan-recheck'
 import { relaySignInPrompt } from './relay-sign-in-prompt'
@@ -39,8 +39,8 @@ export function MobileRelayMintFailureNotice({
   const reconnectRequired = signInPrompt !== null
   const canSignIn = reconnectRequired && authStatus?.configured !== false
   const notEntitled = failure.code === 'relay_not_entitled'
-  // Mes fork layer: the relay comes with the APIMes Studio subscription.
-  const studioPlan = isMesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
+  // APIMes fork layer: the relay comes with the APIMes Studio subscription.
+  const studioPlan = isApimesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
   const planRecheck = useStudioPlanRecheck(studioPlan && notEntitled, onRetry)
   const [showBusyFeedback, setShowBusyFeedback] = useState(false)
   useEffect(() => {
@@ -80,19 +80,19 @@ export function MobileRelayMintFailureNotice({
               )
   const planTitle =
     failure.code === 'relay_daily_limit'
-      ? t('mes.relayPlan.dailyLimitTitle', 'Today’s relay traffic is used up.')
+      ? t('apimes.relayPlan.dailyLimitTitle', 'Today’s relay traffic is used up.')
       : t(
-          'mes.relayPlan.requiredTitle',
+          'apimes.relayPlan.requiredTitle',
           'Pairing a phone over the relay needs a Studio subscription.'
         )
   const planBody =
     failure.code === 'relay_daily_limit'
       ? t(
-          'mes.relayPlan.dailyLimitBody',
+          'apimes.relayPlan.dailyLimitBody',
           'It resets tomorrow. LAN pairing on the same Wi‑Fi still works.'
         )
       : t(
-          'mes.relayPlan.requiredBody',
+          'apimes.relayPlan.requiredBody',
           'Subscribe to reach this computer from your phone anywhere, or use LAN to pair on the same Wi‑Fi for free.'
         )
   const body = visibleBusy
@@ -165,7 +165,7 @@ export function MobileRelayMintFailureNotice({
               onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}
               data-testid="relay-studio-plan-subscribe"
             >
-              {t('mes.relayPlan.subscribe', 'Subscribe')}
+              {t('apimes.relayPlan.subscribe', 'Subscribe')}
             </Button>
           ) : null}
           {studioPlan && notEntitled ? (
@@ -178,7 +178,7 @@ export function MobileRelayMintFailureNotice({
               data-testid="relay-studio-plan-recheck"
             >
               {planRecheck.checking ? <Loader2 className="animate-spin" /> : null}
-              {t('mes.relayPlan.recheck', 'I’ve subscribed — check again')}
+              {t('apimes.relayPlan.recheck', 'I’ve subscribed — check again')}
             </Button>
           ) : null}
           {canSignIn ? (

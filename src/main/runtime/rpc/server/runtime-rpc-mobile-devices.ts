@@ -105,13 +105,13 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     return device?.scope === 'runtime' && this.revokeDevicesNow([device])
   }
 
-  // Mes fork layer: a phone install keeps one pairing here (phone-install-pairings.ts).
+  // APIMes fork layer: a phone install keeps one pairing here (phone-install-pairings.ts).
   protected onMobileDeviceKeyRegistered(deviceId: string): void {
     this.announcePairedDevicesChanged()
     this.retireEarlierPhonePairings(deviceId)
   }
 
-  /** Mes fork layer: revokes this phone install's other pairings once it registered a new one. */
+  /** APIMes fork layer: revokes this phone install's other pairings once it registered a new one. */
   protected retireEarlierPhonePairings(deviceId: string): boolean {
     const registry = this.deviceRegistry
     const current = registry?.getDevice(deviceId)

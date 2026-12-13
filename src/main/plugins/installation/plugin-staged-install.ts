@@ -18,7 +18,7 @@ import {
 } from './plugin-install'
 import { inspectPluginInstallTree, installStagedPluginTree } from './plugin-install-staging'
 import { serializePluginMutation } from './plugin-mutation-queue'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 /** Bytes downloaded and verified but not installed yet, so approval can be decided first. */
 export type StagedPluginInstall = {

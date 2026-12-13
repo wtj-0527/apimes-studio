@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path'
 import { resolveAppImageGenerationOfExecutable } from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 import {
   isAppImageStableLauncherReady,
   resolveAppImageStableLauncherPath

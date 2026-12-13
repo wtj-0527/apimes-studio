@@ -1,5 +1,5 @@
 import { isEventTargetInsideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 import { getFrontOpenDialog } from '@/lib/overlay-interaction/visible-overlay'
 
 export type ViewerZoomDirection = 'in' | 'out' | 'reset'

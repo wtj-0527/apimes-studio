@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { rolloutTwinPath } from '../rollouts/codex-rollout-compressed-twin'
 import { removeStagedCopy } from '../rollouts/codex-rollout-staged-copy'
-import { escapeForRegExp, orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 export async function readEntries(folder: string): Promise<Dirent[]> {
   try {
@@ -18,7 +18,7 @@ export async function readEntries(folder: string): Promise<Dirent[]> {
 }
 
 // `.apimes-studio-import-<runId>-…tmp`: staged by an import, removed by its publish or by a later sweep.
-// Mes fork layer: this app's staging prefix.
+// APIMes fork layer: this app's staging prefix.
 const IMPORT_STAGED_COPY = new RegExp(
   `^${escapeForRegExp(orcaFileName('.orca'))}-import-([^-]+)-.+\\.tmp$`
 )

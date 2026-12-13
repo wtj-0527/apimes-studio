@@ -1,4 +1,4 @@
-// APIMes Studio release step (Mes fork layer, docs/mes/FORK.md): renames the macOS helper apps
+// APIMes Studio release step (APIMes fork layer, docs/apimes/FORK.md): renames the macOS helper apps
 // and their identifiers in the checked-out tree right before `pnpm run build:release`, so the
 // shipped helpers never carry Orca's names while upstream source (and PR CI) keeps them.
 //
@@ -49,7 +49,7 @@ const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 const SKIP_PATHS = [
   /^src\/main\/skills\//,
   // Its upstream identity is Orca's on purpose: upstream suites run against it.
-  /^src\/shared\/branding\/mes-package-identity\.ts$/,
+  /^src\/shared\/branding\/apimes-package-identity\.ts$/,
   /^config\/scripts\/release\/apimes-helper-rebrand\.mjs$/
 ]
 // User-facing copy the computer-use helper shows (permission window, errors): "Orca" inside

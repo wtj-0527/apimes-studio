@@ -1,4 +1,8 @@
-import { escapeForRegExp, orcaFileName, orcaHomeDirName } from '../../../branding/mes-machine-names'
+import {
+  escapeForRegExp,
+  orcaFileName,
+  orcaHomeDirName
+} from '../../../branding/apimes-machine-names'
 /** Orca's Claude status hooks as a plugin folder, for a Claude whose config folder Orca never hooked. */
 export const CLAUDE_HOOK_PLUGIN_DIR_ENV = 'APIMES_STUDIO_CLAUDE_HOOK_PLUGIN_DIR'
 

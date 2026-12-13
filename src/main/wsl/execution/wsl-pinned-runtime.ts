@@ -19,7 +19,7 @@ import {
   PINNED_NODE_GLIBC_FLOOR
 } from '../../managed-server/install/pinned-runtime-host-target'
 import type { WslSpec } from './wsl-runner'
-import { orcaShareDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaShareDirName } from '../../../shared/branding/apimes-machine-names'
 
 const downloads = new Map<string, Promise<string>>()
 const DOWNLOAD_TIMEOUT_MS = 180_000

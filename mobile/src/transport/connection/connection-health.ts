@@ -62,31 +62,31 @@ function relayHostCopy(
       // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
       detail: ''
     },
-    // Mes fork layer: APIMes subscription refusals. No build (iOS, Google Play or the sideloaded
+    // APIMes fork layer: APIMes subscription refusals. No build (iOS, Google Play or the sideloaded
     // APK) says anything about the account, a subscription or where to buy it (王总 12-10).
     'plan-required': {
       kind: 'unreachable',
       label: (host) =>
-        t('mes.relayPlan.requiredLabel', 'Relay isn’t available for {{host}}', { host }),
+        t('apimes.relayPlan.requiredLabel', 'Relay isn’t available for {{host}}', { host }),
       detail: t(
-        'mes.relayPlan.requiredDetail',
+        'apimes.relayPlan.requiredDetail',
         'On the same network you can still connect directly.'
       )
     },
     'daily-limit': {
       kind: 'unreachable',
-      label: () => t('mes.relayPlan.dailyLimitLabel', 'Today’s Relay traffic is used up'),
+      label: () => t('apimes.relayPlan.dailyLimitLabel', 'Today’s Relay traffic is used up'),
       detail: t(
-        'mes.relayPlan.dailyLimitDetail',
+        'apimes.relayPlan.dailyLimitDetail',
         'Relay is back tomorrow. On the same network you can still connect directly.'
       )
     },
-    // Mes fork layer: APIMes admits only the official app through Relay (App Attest / key attestation).
+    // APIMes fork layer: APIMes admits only the official app through Relay (App Attest / key attestation).
     'app-update-required': {
       kind: 'unreachable',
-      label: () => t('mes.appAttestation.requiredLabel', 'Update APIMes to use Relay'),
+      label: () => t('apimes.appAttestation.requiredLabel', 'Update APIMes to use Relay'),
       detail: t(
-        'mes.appAttestation.requiredDetail',
+        'apimes.appAttestation.requiredDetail',
         'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
       )
     },

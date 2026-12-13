@@ -8,7 +8,7 @@ import type {
 import { MESSAGE_TYPES } from '../../../orchestration/db/orchestration-records'
 
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
-import { cliCommandName } from '../../../../../shared/branding/mes-machine-names'
+import { cliCommandName } from '../../../../../shared/branding/apimes-machine-names'
 
 const MESSAGE_TYPE_SET = new Set<string>(MESSAGE_TYPES)
 

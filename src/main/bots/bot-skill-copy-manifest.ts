@@ -7,7 +7,7 @@ import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-fi
 import { realFolderUnderRoot } from '../filesystem/real-folder-under-root'
 import type { RecordedSkillTreeStat } from './bot-skill-copy-stat-cache'
 import { compareCodeUnits, digestSkillTree, inspectPathState } from './bot-skill-copy-tree'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 const COPIES_MANIFEST_DIR = orcaFileName('.orca')
 const COPIES_MANIFEST_FILE = 'bot-skill-copies.json'

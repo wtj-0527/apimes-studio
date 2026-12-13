@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { EmulatorPaneSession, SimulatorDeviceRow } from './emulator-pane-types'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 /** The pane's own Shut down, or main's word that a CLI shutdown or kill ended the session. */
 export const EMULATOR_SESSION_ENDED_EVENT = `${orcaIdPrefix()}emulator-session-ended`

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { packagedProductIdentity } from '../../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../../shared/branding/apimes-package-identity'
 import { existsSync } from 'node:fs'
 import { access, mkdir, readdir } from 'node:fs/promises'
 import { join, win32 as winPath } from 'node:path'
@@ -45,7 +45,7 @@ export type RelocatedDaemonHost = {
 
 const HOST_SUBDIR = 'daemon-host'
 // Keep runtimes out of roaming storage; match the NSIS uninstall root in config/nsis/orca-installer-hooks.nsh
-// ($LOCALAPPDATA\<product name>). Mes: the product's own folder, never an installed Orca's.
+// ($LOCALAPPDATA\<product name>). APIMes: the product's own folder, never an installed Orca's.
 function localHostRootName(): string {
   return packagedProductIdentity().productName
 }

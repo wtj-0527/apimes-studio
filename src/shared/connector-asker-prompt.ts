@@ -15,7 +15,7 @@ import {
 import type { NativeChatBlock } from './native-chat/native-chat-types'
 import { fenceQuotedText, joinQuotedParts } from './quoted-text-fence'
 import { slackMarkupShownText } from './connectors/slack-message-markup'
-import { cliCommandName } from './branding/mes-machine-names'
+import { cliCommandName } from './branding/apimes-machine-names'
 
 const PLACE_KINDS: Record<ConnectorAsker['place']['kind'], string> = {
   direct_message: 'direct message',

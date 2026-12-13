@@ -8,7 +8,7 @@ import type {
   StructuredSessionOpenSource,
   StructuredSessionOpenTarget
 } from './structured-session-open-types'
-import { isMesForkActive } from '../../branding/mes-fork-mode'
+import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 
 export {
   readStructuredSessionWorkspaceRemovedDetails,
@@ -68,12 +68,12 @@ export async function resolveStructuredSessionOpenSource(
       : source.kind === 'notification'
         ? source
         : source.fallback
-  // Mes fork layer: SESSION_ADDRESS_PREFIX's spelling, read from the fork flag. Importing the prefix
+  // APIMes fork layer: SESSION_ADDRESS_PREFIX's spelling, read from the fork flag. Importing the prefix
   // module here splits it into a chunk of its own, past the phone bundle's asset ceiling.
   const address =
     source.kind === 'sender'
       ? source.party.address
-      : `${isMesForkActive() ? 'apimes_session_id:' : 'orca_session_id:'}${seed?.sessionId}`
+      : `${isApimesForkActive() ? 'apimes_session_id:' : 'orca_session_id:'}${seed?.sessionId}`
   let found: Located
   try {
     found = await locate(address, source.kind === 'sender' ? source.messageIds : [])

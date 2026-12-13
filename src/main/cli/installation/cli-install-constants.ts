@@ -1,4 +1,4 @@
-import { cliInstallCommandName } from '../../../shared/branding/mes-machine-names'
+import { cliInstallCommandName } from '../../../shared/branding/apimes-machine-names'
 
 export const DEFAULT_MAC_COMMAND_PATH = `/usr/local/bin/${cliInstallCommandName('darwin')}`
 export const DEV_COMMAND_NAME = 'orca-dev'

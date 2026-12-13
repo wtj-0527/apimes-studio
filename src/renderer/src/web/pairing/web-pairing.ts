@@ -7,7 +7,7 @@ import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../../shared/remote-runtime/
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { classifyRuntimeHostRePair } from '../../../../shared/remote-runtime/host-status/runtime-host-pairing-identity'
 import type { StoredWebRuntimeEnvironment } from './web-runtime-environment'
-import { isOrcaUrlProtocol, orcaUrlScheme } from '../../../../shared/branding/mes-machine-names'
+import { isOrcaUrlProtocol, orcaUrlScheme } from '../../../../shared/branding/apimes-machine-names'
 
 type SavedServerIdentity = Pick<StoredWebRuntimeEnvironment, 'hostDescriptor'> & {
   endpoints: readonly Pick<

@@ -1,7 +1,7 @@
 import {
   withApimesTerminalRoute,
   withProviderSessionModel
-} from '../../mes/apimes/apimes-model-route'
+} from '../../apimes/apimes/apimes-model-route'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../catalog/tui-agent'
@@ -59,7 +59,7 @@ export function resolveAgentStartupPlanInputs(args: {
   suppressStartupUpdatePrompt?: boolean
 }): AgentStartupPlanInputs {
   const { agent, platform, isRemote } = args
-  // Mes: an official-account model reaches the CLI by its own id (apimes-model-route.ts).
+  // APIMes: an official-account model reaches the CLI by its own id (apimes-model-route.ts).
   const sessionOptions = withProviderSessionModel(args.sessionOptions)
   const settings = agentLaunchPermissionSettings(agent, args.settings, sessionOptions)
   const shell =
@@ -79,7 +79,7 @@ export function resolveAgentStartupPlanInputs(args: {
     extraAgentArgs: args.extraAgentArgs,
     shell: resolveStartupShell(platform, shell)
   })
-  // Mes: and launches without the APIMes routing, on the agent's own login.
+  // APIMes: and launches without the APIMes routing, on the agent's own login.
   return withApimesTerminalRoute(agent, args.sessionOptions?.model, {
     agent,
     cmdOverrides: settings.agentCmdOverrides ?? {},

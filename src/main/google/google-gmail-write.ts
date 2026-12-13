@@ -23,7 +23,7 @@ import { parseGmailRef } from './google-gmail-ref'
 import { randomBytes } from 'node:crypto'
 import { splitAddresses } from '../../shared/google/email-address-list'
 import { buildMimeMessage } from './gmail-mime-message'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export type { GmailDraftArgs }
 

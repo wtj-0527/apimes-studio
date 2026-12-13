@@ -35,11 +35,7 @@ import { selectHomeUsageSections, type HomeUsageCard } from './home-usage-cards'
 import { MobileHomeUsageMeter } from './MobileHomeUsageMeter'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { useHomeTabHost } from './home-tab-host'
-import {
-  apimesUsageCards,
-  mesUsageEmptyMessage,
-  useHostApimesUsage
-} from './mes-apimes-usage-cards'
+import { apimesUsageCards, apimesUsageEmptyMessage, useHostApimesUsage } from './apimes-usage-cards'
 import {
   MobileHomeTabHeader,
   MobileHomeTabTitle,
@@ -214,7 +210,7 @@ function HostUsage(props: {
   host: HostProfile
   connected: boolean
   snapshot: AccountsSnapshot | null
-  /** Mes: the desktop's APIMes Token Plan seats, shown first. */
+  /** APIMes: the desktop's APIMes Token Plan seats, shown first. */
   apimesCards: HomeUsageCard[]
   first: boolean
   onOpenAccounts: (hostId: string) => void
@@ -244,7 +240,7 @@ function HostUsage(props: {
   }
   const sections = props.snapshot ? selectHomeUsageSections(props.snapshot) : []
   if (sections.length === 0 && props.apimesCards.length === 0) {
-    return <UsageEmpty message={mesUsageEmptyMessage(t)} />
+    return <UsageEmpty message={apimesUsageEmptyMessage(t)} />
   }
   return (
     <Animated.View
@@ -254,7 +250,7 @@ function HostUsage(props: {
       {props.apimesCards.length > 0 ? (
         <View key="apimes">
           <MobileHomeSectionHeading
-            title={t('mes.accounts.apimesTitle', 'APIMes')}
+            title={t('apimes.accounts.apimesTitle', 'APIMes')}
             first={props.first}
             aside={formatUpdatedLabel(props.apimesCards[0]?.updatedAt ?? null, now, t)}
           />

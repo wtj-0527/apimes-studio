@@ -1,6 +1,6 @@
 import type { BrowserPageZoomCommand } from '../../../../../../shared/browser/site-settings/browser-page-zoom'
 import type { BrowserPageSiteDisplay } from '../../../../../../shared/browser/site-settings/browser-site-display'
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 
 export const APIMES_STUDIO_BROWSER_PAGE_ZOOM_EVENT = `${orcaIdPrefix()}browser-page-zoom`
 

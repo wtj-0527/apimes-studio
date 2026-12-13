@@ -12,10 +12,10 @@ export type RelayHostReachability =
   | 'host-offline' // 4404: the cell answered, the desktop is not attached to it
   | 'credential-refused' // relay-hello 4401 / director 401: this device's relay credential was refused
   | 'unreachable' // 1006: the phone never reached the cell
-  // Mes fork layer: 4429 with an APIMes Studio subscription reason; the desktop's account decides.
+  // APIMes fork layer: 4429 with an APIMes Studio subscription reason; the desktop's account decides.
   | 'plan-required' // the desktop's APIMes account has no live Studio subscription
   | 'daily-limit' // the account used up today's relay traffic
-  // Mes fork layer: 4429 app-attestation-required; APIMes admits only the official app through the
+  // APIMes fork layer: 4429 app-attestation-required; APIMes admits only the official app through the
   // relay and this one could not prove it is (outdated, modified, or no hardware attestation).
   | 'app-update-required'
 

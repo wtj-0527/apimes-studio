@@ -8,7 +8,7 @@ import { isENOENT } from './filesystem-path-containment'
 import { tryLinkInsideWslDistro } from '../../wsl/filesystem/wsl-unc-hard-link'
 import { assertWindowsUsableNewPath } from '../windows-entry-name'
 
-// Mes fork layer: this app's temporary names say apimes-studio (mes-machine-names.ts).
+// APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export async function createLocalFile(filePath: string): Promise<void> {

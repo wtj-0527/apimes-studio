@@ -1,4 +1,4 @@
-import { mesUnlistedCurrentModel } from '../../../mes/models/mes-unlisted-current-model'
+import { apimesUnlistedCurrentModel } from '../../../apimes/models/apimes-unlisted-current-model'
 import type { AgentModelCatalogReadParams } from '../../agent-model-catalog/agent-model-catalog-service-contract'
 import type { AgentSessionModelCatalogResult } from '../../../../shared/agent-session/agent-session-wire'
 import { decodeStructuredAgentSessionOptionValue } from '../../../../shared/agent-session/options/selection/structured-agent-session-option-codec'
@@ -159,8 +159,8 @@ export async function readStructuredAgentSessionOptionsAtRest(
       ? structuredAgentSessionOptionModels(
           record.provider,
           models,
-          // Mes: an emptied listing offers no model, not the agent's built-in default.
-          mesUnlistedCurrentModel(models, model),
+          // APIMes: an emptied listing offers no model, not the agent's built-in default.
+          apimesUnlistedCurrentModel(models, model),
           (row) => row
         )
       : [],

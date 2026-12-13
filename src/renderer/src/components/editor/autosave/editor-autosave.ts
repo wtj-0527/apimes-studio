@@ -10,7 +10,7 @@ import {
 import { clampNumber } from '@/lib/terminal/appearance/terminal-theme'
 import { isAutosavePausedForNonUtf8File } from './editor-non-utf8-autosave-pause'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export const APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
 export const APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT = `${orcaIdPrefix()}editor-external-file-change`

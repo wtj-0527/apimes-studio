@@ -30,7 +30,7 @@ import {
   verifyGitMemberCheckoutDir,
   writeRealManifestFile
 } from './task-folder-symlink'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 type WorktreeMetaStore = {
   getWorktreeMetaForHost?: (

@@ -23,7 +23,7 @@ import {
   useForceReconnect,
   useForgetHostClient
 } from '../transport/connection/host-client-hooks'
-import { hostActionEndpointLabel, sameNetworkOnlyNote } from './mes-host-action-detail'
+import { hostActionEndpointLabel, sameNetworkOnlyNote } from './apimes-host-action-detail'
 import { resolveHomeHostConnectionState } from '../transport/hosts/home-host-auto-connect'
 import { removeHostAndCloseClient } from '../host-catalog/host-removal-lifecycle'
 import { loadHostCatalog } from '../host-catalog/host-store'

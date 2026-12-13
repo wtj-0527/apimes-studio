@@ -3,7 +3,7 @@ import {
   getCommandTokenPathBasename
 } from '../shell/command-resolution/command-token-scanner'
 import { tokenizeCommandLine } from '../agent-status/process/agent-command-line-entrypoint'
-import { cliCommandName } from '../branding/mes-machine-names'
+import { cliCommandName } from '../branding/apimes-machine-names'
 import { orcaCliDisplayToolInput } from './orca-cli-display-command'
 
 // The published launcher names per platform, plus the dev build's.

@@ -31,7 +31,7 @@ import type {
 } from '../../shared/orca-cloud-console'
 import type { OrcaCloudAuthConfig } from './cloud-auth/profile-cloud-auth-config'
 import { signInCurrentOrcaProfileWithCode } from './cloud-auth/profile-cloud-code-sign-in'
-import { signInCurrentOrcaProfileWithApimesKey } from '../mes/apimes/apimes-cloud-sign-in'
+import { signInCurrentOrcaProfileWithApimesKey } from '../apimes/apimes/apimes-cloud-sign-in'
 import type { OrcaCloudAuthorizationCode } from './cloud-auth/profile-cloud-pkce'
 import type {
   CloudAccountTransition,
@@ -145,7 +145,7 @@ export class OrcaAccountService {
     return result
   }
 
-  /** Mes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in). */
+  /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in). */
   async signInWithApimesKey(
     config: OrcaCloudAuthConfig,
     apimesKey: string

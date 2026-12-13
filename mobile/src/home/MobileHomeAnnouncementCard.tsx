@@ -9,7 +9,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { useHomeAnnouncements } from './use-home-announcements'
 
-/** Mes fork layer: the newest unread apimes.com announcement on Home. "Got it" marks it read for
+/** APIMes fork layer: the newest unread apimes.com announcement on Home. "Got it" marks it read for
  *  the account; the cross hides it until the app restarts. */
 export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; active: boolean }) {
   const t = useMobileTranslation()
@@ -31,7 +31,7 @@ export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; ac
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('mes.announcements.hide', 'Hide')}
+          accessibilityLabel={t('apimes.announcements.hide', 'Hide')}
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           onPress={() => setHidden((ids) => new Set(ids).add(current.id))}
@@ -45,7 +45,7 @@ export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; ac
       <View style={styles.footer}>
         <Text style={styles.more}>
           {shown.length > 1
-            ? t('mes.announcements.more', '{{count}} more', { count: shown.length - 1 })
+            ? t('apimes.announcements.more', '{{count}} more', { count: shown.length - 1 })
             : ''}
         </Text>
         <Pressable
@@ -53,7 +53,7 @@ export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; ac
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
           onPress={() => markRead(current.id)}
         >
-          <Text style={styles.buttonLabel}>{t('mes.announcements.gotIt', 'Got it')}</Text>
+          <Text style={styles.buttonLabel}>{t('apimes.announcements.gotIt', 'Got it')}</Text>
         </Pressable>
       </View>
     </View>

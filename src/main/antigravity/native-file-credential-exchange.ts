@@ -4,7 +4,7 @@ import { runProcess } from '@orca/process-host'
 import { bestEffortFsyncDirectory } from '../../shared/secure-storage/secure-file-async-write'
 import { stageCredentialFile } from '../credentials/credential-file-io'
 import { ANTIGRAVITY_CREDENTIAL_CONFLICT, markPublishedError } from './native-file-credential-stage'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 const MV = '/usr/bin/mv'
 let exchangeSupport: Promise<boolean> | undefined

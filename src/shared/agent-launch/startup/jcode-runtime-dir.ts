@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { orcaNamePrefix } from '../../branding/mes-machine-names'
+import { orcaNamePrefix } from '../../branding/apimes-machine-names'
 
 export const JCODE_RUNTIME_DIR_ENV_KEY = 'JCODE_RUNTIME_DIR'
 

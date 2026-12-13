@@ -34832,7 +34832,7 @@
     "openAction": "開啟 PR",
     "title": "PR"
   },
-  "mes": {
+  "apimes": {
     "mirrors": {
       "description": "npm、pnpm、pip、uv 的套件和 Node.js 從中國鏡像（npmmirror、阿里雲）下載。只在未設定的地方補上；關閉後會移除應用程式新增的設定。",
       "label": "使用國內鏡像源",

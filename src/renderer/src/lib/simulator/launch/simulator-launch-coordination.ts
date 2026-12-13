@@ -1,5 +1,5 @@
 import type { EmulatorStreamInfo } from '@/components/emulator-pane/session/emulator-pane-types'
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 export const EMULATOR_MANUAL_LAUNCH_STARTED_EVENT = `${orcaIdPrefix()}emulator-launch-started`
 export const EMULATOR_MANUAL_LAUNCH_FAILED_EVENT = `${orcaIdPrefix()}emulator-launch-failed`

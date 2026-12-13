@@ -1,7 +1,7 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, win32 } from 'node:path'
 import type { OrcaUninstallInstallKind } from '../../shared/uninstall/orca-uninstall-types'
-import { packagedProductIdentity } from '../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../shared/branding/apimes-package-identity'
 
 export type OrcaInstallIdentity = {
   installKind: OrcaUninstallInstallKind
@@ -24,7 +24,7 @@ export type OrcaInstallIdentityInput = {
   listDir?: (path: string) => Promise<string[]>
 }
 
-// Every channel ships one bundle id; Mes release builds ship APIMes's (mes-package-identity.ts).
+// Every channel ships one bundle id; APIMes release builds ship APIMes's (apimes-package-identity.ts).
 // Cask tokens from Casks/orca.rb and Casks/orca@rc.rb.
 const APIMES_STUDIO_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']

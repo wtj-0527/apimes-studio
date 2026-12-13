@@ -1,4 +1,4 @@
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
 
 export const APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE = orcaFileName('orca-prefill.ts')

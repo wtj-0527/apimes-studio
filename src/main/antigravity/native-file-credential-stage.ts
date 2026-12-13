@@ -5,7 +5,7 @@ import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-a
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import { isSafeOwnedDirectory } from '../../shared/secure-storage/owned-private-directory'
 import type { AntigravityNativeCredential } from './native-credential-codec'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export const ANTIGRAVITY_CREDENTIAL_CONFLICT =
   'The native Antigravity credential changed during selection; refresh before retrying.'

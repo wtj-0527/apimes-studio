@@ -1,4 +1,4 @@
-import { orcaUserDirName } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaUserDirName } from '../../../../../../shared/branding/apimes-machine-names'
 export type GitAvailability = 'checking' | 'available' | 'unavailable' | 'unknown'
 
 function pathSeparatorFor(pathValue: string): '/' | '\\' {

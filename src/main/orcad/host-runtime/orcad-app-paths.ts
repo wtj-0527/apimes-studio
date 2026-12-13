@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import type { AppPathName } from '../../../shared/app-lifecycle/app-environment'
 import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
-import { orcaHomeDirName, orcaXdgDataDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName, orcaXdgDataDirName } from '../../../shared/branding/apimes-machine-names'
 
 export { isBunCompiledExecutable }
 

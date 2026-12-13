@@ -1,4 +1,4 @@
-// Mes fork layer: lets the update card stop a running download (Cancel) or start it over when it
+// APIMes fork layer: lets the update card stop a running download (Cancel) or start it over when it
 // stalls (Retry). electron-updater rejects a cancelled download without emitting 'error'.
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { createUpdateCancellationToken } from '../electron-updater-loader'

@@ -26,10 +26,14 @@ import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLega
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
-import { isMesForkActive } from '../../../../../../../shared/branding/mes-fork-mode'
-import { mesModelInitialSection, mesModelSection, mesModelTabbed } from './mes/mes-model-sections'
-import { MesModelSectionTabs } from './mes/MesModelSectionTabs'
-import { MesModelSectionEmpty } from './mes/MesModelSectionEmpty'
+import { isApimesForkActive } from '../../../../../../../shared/branding/apimes-fork-mode'
+import {
+  apimesModelInitialSection,
+  apimesModelSection,
+  apimesModelTabbed
+} from './apimes/apimes-model-sections'
+import { ApimesModelSectionTabs } from './apimes/ApimesModelSectionTabs'
+import { ApimesModelSectionEmpty } from './apimes/ApimesModelSectionEmpty'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -45,9 +49,9 @@ type NativeChatModelComboboxProps = {
   cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
-  /** Mes: what the list says when it has no model at all (rather than none matching a search). */
+  /** APIMes: what the list says when it has no model at all (rather than none matching a search). */
   empty?: React.ReactNode
-  /** Mes: the chat's agent, whose name and icon head its own account's models. */
+  /** APIMes: the chat's agent, whose name and icon head its own account's models. */
   agent?: string
 }
 
@@ -69,12 +73,12 @@ export function NativeChatModelCombobox({
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
-  // Mes: APIMes's models and the agent's own account's, each on its own tab.
-  // Mes: an agent APIMes routes always shows both tabs; an empty one offers its sign-in.
-  const tabbed = isMesForkActive() && mesModelTabbed(choices, agent)
-  const [tab, setTab] = useState(() => mesModelInitialSection(choices, currentValue, agent))
+  // APIMes: APIMes's models and the agent's own account's, each on its own tab.
+  // APIMes: an agent APIMes routes always shows both tabs; an empty one offers its sign-in.
+  const tabbed = isApimesForkActive() && apimesModelTabbed(choices, agent)
+  const [tab, setTab] = useState(() => apimesModelInitialSection(choices, currentValue, agent))
   const inTab = (choice: SessionOptionSelectChoice) =>
-    !tabbed || mesModelSection(choice, agent) === tab
+    !tabbed || apimesModelSection(choice, agent) === tab
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
   )
@@ -155,12 +159,12 @@ export function NativeChatModelCombobox({
           onValueChange={setQuery}
         />
         {tabbed ? (
-          <MesModelSectionTabs
+          <ApimesModelSectionTabs
             active={tab}
             onChange={setTab}
             agent={agent}
-            apimesLabel={t('mes.modelPicker.apimesGroup', 'APIMes')}
-            ownLabel={t('mes.modelPicker.ownAccount', 'Official account')}
+            apimesLabel={t('apimes.modelPicker.apimesGroup', 'APIMes')}
+            ownLabel={t('apimes.modelPicker.ownAccount', 'Official account')}
           />
         ) : null}
         {readOnly && readOnlyReason ? (
@@ -183,7 +187,7 @@ export function NativeChatModelCombobox({
             !searching &&
             sections.rows.length === 0 &&
             !sections.legacy?.rows.length ? (
-              <MesModelSectionEmpty section={tab} agent={agent} />
+              <ApimesModelSectionEmpty section={tab} agent={agent} />
             ) : empty && choices.length === 0 ? (
               empty
             ) : (

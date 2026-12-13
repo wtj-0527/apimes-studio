@@ -1,5 +1,5 @@
 import { hostWindowEvent } from './host-window-event'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 const accountOrderChanged = hostWindowEvent(`${orcaIdPrefix()}provider-account-order-changed`)
 

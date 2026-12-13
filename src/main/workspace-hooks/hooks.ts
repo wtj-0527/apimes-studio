@@ -26,7 +26,7 @@ import {
   signalProcessTree
 } from '@orca/process-host/process-tree-termination'
 import { createOutputSink } from '@orca/process-host/bounded-output-sink'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { decodeWindowsShellOutput } from '../windows/windows-shell-output-decoding'
 
 const HOOK_TIMEOUT = 120_000

@@ -1,9 +1,9 @@
 import * as z from 'zod'
-import { APIMES_STUDIO_ANDROID_LATEST_URL } from '../../../src/shared/mes/apimes-studio-downloads'
+import { APIMES_STUDIO_ANDROID_LATEST_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 import type { AppUpdateCheckResult, AppUpdateSource } from './app-update-source'
 import { isNewerReleaseVersion } from './app-update-source'
 
-// Mes fork layer: Android APKs are published on APIMes Studio's download site, not on GitHub
+// APIMes fork layer: Android APKs are published on APIMes Studio's download site, not on GitHub
 // Releases. mobile-android-release.yml writes android/latest.json after the APK.
 
 type Fetch = typeof fetch

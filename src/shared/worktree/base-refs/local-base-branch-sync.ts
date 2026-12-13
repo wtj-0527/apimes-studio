@@ -12,7 +12,7 @@ import {
   refExists,
   remoteTrackingMoved
 } from './local-base-branch-sync-checks'
-import { orcaIdPrefix } from '../../branding/mes-machine-names'
+import { orcaIdPrefix } from '../../branding/apimes-machine-names'
 
 export type LocalBaseBranchSyncRequest = {
   localBranch: string

@@ -14,11 +14,11 @@ import {
   WslDistroStoppedError,
   WslDistroUnverifiableError
 } from '../wsl/filesystem/wsl-unc-access-gate'
-import { escapeForRegExp, orcaFileName } from '../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 type IssueCommandGitOptions = GitRuntimeOptions | (() => GitRuntimeOptions)
 
-// Mes fork layer: the repo folder is `.apimes-studio` in APIMes Studio (mes-machine-names.ts).
+// APIMes fork layer: the repo folder is `.apimes-studio` in APIMes Studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DIR = orcaFileName('.orca')
 const ISSUE_COMMAND_FILENAME = 'issue-command'
 

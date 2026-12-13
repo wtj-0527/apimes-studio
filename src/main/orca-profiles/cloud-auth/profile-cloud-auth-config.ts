@@ -5,7 +5,7 @@ import {
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
-import { mesCloud } from '../../../shared/branding/mes-cloud'
+import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 
 export type OrcaCloudAuthConfig = {
   apiBaseUrl: string
@@ -24,10 +24,10 @@ export type OrcaCloudAuthConfig = {
 }
 
 const DEFAULT_SCOPE = 'openid profile email offline_access'
-// Mes: no hosted account service yet, so packaged builds read as "not configured" (see mes-cloud).
-const PRODUCTION_API_BASE_URL = (): string | null => mesCloud().accountApiBaseUrl
-const PRODUCTION_CLIENT_ID = (): string | null => mesCloud().accountClientId
-const PRODUCTION_RELAY_DIRECTOR_URL = (): string => mesCloud().relayDirectorUrl ?? ''
+// APIMes: no hosted account service yet, so packaged builds read as "not configured" (see apimes-cloud).
+const PRODUCTION_API_BASE_URL = (): string | null => apimesCloud().accountApiBaseUrl
+const PRODUCTION_CLIENT_ID = (): string | null => apimesCloud().accountClientId
+const PRODUCTION_RELAY_DIRECTOR_URL = (): string => apimesCloud().relayDirectorUrl ?? ''
 
 // Packaged main omits NODE_ENV; use packaged status to gate development auth overrides.
 // No installed environment (a bare Node import) reads as unpackaged, as Electron's absent `app` did.

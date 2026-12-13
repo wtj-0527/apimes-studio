@@ -1,4 +1,4 @@
-// APIMes Studio release packaging (Mes fork layer, see docs/mes/FORK.md and
+// APIMes Studio release packaging (APIMes fork layer, see docs/apimes/FORK.md and
 // .github/workflows/apimes-release.yml). The base config (electron-builder.config.cjs) already
 // packages APIMes Studio's identity: product, bundle id, executables, Linux package, window class
 // and installer names. This wraps it with what only a release does: its own version, unsigned
@@ -12,7 +12,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
-// The menu bar, Dock and Finder name; see src/shared/branding/mes-package-identity.ts.
+// The menu bar, Dock and Finder name; see src/shared/branding/apimes-package-identity.ts.
 const DISPLAY_NAME = 'APIMes'
 
 // The menu bar, Dock and Finder show the short name. CFBundleName itself stays the bundle name:

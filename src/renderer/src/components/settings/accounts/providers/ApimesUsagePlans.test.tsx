@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApimesUsagePlans } from './ApimesUsagePlans'
-import type { ApimesUsage } from '../../../../../../shared/mes/apimes/apimes-agent-routing'
+import type { ApimesUsage } from '../../../../../../shared/apimes/apimes/apimes-agent-routing'
 
 afterEach(() => {
   cleanup()
@@ -84,7 +84,7 @@ it('shows each plan with its platform logo, a progress bar and the time left to 
 
 it('switches a plan on or off for the unified key and re-reads usage', async () => {
   const setUnifiedSeat = vi.fn().mockResolvedValue({ ok: true, enabled: true })
-  vi.stubGlobal('api', { mesApimes: { setUnifiedSeat } })
+  vi.stubGlobal('api', { apimes: { setUnifiedSeat } })
   const onSeatsChanged = vi.fn()
   const { container } = render(
     <ApimesUsagePlans
@@ -108,7 +108,7 @@ it('switches a plan on or off for the unified key and re-reads usage', async () 
 
 it('puts the switch back when APIMes refuses', async () => {
   const setUnifiedSeat = vi.fn().mockResolvedValue({ ok: false, error: 'seat_not_found' })
-  vi.stubGlobal('api', { mesApimes: { setUnifiedSeat } })
+  vi.stubGlobal('api', { apimes: { setUnifiedSeat } })
   const onSeatsChanged = vi.fn()
   const { container } = render(
     <ApimesUsagePlans

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../../shared/mes/relay-paired-phone-limit'
+import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../../shared/apimes/relay-paired-phone-limit'
 import { mapRuntimeError } from './rpc-response'
 
 describe('pairing.provisionRelay refusal past the paired-phone limit', () => {

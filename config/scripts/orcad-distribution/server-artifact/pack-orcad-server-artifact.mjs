@@ -50,7 +50,7 @@ import { isDirectInvocation } from '../../tool-invocation/script-entry-detection
 
 const root = resolve(import.meta.dirname, '../../../..')
 const SLOT_DIR = 'apimes-studiod'
-// Mes fork layer (docs/mes/FORK.md): APIMes Studio's server names; `apimes` as on the desktop.
+// APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's server names; `apimes` as on the desktop.
 const LAUNCHER = 'bin/apimes'
 const ARTIFACT_PREFIX = 'apimes-studio-server-'
 

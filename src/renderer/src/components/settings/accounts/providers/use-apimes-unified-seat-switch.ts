@@ -1,10 +1,10 @@
-// Mes fork layer: the per-plan 「通用 Key」 switch. The switch shows the new state at once, saves it
+// APIMes fork layer: the per-plan 「通用 Key」 switch. The switch shows the new state at once, saves it
 // to APIMes (the unified key skips a seat switched off), then re-reads usage; a refused or failed
 // save puts it back and says why.
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ApimesUsageSeat } from '../../../../../../shared/mes/apimes/apimes-agent-routing'
+import type { ApimesUsageSeat } from '../../../../../../shared/apimes/apimes/apimes-agent-routing'
 
 export type ApimesUnifiedSeatSwitch = {
   /** The switch state to show; null hides the switch (no order number, or an older APIMes). */
@@ -43,15 +43,15 @@ export function useApimesUnifiedSeatSwitch(onChanged?: () => void): ApimesUnifie
           delete next[orderNo]
           return next
         })
-      void window.api.mesApimes.setUnifiedSeat(orderNo, enabled).then(
+      void window.api.apimes.setUnifiedSeat(orderNo, enabled).then(
         (result) => {
           done()
           if (!result.ok) {
             revert()
             toast.error(
               result.error === 'sign_in_required'
-                ? t('mes.apimes.unifiedSeat.signIn', 'Sign in to APIMes again to change this.')
-                : t('mes.apimes.unifiedSeat.failed', 'Could not save. Try again.')
+                ? t('apimes.apimes.unifiedSeat.signIn', 'Sign in to APIMes again to change this.')
+                : t('apimes.apimes.unifiedSeat.failed', 'Could not save. Try again.')
             )
             return
           }
@@ -61,7 +61,7 @@ export function useApimesUnifiedSeatSwitch(onChanged?: () => void): ApimesUnifie
         () => {
           done()
           revert()
-          toast.error(t('mes.apimes.unifiedSeat.failed', 'Could not save. Try again.'))
+          toast.error(t('apimes.apimes.unifiedSeat.failed', 'Could not save. Try again.'))
         }
       )
     },

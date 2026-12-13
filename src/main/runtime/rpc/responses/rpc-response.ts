@@ -1,4 +1,4 @@
-import { brandRpcError } from '../../../mes/mes-rpc-error-brand'
+import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
 import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
 import { BotItemError } from '../../../bots/bot-item-error'

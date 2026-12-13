@@ -11,7 +11,7 @@ import type {
   DragTempCopyItemResult
 } from './dragged-temp-file-copy'
 import { ensureOwnedTempStagingRoot } from '../../filesystem/owned-temp-staging-root'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const COPY_DIR_PREFIX = orcaFileName('orca-drop-')
 const COPY_HIGH_WATER_MARK = 1024 * 1024

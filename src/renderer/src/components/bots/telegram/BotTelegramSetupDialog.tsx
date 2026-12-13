@@ -23,7 +23,7 @@ import {
   telegramTokenConnectLeftover,
   type TelegramSetupStep
 } from './telegram-setup-step'
-import { mesTelegramInitialSetupStep } from './mes-telegram-setup-step'
+import { apimesTelegramInitialSetupStep } from './apimes-telegram-setup-step'
 
 const POLL_MS = 2_000
 const TICK_MS = 1_000
@@ -45,7 +45,7 @@ export function BotTelegramSetupDialog({
   open,
   onOpenChange,
   replaceTelegramBotId,
-  initialStep = mesTelegramInitialSetupStep()
+  initialStep = apimesTelegramInitialSetupStep()
 }: {
   bot: Bot
   /** Reconnect: the link the new bot replaces once it pairs. */

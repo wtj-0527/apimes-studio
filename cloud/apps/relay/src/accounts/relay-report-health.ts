@@ -1,4 +1,4 @@
-// Mes fork layer: the network health a relay cell adds to its minute report to APIMes (王总
+// APIMes fork layer: the network health a relay cell adds to its minute report to APIMes (王总
 // 12-10), so the APIMes admin page can chart connection success, failures and latency per hour.
 // Counts cover the time since the last report; latencies are bounded reservoirs per window.
 

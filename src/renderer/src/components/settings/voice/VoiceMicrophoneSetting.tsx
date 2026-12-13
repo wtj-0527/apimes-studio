@@ -70,7 +70,7 @@ function microphoneAccessErrorMessage(error: unknown): string {
       )
 }
 
-/** Mes: the test panel below already shows this exact error; say it once (王总 12-09). */
+/** APIMes: the test panel below already shows this exact error; say it once (王总 12-09). */
 export function showsInlineAccessError(
   accessError: string | null,
   phase: VoiceMicrophoneTestPhase

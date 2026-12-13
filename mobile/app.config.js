@@ -13,7 +13,7 @@ module.exports = ({ config }) => ({
     entitlements: {
       ...config.ios?.entitlements,
       'aps-environment': APS_ENVIRONMENT,
-      // Mes fork layer: App Attest (src/app-attestation); release builds attest against Apple's
+      // APIMes fork layer: App Attest (src/app-attestation); release builds attest against Apple's
       // production environment, so the App ID needs the App Attest capability.
       'com.apple.developer.devicecheck.appattest-environment': APS_ENVIRONMENT
     }

@@ -1,4 +1,4 @@
-import { orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 import { AGENT_HOOK_CURL_CONFIG_FILE_NAME } from '../../../../shared/agent-hook-listener/transport/endpoint-publication'
 
 // Older curl needs C numeric parsing; keep the parent script's UTF-8 locale unchanged.

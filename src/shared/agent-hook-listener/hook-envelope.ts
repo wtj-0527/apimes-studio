@@ -8,7 +8,7 @@ import type { HookListenerState } from './listener-state'
 import { parseAgentHookJson } from './request-body'
 import { readFirstString } from './interactive-tool'
 import { readString } from './tool-input-preview'
-import { orcaHeaderName } from '../branding/mes-machine-names'
+import { orcaHeaderName } from '../branding/apimes-machine-names'
 import { ANTIGRAVITY_TUI_CONVERSATION_EVENT } from './providers/antigravity/antigravity-event-rules'
 
 // Known process-exit reasons end the agent's presence; /clear, /resume and unknown reasons do not.
@@ -50,7 +50,7 @@ export function isUserEndedSessionEnd(
 }
 
 function readHookHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
-  // Mes fork layer: hooks send the header in this app's name.
+  // APIMes fork layer: hooks send the header in this app's name.
   const value = headers[orcaHeaderName(name)]
   return Array.isArray(value) ? value[0] : value
 }

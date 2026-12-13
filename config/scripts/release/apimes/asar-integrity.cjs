@@ -1,4 +1,4 @@
-// APIMes Studio release (Mes fork layer): records the SHA-256 of each packaged app.asar, after
+// APIMes Studio release (APIMes fork layer): records the SHA-256 of each packaged app.asar, after
 // signing (nothing changes the archive later). The workflow publishes the hashes as
 // desktop/<channel>/<version>/integrity.json, and APIMes compares the hash each running app sends
 // in its heartbeat against them ("official build" in the admin device list).

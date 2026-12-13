@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { orcaFileName } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/apimes-machine-names'
 
 const EpochMsSchema = lazyZodSchema(() =>
   z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
@@ -13,7 +13,7 @@ export const encodeRelayPhoneAuthHeader = (credential: string): string => `Beare
 export const RELAY_PHONE_APP_TOKEN_HEADER = 'x-apimes-app-token'
 // APIMes Studio: the phone app install's lasting random id; the relay merges re-pairings by it.
 export const RELAY_PHONE_INSTALL_HEADER = 'x-apimes-phone-install'
-// Mes fork layer: the relay headers carry APIMes Studio's name.
+// APIMes fork layer: the relay headers carry APIMes Studio's name.
 export const RELAY_PHONE_E2EE_HELLO_HEADER = orcaFileName('x-orca-e2ee-hello')
 export const RELAY_HOST_DATA_TICKET_HEADER = orcaFileName('x-orca-host-data-ticket')
 export const RELAY_HOST_DATA_GENERATION_HEADER = orcaFileName('x-orca-host-data-generation')

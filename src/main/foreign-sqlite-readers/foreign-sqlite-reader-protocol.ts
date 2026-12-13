@@ -143,10 +143,10 @@ type BrowserSiteCookieSourceRequest = {
   nowMs: number
 }
 
-// Mes: whether an OpenCode-family CLI database holds a sign-in (readers/mes-stored-login.ts).
-type MesStoredLoginRequest = {
+// APIMes: whether an OpenCode-family CLI database holds a sign-in (readers/apimes-stored-login.ts).
+type ApimesStoredLoginRequest = {
   id: number
-  kind: 'mesStoredLogin'
+  kind: 'apimesStoredLogin'
   dbPath: string
 }
 
@@ -161,11 +161,11 @@ export type ForeignSqliteReaderRequest =
   | CodexStateDbIndexedThreadsRequest
   | BrowserHistoryRequest
   | BrowserSiteCookieSourceRequest
-  | MesStoredLoginRequest
+  | ApimesStoredLoginRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
-/** The kinds ForeignSqliteReaderClient serves; Mes's own lane is in mes-stored-login-result.ts. */
-export type ForeignSqliteReaderClientKind = Exclude<ForeignSqliteReaderKind, 'mesStoredLogin'>
+/** The kinds ForeignSqliteReaderClient serves; APIMes's own lane is in apimes-stored-login-result.ts. */
+export type ForeignSqliteReaderClientKind = Exclude<ForeignSqliteReaderKind, 'apimesStoredLogin'>
 
 export type ForeignSqliteReaderResponse =
   | { id: number; ok: true; value: unknown }

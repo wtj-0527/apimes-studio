@@ -1,4 +1,4 @@
-import { orcaIdPrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 export const APIMES_STUDIO_TERMINAL_COMMAND_FINISHED_EVENT = `${orcaIdPrefix()}terminal-command-finished`
 
 export type TerminalCommandFinishedEventDetail = {

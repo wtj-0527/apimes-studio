@@ -4,10 +4,10 @@ import {
 } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { normalizePairingBase64 } from '../../../src/shared/remote-runtime/pairing/mobile-pairing-base64'
 import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../src/shared/remote-runtime/pairing/mobile-pairing-protocol-limits'
-import { orcaUrlScheme } from '../../../src/shared/branding/mes-machine-names'
+import { orcaUrlScheme } from '../../../src/shared/branding/apimes-machine-names'
 
 // Keep parsing aligned with src/shared/pairing.ts; use mobile base64 APIs instead of Node Buffer.
-// Mes fork layer: the desktop writes <orcaUrlScheme()>://pair (apimes-studio:// in APIMes Studio).
+// APIMes fork layer: the desktop writes <orcaUrlScheme()>://pair (apimes-studio:// in APIMes Studio).
 function pairingUrlPrefix(): RegExp {
   return new RegExp(`^${orcaUrlScheme()}:\\/\\/([^/?#]*)([^?#]*)?`, 'i')
 }

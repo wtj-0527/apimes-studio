@@ -4,7 +4,7 @@ import {
 } from '../../../../shared/worktree/creation/sparse-preset-draft-rules'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import { orcaIdPrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export type SparsePresetDirectoryParseResult = {
   directories: string[]

@@ -1,7 +1,7 @@
 import { lstat, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { orcaFileName, escapeForRegExp } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName, escapeForRegExp } from '../../../shared/branding/apimes-machine-names'
 
 export const PLUGIN_GIT_CLONE_TEMP_PREFIX = orcaFileName('orca-plugin-git-')
 export const PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX = orcaFileName('orca-plugin-ls-remote-')

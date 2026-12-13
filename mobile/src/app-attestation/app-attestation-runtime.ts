@@ -24,7 +24,7 @@ function nativeAttestation(): AttestationNative | null {
   return null
 }
 
-/** Mes fork layer: this install's APIMes app token (app-attestation.ts). */
+/** APIMes fork layer: this install's APIMes app token (app-attestation.ts). */
 export const appAttestation = createAppAttestation({
   native: nativeAttestation(),
   appVersion: Constants.expoConfig?.version ?? null,
@@ -48,7 +48,7 @@ export const appAttestation = createAppAttestation({
   }
 })
 
-/** Mes fork layer: this install's lasting random id (phone-install-id.ts). */
+/** APIMes fork layer: this install's lasting random id (phone-install-id.ts). */
 export const phoneInstallId = createPhoneInstallId({
   load: () => SecureStore.getItemAsync(INSTALL_ID_KEY),
   save: (id) => SecureStore.setItemAsync(INSTALL_ID_KEY, id),

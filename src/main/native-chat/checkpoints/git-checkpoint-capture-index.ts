@@ -12,7 +12,7 @@ import {
   type CaptureIndexLocation,
   type CaptureIndexMeta
 } from './git-checkpoint-index-staleness'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 export type { CaptureIndexLocation }
 

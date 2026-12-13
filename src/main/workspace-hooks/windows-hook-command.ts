@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildWindowsRunnerScript } from './setup-runner-script-text'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 /** cmd /c ends the command line at the first line break, so a multi-line script runs from a .cmd file like setup's runner. */
 export async function resolveHookCommand(

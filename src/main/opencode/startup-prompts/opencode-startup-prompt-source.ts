@@ -8,7 +8,7 @@ import {
   OPENCODE_STARTUP_PROMPT_CLAIM_PATH,
   OPENCODE_STARTUP_PROMPT_BODY_ENV
 } from '../../../shared/agent-launch/startup/opencode-startup-prompt'
-import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../shared/branding/apimes-machine-names'
 
 export function getOpenCodeStartupPromptSource(): string {
   return String.raw`

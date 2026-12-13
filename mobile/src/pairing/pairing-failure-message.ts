@@ -26,10 +26,10 @@ export function getPairingFailureMessage(args: {
       'This code expired or was already used. Show a new one on your computer.'
     )
   }
-  // Mes fork layer: states the fact only; the iOS app may not point at a purchase (App Store 3.1.3(f)).
+  // APIMes fork layer: states the fact only; the iOS app may not point at a purchase (App Store 3.1.3(f)).
   if (error instanceof RelayPairedPhoneLimitError) {
     return t(
-      'mes.relayPlan.pairedLimit',
+      'apimes.relayPlan.pairedLimit',
       'This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only.'
     )
   }

@@ -17,7 +17,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
-import { mesCloudAccountAvailable } from '../../../../../shared/branding/mes-cloud'
+import { apimesCloudAccountAvailable } from '../../../../../shared/branding/apimes-cloud'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 
 export function renderOrcaAccountSettingsSection(
@@ -26,7 +26,7 @@ export function renderOrcaAccountSettingsSection(
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
   const serverName = getSettingsHostServerName(model, t)
-  return model.showDesktopOnlySettings && mesCloudAccountAvailable() ? (
+  return model.showDesktopOnlySettings && apimesCloudAccountAvailable() ? (
     <SettingsSection
       id="orca-account"
       title={t('auto.components.settings.orcaAccount.title', 'Orca Account')}

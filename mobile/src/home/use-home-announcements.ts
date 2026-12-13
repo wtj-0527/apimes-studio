@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as z from 'zod'
-import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import {
   APIMES_ANNOUNCEMENTS_LIST_METHOD,
   APIMES_ANNOUNCEMENTS_MARK_READ_METHOD,
   unreadApimesAnnouncements,
   type ApimesAnnouncement
-} from '../../../src/shared/mes/apimes/apimes-announcements'
+} from '../../../src/shared/apimes/apimes/apimes-announcements'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { Platform } from 'react-native'
 
@@ -27,7 +27,7 @@ const listResult = z.object({
   )
 })
 
-/** Mes fork layer: apimes.com announcements, read from a connected desktop (the phone has no
+/** APIMes fork layer: apimes.com announcements, read from a connected desktop (the phone has no
  *  APIMes account of its own; the desktop asks with its device key). Unread ones, newest first. */
 export function useHomeAnnouncements(
   client: RpcClient | null,
@@ -37,7 +37,7 @@ export function useHomeAnnouncements(
   const lastRead = useRef<{ client: RpcClient; at: number } | null>(null)
 
   useEffect(() => {
-    if (!isMesForkActive() || !client || !active) {
+    if (!isApimesForkActive() || !client || !active) {
       return
     }
     const last = lastRead.current

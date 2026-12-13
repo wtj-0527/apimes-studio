@@ -1,6 +1,6 @@
 name: APIMes Studio macOS Notarization
 
-# Mes fork layer (docs/mes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
+# APIMes fork layer (docs/apimes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
 # submits its dmgs to Apple without waiting and stages it on download.apimes.com
 # (desktop/<channel>/mac-pending.json). This checks Apple every 15 minutes and, once Apple accepts,
 # staples the ticket to the dmgs on a Mac (Gatekeeper then checks the app offline instead of asking

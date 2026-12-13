@@ -19,7 +19,7 @@ import {
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { buildBareOrcaCliScript } from './linux-bare-orca-dispatcher'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { cliCommandName, orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { cliCommandName, orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const SHIM_DIR_NAME = orcaFileName('linux-orca-cli-shim')
 
@@ -182,7 +182,7 @@ function ensureShimForScript(userDataPath: string, script: string): string | nul
   // Desktop launches advertise `orca-ide`; inside an AppImage that name is also the Electron binary.
   const mainPath = join(shimDir, cliCommandName('orca'))
   const aliasPath = join(shimDir, linuxCliCommandName())
-  // Mes: both names are `apimes`, so there is no separate alias to write or memoize.
+  // APIMes: both names are `apimes`, so there is no separate alias to write or memoize.
   const hasAlias = aliasPath !== mainPath
   const shims: [string, string][] = hasAlias
     ? [

@@ -29,7 +29,7 @@ export function MobileNativeChatComposerModeRow({
   fade: object | null
   roomReplies: ReactNode
   sessionOptions: MobileNativeChatSessionOptionPickersProps | null | undefined
-  /** The chat's agent: the sheet's title, and (Mes) its model page's own-account tab. */
+  /** The chat's agent: the sheet's title, and (APIMes) its model page's own-account tab. */
   agent: string | undefined
   context: MobileNativeChatContext
   sendInFlight: boolean

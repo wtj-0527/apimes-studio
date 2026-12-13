@@ -16,7 +16,7 @@ import {
   shouldIgnoreDownloadedUpdateEvent
 } from './linux-package/linux-package-downloaded-status'
 import { isExternallyManagedLinuxInstall } from './linux-package/linux-update-package-type'
-import { mesManualInstallStatus } from './mes-update-feed'
+import { apimesManualInstallStatus } from './apimes-update-feed'
 import * as linuxPackageRecovery from './linux-package/linux-package-update-recovery'
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
 import { prestageBunAotRuntimeForUpdate } from '../runtime/bun-aot-runtime-lifecycle'
@@ -182,8 +182,8 @@ export function registerAutoUpdaterHandlers({
             changelog,
             // Tell clients this host cannot self-update before offering a download.
             ...(isExternallyManagedLinuxInstall() ? { externallyManaged: true } : {}),
-            // Mes: an unsigned Mac build is updated by downloading the new dmg.
-            ...mesManualInstallStatus()
+            // APIMes: an unsigned Mac build is updated by downloading the new dmg.
+            ...apimesManualInstallStatus()
           },
           {
             eligible:

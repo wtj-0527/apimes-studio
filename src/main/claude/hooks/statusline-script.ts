@@ -13,7 +13,7 @@ import {
 } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { wrapWindowsDirectCmdHookCommand } from '../../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { getManagedCommand } from './hook-settings'
-import { orcaHeaderName } from '../../../shared/branding/mes-machine-names'
+import { orcaHeaderName } from '../../../shared/branding/apimes-machine-names'
 
 const STATUSLINE_CLEANUP_LABEL = 'orca_statusline_cleanup'
 const STATUSLINE_PROBE_LABEL = 'orca_statusline_probe'

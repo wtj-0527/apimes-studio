@@ -33,7 +33,7 @@ import {
 import type { CodexTrustGrantLedgerHome } from '../grants/codex-trust-grant-ledger'
 import type { CodexHookHashes } from './codex-hook-trust-derivation'
 import type { CodexWslRuntimeHookInstallPlan } from '../../hooks/installation/codex-wsl-hook-install-plan'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export function collectManagedTrustEntries(
   sourcePath: string,

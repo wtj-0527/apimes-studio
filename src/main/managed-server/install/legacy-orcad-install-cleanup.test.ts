@@ -1,4 +1,4 @@
-// mes-rename: keep legacy orcad names
+// apimes-rename: keep legacy orcad names
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

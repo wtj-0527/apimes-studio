@@ -13,7 +13,7 @@ import {
   rewindKept,
   type JournalRewindMembership
 } from './journal-domain-rewind-membership'
-import { orcaIdPrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 /** Materialize each selection once; uniform rows share the delete while turn-owned effects stay explicit. */
 export function removeJournalDomainRewindSuffix(

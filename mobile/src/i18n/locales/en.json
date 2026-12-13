@@ -9613,7 +9613,7 @@
       "unknown": "Unknown endpoint"
     }
   },
-  "mes": {
+  "apimes": {
     "relayPlan": {
       "requiredLabel": "Relay isn’t available for {{host}}",
       "requiredDetail": "On the same network you can still connect directly.",

@@ -123,7 +123,7 @@ export default function RootLayout() {
   useEffect(() => startPushTokenSync(), [])
   // Cold start, then foreground and timer checks on the desktop updater's cadence.
   useEffect(() => appUpdateChecker.start(), [])
-  // Mes fork layer: the app token the relay asks for when APIMes admits only official apps.
+  // APIMes fork layer: the app token the relay asks for when APIMes admits only official apps.
   useEffect(() => appAttestation.start(), [])
   useEffect(() => startAndroidForegroundPushPresentation(), [])
   useEffect(() => startJsStallWatch(), [])
@@ -294,7 +294,7 @@ export default function RootLayout() {
               </SideRailProvider>
             </ThemeProvider>
             {isRetiredGithubAndroidApp ? <AppMoveScreen /> : null}
-            {/* Mes fork layer: last, so it covers everything while APIMes requires an update. */}
+            {/* APIMes fork layer: last, so it covers everything while APIMes requires an update. */}
             <AppUpdateRequiredScreen />
           </NativeScreenErrorBoundary>
         </View>

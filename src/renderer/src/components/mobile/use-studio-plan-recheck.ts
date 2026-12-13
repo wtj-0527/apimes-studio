@@ -1,4 +1,4 @@
-// Mes fork layer: the Studio subscription is bought in the browser, so a relay refused for a
+// APIMes fork layer: the Studio subscription is bought in the browser, so a relay refused for a
 // missing plan rechecks the account when the user comes back, instead of waiting for the hourly
 // capability refresh. A refresh whose flags changed already reconciles the relay in main; the
 // retry then mints a fresh pairing code against it.

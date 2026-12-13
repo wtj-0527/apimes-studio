@@ -11,7 +11,7 @@ import {
 } from './macos-native-provider-process-reaping'
 import { RuntimeClientError } from '../runtime-client-error'
 import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from '../sidecar-transport/computer-sidecar-dev-build-env'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 const HELPER_CONNECT_TIMEOUT_MS = 10_000
 

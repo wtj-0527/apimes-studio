@@ -17,7 +17,7 @@ import {
   RelayRegionCorrectionResponseSchema,
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
-import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './mes-relay-director'
+import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './apimes-relay-director'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
@@ -53,7 +53,7 @@ const AssignmentResponseSchema = lazyZodSchema(() =>
     .strict()
 )
 
-// Mes: RELAY_ASSIGN_CAPABILITY_HEADERS moved to mes-relay-director.ts (its header is renamed).
+// APIMes: RELAY_ASSIGN_CAPABILITY_HEADERS moved to apimes-relay-director.ts (its header is renamed).
 
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2
@@ -188,7 +188,7 @@ export async function exchangeRelayAuthorization(input: {
   })
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
-    // Mes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
+    // APIMes fork layer: a 402 says why the APIMes Studio subscription refused the relay.
     const serverCode = await relayRefusalCode(response)
     throw new RelayHttpError('token-exchange', response.status, retryAfterMs, serverCode)
   }

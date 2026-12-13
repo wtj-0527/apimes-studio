@@ -77,7 +77,7 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-/** Mes: stops the update download; with retry it starts over. */
+/** APIMes: stops the update download; with retry it starts over. */
 export function cancelDownload(retry: boolean): void {
   updater.cancelDownload(retry)
 }

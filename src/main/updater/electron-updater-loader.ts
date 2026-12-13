@@ -7,7 +7,7 @@ export function loadElectronAutoUpdater(): ElectronAutoUpdater {
   return (require('electron-updater') as { autoUpdater: ElectronAutoUpdater }).autoUpdater
 }
 
-/** Mes: a token that cancels an in-flight update download (loaded lazily like the updater). */
+/** APIMes: a token that cancels an in-flight update download (loaded lazily like the updater). */
 export function createUpdateCancellationToken(): CancellationToken {
   const updater: { CancellationToken: new () => CancellationToken } = require('electron-updater')
   return new updater.CancellationToken()

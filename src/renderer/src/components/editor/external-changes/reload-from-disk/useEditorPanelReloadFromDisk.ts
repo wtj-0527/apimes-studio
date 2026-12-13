@@ -14,7 +14,7 @@ import { runEditorReloadFromDisk, type EditorReloadUi } from './editor-reload-fr
 import { isEditorReloadInFlight, watchExplicitReloads } from './editor-reload-in-flight'
 import { isLocalFileWatchPaused, useLocalFileWatchPaused } from './editor-watch-pause-store'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
-import { orcaIdPrefix } from '../../../../../../shared/branding/mes-machine-names'
+import { orcaIdPrefix } from '../../../../../../shared/branding/apimes-machine-names'
 import {
   isUnwatchedWslHostDrivePath,
   isWslHostDistroDown

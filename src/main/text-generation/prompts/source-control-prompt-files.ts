@@ -7,7 +7,7 @@ import { getUtf8ChunkEndIndex } from '../../../shared/text/utf8-byte-limits'
 import { encodePosixPrintfRecords } from '../../../shared/shell/launch/posix-printf-encoding'
 import { toWindowsWslUncPath } from '../../../shared/file-access/wsl-paths'
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
-import { orcaNamePrefix } from '../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Reserve the transport signature under the native text attachment cap.
 const PAYLOAD_BYTES = 5 * 1024 * 1024 - 3

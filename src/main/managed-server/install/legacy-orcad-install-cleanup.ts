@@ -1,6 +1,6 @@
 // Fork rename (12-12): the daemon's slots and host files moved from `orcad*` to `apimes-studiod*`.
 // A daemon started by an older build only watches its old stop-request name, so it is stopped by PID.
-// mes-rename: keep legacy orcad names
+// apimes-rename: keep legacy orcad names
 import type { RemoteInstallTransport } from './remote-install-transport'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
 import { remoteInstallListingRegexSourceForPrefix } from './remote-install-model'

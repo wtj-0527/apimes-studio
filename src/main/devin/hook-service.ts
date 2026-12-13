@@ -37,7 +37,7 @@ import {
   readDevinHooksSource,
   serializeDevinHooksConfig
 } from './hook-config-json'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   if (target === 'local' && process.platform === 'win32') {

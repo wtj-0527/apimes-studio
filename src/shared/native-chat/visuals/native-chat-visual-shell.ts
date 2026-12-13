@@ -2,7 +2,7 @@
 
 import { PANEL_DESIGN_TOKEN_ALLOWLIST } from '../../plugins/frames/plugin-panel-design-tokens'
 import { NATIVE_CHAT_VISUAL_CSP, nativeChatVisualIsolatedCsp } from './native-chat-visual-csp'
-import { orcaFileName } from '../../branding/mes-machine-names'
+import { orcaFileName } from '../../branding/apimes-machine-names'
 import { nativeChatVisualThemeCss, type NativeChatVisualTheme } from './native-chat-visual-theme'
 export { nativeChatVisualThemeCss, type NativeChatVisualTheme } from './native-chat-visual-theme'
 

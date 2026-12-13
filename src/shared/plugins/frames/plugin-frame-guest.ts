@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils'
-import { orcaPartitionName } from '../../branding/mes-machine-names'
+import { orcaPartitionName } from '../../branding/apimes-machine-names'
 
 /**
  * Desktop plugin frames run as `<webview>` guests, one partition (session, process, storage) per

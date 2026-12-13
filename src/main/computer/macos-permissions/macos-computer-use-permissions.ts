@@ -17,7 +17,7 @@ import type {
   ComputerUsePermissionSetupResult,
   ComputerUsePermissionStatusResult
 } from '../../../shared/computer/computer-use-permissions-types'
-import { packagedProductIdentity } from '../../../shared/branding/mes-package-identity'
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 const DEFAULT_COMPUTER_USE_BUNDLE_ID = `${packagedProductIdentity().bundleId}.computer-use`
 

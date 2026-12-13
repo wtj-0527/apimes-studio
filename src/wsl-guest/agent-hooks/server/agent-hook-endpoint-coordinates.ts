@@ -6,7 +6,7 @@ import {
   APIMES_STUDIO_HOOK_PROTOCOL_VERSION,
   APIMES_STUDIO_HOOK_RAW_JSON_TRANSPORT
 } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // Use a per-user relay directory so shared hosts isolate endpoint files with mode 0700.
 const RELAY_HOOKS_DIR_NAME = orcaFileName('.orca-relay')

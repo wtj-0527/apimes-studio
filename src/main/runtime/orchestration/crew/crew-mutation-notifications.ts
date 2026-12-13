@@ -9,7 +9,7 @@ import {
   progressMutations,
   runCoordinatorParties
 } from './crew-mutation-scopes'
-import { invalidateFinishedWorkerDock } from './mes-worker-dock-invalidation'
+import { invalidateFinishedWorkerDock } from './apimes-worker-dock-invalidation'
 
 type CrewMutationPrototype = Partial<OrchestrationDb>
 type CrewMutationInvocation = (this: OrchestrationDb, ...args: unknown[]) => unknown

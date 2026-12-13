@@ -5,7 +5,7 @@ import {
   PACK_REFS_TIMEOUT_MS,
   PACKED_REFS_LOCK_POLL_MS
 } from '../../../../shared/git/maintenance/repo-ref-maintenance-policy'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 // Minimum lock age before recovery considers an attributed pack abandoned.
 const ABANDONED_LOCK_AGE_MS = PACK_REFS_TIMEOUT_MS

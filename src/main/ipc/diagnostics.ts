@@ -20,7 +20,7 @@ import {
   resolveDiagnosticOrcaChannel,
   resolveDiagnosticTokenEndpoint
 } from '../observability/diagnostic-upload-endpoint'
-import { orcaNamePrefix } from '../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 import { openPathWithSystemDefault } from '../system-default-open-path'
 
 export type DiagnosticsBundlePreview = Omit<CollectedBundle, 'payload'>

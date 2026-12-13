@@ -18,7 +18,7 @@ function validateWindowsPackageArchitecture(platform, architecture, env = proces
 }
 
 function getWindowsInstallerArtifactName(env = process.env) {
-  // Mes: installer names carry the version (apimes-studio-<version>-windows-<arch>-setup).
+  // APIMes: installer names carry the version (apimes-studio-<version>-windows-<arch>-setup).
   return isWindowsArm64Build(env)
     ? 'apimes-studio-${version}-windows-arm64-setup.${ext}'
     : 'apimes-studio-${version}-windows-x64-setup.${ext}'

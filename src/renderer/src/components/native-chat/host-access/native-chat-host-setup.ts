@@ -31,7 +31,7 @@ import { openAgentSettingsAction } from '@/components/settings/navigation/open-a
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import * as mes from './mes-host-setup'
+import * as ext from './apimes-host-setup' // APIMes fork extension
 import { didLatestAutomaticSwitchMoveTo } from '../../../../../shared/agent-session/journal/automatic-switch-note'
 import { rowsBesideStreamedText } from '../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import {
@@ -72,7 +72,7 @@ export function isNativeChatFailureRowResolved(
   )
 }
 
-export type NativeChatSignIn = mes.SignInCopy & {
+export type NativeChatSignIn = ext.SignInCopy & {
   signingIn: boolean
   /** Signed in since this failure; nothing to press until the user sends again. */
   signedIn?: boolean
@@ -87,7 +87,7 @@ type NativeChatInstall = {
   run: () => void
 }
 
-export type NativeChatHostSetup = mes.SetupSignIns & {
+export type NativeChatHostSetup = ext.SetupSignIns & {
   signIn: NativeChatSignIn | null
   install: NativeChatInstall | null
   /** The user's own CLI update on the chat's host; null for agents Orca can't update. */
@@ -145,7 +145,7 @@ export function nativeChatSetupAction(
   return undefined
 }
 
-type NativeChatHostSetupInput = mes.SetupInput & {
+type NativeChatHostSetupInput = ext.SetupInput & {
   agent: string
   sessionId: string
   target: RuntimeClientTarget
@@ -303,11 +303,11 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
   const install = useNativeChatInstall(input, terminal)
-  // Mes: the agent's own login and, for the agents APIMes routes, Sign in to APIMes beside it.
-  const mesSetup = mes.useHostSetup(input, useNativeChatSignIn(input, terminal, accountId), install)
+  // APIMes: the agent's own login and, for the agents APIMes routes, Sign in to APIMes beside it.
+  const extSetup = ext.useHostSetup(input, useNativeChatSignIn(input, terminal, accountId), install)
   // Antigravity vault labels only apply when agy's Google login serves this chat (`agentSignIn` set).
   const signInAccountLabel =
-    input.agent === 'antigravity' && !mesSetup.agentSignIn ? undefined : rawSignInAccountLabel
+    input.agent === 'antigravity' && !extSetup.agentSignIn ? undefined : rawSignInAccountLabel
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   const rows = input.hasSignInNotice ? rowsBesideStreamedText(input.journalItems) : undefined
@@ -317,7 +317,7 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   )
   return useMemo(
     () => ({
-      ...mesSetup,
+      ...extSetup,
       install,
       update,
       host: input.target,
@@ -326,7 +326,7 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       ...(switchedToSignInAccount ? { switchedToSignInAccount } : {})
     }),
     [
-      mesSetup,
+      extSetup,
       install,
       update,
       input.target,

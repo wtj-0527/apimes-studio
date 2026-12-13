@@ -1,6 +1,6 @@
 import type { DeviceEntry } from './device-entry'
 
-// Mes fork layer: a phone app install (DeviceEntry.phoneInstallId) re-pairing this desktop — after a
+// APIMes fork layer: a phone app install (DeviceEntry.phoneInstallId) re-pairing this desktop — after a
 // pairing it gave up on, a reinstall that kept its id, or a new QR scan — leaves its earlier rows in
 // 设置 → 移动端 and holding a Relay credential. Once the new pairing registers its device key, the
 // earlier persistent rows of the same install are revoked. Revoking a key row also cleans up its

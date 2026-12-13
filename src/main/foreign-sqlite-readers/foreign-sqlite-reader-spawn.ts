@@ -12,7 +12,10 @@ import { ForeignSqliteReaderClient } from './foreign-sqlite-reader-client'
 import { resolveForeignSqliteReaderEntryPath } from './foreign-sqlite-reader-entry-path'
 import type { BinderSessionRow, OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodeGoStoredCredentialRead } from './opencode-go-credential-result'
-import { createMesStoredLoginLane, type MesStoredLoginRead } from './mes-stored-login-result'
+import {
+  createApimesStoredLoginLane,
+  type ApimesStoredLoginRead
+} from './apimes-stored-login-result'
 import type {
   OpenCodePromptFailureQuery,
   OpenCodePromptFailureResult
@@ -33,7 +36,7 @@ function defaultWorkerFactory(): Worker {
 const sharedClient = new ForeignSqliteReaderClient({
   workerFactory: defaultWorkerFactory
 })
-const mesStoredLoginLane = createMesStoredLoginLane(defaultWorkerFactory)
+const apimesStoredLoginLane = createApimesStoredLoginLane(defaultWorkerFactory)
 
 const lastCursorProfileByPath = new Map<
   string,
@@ -127,9 +130,9 @@ export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStor
   return sharedClient.readOpenCodeGoCredential(dbPath)
 }
 
-/** Mes: whether an OpenCode-family CLI database holds a sign-in. */
-export function readMesStoredLogin(dbPath: string): Promise<MesStoredLoginRead> {
-  return mesStoredLoginLane.read(dbPath, (id) => ({ id, kind: 'mesStoredLogin', dbPath }))
+/** APIMes: whether an OpenCode-family CLI database holds a sign-in. */
+export function readApimesStoredLogin(dbPath: string): Promise<ApimesStoredLoginRead> {
+  return apimesStoredLoginLane.read(dbPath, (id) => ({ id, kind: 'apimesStoredLogin', dbPath }))
 }
 
 export function readOpenCodePromptFailure(

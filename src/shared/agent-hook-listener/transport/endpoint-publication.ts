@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 
 import { sweepStaleAgentHookEndpointTemps } from './agent-hook-endpoint-temp-cleanup'
-import { orcaHeaderName } from '../../branding/mes-machine-names'
+import { orcaHeaderName } from '../../branding/apimes-machine-names'
 
 export const AGENT_HOOK_CURL_CONFIG_FILE_NAME = 'endpoint.curl'
 

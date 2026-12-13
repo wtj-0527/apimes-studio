@@ -63,7 +63,7 @@ async function submitDeviceKeyRegistration(args: {
       'register',
       transcriptHashB64
     )
-    // Mes fork layer: hosts that take it retire this install's earlier pairings.
+    // APIMes fork layer: hosts that take it retire this install's earlier pairings.
     const phoneInstallId = args.capabilities.includes(PHONE_INSTALL_ID_RUNTIME_CAPABILITY)
       ? currentPhoneInstallId()
       : null

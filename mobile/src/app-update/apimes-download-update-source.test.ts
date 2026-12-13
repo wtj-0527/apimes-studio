@@ -4,7 +4,7 @@ import {
   APIMES_STUDIO_DOWNLOAD_ORIGIN,
   APIMES_STUDIO_DOWNLOAD_PAGE_URL,
   APIMES_STUDIO_MOBILE_DOWNLOAD_URL
-} from '../../../src/shared/mes/apimes-studio-downloads'
+} from '../../../src/shared/apimes/apimes-studio-downloads'
 import { createApimesDownloadUpdateSource } from './apimes-download-update-source'
 import { getPairingScanErrorMessage } from '../pairing/pairing-scan-error-message'
 import type { Translate } from '../i18n/mobile-i18n'

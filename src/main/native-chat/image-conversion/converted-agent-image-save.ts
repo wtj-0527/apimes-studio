@@ -8,7 +8,7 @@ import type { ConvertedImageDestination } from '../../../shared/native-chat/inpu
 import { shellInertFileName } from '../../window/clipboard/clipboard-image-temp-file'
 import { nativeChatPasteFolder } from '../paste-files/native-chat-paste-files'
 import { getAgentSessionAttachmentStore } from '../agent-session-attachments/agent-session-attachment-store-registry'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // Temp copies an upload or staging read once; only these may be discarded.
 const temporaryCopies = new Set<string>()

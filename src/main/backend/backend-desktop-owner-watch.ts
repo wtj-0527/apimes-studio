@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseLinuxStartTicks } from '../agent-hooks/installation/locking/managed-hook-owner-identity'
 import type { BackendDesktopOwner } from '../../shared/backend/backend-service-contract'
-import { orcaFileName } from '../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 export const DESKTOP_OWNER_POLL_MS = 2_000
 

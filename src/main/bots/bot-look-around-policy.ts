@@ -1,8 +1,8 @@
 // What a look-around run may do: read. Enforced where tools are called and where Orca's own
 // commands are answered, never by asking the model. Anything not listed is refused.
 import type { ConnectorActionArgs } from '../../shared/connector-action-contract'
-import { applyMesAgentBrand } from '../../shared/branding/mes-brand'
-import { cliCommandName } from '../../shared/branding/mes-machine-names'
+import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { cliCommandName } from '../../shared/branding/apimes-machine-names'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import {
   BOT_CLI_PREFIX,
@@ -215,11 +215,11 @@ export function lookAroundCommandRefusal(
       const selector = SELECTOR_FLAG.exec(part)?.[0]
       if (selector) {
         // Named by the flag alone: no refusal may echo the part, or the word a shell check quotes.
-        return applyMesAgentBrand(
+        return applyApimesAgentBrand(
           notARead(`"${selector}" makes this more than a read of this Orca`)
         )
       }
-      return applyMesAgentBrand(
+      return applyApimesAgentBrand(
         parts.length > 1 ? `${refusal} Refused part: ${part || '(empty)'}` : refusal
       )
     }

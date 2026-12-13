@@ -9600,7 +9600,7 @@
       "unknown": "未知端点"
     }
   },
-  "mes": {
+  "apimes": {
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
       "requiredDetail": "在同一网络下仍可直连。",

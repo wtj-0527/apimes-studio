@@ -14,7 +14,7 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/w
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
-import { ApimesStatusBarUsageArea } from './mes/ApimesStatusBarUsageArea'
+import { ApimesStatusBarUsageArea } from './apimes/ApimesStatusBarUsageArea'
 import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -85,7 +85,7 @@ export function StatusBarSurface({
       }}
     >
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
-      {/* Mes: the APIMes Token Plan replaces upstream's per-provider usage chips; the area takes the
+      {/* APIMes: the APIMes Token Plan replaces upstream's per-provider usage chips; the area takes the
           free width and starts in the sidebar's column (ApimesStatusBarUsageArea). */}
       <ApimesStatusBarUsageArea controller={controller} />
 

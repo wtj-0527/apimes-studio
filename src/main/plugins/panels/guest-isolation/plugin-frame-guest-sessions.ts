@@ -26,7 +26,7 @@ import {
 import { setPluginFrameGuestHooks } from './plugin-frame-guest-registry'
 import { installPluginFrameGuestDiagnostics } from './plugin-frame-guest-diagnostics'
 import { currentPluginFrameThemeSnapshot } from './plugin-frame-theme-snapshot'
-import { orcaFileName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /**
  * One locked-down session per plugin for its `<webview>` frames (plugin-isolated-frames.md):

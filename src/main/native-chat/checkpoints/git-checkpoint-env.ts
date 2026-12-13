@@ -2,7 +2,7 @@ import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-contr
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { PATHSPEC_MODE_RESET_GIT_ENV } from '../../git/command-runner/git-environment/git-process-env'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
-import { orcaRefNamespace } from '../../../shared/branding/mes-machine-names'
+import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
 
 export const CHECKPOINT_REFS_PREFIX = `refs/${orcaRefNamespace()}/checkpoints`
 export const GIT_INDEX_LOCKED_DETAIL =

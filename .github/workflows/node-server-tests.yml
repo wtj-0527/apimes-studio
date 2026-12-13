@@ -241,7 +241,7 @@ jobs:
         env:
           BUN_ORCAD_COMMIT: f4092c06d639ee13ad446261dcabc78b27a21fbc
           BUN_ORCAD_CACHE_HIT: ${{ steps.bun-orcad-cache.outputs.cache-hit }}
-          # Mes: the repo is private and checkout keeps no credentials, so this fetch needs the token.
+          # APIMes: the repo is private and checkout keeps no credentials, so this fetch needs the token.
           GIT_FETCH_TOKEN: ${{ github.token }}
         run: |
           if [ "$RUNNER_OS" != Linux ]; then exit 0; fi

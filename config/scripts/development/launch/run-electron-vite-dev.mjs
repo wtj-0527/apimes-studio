@@ -62,7 +62,7 @@ const require = createRequire(import.meta.url)
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const STABLE_NAME_FLAG = '--stable-name'
 const rawForwardedArgs = process.argv.slice(2)
-// Mes: the renamed APIMES_STUDIO_* lines read `env` where process.env would wrap them.
+// APIMes: the renamed APIMES_STUDIO_* lines read `env` where process.env would wrap them.
 const { env } = process
 // Runner-only escape hatch for tools requiring stock Electron name; never forward to Chromium/electron-vite.
 const useStableElectronName =

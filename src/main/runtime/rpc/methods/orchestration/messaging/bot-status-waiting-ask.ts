@@ -1,7 +1,7 @@
 // A status to a bot that is waiting on the sender is refused: the answer has to go as a reply,
 // which wakes it, never as a note it may not read. An ask waits for 24 hours after it was sent,
 // whatever was replied, unless the item it is about is closed.
-import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../../mes/mes-session-address-sql'
+import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../../apimes/apimes-session-address-sql'
 import { canonicalOrcaSessionId } from '../../../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'

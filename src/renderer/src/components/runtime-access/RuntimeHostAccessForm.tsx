@@ -16,10 +16,10 @@ import {
   RuntimeHostAccessFailureAlert,
   type RuntimeHostAccessFailure
 } from './RuntimeHostAccessFailureAlert'
-import { applyMesBrand } from '../../../../shared/branding/mes-brand'
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 
 // Why untranslated: a literal shell command.
-const HEADLESS_SERVE_COMMAND = applyMesBrand('orca serve --pairing-address <address>')
+const HEADLESS_SERVE_COMMAND = applyApimesBrand('orca serve --pairing-address <address>')
 
 const NO_TAKEN_NAMES: readonly { name: string }[] = []
 

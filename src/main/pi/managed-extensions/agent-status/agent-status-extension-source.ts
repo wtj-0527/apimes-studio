@@ -1,4 +1,4 @@
-import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/mes-machine-names'
+import { orcaFileName, orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 import { getPiAgentStatusPostQueueSourceLines } from './agent-status-post-queue-source'
 import { getPiAgentStatusToolInputCacheSourceLines } from './agent-status-tool-handlers-source'
 // Pi has no settings hook surface; install a self-contained extension that posts through the pane's Orca endpoint.

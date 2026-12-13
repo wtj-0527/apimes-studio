@@ -46,7 +46,7 @@ import {
   withoutOrcaEntries,
   type McpAgentFileEdit
 } from './mcp-agent-file-text'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 /** A file that changes under every attempt is left for the next change to sync. */
 const ATTEMPTS = 3

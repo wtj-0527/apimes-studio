@@ -154,7 +154,7 @@ function normalizeCloudSummary(value: unknown): OrcaProfileCloudSummary {
   }
 }
 
-// Exported for the Mes fork layer's APIMes key session (main/mes/apimes/apimes-cloud-sign-in.ts).
+// Exported for the APIMes fork layer's APIMes key session (main/apimes/apimes/apimes-cloud-sign-in.ts).
 export function normalizeSessionResponse(value: unknown): OrcaCloudSessionExchangeResponse {
   if (!value || typeof value !== 'object') {
     throw new Error('invalid_orca_cloud_session')

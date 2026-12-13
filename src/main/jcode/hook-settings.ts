@@ -1,7 +1,7 @@
 // Honor JCODE_HOME so hooks land in the config jcode actually reads.
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { orcaHomeDirName } from '../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 const JCODE_SCRIPT_BASE = 'jcode-hook'
 

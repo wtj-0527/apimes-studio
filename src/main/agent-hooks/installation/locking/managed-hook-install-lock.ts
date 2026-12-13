@@ -14,7 +14,7 @@ import {
   readManagedHookHostIdentity,
   readManagedHookProcessIdentity
 } from './managed-hook-owner-identity'
-import { orcaHomeDirName } from '../../../../shared/branding/mes-machine-names'
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 const LOCK_WAIT_TIMEOUT_MS = 10_000
 const LOCK_RETRY_MS = 20

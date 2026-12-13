@@ -9,7 +9,7 @@ import {
 import { readProfileStateSnapshot } from '../documents/profile-state-documents'
 import { runProfileStateBackupWorker } from '../backup/profile-state-backup-worker'
 import { ProfileStateWriteWorkerClient } from '../writer/profile-state-writer-worker-client'
-import { orcaNamePrefix } from '../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export type ProfileStateRuntimePreflightResult = {
   sqliteVersion: string

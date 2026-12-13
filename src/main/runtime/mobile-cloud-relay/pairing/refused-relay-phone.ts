@@ -1,10 +1,10 @@
 import type { MobilePairingConnectionContext } from '../../rpc/server/runtime-rpc-pairing-types'
-import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../../shared/mes/relay-paired-phone-limit'
+import { RELAY_PAIRED_PHONE_LIMIT_CODE } from '../../../../shared/apimes/relay-paired-phone-limit'
 
-// Mes fork layer: a phone pairing through the relay is registered on this desktop before the relay
+// APIMes fork layer: a phone pairing through the relay is registered on this desktop before the relay
 // decides on its credential. When the relay refuses it past the account's paired-phone limit, the
 // phone gives up ("too many phones"), so the desktop drops the registration too. A phone on the
-// same network keeps its pairing, LAN only (src/shared/mes/relay-paired-phone-limit.ts).
+// same network keeps its pairing, LAN only (src/shared/apimes/relay-paired-phone-limit.ts).
 export function isRefusedRelayPathPhone(
   context: MobilePairingConnectionContext,
   error: unknown

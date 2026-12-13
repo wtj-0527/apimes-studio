@@ -15,7 +15,7 @@ import {
   ownListingAcpEnv,
   ownListingCodexArgs,
   ownListingEnv
-} from '../../../mes/apimes/apimes-own-catalog-listing'
+} from '../../../apimes/apimes/apimes-own-catalog-listing'
 
 /** Claude's overlay, laid over its base env minus an inherited config dir; absent when none. */
 export function claudeLaunchEnvOverlay(
@@ -25,7 +25,7 @@ export function claudeLaunchEnvOverlay(
   return resolve ? { resolveEnv: () => resolve('claude') } : {}
 }
 
-/** Claude's overlay for its model listing, without the APIMes routing (Mes fork layer). */
+/** Claude's overlay for its model listing, without the APIMes routing (APIMes fork layer). */
 function ownListingClaudeEnv(
   deps: Pick<StructuredAgentSessionRuntimeDeps, 'resolveAgentLaunchEnv'>
 ): { resolveEnv?: () => Record<string, string> } {

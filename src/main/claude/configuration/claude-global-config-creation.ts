@@ -6,7 +6,7 @@ import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { isHardLinkUnsupported } from '../../filesystem/hard-link-unsupported-error'
 import { linkWithoutReplacing } from '../../filesystem/link-without-replacing'
 import { underClaudeConfigLock } from './claude-global-config-lock'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 /** Claude names a backup to restore only while its config is missing, in its backups folder or beside the file. */
 async function hasClaudeConfigBackup(configFile: string): Promise<boolean> {

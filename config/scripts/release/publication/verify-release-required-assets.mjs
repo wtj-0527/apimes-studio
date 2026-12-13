@@ -25,7 +25,7 @@ export function getRequiredReleaseAssetNames(tag) {
     WINDOWS_X64_BRIDGE_MANIFEST_ASSET,
     WINDOWS_ARM64_MANIFEST_ASSET,
     WINDOWS_ARM64_BRIDGE_MANIFEST_ASSET,
-    // Mes: the base config's artifact names (apimes-studio-<version>-<os>-<arch>).
+    // APIMes: the base config's artifact names (apimes-studio-<version>-<os>-<arch>).
     `apimes-studio-${version}-linux-x86_64.AppImage`,
     `apimes-studio-${version}-linux-arm64.AppImage`,
     `apimes-studio-${version}-linux-amd64.deb`,

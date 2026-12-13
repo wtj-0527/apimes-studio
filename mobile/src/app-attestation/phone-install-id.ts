@@ -1,4 +1,4 @@
-// Mes fork layer: a random id this app install keeps for good. The phone sends it to the relay
+// APIMes fork layer: a random id this app install keeps for good. The phone sends it to the relay
 // (x-apimes-phone-install) so a phone pairing the same desktop again replaces its earlier pairing
 // there instead of taking another place under the account's paired-phone limit. It names the
 // install, not the person: it never leaves our relay and the paired desktops.

@@ -1,5 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises'
-import { ownTempPath, tmpdir } from '../../mes/mes-machine-paths'
+import { ownTempPath, tmpdir } from '../../apimes/apimes-machine-paths'
 import { join } from 'node:path'
 import type { PluginImageCache } from '../media/plugin-image-cache'
 import { pluginCatalogReleaseCompatibilityError } from '../../../shared/plugins/manifest/plugin-manifest-compatibility'

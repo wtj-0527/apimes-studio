@@ -4,13 +4,13 @@ import type {
   FeedbackImageAttachment,
   FeedbackRequestFailure
 } from '../../../shared/feedback/feedback-submit-contract'
-import { mesCloud } from '../../../shared/branding/mes-cloud'
-import { mesFeedbackHeaders } from '../../mes/feedback/mes-feedback'
-import { orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { apimesCloud } from '../../../shared/branding/apimes-cloud'
+import { apimesFeedbackHeaders } from '../../apimes/feedback/apimes-feedback'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
-// Mes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
-export const FEEDBACK_API_URL = mesCloud().feedbackUrl ?? ''
+// APIMes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
+export const FEEDBACK_API_URL = apimesCloud().feedbackUrl ?? ''
 const FEEDBACK_REQUEST_TIMEOUT_MS = 10_000
 const DIAGNOSTIC_BUNDLE_CONTENT_TYPE = 'application/x-ndjson'
 
@@ -48,7 +48,7 @@ export async function postFeedback(
   try {
     const init: RequestInit = {
       method: 'POST',
-      ...withMesFeedbackHeaders(feedbackRequestBodyInit(body)),
+      ...withApimesFeedbackHeaders(feedbackRequestBodyInit(body)),
       signal: controller.signal
     }
     // net.fetch cancels proxy login challenges; the shared client answers them from stored proxy credentials.
@@ -73,11 +73,11 @@ export async function postFeedback(
   }
 }
 
-// Mes: the APIMes device key files the report under the signed-in account; nothing added upstream.
-function withMesFeedbackHeaders(
+// APIMes: the APIMes device key files the report under the signed-in account; nothing added upstream.
+function withApimesFeedbackHeaders(
   init: Pick<RequestInit, 'body' | 'headers'>
 ): Pick<RequestInit, 'body' | 'headers'> {
-  const extra = Object.entries(mesFeedbackHeaders())
+  const extra = Object.entries(apimesFeedbackHeaders())
   if (extra.length === 0) {
     return init
   }

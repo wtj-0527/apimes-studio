@@ -5,7 +5,7 @@ import {
   sshHostServerSetupRemedy,
   type SshHostServerSetupRemedy
 } from '../../../shared/remote-runtime/ssh/ssh-host-server-setup-remedy'
-import { orcaRemoteDirName } from '../../../shared/branding/mes-machine-names'
+import { orcaRemoteDirName } from '../../../shared/branding/apimes-machine-names'
 
 type UnservedDecision = Extract<HostServerOnConnectResult, { route: 'unserved' }>
 

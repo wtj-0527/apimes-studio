@@ -1,8 +1,8 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { endpointPort } from '../transport/hosts/host-endpoint'
-import { mesStudioPlanTroubleshootSections } from './mes-troubleshoot-studio-plan'
+import { apimesStudioPlanTroubleshootSections } from './apimes-troubleshoot-studio-plan'
 import { isTailscaleEndpoint } from '../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
-import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 
 export type TroubleshootSection = {
   id: string
@@ -37,20 +37,20 @@ export function troubleshootCommonIssues(
   if (ports.size === 0) {
     ports.add('6768')
   }
-  // Mes fork layer: phones reach APIMes Studio through the APIMes relay, else the same network.
+  // APIMes fork layer: phones reach APIMes Studio through the APIMes relay, else the same network.
   // Tailscale still works for whoever sets it up, but the app never suggests it (王总 12-10):
   // 100.64.0.0/10 is also carrier-grade NAT, so the address alone would mislabel ordinary hosts.
-  const mes = isMesForkActive()
-  const usesTailscale = !mes && endpoints.some((endpoint) => isTailscaleEndpoint(endpoint))
+  const apimes = isApimesForkActive()
+  const usesTailscale = !apimes && endpoints.some((endpoint) => isTailscaleEndpoint(endpoint))
   const sections: TroubleshootSection[] = [
-    ...mesStudioPlanTroubleshootSections(t),
+    ...apimesStudioPlanTroubleshootSections(t),
     {
       id: 'wifi',
       title: t('diagnostics.troubleshootCommonIssues.wifiIssue', 'Not on the same Wi-Fi'),
       steps: [
-        mes
+        apimes
           ? t(
-              'mes.troubleshoot.sameNetwork',
+              'apimes.troubleshoot.sameNetwork',
               'A direct connection needs both devices on the same network; away from it, the phone connects through the APIMes relay.'
             )
           : t(
@@ -155,9 +155,9 @@ export function troubleshootCommonIssues(
       id: 'vpn',
       title: t('diagnostics.troubleshootCommonIssues.vpnIssue', 'Another VPN is on'),
       steps: [
-        mes
+        apimes
           ? t(
-              'mes.troubleshoot.vpnRouting',
+              'apimes.troubleshoot.vpnRouting',
               'A VPN can route local traffic through a remote server.'
             )
           : t(

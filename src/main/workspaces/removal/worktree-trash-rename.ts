@@ -6,9 +6,9 @@ import { differentCheckoutAtPathError } from '../../../shared/worktree/removal/r
 import { getErrorCode } from '../../git/worktrees/worktree-operation-options'
 import { getPathOps } from './worktree-removal-home-guard'
 import { readCheckoutMarkerState } from './worktree-removal-gitdir-identity'
-import { escapeForRegExp, orcaFileName } from '../../../shared/branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
-// Mes fork layer: `.apimes-studio-trash-*` in APIMes Studio (mes-machine-names.ts).
+// APIMes fork layer: `.apimes-studio-trash-*` in APIMes Studio (apimes-machine-names.ts).
 export const WORKTREE_TRASH_SIBLING_PREFIX = '.apimes-studio-trash-'
 export const WORKTREE_TRASH_SIBLING_PATTERN = new RegExp(
   `^${escapeForRegExp(WORKTREE_TRASH_SIBLING_PREFIX)}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,

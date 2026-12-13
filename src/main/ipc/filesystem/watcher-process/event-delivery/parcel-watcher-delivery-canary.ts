@@ -11,7 +11,7 @@ import {
 } from '../native-subscriptions/shallow-watch-delivery-probe'
 import { watchedDirectoryDeletionCheck } from '../../../../../shared/file-watch/windows-deleted-directory-watch'
 import { errorMessage } from '../../../../../shared/errors/error-message'
-import { orcaNamePrefix } from '../../../../../shared/branding/mes-machine-names'
+import { orcaNamePrefix } from '../../../../../shared/branding/apimes-machine-names'
 
 import {
   CANARY_STALL_BACKOFF_INITIAL_MS,

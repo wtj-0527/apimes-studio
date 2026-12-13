@@ -2,8 +2,8 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { retryAgentPickerCatalog } from './agent-launch-picker-acquisition'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
-import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
-import { MesNoModels } from '../native-chat/session/options/controls/mes/MesModelPicker'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import { ApimesNoModels } from '../native-chat/session/options/controls/apimes/ApimesModelPicker'
 
 /** Why the agent's model list is short or missing, with Retry when another read can help. */
 export function AgentPickerCatalogStatus({
@@ -17,17 +17,17 @@ export function AgentPickerCatalogStatus({
 }) {
   const t = useTranslate()
   const { ownerKey } = entry
-  // Mes: an empty list says so and offers the sign-ins, as the composer's picker does; a failed
+  // APIMes: an empty list says so and offers the sign-ins, as the composer's picker does; a failed
   // read (often a signed-out agent whose listing errors) keeps Retry beside them.
   if (
-    isMesForkActive() &&
+    isApimesForkActive() &&
     entry.catalogRead !== 'pending' &&
     (entry.catalogRead === 'failed' ||
       entry.catalog.origin === 'unknown' ||
       entry.catalog.models.length === 0)
   ) {
     return (
-      <MesNoModels
+      <ApimesNoModels
         agent={entry.agent}
         onRetry={
           entry.catalogRead === 'failed' && retryable && ownerKey

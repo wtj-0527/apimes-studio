@@ -1,7 +1,7 @@
 import { AGENT_SESSION_PASTED_IMAGE_SUFFIX_SOURCE } from '../../agent-session/agent-session-attachments'
 import { getRuntimePathBasename } from '../../file-access/cross-platform-path'
 import type { NativeChatImageRefBlock } from '../native-chat-types'
-import { escapeForRegExp, orcaFileName } from '../../branding/mes-machine-names'
+import { escapeForRegExp, orcaFileName } from '../../branding/apimes-machine-names'
 
 export type NativeChatImageLabelCopy = {
   pastedImage: string
@@ -14,7 +14,7 @@ export const NATIVE_CHAT_IMAGE_LABEL_ENGLISH: NativeChatImageLabelCopy = {
 }
 
 // Older terminal pastes used only a millisecond timestamp and could still appear in chat history.
-// Mes fork layer: pasted files carry this app's name (`apimes-studio-paste-…`).
+// APIMes fork layer: pasted files carry this app's name (`apimes-studio-paste-…`).
 const pastePrefix = (): string => escapeForRegExp(orcaFileName('orca-paste-'))
 const pastedImageName = (): RegExp =>
   new RegExp(

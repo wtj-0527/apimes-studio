@@ -1,4 +1,4 @@
-// Mes fork layer: the relay client's view of the APIMes app token, kept free of native imports so
+// APIMes fork layer: the relay client's view of the APIMes app token, kept free of native imports so
 // transport code (and its tests) never loads the attestation module. app-attestation-runtime.ts
 // registers the real source at startup; until then there is no token.
 

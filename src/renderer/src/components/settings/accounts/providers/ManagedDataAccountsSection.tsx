@@ -19,7 +19,7 @@ import {
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { AccountCard } from '../account-card'
 import { AccountRowActionButton, SavedAccountList } from '../provider-account-list'
-import { applyMesBrand } from '../../../../../../shared/branding/mes-brand'
+import { applyApimesBrand } from '../../../../../../shared/branding/apimes-brand'
 
 type Snapshot = { opencode?: ManagedDataAccountsState; devin?: ManagedDataAccountsState }
 
@@ -89,7 +89,7 @@ export function ManagedDataAccountsSection({
     }
   }
 
-  const command = applyMesBrand(`orca account add --agent ${provider}`)
+  const command = applyApimesBrand(`orca account add --agent ${provider}`)
   return (
     <SettingsGroup
       title={

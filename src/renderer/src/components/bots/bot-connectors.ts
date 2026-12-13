@@ -28,7 +28,7 @@ import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { TelegramIcon } from '../icons/TelegramIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
-import { mesCloud } from '../../../../shared/branding/mes-cloud'
+import { apimesCloud } from '../../../../shared/branding/apimes-cloud'
 
 export type BotConnector = {
   id: 'slack' | 'discord' | 'telegram' | 'lark' | 'google' | 'linear' | 'github' | 'webhooks'
@@ -76,8 +76,8 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   }
 ]
 
-/** Mes fork layer: Slack, Discord, Linear and GitHub reach a bot through Orca's closed connector
- *  service; APIMes Studio has none (mesCloud().connectorUrl is null), so they are not offered.
+/** APIMes fork layer: Slack, Discord, Linear and GitHub reach a bot through Orca's closed connector
+ *  service; APIMes Studio has none (apimesCloud().connectorUrl is null), so they are not offered.
  *  Google (the user's own OAuth client on this computer), Telegram (the user's own bot token),
  *  Feishu / Lark (Feishu's own sign-in) and webhooks stay. */
 const CONNECTOR_SERVICE_IDS: ReadonlySet<BotConnector['id']> = new Set([
@@ -89,7 +89,7 @@ const CONNECTOR_SERVICE_IDS: ReadonlySet<BotConnector['id']> = new Set([
 
 /** The connectors this build offers, in BOT_CONNECTORS order. */
 export function offeredBotConnectors(): readonly BotConnector[] {
-  return mesCloud().connectorUrl !== null
+  return apimesCloud().connectorUrl !== null
     ? BOT_CONNECTORS
     : BOT_CONNECTORS.filter((connector) => !CONNECTOR_SERVICE_IDS.has(connector.id))
 }

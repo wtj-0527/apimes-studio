@@ -6,11 +6,11 @@ type Translate = ReturnType<typeof useTranslate>
 export function apimesWindowLabel(t: Translate, window: string): string {
   switch (window) {
     case '5h':
-      return t('mes.apimes.window.fiveHours', '5 hours')
+      return t('apimes.apimes.window.fiveHours', '5 hours')
     case '7d':
-      return t('mes.apimes.window.sevenDays', '7 days')
+      return t('apimes.apimes.window.sevenDays', '7 days')
     case '7d_fable':
-      return t('mes.apimes.window.fable', 'Fable')
+      return t('apimes.apimes.window.fable', 'Fable')
     default:
       return window
   }

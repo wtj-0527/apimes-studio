@@ -8,7 +8,7 @@ import { runCommandSync } from './powershell-runner.mjs'
 
 const DAEMON_ENTRY_MARKERS = ['daemon-entry.js', 'apimes-studio-terminal-host']
 
-/** Default packaged userData root on Windows: %APPDATA%\apimes-studio (mes-package-identity userDataFolderName). */
+/** Default packaged userData root on Windows: %APPDATA%\apimes-studio (apimes-package-identity userDataFolderName). */
 export function defaultUserDataDir() {
   const appData =
     process.env.APPDATA ?? path.join(process.env.USERPROFILE ?? '', 'AppData', 'Roaming')

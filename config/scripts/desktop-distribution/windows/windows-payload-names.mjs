@@ -1,4 +1,4 @@
-// Mes fork layer (docs/mes/FORK.md): the Windows payload names the release wrapper
+// APIMes fork layer (docs/apimes/FORK.md): the Windows payload names the release wrapper
 // (config/apimes-builder.config.cjs) produces, shared by the signing preflight and batch scripts.
 export const WINDOWS_APP_EXE = 'APIMes Studio.exe'
 export const WINDOWS_UNINSTALLER_REL_PATH = 'uninstaller/apimes-studio-uninstaller.exe'

@@ -1,5 +1,5 @@
 import { isTailscaleEndpoint } from '../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
-import { isMesForkActive } from '../../../src/shared/branding/mes-fork-mode'
+import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 
 const HOST_REACHABILITY_TIMEOUT_MS = 4000
 
@@ -60,9 +60,9 @@ export function formatEndpoint(endpoint: string): string {
 }
 
 // Unreachable 100.x/*.ts.net usually means a wedged Tailscale tunnel on iOS; suggest toggling the VPN.
-// Mes never points users at Tailscale (see troubleshoot-common-issues.tsx).
+// APIMes never points users at Tailscale (see troubleshoot-common-issues.tsx).
 export function unreachableHostDetail(endpoint: string): string {
-  if (!isMesForkActive() && isTailscaleEndpoint(endpoint)) {
+  if (!isApimesForkActive() && isTailscaleEndpoint(endpoint)) {
     return `Cannot reach ${formatEndpoint(endpoint)} — check Tailscale`
   }
   return `Cannot reach ${formatEndpoint(endpoint)}`

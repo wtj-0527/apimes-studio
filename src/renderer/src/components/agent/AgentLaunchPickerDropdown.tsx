@@ -16,8 +16,8 @@ import {
   type AgentPickerRailVariant
 } from './AgentPickerAgentRail'
 import { AgentPickerChoiceRows, type AgentPickerChoice } from './agent-picker-search-rows'
-import { MesAgentPickerRail } from './mes/MesAgentPickerRail'
-import { isMesForkActive } from '../../../../shared/branding/mes-fork-mode'
+import { ApimesAgentPickerRail } from './apimes/ApimesAgentPickerRail'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { useRetiredAgentPickerDrafts } from './AgentLaunchPickerMenu'
 import {
   agentPickerOpeningAgent,
@@ -183,7 +183,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
         (entry) => listedEntries.includes(entry) || matchingAgents.includes(entry.agent)
       )
     : listedEntries
-  const Rail = isMesForkActive() ? MesAgentPickerRail : AgentPickerAgentRail
+  const Rail = isApimesForkActive() ? ApimesAgentPickerRail : AgentPickerAgentRail
   const rail: AgentPickerAgentRailProps = {
     entries: railEntries,
     pane: terminalPane ? null : pane.agent,
@@ -246,7 +246,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      {/* Mes: one Agent dropdown over the model list in place of the icon rail. */}
+      {/* APIMes: one Agent dropdown over the model list in place of the icon rail. */}
       <Rail
         {...rail}
         variant={variant}
