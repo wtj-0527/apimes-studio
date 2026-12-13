@@ -228,8 +228,11 @@ referenced_versions() {
 # plus the versions latest.json, latest-mac.json and mac-pending.json name. An older version keeps
 # its integrity.json (the official build hashes the APIMes heartbeat checks installs against); its
 # installers, update manifests and checksums go. Each nightly is ~1.7 GB.
+# A third argument lists more versions to leave whole: the ones the manifests named before this
+# update. Clients that saw that offer download it later (a click, a retry), so it stays one more
+# release; the next publish removes it.
 prune_versions() {
-  local base="$1" current="$2" keep="${KEEP_VERSIONS:-1}" dir version key
+  local base="$1" current="$2" also_keep="${3:-}" keep="${KEEP_VERSIONS:-1}" dir version key
   [[ "$keep" =~ ^[1-9][0-9]*$ ]] || { log "::error::KEEP_VERSIONS must be a positive number"; return 1; }
   local versions=()
   while IFS= read -r dir; do
@@ -240,7 +243,7 @@ prune_versions() {
   [ "${#versions[@]}" -gt "$keep" ] || return 0
   local old referenced
   old="$(printf '%s\n' "${versions[@]}" | sort -V | head -n "-$keep")"
-  referenced="$(referenced_versions "$base")"
+  referenced="$(referenced_versions "$base"; printf '%s\n' "$also_keep")"
   while IFS= read -r version; do
     [ -n "$version" ] && [ "$version" != "$current" ] || continue
     if grep -qxF -- "$version" <<<"$referenced"; then continue; fi
@@ -410,9 +413,10 @@ write_latest() {
 }
 
 publish_desktop() {
-  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release offered
   check_channel "$channel"
   prefix="desktop/$channel/$version"
+  offered="$(referenced_versions "desktop/$channel")"
   files="$(mktemp)"
   upload_build "$prefix" "$dir" "$files"
   if jq -e --arg mark "$MAC_MARK" 'any(.[]; .name | contains($mark))' "$files" >/dev/null; then
@@ -425,7 +429,7 @@ publish_desktop() {
     '{channel: $c, version: $v, commit: $sha, publishedAt: $at, files: .}' "$files" >"$release"
   write_latest "$channel" "$release"
   rm -f "$files" "$release"
-  prune_versions "desktop/$channel" "$version"
+  prune_versions "desktop/$channel" "$version" "$offered"
 }
 
 # Stages a macOS build: its files go to its version folder (nothing names them yet) and
@@ -514,15 +518,16 @@ merge_mac() {
 }
 
 promote_mac() {
-  local channel="$1" pending
+  local channel="$1" pending offered
   check_channel "$channel"
+  offered="$(referenced_versions "desktop/$channel")"
   pending="$(mac_pending "$channel")"
   if [ -n "$pending" ]; then
     log "promote macOS $(jq -r .version <<<"$pending")"
     update_json "desktop/$channel/latest-mac.json" "$REVALIDATE" merge_mac "$pending"
   fi
   write_latest "$channel"
-  prune_versions "desktop/$channel" "$(read_json "desktop/$channel/latest.json" | jq -r '.version // "-"')"
+  prune_versions "desktop/$channel" "$(read_json "desktop/$channel/latest.json" | jq -r '.version // "-"')" "$offered"
 }
 
 fail_mac() {
