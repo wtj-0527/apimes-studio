@@ -23,6 +23,7 @@ export type BotConnectorService = {
   gap?: string
   /** Connected to Orca Cloud, which wakes the bot there. */
   wakes: boolean
+  wakesUnavailable?: true
   /** A link the owner opens to approve what the bot's app newly needs. */
   approveUrl?: string
   /** Which accounts and services work, when that is more than signed in or not. */
@@ -63,6 +64,7 @@ export type LocalSignIns = {
   server?: string | null
   cloudFailure?: string
   linear: boolean
+  cloudUnavailable?: boolean
   google?: readonly GoogleAccountView[]
   googleApp?: boolean
   googleDefault?: GoogleDefaultRead
@@ -156,11 +158,15 @@ export function botConnectorServices(
   local: LocalSignIns,
   cloud?: readonly CloudSource[]
 ): BotConnectorService[] {
+  const wakeStatus = (
+    connected: boolean
+  ): Pick<BotConnectorService, 'wakes' | 'wakesUnavailable'> =>
+    local.cloudUnavailable ? { wakes: false, wakesUnavailable: true } : { wakes: connected }
   const hasApp = botSlackApps(bot).length > 0
   const cloudSlack = cloud?.find((entry) => entry.source === 'slack')
   // A created app whose install Slack refused or nobody finished is not connected.
   const slack = cloudSlack !== undefined
-  const slackUnknown = hasApp && cloud === undefined
+  const slackUnknown = !local.cloudUnavailable && hasApp && cloud === undefined
   return [
     {
       source: 'github',
@@ -177,7 +183,7 @@ export function botConnectorServices(
                   ? ghSignedOutGap(local.server ?? null)
                   : GH_UNREAD
           }),
-      wakes: bot.github !== null
+      ...wakeStatus(bot.github !== null)
     },
     {
       source: 'linear',
@@ -185,7 +191,7 @@ export function botConnectorServices(
       actsAs: 'owner',
       signedIn: local.linear,
       ...(local.linear ? {} : { gap: LINEAR_NO_KEY }),
-      wakes: botLinearWorkspaces(bot).length > 0
+      ...wakeStatus(botLinearWorkspaces(bot).length > 0)
     },
     {
       source: 'slack',
@@ -196,11 +202,13 @@ export function botConnectorServices(
       ...(slack
         ? {}
         : {
-            gap: slackUnknown
-              ? (local.cloudFailure ?? 'Try again.')
-              : hasApp
-                ? SLACK_NOT_INSTALLED
-                : SLACK_NO_APP
+            gap: local.cloudUnavailable
+              ? 'Slack is unavailable in this build.'
+              : slackUnknown
+                ? (local.cloudFailure ?? 'Try again.')
+                : hasApp
+                  ? SLACK_NOT_INSTALLED
+                  : SLACK_NO_APP
           }),
       wakes: slack,
       ...(cloudSlack?.approveUrl ? { approveUrl: cloudSlack.approveUrl } : {})
@@ -232,7 +240,7 @@ function serviceLines(service: BotConnectorService, botName: string): string[] {
         ? (service.gap ?? '')
         : `${service.actsAs === 'bot' ? 'Not connected.' : 'Not signed in.'} ${service.gap ?? ''}`.trim()
   const wakes =
-    service.source === 'slack' || service.source === 'google'
+    service.source === 'slack' || service.source === 'google' || service.wakesUnavailable
       ? null
       : service.wakes
         ? `  Connected: Orca wakes ${botName} on @mentions and watched events here.`

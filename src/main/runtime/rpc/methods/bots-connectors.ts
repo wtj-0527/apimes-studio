@@ -1,4 +1,5 @@
 // `orca bot connectors`: what a bot can use where, read live on this computer and from Orca Cloud.
+import { apimesCloud } from '../../../../shared/branding/apimes-cloud'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import {
@@ -81,6 +82,7 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         bot,
         {
           gh,
+          cloudUnavailable: apimesCloud().connectorUrl === null,
           server: orcaSignInServer(runtime),
           cloudFailure:
             capabilities instanceof Error
