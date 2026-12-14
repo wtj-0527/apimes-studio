@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 import type { MobileEndpointSupervisorDependencies } from './mobile-endpoint-supervisor-contract'
 import type { DirectReturnProbe } from '../relay/mobile-direct-return-probe'
 import {
@@ -32,10 +31,8 @@ import type { MobileRelayEndpoint } from '../../../../src/shared/remote-runtime/
 import { MobileRelayBackgroundGrace } from '../relay/mobile-relay-background-grace'
 import type { MobileEndpointCredentialRotator } from './mobile-endpoint-credential-rotator'
 export class MobileEndpointSupervisor {
-  private bundle: MobileRelayCredentialBundle | null = null
-  private stopped = false
-  private operationOwner: SupervisorOperationOwner = 'none'
-  private pendingReplace = false
+  private bundle: MobileRelayCredentialBundle | null = null; private stopped = false
+  private operationOwner: SupervisorOperationOwner = 'none'; private pendingReplace = false
   private pendingHedge: { inboundBefore: number; resumeGeneration: number } | null = null
   private replaceQueuedBehindRecovery = false
   private recoveryQueuedBehindOperation = false
