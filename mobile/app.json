@@ -2,7 +2,7 @@
   "expo": {
     "name": "APIMes",
     "slug": "apimes-studio",
-    "version": "0.0.2",
+    "version": "0.0.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -30,6 +30,7 @@
       "backgroundColor": "#111111"
     },
     "ios": {
+      "version": "0.0.2",
       "deploymentTarget": "16.4",
       "supportsTablet": true,
       "bundleIdentifier": "com.apimes.studio",

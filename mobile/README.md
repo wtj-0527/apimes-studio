@@ -224,19 +224,14 @@ A manual run with `publish_github_release` off only builds the APK and keeps it 
 
 ### Versions and channels
 
-- `expo.version` (x.y.z) is the one number chosen by hand. `expo.android.versionCode` follows it:
-  `major * 1000000 + minor * 10000 + patch * 100` (+0-99 only for store re-uploads of the same
-  version), so 0.0.82 is 8200 and 1.2.3 is 1020300. Google Play, vivo and Android itself all
-  require a strictly higher versionCode; Play's maximum is 2100000000.
-- To start a release, run **Mobile Version Bump** (`.github/workflows/mobile-version-bump.yml`,
-  patch/minor/major or an exact version). It opens the `app.json` PR; merge it. Locally:
-  `node scripts/bump-mobile-version.mjs patch`.
-- Test first: run Mobile Android Release with `publish_github_release` off. That builds the APK as
-  a workflow artifact only and does not touch `android/latest.json`, so no phone updates. iOS goes
-  to TestFlight testers.
-- Then publish the same commit: run the release again with `publish_github_release` on and
-  `release_version` empty (it is only an assertion of the committed version). Every published
-  APK is offered to every installed phone.
+- Android uses `expo.version` and `expo.android.versionCode` (major × 1000000 + minor × 10000 + patch × 100).
+  iOS uses `expo.ios.version`. To change either independently, select the platform in **Mobile Version Bump**.
+- Run **Mobile Android Release** with `publish_github_release` off to test. Leave `release_version`
+  empty for the committed version or enter the next patch (e.g. `0.0.2` from `0.0.1`). Only the build
+  checkout changes. Use the same input and commit with publishing enabled to ship the tested version.
+- After publication, main advances to the patch after the shipped APK (`0.0.3` in this example).
+  TestFlight uploads only advance build numbers. A separate workflow checks the public App Store
+  version every six hours and advances iOS independently.
 
 Before publishing, `scripts/prepare-android-release.mjs` checks the published `android/latest.json`
 and the `android-v<version>` tag, and stops when the version is already released from another

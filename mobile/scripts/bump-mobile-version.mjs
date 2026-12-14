@@ -1,12 +1,9 @@
 #!/usr/bin/env node
-// Bumps expo.version and expo.android.versionCode in mobile/app.json together.
-// Usage: node scripts/bump-mobile-version.mjs <patch|minor|major> [x.y.z]
-// iOS needs nothing here: the iOS release resolves its build number from TestFlight.
-
+// Manual bump or idempotent post-publication update for a single platform.
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { nextMobileVersion } from './android-release-guard.mts'
+import { compareSemver, nextMobileVersion } from './android-release-guard.mts'
 
 const appConfigPath =
   process.env.MOBILE_APP_CONFIG_PATH || path.resolve(import.meta.dirname, '..', 'app.json')
@@ -18,21 +15,50 @@ if (!['patch', 'minor', 'major'].includes(bump)) {
 
 const raw = fs.readFileSync(appConfigPath, 'utf8')
 const config = JSON.parse(raw)
-const current = String(config.expo.version)
-const next = nextMobileVersion(current, bump, explicit)
-// Replace the two values in place so the rest of app.json keeps its formatting.
-const updated = raw
-  .replace(/("version":\s*)"[^"]*"/, `$1"${next.version}"`)
-  .replace(/("versionCode":\s*)\d+/, `$1${next.versionCode}`)
-const check = JSON.parse(updated).expo
-if (check.version !== next.version || check.android.versionCode !== next.versionCode) {
-  console.error('Could not update expo.version and expo.android.versionCode in app.json')
-  process.exit(1)
+const platform = process.env.MOBILE_PLATFORM || 'android'
+if (!['android', 'ios'].includes(platform)) {
+  throw new Error('Unknown mobile platform')
+}
+const ios = platform === 'ios'
+const current = ios ? config.expo.ios.version : config.expo.version
+const published = process.env.PUBLISHED_VERSION
+const valid = /^\d+\.\d+\.\d+$/
+if (!valid.test(current) || (published && !valid.test(published))) {
+  throw new Error('Invalid version')
+}
+if (published && compareSemver(current, published) > 0) {
+  console.log(`${platform} already ahead of ${published}`)
+  process.exit(0)
+}
+if (
+  published &&
+  !ios &&
+  published !== current &&
+  published !== nextMobileVersion(current, 'patch').version
+) {
+  throw new Error('Unexpected Android release')
+}
+const next = nextMobileVersion(published || current, bump, explicit)
+if (!ios && next.versionCode <= config.expo.android.versionCode) {
+  throw new Error('Android versionCode must increase')
+}
+// Only replace the selected fields. Reject ambiguous edits before writing.
+const updated = ios
+  ? raw.replace(/("ios":\s*\{[^{}]*?"version":\s*)"[^"]*"/, `$1"${next.version}"`)
+  : raw
+      .replace(/("version":\s*)"[^"]*"/, `$1"${next.version}"`)
+      .replace(/("versionCode":\s*)\d+/, `$1${next.versionCode}`)
+if (ios) {
+  config.expo.ios.version = next.version
+} else {
+  config.expo.version = next.version
+  config.expo.android.versionCode = next.versionCode
+}
+if (JSON.stringify(JSON.parse(updated)) !== JSON.stringify(config)) {
+  throw new Error('Unexpected app.json change')
 }
 fs.writeFileSync(appConfigPath, updated)
-
-const outputPath = process.env.GITHUB_OUTPUT
-if (outputPath) {
-  fs.appendFileSync(outputPath, `version=${next.version}\nversion_code=${next.versionCode}\n`)
+if (process.env.GITHUB_OUTPUT) {
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${next.version}\n`)
 }
-console.log(`APIMes Studio mobile ${current} -> ${next.version} (versionCode ${next.versionCode})`)
+console.log(`${platform} ${current} -> ${next.version}`)

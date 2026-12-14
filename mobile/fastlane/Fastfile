@@ -55,7 +55,7 @@ def write_mobile_app_config(config)
 end
 
 def current_mobile_version(config)
-  config.fetch("expo").fetch("version")
+  config.fetch("expo").fetch("ios").fetch("version")
 end
 
 def testflight_changelog
@@ -89,6 +89,23 @@ rescue StandardError => error
 end
 
 platform :ios do
+  # TestFlight builds and pending releases must never advance the repository version.
+  desc "Report the latest publicly distributed iOS version"
+  lane :published_ios_version do
+    app_store_connect_api_key_from_env
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App not found: #{BUNDLE_ID}") unless app
+    published = app.get_app_store_versions.select do |entry|
+      next false unless entry.platform == "IOS"
+
+      states = [entry.app_store_state]
+      states << entry.app_version_state if entry.respond_to?(:app_version_state)
+      (states & %w[READY_FOR_SALE READY_FOR_DISTRIBUTION]).any?
+    end
+    version = IosReleaseVersion.max_version(published.map(&:version_string))
+    File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |file| file.puts("version=#{version}") }
+  end
+
   desc "Resolve the iOS release version and next TestFlight build number"
   lane :prepare_release_version do |options|
     api_key = app_store_connect_api_key_from_env
@@ -141,6 +158,7 @@ platform :ios do
 
     # Expo copies app.json into the native project and About-screen runtime manifest.
     config.fetch("expo")["version"] = version
+    config.fetch("expo").fetch("ios")["version"] = version
     config.fetch("expo").fetch("ios")["buildNumber"] = build_number.to_s
     write_mobile_app_config(config)
 

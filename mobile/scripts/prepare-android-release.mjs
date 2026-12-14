@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { execFileSync } from 'node:child_process'
-import { androidReleaseProblems } from './android-release-guard.mts'
+import { androidReleaseProblems, nextMobileVersion } from './android-release-guard.mts'
 
 const mobileRoot = path.resolve(import.meta.dirname, '..')
 const appConfigPath = process.env.MOBILE_APP_CONFIG_PATH || path.join(mobileRoot, 'app.json')
@@ -42,10 +42,10 @@ function writeOutput(name, value) {
 const config = JSON.parse(fs.readFileSync(appConfigPath, 'utf8'))
 const expo = config.expo || fail('app.json is missing expo config')
 const android = expo.android || fail('app.json is missing expo.android config')
-const currentVersion = String(expo.version || '').trim()
+let currentVersion = String(expo.version || '').trim()
 validateSemver(currentVersion, 'Current mobile version')
 
-const currentVersionCode = Number(android.versionCode)
+let currentVersionCode = Number(android.versionCode)
 if (!Number.isSafeInteger(currentVersionCode) || currentVersionCode <= 0) {
   fail('Current Android versionCode must be a positive integer')
 }
@@ -69,14 +69,19 @@ if (bumpPatch) {
   fail('MOBILE_ANDROID_BUMP_PATCH_VERSION is no longer supported; commit mobile/app.json first')
 }
 
-if (tagVersion && tagVersion !== currentVersion) {
-  fail('Android release tag version must match the committed mobile app version')
+if (tagVersion && requestedVersion && tagVersion !== requestedVersion) {
+  fail('Android release tag and requested version must agree')
 }
 
-if (requestedVersion && requestedVersion !== currentVersion) {
-  fail(
-    `MOBILE_ANDROID_RELEASE_VERSION ${requestedVersion} does not match mobile/app.json (${currentVersion}). Leave release_version empty to release the committed version, or bump mobile/app.json in a PR first.`
-  )
+// A tag rerun must reproduce the same version as the original manual dispatch.
+const target = tagVersion || requestedVersion || currentVersion
+if (target !== currentVersion) {
+  const next = nextMobileVersion(currentVersion, 'patch')
+  if (target !== next.version || next.versionCode <= currentVersionCode) {
+    fail(`Choose the committed version ${currentVersion} or its next patch ${next.version}`)
+  }
+  currentVersion = next.version
+  currentVersionCode = next.versionCode
 }
 
 const requestedVersionCode = input('MOBILE_ANDROID_VERSION_CODE')
@@ -146,6 +151,13 @@ if (publishRelease) {
   if (problems.length > 0) {
     fail(problems.join('\n'))
   }
+}
+
+// Apply only in the build checkout, after validation and before Expo prebuild.
+if (currentVersion !== expo.version) {
+  expo.version = currentVersion
+  android.versionCode = currentVersionCode
+  fs.writeFileSync(appConfigPath, `${JSON.stringify(config, null, 2)}\n`)
 }
 
 writeOutput('version', currentVersion)

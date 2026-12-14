@@ -1,12 +1,14 @@
 name: Mobile Version Bump
 
-# One button for the next phone app version: bumps expo.version and the derived
-# expo.android.versionCode in mobile/app.json and opens the PR. Merge it, then run
-# Mobile Android Release / Mobile iOS Release from main.
-
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: '选择要升级的平台'
+        type: choice
+        required: true
+        default: android
+        options: [android, ios]
       bump:
         description: '升级哪一位：patch=修订号（0.0.1→0.0.2），minor=次版本（0.0.x→0.1.0），major=主版本'
         required: true
@@ -31,6 +33,8 @@ concurrency:
 
 jobs:
   bump:
+    env:
+      MOBILE_PLATFORM: ${{ inputs.platform }}
     if: github.repository == 'wtj-0527/apimes-studio'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,15 +60,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
-          VERSION_CODE: ${{ steps.bump.outputs.version_code }}
         run: |
           set -euo pipefail
-          branch="chore/mobile-${VERSION}"
+          branch="chore/mobile-${MOBILE_PLATFORM}-${VERSION}"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git commit -am "chore(mobile): bump to ${VERSION} (versionCode ${VERSION_CODE})"
+          git commit -am "chore(mobile): bump ${MOBILE_PLATFORM} to ${VERSION}"
           git push origin "$branch"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-            --title "chore(mobile): 版本升到 ${VERSION} / versionCode ${VERSION_CODE} PR" \
-            --body "由 Mobile Version Bump 生成：\`mobile/app.json\` 的 \`expo.version\` → ${VERSION}，\`expo.android.versionCode\` → ${VERSION_CODE}（按 主×1000000 + 次×10000 + 修订×100 推算）。合并后从 main 运行 Mobile Android Release / Mobile iOS Release，release_version 留空。"
+            --title "chore(mobile): ${MOBILE_PLATFORM} 版本升到 ${VERSION} PR" \
+            --body "只升级 ${MOBILE_PLATFORM} 至 ${VERSION}。合并后从 main 运行对应平台的发布工作流。"
