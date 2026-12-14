@@ -6,7 +6,7 @@ import {
   setNotificationViewingWorkspace
 } from '../src/notifications/delivery-policy/notification-viewing-policy'
 import { useCallback, useEffect, useRef } from 'react'
-import { View } from 'react-native'
+import { AppState, Platform, View } from 'react-native'
 import {
   Stack,
   ThemeProvider,
@@ -23,6 +23,7 @@ import { useMobileColorScheme, useMobileColors } from '../src/theme/use-mobile-c
 import { navigationThemeForScheme } from '../src/theme/navigation-theme'
 import { ApimesStudioLogo } from '../src/components/icons/ApimesStudioLogo'
 import { RpcClientProvider } from '../src/transport/connection/client-context'
+import { useRpcClientContext } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
@@ -54,6 +55,42 @@ import {
   NativeScreenErrorBoundary,
   NativeScreenRecovery
 } from '../src/components/feedback/NativeScreenRecovery'
+import { loadNotificationDeliveryPreferences } from '../src/notifications/delivery-policy/notification-delivery-preferences'
+import {
+  startRelayForegroundService,
+  stopRelayForegroundService
+} from '../modules/apimes-play-store-presence/src/relay-foreground'
+
+function RelayBackgroundKeepAlive() {
+  const rpc = useRpcClientContext()
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    let enabled = false
+    let active = AppState.currentState === 'active'
+    const sync = async () => {
+      enabled = (await loadNotificationDeliveryPreferences()).keepRelayAliveInBackground
+      const clients = rpc.getAllClients()
+      for (const { client } of clients) client.setKeepRelayAliveInBackground?.(enabled)
+      const relay = clients.some(
+        ({ client }) => client.getActivePath?.() === 'relay' && client.getState() === 'connected'
+      )
+      if (enabled && !active && relay) startRelayForegroundService()
+      else if (active || !enabled || !relay) stopRelayForegroundService()
+    }
+    void sync()
+    const sub = AppState.addEventListener('change', (state) => {
+      active = state === 'active'
+      void sync()
+    })
+    const hosts = rpc.subscribeAllHosts(() => void sync())
+    return () => {
+      sub.remove()
+      hosts()
+      stopRelayForegroundService()
+    }
+  }, [rpc])
+  return null
+}
 
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   // Root layout is unmounted when this fallback renders, so retrying remounts the Stack at Home.
@@ -232,6 +269,7 @@ export default function RootLayout() {
   return (
     <RpcClientProvider>
       <OrcaQueryProvider>
+        <RelayBackgroundKeepAlive />
         <NotificationViewingTracker />
         <View style={styles.root} onLayout={onNavigatorLayout}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />

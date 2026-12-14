@@ -9,13 +9,15 @@ export type NotificationDeliveryPreferences = {
   onlyWhenAgentNeedsInput: boolean
   sound: boolean
   suppressWhileViewing: boolean
+  keepRelayAliveInBackground: boolean
 }
 
 export const DEFAULT_NOTIFICATION_DELIVERY: NotificationDeliveryPreferences = {
   onlyWhenDesktopAway: true,
   onlyWhenAgentNeedsInput: false,
   sound: true,
-  suppressWhileViewing: true
+  suppressWhileViewing: true,
+  keepRelayAliveInBackground: false
 }
 
 export async function loadNotificationDeliveryPreferences(): Promise<NotificationDeliveryPreferences> {

@@ -78,9 +78,14 @@ export class MobileRelayBackgroundGrace {
       inboundBefore: number,
       resumeGeneration: number
     ) => void = () => {},
-    private readonly keepRelayAliveInBackground = false
+    private keepRelayAliveInBackground = false
   ) {
     this.timer = new MobileRelayBackgroundGraceTimer(dependencies, () => this.suspendRelay())
+  }
+
+  setKeepRelayAliveInBackground(enabled: boolean): void {
+    this.keepRelayAliveInBackground = enabled
+    if (enabled) this.timer.clear()
   }
 
   isForeground(): boolean {

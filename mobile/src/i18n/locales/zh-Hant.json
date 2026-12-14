@@ -3167,7 +3167,9 @@
       "awayHint": "閒置 3 分鐘或已鎖定",
       "needsMeHint": "僅限權限要求和問題",
       "notWhileViewing": "不顯示所檢視工作區的通知",
-      "sound": "通知音效"
+      "sound": "通知音效",
+      "keepRelayAlive": "在背景保持 Relay 連線",
+      "keepRelayAliveHint": "使用低優先級通知，可能增加電量消耗"
     }
   },
   "onboarding": {
