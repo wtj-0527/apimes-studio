@@ -31,8 +31,10 @@ import type { MobileRelayEndpoint } from '../../../../src/shared/remote-runtime/
 import { MobileRelayBackgroundGrace } from '../relay/mobile-relay-background-grace'
 import type { MobileEndpointCredentialRotator } from './mobile-endpoint-credential-rotator'
 export class MobileEndpointSupervisor {
-  private bundle: MobileRelayCredentialBundle | null = null; private stopped = false
-  private operationOwner: SupervisorOperationOwner = 'none'; private pendingReplace = false
+  private bundle: MobileRelayCredentialBundle | null = null
+  private stopped = false
+  private operationOwner: SupervisorOperationOwner = 'none'
+  private pendingReplace = false
   private pendingHedge: { inboundBefore: number; resumeGeneration: number } | null = null
   private replaceQueuedBehindRecovery = false
   private recoveryQueuedBehindOperation = false
@@ -166,7 +168,6 @@ export class MobileEndpointSupervisor {
   private isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
   nudge = (reason: ForegroundNudgeReason): void => this.nudgeRouter.nudge(reason)
   setHeld = (held: boolean): void => this.relayReconnect.setHeld(held)
-  setKeepRelayAliveInBackground = (enabled: boolean): void => this.backgroundGrace.setKeepRelayAliveInBackground(enabled)
   private clearQueuedWork(): void {
     this.dialAbort.abortAll()
     this.replaceQueuedBehindRecovery = this.recoveryQueuedBehindOperation = false
@@ -222,8 +223,7 @@ export class MobileEndpointSupervisor {
     const hedge = trackForegroundHedge(this.logical, inboundBefore, resumeGeneration, this.logRelay)
     return this.recoverRelay(true, false, hedge.superseded).finally(hedge.finish)
   }
-  // forceReplacement bypasses live-direct guards; ownsRecovery books cooldown and retires stale sessions on failure.
-  private async recoverRelay(
+  // forceReplacement bypasses live-direct guards; ownsRecovery books cooldown and retires stale sessions on failure.  private async recoverRelay(
     forceReplacement = false,
     ownsRecovery = false,
     extraAbort?: () => boolean
