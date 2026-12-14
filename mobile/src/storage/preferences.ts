@@ -24,7 +24,11 @@ export async function readPushNotificationsPreference(): Promise<PushNotificatio
     if (raw === null && NOTIF_KEY !== LEGACY_NOTIF_KEY) {
       raw = await AsyncStorage.getItem(LEGACY_NOTIF_KEY)
       if (raw !== null) {
-        try { await AsyncStorage.setItem(NOTIF_KEY, raw) } catch { /* keep the legacy value usable */ }
+        try {
+          await AsyncStorage.setItem(NOTIF_KEY, raw)
+        } catch {
+          /* keep the legacy value usable */
+        }
       }
     }
     return { value: raw === null ? null : raw === 'true', loaded: true }
@@ -60,10 +64,17 @@ const EMPTY_REMOTE_PUSH_HOST_REGISTRATIONS: RemotePushHostRegistrations = {
 export async function loadRemotePushHostRegistrations(): Promise<RemotePushHostRegistrations> {
   try {
     let raw = await AsyncStorage.getItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY)
-    if (raw === null && REMOTE_PUSH_HOST_REGISTRATIONS_KEY !== LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY) {
+    if (
+      raw === null &&
+      REMOTE_PUSH_HOST_REGISTRATIONS_KEY !== LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY
+    ) {
       raw = await AsyncStorage.getItem(LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY)
       if (raw !== null) {
-        try { await AsyncStorage.setItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY, raw) } catch { /* keep the legacy value usable */ }
+        try {
+          await AsyncStorage.setItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY, raw)
+        } catch {
+          /* keep the legacy value usable */
+        }
       }
     }
     if (!raw) {

@@ -25,7 +25,11 @@ export async function loadNotificationDeliveryPreferences(): Promise<Notificatio
     if (raw === null && KEY !== LEGACY_KEY) {
       raw = await AsyncStorage.getItem(LEGACY_KEY)
       if (raw !== null) {
-        try { await AsyncStorage.setItem(KEY, raw) } catch { /* keep the legacy value usable */ }
+        try {
+          await AsyncStorage.setItem(KEY, raw)
+        } catch {
+          /* keep the legacy value usable */
+        }
       }
     }
     if (!raw) {
