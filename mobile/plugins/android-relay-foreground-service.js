@@ -15,7 +15,9 @@ module.exports = function withAndroidRelayForegroundService(config) {
       }
     }
     const application = manifest.application?.[0]
-    if (!application) return cfg
+    if (!application) {
+      return cfg
+    }
     const services = (application.service ??= [])
     if (!services.some((entry) => entry.$?.['android:name'] === '.ApimesRelayForegroundService')) {
       services.push({
