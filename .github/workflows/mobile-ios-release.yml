@@ -8,12 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       bump_patch_version:
-        description: '勾选：自动改用下一个可用的修订版本号（跳过 App Store 已关闭的版本）。通常不勾，版本号以 mobile/app.json 为准'
+        description: '勾选：自动改用下一个可用的修订版本号（跳过 App Store 已关闭的版本）。通常不勾，版本号以 mobile/app.json 的 expo.ios.version 为准'
         required: false
         default: false
         type: boolean
       release_version:
-        description: '可选：直接指定 iOS 版本号，例如 0.0.2；留空用 mobile/app.json 的版本'
+        description: '可选：直接指定 iOS 版本号，例如 0.0.2；留空用 expo.ios.version'
         required: false
         type: string
       testflight_changelog:

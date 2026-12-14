@@ -377,3 +377,23 @@ jobs:
               "$APK" \
               "${{ steps.apk.outputs.checksum }}"
           fi
+
+  advance-android:
+    needs: [android-build, github-release]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Prepare next android patch on main
+        env:
+          MOBILE_PLATFORM: android
+          PUBLISHED_VERSION: ${{ needs.android-build.outputs.version }}
+        run: bash mobile/scripts/advance-published-version.sh

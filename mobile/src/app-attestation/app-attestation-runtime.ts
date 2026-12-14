@@ -1,4 +1,4 @@
-import Constants from 'expo-constants'
+import { installedVersion } from '../installed-version'
 import * as SecureStore from 'expo-secure-store'
 import { AppState, Platform } from 'react-native'
 import { ApimesAppAttestation } from '../../modules/apimes-app-attestation/src'
@@ -27,7 +27,7 @@ function nativeAttestation(): AttestationNative | null {
 /** APIMes fork layer: this install's APIMes app token (app-attestation.ts). */
 export const appAttestation = createAppAttestation({
   native: nativeAttestation(),
-  appVersion: Constants.expoConfig?.version ?? null,
+  appVersion: installedVersion(),
   fetch: (input, init) => fetch(input, init),
   now: () => Date.now(),
   load: async () => {

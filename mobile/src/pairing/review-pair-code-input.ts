@@ -1,6 +1,6 @@
 // APIMes fork layer: the paste box takes a pairing code as before, or an APIMes review code
 // (review-pair-code.ts), which APIMes trades for a fresh one-time pairing link.
-import Constants from 'expo-constants'
+import { installedVersion } from '../installed-version'
 import { Platform } from 'react-native'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { parsePairingCode } from './pairing'
@@ -62,7 +62,7 @@ export async function resolvePastedPairingCode(
 function redeemWithApimes(code: string): Promise<ReviewPairRedeemResult> {
   return redeemReviewPairCode(code, {
     fetch: (...args) => fetch(...args),
-    appVersion: Constants.expoConfig?.version ?? null,
+    appVersion: installedVersion(),
     platform: Platform.OS
   })
 }

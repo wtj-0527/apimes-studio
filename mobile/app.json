@@ -30,6 +30,7 @@
       "backgroundColor": "#111111"
     },
     "ios": {
+      "version": "0.0.2",
       "deploymentTarget": "16.4",
       "supportsTablet": true,
       "bundleIdentifier": "com.apimes.studio",
@@ -92,7 +93,7 @@
       ],
       "package": "com.apimes.studio",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 100
+      "versionCode": 200
     },
     "plugins": [
       "expo-router",

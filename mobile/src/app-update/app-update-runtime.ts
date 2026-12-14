@@ -1,4 +1,5 @@
 import Constants from 'expo-constants'
+import { installedVersion } from '../installed-version'
 import * as Linking from 'expo-linking'
 import { useSyncExternalStore } from 'react'
 import { AppState, Platform } from 'react-native'
@@ -15,7 +16,7 @@ import { createApimesDownloadUpdateSource } from './apimes-download-update-sourc
 import { createVersionPolicyGate } from './apimes-version-policy'
 
 // expoConfig is embedded binary manifest because app does not use expo-updates; SDK 55 removed nativeAppVersion. Revisit version source if adopting OTA updates.
-export const installedAppVersion: string | null = Constants.expoConfig?.version ?? null
+export const installedAppVersion: string | null = installedVersion()
 
 /** Orca's retired GitHub APK package; APIMes Studio never ships it, so this is always false here. */
 export const isRetiredGithubAndroidApp =
