@@ -10,6 +10,7 @@ import { appKey } from './app-storage-names'
 const PINS_PREFIX = appKey('pins:')
 // Push-service consent is independent of legacy socket notifications.
 const NOTIF_KEY = appKey('pushServiceNotificationsEnabled')
+const LEGACY_NOTIF_KEY = 'orca:pushServiceNotificationsEnabled'
 
 export type PushNotificationsPreference = {
   readonly value: boolean | null
@@ -19,7 +20,13 @@ export type PushNotificationsPreference = {
 // Null means no onboarding choice; false includes explicit Not now or disabling later.
 export async function readPushNotificationsPreference(): Promise<PushNotificationsPreference> {
   try {
-    const raw = await AsyncStorage.getItem(NOTIF_KEY)
+    let raw = await AsyncStorage.getItem(NOTIF_KEY)
+    if (raw === null && NOTIF_KEY !== LEGACY_NOTIF_KEY) {
+      raw = await AsyncStorage.getItem(LEGACY_NOTIF_KEY)
+      if (raw !== null) {
+        try { await AsyncStorage.setItem(NOTIF_KEY, raw) } catch { /* keep the legacy value usable */ }
+      }
+    }
     return { value: raw === null ? null : raw === 'true', loaded: true }
   } catch {
     return { value: null, loaded: false }
@@ -37,6 +44,7 @@ export async function savePushNotificationsEnabled(enabled: boolean): Promise<vo
 }
 
 const REMOTE_PUSH_HOST_REGISTRATIONS_KEY = appKey('remotePushHostRegistrations')
+const LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY = 'orca:remotePushHostRegistrations'
 
 // Persist unregister retries: disabling while a host is offline otherwise leaves its gateway token live.
 export type RemotePushHostRegistrations = {
@@ -51,7 +59,13 @@ const EMPTY_REMOTE_PUSH_HOST_REGISTRATIONS: RemotePushHostRegistrations = {
 
 export async function loadRemotePushHostRegistrations(): Promise<RemotePushHostRegistrations> {
   try {
-    const raw = await AsyncStorage.getItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY)
+    let raw = await AsyncStorage.getItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY)
+    if (raw === null && REMOTE_PUSH_HOST_REGISTRATIONS_KEY !== LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY) {
+      raw = await AsyncStorage.getItem(LEGACY_REMOTE_PUSH_HOST_REGISTRATIONS_KEY)
+      if (raw !== null) {
+        try { await AsyncStorage.setItem(REMOTE_PUSH_HOST_REGISTRATIONS_KEY, raw) } catch { /* keep the legacy value usable */ }
+      }
+    }
     if (!raw) {
       return EMPTY_REMOTE_PUSH_HOST_REGISTRATIONS
     }

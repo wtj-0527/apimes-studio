@@ -4,6 +4,7 @@ import type { MobilePushFilter } from '../../../../src/shared/notifications/mobi
 import { appKey } from '../../storage/app-storage-names'
 
 const KEY = appKey('notificationDeliveryPreferences')
+const LEGACY_KEY = 'orca:notificationDeliveryPreferences'
 export type NotificationDeliveryPreferences = {
   onlyWhenDesktopAway: boolean
   onlyWhenAgentNeedsInput: boolean
@@ -20,7 +21,13 @@ export const DEFAULT_NOTIFICATION_DELIVERY: NotificationDeliveryPreferences = {
 
 export async function loadNotificationDeliveryPreferences(): Promise<NotificationDeliveryPreferences> {
   try {
-    const raw = await AsyncStorage.getItem(KEY)
+    let raw = await AsyncStorage.getItem(KEY)
+    if (raw === null && KEY !== LEGACY_KEY) {
+      raw = await AsyncStorage.getItem(LEGACY_KEY)
+      if (raw !== null) {
+        try { await AsyncStorage.setItem(KEY, raw) } catch { /* keep the legacy value usable */ }
+      }
+    }
     if (!raw) {
       return { ...DEFAULT_NOTIFICATION_DELIVERY }
     }
