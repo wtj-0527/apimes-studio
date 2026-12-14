@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import type { MobileEndpointSupervisorDependencies } from './mobile-endpoint-supervisor-contract'
 import type { DirectReturnProbe } from '../relay/mobile-direct-return-probe'
 import {
