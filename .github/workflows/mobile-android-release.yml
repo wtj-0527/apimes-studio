@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: '可选：核对版本号，例如 0.0.2。只用来确认 mobile/app.json 里的版本，填错会直接失败；通常留空'
+        description: '留空使用仓库版本，也可填下一修订版（例如从 0.0.1 填 0.0.2）。仅发布成功后写回下一版'
         required: false
         type: string
       publish_github_release:

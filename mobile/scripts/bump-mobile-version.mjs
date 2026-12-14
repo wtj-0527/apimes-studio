@@ -30,7 +30,12 @@ if (published && compareSemver(current, published) > 0) {
   console.log(`${platform} already ahead of ${published}`)
   process.exit(0)
 }
-if (published && !ios && published !== current) {
+if (
+  published &&
+  !ios &&
+  published !== current &&
+  published !== nextMobileVersion(current, 'patch').version
+) {
   throw new Error('Unexpected Android release')
 }
 const next = nextMobileVersion(published || current, bump, explicit)
