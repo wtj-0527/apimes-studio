@@ -80,18 +80,15 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
  *  service; APIMes Studio has none (apimesCloud().connectorUrl is null), so they are not offered.
  *  Google (the user's own OAuth client on this computer), Telegram (the user's own bot token),
  *  Feishu / Lark (Feishu's own sign-in) and webhooks stay. */
-const CONNECTOR_SERVICE_IDS: ReadonlySet<BotConnector['id']> = new Set([
-  'slack',
-  'discord',
-  'linear',
-  'github'
-])
+const CONNECTOR_SERVICE_IDS: ReadonlySet<string> = new Set(['slack', 'discord', 'linear', 'github'])
+
+export function connectorServiceUnavailable(id: string): boolean {
+  return apimesCloud().connectorUrl === null && CONNECTOR_SERVICE_IDS.has(id)
+}
 
 /** The connectors this build offers, in BOT_CONNECTORS order. */
 export function offeredBotConnectors(): readonly BotConnector[] {
-  return apimesCloud().connectorUrl !== null
-    ? BOT_CONNECTORS
-    : BOT_CONNECTORS.filter((connector) => !CONNECTOR_SERVICE_IDS.has(connector.id))
+  return BOT_CONNECTORS.filter((connector) => !connectorServiceUnavailable(connector.id))
 }
 
 /** Whether this build offers a connector (a bot's chat offer for a hidden one is not shown). */

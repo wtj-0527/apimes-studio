@@ -34943,7 +34943,8 @@
       "cancelDownload": "取消"
     },
     "bots": {
-      "connectorsEmptyNote": "让 {{name}} 使用你的 Google 账号和其他应用，或通过 Webhook 让其他服务唤醒它。"
+      "wakeUnavailable": "不支持事件唤醒",
+      "connectorsEmptyNote": "在这里为 {{name}} 添加应用或 Webhook。MCP 服务器请在「工具」中管理。当前版本不支持通过 GitHub 或 Linear 事件唤醒。"
     },
     "announcements": {
       "hide": "隐藏",

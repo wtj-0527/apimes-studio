@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { connectorServiceUnavailable } from '../bot-connectors'
 import { BotAppBrandLogo, hasBotAppBrand } from '../apps/BotAppBrandLogo'
 import { BOT_CONNECTOR_NAMES, type BotTemplate } from '../../../../../shared/bots/bot-templates'
 import { botTemplatePartWords } from '../../../../../shared/bots/bot-template-text'
@@ -110,11 +111,14 @@ export function BotTemplateComesWith({ template }: { template: BotTemplate }): R
             )
           }
           title={BOT_CONNECTOR_NAMES[kind]}
-          // A new bot has no connectors yet: each is the one to act on, so it isn't muted.
           state={
-            <span className="text-foreground">
-              {t('bots.templates.stateNotConnected', 'Not connected')}
-            </span>
+            connectorServiceUnavailable(kind) ? (
+              muted(t('apimes.bots.wakeUnavailable', 'Event wake-ups unavailable'))
+            ) : (
+              <span className="text-foreground">
+                {t('bots.templates.stateNotConnected', 'Not connected')}
+              </span>
+            )
           }
         />
       ))}

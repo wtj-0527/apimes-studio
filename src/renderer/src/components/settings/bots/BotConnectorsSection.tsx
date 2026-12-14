@@ -116,7 +116,7 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
         {isApimesForkActive()
           ? t(
               'apimes.bots.connectorsEmptyNote',
-              'Let {{name}} work in your Google account and other apps, or wake it from other services with webhooks.',
+              'Add apps or webhooks for {{name}} here. Manage MCP servers under Tools. GitHub and Linear event wake-ups are unavailable in this build.',
               { name: bot.name }
             )
           : t(
