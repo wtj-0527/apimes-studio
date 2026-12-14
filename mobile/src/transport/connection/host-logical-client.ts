@@ -87,8 +87,6 @@ export function openHostLogicalClient(
     closeLogical()
   }
   logical.setHeld = (held) => endpointLifecycle.setHeld?.(held)
-  logical.setKeepRelayAliveInBackground = (enabled) =>
-    endpointLifecycle.setKeepRelayAliveInBackground?.(enabled)
   logical.notifyDemand = () => endpointLifecycle.demand?.()
   const notifyLogicalForeground = logical.notifyForeground
   logical.notifyForeground = (reason = 'focus') => {

@@ -18,7 +18,7 @@ module.exports = ({ config }) => ({
       'com.apple.developer.devicecheck.appattest-environment': APS_ENVIRONMENT
     }
   },
-  plugins: ['./plugins/android-relay-foreground-service', ...(config.plugins ?? [])].map((plugin) =>
+  plugins: (config.plugins ?? []).map((plugin) =>
     plugin === 'expo-notifications'
       ? [
           'expo-notifications',

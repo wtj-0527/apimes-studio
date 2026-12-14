@@ -1,0 +1,4 @@
+<resources>
+  <string name="apimes_relay_channel_name">Relay 连接</string>
+  <string name="apimes_relay_notification_text">正在保持与电脑的 Relay 连接</string>
+</resources>

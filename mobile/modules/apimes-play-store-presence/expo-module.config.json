@@ -1,9 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": [
-      "expo.modules.apimesplaystorepresence.ApimesPlayStorePresenceModule",
-      "expo.modules.apimesplaystorepresence.ApimesRelayForegroundModule"
-    ]
+    "modules": ["expo.modules.apimesplaystorepresence.ApimesPlayStorePresenceModule"]
   }
 }

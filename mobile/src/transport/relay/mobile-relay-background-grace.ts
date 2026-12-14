@@ -1,6 +1,7 @@
 import type { RelayReconnectController } from './mobile-relay-reconnect-controller'
 import type { StableLogicalRpcClient } from '../connection/stable-logical-rpc-client'
 import type { ScheduleTimer } from '../../platform/timer-scheduler'
+import { isRelayKeepAliveEnabled } from '../connection/mobile-endpoint-relay-keepalive'
 
 // Retain a healthy Relay briefly across routine app switches without waking the app.
 export const RELAY_BACKGROUND_GRACE_MS = 30_000
@@ -77,17 +78,14 @@ export class MobileRelayBackgroundGrace {
     private readonly onForegroundHedge: (
       inboundBefore: number,
       resumeGeneration: number
-    ) => void = () => {},
-    private keepRelayAliveInBackground = false
+    ) => void = () => {}
   ) {
-    this.timer = new MobileRelayBackgroundGraceTimer(dependencies, () => this.suspendRelay())
-  }
-
-  setKeepRelayAliveInBackground(enabled: boolean): void {
-    this.keepRelayAliveInBackground = enabled
-    if (enabled) {
-      this.timer.clear()
-    }
+    // Android keep-alive (foreground service) skips suspension; read at expiry since the setting loads async.
+    this.timer = new MobileRelayBackgroundGraceTimer(dependencies, () => {
+      if (!isRelayKeepAliveEnabled()) {
+        this.suspendRelay()
+      }
+    })
   }
 
   isForeground(): boolean {
@@ -191,9 +189,7 @@ export class MobileRelayBackgroundGrace {
     this.directGrace.clear()
     this.logical.setRecoveryPath(null)
     if (retainsRelay) {
-      if (!this.keepRelayAliveInBackground) {
-        this.timer.arm()
-      }
+      this.timer.arm()
       return
     }
     this.relayReconnect.clear()

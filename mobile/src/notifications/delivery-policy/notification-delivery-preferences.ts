@@ -43,6 +43,16 @@ export async function saveNotificationDeliveryPreferences(
   value: NotificationDeliveryPreferences
 ): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(value))
+  for (const listener of saveListeners) {
+    listener()
+  }
+}
+
+const saveListeners = new Set<() => void>()
+
+export function onNotificationDeliveryPreferencesSaved(listener: () => void): () => void {
+  saveListeners.add(listener)
+  return () => saveListeners.delete(listener)
 }
 
 export function notificationPreferencesFilter(

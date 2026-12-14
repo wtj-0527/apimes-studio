@@ -33,7 +33,6 @@ import { prepareMobileDeviceKeyAuthSession } from '../encryption/mobile-device-k
 
 type EndpointLifecycle = {
   setForeground(foreground: boolean, fromBackground?: boolean): void
-  setKeepRelayAliveInBackground?(enabled: boolean): void
   setHeld?(held: boolean): void
   demand?(): void
   nudge(reason: ForegroundNudgeReason): void
@@ -113,9 +112,6 @@ export function startMobileEndpointLifecycle(
     setHeld(next) {
       held = next
       owner.setHeld?.(next)
-    },
-    setKeepRelayAliveInBackground(next) {
-      owner.setKeepRelayAliveInBackground?.(next)
     },
     nudge(reason) {
       // Why: a focus nudge can precede the AppState listener; keep the closure in
