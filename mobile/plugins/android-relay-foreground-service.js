@@ -6,7 +6,10 @@ module.exports = function withAndroidRelayForegroundService(config) {
   return withAndroidManifest(config, (cfg) => {
     const manifest = cfg.modResults.manifest
     const permissions = (manifest['uses-permission'] ??= [])
-    for (const name of ['android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING']) {
+    for (const name of [
+      'android.permission.FOREGROUND_SERVICE',
+      'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING'
+    ]) {
       if (!permissions.some((entry) => entry.$?.['android:name'] === name)) {
         permissions.push({ $: { 'android:name': name } })
       }
@@ -15,11 +18,13 @@ module.exports = function withAndroidRelayForegroundService(config) {
     if (!application) return cfg
     const services = (application.service ??= [])
     if (!services.some((entry) => entry.$?.['android:name'] === '.ApimesRelayForegroundService')) {
-      services.push({ $: {
-        'android:name': '.ApimesRelayForegroundService',
-        'android:exported': 'false',
-        'android:foregroundServiceType': 'remoteMessaging'
-      } })
+      services.push({
+        $: {
+          'android:name': '.ApimesRelayForegroundService',
+          'android:exported': 'false',
+          'android:foregroundServiceType': 'remoteMessaging'
+        }
+      })
     }
     return cfg
   })
