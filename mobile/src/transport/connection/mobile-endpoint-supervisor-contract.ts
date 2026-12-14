@@ -35,4 +35,6 @@ export type MobileEndpointSupervisorDependencies = {
   setTimer: ScheduleTimer
   clearTimer: typeof clearTimeout
   onLog?: ConnectionLogSink
+  /** Keep a healthy relay alive while Android foreground service is enabled. */
+  keepRelayAliveInBackground?: boolean
 }

@@ -77,7 +77,8 @@ export class MobileRelayBackgroundGrace {
     private readonly onForegroundHedge: (
       inboundBefore: number,
       resumeGeneration: number
-    ) => void = () => {}
+    ) => void = () => {},
+    private readonly keepRelayAliveInBackground = false
   ) {
     this.timer = new MobileRelayBackgroundGraceTimer(dependencies, () => this.suspendRelay())
   }
@@ -183,7 +184,9 @@ export class MobileRelayBackgroundGrace {
     this.directGrace.clear()
     this.logical.setRecoveryPath(null)
     if (retainsRelay) {
-      this.timer.arm()
+      if (!this.keepRelayAliveInBackground) {
+        this.timer.arm()
+      }
       return
     }
     this.relayReconnect.clear()

@@ -3,4 +3,5 @@
   <queries>
     <package android:name="com.android.vending" />
   </queries>
+  <service android:name=".ApimesRelayForegroundService" android:exported="false" android:foregroundServiceType="remoteMessaging" />
 </manifest>

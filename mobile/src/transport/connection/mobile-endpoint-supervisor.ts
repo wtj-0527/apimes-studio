@@ -132,7 +132,8 @@ export class MobileEndpointSupervisor {
       this.directProbe,
       this.directGrace,
       () => this.nudgeRouter.onForegroundReturn(),
-      (inbound, gen) => void this.hedgeForegroundResume(inbound, gen)
+      (inbound, gen) => void this.hedgeForegroundResume(inbound, gen),
+      dependencies.keepRelayAliveInBackground ?? false
     )
   }
 
