@@ -64,18 +64,25 @@ import {
 function RelayBackgroundKeepAlive() {
   const rpc = useRpcClientContext()
   useEffect(() => {
-    if (Platform.OS !== 'android') return
+    if (Platform.OS !== 'android') {
+      return
+    }
     let enabled = false
     let active = AppState.currentState === 'active'
     const sync = async () => {
       enabled = (await loadNotificationDeliveryPreferences()).keepRelayAliveInBackground
       const clients = rpc.getAllClients()
-      for (const { client } of clients) client.setKeepRelayAliveInBackground?.(enabled)
+      for (const { client } of clients) {
+        client.setKeepRelayAliveInBackground?.(enabled)
+      }
       const relay = clients.some(
         ({ client }) => client.getActivePath?.() === 'relay' && client.getState() === 'connected'
       )
-      if (enabled && !active && relay) startRelayForegroundService()
-      else if (active || !enabled || !relay) stopRelayForegroundService()
+      if (enabled && !active && relay) {
+        startRelayForegroundService()
+      } else if (active || !enabled || !relay) {
+        stopRelayForegroundService()
+      }
     }
     void sync()
     const sub = AppState.addEventListener('change', (state) => {

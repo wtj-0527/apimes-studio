@@ -85,7 +85,9 @@ export class MobileRelayBackgroundGrace {
 
   setKeepRelayAliveInBackground(enabled: boolean): void {
     this.keepRelayAliveInBackground = enabled
-    if (enabled) this.timer.clear()
+    if (enabled) {
+      this.timer.clear()
+    }
   }
 
   isForeground(): boolean {
