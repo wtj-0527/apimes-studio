@@ -30,7 +30,6 @@ import type { ForegroundNudgeReason } from './connection-state'
 import type { MobileRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { MobileRelayBackgroundGrace } from '../relay/mobile-relay-background-grace'
 import type { MobileEndpointCredentialRotator } from './mobile-endpoint-credential-rotator'
-
 export class MobileEndpointSupervisor {
   private bundle: MobileRelayCredentialBundle | null = null
   private stopped = false
@@ -48,14 +47,12 @@ export class MobileEndpointSupervisor {
   private readonly relayReconnect: RelayReconnectController
   private readonly leaseRotation: RelayLeaseRotationTimer
   private readonly logRelay: RelayRecoveryLog
-  // Lazy: logRelay is assigned in the constructor.
   private readonly logDeferral = createRelayDeferralLog((m, d) => this.logRelay(m, d))
   private readonly directProbe: DirectReturnProbe
   private readonly directGrace: MobileRelayDirectGraceTimer
   private readonly backgroundGrace: MobileRelayBackgroundGrace
   private readonly sessionEstablisher: MobileRelaySessionEstablisher
   private readonly credentialRotator: MobileEndpointCredentialRotator
-
   constructor(
     private readonly logical: StableLogicalRpcClient,
     private readonly hostId: string,
@@ -136,9 +133,7 @@ export class MobileEndpointSupervisor {
       dependencies.keepRelayAliveInBackground ?? false
     )
   }
-
   async start(): Promise<void> {
-    // Overlap keychain bundle read with path-memory load so off-LAN cold starts do not wait serially.
     const connectedGeneration =
       this.logical.getState() === 'connected' ? this.logical.getGeneration() : null
     void this.directGrace.loadLastGoodPath()
@@ -170,18 +165,15 @@ export class MobileEndpointSupervisor {
       this.directGrace.arm()
     }
   }
-
   private isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
   nudge = (reason: ForegroundNudgeReason): void => this.nudgeRouter.nudge(reason)
   setHeld = (held: boolean): void => this.relayReconnect.setHeld(held)
   setKeepRelayAliveInBackground = (enabled: boolean): void => this.backgroundGrace.setKeepRelayAliveInBackground(enabled)
-
   private clearQueuedWork(): void {
     this.dialAbort.abortAll()
     this.replaceQueuedBehindRecovery = this.recoveryQueuedBehindOperation = false
     this.pendingHedge = null
   }
-
   setForeground(foreground: boolean, fromBackground = true): void {
     if (!foreground) {
       this.clearQueuedWork()
@@ -191,7 +183,6 @@ export class MobileEndpointSupervisor {
       void this.recoverRelay(true)
     }
   }
-
   demand = (): void => {
     const now = this.dependencies.now()
     const eligible = this.isActive() && now - this.lastDemandAt >= 5_000
@@ -199,7 +190,6 @@ export class MobileEndpointSupervisor {
       this.lastDemandAt = now
     }
   }
-
   stop(): void {
     this.stopped = true
     this.clearQueuedWork()
@@ -208,7 +198,6 @@ export class MobileEndpointSupervisor {
     this.unsubscribeState = null
     this.backgroundGrace.stop()
   }
-
   private finishDirectProbeOperation(): void {
     this.operationOwner = 'none'
     const hedge = this.pendingHedge
@@ -223,7 +212,6 @@ export class MobileEndpointSupervisor {
       void this.hedgeForegroundResume(hedge.inboundBefore, hedge.resumeGeneration)
     }
   }
-
   private hedgeForegroundResume(inboundBefore: number, resumeGeneration: number): Promise<void> {
     if (!this.isActive()) {
       return Promise.resolve()
@@ -236,7 +224,6 @@ export class MobileEndpointSupervisor {
     const hedge = trackForegroundHedge(this.logical, inboundBefore, resumeGeneration, this.logRelay)
     return this.recoverRelay(true, false, hedge.superseded).finally(hedge.finish)
   }
-
   // forceReplacement bypasses live-direct guards; ownsRecovery books cooldown and retires stale sessions on failure.
   private async recoverRelay(
     forceReplacement = false,
