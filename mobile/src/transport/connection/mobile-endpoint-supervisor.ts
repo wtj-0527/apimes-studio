@@ -223,7 +223,6 @@ export class MobileEndpointSupervisor {
     const hedge = trackForegroundHedge(this.logical, inboundBefore, resumeGeneration, this.logRelay)
     return this.recoverRelay(true, false, hedge.superseded).finally(hedge.finish)
   }
-  // forceReplacement bypasses live-direct guards; ownsRecovery books cooldown and retires stale sessions on failure.
   private async recoverRelay(
     forceReplacement = false,
     ownsRecovery = false,
