@@ -5,12 +5,14 @@ description: Write release notes for users in three groups, new, fixed and chang
 
 # Release notes
 
-Notes are for the people who use the product, not for the people who built it.
+Include only changes to Studio features that affect what users can do or how Studio behaves.
 
 ## Gather
 
 - Find the last release tag and list every pull request merged since then.
 - Skip refactors, test-only changes, dependency bumps with no user effect, and internal tooling.
+- Omit rebranding, old name cleanup, upstream syncs, signing and notarization. If a sync delivers a feature, describe only the feature.
+- Examples to leave out: “Renamed the app and removed old branding.” “Synced upstream and notarized the build.”
 
 ## Write
 

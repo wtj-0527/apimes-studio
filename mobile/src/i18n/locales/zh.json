@@ -7192,11 +7192,11 @@
         }
       },
       "release-notes": {
-        "name": "发行说明",
-        "line": "根据已合并的 PR 起草下一版的发行说明",
+        "name": "发版日志",
+        "line": "根据已合并的 PR 起草下一版的发版日志",
         "firstChat": "找到上一个发布标签，按新增、修复、变更三组起草说明。你可以在这里编辑",
         "watches": "自上次发布以来合并的 PR",
-        "does": "按新增、修复、变更三组，为用户起草发行说明",
+        "does": "按新增、修复、变更三组，为用户起草发版日志",
         "reports": "在这里，你提出要求时",
         "example1": "1.5 草稿：4 项新增，9 项修复，2 项变更",
         "example2": "最大变化：bots 可以分享技能"
@@ -7907,7 +7907,7 @@
       "bugReproduction": "Bug 复现",
       "ciFailureTriage": "CI 失败分诊",
       "releaseReadiness": "发布就绪检查",
-      "releaseNotesStyle": "发行说明风格",
+      "releaseNotesStyle": "发版日志风格",
       "dependencyUpgrade": "依赖升级",
       "securityChecklist": "安全检查清单",
       "issueTriage": "议题分诊",
