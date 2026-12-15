@@ -35,6 +35,9 @@ import { NativeChatImageRowProvider } from './NativeChatImageReferencePill'
 import { syncSideChatPill, withSideChatPillsAsText } from './native-chat-side-chat-node'
 import { nativeChatPromptExtensions } from './native-chat-prompt-extensions'
 import { createNativeChatPromptInput } from './native-chat-prompt-input-adapter'
+import { NativeChatComposerFileRowContext } from './native-chat-composer-file-row'
+import { setComposerFileRowEnabled } from './native-chat-composer-file-row-plugin'
+import { NativeChatComposerFileRow } from './NativeChatComposerFileRow'
 
 import { useNativeChatComposerMount } from '../focus/native-chat-composer-mount'
 import { useNativeChatComposerMarkdown } from './markdown/use-native-chat-composer-markdown'
@@ -65,6 +68,8 @@ function NativePromptEditor({
   disabled,
   placeholder,
   sideChat = false,
+  fileRow = false,
+  fileRowEnvironmentId,
   onChange,
   onSelect,
   className,
@@ -245,6 +250,11 @@ function NativePromptEditor({
   }, [editor, scopeKey, historyPaths])
 
   useLayoutEffect(() => syncEditorEditable(editor, !disabled), [disabled, editor])
+  useLayoutEffect(() => {
+    if (!isNativeChatComposerEditorDisposed(editor)) {
+      setComposerFileRowEnabled(editor, fileRow)
+    }
+  }, [editor, fileRow])
   useLayoutEffect(
     () =>
       !isNativeChatComposerEditorDisposed(editor) ? syncSideChatPill(editor, sideChat) : undefined,
@@ -265,15 +275,20 @@ function NativePromptEditor({
   return (
     <NativeChatPastedTextScopeProvider value={scopeKey ?? ''}>
       <NativeChatImageRowProvider value={imageRow}>
-        <NativeChatComposerEditorView editor={editor} />
-        {languagePicker}
-        <EditorContent
-          editor={editor}
-          {...events}
-          onCompositionStartCapture={claimSelection}
-          data-disabled={disabled || undefined}
-          className="data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"
-        />
+        <NativeChatComposerFileRowContext value={fileRow}>
+          <NativeChatComposerEditorView editor={editor} />
+          {fileRow ? (
+            <NativeChatComposerFileRow editor={editor} environmentId={fileRowEnvironmentId} />
+          ) : null}
+          {languagePicker}
+          <EditorContent
+            editor={editor}
+            {...events}
+            onCompositionStartCapture={claimSelection}
+            data-disabled={disabled || undefined}
+            className="data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"
+          />
+        </NativeChatComposerFileRowContext>
       </NativeChatImageRowProvider>
     </NativeChatPastedTextScopeProvider>
   )

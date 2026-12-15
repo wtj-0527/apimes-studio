@@ -7,6 +7,10 @@ import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mo
 import { useFileSharer } from '../../../../platform/file-sharing/file-sharer'
 import { FileShareRefusedError } from '../../../../platform/file-sharing/file-sharer-contract'
 import { formatPreviewByteLength } from '../../../../files/preview/mobile-file-preview-response'
+import {
+  formatDownloadAmount,
+  formatDownloadSpeed
+} from '../../../../../../src/shared/attachment-text/download-progress'
 import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
 import {
   cancelMobileBotFileDownload,
@@ -141,9 +145,8 @@ function mobileBotFileMeta(
       return progress && progress.total > 0
         ? t('chat.botFile.progress', '{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s', {
             percent: progress.percent,
-            bytes: bytes(progress.bytes),
-            total: bytes(progress.total),
-            speed: bytes(progress.speed)
+            ...formatDownloadAmount(progress.bytes, progress.total),
+            speed: formatDownloadSpeed(progress.speed)
           })
         : t('chat.botFile.starting', 'Starting download…')
     }

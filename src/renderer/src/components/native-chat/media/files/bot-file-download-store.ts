@@ -6,7 +6,7 @@ import {
 } from '../../../../../../shared/agent-session/agent-session-attachment-paged-read'
 import { ITEM_FILE_MAX_MIB } from '../../../../../../shared/bots/item-file-limit'
 import {
-  createDownloadMeter,
+  createDownloadReadout,
   probeAttachmentSize
 } from '../../../../../../shared/attachment-text/download-progress'
 import { chatFileBaseName } from '../../../../../../shared/native-chat/attachments/chat-file-name'
@@ -21,8 +21,6 @@ export type BotFileDownloadState =
   | { status: 'failed'; reason: string; detail: string }
 
 const IDLE: BotFileDownloadState = { status: 'idle' }
-// Paint progress at most this often; a fast local read would otherwise re-render per 384 KiB range.
-const PAINT_INTERVAL_MS = 120
 
 // Module state, so a download keeps going and keeps its card's state while the transcript unmounts the row.
 const states = new Map<string, BotFileDownloadState>()
@@ -98,8 +96,8 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
   const controller = new AbortController()
   jobs.set(path, controller)
   const read = createChatAttachmentReader(target)
-  const meter = createDownloadMeter(() => performance.now())
-  let painted = 0
+  // Throttled, so a fast local read neither re-renders per 384 KiB range nor flickers its figures.
+  const readout = createDownloadReadout(() => performance.now())
   const live = (): boolean => jobs.get(path) === controller
   async function* chunks(): AsyncGenerator<string> {
     for await (const part of attachmentBase64Ranges(
@@ -110,11 +108,14 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
     )) {
       controller.signal.throwIfAborted()
       yield part.base64
-      const progress = meter(part.offset, part.size)
-      const now = performance.now()
-      if (live() && (now - painted >= PAINT_INTERVAL_MS || part.offset === part.size)) {
-        painted = now
-        publish(path, { status: 'running', ...progress })
+      const progress = readout(part.offset, part.size)
+      if (live() && progress) {
+        publish(path, {
+          status: 'running',
+          bytes: progress.bytes,
+          total: progress.total,
+          speed: progress.speed
+        })
       }
     }
   }

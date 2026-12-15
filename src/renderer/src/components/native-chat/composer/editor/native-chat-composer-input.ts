@@ -63,6 +63,10 @@ export type NativeChatPromptEditorProps = Omit<
   placeholder: string
   /** This chat opens side chats: `/btw ` and `/side ` become the side-chat pill. */
   sideChat?: boolean
+  /** Attached files show as chips above the text instead of pills in it. */
+  fileRow?: boolean
+  /** The paired server a stored file is read from, for its chip's size. */
+  fileRowEnvironmentId?: string
   onChange: (input: NativeChatComposerInput) => void
   onSelect: (input: NativeChatComposerInput) => void
 }

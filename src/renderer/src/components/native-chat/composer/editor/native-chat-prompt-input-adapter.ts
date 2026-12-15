@@ -26,6 +26,7 @@ import {
   sideChatEnabled,
   syncSideChatPill
 } from './native-chat-side-chat-node'
+import { isComposerFileRowEditor } from './native-chat-composer-file-row-plugin'
 import type { useNativeChatPromptOpeningState } from './use-native-chat-prompt-opening-state'
 
 type TextPositions = ReturnType<typeof useNativeChatPromptOpeningState>['textPositions']
@@ -191,6 +192,14 @@ export function createNativeChatPromptInput({
       editor.view.dispatch(closeHistory(editor.state.tr))
     }),
     insertFileReferences: whenLive((paths) => {
+      if (isComposerFileRowEditor(editor)) {
+        // Shown in the row above, they go after the words, each a space apart from what precedes it.
+        editor.commands.insertContentAt(
+          editor.state.doc.content.size - 1,
+          paths.flatMap((path) => [{ type: 'text', text: ' ' }, fileReferenceContent(path)])
+        )
+        return
+      }
       editor.commands.insertContentAt(
         editor.state.selection.from,
         paths.flatMap((path) => [fileReferenceContent(path), { type: 'text', text: ' ' }])
