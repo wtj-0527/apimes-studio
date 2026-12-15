@@ -4921,6 +4921,9 @@
     "attachmentPreview": {
       "tooLarge": "This file is too large to preview.",
       "saveFile": "Save file",
+      "downloading": "Downloading",
+      "downloaded": "Download complete",
+      "cancelled": "Download cancelled",
       "cancelSave": "Saving… Cancel",
       "saveNeedsUpdate": "Update the mobile app to save attachments, then reopen this file.",
       "saveFailed": "File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.",

@@ -1,3 +1,5 @@
+import { DirectDownload } from './DirectDownload'
+import { attachmentKind } from './attachment-download'
 import { SaveAttachment } from './SaveAttachment'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
@@ -19,7 +21,6 @@ import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-previe
 import { MobileMediaPlayback } from '../media/MobileMediaPlayback'
 import { MobileDocumentPreview } from '../media/MobileDocumentPreview'
 import { MobilePanZoomImage } from '../media/presentation/MobilePanZoomImage'
-import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
 import { createMobileMediaSink } from '../media/mobile-media-preview-cache'
 import {
   createMobileChatAttachmentReader,
@@ -34,14 +35,7 @@ import {
   RASTER_IMAGE_PREVIEW_HEADER_MAX_BYTES
 } from '../../../../src/shared/file-preview/raster-image-preview-limits'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../src/shared/agent-session/agent-session-attachments'
-import {
-  filePreviewForPath,
-  isRasterImagePath
-} from '../../../../src/shared/file-preview/file-preview-kind'
-import {
-  nativeChatAttachmentPreviewKind,
-  type NativeChatAttachmentPreviewKind
-} from '../../../../src/shared/native-chat/attachments/native-chat-attachment-preview-kind'
+import { filePreviewForPath } from '../../../../src/shared/file-preview/file-preview-kind'
 import { MobileChatAttachmentPreview } from './MobileChatAttachmentPreview'
 import { MobileChatAttachmentMarkdownPreview } from './MobileChatAttachmentMarkdownPreview'
 import { isMarkdownPath } from '../explorer/file-tree'
@@ -55,22 +49,15 @@ type State =
 
 export function MobileChatAttachmentRoute({ params }: { params: MobileFilePreviewRouteParams }) {
   const path = params.absolutePath ?? ''
-  const kind = /\.apk$/i.test(path) ? 'none' : nativeChatAttachmentPreviewKind(path)
+  const kind = attachmentKind(path)
   // Markdown attachments render as prose with a Preview/Source switch and workspace-resolved file links.
   if (kind === 'text' && isMarkdownPath(path)) {
     return <MobileChatAttachmentMarkdownPreview params={params} />
   }
-  // React Native's Image draws no SVG, so its markup reads as text; an image whose size can't be
-  // checked before decoding (AVIF) gets the no-preview state.
-  return kind === 'text' ||
-    kind === 'csv' ||
-    filePreviewForPath(path)?.mimeType === 'image/svg+xml' ? (
+  return kind === 'text' || kind === 'csv' ? (
     <MobileChatAttachmentPreview params={params} />
   ) : (
-    <MobileChatAttachmentFilePreview
-      params={params}
-      kind={kind === 'image' && !isRasterImagePath(path) ? 'none' : kind}
-    />
+    <MobileChatAttachmentFilePreview params={params} kind={kind} />
   )
 }
 
@@ -79,7 +66,7 @@ function MobileChatAttachmentFilePreview({
   kind
 }: {
   params: MobileFilePreviewRouteParams
-  kind: NativeChatAttachmentPreviewKind
+  kind: ReturnType<typeof attachmentKind>
 }) {
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
   const colors = useMobileColors()
@@ -159,21 +146,14 @@ function MobileChatAttachmentFilePreview({
   const size = state.status === 'ready' ? state.size : state.status === 'loading' ? state.total : 0
   const type = (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] ?? 'file').toUpperCase()
   // PDFs and Office files open in the phone's own viewer, which the shell downloads them for.
-  const documentKind =
-    kind === 'pdf' ? 'pdf' : isOfficeDocumentMime(mobileFileMediaMime(path) ?? '') ? 'office' : null
+  const documentKind = kind === 'pdf' || kind === 'office' ? kind : null
   let body: React.ReactNode
   if (documentKind) {
     body = <MobileDocumentPreview media={{ attachmentPath: path }} kind={documentKind} />
   } else if (!viewable) {
     body = (
       <View style={styles.state}>
-        <Text style={styles.stateText}>
-          {t(
-            'chat.attachmentPreview.openOnComputer',
-            "This file type can't be previewed on the phone. Open {{name}} on your computer.",
-            { name }
-          )}
-        </Text>
+        <DirectDownload path={path} />
       </View>
     )
   } else if (state.status === 'error') {
@@ -255,7 +235,7 @@ function MobileChatAttachmentFilePreview({
         />
       </SafeAreaView>
       {body}
-      {kind !== 'image' ? <SaveAttachment key={path} path={path} /> : null}
+      {kind !== 'download' && kind !== 'image' ? <SaveAttachment key={path} path={path} /> : null}
     </SafeAreaView>
   )
 }

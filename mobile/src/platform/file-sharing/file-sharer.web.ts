@@ -19,6 +19,7 @@ export function useFileSharer(): FileSharer | null {
       return null
     }
     return {
+      progress: verbs.fileShareProgress,
       share: async (file) => {
         const params = {
           ...file,

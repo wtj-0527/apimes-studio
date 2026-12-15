@@ -48,7 +48,8 @@ async function downloadChatAttachment(
   path: string,
   sink: MobileMediaSink,
   signal: AbortSignal,
-  download: boolean
+  download: boolean,
+  onProgress?: (bytes: number, total: number) => void
 ): Promise<string> {
   const read = createMobileChatAttachmentReader(client)
   let written = 0
@@ -58,12 +59,14 @@ async function downloadChatAttachment(
     MOBILE_MEDIA_MAX_BYTES,
     { download }
   )) {
+    signal.throwIfAborted()
     const bytes = decodeCanonicalBase64Bytes(range.base64)
     if (!bytes || written + bytes.length !== range.offset) {
       throw new Error('the attachment reply was not base64')
     }
     sink.append(bytes)
     written = range.offset
+    onProgress?.(written, range.size)
   }
   return sink.finish()
 }
@@ -128,6 +131,7 @@ export function createNativeHostFileHandoff(options: {
   readClient: () => RpcClient | null
   isFocused: () => boolean
   beforeDownload?: (request: HostFileRequest) => Promise<void>
+  onProgress?: (bytes: number, total: number) => void
   saveAttachment?: (uri: string, file: FsFile) => Promise<void>
   present: (uri: string, file: FsFile) => Promise<void>
 }) {
@@ -164,7 +168,8 @@ export function createNativeHostFileHandoff(options: {
           request.attachmentPath,
           sink,
           controller.signal,
-          !!options.saveAttachment
+          !!options.saveAttachment,
+          options.onProgress
         ).catch((error: unknown) => {
           sink.dispose()
           throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
