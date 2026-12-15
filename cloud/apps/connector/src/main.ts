@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs'
+import {createLocalJWKSet} from 'jose'
+import {connector} from './server.js'
+import {Outbox} from './outbox.js'
+const {CONNECTOR_ENABLED,CONNECTOR_DATABASE,CONNECTOR_ISSUER,CONNECTOR_JWKS,PORT}=process.env
+if(CONNECTOR_ENABLED!=='1'||!CONNECTOR_DATABASE||!CONNECTOR_ISSUER||!CONNECTOR_JWKS)throw Error('connector disabled or missing configuration')
+process.umask(0o077)
+const db=new Outbox(CONNECTOR_DATABASE)
+const keys=createLocalJWKSet(JSON.parse(readFileSync(CONNECTOR_JWKS,'utf8')))
+connector(db,CONNECTOR_ISSUER,keys).listen(Number(PORT??8787),'127.0.0.1')
