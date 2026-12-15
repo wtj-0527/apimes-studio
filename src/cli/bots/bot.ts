@@ -37,6 +37,7 @@ export type BotsListResult = {
   bots: Bot[]
   webhooks?: boolean
   threadReplies: boolean
+  githubPrBots?: string[]
   githubEvents2?: boolean
   githubWorkflows?: boolean
   githubCiFinished?: boolean
@@ -52,6 +53,7 @@ export type HostBot = Bot &
     | 'webhooks'
     | 'cloudSignedOut'
     | 'signInServer'
+    | 'githubPrEvents'
     | 'githubEvents2'
     | 'githubWorkflows'
     | 'githubCiFinished'
@@ -76,6 +78,7 @@ export async function findBot(
     ...bot,
     webhooks: result.webhooks,
     threadReplies: result.threadReplies,
+    githubPrEvents: result.githubPrBots?.includes(bot.id),
     githubEvents2: result.githubEvents2 === true,
     githubWorkflows: result.githubWorkflows === true,
     githubCiFinished: result.githubCiFinished === true,

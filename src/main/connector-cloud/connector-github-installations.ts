@@ -1,3 +1,4 @@
+import type { Bot } from '../../shared/bot-types'
 // The GitHub installations a hello lists for every bot, as GET /github/state last answered.
 import {
   BOT_GITHUB_OFF,
@@ -33,6 +34,14 @@ export class ConnectorGitHubInstallations {
   ) {}
 
   /** For a hello: the signed-in account's installation ids, or none until the cloud has answered for it. */
+  supports(bot: Pick<Bot, 'github'>, features?: ReadonlySet<string> | null): boolean {
+    return Boolean(
+      bot.github &&
+      features?.has('triggers.github2') &&
+      this.ids().some((id) => !bot.github?.removedInstallationIds?.includes(id))
+    )
+  }
+
   ids(): string[] {
     const account = this.deps.account()
     if (!account) {

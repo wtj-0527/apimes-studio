@@ -29,6 +29,7 @@ export type BotConnectors = Pick<Bot, 'name'> &
      *  computer with Orca's window; absent from an older host, which didn't say. */
     signInServer?: string | null
     /** Its host's Orca Cloud sends GitHub's newer events and label= (`triggers.github2`). */
+    githubPrEvents?: boolean
     githubEvents2?: boolean
     /** Its host's Orca Cloud sends github.workflow_finished (`triggers.workflows`). */
     githubWorkflows?: boolean
@@ -44,7 +45,7 @@ const WEBHOOKS_OFF = "Orca Cloud doesn't support webhooks yet"
 export function botEventSources(bot: BotConnectors): AutomationEventSource[] {
   const connected: Record<AutomationEventSource, unknown> = {
     slack: bot.slack,
-    github: bot.github,
+    github: bot.github && bot.githubPrEvents !== false,
     linear: bot.linear,
     webhook: bot.webhooks === true,
     // Google events come from this host's own sign-in, once the owner turns Google on for the bot.
@@ -139,6 +140,12 @@ export function botEventTriggerRefusal(
   const cloud = bot.cloudSignedOut ? cloudEventRules(triggers) : []
   if (cloud.length > 0) {
     return signedOutRefusal(bot, cloud)
+  }
+  if (
+    bot.githubPrEvents &&
+    triggers.some((t) => t.source === 'github' && !['pr_merged', 'pr_closed'].includes(t.event))
+  ) {
+    return 'This connector only supports github.pr_merged and github.pr_closed.'
   }
   const unheard = unheardEventTriggers(bot, triggers)
   if (unheard.some(({ source }) => source === 'webhook')) {

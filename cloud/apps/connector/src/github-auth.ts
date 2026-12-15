@@ -1,5 +1,4 @@
 import { createPrivateKey, randomBytes, createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { SignJWT } from 'jose'
 import { z } from 'zod'
 import {
@@ -46,35 +45,11 @@ export type GitHubConfig = {
   slug: string
   clientId: string
   clientSecret: string
+  previous?: { secret: string; until: number }
   secret: string
   pem: string
   origin: string
   request?: typeof fetch
-}
-export function githubConfig(): GitHubConfig | undefined {
-  if (process.env.CONNECTOR_GITHUB_ENABLED !== '1') {
-    return
-  }
-  const env = z
-    .object({
-      GITHUB_APP_ID: z.string().regex(/^[1-9]\d*$/),
-      GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9-]+$/),
-      GITHUB_CLIENT_ID: z.string().min(1),
-      GITHUB_CLIENT_SECRET: z.string().min(1),
-      GITHUB_WEBHOOK_SECRET: z.string().min(32),
-      GITHUB_APP_PEM: z.string().min(1),
-      CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com')
-    })
-    .parse(process.env)
-  return {
-    appId: env.GITHUB_APP_ID,
-    slug: env.GITHUB_APP_SLUG,
-    clientId: env.GITHUB_CLIENT_ID,
-    clientSecret: env.GITHUB_CLIENT_SECRET,
-    secret: env.GITHUB_WEBHOOK_SECRET,
-    pem: readFileSync(env.GITHUB_APP_PEM, 'utf8'),
-    origin: env.CONNECTOR_PUBLIC_ORIGIN
-  }
 }
 export class GitHubAuth {
   protected get db() {

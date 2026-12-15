@@ -152,9 +152,11 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
     const now = Date.now()
     const nonce = verifyStandardWebhook(body, headers, creds.secret, now)
     if (!nonce) {
+      this.outbox.metrics?.inc('invalid_signature_total')
       return [401]
     }
     if (!allow(hook.account)) {
+      this.outbox.metrics?.limit(hook.account)
       return [429]
     }
     return this.admit(
@@ -170,6 +172,7 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
     }
     const prior = this.db.prepare('SELECT id FROM calls WHERE hook=? AND nonce=?').get(h.id, nonce)
     if (prior) {
+      this.outbox.metrics?.inc('duplicates_total')
       return [200, { callId: prior.id, status: 'duplicate' }]
     }
     const owner: Owner = [h.account, h.machine]
