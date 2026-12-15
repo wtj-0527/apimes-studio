@@ -1,6 +1,9 @@
 // APIMes fork layer: the paired desktop's APIMes sign-in, which the phone's Accounts screen and home
 // usage cards ask for. The mock desktop is signed out; MOCK_APIMES_SEATS=1 signs it in with two
 // seeded Token Plan seats whose 「通用 Key」 switches save in memory.
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ApimesUsage } from '../../src/shared/apimes/apimes/apimes-agent-routing'
 import {
   APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD,
@@ -14,6 +17,18 @@ import type { RpcRequest, RpcResponse } from './mock-server-rpc-handlers'
 const SIGNED_OUT: ApimesHostAccountStatus = { connected: false, keyHint: null }
 const SIGNED_IN: ApimesHostAccountStatus = { connected: true, keyHint: 'sk-…mock' }
 const seeded = process.env.MOCK_APIMES_SEATS === '1'
+// Read on every save: `fail` refuses it as APIMes would on a network error; anything else saves.
+const SEAT_MODE_FILE =
+  process.env.MOCK_APIMES_SEAT_MODE_FILE ?? join(tmpdir(), 'orca-mock-apimes-seat-mode')
+
+function seatSaveFails(): boolean {
+  try {
+    return readFileSync(SEAT_MODE_FILE, 'utf-8').trim() === 'fail'
+  } catch {
+    return false
+  }
+}
+
 const unified = new Map<string, boolean>([
   ['MOCK-CODEX-1', true],
   ['MOCK-CLAUDE-1', false]
@@ -61,6 +76,10 @@ export function handleApimesMockApimesRequest(
     const params = ApimesSetUnifiedSeatParams.safeParse(request.params)
     if (!seeded || !params.success || !unified.has(params.data.orderNo)) {
       respond(success(request.id, { ok: false, error: 'sign_in_required' }))
+      return true
+    }
+    if (seatSaveFails()) {
+      respond(success(request.id, { ok: false, error: 'network' }))
       return true
     }
     unified.set(params.data.orderNo, params.data.enabled)

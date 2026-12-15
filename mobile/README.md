@@ -308,6 +308,7 @@ Read on every request, so behaviour can be flipped mid-session without a restart
 
 - `MOCK_SEND_MODE_FILE` (default `orca-mock-send-mode` in the system temporary directory) — `accept` (default) accepts the send, `error` fails it with `mobile_input_floor_unavailable`, anything else reports the send as rejected.
 - `MOCK_TERMINAL_LIST_MODE_FILE` (default `orca-mock-terminal-list-mode` in the system temporary directory) — `omit` returns an empty terminal list, `other` returns a list that omits the chat handle, anything else lists it.
+- `MOCK_APIMES_SEAT_MODE_FILE` (default `orca-mock-apimes-seat-mode` in the system temporary directory) — `fail` refuses each 「通用 Key」 save with `network`, anything else saves it. Pair with `MOCK_RPC_DELAY_APIMESACCOUNT_SETUNIFIEDSEAT_MS` to hold the switch in its saving state.
 - `MOCK_TERMINAL_STREAM_MODE_FILE` (default `orca-mock-terminal-stream-mode` in the system temporary directory) — `dead` answers a subscribe with `subscribed` then `end` (a gone PTY), which is what exercises the rearm bound and terminal prune; anything else streams normally.
 
 ## Connecting to Real Orca
