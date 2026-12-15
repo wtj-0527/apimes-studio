@@ -1,4 +1,4 @@
-import { rejectUnauthorizedDoubaoKey } from './doubao-transcription-session'
+import { rejectUnauthorizedDoubaoKey } from './doubao-socket'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
 import { savedCredentialUnreadable } from '../credentials/saved-credential-readability'
 import type {

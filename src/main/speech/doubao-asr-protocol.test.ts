@@ -1,4 +1,5 @@
-import { gunzipSync } from 'node:zlib'
+import { promisify } from 'node:util'
+import { gunzip as gunzipCallback } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import {
   decodeDoubaoServerMessage,
@@ -12,6 +13,8 @@ import {
   encodeDoubaoServerError,
   encodeDoubaoServerResponse
 } from './doubao-asr-protocol.test-fixture'
+
+const gunzip = promisify(gunzipCallback)
 
 describe('doubao asr protocol', () => {
   it('authenticates with the new-console key only', () => {
@@ -31,32 +34,34 @@ describe('doubao asr protocol', () => {
     expect(doubaoAsrUrl('http://localhost/asr')).toBe(DOUBAO_ASR_URL)
   })
 
-  it('frames a gzipped JSON full client request', () => {
-    const frame = encodeDoubaoFullClientRequest({ request: { model_name: 'bigmodel' } })
+  it('frames a gzipped JSON full client request', async () => {
+    const frame = await encodeDoubaoFullClientRequest({ request: { model_name: 'bigmodel' } })
     expect([...frame.subarray(0, 4)]).toEqual([0x11, 0x10, 0x11, 0x00])
     const size = frame.readUInt32BE(4)
     expect(frame.length).toBe(8 + size)
-    expect(JSON.parse(gunzipSync(frame.subarray(8)).toString('utf8'))).toEqual({
+    expect(JSON.parse((await gunzip(frame.subarray(8))).toString('utf8'))).toEqual({
       request: { model_name: 'bigmodel' }
     })
   })
 
-  it('frames raw audio and marks the last packet', () => {
+  it('frames raw audio and marks the last packet', async () => {
     const pcm = Buffer.from([1, 2, 3, 4])
-    const middle = encodeDoubaoAudioRequest(pcm, false)
-    const last = encodeDoubaoAudioRequest(pcm, true)
+    const middle = await encodeDoubaoAudioRequest(pcm, false)
+    const last = await encodeDoubaoAudioRequest(pcm, true)
     expect([...middle.subarray(0, 4)]).toEqual([0x11, 0x20, 0x01, 0x00])
     expect([...last.subarray(0, 4)]).toEqual([0x11, 0x22, 0x01, 0x00])
-    expect(gunzipSync(last.subarray(8))).toEqual(pcm)
+    expect(await gunzip(last.subarray(8))).toEqual(pcm)
   })
 
-  it('decodes server responses with utterances and the final sequence', () => {
+  it('decodes server responses with utterances and the final sequence', async () => {
     const utterances = [
       { text: '你好。', definite: true },
       { text: '世界', definite: false }
     ]
     expect(
-      decodeDoubaoServerMessage(encodeDoubaoServerResponse(3, { text: '你好。世界', utterances }))
+      await decodeDoubaoServerMessage(
+        await encodeDoubaoServerResponse(3, { text: '你好。世界', utterances })
+      )
     ).toEqual({
       type: 'response',
       sequence: 3,
@@ -65,7 +70,7 @@ describe('doubao asr protocol', () => {
       utterances
     })
     expect(
-      decodeDoubaoServerMessage(encodeDoubaoServerResponse(-4, { text: 'done' }))
+      await decodeDoubaoServerMessage(await encodeDoubaoServerResponse(-4, { text: 'done' }))
     ).toMatchObject({
       sequence: -4,
       last: true,
@@ -74,13 +79,15 @@ describe('doubao asr protocol', () => {
     })
   })
 
-  it('decodes error frames and rejects truncated ones', () => {
-    expect(decodeDoubaoServerMessage(encodeDoubaoServerError(45000001, 'invalid params'))).toEqual({
+  it('decodes error frames and rejects truncated ones', async () => {
+    expect(
+      await decodeDoubaoServerMessage(encodeDoubaoServerError(45000001, 'invalid params'))
+    ).toEqual({
       type: 'error',
       code: 45000001,
       message: 'invalid params'
     })
-    const truncated = encodeDoubaoServerResponse(1, { text: 'x' }).subarray(0, 14)
-    expect(() => decodeDoubaoServerMessage(truncated)).toThrow('truncated')
+    const truncated = (await encodeDoubaoServerResponse(1, { text: 'x' })).subarray(0, 14)
+    await expect(decodeDoubaoServerMessage(truncated)).rejects.toThrow('truncated')
   })
 })

@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { gunzipSync, gzipSync } from 'node:zlib'
+import { promisify } from 'node:util'
+import { gunzip as gunzipCallback, gzip as gzipCallback } from 'node:zlib'
+
+const gzip = promisify(gzipCallback)
+const gunzip = promisify(gunzipCallback)
 
 // Volcengine's v3 SAUC binary framing: https://www.volcengine.com/docs/6561/1354869
 export const DOUBAO_ASR_URL = 'wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async'
@@ -52,8 +56,13 @@ export function doubaoHandshakeHeaders(
   }
 }
 
-function frame(messageType: number, flags: number, serialization: number, payload: Buffer): Buffer {
-  const body = gzipSync(payload)
+async function frame(
+  messageType: number,
+  flags: number,
+  serialization: number,
+  payload: Buffer
+): Promise<Buffer> {
+  const body = await gzip(payload)
   const out = Buffer.alloc(8 + body.length)
   out[0] = PROTOCOL_VERSION_AND_HEADER_SIZE
   out[1] = (messageType << 4) | flags
@@ -64,7 +73,7 @@ function frame(messageType: number, flags: number, serialization: number, payloa
   return out
 }
 
-export function encodeDoubaoFullClientRequest(request: unknown): Buffer {
+export function encodeDoubaoFullClientRequest(request: unknown): Promise<Buffer> {
   return frame(
     DoubaoMessageType.fullClientRequest,
     FLAG_NO_SEQUENCE,
@@ -73,7 +82,7 @@ export function encodeDoubaoFullClientRequest(request: unknown): Buffer {
   )
 }
 
-export function encodeDoubaoAudioRequest(pcm16: Buffer, last: boolean): Buffer {
+export function encodeDoubaoAudioRequest(pcm16: Buffer, last: boolean): Promise<Buffer> {
   return frame(
     DoubaoMessageType.audioOnlyRequest,
     last ? FLAG_LAST_NO_SEQUENCE : FLAG_NO_SEQUENCE,
@@ -112,7 +121,7 @@ function readUtterances(value: unknown): DoubaoUtterance[] {
   )
 }
 
-function readPayload(data: Buffer, offset: number, compression: number): Buffer {
+async function readPayload(data: Buffer, offset: number, compression: number): Promise<Buffer> {
   if (data.length < offset + 4) {
     throw new Error('Doubao frame is truncated')
   }
@@ -122,10 +131,10 @@ function readPayload(data: Buffer, offset: number, compression: number): Buffer 
     throw new Error('Doubao frame is truncated')
   }
   const raw = data.subarray(start, start + size)
-  return compression === COMPRESSION_GZIP && raw.length > 0 ? gunzipSync(raw) : raw
+  return compression === COMPRESSION_GZIP && raw.length > 0 ? await gunzip(raw) : raw
 }
 
-export function decodeDoubaoServerMessage(data: Buffer): DoubaoServerMessage {
+export async function decodeDoubaoServerMessage(data: Buffer): Promise<DoubaoServerMessage> {
   if (data.length < 4) {
     throw new Error('Doubao frame is truncated')
   }
@@ -141,7 +150,7 @@ export function decodeDoubaoServerMessage(data: Buffer): DoubaoServerMessage {
       throw new Error('Doubao frame is truncated')
     }
     const code = data.readUInt32BE(offset)
-    const message = readPayload(data, offset + 4, compression).toString('utf8')
+    const message = (await readPayload(data, offset + 4, compression)).toString('utf8')
     return { type: 'error', code, message }
   }
   if (messageType !== DoubaoMessageType.fullServerResponse) {
@@ -156,7 +165,7 @@ export function decodeDoubaoServerMessage(data: Buffer): DoubaoServerMessage {
     sequence = data.readInt32BE(offset)
     offset += 4
   }
-  const payload = readPayload(data, offset, compression)
+  const payload = await readPayload(data, offset, compression)
   const parsed: DoubaoResponsePayload =
     serialization === SERIALIZATION_JSON && payload.length > 0
       ? JSON.parse(payload.toString('utf8'))

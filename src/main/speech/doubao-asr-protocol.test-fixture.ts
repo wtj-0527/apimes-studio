@@ -1,11 +1,14 @@
-import { gzipSync } from 'node:zlib'
+import { promisify } from 'node:util'
+import { gzip as gzipCallback } from 'node:zlib'
+
+const gzip = promisify(gzipCallback)
 
 /** Builds what the Volcengine server sends, for tests and the local mock server. */
-export function encodeDoubaoServerResponse(
+export async function encodeDoubaoServerResponse(
   sequence: number,
   result: { text: string; utterances?: { text: string; definite: boolean }[] }
-): Buffer {
-  const body = gzipSync(Buffer.from(JSON.stringify({ result }), 'utf8'))
+): Promise<Buffer> {
+  const body = await gzip(Buffer.from(JSON.stringify({ result }), 'utf8'))
   const out = Buffer.alloc(12 + body.length)
   out[0] = 0x11
   out[1] = (0b1001 << 4) | (sequence < 0 ? 0b0011 : 0b0001)

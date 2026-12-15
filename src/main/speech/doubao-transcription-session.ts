@@ -1,12 +1,14 @@
-import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import WebSocket from 'ws'
 import { resampleToRate } from './stt-audio-resample'
-import { createRoutedWebSocketAgentSelector } from '../network/websocket-proxy-route'
 import {
-  doubaoAsrUrl,
+  handshakeErrorMessage,
+  openDoubaoSocket,
+  redactDoubaoKey,
+  type DoubaoSessionOptions
+} from './doubao-socket'
+import {
   decodeDoubaoServerMessage,
-  doubaoHandshakeHeaders,
   encodeDoubaoAudioRequest,
   encodeDoubaoFullClientRequest,
   type DoubaoUtterance
@@ -21,17 +23,8 @@ import {
 const MAX_AUDIO_SAMPLES = MAX_CLOUD_TRANSCRIPTION_SECONDS * CLOUD_TRANSCRIPTION_SAMPLE_RATE
 // Volcengine recommends 200 ms packets for the bidirectional endpoints.
 const PACKET_SAMPLES = CLOUD_TRANSCRIPTION_SAMPLE_RATE / 5
-const CONNECT_TIMEOUT_MS = 10_000
 // The async endpoint answers the last packet within a second or two of the final words.
 const FINISH_TIMEOUT_MS = 15_000
-
-const selectAgent = createRoutedWebSocketAgentSelector()
-
-export type DoubaoSessionOptions = {
-  url?: string
-  /** Tests and the mock server skip the proxy route. */
-  agent?: 'direct'
-}
 
 export function float32ToPcm16(samples: Float32Array): Buffer {
   const out = Buffer.alloc(samples.length * 2)
@@ -62,11 +55,6 @@ export function doubaoFullClientRequest(): Record<string, unknown> {
   }
 }
 
-/** Removes the key from server or socket text before it reaches logs or the UI. */
-export function redactDoubaoKey(message: string, apiKey: string): string {
-  return apiKey.length >= 8 ? message.split(apiKey).join('[redacted]') : message
-}
-
 /** Streams audio to Doubao as it is spoken; definite sentences arrive as finals, the rest as partials. */
 export class DoubaoTranscriptionSession {
   private socket: WebSocket | null = null
@@ -82,6 +70,9 @@ export class DoubaoTranscriptionSession {
   private closing = false
   private finished: { resolve: () => void; reject: (error: Error) => void } | null = null
   private apiKey = ''
+  // Gzip runs off the main thread, so frames are encoded and decoded asynchronously but kept in order.
+  private sendQueue: Promise<void> = Promise.resolve()
+  private receiveQueue: Promise<void> = Promise.resolve()
 
   constructor(
     private readonly readProvider: () => Promise<DoubaoSpeechProvider>,
@@ -93,17 +84,11 @@ export class DoubaoTranscriptionSession {
   async start(): Promise<void> {
     const provider = await this.readProvider()
     this.apiKey = provider.apiKey
-    const url = this.options.url ?? doubaoAsrUrl()
-    const socket = new WebSocket(url, {
-      headers: doubaoHandshakeHeaders(provider.apiKey, provider.resourceId, randomUUID()),
-      handshakeTimeout: CONNECT_TIMEOUT_MS,
-      ...(this.options.agent === 'direct' ? {} : { agent: selectAgent(url) })
-    })
+    const socket = openDoubaoSocket(provider, this.options)
     this.socket = socket
     await new Promise<void>((resolve, reject) => {
       const onUnexpected = (_req: unknown, res: IncomingMessage): void => {
-        const detail = firstHeader(res, 'x-api-message') || firstHeader(res, 'x-tt-logid')
-        reject(new Error(handshakeErrorMessage(res.statusCode, detail)))
+        reject(new Error(handshakeErrorMessage(res)))
         socket.terminate()
       }
       socket.once('unexpected-response', onUnexpected)
@@ -113,15 +98,10 @@ export class DoubaoTranscriptionSession {
       })
       socket.once('error', (error) => reject(this.cleanError(error)))
     })
-    socket.on('message', (data: Buffer) => this.onMessage(data))
+    socket.on('message', (data: Buffer) => this.afterReceived(() => this.onMessage(data)))
     socket.on('error', (error) => this.fail(this.cleanError(error)))
-    socket.on('close', () => {
-      if (!this.finished && !this.closing) {
-        this.fail(new Error('Doubao closed the connection'))
-      }
-      this.finished?.reject(this.failure ?? new Error('Doubao closed the connection'))
-    })
-    socket.send(encodeDoubaoFullClientRequest(doubaoFullClientRequest()))
+    socket.on('close', () => this.afterReceived(() => this.onClose()))
+    this.send(encodeDoubaoFullClientRequest(doubaoFullClientRequest()))
     this.flush(false)
   }
 
@@ -197,13 +177,38 @@ export class DoubaoTranscriptionSession {
     }
     this.pending = []
     this.pendingSamples = 0
-    socket.send(encodeDoubaoAudioRequest(float32ToPcm16(joined), last))
+    this.send(encodeDoubaoAudioRequest(float32ToPcm16(joined), last))
   }
 
-  private onMessage(data: Buffer): void {
-    let message: ReturnType<typeof decodeDoubaoServerMessage>
+  private send(frame: Promise<Buffer>): void {
+    const socket = this.socket
+    this.sendQueue = this.sendQueue
+      .then(async () => {
+        const bytes = await frame
+        if (socket?.readyState === WebSocket.OPEN) {
+          socket.send(bytes)
+        }
+      })
+      .catch((error: unknown) => this.fail(asError(error)))
+  }
+
+  private afterReceived(step: () => void | Promise<void>): void {
+    this.receiveQueue = this.receiveQueue
+      .then(step)
+      .catch((error: unknown) => this.fail(asError(error)))
+  }
+
+  private onClose(): void {
+    if (!this.finished && !this.closing) {
+      this.fail(new Error('Doubao closed the connection'))
+    }
+    this.finished?.reject(this.failure ?? new Error('Doubao closed the connection'))
+  }
+
+  private async onMessage(data: Buffer): Promise<void> {
+    let message: Awaited<ReturnType<typeof decodeDoubaoServerMessage>>
     try {
-      message = decodeDoubaoServerMessage(data)
+      message = await decodeDoubaoServerMessage(data)
     } catch (error) {
       this.fail(error instanceof Error ? error : new Error(String(error)))
       return
@@ -278,36 +283,6 @@ export class DoubaoTranscriptionSession {
   }
 }
 
-function firstHeader(res: IncomingMessage, name: string): string {
-  const value = res.headers[name]
-  return (Array.isArray(value) ? value[0] : value) ?? ''
-}
-
-function handshakeErrorMessage(status: number | undefined, detail: string): string {
-  if (status === 401 || status === 403) {
-    return 'Doubao rejected this API key. Check the key and its speech recognition plan.'
-  }
-  return `Doubao refused the connection (HTTP ${status ?? 'unknown'})${detail ? `: ${detail}` : ''}`
-}
-
-/** Refuses a key Doubao rejects at the handshake; offline or other failures still save, like OpenAI keys. */
-export async function rejectUnauthorizedDoubaoKey(
-  provider: DoubaoSpeechProvider,
-  options: DoubaoSessionOptions = {}
-): Promise<void> {
-  const url = options.url ?? doubaoAsrUrl()
-  const socket = new WebSocket(url, {
-    headers: doubaoHandshakeHeaders(provider.apiKey, provider.resourceId, randomUUID()),
-    handshakeTimeout: CONNECT_TIMEOUT_MS,
-    ...(options.agent === 'direct' ? {} : { agent: selectAgent(url) })
-  })
-  const status = await new Promise<number | null>((resolve) => {
-    socket.once('unexpected-response', (_req, res) => resolve(res.statusCode ?? null))
-    socket.once('open', () => resolve(null))
-    socket.once('error', () => resolve(null))
-  })
-  socket.terminate()
-  if (status === 401 || status === 403) {
-    throw new Error(handshakeErrorMessage(status, ''))
-  }
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error))
 }
