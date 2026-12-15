@@ -1,20 +1,43 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual,createCipheriv,createDecipheriv,randomBytes } from 'node:crypto'
+import type {IncomingHttpHeaders} from 'node:http'
+import {redactWebhookKeys,WEBHOOK_ENVELOPE_LIMITS,webhookBodyFits,type WebhookEnvelope} from '@apimes-cloud/connector-contract'
 
-export const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024
-export const WEBHOOK_SIGNATURE_HEADER = 'x-webhook-signature'
-export const WEBHOOK_TIMESTAMP_HEADER = 'x-webhook-timestamp'
-export const WEBHOOK_DELIVERY_HEADER = 'x-webhook-delivery'
-
-export type WebhookVerification = { ok: true; deliveryId: string } | { ok: false; reason: string }
-
-export function verifyStandardWebhook(body: Buffer, headers: Record<string, string | undefined>, secret: string, now = Date.now(), windowMs = 300_000): WebhookVerification {
-  if (body.byteLength > WEBHOOK_MAX_BODY_BYTES) return { ok: false, reason: 'body_too_large' }
-  const timestamp = headers[WEBHOOK_TIMESTAMP_HEADER], signature = headers[WEBHOOK_SIGNATURE_HEADER], deliveryId = headers[WEBHOOK_DELIVERY_HEADER]
-  if (!timestamp || !signature || !deliveryId) return { ok: false, reason: 'missing_signature' }
-  const at = Number(timestamp), milliseconds = at < 1e12 ? at * 1000 : at
-  if (!Number.isFinite(milliseconds) || Math.abs(now - milliseconds) > windowMs) return { ok: false, reason: 'timestamp_out_of_window' }
-  const expected = createHmac('sha256', secret).update(`${timestamp}.`).update(body).digest('hex')
-  const provided = signature.replace(/^sha256=/, '').toLowerCase(), a = Buffer.from(expected, 'hex'), b = Buffer.from(provided, 'hex')
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, reason: 'invalid_signature' }
-  return { ok: true, deliveryId }
+export function seal(key:Buffer,id:string,value:string){
+const iv=randomBytes(12)
+const cipher=createCipheriv('aes-256-gcm',key,iv)
+cipher.setAAD(Buffer.from(id))
+return Buffer.concat([iv,cipher.update(value),cipher.final(),cipher.getAuthTag()])
+}
+export function open(key:Buffer,id:string,data:Uint8Array){
+const cipher=createDecipheriv('aes-256-gcm',key,data.subarray(0,12))
+cipher.setAAD(Buffer.from(id))
+cipher.setAuthTag(data.subarray(-16))
+return Buffer.concat([cipher.update(data.subarray(12,-16)),cipher.final()]).toString()
+}
+export function verifyStandardWebhook(body: Buffer,h:IncomingHttpHeaders,secret:string,now:number){
+const id=h['webhook-id'],ts=h['webhook-timestamp'],sig=h['webhook-signature']
+if(typeof id!=='string'|| !/^[\w:-]{1,128}$/.test(id)||typeof ts!=='string'||!/^\d{10}$/.test(ts)||Math.abs(now-Number(ts)*1000)>300000||typeof sig!=='string')return null
+const mac=createHmac('sha256',Buffer.from(secret.slice(6),'base64')).update(id+'.'+ts+'.').update(body).digest('base64')
+return sig.split(' ').some(s=>/^v1,[A-Za-z0-9+/]{43}=$/.test(s)&&timingSafeEqual(Buffer.from(mac),Buffer.from(s.slice(3))))?id:null
+}
+export function envelope(raw:Buffer,h:IncomingHttpHeaders,secret:string,receivedAt:number):WebhookEnvelope{
+const clean=(s:string)=>redactWebhookKeys(s).replaceAll(secret,'[redacted]').replaceAll(secret.slice(6),'[redacted]').replace(/v1,[a-zA-Z0-9+/]{43}=/g,'[redacted]')
+const headers=Object.fromEntries(Object.entries(h).filter(([k])=>/^(content-type|user-agent|accept|x-event-type)$/.test(k)).map(([k,v])=>[k,clean(String(v)).slice(0,WEBHOOK_ENVELOPE_LIMITS.maxHeaderValueLength)]))
+const contentType=headers['content-type']??null
+const text=raw.toString()
+let body:WebhookEnvelope['body']
+if(contentType?.includes('json')){
+const value=JSON.parse(text)
+if(!webhookBodyFits(value))throw new RangeError()
+body={kind:'json',value}
+}else if(contentType?.includes('application/x-www-form-urlencoded')){
+const values:Record<string,string|string[]>=Object.create(null)
+for(const [k,v] of new URLSearchParams(text)){
+const prior=values[k]
+if(Array.isArray(prior))prior.push(v)
+else values[k]=prior===undefined?v:[prior,v]
+}
+body={kind:'form',value:values}
+}else body={kind:'text',value:text}
+return {headers,receivedAt,contentType,body:JSON.parse(clean(JSON.stringify(body))),truncated:false}
 }

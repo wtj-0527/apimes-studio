@@ -10,6 +10,8 @@ import {
   ConnectorPollRequestSchema,
   ConnectorAcksRequestSchema
 } from '@apimes-cloud/connector-contract'
+import { Webhooks } from './webhooks.js'
+import { WEBHOOK_ENVELOPE_LIMITS,WEBHOOK_ROUTE_ROOTS,CONNECTOR_CLOUD_WEBHOOKS_FEATURE } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
 
 class Quota {
@@ -28,17 +30,20 @@ class Quota {
     return true
   }
 }
-async function body(req: IncomingMessage) {
+async function raw(req: IncomingMessage,limit:number) {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > CONNECTOR_LIMITS.maxRequestBytes) {
+    if (size > limit) {
       throw new RangeError('request too large')
     }
     chunks.push(chunk)
   }
-  return JSON.parse(Buffer.concat(chunks).toString()) as unknown
+  return Buffer.concat(chunks)
+}
+async function body(req:IncomingMessage){
+return JSON.parse((await raw(req,CONNECTOR_LIMITS.maxRequestBytes)).toString()) as unknown
 }
 const identity = z.object({
   sub: z.string().regex(/^[1-9]\d*$/),
@@ -48,12 +53,13 @@ const identity = z.object({
   iat: z.number().int(),
   aud: z.literal('apimes-connector')
 })
-export function connector(db: Outbox, issuer: string, keys: JWTVerifyGetKey) {
+export function connector(db: Outbox, issuer: string, keys: JWTVerifyGetKey, config?:{origin:string,key:Buffer}) {
   const quota = new Quota()
   const waiting = new Map<string, () => void>()
-  const sweep = setInterval(() => db.sweep(Date.now()), 60000)
+  const hooks=config?new Webhooks(db,config.origin,config.key,owner=>waiting.get(owner.join(':'))?.()):null
+const sweep = setInterval(() => {db.sweep(Date.now());hooks?.sweep(Date.now())}, 60000)
   sweep.unref()
-  const server = createServer(async (req, res) => {
+  const server = createServer({maxHeaderSize:16384},async (req, res) => {
     function send(status: number, value?: unknown) {
       if (res.destroyed) {
         return
@@ -76,6 +82,14 @@ export function connector(db: Outbox, issuer: string, keys: JWTVerifyGetKey) {
         return send(429)
       }
       const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
+      if(hooks&&req.method==='POST'&&req.url?.startsWith('/hooks/')){
+const match=/^\/hooks\/(wh_[a-zA-Z0-9]{16})(?:\/([a-zA-Z0-9_-]+))?$/.exec(req.url.split('?')[0]??'')
+const id=match?.[1]
+if(!id)return send(404)
+if(req.rawHeaders.some(s=>Buffer.byteLength(s)>WEBHOOK_ENVELOPE_LIMITS.maxHeaderValueLength))return send(431)
+const bytes=await raw(req,WEBHOOK_ENVELOPE_LIMITS.maxBodyBytes)
+return send(...db.transaction(()=>hooks.receive(id,match?.[2]??token??'',bytes,req.headers,account=>quota.allow('hook:'+id,60)&&quota.allow('tenant:'+account,240))))
+}
       if (!token) {
         return send(401)
       }
@@ -96,15 +110,20 @@ export function connector(db: Outbox, issuer: string, keys: JWTVerifyGetKey) {
       }
       const key = owner.join(':')
       const path = req.url
+      if(hooks&&path&&req.method&&Object.values(WEBHOOK_ROUTE_ROOTS).some(root=>path.startsWith(root))){
+const method=req.method
+const input=method==='POST'||method==='PUT'?await body(req):null
+return send(...db.transaction(()=>hooks.manage(owner,method,path,input)))
+}
       if (req.method === 'PUT' && path === CONNECTOR_PATHS.hello) {
         const h = ConnectorHelloRequestSchema.parse(await body(req))
         if (h.contract !== 1 || h.botPages) {
           return send(400, { error: 'unsupported' })
         }
-        const helloRev = db.hello(owner, h)
+        const helloRev = db.transaction(()=>{hooks?.hello(owner,h);return db.hello(owner,h)})
         waiting.get(key)?.()
         console.info('hello', helloRev)
-        return send(200, { helloRev, features: [] })
+        return send(200, { helloRev, features: hooks?[CONNECTOR_CLOUD_WEBHOOKS_FEATURE]:[] })
       }
       if (req.method !== 'POST') {
         return send(404)

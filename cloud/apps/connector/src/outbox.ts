@@ -8,7 +8,7 @@ import {
 
 export type Owner = [account: string, machine: string]
 export class Outbox {
-  private db: DatabaseSync
+  readonly db: DatabaseSync
   constructor(file: string) {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
@@ -27,7 +27,8 @@ export class Outbox {
   close() {
     this.db.close()
   }
-  private transaction<T>(fn: () => T) {
+  transaction<T>(fn: () => T) {
+    if (this.db.isTransaction) return fn()
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const value = fn()
