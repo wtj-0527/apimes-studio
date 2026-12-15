@@ -1,0 +1,292 @@
+import { createPrivateKey, randomBytes, createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { SignJWT } from 'jose'
+import { z } from 'zod'
+import {
+  CONNECTOR_PATHS,
+  CONNECTOR_CONNECT_LOOPBACK_PATH,
+  ConnectorConnectRedeemRequestSchema,
+  ConnectorConnectStartRequestSchema,
+  GITHUB_LOGIN_PATTERN
+} from '@apimes-cloud/connector-contract'
+import type { Outbox, Owner } from './outbox.js'
+
+export const root = CONNECTOR_PATHS.github
+export type Reply = [number, unknown?]
+const token = () => randomBytes(32).toString('base64url')
+const hash = (s: string) => createHash('sha256').update(s).digest('base64url')
+export const numeric = z.number().int().positive().transform(String)
+const login = z.string().regex(GITHUB_LOGIN_PATTERN)
+const user = z.object({ id: numeric, login, name: z.string().nullable().optional() })
+const installation = z.object({
+  id: numeric,
+  app_id: numeric,
+  account: user,
+  suspended_at: z.null()
+})
+export const repo = z.object({ id: numeric, full_name: z.string().regex(/^[\w.-]+\/[\w.-]+$/) })
+type Grant = {
+  userId: string
+  login: string
+  name: string
+  installation: string
+  accountLogin: string
+  repositories: z.infer<typeof repo>[]
+}
+type Trip = {
+  account: string
+  machine: string
+  port: number | null
+  nonce: string | null
+  workspace: string | null
+  expires: number
+}
+export type GitHubConfig = {
+  appId: string
+  slug: string
+  clientId: string
+  clientSecret: string
+  secret: string
+  pem: string
+  origin: string
+  request?: typeof fetch
+}
+export function githubConfig(): GitHubConfig | undefined {
+  if (process.env.CONNECTOR_GITHUB_ENABLED !== '1') {
+    return
+  }
+  const env = z
+    .object({
+      GITHUB_APP_ID: z.string().regex(/^[1-9]\d*$/),
+      GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9-]+$/),
+      GITHUB_CLIENT_ID: z.string().min(1),
+      GITHUB_CLIENT_SECRET: z.string().min(1),
+      GITHUB_WEBHOOK_SECRET: z.string().min(32),
+      GITHUB_APP_PEM: z.string().min(1),
+      CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com')
+    })
+    .parse(process.env)
+  return {
+    appId: env.GITHUB_APP_ID,
+    slug: env.GITHUB_APP_SLUG,
+    clientId: env.GITHUB_CLIENT_ID,
+    clientSecret: env.GITHUB_CLIENT_SECRET,
+    secret: env.GITHUB_WEBHOOK_SECRET,
+    pem: readFileSync(env.GITHUB_APP_PEM, 'utf8'),
+    origin: env.CONNECTOR_PUBLIC_ORIGIN
+  }
+}
+export class GitHubAuth {
+  protected get db() {
+    return this.outbox.db
+  }
+  private signing
+  private installUrl
+  constructor(
+    protected outbox: Outbox,
+    protected config: GitHubConfig
+  ) {
+    this.signing = createPrivateKey(config.pem)
+    if (this.signing.asymmetricKeyType !== 'rsa' || config.secret.length < 32) {
+      throw new Error('Invalid GitHub credentials')
+    }
+    this.installUrl = `https://github.com/apps/${config.slug}/installations/new`
+    this.db.exec(`
+CREATE TABLE IF NOT EXISTS gh_trips(state TEXT PRIMARY KEY,account TEXT,machine TEXT,port INTEGER,nonce TEXT,workspace TEXT,expires INTEGER,grant_json TEXT,UNIQUE(account,machine));
+CREATE TABLE IF NOT EXISTS gh_links(account TEXT,machine TEXT,user TEXT,login TEXT,PRIMARY KEY(account,machine));
+CREATE TABLE IF NOT EXISTS gh_repos(installation TEXT,repo TEXT,name TEXT,org TEXT,account TEXT,machine TEXT,PRIMARY KEY(installation,repo,account,machine));
+CREATE INDEX IF NOT EXISTS gh_owner ON gh_repos(account,machine);
+CREATE TABLE IF NOT EXISTS gh_seen(id TEXT PRIMARY KEY,at INTEGER);
+CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
+`)
+  }
+  sweep(now: number) {
+    this.db.prepare('DELETE FROM gh_trips WHERE expires<=?').run(now)
+    this.db.prepare('DELETE FROM gh_seen WHERE at<=?').run(now - 7 * 86400000)
+  }
+  private async api(path: string, bearer: string, form?: URLSearchParams) {
+    const url = form
+      ? 'https://github.com/login/oauth/access_token'
+      : `https://api.github.com${path}`
+    const response = await (this.config.request ?? fetch)(url, {
+      method: form ? 'POST' : 'GET',
+      body: form,
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        accept: 'application/json',
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {})
+      }
+    })
+    if (!response.ok) {
+      throw new Error('GitHub request failed')
+    }
+    return response.json()
+  }
+  private async grant(code: string, id: string) {
+    const { clientId, clientSecret, origin, appId } = this.config
+    const form = new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      redirect_uri: `${origin}${root}/callback`
+    })
+    const access = z
+      .object({ access_token: z.string().min(1) })
+      .parse(await this.api('', '', form)).access_token
+    const jwt = await new SignJWT()
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer(appId)
+      .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
+      .setExpirationTime('5m')
+      .sign(this.signing)
+    const info = installation.parse(await this.api(`/app/installations/${id}`, jwt))
+    if (info.id !== id || info.app_id !== appId) {
+      throw new Error('Wrong app')
+    }
+    const me = user.parse(await this.api('/user', access))
+    const repositories: z.infer<typeof repo>[] = []
+    for (let page = 1; page <= 10; page++) {
+      const list = z
+        .object({ repositories: z.array(repo), total_count: z.number().int().max(1000) })
+        .parse(
+          await this.api(`/user/installations/${id}/repositories?per_page=100&page=${page}`, access)
+        )
+      repositories.push(...list.repositories)
+      if (repositories.length === list.total_count) {
+        break
+      }
+      if (!list.repositories.length || page === 10) {
+        throw new Error('Incomplete repository list')
+      }
+    }
+    return {
+      userId: me.id,
+      login: me.login,
+      name: me.name ?? me.login,
+      installation: id,
+      accountLogin: info.account.login,
+      repositories
+    }
+  }
+  async callback(query: URLSearchParams): Promise<string | null> {
+    const state = hash(query.get('state') ?? '')
+    const trip = this.db
+      .prepare('SELECT * FROM gh_trips WHERE state=? AND grant_json IS NULL AND expires>?')
+      .get(state, Date.now()) as Trip | undefined
+    if (!trip) {
+      return null
+    }
+    const code = query.get('code')
+    const installationId = query.get('installation_id')
+    if (!code || !installationId || !/^\d{1,20}$/.test(installationId)) {
+      return null
+    }
+    const grant = await this.grant(code, installationId)
+    if (trip.workspace && trip.workspace.toLowerCase() !== grant.accountLogin.toLowerCase()) {
+      return null
+    }
+    const result = token()
+    if (
+      !this.db
+        .prepare('UPDATE gh_trips SET state=?,grant_json=? WHERE state=? AND expires>?')
+        .run(hash(result), JSON.stringify(grant), state, Date.now()).changes
+    ) {
+      return null
+    }
+    return trip.port
+      ? `http://127.0.0.1:${trip.port}${CONNECTOR_CONNECT_LOOPBACK_PATH}?r=${result}&n=${
+          trip.nonce
+        }`
+      : `orca://github/link?t=${result}`
+  }
+  manage(owner: Owner, method: string, url: URL, input: unknown): Reply {
+    const path = url.pathname
+    if (method === 'POST' && path === `${root}/connect`) {
+      const q = ConnectorConnectStartRequestSchema.parse(input)
+      const state = token()
+      this.db
+        .prepare('INSERT OR REPLACE INTO gh_trips VALUES(?,?,?,?,?,?,?,NULL)')
+        .run(
+          hash(state),
+          ...owner,
+          q.loopbackPort ?? null,
+          q.loopbackNonce ?? null,
+          q.addAccess?.workspace ?? null,
+          Date.now() + 600000
+        )
+      return [200, { authorizeUrl: `${this.installUrl}?state=${state}` }]
+    }
+    if (method === 'POST' && path === `${root}/connect/redeem`) {
+      const state = hash(ConnectorConnectRedeemRequestSchema.parse(input).result)
+      const row = this.db
+        .prepare('SELECT * FROM gh_trips WHERE state=? AND expires>?')
+        .get(state, Date.now())
+      if (!row?.grant_json) {
+        return [409, { error: 'expired' }]
+      }
+      if (row.account !== owner[0] || row.machine !== owner[1]) {
+        return [409, { error: 'wrong_account' }]
+      }
+      const grant: Grant = JSON.parse(String(row.grant_json))
+      this.db.prepare('DELETE FROM gh_trips WHERE state=?').run(state)
+      const previous = this.db
+        .prepare('SELECT user FROM gh_links WHERE account=? AND machine=?')
+        .get(...owner)
+      if (previous?.user !== grant.userId) {
+        this.unlink(owner)
+      }
+      this.db
+        .prepare('INSERT OR REPLACE INTO gh_links VALUES(?,?,?,?)')
+        .run(...owner, grant.userId, grant.login)
+      this.db
+        .prepare('DELETE FROM gh_repos WHERE account=? AND machine=? AND installation=?')
+        .run(...owner, grant.installation)
+      const insert = this.db.prepare('INSERT INTO gh_repos VALUES(?,?,?,?,?,?)')
+      for (const item of grant.repositories) {
+        insert.run(grant.installation, item.id, item.full_name, grant.accountLogin, ...owner)
+      }
+      return [
+        200,
+        {
+          identity: { userId: grant.userId, name: grant.name, handle: grant.login },
+          install: 'installed'
+        }
+      ]
+    }
+    const account =
+      this.db
+        .prepare('SELECT user userId,login FROM gh_links WHERE account=? AND machine=?')
+        .get(...owner) ?? null
+    if (method === 'GET' && path === `${root}/state`) {
+      const rows = this.db
+        .prepare('SELECT installation,org,name FROM gh_repos WHERE account=? AND machine=?')
+        .all(...owner)
+      const installations = Object.entries(
+        Object.groupBy(rows, (row) => String(row.installation))
+      ).map(([installationId, items]) => ({
+        installationId,
+        accountLogin: items?.[0]?.org,
+        repositories: items?.map((r) => ({ fullName: r.name }))
+      }))
+      return [200, { installUrl: this.installUrl, account, installations, defaultBotId: null }]
+    }
+    if (
+      method === 'DELETE' &&
+      path === `${root}/link` &&
+      (!url.searchParams.has('userId') || url.searchParams.get('userId') === account?.userId)
+    ) {
+      this.unlink(owner)
+      return [204]
+    }
+    return [404]
+  }
+  private unlink(owner: Owner) {
+    this.db
+      .prepare("DELETE FROM deliveries WHERE account=? AND machine=? AND id GLOB 'gh_*'")
+      .run(...owner)
+    this.db.prepare('DELETE FROM gh_trips WHERE account=? AND machine=?').run(...owner)
+    this.db.prepare('DELETE FROM gh_links WHERE account=? AND machine=?').run(...owner)
+    this.db.prepare('DELETE FROM gh_repos WHERE account=? AND machine=?').run(...owner)
+  }
+}

@@ -11,6 +11,8 @@ import {
   ConnectorAcksRequestSchema
 } from '@apimes-cloud/connector-contract'
 import { Webhooks } from './webhooks.js'
+import { root, type GitHubConfig } from './github-auth.js'
+import { GitHubApp } from './github.js'
 import {
   WEBHOOK_ENVELOPE_LIMITS,
   WEBHOOK_ROUTE_ROOTS,
@@ -61,16 +63,19 @@ export function connector(
   db: Outbox,
   issuer: string,
   keys: JWTVerifyGetKey,
-  config?: { origin: string; key: Buffer }
+  config?: { origin: string; key: Buffer },
+  gh?: GitHubConfig
 ) {
   const quota = new Quota()
   const waiting = new Map<string, () => void>()
+  const github = gh ? new GitHubApp(db, gh, (owner) => waiting.get(owner.join(':'))?.()) : null
   const hooks = config
     ? new Webhooks(db, config.origin, config.key, (owner) => waiting.get(owner.join(':'))?.())
     : null
   const sweep = setInterval(() => {
     db.sweep(Date.now())
     hooks?.sweep(Date.now())
+    github?.sweep(Date.now())
   }, 60000)
   sweep.unref()
   const server = createServer({ maxHeaderSize: 16384 }, async (req, res) => {
@@ -96,6 +101,21 @@ export function connector(
         return send(429)
       }
       const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
+      if (github && req.method === 'POST' && req.url === '/v1/connector/github/webhook') {
+        return send(...github.receive(await raw(req, 1024 * 1024), req.headers))
+      }
+      if (github && req.method === 'GET' && req.url?.startsWith(`${root}/callback?`)) {
+        const target = await github.callback(new URL(req.url, 'https://localhost').searchParams)
+        if (!target) {
+          return send(400)
+        }
+        res.writeHead(302, {
+          location: target,
+          'cache-control': 'no-store',
+          'referrer-policy': 'no-referrer'
+        })
+        return res.end()
+      }
       if (hooks && req.method === 'POST' && req.url?.startsWith('/hooks/')) {
         const match = /^\/hooks\/(wh_[a-zA-Z0-9]{16})(?:\/([a-zA-Z0-9_-]+))?$/.exec(
           req.url.split('?')[0] ?? ''
@@ -144,6 +164,15 @@ export function connector(
       }
       const key = owner.join(':')
       const path = req.url
+      if (github && path?.startsWith(`${root}/`) && req.method) {
+        const method = req.method
+        const input = method === 'POST' ? await body(req) : null
+        return send(
+          ...db.transaction(() =>
+            github.manage(owner, method, new URL(path, 'https://localhost'), input)
+          )
+        )
+      }
       if (
         hooks &&
         path &&
@@ -165,7 +194,13 @@ export function connector(
         })
         waiting.get(key)?.()
         console.info('hello', helloRev)
-        return send(200, { helloRev, features: hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : [] })
+        return send(200, {
+          helloRev,
+          features: [
+            ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
+            ...(github ? ['triggers.github2'] : [])
+          ]
+        })
       }
       if (req.method !== 'POST') {
         return send(404)
@@ -209,7 +244,7 @@ export function connector(
         if (now >= claims.exp * 1000) {
           return send(401)
         }
-        const r = db.poll(owner, q.helloRev, now, Boolean(hooks))
+        const r = db.poll(owner, q.helloRev, now, Boolean(hooks), Boolean(github))
         if (!r) {
           return send(409, { error: 'hello_required' })
         }
