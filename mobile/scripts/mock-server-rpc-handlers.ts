@@ -9,6 +9,7 @@ import {
 } from '../../src/shared/terminal/quick-commands/terminal-quick-commands'
 import type { TerminalQuickCommand } from '../../src/shared/terminal/quick-commands/terminal-quick-command-types'
 import { handleMockFilePreviewRequest } from './mock-server-file-preview-data'
+import { handleMockHostUpdateRequest } from './apimes-mock-server-host-update-rpc'
 import { handleMockForkedChatsRequest } from './mock-server-forked-chats-scenario'
 import { handleMockGitRequest, resetMockGitState } from './mock-server-git-state'
 import { handleMockHostMetadataRequest } from './mock-server-host-metadata-rpc'
@@ -150,6 +151,7 @@ export function handleRequest(
 
   // Each returns false for methods it does not own; first owner wins.
   if (
+    handleMockHostUpdateRequest(request, respond, success, error, ws) ||
     handleMockForkedChatsRequest(request, respond, success, options?.forkedChats) ||
     handleMockGitRequest(request, respond, success) ||
     handleMockFilePreviewRequest(request, respond, success, error) ||

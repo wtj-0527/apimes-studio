@@ -319,6 +319,7 @@ Connect from the app using endpoint `ws://localhost:6768` and token `mock-device
 - `MOCK_NATIVE_CHAT=1` — serve the native-chat scenario (one live agent tab, empty transcript, image upload) instead of the default terminal fixtures.
 - `MOCK_FORKED_CHATS=1` — serve one workspace whose native chats include a fork, a fork of a fork, an unnamed fork and an older-build `… fork` name, across chat tabs, agent rows, Session History and the naming feed (for the fork mark).
 - `MOCK_CHAT_AGENT=omp` — with `MOCK_NATIVE_CHAT=1`, present an OMP tab and four decoded transcript messages, including a tool call and result, instead of the default Claude scenario. It deliberately omits `transcriptPath` to exercise legacy-hook readability discovery; current OMP hooks may report a path.
+- `MOCK_HOST_UPDATE=1` — give the mock desktop its own updater for Edit computer's APIMes Studio section: check, download with progress, and a restart that drops the phone for `MOCK_HOST_UPDATE_RESTART_MS` (8 s) and returns on `MOCK_HOST_UPDATE_NEXT` (1.4.215). `MOCK_HOST_UPDATE_MODE_FILE` (default `orca-mock-host-update-mode` in the system temporary directory) picks `available` (default), `current`, `old`, `dev` or `manual`, read on every call.
 - `MOCK_APIMES_SEATS=1` — sign the mock desktop in to APIMes with two seeded Token Plan seats on the Usage tab; their 「通用 Key」 switches save in memory.
 - `MOCK_SERVER_KEY_FILE` — persist the server keypair across restarts so a paired device keeps its public-key pin. A missing or invalid file is re-keyed with a warning, which forces a re-pair.
 

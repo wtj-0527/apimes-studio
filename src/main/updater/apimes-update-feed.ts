@@ -4,7 +4,11 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { apimesCloud } from '../../shared/branding/apimes-cloud'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { compareVersions } from './releases/updater-fallback'
-import { APIMES_STUDIO_DOWNLOAD_PAGE_URL } from '../../shared/apimes/apimes-studio-downloads'
+import {
+  APIMES_STUDIO_DOWNLOAD_PAGE_URL,
+  apimesUpdateChannel,
+  type ApimesUpdateChannel
+} from '../../shared/apimes/apimes-studio-downloads'
 
 // APIMes fork layer: APIMes updates come from its download site, not from Orca's GitHub
 // releases. The release workflow (.github/workflows/apimes-release.yml) publishes each build to
@@ -30,12 +34,10 @@ export function apimesPinnedReleasesAvailable(): boolean {
   return !isApimesForkActive()
 }
 
-export type ApimesUpdateChannel = 'stable' | 'nightly'
-
-/** Nightly builds (0.0.0-nightly.N) follow the nightly channel; versioned builds follow stable. */
-export function apimesUpdateChannel(version: string): ApimesUpdateChannel {
-  return /-nightly\./.test(version) ? 'nightly' : 'stable'
-}
+export {
+  apimesUpdateChannel,
+  type ApimesUpdateChannel
+} from '../../shared/apimes/apimes-studio-downloads'
 
 export type ApimesFeedResolution =
   | { state: 'newer'; version: string; url: string; macSigned: boolean }

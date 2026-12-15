@@ -2853,7 +2853,6 @@
       "updateStepsServiceManager": "Über den zugehörigen Paket- oder Dienstmanager aktualisieren.",
       "updateStepsSourceCheckout": "Aus dem zugehörigen Quellcode-Checkout aktualisieren.",
       "updateStepsServer": "Orca auf dem Server aktualisieren und anschließend neu starten.",
-      "orcaVersion": "Orca-Version",
       "computerNotFound": "Dieser Host ist auf diesem Smartphone nicht vorhanden.",
       "goBack": "Zurück navigieren",
       "name": "Name",
@@ -2862,8 +2861,7 @@
       "couldNotLoad": "Host konnte nicht geladen werden.",
       "couldNotSave": "Host konnte nicht gespeichert werden.",
       "save": "Speichern",
-      "removeComputer": "Host entfernen",
-      "updateStepsDesktop": "Auf dem Computer Orca öffnen und nach Updates suchen."
+      "removeComputer": "Host entfernen"
     },
     "updates": {
       "cliFailedTitle": "{{product}}: Update fehlgeschlagen",
@@ -2884,7 +2882,6 @@
       "title": "Updates",
       "updateAll": "Alle aktualisieren",
       "doneNote": "Aktualisierte Einträge verschwinden beim nächsten Öffnen dieser Ansicht aus der Liste.",
-      "orca": "Orca",
       "updatingTo": "Wird auf {{version}} aktualisiert…",
       "hide": "Ausblenden",
       "version": "Version",
@@ -2914,7 +2911,6 @@
       "chat": "Chat",
       "terminals_one": "{{count}} Terminal",
       "terminals_other": "{{count}} Terminals",
-      "upToDate": "Aktuell",
       "alreadyCurrent": "Orca ist aktuell",
       "serverUpdateAnyway": "{{server}} trotzdem aktualisieren?",
       "updateAnyway": "Trotzdem aktualisieren",

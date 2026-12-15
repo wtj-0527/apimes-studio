@@ -52,6 +52,13 @@ export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
  *  keeps the query). */
 export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets?new=1&category=studio'
 
+export type ApimesUpdateChannel = 'stable' | 'nightly'
+
+/** Nightly builds (0.0.0-nightly.N) follow the nightly channel; versioned builds follow stable. */
+export function apimesUpdateChannel(version: string): ApimesUpdateChannel {
+  return /-nightly\./.test(version) ? 'nightly' : 'stable'
+}
+
 /** Desktop release notes on the APIMes site, one section per stable version (#v<version>). */
 export const APIMES_STUDIO_RELEASE_NOTES_URL = 'https://www.apimes.com/studio/changelog'
 

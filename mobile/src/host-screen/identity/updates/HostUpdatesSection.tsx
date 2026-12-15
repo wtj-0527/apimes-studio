@@ -13,35 +13,22 @@ import {
   type AgentCliUpdateHostRow
 } from '../../../../../src/shared/agent-launch/installation/agent-cli-update-runs'
 import { REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
-import { canUpdateOrcaFromPhone } from '../../../host-descriptors/host-orca-update-support'
-import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/identity/app-version'
-import { useRpcClientContext } from '../../../transport/connection/client-context'
 import { useHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
-import { LIST_LEADING_INSET, ListRow } from '../../../components/list/ListGroup'
-import { ApimesStudioLogo } from '../../../components/icons/ApimesStudioLogo'
+import { LIST_LEADING_INSET } from '../../../components/list/ListGroup'
 import { MobileBotTextButton } from '../../../bots/MobileBotTextButton'
-import { hostManualUpdateSteps } from '../../../host-descriptors/host-manual-update-steps'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../../platform/clipboard/clipboard'
-import { SettingsNote, SettingsSection } from '../../../settings/settings-screen-frame'
-import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
+import { SettingsSection } from '../../../settings/settings-screen-frame'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { HostAgentCliUpdateRow } from './HostAgentCliUpdateRow'
 import {
   HostAgentCliUpdateFailureSheet,
   type HostAgentCliUpdateFailure
 } from './HostAgentCliUpdateFailureSheet'
-import { HostOrcaUpdateSheet } from './HostOrcaUpdateSheet'
 import { useHostServerUpdates } from './HostServerUpdateRows'
 import { offeredOrcaVersion } from './host-orca-update-snapshot'
-import {
-  discardHostOrcaUpdate,
-  downloadHostOrcaUpdate,
-  prepareHostOrcaUpdateSheet,
-  readHostOrcaUpdate,
-  restartHostOrcaUpdate,
-  settleHostOrcaUpdate
-} from './host-orca-update'
+import { readHostOrcaUpdate } from './host-orca-update'
+import { HostStudioUpdateSection } from './HostStudioUpdateSection'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import {
   checkHostAgentCliUpdates,
@@ -67,7 +54,6 @@ export function HostUpdatesSection(props: {
   openUpdate?: boolean
 }) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
   const clipboard = useClipboardWriter()
   // The host route already read status; reusing its gates keeps the last version across a drop.
   const { desktopAppVersion, hostCapabilities, hostUpdateSupport } = useHostProtocolGates()
@@ -75,10 +61,8 @@ export function HostUpdatesSection(props: {
   const { hostId, client, online } = props
   const state = useHostAgentCliUpdates(hostId)
   const [failureAgent, setFailureAgent] = useState<AgentCliUpdateAgent | null>(null)
-  const connections = useRpcClientContext()
   const orcaUpdates = hostCapabilities.includes(REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY)
   const orca = useHostOrcaUpdate(hostId)
-  const [sheetOpen, setSheetOpen] = useState(false)
   const installed = orca.snapshot?.appVersion ?? desktopAppVersion
   const offered = offeredOrcaVersion(orca.snapshot)
   const servers = useHostServerUpdates({
@@ -107,23 +91,6 @@ export function HostUpdatesSection(props: {
       }
     }, [cliUpdates, orcaUpdates, online, client, hostId])
   )
-  const updatedTo = orca.entry?.phase === 'updated' ? orca.entry.currentVersion : null
-  const { showToast } = props
-  const foundCurrent = orca.entry?.phase === 'current'
-  // Found already current (another client updated it): nothing to announce, so nothing to keep once
-  // the sheet is closed, whenever that check came back.
-  useEffect(() => {
-    if (foundCurrent && !sheetOpen) {
-      settleHostOrcaUpdate(hostId)
-    }
-  }, [foundCurrent, sheetOpen, hostId])
-  useEffect(() => {
-    if (updatedTo && !sheetOpen) {
-      showToast(t('host.updates.updatedTo', 'Updated to {{version}}', { version: updatedTo }))
-      settleHostOrcaUpdate(hostId)
-    }
-  }, [updatedTo, sheetOpen, hostId, showToast, t])
-
   // Runs outlive this screen (up to minutes); a failure buzzes only while Edit computer is shown.
   const shownRef = useRef(true)
   useEffect(() => {
@@ -186,81 +153,30 @@ export function HostUpdatesSection(props: {
         }
       : null
 
-  // A sheet under way keeps its row, even once the computer stops offering the version; a failed one
-  // only while the computer is still short of that version, so it never hides a newer offer.
-  const entryTarget = orca.entry?.targetVersion ?? null
-  const entryOutstanding =
-    orca.entry !== null &&
-    orca.entry.phase !== 'updated' &&
-    orca.entry.phase !== 'current' &&
-    (orca.entry.phase !== 'failed' ||
-      (entryTarget !== null && !hasReachedAppVersion(installed ?? '', entryTarget)))
-  const latest = entryOutstanding ? entryTarget : offered
-  const support = orca.snapshot?.support ?? hostUpdateSupport
-  const automatic = canUpdateOrcaFromPhone(hostCapabilities, support)
-  const orcaDue = latest !== null && latest !== installed
-  // A finished update is settled by the toast that says so, once the sheet is closed.
-  const closeSheet = () => setSheetOpen(false)
-  const sheet = (
-    <HostOrcaUpdateSheet
-      visible={sheetOpen}
+  // APIMes fork: the computer's own update lives in its own section, with its version and channel.
+  const studio = (
+    <HostStudioUpdateSection
+      hostId={hostId}
       hostName={props.hostName}
-      update={orca}
       online={online}
-      onClose={closeSheet}
-      onDownload={() => void downloadHostOrcaUpdate(connections, hostId, props.hostName)}
-      onRestart={() => void restartHostOrcaUpdate(connections, hostId)}
+      installedVersion={installed ?? null}
+      capabilities={hostCapabilities}
+      support={orca.snapshot?.support ?? hostUpdateSupport}
+      {...(props.openUpdate ? { checkOnOpen: true } : {})}
     />
   )
-  const openSheet = () => {
-    // A failure the computer has since moved past would hide the newer offer this row shows.
-    if (orca.entry?.phase === 'failed' && !entryOutstanding) {
-      discardHostOrcaUpdate(hostId)
-    }
-    setSheetOpen(true)
-    prepareHostOrcaUpdateSheet(connections, hostId, props.hostName)
-  }
 
-  const openedFromNotice = useRef(false)
-  useEffect(() => {
-    if (props.openUpdate && automatic && orcaDue && !openedFromNotice.current) {
-      openedFromNotice.current = true
-      openSheet()
-    }
-  })
-
-  if (!installed && listed.length === 0 && !servers.anyDue) {
-    return null
-  }
-  const updateSteps =
-    hostManualUpdateSteps(hostUpdateSupport, hostCapabilities, t) ??
-    // Arrived to update with nothing the phone can install: a desktop too old to take it from a
-    // phone, or one whose updater hasn't found the version yet, updates from its own window.
-    (props.openUpdate &&
-    (!automatic || (!orcaDue && orca.snapshot?.status.state !== 'not-available'))
-      ? t('host.edit.updateStepsDesktop', 'On the computer, open Orca and check for updates.')
-      : null)
-  if (listed.length === 0 && !orcaDue && !servers.anyDue) {
-    const upToDate = orca.snapshot?.status.state === 'not-available'
+  if (listed.length === 0 && !servers.anyDue) {
     return (
       <>
-        <SettingsSection
-          footer={updateSteps ?? (upToDate ? t('host.updates.upToDate', 'Up to date') : undefined)}
-        >
-          <ListRow
-            key="version"
-            title={t('host.edit.orcaVersion', 'Orca version')}
-            value={installed ?? undefined}
-          />
-        </SettingsSection>
-        {/* Stays mounted so a finished update closes itself and says so, once the row stops offering it. */}
-        {sheet}
+        {studio}
         {servers.sheet}
       </>
     )
   }
   return (
     <>
+      {studio}
       <SettingsSection
         title={t('host.updates.title', 'Updates')}
         separatorInset={LIST_LEADING_INSET}
@@ -282,42 +198,8 @@ export function HostUpdatesSection(props: {
             </View>
           ) : undefined
         }
-        footer={
-          // How to update Orca stays when a CLI update finishes beside it.
-          updateSteps && anyDone ? (
-            <>
-              <SettingsNote>{updateSteps}</SettingsNote>
-              <SettingsNote>{doneNote}</SettingsNote>
-            </>
-          ) : anyDone ? (
-            doneNote
-          ) : (
-            (updateSteps ?? undefined)
-          )
-        }
+        footer={anyDone ? doneNote : undefined}
       >
-        {installed ? (
-          <ListRow
-            key="orca"
-            title={t('host.updates.orca', 'Orca')}
-            leading={<ApimesStudioLogo size={13} />}
-            subtitle={
-              orcaDue
-                ? t('host.updates.versions', '{{installed}} → {{latest}}', {
-                    installed,
-                    latest
-                  })
-                : installed
-            }
-            {...(orcaDue && automatic
-              ? {
-                  value: t('host.updates.update', 'Update'),
-                  valueColor: colors.accentBlue,
-                  onPress: openSheet
-                }
-              : {})}
-          />
-        ) : null}
         {servers.rows}
         {listed.map(({ row, updatedTo }) => (
           <HostAgentCliUpdateRow
@@ -331,7 +213,6 @@ export function HostUpdatesSection(props: {
           />
         ))}
       </SettingsSection>
-      {sheet}
       {servers.sheet}
       <HostAgentCliUpdateFailureSheet
         failure={failure}
