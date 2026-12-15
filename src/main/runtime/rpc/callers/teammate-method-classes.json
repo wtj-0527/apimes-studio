@@ -896,6 +896,7 @@
     "computer.setValue",
     "computer.typeText",
     "connector.act",
+    "connector.chatFiles",
     "connector.leaveThread",
     "connector.react",
     "connector.reply",

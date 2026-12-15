@@ -1,5 +1,7 @@
 import { isTextBlock, type NativeChatBlock } from '../../native-chat-types'
 import { sliceAtCodeUnitLimit } from '../../../text/surrogate-safe-text-slice'
+import { botChatFilePath } from '../../attachments/native-chat-text-attachment-references'
+import { chatFileBaseName } from '../../attachments/chat-file-name'
 
 export function nativeChatProseToMarkdown(blocks: NativeChatBlock[], maxLength = Infinity): string {
   const parts: string[] = []
@@ -16,10 +18,13 @@ export function nativeChatProseToMarkdown(blocks: NativeChatBlock[], maxLength =
       parts.push(separator)
       length += separator.length
     }
-    const part = sliceAtCodeUnitLimit(block.text, maxLength - length)
+    // A file a bot sent reads, copies and previews by its name, not the store path behind its card.
+    const filePath = botChatFilePath(block)
+    const text = filePath ? chatFileBaseName(filePath) : block.text
+    const part = sliceAtCodeUnitLimit(text, maxLength - length)
     parts.push(part)
     length += part.length
-    if (part.length < block.text.length) {
+    if (part.length < text.length) {
       break
     }
   }

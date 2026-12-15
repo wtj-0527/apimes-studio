@@ -2,12 +2,13 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { attachmentTextBytes } from '../../../../../../shared/attachment-text/attachment-text-source'
 
 /** Save dialog on desktop, a download in the web client; chunks are bytes or base64 that decodes alone.
- *  `assertCurrent` throws once the preview closed. */
+ *  `assertCurrent` throws once the preview closed. Resolves to where desktop saved it, else null. */
 export async function saveNativeChatAttachment(
   name: string,
   chunks: Iterable<string | Uint8Array> | AsyncIterable<string | Uint8Array>,
-  assertCurrent: () => void = () => {}
-): Promise<void> {
+  assertCurrent: () => void = () => {},
+  direct = false
+): Promise<string | null> {
   if (isWebClientLocation()) {
     const parts: Uint8Array<ArrayBuffer>[] = []
     for await (const chunk of chunks) {
@@ -23,11 +24,11 @@ export async function saveNativeChatAttachment(
     } finally {
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     }
-    return
+    return null
   }
-  const output = await window.api.fs.startDownloadedFile({ suggestedName: name })
+  const output = await window.api.fs.startDownloadedFile({ suggestedName: name, direct })
   if (output.canceled) {
-    return
+    return null
   }
   let finished = false
   try {
@@ -45,8 +46,9 @@ export async function saveNativeChatAttachment(
       }
     }
     assertCurrent()
-    await window.api.fs.finishDownloadedFile({ transferId: output.transferId })
+    const saved = await window.api.fs.finishDownloadedFile({ transferId: output.transferId })
     finished = true
+    return saved.destinationPath
   } finally {
     if (!finished) {
       await window.api.fs.cancelDownloadedFile({ transferId: output.transferId }).catch(() => {})

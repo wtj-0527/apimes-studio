@@ -17,6 +17,8 @@ export type MobileNativeChatDraftInputs = {
   files: readonly PendingNativeChatFile[]
   skills: readonly AgentJournalSkillRef[]
   pending?: number
+  /** Why the last pick added nothing, shown over the chips until the next pick or a dismiss. */
+  notice?: string
 }
 const empty: MobileNativeChatDraftInputs = { images: [], files: [], skills: [] }
 const drafts = new Map<string, MobileNativeChatDraftInputs>()

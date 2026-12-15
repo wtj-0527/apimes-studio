@@ -1,7 +1,15 @@
+import {
+  AttachmentUploadAppendParams,
+  AttachmentUploadIdParams
+} from '../structured-agent-session/agent-session-attachment-params'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { ConnectorReview } from '../../connector-review-contract'
-import { CONNECTOR_ACTION_VERBS, ConnectorActionArgs } from '../../connector-action-contract'
+import {
+  CONNECTOR_REPLY_MAX_FILES,
+  CONNECTOR_ACTION_VERBS,
+  ConnectorActionArgs
+} from '../../connector-action-contract'
 
 /** Why `connector.reply` refused; connector_unavailable comes after the host's own retries. */
 export const CONNECTOR_REPLY_ERROR_CODES = [
@@ -91,3 +99,24 @@ export const ConnectorSlackMirrorPost = lazyZodSchema(() =>
 
 /** What the cloud says of the chat's thread for its menu. */
 export const ConnectorSlackMirrorStatus = lazyZodSchema(() => z.object(createMirrorChat()))
+
+export const ChatFilesParams = lazyZodSchema(() =>
+  z.object({
+    sessionId: z.string().min(1),
+    action: z.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('start'),
+        name: z.string().min(1).max(1024),
+        byteLength: z.number().int().nonnegative()
+      }),
+      AttachmentUploadAppendParams.extend({ kind: z.literal('append') }),
+      AttachmentUploadIdParams.extend({ kind: z.literal('abort') }),
+      z.object({
+        kind: z.literal('send'),
+        replyId: z.uuid(),
+        text: z.string().max(32000),
+        uploads: z.array(z.uuid()).min(1).max(CONNECTOR_REPLY_MAX_FILES)
+      })
+    ])
+  })
+)

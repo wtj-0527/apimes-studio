@@ -113,6 +113,7 @@ export const fsApi = {
   }): Promise<{ canceled: true } | { canceled: false; destinationPath: string }> =>
     ipcRenderer.invoke('fs:saveDownloadedFile', args),
   startDownloadedFile: (args: {
+    direct?: boolean
     suggestedName: string
   }): Promise<
     { canceled: true } | { canceled: false; transferId: string; destinationPath: string }

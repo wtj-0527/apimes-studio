@@ -2,6 +2,7 @@ import { formatNativeChatFileReference } from '../../../../../../src/shared/nati
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { translate } from '../../../../i18n/mobile-i18n'
 import {
+  MOBILE_PICKED_FILE_MAX_BYTES,
   MobileFileTooLargeError,
   type PickedMobileFile
 } from '../../../../platform/media-picking/media-picker-contract'
@@ -28,7 +29,23 @@ export function nativeChatTextWithFileReferences(
 
 function nativeChatFileAttachFailureMessage(error: unknown, fileName?: string): string {
   if (error instanceof MobileFileTooLargeError) {
-    return error.message
+    const maxMb = Math.floor(MOBILE_PICKED_FILE_MAX_BYTES / (1024 * 1024))
+    return error.fileName
+      ? translate(
+          'chat.fileAttachment.tooLarge',
+          '{{name}} is over {{maxMb}} MB. Pick a smaller file.',
+          {
+            name: chatTextAttachmentName(error.fileName),
+            maxMb
+          }
+        )
+      : translate(
+          'chat.fileAttachment.tooLargeUnnamed',
+          'That file is over {{maxMb}} MB. Pick a smaller file.',
+          {
+            maxMb
+          }
+        )
   }
   return fileName
     ? translate('chat.fileAttachment.uploadFailed', "Couldn't upload {{name}}", {

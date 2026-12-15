@@ -23282,7 +23282,8 @@
         "mentionChecking": "正在檢查機器人的聊天…",
         "clearingHold": "正在清除此聊天…",
         "sendingPreviousMessage": "正在傳送你的上一則訊息…",
-        "sendTemporarilyBlocked": "暫時無法傳送，請等目前的操作完成"
+        "sendTemporarilyBlocked": "暫時無法傳送，請等目前的操作完成",
+        "removeFile": "移除 {{name}}"
       },
       "tool": {
         "exitCode": "結束碼 {{value0}}",
@@ -25016,6 +25017,20 @@
         "messageSend": "傳送",
         "messageTitle": "要傳送這則來自 {{server}} 應用程式的訊息嗎？",
         "messageTrust": "在此聊天中不再對此應用程式詢問"
+      },
+      "botFile": {
+        "open": "打開",
+        "download": "下載",
+        "retry": "重試下載",
+        "cancel": "取消下載",
+        "file": "檔案",
+        "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+        "starting": "正在開始下載…",
+        "savedToDownloads": "已儲存到「下載」 · {{size}}",
+        "saved": "已儲存 · {{size}}",
+        "cancelled": "已取消下載 · {{file}}",
+        "overLimit": "超過 {{size}} MiB 檔案上限",
+        "failed": "下載失敗，連線正常後重試"
       }
     },
     "tab": {

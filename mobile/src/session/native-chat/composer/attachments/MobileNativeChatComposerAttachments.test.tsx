@@ -23,6 +23,14 @@ vi.mock('react-native', () => ({
   View: 'View'
 }))
 vi.mock('lucide-react-native', () => ({
+  AlertCircle: 'AlertCircle',
+  File: 'File',
+  FileArchive: 'FileArchive',
+  FileCode: 'FileCode',
+  FileImage: 'FileImage',
+  FileMusic: 'FileMusic',
+  FilePlay: 'FilePlay',
+  FileSpreadsheet: 'FileSpreadsheet',
   FileText: 'FileText',
   Image: 'ImageIcon',
   X: 'X'
@@ -247,5 +255,30 @@ describe('MobileNativeChatComposerAttachments', () => {
     expect(fallbackStyle.height).toBe(58)
     expect(fallbackStyle.alignItems).toBe('center')
     expect(fallbackStyle.justifyContent).toBe('center')
+  })
+
+  it('says why a pick added nothing over the chips, even with none, and dismisses it', () => {
+    const onDismissNotice = vi.fn()
+    act(() => {
+      renderer = create(
+        <MobileNativeChatComposerAttachments
+          images={[]}
+          files={[]}
+          notice="big.zip is over 18 MB. Pick a smaller file."
+          onDismissNotice={onDismissNotice}
+        />
+      )
+    })
+    const alert = renderer!.root.find((node) => node.props.accessibilityRole === 'alert')
+    expect(nodesByTag(alert, 'Text')[0]!.props.children).toBe(
+      'big.zip is over 18 MB. Pick a smaller file.'
+    )
+    act(() => findButtonByLabel(renderer!.root, 'Dismiss').props.onPress())
+    expect(onDismissNotice).toHaveBeenCalledOnce()
+
+    act(() => {
+      renderer!.update(<MobileNativeChatComposerAttachments images={[]} files={[]} notice={null} />)
+    })
+    expect(renderer!.toJSON()).toBeNull()
   })
 })

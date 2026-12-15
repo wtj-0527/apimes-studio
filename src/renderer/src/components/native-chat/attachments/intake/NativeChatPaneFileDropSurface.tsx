@@ -104,7 +104,16 @@ export function NativeChatPaneFileDropSurface({
       setIsDragActive(false)
       for (const failure of prepared.failures) {
         const message = getNativeFileDropRejectionMessage(failure)
-        toast.error(message.title, { description: message.description })
+        if (destination?.notice) {
+          // A count or length limit's description is itself the instruction; other refusals need their title.
+          destination.notice(
+            failure.reason === 'too-many-paths' || failure.reason === 'paths-too-large'
+              ? message.description
+              : `${message.title} ${message.description}`.trim()
+          )
+        } else {
+          toast.error(message.title, { description: message.description })
+        }
       }
       await destination?.(prepared.paths)
     }

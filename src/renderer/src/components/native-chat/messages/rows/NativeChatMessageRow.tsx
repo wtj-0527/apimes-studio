@@ -1,3 +1,5 @@
+import { NativeChatBotFileMessageRow } from './NativeChatBotFileMessageRow'
+import { botChatFilePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
@@ -167,6 +169,16 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
     return null
   }
 
+  if (blocks.some((block) => botChatFilePath(block))) {
+    return (
+      <NativeChatBotFileMessageRow
+        message={message}
+        blocks={blocks}
+        target={runtimeContext?.target ?? null}
+        rowRef={rowRef}
+      />
+    )
+  }
   if (message.automationSaved?.automation.once) {
     return (
       <div ref={rowRef} data-native-chat-message-id={message.id}>

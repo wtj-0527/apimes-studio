@@ -12,6 +12,7 @@ export const CONNECTOR_ACTIONS_PATH = '/v1/connector/actions'
 export const CONNECTOR_POST_METHOD_NAMES = [
   'connector.act',
   'connector.reply',
+  'connector.chatFiles',
   'connector.react',
   'connector.leaveThread',
   'connector.wakeReplyPlace'

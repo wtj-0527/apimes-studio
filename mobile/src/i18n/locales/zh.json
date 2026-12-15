@@ -454,7 +454,8 @@
       "removeFile": "移除 {{name}}",
       "uploadingImage": "正在上传图片",
       "removeImage": "移除图片",
-      "uploadingFile": "正在上传 {{name}}"
+      "uploadingFile": "正在上传 {{name}}",
+      "dismissNotice": "关闭"
     },
     "composerPlaceholder": {
       "waitingForTerminal": "等待终端…"
@@ -1536,7 +1537,9 @@
     },
     "fileAttachment": {
       "attachFailed": "无法附加该文件",
-      "uploadFailed": "无法上传 {{name}}"
+      "uploadFailed": "无法上传 {{name}}",
+      "tooLarge": "{{name}} 超过 {{maxMb}} MB，请选择更小的文件",
+      "tooLargeUnnamed": "这个文件超过 {{maxMb}} MB，请选择更小的文件"
     },
     "promptSend": {
       "answerInTerminalView": "请在终端视图中回答此问题",
@@ -1551,6 +1554,18 @@
       "responseNotSent": "回复未发送",
       "responseNotSentDisconnected": "回复未发送（已断开连接）",
       "responseUnconfirmed": "回复未确认——重试前请先查看聊天"
+    },
+    "botFile": {
+      "download": "下载",
+      "retry": "重试下载",
+      "cancel": "取消下载",
+      "file": "文件",
+      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+      "starting": "正在开始下载…",
+      "saved": "已保存 · {{size}}",
+      "failed": "下载失败，连接正常后重试",
+      "cancelled": "已取消下载 · {{file}}",
+      "needsUpdate": "更新 App 后才能保存文件"
     }
   },
   "common": {

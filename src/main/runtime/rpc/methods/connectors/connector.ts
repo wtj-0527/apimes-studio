@@ -44,7 +44,9 @@ export function requireSeam(
   return seam
 }
 
+import { CHAT_FILES_METHOD } from './chat-files'
 export const CONNECTOR_METHODS = [
+  CHAT_FILES_METHOD,
   // `orca bot reply`: the calling pane names its cloud conversation and turn; Orca Cloud posts it.
   defineMethod({
     name: 'connector.reply',

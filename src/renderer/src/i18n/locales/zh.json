@@ -22075,7 +22075,8 @@
         "mentionChecking": "正在检查 bot 的聊天…",
         "clearingHold": "正在清空此聊天…",
         "sendingPreviousMessage": "正在发送上一条消息…",
-        "sendTemporarilyBlocked": "暂时无法发送，请等待当前操作完成"
+        "sendTemporarilyBlocked": "暂时无法发送，请等待当前操作完成",
+        "removeFile": "移除 {{name}}"
       },
       "tool": {
         "result": "结果",
@@ -23899,6 +23900,20 @@
         "notAnswered": "未回复",
         "notAnsweredStop": "停止前未回复",
         "unread": "立即发送 · 等待读取"
+      },
+      "botFile": {
+        "open": "打开",
+        "download": "下载",
+        "retry": "重试下载",
+        "cancel": "取消下载",
+        "file": "文件",
+        "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+        "starting": "正在开始下载…",
+        "savedToDownloads": "已保存到“下载” · {{size}}",
+        "saved": "已保存 · {{size}}",
+        "cancelled": "已取消下载 · {{file}}",
+        "overLimit": "超过 {{size}} MiB 文件上限",
+        "failed": "下载失败，连接正常后重试"
       }
     },
     "tab": {
