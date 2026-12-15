@@ -37,3 +37,12 @@
 
 5. 只给获批测试机配置 APIMES_STUDIO_CONNECTOR_URL=https://connector.apimes.com 后重启。监控 HTTP 状态、长轮询超时、过期和租约重投、最老积压、磁盘和备份年龄。建议 5xx 超过 1% 持续五分钟、磁盘超 80%、备份超过 26 小时报警。阶段 3 补齐业务指标。
 6. 回退按顺序移除桌面变量、关闭 Go 开关、停网关入口和连接服务，保留 SQLite 卷和主机绑定。版本 1 回退至无服务无需删库。恢复旧快照前先核对新投递和已确认记录以防丢失或重放。Go 回退保留两张附加表，彻底下线且备份后才可执行 DROP TABLE studio_connector_nonces, studio_connector_hosts（会清除绑定）。
+
+## 阶段 1 验收和回退
+
+- 王总确认 Standard Webhooks、保留期及额度。阶段 1 不部署。阶段 2 获批后按上面的 GitHub App 清单准备只读测试仓库、安装回调和凭据，验证合并与关闭事件的路由和去重。
+- 运维另备 32 字节随机密钥（openssl rand -hex 32），存入密钥管理器并备份，按 CONNECTOR_WEBHOOK_KEY 注入。不可直接替换，旧库需要原密钥才能解密。CONNECTOR_PUBLIC_ORIGIN 设为无路径、无尾斜线的 HTTPS 源。仅在明确批准后设置 CONNECTOR_WEBHOOKS_ENABLED=1，重启单进程服务。默认关闭，Go 和桌面沿用阶段 0 配置。
+- 网关另转发 POST /hooks/，沿用真实 IP 覆盖和 1 MiB 上限，网关、错误日志、APM 均禁止记录 URL、请求头和正文。优先使用 Bearer。桌面创建自动化后，在签名设置中生成或填入标准 whsec_ 密钥，未配置时拒收外部调用。
+- 发送方以 webhook-id、十位秒级 webhook-timestamp 和原始 body 用点连接，用去掉 whsec_ 并经 Base64 解码的密钥做 HMAC-SHA256。webhook-signature 为 v1, 加 Base64 结果。允许时差五分钟，同一 hook 的 ID 在保留期内只入队一次。rotate 立即废止旧入口密钥，stopNow 另取消未启动调用。
+- 单分钟 IP 600、账号 240、hook 60，每账号最多积压 1000 条。请求头共 16 KiB、单值 1 KiB。脱敏 envelope 加密存储，调用及操作记录保留 24 小时，每分钟清理。监控 401、413、429、积压与磁盘使用。
+- 回退先关 /hooks/ 入口，将 CONNECTOR_WEBHOOKS_ENABLED 设为 0 并重启服务，保留数据库和密钥。关闭期间不投递 Webhook，恢复后仅补收未过期调用。
