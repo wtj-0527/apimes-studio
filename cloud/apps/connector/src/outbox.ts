@@ -83,7 +83,7 @@ export class Outbox {
       .prepare('SELECT first FROM hosts WHERE account=? AND machine=? AND rev=?')
       .get(...owner, rev)
   }
-  poll(owner: Owner, rev: number, now: number) {
+  poll(owner: Owner, rev: number, now: number, webhooks = true) {
     return this.transaction(() => {
       const host = this.host(owner, rev)
       if (!host) {
@@ -106,9 +106,9 @@ export class Outbox {
       let bytes = 0
       const rows = this.db
         .prepare(
-          `SELECT body FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? ORDER BY rowid LIMIT ?`
+          `SELECT body FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND (? OR id NOT GLOB 'call_*') ORDER BY rowid LIMIT ?`
         )
-        .all(...owner, now, now, CONNECTOR_LIMITS.maxDeliveriesPerPoll)
+        .all(...owner, now, now, Number(webhooks), CONNECTOR_LIMITS.maxDeliveriesPerPoll)
       const lease = this.db.prepare(
         'UPDATE deliveries SET lease=? WHERE account=? AND machine=? AND id=?'
       )
