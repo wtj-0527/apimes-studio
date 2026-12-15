@@ -76,7 +76,7 @@ const NON_UNIT_TEST_RUNNERS = [
     sources: [`cloud/apps/${app}/vitest.config.ts`],
     mirrors: ["include: ['src/**/*.test.ts']"]
   })),
-  ...['relay-edge', 'connector-wake'].map((app) => ({
+  ...['relay-edge', 'connector-wake', 'connector'].map((app) => ({
     name: `cloud ${app}`,
     include: [`cloud/apps/${app}/test/**/*.test.ts`],
     sources: [`cloud/apps/${app}/vitest.config.ts`],
