@@ -1,3 +1,8 @@
+import {
+  itemFileLimitMiB,
+  ITEM_FILE_MAX_MIB,
+  ITEM_FILE_DEFAULT_MIB
+} from '../../../../../shared/bots/item-file-limit'
 import type { ReactNode } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
@@ -6,7 +11,7 @@ import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
-import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { NumberField, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
@@ -59,6 +64,22 @@ export function BotsSettingsPane({
     <div className="space-y-8">
       <div>
         {enableRow}
+        {enabled ? (
+          <NumberField
+            label={t('settings.bots.itemFileLimit', 'Item file limit')}
+            description={t(
+              'settings.bots.itemFileLimitDescription',
+              'Maximum size per non-image file in item comments on this computer (1–256 MiB, default 50). Image and preview limits stay the same.'
+            )}
+            min={1}
+            max={ITEM_FILE_MAX_MIB}
+            integer
+            suffix="MiB"
+            defaultValue={ITEM_FILE_DEFAULT_MIB}
+            value={itemFileLimitMiB(settings.itemFileLimitMiB)}
+            onChange={(value) => updateSettings({ itemFileLimitMiB: value })}
+          />
+        ) : null}
         {enabled ? (
           <SettingsSwitchRow
             label={t('settings.bots.askNewHomeChat', 'Ask before a new Home Chat')}

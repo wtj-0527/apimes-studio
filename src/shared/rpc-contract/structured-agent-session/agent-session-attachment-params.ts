@@ -51,6 +51,7 @@ export const AttachmentTextReadParams = lazyZodSchema(() =>
   AttachmentReadParams.extend({
     offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     length: z.number().int().positive().max(MAX_FILE_RANGE_READ_BYTES),
+    download: z.boolean().optional(),
     expectedSnapshot: z
       .string()
       .regex(/^[a-f0-9]{64}$/)

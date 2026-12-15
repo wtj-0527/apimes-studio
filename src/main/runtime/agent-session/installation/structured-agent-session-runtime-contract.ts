@@ -25,6 +25,7 @@ import type { StructuredChatWorkspaceTrust } from '../../../agent-launch/trust/a
 export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportOverrides & {
   /** Host state root. The record store and the journal database both hang off it. */
   stateDirectory: string
+  itemFileLimitMiB?: () => number | undefined
   owedItemAttachmentUploads?: (
     stateDirectory: string,
     root: string

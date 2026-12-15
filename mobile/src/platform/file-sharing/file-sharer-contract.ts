@@ -1,6 +1,8 @@
 // cancel stops a download the user walked away from, so no share sheet opens over the next screen.
 export type FileSharer = {
-  share: (file: { worktreeId: string; relativePath: string }) => Promise<void>
+  share: (
+    file: { worktreeId: string; relativePath: string } | { attachmentPath: string }
+  ) => Promise<void>
   cancel: () => void
 }
 

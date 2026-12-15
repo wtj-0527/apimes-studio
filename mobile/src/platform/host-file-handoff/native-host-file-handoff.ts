@@ -47,19 +47,23 @@ async function downloadChatAttachment(
   client: RpcClient,
   path: string,
   sink: MobileMediaSink,
-  signal: AbortSignal
+  signal: AbortSignal,
+  download: boolean
 ): Promise<string> {
   const read = createMobileChatAttachmentReader(client)
+  let written = 0
   for await (const range of attachmentBase64Ranges(
-    (request) => read(request, signal),
+    (request) => read(download ? { ...request, download: true } : request, signal),
     path,
-    MOBILE_MEDIA_MAX_BYTES
+    MOBILE_MEDIA_MAX_BYTES,
+    { download }
   )) {
     const bytes = decodeCanonicalBase64Bytes(range.base64)
-    if (!bytes) {
+    if (!bytes || written + bytes.length !== range.offset) {
       throw new Error('the attachment reply was not base64')
     }
     sink.append(bytes)
+    written = range.offset
   }
   return sink.finish()
 }
@@ -100,8 +104,11 @@ function cacheFileSink(file: FsFile): MobileMediaSink {
       return filePresentationUri(file)
     },
     dispose: () => {
-      close()
-      discardUnreturnedMediaFile(file)
+      try {
+        close()
+      } finally {
+        discardUnreturnedMediaFile(file)
+      }
     }
   }
 }
@@ -121,6 +128,7 @@ export function createNativeHostFileHandoff(options: {
   readClient: () => RpcClient | null
   isFocused: () => boolean
   beforeDownload?: (request: HostFileRequest) => Promise<void>
+  saveAttachment?: (uri: string, file: FsFile) => Promise<void>
   present: (uri: string, file: FsFile) => Promise<void>
 }) {
   let current: AbortController | null = null
@@ -155,7 +163,8 @@ export function createNativeHostFileHandoff(options: {
           scoped,
           request.attachmentPath,
           sink,
-          controller.signal
+          controller.signal,
+          !!options.saveAttachment
         ).catch((error: unknown) => {
           sink.dispose()
           throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
@@ -166,7 +175,7 @@ export function createNativeHostFileHandoff(options: {
           discardUnreturnedMediaFile(file)
           throw new Error(`the ${options.noun} open was cancelled`)
         }
-        await options.present(uri, file)
+        await (options.saveAttachment ?? options.present)(uri, file)
         return
       }
       const { worktreeId, relativePath } = request

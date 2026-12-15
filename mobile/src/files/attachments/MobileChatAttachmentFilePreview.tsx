@@ -1,3 +1,4 @@
+import { SaveAttachment } from './SaveAttachment'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -54,7 +55,7 @@ type State =
 
 export function MobileChatAttachmentRoute({ params }: { params: MobileFilePreviewRouteParams }) {
   const path = params.absolutePath ?? ''
-  const kind = nativeChatAttachmentPreviewKind(path)
+  const kind = /\.apk$/i.test(path) ? 'none' : nativeChatAttachmentPreviewKind(path)
   // Markdown attachments render as prose with a Preview/Source switch and workspace-resolved file links.
   if (kind === 'text' && isMarkdownPath(path)) {
     return <MobileChatAttachmentMarkdownPreview params={params} />
@@ -254,6 +255,7 @@ function MobileChatAttachmentFilePreview({
         />
       </SafeAreaView>
       {body}
+      {kind !== 'image' ? <SaveAttachment key={path} path={path} /> : null}
     </SafeAreaView>
   )
 }

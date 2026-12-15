@@ -1,12 +1,10 @@
+import { attachmentDownloadChunkSchema } from '../../../../src/shared/attachment-text/attachment-download-chunk'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
 import { hostStatusProbe } from '../../transport/connection/host-status-probe-operations'
 import { readHostStatusReply } from '../../query/host-status-query'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
-import {
-  attachmentTextChunkSchema,
-  type AttachmentTextRead
-} from '../../../../src/shared/attachment-text/attachment-text-source'
+import type { AttachmentTextRead } from '../../../../src/shared/attachment-text/attachment-text-source'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
 
@@ -19,7 +17,7 @@ const textRead = bindDeferredRpcOperation(
     method: 'agentSessionAttachment.readTextChunk',
     acceptance: 'object-result-or-null',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant('attachment-text-chunk', attachmentTextChunkSchema)
+    read: rpcResultVariant('attachment-text-chunk', attachmentDownloadChunkSchema)
   })
 )
 

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native'
+import { saveAndroidAttachment } from './save-android-attachment'
 import { shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -19,6 +21,10 @@ export function createNativeFileSharer(
     readClient,
     isFocused,
     // The image share's native code takes any file: iOS hands the URL to the activity sheet, Android sends the content URI.
+    saveAttachment: (uri, file) =>
+      Platform.OS === 'android'
+        ? saveAndroidAttachment(file)
+        : shareFile(uri, file.type || UNKNOWN_FILE_MIME),
     present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)
   })
   return {

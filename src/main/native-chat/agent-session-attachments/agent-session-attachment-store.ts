@@ -1,3 +1,4 @@
+import { itemFileLimitMiB } from '../../../shared/bots/item-file-limit'
 // Per-upload directories preserve original filenames without collisions; atomic commit hides partial bytes.
 
 import { AttachmentUploaderChats } from './agent-session-attachment-uploader-chats'
@@ -36,6 +37,7 @@ const NOT_FOUND = 'Attachment upload was not found'
 type OwnedUpload = { callerKey: string; uploadId: string }
 
 export type AgentSessionAttachmentStoreOptions = {
+  itemFileLimitMiB?: () => number | undefined
   hasSession: (sessionId: string) => boolean
   /** The chats whose messages claim an upload; absent where no journal holds claims. */
   claimingSessions?: (uploadId: string) => Promise<readonly string[]>
@@ -61,6 +63,10 @@ export class AgentSessionAttachmentStore {
     readonly rootDir: string,
     private readonly options: AgentSessionAttachmentStoreOptions
   ) {}
+
+  get itemFileLimitBytes(): number {
+    return itemFileLimitMiB(this.options.itemFileLimitMiB?.()) * 1024 * 1024
+  }
 
   isUploadInFlight(uploadId: string): boolean {
     return this.uploads.has(uploadId) || this.contentWrites.has(uploadId)
@@ -277,7 +283,7 @@ export class AgentSessionAttachmentStore {
 
   /** Refuse out-of-store paths and previews exceeding the remote reply budget. */
   readTextChunk(request: AttachmentTextRequest, maxContentBytes?: number) {
-    return readAttachmentTextChunk(this.rootDir, request, maxContentBytes)
+    return readAttachmentTextChunk(this.rootDir, request, maxContentBytes, this.itemFileLimitBytes)
   }
 
   /** The chats whose messages claim the stored file at `filePath`, and the one it was uploaded for this
