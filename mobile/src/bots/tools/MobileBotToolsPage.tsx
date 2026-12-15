@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus, Wrench } from 'lucide-react-native'
 import {
+  botToolNameList,
   botToolsLine,
   botToolSubtitle,
   botToolTitle
@@ -52,8 +53,7 @@ function toolsLine(
     none: t('bots.tools.none', 'None'),
     from: (count) => t('bots.tools.from', '{{count}} from {{agent}}', { count, agent }),
     more: (count) => t('bots.tools.more', '{{count}} more from {{agent}}', { count, agent }),
-    list: (names) =>
-      new Intl.ListFormat(intlLocale, { type: 'unit', style: 'short' }).format(names),
+    list: (names) => botToolNameList(names, intlLocale),
     hostMcp: t('bots.tools.hostMcpServers', 'Your MCP servers'),
     hostMcpAndMore: (rest) => t('bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
   })

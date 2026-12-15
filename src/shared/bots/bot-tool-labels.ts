@@ -30,6 +30,11 @@ export function botToolSubtitle(tool: Pick<BotOwnTool, 'detail' | 'remote'>): st
     : last.replace(/@[^@/]*$/, '')
 }
 
+/** Tool names as a short list: CJK unit lists have no separator ("GitHubGrafana"), narrow ones read "GitHub、Grafana". */
+export function botToolNameList(names: readonly string[], intlLocale?: string): string {
+  return new Intl.ListFormat(intlLocale, { type: 'conjunction', style: 'narrow' }).format(names)
+}
+
 /** The platform's words for botToolsLine. */
 export type BotToolsLineWords = {
   none: string
