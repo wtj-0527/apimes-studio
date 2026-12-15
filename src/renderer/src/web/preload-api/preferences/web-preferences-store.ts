@@ -70,8 +70,7 @@ export function getStoredSettings(): GlobalSettings {
       stored.uiLanguage !== migratedStored.uiLanguage ||
       stored.pluginAppThemeLight !== migratedStored.pluginAppThemeLight ||
       stored.pluginAppThemeDark !== migratedStored.pluginAppThemeDark ||
-      stored.experimentalAppRail !== migratedStored.experimentalAppRail ||
-      stored.experimentalActivityCenter !== migratedStored.experimentalActivityCenter ||
+      stored.appRailSettingsSource !== migratedStored.appRailSettingsSource ||
       stored.showMobileButton !== migratedStored.showMobileButton ||
       stored.experimentalWorktreeCardV2 !== migratedStored.experimentalWorktreeCardV2 ||
       stored.worktreeCardStyleInSettings !== migratedStored.worktreeCardStyleInSettings ||

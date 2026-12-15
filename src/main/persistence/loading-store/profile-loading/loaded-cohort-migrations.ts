@@ -22,7 +22,7 @@ import {
   ONE_SHOT_MIGRATION_MARKERS
 } from './new-profile-cohort-seeds'
 
-const APP_RAIL_ROLLOUT_KEYS = ['experimentalAppRail', 'experimentalActivityCenter'] as const
+import { migrateAppRailSettings } from '../../../../shared/settings/app-rail-settings'
 
 type LoadedCohortMigrationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave'>
 
@@ -172,22 +172,18 @@ export class LoadedCohortMigrationOperations {
     }
   }
 
-  /** App rail and Activity Center start on for new profiles; profiles saved before without a choice keep each off. */
-  keepAppRailAndActivityCenterOffForExistingProfiles(
-    state: PersistedState,
-    savedProfile: unknown
-  ): PersistedState {
+  migrateAppRailDefaults(state: PersistedState, savedProfile: unknown): PersistedState {
     if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
       return state
     }
-    const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    const keptOff = APP_RAIL_ROLLOUT_KEYS.filter((key) => typeof saved?.[key] !== 'boolean')
-    if (keptOff.length === 0) {
+    const patch = migrateAppRailSettings(
+      isRecord(savedProfile.settings) ? savedProfile.settings : undefined
+    )
+    if (!patch) {
       return state
     }
     this.runtime.loadNeedsSave = true
-    const off = Object.fromEntries(keptOff.map((key) => [key, false]))
-    return { ...state, settings: { ...state.settings, ...off } }
+    return { ...state, settings: { ...state.settings, ...patch } }
   }
 
   /** The sidebar Mobile item starts hidden for new profiles; profiles saved before without a choice keep it shown. */
