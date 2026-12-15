@@ -12,7 +12,7 @@ import { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-clou
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { ConnectorCloud } from './connector-cloud'
-import { currentConnectorOrigin } from './connector-origin'
+import { resolveConnectorOrigin } from './connector-origin'
 import type { ConnectorGitHubInstallations } from './connector-github-installations'
 import type { ConnectorRuntimeKind } from './connector-machine'
 import { connectorBots, displayText, type ConnectorPlacesStore } from './connector-places'
@@ -76,7 +76,7 @@ export function createConnectorCloud({
   onHelloAnswered
 }: ConnectorCloudHost): ConnectorCloud | null {
   const auth = getOrcaCloudAuthConfig()
-  const origin = currentConnectorOrigin()
+  const origin = resolveConnectorOrigin(process.env, getAppEnvironment().isPackaged())
   // No connector service (APIMes): no client, so the cloud session never leaves for one.
   if (!auth.configured || !origin) {
     return null
