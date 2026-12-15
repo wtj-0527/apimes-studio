@@ -306,6 +306,8 @@ export function NativeChatComposerField({
                 initialValue={draft}
                 disabled={disabled}
                 sideChat={sideChat}
+                fileRow={docked}
+                fileRowEnvironmentId={attachmentEnvironmentId}
                 onChange={editorChange}
                 onKeyDownCapture={editorKeyDownCapture}
                 onBlur={editorBlur}

@@ -1,4 +1,7 @@
-import { measureProgress } from '../../../../src/shared/attachment-text/download-progress'
+import {
+  createDownloadReadout,
+  measureProgress
+} from '../../../../src/shared/attachment-text/download-progress'
 export { measureProgress }
 import {
   filePreviewForPath,
@@ -49,16 +52,19 @@ export function attachmentDownload(
     const controller = new AbortController()
     active = controller
     update({ status: 'running' })
-    let previous = { bytes: 0, time: Date.now() }
+    // A recent-window speed held for a second, so the figures read instead of jumping per poll.
+    const readout = createDownloadReadout(Date.now)
+    readout(0, 0)
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
       const sample = await sharer.progress().catch(() => undefined)
       if (controller.signal.aborted || !sample) {
         return
       }
-      const time = Date.now()
-      update({ status: 'running', progress: measureProgress(sample, previous, time) })
-      previous = { bytes: sample.bytes, time }
+      const progress = readout(sample.bytes, sample.total)
+      if (progress) {
+        update({ status: 'running', progress })
+      }
     }
     const schedule = () => {
       timer = setTimeout(() => {

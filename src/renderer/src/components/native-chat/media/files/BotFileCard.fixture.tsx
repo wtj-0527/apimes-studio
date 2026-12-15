@@ -48,3 +48,33 @@ function Cards(): React.JSX.Element {
 // Every state at chat width, and in a narrow column where the stem truncates before the extension.
 export const states = defineFixture({ width: 420, render: () => <Cards /> })
 export const narrow = defineFixture({ width: 240, render: () => <Cards /> })
+
+const progression: BotFileDownloadState[] = [
+  { status: 'running', bytes: 0.9 * MIB, total: 36 * MIB, speed: 812 * 1024 },
+  { status: 'running', bytes: 9.99 * MIB, total: 36 * MIB, speed: 8.43 * MIB },
+  { status: 'running', bytes: 10.2 * MIB, total: 36 * MIB, speed: 10.1 * MIB },
+  { status: 'running', bytes: 35.9 * MIB, total: 36 * MIB, speed: 9.6 * MIB }
+]
+
+// One download a moment apart: the figures keep their unit, precision and width as they change.
+export const progress = defineFixture({
+  width: 420,
+  render: () => (
+    <div
+      className="native-chat-appearance flex flex-col gap-1.5 bg-chat-canvas p-3"
+      style={nativeChatAppearanceStyle({})}
+    >
+      {progression.map((state) => (
+        <BotFileCardView
+          key={state.status === 'running' ? state.bytes : 0}
+          path={`${STORE}/weekly-report.zip`}
+          size={36 * MIB}
+          state={state}
+          onStart={() => {}}
+          onCancel={() => {}}
+          onOpen={() => {}}
+        />
+      ))}
+    </div>
+  )
+})

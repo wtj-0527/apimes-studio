@@ -33,6 +33,11 @@ import {
   nativeChatPastedTextId,
   nativeChatPastedTextLabel
 } from '../../paste/native-chat-pasted-text-reference'
+import {
+  COMPOSER_ROW_FILE_ATTRIBUTE,
+  composerRowFilePath,
+  NativeChatComposerFileRowContext
+} from './native-chat-composer-file-row'
 
 export function NativeChatFileReferencePill({
   node,
@@ -68,6 +73,7 @@ export function NativeChatFileReferencePill({
   const uploadState = useNativeChatStagedUploadState(path || undefined)
   const uploadProgress = uploadProgressPercent(uploadState)
   const uploadFailed = uploadState?.status === 'failed'
+  const inRow = useContext(NativeChatComposerFileRowContext) && composerRowFilePath(node) !== null
   // A video in the message box opens as any file does; notes on its frames are made from a link in
   // a reply, and a click says so (with nothing else to open, the click says only that).
   const video = !pasted && isNativeChatVideoPath(path)
@@ -76,6 +82,17 @@ export function NativeChatFileReferencePill({
     : pasted
       ? nativeChatPastedTextLabel(t)
       : basename(path)
+  if (inRow) {
+    // The row above the text draws it; the pill keeps its place in the message the agent reads.
+    return (
+      <NodeViewWrapper
+        as="span"
+        className="inline-block w-0 overflow-hidden"
+        contentEditable={false}
+        {...{ [COMPOSER_ROW_FILE_ATTRIBUTE]: '' }}
+      />
+    )
+  }
   const pill = (
     <NativeChatPromptPill
       icon={

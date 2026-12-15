@@ -6,6 +6,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatBytes } from '../../../../../../shared/text/format-bytes'
+import {
+  formatDownloadAmount,
+  formatDownloadSpeed
+} from '../../../../../../shared/attachment-text/download-progress'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import {
   chatFileBaseName,
@@ -144,7 +148,7 @@ export function BotFileCardView({
           className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground/10"
         >
           <span
-            className="block h-full bg-foreground/70 transition-[width] duration-150 ease-linear motion-reduce:transition-none"
+            className="block h-full bg-foreground/70 transition-[width] duration-300 ease-linear motion-reduce:transition-none"
             style={{ width: `${percent}%` }}
           />
         </span>
@@ -216,9 +220,8 @@ function botFileMeta(
             '{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s',
             {
               percent: Math.floor((state.bytes * 100) / state.total),
-              bytes: formatBytes(state.bytes),
-              total: formatBytes(state.total),
-              speed: formatBytes(state.speed)
+              ...formatDownloadAmount(state.bytes, state.total),
+              speed: formatDownloadSpeed(state.speed)
             }
           )
         : t('components.native-chat.botFile.starting', 'Starting download…')

@@ -5,6 +5,8 @@ import { withoutNativeChatVisualDirectiveLines } from '../../native-chat/visuals
 import { antigravityAssistantEchoDisplayText } from '../view/messages/antigravity-task-notice-echo-display-text'
 import { isQuietBotMessageBlocks, isQuietBotResult } from '../../bot-quiet-result'
 import type { NativeChatBlock } from '../../native-chat/native-chat-types'
+import { botChatFilePath } from '../../native-chat/attachments/native-chat-text-attachment-references'
+import { chatFileBaseName } from '../../native-chat/attachments/chat-file-name'
 
 // The cloud redacts webhook keys from every post, so one the blocks split must reach it whole. A key
 // written raw, Markdown-escaped, percent-encoded or JSON-escaped is one run of these characters.
@@ -44,10 +46,16 @@ function keyRunAt(whole: string, from: number, offset: number): KeyRun | null {
   return { end, isKey: isWebhookKey(whole.slice(start, end)) }
 }
 
+/** A file a bot sent reads by its name: its store path is the card's, not words anyone wrote. */
+function blockProse(block: Extract<NativeChatBlock, { type: 'text' }>): string {
+  const path = botChatFilePath(block)
+  return path ? chatFileBaseName(path) : block.text
+}
+
 /** Text blocks a line apart, except where a block boundary falls inside a webhook key. Each character
  *  is read once, however many blocks split one run. */
 export function assistantProse(blocks: readonly NativeChatBlock[]): string {
-  const texts = blocks.flatMap((block) => (block.type === 'text' ? [block.text] : []))
+  const texts = blocks.flatMap((block) => (block.type === 'text' ? [blockProse(block)] : []))
   if (texts.length < 2) {
     return texts.join('')
   }
