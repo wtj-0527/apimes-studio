@@ -2136,6 +2136,8 @@
         "count_one": "{{count}} 個技能"
       },
       "askNewHomeChat": "開始新的 Home Chat 前先詢問",
+      "itemFileLimit": "事項附件大小上限",
+      "itemFileLimitDescription": "這台電腦上每個事項留言中的非圖片附件可設為 1–256 MiB，預設 50 MiB。圖片和預覽限制不變。",
       "askNewHomeChatDescription": "選擇「新的 Home Chat」來取代機器人目前的對話時，會先要求確認。",
       "whoCanAsk": "誰可以向 {{bot}} 提問",
       "addConnector": "新增連接器",

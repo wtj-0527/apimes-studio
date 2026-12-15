@@ -4915,6 +4915,9 @@
     },
     "attachmentPreview": {
       "tooLarge": "This file is too large to preview.",
+      "saveFile": "Save file",
+      "cancelSave": "Saving… Cancel",
+      "saveFailed": "File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.",
       "openOnComputer": "This file type can't be previewed on the phone. Open {{name}} on your computer.",
       "hostUpdateFeature": "Attachment previews need a newer version.",
       "loading": "Loading attachment…",

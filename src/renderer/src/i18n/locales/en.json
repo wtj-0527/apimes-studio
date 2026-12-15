@@ -2207,6 +2207,8 @@
         "notLoaded": "No agent loads it"
       },
       "askNewHomeChat": "Ask before a new Home Chat",
+      "itemFileLimit": "Item file limit",
+      "itemFileLimitDescription": "Maximum size per non-image file in item comments on this computer (1–256 MiB, default 50). Image and preview limits stay the same.",
       "askNewHomeChatDescription": "Confirm before New Home Chat replaces the conversation a bot carries.",
       "tidyUp": {
         "readChats_one": "read {{count}} chat",

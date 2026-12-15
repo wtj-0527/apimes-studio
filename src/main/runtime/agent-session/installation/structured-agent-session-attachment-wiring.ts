@@ -23,6 +23,7 @@ let sweeper: AgentSessionAttachmentSweeper | null = null
 let custodyWarned = false
 
 export function installAgentSessionAttachments(deps: {
+  itemFileLimitMiB?: () => number | undefined
   stateDirectory: string
   store: Pick<AgentSessionRecordStore, 'getRecord' | 'isSessionUnreadable'>
   journalDatabase: JournalSqlDatabase
@@ -41,6 +42,7 @@ export function installAgentSessionAttachments(deps: {
     })
   }
   const attachments = new AgentSessionAttachmentStore(root, {
+    itemFileLimitMiB: deps.itemFileLimitMiB,
     hasSession: (sessionId) => deps.store.getRecord(sessionId) !== null,
     claimingSessions: async (uploadId) => {
       const read = await deps.journalDatabase.readers.database({

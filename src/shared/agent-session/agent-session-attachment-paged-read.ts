@@ -1,3 +1,4 @@
+import { attachmentDownloadChunkSchema } from '../attachment-text/attachment-download-chunk'
 // Stored attachments larger than one agentSessionAttachment.read reply, read in ranges through the
 // host's agentSessionAttachment.readTextChunk (any committed store file, despite the name). Hosts
 // that answer it advertise AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY.
@@ -18,6 +19,7 @@ export class AttachmentOverSizeLimitError extends Error {}
 export type AttachmentRangeReadOptions = {
   /** Number of ranges kept in flight at once; defaults to 1 (sequential). */
   concurrency?: number
+  download?: boolean
 }
 
 /** The file's ranges as base64, in order, every one pinned to the first one's snapshot. */
@@ -27,12 +29,11 @@ export async function* attachmentBase64Ranges(
   maxBytes: number,
   options?: AttachmentRangeReadOptions
 ): AsyncGenerator<{ base64: string; offset: number; size: number }> {
+  const schema = options?.download ? attachmentDownloadChunkSchema : attachmentTextChunkSchema
   const rawConcurrency = options?.concurrency ?? 1
   const concurrency = Number.isFinite(rawConcurrency) ? Math.max(1, Math.floor(rawConcurrency)) : 1
   // A one-byte probe learns the size, so a file over the cap costs no real range.
-  const { size, snapshot } = attachmentTextChunkSchema.parse(
-    await read({ path, offset: 0, length: 1 })
-  )
+  const { size, snapshot } = schema.parse(await read({ path, offset: 0, length: 1 }))
   if (size > maxBytes) {
     throw new AttachmentOverSizeLimitError()
   }
@@ -54,9 +55,10 @@ export async function* attachmentBase64Ranges(
   fillWindow()
   while (pending.length > 0) {
     const current = pending.shift()!
-    const chunk = attachmentTextChunkSchema.parse(await current.promise)
+    const chunk = schema.parse(await current.promise)
     // The host refuses a changed file per range; these guard a host that never reaches the end.
     if (
+      chunk.size !== size ||
       chunk.snapshot !== snapshot ||
       chunk.contentBase64.length !== Math.ceil(chunk.bytesRead / 3) * 4 ||
       current.offset + chunk.bytesRead > size ||

@@ -31,7 +31,7 @@ const STORE_REFERENCE = new RegExp(
 export type BotAttachmentStore = Pick<
   AgentSessionAttachmentStore,
   'rootDir' | 'isUploadInFlight' | 'storeWith'
->
+> & { readonly itemFileLimitBytes?: number }
 
 export type BotAttachmentImage = { path: string; name: string; bytes: number }
 
@@ -58,21 +58,34 @@ export async function copyLocalAttachmentToStore(
   refused: BotAttachmentErrorFactory,
   anyKind = false
 ): Promise<string> {
-  if (
-    !isAbsolute(path) ||
-    (!anyKind && !isAgentInlineImagePath(path)) ||
-    parseAgentSessionAttachmentStorePath(store.rootDir, path)
-  ) {
+  if (!isAbsolute(path) || (!anyKind && !isAgentInlineImagePath(path))) {
     return path
   }
+  const stored = parseAgentSessionAttachmentStorePath(store.rootDir, path)
+  if (stored && !anyKind) {
+    return path
+  }
+  const limit =
+    anyKind && !isAgentInlineImagePath(path)
+      ? (store.itemFileLimitBytes ?? AGENT_SESSION_ATTACHMENT_MAX_BYTES)
+      : AGENT_SESSION_ATTACHMENT_MAX_BYTES
   const info = await stat(path).catch(() => null)
   if (!info?.isFile()) {
     throw refused(botFailure('attachmentUnreadable', { name: basename(path) }))
   }
-  if (info.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
-    throw refused(botFailure('attachmentTooLarge', { name: basename(path), maxMb: MAX_MB }))
+  const checkSize = (size: number) => {
+    if (size > limit) {
+      throw refused(botFailure('attachmentTooLarge', { name: basename(path), maxMb: limit / MB }))
+    }
   }
-  return store.storeWith(basename(path), (part) => copyFile(path, part))
+  checkSize(info.size)
+  if (stored) {
+    return path
+  }
+  return store.storeWith(basename(path), async (part) => {
+    await copyFile(path, part)
+    checkSize((await stat(part)).size)
+  })
 }
 
 /** Refuses, before any image is copied in, a count or total over the chat limits: each outside image

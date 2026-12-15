@@ -13,6 +13,7 @@ export type AttachmentTextRequest = {
   offset: number
   length: number
   expectedSnapshot?: string
+  download?: boolean
 }
 export const attachmentTextChunkSchema = z.object({
   snapshot: z.string().regex(/^[a-f0-9]{64}$/),

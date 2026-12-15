@@ -1,3 +1,4 @@
+import { SaveAttachment } from './SaveAttachment'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -304,6 +305,7 @@ export function MobileChatAttachmentMarkdownPreview({
         />
       </SafeAreaView>
       {body}
+      <SaveAttachment key={path} path={path} />
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
   )

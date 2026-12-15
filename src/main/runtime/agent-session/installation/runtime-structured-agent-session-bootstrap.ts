@@ -180,6 +180,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       logger,
       ...context.structuredAgentCatalogDependencies(),
       ...context.botStructuredSessionHostDeps(() => context.requireStore()),
+      itemFileLimitMiB: () => context.requireStore().getSettings().itemFileLimitMiB,
       claudeCliFlags: claudeCliFlagSupport,
       usageLimitAutoContinue: context.usageLimitAutoContinueHostDeps(),
       idleSweep: {

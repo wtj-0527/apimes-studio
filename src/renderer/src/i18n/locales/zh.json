@@ -1463,6 +1463,8 @@
         "notLoaded": "没有智能体加载它"
       },
       "askNewHomeChat": "开始新的主聊天前询问",
+      "itemFileLimit": "事项附件大小上限",
+      "itemFileLimitDescription": "此电脑上每个事项评论中的非图片附件可设为 1–256 MiB，默认 50 MiB。图片和预览限制不变。",
       "askNewHomeChatDescription": "在“新的主聊天”替换 bot 当前的对话之前进行确认",
       "notifyCouldNotFinishOnHostDescription": "当自动化运行或工作者失败时。只有与 {{host}} 配对的手机会收到通知",
       "group": {

@@ -1,3 +1,4 @@
+import { isAgentInlineImagePath } from '../../../shared/native-chat/input/composer/agent-inline-image-types'
 import { createHash } from 'node:crypto'
 import { stat, realpath } from 'node:fs/promises'
 import { openAuthorizedDocPreviewTarget } from '../../../shared/document-preview/doc-preview-file-access'
@@ -13,8 +14,13 @@ import { parseAgentSessionAttachmentStorePath } from './agent-session-attachment
 export async function readAttachmentTextChunk(
   root: string,
   request: AttachmentTextRequest,
-  maxContentBytes?: number
+  maxContentBytes?: number,
+  fileLimitBytes = AGENT_SESSION_ATTACHMENT_MAX_BYTES
 ): Promise<AttachmentTextChunk> {
+  const limit =
+    request.download && !isAgentInlineImagePath(request.path)
+      ? fileLimitBytes
+      : AGENT_SESSION_ATTACHMENT_MAX_BYTES
   validateFileRangeRequest(request.offset, request.length)
   if (
     request.path.split(/[\\/]/).includes('..') ||
@@ -43,7 +49,7 @@ export async function readAttachmentTextChunk(
         opened.size !== current.size ||
         opened.mtimeNs !== current.mtimeNs ||
         opened.ctimeNs !== current.ctimeNs ||
-        opened.size > BigInt(AGENT_SESSION_ATTACHMENT_MAX_BYTES)
+        opened.size > BigInt(limit)
       ) {
         throw new Error('Attachment changed. Close it and try again.')
       }
@@ -90,6 +96,7 @@ export async function readAttachmentTextChunk(
     }
     const reply = {
       ...before,
+      ...(request.download ? { fileLimitBytes: limit } : {}),
       contentBase64: buffer.subarray(0, bytesRead).toString('base64'),
       bytesRead,
       eof: request.offset + bytesRead === before.size

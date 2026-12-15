@@ -1,3 +1,4 @@
+import { SaveAttachment } from './SaveAttachment'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -146,6 +147,7 @@ export function MobileChatAttachmentPreview({ params }: { params: MobileFilePrev
         </Text>
       ) : null}
       <AttachmentTextScrollView source={source} revision={revision} demand={demand} />
+      <SaveAttachment key={path} path={path} />
     </SafeAreaView>
   )
 }

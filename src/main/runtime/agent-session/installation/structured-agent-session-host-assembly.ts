@@ -207,6 +207,7 @@ export async function installOnJournal(
       })
     }
     installAgentSessionAttachments({
+      itemFileLimitMiB: deps.itemFileLimitMiB,
       stateDirectory: deps.stateDirectory,
       store,
       journalDatabase,
