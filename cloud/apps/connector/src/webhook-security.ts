@@ -41,10 +41,11 @@ export function verifyStandardWebhook(
     !/^\d{10}$/.test(ts) ||
     Math.abs(now - Number(ts) * 1000) > 300000 ||
     typeof sig !== 'string'
-  )
+  ) {
     return null
+  }
   const mac = createHmac('sha256', Buffer.from(secret.slice(6), 'base64'))
-    .update(id + '.' + ts + '.')
+    .update(`${id}.${ts}.`)
     .update(body)
     .digest('base64')
   return sig
@@ -78,17 +79,24 @@ export function envelope(
   let body: WebhookEnvelope['body']
   if (contentType?.includes('json')) {
     const value = JSON.parse(text)
-    if (!webhookBodyFits(value)) throw new RangeError()
+    if (!webhookBodyFits(value)) {
+      throw new RangeError('Webhook body exceeds structural limits')
+    }
     body = { kind: 'json', value }
   } else if (contentType?.includes('application/x-www-form-urlencoded')) {
     const values: Record<string, string | string[]> = Object.create(null)
     for (const [k, v] of new URLSearchParams(text)) {
       const prior = values[k]
-      if (Array.isArray(prior)) prior.push(v)
-      else values[k] = prior === undefined ? v : [prior, v]
+      if (Array.isArray(prior)) {
+        prior.push(v)
+      } else {
+        values[k] = prior === undefined ? v : [prior, v]
+      }
     }
     body = { kind: 'form', value: values }
-  } else body = { kind: 'text', value: text }
+  } else {
+    body = { kind: 'text', value: text }
+  }
   return {
     headers,
     receivedAt,

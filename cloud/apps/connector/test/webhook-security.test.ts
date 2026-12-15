@@ -13,7 +13,7 @@ import {
   ConnectorHelloRequestSchema
 } from '@apimes-cloud/connector-contract'
 
-const secret = 'whsec_' + Buffer.alloc(32).toString('base64')
+const secret = `whsec_${Buffer.alloc(32).toString('base64')}`
 it('authenticates the id, time and exact body bytes', () => {
   const h = {
     'webhook-id': 'd1',
@@ -70,19 +70,17 @@ it('scopes a scrubbed call and its single start grant to its host and throttles 
     })
     api.hello(a, hello)
     const rev = box.hello(a, hello)
-    const body = JSON.stringify({ url: 'https://example.org/hooks/' + hookId + '/' + key })
+    const body = JSON.stringify({ url: `https://example.org/hooks/${hookId}/${key}` })
     const ts = String(Math.floor(Date.now() / 1000))
-    const signature =
-      'v1,' +
-      createHmac('sha256', Buffer.alloc(32))
-        .update('one.' + ts + '.' + body)
-        .digest('base64')
+    const signature = `v1,${createHmac('sha256', Buffer.alloc(32))
+      .update(`one.${ts}.${body}`)
+      .digest('base64')}`
     const post = () =>
-      fetch('http://127.0.0.1:' + (service.address() as AddressInfo).port + '/hooks/' + hookId, {
+      fetch(`http://127.0.0.1:${(service.address() as AddressInfo).port}/hooks/${hookId}`, {
         method: 'POST',
         body,
         headers: {
-          authorization: 'Bearer ' + key,
+          authorization: `Bearer ${key}`,
           'content-type': 'application/json',
           'webhook-id': 'one',
           'webhook-timestamp': ts,
@@ -97,20 +95,28 @@ it('scopes a scrubbed call and its single start grant to its host and throttles 
       ['8', 'm'],
       ['7', 'other']
     ] as Owner[]) {
-      for (const path of [routes.hook(hookId), routes.calls(hookId), routes.envelope(first.callId)])
+      for (const path of [
+        routes.hook(hookId),
+        routes.calls(hookId),
+        routes.envelope(first.callId)
+      ]) {
         expect(api.manage(other, 'GET', path, null)[0]).toBe(404)
-      expect(api.manage(other, 'GET', routes.hooks + '?botId=bot', null)[1]).toEqual({ hooks: [] })
+      }
+      expect(api.manage(other, 'GET', `${routes.hooks}?botId=bot`, null)[1]).toEqual({ hooks: [] })
     }
     const stored = JSON.stringify(api.manage(a, 'GET', routes.envelope(first.callId), null)[1])
     expect(stored).toContain('[orca webhook key]')
-    for (const value of [key, signature, 'authorization', 'webhook-signature'])
+    for (const value of [key, signature, 'authorization', 'webhook-signature']) {
       expect(stored).not.toContain(value)
+    }
     const start = (runId: string) =>
       api.manage(a, 'POST', routes.start(first.callId), { v: 1, runId })
     expect(start('run')).toEqual([200, { started: true, runId: 'run' }])
     expect(start('run')[0]).toBe(200)
     expect(start('other')[0]).toBe(409)
-    for (let i = 2; i < 60; i++) expect((await post()).status).toBe(200)
+    for (let i = 2; i < 60; i++) {
+      expect((await post()).status).toBe(200)
+    }
     expect((await post()).status).toBe(429)
   } finally {
     service.close()

@@ -101,13 +101,16 @@ export function connector(
           req.url.split('?')[0] ?? ''
         )
         const id = match?.[1]
-        if (!id) return send(404)
+        if (!id) {
+          return send(404)
+        }
         if (
           req.rawHeaders.some(
             (s) => Buffer.byteLength(s) > WEBHOOK_ENVELOPE_LIMITS.maxHeaderValueLength
           )
-        )
+        ) {
           return send(431)
+        }
         const bytes = await raw(req, WEBHOOK_ENVELOPE_LIMITS.maxBodyBytes)
         return send(
           ...db.transaction(() =>
@@ -116,7 +119,7 @@ export function connector(
               match?.[2] ?? token ?? '',
               bytes,
               req.headers,
-              (account) => quota.allow('hook:' + id, 60) && quota.allow('tenant:' + account, 240)
+              (account) => quota.allow(`hook:${id}`, 60) && quota.allow(`tenant:${account}`, 240)
             )
           )
         )

@@ -28,7 +28,9 @@ export class Outbox {
     this.db.close()
   }
   transaction<T>(fn: () => T) {
-    if (this.db.isTransaction) return fn()
+    if (this.db.isTransaction) {
+      return fn()
+    }
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const value = fn()
