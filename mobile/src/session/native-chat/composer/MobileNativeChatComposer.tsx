@@ -14,7 +14,7 @@ import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatComposerSuggestions } from './menus/MobileNativeChatComposerMenu'
 import { MobileNativeChatComposerPromptSuggestionSurface } from './field/MobileNativeChatComposerPromptSuggestionSurface'
 import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRow'
-import { MobileNativeChatComposerAttachments } from './attachments/MobileNativeChatComposerAttachments'
+import { MobileNativeChatComposerChips } from './attachments/MobileNativeChatComposerChips'
 import type { PendingNativeChatFile } from './attachments/mobile-native-chat-file-attachment'
 import { MobileNativeChatComposerAttachButton } from './attachments/MobileNativeChatComposerAttachButton'
 import { useMobileNativeChatPickerPresentation } from '../input/session-options/use-mobile-native-chat-picker-presentation'
@@ -255,10 +255,11 @@ export function MobileNativeChatComposer({
     !editSession &&
     value === '' &&
     attachmentCount === 0 &&
+    !structured?.fileNotice &&
     !isAttaching &&
     !micLive &&
     menu.rows.length === 0
-  // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
+  // Idle and empty, the composer is one pill; focus, a draft, an attachment, a pick notice, an open picker or a context warning keeps it whole.
   const collapsed =
     composerIdle &&
     !focused &&
@@ -294,11 +295,11 @@ export function MobileNativeChatComposer({
             onLayout={collapse.onContentLayout}
           >
             {collapsed ? null : <MobileNativeChatContextLimitLine {...modes.context} />}
-            <MobileNativeChatComposerAttachments
+            <MobileNativeChatComposerChips
+              structured={structured}
               images={attachments}
-              files={files}
-              onRemoveImage={editSession?.locked ? undefined : onRemoveAttachment}
-              onRemoveFile={editSession?.locked ? undefined : structured?.onRemoveFile}
+              locked={editSession?.locked === true}
+              onRemoveImage={onRemoveAttachment}
             />
             <Animated.View style={[collapse.field, collapse.fade]}>
               <MobileNativeChatComposerPromptSuggestionSurface

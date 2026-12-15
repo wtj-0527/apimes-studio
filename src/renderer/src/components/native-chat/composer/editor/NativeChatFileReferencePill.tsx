@@ -11,7 +11,7 @@ import {
   useNativeChatPastedTextState
 } from './native-chat-pasted-text-state'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
-import { AlertCircle, FileX, Hourglass, RotateCw } from 'lucide-react'
+import { AlertCircle, FileX, Hourglass, RotateCw, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { basename } from '@/lib/path'
 import { getFileTypeIcon } from '@/lib/file-icons/file-type-icons'
@@ -34,7 +34,12 @@ import {
   nativeChatPastedTextLabel
 } from '../../paste/native-chat-pasted-text-reference'
 
-export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): React.JSX.Element {
+export function NativeChatFileReferencePill({
+  node,
+  selected,
+  editor,
+  deleteNode
+}: NodeViewProps): React.JSX.Element {
   const t = useTranslate()
   const state = useNativeChatPastedTextState(String(node.attrs.token))
   const path = state && state !== 'saving' && state !== 'unsaved' ? state : String(node.attrs.path)
@@ -152,6 +157,22 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
         >
           <RotateCw className="size-2.5" aria-hidden />
           {t('common.retry', 'Retry')}
+        </button>
+      ) : null}
+      {editor.isEditable ? (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation()
+            deleteNode()
+          }}
+          aria-label={t('components.native-chat.composer.removeFile', 'Remove {{name}}', {
+            name: label
+          })}
+          className="mr-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded-sm align-middle text-chat-foreground-faint hover:bg-accent hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3" aria-hidden />
         </button>
       ) : null}
     </NodeViewWrapper>

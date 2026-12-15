@@ -262,6 +262,7 @@ export function useNativeChatExternalAttachments({
           releaseBrowserAttachmentFiles(paths.filter((path) => !intake.claimedPaths.has(path)))
         })
       deliver.preparationConsumer = intake.preparationConsumer
+      deliver.notice = setNotice
       return deliver
     },
     [captureIntake, mountedRef, setNotice]

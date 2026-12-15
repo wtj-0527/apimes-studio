@@ -100,8 +100,7 @@ export function useMobileSessionImageAttachments({
     client,
     sessionId: structuredNativeChat ? nativeChatSessionId : null,
     scopeKey: nativeChatScopeKey,
-    enabled: structuredNativeChat && connState === 'connected',
-    showToast
+    enabled: structuredNativeChat && connState === 'connected'
   })
   const nativeChatImages = useMobileNativeChatImageAttachments({
     client,

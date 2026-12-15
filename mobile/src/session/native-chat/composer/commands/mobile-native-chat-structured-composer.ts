@@ -14,6 +14,9 @@ export type MobileNativeChatStructuredComposer = {
   // An uploading attachment must hold Send.
   files: readonly PendingNativeChatFile[]
   onRemoveFile: (id: string) => void
+  /** Why the last file pick added nothing (over the size limit), drawn over the chips. */
+  fileNotice?: string | null
+  onDismissFileNotice?: () => void
   /** Null unless the host reports goals for this chat. */
   threadGoal?: MobileStructuredThreadGoal | null
   /** Null unless the host manages this agent's MCP servers; `/mcp` opens it. */

@@ -23296,7 +23296,8 @@
         "mentionChecking": "Checking the bot's chat…",
         "clearingHold": "Clearing this chat…",
         "sendingPreviousMessage": "Sending your previous message…",
-        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish"
+        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish",
+        "removeFile": "Remove {{name}}"
       },
       "tool": {
         "exitCode": "exit {{value0}}",
@@ -25030,6 +25031,20 @@
         "notAnswered": "Not answered",
         "notAnsweredStop": "Not answered before Stop",
         "unread": "Steer · waiting to be read"
+      },
+      "botFile": {
+        "open": "Open",
+        "download": "Download",
+        "retry": "Retry download",
+        "cancel": "Cancel download",
+        "file": "File",
+        "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+        "starting": "Starting download…",
+        "savedToDownloads": "Saved to Downloads · {{size}}",
+        "saved": "Saved · {{size}}",
+        "cancelled": "Download cancelled · {{file}}",
+        "overLimit": "Over the {{size}} MiB file limit",
+        "failed": "Couldn't download. Retry when connected."
       }
     },
     "tab": {

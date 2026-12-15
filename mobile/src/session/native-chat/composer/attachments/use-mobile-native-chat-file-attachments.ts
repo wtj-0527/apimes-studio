@@ -22,6 +22,8 @@ type ShowToast = (message: string, durationMs?: number) => void
 
 export type MobileNativeChatFileAttachments = {
   readonly files: readonly PendingNativeChatFile[]
+  readonly notice: string | null
+  readonly dismissNotice: () => void
   readonly attachFiles: () => Promise<void>
   /** Stores a long paste as a "Pasted text" file, as desktop does; null when no upload can start. */
   readonly attachPastedText: ((text: string) => Promise<void>) | null
@@ -37,7 +39,8 @@ export function useMobileNativeChatFileAttachments(args: {
   sessionId: string | null
   scopeKey: string | null
   enabled: boolean
-  showToast: ShowToast
+  /** For a box that draws no `notice` over its chips; the chat composer draws it there instead. */
+  showToast?: ShowToast
   /** False once the draft holds all it can send: the pick stops before reading more. */
   admits?: () => boolean
 }): MobileNativeChatFileAttachments {
@@ -45,6 +48,7 @@ export function useMobileNativeChatFileAttachments(args: {
 
   const picker = useMediaPicker()
   const files = useMobileNativeChatDraftInputs(scopeKey, 'files')
+  const notice = useMobileNativeChatDraftInputs(scopeKey, 'notice') ?? null
 
   const updateScope = useCallback(
     (
@@ -67,6 +71,7 @@ export function useMobileNativeChatFileAttachments(args: {
       const destination = mobileNativeChatDraftDestination(scope)
       updateMobileNativeChatDraftInputs(destination, (current) => ({
         ...current,
+        notice: undefined,
         pending: (current.pending ?? 0) + 1
       }))
       try {
@@ -92,8 +97,12 @@ export function useMobileNativeChatFileAttachments(args: {
           onFailed: (id) =>
             updateScope(destination, (current) => current.filter((file) => file.id !== id)),
           onError: (message) => {
+            updateMobileNativeChatDraftInputs(destination, (current) => ({
+              ...current,
+              notice: message
+            }))
             if (destination.active) {
-              showToast(message)
+              showToast?.(message)
             }
           }
         })
@@ -132,9 +141,17 @@ export function useMobileNativeChatFileAttachments(args: {
     [scopeKey, updateScope]
   )
 
+  const dismissNotice = useCallback(() => {
+    if (scopeKey) {
+      updateMobileNativeChatDraftInputs(scopeKey, (current) => ({ ...current, notice: undefined }))
+    }
+  }, [scopeKey])
+
   const canAttach = Boolean(client && sessionId && scopeKey && enabled)
   return {
     files,
+    notice,
+    dismissNotice,
     attachFiles,
     attachPastedText: canAttach ? attachPastedText : null,
     removeFiles

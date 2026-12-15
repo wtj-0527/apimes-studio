@@ -1,10 +1,11 @@
 import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
 import { mobileNativeChatImageLabel } from './mobile-native-chat-image-label'
 import { mobileNativeChatMarkdownImageBlock } from './mobile-native-chat-markdown-image-block'
-import { lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import { MobileNativeChatMarkdown } from './MobileNativeChatMarkdown'
+import { MobileBotFileCard } from './MobileBotFileCard'
 import { MobileMarkdownRemoteImageGate } from '../../../../components/markdown/blocks/MobileMarkdownRemoteImageGate'
 import {
   classifyRemoteChatImageUrl,
@@ -119,7 +120,7 @@ export function Prose({
   if (isTextBlock(block)) {
     const path = botChatFilePath(block)
     if (path) {
-      return <BotFile key={path} path={path} />
+      return <MobileBotFileCard key={path} path={path} />
     }
     if (isAgentSessionHostStatusPresentation(block.presentation)) {
       return (
@@ -268,23 +269,3 @@ function ImageAttachmentContent({
     </Pressable>
   )
 }
-
-function BotFile({ path }: { path: string }) {
-  const [started, start] = useState(false)
-  const styles = useThemedStyles(stylesSheet)
-  return (
-    <View>
-      <Pressable accessibilityRole="button" onPress={() => start(true)}>
-        <Text style={styles.hostNotice}>↓ {path.split(/[\\/]/).at(-1)}</Text>
-      </Pressable>
-      {started && (
-        <Suspense fallback={null}>
-          <DirectDownload path={path} />
-        </Suspense>
-      )}
-    </View>
-  )
-}
-const DirectDownload = lazy(async () => ({
-  default: (await import('../../../../files/attachments/DirectDownload')).DirectDownload
-}))

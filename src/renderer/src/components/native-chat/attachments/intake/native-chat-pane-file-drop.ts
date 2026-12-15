@@ -18,6 +18,8 @@ export type NativeChatPaneDragEvent = {
 
 export type CapturedNativeChatDrop = ((paths: string[]) => Promise<void>) & {
   preparationConsumer?: DroppedPathConsumer
+  /** Says why part of the drop was refused beside the composer's chips, where the files would be. */
+  notice?: (message: string) => void
 }
 
 export type NativeChatPaneDropClaim = {

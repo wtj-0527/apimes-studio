@@ -3833,7 +3833,8 @@
       "removeImage": "Remove image",
       "uploadingFile": "Uploading {{name}}",
       "removeFile": "Remove {{name}}",
-      "uploadingImage": "Uploading image"
+      "uploadingImage": "Uploading image",
+      "dismissNotice": "Dismiss"
     },
     "useImageUpload": {
       "imageCountLimit": "Up to {{max}} images per message. Remove other images or split the screenshot.",
@@ -4938,7 +4939,9 @@
     },
     "fileAttachment": {
       "attachFailed": "Couldn't attach that file",
-      "uploadFailed": "Couldn't upload {{name}}"
+      "uploadFailed": "Couldn't upload {{name}}",
+      "tooLarge": "{{name}} is over {{maxMb}} MB. Pick a smaller file.",
+      "tooLargeUnnamed": "That file is over {{maxMb}} MB. Pick a smaller file."
     },
     "promptSend": {
       "answerInTerminalView": "Answer this question in terminal view",
@@ -4953,6 +4956,18 @@
       "responseNotSent": "Response not sent",
       "responseNotSentDisconnected": "Response not sent (disconnected)",
       "responseUnconfirmed": "Response unconfirmed — check chat before retrying"
+    },
+    "botFile": {
+      "download": "Download",
+      "retry": "Retry download",
+      "cancel": "Cancel download",
+      "file": "File",
+      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+      "starting": "Starting download…",
+      "saved": "Saved · {{size}}",
+      "failed": "Couldn't download. Retry when connected.",
+      "cancelled": "Download cancelled · {{file}}",
+      "needsUpdate": "Update the app to save files"
     }
   },
   "sourceControl": {

@@ -1,0 +1,242 @@
+import { useEffect, useState } from 'react'
+import { Download, RotateCw, X } from 'lucide-react'
+import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { formatBytes } from '../../../../../../shared/text/format-bytes'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import {
+  chatFileBaseName,
+  chatFileTypeLabel,
+  splitChatFileName
+} from '../../../../../../shared/native-chat/attachments/chat-file-name'
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import {
+  botFileSize,
+  cancelBotFileDownload,
+  startBotFileDownload,
+  useBotFileDownloadState,
+  type BotFileDownloadState
+} from './bot-file-download-store'
+
+/** A file a bot sent to this chat: type icon, name, size and one action; saving shows progress in place. */
+export function BotFileCard({
+  path,
+  target
+}: {
+  path: string
+  target: RuntimeClientTarget | null
+}): React.JSX.Element {
+  const state = useBotFileDownloadState(path)
+  const [size, setSize] = useState<number | null>(null)
+  useEffect(() => {
+    let live = true
+    void botFileSize(path, target).then((bytes) => live && bytes !== null && setSize(bytes))
+    return () => {
+      live = false
+    }
+  }, [path, target])
+  const savedPath = state.status === 'done' ? state.savedPath : null
+  return (
+    <BotFileCardView
+      path={path}
+      state={state}
+      size={size}
+      onStart={() => startBotFileDownload(path, target)}
+      onCancel={() => cancelBotFileDownload(path)}
+      onOpen={
+        savedPath ? () => void window.api.shell.openPath(savedPath, LOCAL_EXECUTION_HOST_ID) : null
+      }
+    />
+  )
+}
+
+export function BotFileCardView({
+  path,
+  state,
+  size,
+  onStart,
+  onCancel,
+  onOpen
+}: {
+  path: string
+  state: BotFileDownloadState
+  size: number | null
+  onStart: () => void
+  onCancel: () => void
+  /** Opens the saved copy; null when there is none to open (the web client hands it to the browser). */
+  onOpen: (() => void) | null
+}): React.JSX.Element {
+  const t = useTranslate()
+  const name = chatFileBaseName(path)
+  const { stem, extension } = splitChatFileName(name)
+  const failed = state.status === 'failed'
+  const running = state.status === 'running'
+  const percent = running && state.total > 0 ? Math.floor((state.bytes * 100) / state.total) : 0
+  const primary = running ? null : state.status === 'done' ? onOpen : onStart
+  const primaryLabel =
+    state.status === 'done'
+      ? t('components.native-chat.botFile.open', 'Open')
+      : failed
+        ? t('components.native-chat.botFile.retry', 'Retry download')
+        : t('components.native-chat.botFile.download', 'Download')
+  const body = (
+    <>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-chat-code-surface">
+        <FileTypeIcon filePath={path} className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 text-sm text-chat-foreground">
+          <span className="truncate">{stem}</span>
+          <span className="shrink-0">{extension}</span>
+        </span>
+        <span
+          className={cn(
+            'truncate text-xs tabular-nums',
+            failed ? 'text-destructive' : 'text-chat-foreground-faint'
+          )}
+          aria-live="polite"
+        >
+          {botFileMeta(state, size, name, t)}
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <div
+      data-testid="bot-file-card"
+      data-state={state.status}
+      className={cn(
+        // A fixed width, so progress, errors and the action swap in place without moving the column.
+        'relative flex w-[min(20rem,100%)] items-center gap-1 overflow-hidden rounded-lg border pr-1.5',
+        failed ? 'border-destructive/70' : 'border-chat-code-border'
+      )}
+      title={failed ? state.detail : undefined}
+    >
+      {primary ? (
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-l-lg py-2 pl-2.5 text-left hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          onClick={primary}
+        >
+          <span className="sr-only">{`${primaryLabel}: `}</span>
+          {body}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5">{body}</div>
+      )}
+      <BotFileAction
+        state={state}
+        name={name}
+        onStart={onStart}
+        onCancel={onCancel}
+        onOpen={onOpen}
+      />
+      {running ? (
+        <span
+          role="progressbar"
+          aria-label={name}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground/10"
+        >
+          <span
+            className="block h-full bg-foreground/70 transition-[width] duration-150 ease-linear motion-reduce:transition-none"
+            style={{ width: `${percent}%` }}
+          />
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function BotFileAction({
+  state,
+  name,
+  onStart,
+  onCancel,
+  onOpen
+}: {
+  state: BotFileDownloadState
+  name: string
+  onStart: () => void
+  onCancel: () => void
+  onOpen: (() => void) | null
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  if (state.status === 'done') {
+    return onOpen ? (
+      <Button variant="ghost" size="xs" className="shrink-0" onClick={onOpen}>
+        {t('components.native-chat.botFile.open', 'Open')}
+      </Button>
+    ) : null
+  }
+  const [Icon, label, onClick] =
+    state.status === 'running'
+      ? [X, t('components.native-chat.botFile.cancel', 'Cancel download'), onCancel]
+      : state.status === 'failed'
+        ? [RotateCw, t('components.native-chat.botFile.retry', 'Retry download'), onStart]
+        : [Download, t('components.native-chat.botFile.download', 'Download'), onStart]
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost-muted"
+          size="icon-toolbar"
+          className="shrink-0"
+          aria-label={`${label}: ${name}`}
+          onClick={onClick}
+        >
+          <Icon className="size-4" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+function botFileMeta(
+  state: BotFileDownloadState,
+  size: number | null,
+  name: string,
+  t: Translate
+): string {
+  const type = chatFileTypeLabel(name) ?? t('components.native-chat.botFile.file', 'File')
+  const described = size === null ? type : `${type} · ${formatBytes(size)}`
+  switch (state.status) {
+    case 'running':
+      return state.total > 0
+        ? t(
+            'components.native-chat.botFile.progress',
+            '{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s',
+            {
+              percent: Math.floor((state.bytes * 100) / state.total),
+              bytes: formatBytes(state.bytes),
+              total: formatBytes(state.total),
+              speed: formatBytes(state.speed)
+            }
+          )
+        : t('components.native-chat.botFile.starting', 'Starting download…')
+    case 'done':
+      return state.savedPath
+        ? t('components.native-chat.botFile.savedToDownloads', 'Saved to Downloads · {{size}}', {
+            size: size === null ? type : formatBytes(size)
+          })
+        : t('components.native-chat.botFile.saved', 'Saved · {{size}}', {
+            size: size === null ? type : formatBytes(size)
+          })
+    case 'failed':
+      return state.reason
+    case 'idle':
+      return state.cancelled
+        ? t('components.native-chat.botFile.cancelled', 'Download cancelled · {{file}}', {
+            file: described
+          })
+        : described
+  }
+}
