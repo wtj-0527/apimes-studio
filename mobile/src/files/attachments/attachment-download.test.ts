@@ -5,6 +5,7 @@ import {
   measureProgress,
   type DownloadState
 } from './attachment-download'
+import { FileShareCancelledError } from '../../platform/file-sharing/file-sharer-contract'
 
 it('keeps phone viewers and directly downloads unsupported attachments', () => {
   expect(
@@ -79,4 +80,25 @@ it('ignores late completion after cancel and allows a failed retry to restart', 
   await first
   await job.start()
   expect(states).toEqual(['running', 'cancelled', 'running', 'failed', 'running', 'done'])
+})
+
+it('treats a save the user backed out of as cancelled, not failed, and can start again', async () => {
+  const states: DownloadState['status'][] = []
+  let attempt = 0
+  const job = attachmentDownload(
+    {
+      share: async () => {
+        if (++attempt === 1) {
+          throw new FileShareCancelledError()
+        }
+      },
+      progress: async () => undefined,
+      cancel: () => {}
+    },
+    'a.csv',
+    (state) => states.push(state.status)
+  )
+  await job.start()
+  await job.start()
+  expect(states).toEqual(['running', 'cancelled', 'running', 'done'])
 })

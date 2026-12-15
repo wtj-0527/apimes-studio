@@ -15,3 +15,11 @@ export class FileShareRefusedError extends Error {
     this.name = 'FileShareRefusedError'
   }
 }
+
+// The user backed out of the save (Android's folder picker): the card goes back to ready, not failed.
+export class FileShareCancelledError extends Error {
+  constructor() {
+    super('the save was cancelled')
+    this.name = 'FileShareCancelledError'
+  }
+}

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, FileMode, type File } from 'expo-file-system'
+import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { discardUnreturnedMediaFile } from '../media-picking/native-media-device'
 import { appKey } from '../../storage/app-storage-names'
 
@@ -7,12 +8,62 @@ import { appKey } from '../../storage/app-storage-names'
 // (takePersistableUriPermission in expo-file-system), so later saves write there without asking.
 export const ANDROID_SAVE_FOLDER_KEY = appKey('androidSaveFolder')
 
+export function readAndroidSaveFolder(): Promise<string | null> {
+  return AsyncStorage.getItem(ANDROID_SAVE_FOLDER_KEY).catch(() => null)
+}
+
+/** Next save asks for a folder again. */
+export function clearAndroidSaveFolder(): Promise<void> {
+  return AsyncStorage.removeItem(ANDROID_SAVE_FOLDER_KEY).catch(() => undefined)
+}
+
+// expo-file-system's PickerCancelledException, named by its class (FileSystemExceptions.kt).
+function isPickerCancelled(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'ERR_PICKER_CANCELLED'
+  )
+}
+
+/** Opens the system folder picker at `initialUri` and remembers the pick; null when the user backs out. */
+export async function pickAndroidSaveFolder(initialUri?: string | null): Promise<Directory | null> {
+  let folder: Directory
+  try {
+    folder = await Directory.pickDirectoryAsync(initialUri ?? undefined)
+  } catch (error) {
+    if (isPickerCancelled(error)) {
+      return null
+    }
+    throw error
+  }
+  await AsyncStorage.setItem(ANDROID_SAVE_FOLDER_KEY, folder.uri).catch(() => undefined)
+  return folder
+}
+
+/** The folder's own name from a SAF tree URI, e.g. "Download" for …/tree/primary%3ADownload; null for a volume's root. */
+export function androidSaveFolderName(uri: string): string | null {
+  const tree = /\/tree\/([^/?#]+)/.exec(uri)?.[1]
+  if (!tree) {
+    return null
+  }
+  let documentId: string
+  try {
+    documentId = decodeURIComponent(tree)
+  } catch {
+    return null
+  }
+  const path = documentId.slice(documentId.indexOf(':') + 1)
+  return path.split('/').findLast((part) => part.length > 0) ?? null
+}
+
 /** A new file in the remembered folder, or null when there is none or its grant is gone (revoked in
  *  Settings, the folder deleted or its storage removed). */
 async function fileInRememberedFolder(
   file: File
 ): Promise<{ target: File | null; uri: string | null }> {
-  const uri = await AsyncStorage.getItem(ANDROID_SAVE_FOLDER_KEY).catch(() => null)
+  const uri = await readAndroidSaveFolder()
   if (!uri) {
     return { target: null, uri: null }
   }
@@ -33,9 +84,14 @@ export async function saveAndroidAttachment(file: File): Promise<void> {
   try {
     let { target, uri } = await fileInRememberedFolder(file)
     if (!target) {
-      const folder = await Directory.pickDirectoryAsync(uri ?? undefined)
+      const folder = await pickAndroidSaveFolder(uri)
+      if (!folder) {
+        throw new BridgeNativeVerbRefusedError(
+          'native_save_cancelled',
+          'the save folder pick was cancelled'
+        )
+      }
       target = folder.createFile(file.name, mimeOf(file))
-      await AsyncStorage.setItem(ANDROID_SAVE_FOLDER_KEY, folder.uri).catch(() => undefined)
     }
     try {
       await copyInto(file, target)

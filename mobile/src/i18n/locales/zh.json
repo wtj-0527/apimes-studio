@@ -4863,6 +4863,14 @@
       "title": "分享链接",
       "bots": "Bots",
       "description": "你发布的链接"
+    },
+    "saveFolder": {
+      "heading": "文件",
+      "folder": "保存位置",
+      "askEachTime": "保存时询问",
+      "storageRoot": "设备存储",
+      "clear": "清除保存位置",
+      "footer": "在聊天中下载的文件会保存到这里。清除后，下次保存时会重新询问保存位置。"
     }
   },
   "sourceControl": {

@@ -61,7 +61,9 @@ export const BRIDGE_NATIVE_REFUSAL_CODES = [
   // As native_pdf_host_outdated, for a file being shared.
   'native_file_host_outdated',
   // The user refused Orca adding to their photo library; only Settings can undo that.
-  'native_image_permission_denied'
+  'native_image_permission_denied',
+  // The user backed out of a system picker (Android's save folder); not a failure to report.
+  'native_save_cancelled'
 ] as const
 
 export type BridgeNativeRefusalCode = (typeof BRIDGE_NATIVE_REFUSAL_CODES)[number]
