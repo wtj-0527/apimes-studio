@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { getBrowserPlatform } from '../web-storage'
 import { cliInstallCommandName } from '../../../../../shared/branding/apimes-machine-names'
@@ -15,7 +16,9 @@ export function createCliApi(): NonNullable<Partial<PreloadApi>['cli']> {
     state: 'unsupported',
     currentTarget: null,
     unsupportedReason: 'launch_mode_unavailable',
-    detail: 'CLI registration is managed on the Orca server, not in the web browser.'
+    detail: applyApimesBrand(
+      'CLI registration is managed on the Orca server, not in the web browser.'
+    )
   } as const
   return {
     getInstallStatus: () => Promise.resolve(status),

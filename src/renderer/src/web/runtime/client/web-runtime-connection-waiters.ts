@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { withRemoteRuntimeTailscaleHint } from '../../../../../shared/remote-runtime/remote-runtime-tailscale-hint'
 import type { WebRuntimeConnectionState } from './web-runtime-connection-frame-router'
 
@@ -24,7 +25,7 @@ export class WebRuntimeConnectionWaiters {
       return Promise.reject(this.options.getAuthError())
     }
     if (this.options.isIntentionallyClosed()) {
-      return Promise.reject(new Error('Remote Orca runtime connection closed.'))
+      return Promise.reject(new Error(applyApimesBrand('Remote Orca runtime connection closed.')))
     }
     return new Promise((resolve, reject) => {
       const cleanup = (): void => {
@@ -44,7 +45,7 @@ export class WebRuntimeConnectionWaiters {
         reject(
           new Error(
             withRemoteRuntimeTailscaleHint(
-              'Timed out while connecting to the remote Orca runtime.',
+              applyApimesBrand('Timed out while connecting to the remote Orca runtime.'),
               this.options.endpoint
             )
           )
@@ -75,7 +76,7 @@ export class WebRuntimeConnectionWaiters {
     this.rejectAll(
       new Error(
         withRemoteRuntimeTailscaleHint(
-          'Could not connect to the remote Orca runtime.',
+          applyApimesBrand('Could not connect to the remote Orca runtime.'),
           this.options.endpoint
         )
       )

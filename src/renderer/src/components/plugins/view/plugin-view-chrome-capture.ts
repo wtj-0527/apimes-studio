@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import type {
   PluginChromeRegion,
   PluginViewReply,
@@ -42,8 +43,10 @@ export async function captureChrome(
       code: 'chrome_hidden',
       message:
         region === 'status-bar'
-          ? "Orca's status bar is hidden; turn on Appearance > Show Status Bar, then shoot again."
-          : "Orca's window has no area to capture."
+          ? applyApimesBrand(
+              "Orca's status bar is hidden; turn on Appearance > Show Status Bar, then shoot again."
+            )
+          : applyApimesBrand("Orca's window has no area to capture.")
     }
   }
   const dark = document.documentElement.classList.contains('dark')

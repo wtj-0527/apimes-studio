@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../branding/apimes-brand'
 // Who made an item event, as Activity names them: You, the owner or a teammate by name, Orca, the bot,
 // the maker, or another agent.
 import type { Bot } from '../bot-types'
@@ -9,7 +10,7 @@ type Translate = (key: string, fallback: string, values?: Record<string, unknown
  *  `viewerAccountId`: the signed-in account on this computer, for non-share paired hosts. */
 export function botItemActorName(
   event: BotItemEvent,
-  item: BotItem,
+  item: Pick<BotItem, 'owner' | 'madeBy'>,
   t: Translate,
   viewer?: Pick<Bot, 'shareViewer'>,
   viewerAccountId?: string | null
@@ -26,7 +27,7 @@ export function botItemActorName(
       return looking ? (looking.ownerName ?? t('bots.items.filter.owner', 'Owner')) : you
     }
     case 'orca':
-      return 'Orca'
+      return applyApimesBrand('Orca')
     case 'bot':
       if (event.actor.botId === item.owner.botId) {
         return item.owner.name ?? ''

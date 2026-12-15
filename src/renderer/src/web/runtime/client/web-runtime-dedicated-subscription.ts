@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import {
   throwIfSignalAborted,
   waitForPromiseWithSignal
@@ -113,7 +114,7 @@ export async function enrollWebRuntimeSubscription({
     })
   ) {
     subscriptions.delete(id)
-    throw new Error('Remote Orca runtime is not connected.')
+    throw new Error(applyApimesBrand('Remote Orca runtime is not connected.'))
   }
   return {
     unsubscribe: () => {

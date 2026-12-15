@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import type {
   RuntimeHostStatusSnapshot,
   RuntimeHostStatusResponse
@@ -191,7 +192,7 @@ export function resolveEnvironment(selector: string): StoredWebRuntimeEnvironmen
   if (environment.compatibleEnvironmentIds?.includes(selector)) {
     return environment
   }
-  throw new Error(`Unknown Orca runtime environment: ${selector}`)
+  throw new Error(`Unknown ${applyApimesBrand('Orca')} runtime environment: ${selector}`)
 }
 
 export function requireActiveEnvironment(): StoredWebRuntimeEnvironment {
@@ -215,7 +216,9 @@ registerActiveWebEnvironmentReader((mode) =>
   mode === 'loaded' ? webRuntimeState.activeEnvironment : requireActiveEnvironmentOrNull()
 )
 
-const PAIRING_CHANGED_MESSAGE = 'The paired Orca server changed while the request was in progress.'
+const PAIRING_CHANGED_MESSAGE = applyApimesBrand(
+  'The paired Orca server changed while the request was in progress.'
+)
 
 export function assertActiveEnvironment(environmentId: string): void {
   if (requireActiveEnvironment().id !== environmentId) {

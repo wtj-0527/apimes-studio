@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { translate } from '@/i18n/i18n'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import type {
@@ -40,7 +41,9 @@ export function createZcodePlanCredentialsApi(): PreloadApi['zcodePlanCredential
   const unsupported = () =>
     Promise.reject(
       new Error(
-        'GLM Coding Plan keys can only be changed in the desktop app on the computer running Orca.'
+        applyApimesBrand(
+          'GLM Coding Plan keys can only be changed in the desktop app on the computer running Orca.'
+        )
       )
     )
   return {
@@ -60,7 +63,9 @@ export function createDeepSeekCredentialsApi(): PreloadApi['deepseekCredentials'
   const unsupported = () =>
     Promise.reject(
       new Error(
-        'DeepSeek API keys can only be changed in the desktop app on the computer running Orca.'
+        applyApimesBrand(
+          'DeepSeek API keys can only be changed in the desktop app on the computer running Orca.'
+        )
       )
     )
   return {

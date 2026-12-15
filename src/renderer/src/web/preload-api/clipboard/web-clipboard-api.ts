@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { holdBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
 import { seedCommittedAttachmentImageBlob } from '@/components/editor/document-images/local-image-src-seed'
 import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
@@ -244,7 +245,7 @@ export async function saveWebClipboardImageAsTempFile(args?: {
   // A drawn notes image passes the same whole-PNG, size and decoded-rows check as on desktop before
   // it is sent.
   if (args?.png && !(await generatedNoteImageRowsDecode(args.png))) {
-    throw new Error('Notes image is not a PNG Orca can save.')
+    throw new Error(applyApimesBrand('Notes image is not a PNG Orca can save.'))
   }
   const rawPngBlob = args?.png
     ? new Blob([new Uint8Array(args.png)], { type: 'image/png' })

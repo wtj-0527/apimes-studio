@@ -1,3 +1,4 @@
+import { baseTooltip } from './base-tooltip'
 import { Menu, Tray, nativeTheme, type NativeImage } from 'electron'
 import { isLinuxTrayHostRegistered } from './linux-tray-host'
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
@@ -58,14 +59,6 @@ let devIndicator: { label: string | null } | null = null
 
 let nativeThemeUpdatedListener: (() => void) | null = null
 
-// Per-worktree tooltips distinguish concurrent dev instances.
-function baseTooltip(): string {
-  if (!devIndicator) {
-    return 'Orca'
-  }
-  return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
-}
-
 // Downscale the app image for Windows' 16px notification-area slot.
 const TRAY_ICON_SIZE = 16
 
@@ -95,7 +88,7 @@ function applyTrayImage(): void {
         tray.setImage(attentionImage)
         tray.setToolTip(
           devIndicator
-            ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
+            ? `${baseTooltip(devIndicator)} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
             : translateMain('tray.activityWaiting', 'Orca - activity waiting')
         )
         return
@@ -107,7 +100,7 @@ function applyTrayImage(): void {
 
     baseTrayImage.setTemplateImage(macMenuBarIsTemplate())
     tray.setImage(baseTrayImage)
-    tray.setToolTip(baseTooltip())
+    tray.setToolTip(baseTooltip(devIndicator))
     return
   }
 
@@ -214,7 +207,7 @@ function createSystemTrayForPlatform(opts: SystemTrayOptions): SystemTray | null
   trayOptions = opts
   setTrayMenu(opts)
   if (process.platform !== 'darwin') {
-    tray.setToolTip(baseTooltip())
+    tray.setToolTip(baseTooltip(devIndicator))
   } else {
     watchMacAppearance()
   }
@@ -257,7 +250,7 @@ function replaceFailedHelperTray(failed: MacMenuBarTray, reason: 'fallback' | 'o
 }
 
 function setTrayMenu(opts: SystemTrayOptions): void {
-  const menu = buildTrayMenu(opts, devIndicator ? baseTooltip() : null)
+  const menu = buildTrayMenu(opts, devIndicator ? baseTooltip(devIndicator) : null)
   if (tray instanceof MacMenuBarTray) {
     tray.setMenu(menu)
   } else {

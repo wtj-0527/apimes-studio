@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 import '../assets/renderer.css'
 
 import { Suspense, useMemo, useState } from 'react'
@@ -54,7 +55,7 @@ function WebRoot(): React.JSX.Element {
     if (startupDecision.kind === 'auto-save-runtime-offer') {
       saveStoredWebRuntimeEnvironment(
         createStoredWebRuntimeEnvironment({
-          name: 'Orca Server',
+          name: applyApimesBrand('Orca Server'),
           offer: startupDecision.offer,
           previousEnvironment: readStoredWebRuntimeEnvironment()
         })
