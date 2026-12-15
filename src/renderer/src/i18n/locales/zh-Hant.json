@@ -34888,12 +34888,16 @@
       "invalid": "這個 Key 未生效。請續費 Token Plan 或重新登入。",
       "plan": "Token Plan",
       "navDescription": "登入 APIMes（Claude Code、Codex 使用你的 Token Plan），也可登入各提供商自己的帳戶。",
+      "loginTitle": "登入 APIMes 帳戶",
+      "skipLogin": "暫時略過",
+      "hideLogin": "30 天內不再提醒登入",
+      "loginFailed": "登入未完成，請重試。",
       "chatSignIn": "登入 APIMes",
       "chatSignInHint": "開啟 設定 → AI 供應商帳戶 → APIMes",
       "statusBar": {
         "signIn": "登入 APIMes",
         "inactive": "APIMes Key 已失效",
-        "signInHint": "登入後在這裡查看 Token Plan 用量。",
+        "signInHint": "登入後在這裡查看 用量。",
         "usageTitle": "APIMes 用量",
         "openSettings": "APIMes 設定"
       },
