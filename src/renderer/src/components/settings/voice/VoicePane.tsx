@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { OpenAiTranscriptionKeyDialog } from './OpenAiTranscriptionKeyDialog'
 import { OpenAiCompatibleProviderDialog } from './OpenAiCompatibleProviderDialog'
+import { DoubaoProviderDialog } from './DoubaoProviderDialog'
 import { OpenAiTranscriptionSettingsRow } from './OpenAiTranscriptionSettingsRow'
 import {
   handleVoiceDictationToggle,
@@ -65,6 +66,7 @@ export function VoicePane({
   )
   const [pendingCloudModelId, setPendingCloudModelId] = useState<string | null>(null)
   const [compatibleDialogOpen, setCompatibleDialogOpen] = useState(false)
+  const [doubaoDialogOpen, setDoubaoDialogOpen] = useState(false)
   const mountedRef = useRef(true)
   // Merge async whole-object writes into committed current settings; render snapshots could undo toggles changed during IPC and disable the microphone picker.
   const voiceSettingsRef = useRef(voiceSettings)
@@ -144,6 +146,16 @@ export function VoicePane({
     compatibleModel !== undefined &&
     modelStates.some((s) => s.id === compatibleModel.id && s.status === 'ready')
 
+  const doubaoModel = catalog.find((m) => m.provider === 'doubao')
+  const doubaoConfigured =
+    doubaoModel !== undefined &&
+    modelStates.some((s) => s.id === doubaoModel.id && s.status === 'ready')
+
+  const openDoubaoDialog = (modelId: string | null): void => {
+    setPendingCloudModelId(modelId)
+    setDoubaoDialogOpen(true)
+  }
+
   const openOpenAiDialog = (modelId: string | null = null): void => {
     setPendingCloudModelId(modelId)
     setOpenAiApiKeyDraft('')
@@ -156,14 +168,17 @@ export function VoicePane({
   }
 
   const openCloudSetup = (modelId: string): void => {
-    if (catalog.find((m) => m.id === modelId)?.provider === 'openai-compatible') {
+    const provider = catalog.find((m) => m.id === modelId)?.provider
+    if (provider === 'openai-compatible') {
       openCompatibleDialog(modelId)
+    } else if (provider === 'doubao') {
+      openDoubaoDialog(modelId)
     } else {
       openOpenAiDialog(modelId)
     }
   }
 
-  const handleCompatibleSaved = (): void => {
+  const handleCloudProviderSaved = (): void => {
     if (pendingCloudModelId) {
       updateVoiceSettings({ sttModel: pendingCloudModelId })
     }
@@ -185,6 +200,21 @@ export function VoicePane({
             'components.settings.voice.openAiCompatible.updateFailed',
             'Could not update the provider'
           )
+      )
+    }
+  }
+
+  const removeDoubaoProvider = async (): Promise<void> => {
+    try {
+      await window.api.speech.clearDoubaoProvider()
+      if (selectedModel?.provider === 'doubao') {
+        updateVoiceSettings({ sttModel: '' })
+      }
+      refreshModelStates()
+    } catch (err) {
+      toast.error(
+        readIpcErrorMessage(err) ??
+          t('components.settings.voice.doubao.updateFailed', 'Could not save the Doubao key')
       )
     }
   }
@@ -329,6 +359,15 @@ export function VoicePane({
                   onClear={() => void removeCompatibleProvider()}
                 />
               ) : null}
+              {doubaoConfigured ? (
+                <OpenAiTranscriptionSettingsRow
+                  variant="doubao"
+                  configured
+                  disabled={false}
+                  onConfigure={() => openDoubaoDialog(null)}
+                  onClear={() => void removeDoubaoProvider()}
+                />
+              ) : null}
             </>
           }
         />
@@ -367,7 +406,13 @@ export function VoicePane({
       <OpenAiCompatibleProviderDialog
         open={compatibleDialogOpen}
         onOpenChange={setCompatibleDialogOpen}
-        onSaved={handleCompatibleSaved}
+        onSaved={handleCloudProviderSaved}
+      />
+
+      <DoubaoProviderDialog
+        open={doubaoDialogOpen}
+        onOpenChange={setDoubaoDialogOpen}
+        onSaved={handleCloudProviderSaved}
       />
 
       <OpenAiTranscriptionKeyDialog

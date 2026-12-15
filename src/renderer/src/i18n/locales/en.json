@@ -25729,7 +25729,9 @@
             "whisperTurbo": "Most languages, about 100. Slow without a GPU.",
             "senseVoice": "Fast. For Chinese, Japanese and Korean.",
             "nemotron": "{{languages}} languages, including Arabic, Hindi and Japanese."
-          }
+          },
+          "doubaoLabel": "Doubao",
+          "sendsToDoubao": "Streams your audio to Doubao (Volcengine). Words appear as you speak."
         },
         "vocabulary": {
           "title": "Vocabulary",
@@ -25841,7 +25843,24 @@
           "correctionWordDescription": "Say it to take back what you just said: “at four, {{word}}, at five”.",
           "correctionWordOff": "None"
         },
-        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own."
+        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own.",
+        "doubao": {
+          "updateFailed": "Could not save the Doubao key",
+          "title": "Doubao speech",
+          "description": "Audio streams to Volcengine only while the Doubao model is selected, and words appear as you speak. Create an API key in the Volcengine speech console.",
+          "apiKey": "API Key",
+          "keySaved": "Saved key kept",
+          "resourceId": "Billing plan (advanced)",
+          "resourceDuration": "Pay by the hour",
+          "resourceConcurrent": "Concurrent streams",
+          "resourceHint": "Match the Doubao streaming ASR 2.0 plan enabled for your key.",
+          "save": "Save",
+          "rowConfigured": "API key saved for the Doubao model.",
+          "rowMissing": "Add a Doubao API key before selecting the Doubao model.",
+          "edit": "Edit",
+          "removeLabel": "Remove Doubao API key",
+          "setUp": "Set up"
+        }
       },
       "advanced": {
         "localOnlyNotice": "Low-level compatibility settings for troubleshooting. These settings are saved on this computer, not on {{host}}."

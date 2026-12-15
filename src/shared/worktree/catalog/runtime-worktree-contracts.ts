@@ -178,7 +178,8 @@ export type RuntimeGitLocalBranches = {
 export type RuntimeSpeechModelSummary = {
   id: string
   label: string
-  provider: 'local' | 'openai'
+  /** 'doubao' is listed only once the host has its key; older phones drop the arm. */
+  provider: 'local' | 'openai' | 'doubao'
   sizeBytes: number | null
   recommended: boolean
   status: 'ready' | 'not-downloaded' | 'downloading' | 'extracting' | 'error'

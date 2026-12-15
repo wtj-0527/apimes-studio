@@ -1,4 +1,5 @@
 import type { DictationTerm } from './dictation/dictation-dictionary'
+import type { DoubaoSpeechResourceId } from './doubao-speech-resource'
 export type SpeechModelType =
   | 'transducer'
   | 'paraformer'
@@ -6,7 +7,8 @@ export type SpeechModelType =
   | 'senseVoice'
   | 'nemo-ctc'
   | 'openai'
-export type SpeechModelProvider = 'local' | 'openai' | 'openai-compatible'
+  | 'doubao'
+export type SpeechModelProvider = 'local' | 'openai' | 'openai-compatible' | 'doubao'
 
 export type SpeechModelDownloadFile = {
   name: string
@@ -68,6 +70,13 @@ export type OpenAiCompatibleSpeechProviderSummary = Omit<
 > & {
   hasApiKey: boolean
 }
+
+export type DoubaoSpeechProvider = {
+  apiKey: string
+  resourceId: DoubaoSpeechResourceId
+}
+
+export type DoubaoSpeechProviderSummary = Omit<DoubaoSpeechProvider, 'apiKey'>
 
 export type SpeechModelStatus = 'not-downloaded' | 'downloading' | 'extracting' | 'ready' | 'error'
 

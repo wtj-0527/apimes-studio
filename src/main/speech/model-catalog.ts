@@ -219,6 +219,17 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     streaming: false
   },
   {
+    id: 'doubao-streaming-asr',
+    label: 'Doubao',
+    type: 'doubao',
+    provider: 'doubao',
+    // Mandarin, English and Chinese dialects; the streaming endpoint takes no language setting.
+    language: 'zh-en',
+    languages: ['zh', 'en', 'yue'],
+    sampleRate: 16000,
+    streaming: true
+  },
+  {
     id: 'openai-gpt-4o-mini-transcribe',
     label: 'GPT-4o mini Transcribe',
     type: 'openai',

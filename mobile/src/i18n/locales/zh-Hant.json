@@ -2457,7 +2457,10 @@
       "sessionLimit": "這台電腦上正在聽寫的裝置過多。請等其中一台結束後再試。",
       "sessionLost": "聽寫功能與電腦的連線已中斷。請再試一次。",
       "updateFailed": "無法更新聽寫設定",
-      "connectionTooSlow": "連線速度過慢，無法進行語音聽寫。請在連線改善後重試。"
+      "connectionTooSlow": "連線速度過慢，無法進行語音聽寫。請在連線改善後重試。",
+      "doubaoNeedsKey": "需要豆包金鑰",
+      "doubaoMeta": "豆包 API · 邊說邊出字",
+      "doubaoLabel": "豆包"
     },
     "controls": {
       "start": "聽寫",
