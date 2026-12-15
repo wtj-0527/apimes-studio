@@ -22,7 +22,7 @@ type Override = { enabled: boolean; savedAt: number | null }
 
 /** `readAt` is when the shown usage landed; a read after a save carries its state, so the override goes. */
 export function useApimesUnifiedSeatSwitch(options: {
-  client: RpcClient | null
+  client: Pick<RpcClient, 'sendRequest'> | null
   readAt: number
   onSaved: () => void
   showToast: (message: string) => void

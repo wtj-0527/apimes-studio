@@ -1,8 +1,8 @@
 // APIMes fork layer: switch one Token Plan seat on or off for the APIMes unified key (APIMes module
 // tokenplan/studioapp, PUT cloud.apimes.com/v1/app/token-plan/unified-seats/:order_no with this
 // device's key). A seat switched off is skipped by the unified key; the plan itself keeps running.
-import { net } from 'electron'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
+import { getMainHttpClient } from '../../network/http-client'
 import type { ApimesUnifiedSeatResult } from '../../../shared/apimes/apimes/apimes-agent-routing'
 
 const TIMEOUT_MS = 15_000
@@ -51,4 +51,4 @@ export async function setApimesUnifiedSeat(
 }
 
 export const netUnifiedSeatFetch: ApimesUnifiedSeatDeps['fetch'] = (url, init) =>
-  net.fetch(url, init)
+  getMainHttpClient().fetch(url, init)

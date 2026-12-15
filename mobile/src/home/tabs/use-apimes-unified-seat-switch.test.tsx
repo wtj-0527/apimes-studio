@@ -1,16 +1,14 @@
 // @vitest-environment happy-dom
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
 import {
   useApimesUnifiedSeatSwitch,
   type ApimesUnifiedSeatSwitch
 } from './use-apimes-unified-seat-switch'
 
-;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-type Reply = { ok: true; result: unknown } | { ok: false; error: { message: string } }
+type Reply = RpcResponse
 
 function deferred() {
   let resolve!: (value: Reply) => void
@@ -24,14 +22,22 @@ function deferred() {
 
 let root: Root | null = null
 
+const SAVED_AT = 1_800_000_000_000
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(SAVED_AT)
+})
+
 afterEach(() => {
   act(() => root?.unmount())
   root = null
+  vi.useRealTimers()
 })
 
 function mount(reply: ReturnType<typeof deferred>) {
   const sendRequest = vi.fn(() => reply.promise)
-  const client = { sendRequest } as unknown as RpcClient
+  const client = { sendRequest }
   const onSaved = vi.fn()
   const showToast = vi.fn()
   const latest: { current: ApimesUnifiedSeatSwitch | null } = { current: null }
@@ -74,14 +80,16 @@ describe('useApimesUnifiedSeatSwitch', () => {
     expect(probe.seat().pending('ORD-1')).toBe(true)
     expect(probe.onSaved).not.toHaveBeenCalled()
 
-    await act(async () => reply.resolve({ ok: true, result: { ok: true, enabled: false } }))
+    await act(async () =>
+      reply.resolve({ id: '1', ok: true, result: { ok: true, enabled: false } })
+    )
     expect(probe.onSaved).toHaveBeenCalledTimes(1)
     expect(probe.seat().pending('ORD-1')).toBe(false)
     expect(probe.seat().checked('ORD-1', true)).toBe(false)
     expect(probe.showToast).not.toHaveBeenCalled()
 
     // The re-read carries the saved state, so the card follows APIMes again.
-    probe.reread(Date.now() + 1)
+    probe.reread(SAVED_AT + 1)
     expect(probe.seat().checked('ORD-1', true)).toBe(true)
   })
 
@@ -90,7 +98,7 @@ describe('useApimesUnifiedSeatSwitch', () => {
     const probe = mount(reply)
     act(() => probe.seat().change('ORD-1', false))
     await act(async () =>
-      reply.resolve({ ok: true, result: { ok: false, error: 'sign_in_required' } })
+      reply.resolve({ id: '1', ok: true, result: { ok: false, error: 'sign_in_required' } })
     )
     expect(probe.seat().checked('ORD-1', true)).toBe(true)
     expect(probe.seat().pending('ORD-1')).toBe(false)
@@ -112,7 +120,13 @@ describe('useApimesUnifiedSeatSwitch', () => {
     const unknown = deferred()
     probe.sendRequest.mockImplementation(() => unknown.promise)
     act(() => probe.seat().change('ORD-1', true))
-    await act(async () => unknown.resolve({ ok: false, error: { message: 'method_not_found' } }))
+    await act(async () =>
+      unknown.resolve({
+        id: '2',
+        ok: false,
+        error: { code: 'method_not_found', message: 'Unknown method' }
+      })
+    )
     expect(probe.seat().checked('ORD-1', false)).toBe(false)
     expect(probe.showToast).toHaveBeenCalledTimes(2)
     expect(probe.onSaved).not.toHaveBeenCalled()

@@ -6,6 +6,7 @@ import {
   APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD,
   APIMES_ACCOUNT_STATUS_METHOD,
   APIMES_ACCOUNT_USAGE_METHOD,
+  ApimesSetUnifiedSeatParams,
   type ApimesHostAccountStatus
 } from '../../src/shared/apimes/apimes/apimes-host-account'
 import type { RpcRequest, RpcResponse } from './mock-server-rpc-handlers'
@@ -57,13 +58,13 @@ export function handleApimesMockApimesRequest(
     return true
   }
   if (request.method === APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD) {
-    const params = request.params as { orderNo?: string; enabled?: boolean } | undefined
-    if (!seeded || !params?.orderNo || !unified.has(params.orderNo)) {
+    const params = ApimesSetUnifiedSeatParams.safeParse(request.params)
+    if (!seeded || !params.success || !unified.has(params.data.orderNo)) {
       respond(success(request.id, { ok: false, error: 'sign_in_required' }))
       return true
     }
-    unified.set(params.orderNo, params.enabled === true)
-    respond(success(request.id, { ok: true, enabled: params.enabled === true }))
+    unified.set(params.data.orderNo, params.data.enabled)
+    respond(success(request.id, { ok: true, enabled: params.data.enabled }))
     return true
   }
   return false
