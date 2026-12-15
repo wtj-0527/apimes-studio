@@ -97,6 +97,9 @@ export function updateSettings(
   if ('agentSkillSharingEnabled' in updates) {
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
+  if ('experimentalAppRail' in updates || 'experimentalActivityCenter' in updates) {
+    sanitizedUpdates.appRailSettingsSource = 'manual'
+  }
   if ('experimentalAppRail' in updates) {
     sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
     if (!sanitizedUpdates.experimentalAppRail) {

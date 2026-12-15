@@ -1,3 +1,4 @@
+import { migrateAppRailSettings } from '../../../../../shared/settings/app-rail-settings'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   GITHUB_CACHE_STORAGE_KEY,
@@ -23,7 +24,7 @@ const EARLIER_STATE_STORAGE_KEYS = [
   KEYBINDINGS_STORAGE_KEY
 ]
 
-/** The App rail rollout's own cohort: a browser that ran an earlier release (any v1 marker) keeps the rail off. */
+/** The App rail rollout's own cohort: any earlier v1 marker identifies an existing browser. */
 export const WEB_APP_RAIL_COHORT_STORAGE_KEY = 'orca.web.appRailDefaultsCohort.v1'
 
 type WebCohorts = { existing: boolean; railExisting: boolean }
@@ -94,13 +95,8 @@ export function seedBrowserCohortDefaults(
       settings.worktreeCardStyleInSettings = true
     }
   }
-  if (railExisting) {
-    if (typeof settings.experimentalAppRail !== 'boolean') {
-      settings.experimentalAppRail = false
-    }
-    if (typeof settings.experimentalActivityCenter !== 'boolean') {
-      settings.experimentalActivityCenter = false
-    }
+  if (railExisting || rawStoredSettings !== null) {
+    Object.assign(settings, migrateAppRailSettings(settings))
   }
   if (existing && typeof settings.showMobileButton !== 'boolean') {
     settings.showMobileButton = true
