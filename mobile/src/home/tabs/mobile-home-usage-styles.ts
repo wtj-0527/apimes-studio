@@ -30,6 +30,8 @@ export const mobileHomeUsageStylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.skillTokenSurface
   },
   badgeText: { fontSize: 12, color: colors.accentBlue },
+  unifiedSeat: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  unifiedSeatLabel: { fontSize: 13, color: colors.textSecondary },
   meter: { flexDirection: 'row', alignItems: 'flex-start', gap: METER_GAP, marginTop: 6 },
   meterStacked: { marginTop: 6, gap: 4 },
   meterBody: { gap: 2 },

@@ -1292,6 +1292,7 @@
     "stats.summary",
     "apimesAnnouncements.list",
     "apimesAnnouncements.markRead",
+    "apimesAccount.setUnifiedSeat",
     "apimesAccount.status",
     "apimesAccount.usage",
     "terminal.getAutoRestoreFit",

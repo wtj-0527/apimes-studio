@@ -11,7 +11,8 @@ import {
 } from '../../../../shared/apimes/apimes/apimes-announcements'
 import {
   APIMES_ACCOUNT_STATUS_METHOD,
-  APIMES_ACCOUNT_USAGE_METHOD
+  APIMES_ACCOUNT_USAGE_METHOD,
+  APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD
 } from '../../../../shared/apimes/apimes/apimes-host-account'
 import { MOBILE_MANAGED_SERVER_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 
@@ -66,6 +67,7 @@ export const PAIRED_DESKTOP_METHODS = [
   // Whether this desktop's agents run on APIMes, and its Token Plan usage (Accounts, Usage).
   APIMES_ACCOUNT_STATUS_METHOD,
   APIMES_ACCOUNT_USAGE_METHOD,
+  APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD,
   'ui.get',
   'ui.recordFeatureInteraction',
   'ui.set',
