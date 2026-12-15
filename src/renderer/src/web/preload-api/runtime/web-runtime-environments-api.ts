@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { createWebRuntimeEnvironmentSubscriber } from './web-runtime-subscription'
 import { pairedRuntimeConnectionFromOffer } from '../../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import {
@@ -48,7 +49,7 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
     addFromPairingCode: async ({ name, pairingCode }) => {
       const offer = parseWebPairingInput(pairingCode)
       if (!offer) {
-        throw new Error('Invalid Orca pairing code.')
+        throw new Error(applyApimesBrand('Invalid Orca pairing code.'))
       }
       const previousEnvironment = webRuntimeState.activeEnvironment
       closeActiveRuntimeClients()

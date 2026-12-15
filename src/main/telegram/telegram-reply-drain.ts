@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 // Drains a Telegram bot's owed replies: every page, one post per answer, resumable after a failure.
 import type { JournalConnectorReplyRow } from '../../shared/agent-session/journal/journal-connector-reply'
 import type { Bot } from '../../shared/bot-types'
@@ -125,7 +126,7 @@ async function drainAnswer(
     p.journal.sent(group.map((r) => ({ account: r.account, deliveryId: r.deliveryId })))
   try {
     if (!progress.posted && !SILENT_OUTCOMES.has(fill.outcome)) {
-      const botName = p.getBot()?.name ?? 'Orca'
+      const botName = p.getBot()?.name ?? applyApimesBrand('Orca')
       const durationSec =
         fill.tookMs !== undefined
           ? Math.max(1, Math.round(fill.tookMs / 1000))

@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import {
   RuntimeConnectionChangedBeforeSendError,
   unwrapRuntimeRpcResult
@@ -79,7 +80,7 @@ export function assertEnvironmentPairing(selector: string, expectedRevision?: nu
     (current.pairingRevision ?? current.createdAt) !== expectedRevision
   ) {
     throw new RuntimeConnectionChangedBeforeSendError(
-      'The paired Orca server changed while the request was in progress.'
+      applyApimesBrand('The paired Orca server changed while the request was in progress.')
     )
   }
 }

@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 // Bridges TelegramRouter events to ExternalConversationSeam, live status, inline buttons & outbox.
 import type { Bot } from '../../shared/bot-types'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
@@ -97,7 +98,8 @@ export class TelegramBridge {
     if (!target || !client) {
       return false
     }
-    const botName = this.deps.getBotForTelegramId(target.telegramBotId)?.name ?? 'Orca'
+    const botName =
+      this.deps.getBotForTelegramId(target.telegramBotId)?.name ?? applyApimesBrand('Orca')
     await deliverTelegramAnswer({
       client,
       stateStore: this.deps.stateStore,
