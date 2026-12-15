@@ -1227,7 +1227,9 @@
       "onlyWhenAwayFromComputer": "Only when I’m away",
       "awayHint": "Idle for 3 minutes or locked",
       "needsMeHint": "Permissions and questions only",
-      "notWhileViewing": "Not for the workspace I’m viewing"
+      "notWhileViewing": "Not for the workspace I’m viewing",
+      "keepRelayAlive": "Keep Relay connected in background",
+      "keepRelayAliveHint": "Uses a low-priority notification and may increase battery use"
     },
     "desktopChannel": {
       "silentName": "Orca silent notifications",

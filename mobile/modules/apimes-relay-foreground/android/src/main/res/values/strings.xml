@@ -1,0 +1,5 @@
+<resources>
+  <string name="apimes_relay_channel_name">Relay connection</string>
+  <string name="apimes_relay_notification_title" translatable="false">APIMes Studio</string>
+  <string name="apimes_relay_notification_text">Keeping the Relay connection to your computer</string>
+</resources>

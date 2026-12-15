@@ -9,13 +9,15 @@ export type NotificationDeliveryPreferences = {
   onlyWhenAgentNeedsInput: boolean
   sound: boolean
   suppressWhileViewing: boolean
+  keepRelayAliveInBackground: boolean
 }
 
 export const DEFAULT_NOTIFICATION_DELIVERY: NotificationDeliveryPreferences = {
   onlyWhenDesktopAway: true,
   onlyWhenAgentNeedsInput: false,
   sound: true,
-  suppressWhileViewing: true
+  suppressWhileViewing: true,
+  keepRelayAliveInBackground: false
 }
 
 export async function loadNotificationDeliveryPreferences(): Promise<NotificationDeliveryPreferences> {
@@ -41,6 +43,16 @@ export async function saveNotificationDeliveryPreferences(
   value: NotificationDeliveryPreferences
 ): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(value))
+  for (const listener of saveListeners) {
+    listener()
+  }
+}
+
+const saveListeners = new Set<() => void>()
+
+export function onNotificationDeliveryPreferencesSaved(listener: () => void): () => void {
+  saveListeners.add(listener)
+  return () => saveListeners.delete(listener)
 }
 
 export function notificationPreferencesFilter(

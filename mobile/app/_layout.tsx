@@ -54,6 +54,7 @@ import {
   NativeScreenErrorBoundary,
   NativeScreenRecovery
 } from '../src/components/feedback/NativeScreenRecovery'
+import { RelayBackgroundKeepAlive } from '../src/transport/connection/RelayBackgroundKeepAlive'
 
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   // Root layout is unmounted when this fallback renders, so retrying remounts the Stack at Home.
@@ -232,6 +233,7 @@ export default function RootLayout() {
   return (
     <RpcClientProvider>
       <OrcaQueryProvider>
+        <RelayBackgroundKeepAlive />
         <NotificationViewingTracker />
         <View style={styles.root} onLayout={onNavigatorLayout}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />

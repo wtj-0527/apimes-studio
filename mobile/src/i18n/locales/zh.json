@@ -3167,7 +3167,9 @@
       "awayHint": "闲置 3 分钟或已锁屏",
       "needsMeHint": "仅限权限请求和提问",
       "notWhileViewing": "不提醒我正在查看的工作区",
-      "sound": "通知声音"
+      "sound": "通知声音",
+      "keepRelayAlive": "在后台保持 Relay 连接",
+      "keepRelayAliveHint": "使用低优先级通知，可能增加电量消耗"
     }
   },
   "onboarding": {
