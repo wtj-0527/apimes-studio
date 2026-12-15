@@ -50,6 +50,8 @@ import { buildDevSwiftCliHelpers } from '../../native-build/macos/swift-cli-help
 import { prepareStandaloneDevMenuBar } from './dev-menu-bar.mjs'
 import * as menuBar from '../../native-build/macos/build-menu-bar-macos.mjs'
 import {
+  createDockTitle,
+  DEV_BUNDLE_DISPLAY_NAME,
   DEV_BUNDLE_ID,
   getDevBundlePlistPatches,
   getDevHelperPlistPatches
@@ -122,10 +124,6 @@ function formatDevInstanceLabel(branch, worktreeName) {
   return branch || worktreeName || null
 }
 
-function createDockTitle(branch, label) {
-  return `Orca: ${branch || label || 'dev'}`
-}
-
 function seedDevInstanceIdentityEnv() {
   const branch =
     process.env.APIMES_STUDIO_DEV_BRANCH ||
@@ -166,7 +164,7 @@ function sanitizeMacAppBundleName(value) {
       .join('')
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 120) || 'Orca'
+      .slice(0, 120) || DEV_BUNDLE_DISPLAY_NAME
   )
 }
 
@@ -208,7 +206,7 @@ function prepareMacDevElectronApp() {
     electronVersion = JSON.parse(readFileSync(electronPackagePath, 'utf8')).version ?? null
   } catch {}
 
-  const title = process.env.APIMES_STUDIO_DEV_DOCK_TITLE || 'Orca: dev'
+  const title = process.env.APIMES_STUDIO_DEV_DOCK_TITLE || createDockTitle()
   const identityKey = process.env.APIMES_STUDIO_DEV_INSTANCE_KEY || repoRoot
   // v11 stabilizes Info.plist/cdhash; ignored stale marker fields permit schema narrowing without another bump.
   const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v11'

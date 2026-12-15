@@ -4,7 +4,11 @@
 export const DEV_BUNDLE_ID = 'com.apimes.studio.dev'
 export const DEV_HELPER_BUNDLE_ID = `${DEV_BUNDLE_ID}.helper`
 // Fixed display name distinguishes dev notifications from other Electron apps without branch-specific signature drift.
-export const DEV_BUNDLE_DISPLAY_NAME = 'Orca Dev'
+export const DEV_BUNDLE_DISPLAY_NAME = 'APIMes Studio Dev'
+
+export function createDockTitle(branch, label) {
+  return `${DEV_BUNDLE_DISPLAY_NAME}: ${branch || label || 'dev'}`
+}
 
 /** Info.plist patches for the app bundle. Values must not vary per branch — see above. */
 export function getDevBundlePlistPatches() {
