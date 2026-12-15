@@ -1,0 +1,9 @@
+import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
+
+export function needsAttachmentSaveUpdate(reason: string, params: unknown): boolean {
+  if (reason !== 'native_verb_params') {
+    return false
+  }
+  const parsed = fileShareParamsSchema.safeParse(params)
+  return parsed.success && 'attachmentPath' in parsed.data
+}

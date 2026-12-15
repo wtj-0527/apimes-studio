@@ -1,3 +1,4 @@
+import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
 import { useMemo } from 'react'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { translate } from '../../i18n/mobile-i18n'
@@ -19,12 +20,24 @@ export function useFileSharer(): FileSharer | null {
     }
     return {
       share: async (file) => {
+        const params = {
+          ...file,
+          ...(executionHost ? { executionHost } : {})
+        }
         try {
-          await verbs.shareFile({
-            ...file,
-            ...(executionHost ? { executionHost } : {})
-          })
+          await verbs.shareFile(params)
         } catch (error) {
+          if (
+            error instanceof NativeVerbError &&
+            needsAttachmentSaveUpdate(error.reason, { action: 'open', ...params })
+          ) {
+            throw new FileShareRefusedError(
+              translate(
+                'chat.attachmentPreview.saveNeedsUpdate',
+                'Update the mobile app to save attachments, then reopen this file.'
+              )
+            )
+          }
           if (error instanceof NativeVerbError && error.reason === 'native_media_too_large') {
             throw new FileShareRefusedError(
               translate(

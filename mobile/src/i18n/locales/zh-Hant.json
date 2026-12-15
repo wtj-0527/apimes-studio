@@ -1520,6 +1520,7 @@
       "tooLarge": "此檔案過大，無法預覽。",
       "saveFile": "儲存檔案",
       "cancelSave": "正在儲存… 取消",
+      "saveNeedsUpdate": "請更新手機版應用程式，再重新開啟此檔案以儲存附件。",
       "saveFailed": "檔案未儲存。請檢查連線、可用空間和電腦端的附件上限，然後從頭重試。",
       "openOnComputer": "手機無法預覽此檔案類型。請在電腦上開啟 {{name}}。",
       "hostUpdateFeature": "預覽附件需要更新的版本。",

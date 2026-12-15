@@ -1,3 +1,4 @@
+import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
 import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { Text, View } from 'react-native'
@@ -12,7 +13,8 @@ export function SaveAttachment({ path }: { path: string }) {
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
   const sharer = useFileSharer()
   const pending = useRef<(() => void) | null>(null)
-  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
   useFocusEffect(useCallback(() => () => pending.current?.(), []))
   if (!sharer) {
     return null
@@ -24,36 +26,35 @@ export function SaveAttachment({ path }: { path: string }) {
     const cancel = () => {
       pending.current = null
       sharer.cancel()
-      setState('idle')
+      setSaving(false)
     }
     pending.current = cancel
-    setState('saving')
+    setFailure(null)
+    setSaving(true)
     try {
       await sharer.share({ attachmentPath: path })
+    } catch (error) {
       if (pending.current === cancel) {
-        setState('idle')
-      }
-    } catch {
-      if (pending.current === cancel) {
-        setState('failed')
+        setFailure(
+          error instanceof FileShareRefusedError
+            ? error.message
+            : t(
+                'chat.attachmentPreview.saveFailed',
+                'File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.'
+              )
+        )
       }
     } finally {
       if (pending.current === cancel) {
+        setSaving(false)
         pending.current = null
       }
     }
   }
   return (
     <View>
-      {state === 'failed' ? (
-        <Text style={styles.stateText}>
-          {t(
-            'chat.attachmentPreview.saveFailed',
-            'File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.'
-          )}
-        </Text>
-      ) : null}
-      {state === 'saving' ? (
+      {failure ? <Text style={styles.stateText}>{failure}</Text> : null}
+      {saving ? (
         <MobileStateButton
           label={t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')}
           onPress={() => pending.current?.()}
