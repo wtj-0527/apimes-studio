@@ -10,4 +10,11 @@ if (CONNECTOR_ENABLED !== '1' || !CONNECTOR_DATABASE || !CONNECTOR_ISSUER || !CO
 process.umask(0o077)
 const db = new Outbox(CONNECTOR_DATABASE)
 const keys = createLocalJWKSet(JSON.parse(readFileSync(CONNECTOR_JWKS, 'utf8')))
-connector(db, CONNECTOR_ISSUER, keys).listen(Number(PORT ?? 8787), '127.0.0.1')
+const webhooks =
+  process.env.CONNECTOR_WEBHOOKS_ENABLED === '1'
+    ? {
+        origin: process.env.CONNECTOR_PUBLIC_ORIGIN ?? '',
+        key: Buffer.from(process.env.CONNECTOR_WEBHOOK_KEY ?? '', 'hex')
+      }
+    : undefined
+connector(db, CONNECTOR_ISSUER, keys, webhooks).listen(Number(PORT ?? 8787), '127.0.0.1')

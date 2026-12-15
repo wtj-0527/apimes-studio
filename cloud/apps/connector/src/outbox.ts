@@ -8,7 +8,7 @@ import {
 
 export type Owner = [account: string, machine: string]
 export class Outbox {
-  private db: DatabaseSync
+  readonly db: DatabaseSync
   constructor(file: string) {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
@@ -27,7 +27,10 @@ export class Outbox {
   close() {
     this.db.close()
   }
-  private transaction<T>(fn: () => T) {
+  transaction<T>(fn: () => T) {
+    if (this.db.isTransaction) {
+      return fn()
+    }
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const value = fn()
@@ -82,7 +85,7 @@ export class Outbox {
       .prepare('SELECT first FROM hosts WHERE account=? AND machine=? AND rev=?')
       .get(...owner, rev)
   }
-  poll(owner: Owner, rev: number, now: number) {
+  poll(owner: Owner, rev: number, now: number, webhooks = true) {
     return this.transaction(() => {
       const host = this.host(owner, rev)
       if (!host) {
@@ -105,9 +108,9 @@ export class Outbox {
       let bytes = 0
       const rows = this.db
         .prepare(
-          `SELECT body FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? ORDER BY rowid LIMIT ?`
+          `SELECT body FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND (? OR id NOT GLOB 'call_*') ORDER BY rowid LIMIT ?`
         )
-        .all(...owner, now, now, CONNECTOR_LIMITS.maxDeliveriesPerPoll)
+        .all(...owner, now, now, Number(webhooks), CONNECTOR_LIMITS.maxDeliveriesPerPoll)
       const lease = this.db.prepare(
         'UPDATE deliveries SET lease=? WHERE account=? AND machine=? AND id=?'
       )

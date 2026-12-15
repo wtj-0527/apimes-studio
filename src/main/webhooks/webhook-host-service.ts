@@ -91,7 +91,7 @@ export class WebhookHostService {
 
   constructor(private readonly deps: WebhookHostServiceDeps) {
     this.ledger = new WebhookHostLedger(deps.userDataPath, deps.account, deps.newerAgentBotIds)
-    this.routes = deps.routes ?? webhookCloudCalls(deps.cloud)
+    this.routes = deps.routes ?? webhookCloudCalls(() => (this.advertised() ? deps.cloud() : null))
     this.hooks = new WebhookHooks({
       ledger: this.ledger,
       cloud: this.routes,
@@ -143,9 +143,8 @@ export class WebhookHostService {
     return orcaCloudNeedsSignIn(this.deps.cloud()?.status?.())
   }
 
-  /** Whether this host's Orca Cloud takes webhooks; until a hello says, assume it does and let the mint decide. */
   advertised(): boolean {
-    return this.deps.cloud()?.cloudFeatures()?.has(CLOUD_WEBHOOKS_FEATURE) ?? true
+    return this.deps.cloud()?.cloudFeatures()?.has(CLOUD_WEBHOOKS_FEATURE) === true
   }
 
   /** A hello was answered: drop hooks deleted while this host was away. */
