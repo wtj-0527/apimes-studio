@@ -188,6 +188,28 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15))
 
+  apps/connector:
+    dependencies:
+      '@apimes-cloud/connector-contract':
+        specifier: workspace:*
+        version: link:../../packages/connector-contract
+      jose:
+        specifier: ^6.2.16
+        version: 6.2.16
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15))
+
   apps/connector-wake:
     dependencies:
       jose:
@@ -224,15 +246,15 @@ importers:
 
   apps/push:
     dependencies:
-      '@hono/node-server':
-        specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
       '@apimes-cloud/cloud-database':
         specifier: workspace:*
         version: link:../../packages/cloud-database
       '@apimes-cloud/push-contract':
         specifier: workspace:*
         version: link:../../packages/push-contract
+      '@hono/node-server':
+        specifier: ^2.1.6
+        version: 2.1.6(hono@4.13.17)
       google-auth-library:
         specifier: ^11.3.1
         version: 11.3.1(supports-color@10.2.2)
@@ -267,15 +289,15 @@ importers:
 
   apps/relay:
     dependencies:
-      '@hono/node-server':
-        specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
       '@apimes-cloud/postgres-schema':
         specifier: workspace:*
         version: link:../../packages/postgres-schema
       '@apimes-cloud/relay-contract':
         specifier: workspace:*
         version: link:../../packages/relay-contract
+      '@hono/node-server':
+        specifier: ^2.1.6
+        version: 2.1.6(hono@4.13.17)
       hono:
         specifier: ^4.13.17
         version: 4.13.17

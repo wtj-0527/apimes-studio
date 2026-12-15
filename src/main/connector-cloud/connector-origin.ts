@@ -1,3 +1,4 @@
+import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 import { apimesCloud } from '../../shared/branding/apimes-cloud'
 
@@ -12,4 +13,10 @@ export function resolveConnectorOrigin(env: NodeJS.ProcessEnv, packaged: boolean
     cleanCloudServiceOrigin(env.APIMES_STUDIO_CONNECTOR_URL, !packaged) ??
     apimesCloud().connectorUrl
   )
+}
+
+export function currentConnectorOrigin(): string | null {
+  return process.env.APIMES_STUDIO_CONNECTOR_URL?.trim()
+    ? resolveConnectorOrigin(process.env, getAppEnvironment().isPackaged())
+    : apimesCloud().connectorUrl
 }

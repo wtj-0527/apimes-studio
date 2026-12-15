@@ -1,4 +1,4 @@
-import { apimesCloud } from '../../../../shared/branding/apimes-cloud'
+import { currentConnectorOrigin } from '../../../connector-cloud/connector-origin'
 import {
   cloudConversation,
   type ConnectorCloudFeature
@@ -144,7 +144,7 @@ export async function actAsBot(
   if (proactiveCard && args.postAt !== undefined) {
     throw new ConnectorActError('connector_invalid_request', 'Cards cannot be scheduled with --at.')
   }
-  if (apimesCloud().connectorUrl === null) {
+  if (currentConnectorOrigin() === null) {
     const reason = 'This build lacks Slack, GitHub and Linear connectors for event wake-ups.'
     throw new ConnectorActError('connector_not_connected', reason)
   }

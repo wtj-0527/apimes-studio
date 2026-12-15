@@ -238,6 +238,7 @@ export function createConnectorCloud({
         onHelloAnswered?.()
       },
       wantsConnection: () =>
+        origin === process.env.APIMES_STUDIO_CONNECTOR_URL?.trim().replace(/\/$/, '') ||
         hostNeedsConnector(
           store.getBots?.() ?? [],
           connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
