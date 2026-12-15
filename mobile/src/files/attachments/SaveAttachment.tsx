@@ -1,4 +1,7 @@
-import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
+import {
+  FileShareCancelledError,
+  FileShareRefusedError
+} from '../../platform/file-sharing/file-sharer-contract'
 import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { Text, View } from 'react-native'
@@ -34,7 +37,7 @@ export function SaveAttachment({ path }: { path: string }) {
     try {
       await sharer.share({ attachmentPath: path })
     } catch (error) {
-      if (pending.current === cancel) {
+      if (pending.current === cancel && !(error instanceof FileShareCancelledError)) {
         setFailure(
           error instanceof FileShareRefusedError
             ? error.message

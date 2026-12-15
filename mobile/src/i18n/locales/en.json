@@ -227,6 +227,14 @@
       "title": "Shared links",
       "bots": "Bots",
       "description": "Links you’ve published."
+    },
+    "saveFolder": {
+      "heading": "Files",
+      "folder": "Save folder",
+      "askEachTime": "Ask when saving",
+      "storageRoot": "Device storage",
+      "clear": "Clear save folder",
+      "footer": "Files you download from chat save here. Clear it to choose a folder on the next save."
     }
   },
   "common": {

@@ -20,6 +20,7 @@ import {
   StackedRow
 } from './native-chat-text-controls'
 import { SettingsScreen, SettingsSection, settingsScreenStylesSheet } from './settings-screen-frame'
+import { AndroidSaveFolderSection } from './android-save-folder-section'
 import { useThemedStyles } from '../theme/themed-styles'
 
 const IOS = Platform.OS === 'ios'
@@ -113,6 +114,8 @@ export default function NativeChatSettingsScreen({ onBack }: { onBack?: () => vo
             />
           </StackedRow>
         </SettingsSection>
+
+        {Platform.OS === 'android' ? <AndroidSaveFolderSection /> : null}
 
         {stored ? (
           <SettingsSection>

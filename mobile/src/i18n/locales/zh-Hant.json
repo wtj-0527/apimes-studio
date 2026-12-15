@@ -4863,6 +4863,14 @@
       "bots": "機器人",
       "title": "共用連結",
       "description": "你發布的連結。"
+    },
+    "saveFolder": {
+      "heading": "檔案",
+      "folder": "儲存位置",
+      "askEachTime": "儲存時詢問",
+      "storageRoot": "裝置儲存空間",
+      "clear": "清除儲存位置",
+      "footer": "在聊天中下載的檔案會儲存到這裡。清除後，下次儲存時會重新詢問儲存位置。"
     }
   },
   "sourceControl": {

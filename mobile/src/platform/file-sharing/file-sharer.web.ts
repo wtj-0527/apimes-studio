@@ -7,7 +7,11 @@ import {
   useNativeVerbs
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
-import { FileShareRefusedError, type FileSharer } from './file-sharer-contract'
+import {
+  FileShareCancelledError,
+  FileShareRefusedError,
+  type FileSharer
+} from './file-sharer-contract'
 
 // Older shells lack the verb, so callers get null and offer no Share.
 export function useFileSharer(): FileSharer | null {
@@ -28,6 +32,9 @@ export function useFileSharer(): FileSharer | null {
         try {
           await verbs.shareFile(params)
         } catch (error) {
+          if (error instanceof NativeVerbError && error.reason === 'native_save_cancelled') {
+            throw new FileShareCancelledError()
+          }
           if (
             error instanceof NativeVerbError &&
             needsAttachmentSaveUpdate(error.reason, { action: 'open', ...params })

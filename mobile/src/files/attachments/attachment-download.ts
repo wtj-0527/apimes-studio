@@ -9,7 +9,10 @@ import {
 } from '../../../../src/shared/file-preview/file-preview-kind'
 import { nativeChatAttachmentPreviewKind } from '../../../../src/shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
-import type { FileSharer } from '../../platform/file-sharing/file-sharer-contract'
+import {
+  FileShareCancelledError,
+  type FileSharer
+} from '../../platform/file-sharing/file-sharer-contract'
 
 export function attachmentKind(path: string) {
   if (/\.apk$/i.test(path)) {
@@ -84,7 +87,11 @@ export function attachmentDownload(
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        update({ status: 'failed', error })
+        update(
+          error instanceof FileShareCancelledError
+            ? { status: 'cancelled' }
+            : { status: 'failed', error }
+        )
       }
     } finally {
       controller.abort()
