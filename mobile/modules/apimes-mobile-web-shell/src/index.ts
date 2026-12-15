@@ -85,6 +85,12 @@ export function canPresentDocument(mime: string): Promise<boolean> {
   return Promise.resolve(true)
 }
 
+export function installApk(uri: string): Promise<void> {
+  return requireNativeModule<{ installApk: (uri: string) => Promise<void> }>(
+    'ApimesMobileWebShell'
+  ).installApk(uri)
+}
+
 type ImageModule = {
   shareImage: (uri: string, mime: string) => Promise<void>
   saveImageToPhotos: (uri: string, mime: string) => Promise<void>

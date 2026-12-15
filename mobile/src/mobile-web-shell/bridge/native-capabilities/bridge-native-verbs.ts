@@ -177,6 +177,7 @@ export type BridgeDocumentOpenParams = OpenParams<z.infer<typeof documentViewPar
 
 // As native.pdf.view, for any file: the shell downloads it and opens the system share sheet. Cancel abandons a download the user walked away from.
 export const fileShareParamsSchema = z.union([
+  z.strictObject({ action: z.literal('progress') }),
   chatAttachmentOpenSchema(() => true),
   z.strictObject({
     action: z.literal('open'),
@@ -186,7 +187,11 @@ export const fileShareParamsSchema = z.union([
   }),
   z.strictObject({ action: z.literal('cancel') })
 ])
-export const fileShareResultSchema = z.strictObject({})
+export const fileShareResultSchema = z.strictObject({
+  progress: z
+    .strictObject({ bytes: z.number().int().nonnegative(), total: z.number().int().nonnegative() })
+    .optional()
+})
 
 export type BridgeFileShareParams = OpenParams<z.infer<typeof fileShareParamsSchema>>
 

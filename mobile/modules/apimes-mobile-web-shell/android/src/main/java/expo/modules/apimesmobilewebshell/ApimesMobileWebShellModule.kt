@@ -3,12 +3,16 @@ package expo.modules.apimesmobilewebshell
 import android.content.ActivityNotFoundException
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.webkit.WebViewCompat
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
@@ -17,6 +21,19 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 
 class ApimesMobileWebShellModule : Module() {
+  private val installPermissionRequest = 48201
+  private var pendingApk: Pair<Uri, Promise>? = null
+
+  private fun openApk(uri: Uri) {
+    val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+    require(uri.scheme == "content" && uri.authority == "${activity.packageName}.FileSystemFileProvider")
+    require(uri.lastPathSegment?.endsWith(".apk", ignoreCase = true) == true)
+    activity.startActivity(Intent(Intent.ACTION_VIEW).apply {
+      setDataAndType(uri, "application/vnd.android.package-archive")
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    })
+  }
+
   private val main = Handler(Looper.getMainLooper())
   // Kept so teardown unregisters from the same context after React has let go of it.
   private var callbacksContext: Context? = null
@@ -80,7 +97,22 @@ class ApimesMobileWebShellModule : Module() {
       discardSpare()
     }
 
+    OnActivityResult { _, (code, _, _) ->
+      if (code != installPermissionRequest) return@OnActivityResult
+      val (uri, promise) = pendingApk ?: return@OnActivityResult
+      pendingApk = null
+      try {
+        check(Build.VERSION.SDK_INT < 26 || appContext.currentActivity?.packageManager?.canRequestPackageInstalls() == true)
+        openApk(uri)
+        promise.resolve(null)
+      } catch (error: Exception) {
+        promise.reject("INSTALL_FAILED", "Cannot open package installer", error)
+      }
+    }
+
     OnActivityDestroys {
+      pendingApk?.second?.reject("INSTALL_FAILED", "Activity closed", null)
+      pendingApk = null
       discardSpare()
     }
 
@@ -145,6 +177,21 @@ class ApimesMobileWebShellModule : Module() {
       val intent = buildDocumentViewerIntent(probeUri, canonicalMime)
       activity.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
     }
+
+    AsyncFunction("installApk") { uri: String, promise: Promise ->
+      val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+      check(pendingApk == null)
+      if (Build.VERSION.SDK_INT < 26 || activity.packageManager.canRequestPackageInstalls()) {
+        openApk(Uri.parse(uri))
+        promise.resolve(null)
+      } else {
+        activity.startActivityForResult(
+          Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
+          installPermissionRequest
+        )
+        pendingApk = Uri.parse(uri) to promise
+      }
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("shareImage") { uri: String, mime: String ->
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()

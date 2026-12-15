@@ -80,6 +80,26 @@ For the Android emulator, use `ws://10.0.2.2:6768`. For a physical phone, use th
 
 If the phone has a stale host entry, remove it from the app and pair again.
 
+### Verify attachment downloads on a paired phone
+
+The paired desktop serves the item page and attachment route from `out/mobile-web`. The
+phone app handles the file transfer, reports bytes written and opens the system picker or
+APK installer. Build both ends from the branch under test. Run `pnpm build:mobile-web`
+at the repository root before starting the isolated desktop. Updating the APK alone
+leaves a previous desktop's preview and manual Save button in place.
+
+1. Pair the phone and open the test computer. Allow the page update to finish and reopen
+   the workspace. In a debug client, compare the build ID shown at the bottom with
+   `out/mobile-web/manifest.json`. A cached page may open while the next build downloads.
+2. Set the test desktop's item file limit above the test file size. Open a bot's Items
+   list and tap a 100 MiB `.bin` in a comment. Check that progress, transferred bytes,
+   total size and current speed appear without tapping Save.
+3. Cancel, lower the limit below the file size, retry and check the failure. Restore the
+   limit, retry, save to a directory and compare SHA-256 with the original. Also check
+   that an image opens in the viewer and Android prompts before installing an APK.
+4. Record whether the connection used Relay or a direct endpoint, plus the phone build
+   and desktop page build ID, when reporting the result.
+
 ## Development Paths
 
 ### Android Phone

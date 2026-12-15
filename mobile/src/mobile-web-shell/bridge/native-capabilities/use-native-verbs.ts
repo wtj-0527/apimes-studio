@@ -74,6 +74,7 @@ export type NativeVerbs = {
   cancelDocument: () => Promise<void>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
+  fileShareProgress: () => Promise<{ bytes: number; total: number } | undefined>
   cancelFileShare: () => Promise<void>
   canActOnImages: boolean
   stageImage: (offset: number, base64: string) => Promise<void>
@@ -222,6 +223,8 @@ export function useNativeVerbs(): NativeVerbs {
       shareFile: async (params) => {
         await call('native.file.share', { action: 'open', ...params }, fileShareResultSchema)
       },
+      fileShareProgress: async () =>
+        (await call('native.file.share', { action: 'progress' }, fileShareResultSchema)).progress,
       cancelFileShare: async () => {
         await call('native.file.share', { action: 'cancel' }, fileShareResultSchema)
       },
