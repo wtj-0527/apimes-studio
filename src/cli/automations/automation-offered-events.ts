@@ -20,6 +20,9 @@ export function offeredEvents(
   if (source !== 'github' || !bot) {
     return kinds
   }
+  if (bot.githubPrEvents !== undefined) {
+    return bot.githubPrEvents ? ['pr_merged', 'pr_closed'] : []
+  }
   return kinds.filter(
     (event) =>
       (bot.githubEvents2 === true || !GITHUB2_EVENT_KINDS.includes(event)) &&

@@ -104,6 +104,9 @@ export const BOT_METHODS = [
       const signInServer = orcaSignInServer(runtime)
       return {
         ...listing,
+        githubPrBots: listing.bots
+          .filter((bot) => bot.github && runtime.githubPrEvents(bot))
+          .map((bot) => bot.id),
         // An empty map, not an absent one, says this host keeps item marks: clients tell it from an older host.
         bots: listing.bots.map((bot) => ({
           ...bot,

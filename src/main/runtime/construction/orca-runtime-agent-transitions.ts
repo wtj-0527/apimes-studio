@@ -183,13 +183,18 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
   readonly pairedDeviceAccount: PairedDeviceAccountLookup = (...args) =>
     this.getPairedDeviceAccountFn(...args)
 
-  /** The desktop's link to the Orca Cloud connector; null in `orca serve` and in builds without cloud auth. */
+  githubPrEvents(bot: Parameters<typeof this.automation.webhooks.githubPrEvents>[0]): boolean {
+    const features = this.connectorCloud?.cloudFeatures()
+    return this.connectorGitHubInstallations?.supports(bot, features) ?? false
+  }
+
   getConnectorCloud(): ConnectorCloud | null {
     return this.connectorCloud
   }
 
   setConnectorCloud(cloud: ConnectorCloud | null): void {
     this.connectorCloud = cloud
+    this.automation.webhooks.githubPrEvents = (bot) => this.githubPrEvents(bot)
     this.automation.takesThreadReplies = () => cloud?.takesThreadReplies() ?? false
     this.automation.placeRefs = () => cloud?.refResolver() ?? null
     this.automation.triggerPeople = (bot) =>

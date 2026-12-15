@@ -6,7 +6,7 @@
 
 1. 域名已确定为 connector.apimes.com，确认有关证书联系人。阶段 1 确定通用 Webhook 签名和保留期，先验收标准 HMAC、重放保护、脱敏 envelope、调用去重和离线投递。
 2. 阶段 2 在 GitHub 组织 Settings → Developer settings → GitHub Apps 注册私有应用。选择 Metadata 和 Pull requests 只读，订阅 Pull request，安装范围先选测试仓库。服务端筛 action=closed，merged=true 为合并，否则为关闭。无需 Issues、写权限或 check_suite。按下文阶段 2 的地址配置，批准后再启用投递。
-3. 执行 openssl rand -hex 32 在安全终端生成 webhook secret。将 App ID、Client ID 交运维，Client Secret、Webhook Secret、下载的 PEM 私钥分别存入生产密钥管理器 apimes/connector/github 下，仅授权连接服务运行身份读取。禁止放入桌面、Git、工单或日志。签发私钥留在 Go 后端。
+3. 按阶段 3 的双份保管流程交接 GitHub App 凭据。Go 的签发私钥只留在 Go 后端。
 4. 阶段 3 通过测试仓库验收合并和关闭事件各触发一次，再批准开启自动化与告警。
 
 ## 发布运维
@@ -41,7 +41,7 @@
 ## 阶段 1 验收和回退
 
 - 王总确认 Standard Webhooks、保留期及额度。阶段 1 不部署。阶段 2 获批后按上面的 GitHub App 清单准备只读测试仓库、安装回调和凭据，验证合并与关闭事件的路由和去重。
-- 运维另备 32 字节随机密钥（openssl rand -hex 32），存入密钥管理器并备份，按 CONNECTOR_WEBHOOK_KEY 注入。不可直接替换，旧库需要原密钥才能解密。CONNECTOR_PUBLIC_ORIGIN 设为无路径、无尾斜线的 HTTPS 源。仅在明确批准后设置 CONNECTOR_WEBHOOKS_ENABLED=1，重启单进程服务。默认关闭，Go 和桌面沿用阶段 0 配置。
+- 运维另备 32 字节随机密钥（openssl rand -hex 32），存入下文的受限 env 并加密备份，按 CONNECTOR_WEBHOOK_KEY 注入。不可直接替换，旧库需要原密钥才能解密。CONNECTOR_PUBLIC_ORIGIN 设为无路径、无尾斜线的 HTTPS 源。仅在明确批准后设置 CONNECTOR_WEBHOOKS_ENABLED=1，重启单进程服务。默认关闭，Go 和桌面沿用阶段 0 配置。
 - 网关另转发 POST /hooks/，沿用真实 IP 覆盖和 1 MiB 上限，网关、错误日志、APM 均禁止记录 URL、请求头和正文。优先使用 Bearer。桌面创建自动化后，在签名设置中生成或填入标准 whsec_ 密钥，未配置时拒收外部调用。
 - 发送方以 webhook-id、十位秒级 webhook-timestamp 和原始 body 用点连接，用去掉 whsec_ 并经 Base64 解码的密钥做 HMAC-SHA256。webhook-signature 为 v1, 加 Base64 结果。允许时差五分钟，同一 hook 的 ID 在保留期内只入队一次。rotate 立即废止旧入口密钥，stopNow 另取消未启动调用。
 - 单分钟 IP 600、账号 240、hook 60，每账号最多积压 1000 条。请求头共 16 KiB、单值 1 KiB。脱敏 envelope 加密存储，调用及操作记录保留 24 小时，每分钟清理。监控 401、413、429、积压与磁盘使用。
@@ -54,66 +54,116 @@
 1. 用 wtj-0527 的 GitHub 头像 → Settings → Developer settings → GitHub Apps → New GitHub App。组织持有时从组织 Settings 进入同一路径。名称填 APIMes Connector，记下实际 slug。Homepage URL 填 https://connector.apimes.com，Callback URL 填 https://connector.apimes.com/v1/connector/github/callback，勾选 Request user authorization (OAuth) during installation，Setup URL 留空。安装回调须携带 code、installation_id 和发起连接时的 state。
 2. Webhook URL 填 https://connector.apimes.com/v1/connector/github/webhook，启用 Active，Secret 使用下方生成值。上线批准前保持 Active 关闭。Repository permissions 仅 Metadata 和 Pull requests 选 Read-only，其余 No access。Subscribe to events 只勾 Pull request。GitHub 自动发送 installation 和 installation_repositories，卸载、暂停或移除仓库会撤销对应路由。
 3. Where can this GitHub App be installed 选 Only on this account。Create GitHub App → General 记录 App ID、Client ID，Client secrets → Generate a new client secret，Private keys → Generate a private key 下载 GitHub 签发的 PEM。测试仓库所有者应与私有 App 一致。上线验收从桌面发起连接，在 GitHub 选择 Only select repositories → wtj-0527/apimes-studio → Install & Authorize。直接访问安装页面不能绑定桌面。
-4. 在 1Password 的 APIMes 保管库创建 Secure Note，标题 connector-github，字段 app_id、slug、client_id 为文本，client_secret、webhook_secret、pem 为密码或隐藏多行字段。粘贴 GitHub 提供的值，PEM 保留换行。下列命令在王总的 Mac 上用 Bash 执行，先选定本次下载的文件。生成值从剪贴板贴入 1Password 和 GitHub 后清空剪贴板。
+
+## 阶段 3 保管和轮换
+
+### 王总的 Mac
+
+在 /Users/wtj/Documents/重要 下使用专用子目录 connector-github，目录 0700。开启 FileVault，确认“桌面与文稿”没有同步至 iCloud，也没有第三方同步或共享。若已同步，先停止同步再创建。开启加密备份。所有文件只允许本人读写（0600）。单行值同时保存在登录钥匙串和目录内，PEM 保留原始换行，钥匙串只存文件 SHA-256。
+
+| 项目 | 钥匙串服务名 | 目录内文件 |
+| --- | --- | --- |
+| App ID | connector-github-app-id | app-id |
+| slug | connector-github-slug | slug |
+| Client ID | connector-github-client-id | client-id |
+| Client Secret | connector-github-client-secret | client-secret |
+| Webhook Secret | connector-github-webhook-secret | webhook-secret |
+| PEM 私钥 | connector-github-pem-sha256 | github-app.pem |
+
+“钥匙串访问”可查看 generic password。“密码”App 不保证显示这类条目。需要在“密码”中查看时，可手工为 connector.apimes.com 创建独立网站密码，用各服务名作用户名，注意“密码”可能经 iCloud 同步，未获批准不要同步。
+
+在 Mac 的 Bash 中执行以下命令。使用无录屏、无审计回显的个人终端。输入时按提示粘贴，每次只输入一项。生成 Webhook Secret 可用 openssl rand -hex 32 | tr -d '\n' | pbcopy，完成两端录入后 pbcopy </dev/null。
 
     set +x
+    set -euo pipefail
     umask 077
-    read -r -p 'Downloaded PEM path: ' PEM
-    openssl pkey -in "$PEM" -check -noout
-    openssl pkey -in "$PEM" -pubout | openssl dgst -sha256
-    openssl rand -hex 32 | tr -d '\n' | pbcopy
-    # 两处保存后
+    fdesetup status
+    dir=/Users/wtj/Documents/重要/connector-github
+    install -d -m 0700 "$dir"
+    store_field() {
+      security add-generic-password -U -a apimes-connector -s "connector-github-$1" -w
+      security find-generic-password -a apimes-connector -s "connector-github-$1" -w > "$dir/$1.new"
+      chmod 0600 "$dir/$1.new"
+      mv "$dir/$1.new" "$dir/$1"
+    }
+    for field in app-id slug client-id client-secret webhook-secret; do
+      printf '%s\n' "$field"
+      store_field "$field"
+    done
+    read -r -p 'GitHub downloaded PEM path: ' pem
+    install -m 0600 "$pem" "$dir/github-app.pem.new"
+    openssl pkey -in "$dir/github-app.pem.new" -check -noout
+    shasum -a 256 "$dir/github-app.pem.new" | awk '{print $1}' | pbcopy
+    security add-generic-password -U -a apimes-connector -s connector-github-pem-sha256 -w
     pbcopy </dev/null
-    op item get connector-github --vault APIMes --fields label=app_id
-    op read op://APIMes/connector-github/pem | openssl pkey -check -noout
+    test "$(security find-generic-password -a apimes-connector -s connector-github-pem-sha256 -w)" = "$(shasum -a 256 "$dir/github-app.pem.new" | awk '{print $1}')"
+    mv "$dir/github-app.pem.new" "$dir/github-app.pem"
 
-### 发布运维保管和轮换
+核验后清理下载目录副本。通过批准的加密通道交接，禁止把密钥写进命令参数、日志、聊天或仓库。
 
-王总通过 1Password 限时共享给获授权的发布运维。生产密钥管理器保存上述六项，路径 apimes/connector/github，仅服务运行身份可读。下面以 Bash、Vault KV v2 挂载点 secret 和 systemd 单元 apimes-connector 为例。生产使用部署平台的密钥注入，禁止把明文写进命令参数、日志、桌面或源码。以下命令只在批准发布后执行。
+### 发布运维的 OVH 服务器
+
+沿用 apimes、apimes-relay、apimes-push 的 systemd EnvironmentFile 做法。单独运行账号 apimes-connector。systemd 读取 root 专有 env，服务账号只需读 PEM 和 JWKS。JWKS 只放 Go 公钥。以下在获批后以 root 用 Bash 执行。输入文件来自受保护的交接目录，保留阶段 0 和 1 所需配置。示例仅表示字段，替换占位符后再安装。
+
+    [Service]
+    User=apimes-connector
+    Group=apimes-connector
+    EnvironmentFile=/etc/apimes-connector/connector.env
+
+    CONNECTOR_ENABLED=1
+    CONNECTOR_DATABASE=/var/lib/apimes-connector/outbox.sqlite
+    CONNECTOR_TRUST_PROXY=1
+    CONNECTOR_PUBLIC_ORIGIN=https://connector.apimes.com
+    CONNECTOR_ISSUER=<GO_ISSUER>
+    CONNECTOR_JWKS=/etc/apimes-connector/go-jwks.json
+    CONNECTOR_GITHUB_ENABLED=0
+    CONNECTOR_METRICS_ENABLED=0
+    GITHUB_APP_ID=<APP_ID>
+    GITHUB_APP_SLUG=<SLUG>
+    GITHUB_CLIENT_ID=<CLIENT_ID>
+    GITHUB_CLIENT_SECRET=<CLIENT_SECRET>
+    GITHUB_WEBHOOK_SECRET=<WEBHOOK_SECRET>
+    GITHUB_APP_PEM=/etc/apimes-connector/github-app.pem
 
     set +x
     set -euo pipefail
     umask 077
-    export ITEM=op://APIMes/connector-github
-    export DEST=apimes/connector/github
-    op read "$ITEM/pem" | openssl pkey -check -noout
-    python3 - <<'PY' | vault kv put -mount=secret "$DEST" -
-    import os, json, subprocess
-    fields = 'app_id slug client_id client_secret webhook_secret pem'.split()
-    print(json.dumps({k: subprocess.check_output(['op','read',os.environ['ITEM']+'/'+k],text=True).rstrip() for k in fields}))
-    PY
-    vault kv metadata get -mount=secret "$DEST"
+    d=/etc/apimes-connector
+    install -d -o root -g apimes-connector -m 0750 "$d"
+    read -r -p 'Protected input directory: ' src
+    install -o root -g root -m 0600 /dev/stdin "$d/connector.env.new" < "$src/connector.env"
+    install -o apimes-connector -g apimes-connector -m 0400 /dev/stdin "$d/github-app.pem.new" < "$src/github-app.pem"
+    install -o root -g apimes-connector -m 0440 "$src/go-jwks.json" "$d/go-jwks.json.new"
+    openssl pkey -in "$d/github-app.pem.new" -check -noout
+    stat -c '%U:%G %a %n' "$d" "$d"/*.new
+    for file in github-app.pem go-jwks.json connector.env; do
+      if test -f "$d/$file"; then install -o root -g root -m 0600 "$d/$file" "$d/$file.old"; fi
+      mv -T "$d/$file.new" "$d/$file"
+    done
+    systemctl restart apimes-connector
+    systemctl is-active apimes-connector
 
-运行身份在启动脚本中执行下列命令。使用 systemd RuntimeDirectory=apimes-connector、RuntimeDirectoryMode=0700，WorkingDirectory 指向 cloud，沿用阶段 0 配置。GITHUB_APP_PEM 是文件路径。
+备选方案要求源 PEM 属于 root:root、0400。将上述 PEM 安装命令属主和组都改成 root，在 unit 的 Service 段添加 LoadCredential=github-app.pem:/etc/apimes-connector/github-app.pem。服务优先读取 $CREDENTIALS_DIRECTORY/github-app.pem，移除 env 中的 GITHUB_APP_PEM。仅改 unit 后执行 systemctl daemon-reload 再重启。
 
-    set +x
-    set -euo pipefail
-    umask 077
-    cfg=$(vault kv get -format=json -mount=secret apimes/connector/github | jq -ce '.data.data')
-    export GITHUB_APP_PEM=/run/apimes-connector/github.pem
-    jq -er .pem <<<"$cfg" >"$GITHUB_APP_PEM"
-    openssl pkey -in "$GITHUB_APP_PEM" -check -noout
-    GITHUB_APP_ID=$(jq -er .app_id <<<"$cfg")
-    GITHUB_APP_SLUG=$(jq -er .slug <<<"$cfg")
-    GITHUB_CLIENT_ID=$(jq -er .client_id <<<"$cfg")
-    GITHUB_CLIENT_SECRET=$(jq -er .client_secret <<<"$cfg")
-    GITHUB_WEBHOOK_SECRET=$(jq -er .webhook_secret <<<"$cfg")
-    export GITHUB_APP_ID GITHUB_APP_SLUG GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GITHUB_WEBHOOK_SECRET
-    unset cfg
-    export CONNECTOR_PUBLIC_ORIGIN=https://connector.apimes.com
-    exec node apps/connector/dist/main.js
+每次只轮换一类，王总先保留旧版加密备份，运维按上面方式同目录暂存、检查权限、原子替换和重启。
 
-1. 默认关闭。经批准设置单元环境 CONNECTOR_GITHUB_ENABLED=1。Nginx 转发上述两个地址，禁止记录 query、请求头和正文。确认 TLS、网关和服务后开启 Webhook，检查 Recent Deliveries。
-2. 每次只轮换一项。王总在 General 生成第二个 Client Secret 或第二把私钥，按上方步骤校验并更新 1Password。运维重复 Vault 写入命令，执行以下重启检查。重新从桌面连接并核对仓库和测试事件，再在 General 删除旧 Client Secret 或旧私钥。App ID 和 Client ID 由 GitHub 分配，重新注册才变化，更换 App 时使用独立数据库并重新绑定。
-3. Webhook Secret 无双密钥窗口。先暂停 Active，在维护窗口用上述 openssl 命令生成新值，王总更新 1Password，运维更新 Vault 并重启，王总在 General 更新 Secret 后恢复 Active。核对测试仓库新事件返回 202，Recent Deliveries → Redeliver 重试失败事件，停用期间未生成的事件需人工核对。
+1. Client Secret 在 GitHub General → Client secrets 生成第二个，王总执行 store_field client-secret，运维更新 env。重新连接验证 OAuth、仓库读取及签名投递后撤销旧值。
+2. PEM 在 Private keys 生成第二把，重复上面的 PEM 安装和摘要核验，运维替换 PEM，确认 App JWT 能查询安装、OAuth 成功、测试 PR 投递成功后再删旧私钥。
+3. Webhook Secret 用上面命令生成新值并执行 store_field webhook-secret。运维在新 env 中把旧值放到 GITHUB_PREVIOUS_SECRET，主值换新，GITHUB_PREVIOUS_UNTIL 使用 date -u -d '+10 minutes' +%FT%TZ 的结果。上限为启动时起 15 分钟，过期自动拒绝旧值。重启后立即在 GitHub 更新 Secret，检查 Recent Deliveries 新签名 202 和重放 duplicate，删除两个过渡字段并重启。若怀疑泄露，直接撤销旧值，不设过渡期。
+4. App ID、slug、Client ID 变更后重新执行对应 store_field。新 App 使用单独数据库、密钥和安装授权，避免旧绑定误用。失败时先恢复 GitHub 端仍有效的旧配置，运维将 .old 文件作为受保护输入按原权限重新安装、原子替换并重启。验收后删除旧文件和交接副本。
 
-    sudo systemctl restart apimes-connector
-    sudo systemctl is-active apimes-connector
-    curl -sS -o /dev/null -w '%{http_code}\n' https://connector.apimes.com/v1/connector/github/state
-    # 未认证预期 401
+### 监控、告警与回退
 
-4. 回退时关闭 Active，将服务单元环境 CONNECTOR_GITHUB_ENABLED 改为 0 并重启。若仅回退密钥且旧值未撤销，按记录的上一版本恢复，Webhook Secret 同步改回 GitHub。
+默认关闭。获批后开启 CONNECTOR_GITHUB_ENABLED=1，桌面设置 APIMES_STUDIO_CONNECTOR_URL 并连接 GitHub。hello 声明 triggers.github2 且 Bot 有可用安装时支持 pr_merged、pr_closed 和 watch-pr。watch-pr 只等待合并、关闭或截止时间。回退关闭 GitHub Active 和对应开关，重启服务，保留 SQLite。
 
-    read -r -p 'Previous Vault version: ' PREVIOUS
-    vault kv rollback -mount=secret -version="$PREVIOUS" apimes/connector/github
-    sudo systemctl restart apimes-connector
+单独设置 CONNECTOR_METRICS_ENABLED=1 后仅本机抓取，网关禁止转发 /metrics。关闭此开关并重启即可停止采集。
+
+    curl -fsS http://127.0.0.1:8787/metrics
+
+每 30 秒采样。以下告警通知发布运维，业务投递异常同时通知王总。
+
+- 5xx 占比超过 1% 持续 5 分钟告警。PromQL 使用 sum(rate(connector_responses_total{code=~"5.."}[5m])) / sum(rate(connector_responses_total[5m])) > 0.01。检查 Go 签发和 SQLite。
+- 数据盘使用超过 80% 或最近一次成功备份距今超过 26 小时，由主机和备份监控告警。核对 WAL、备份完整性和恢复演练。
+- connector_events_total、connector_invalid_signature_total、connector_duplicates_total 分别统计入口请求、验签失败及重复投递。签名失败持续增长时核对轮换窗口和 GitHub 投递记录。
+- connector_backlog、connector_oldest_seconds 为未完成条数和最老等待秒数。旧库无入队时间的行只计数量。connector_ack_seconds_sum 与 connector_ack_seconds_count 取增量之比为入队至最终确认平均秒数。connector_expired_total、connector_redelivered_total 增长时检查离线主机和租约。
+- connector_rate_limited_total 的 tenant 为每次启动随机生成的 HMAC 代号，超过容量合并到 overflow。匿名 IP 限流看 429。计数随进程重启清零。

@@ -32,11 +32,19 @@ export class GitHubApp extends GitHubAuth {
     if (
       typeof sig !== 'string' ||
       !/^sha256=[a-f0-9]{64}$/.test(sig) ||
-      !timingSafeEqual(
-        Buffer.from(sig.slice(7), 'hex'),
-        createHmac('sha256', this.config.secret).update(raw).digest()
+      ![
+        this.config.secret,
+        ...(this.config.previous && Date.now() < this.config.previous.until
+          ? [this.config.previous.secret]
+          : [])
+      ].some((key) =>
+        timingSafeEqual(
+          Buffer.from(sig.slice(7), 'hex'),
+          createHmac('sha256', key).update(raw).digest()
+        )
       )
     ) {
+      this.outbox.metrics?.inc('invalid_signature_total')
       return [401]
     }
     const id = h['x-github-delivery']
@@ -58,6 +66,7 @@ export class GitHubApp extends GitHubAuth {
         if (
           !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
         ) {
+          this.outbox.metrics?.inc('duplicates_total')
           return [200, { status: 'duplicate' }]
         }
         if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {

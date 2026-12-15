@@ -68,6 +68,15 @@ export function formatAutomationTriggerOptions(
     }
     // GitHub's newer events and label=, and finished workflow runs, only where this bot's Orca Cloud
     // sends them.
+    if (source === 'github' && bot?.githubPrEvents) {
+      return [
+        'github:',
+        ...offeredEvents(source, bot).map((event) => `  github.${event}  when ${words[event]}`),
+        '  in=<owner/repo>  only this repository',
+        '  subject=<owner/repo#number>  only this pull request',
+        '  contains=<text>  match the pull request title'
+      ].join('\n')
+    }
     const older = source === 'github' && bot !== undefined && bot.githubEvents2 !== true
     const workflows = source === 'github' && (bot === undefined || bot.githubWorkflows === true)
     return [

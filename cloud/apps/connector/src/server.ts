@@ -83,12 +83,29 @@ export function connector(
       if (res.destroyed) {
         return
       }
+      db.metrics?.inc(`responses_total{code="${status}"}`)
       console.info('connector', status)
       res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(value))
     }
     try {
       const addr = req.socket.remoteAddress
+      if (req.url === '/metrics') {
+        if (
+          !db.metrics ||
+          req.method !== 'GET' ||
+          addr !== '127.0.0.1' ||
+          req.headers['x-real-ip'] ||
+          req.headers['x-forwarded-for']
+        ) {
+          return send(404)
+        }
+        res.writeHead(200, {
+          'content-type': 'text/plain; version=0.0.4',
+          'cache-control': 'no-store'
+        })
+        return res.end(db.metrics.render(db.db, Date.now()))
+      }
       const header = req.headers['x-real-ip']
       const ip =
         addr === '127.0.0.1' &&
@@ -102,6 +119,7 @@ export function connector(
       }
       const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
       if (github && req.method === 'POST' && req.url === '/v1/connector/github/webhook') {
+        db.metrics?.inc('events_total')
         return send(...github.receive(await raw(req, 1024 * 1024), req.headers))
       }
       if (github && req.method === 'GET' && req.url?.startsWith(`${root}/callback?`)) {
@@ -117,6 +135,7 @@ export function connector(
         return res.end()
       }
       if (hooks && req.method === 'POST' && req.url?.startsWith('/hooks/')) {
+        db.metrics?.inc('events_total')
         const match = /^\/hooks\/(wh_[a-zA-Z0-9]{16})(?:\/([a-zA-Z0-9_-]+))?$/.exec(
           req.url.split('?')[0] ?? ''
         )
@@ -160,6 +179,7 @@ export function connector(
       }
       const owner: Owner = [claims.sub, claims.mid]
       if (!quota.allow(`account:${claims.sub}`, 240)) {
+        db.metrics?.limit(claims.sub)
         return send(429)
       }
       const key = owner.join(':')

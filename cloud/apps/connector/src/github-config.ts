@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import type { GitHubConfig } from './github-auth.js'
+export function githubConfig(): GitHubConfig | undefined {
+  if (process.env.CONNECTOR_GITHUB_ENABLED !== '1') {
+    return
+  }
+  const env = z
+    .object({
+      GITHUB_APP_ID: z.string().regex(/^[1-9]\d*$/),
+      GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9-]+$/),
+      GITHUB_CLIENT_ID: z.string().min(1),
+      GITHUB_CLIENT_SECRET: z.string().min(1),
+      GITHUB_WEBHOOK_SECRET: z.string().min(32),
+      GITHUB_APP_PEM: z.string().min(1).optional(),
+      CREDENTIALS_DIRECTORY: z.string().min(1).optional(),
+      GITHUB_PREVIOUS_SECRET: z.string().min(32).optional(),
+      GITHUB_PREVIOUS_UNTIL: z.iso.datetime().optional(),
+      CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com')
+    })
+    .parse(process.env)
+  const file = env.CREDENTIALS_DIRECTORY
+    ? join(env.CREDENTIALS_DIRECTORY, 'github-app.pem')
+    : env.GITHUB_APP_PEM
+  if (!file) {
+    throw new Error('Missing GitHub App PEM')
+  }
+  const until = Date.parse(env.GITHUB_PREVIOUS_UNTIL ?? '')
+  if (env.GITHUB_PREVIOUS_SECRET && (!until || until > Date.now() + 900000)) {
+    throw new Error('Invalid rotation window')
+  }
+  return {
+    previous: env.GITHUB_PREVIOUS_SECRET
+      ? { secret: env.GITHUB_PREVIOUS_SECRET, until }
+      : undefined,
+    appId: env.GITHUB_APP_ID,
+    slug: env.GITHUB_APP_SLUG,
+    clientId: env.GITHUB_CLIENT_ID,
+    clientSecret: env.GITHUB_CLIENT_SECRET,
+    secret: env.GITHUB_WEBHOOK_SECRET,
+    pem: readFileSync(file, 'utf8'),
+    origin: env.CONNECTOR_PUBLIC_ORIGIN
+  }
+}

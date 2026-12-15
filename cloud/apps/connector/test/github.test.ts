@@ -10,6 +10,7 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
   const repository = { id: 20, full_name: 'wtj-0527/apimes-studio' }
   const account = { login: 'wtj-0527', id: 7 }
   const secret = 'local test key'.repeat(4)
+  const previous = { secret: crypto.randomUUID(), until: Date.now() + 60000 }
   const app = new GitHubApp(
     db,
     {
@@ -18,6 +19,7 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
       clientId: 'client',
       clientSecret: 'secret',
       secret,
+      previous,
       pem: generateKeyPairSync('rsa', { modulusLength: 2048 })
         .privateKey.export({ type: 'pkcs8', format: 'pem' })
         .toString(),
@@ -109,6 +111,9 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
       sender: { ...account, type: 'User' },
       pull_request: { merged: true, title: 'Test', closed_at: '2026-12-01T01:00:00Z' }
     }
+    expect(send('ping', payload, 'ping', previous.secret)[0]).toBe(202)
+    previous.until = 0
+    expect(send('ping', payload, 'ping', previous.secret)[0]).toBe(401)
     expect(send('one', payload, 'pull_request', 'wrong')[0]).toBe(401)
     expect(send('other', { ...payload, repository: { ...repository, id: 21 } })[1]).toMatchObject({
       count: 0

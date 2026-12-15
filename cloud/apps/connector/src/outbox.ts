@@ -1,3 +1,4 @@
+import { ConnectorMetrics } from './metrics.js'
 import { DatabaseSync } from 'node:sqlite'
 import {
   CONNECTOR_LIMITS,
@@ -9,7 +10,8 @@ import {
 export type Owner = [account: string, machine: string]
 export class Outbox {
   readonly db: DatabaseSync
-  constructor(file: string) {
+  readonly metrics?: ConnectorMetrics
+  constructor(file: string, measure = process.env.CONNECTOR_METRICS_ENABLED === '1') {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
     if (this.db.prepare('PRAGMA user_version').get()?.user_version === 0) {
@@ -22,6 +24,17 @@ export class Outbox {
     }
     if (this.db.prepare('PRAGMA user_version').get()?.user_version !== 1) {
       throw new Error('unsupported schema')
+    }
+    if (
+      !this.db
+        .prepare('PRAGMA table_info(deliveries)')
+        .all()
+        .some((r) => r.name === 'queued_at')
+    ) {
+      this.db.exec('ALTER TABLE deliveries ADD COLUMN queued_at INTEGER')
+    }
+    if (measure) {
+      this.metrics = new ConnectorMetrics()
     }
   }
   close() {
@@ -50,6 +63,14 @@ export class Outbox {
     )
   }
   sweep(now: number) {
+    this.metrics?.inc(
+      'expired_total',
+      Number(
+        this.db
+          .prepare("SELECT count(*) n FROM deliveries WHERE expires<=? AND state!='done'")
+          .get(now)?.n
+      )
+    )
     this.db.prepare('DELETE FROM deliveries WHERE expires<=?').run(now)
   }
   enqueue(owner: Owner, d: ConnectorDelivery, now: number) {
@@ -75,8 +96,10 @@ export class Outbox {
         return 'full'
       }
       this.db
-        .prepare('INSERT INTO deliveries(account,machine,id,expires,body) VALUES(?,?,?,?,?)')
-        .run(...owner, d.deliveryId, d.expiresAt, JSON.stringify(d))
+        .prepare(
+          'INSERT INTO deliveries(account,machine,id,expires,body,queued_at) VALUES(?,?,?,?,?,?)'
+        )
+        .run(...owner, d.deliveryId, d.expiresAt, JSON.stringify(d), now)
       return 'queued'
     })
   }
@@ -108,7 +131,7 @@ export class Outbox {
       let bytes = 0
       const rows = this.db
         .prepare(
-          `SELECT body FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND (? OR id NOT GLOB 'call_*') AND (? OR id NOT GLOB 'gh_*') ORDER BY rowid LIMIT ?`
+          `SELECT body,lease FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND (? OR id NOT GLOB 'call_*') AND (? OR id NOT GLOB 'gh_*') ORDER BY rowid LIMIT ?`
         )
         .all(
           ...owner,
@@ -128,6 +151,9 @@ export class Outbox {
           break
         }
         const d: ConnectorDelivery = JSON.parse(body)
+        if (row.lease) {
+          this.metrics?.inc('redelivered_total')
+        }
         lease.run(now + 30000, ...owner, d.deliveryId)
         deliveries.push(d)
       }
@@ -140,10 +166,10 @@ export class Outbox {
         return false
       }
       const update = this.db.prepare(
-        `UPDATE deliveries SET state=?,lease=?,result=? WHERE account=? AND machine=? AND id=? AND lease>0 AND expires>? AND state!='done'`
+        `UPDATE deliveries SET state=?,lease=?,result=? WHERE account=? AND machine=? AND id=? AND lease>0 AND expires>? AND state!='done' RETURNING queued_at`
       )
       for (const ack of request.acks) {
-        update.run(
+        const updated = update.get(
           ack.step,
           now + 120000,
           ack.step === 'done' ? JSON.stringify(ack.result) : null,
@@ -151,6 +177,10 @@ export class Outbox {
           ack.deliveryId,
           now
         )
+        if (ack.step === 'done' && updated?.queued_at) {
+          this.metrics?.inc('ack_seconds_count')
+          this.metrics?.inc('ack_seconds_sum', Math.max(0, now - Number(updated.queued_at)) / 1000)
+        }
       }
       return true
     })

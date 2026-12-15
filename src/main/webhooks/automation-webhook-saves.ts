@@ -13,6 +13,7 @@ import type { OrcaSignInServer } from '../../shared/bots/host-orca-sign-in'
 
 export class AutomationWebhookSaves {
   // Only a desktop signed in to Orca Cloud hosts the connector, so only it makes webhooks.
+  githubPrEvents: (bot: Bot) => boolean = () => false
   private webhooks: AutomationWebhooks | null = null
 
   /** This host's name when it is a headless server, whose signed-out refusal names it; set with the runtime. */
@@ -24,13 +25,17 @@ export class AutomationWebhookSaves {
 
   /** The bot, with whether its host's Orca Cloud takes webhooks and whether the host is signed out
    *  of it, for the event rule check. */
-  hearing(
-    bot: Bot
-  ): Bot & { webhooks: boolean; cloudSignedOut: boolean; signInServer?: string | null } {
+  hearing(bot: Bot): Bot & {
+    githubPrEvents: boolean
+    webhooks: boolean
+    cloudSignedOut: boolean
+    signInServer?: string | null
+  } {
     const signedOut = this.webhooks?.signedOut() ?? false
     const server = signedOut ? this.signInServer() : undefined
     return {
       ...bot,
+      githubPrEvents: this.githubPrEvents(bot),
       webhooks: this.webhooks?.advertised() ?? false,
       cloudSignedOut: signedOut,
       ...(server !== undefined ? { signInServer: server } : {})
