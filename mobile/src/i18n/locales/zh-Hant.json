@@ -7229,11 +7229,11 @@
         }
       },
       "release-notes": {
-        "name": "版本說明",
-        "line": "根據已合併的 PR 草擬下一版的版本說明。",
+        "name": "發版日誌",
+        "line": "根據已合併的 PR 草擬下一版的發版日誌。",
         "firstChat": "找出上一版的標籤，分成新增、修正、變更三類草擬說明。你可以在這裡編輯。",
         "watches": "上一版發布後合併的 PR",
-        "does": "為使用者草擬版本說明，分為新增、修正、變更三類。",
+        "does": "為使用者草擬發版日誌，分為新增、修正、變更三類。",
         "reports": "在這裡，你提出要求時",
         "example1": "1.5 版草稿：4 項新增、9 項修正、2 項變更。",
         "example2": "最大變更：bot 可以分享技能。"
@@ -7953,7 +7953,7 @@
       "bugReproduction": "重現錯誤",
       "ciFailureTriage": "CI 失敗分流",
       "releaseReadiness": "發布準備",
-      "releaseNotesStyle": "版本說明格式",
+      "releaseNotesStyle": "發版日誌風格",
       "dependencyUpgrade": "相依套件升級",
       "securityChecklist": "安全檢查清單",
       "issueTriage": "議題分流",
