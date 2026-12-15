@@ -8439,6 +8439,7 @@
       "valueNew": "Nouvelle valeur",
       "valueSaved": "Enregistré",
       "hostMcpServers": "Vos serveurs MCP",
+      "hostMcpAndMore": "Vos serveurs MCP, {{rest}}",
       "signInNeedsNewerOrca": "La connexion aux apps nécessite une version plus récente.",
       "lostLogin": "Connexion ou clé enregistrée manquante"
     },

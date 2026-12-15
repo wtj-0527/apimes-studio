@@ -8363,6 +8363,7 @@
       "valueNew": "新值",
       "valueSaved": "已儲存",
       "hostMcpServers": "你的 MCP 伺服器",
+      "hostMcpAndMore": "你的 MCP 伺服器，{{rest}}",
       "signInNeedsNewerOrca": "登入應用程式需要更新的版本。",
       "lostLogin": "缺少已儲存的登入資訊或金鑰"
     },

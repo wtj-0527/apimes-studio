@@ -38,11 +38,19 @@ export type BotToolsLineWords = {
   /** "{{count}} more from {{agent}}", after the bot's own tools. */
   more: (count: number) => string
   list: (names: readonly string[]) => string
+  /** "Your MCP servers": the bot takes the host's servers and has no other tools. */
+  hostMcp: string
+  /** "Your MCP servers, {{rest}}", before the bot's other tools. */
+  hostMcpAndMore: (rest: string) => string
 }
 
-/** "Sentry, Playwright · 6 more from Claude Code"; null until the tools are read. */
+/** "Your MCP servers, Sentry, Playwright · 6 more from Claude Code"; null until the tools are read. */
 export function botToolsLine(
-  tools: { own: readonly Pick<BotOwnTool, 'name'>[]; inherited: readonly unknown[] } | null,
+  tools: {
+    own: readonly Pick<BotOwnTool, 'name'>[]
+    inherited: readonly unknown[]
+    hostMcpServers?: boolean
+  } | null,
   words: BotToolsLineWords
 ): string | null {
   if (!tools) {
@@ -50,9 +58,14 @@ export function botToolsLine(
   }
   const own = tools.own.map((tool) => botToolTitle(tool.name))
   const inherited = tools.inherited.length
-  if (own.length === 0) {
-    return inherited > 0 ? words.from(inherited) : words.none
+  if (own.length === 0 && inherited === 0) {
+    return tools.hostMcpServers ? words.hostMcp : words.none
   }
-  const names = words.list(own)
-  return inherited > 0 ? `${names} · ${words.more(inherited)}` : names
+  const rest =
+    own.length === 0
+      ? words.from(inherited)
+      : inherited > 0
+        ? `${words.list(own)} · ${words.more(inherited)}`
+        : words.list(own)
+  return tools.hostMcpServers ? words.hostMcpAndMore(rest) : rest
 }

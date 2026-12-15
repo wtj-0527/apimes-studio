@@ -52,7 +52,10 @@ function toolsLine(
     none: t('bots.tools.none', 'None'),
     from: (count) => t('bots.tools.from', '{{count}} from {{agent}}', { count, agent }),
     more: (count) => t('bots.tools.more', '{{count}} more from {{agent}}', { count, agent }),
-    list: (names) => new Intl.ListFormat(intlLocale, { type: 'unit', style: 'short' }).format(names)
+    list: (names) =>
+      new Intl.ListFormat(intlLocale, { type: 'unit', style: 'short' }).format(names),
+    hostMcp: t('bots.tools.hostMcpServers', 'Your MCP servers'),
+    hostMcpAndMore: (rest) => t('bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
   })
 }
 
@@ -77,7 +80,11 @@ export function MobileBotToolsRow(props: {
       .then((response) => {
         const read = botToolsListRead.interpret(response)
         if (live) {
-          setTools({ own: read.own ?? [], inherited: read.inherited ?? [] })
+          setTools({
+            own: read.own ?? [],
+            inherited: read.inherited ?? [],
+            hostMcpServers: read.hostMcpServers
+          })
         }
       })
       .catch(() => {

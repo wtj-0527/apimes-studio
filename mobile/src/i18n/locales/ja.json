@@ -8250,6 +8250,7 @@
       "valueNew": "新しい値",
       "valueSaved": "保存済み",
       "hostMcpServers": "自分の MCP サーバー",
+      "hostMcpAndMore": "自分の MCP サーバー、{{rest}}",
       "signInNeedsNewerOrca": "アプリにサインインするには新しいバージョンが必要です。",
       "lostLogin": "保存されたサインイン情報またはキーがありません"
     },

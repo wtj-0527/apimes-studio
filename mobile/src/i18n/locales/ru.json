@@ -8415,6 +8415,7 @@
       "valueNew": "Новое значение",
       "valueSaved": "Сохранено",
       "hostMcpServers": "Ваши MCP-серверы",
+      "hostMcpAndMore": "Ваши MCP-серверы, {{rest}}",
       "edit": "Редактировать",
       "save": "Сохранить",
       "args": "Аргументы",

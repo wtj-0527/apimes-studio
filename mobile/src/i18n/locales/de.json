@@ -8254,6 +8254,7 @@
       "valueNew": "Neuer Wert",
       "valueSaved": "Gespeichert",
       "hostMcpServers": "Deine MCP-Server",
+      "hostMcpAndMore": "Deine MCP-Server, {{rest}}",
       "signInNeedsNewerOrca": "Die Anmeldung bei Apps erfordert eine neuere Version.",
       "lostLogin": "Gespeicherte Anmeldung oder Schlüssel fehlt"
     },

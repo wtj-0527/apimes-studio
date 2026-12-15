@@ -8317,6 +8317,7 @@
       "valueNew": "新值",
       "valueSaved": "已保存",
       "hostMcpServers": "你的 MCP 服务器",
+      "hostMcpAndMore": "你的 MCP 服务器，{{rest}}",
       "signInNeedsNewerOrca": "登录应用需要更新的版本。",
       "lostLogin": "已保存的登录信息或密钥缺失"
     },
