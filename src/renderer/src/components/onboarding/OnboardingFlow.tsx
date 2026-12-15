@@ -26,6 +26,9 @@ import { AgentSurfaceStep } from './AgentSurfaceStep'
 import { AgentSurfaceTreatment } from './AgentSurfaceTreatment'
 import { OnboardingLanguageLoading } from './OnboardingLanguageLoading'
 import { stepCopy } from './onboarding-step-copy'
+import { ApimesLoginStep } from './ApimesLoginStep'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { OnboardingStepper } from './OnboardingStepper'
 
 type OnboardingFlowProps = {
@@ -37,6 +40,18 @@ export default function OnboardingFlow({
   onboarding,
   onOnboardingChange
 }: OnboardingFlowProps): React.JSX.Element {
+  const [passedLogin, setPassedLogin] = useState(false)
+  if (
+    !passedLogin &&
+    onboarding.lastCompletedStep < 1 &&
+    isApimesForkActive() &&
+    !isWebClientLocation()
+  ) {
+    return <ApimesLoginStep onContinue={() => setPassedLogin(true)} />
+  }
+  return <SetupSteps onboarding={onboarding} onOnboardingChange={onOnboardingChange} />
+}
+function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): React.JSX.Element {
   const t = useTranslate()
   const flow = useOnboardingFlow(onboarding, onOnboardingChange)
   const stepFades = useScrollEdgeFades<HTMLDivElement>()

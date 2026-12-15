@@ -2,6 +2,7 @@
 // so the status bar shows each of its plans (ApimesStatusBarPlans.tsx) in place of upstream's
 // per-provider usage chips. A click opens the plans with labelled 5-hour / weekly rows, the same
 // cards as Settings (ApimesUsagePlans), like upstream's provider details menu.
+import { ApimesLoginReminder } from './ApimesLoginReminder'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { BarChart3, Settings } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -156,29 +157,18 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
   if (!status) {
     return null
   }
-  const label = !status.connected
-    ? t('apimes.apimes.statusBar.signIn', 'Sign in to APIMes')
-    : usage && !usage.valid
-      ? t('apimes.apimes.statusBar.inactive', 'APIMes key inactive')
-      : 'APIMes'
-  // Each plan as upstream shows each provider; the label stands in while signed out or loading.
-  const plans = status.connected && usage?.valid ? apimesPlanSegments(usage) : []
   const chipClass =
     'inline-flex h-5 min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground'
+  if (!status.connected) {
+    return <ApimesLoginReminder refresh={refresh} chipClass={chipClass} />
+  }
+  const label =
+    usage && !usage.valid ? t('apimes.apimes.statusBar.inactive', 'APIMes key inactive') : 'APIMes'
+  const plans = usage?.valid ? apimesPlanSegments(usage) : []
   if (plans.length === 0 || !usage) {
-    // Signed out, inactive or loading: the chip goes straight to APIMes in Settings.
+    // Inactive or loading: the chip goes straight to APIMes in Settings.
     return (
-      <button
-        type="button"
-        onClick={openSettings}
-        aria-label={label}
-        title={
-          status.connected
-            ? undefined
-            : t('apimes.apimes.statusBar.signInHint', 'Sign in to see your Token Plan usage here.')
-        }
-        className={chipClass}
-      >
+      <button type="button" onClick={openSettings} aria-label={label} className={chipClass}>
         <BarChart3 className="size-3.5" />
         <span className="tabular-nums">{label}</span>
       </button>
