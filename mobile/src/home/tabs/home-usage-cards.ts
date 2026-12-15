@@ -35,6 +35,8 @@ export type HomeUsageCard = {
   updatedAt: number | null
   /** System default shows meters only once its login has reported quota; error-only providers show only their note. */
   metered: boolean
+  /** APIMes: this Token Plan seat's 「通用 Key」 switch. */
+  unifiedSeat?: { orderNo: string; enabled: boolean }
 }
 
 export type HomeUsageSection = {

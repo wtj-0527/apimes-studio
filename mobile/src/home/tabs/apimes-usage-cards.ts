@@ -68,7 +68,11 @@ export function apimesUsageCards(usage: ApimesUsage, now: number): HomeUsageCard
       key: `apimes:${seat.id}`,
       provider: seat.platform ?? 'claude',
       title: seat.name,
-      limits: apimesRateLimits(seat.windows, now)
+      limits: apimesRateLimits(seat.windows, now),
+      // As on the desktop: no switch without an order number, or from an APIMes that doesn't report it.
+      ...(seat.orderNo && seat.unifiedEnabled !== null
+        ? { unifiedSeat: { orderNo: seat.orderNo, enabled: seat.unifiedEnabled } }
+        : {})
     }))
   }
   return [

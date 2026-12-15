@@ -9680,7 +9680,12 @@
       "direct": "Direct"
     },
     "usage": {
-      "signInOnComputer": "Sign in to APIMes on your computer to see your Token Plan usage here."
+      "signInOnComputer": "Sign in to APIMes on your computer to see your Token Plan usage here.",
+      "unifiedSeat": {
+        "label": "Unified key",
+        "failed": "Could not save. Try again.",
+        "signIn": "Sign in to APIMes on your computer again to change this."
+      }
     },
     "home": {
       "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again."

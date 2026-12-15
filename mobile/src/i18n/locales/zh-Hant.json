@@ -9657,7 +9657,12 @@
       "direct": "直連"
     },
     "usage": {
-      "signInOnComputer": "在電腦上的 APIMes 中登入帳號後，這裡會顯示你的 Token Plan 用量。"
+      "signInOnComputer": "在電腦上的 APIMes 中登入帳號後，這裡會顯示你的 Token Plan 用量。",
+      "unifiedSeat": {
+        "label": "通用 Key",
+        "failed": "儲存失敗，請重試。",
+        "signIn": "請在電腦上重新登入 APIMes 後再修改。"
+      }
     },
     "home": {
       "sameNetworkOnly": "僅在同一網路下可連線。要隨時隨地連線，請在電腦上的 APIMes 中登入帳號後重新配對。"

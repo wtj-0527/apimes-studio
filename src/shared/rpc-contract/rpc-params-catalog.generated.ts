@@ -12,6 +12,7 @@ import {
   ApimesAnnouncementListParams,
   ApimesAnnouncementReadParams
 } from '../apimes/apimes/apimes-announcements'
+import { ApimesSetUnifiedSeatParams } from '../apimes/apimes/apimes-host-account'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
   BotGroupCreate,
@@ -1425,6 +1426,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
+  'apimesAccount.setUnifiedSeat': ApimesSetUnifiedSeatParams,
   'apimesAccount.status': null,
   'apimesAccount.usage': null,
   'apimesAnnouncements.list': ApimesAnnouncementListParams,
