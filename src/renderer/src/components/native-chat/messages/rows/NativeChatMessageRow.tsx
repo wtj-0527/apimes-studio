@@ -1,3 +1,5 @@
+import { BotFileDownload } from '../../media/files/BotFileDownload'
+import { botChatFilePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
@@ -167,6 +169,26 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
     return null
   }
 
+  if (blocks.some((block) => botChatFilePath(block))) {
+    return (
+      <div
+        ref={rowRef}
+        data-native-chat-message-id={message.id}
+        className="flex flex-col items-start gap-2"
+      >
+        {blocks.map((block) => {
+          const path = botChatFilePath(block)
+          return path ? (
+            <BotFileDownload key={path} path={path} target={runtimeContext?.target ?? null} />
+          ) : block.type === 'text' ? (
+            <p className="whitespace-pre-wrap" key={block.text}>
+              {block.text}
+            </p>
+          ) : null
+        })}
+      </div>
+    )
+  }
   if (message.automationSaved?.automation.once) {
     return (
       <div ref={rowRef} data-native-chat-message-id={message.id}>

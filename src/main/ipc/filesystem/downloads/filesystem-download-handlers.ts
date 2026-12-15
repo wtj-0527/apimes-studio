@@ -1,4 +1,5 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { join, parse } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { randomUUID } from 'node:crypto'
 import { open, writeFile } from 'node:fs/promises'
@@ -11,6 +12,7 @@ import {
   decodeDownloadedFileContent,
   DOWNLOAD_SESSION_TTL_MS,
   inspectDownloadDestination,
+  promoteDownloadedFileWithoutOverwrite,
   promoteDownloadedFile,
   createSiblingTransferPath,
   type DownloadFileResult
@@ -81,7 +83,7 @@ export function registerFilesystemDownloadHandlers(
     'fs:startDownloadedFile',
     async (
       event,
-      args: { suggestedName?: string }
+      args: { suggestedName?: string; direct?: boolean }
     ): Promise<
       { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
     > => {
@@ -107,15 +109,20 @@ export function registerFilesystemDownloadHandlers(
       let handle: Awaited<ReturnType<typeof open>> | null = null
       try {
         const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined
-        const dialogResult = parentWindow
-          ? await dialog.showSaveDialog(parentWindow, { defaultPath: suggestedName })
-          : await dialog.showSaveDialog({ defaultPath: suggestedName })
+        const direct = args.direct === true
+        const dialogResult = direct
+          ? { canceled: false, filePath: join(app.getPath('downloads'), suggestedName) }
+          : parentWindow
+            ? await dialog.showSaveDialog(parentWindow, { defaultPath: suggestedName })
+            : await dialog.showSaveDialog({ defaultPath: suggestedName })
         if (lifetime.signal.aborted || dialogResult.canceled || !dialogResult.filePath) {
           return { canceled: true }
         }
 
         const destinationPath = dialogResult.filePath
-        const { existed } = await inspectDownloadDestination(destinationPath)
+        const { existed } = direct
+          ? { existed: false }
+          : await inspectDownloadDestination(destinationPath)
         if (lifetime.signal.aborted) {
           return { canceled: true }
         }
@@ -133,6 +140,7 @@ export function registerFilesystemDownloadHandlers(
         downloadSessions.set(transferId, {
           destinationPath,
           tempPath,
+          direct,
           destinationExisted: existed,
           handle,
           cleanupTimer,
@@ -181,6 +189,16 @@ export function registerFilesystemDownloadHandlers(
       }
       let promoted = false
       try {
+        if (session.direct) {
+          const { dir, name, ext } = parse(session.destinationPath)
+          const destinationPath = await promoteDownloadedFileWithoutOverwrite(
+            session.tempPath,
+            session.destinationPath,
+            async () => join(dir, `${name}-${randomUUID()}${ext}`)
+          )
+          promoted = true
+          return { canceled: false, destinationPath }
+        }
         await promoteDownloadedFile(
           session.tempPath,
           session.destinationPath,

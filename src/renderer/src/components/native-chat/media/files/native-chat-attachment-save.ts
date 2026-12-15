@@ -6,7 +6,8 @@ import { attachmentTextBytes } from '../../../../../../shared/attachment-text/at
 export async function saveNativeChatAttachment(
   name: string,
   chunks: Iterable<string | Uint8Array> | AsyncIterable<string | Uint8Array>,
-  assertCurrent: () => void = () => {}
+  assertCurrent: () => void = () => {},
+  direct = false
 ): Promise<void> {
   if (isWebClientLocation()) {
     const parts: Uint8Array<ArrayBuffer>[] = []
@@ -25,7 +26,7 @@ export async function saveNativeChatAttachment(
     }
     return
   }
-  const output = await window.api.fs.startDownloadedFile({ suggestedName: name })
+  const output = await window.api.fs.startDownloadedFile({ suggestedName: name, direct })
   if (output.canceled) {
     return
   }

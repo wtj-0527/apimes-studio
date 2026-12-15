@@ -7,6 +7,7 @@ import type { SenderScopedRequestCancellations } from '../renderer-requests/send
 export type DownloadSession = {
   destinationPath: string
   tempPath: string
+  direct?: boolean
   destinationExisted: boolean
   handle: FileHandle
   cleanupTimer: ReturnType<typeof setTimeout>

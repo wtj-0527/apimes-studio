@@ -1,3 +1,4 @@
+import { sendChatFiles } from './bot-chat-files'
 import { randomUUID } from 'node:crypto'
 import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
@@ -204,6 +205,9 @@ function refuseFlags(flags: HandlerContext['flags']): void {
 
 export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
   'bot reply': async ({ flags, client, json, cwd }) => {
+    if (flags.has('chat')) {
+      return sendChatFiles({ flags, client, json, cwd })
+    }
     if (flags.has('leave-thread')) {
       return leaveThread({ client, flags, json })
     }

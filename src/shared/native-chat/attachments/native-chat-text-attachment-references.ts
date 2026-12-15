@@ -209,3 +209,11 @@ export function nativeChatAttachmentPaths(text: string): string[] {
   const parts = scanAttachmentParts(text)
   return parts ? [...new Set(parts.flatMap((part) => (part.path ? [part.path] : [])))] : []
 }
+
+export function botChatFilePath(block: { type: string; presentation?: string; text?: string }) {
+  if (block.type !== 'text' || block.presentation !== 'bot-chat-file' || !block.text) {
+    return
+  }
+  const parts = nativeChatTextAttachmentParts(block.text, true, isChatAttachmentStorePath)
+  return parts.length === 1 ? parts[0]?.path : undefined
+}

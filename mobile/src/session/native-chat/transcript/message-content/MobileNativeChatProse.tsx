@@ -1,7 +1,7 @@
 import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
 import { mobileNativeChatImageLabel } from './mobile-native-chat-image-label'
 import { mobileNativeChatMarkdownImageBlock } from './mobile-native-chat-markdown-image-block'
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import { MobileNativeChatMarkdown } from './MobileNativeChatMarkdown'
@@ -19,7 +19,10 @@ import {
 } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { isAgentSessionHostStatusPresentation } from '../../../../../../src/shared/agent-session/view/agent-session-host-status-rows'
 import { withoutPendingNativeChatVisualDirectiveTail } from '../../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
-import { stripNativeChatAttachmentTokens } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import {
+  botChatFilePath,
+  stripNativeChatAttachmentTokens
+} from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { MobileNativeChatRowOverlaysContext } from '../message-actions/mobile-native-chat-row-overlays'
 import { MobileNativeChatMarkdownRowKeyContext } from '../viewport/mobile-native-chat-disclosure-store'
 import {
@@ -114,6 +117,10 @@ export function Prose({
     [fontScale, onLongPress]
   )
   if (isTextBlock(block)) {
+    const path = botChatFilePath(block)
+    if (path) {
+      return <BotFile key={path} path={path} />
+    }
     if (isAgentSessionHostStatusPresentation(block.presentation)) {
       return (
         <Text
@@ -261,3 +268,23 @@ function ImageAttachmentContent({
     </Pressable>
   )
 }
+
+function BotFile({ path }: { path: string }) {
+  const [started, start] = useState(false)
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <View>
+      <Pressable accessibilityRole="button" onPress={() => start(true)}>
+        <Text style={styles.hostNotice}>↓ {path.split(/[\\/]/).at(-1)}</Text>
+      </Pressable>
+      {started && (
+        <Suspense fallback={null}>
+          <DirectDownload path={path} />
+        </Suspense>
+      )}
+    </View>
+  )
+}
+const DirectDownload = lazy(async () => ({
+  default: (await import('../../../../files/attachments/DirectDownload')).DirectDownload
+}))

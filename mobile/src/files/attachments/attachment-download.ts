@@ -1,10 +1,12 @@
+import { measureProgress } from '../../../../src/shared/attachment-text/download-progress'
+export { measureProgress }
 import {
   filePreviewForPath,
   isRasterImagePath
 } from '../../../../src/shared/file-preview/file-preview-kind'
 import { nativeChatAttachmentPreviewKind } from '../../../../src/shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
-import type { FileProgress, FileSharer } from '../../platform/file-sharing/file-sharer-contract'
+import type { FileSharer } from '../../platform/file-sharing/file-sharer-contract'
 
 export function attachmentKind(path: string) {
   if (/\.apk$/i.test(path)) {
@@ -18,20 +20,6 @@ export function attachmentKind(path: string) {
     return 'office'
   }
   return kind === 'none' || (kind === 'image' && !isRasterImagePath(path)) ? 'download' : kind
-}
-
-export function measureProgress(
-  current: FileProgress,
-  previous: { bytes: number; time: number },
-  time: number
-) {
-  const elapsed = time - previous.time
-  return {
-    ...current,
-    percent: current.total ? Math.floor((current.bytes * 100) / current.total) : 0,
-    speed:
-      elapsed > 0 ? Math.max(0, Math.round(((current.bytes - previous.bytes) * 1000) / elapsed)) : 0
-  }
 }
 
 export type DownloadState =

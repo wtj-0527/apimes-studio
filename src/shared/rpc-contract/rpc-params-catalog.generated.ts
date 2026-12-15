@@ -466,6 +466,7 @@ import {
   TypeText
 } from './computer/computer-schemas-params'
 import {
+  ChatFilesParams,
   ConnectorAct,
   ConnectorLeaveThread,
   ConnectorReact,
@@ -1800,6 +1801,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'computer.setValue': SetValue,
   'computer.typeText': TypeText,
   'connector.act': ConnectorAct,
+  'connector.chatFiles': ChatFilesParams,
   'connector.leaveThread': ConnectorLeaveThread,
   'connector.react': ConnectorReact,
   'connector.reply': ConnectorReply,
