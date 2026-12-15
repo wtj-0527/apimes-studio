@@ -4924,10 +4924,10 @@
       "downloading": "Downloading",
       "downloaded": "Download complete",
       "cancelled": "Download cancelled",
+      "speed": "{{size}}/s",
       "cancelSave": "Saving… Cancel",
       "saveNeedsUpdate": "Update the mobile app to save attachments, then reopen this file.",
       "saveFailed": "File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.",
-      "openOnComputer": "This file type can't be previewed on the phone. Open {{name}} on your computer.",
       "hostUpdateFeature": "Attachment previews need a newer version.",
       "loading": "Loading attachment…",
       "markdownTruncated": "Showing first {{loaded}} of {{total}}. Tap Source for the rest."

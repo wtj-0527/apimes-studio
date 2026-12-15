@@ -43,7 +43,8 @@ export function DirectDownload({ path }: { path: string }) {
         </View>
         {p ? (
           <Text style={styles.meta}>
-            {size(p.bytes)} / {size(p.total)} · {size(p.speed)}/s
+            {size(p.bytes)} / {size(p.total)} ·{' '}
+            {t('chat.attachmentPreview.speed', '{{size}}/s', { size: size(p.speed) })}
           </Text>
         ) : null}
         <MobileStateButton label={t('common.cancel', 'Cancel')} onPress={job.cancel} />

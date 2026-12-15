@@ -1522,10 +1522,10 @@
       "downloading": "正在下載",
       "downloaded": "下載完成",
       "cancelled": "已取消下載",
+      "speed": "{{size}}/s",
       "cancelSave": "正在儲存… 取消",
       "saveNeedsUpdate": "請更新手機版應用程式，再重新開啟此檔案以儲存附件。",
       "saveFailed": "檔案未儲存。請檢查連線、可用空間和電腦端的附件上限，然後從頭重試。",
-      "openOnComputer": "手機無法預覽此檔案類型。請在電腦上開啟 {{name}}。",
       "hostUpdateFeature": "預覽附件需要更新的版本。",
       "loading": "正在載入附件…",
       "markdownTruncated": "顯示前 {{loaded}} / {{total}}。點選「原始碼」以檢視其餘內容。"
