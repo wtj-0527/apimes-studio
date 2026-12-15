@@ -1,6 +1,5 @@
 import { voiceModelUnloadDelayMs } from '../../shared/speech/models/voice-model-unload'
 import type { ModelManager } from './model-manager'
-import type { OpenAiTranscriptionSession } from './openai-transcription-client'
 import type { SttEventSink } from './stt-service'
 import type { SpawnSttWorkerProcess, SttWorkerProcess } from './stt-worker-process'
 
@@ -27,6 +26,14 @@ export type SttEngine = SttRecognizerConfig & {
   draining: Promise<void> | null
 }
 
+/** A cloud dictation: OpenAI uploads at stop, Doubao streams while you speak. */
+export type CloudDictationSession = {
+  feedAudio: (samples: Float32Array, sampleRate: number) => boolean
+  /** Resolves with the text not yet sent as a final. */
+  finish: () => Promise<string>
+  cancel: () => void
+}
+
 export type SttSession = {
   owner: string
   streamId: string
@@ -37,7 +44,7 @@ export type SttSession = {
   /** Spellings this dictation's stream tells the engine to expect. */
   vocabulary: string[]
   engine: SttEngine | null
-  cloud: OpenAiTranscriptionSession | null
+  cloud: CloudDictationSession | null
   phase: 'starting' | 'active' | 'stopping'
   stopPromise: Promise<void> | null
 }

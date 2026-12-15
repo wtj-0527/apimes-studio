@@ -24707,7 +24707,9 @@
             "whisperTurbo": "语言最多（约 100 种），没有 GPU 时较慢",
             "senseVoice": "速度快，适用于中文、日语和韩语",
             "nemotron": "{{languages}} 种语言，包括阿拉伯语、印地语和日语"
-          }
+          },
+          "doubaoLabel": "豆包",
+          "sendsToDoubao": "把你的音频流式发送到豆包（火山引擎），边说边出字"
         },
         "vocabulary": {
           "title": "词汇",
@@ -24837,7 +24839,24 @@
           "correctionWordDescription": "说出这个词即可撤回刚说的内容：“四点，{{word}}，五点”",
           "correctionWordOff": "无"
         },
-        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置"
+        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置",
+        "doubao": {
+          "updateFailed": "无法保存豆包密钥",
+          "title": "豆包语音",
+          "description": "仅在选中豆包模型时，音频才会流式发送到火山引擎，边说边出字。请在火山引擎豆包语音控制台创建 API Key",
+          "apiKey": "API Key",
+          "keySaved": "保留已保存的密钥",
+          "resourceId": "计费方式（高级）",
+          "resourceDuration": "按小时计费",
+          "resourceConcurrent": "按并发计费",
+          "resourceHint": "请与该密钥开通的豆包流式语音识别 2.0 计费方式一致",
+          "save": "保存",
+          "rowConfigured": "已为豆包模型保存 API Key",
+          "rowMissing": "选择豆包模型前，请先添加豆包 API Key",
+          "edit": "编辑",
+          "removeLabel": "移除豆包 API Key",
+          "setUp": "设置"
+        }
       },
       "advanced": {
         "localOnlyNotice": "排查问题用的底层兼容性设置。这些设置保存在此电脑上，而不是 {{host}}"

@@ -263,16 +263,39 @@ export function dictationNeedsSetup(setup: MobileSpeechSetup): boolean {
 }
 
 // Keep copy short and host-neutral: the paired computer may be a headless server.
-export function cloudModelNeedsKey(t: Translate): string {
+export function cloudModelNeedsKey(
+  t: Translate,
+  model?: Pick<MobileSpeechModel, 'provider'>
+): string {
+  if (model?.provider === 'doubao') {
+    return t('dictation.setup.doubaoNeedsKey', 'Needs a Doubao key')
+  }
   return t('dictation.setup.cloudModelNeedsKey', 'Needs an OpenAI key')
 }
 
+/** Cloud models run on the computer with its saved key; the phone only picks them. */
+export function isCloudDictationModel(model: Pick<MobileSpeechModel, 'provider'>): boolean {
+  return model.provider === 'openai' || model.provider === 'doubao'
+}
+
+export function cloudDictationModelMeta(
+  model: Pick<MobileSpeechModel, 'provider'>,
+  t: Translate
+): string {
+  return model.provider === 'doubao'
+    ? t('dictation.setup.doubaoMeta', 'Doubao API · live text')
+    : 'OpenAI API'
+}
+
 export function dictationModelLabel(
-  model: Pick<MobileSpeechModel, 'id' | 'label'>,
+  model: Pick<MobileSpeechModel, 'id' | 'label' | 'provider'>,
   t: Translate
 ): string {
   if (model.id === 'openai-compatible') {
     return t('dictation.setup.openAiCompatibleLabel', 'OpenAI-compatible')
+  }
+  if (model.provider === 'doubao') {
+    return t('dictation.setup.doubaoLabel', 'Doubao')
   }
   return model.label ?? model.id
 }
@@ -292,7 +315,7 @@ export function dictationModelRowAction(
   if (model.status === 'ready') {
     return model.id === selectedModelId ? 'in-use' : 'use'
   }
-  if (model.provider === 'openai') {
+  if (isCloudDictationModel(model)) {
     return 'needs-api-key'
   }
   return isModelInFlight(model) ? 'downloading' : 'download'

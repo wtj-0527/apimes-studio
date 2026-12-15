@@ -27,6 +27,7 @@ import { deepSeekApiKeyEnvelopeFile } from '../../deepseek/deepseek-api-key-stor
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
 import { composioKeyEnvelopeFile } from '../../composio/composio-key-store'
 import { openAiCompatibleSpeechProviderEnvelopeFile } from '../../speech/openai-compatible-speech-provider-store'
+import { doubaoSpeechProviderEnvelopeFile } from '../../speech/doubao-speech-provider-store'
 import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 type PlaintextCredentialTarget = {
@@ -66,7 +67,8 @@ function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
     deepSeekApiKeyEnvelopeFile(),
     openCodeGoApiKeyEnvelopeFile(),
     composioKeyEnvelopeFile(),
-    openAiCompatibleSpeechProviderEnvelopeFile()
+    openAiCompatibleSpeechProviderEnvelopeFile(),
+    doubaoSpeechProviderEnvelopeFile()
   ]
 }
 

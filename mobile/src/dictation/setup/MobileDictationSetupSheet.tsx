@@ -15,7 +15,9 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { triggerError, triggerSelection } from '../../platform/haptics/haptics'
 import { useDictationSetupPoller } from '../use-dictation-setup-poller'
 import {
+  cloudDictationModelMeta,
   cloudModelNeedsKey,
+  isCloudDictationModel,
   dictationModelLabel,
   dictationModelRowAction,
   downloadDictationModel,
@@ -72,8 +74,9 @@ function formatSize(bytes: number | null | undefined, t: Translate, locale: stri
 }
 
 function modelMetadata(model: MobileSpeechModel, t: Translate, locale: string): string {
-  const details =
-    model.provider === 'openai' ? 'OpenAI API' : formatSize(model.sizeBytes, t, locale)
+  const details = isCloudDictationModel(model)
+    ? cloudDictationModelMeta(model, t)
+    : formatSize(model.sizeBytes, t, locale)
   if (isModelInFlight(model) && model.progress != null) {
     return t('components.dictationSetupSheet.modelProgress', '{{details}} · {{progress}}%', {
       details,
@@ -240,7 +243,7 @@ export function MobileDictationSetupSheet({ visible, client, onClose, onReady }:
                     <Text style={styles.modelMeta}>{modelMetadata(model, t, intlLocale)}</Text>
                   </View>
                   {action === 'needs-api-key' ? (
-                    <Text style={styles.modelStateText}>{cloudModelNeedsKey(t)}</Text>
+                    <Text style={styles.modelStateText}>{cloudModelNeedsKey(t, model)}</Text>
                   ) : action === 'in-use' ? (
                     <View style={styles.selectedTag}>
                       <Check size={14} color={colors.statusGreen} strokeWidth={2.4} />

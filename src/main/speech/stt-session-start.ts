@@ -1,9 +1,11 @@
 import { SPEECH_MODEL_NEEDS_UPDATE_ERROR } from '../../shared/speech/models/speech-model-retirement'
 import { engineDictationLanguage } from '../../shared/speech/models/dictation-language'
-import type { SpeechModelManifest } from '../../shared/speech/speech-types'
+import type { DoubaoSpeechProvider, SpeechModelManifest } from '../../shared/speech/speech-types'
 import { getCatalogModel } from './model-catalog'
 import { OpenAiTranscriptionSession } from './openai-transcription-client'
 import { resolveCloudTranscriptionTarget } from './cloud-transcription-target'
+import { DoubaoTranscriptionSession } from './doubao-transcription-session'
+import { readDoubaoSpeechProvider } from './doubao-speech-provider-store'
 import type { SttEventSink } from './stt-service'
 import {
   MAX_STT_SESSIONS,
@@ -92,10 +94,16 @@ export async function startSttDictation(
       await requireModelReady(state, modelId)
       // A cloud dictation needs no recognizer; free one nobody else uses.
       await teardownIdleSttEngine(state)
-      session.cloud = new OpenAiTranscriptionSession(
-        () => resolveCloudTranscriptionTarget(modelId),
-        engineDictationLanguage(manifest, language)
-      )
+      if (manifest.provider === 'doubao') {
+        const doubao = new DoubaoTranscriptionSession(readDoubaoProvider, () => session.sink)
+        session.cloud = doubao
+        await doubao.start()
+      } else {
+        session.cloud = new OpenAiTranscriptionSession(
+          () => resolveCloudTranscriptionTarget(modelId),
+          engineDictationLanguage(manifest, language)
+        )
+      }
     }
     throwIfCanceled(state, session)
     session.phase = 'active'
@@ -106,6 +114,14 @@ export async function startSttDictation(
     releaseSttSession(state, session)
     throw error
   }
+}
+
+async function readDoubaoProvider(): Promise<DoubaoSpeechProvider> {
+  const provider = await readDoubaoSpeechProvider()
+  if (!provider) {
+    throw new Error('The Doubao speech provider is not set up')
+  }
+  return provider
 }
 
 // Sessions share one recognizer, so a second model would load another copy; refuse it while others use the first.

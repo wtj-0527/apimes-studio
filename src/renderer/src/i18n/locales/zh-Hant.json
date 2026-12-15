@@ -25713,7 +25713,9 @@
             "whisperTurbo": "語言最多，約 100 種。沒有 GPU 時較慢。",
             "senseVoice": "速度快。適用於中文、日語和韓語。",
             "nemotron": "{{languages}} 種語言，包括阿拉伯語、印地語和日語。"
-          }
+          },
+          "doubaoLabel": "豆包",
+          "sendsToDoubao": "把你的音訊串流傳送到豆包（火山引擎），邊說邊出字"
         },
         "vocabulary": {
           "title": "詞彙",
@@ -25825,6 +25827,23 @@
           "description": "模型載入期間，聽寫會立即開始。",
           "always": "一律",
           "never": "永不"
+        },
+        "doubao": {
+          "updateFailed": "無法儲存豆包金鑰",
+          "title": "豆包語音",
+          "description": "僅在選取豆包模型時，音訊才會串流傳送到火山引擎，邊說邊出字。請在火山引擎豆包語音主控台建立 API Key",
+          "apiKey": "API Key",
+          "keySaved": "保留已儲存的金鑰",
+          "resourceId": "計費方式（進階）",
+          "resourceDuration": "按小時計費",
+          "resourceConcurrent": "按並行計費",
+          "resourceHint": "請與該金鑰開通的豆包串流語音辨識 2.0 計費方式一致",
+          "save": "儲存",
+          "rowConfigured": "已為豆包模型儲存 API Key",
+          "rowMissing": "選擇豆包模型前，請先新增豆包 API Key",
+          "edit": "編輯",
+          "removeLabel": "移除豆包 API Key",
+          "setUp": "設定"
         }
       },
       "advanced": {

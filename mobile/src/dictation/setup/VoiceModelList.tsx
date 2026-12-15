@@ -9,7 +9,9 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import {
+  cloudDictationModelMeta,
   cloudModelNeedsKey,
+  isCloudDictationModel,
   dictationModelLabel,
   dictationModelRowAction,
   isModelInFlight,
@@ -37,8 +39,8 @@ function formatSize(bytes: number | null | undefined, t: Translate, intlLocale: 
 }
 
 function modelMeta(model: MobileSpeechModel, t: Translate, intlLocale: string): string {
-  if (model.provider === 'openai') {
-    return 'OpenAI API'
+  if (isCloudDictationModel(model)) {
+    return cloudDictationModelMeta(model, t)
   }
   const inFlight = isModelInFlight(model)
   if (inFlight && model.progress != null) {
@@ -64,7 +66,7 @@ function modelSubtitle(
 ): string {
   const parts = [
     model.recommended ? t('components.voiceModelList.recommended', 'Recommended') : '',
-    needsKey ? cloudModelNeedsKey(t) : modelMeta(model, t, intlLocale)
+    needsKey ? cloudModelNeedsKey(t, model) : modelMeta(model, t, intlLocale)
   ]
   return parts.filter(Boolean).join(' · ')
 }
@@ -126,7 +128,7 @@ export function VoiceModelList({
             />
           )
           // A cloud model has nothing on the computer to delete.
-          return ready && model.provider !== 'openai' ? (
+          return ready && !isCloudDictationModel(model) ? (
             <SwipeRowActions
               key={model.id}
               enabled={!anyBusy}

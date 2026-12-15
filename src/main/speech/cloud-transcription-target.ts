@@ -10,6 +10,10 @@ import {
   hasOpenAiCompatibleSpeechProvider,
   readOpenAiCompatibleSpeechProvider
 } from './openai-compatible-speech-provider-store'
+import {
+  canReadDoubaoSpeechProvider,
+  hasDoubaoSpeechProvider
+} from './doubao-speech-provider-store'
 import { openAiCompatibleTranscriptionUrl } from '../../shared/speech/openai-compatible-endpoint'
 
 export const OPENAI_TRANSCRIPTION_URL = 'https://api.openai.com/v1/audio/transcriptions'
@@ -28,6 +32,9 @@ export type CloudTranscriptionTarget = {
 }
 
 export async function hasCloudSpeechCredentials(provider: SpeechModelProvider): Promise<boolean> {
+  if (provider === 'doubao') {
+    return await hasDoubaoSpeechProvider()
+  }
   return provider === 'openai-compatible'
     ? await hasOpenAiCompatibleSpeechProvider()
     : await hasOpenAiSpeechApiKey()
@@ -37,6 +44,9 @@ export async function hasCloudSpeechCredentials(provider: SpeechModelProvider): 
 export async function canReadCloudSpeechCredentials(
   provider: SpeechModelProvider
 ): Promise<boolean> {
+  if (provider === 'doubao') {
+    return await canReadDoubaoSpeechProvider()
+  }
   return provider === 'openai-compatible'
     ? await canReadOpenAiCompatibleSpeechProvider()
     : await canReadOpenAiSpeechApiKey()

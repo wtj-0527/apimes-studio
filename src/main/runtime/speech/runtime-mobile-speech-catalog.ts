@@ -1,4 +1,4 @@
-import type { VoiceSettings } from '../../../shared/speech/speech-types'
+import type { SpeechModelManifest, VoiceSettings } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
 import type {
   RuntimeSpeechModelSummary,
@@ -70,8 +70,8 @@ export class RuntimeMobileSpeechCatalog {
       (manifest) =>
         isOfferedSpeechModel(manifest) &&
         (!isLocalSpeechModel(manifest) || hasLocalSpeechRecognizer()) &&
-        // Phones offer an unready cloud row as "add an OpenAI key", which can't set this one up.
-        (manifest.provider !== 'openai-compatible' ||
+        // Phones offer an unready cloud row as "add an OpenAI key", which can't set these up.
+        ((manifest.provider !== 'openai-compatible' && manifest.provider !== 'doubao') ||
           stateById.get(manifest.id)?.status === 'ready')
     )
     const recommendedId = recommendedSpeechModelId(voice, locale)
@@ -80,8 +80,7 @@ export class RuntimeMobileSpeechCatalog {
       return {
         id: manifest.id,
         label: manifest.label,
-        // Older phones know only these two; both cloud providers transcribe on this host.
-        provider: isLocalSpeechModel(manifest) ? 'local' : 'openai',
+        provider: mobileSpeechProvider(manifest),
         sizeBytes: manifest.sizeBytes ?? null,
         recommended: manifest.id === recommendedId,
         status: state?.status ?? 'not-downloaded',
@@ -198,4 +197,14 @@ export class RuntimeMobileSpeechCatalog {
     }
     return store
   }
+}
+
+// Cloud providers all transcribe on this host; older phones drop 'doubao', which only matters while unready.
+function mobileSpeechProvider(
+  manifest: SpeechModelManifest
+): RuntimeSpeechModelSummary['provider'] {
+  if (isLocalSpeechModel(manifest)) {
+    return 'local'
+  }
+  return manifest.provider === 'doubao' ? 'doubao' : 'openai'
 }

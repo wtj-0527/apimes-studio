@@ -805,7 +805,10 @@
       "cloudModelNeedsKey": "Needs an OpenAI key",
       "openAiCompatibleLabel": "OpenAI-compatible",
       "inUseNeedsUpdate": "Dictation is already in use on another device. {{update}} to dictate from both.",
-      "connectionTooSlow": "Connection is too slow for voice dictation. Try again when the connection improves."
+      "connectionTooSlow": "Connection is too slow for voice dictation. Try again when the connection improves.",
+      "doubaoNeedsKey": "Needs a Doubao key",
+      "doubaoMeta": "Doubao API · live text",
+      "doubaoLabel": "Doubao"
     },
     "controls": {
       "start": "Dictate",

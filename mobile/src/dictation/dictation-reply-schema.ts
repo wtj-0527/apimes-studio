@@ -9,7 +9,8 @@ import { normalizeDictationTerms } from '../../../src/shared/speech/dictation/di
 
 export const SPEECH_MODEL_PROVIDERS = hostUnionArms<RuntimeSpeechModelSummary['provider']>({
   local: true,
-  openai: true
+  openai: true,
+  doubao: true
 })
 export const SPEECH_MODEL_STATUSES = hostUnionArms<RuntimeSpeechModelSummary['status']>({
   ready: true,

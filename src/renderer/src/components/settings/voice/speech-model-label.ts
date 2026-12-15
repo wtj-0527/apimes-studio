@@ -8,5 +8,8 @@ export function speechModelLabel(
   if (model.id === 'openai-compatible') {
     return t('components.settings.voice.models.openAiCompatibleLabel', 'OpenAI-compatible')
   }
+  if (model.id === 'doubao-streaming-asr') {
+    return t('components.settings.voice.models.doubaoLabel', 'Doubao')
+  }
   return model.label
 }
