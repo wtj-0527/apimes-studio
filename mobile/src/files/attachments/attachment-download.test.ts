@@ -9,6 +9,7 @@ import {
 it('keeps phone viewers and directly downloads unsupported attachments', () => {
   expect(
     [
+      'relay-download-test-100MB.bin',
       'app.APK',
       'a.zip',
       'a.png',
@@ -21,6 +22,7 @@ it('keeps phone viewers and directly downloads unsupported attachments', () => {
       'a.mp3'
     ].map(attachmentKind)
   ).toEqual([
+    'download',
     'download',
     'download',
     'image',
