@@ -17,10 +17,9 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import { MobileConnectorLogo } from '../MobileConnectorSourceIcon'
 import { useFollowHost } from './MobileConnectorAccountParts'
-import { connectorAccountErrorMessage } from './mobile-connector-account-copy'
+import { connectorAccountErrorMessage, gitHubGlobalFirstNote } from './mobile-connector-account-copy'
 import { MobileConnectorTryIt } from './MobileConnectorTryIt'
 import type { PhoneGitHubView } from './use-phone-connector-account'
-import { gitHubGlobalFirstNote } from './mobile-connector-account-copy'
 
 /** The repositories as one line, as the desktop's gitHubInstallationLabel. */
 function gitHubRepositoriesLine(
