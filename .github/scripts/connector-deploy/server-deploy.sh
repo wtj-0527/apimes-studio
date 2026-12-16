@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Host side of connector-deploy.yml, installed as the SSH forced command (connector-owner-todo.md, 自动部署).
 #   version                           print this script's SHA-256
-#   preflight deploy|install          read-only check of access, unit, runtime, database and disk
+#   preflight deploy|install          read-only check of access, unit, runtime, database, disk and deploy-state
+#   recover                           finish an interrupted deploy: restart or roll back only when provably safe
 #   deploy|install <commit> <sha256>  verify and stage the artifact (tgz on stdin), then switch outside the SSH session
 #   switch <id>                       run by systemd-run: stop, back up, switch, start, verify, roll back only when safe
+# deploy-state phases: staged (service untouched) -> stopping (service may be down, current unchanged)
+#   -> switching (current may point at the new release) -> removed on success, or blocked.
 # Reads only the CONNECTOR_DATABASE line of the unit's EnvironmentFile and never prints any of it.
 # SQLite work uses python3's sqlite3 module (backup API); the host has no sqlite3 CLI.
 set -euo pipefail
@@ -32,6 +35,10 @@ die() { printf '[connector-deploy] ERROR: %s\n' "$1" >&2; exit "${2:-1}"; }
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 stamp() { date -u +%Y%m%dT%H%M%SZ; }
 file_owner() { stat -c %U "$1" 2>/dev/null || stat -f %Su "$1"; }
+file_id() { stat -c %d:%i "$1" 2>/dev/null || stat -f %d:%i "$1"; }
+require_root() {
+  [[ $EUID -eq 0 || "${CONNECTOR_DEPLOY_ALLOW_NONROOT:-}" == 1 ]] || die "must run as root through sudo" 2
+}
 unit_prop() { "$SYSTEMCTL" show -p "$1" --value "$UNIT"; }
 real_dir() { (cd "$ROOT/$1" 2>/dev/null && pwd -P); }
 # Swap a symlink by rename so readers never see it missing.
@@ -52,7 +59,11 @@ trap cleanup EXIT
 lock() {
   if command -v flock >/dev/null; then
     exec 9>"$ROOT/.deploy.lock"
-    flock -w "$LOCK_WAIT" 9 || die "another deploy holds $ROOT/.deploy.lock" 2
+    if [[ "${1:-}" == now ]]; then
+      flock -n 9 || die "another deploy is running (holds $ROOT/.deploy.lock)" 2
+    else
+      flock -w "$LOCK_WAIT" 9 || die "another deploy is running (holds $ROOT/.deploy.lock)" 2
+    fi
   else
     mkdir "$ROOT/.deploy-lock" 2>/dev/null || die "another deploy holds $ROOT/.deploy-lock" 2
     LOCK_DIR="$ROOT/.deploy-lock"
@@ -68,7 +79,7 @@ state_put() {
   local all="$STATE.all" tmp="$STATE.tmp" kv key
   { if [[ -f "$STATE" ]]; then cat "$STATE"; fi; for kv in "$@"; do printf '%s\n' "$kv"; done; } >"$all"
   : >"$tmp"
-  for key in id mode commit schema release previous db pre_version backup phase reason; do
+  for key in id mode commit schema release previous db db_id pre_version backup phase reason; do
     if grep -q "^$key=" "$all"; then grep "^$key=" "$all" | tail -1 >>"$tmp"; fi
   done
   rm -f "$all"
@@ -84,7 +95,20 @@ def ro(p):
     if not os.path.isfile(p):
         sys.exit("no database at " + p)
     return sqlite3.connect(p)
-if op == "version":
+if op == "roversion":
+    # Preflight only: never writes the database or checkpoints the WAL. With a live -shm the reader
+    # joins the running WAL; a database with neither -wal nor -shm is read immutable only while the
+    # service is stopped. Anything else cannot be read without writing and fails.
+    if not os.path.isfile(path):
+        sys.exit("no database at " + path)
+    if os.path.exists(path + "-shm"):
+        uri = "file:" + path + "?mode=ro"
+    elif not os.path.exists(path + "-wal") and sys.argv[3] == "inactive":
+        uri = "file:" + path + "?mode=ro&immutable=1"
+    else:
+        sys.exit("cannot read read-only: WAL without shared-memory file")
+    print(sqlite3.connect(uri, uri=True).execute("PRAGMA user_version").fetchone()[0])
+elif op == "version":
     print(ro(path).execute("PRAGMA user_version").fetchone()[0])
 elif op == "integrity":
     print(";".join(r[0] for r in ro(path).execute("PRAGMA integrity_check")))
@@ -202,54 +226,76 @@ start_verified() {
   return 1
 }
 
+service_status() {
+  if "$SYSTEMCTL" is-active --quiet "$UNIT"; then echo "still active";
+  elif [[ "$(unit_prop MainPID)" == 0 ]]; then echo "stopped";
+  else echo "in an unknown state"; fi
+}
+
 block() {
   state_put phase=blocked "reason=$1"
   {
     printf '[connector-deploy] BLOCKED: %s\n' "$1"
-    printf '  %s is stopped. current -> %s; previous release %s\n' "$UNIT" "$(readlink "$ROOT/current" 2>/dev/null || echo none)" "$(state_get previous)"
+    printf '  %s is %s. current -> %s; previous release %s\n' "$UNIT" "$(service_status)" "$(readlink "$ROOT/current" 2>/dev/null || echo none)" "$(state_get previous)"
     printf '  user_version before deploy %s; pre-deploy backup %s\n' "$(state_get pre_version)" "$(state_get backup)"
     printf '  Follow %s, then delete %s before the next deploy.\n' "$RUNBOOK" "$STATE"
   } >&2
   exit 3
 }
 
-# Undo an unfinished switch only when the database still has its pre-deploy user_version.
-roll_back() {
-  local previous pre v
+# The unit must still point at the recorded database file, unchanged in identity and version, before
+# anything starts on it; a lost mount would otherwise let the service create an empty database.
+db_unchanged() {
+  local want=$1 v
+  check_unit
+  [[ "$DB" == "$(state_get db)" ]] || { log "unit database path changed"; return 1; }
+  [[ -f "$DB" && "$(file_id "$DB")" == "$(state_get db_id)" ]] || { log "database file missing or replaced"; return 1; }
+  db_owner="$(file_owner "$DB")"
+  v="$(db_version)" || { log "cannot read user_version"; return 1; }
+  [[ "$v" == "$want" ]] || { log "user_version is $v, expected $want"; return 1; }
+}
+
+# Bring the previous release back on the untouched database, or block with the service stopped.
+resume_previous() {
+  local previous pre
   previous="$(state_get previous)"
   pre="$(state_get pre_version)"
-  stop_confirmed || block "could not confirm $UNIT stopped; not rolling back"
-  v="$(db_version)" || block "cannot read user_version of $DB; not rolling back"
-  [[ "$v" == "$pre" ]] || block "user_version moved $pre -> $v; the previous release refuses this database"
-  [[ -n "$previous" && -f "$ROOT/$previous/dist/main.js" ]] || block "no previous release to roll back to"
-  swap_link "$previous"
+  stop_confirmed || block "could not confirm $UNIT stopped"
+  db_unchanged "$pre" || block "database not provably unchanged; not starting anything on it"
+  [[ -n "$previous" && -f "$ROOT/$previous/dist/main.js" ]] || block "previous release $previous missing"
+  if [[ "$(readlink "$ROOT/current")" != "$previous" ]]; then swap_link "$previous"; fi
   if start_verified "$previous" "$pre"; then
-    log "rolled back to $previous (user_version $pre)"
+    log "previous release $previous running (user_version $pre)"
     return 0
   fi
   stop_confirmed || true
-  block "rollback to $previous is unhealthy"
+  block "previous release $previous is unhealthy"
 }
 
 recover() {
   local release
-  [[ -f "$STATE" ]] || return 0
-  DB="$(state_get db)"
-  db_owner="$(file_owner "$DB" 2>/dev/null || true)"
+  [[ -f "$STATE" ]] || { log "no unfinished deploy"; return 0; }
   case "$(state_get phase)" in
     staged)
       release="$(state_get release)"
-      log "discarding staged deploy $(state_get id)"
+      log "discarding staged deploy $(state_get id); the service was not touched ($(service_status))"
       if [[ "$release" =~ ^releases/connector-[0-9a-f]{40}-[0-9TZ]+-[0-9]+$ ]]; then rm -rf "${ROOT:?}/$release"; fi
       rm -f "$STATE"
       ;;
-    switching)
-      log "deploy $(state_get id) was interrupted while switching; checking whether rollback is safe"
-      roll_back
+    stopping | switching)
+      [[ "$(state_get mode)" == deploy ]] || block "interrupted first install; follow the first-install failure steps"
+      log "deploy $(state_get id) was interrupted in phase $(state_get phase); restarting the previous release only if safe"
+      resume_previous
       rm -f "$STATE"
       ;;
     *) die "previous deploy is blocked ($(state_get reason)); follow $RUNBOOK and delete $STATE" 3 ;;
   esac
+}
+
+state_gate() {
+  [[ -f "$STATE" ]] || return 0
+  if [[ "$(state_get phase)" == blocked ]]; then die "deploy blocked ($(state_get reason)); follow $RUNBOOK and delete $STATE" 3; fi
+  die "unfinished deploy $(state_get id) in phase $(state_get phase); run the workflow with action=recover" 4
 }
 
 check_tools() {
@@ -262,38 +308,50 @@ check_tools() {
 
 # Read-only: proves the SSH key, forced command and sudo reach root, and that a deploy of this mode can start.
 preflight() {
-  local mode=$1 previous v free_kb dir
+  local mode=$1 previous v svc dbdir size_kb need_kb free_kb dir activity=inactive
+  require_root
   check_tools
-  log "access ok: running as uid $EUID"
+  log "access ok: uid $EUID"
   [[ -d "$ROOT/releases" ]] || die "$ROOT/releases missing" 2
-  if [[ -f "$STATE" ]]; then die "deploy-state present (phase $(state_get phase)); a deploy is pending or blocked" 2; fi
+  state_gate
   check_unit
-  log "unit ok: $NODE (node $NODE_MAJOR) runs $ROOT/current/dist/main.js; database path configured"
+  svc="$(unit_prop User)"
+  [[ -n "$svc" && "$svc" != root ]] || die "$UNIT must run as a dedicated non-root User" 2
+  dbdir="$(dirname "$DB")"
+  [[ -d "$dbdir" && "$(file_owner "$dbdir")" == "$svc" ]] || die "database directory must exist and belong to $svc" 2
+  log "unit ok: $NODE (node $NODE_MAJOR) runs $ROOT/current/dist/main.js as $svc"
+  size_kb=0
   if [[ "$mode" == deploy ]]; then
     [[ -f "$DB" ]] || die "upgrade needs the existing database at the unit's CONNECTOR_DATABASE" 2
+    [[ "$(file_owner "$DB")" == "$svc" ]] || die "database must belong to $svc" 2
     previous="$(readlink "$ROOT/current" 2>/dev/null || true)"
     [[ -n "$previous" && -f "$ROOT/$previous/dist/main.js" ]] || die "upgrade needs $ROOT/current pointing at a release" 2
-    db_owner="$(file_owner "$DB")"
-    v="$(db_version)" || die "cannot read user_version" 2
-    log "upgrade ok: current -> $previous, database user_version $v"
+    db_owner="$svc"
+    if "$SYSTEMCTL" is-active --quiet "$UNIT"; then activity=active; fi
+    v="$(db roversion "$DB" "$activity")" || die "cannot read user_version read-only" 2
+    size_kb="$(du -sk "$DB" | cut -f1)"
+    log "upgrade ok: current -> $previous, service $activity, database user_version $v"
   else
     [[ ! -e "$ROOT/current" && ! -L "$ROOT/current" && ! -e "$DB" ]] || die "install needs a host with no current release and no database" 2
     log "first install ok: no current release, no database"
   fi
-  for dir in "$ROOT" "$(dirname "$DB")" "$BACKUPS"; do
+  # Backup plus restore drill beside the database, the final copy in the backup directory, and the unpacked release.
+  for dir in "$dbdir:$((2 * size_kb + 65536))" "$BACKUPS:$((size_kb + 65536))" "$ROOT:$((MAX_UNPACKED_KB + 204800))"; do
+    need_kb="${dir##*:}" dir="${dir%:*}"
     while [[ ! -d "$dir" ]]; do dir="$(dirname "$dir")"; done
     free_kb="$(df -Pk "$dir" | awk 'NR==2 {print $4}')"
-    ((free_kb > 1024 * 1024)) || die "less than 1 GiB free under $dir" 2
+    ((free_kb >= need_kb)) || die "$dir has ${free_kb} KiB free, needs ${need_kb} KiB" 2
   done
   log "preflight passed; nothing was changed"
 }
 
 stage() {
-  local mode=$1 commit=$2 expected=$3 entries actual top pkg pkg_real schema release id previous="" pre=0 f n_sums n_files stager=""
+  local mode=$1 commit=$2 expected=$3 entries actual top pkg pkg_real schema release id previous="" pre=0 f n_sums n_files stager="" db_id=""
+  require_root
   check_tools
   mkdir -p "$ROOT/releases" "$ROOT/deploy-logs"
   lock
-  recover
+  state_gate
   check_unit
   if [[ "$mode" == deploy ]]; then
     [[ -f "$DB" ]] || die "upgrade needs the existing database $DB; use install only for a first install" 2
@@ -301,6 +359,7 @@ stage() {
     [[ -n "$previous" && -f "$ROOT/$previous/dist/main.js" ]] || die "upgrade needs $ROOT/current pointing at a release; adopt the running version first" 2
     db_owner="$(file_owner "$DB")"
     pre="$(db_version)" || die "cannot read user_version of $DB" 2
+    db_id="$(file_id "$DB")"
   else
     [[ ! -e "$ROOT/current" && ! -L "$ROOT/current" ]] || die "install refuses: $ROOT/current already exists" 2
     [[ ! -e "$DB" ]] || die "install refuses: $DB already exists; use deploy" 2
@@ -356,7 +415,7 @@ stage() {
   if [[ $EUID -eq 0 ]]; then chown -R root:root "$ROOT/$release"; fi
   chmod -R a+rX,go-w "$ROOT/$release"
   rm -f "$STATE"
-  state_put "id=$id" "mode=$mode" "commit=$commit" "schema=$schema" "release=$release" "previous=$previous" "db=$DB" "pre_version=$pre" phase=staged
+  state_put "id=$id" "mode=$mode" "commit=$commit" "schema=$schema" "release=$release" "previous=$previous" "db=$DB" "db_id=$db_id" "pre_version=$pre" phase=staged
   rm -rf "$STAGING"
   STAGING=""
   unlock
@@ -409,39 +468,49 @@ switch() {
   [[ -f "$STATE" && "$(state_get id)" == "$id" && "$(state_get phase)" == staged ]] || die "deploy $id is no longer staged"
   mode="$(state_get mode)" release="$(state_get release)" previous="$(state_get previous)"
   schema="$(state_get schema)" commit="$(state_get commit)"
-  DB="$(state_get db)"
-  db_owner="$(file_owner "$DB" 2>/dev/null || file_owner "$(dirname "$DB")")"
+  check_unit
+  [[ "$DB" == "$(state_get db)" ]] || { rm -f "$STATE"; die "unit database path changed since staging; nothing switched"; }
+
   if [[ "$mode" == install ]]; then
+    [[ ! -e "$ROOT/current" && ! -L "$ROOT/current" && ! -e "$DB" ]] || { rm -f "$STATE"; die "host no longer empty; nothing switched"; }
+    db_owner="$(file_owner "$(dirname "$DB")")"
     state_put phase=switching pre_version=0
     swap_link "$release"
     log "current -> $release (first install)"
     if start_verified "$release" "$schema"; then rm -f "$STATE"; log "installed $commit"; exit 0; fi
     stop_confirmed || true
-    block "first install of $release failed its health check"
+    block "first install of $release failed its health check; follow the first-install failure steps"
   fi
 
   [[ "$(readlink "$ROOT/current")" == "$previous" ]] || { rm -f "$STATE"; die "current changed since staging; nothing switched"; }
-  stop_confirmed || { "$SYSTEMCTL" start "$UNIT" || true; rm -f "$STATE"; die "could not confirm $UNIT stopped; nothing switched" 6; }
-  pre="$(db_version)" || { start_verified "$previous" "$(state_get pre_version)" || true; rm -f "$STATE"; die "cannot read user_version of $DB; nothing switched" 6; }
+  [[ -f "$DB" && "$(file_id "$DB")" == "$(state_get db_id)" ]] || { rm -f "$STATE"; die "database replaced since staging; nothing switched"; }
+  db_owner="$(file_owner "$DB")"
+  state_put phase=stopping
+  stop_confirmed || block "could not confirm $UNIT stopped"
+  pre="$(db_version)" || block "cannot read user_version of $DB after stopping; not starting anything on it"
+  [[ "$(file_id "$DB")" == "$(state_get db_id)" ]] || block "database replaced while stopping"
+  state_put "pre_version=$pre"
   BACKUP_PATH=""
-  if ((pre > schema)) || ! backup_db "$pre"; then
+  if ((pre > schema)); then
+    log "database user_version $pre is newer than this build ($schema)"
+  elif backup_db "$pre"; then
+    state_put phase=switching "backup=$BACKUP_PATH"
+    if ((pre < schema)); then log "this release migrates user_version $pre -> $schema; rollback is blocked once it does"; fi
+    swap_link "$release"
+    log "current -> $release (previous: $previous)"
+    if start_verified "$release" "$schema"; then
+      rm -f "$STATE"
+      log "deployed $commit; user_version $pre -> $schema; backup $BACKUP_PATH"
+      exit 0
+    fi
+    log "health check failed for $release"
+    resume_previous
     rm -f "$STATE"
-    if start_verified "$previous" "$pre"; then die "pre-deploy check or backup failed; nothing switched, $previous restarted"; fi
-    die "pre-deploy check or backup failed; nothing switched, and $previous did not come back healthy" 5
+    die "rolled back to $previous; $release kept for inspection" 1
   fi
-  state_put phase=switching "pre_version=$pre" "backup=$BACKUP_PATH"
-  if ((pre < schema)); then log "this release migrates user_version $pre -> $schema; rollback is blocked once it does"; fi
-  swap_link "$release"
-  log "current -> $release (previous: $previous)"
-  if start_verified "$release" "$schema"; then
-    rm -f "$STATE"
-    log "deployed $commit; user_version $pre -> $schema; backup $BACKUP_PATH"
-    exit 0
-  fi
-  log "health check failed for $release"
-  roll_back
+  resume_previous
   rm -f "$STATE"
-  die "rolled back to $previous; $release kept for inspection" 1
+  die "pre-deploy check or backup failed; nothing switched, $previous running again" 1
 }
 
 read -r -a argv <<<"${SSH_ORIGINAL_COMMAND-$*}"
@@ -454,6 +523,12 @@ case "${argv[0]:-}" in
     [[ ${#argv[@]} -eq 2 && ( "${argv[1]}" == deploy || "${argv[1]}" == install ) ]] || die "usage: preflight deploy|install" 2
     preflight "${argv[1]}"
     ;;
+  recover)
+    [[ ${#argv[@]} -eq 1 ]] || die "usage: recover" 2
+    require_root
+    lock now
+    recover
+    ;;
   deploy | install)
     [[ ${#argv[@]} -eq 3 && "${argv[1]}" =~ ^[0-9a-f]{40}$ && "${argv[2]}" =~ ^[0-9a-f]{64}$ ]] ||
       die "usage: deploy|install <40-hex commit> <64-hex sha256>" 2
@@ -462,8 +537,8 @@ case "${argv[0]:-}" in
   switch)
     # Reached only from stage(); over SSH, SSH_ORIGINAL_COMMAND is set and cannot select it.
     [[ -z "${SSH_ORIGINAL_COMMAND+x}" && ${#argv[@]} -eq 2 && "${argv[1]}" =~ ^[0-9TZ]+-[0-9]+$ ]] ||
-      die "usage: version | preflight deploy|install | deploy|install <commit> <sha256>" 2
+      die "usage: version | preflight deploy|install | recover | deploy|install <commit> <sha256>" 2
     switch "${argv[1]}"
     ;;
-  *) die "usage: version | preflight deploy|install | deploy|install <commit> <sha256>" 2 ;;
+  *) die "usage: version | preflight deploy|install | recover | deploy|install <commit> <sha256>" 2 ;;
 esac

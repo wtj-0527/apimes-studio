@@ -196,7 +196,7 @@
 
 工作流 .github/workflows/connector-deploy.yml 只能手动触发。action 默认 build，只构建并上传产物。preflight 和 deploy 仅限 main，需 connector-production 环境审批，并在带 apimes-connector-deploy 标签的 self-hosted runner 上运行。preflight 只做连通性、权限和主机状态检查，不做改动。deploy 先跑同样的检查，不通过即失败，再切换。first_install 只用于全新主机，默认是升级。产物只含 dist、生产依赖、DEPLOY-MANIFEST（提交和 schema_version）及 SHA256SUMS。
 
-主机脚本分两段。SSH 段以部署账号解包并复核 SHA-256、提交、逐文件摘要和链接范围，再暂存新版本。随后脚本经 systemd-run 在独立单元里切换，SSH 断开不会中断切换。切换段先停服务并确认已停，再对静止的库做 .backup、integrity_check、user_version 和隔离目录恢复演练（核对行数及各 state 汇总）。备份存入 root 专有的 /var/backups/apimes-connector，之后才原子切换 /opt/apimes-connector/current 并启动。健康检查要求主进程运行在新目录、无令牌请求返回 401，且 user_version 等于目标版本。失败时先停服务并确认，库版本与部署前一致才切回旧目录并同样验证。版本变了、读不到版本或没有旧版时一律阻断并保留 deploy-state，下次部署会拒绝，直到按“按备份恢复”处理完并删除该文件。部署中断时，下次部署先按同样规则处理遗留的 switching 记录。
+主机脚本分两段。SSH 段以部署账号解包并复核 SHA-256、提交、逐文件摘要和链接范围，再暂存新版本。随后脚本经 systemd-run 在独立单元里切换，SSH 断开不会中断切换。切换段先停服务并确认已停，再对静止的库做 .backup、integrity_check、user_version 和隔离目录恢复演练（核对行数及各 state 汇总）。备份存入 root 专有的 /var/backups/apimes-connector，之后才原子切换 /opt/apimes-connector/current 并启动。健康检查要求主进程运行在新目录、无令牌请求返回 401，且 user_version 等于目标版本。失败时先停服务并确认，库版本与部署前一致才切回旧目录并同样验证。版本变了、读不到版本或没有旧版时一律阻断并保留 deploy-state，下次部署会拒绝，直到按“按备份恢复”处理完并删除该文件。部署中断后用 action=recover 处理，规则见“中断与恢复”。
 
 脚本只从 unit 的 EnvironmentFile 读取 CONNECTOR_DATABASE 这一行，不输出、不修改 /etc/apimes-connector 中的任何文件。
 
@@ -240,22 +240,40 @@
   - 可选 CONNECTOR_DEPLOY_USER，默认 connector-deploy；
   - 可选 CONNECTOR_DEPLOY_PORT，默认 22。
 - 部署 job 只在 self-hosted runner（标签 self-hosted、linux、apimes-connector-deploy）上运行。该 runner 须位于现有受限通道内，能按现有白名单访问主机 SSH。不新开端口，不放宽白名单，也不为 GitHub 托管 runner 开放 SSH。
+- 把该 runner 放进只允许本仓库 connector-deploy.yml 使用的受限 runner group，不承接普通构建和 PR。
 - 先用 action=preflight 验证通道，再用 action=deploy。
+
+### 中断与恢复
+
+- 部署中断（SSH 断开、进程被杀）后，preflight 和 deploy 以退出码 4 拒绝，提示 action=recover。
+- action=recover 在主机持锁运行，有部署正在执行时直接拒绝：
+  - 阶段 staged（服务未动）：丢弃候选版本。
+  - 阶段 stopping 或 switching：先确认服务已停，再核对 unit 库路径、库文件身份（设备号和 inode）以及 user_version 与部署前一致，全部通过才启动旧版本并验证。否则 BLOCKED，服务保持停止，不会在缺失或被替换的库上启动。
+  - recover 之后工作流会重新跑 preflight。
+- BLOCKED（退出码 3）只能按下面两节人工处理。处理完删除 /opt/apimes-connector/deploy-state，再 preflight。
 
 ### 按备份恢复
 
-脚本报 BLOCKED 时服务已停，库保持迁移后的状态。日志会给出部署前备份和旧版本目录。以 root 操作：
+脚本报 BLOCKED 时，日志会写明服务状态（已停、仍在运行或未知）、部署前备份和旧版本目录。全部以 root 操作，备份文件只有 root 能读：
 
-1. 停入口：网关暂停转发 /v1/connector/ 和 /hooks/，确认 apimes-connector 已停。
-2. 保存现场：把 outbox.sqlite 及同名 -wal、-shm 一起复制到 /var/backups/apimes-connector/forensic-时间，不删除原文件。
-3. 隔离恢复：以数据库属主在空目录用第 4 条的 backup 一行，把备份恢复成 restored.sqlite（源为备份路径，目标为 restored.sqlite），再用完整性一行检查 integrity_check 和 user_version。
-4. 核对差异：在现场副本和恢复副本上分别用 python3 sqlite3 模块执行 select account,machine,id,state from deliveries。列出备份后新入队或已确认的投递，按第 6 条判断是否需要补发或作废，以防丢失或重放。
-5. 替换：把原 outbox.sqlite、-wal、-shm 移入现场目录，把 restored.sqlite 移为 outbox.sqlite，属主和权限与原文件一致。
-6. 切回：将 current 原子指向旧版本目录，启动服务并确认 401 和 user_version。
+1. 停写：网关暂停转发 /v1/connector/ 和 /hooks/。执行 systemctl stop apimes-connector，确认 systemctl is-active 为 inactive，且 systemctl show -p MainPID --value 为 0。确认不了就先不要动库。
+2. 保存现场：install -d -m 700 /var/backups/apimes-connector/forensic-时间，把 outbox.sqlite 及同名 -wal、-shm 一起复制进去，不删除原文件。
+3. 隔离恢复（root）：install -d -m 700 /var/backups/apimes-connector/restore-时间，用第 4 条的 backup 一行把备份恢复为其中的 restored.sqlite（源为备份路径，不加 runuser）。再用完整性一行检查 integrity_check 和 user_version。
+4. 核对差异：以 root 在现场副本和 restored.sqlite 上分别用 python3 sqlite3 模块执行 select account,machine,id,state from deliveries。列出备份后新入队或已确认的投递，按第 6 条判断需要补发还是作废，避免丢失或重放。
+5. 替换：把原 outbox.sqlite、-wal、-shm 移入现场目录。按原文件的属主和权限安装校验过的副本：
+
+       db=/var/lib/apimes-connector/outbox.sqlite
+       install -o "$(stat -c %U forensic目录/outbox.sqlite)" -g "$(stat -c %G forensic目录/outbox.sqlite)" -m "$(stat -c %a forensic目录/outbox.sqlite)" restore目录/restored.sqlite "$db"
+
+6. 切回：ln -sfn 旧版本目录 /opt/apimes-connector/current.next，再 mv -T 到 current。启动服务，确认无令牌请求返回 401、user_version 为备份版本。
 7. 恢复入口，删除 /opt/apimes-connector/deploy-state。
+
+### 首次安装失败
+
+首次安装没有旧版本，也没有备份。按上文第 1 步停写并确认已停。把 current 符号链接、数据库及其 -wal、-shm 移入 /var/backups/apimes-connector/forensic-时间，删除 deploy-state，查明原因后重新运行 action=preflight（first_install 勾选），再运行 action=deploy。
 
 ### 保留
 
 - 旧版本目录保留在 /opt/apimes-connector/releases，手工清理时不要删 current 和上一个版本。
-- /var/backups/apimes-connector 中的部署前备份同样按第 4 条加密异机保存七天。
+- /var/backups/apimes-connector 中的部署前备份同样按第 4 条加密异机保存七天。上线前确认现有备份任务有权限采集这个目录和新的文件名，能加密保存七天，并实际从异机恢复过一次。
 - 部署日志在 /opt/apimes-connector/deploy-logs。

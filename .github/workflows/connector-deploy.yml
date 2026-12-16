@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: build only; preflight (read-only host check); deploy (preflight, then switch)
+        description: build only; preflight (read-only host check); recover (finish an interrupted deploy, then preflight); deploy (preflight, then switch)
         type: choice
-        options: [build, preflight, deploy]
+        options: [build, preflight, recover, deploy]
         default: build
       first_install:
         description: First install on a host with no current release and no database (otherwise upgrade)
@@ -108,8 +108,7 @@ jobs:
           (umask 077 && printf '%s\n' "$SSH_KEY" >"$RUNNER_TEMP/ssh/id" && printf '%s\n' "$KNOWN_HOSTS" >"$RUNNER_TEMP/ssh/known_hosts")
           printf '%s\n' "-i $RUNNER_TEMP/ssh/id -p $DEPLOY_PORT -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o ConnectTimeout=20 -o ServerAliveInterval=15" >"$RUNNER_TEMP/ssh/opts"
 
-      # Read-only: connectivity, forced command, sudo, script version, unit, runtime, database and disk.
-      - name: Preflight (no changes)
+      - name: Check access and host deploy script
         run: |
           set -euo pipefail
           read -r -a opts <"$RUNNER_TEMP/ssh/opts"
@@ -118,6 +117,20 @@ jobs:
           repo="$(sha256sum .github/scripts/connector-deploy/server-deploy.sh | cut -d' ' -f1)"
           test "$remote" = "$repo" ||
             { echo "::error::host deploy script differs from repository $repo; reinstall it first"; exit 1; }
+
+      # Takes the host lock; refuses while a deploy is running and leaves blocked deploys to the runbook.
+      - name: Recover interrupted deploy
+        if: inputs.action == 'recover'
+        run: |
+          set -euo pipefail
+          read -r -a opts <"$RUNNER_TEMP/ssh/opts"
+          ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" recover
+
+      # Read-only: unit, runtime, database, disk and deploy-state. Exit 4 means run action=recover first.
+      - name: Preflight (no changes)
+        run: |
+          set -euo pipefail
+          read -r -a opts <"$RUNNER_TEMP/ssh/opts"
           # shellcheck disable=SC2029 # the command is built on the runner on purpose
           ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "preflight $DEPLOY_MODE"
 
