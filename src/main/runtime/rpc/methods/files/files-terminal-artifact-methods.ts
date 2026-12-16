@@ -1,5 +1,6 @@
 import { defineMethod } from '../../core'
 import { remoteFileContentBudget } from './files-remote-content-budget'
+import { replyFileChunk } from './file-chunk-binary-reply-sender'
 import {
   TerminalArtifactFile,
   TerminalArtifactFileChunk,
@@ -56,14 +57,19 @@ export const FILE_TERMINAL_ARTIFACT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: TerminalArtifactFileChunk,
-    handler: async (params, { runtime, clientId }) =>
-      runtime.readTerminalArtifactChunk(
-        params.worktree,
-        params.grantId,
-        params.absolutePath,
-        params.offset,
-        params.length,
-        clientId
+    handler: async (params, { runtime, clientId, sendBinary }) =>
+      replyFileChunk(
+        await runtime.readTerminalArtifactChunk(
+          params.worktree,
+          params.grantId,
+          params.absolutePath,
+          params.offset,
+          params.length,
+          clientId
+        ),
+        params.binaryReplyId,
+        sendBinary,
+        'files.readTerminalArtifactChunk'
       )
   }),
   defineMethod({

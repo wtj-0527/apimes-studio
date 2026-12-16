@@ -34,6 +34,7 @@ import type { RelayHostCloseReason } from '../../../../src/shared/remote-runtime
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { ConnectionState } from '../connection/connection-state'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
+import { acceptFileChunkBinaryReply } from '../rpc/file-chunk-binary-inbox'
 
 let relayRpcSessionSequence = 0
 
@@ -127,7 +128,9 @@ export function connectMobileRelayRpcSession(args: {
     },
     onBinary: (plaintext) => {
       noteInbound()
-      streams.handleBinary(plaintext)
+      if (!acceptFileChunkBinaryReply(plaintext)) {
+        streams.handleBinary(plaintext)
+      }
     },
     onError: (error) => {
       if (error instanceof PairedE2EEAuthenticationError) {

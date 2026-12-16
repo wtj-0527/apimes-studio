@@ -25,6 +25,7 @@ import { isStaleForegroundDial } from './rpc-stale-dial'
 import type { ConnectionState, ForegroundNudgeReason } from '../connection/connection-state'
 import type { RpcResponse } from './rpc-wire-types'
 import { negotiateMobileRuntimeCapabilities } from '../connection/mobile-runtime-capability-negotiation'
+import { acceptFileChunkBinaryReply } from './file-chunk-binary-inbox'
 
 const DIRECT_FOREGROUND_PROBE_MIN_INTERVAL_MS = 10_000
 // Tailscale sockets survive Wi-Fi/cellular roams and direct<->DERP switches, which can pause traffic past one 4s window.
@@ -107,7 +108,7 @@ export class DirectRpcClient implements RpcClient {
       onAuthenticated: (session) => this.handleAuthenticated(session),
       onAuthRejected: (reason) => this.authenticationRetry.reject(reason),
       onRpcResponse: (session, response) => this.handleRpcResponse(session, response),
-      onBinary: (bytes) => this.streams.handleBinary(bytes),
+      onBinary: (bytes) => acceptFileChunkBinaryReply(bytes) || this.streams.handleBinary(bytes),
       onAuthenticatedInbound: (session) => this.liveness.noteAuthenticatedInbound(session),
       onClosed: (session, closeCode) => this.socketClose.handle(session, closeCode),
       onForcedClose: (session) => this.socketClose.forceClose(session)

@@ -127,7 +127,14 @@ export const FileChunkRange = {
     .max(512 * 1024)
 }
 
-export const FileReadChunk = lazyZodSchema(() => FileOpen.extend(FileChunkRange))
+/** Asks for the chunk as a binary frame (see file-chunk-binary-reply); a bad id falls back to base64. */
+export function fileChunkBinaryReply() {
+  return { binaryReplyId: z.number().int().min(1).max(0xffffffff).optional().catch(undefined) }
+}
+
+export const FileReadChunk = lazyZodSchema(() =>
+  FileOpen.extend(FileChunkRange).extend(fileChunkBinaryReply())
+)
 
 export const DocPreviewFileReadChunk = lazyZodSchema(() =>
   DocPreviewFileRead.extend(FileChunkRange).extend({

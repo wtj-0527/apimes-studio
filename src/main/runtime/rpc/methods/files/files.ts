@@ -16,6 +16,7 @@ import {
   WorktreeSelector
 } from '../../../../../shared/rpc-contract/filesystem/files-target-params'
 import { FILE_TERMINAL_ARTIFACT_METHODS } from './files-terminal-artifact-methods'
+import { replyFileChunk } from './file-chunk-binary-reply-sender'
 import {
   ChatImageRead,
   FilePathsExist,
@@ -179,13 +180,19 @@ export const FILE_METHODS = [
     name: 'files.readChunk',
     ...BOT_FOLDER_READ,
     params: FileReadChunk,
-    handler: confinedFolderRead(async (params: z.infer<typeof FileReadChunk>, { runtime }) =>
-      runtime.readFileExplorerChunk(
-        params.worktree,
-        params.relativePath,
-        params.offset,
-        params.length
-      )
+    handler: confinedFolderRead(
+      async (params: z.infer<typeof FileReadChunk>, { runtime, sendBinary }) =>
+        replyFileChunk(
+          await runtime.readFileExplorerChunk(
+            params.worktree,
+            params.relativePath,
+            params.offset,
+            params.length
+          ),
+          params.binaryReplyId,
+          sendBinary,
+          'files.readChunk'
+        )
     )
   }),
   defineMethod({
