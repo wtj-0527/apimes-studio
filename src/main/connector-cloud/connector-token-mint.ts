@@ -2,11 +2,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { OrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
-import {
-  readOrcaCloudSession,
-  type OrcaCloudSession
-} from '../orca-profiles/cloud-session/profile-cloud-session-store'
-import type { OrcaCloudCapabilities } from '../../shared/orca-profiles/orca-cloud-capabilities'
+import type { OrcaCloudSession } from '../orca-profiles/cloud-session/profile-cloud-session-store'
 import {
   readFreshOrcaCloudSession,
   refreshAfterRejectedAccessToken,
@@ -155,16 +151,6 @@ export function desktopConnectorCredentials(
       }
     }
   }
-}
-
-/** The account's capabilities as its saved session last had them; null signed out or unreadable. */
-export function connectorCapabilities(userDataPath: string): OrcaCloudCapabilities | null {
-  const active = ensureActiveOrcaProfile(userDataPath)
-  if (!active.profile.cloud) {
-    return null
-  }
-  const read = readOrcaCloudSession(active.profile.id, userDataPath)
-  return read.status === 'found' ? read.session.capabilities : null
 }
 
 /** The account the connector serves, read like the relay's: the active profile's cloud user. */

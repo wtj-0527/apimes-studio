@@ -16,6 +16,8 @@ type CloudFacts = Pick<
 export class ConnectorCloudAccess {
   // User setups running that may start the account's Studio free trial.
   private trialClaims = 0
+  // A setup claims the trial and no token has been minted with the claim yet.
+  private claimOwed = false
 
   constructor(
     private readonly entitlement: ConnectorEntitlement | undefined,
@@ -62,6 +64,7 @@ export class ConnectorCloudAccess {
       return await run()
     }
     this.trialClaims++
+    this.claimOwed = true
     try {
       return await run()
     } finally {
@@ -73,14 +76,18 @@ export class ConnectorCloudAccess {
   mint(mintFor: (account: string, claimTrial: () => boolean) => ConnectorTokenMint) {
     return (account: string): ConnectorTokenMint => {
       const mint = mintFor(account, () => this.trialClaims > 0)
-      return async () => {
+      const claimed: ConnectorTokenMint = async () => {
         const claiming = this.trialClaims > 0
         const minted = await mint()
         if (claiming && minted.ok) {
+          this.claimOwed = false
           this.entitlement?.trialClaimed?.()
         }
         return minted
       }
+      // A token cached before the setup began was minted without the claim.
+      claimed.stale = () => this.claimOwed && this.trialClaims > 0
+      return claimed
     }
   }
 }

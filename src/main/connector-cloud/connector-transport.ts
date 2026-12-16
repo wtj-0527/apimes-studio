@@ -25,7 +25,10 @@ export type ConnectorToken = {
 /** A wake token; `none` when the auth service issues none, `failed` when no mint succeeded just now. */
 export type ConnectorWakeTokenResult = { token: string } | 'none' | 'failed'
 
-export type ConnectorTokenMint = () => Promise<ConnectorResult<ConnectorToken>>
+export type ConnectorTokenMint = (() => Promise<ConnectorResult<ConnectorToken>>) & {
+  /** A cached token no longer serves, e.g. a setup must mint one that starts the free trial. */
+  stale?: () => boolean
+}
 
 /**
  * Watches one call for diagnostics: the call's own lifetime (it can wait on a token mint or renewal
@@ -187,7 +190,7 @@ export class ConnectorAccountTransport {
 
   private async ensure(): Promise<ConnectorResult<ConnectorToken>> {
     const cached = this.token
-    if (cached && cached.expiresAt - TOKEN_RENEWAL_MARGIN_MS > this.now()) {
+    if (cached && cached.expiresAt - TOKEN_RENEWAL_MARGIN_MS > this.now() && !this.mint.stale?.()) {
       return { ok: true, value: cached }
     }
     // Concurrent calls share one mint.

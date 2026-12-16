@@ -132,10 +132,10 @@ export function connectorAccessOf(input: ConnectorAccessInput): ConnectorAccess 
 
 /** The capabilities' `studioPlan`, as the account service sent it; unreadable is none. */
 export function readConnectorStudioPlan(value: unknown): ConnectorStudioPlan | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return undefined
   }
-  const { expiresAt, trialDays, trial } = value as Record<string, unknown>
+  const { expiresAt, trialDays, trial } = value
   return {
     expiresAt: typeof expiresAt === 'number' && Number.isFinite(expiresAt) ? expiresAt : null,
     trialDays:
@@ -146,21 +146,23 @@ export function readConnectorStudioPlan(value: unknown): ConnectorStudioPlan | u
 
 /** A host's `connectorAccess` as it came over the wire; absent (an older host) or unreadable is off. */
 export function readConnectorAccess(value: unknown): ConnectorAccess {
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value)) {
     return CONNECTOR_ACCESS_OFF
   }
-  const record = value as Record<string, unknown>
-  const state = record.state
-  if (!CONNECTOR_ACCESS_STATES.includes(state as ConnectorAccessState)) {
+  const record = value
+  const state = CONNECTOR_ACCESS_STATES.find((known) => known === record.state)
+  if (!state) {
     return CONNECTOR_ACCESS_OFF
   }
-  const time = (key: string): number | undefined =>
-    typeof record[key] === 'number' && Number.isFinite(record[key]) ? record[key] : undefined
+  const time = (key: string): number | undefined => {
+    const at = record[key]
+    return typeof at === 'number' && Number.isFinite(at) ? at : undefined
+  }
   const expiresAt = time('expiresAt')
   const purgeAt = time('purgeAt')
   const trialDays = time('trialDays')
   return {
-    state: state as ConnectorAccessState,
+    state,
     ...(expiresAt !== undefined ? { expiresAt } : {}),
     ...(purgeAt !== undefined ? { purgeAt } : {}),
     ...(trialDays !== undefined ? { trialDays } : {}),
@@ -169,4 +171,8 @@ export function readConnectorAccess(value: unknown): ConnectorAccess {
     github: record.github === true,
     webhooks: record.webhooks === true
   }
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

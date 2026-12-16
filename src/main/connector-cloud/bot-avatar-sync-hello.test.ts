@@ -50,7 +50,6 @@ vi.mock('./connector-origin', () => ({
 }))
 vi.mock('./connector-token-mint', () => ({
   connectorAccount: () => 'ada',
-  connectorCapabilities: () => null,
   connectorAccountCloudCall: () => async () => ({ ok: false, status: null, error: null }),
   connectorAccountName: () => 'Ada',
   desktopConnectorCredentials: () => ({

@@ -18,11 +18,8 @@ import { refreshConnectorAccount } from './connector-account-refresh'
 import type { ConnectorGitHubInstallations } from './connector-github-installations'
 import type { ConnectorRuntimeKind } from './connector-machine'
 import { connectorBots, displayText, type ConnectorPlacesStore } from './connector-places'
-import {
-  connectorAccount,
-  connectorCapabilities,
-  desktopConnectorCredentials
-} from './connector-token-mint'
+import { connectorAccount, desktopConnectorCredentials } from './connector-token-mint'
+import { getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import {
   acceptBotShare,
   answerBotShare,
@@ -150,7 +147,7 @@ export function createConnectorCloud({
     entitlement: {
       gated: isApimesForkActive(),
       override: connectorOriginOverridden(),
-      capabilities: () => connectorCapabilities(userDataPath),
+      capabilities: () => getActiveCloudCapabilities() ?? null,
       trialClaimed: refreshConnectorAccount
     },
     onStatusChanged: () => runtime.notifyBotsChanged({ kinds: ['settings'] }),
