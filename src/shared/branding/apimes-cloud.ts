@@ -15,7 +15,8 @@ export type ApimesCloudServices = {
   /** Phone push gateway. Upstream: push.onorca.dev. */
   pushGatewayUrl: string | null
   /** Bot connectors (Slack, GitHub, Google wake-ups, team bot sharing). Upstream:
-   *  connector.orca.dev. APIMes: none; the connector would receive the cloud session. */
+   *  connector.orca.dev. APIMes: its own connector (GitHub event wakes and webhooks), only an address:
+   *  the account's `connector.use` decides whether it connects (connector-access.ts). */
   connectorUrl: string | null
   /** Bot / skill / artifact sharing. Upstream: share.onorca.dev. */
   artifactsApiUrl: string | null
@@ -36,7 +37,7 @@ const APIMES_CLOUD: Readonly<ApimesCloudServices> = Object.freeze({
   accountClientId: 'apimes-studio',
   relayDirectorUrl: 'https://relay.apimes.com',
   pushGatewayUrl: 'https://push.apimes.com',
-  connectorUrl: null,
+  connectorUrl: 'https://connector.apimes.com',
   artifactsApiUrl: 'https://share.apimes.com',
   feedbackUrl: 'https://cloud.apimes.com/v1/app/feedback',
   updateFeedUrl: 'https://download.apimes.com/desktop',

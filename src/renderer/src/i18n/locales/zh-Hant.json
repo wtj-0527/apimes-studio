@@ -34961,7 +34961,8 @@
     },
     "bots": {
       "wakeUnavailable": "不支援事件喚醒",
-      "connectorsEmptyNote": "在這裡為 {{name}} 新增應用程式或 Webhook。請在「工具」中管理 MCP 伺服器。目前版本不支援透過 GitHub 或 Linear 事件喚醒。"
+      "connectorsEmptyNoteApps": "在這裡為 {{name}} 新增應用程式或 Webhook。MCP 伺服器請在「工具」中管理。",
+      "connectorsEmptyNoteGitHub": "在這裡為 {{name}} 新增應用程式或 Webhook，或連接 GitHub，讓它在 PR 合併或關閉時自動開始工作。MCP 伺服器請在「工具」中管理。"
     },
     "announcements": {
       "hide": "隱藏",
@@ -34987,6 +34988,40 @@
       "momo": "墨墨",
       "lumi": "露米",
       "hexo": "赫克斯"
+    },
+    "connectorPlan": {
+      "cardDevice": "內測中，這台電腦還沒有加入。",
+      "cardLapsed": "Studio 訂閱已於 {{date}} 到期，續訂後即可連接。",
+      "cardOff": "這項服務暫未開放。",
+      "cardRequired": "這項服務包含在 Studio 訂閱中。",
+      "cardTrial": "連接後開始 {{days}} 天 Studio 免費試用。",
+      "cardUnreachable": "暫時連不上連接服務，稍後再試。",
+      "deviceNotAllowed": "GitHub 事件喚醒正在小範圍內測，這台電腦還沒有加入。",
+      "dialogTitle": "連接 GitHub",
+      "expiringSoon": "Studio 訂閱將於 {{date}} 到期。到期後 Bot 不會再被 GitHub 事件和 Webhook 喚醒，現有設定會保留 30 天。",
+      "includedUntil": "包含在 Studio 訂閱中，有效期至 {{date}}。",
+      "lapsed": "Studio 訂閱已於 {{date}} 到期，GitHub 事件喚醒和 Webhook 觸發已暫停。{{purgeDate}} 前續訂會自動恢復，現有的 GitHub 連接和 Webhook 位址都不用重新設定。到期期間收到的事件不會補發。",
+      "off": "GitHub 事件喚醒和 Webhook 觸發暫未開放。",
+      "recheckRenewed": "我已續訂，重新檢查",
+      "renew": "續訂",
+      "required": "GitHub 事件喚醒和 Webhook 觸發包含在 Studio 訂閱中。訂閱後，Bot 可以在 PR 合併、關閉或收到 Webhook 時自動開始工作。",
+      "retry": "重試",
+      "rowDevice": "這台電腦未加入內測",
+      "rowLapsed": "已暫停 · Studio 訂閱已到期",
+      "rowRequired": "需要 Studio 訂閱",
+      "rowSignedOut": "電腦未登入，收不到事件",
+      "rowTrial": "連接後開始 {{days}} 天免費試用",
+      "rowUnreachable": "暫時連不上，正在重試",
+      "signIn": "登入",
+      "signInAgain": "重新登入",
+      "signedOut": "登入 APIMes 帳號後，Bot 可以在 GitHub PR 合併、關閉或收到 Webhook 時自動開始工作。這項服務包含在 Studio 訂閱中。",
+      "subscribe": "去訂閱",
+      "trialAvailable": "GitHub 事件喚醒和 Webhook 觸發包含在 Studio 訂閱中。第一次連接時開始 {{days}} 天免費試用，試用期間手機遠端連線也可以用。",
+      "trialUntil": "Studio 免費試用中，{{date}} 到期。",
+      "unreachable": "暫時連不上連接服務，正在自動重試。恢復之前，Bot 可能收不到 GitHub 事件和 Webhook。",
+      "viewPlan": "查看 Studio 訂閱",
+      "webhooksPaused": "暫停中不接收呼叫",
+      "rowOff": "暫未開放"
     }
   }
 }

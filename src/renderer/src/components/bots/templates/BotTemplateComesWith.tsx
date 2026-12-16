@@ -6,6 +6,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { connectorServiceUnavailable } from '../bot-connectors'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { connectorPlanRowLabel } from '../connector-plan/connector-plan-copy'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { BotAppBrandLogo, hasBotAppBrand } from '../apps/BotAppBrandLogo'
 import { BOT_CONNECTOR_NAMES, type BotTemplate } from '../../../../../shared/bots/bot-templates'
 import { botTemplatePartWords } from '../../../../../shared/bots/bot-template-text'
@@ -70,6 +74,9 @@ export function BotTemplateComesWith({ template }: { template: BotTemplate }): R
   const t = useTranslate()
   const muted = (text: string) => <span className="text-muted-foreground">{text}</span>
   const words = botTemplatePartWords(template, t)
+  // A new bot lives on this computer; its GitHub follows this computer's Studio subscription.
+  const access = useConnectorAccess(LOCAL_EXECUTION_HOST_ID)
+  const planRow = isApimesForkActive() ? connectorPlanRowLabel(access) : null
   return (
     <ul>
       {words.skills.map(({ skill, name, line }) => (
@@ -112,8 +119,14 @@ export function BotTemplateComesWith({ template }: { template: BotTemplate }): R
           }
           title={BOT_CONNECTOR_NAMES[kind]}
           state={
-            connectorServiceUnavailable(kind) ? (
-              muted(t('apimes.bots.wakeUnavailable', 'Event wake-ups unavailable'))
+            connectorServiceUnavailable(kind, access) ? (
+              muted(
+                kind === 'github'
+                  ? t('apimes.connectorPlan.rowOff', 'Not available yet')
+                  : t('apimes.bots.wakeUnavailable', 'Event wake-ups unavailable')
+              )
+            ) : kind === 'github' && planRow ? (
+              muted(planRow)
             ) : (
               <span className="text-foreground">
                 {t('bots.templates.stateNotConnected', 'Not connected')}

@@ -2,27 +2,16 @@
 // computer's own group (its Enable switch, connectors, Google and Composio key).
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
-import {
-  accountConnectors,
-  type BotConnector,
-  botsLinkSummary,
-  useBotConnectorAvailable
-} from '@/components/bots/bot-connectors'
-import { BotHostSignInNotice } from '@/components/bots/BotConnectorsHostNotice'
+import { ComputerConnectors } from './BotSettingsComputerConnectors'
 import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
 import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccountSettings'
 import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
 import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
-import { useGoogleHost } from '@/components/bots/google/google-connect-client'
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
-import {
-  slackWorkspaces,
-  SlackWorkspacesSettings
-} from '@/components/bots/slack/SlackWorkspacesSettings'
+import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHostBots } from '@/lib/bot-catalog'
 import { useBotHostOrcaAccount } from '@/lib/bot-host-orca-account'
@@ -30,7 +19,6 @@ import { useBotHostNeedsBot } from '@/lib/bot-host-page'
 import { botHostNeedsBotMessage } from '@/components/bots/bot-host-copy'
 import { botHostTarget } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
-import type { Bot } from '../../../../../shared/bot-types'
 import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
@@ -126,78 +114,6 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
       />
       <GitHubAccountSettings hostId={account.hostId} hostName={account.hostName} />
     </SettingsGroup>
-  )
-}
-
-function connectorSummary(
-  id: BotConnector['id'],
-  bots: readonly Bot[],
-  googleConnected: boolean
-): string {
-  if (id === 'discord' || id === 'telegram' || id === 'lark') {
-    return botsLinkSummary(bots, id)
-  }
-  const connected =
-    id === 'linear'
-      ? bots.some((bot) => bot.linear)
-      : id === 'github'
-        ? bots.some((bot) => bot.github)
-        : id === 'google'
-          ? googleConnected
-          : slackWorkspaces(bots).length > 0
-  if (connected) {
-    return translate('settings.bots.slackConnected', 'Connected')
-  }
-  const empty: Partial<Record<BotConnector['id'], string>> = {
-    linear: translate('settings.bots.noLinearBots', 'No bots on Linear yet'),
-    github: translate('settings.bots.noGitHubBots', 'No bots on GitHub yet'),
-    google: translate('settings.bots.googleNotConnected', 'Not connected yet')
-  }
-  return empty[id] ?? translate('settings.bots.noSlackWorkspaces', 'No Slack workspaces yet')
-}
-
-/** Where people can reach one computer's bots, and why not when its server isn't signed in. */
-function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
-  const t = useTranslate()
-  const bots = useHostBots(computer.hostId)
-  const available = useBotConnectorAvailable(computer.hostId)
-  const google = useGoogleHost(botHostTarget(computer.hostId))
-  const googleConnected = google.status === 'ready' && google.google.accounts.length > 0
-  return (
-    <section className="space-y-3">
-      <SettingsSubsectionHeader
-        title={t('settings.bots.connectors', 'Connectors')}
-        description={
-          computer.local
-            ? t('settings.bots.connectorsDescription', 'Where people can reach your bots.')
-            : t('settings.bots.connectorsOnHost', 'Where people can reach the bots on {{host}}.', {
-                host: computer.name
-              })
-        }
-      />
-      {computer.local ? null : (
-        <BotHostSignInNotice hostId={computer.hostId} host={computer.name} />
-      )}
-      <ul className="divide-y divide-border rounded-md border border-border">
-        {accountConnectors()
-          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c))
-          .map((connector) => (
-            <li
-              key={connector.id}
-              aria-disabled={!available(connector)}
-              className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
-            >
-              <connector.Icon className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1">{connector.label}</span>
-              <span className="text-xs text-muted-foreground">
-                {available(connector)
-                  ? connectorSummary(connector.id, bots, googleConnected)
-                  : t('settings.bots.comingSoon', 'Coming soon')}
-              </span>
-            </li>
-          ))}
-      </ul>
-    </section>
   )
 }
 

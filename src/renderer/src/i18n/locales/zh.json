@@ -34984,7 +34984,8 @@
     },
     "bots": {
       "wakeUnavailable": "不支持事件唤醒",
-      "connectorsEmptyNote": "在这里为 {{name}} 添加应用或 Webhook。MCP 服务器请在「工具」中管理。当前版本不支持通过 GitHub 或 Linear 事件唤醒。"
+      "connectorsEmptyNoteApps": "在这里为 {{name}} 添加应用或 Webhook。MCP 服务器请在「工具」中管理。",
+      "connectorsEmptyNoteGitHub": "在这里为 {{name}} 添加应用或 Webhook，或连接 GitHub，让它在 PR 合并或关闭时自动开始工作。MCP 服务器请在「工具」中管理。"
     },
     "announcements": {
       "hide": "隐藏",
@@ -35010,6 +35011,40 @@
       "momo": "墨墨",
       "lumi": "露米",
       "hexo": "赫克斯"
+    },
+    "connectorPlan": {
+      "cardDevice": "内测中，这台电脑还没有加入。",
+      "cardLapsed": "Studio 订阅已于 {{date}} 到期，续订后即可连接。",
+      "cardOff": "这项服务暂未开放。",
+      "cardRequired": "这项服务包含在 Studio 订阅中。",
+      "cardTrial": "连接后开始 {{days}} 天 Studio 免费试用。",
+      "cardUnreachable": "暂时连不上连接服务，稍后再试。",
+      "deviceNotAllowed": "GitHub 事件唤醒正在小范围内测，这台电脑还没有加入。",
+      "dialogTitle": "连接 GitHub",
+      "expiringSoon": "Studio 订阅将于 {{date}} 到期。到期后 Bot 不会再被 GitHub 事件和 Webhook 唤醒，现有设置会保留 30 天。",
+      "includedUntil": "包含在 Studio 订阅中，有效期至 {{date}}。",
+      "lapsed": "Studio 订阅已于 {{date}} 到期，GitHub 事件唤醒和 Webhook 触发已暂停。{{purgeDate}} 前续订会自动恢复，现有的 GitHub 连接和 Webhook 地址都不用重新设置。到期期间收到的事件不会补发。",
+      "off": "GitHub 事件唤醒和 Webhook 触发暂未开放。",
+      "recheckRenewed": "我已续订，重新检查",
+      "renew": "续订",
+      "required": "GitHub 事件唤醒和 Webhook 触发包含在 Studio 订阅中。订阅后，Bot 可以在 PR 合并、关闭或收到 Webhook 时自动开始工作。",
+      "retry": "重试",
+      "rowDevice": "这台电脑未加入内测",
+      "rowLapsed": "已暂停 · Studio 订阅已到期",
+      "rowRequired": "需要 Studio 订阅",
+      "rowSignedOut": "电脑未登录，收不到事件",
+      "rowTrial": "连接后开始 {{days}} 天免费试用",
+      "rowUnreachable": "暂时连不上，正在重试",
+      "signIn": "登录",
+      "signInAgain": "重新登录",
+      "signedOut": "登录 APIMes 账号后，Bot 可以在 GitHub PR 合并、关闭或收到 Webhook 时自动开始工作。这项服务包含在 Studio 订阅中。",
+      "subscribe": "去订阅",
+      "trialAvailable": "GitHub 事件唤醒和 Webhook 触发包含在 Studio 订阅中。第一次连接时开始 {{days}} 天免费试用，试用期间手机远程连接也可以用。",
+      "trialUntil": "Studio 免费试用中，{{date}} 到期。",
+      "unreachable": "暂时连不上连接服务，正在自动重试。恢复之前，Bot 可能收不到 GitHub 事件和 Webhook。",
+      "viewPlan": "查看 Studio 订阅",
+      "webhooksPaused": "暂停中不接收调用",
+      "rowOff": "暂未开放"
     }
   }
 }

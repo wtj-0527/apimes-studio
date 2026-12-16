@@ -1,4 +1,8 @@
 import React from 'react'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { connectorPlanRowLabel } from '../connector-plan/connector-plan-copy'
 import { Link2, Plus, Webhook } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -118,6 +122,12 @@ export function DirectAppRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const connector = 'connector' in row ? row.connector : null
+  const access = useConnectorAccess(bot.hostId)
+  // APIMes: GitHub not yet added says what the host's Studio subscription allows.
+  const planLine =
+    !row.added && connector?.id === 'github' && isApimesForkActive()
+      ? connectorPlanRowLabel(access)
+      : null
   // A bot on Slack, Linear or GitHub can join another workspace or org; Google is once per bot.
   // Telegram stops at the bots a record keeps, as the host refuses another.
   const full =
@@ -141,7 +151,7 @@ export function DirectAppRow({
         added={row.added}
         name={row.name}
         tag={'tag' in row ? row.tag : undefined}
-        line={directAppLine(row.app)}
+        line={planLine ?? directAppLine(row.app)}
         action={
           row.added ? (
             <span className="flex min-w-0 max-w-1/2 shrink items-center gap-1">
@@ -172,8 +182,14 @@ export function DirectAppRow({
 /** Add apps' own entries: an app by URL, and Webhooks. */
 export type CustomApp = { id: 'url' | 'webhooks'; name: string; line: string; added: boolean }
 
-export function useCustomApps(webhooks: 'off' | 'available' | 'added'): CustomApp[] {
+export function useCustomApps(
+  webhooks: 'off' | 'available' | 'added',
+  hostId: ExecutionHostId
+): CustomApp[] {
   const t = useTranslate()
+  const access = useConnectorAccess(hostId)
+  const planLine =
+    webhooks === 'available' && isApimesForkActive() ? connectorPlanRowLabel(access) : null
   return [
     {
       id: 'url',
@@ -187,7 +203,7 @@ export function useCustomApps(webhooks: 'off' | 'available' | 'added'): CustomAp
           {
             id: 'webhooks' as const,
             name: t('bots.webhooks.name', 'Webhooks'),
-            line: t('bots.apps.webhooks.line', 'Events from any tool or script'),
+            line: planLine ?? t('bots.apps.webhooks.line', 'Events from any tool or script'),
             added: webhooks === 'added'
           }
         ])
