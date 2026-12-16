@@ -16,6 +16,7 @@ import {
   unknownHostSignInHint,
   withServerSignInSteps
 } from './bots/host-orca-sign-in'
+import type { ConnectorAccessState } from './bots/connector-access'
 
 // An older host's bots omit the connectors it doesn't have. webhooks: whether the Orca Cloud of the
 // bot's host takes webhooks; a webhook needs no account, so the cloud alone decides.
@@ -35,6 +36,9 @@ export type BotConnectors = Pick<Bot, 'name'> &
     githubWorkflows?: boolean
     /** Its host's Orca Cloud sends github.ci_finished (`triggers.ci_finished`). */
     githubCiFinished?: boolean
+    /** APIMes: whether its host's account may use GitHub event wakes and webhooks (connector-access.ts);
+     *  absent from an older host, which says nothing about it. */
+    connectorAccess?: ConnectorAccessState
   }
 
 type EventRule = Pick<AutomationEventTrigger, 'source' | 'event'>
@@ -131,6 +135,58 @@ export function signedOutTriggerOptionsNote(bot: BotConnectors): string {
   )
 }
 
+// APIMes: GitHub event wakes and webhook triggers come with a Studio subscription. Agents relay this
+// to the user; the subscription is the user's to take, from Settings → Bots → Connectors.
+export const WEBHOOK_PLAN_REQUIRED = 'webhook_plan_required'
+export const WEBHOOK_PLAN_REQUIRED_MESSAGE =
+  'Webhook triggers need a Studio subscription. Ask the user to subscribe in Settings → Bots → Connectors, then try again.'
+const PLAN_WONT_FIRE =
+  "won't fire until the APIMes account this computer is signed in to has an active Studio subscription"
+
+/** The account has no Studio subscription and its free trial is used: plan-gated rules wait for one. */
+export function connectorPlanHeld(bot: Pick<BotConnectors, 'connectorAccess'>): boolean {
+  return bot.connectorAccess === 'plan-required' || bot.connectorAccess === 'lapsed'
+}
+
+/** The rules a Studio subscription gates: GitHub events and webhooks. */
+function planRules<Rule extends EventRule>(triggers: readonly Rule[]): Rule[] {
+  return triggers.filter(({ source }) => source === 'github' || source === 'webhook')
+}
+
+/** `trigger-options`' line on what the host's account allows of GitHub and webhooks; null says nothing. */
+export function connectorPlanTriggerOptionsNote(
+  bot: Pick<BotConnectors, 'connectorAccess'>
+): string | null {
+  switch (bot.connectorAccess) {
+    case 'plan-required':
+    case 'lapsed':
+      return 'github.* and webhook triggers need a Studio subscription on the APIMes account this computer is signed in to. Ask the user to subscribe (Settings → Bots → Connectors); rules saved now start firing once it is active.'
+    case 'trial-available':
+      return 'github.* and webhook triggers come with a Studio subscription on the APIMes account this computer is signed in to. Its free trial starts the first time GitHub is connected or a webhook is made, so tell the user before you make one.'
+    case 'off':
+      return 'github.* and webhook triggers are not available in this build yet.'
+    case 'device-not-allowed':
+      return 'github.* triggers are in limited beta and this computer is not enrolled.'
+    case 'unreachable':
+      return 'The connector service is unreachable right now; github.* and webhook triggers may not fire until it recovers.'
+    case 'ok':
+    case 'signed-out':
+    case 'needs-sign-in':
+    case undefined:
+      return null
+  }
+}
+
+/** Saved anyway: what a create says of rules the account's Studio subscription holds back; null when none. */
+export function connectorPlanSavedNote(
+  bot: Pick<BotConnectors, 'connectorAccess'>,
+  triggers: readonly EventRule[]
+): string | null {
+  return connectorPlanHeld(bot) && planRules(triggers).length > 0
+    ? "Saved, but won't fire until this account has an active Studio subscription."
+    : null
+}
+
 /** Why these rules can't start this bot and what can instead; null when every rule can. */
 export function botEventTriggerRefusal(
   bot: BotConnectors,
@@ -140,6 +196,10 @@ export function botEventTriggerRefusal(
   const cloud = bot.cloudSignedOut ? cloudEventRules(triggers) : []
   if (cloud.length > 0) {
     return signedOutRefusal(bot, cloud)
+  }
+  // A webhook's address comes from the connector, which makes none without the plan; GitHub rules save.
+  if (connectorPlanHeld(bot) && triggers.some(({ source }) => source === 'webhook')) {
+    return WEBHOOK_PLAN_REQUIRED_MESSAGE
   }
   if (
     bot.githubPrEvents &&
@@ -184,6 +244,10 @@ export function wontFireNote(bot: BotConnectors, triggers: readonly EventRule[])
   const cloud = bot.cloudSignedOut ? cloudEventRules(triggers) : []
   if (cloud.length > 0) {
     return `won't fire until ${bot.signInServer ?? 'this computer'} signs in to Orca Cloud (${cloud.map(({ source, event }) => `${source}.${event}`).join(', ')})`
+  }
+  const held = connectorPlanHeld(bot) ? planRules(triggers) : []
+  if (held.length > 0) {
+    return `${PLAN_WONT_FIRE} (plan_required: ${held.map(({ source, event }) => `${source}.${event}`).join(', ')})`
   }
   // Only a host that says its cloud stopped taking webhooks; an older one doesn't say.
   const unheard = unheardEventTriggers({ ...bot, webhooks: bot.webhooks ?? true }, triggers)
