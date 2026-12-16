@@ -30520,7 +30520,7 @@
         "defaultBot": "Standard-Bot für meine Anfragen",
         "askEachTime": "Nach dem Bot fragen",
         "otherComputer": "Ein Bot auf einem anderen Computer",
-        "title": "GitHub",
+        "title": "GitHub-Ereignis-Weckrufe",
         "description": "Dein GitHub-Konto, damit deine Bots wissen, welche Kommentare von dir stammen.",
         "linked": "Mit diesem Orca-Konto verknüpft",
         "unlink": "Verknüpfung aufheben",

@@ -182,7 +182,7 @@ export function GitHubAccountSettings({
   const several = logins.length > 1
   const header = (
     <SettingsSubsectionHeader
-      title={t('bots.github.account.title', 'GitHub')}
+      title={t('bots.github.account.title', 'GitHub event wakes')}
       description={
         hostName
           ? several

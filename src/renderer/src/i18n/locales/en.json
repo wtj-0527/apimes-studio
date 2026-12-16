@@ -31068,7 +31068,7 @@
         "defaultBot": "Default bot for my requests",
         "askEachTime": "Ask which bot",
         "otherComputer": "A bot on another computer",
-        "title": "GitHub",
+        "title": "GitHub event wakes",
         "description": "Your GitHub account, so your bots know which comments are yours.",
         "linked": "Linked to this Orca account",
         "unlink": "Unlink",
