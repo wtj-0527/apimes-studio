@@ -3,12 +3,15 @@ import type { ConnectorCloudStatus } from '../../shared/bots/connector-cloud-sta
 import type { ConnectorCloudFeature } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorCloud } from './connector-cloud'
 import type { ConnectorAccess } from '../../shared/bots/connector-access'
+import { studioGitHubEvents } from '../../shared/automation-github-triggers'
 
 export type ConnectorBotListFacts = {
   threadReplies: boolean
   githubEvents2: boolean
   githubWorkflows: boolean
   githubCiFinished: boolean
+  /** The GitHub events an APIMes Studio connector sends, for the bots `githubPrBots` lists. */
+  githubPrEventKinds: readonly string[]
   connectorStatus: ConnectorCloudStatus
   connectorMessage?: string
   connectorNeedsSignIn?: true
@@ -36,6 +39,7 @@ export function connectorBotListFacts(
     // Whether it sends github.ci_finished, so trigger-options and watch-pr use it only where it does.
     githubCiFinished:
       features?.has('triggers.ci_finished' satisfies ConnectorCloudFeature) === true,
+    githubPrEventKinds: studioGitHubEvents(features),
     connectorStatus,
     ...((connectorStatus === 'refused' || connectorStatus === 'needs-sign-in') && refusal
       ? { connectorMessage: refusal }

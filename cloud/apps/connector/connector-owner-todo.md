@@ -5,7 +5,7 @@
 ## 王总
 
 1. 域名已确定为 connector.apimes.com，确认有关证书联系人。阶段 1 确定通用 Webhook 签名和保留期，先验收标准 HMAC、重放保护、脱敏 envelope、调用去重和离线投递。
-2. 阶段 2 在 GitHub 组织 Settings → Developer settings → GitHub Apps 注册私有应用。选择 Metadata 和 Pull requests 只读，订阅 Pull request，安装范围先选测试仓库。服务端筛 action=closed，merged=true 为合并，否则为关闭。无需 Issues、写权限或 check_suite。按下文阶段 2 的地址配置，批准后再启用投递。
+2. 阶段 2 在 GitHub 组织 Settings → Developer settings → GitHub Apps 注册私有应用。选择 Metadata、Pull requests、Checks、Issues 只读，订阅 Pull request、Issues、Issue comment、Pull request review、Pull request review comment、Check suite，安装范围先选测试仓库。服务端筛 pull_request 的 action=closed（merged=true 为合并，否则为关闭）、issues 的 opened、两种评论的 created、评审的 submitted、check_suite 的 completed。无需写权限，不订阅 Check run、Workflow run、Status。按下文阶段 2 的地址配置，批准后再启用投递。
 3. 按阶段 3 的双份保管流程交接 GitHub App 凭据。Go 的签发私钥只留在 Go 后端。
 4. 阶段 3 通过测试仓库验收合并和关闭事件各触发一次，再批准开启自动化与告警。
 
@@ -52,7 +52,7 @@
 ### 王总注册和保管
 
 1. 用 wtj-0527 的 GitHub 头像 → Settings → Developer settings → GitHub Apps → New GitHub App。组织持有时从组织 Settings 进入同一路径。名称填 APIMes Connector，记下实际 slug。Homepage URL 填 https://connector.apimes.com，Callback URL 填 https://connector.apimes.com/v1/connector/github/callback，勾选 Request user authorization (OAuth) during installation，Setup URL 留空。安装回调须携带 code、installation_id 和发起连接时的 state。
-2. Webhook URL 填 https://connector.apimes.com/v1/connector/github/webhook，启用 Active，Secret 使用下方生成值。上线批准前保持 Active 关闭。Repository permissions 仅 Metadata 和 Pull requests 选 Read-only，其余 No access。Subscribe to events 只勾 Pull request。GitHub 自动发送 installation 和 installation_repositories，卸载、暂停或移除仓库会撤销对应路由。
+2. Webhook URL 填 https://connector.apimes.com/v1/connector/github/webhook，启用 Active，Secret 使用下方生成值。上线批准前保持 Active 关闭。Repository permissions 中 Metadata、Pull requests、Checks、Issues 选 Read-only，其余 No access。Subscribe to events 勾 Pull request、Issues、Issue comment、Pull request review、Pull request review comment、Check suite。已有 App 加权限后，安装方要在 Installed GitHub Apps → Configure 里 Accept new permissions，之前新事件不会发来。GitHub 自动发送 installation 和 installation_repositories，卸载、暂停或移除仓库会撤销对应路由。
 3. Where can this GitHub App be installed 选 Only on this account。Create GitHub App → General 记录 App ID、Client ID，Client secrets → Generate a new client secret，Private keys → Generate a private key 下载 GitHub 签发的 PEM。测试仓库所有者应与私有 App 一致。上线验收从桌面发起连接，在 GitHub 选择 Only select repositories → wtj-0527/apimes-studio → Install & Authorize。直接访问安装页面不能绑定桌面。
 
 ## 阶段 3 保管和轮换
@@ -154,7 +154,7 @@
 
 ### 监控、告警与回退
 
-默认关闭。获批后开启 CONNECTOR_GITHUB_ENABLED=1，桌面设置 APIMES_STUDIO_CONNECTOR_URL 并连接 GitHub。hello 声明 triggers.github2 且 Bot 有可用安装时支持 pr_merged、pr_closed 和 watch-pr。watch-pr 只等待合并、关闭或截止时间。回退关闭 GitHub Active 和对应开关，重启服务，保留 SQLite。
+默认关闭。获批后开启 CONNECTOR_GITHUB_ENABLED=1，桌面设置 APIMES_STUDIO_CONNECTOR_URL 并连接 GitHub。hello 声明 triggers.github2 且 Bot 有可用安装时支持 pr_merged、pr_closed 和 watch-pr。同时声明 triggers.github3 和 triggers.ci_finished，新版桌面再放开 issue_opened、comment、review、review_comment、ci_failed、ci_passed、ci_finished；watch-pr 等待 ci_finished、合并、关闭、评审、行内评论、评论或截止时间。主人自己开的 issue、评论和评审不叫醒，非 User 发送者也跳过；CI 不按发送者过滤。每条 check_suite.completed 用 installation token 查询该 commit 的全部 check suite（8 秒超时），失败计 connector_ci_eval_failed_total 并返回 202，由 watch-pr 截止时间兜底。回退关闭 GitHub Active 和对应开关，重启服务，保留 SQLite。只想停新事件时，在 App 的 Subscribe to events 取消新勾的 5 个事件即可，库不受影响。
 
 单独设置 CONNECTOR_METRICS_ENABLED=1 后仅本机抓取，网关禁止转发 /metrics。关闭此开关并重启即可停止采集。
 

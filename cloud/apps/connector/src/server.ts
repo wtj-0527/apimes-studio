@@ -121,7 +121,7 @@ export function connector(
       const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
       if (github && req.method === 'POST' && req.url === '/v1/connector/github/webhook') {
         db.metrics?.inc('events_total')
-        return send(...github.receive(await raw(req, 1024 * 1024), req.headers))
+        return send(...(await github.receive(await raw(req, 1024 * 1024), req.headers)))
       }
       if (github && req.method === 'GET' && req.url?.startsWith(`${root}/callback?`)) {
         const target = await github.callback(new URL(req.url, 'https://localhost').searchParams)
@@ -224,7 +224,7 @@ export function connector(
           helloRev,
           features: [
             ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
-            ...(github ? ['triggers.github2'] : [])
+            ...(github ? ['triggers.github2', 'triggers.github3', 'triggers.ci_finished'] : [])
           ]
         })
       }

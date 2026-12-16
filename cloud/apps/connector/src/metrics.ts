@@ -27,6 +27,7 @@ export class ConnectorMetrics {
       'events_total',
       'invalid_signature_total',
       'duplicates_total',
+      'ci_eval_failed_total',
       'expired_total',
       'redelivered_total',
       'refused_plan_total',

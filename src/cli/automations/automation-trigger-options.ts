@@ -76,12 +76,21 @@ export function formatAutomationTriggerOptions(
     // GitHub's newer events and label=, and finished workflow runs, only where this bot's Orca Cloud
     // sends them.
     if (source === 'github' && bot?.githubPrEvents) {
+      const events = offeredEvents(source, bot)
+      const said = events.some((event) => event !== 'pr_merged' && event !== 'pr_closed')
       return [
         'github:',
-        ...offeredEvents(source, bot).map((event) => `  github.${event}  when ${words[event]}`),
+        ...events.map((event) => `  github.${event}  when ${words[event]}`),
         '  in=<owner/repo>  only this repository',
-        '  subject=<owner/repo#number>  only this pull request',
-        '  contains=<text>  match the pull request title'
+        `  subject=<owner/repo#number>  only this ${said ? 'issue or pull request' : 'pull request'}`,
+        said
+          ? '  contains=<text>  match the pull request title, the issue, or the comment or review text'
+          : '  contains=<text>  match the pull request title',
+        ...(said
+          ? [
+              '  Your own issues, comments and reviews never start it (the bot works as you); CI results do, whoever caused them. ci_passed and ci_finished need subject=. A rule left on every comment or CI run wakes the bot each time: add subject= or from=.'
+            ]
+          : [])
       ].join('\n')
     }
     const older = source === 'github' && bot !== undefined && bot.githubEvents2 !== true

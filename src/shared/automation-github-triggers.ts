@@ -17,6 +17,27 @@ export const GITHUB2_EVENT_KINDS: readonly string[] = [
   'security_alert'
 ]
 
+/** GitHub events APIMes Studio's connector sends wherever it lists `triggers.github2`. */
+export const STUDIO_GITHUB_EVENT_KINDS: readonly string[] = ['pr_merged', 'pr_closed']
+
+/** And these too, where it also lists `triggers.github3`. */
+export const STUDIO_GITHUB3_EVENT_KINDS: readonly string[] = [
+  'issue_opened',
+  'comment',
+  'review',
+  'review_comment',
+  'ci_failed',
+  'ci_passed',
+  'ci_finished'
+]
+
+/** The GitHub events APIMes Studio's connector sends, by the features its hello answer lists. */
+export function studioGitHubEvents(features?: ReadonlySet<string> | null): readonly string[] {
+  return features?.has('triggers.github3')
+    ? [...STUDIO_GITHUB_EVENT_KINDS, ...STUDIO_GITHUB3_EVENT_KINDS]
+    : STUDIO_GITHUB_EVENT_KINDS
+}
+
 /** A pull request's state, which Orca Cloud reads only for one it is told to follow: subject= names
  *  it, and nobody "does" it, so from= has nothing to match. */
 export const PR_STATE_EVENT_KINDS: readonly string[] = ['ci_passed', 'ci_finished', 'pr_conflicted']

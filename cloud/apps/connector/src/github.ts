@@ -11,13 +11,83 @@ import type { Outbox, Owner } from './outbox.js'
 import { GitHubAuth, numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
 
 const base = z.object({ action: z.string(), installation: z.object({ id: numeric }) })
-const closed = base.extend({
-  repository: repo,
+const sender = z.object({ id: numeric, login: z.string().max(100), type: z.string() })
+const inRepo = base.extend({ repository: repo, sender })
+const closed = inRepo.extend({
   number: z.number().int().positive(),
-  sender: z.object({ id: numeric, login: z.string().max(39), type: z.string() }),
   pull_request: z.object({ merged: z.boolean(), title: z.string(), closed_at: z.iso.datetime() })
 })
-type Pull = z.infer<typeof closed>
+const number = z.object({ number: z.number().int().positive() })
+const comment = z.object({
+  id: numeric,
+  body: z.string().nullable(),
+  html_url: z.url(),
+  created_at: z.iso.datetime()
+})
+const issueComment = inRepo.extend({ issue: number, comment })
+const issueOpened = inRepo.extend({
+  issue: number.extend({
+    title: z.string(),
+    body: z.string().nullable(),
+    html_url: z.url(),
+    created_at: z.iso.datetime()
+  })
+})
+const reviewComment = inRepo.extend({ pull_request: number, comment })
+const review = inRepo.extend({
+  pull_request: number,
+  review: z.object({
+    id: numeric,
+    body: z.string().nullable(),
+    state: z.string().toLowerCase(),
+    html_url: z.url(),
+    submitted_at: z.iso.datetime()
+  })
+})
+const sha = z.string().regex(/^[0-9a-f]{40}$/)
+const suite = z.object({
+  id: numeric,
+  status: z.string().nullable(),
+  conclusion: z.string().nullable(),
+  latest_check_runs_count: z.number().int().nonnegative().optional(),
+  app: z.object({ name: z.string() }).nullable().optional()
+})
+const checkSuite = inRepo.extend({
+  check_suite: suite.extend({
+    head_sha: sha,
+    updated_at: z.iso.datetime(),
+    pull_requests: z.array(
+      z.object({ number: z.number().int().positive(), head: z.object({ sha }) })
+    )
+  })
+})
+const suites = z.object({ total_count: z.number().int(), check_suites: z.array(suite) })
+type Suite = z.infer<typeof suite>
+type CheckSuite = z.infer<typeof checkSuite>
+
+// A conclusion that isn't one of these failed: failure, cancelled, timed_out, action_required, stale.
+const PASSED = new Set(['success', 'neutral', 'skipped'])
+const CI_EVENTS = ['ci_failed', 'ci_passed', 'ci_finished']
+const WHOLE_CI_EVENTS = ['ci_passed', 'ci_finished']
+
+/** One GitHub event as rules match it and deliveries quote it. */
+type GitHubEvent = {
+  installation: string
+  repository: z.infer<typeof repo>
+  event: string
+  number?: number
+  sender: z.infer<typeof sender>
+  // A person's issue, comment or review: never the owner's, as the bot acts as its owner on GitHub.
+  personal: boolean
+  key: string
+  occurredAt: number
+  text: string
+  url: string
+}
+
+const clip = (text: string) => text.slice(0, CONNECTOR_LIMITS.maxTriggerTextLength)
+const suiteName = (s: Suite) => `${s.app?.name ?? `check suite ${s.id}`} ${s.conclusion}`
+
 class Full extends Error {}
 export class GitHubApp extends GitHubAuth {
   constructor(
@@ -27,7 +97,7 @@ export class GitHubApp extends GitHubAuth {
   ) {
     super(box, config)
   }
-  receive(raw: Buffer, h: IncomingHttpHeaders): Reply {
+  async receive(raw: Buffer, h: IncomingHttpHeaders): Promise<Reply> {
     const sig = h['x-hub-signature-256']
     if (
       typeof sig !== 'string' ||
@@ -55,37 +125,235 @@ export class GitHubApp extends GitHubAuth {
     if (
       kind !== 'installation' &&
       kind !== 'installation_repositories' &&
-      kind !== 'pull_request'
+      kind !== 'pull_request' &&
+      kind !== 'issues' &&
+      kind !== 'issue_comment' &&
+      kind !== 'pull_request_review' &&
+      kind !== 'pull_request_review_comment' &&
+      kind !== 'check_suite'
     ) {
       return [202]
     }
     const payload = JSON.parse(raw.toString())
     const { action, installation } = base.parse(payload)
+    const ci = kind === 'check_suite' && action === 'completed' ? checkSuite.parse(payload) : null
+    const first = this.guard((): Reply | null => {
+      if (
+        !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
+      ) {
+        this.outbox.metrics?.inc('duplicates_total')
+        return [200, { status: 'duplicate' }]
+      }
+      if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
+        this.revoke(installation.id)
+      } else if (kind === 'installation_repositories' && action === 'removed') {
+        for (const item of z.array(repo).parse(payload.repositories_removed)) {
+          this.revoke(installation.id, item.id)
+        }
+      } else if (ci) {
+        return null
+      } else {
+        const event = this.parse(kind, action, payload)
+        if (event) {
+          return [202, { status: event.event, count: this.route([event]) }]
+        }
+      }
+      return [202]
+    })
+    if (first || !ci) {
+      return first ?? [202]
+    }
+    // GitHub's API is read outside the transaction; what it finds is queued in a second one.
+    const events = await this.checks(ci)
+    return this.guard((): Reply => [202, { status: 'ci', count: this.route(events) }])
+  }
+  private guard<T>(work: () => T): T | Reply {
     try {
-      return this.outbox.transaction<Reply>(() => {
-        if (
-          !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
-        ) {
-          this.outbox.metrics?.inc('duplicates_total')
-          return [200, { status: 'duplicate' }]
-        }
-        if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
-          this.revoke(installation.id)
-        } else if (kind === 'installation_repositories' && action === 'removed') {
-          for (const item of z.array(repo).parse(payload.repositories_removed)) {
-            this.revoke(installation.id, item.id)
-          }
-        } else if (kind === 'pull_request' && action === 'closed') {
-          return this.route(closed.parse(payload))
-        }
-        return [202]
-      })
+      return this.outbox.transaction(work)
     } catch (error) {
       if (error instanceof Full) {
         return [503]
       }
       throw error
     }
+  }
+  private parse(kind: string, action: string, payload: unknown): GitHubEvent | null {
+    if (kind === 'pull_request' && action === 'closed') {
+      const p = closed.parse(payload)
+      const event = p.pull_request.merged ? 'pr_merged' : 'pr_closed'
+      const occurredAt = Date.parse(p.pull_request.closed_at)
+      return {
+        installation: p.installation.id,
+        repository: p.repository,
+        event,
+        number: p.number,
+        sender: p.sender,
+        personal: false,
+        key: [p.repository.id, p.number, event, occurredAt].join(':'),
+        occurredAt,
+        text: clip(p.pull_request.title),
+        url: `https://github.com/${p.repository.full_name}/pull/${p.number}`
+      }
+    }
+    if (kind === 'issues' && action === 'opened') {
+      const { issue, ...p } = issueOpened.parse(payload)
+      const text = issue.body ? `${issue.title}\n\n${issue.body}` : issue.title
+      return this.said(
+        p,
+        'issue_opened',
+        issue.number,
+        { ...issue, id: String(issue.number) },
+        text
+      )
+    }
+    if (kind === 'issue_comment' && action === 'created') {
+      const p = issueComment.parse(payload)
+      return this.said(p, 'comment', p.issue.number, p.comment, p.comment.body ?? '')
+    }
+    if (kind === 'pull_request_review_comment' && action === 'created') {
+      const p = reviewComment.parse(payload)
+      return this.said(p, 'review_comment', p.pull_request.number, p.comment, p.comment.body ?? '')
+    }
+    if (kind === 'pull_request_review' && action === 'submitted') {
+      const p = review.parse(payload)
+      const { state, body } = p.review
+      // A bare comment review's line comments each come as their own review_comment.
+      if (state === 'commented' && !body?.trim()) {
+        return null
+      }
+      return this.said(
+        p,
+        'review',
+        p.pull_request.number,
+        { ...p.review, created_at: p.review.submitted_at },
+        `${state}: ${body ?? ''}`
+      )
+    }
+    return null
+  }
+  private said(
+    p: z.infer<typeof inRepo>,
+    event: string,
+    n: number,
+    item: { id: string; html_url: string; created_at: string },
+    text: string
+  ): GitHubEvent {
+    return {
+      installation: p.installation.id,
+      repository: p.repository,
+      event,
+      number: n,
+      sender: p.sender,
+      personal: true,
+      key: [p.repository.id, n, event, item.id].join(':'),
+      occurredAt: Date.parse(item.created_at),
+      text: clip(text),
+      url: item.html_url
+    }
+  }
+  private hosts(installation: string, repository: z.infer<typeof repo>) {
+    return this.db
+      .prepare(`SELECT r.account,r.machine,l.user,h.hello FROM gh_repos r
+JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
+WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
+      .all(installation, repository.id, repository.full_name)
+  }
+  /** A finished check suite's CI events, for its pull requests whose head it ran on (or for its
+   *  repo alone when it has none). Whether all of the commit's CI is done is read from GitHub. */
+  private async checks(p: CheckSuite): Promise<GitHubEvent[]> {
+    const s = p.check_suite
+    const wanted = new Set(
+      this.hosts(p.installation.id, p.repository).flatMap((row) =>
+        (JSON.parse(String(row.hello)) as ConnectorHelloRequest).triggers?.flatMap((rule) =>
+          rule.source === 'github' && 'event' in rule ? [rule.event] : []
+        )
+      )
+    )
+    if (!CI_EVENTS.some((event) => wanted.has(event))) {
+      return []
+    }
+    const pulls = s.pull_requests.filter((pr) => pr.head.sha === s.head_sha)
+    // A commit that is no longer its pull request's head: its result is stale.
+    if (s.pull_requests.length > 0 && pulls.length === 0) {
+      return []
+    }
+    const { id, full_name: name } = p.repository
+    const found: { event: string; key: string; text: string }[] = []
+    if (!PASSED.has(s.conclusion ?? '')) {
+      found.push({ event: 'ci_failed', key: `${id}:${s.head_sha}:ci_failed`, text: suiteName(s) })
+    }
+    if (WHOLE_CI_EVENTS.some((event) => wanted.has(event))) {
+      const all = await this.commitSuites(p).catch(() => {
+        this.outbox.metrics?.inc('ci_eval_failed_total')
+        return null
+      })
+      if (all?.every((x) => x.status === 'completed')) {
+        const failed = all.filter((x) => !PASSED.has(x.conclusion ?? ''))
+        const digest = createHash('sha256')
+          .update(
+            all
+              .map((x) => `${x.id}=${x.conclusion}`)
+              .sort()
+              .join(',')
+          )
+          .digest('hex')
+          .slice(0, 32)
+        const text = [`result=${failed.length ? 'failed' : 'passed'}`, ...failed.map(suiteName)]
+        found.push({
+          event: 'ci_finished',
+          key: `${id}:${s.head_sha}:ci_finished:${digest}`,
+          text: text.join('\n')
+        })
+        if (!failed.length) {
+          found.push({
+            event: 'ci_passed',
+            key: `${id}:${s.head_sha}:ci_passed:${digest}`,
+            text: text[0] ?? ''
+          })
+        }
+      }
+    }
+    const occurredAt = Date.parse(s.updated_at)
+    return found.flatMap(({ event, key, text }) =>
+      (pulls.length ? pulls : [undefined]).map((pr) => ({
+        installation: p.installation.id,
+        repository: p.repository,
+        event,
+        number: pr?.number,
+        sender: p.sender,
+        personal: false,
+        key: pr ? `${key}:${pr.number}` : key,
+        occurredAt,
+        text: clip(text),
+        url: pr
+          ? `https://github.com/${name}/pull/${pr.number}`
+          : `https://github.com/${name}/commit/${s.head_sha}/checks`
+      }))
+    )
+  }
+  /** The commit's check suites that run anything, with this one as its webhook says it ended. */
+  private async commitSuites(p: CheckSuite): Promise<Suite[]> {
+    const signal = AbortSignal.timeout(8000)
+    const token = await this.installationToken(p.installation.id, signal)
+    const list: Suite[] = []
+    for (let page = 1; page <= 5; page++) {
+      const answer = suites.parse(
+        await this.api(
+          `/repos/${p.repository.full_name}/commits/${p.check_suite.head_sha}/check-suites?per_page=100&page=${page}`,
+          token,
+          { signal }
+        )
+      )
+      list.push(...answer.check_suites)
+      if (list.length >= answer.total_count || !answer.check_suites.length) {
+        break
+      }
+    }
+    const own = p.check_suite
+    return [
+      ...list.filter((x) => x.id !== own.id && x.latest_check_runs_count !== 0),
+      { ...own, status: 'completed' }
+    ]
   }
   private revoke(installation: string, repository?: string) {
     this.db
@@ -98,100 +366,101 @@ export class GitHubApp extends GitHubAuth {
       .prepare('DELETE FROM deliveries WHERE id GLOB ?')
       .run(`gh_${installation}_${repository ?? '*'}_*`)
   }
-  private route(p: Pull): Reply {
+  private route(events: GitHubEvent[]): number {
     const now = Date.now()
-    const installation = p.installation.id
-    const { id, name } = { id: p.repository.id, name: p.repository.full_name }
-    const rows = this.db
-      .prepare(`SELECT r.account,r.machine,l.user,h.hello FROM gh_repos r
-JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
-WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
-      .all(installation, id, name)
-    const ref = `github:${installation}:${id}`
-    const subject = `${name}#${p.number}`
-    const event = p.pull_request.merged ? 'pr_merged' : 'pr_closed'
-    const occurredAt = Date.parse(p.pull_request.closed_at)
-    const actorId = p.sender.id
-    const text = p.pull_request.title.slice(0, CONNECTOR_LIMITS.maxTriggerTextLength)
     let count = 0
-    for (const row of rows) {
-      const owner: Owner = [String(row.account), String(row.machine)]
-      const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
-      if (
-        !hello.sources.includes('github') ||
-        !hello.features.includes('trigger') ||
-        p.sender.type !== 'User'
-      ) {
-        continue
-      }
-      for (const rule of hello.triggers ?? []) {
+    const first = events[0]
+    if (!first) {
+      return 0
+    }
+    const { installation, repository } = first
+    const { id, full_name: name } = repository
+    const ref = `github:${installation}:${id}`
+    const rows = this.hosts(installation, repository)
+    for (const e of events) {
+      const subject = e.number ? `${name}#${e.number}` : undefined
+      const subjectRef = e.number ? `${ref}:${e.number}` : undefined
+      const actorId = e.sender.id
+      for (const row of rows) {
+        const owner: Owner = [String(row.account), String(row.machine)]
+        const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
         if (
-          rule.source !== 'github' ||
-          rule.inThread ||
-          !matchesTrigger(
-            rule,
-            {
-              source: 'github',
-              event,
-              actorId,
-              in: name,
-              inRef: ref,
-              subject,
-              subjectRef: `${ref}:${p.number}`,
-              text
-            },
-            { ownerUserId: String(row.user), botUserId: '' }
-          )
+          !hello.sources.includes('github') ||
+          !hello.features.includes('trigger') ||
+          // CI is GitHub's own report, whoever started it.
+          (!CI_EVENTS.includes(e.event) && e.sender.type !== 'User') ||
+          (e.personal && actorId === row.user)
         ) {
           continue
         }
-        const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
-        if (
-          !bot?.sharedAppWorkspaces?.some(
-            (w) => w.source === 'github' && w.workspaceId === installation
-          )
-        ) {
-          continue
-        }
-        const key = [id, p.number, event, occurredAt].join(':')
-        const digest = createHash('sha256')
-          .update(JSON.stringify([key, rule.id, rule.automationId, bot.id]))
-          .digest('hex')
-        const delivery = ConnectorDeliverySchema.parse({
-          deliveryId: `gh_${installation}_${id}_${digest}`,
-          seq: now,
-          kind: 'trigger',
-          expiresAt: now + 86400000,
-          conversation: { source: 'github', externalId: `${ref}:${p.number}` },
-          automationId: rule.automationId,
-          triggerId: rule.id,
-          botId: bot.id,
-          event: {
-            key,
-            actorId,
-            actor: p.sender.login,
-            fromOwner: actorId === row.user ? true : undefined,
-            occurredAt,
-            place: name,
-            subject,
-            text,
-            url: `https://github.com/${name}/pull/${p.number}`
+        for (const rule of hello.triggers ?? []) {
+          if (
+            rule.source !== 'github' ||
+            rule.inThread ||
+            !matchesTrigger(
+              rule,
+              {
+                source: 'github',
+                event: e.event,
+                actorId,
+                in: name,
+                inRef: ref,
+                subject,
+                subjectRef,
+                text: e.text
+              },
+              { ownerUserId: String(row.user), botUserId: '' }
+            )
+          ) {
+            continue
           }
-        })
-        if (this.outbox.refuse(owner[0], now)) {
-          continue
-        }
-        const result = this.outbox.enqueue(owner, delivery, now)
-        if (result === 'full') {
-          throw new Full()
-        }
-        if (result === 'queued') {
-          this.outbox.usage?.add(owner[0], 'github_events')
-          count++
-          this.wake(owner)
+          const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
+          if (
+            !bot?.sharedAppWorkspaces?.some(
+              (w) => w.source === 'github' && w.workspaceId === installation
+            )
+          ) {
+            continue
+          }
+          const digest = createHash('sha256')
+            .update(JSON.stringify([e.key, rule.id, rule.automationId, bot.id]))
+            .digest('hex')
+          const delivery = ConnectorDeliverySchema.parse({
+            deliveryId: `gh_${installation}_${id}_${digest}`,
+            seq: now,
+            kind: 'trigger',
+            expiresAt: now + 86400000,
+            conversation: { source: 'github', externalId: subjectRef ?? ref },
+            automationId: rule.automationId,
+            triggerId: rule.id,
+            botId: bot.id,
+            event: {
+              key: e.key,
+              actorId,
+              actor: e.sender.login,
+              fromOwner: actorId === row.user ? true : undefined,
+              occurredAt: e.occurredAt,
+              place: name,
+              subject,
+              text: e.text,
+              url: e.url
+            }
+          })
+          if (this.outbox.refuse(owner[0], now)) {
+            continue
+          }
+          const result = this.outbox.enqueue(owner, delivery, now)
+          if (result === 'full') {
+            throw new Full()
+          }
+          if (result === 'queued') {
+            this.outbox.usage?.add(owner[0], 'github_events')
+            count++
+            this.wake(owner)
+          }
         }
       }
     }
-    return [202, { status: event, count }]
+    return count
   }
 }

@@ -89,15 +89,20 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       }
     }
   }
-  private async api(path: string, bearer: string, form?: URLSearchParams) {
+  protected async api(
+    path: string,
+    bearer: string,
+    init: { form?: URLSearchParams; method?: 'POST'; signal?: AbortSignal } = {}
+  ) {
+    const { form } = init
     const url = form
       ? 'https://github.com/login/oauth/access_token'
       : `https://api.github.com${path}`
     const response = await (this.config.request ?? fetch)(url, {
-      method: form ? 'POST' : 'GET',
+      method: form ? 'POST' : (init.method ?? 'GET'),
       body: form,
       redirect: 'error',
-      signal: AbortSignal.timeout(8000),
+      signal: init.signal ?? AbortSignal.timeout(8000),
       headers: {
         accept: 'application/json',
         ...(bearer ? { authorization: `Bearer ${bearer}` } : {})
@@ -107,6 +112,32 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       throw new Error('GitHub request failed')
     }
     return response.json()
+  }
+  private appJwt() {
+    return new SignJWT()
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer(this.config.appId)
+      .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
+      .setExpirationTime('5m')
+      .sign(this.signing)
+  }
+  private tokens = new Map<string, { token: string; until: number }>()
+  /** An installation token, kept until 10 minutes before GitHub expires it. */
+  protected async installationToken(id: string, signal?: AbortSignal) {
+    const kept = this.tokens.get(id)
+    if (kept && kept.until > Date.now()) {
+      return kept.token
+    }
+    const { token, expires_at } = z
+      .object({ token: z.string().min(1), expires_at: z.iso.datetime() })
+      .parse(
+        await this.api(`/app/installations/${id}/access_tokens`, await this.appJwt(), {
+          method: 'POST',
+          signal
+        })
+      )
+    this.tokens.set(id, { token, until: Date.parse(expires_at) - 600000 })
+    return token
   }
   private async grant(code: string, id: string) {
     const { clientId, clientSecret, origin, appId } = this.config
@@ -118,13 +149,8 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     })
     const access = z
       .object({ access_token: z.string().min(1) })
-      .parse(await this.api('', '', form)).access_token
-    const jwt = await new SignJWT()
-      .setProtectedHeader({ alg: 'RS256' })
-      .setIssuer(appId)
-      .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
-      .setExpirationTime('5m')
-      .sign(this.signing)
+      .parse(await this.api('', '', { form })).access_token
+    const jwt = await this.appJwt()
     const info = installation.parse(await this.api(`/app/installations/${id}`, jwt))
     if (info.id !== id || info.app_id !== appId) {
       throw new Error('Wrong app')
