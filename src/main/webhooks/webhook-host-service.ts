@@ -1,5 +1,6 @@
 // This host's webhooks: its hooks' lifecycle, its calls' runs, and the reads the card, row and
 // `orca webhooks` make. Everything runs here, on the bot's execution host, never on a viewer.
+import type { ConnectorAccessState } from '../../shared/bots/connector-access'
 import type { WebhookFilters } from '../../../cloud/packages/connector-contract/src/webhook-matcher'
 import {
   automationWebhookTrigger,
@@ -42,7 +43,7 @@ const CLOUD_WEBHOOKS_FEATURE = 'webhooks'
 /** What the automation controller asks of webhooks when it saves an automation. */
 export type AutomationWebhooks = Pick<
   WebhookHostService,
-  'advertised' | 'signedOut' | 'settle' | 'saved' | 'abandoned'
+  'advertised' | 'signedOut' | 'access' | 'settle' | 'saved' | 'abandoned'
 >
 
 export type WebhookHostServiceDeps = {
@@ -141,6 +142,11 @@ export class WebhookHostService {
   /** Signed out of Orca, so no event or webhook call reaches this host's bots. */
   signedOut(): boolean {
     return orcaCloudNeedsSignIn(this.deps.cloud()?.status?.())
+  }
+
+  /** APIMes: what the account may use of GitHub and webhooks; undefined without a connector. */
+  access(): ConnectorAccessState | undefined {
+    return this.deps.cloud()?.plan?.access().state
   }
 
   advertised(): boolean {

@@ -90,6 +90,7 @@ type BotsListAnswer = {
   needsYouOthersLast?: unknown
   connectorNeedsSignIn?: boolean
   connectorStatus?: BotHostConnectorStatus
+  connectorAccess?: unknown
 }
 
 async function readBotHost(hostId: ExecutionHostId, state: HostRefresh): Promise<void> {
@@ -129,7 +130,8 @@ async function readBotHost(hostId: ExecutionHostId, state: HostRefresh): Promise
         needsYouStaleInMs: result.needsYouStaleInMs,
         needsYouOthersLast: readNumbers(result.needsYouOthersLast),
         connectorNeedsSignIn: result.connectorNeedsSignIn,
-        connectorStatus: result.connectorStatus
+        connectorStatus: result.connectorStatus,
+        connectorAccess: result.connectorAccess
       },
       hostId
     )

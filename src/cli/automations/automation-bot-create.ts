@@ -12,7 +12,11 @@ import type {
 } from '../../shared/automations/automation-definition'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
 import { botAutomationSetup, chatRunAgentSetupRefusal } from '../../shared/bots/bot-agent-setup'
-import { botEventTriggerRefusal } from '../../shared/bot-event-sources'
+import {
+  botEventTriggerRefusal,
+  WEBHOOK_PLAN_REQUIRED,
+  WEBHOOK_PLAN_REQUIRED_MESSAGE
+} from '../../shared/bot-event-sources'
 import type { HandlerContext } from '../dispatch/dispatch'
 import {
   getOptionalPositiveIntegerFlag,
@@ -23,7 +27,7 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { findBot } from '../bots/bot'
+import { findBot, type HostBot } from '../bots/bot'
 import { applyBotAgentSetupEdit, type BotAgentSetupEdit } from '../bots/bot-agent-setup-edit'
 import { getEnabledFlag } from './automation-handler-flags'
 import { getPrecheckFlag } from './automation-precheck-flag'
@@ -168,7 +172,7 @@ export async function getBotTargetFlags(
   on: readonly AutomationEventTrigger[] | undefined,
   schedule: { dtstart: number },
   once?: AutomationOnce
-): Promise<{ bot: Bot; target: AutomationBotTarget } | null> {
+): Promise<{ bot: HostBot; target: AutomationBotTarget } | null> {
   const selector = getPresentStringFlag(flags, 'bot')
   const agentEdit = getBotAgentSetupEdit(flags)
   if (!selector) {
@@ -267,7 +271,7 @@ export function editedBotTarget(
 export async function createBotAutomation(
   client: HandlerContext['client'],
   flags: Map<string, string | boolean>,
-  { bot, target }: { bot: Bot; target: AutomationBotTarget },
+  { bot, target }: { bot: HostBot; target: AutomationBotTarget },
   schedule: { rrule: string; dtstart: number },
   on: AutomationEventTrigger[] | undefined,
   once?: AutomationOnce
@@ -275,7 +279,10 @@ export async function createBotAutomation(
   // Checked here too, since an older host saves the rule and it never fires.
   const refusal = botEventTriggerRefusal(bot, on ?? [])
   if (refusal) {
-    throw new RuntimeClientError('invalid_argument', refusal)
+    throw new RuntimeClientError(
+      refusal === WEBHOOK_PLAN_REQUIRED_MESSAGE ? WEBHOOK_PLAN_REQUIRED : 'invalid_argument',
+      refusal
+    )
   }
   const item = await automationItemFlag(client, flags, bot.id)
   const runsInDefault = !flags.has('runs-in') || (once && target.runsIn === 'chat' && !target.chat)

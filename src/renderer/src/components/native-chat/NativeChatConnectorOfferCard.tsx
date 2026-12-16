@@ -31,6 +31,10 @@ import { useOrcaCloudNeedsSignIn } from '../bots/orca-cloud-signed-out'
 import { BotConnectorsHostNotice, useServerNoticeState } from '../bots/BotConnectorsHostNotice'
 import { useBotHostLabel } from '../bots/use-bot-host-label'
 import { GhSignedOutLine, useGhSignedOutHost } from '../bots/github/GhSignedOutLine'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import { connectorPlanCardLine } from '../bots/connector-plan/connector-plan-copy'
+import { ConnectorPlanCardActions } from '../bots/connector-plan/ConnectorPlanNotice'
 
 type OfferProps = {
   bot: Bot
@@ -60,11 +64,31 @@ function GitHubOffer(props: OfferProps): React.JSX.Element {
           .filter((entry) => !removed.includes(entry.installationId))
           .map((entry) => entry.accountLogin)
       : []
+  const access = useConnectorAccess(props.bot.hostId)
+  const planLine = isApimesForkActive() ? connectorPlanCardLine(access) : null
   return (
     <OfferCard
       {...props}
       names={names}
       note={ghHost ? <GhSignedOutLine host={ghHost} /> : undefined}
+      plan={
+        planLine === null
+          ? undefined
+          : {
+              line: planLine,
+              // Trial: the card's own Connect starts it.
+              actions:
+                access.state === 'trial-available'
+                  ? undefined
+                  : (connect) => (
+                      <ConnectorPlanCardActions
+                        access={access}
+                        hostId={props.bot.hostId}
+                        connect={connect}
+                      />
+                    )
+            }
+      }
     />
   )
 }
@@ -94,11 +118,17 @@ function OfferCard({
   messageId,
   names,
   pause,
-  note
+  note,
+  plan
 }: OfferProps & {
   names: readonly string[]
   /** In place of where it is connected, while something on its host keeps part of it from working. */
   note?: React.ReactNode
+  /** APIMes: what the host's Studio subscription allows, and its buttons in place of Connect. */
+  plan?: {
+    line: string
+    actions?: (connect: (disabled: boolean) => React.ReactNode) => React.ReactNode
+  }
 }): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
@@ -121,6 +151,16 @@ function OfferCard({
     : t('components.native-chat.connectorOffer.connectService', 'Connect {{service}}', {
         service: label
       })
+  const connectButton = (disabled: boolean): React.ReactNode => (
+    <Button
+      type="button"
+      size="sm"
+      disabled={disabled}
+      onClick={() => setup.start(offer.source, { workspace: offer.workspace })}
+    >
+      {actionLabel}
+    </Button>
+  )
   const footer = connected ? (
     // Connected still adds access: GitHub repositories or organizations, or another workspace.
     offer.source === 'google' ? undefined : (
@@ -132,13 +172,7 @@ function OfferCard({
     )
   ) : (
     <NativeChatOfferActions offer={answering}>
-      <Button
-        type="button"
-        size="sm"
-        onClick={() => setup.start(offer.source, { workspace: offer.workspace })}
-      >
-        {actionLabel}
-      </Button>
+      {plan?.actions ? plan.actions(connectButton) : connectButton(false)}
     </NativeChatOfferActions>
   )
   return (
@@ -177,6 +211,7 @@ function OfferCard({
       ) : (
         <>
           <p className="mt-0.5">{connectorDescription(offer.source)}</p>
+          {plan ? <p className="mt-0.5 text-xs text-muted-foreground">{plan.line}</p> : null}
           {footnote ? <p className="mt-0.5 text-xs text-muted-foreground">{footnote}</p> : null}
         </>
       )}

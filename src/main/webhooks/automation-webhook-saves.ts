@@ -10,6 +10,7 @@ import type { Bot } from '../../shared/bot-types'
 import { WEBHOOKS_NOT_CONNECTED } from './webhook-hooks'
 import type { AutomationWebhooks } from './webhook-host-service'
 import type { OrcaSignInServer } from '../../shared/bots/host-orca-sign-in'
+import type { ConnectorAccessState } from '../../shared/bots/connector-access'
 
 export class AutomationWebhookSaves {
   // Only a desktop signed in to Orca Cloud hosts the connector, so only it makes webhooks.
@@ -30,14 +31,17 @@ export class AutomationWebhookSaves {
     webhooks: boolean
     cloudSignedOut: boolean
     signInServer?: string | null
+    connectorAccess?: ConnectorAccessState
   } {
     const signedOut = this.webhooks?.signedOut() ?? false
     const server = signedOut ? this.signInServer() : undefined
+    const access = this.webhooks?.access()
     return {
       ...bot,
       githubPrEvents: this.githubPrEvents(bot),
       webhooks: this.webhooks?.advertised() ?? false,
       cloudSignedOut: signedOut,
+      ...(access !== undefined ? { connectorAccess: access } : {}),
       ...(server !== undefined ? { signInServer: server } : {})
     }
   }
