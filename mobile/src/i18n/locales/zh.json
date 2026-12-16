@@ -9034,10 +9034,7 @@
         "repositories": "仓库",
         "checking": "正在检查 GitHub…",
         "retry": "重试",
-        "installing": "正在等待安装完成或组织所有者批准…",
-        "install": "安装 Orca 应用",
         "finish": "完成",
-        "connectTitle": "连接 GitHub",
         "close": "关闭",
         "tryIt": "在任意议题或 PR 中试用",
         "preview": {
@@ -9047,26 +9044,14 @@
       },
       "connection": {
         "removeNote": "大家将无法再在 GitHub 上向它提问，它的 GitHub 人员名单也会被清空。Orca 应用不会被卸载",
-        "removeConfirm": "移除",
-        "finishSetup": "完成设置",
-        "refresh": "刷新",
-        "addAnotherAccount": "添加另一个账户"
+        "removeConfirm": "移除"
       },
       "allRepositories": "{{account}} 的所有仓库",
       "account": {
-        "unlink": "取消关联 GitHub 账户",
-        "reconnect": "重新连接"
+        "unlink": "取消关联 GitHub 账户"
       },
       "howToAskPlain": "在议题或 PR 中提及 {{mention}} {{handle}} …",
-      "addMore": "添加仓库或组织",
-      "checkingInstalls": "正在检查 GitHub 上的更改…",
       "connect": {
-        "readsOnly": "Orca 只会读取你的 GitHub 用户名和 ID",
-        "requested": "已请求组织所有者批准 Orca 应用",
-        "notInstalled": "Orca 应用尚未安装在你的任何仓库上",
-        "handoffPick": "登录并选择仓库",
-        "signIn": "登录 GitHub",
-        "pickSubtitle": "选择它可以使用的仓库",
         "ipAllowList": "你所在组织的 IP 允许列表阻止了 Orca。请在 GitHub 组织设置的“IP 允许列表”下开启“Enable IP allow list configuration for installed GitHub Apps”。"
       },
       "allRepositoriesShort": "所有仓库",

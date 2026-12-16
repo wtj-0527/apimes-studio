@@ -31019,30 +31019,26 @@
       },
       "connection": {
         "description": "{{repos}} · signed in as @{{login}}",
-        "unlinked": "Sign in with GitHub to link your GitHub account.",
-        "notInstalled": "Signed in as @{{login}}. Install the Orca app on the repositories it may work in.",
         "removeNote": "People can no longer ask it on GitHub, and its GitHub people are cleared. The Orca app stays installed.",
         "removeConfirm": "Remove",
         "finishSetup": "Finish setup",
         "orgDescription": "{{repos}} · signed in as @{{login}}",
         "addAccount": "Add another GitHub account",
-        "refresh": "Refresh"
+        "unlinkedGlobal": "Sign in to GitHub in {{place}} first.",
+        "notInstalledGlobal": "Signed in as @{{login}}. Install the Orca app in {{place}} first."
       },
       "setup": {
         "close": "Close",
         "checking": "Checking GitHub…",
         "retry": "Try again",
-        "installing": "Waiting for the install, or for an owner of the organization to approve…",
         "finish": "Done",
         "pushesAsYou": "{{name}} pushes code from this computer with your own git login.",
-        "addMore": "Add repositories or an organization",
         "checkingInstalls": "Checking GitHub for changes…",
         "noChanges": "No new repositories or organizations from GitHub yet.",
         "titleOn": "{{name}} in GitHub",
         "repositories": "Repositories",
         "isOn": "{{name}} is on GitHub",
         "new": "New",
-        "openAgain": "Open again",
         "added": "Added from GitHub: {{names}}.",
         "pushesOnHost": "{{name}} pushes code from {{host}} with its git login.",
         "tryIt": "Try it on any issue or PR",
@@ -31053,17 +31049,12 @@
           "bot": "bot",
           "reply": "On it."
         },
-        "connectTitle": "Connect GitHub",
-        "manage": "Manage",
         "cancel": "Cancel",
-        "installApp": "Install app",
         "add": "Add",
         "addTitle": "Add {{name}}",
-        "addShort": "Add",
         "allRepos": "All repos",
         "repoCount_one": "{{count}} repo",
         "repoCount_other": "{{count}} repos",
-        "finishInYourBrowser": "Finish in your browser…",
         "whoCanAsk": "Who can ask"
       },
       "account": {
@@ -31074,7 +31065,6 @@
         "description": "Your GitHub account, so your bots know which comments are yours.",
         "linked": "Linked to this Orca account",
         "unlink": "Unlink",
-        "unlinked": "Add GitHub from a bot’s Connectors to link your account.",
         "descriptionOnHost": "The GitHub user {{host}}’s bots work as and are owned by.",
         "descriptionPlural": "Your GitHub accounts, so your bots know which comments are yours.",
         "descriptionOnHostPlural": "The GitHub users {{host}}’s bots work as and are owned by.",
@@ -31083,7 +31073,9 @@
         "linkFromApp": "Link GitHub from Orca on a computer paired to {{host}}.",
         "linkedOnHost": "Linked to {{host}}’s Orca account",
         "unlinkTitle": "Unlink {{login}}?",
-        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed."
+        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed.",
+        "signInOnce": "Sign in to GitHub here once. Each bot then only picks who can ask it and which repositories and events wake it.",
+        "signIn": "Sign in with GitHub"
       },
       "errors": {
         "off": "GitHub is coming soon.",
@@ -31098,13 +31090,8 @@
       "howToAsk": "Mention <code>{{mention}} {{handle}} …</code> on an issue or pull request.",
       "allRepositories": "All repositories of {{account}}",
       "connect": {
-        "button": "Connect GitHub",
         "waiting": "Finish signing in to GitHub in your browser…",
-        "requested": "An owner of the organization has been asked to approve the Orca app.",
-        "notInstalled": "The Orca app is not on any of your repositories yet.",
         "connected": "GitHub connected.",
-        "pickRepositories": "Sign in and choose which repositories {{name}} can work in.",
-        "readsOnly": "Orca only reads your GitHub username and id.",
         "ipAllowList": "Your organization's IP allow list blocks Orca. In your GitHub organization settings, under IP allow list, turn on \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
       "allRepositoriesShort": "all repositories",
@@ -31133,7 +31120,14 @@
         "copy": "Copy {{text}}"
       },
       "approveWrites": "Approve each GitHub reply",
-      "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them."
+      "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them.",
+      "globalFirst": {
+        "sectionOnHost": "Settings › Bots › {{section}} for {{host}}",
+        "section": "Settings › Bots › {{section}}",
+        "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
+        "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
+        "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
+      }
     },
     "automations": {
       "paused": "Paused",

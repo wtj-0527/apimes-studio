@@ -3,8 +3,7 @@ import { BookMarked, Check, Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { awaitGitHubChange, useGitHubAwait } from '@/lib/bot-github-state'
 import type { BotRef } from '@/lib/bot-hosts'
-import { focusOpenedBrowserLink } from '@/lib/browser/navigation/browser-link-focus'
-import { connectorBrowserChoices, type ConnectorBrowser } from '@/lib/connector-page-browser-policy'
+import type { ConnectorBrowser } from '@/lib/connector-page-browser-policy'
 import {
   closeGitHubInstall,
   GITHUB_INSTALL_FOLLOW,
@@ -14,8 +13,6 @@ import {
 } from '@/lib/bot-github-install-record'
 import { useConnectorConnect } from '@/lib/connector-connect-state'
 import type { ConnectorGitHubInstallation } from '../../../../../shared/connector-bot-github-contract'
-import { ConnectWaiting } from '../connector-connect-parts'
-import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { gitHubInstallationLabel, gitHubInstallationsSummary } from './bot-github-copy'
 import { GitHubRepositoryGroups } from './github-repository-groups'
 
@@ -123,74 +120,13 @@ export function useGitHubInstallTrip(record: GitHubInstallRecord): GitHubInstall
   }
 }
 
-export function GitHubInstallBrowserPicker({
-  trip,
-  url,
-  label,
-  ariaLabel,
-  before,
-  compact = false
-}: {
-  trip: GitHubInstallTrip
-  url: string
-  label: string
-  ariaLabel?: string
-  before?: ConnectorGitHubInstallation[]
-  compact?: boolean
-}): React.JSX.Element {
-  return (
-    <ConnectorPageBrowserPicker
-      bot={trip.bot}
-      url={url}
-      service="GitHub"
-      label={label}
-      ariaLabel={ariaLabel}
-      choices={connectorBrowserChoices('cloud', { hostId: trip.bot.hostId })}
-      size={compact ? 'xs' : 'default'}
-      className="w-auto"
-      onOpened={(destination, page) => {
-        trip.opened(destination, before)
-        if (page) {
-          requestAnimationFrame(() => focusOpenedBrowserLink(page))
-        }
-      }}
-    />
-  )
-}
-
-/** GitHub's page is in the system browser: the dialog waits, and can open it again. */
-export function GitHubFinishInBrowser({
-  trip,
-  url
-}: {
-  trip: GitHubInstallTrip
-  url: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <ConnectWaiting
-      label={t('bots.github.setup.finishInYourBrowser', 'Finish in your browser…')}
-      action={
-        <GitHubInstallBrowserPicker
-          compact
-          trip={trip}
-          url={url}
-          label={t('bots.github.setup.openAgain', 'Open again')}
-        />
-      }
-    />
-  )
-}
-
-/** The installs, a way to add more on GitHub's install page, and what the last trip there found. */
+/** The installs and what the last trip to GitHub found; more are added in Settings › Bots › GitHub. */
 export function GitHubInstalledRepositories({
   installations,
-  installUrl,
   trip,
   compact = false
 }: {
   installations: ConnectorGitHubInstallation[]
-  installUrl: string
   trip: GitHubInstallTrip
   /** One summary line with Manage, once the bot is on. */
   compact?: boolean
@@ -210,35 +146,16 @@ export function GitHubInstalledRepositories({
           >
             {gitHubInstallationsSummary(installations)}
           </span>
-          <GitHubInstallBrowserPicker
-            compact
-            trip={trip}
-            url={installUrl}
-            before={installations}
-            label={t('bots.github.setup.manage', 'Manage')}
-          />
         </div>
       ) : (
         <section aria-labelledby={headingId} className="space-y-1.5">
-          <div className="flex h-5.5 items-center justify-between gap-2">
-            <h3 id={headingId} className="text-xs font-medium text-muted-foreground">
-              {t('bots.github.setup.repositories', 'Repositories')}
-            </h3>
-            <GitHubInstallBrowserPicker
-              compact
-              trip={trip}
-              url={installUrl}
-              before={installations}
-              label={t('bots.github.setup.addShort', 'Add')}
-              ariaLabel={t('bots.github.setup.addMore', 'Add repositories or an organization')}
-            />
-          </div>
+          <h3 id={headingId} className="text-xs font-medium text-muted-foreground">
+            {t('bots.github.setup.repositories', 'Repositories')}
+          </h3>
           <GitHubRepositoryGroups installations={installations} newInstalls={added.newInstalls} />
         </section>
       )}
-      {trip.inSystemBrowser ? (
-        <GitHubFinishInBrowser trip={trip} url={installUrl} />
-      ) : githubAwait === 'checking' ? (
+      {githubAwait === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
           {t('bots.github.setup.checkingInstalls', 'Checking GitHub for changes…')}

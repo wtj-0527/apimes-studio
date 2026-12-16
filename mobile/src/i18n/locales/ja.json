@@ -9175,10 +9175,7 @@
         "repositories": "リポジトリ",
         "checking": "GitHub を確認中…",
         "retry": "再試行",
-        "installing": "インストール、または組織のオーナーによる承認を待っています…",
-        "install": "Orca アプリをインストール",
         "finish": "完了",
-        "connectTitle": "GitHub に接続",
         "close": "閉じる",
         "tryIt": "任意の Issue や PR で試してください",
         "preview": {
@@ -9188,26 +9185,14 @@
       },
       "connection": {
         "removeNote": "GitHub でこのボットに質問できなくなり、このボットの GitHub ユーザーの一覧は消去されます。Orca アプリはインストールされたままです。",
-        "removeConfirm": "削除",
-        "finishSetup": "セットアップを完了",
-        "refresh": "更新",
-        "addAnotherAccount": "別のアカウントを追加"
+        "removeConfirm": "削除"
       },
       "allRepositories": "{{account}} のすべてのリポジトリ",
       "account": {
-        "unlink": "GitHub アカウントのリンクを解除",
-        "reconnect": "再接続"
+        "unlink": "GitHub アカウントのリンクを解除"
       },
       "howToAskPlain": "Issue や PR で {{mention}} {{handle}} … とメンションしてください。",
-      "addMore": "リポジトリまたは組織を追加",
-      "checkingInstalls": "GitHub の変更を確認中…",
       "connect": {
-        "readsOnly": "Orca が読み取るのは GitHub のユーザー名と ID のみです。",
-        "requested": "組織のオーナーに Orca アプリの承認を依頼しました。",
-        "notInstalled": "Orca アプリはまだどのリポジトリにもインストールされていません。",
-        "handoffPick": "サインインしてリポジトリを選択してください。",
-        "signIn": "GitHub にサインイン",
-        "pickSubtitle": "作業できるリポジトリを選択",
         "ipAllowList": "組織の IP 許可リストにより Orca がブロックされています。GitHub 組織設定の「IP allow list」で「Enable IP allow list configuration for installed GitHub Apps」をオンにしてください。"
       },
       "allRepositoriesShort": "すべてのリポジトリ",

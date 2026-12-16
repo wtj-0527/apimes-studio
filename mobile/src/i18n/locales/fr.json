@@ -9370,10 +9370,7 @@
         "repositories": "Dépôts",
         "checking": "Vérification de GitHub…",
         "retry": "Réessayer",
-        "installing": "En attente de l’installation ou de l’approbation d’un propriétaire de l’organisation…",
-        "install": "Installer l’app Orca",
         "finish": "Terminé",
-        "connectTitle": "Connecter GitHub",
         "close": "Fermer",
         "tryIt": "Essayez-le sur n’importe quelle issue ou PR",
         "preview": {
@@ -9383,26 +9380,14 @@
       },
       "connection": {
         "removeNote": "Les personnes ne peuvent plus lui demander sur GitHub, et sa liste de personnes GitHub est vidée. L’app Orca reste installée.",
-        "removeConfirm": "Retirer",
-        "finishSetup": "Terminer la configuration",
-        "refresh": "Actualiser",
-        "addAnotherAccount": "Ajouter un autre compte"
+        "removeConfirm": "Retirer"
       },
       "allRepositories": "Tous les dépôts de {{account}}",
       "account": {
-        "unlink": "Dissocier le compte GitHub",
-        "reconnect": "Reconnecter"
+        "unlink": "Dissocier le compte GitHub"
       },
       "howToAskPlain": "Mentionnez {{mention}} {{handle}} … sur une issue ou une pull request.",
-      "addMore": "Ajouter des dépôts ou une organisation",
-      "checkingInstalls": "Recherche de modifications sur GitHub…",
       "connect": {
-        "readsOnly": "Orca lit uniquement votre nom d’utilisateur et votre identifiant GitHub.",
-        "requested": "Un propriétaire de l’organisation a été invité à approuver l’app Orca.",
-        "notInstalled": "L’app Orca n’est encore sur aucun de vos dépôts.",
-        "handoffPick": "Connectez-vous et choisissez les dépôts.",
-        "signIn": "Se connecter à GitHub",
-        "pickSubtitle": "Choisissez les dépôts dans lesquels il peut travailler",
         "ipAllowList": "La liste d’adresses IP autorisées de votre organisation bloque Orca. Dans les paramètres de votre organisation GitHub, sous IP allow list, activez « Enable IP allow list configuration for installed GitHub Apps »."
       },
       "allRepositoriesShort": "tous les dépôts",

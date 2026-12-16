@@ -1,5 +1,8 @@
 // The desktop's Linear and GitHub words (bot-linear-copy, bot-github-copy, bot-host-copy), for the phone.
-import { BOT_GITHUB_OFF } from '../../../../src/shared/connector-bot-github-contract'
+import {
+  BOT_GITHUB_OFF,
+  type ConnectorGitHubState
+} from '../../../../src/shared/connector-bot-github-contract'
 import { BOT_LINEAR_OFF } from '../../../../src/shared/connector-bot-linear-contract'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -104,4 +107,39 @@ export function connectorAccountErrorMessage(
 /** A workspace as the owner recognizes it: "Stably (linear.app/stably)". */
 export function linearWorkspaceLabel(name: string, urlKey: string | undefined): string {
   return urlKey ? `${name} (linear.app/${urlKey})` : name
+}
+
+/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Bots on the
+ *  computer, as the desktop's gitHubGlobalFirstMessage. */
+export function gitHubGlobalFirstNote(
+  state: ConnectorGitHubState | null,
+  hostName: string,
+  t: Translate
+): string {
+  const place = t(
+    'bots.github.globalFirst.sectionOnHost',
+    'Settings › Bots › {{section}} for {{host}}',
+    {
+      section: t('bots.github.account.title', 'GitHub event wakes'),
+      host: hostName
+    }
+  )
+  if (!state?.account) {
+    return t(
+      'bots.github.globalFirst.signIn',
+      'Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.',
+      { place }
+    )
+  }
+  if (state.ipAllowListBlocked) {
+    return t(
+      'bots.github.connect.ipAllowList',
+      'Your organization\'s IP allow list blocks Orca. In your GitHub organization settings, under IP allow list, turn on "Enable IP allow list configuration for installed GitHub Apps".'
+    )
+  }
+  return t(
+    'bots.github.globalFirst.install',
+    'Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first.',
+    { login: state.account.login, place }
+  )
 }

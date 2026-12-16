@@ -7197,10 +7197,7 @@
         "repositories": "Repository'ler",
         "checking": "GitHub denetleniyor…",
         "retry": "Yeniden deneyin",
-        "installing": "Kurulumun tamamlanması veya kuruluş sahiplerinden birinin onay vermesi bekleniyor…",
-        "install": "Orca uygulamasını kur",
         "finish": "Tamam",
-        "connectTitle": "GitHub’a bağlan",
         "close": "Kapat",
         "tryIt": "Herhangi bir sorunda veya PR'da deneyin",
         "preview": {
@@ -7210,26 +7207,14 @@
       },
       "connection": {
         "removeNote": "Kullanıcılar artık GitHub üzerinden bota istekte bulunamaz. Botun GitHub kullanıcı listesi temizlenir. Orca uygulaması kurulu kalır.",
-        "removeConfirm": "Kaldır",
-        "finishSetup": "Kurulumu tamamla",
-        "refresh": "Yenile",
-        "addAnotherAccount": "Başka bir hesap ekle"
+        "removeConfirm": "Kaldır"
       },
       "allRepositories": "{{account}} hesabındaki tüm repository'ler",
       "account": {
-        "unlink": "GitHub hesabının bağlantısını kaldır",
-        "reconnect": "Yeniden bağlan"
+        "unlink": "GitHub hesabının bağlantısını kaldır"
       },
       "howToAskPlain": "Bir sorunda veya pull request'te {{mention}} {{handle}} … yazarak bottan bahsedin.",
-      "addMore": "Repository veya kuruluş ekle",
-      "checkingInstalls": "GitHub’daki değişiklikler kontrol ediliyor…",
       "connect": {
-        "readsOnly": "Orca yalnızca GitHub kullanıcı adınızı ve kullanıcı kimliğinizi okur.",
-        "requested": "Kuruluş sahiplerinden birine Orca uygulaması için onay isteği gönderildi.",
-        "notInstalled": "Orca uygulaması henüz hiçbir repository'nizde kurulu değil.",
-        "handoffPick": "Oturum açıp repository'leri seçin.",
-        "signIn": "GitHub’da oturum aç",
-        "pickSubtitle": "Çalışabileceği repository'leri seçin",
         "ipAllowList": "Kuruluşunuzun IP izin listesi Orca'yı engelliyor. GitHub kuruluş ayarlarınızda IP allow list altında \"Enable IP allow list configuration for installed GitHub Apps\" seçeneğini açın."
       },
       "allRepositoriesShort": "tüm repository'ler",

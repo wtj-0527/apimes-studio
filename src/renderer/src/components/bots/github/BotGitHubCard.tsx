@@ -10,17 +10,12 @@ import { botErrorMessage } from '../bot-presentation'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { BotConnectorRow } from '../BotConnectorRow'
 import type { BotConnectorTitle } from '../bot-connector-titles'
-import { gitHubHowToAsk } from './bot-github-copy'
+import { gitHubGlobalFirstMessage, gitHubHowToAsk } from './bot-github-copy'
 import {
   type ConnectorGitHubInstallation,
   gitHubLoginFor
 } from '../../../../../shared/connector-bot-github-contract'
-import { connectorAddAccessLabel } from '../bot-connectors'
-import { useConnectorSetup } from '../ConnectorSetupDialogs'
-import { addGitHubAccount, openGitHubInstall } from '@/lib/bot-github-install-record'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
-import { GhSignedOutLine, ghSignedOutStatus, useGhSignedOutHost } from './GhSignedOutLine'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useConnectorAccess } from '@/lib/bot-connector-access'
 import { connectorPlanConnectedStatus } from '../connector-plan/connector-plan-copy'
@@ -31,8 +26,7 @@ import { BotGitHubWriteApproval } from './BotGitHubWriteApproval'
 
 export { gitHubCardFace }
 
-/** One GitHub row's state and its people, for the row and for Who can ask; `ghHost`: where gh is
- *  signed out, when it is. */
+/** One GitHub row's state and its people, for the row and for Who can ask. */
 export function useGitHubCard(
   bot: Bot,
   installation: ConnectorGitHubInstallation | undefined
@@ -40,7 +34,6 @@ export function useGitHubCard(
   view: BotGitHubView
   face: GitHubCardFace
   people: BotWhoCanAskService
-  ghHost: string | null
 } {
   const view = useBotGitHub(bot.hostId)
   const login =
@@ -53,8 +46,7 @@ export function useGitHubCard(
       ? gitHubInstallationFace(installation, login)
       : gitHubCardFace(view, hostName)
   const people = useGitHubWhoCanAsk(bot.hostId, face.ready, installation?.installationId)
-  const ghHost = useGhSignedOutHost(bot.hostId, view)
-  return { view, face, people, ghHost }
+  return { view, face, people }
 }
 
 /**
@@ -75,7 +67,7 @@ export function BotGitHubCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
-  const { view, face, people, ghHost } = useGitHubCard(bot, installation)
+  const { view, face, people } = useGitHubCard(bot, installation)
 
   const remove = async (): Promise<void> => {
     const confirmed = await confirm({
@@ -118,20 +110,29 @@ export function BotGitHubCard({
     ).catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
 
-  const installUrl = view.status === 'ready' ? view.github.installUrl : null
-  // GitHub's install page, through the same setup as Add connector.
-  const addAccess = useConnectorSetup(bot)
   // APIMes: paused or held back by the host's Studio subscription, with its one step in the open row.
   const access = useConnectorAccess(bot.hostId)
   const planStatus = isApimesForkActive() ? connectorPlanConnectedStatus(access) : null
+  // Signing in and installing happen once in Settings › Bots › GitHub; until then this bot's
+  // GitHub settings wait there, grayed.
   const notReady = view.status === 'ready' && !face.ready
-  // A cloud that links several logins lists them; a paired web client can't start a sign-in.
-  const signsIn =
-    face.ready && view.status === 'ready' && !!view.github.accounts && !isPairedWebClientWindow()
+  const hostName = useBotHostLabel(bot.hostId)
   const notice = planStatus ? (
     <ConnectorPlanNotice hostId={bot.hostId} />
-  ) : ghHost ? (
-    <GhSignedOutLine host={ghHost} />
+  ) : view.status === 'ready' && notReady ? (
+    <p role="status" className="text-xs leading-5 text-muted-foreground">
+      {gitHubGlobalFirstMessage(
+        view.github.account
+          ? {
+              kind: 'install',
+              login: view.github.account.login,
+              requested: false,
+              ipAllowListBlocked: view.github.ipAllowListBlocked === true
+            }
+          : { kind: 'connect' },
+        hostName
+      )}
+    </p>
   ) : null
   const approval = isApimesForkActive() && face.ready ? <BotGitHubWriteApproval bot={bot} /> : null
   return (
@@ -139,11 +140,7 @@ export function BotGitHubCard({
       connector={{ id: 'github', Icon: GitHubIcon }}
       name={title ?? 'GitHub'}
       description={face.description}
-      status={
-        face.status ??
-        planStatus ??
-        (ghHost ? { label: ghSignedOutStatus(ghHost), tone: 'warning', listOnly: true } : null)
-      }
+      status={face.status ?? planStatus}
       lead={
         notice || approval ? (
           <div className="space-y-2">
@@ -153,39 +150,11 @@ export function BotGitHubCard({
         ) : null
       }
       checking={view.status === 'loading'}
-      fix={
-        notReady
-          ? {
-              label: t('bots.github.connection.finishSetup', 'Finish setup'),
-              onClick: () => openGitHubInstall(bot)
-            }
-          : null
-      }
+      disabled={notReady}
       bot={bot}
       howToAsk={gitHubHowToAsk(bot)}
       people={people}
       defaultOpen={defaultOpen}
-      add={
-        face.ready && installUrl
-          ? { label: connectorAddAccessLabel('github'), onClick: () => addAccess.start('github') }
-          : null
-      }
-      addAccount={
-        signsIn
-          ? {
-              label: t('bots.github.connection.addAccount', 'Add another GitHub account'),
-              onClick: () => addGitHubAccount(bot)
-            }
-          : null
-      }
-      update={
-        signsIn
-          ? {
-              label: t('bots.github.connection.refresh', 'Refresh'),
-              onClick: () => addGitHubAccount(bot)
-            }
-          : null
-      }
       remove={{
         label: t('bots.connector.removeFrom', 'Remove from {{place}}…', {
           place: face.place

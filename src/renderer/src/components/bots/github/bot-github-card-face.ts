@@ -7,7 +7,8 @@ import { signedOutConnectorFace } from '../orca-cloud-sign-in'
 import {
   botGitHubErrorMessage,
   gitHubInstallationLabel,
-  gitHubIpAllowListMessage
+  gitHubIpAllowListMessage,
+  gitHubSettingsSection
 } from './bot-github-copy'
 
 export type GitHubCardFace = {
@@ -80,8 +81,9 @@ function gitHubStateFace(
   if (!account) {
     return {
       description: translate(
-        'bots.github.connection.unlinked',
-        'Sign in with GitHub to link your GitHub account.'
+        'bots.github.connection.unlinkedGlobal',
+        'Sign in to GitHub in {{place}} first.',
+        { place: gitHubSettingsSection(hostName) }
       ),
       status: {
         label: translate('settings.bots.githubStatus.unlinked', 'Not linked'),
@@ -95,9 +97,9 @@ function gitHubStateFace(
       description: view.github.ipAllowListBlocked
         ? gitHubIpAllowListMessage()
         : translate(
-            'bots.github.connection.notInstalled',
-            'Signed in as @{{login}}. Install the Orca app on the repositories it may work in.',
-            { login: account.login }
+            'bots.github.connection.notInstalledGlobal',
+            'Signed in as @{{login}}. Install the Orca app in {{place}} first.',
+            { login: account.login, place: gitHubSettingsSection(hostName) }
           ),
       status: {
         label: translate('settings.bots.githubStatus.notInstalled', 'Orca not installed'),

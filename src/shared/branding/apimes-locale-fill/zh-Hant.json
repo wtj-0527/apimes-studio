@@ -33,8 +33,21 @@
   "bots": {
     "github": {
       "account": {
+        "signIn": "使用 GitHub 登入",
+        "signInOnce": "GitHub 只需在這裡登入一次。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
         "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
         "unlinkTitle": "取消連結 {{login}}？"
+      },
+      "connection": {
+        "notInstalledGlobal": "已以 @{{login}} 身分登入。請先在{{place}}安裝 Orca 應用程式",
+        "unlinkedGlobal": "請先在{{place}}登入 GitHub"
+      },
+      "globalFirst": {
+        "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
+        "requested": "已以 @{{login}} 身分登入。已請組織擁有者核准 Orca 應用程式，請在{{place}}查看進度。",
+        "section": "設定 › Bots › {{section}}",
+        "sectionOnHost": "{{host}} 的 設定 › Bots › {{section}}",
+        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
       }
     },
     "linear": {

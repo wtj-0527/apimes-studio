@@ -1,11 +1,4 @@
 {
-  "app": {
-    "pairScan": {
-      "reviewCodeFailed": "無法驗證審核碼，請檢查網路後重試",
-      "reviewCodeInvalid": "審核碼無效或已停用",
-      "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
-    }
-  },
   "apimes": {
     "download": {
       "openDownloadPage": "開啟下載頁面"
@@ -18,16 +11,35 @@
       "requiredLabel": "{{host}} 無法使用 Relay"
     }
   },
+  "app": {
+    "pairScan": {
+      "reviewCodeFailed": "無法驗證審核碼，請檢查網路後重試",
+      "reviewCodeInvalid": "審核碼無效或已停用",
+      "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
+    }
+  },
+  "bots": {
+    "github": {
+      "account": {
+        "title": "GitHub 事件喚醒"
+      },
+      "globalFirst": {
+        "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
+        "sectionOnHost": "{{host}} 的 設定 › Bots › {{section}}",
+        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
+      }
+    }
+  },
   "onboarding": {
     "sessionViewPreview": {
-      "chatTitle": "聊天",
       "chatCaption": "Claude Code、Codex 等的對話顯示成聊天氣泡，直接打字傳送訊息。",
-      "terminalTitle": "終端機",
-      "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
+      "chatTitle": "聊天",
       "sampleAsk": "修復登入 bug",
-      "sampleReply": "已完成：改了 2 個檔案，測試通過。",
       "sampleEdit": "● 編輯 src/login.ts",
-      "sampleTests": "✓ 12 項測試通過"
+      "sampleReply": "已完成：改了 2 個檔案，測試通過。",
+      "sampleTests": "✓ 12 項測試通過",
+      "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
+      "terminalTitle": "終端機"
     }
   }
 }

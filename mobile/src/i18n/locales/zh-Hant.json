@@ -9210,10 +9210,7 @@
         "repositories": "存放庫",
         "checking": "正在檢查 GitHub…",
         "retry": "重試",
-        "installing": "正在等待安裝完成或組織擁有者核准…",
-        "install": "安裝 Orca 應用程式",
         "finish": "完成",
-        "connectTitle": "連線 GitHub",
         "close": "關閉",
         "tryIt": "在任意議題或 PR 中試用",
         "preview": {
@@ -9223,26 +9220,14 @@
       },
       "connection": {
         "removeNote": "大家將無法再在 GitHub 上向它提問，它的 GitHub 人員名單也會被清除。Orca 應用程式不會被解除安裝。",
-        "removeConfirm": "移除",
-        "finishSetup": "完成設定",
-        "refresh": "重新整理",
-        "addAnotherAccount": "新增另一個帳戶"
+        "removeConfirm": "移除"
       },
       "allRepositories": "{{account}} 的所有存放庫",
       "account": {
-        "unlink": "取消連結 GitHub 帳戶",
-        "reconnect": "重新連線"
+        "unlink": "取消連結 GitHub 帳戶"
       },
       "howToAskPlain": "在議題或 PR 中提及 {{mention}} {{handle}} …。",
-      "addMore": "新增存放庫或組織",
-      "checkingInstalls": "正在檢查 GitHub 上的變更…",
       "connect": {
-        "readsOnly": "Orca 只會讀取你的 GitHub 使用者名稱和 ID。",
-        "requested": "已請求組織擁有者核准 Orca 應用程式。",
-        "notInstalled": "Orca 應用程式尚未安裝在你的任何存放庫上。",
-        "handoffPick": "登入並選擇存放庫。",
-        "signIn": "登入 GitHub",
-        "pickSubtitle": "選擇它可以使用的存放庫",
         "ipAllowList": "你的組織的 IP 允許清單封鎖了 Orca。請在 GitHub 組織設定的「IP allow list」下，開啟「Enable IP allow list configuration for installed GitHub Apps」。"
       },
       "allRepositoriesShort": "所有存放庫",

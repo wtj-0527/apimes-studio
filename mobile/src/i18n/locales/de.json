@@ -9179,10 +9179,7 @@
         "repositories": "Repositorys",
         "checking": "GitHub wird geprüft…",
         "retry": "Erneut versuchen",
-        "installing": "Warten auf die Installation oder auf die Genehmigung durch einen Inhaber der Organisation…",
-        "install": "Orca-App installieren",
         "finish": "Fertig",
-        "connectTitle": "GitHub verbinden",
         "close": "Schließen",
         "tryIt": "In jedem Issue oder PR ausprobieren",
         "preview": {
@@ -9192,26 +9189,14 @@
       },
       "connection": {
         "removeNote": "Personen können ihn auf GitHub nicht mehr fragen, und seine über GitHub hinzugefügten Personen werden entfernt. Die Orca-App bleibt installiert.",
-        "removeConfirm": "Entfernen",
-        "finishSetup": "Einrichtung abschließen",
-        "refresh": "Aktualisieren",
-        "addAnotherAccount": "Weiteres Konto hinzufügen"
+        "removeConfirm": "Entfernen"
       },
       "allRepositories": "Alle Repositorys von {{account}}",
       "account": {
-        "unlink": "Verknüpfung mit GitHub-Konto aufheben",
-        "reconnect": "Erneut verbinden"
+        "unlink": "Verknüpfung mit GitHub-Konto aufheben"
       },
       "howToAskPlain": "Erwähne {{mention}} {{handle}} … in einem Issue oder Pull Request.",
-      "addMore": "Repositorys oder eine Organisation hinzufügen",
-      "checkingInstalls": "GitHub wird auf Änderungen geprüft…",
       "connect": {
-        "readsOnly": "Orca liest nur deinen GitHub-Benutzernamen und deine ID.",
-        "requested": "Ein Inhaber der Organisation wurde gebeten, die Orca-App zu genehmigen.",
-        "notInstalled": "Die Orca-App ist noch in keinem deiner Repositorys.",
-        "handoffPick": "Melde dich an und wähle die Repositorys aus.",
-        "signIn": "Bei GitHub anmelden",
-        "pickSubtitle": "Wähle die Repositorys, in denen er arbeiten kann",
         "ipAllowList": "Die IP-Allowlist deiner Organisation blockiert Orca. Aktiviere in den Einstellungen deiner GitHub-Organisation unter IP allow list die Option „Enable IP allow list configuration for installed GitHub Apps“."
       },
       "allRepositoriesShort": "alle Repositorys",
