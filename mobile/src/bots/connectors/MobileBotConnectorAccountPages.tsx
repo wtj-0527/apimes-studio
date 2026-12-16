@@ -1,4 +1,5 @@
 // Connectors' Linear, GitHub, Google and Composio pages and their setups, as the list opens them.
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { botLinearWorkspaces, type BotMember } from '../../../../src/shared/bot-types'
 import { composioAppName } from '../../../../src/shared/composio/composio-curated-apps'
@@ -32,6 +33,8 @@ export type AccountPagesContext = {
   hostBots: readonly PhoneBot[]
   access: BotAccessRequests | null
   hostName: string
+  /** APIMes: what the computer's account may use of GitHub; absent from an older host. */
+  connectorAccess?: ConnectorAccess
   online: boolean
   banner: ReactNode
   showToast: (message: string, durationMs?: number) => void
@@ -137,6 +140,7 @@ export function MobileBotConnectorAccountPage(
           {...people}
           installation={shown.find((entry) => entry.installationId === page.installationId) ?? null}
           github={props.github}
+          connectorAccess={props.connectorAccess}
           onBack={list}
           onSetUp={(signIn) =>
             openFromHere({ kind: 'github-setup', from: page, ...(signIn ? { signIn: true } : {}) })

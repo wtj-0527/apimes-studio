@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import type { ConnectorAccess } from '../../../src/shared/bots/connector-access'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import type { ConnectorCloudStatus } from '../../../src/shared/bots/connector-cloud-status'
 import {
@@ -59,6 +60,8 @@ export type HostBotsRead =
       connectorStatus?: ConnectorCloudStatus
       /** Its Orca Cloud answers an event in that event's thread, for an automation's results. */
       threadReplies?: boolean
+      /** APIMes: what the host's account may use of GitHub and webhooks; absent from an older host. */
+      connectorAccess?: ConnectorAccess
     }
   | { kind: 'no-capability' }
   | { kind: 'unreadable' }

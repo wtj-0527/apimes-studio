@@ -146,7 +146,9 @@ function ConnectorsPage(
   const composio = useMobileComposio(props.client, hostKey, bot.id)
   // Only the apps' URL servers are checked, as the desktop's Connectors does.
   const tools = useBotToolsPage(props.client, bot.id, 'apps', reads, hostKey)
-  const hostBots = useHostBotsEntry(hostKey)?.bots ?? []
+  const hostEntry = useHostBotsEntry(hostKey)
+  const hostBots = hostEntry?.bots ?? []
+  const connectorAccess = hostEntry?.connectorAccess
   const githubState = github.view.status === 'ready' ? github.view.value : null
   const githubInstallUrl = githubState?.installUrl ?? null
 
@@ -210,6 +212,7 @@ function ConnectorsPage(
     if (page.kind !== 'list' && page.kind !== 'add') {
       return (
         <MobileBotConnectorAccountPage
+          connectorAccess={connectorAccess}
           page={page}
           setPage={setPage}
           client={props.client}
@@ -246,6 +249,7 @@ function ConnectorsPage(
           githubInstallUrl={githubInstallUrl}
           hasWebhooks={props.webhooksRow !== null}
           onAskInChat={props.onAskInChat}
+          connectorAccess={connectorAccess}
         />
       )
     }

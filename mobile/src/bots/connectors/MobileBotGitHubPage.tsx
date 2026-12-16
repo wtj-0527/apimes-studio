@@ -1,6 +1,8 @@
 // One GitHub org's page in Connectors (or GitHub as a whole until it is linked and installed): the
 // desktop's BotGitHubCard with GitHubAccountSettings' default bot. Adding repositories opens GitHub's
 // install page in the phone's browser, and the host notices the change itself.
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
+import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
 import { saveRemovingMembers } from '../bot-sheet-operations'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
@@ -60,6 +62,8 @@ export function MobileBotGitHubPage(props: {
   hostBots: readonly PhoneBot[]
   access: BotAccessRequests | null
   hostName: string
+  /** APIMes: what the computer's account may use of GitHub; absent from an older host. */
+  connectorAccess?: ConnectorAccess
   online: boolean
   banner: ReactNode
   showToast: (message: string, durationMs?: number) => void
@@ -303,6 +307,7 @@ export function MobileBotGitHubPage(props: {
           { mention: GITHUB_BOT_MENTION, handle: bot.folder }
         )}
       </SettingsNote>
+      <MobileConnectorAccessLine access={props.connectorAccess} />
       {ghSignedOut(state) ? <MobileGhSignedOutLine host={hostName} /> : null}
       {github.view.status === 'failed' ? (
         <SettingsNote error>

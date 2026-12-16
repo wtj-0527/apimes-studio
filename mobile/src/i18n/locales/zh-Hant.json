@@ -9407,7 +9407,12 @@
       "backLabel": "機器人",
       "reconnecting": "正在重新連線至 {{owner}} 的電腦…"
     },
-    "newAgentChatUnavailable": "無法使用"
+    "newAgentChatUnavailable": "無法使用",
+    "connectorAccess": {
+      "held": "這台電腦暫時無法接收 GitHub 事件和 Webhook。請在電腦的「設定 → Bots → 連接器」中查看。",
+      "device": "這台電腦還沒有開放 GitHub 事件喚醒。",
+      "unreachable": "暫時連不上連接服務，電腦會自動重試。"
+    }
   },
   "hostMutation": {
     "renameOffline": "{{host}} 已離線。你的文字會保留在這裡，直到可以儲存為止。",

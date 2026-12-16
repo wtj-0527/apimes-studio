@@ -39,6 +39,8 @@ export type AddConnectorOption = {
   addAnother?: () => void
   /** Not added: how the phone adds it; none hides the row. */
   add?: () => void
+  /** Not added and can't be from here: listed, dimmed, with why in place of its line. */
+  held?: string
   manage: () => void
 }
 
@@ -137,7 +139,7 @@ export function MobileBotAddConnector(props: {
     design: t('bots.apps.category.design', 'Design')
   }
   const mineLabel = t('bots.apps.onBot', 'On {{bot}}', { bot: props.botName })
-  const listed = props.options.filter((option) => option.added || option.add)
+  const listed = props.options.filter((option) => option.added || option.add || option.held)
   const needle = query.trim().toLocaleLowerCase()
   // In Add to <bot>'s order: by category, then as listed.
   const mcpApps = BOT_APP_CATEGORIES.flatMap((category) =>
@@ -260,17 +262,18 @@ export function MobileBotAddConnector(props: {
             >
               {shown.map((option) => {
                 const { name, line, icon } = copy[option.id]
+                const held = !option.added && option.held !== undefined
                 return (
                   <ListRow
                     emphasis="content"
                     key={option.id}
                     leading={icon}
                     title={name}
-                    subtitle={line}
-                    subtitleLines={1}
+                    subtitle={held ? option.held : line}
+                    subtitleLines={held ? 3 : 1}
                     value={option.added ? addedValue : undefined}
-                    navigates
-                    disabled={props.disabled && !(option.added && !option.addAnother)}
+                    navigates={!held}
+                    disabled={held || (props.disabled && !(option.added && !option.addAnother))}
                     onPress={option.added ? (option.addAnother ?? option.manage) : option.add}
                   />
                 )

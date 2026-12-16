@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { ConnectorAccess } from '../../../src/shared/bots/connector-access'
 import type { BotRowStatus } from '../../../src/shared/bots/bot-row-status'
 import type { ConnectorCloudStatus } from '../../../src/shared/bots/connector-cloud-status'
 import type { PhoneBot } from './host-bots-operations'
@@ -16,6 +17,8 @@ type HostBotsEntry = {
   connectorStatus?: ConnectorCloudStatus
   /** Its Orca Cloud answers an event in that event's thread; false from an older host. */
   threadReplies: boolean
+  /** APIMes: what the host's account may use of GitHub and webhooks; absent from an older host. */
+  connectorAccess?: ConnectorAccess
   /** Each bot's work that is someone else's, as the list read it, which its panel's count leaves out. */
   othersWork?: Readonly<Record<string, BotOthersWork>>
 }
@@ -35,15 +38,25 @@ function subscribe(listener: () => void): () => void {
 export function publishHostBots(
   key: string,
   read: Pick<HostBotsEntry, 'bots' | 'hideBotCreated'> &
-    Partial<Pick<HostBotsEntry, 'needsYou' | 'connectorStatus' | 'threadReplies'>>
+    Partial<
+      Pick<HostBotsEntry, 'needsYou' | 'connectorStatus' | 'threadReplies' | 'connectorAccess'>
+    >
 ): void {
-  const { bots, hideBotCreated, needsYou = {}, connectorStatus, threadReplies = false } = read
+  const {
+    bots,
+    hideBotCreated,
+    needsYou = {},
+    connectorStatus,
+    threadReplies = false,
+    connectorAccess
+  } = read
   entries.set(key, {
     bots,
     hideBotCreated,
     needsYou,
     connectorStatus,
     threadReplies,
+    ...(connectorAccess ? { connectorAccess } : {}),
     statusByBotId: entries.get(key)?.statusByBotId ?? new Map(),
     ...(entries.get(key)?.othersWork ? { othersWork: entries.get(key)?.othersWork } : {})
   })
