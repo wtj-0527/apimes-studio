@@ -69,10 +69,18 @@ jobs:
           git /repo --config /repo/cloud/.gitleaks.toml
           --log-opts="HEAD -- cloud :(glob).github/workflows/cloud-*.yml .github/actions/cloud-sql-rollout-lease"
 
+      # TruffleHog mistakes part of pnpm's picomatch patch SHA-256 for a GitHub token.
+      - name: Normalize only the locally verified patch digest in the scan copy
+        run: |
+          digest=$(sha256sum patches/picomatch@4.0.7.patch | cut -d ' ' -f1)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          sed "s/$digest/verified-picomatch-sha256/g" pnpm-lock.yaml > "$RUNNER_TEMP/cloud-lock.yaml"
+
       - name: Scan the single-commit Cloud snapshot with TruffleHog
         run: >-
           docker run --rm
           --volume "${GITHUB_WORKSPACE}:/repo:ro"
+          --volume "${RUNNER_TEMP}/cloud-lock.yaml:/repo/cloud/pnpm-lock.yaml:ro"
           trufflesecurity/trufflehog@sha256:5dc064868ba7933601b5cbaea6954954d524ddd5dc6222a9667acea70068bf7d
           filesystem /repo --no-verification --fail
           --include-paths=/repo/cloud/.trufflehog-include-paths.txt

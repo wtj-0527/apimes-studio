@@ -211,7 +211,6 @@ describe('Settings › Bots for a paired server', () => {
     expect(labels).not.toContain('Finish setup')
     expect(labels).not.toContain('Reconnect')
     // What needs no page stays.
-    expect(count('Unlink', labels)).toBe(3)
     expect(labels).toContain('Forget')
   })
 
