@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { readConnectorAccess } from '../../../src/shared/bots/connector-access'
 import { AGENT_CHAT_PERMISSION_MODES } from '../../../src/shared/agent-launch/permissions/agent-chat-permission-mode'
 import { BotMemberSchema, BotNotificationsSchema, BotSchema } from '../../../src/shared/bot-types'
 import type { WorkspaceLineage, WorktreeLineage } from '../../../src/shared/worktree/lineage-types'
@@ -103,7 +104,9 @@ export const botsListRead = bindDeferredRpcOperation(
           // The host's Orca Cloud link; absent from an older host, and a newer value reads as absent.
           connectorStatus: z.enum(CONNECTOR_CLOUD_STATUSES).optional().catch(undefined),
           // Whether its Orca Cloud answers an event in its own thread; older hosts don't say.
-          threadReplies: z.boolean().optional().catch(undefined)
+          threadReplies: z.boolean().optional().catch(undefined),
+          // APIMes: what the host's account may use of GitHub and webhooks; older hosts don't say.
+          connectorAccess: z.unknown().optional()
         })
         // Off, the host's own sidebar lists its bot homes as ordinary folders, so the phone does too.
         .transform((listing) => ({
@@ -115,6 +118,9 @@ export const botsListRead = bindDeferredRpcOperation(
           needsYou: botNeedsYouSchema.catch({}).parse(listing.needsYou ?? {}),
           connectorStatus: listing.connectorStatus,
           threadReplies: listing.threadReplies === true,
+          ...(listing.connectorAccess !== undefined
+            ? { connectorAccess: readConnectorAccess(listing.connectorAccess) }
+            : {}),
           ...(listing.needsYouStaleInMs !== undefined
             ? { needsYouChangeInMs: listing.needsYouStaleInMs }
             : {})

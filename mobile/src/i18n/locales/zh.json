@@ -9327,6 +9327,11 @@
       "ownerOffline": "{{ownerName}} 的电脑处于离线状态",
       "unshared": "此智能体已停止共享。",
       "notSent": "未发送，请重试。"
+    },
+    "connectorAccess": {
+      "held": "这台电脑暂时无法接收 GitHub 事件和 Webhook。请在电脑的“设置 → Bots → 连接器”中查看。",
+      "device": "这台电脑还没有开放 GitHub 事件唤醒。",
+      "unreachable": "暂时连不上连接服务，电脑会自动重试。"
     }
   },
   "hostMutation": {

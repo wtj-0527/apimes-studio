@@ -1,4 +1,10 @@
 // Connectors › Add a connector: what Connectors knows of the bot, as the Add page's options.
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
+import {
+  connectorClosed,
+  connectorHeldLine,
+  MobileConnectorAccessLine
+} from './MobileConnectorAccessLine'
 import type { ReactNode } from 'react'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
 import { isBotAppTool } from '../../../../src/shared/bots/bot-connector-entries'
@@ -27,8 +33,12 @@ export function MobileBotConnectorsAddPage(props: {
   githubInstallUrl: string | null
   hasWebhooks: boolean
   onAskInChat?: ((draft: string) => void) | null
+  /** APIMes: what the computer's account may use of GitHub and webhooks; absent from an older host. */
+  connectorAccess?: ConnectorAccess
 }) {
   const t = useMobileTranslation()
+  const closed = connectorClosed(props.connectorAccess)
+  const held = connectorHeldLine(props.connectorAccess, t) ?? undefined
   const list = () => props.setPage({ kind: 'list' })
   const signIns = (props.composio.connections?.connections ?? []).filter(
     // A sign-in still under way finishes in the browser.
@@ -44,7 +54,16 @@ export function MobileBotConnectorsAddPage(props: {
     <MobileBotAddConnector
       botName={props.bot.name}
       disabled={!props.online}
-      banner={props.banner}
+      banner={
+        props.connectorAccess?.state === 'unreachable' ? (
+          <>
+            {props.banner}
+            <MobileConnectorAccessLine access={props.connectorAccess} />
+          </>
+        ) : (
+          props.banner
+        )
+      }
       onBack={list}
       options={[
         {
@@ -59,7 +78,9 @@ export function MobileBotConnectorsAddPage(props: {
           added: props.bot.github !== null,
           // Another org: GitHub's install page, where the owner picks it, as the desktop does.
           ...(installUrl ? { addAnother: () => openGitHubLink(installUrl) } : {}),
-          add: () => props.setPage({ kind: 'github-setup', from: props.page }),
+          ...(closed || held
+            ? { held }
+            : { add: () => props.setPage({ kind: 'github-setup', from: props.page }) }),
           manage: list
         },
         {
@@ -81,9 +102,11 @@ export function MobileBotConnectorsAddPage(props: {
           id: 'webhooks',
           added: props.hasWebhooks,
           // As the desktop: the bot sets hooks up with you in chat.
-          ...(askInChat
-            ? { add: () => askInChat(t('bots.webhooks.setUpDraft', 'Set up a webhook that ')) }
-            : {}),
+          ...(closed || held
+            ? { held }
+            : askInChat
+              ? { add: () => askInChat(t('bots.webhooks.setUpDraft', 'Set up a webhook that ')) }
+              : {}),
           manage: list
         }
       ]}

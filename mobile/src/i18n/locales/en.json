@@ -8850,7 +8850,12 @@
     "memoryHistory": {
       "tidyUp": "Tidy-up"
     },
-    "newAgentChatUnavailable": "Unavailable"
+    "newAgentChatUnavailable": "Unavailable",
+    "connectorAccess": {
+      "held": "This computer can’t receive GitHub events or webhooks right now. Check Settings → Bots → Connectors on the computer.",
+      "device": "GitHub event wakes aren’t open on this computer yet.",
+      "unreachable": "Can’t reach the connector service; the computer keeps retrying."
+    }
   },
   "mobileWebShell": {
     "terminalDirectionPad": {

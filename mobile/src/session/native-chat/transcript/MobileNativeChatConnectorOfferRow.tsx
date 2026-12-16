@@ -1,4 +1,8 @@
 import { Text, View } from 'react-native'
+import {
+  connectorAccessLine,
+  connectorHeldLine
+} from '../../../bots/connectors/MobileConnectorAccessLine'
 import { Check } from 'lucide-react-native'
 import {
   CONNECTOR_OFFER_NAMES,
@@ -121,7 +125,13 @@ export function MobileNativeChatConnectorOfferRow({
   const connected = connectorOfferConnected(bot, offer)
   // The offer is in the bot's own chat, so the chat's host runs it. Google events don't go through Orca Cloud.
   const host = useMobileBotCardHost()
-  const cloudStatus = useHostBotsEntry(host?.hostKey ?? null)?.connectorStatus
+  const hostEntry = useHostBotsEntry(host?.hostKey ?? null)
+  const cloudStatus = hostEntry?.connectorStatus
+  // APIMes: GitHub on a computer whose connector can't take it says why, in place of Connect.
+  const accessLine =
+    offer.source === 'github' ? connectorAccessLine(hostEntry?.connectorAccess, t) : null
+  const held =
+    offer.source === 'github' && connectorHeldLine(hostEntry?.connectorAccess, t) !== null
   const paused = connected && offer.source !== 'google' && cloudStatus === 'signed-out'
   // The host's GitHub read, shared with its Connectors pages, says whether its gh is signed in.
   const github = usePhoneGitHubAccount(
@@ -203,14 +213,16 @@ export function MobileNativeChatConnectorOfferRow({
         </>
       ) : (
         <>
-          {openSetup
-            ? null
-            : meta(
-                t(
-                  'bots.connectorOffer.onComputer',
-                  'Connect it in Orca on your computer, from the card in this chat.'
-                )
-              )}
+          {accessLine
+            ? meta(accessLine)
+            : openSetup
+              ? null
+              : meta(
+                  t(
+                    'bots.connectorOffer.onComputer',
+                    'Connect it in Orca on your computer, from the card in this chat.'
+                  )
+                )}
           {answer.error ? (
             <Text style={[styles.error, scaledType(typography.metaSize, fontScale)]}>
               {answer.error}
@@ -223,7 +235,7 @@ export function MobileNativeChatConnectorOfferRow({
                 disabled={!answer.ready}
                 onPress={answer.dismiss}
               />
-              {openSetup ? (
+              {openSetup && !held ? (
                 <MobileNativeChatNoticePill label={connectLabel} primary onPress={openSetup} />
               ) : null}
             </MobileBotCardActions>
