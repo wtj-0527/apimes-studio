@@ -96,6 +96,33 @@ export class GitHubApp extends GitHubAuth {
     private wake: (owner: Owner) => void
   ) {
     super(box, config)
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KEY(key,until))'
+    )
+  }
+  override sweep(now: number) {
+    super.sweep(now)
+    this.db.prepare('DELETE FROM gh_counts WHERE until<=?').run(now)
+  }
+  /** Counts one against each [key, window, most] when every one has room; kept across restarts. */
+  protected allow(limits: readonly [string, number, number][], now: number) {
+    return this.outbox.transaction(() => {
+      const windows = limits.map(([key, ms, most]) => {
+        const until = (Math.floor(now / ms) + 1) * ms
+        const n = this.db.prepare('SELECT n FROM gh_counts WHERE key=? AND until=?').get(key, until)
+        return { key, until, full: Number(n?.n ?? 0) >= most }
+      })
+      if (windows.some((w) => w.full)) {
+        return false
+      }
+      const bump = this.db.prepare(
+        'INSERT INTO gh_counts VALUES(?,?,1) ON CONFLICT(key,until) DO UPDATE SET n=n+1'
+      )
+      for (const w of windows) {
+        bump.run(w.key, w.until)
+      }
+      return true
+    })
   }
   async receive(raw: Buffer, h: IncomingHttpHeaders): Promise<Reply> {
     const sig = h['x-hub-signature-256']
@@ -149,6 +176,13 @@ export class GitHubApp extends GitHubAuth {
       } else if (kind === 'installation_repositories' && action === 'removed') {
         for (const item of z.array(repo).parse(payload.repositories_removed)) {
           this.revoke(installation.id, item.id)
+        }
+      } else if (kind === 'installation_repositories' && action === 'added') {
+        // Hosts already linked to the installation get the new repository without connecting again.
+        const insert = this.db.prepare(`INSERT OR IGNORE INTO gh_repos
+SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE installation=?`)
+        for (const item of z.array(repo).parse(payload.repositories_added)) {
+          insert.run(item.id, item.full_name, installation.id)
         }
       } else if (ci) {
         return null
@@ -378,6 +412,11 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
     const ref = `github:${installation}:${id}`
     const rows = this.hosts(installation, repository)
     for (const e of events) {
+      // A flood of new issues neither spends the bot's turns nor fills its owner's queue.
+      if (e.event === 'issue_opened' && !this.allow([[`opened:${id}`, 3600000, 30]], now)) {
+        this.outbox.metrics?.inc('issue_opened_limited_total')
+        continue
+      }
       const subject = e.number ? `${name}#${e.number}` : undefined
       const subjectRef = e.number ? `${ref}:${e.number}` : undefined
       const actorId = e.sender.id

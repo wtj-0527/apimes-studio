@@ -27,6 +27,7 @@ import { connectorPlanConnectedStatus } from '../connector-plan/connector-plan-c
 import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import type { BotWhoCanAskService } from '../BotWhoCanAskList'
 import { gitHubCardFace, gitHubInstallationFace, type GitHubCardFace } from './bot-github-card-face'
+import { BotGitHubWriteApproval } from './BotGitHubWriteApproval'
 
 export { gitHubCardFace }
 
@@ -127,6 +128,12 @@ export function BotGitHubCard({
   // A cloud that links several logins lists them; a paired web client can't start a sign-in.
   const signsIn =
     face.ready && view.status === 'ready' && !!view.github.accounts && !isPairedWebClientWindow()
+  const notice = planStatus ? (
+    <ConnectorPlanNotice hostId={bot.hostId} />
+  ) : ghHost ? (
+    <GhSignedOutLine host={ghHost} />
+  ) : null
+  const approval = isApimesForkActive() && face.ready ? <BotGitHubWriteApproval bot={bot} /> : null
   return (
     <BotConnectorRow
       connector={{ id: 'github', Icon: GitHubIcon }}
@@ -138,10 +145,11 @@ export function BotGitHubCard({
         (ghHost ? { label: ghSignedOutStatus(ghHost), tone: 'warning', listOnly: true } : null)
       }
       lead={
-        planStatus ? (
-          <ConnectorPlanNotice hostId={bot.hostId} />
-        ) : ghHost ? (
-          <GhSignedOutLine host={ghHost} />
+        notice || approval ? (
+          <div className="space-y-2">
+            {notice}
+            {approval}
+          </div>
         ) : null
       }
       checking={view.status === 'loading'}

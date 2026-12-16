@@ -229,6 +229,14 @@ export const BotSchema = lazyZodSchema(() =>
     /** Its sessions also take the host's MCP server list (and so its sign-ins); absent is off. Only
      *  bots.tools.setHostMcpServers sets it, never the bot itself. Older hosts drop it. */
     hostMcpServers: z.boolean().optional().catch(undefined),
+    /** Sources where its writes wait for its owner's approval on a Needs you item, and then go as
+     *  approved. Only bots.outboundApproval.set changes it, and never off from an agent's CLI; a
+     *  malformed value reads as GitHub held, never as none. */
+    outboundApproval: z
+      .array(z.enum(['github']))
+      .max(1)
+      .optional()
+      .catch(['github']),
     /** Projects (repo ids) whose skills the bot loads when a chat starts; absent is none. */
     skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
     /** Optional bound Project id; absent keeps the bot as a standalone folder bot. Older hosts drop it. */

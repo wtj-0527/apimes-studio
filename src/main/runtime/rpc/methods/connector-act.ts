@@ -31,6 +31,7 @@ import {
 import { orcaSignInServer } from '../../../bots/orca-sign-in-server'
 import {
   ConnectorActError,
+  searchedWorkspace,
   requireCardCapability,
   requireChoicesCapability
 } from './connector-act-error'
@@ -41,20 +42,10 @@ import {
   type OrcaSignInServer
 } from '../../../../shared/bots/host-orca-sign-in'
 
-export { ConnectorActError } from './connector-act-error'
+import { heldForApproval } from '../../../bots/bot-held-actions'
+import { holdForApproval } from './connector-act-held'
 
-/** `slack find --search` with no place searches the Slack workspace of the conversation the run
- *  answers (its id starts with the workspace); elsewhere the bot names one. */
-function searchedWorkspace(key: { source: string; externalId: string } | undefined): string {
-  const workspace = key?.source === 'slack' ? key.externalId.split(':')[0] : undefined
-  if (!workspace) {
-    throw new ConnectorActError(
-      'connector_invalid_request',
-      "Name the Slack workspace to search: `orca slack find --search '<words>' --workspace <name>` (`orca bot connectors` lists them)."
-    )
-  }
-  return `slack:${workspace}:workspace`
-}
+export { ConnectorActError } from './connector-act-error'
 
 /** The host signed out of Orca, for the bot to relay: a headless server names itself and how it signs in. */
 function signedOutError(host: { server: OrcaSignInServer; botName: string }): ConnectorActError {
@@ -122,7 +113,7 @@ export function actFailure(
 
 /** `turn`: the chat's running turn when the caller already read it, so it is not read again. */
 export async function actAsBot(
-  { sessionId, verb, ref, args }: z.infer<typeof ConnectorAct>,
+  { sessionId, verb, ref, args, why }: z.infer<typeof ConnectorAct>,
   context: RpcContext,
   turn?: BotActingTurn
 ) {
@@ -238,6 +229,10 @@ export async function actAsBot(
   const signal = context.signal ?? new AbortController().signal
   const target = runtime.getExternalConversationSeam()?.replyTarget(chatPaneKey(sessionId))
   const conversation = target ? cloudConversation(target.key) : null
+  // Approval is the bot's, not the turn's: whoever its turn acts for, a GitHub write only waits.
+  if (heldForApproval(bot, verb, ref, conversation?.source)) {
+    return holdForApproval(context, { sessionId, verb, ref, args, why })
+  }
   const staging = args.upload !== undefined || args.stage === true
   const scheduled = verb === 'post' && args.postAt !== undefined
   const acknowledge = slackActionAcknowledgement(sessionId, target, verb, ref, args)

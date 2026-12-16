@@ -33982,7 +33982,9 @@
         "status": "gh déconnecté sur {{host}}",
         "line": "gh est déconnecté sur {{host}}. Exécutez-y <code>gh auth login</code>.",
         "copy": "Copier {{text}}"
-      }
+      },
+      "approveWrites": "Approuver chaque réponse GitHub",
+      "approveWritesNote": "Ses commentaires, libellés et fermetures attendent sur un élément Needs you et partent tels quels une fois approuvés."
     },
     "slack": {
       "setup": {
@@ -35422,6 +35424,13 @@
       "computerNotConnected": "L'ordinateur sur lequel cet hôte WSL s'exécute n'est pas connecté. Reconnectez-vous à lui, puis réessayez.",
       "updateFromHostComputer": "Mettez à jour cet hôte WSL depuis Orca sur l'ordinateur où il s'exécute.",
       "machineCantReach": "{{machine}} ne peut pas joindre cet hôte WSL pour le moment. S'il est arrêté, démarrez-le dans Orca sur {{machine}}, puis réessayez."
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "Retours publics (GitHub)",
+      "tickets": "Facturation et compte (tickets)",
+      "accountNote": "Envoyé comme ticket de support APIMes privé du compte connecté, pour la facturation, le compte et les problèmes avec journaux ; les réponses arrivent dans Tickets sur apimes.com. Déconnecté, votre retour est copié et la page des tickets s’ouvre. Les idées et les bugs publics peuvent aussi aller dans les retours publics sur GitHub."
     }
   }
 }

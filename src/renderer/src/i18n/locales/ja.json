@@ -30781,7 +30781,9 @@
         "line": "{{host}} の gh はサインアウトしています。そこで <code>gh auth login</code> を実行してください。",
         "copy": "「{{text}}」をコピー"
       },
-      "repositoryCount_one": "{{accounts}} の {{count}} 個のリポジトリ"
+      "repositoryCount_one": "{{accounts}} の {{count}} 個のリポジトリ",
+      "approveWrites": "GitHub への返信を毎回承認する",
+      "approveWritesNote": "コメント、ラベル、クローズは Needs you の項目で承認を待ち、承認するとそのまま送信されます。"
     },
     "upcoming": {
       "empty": "チャットで {{name}} に、スケジュールやイベント発生時に何かを実行するよう頼んでください。",
@@ -34822,6 +34824,13 @@
       "computerNotConnected": "この WSL ホストを実行しているコンピュータに接続されていません。再接続してから再試行してください。",
       "updateFromHostComputer": "この WSL ホストは、実行元のコンピュータ上の Orca から更新してください。",
       "machineCantReach": "{{machine}} は現在この WSL ホストに接続できません。停止している場合は {{machine}} 上の Orca で起動してから再試行してください。"
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "公開フィードバック（GitHub）",
+      "tickets": "料金・アカウント（チケット）",
+      "accountNote": "サインイン中のアカウントの非公開 APIMes サポートチケットとして送信されます。料金、アカウント、ログを含む問題向けです。返信は apimes.com のチケットに届きます。サインアウト中はフィードバックをコピーしてチケットページを開きます。機能の提案や公開できるバグは GitHub の公開フィードバックにも送れます。"
     }
   }
 }

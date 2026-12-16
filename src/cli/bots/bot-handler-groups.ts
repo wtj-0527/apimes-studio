@@ -170,5 +170,10 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
       'slack attach'
     ],
     load: async () => (await import('../slack/slack.js')).SLACK_HANDLERS
+  },
+  {
+    name: 'github-issues',
+    keys: ['github read', 'github comment', 'github label', 'github close'],
+    load: async () => (await import('../github/github-issues.js')).GITHUB_ISSUE_HANDLERS
   }
 ]

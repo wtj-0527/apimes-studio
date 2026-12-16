@@ -31127,7 +31127,9 @@
         "status": "gh signed out on {{host}}",
         "line": "gh is signed out on {{host}}. Run <code>gh auth login</code> there.",
         "copy": "Copy {{text}}"
-      }
+      },
+      "approveWrites": "Approve each GitHub reply",
+      "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them."
     },
     "automations": {
       "paused": "Paused",
@@ -34896,13 +34898,14 @@
       "dailyLimitBody": "It resets tomorrow. LAN pairing on the same Wi‑Fi still works."
     },
     "feedback": {
-      "accountNote": "Sent as an APIMes support ticket of the account you signed in with; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens.",
+      "accountNote": "Sent as a private APIMes support ticket of the account you signed in with, the place for billing, account and log-bearing issues; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens. Feature ideas and public bugs can also go to the public GitHub feedback.",
       "followX": "Follow on X",
       "reachUs": "Other ways to reach us",
       "screenshotsHint": "You can paste screenshots (Ctrl/⌘+V). Up to {{count}}, {{maxSize}} each; PNG / JPEG / WebP / GIF.",
       "signInRequired": "Sign in to APIMes to send feedback from the app. Your feedback was copied and the ticket page opened; paste it there.",
       "telegram": "Telegram group",
-      "tickets": "APIMes tickets"
+      "tickets": "Billing & account (tickets)",
+      "publicGitHub": "Public feedback (GitHub)"
     },
     "update": {
       "manualBody": "This copy of APIMes cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",

@@ -14,6 +14,7 @@ import {
 } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { settleBotItemQuestionOrigin } from '../../../bots/bot-item-question-origin-post'
 import { runtimeBotItemQuestionOrigin } from '../../../bots/bot-item-question-origin-runtime'
+import { runtimeHeldActions } from '../../../bots/bot-held-actions-runtime'
 import { defineMethod, type RpcContext } from '../core'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
@@ -33,6 +34,11 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
     const eventId = await postOwnerComment(store, item, params, context, actor)
     botItems.changed([item])
     if (eventId !== null) {
+      // A held GitHub write this answers goes (or doesn't) now, without the reply waiting on it.
+      void runtimeHeldActions(context.runtime)
+        .ownerAnswered(item.uid, eventId)
+        .catch((error: unknown) => console.warn('[bots] a held write could not settle', error))
+        .finally(() => botItems.changed([item]))
       const origin = runtimeBotItemQuestionOrigin(context.runtime)
       const tracked = origin.posted.get(item.uid)
       if (tracked) {

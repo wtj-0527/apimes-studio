@@ -30731,7 +30731,9 @@
         "line": "{{host}}에서 gh에 로그인되어 있지 않습니다. 해당 컴퓨터에서 <code>gh auth login</code>을 실행하세요.",
         "copy": "{{text}} 복사"
       },
-      "repositoryCount_one": "{{accounts}}의 저장소 {{count}}개"
+      "repositoryCount_one": "{{accounts}}의 저장소 {{count}}개",
+      "approveWrites": "GitHub 답글마다 승인",
+      "approveWritesNote": "댓글, 라벨, 닫기는 Needs you 항목에서 승인을 기다리며, 승인하면 작성된 그대로 전송됩니다."
     },
     "upcoming": {
       "empty": "채팅에서 {{name}}에게 정해진 일정에 따라 또는 어떤 일이 생길 때 실행할 작업을 요청하세요.",
@@ -34830,6 +34832,13 @@
       "computerNotConnected": "이 WSL 호스트가 실행 중인 컴퓨터가 연결되어 있지 않습니다. 다시 연결한 후 시도하세요.",
       "updateFromHostComputer": "이 WSL 호스트가 실행 중인 컴퓨터의 Orca에서 업데이트하세요.",
       "machineCantReach": "지금은 {{machine}}에서 이 WSL 호스트에 연결할 수 없습니다. 중지되어 있다면 {{machine}}의 Orca에서 시작한 후 다시 시도하세요."
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "공개 피드백 (GitHub)",
+      "tickets": "결제 및 계정 (티켓)",
+      "accountNote": "로그인한 계정의 비공개 APIMes 지원 티켓으로 전송되며, 결제·계정·로그가 포함된 문제에 적합합니다. 답변은 apimes.com의 티켓에 표시됩니다. 로그아웃 상태에서는 피드백을 복사하고 티켓 페이지를 엽니다. 기능 제안과 공개 버그는 GitHub 공개 피드백으로도 보낼 수 있습니다."
     }
   }
 }

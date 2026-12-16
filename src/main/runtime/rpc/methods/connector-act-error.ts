@@ -54,3 +54,16 @@ export function requireChoicesCapability(
     )
   }
 }
+
+/** `slack find --search` with no place searches the Slack workspace of the conversation the run
+ *  answers (its id starts with the workspace); elsewhere the bot names one. */
+export function searchedWorkspace(key: { source: string; externalId: string } | undefined): string {
+  const workspace = key?.source === 'slack' ? key.externalId.split(':')[0] : undefined
+  if (!workspace) {
+    throw new ConnectorActError(
+      'connector_invalid_request',
+      "Name the Slack workspace to search: `orca slack find --search '<words>' --workspace <name>` (`orca bot connectors` lists them)."
+    )
+  }
+  return `slack:${workspace}:workspace`
+}
