@@ -31218,7 +31218,7 @@
         "defaultBot": "Bot predeterminado para mis solicitudes",
         "askEachTime": "Preguntar qué bot",
         "otherComputer": "Un bot en otro equipo",
-        "title": "GitHub",
+        "title": "Activaciones por eventos de GitHub",
         "description": "Tu cuenta de GitHub, para que tus bots sepan qué comentarios son tuyos.",
         "linked": "Vinculada a esta cuenta de Orca",
         "unlink": "Desvincular",

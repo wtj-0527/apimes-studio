@@ -30623,7 +30623,7 @@
         "defaultBot": "處理我的請求的預設機器人",
         "askEachTime": "詢問使用哪個機器人",
         "otherComputer": "另一台電腦上的機器人",
-        "title": "GitHub",
+        "title": "GitHub 事件喚醒",
         "description": "你的 GitHub 帳戶，讓你的機器人知道哪些留言是你的。",
         "linked": "已連結到此 Orca 帳戶",
         "unlink": "取消連結",

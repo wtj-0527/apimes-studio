@@ -32944,7 +32944,7 @@
         "defaultBot": "处理我的请求的默认 bot",
         "askEachTime": "询问使用哪个 bot",
         "otherComputer": "另一台电脑上的 bot",
-        "title": "GitHub",
+        "title": "GitHub 事件唤醒",
         "description": "你的 GitHub 账户，让你的 bots 知道哪些评论是你发的",
         "linked": "已关联到此 Orca 账户",
         "unlink": "取消关联",
