@@ -6,7 +6,10 @@ import type {
   RemoteServerUpdaterSnapshot,
   RemoteServerUpdateSupport
 } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
-import type { UpdateStatus } from '../../../../../src/shared/updater/update-status-types'
+import type {
+  ChangelogData,
+  UpdateStatus
+} from '../../../../../src/shared/updater/update-status-types'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../../transport/rpc/rpc-operation-result-reader'
 import type { RpcMethodName } from '../../../../../src/shared/rpc-contract/rpc-params-catalog.generated'
@@ -18,6 +21,25 @@ const DelayedUpdateSchema = z.object({
   delayDays: z.number()
 })
 
+// APIMes fork: Edit computer shows an offered update's notes when the computer has them.
+const ChangelogSchema = z
+  .looseObject({
+    release: z.looseObject({
+      title: z.string(),
+      description: z.string(),
+      releaseNotesUrl: z.string()
+    }),
+    releasesBehind: z.number().nullable().catch(null)
+  })
+  .transform((changelog): ChangelogData => ({
+    release: {
+      title: changelog.release.title,
+      description: changelog.release.description,
+      releaseNotesUrl: changelog.release.releaseNotesUrl
+    },
+    releasesBehind: changelog.releasesBehind
+  }))
+
 // Only the states the sheet acts on are read closely; any other one reads as idle, so a newer host's
 // state never fails the read.
 const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): UpdateStatus => {
@@ -28,21 +50,25 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
       message: z.string().optional().catch(undefined),
       installing: z.boolean().optional().catch(undefined),
       failurePhase: z.enum(['download', 'install']).optional().catch(undefined),
-      delayedUpdate: DelayedUpdateSchema.optional().catch(undefined)
+      delayedUpdate: DelayedUpdateSchema.optional().catch(undefined),
+      changelog: ChangelogSchema.nullable().optional().catch(undefined)
     })
     .safeParse(raw)
   if (!fields.success) {
     ctx.addIssue({ code: 'custom' })
     return z.NEVER
   }
-  const { version, percent, message, installing, failurePhase, delayedUpdate } = fields.data
+  const { version, percent, message, installing, failurePhase, delayedUpdate, changelog } =
+    fields.data
   switch (raw.state) {
     case 'checking':
       return { state: 'checking' }
     case 'not-available':
       return { state: 'not-available', ...(delayedUpdate ? { delayedUpdate } : {}) }
     case 'available':
-      return version ? { state: 'available', version, changelog: null } : { state: 'idle' }
+      return version
+        ? { state: 'available', version, changelog: changelog ?? null }
+        : { state: 'idle' }
     case 'downloading':
       return version ? { state: 'downloading', version, percent: percent ?? 0 } : { state: 'idle' }
     case 'downloaded':

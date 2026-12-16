@@ -3,6 +3,7 @@
 import { WebSocketServer, type WebSocket } from 'ws'
 import { deriveSharedKey, e2eeDecrypt, e2eeEncrypt, type E2EEState } from './mock-server-encryption'
 import { loadOrCreateMockServerKeyPair } from './mock-server-key-pair'
+import { mockHostRestarting } from './apimes-mock-server-host-update-rpc'
 import {
   error,
   handleRequest,
@@ -23,6 +24,11 @@ const wss = new WebSocketServer({ port: PORT })
 const connectionState = new Map<WebSocket, E2EEState>()
 
 wss.on('connection', (ws) => {
+  // A desktop restarting for its update takes no phones until it is back.
+  if (mockHostRestarting()) {
+    ws.close(1012, 'restarting')
+    return
+  }
   console.log('[mock] Client connected — waiting for e2ee_hello')
 
   ws.on('message', (data) => {

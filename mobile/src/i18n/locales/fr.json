@@ -2924,7 +2924,6 @@
       "updateStepsServiceManager": "Mettez-le à jour avec son gestionnaire de paquets ou de services.",
       "updateStepsSourceCheckout": "Mettez-le à jour depuis son checkout des sources.",
       "updateStepsServer": "Mettez à jour Orca sur le serveur, puis redémarrez-le.",
-      "orcaVersion": "Version d'Orca",
       "computerNotFound": "Cet hôte n'est pas enregistré sur ce téléphone.",
       "goBack": "Précédent",
       "name": "Nom",
@@ -2933,8 +2932,7 @@
       "couldNotLoad": "Impossible de charger l'hôte.",
       "couldNotSave": "Impossible d'enregistrer l'hôte.",
       "save": "Enregistrer",
-      "removeComputer": "Supprimer l'hôte",
-      "updateStepsDesktop": "Sur l'ordinateur, ouvrez Orca et recherchez des mises à jour."
+      "removeComputer": "Supprimer l'hôte"
     },
     "updates": {
       "cliFailedTitle": "Échec de la mise à jour de {{product}}",
@@ -2955,7 +2953,6 @@
       "title": "Mises à jour",
       "updateAll": "Tout mettre à jour",
       "doneNote": "Les lignes mises à jour disparaîtront de la liste à la prochaine ouverture de cet écran.",
-      "orca": "Orca",
       "updatingTo": "Mise à jour vers {{version}}…",
       "hide": "Masquer",
       "version": "Version",
@@ -2986,7 +2983,6 @@
       "terminals_many": "{{count}} terminaux",
       "terminals_one": "{{count}} terminal",
       "terminals_other": "{{count}} terminaux",
-      "upToDate": "À jour",
       "alreadyCurrent": "Orca est à jour",
       "serverUpdateAnyway": "Mettre à jour {{server}} quand même ?",
       "updateAnyway": "Mettre à jour quand même",

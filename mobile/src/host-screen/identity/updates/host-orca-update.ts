@@ -112,12 +112,27 @@ export async function readHostOrcaUpdate(client: RpcClient, hostId: string): Pro
   }
 }
 
-/** Holds the computer's connection while a stage runs, so leaving Edit computer never drops the update. */
-async function runStage(
+/** APIMes fork: a stage ending on an updater read (Check for updates), shown when it lands. */
+export async function runHostOrcaUpdaterStage(
   connections: RpcClientContextValue,
   hostId: string,
-  stage: (transport: RemoteServerUpdateStageTransport) => Promise<RemoteServerUpdateEntry>
-): Promise<RemoteServerUpdateEntry | null> {
+  stage: (
+    transport: RemoteServerUpdateStageTransport
+  ) => Promise<RemoteServerUpdaterSnapshot | null>
+): Promise<void> {
+  const owner = ownerOf(hostId)
+  const snapshot = await runStage(connections, hostId, stage)
+  if (snapshot) {
+    showSnapshot(hostId, owner, startSnapshotRead(owner), snapshot)
+  }
+}
+
+/** Holds the computer's connection while a stage runs, so leaving Edit computer never drops the update. */
+async function runStage<Result = RemoteServerUpdateEntry>(
+  connections: RpcClientContextValue,
+  hostId: string,
+  stage: (transport: RemoteServerUpdateStageTransport) => Promise<Result>
+): Promise<Result | null> {
   if (read(hostId).busy) {
     return null
   }

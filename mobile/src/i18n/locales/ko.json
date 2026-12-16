@@ -2849,7 +2849,6 @@
       "updateStepsServiceManager": "패키지 관리자 또는 서비스 관리자로 업데이트하세요.",
       "updateStepsSourceCheckout": "소스 체크아웃에서 업데이트하세요.",
       "updateStepsServer": "서버에서 Orca를 업데이트한 뒤 다시 시작하세요.",
-      "orcaVersion": "Orca 버전",
       "computerNotFound": "이 휴대폰에서 이 호스트를 찾을 수 없습니다.",
       "goBack": "돌아가기",
       "name": "이름",
@@ -2858,8 +2857,7 @@
       "couldNotLoad": "호스트 정보를 불러오지 못했습니다.",
       "couldNotSave": "호스트를 저장하지 못했습니다.",
       "save": "저장",
-      "removeComputer": "호스트 제거",
-      "updateStepsDesktop": "컴퓨터에서 Orca를 열고 업데이트를 확인하세요."
+      "removeComputer": "호스트 제거"
     },
     "updates": {
       "cliFailedTitle": "{{product}} 업데이트 실패",
@@ -2880,7 +2878,6 @@
       "title": "업데이트",
       "updateAll": "모두 업데이트",
       "doneNote": "업데이트된 항목은 다음에 이 화면을 열 때 목록에서 사라집니다.",
-      "orca": "Orca",
       "updatingTo": "{{version}}(으)로 업데이트 중…",
       "hide": "숨기기",
       "version": "버전",
@@ -2910,7 +2907,6 @@
       "chat": "채팅",
       "terminals_one": "터미널 {{count}}개",
       "terminals_other": "터미널 {{count}}개",
-      "upToDate": "최신 상태",
       "alreadyCurrent": "Orca가 최신 상태입니다",
       "serverUpdateAnyway": "그래도 {{server}} 업데이트를 진행할까요?",
       "updateAnyway": "그래도 업데이트",

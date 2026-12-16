@@ -2849,7 +2849,6 @@
       "updateStepsServiceManager": "パッケージマネージャーまたはサービスマネージャーで更新してください。",
       "updateStepsSourceCheckout": "ソースチェックアウトから更新してください。",
       "updateStepsServer": "サーバーで Orca を更新してから、再起動してください。",
-      "orcaVersion": "Orca のバージョン",
       "computerNotFound": "このホストはこのスマートフォンに登録されていません。",
       "goBack": "戻る",
       "name": "名前",
@@ -2858,8 +2857,7 @@
       "couldNotLoad": "ホストの読み込みに失敗しました。",
       "couldNotSave": "ホストの保存に失敗しました。",
       "save": "保存",
-      "removeComputer": "ホストを削除",
-      "updateStepsDesktop": "コンピュータで Orca を開き、アップデートを確認してください。"
+      "removeComputer": "ホストを削除"
     },
     "updates": {
       "cliFailedTitle": "{{product}} の更新に失敗しました",
@@ -2880,7 +2878,6 @@
       "title": "アップデート",
       "updateAll": "すべて更新",
       "doneNote": "更新済みの行は、次にこの画面を開いたときに一覧から消えます。",
-      "orca": "Orca",
       "updatingTo": "{{version}} に更新中…",
       "hide": "非表示",
       "version": "バージョン",
@@ -2909,7 +2906,6 @@
       "sshTerminal": "SSH ターミナル",
       "chat": "チャット",
       "terminals_other": "{{count}} 件のターミナル",
-      "upToDate": "最新",
       "alreadyCurrent": "Orca は最新バージョンです",
       "serverUpdateAnyway": "それでも {{server}} を更新しますか？",
       "updateAnyway": "それでも更新",
