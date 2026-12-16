@@ -24,13 +24,13 @@ import {
   clipboardWriteResultSchema,
   pdfViewResultSchema,
   documentViewResultSchema,
-  fileShareResultSchema,
   type BridgeDocumentOpenParams,
   type BridgeFileShareParams,
   type BridgeClipboardMime,
   type BridgeNativeVerb,
   type BridgePdfOpenParams
 } from './bridge-native-verbs'
+import { fileShareResultSchema, type BridgeFileOpenSavedParams } from './bridge-file-share-verb'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
 import {
   BRIDGE_SPEECH_VERB,
@@ -76,6 +76,7 @@ export type NativeVerbs = {
   shareFile: (params: BridgeFileShareParams) => Promise<void>
   fileShareProgress: () => Promise<{ bytes: number; total: number } | undefined>
   cancelFileShare: () => Promise<void>
+  openSavedFile: (params: BridgeFileOpenSavedParams) => Promise<void>
   canActOnImages: boolean
   stageImage: (offset: number, base64: string) => Promise<void>
   runImageAction: (params: BridgeImageRunParams) => Promise<void>
@@ -128,6 +129,9 @@ export const NATIVE_VERB_REASONS = [
   'native_file_host_outdated',
   'native_image_permission_denied',
   'native_save_cancelled',
+  'native_save_permission_denied',
+  'native_open_no_app',
+  'native_file_not_saved',
   'native_verb_not_a_verb',
   'bridge_cap_exceeded',
   'bridge_host_disposed',
@@ -228,6 +232,9 @@ export function useNativeVerbs(): NativeVerbs {
         (await call('native.file.share', { action: 'progress' }, fileShareResultSchema)).progress,
       cancelFileShare: async () => {
         await call('native.file.share', { action: 'cancel' }, fileShareResultSchema)
+      },
+      openSavedFile: async (params) => {
+        await call('native.file.share', { action: 'openSaved', ...params }, fileShareResultSchema)
       },
       canActOnImages: has('native.image.act'),
       stageImage: async (offset, base64) => {

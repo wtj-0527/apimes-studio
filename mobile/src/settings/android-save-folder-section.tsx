@@ -9,10 +9,10 @@ import {
 } from '../platform/file-sharing/save-android-attachment'
 import { SettingsSection } from './settings-screen-frame'
 
-/** Android only: where chat files save, as the SAF folder the user granted. */
+/** Android only: where chat files save, Download/APIMes unless the user picked a SAF folder. */
 export function AndroidSaveFolderSection() {
   const t = useMobileTranslation()
-  // undefined while the stored folder loads, so the row doesn't flash "Ask when saving".
+  // undefined while the stored folder loads, so the row doesn't flash the default.
   const [folder, setFolder] = useState<string | null | undefined>(undefined)
   useEffect(() => {
     let live = true
@@ -35,14 +35,14 @@ export function AndroidSaveFolderSection() {
     folder === undefined
       ? undefined
       : folder === null
-        ? t('settings.saveFolder.askEachTime', 'Ask when saving')
+        ? t('settings.saveFolder.defaultFolder', 'Download/APIMes')
         : (androidSaveFolderName(folder) ?? t('settings.saveFolder.storageRoot', 'Device storage'))
   return (
     <SettingsSection
       title={t('settings.saveFolder.heading', 'Files')}
       footer={t(
         'settings.saveFolder.footer',
-        'Files you download from chat save here. Clear it to choose a folder on the next save.'
+        'Files you download from chat save here, in Download/APIMes unless you choose another folder.'
       )}
     >
       <ListRow
@@ -56,7 +56,7 @@ export function AndroidSaveFolderSection() {
       {folder ? (
         <ListRow
           key="clear"
-          title={t('settings.saveFolder.clear', 'Clear save folder')}
+          title={t('settings.saveFolder.useDefault', 'Save to Download/APIMes')}
           onPress={() => void clear()}
           testID="chat-save-folder-clear"
         />

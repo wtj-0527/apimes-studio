@@ -1564,8 +1564,12 @@
       "starting": "正在开始下载…",
       "saved": "已保存 · {{size}}",
       "failed": "下载失败，连接正常后重试",
-      "cancelled": "已取消下载 · {{file}}",
-      "needsUpdate": "更新 App 后才能保存文件"
+      "needsUpdate": "更新 App 后才能保存文件",
+      "open": "打开",
+      "noAppToOpen": "没有可以打开这种文件的应用",
+      "openNeedsDownload": "请重新下载后再打开",
+      "openNeedsUpdate": "更新应用后才能打开文件",
+      "openFailed": "无法打开文件"
     }
   },
   "common": {
@@ -4863,10 +4867,10 @@
     "saveFolder": {
       "heading": "文件",
       "folder": "保存位置",
-      "askEachTime": "保存时询问",
       "storageRoot": "设备存储",
-      "clear": "清除保存位置",
-      "footer": "在聊天中下载的文件会保存到这里。清除后，下次保存时会重新询问保存位置。"
+      "footer": "在聊天中下载的文件会保存到这里。默认保存到“下载/APIMes”，也可以选择其他文件夹。",
+      "defaultFolder": "下载/APIMes",
+      "useDefault": "改回保存到“下载/APIMes”"
     }
   },
   "sourceControl": {

@@ -6,6 +6,8 @@ export type FileSharer = {
     file: { worktreeId: string; relativePath: string } | { attachmentPath: string }
   ) => Promise<void>
   cancel: () => void
+  /** Android: opens a saved chat attachment in an app the user picks. Throws FileShareRefusedError with copy to show. */
+  open?: (file: { attachmentPath: string }) => Promise<void>
 }
 
 // A refusal retrying cannot fix (too large, outdated host), with copy the page can show as is.

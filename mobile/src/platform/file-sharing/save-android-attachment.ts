@@ -1,18 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, FileMode, type File } from 'expo-file-system'
+import { PermissionsAndroid, Platform } from 'react-native'
+import { saveToDownloads } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { discardUnreturnedMediaFile } from '../media-picking/native-media-device'
 import { appKey } from '../../storage/app-storage-names'
 
-// The folder the user last picked. Picking takes a persistable grant on it
-// (takePersistableUriPermission in expo-file-system), so later saves write there without asking.
+// The folder the user picked in Settings, if any; without one, saves go to Download/APIMes. Picking takes a
+// persistable grant on it (takePersistableUriPermission in expo-file-system), so saves write there without asking.
 export const ANDROID_SAVE_FOLDER_KEY = appKey('androidSaveFolder')
 
 export function readAndroidSaveFolder(): Promise<string | null> {
   return AsyncStorage.getItem(ANDROID_SAVE_FOLDER_KEY).catch(() => null)
 }
 
-/** Next save asks for a folder again. */
+/** Saves go back to Download/APIMes. */
 export function clearAndroidSaveFolder(): Promise<void> {
   return AsyncStorage.removeItem(ANDROID_SAVE_FOLDER_KEY).catch(() => undefined)
 }
@@ -78,29 +80,41 @@ function mimeOf(file: File): string {
   return file.type || 'application/octet-stream'
 }
 
-/** Saves into the folder the user granted before; asks for one only the first time and after that
- *  grant stops working, opening the picker where the old folder was. */
-export async function saveAndroidAttachment(file: File): Promise<void> {
+/** Where a save landed, for opening it later. */
+export type SavedAndroidAttachment = { uri: string; name: string; mime: string }
+
+/** Saves into the folder picked in Settings while its grant works, else into Download/APIMes. */
+export async function saveAndroidAttachment(file: File): Promise<SavedAndroidAttachment> {
   try {
-    let { target, uri } = await fileInRememberedFolder(file)
-    if (!target) {
-      const folder = await pickAndroidSaveFolder(uri)
-      if (!folder) {
-        throw new BridgeNativeVerbRefusedError(
-          'native_save_cancelled',
-          'the save folder pick was cancelled'
-        )
+    const mime = mimeOf(file)
+    const { target } = await fileInRememberedFolder(file)
+    if (target) {
+      try {
+        await copyInto(file, target)
+      } catch (error) {
+        discardUnreturnedMediaFile(target)
+        throw error
       }
-      target = folder.createFile(file.name, mimeOf(file))
+      return { uri: target.uri, name: file.name, mime }
     }
-    try {
-      await copyInto(file, target)
-    } catch (error) {
-      discardUnreturnedMediaFile(target)
-      throw error
-    }
+    await ensureLegacyStorageAccess()
+    return { uri: await saveToDownloads(file.uri, file.name, mime), name: file.name, mime }
   } finally {
     discardUnreturnedMediaFile(file)
+  }
+}
+
+// Android 9 and older write Download/APIMes as a plain folder, which needs storage access first.
+async function ensureLegacyStorageAccess(): Promise<void> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) >= 29) {
+    return
+  }
+  const permission = PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE
+  if ((await PermissionsAndroid.request(permission)) !== PermissionsAndroid.RESULTS.GRANTED) {
+    throw new BridgeNativeVerbRefusedError(
+      'native_save_permission_denied',
+      'storage access for Download/APIMes was refused'
+    )
   }
 }
 

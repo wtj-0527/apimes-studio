@@ -30500,7 +30500,8 @@
       "needYou_one": "{{count}} 件が要確認",
       "addAnotherServer": "別のサーバーを追加",
       "telegram": "Telegram のグループ、フォーラムトピック、ダイレクトメッセージからボットとチャットできます。",
-      "lark": "Feishu または Lark のグループやダイレクトメッセージからボットとチャットできます。"
+      "lark": "Feishu または Lark のグループやダイレクトメッセージからボットとチャットできます。",
+      "advanced": "詳細"
     },
     "files": {
       "tab": "ファイル"

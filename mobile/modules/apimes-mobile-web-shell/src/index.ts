@@ -91,6 +91,25 @@ export function installApk(uri: string): Promise<void> {
   ).installApk(uri)
 }
 
+type DownloadsModule = {
+  saveToDownloads: (uri: string, name: string, mime: string) => Promise<string>
+  openSavedFile: (uri: string, name: string, mime: string) => Promise<void>
+}
+
+// Android: copies a downloaded file into Download/APIMes and resolves to its content:// URI.
+export function saveToDownloads(uri: string, name: string, mime: string): Promise<string> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').saveToDownloads(
+    uri,
+    name,
+    mime
+  )
+}
+
+// Android: the "Open with" chooser for a saved file. Rejects with code native_open_no_app when no app opens it.
+export function openSavedFile(uri: string, name: string, mime: string): Promise<void> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').openSavedFile(uri, name, mime)
+}
+
 type ImageModule = {
   shareImage: (uri: string, mime: string) => Promise<void>
   saveImageToPhotos: (uri: string, mime: string) => Promise<void>

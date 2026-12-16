@@ -20,6 +20,7 @@ import {
 import { BotAppsAddedList, type BotAddedSources } from './BotAppsAdded'
 import type { BotAppsView } from './BotAppsChips'
 import { CustomAppRow, type CustomApp, type DirectRow } from './BotAppsRows'
+import { BotConnectorsAdvanced } from '../BotConnectorsAdvanced'
 
 export function BotAppsList({
   bot,
@@ -132,11 +133,20 @@ export function BotAppsList({
       preview={view === 'all'}
     />
   )
+  // Webhooks stay a search away, and otherwise fold under Advanced.
+  const advanced = custom.filter((app) => app.id === 'webhooks')
   const customSection = (
-    <section aria-label={customTitle}>
-      <BotAppCaption title={customTitle} />
-      <BotAppGrid>{custom.map(customRow)}</BotAppGrid>
-    </section>
+    <>
+      <section aria-label={customTitle}>
+        <BotAppCaption title={customTitle} />
+        <BotAppGrid>{custom.filter((app) => app.id !== 'webhooks').map(customRow)}</BotAppGrid>
+      </section>
+      {advanced.length > 0 ? (
+        <BotConnectorsAdvanced className="mt-3">
+          <BotAppGrid>{advanced.map(customRow)}</BotAppGrid>
+        </BotConnectorsAdvanced>
+      ) : null}
+    </>
   )
   if (view === 'composio') {
     return composioSection

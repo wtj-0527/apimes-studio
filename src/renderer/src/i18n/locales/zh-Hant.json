@@ -25028,7 +25028,6 @@
         "starting": "正在開始下載…",
         "savedToDownloads": "已儲存到「下載」 · {{size}}",
         "saved": "已儲存 · {{size}}",
-        "cancelled": "已取消下載 · {{file}}",
         "overLimit": "超過 {{size}} MiB 檔案上限",
         "failed": "下載失敗，連線正常後重試"
       }
@@ -30401,7 +30400,8 @@
       "needYou_one": "{{count}} 個需要你",
       "addAnotherServer": "新增另一個伺服器",
       "telegram": "在 Telegram 群組、論壇主題與私訊中與機器人聊天。",
-      "lark": "在 Feishu 或 Lark 群組與私訊中與機器人聊天。"
+      "lark": "在 Feishu 或 Lark 群組與私訊中與機器人聊天。",
+      "advanced": "進階"
     },
     "files": {
       "tab": "檔案"

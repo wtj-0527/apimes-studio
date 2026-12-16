@@ -23,6 +23,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   appRailSettingsSource: DEFAULT_EXPERIMENTAL_SETTINGS.appRailSettingsSource,
   experimentalAppRail: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalAppRail,
   experimentalActivityCenter: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalActivityCenter,
+  appRailDefaultedOffForAllUsers: true,
   showMobileButton: false,
   deleteOrcaChatsWithWorkspace: true,
   deleteAgentTranscriptsWithWorkspace: false,

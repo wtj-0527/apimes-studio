@@ -109,8 +109,8 @@ export type StubOptions = {
   googleSetupRunning?: boolean
   /** gh is signed out on the host the bot runs on. */
   ghSignedOut?: boolean
-  /** The bot's hooks and the calls each one lists; none by default. */
-  webhooks?: { hooks: WebhookSummary[]; calls: WebhookCallRow[] }
+  /** The bot's hooks and the calls each one lists, and what the host's bot list adds; none by default. */
+  webhooks?: { hooks: WebhookSummary[]; calls: WebhookCallRow[]; listAnswer?: object }
 }
 
 const HOST_PAGE = 'https://mcp.acme-notes.example/authorize?client_id=orca&state=fixture'
@@ -241,7 +241,7 @@ export function stub(options: StubOptions): void {
       defaultAccount: 'carol@example.com',
       bots: []
     }),
-    'bots.list': () => ({ bots }),
+    'bots.list': () => ({ bots, ...options.webhooks?.listAnswer }),
     'bots.googleSetup.read': () => ({
       run: options.googleSetupRunning
         ? {

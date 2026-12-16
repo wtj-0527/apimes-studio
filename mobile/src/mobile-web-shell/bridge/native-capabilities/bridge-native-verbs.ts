@@ -40,6 +40,7 @@ import {
   PDF_MIME_TYPE
 } from '../../../files/media/mobile-file-media'
 import { BRIDGE_MAX_EXTERNAL_LINK_CHARS } from '../protocol/bridge-caps'
+import { fileOpenSavedParamsSchema, fileShareResultSchema } from './bridge-file-share-verb'
 
 // Fence native-prefixed requests on-device; desktop allowlist refusal alone would hide leaked forwarding and depend on desktop version.
 // Native replies use existing frames/in-flight caps without runtime _meta; adding a verb needs a table row and handler, never a new frame kind.
@@ -185,13 +186,9 @@ export const fileShareParamsSchema = z.union([
     relativePath: z.string().min(1),
     executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
   }),
-  z.strictObject({ action: z.literal('cancel') })
+  z.strictObject({ action: z.literal('cancel') }),
+  fileOpenSavedParamsSchema
 ])
-export const fileShareResultSchema = z.strictObject({
-  progress: z
-    .strictObject({ bytes: z.number().int().nonnegative(), total: z.number().int().nonnegative() })
-    .optional()
-})
 
 export type BridgeFileShareParams = OpenParams<z.infer<typeof fileShareParamsSchema>>
 

@@ -2,6 +2,7 @@ import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
 import { useMemo } from 'react'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { translate } from '../../i18n/mobile-i18n'
+import { hostOs } from '../host-os'
 import {
   NativeVerbError,
   useNativeVerbs
@@ -12,6 +13,21 @@ import {
   FileShareRefusedError,
   type FileSharer
 } from './file-sharer-contract'
+
+function openRefusalCopy(error: unknown): string {
+  const reason = error instanceof NativeVerbError ? error.reason : null
+  if (reason === 'native_open_no_app') {
+    return translate('chat.botFile.noAppToOpen', 'No app can open this type of file')
+  }
+  if (reason === 'native_file_not_saved') {
+    return translate('chat.botFile.openNeedsDownload', 'Download it again to open it')
+  }
+  // An older shell refuses the open as unknown params.
+  if (reason === 'native_verb_params') {
+    return translate('chat.botFile.openNeedsUpdate', 'Update the app to open files')
+  }
+  return translate('chat.botFile.openFailed', "Couldn't open the file")
+}
 
 // Older shells lack the verb, so callers get null and offer no Share.
 export function useFileSharer(): FileSharer | null {
@@ -67,7 +83,21 @@ export function useFileSharer(): FileSharer | null {
       },
       cancel: () => {
         void verbs.cancelFileShare().catch(() => {})
-      }
+      },
+      // Saves land in a folder on Android; iOS hands the file to the share sheet instead.
+      open:
+        hostOs() !== 'android'
+          ? undefined
+          : async ({ attachmentPath }) => {
+              try {
+                await verbs.openSavedFile({
+                  attachmentPath,
+                  ...(executionHost ? { executionHost } : {})
+                })
+              } catch (error) {
+                throw new FileShareRefusedError(openRefusalCopy(error))
+              }
+            }
     }
   }, [verbs, executionHost])
 }

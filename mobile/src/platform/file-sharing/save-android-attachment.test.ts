@@ -16,6 +16,34 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
 vi.mock('../media-picking/native-media-device', () => ({ discardUnreturnedMediaFile: () => {} }))
 
+// Download/APIMes through MediaStore: each save gets its own content URI.
+const downloads: string[] = []
+vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
+  saveToDownloads: async (_uri: string, name: string) => {
+    downloads.push(name)
+    return `content://media/external/downloads/${downloads.length}`
+  }
+}))
+let androidVersion = 37
+let storageGrant = 'granted'
+const permissionRequests: string[] = []
+vi.mock('react-native', () => ({
+  Platform: {
+    OS: 'android',
+    get Version() {
+      return androidVersion
+    }
+  },
+  PermissionsAndroid: {
+    PERMISSIONS: { WRITE_EXTERNAL_STORAGE: 'android.permission.WRITE_EXTERNAL_STORAGE' },
+    RESULTS: { GRANTED: 'granted' },
+    request: async (permission: string) => {
+      permissionRequests.push(permission)
+      return storageGrant
+    }
+  }
+}))
+
 vi.mock('expo-file-system', () => {
   class Directory {
     constructor(readonly uri: string) {}
@@ -51,6 +79,9 @@ vi.mock('expo-file-system', () => {
     readonly type = 'text/csv'
     readonly size = 3
     constructor(readonly name: string) {}
+    get uri() {
+      return `file:///cache/${this.name}`
+    }
     open() {
       let read = false
       return {
@@ -66,8 +97,12 @@ vi.mock('expo-file-system', () => {
   return { Directory, File, FileMode: { ReadOnly: 0, WriteOnly: 1 } }
 })
 
-const { androidSaveFolderName, clearAndroidSaveFolder, saveAndroidAttachment } =
-  await import('./save-android-attachment')
+const {
+  androidSaveFolderName,
+  clearAndroidSaveFolder,
+  pickAndroidSaveFolder,
+  saveAndroidAttachment
+} = await import('./save-android-attachment')
 const { File } = await import('expo-file-system')
 
 const download = (name: string) => new File(name)
@@ -78,42 +113,54 @@ describe('saveAndroidAttachment', () => {
     granted.clear()
     written.clear()
     picks.length = 0
+    downloads.length = 0
+    permissionRequests.length = 0
+    androidVersion = 37
+    storageGrant = 'granted'
     nextPick = 'content://tree/Download'
   })
 
-  it('asks for a folder once, then saves there until its grant stops working', async () => {
-    await saveAndroidAttachment(download('a.csv'))
-    await saveAndroidAttachment(download('b.csv'))
-    expect(picks).toEqual([undefined])
-    expect([...written.keys()]).toEqual([
-      'content://tree/Download/a.csv',
-      'content://tree/Download/b.csv'
-    ])
-
-    // Revoked in Settings: the next save asks again, from where the old folder was.
-    granted.clear()
-    nextPick = 'content://tree/Documents'
-    await saveAndroidAttachment(download('c.csv'))
-    await saveAndroidAttachment(download('d.csv'))
-    expect(picks).toEqual([undefined, 'content://tree/Download'])
-    expect(written.get('content://tree/Documents/d.csv')).toEqual([1, 2, 3])
-  })
-
-  it('reports a cancelled pick as cancelled, keeping no folder, and asks again after a clear', async () => {
-    nextPick = null
-    await expect(saveAndroidAttachment(download('a.csv'))).rejects.toMatchObject({
-      code: 'native_save_cancelled'
+  it('saves to Download/APIMes without asking for a folder or a permission', async () => {
+    await expect(saveAndroidAttachment(download('a.csv'))).resolves.toEqual({
+      uri: 'content://media/external/downloads/1',
+      name: 'a.csv',
+      mime: 'text/csv'
     })
-    expect(storage.size).toBe(0)
-    expect(written.size).toBe(0)
-
-    nextPick = 'content://tree/Download'
     await saveAndroidAttachment(download('b.csv'))
+    expect(downloads).toEqual(['a.csv', 'b.csv'])
+    expect(picks).toEqual([])
+    expect(permissionRequests).toEqual([])
+  })
+
+  it('keeps saving to a folder picked before while its grant works, then falls back to Download/APIMes', async () => {
+    await pickAndroidSaveFolder()
+    await expect(saveAndroidAttachment(download('a.csv'))).resolves.toMatchObject({
+      uri: 'content://tree/Download/a.csv'
+    })
+    expect(written.get('content://tree/Download/a.csv')).toEqual([1, 2, 3])
+
+    // Revoked in Android Settings: no picker, the save lands in Download/APIMes.
+    granted.clear()
+    await saveAndroidAttachment(download('b.csv'))
+    expect(downloads).toEqual(['b.csv'])
+    expect(picks).toEqual([undefined])
+
     await clearAndroidSaveFolder()
-    nextPick = 'content://tree/Documents'
+    granted.add('content://tree/Download')
     await saveAndroidAttachment(download('c.csv'))
-    expect(picks).toEqual([undefined, undefined, undefined])
-    expect(written.get('content://tree/Documents/c.csv')).toEqual([1, 2, 3])
+    expect(downloads).toEqual(['b.csv', 'c.csv'])
+  })
+
+  it('asks for storage access on Android 9 and older, and refuses the save without it', async () => {
+    androidVersion = 28
+    await saveAndroidAttachment(download('a.csv'))
+    expect(permissionRequests).toEqual(['android.permission.WRITE_EXTERNAL_STORAGE'])
+
+    storageGrant = 'denied'
+    await expect(saveAndroidAttachment(download('b.csv'))).rejects.toMatchObject({
+      code: 'native_save_permission_denied'
+    })
+    expect(downloads).toEqual(['a.csv'])
   })
 })
 
