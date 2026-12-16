@@ -1,20 +1,12 @@
 // One GitHub org's page in Connectors (or GitHub as a whole until it is linked and installed): the
-// desktop's BotGitHubCard with GitHubAccountSettings' default bot. Adding repositories opens GitHub's
-// install page in the phone's browser, and the host notices the change itself.
+// desktop's BotGitHubCard with GitHubAccountSettings' default bot. Signing in and installing happen
+// once, in Settings › Bots on the computer; until then this page's settings are grayed.
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
 import { saveRemovingMembers } from '../bot-sheet-operations'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
-import {
-  ArrowUpRight,
-  BookMarked,
-  Ellipsis,
-  LogIn,
-  Plus,
-  RefreshCw,
-  Unlink
-} from 'lucide-react-native'
+import { BookMarked, Ellipsis, Unlink } from 'lucide-react-native'
 import {
   botMemberSource,
   botMembersFrom,
@@ -23,7 +15,6 @@ import {
 } from '../../../../src/shared/bot-types'
 import {
   GITHUB_BOT_MENTION,
-  ghSignedOut,
   gitHubLinkedAccounts,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
@@ -35,21 +26,18 @@ import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
-import { openConnectorLink, GITHUB_LINK_HOSTS } from './connector-link'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import type { BotAccessRequests } from '../use-bot-access-requests'
 import { gitHubSetDefaultBot, gitHubUnlink } from './bot-connector-account-operations'
 import { slackCall } from './bot-slack-operations'
+import { ConnectorDefaultBotPage, useConnectorPeople } from './MobileConnectorAccountParts'
 import {
-  ConnectorDefaultBotPage,
-  useConnectorPeople,
-  useFollowHost
-} from './MobileConnectorAccountParts'
-import { connectorAccountErrorMessage } from './mobile-connector-account-copy'
+  connectorAccountErrorMessage,
+  gitHubGlobalFirstNote
+} from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
-import { MobileGhSignedOutLine } from './MobileGhSignedOutLine'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 export function MobileBotGitHubPage(props: {
@@ -70,8 +58,6 @@ export function MobileBotGitHubPage(props: {
   save: (updates: BotUpdateParams['updates']) => Promise<boolean>
   removeMember: (member: BotMember) => void
   onBack: () => void
-  /** `signIn`: the setup opens on GitHub's sign-in with the account picker. */
-  onSetUp: (signIn?: boolean) => void
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -80,13 +66,8 @@ export function MobileBotGitHubPage(props: {
   const menuAnchor = useRef(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [pickingDefault, setPickingDefault] = useState(false)
-  // The installs as they were when GitHub's page opened; followed until they change.
-  const [following, setFollowing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const state = github.view.status === 'ready' ? github.view.value : null
-  const installs = state ? JSON.stringify(state.installations) : null
-  const followOn = following !== null && installs === following
-  useFollowHost(followOn, github.refresh)
   // The linked user who sees this org, as the desktop's gitHubLoginFor; else the first.
   const accounts = state ? gitHubLinkedAccounts(state) : []
   const account =
@@ -95,6 +76,7 @@ export function MobileBotGitHubPage(props: {
     ) ??
     accounts[0] ??
     null
+  const ready = account !== null && (state?.installations.length ?? 0) > 0
   const people = useConnectorPeople({
     bot,
     accessBot: props.accessBot,
@@ -103,7 +85,8 @@ export function MobileBotGitHubPage(props: {
       : botMembersFrom(bot.members, 'github'),
     requests: [],
     access: props.access,
-    online: props.online,
+    // Grayed until GitHub is signed in and installed in Settings › Bots on the computer.
+    online: props.online && (ready || state === null),
     removeMember: props.removeMember
   })
   useBackClaim(() => {
@@ -121,13 +104,6 @@ export function MobileBotGitHubPage(props: {
     }
     return github.refresh()
   }
-  const addRepositories = () => {
-    if (state && installs) {
-      setFollowing(installs)
-      openConnectorLink(state.installUrl, GITHUB_LINK_HOSTS)
-    }
-  }
-
   if (people.overlay) {
     return people.overlay
   }
@@ -202,7 +178,6 @@ export function MobileBotGitHubPage(props: {
     )
   }
 
-  const ready = account !== null && (state?.installations.length ?? 0) > 0
   const defaultBot = account?.defaultBotId
     ? (props.hostBots.find((other) => other.id === account.defaultBotId)?.name ??
       t('bots.connect.otherComputer', 'A bot on another computer'))
@@ -216,8 +191,7 @@ export function MobileBotGitHubPage(props: {
         ]
       : installation.repositories.map((repository) => repository.fullName)
     : []
-  /** `reconnect`: a wrong user is fixed by signing in again as the right one, as the desktop's Reconnect. */
-  const unlink = (userId: string, reconnect: boolean) => {
+  const unlink = (userId: string) => {
     const client = props.client
     if (!client) {
       return
@@ -226,62 +200,19 @@ export function MobileBotGitHubPage(props: {
       () =>
         gitHubUnlink.request(
           client,
-          { userId, removeFromBots: !reconnect },
+          { userId, removeFromBots: true },
           { failWhenDisconnected: true }
         ),
       gitHubUnlink.interpret
-    ).then((result) => {
-      // The sign-in opens before the refresh, which may drop this org's page.
-      if (result.ok && reconnect) {
-        props.onSetUp(true)
-      }
-      return report(result)
-    })
+    ).then(report)
   }
-  // A cloud that links several logins lists them, and signs in again to add or refresh them.
-  const signsIn = ready && state?.accounts !== undefined
-  const menu = [
-    // The org's page has its own Add row.
-    ...(state && ready && !installation
-      ? [
-          {
-            label: t('bots.connectors.addGitHubAccess', 'Add repositories or organizations'),
-            icon: Plus,
-            disabled: !props.online,
-            onPress: addRepositories
-          }
-        ]
-      : []),
-    ...(signsIn
-      ? [
-          {
-            label: t('bots.github.connection.addAnotherAccount', 'Add another account'),
-            icon: Plus,
-            disabled: !props.online,
-            onPress: () => props.onSetUp(true)
-          },
-          {
-            label: t('bots.github.connection.refresh', 'Refresh'),
-            icon: RefreshCw,
-            disabled: !props.online,
-            onPress: () => props.onSetUp(true)
-          }
-        ]
-      : [])
-  ]
   const accountMenu = account
     ? [
-        {
-          label: t('bots.github.account.reconnect', 'Reconnect'),
-          icon: LogIn,
-          disabled: !props.online,
-          onPress: () => unlink(account.userId, true)
-        },
         {
           label: t('bots.github.account.unlink', 'Unlink GitHub account'),
           icon: Unlink,
           disabled: !props.online,
-          onPress: () => unlink(account.userId, false)
+          onPress: () => unlink(account.userId)
         }
       ]
     : []
@@ -292,7 +223,7 @@ export function MobileBotGitHubPage(props: {
         subtitle={installation?.accountLogin}
         onBack={{ label: t('bots.connectors.back', 'Back to Connectors'), onPress: props.onBack }}
         trailingButtons={
-          menu.length + accountMenu.length > 0 ? (
+          accountMenu.length > 0 ? (
             <NavBarButton
               ref={menuAnchor}
               icon={Ellipsis}
@@ -313,26 +244,13 @@ export function MobileBotGitHubPage(props: {
         )}
       </SettingsNote>
       <MobileConnectorAccessLine access={props.connectorAccess} />
-      {ghSignedOut(state) ? <MobileGhSignedOutLine host={hostName} /> : null}
       {github.view.status === 'failed' ? (
         <SettingsNote error>
           {connectorAccountErrorMessage('github', github.view.error, hostName, t)}
         </SettingsNote>
       ) : null}
       {state && !ready ? (
-        <SettingsSection>
-          <ListRow
-            title={t('bots.github.connection.finishSetup', 'Finish setup')}
-            value={
-              account
-                ? t('settings.bots.githubStatus.notInstalled', 'Orca not installed')
-                : t('settings.bots.githubStatus.unlinked', 'Not linked')
-            }
-            navigates
-            disabled={!props.online}
-            onPress={props.onSetUp}
-          />
-        </SettingsSection>
+        <SettingsNote>{gitHubGlobalFirstNote(state, hostName, t)}</SettingsNote>
       ) : null}
       {account ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>
@@ -358,20 +276,7 @@ export function MobileBotGitHubPage(props: {
               title={name}
             />
           ))}
-          <ListRow
-            leading={<ArrowUpRight size={18} color={colors.accentBlue} />}
-            accent
-            title={t('bots.github.addMore', 'Add repositories or an organization')}
-            accessibilityRole="link"
-            disabled={!props.online}
-            onPress={addRepositories}
-          />
         </SettingsSection>
-      ) : null}
-      {followOn ? (
-        <SettingsNote>
-          {t('bots.github.checkingInstalls', 'Checking GitHub for changes…')}
-        </SettingsNote>
       ) : null}
       {people.section}
       {bot.github ? (
@@ -389,7 +294,7 @@ export function MobileBotGitHubPage(props: {
         visible={menuOpen}
         anchorRef={menuAnchor}
         onClose={() => setMenuOpen(false)}
-        groups={[[...menu, ...accountMenu]]}
+        groups={[accountMenu]}
       />
     </>
   )

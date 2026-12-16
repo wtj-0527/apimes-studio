@@ -1,27 +1,19 @@
-import React, { useEffect, useState } from 'react'
-import { Loader2, Lock } from 'lucide-react'
+import React, { useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { refreshBotGitHub, useBotGitHub, useGitHubAwait } from '@/lib/bot-github-state'
+import { refreshBotGitHub, useBotGitHub } from '@/lib/bot-github-state'
 import {
-  addGitHubAccount,
   closeGitHubInstall,
-  followGitHubInstall,
   type GitHubInstallRecord,
-  gitHubSetupOwner,
-  markGitHubTurnedOn,
-  minimizeGitHubInstall
+  markGitHubTurnedOn
 } from '@/lib/bot-github-install-record'
-import { readBots, updateBot } from '@/lib/bot-catalog'
-import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
-import { cancelConnectorConnect } from '@/lib/connector-connect-state'
-import { useResumeAfterConnect } from '@/lib/use-resume-after-connect'
-import { connectorBrowserChoices } from '@/lib/connector-page-browser-policy'
+import { updateBot } from '@/lib/bot-catalog'
+import { useConnectorConnect } from '@/lib/connector-connect-state'
 import { BotHostSignInButton } from '../BotHostSignInButton'
-import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { useBotHostLabel } from '../use-bot-host-label'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
@@ -36,16 +28,13 @@ import {
   OrcaCloudSignInGate,
   orcaCloudSignInReason
 } from '../orca-cloud-sign-in'
-import { ConnectWaiting, ConnectorSetupHeader, connectorSetupFor } from '../connector-connect-parts'
-import { useConfirmConnectorSignOut } from '../connector-sign-out-confirm'
-import { botGitHubErrorMessage, gitHubInstallMessage, gitHubPushesAs } from './bot-github-copy'
+import { ConnectorSetupHeader, connectorSetupFor } from '../connector-connect-parts'
+import { botGitHubErrorMessage, gitHubGlobalFirstMessage, gitHubPushesAs } from './bot-github-copy'
 import { GitHubTryItPreview } from './GitHubTryItPreview'
 import { GitHubLinkedPeople } from './GitHubLinkedPeople'
 import { GitHubSetupCorner, GitHubSignedInLine } from './github-setup-header'
 import { botGitHubSetupStep } from './github-setup-step'
 import {
-  GitHubFinishInBrowser,
-  GitHubInstallBrowserPicker,
   GitHubInstalledRepositories,
   useGitHubInstallDismiss,
   useGitHubInstallTrip
@@ -67,34 +56,12 @@ function BotGitHubSetupFlow({
 }): React.JSX.Element {
   const t = useTranslate()
   const view = useBotGitHub(bot.hostId)
-  // The sign-in this setup starts was for turning the bot on: once it links where Orca is installed,
-  // the bot turns on with no second click. A link from any other surface or setup doesn't count.
-  const signIn = useResumeAfterConnect(bot.hostId, 'github', {
-    owner: gitHubSetupOwner(record.bot),
-    onStepAside: minimizeGitHubInstall,
-    onLinked: () => {
-      if (step.kind === 'turn-on' && bot.github === null) {
-        void turnOn()
-      }
-    }
-  })
-  const connect = signIn.connect
-  const awaiting = useGitHubAwait(bot.hostId) === 'checking'
+  const connect = useConnectorConnect(bot.hostId, 'github')
   const [saving, setSaving] = useState(false)
-  // A bot already on GitHub is done, unless a fresh sign-in needs its identity shown first.
-  const on = record.turnedOn || (bot.github !== null && connect.status === 'idle')
+  const on = record.turnedOn || bot.github !== null
   const step = botGitHubSetupStep(view, connect, on)
   const hostName = useBotHostLabel(bot.hostId)
-  const confirmSignOut = useConfirmConnectorSignOut()
   const trip = useGitHubInstallTrip(record)
-
-  // An organization owner approves whenever they get to it, so follow the state while this step shows.
-  const installing = step.kind === 'install'
-  useEffect(() => {
-    if (installing) {
-      followGitHubInstall()
-    }
-  }, [installing])
 
   const turnOn = async (): Promise<void> => {
     setSaving(true)
@@ -115,8 +82,7 @@ function BotGitHubSetupFlow({
   )
   const intlLocale = useIntlLocale()
   const logins = view.status === 'ready' ? gitHubLinkedAccounts(view.github) : []
-  // Only the login shown, on a cloud that links several; an older one unlinks its one link.
-  const userId = view.status === 'ready' && view.github.accounts ? logins[0]?.userId : undefined
+  // Who is signed in is changed only in Settings › Bots › GitHub, so no "Not you?" here.
   const signedIn = (login: string): React.JSX.Element => (
     <GitHubSignedInLine
       who={
@@ -126,32 +92,15 @@ function BotGitHubSetupFlow({
             )
           : `@${login}`
       }
-      // Several linked logins are each the owner, so none is "not you".
-      onNotYou={
-        logins.length > 1
-          ? null
-          : () =>
-              void (async () => {
-                const hostBots = readBots().filter((entry) => entry.hostId === bot.hostId)
-                if (await confirmSignOut(hostBots, { source: 'github', login })) {
-                  await signIn.anotherAccount(
-                    () => botGitHubCalls(bot.hostId).unlink({ userId }),
-                    bot
-                  )
-                }
-              })()
-      }
+      onNotYou={null}
     />
   )
-  // GitHub's install page picks the account or organization and its repositories; the list follows.
   const installed = (step: {
     kind: 'turn-on' | 'done'
     installations: ConnectorGitHubInstallation[]
-    installUrl: string
   }): React.JSX.Element => (
     <GitHubInstalledRepositories
       installations={step.installations}
-      installUrl={step.installUrl}
       trip={trip}
       compact={step.kind === 'done'}
     />
@@ -167,41 +116,23 @@ function BotGitHubSetupFlow({
         onCancel={closeGitHubInstall}
         onSignedIn={() => refreshBotGitHub(bot.hostId)}
         onSignInStart={onSignInStart}
-        // A trip to GitHub still followed keeps its Minimize; otherwise Cancel is the way out.
-        corner={
-          record.waiting ? <GitHubSetupCorner minimize onEnd={closeGitHubInstall} /> : undefined
-        }
       />
     )
   }
-  const signedInStep = step.kind === 'install' || step.kind === 'turn-on' || step.kind === 'done'
+  const signedInStep = step.kind === 'turn-on' || step.kind === 'done'
   const header = (
     <ConnectorSetupHeader
       connector={GITHUB}
       title={
         step.kind === 'done'
           ? t('bots.github.setup.isOn', '{{name}} is on GitHub', { name: bot.name })
-          : signedInStep
-            ? title
-            : t('bots.github.setup.connectTitle', 'Connect GitHub')
+          : title
       }
       intro={connectorSetupFor(bot, hostName)}
       line={signedInStep ? signedIn(step.login) : undefined}
       done={step.kind === 'done'}
       bare
-      corner={
-        <GitHubSetupCorner
-          minimize={
-            step.kind === 'connect' ||
-            step.kind === 'waiting' ||
-            step.kind === 'install' ||
-            // Still following a trip to GitHub (Orca's browser or the system one): × must not drop it.
-            record.waiting ||
-            awaiting
-          }
-          onEnd={closeGitHubInstall}
-        />
-      }
+      corner={<GitHubSetupCorner minimize={false} onEnd={closeGitHubInstall} />}
     />
   )
   const body = ((): React.JSX.Element => {
@@ -238,74 +169,18 @@ function BotGitHubSetupFlow({
           </div>
         )
       case 'connect':
-        // Progressive disclosure: only what connecting needs; how to ask waits for Done.
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm">
-                {t(
-                  'bots.github.connect.pickRepositories',
-                  'Sign in and choose which repositories {{name}} can work in.',
-                  { name: bot.name }
-                )}
-              </p>
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Lock className="size-3.5 shrink-0" />
-                {t('bots.github.connect.readsOnly', 'Orca only reads your GitHub username and id.')}
-              </p>
-            </div>
-            {step.error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {botGitHubErrorMessage(step.error, hostName)}
-              </p>
-            ) : null}
-            <DialogFooter>
-              {cancelButton}
-              <ConnectorPageBrowserPicker
-                bot={bot}
-                service="GitHub"
-                label={t('bots.github.connect.button', 'Connect GitHub')}
-                choices={connectorBrowserChoices('loopback', {
-                  hostId: bot.hostId,
-                  pairedFallback: true
-                })}
-                onChoose={(destination) => void signIn.start({ bot, destination })}
-                disabled={connect.status === 'waiting'}
-                className="w-auto"
-              />
-            </DialogFooter>
-          </div>
-        )
       case 'waiting':
-        return (
-          <ConnectWaiting
-            label={t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
-            onCancel={() => cancelConnectorConnect(bot.hostId, 'github')}
-          />
-        )
       case 'install':
+        // GitHub is signed in and installed once, in Settings › Bots › GitHub; a bot only uses it.
         return (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{gitHubInstallMessage(step)}</p>
-            {trip.inSystemBrowser ? (
-              <GitHubFinishInBrowser trip={trip} url={step.installUrl} />
-            ) : awaiting ? (
-              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                {t(
-                  'bots.github.setup.installing',
-                  'Waiting for the install, or for an owner of the organization to approve…'
-                )}
-              </p>
-            ) : null}
+            <p className="text-sm text-muted-foreground">
+              {gitHubGlobalFirstMessage(step, hostName)}
+            </p>
             <DialogFooter>
-              {cancelButton}
-              <GitHubInstallBrowserPicker
-                trip={trip}
-                url={step.installUrl}
-                before={[]}
-                label={t('bots.github.setup.installApp', 'Install app')}
-              />
+              <Button variant="outline" onClick={closeGitHubInstall}>
+                {t('bots.github.setup.close', 'Close')}
+              </Button>
             </DialogFooter>
           </div>
         )
@@ -333,17 +208,7 @@ function BotGitHubSetupFlow({
               <p className="text-xs text-muted-foreground">{gitHubPushesAs(bot, hostName)}</p>
             </div>
             {installed(step)}
-            {step.error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {botGitHubErrorMessage(step.error, hostName)}
-              </p>
-            ) : null}
             <DialogFooter>
-              {step.error ? (
-                <Button variant="outline" onClick={() => addGitHubAccount(bot)}>
-                  {t('bots.github.setup.retry', 'Try again')}
-                </Button>
-              ) : null}
               <Button onClick={closeGitHubInstall}>{t('bots.github.setup.finish', 'Done')}</Button>
             </DialogFooter>
           </div>

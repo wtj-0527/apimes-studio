@@ -142,19 +142,14 @@ export function MobileBotConnectorAccountPage(
           github={props.github}
           connectorAccess={props.connectorAccess}
           onBack={list}
-          onSetUp={(signIn) =>
-            openFromHere({ kind: 'github-setup', from: page, ...(signIn ? { signIn: true } : {}) })
-          }
         />
       )
     case 'github-setup':
       return (
         <MobileBotGitHubSetup
           {...scope}
-          signIn={page.signIn === true}
           github={props.github}
           save={props.save}
-          page={page}
           onClose={() => setPage(page.from)}
           onDone={() =>
             setPage({ kind: 'github', installationId: shown[0]?.installationId ?? null })

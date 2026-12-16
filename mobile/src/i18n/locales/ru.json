@@ -9422,9 +9422,6 @@
         "close": "Закрыть",
         "isOn": "{{name}} в GitHub",
         "checking": "Проверка GitHub…",
-        "installing": "Ожидание установки или одобрения владельцем организации…",
-        "install": "Установить приложение Orca",
-        "connectTitle": "Подключить GitHub",
         "tryIt": "Попробуйте в любой задаче или PR",
         "preview": {
           "ask": "проверь этот PR"
@@ -9433,13 +9430,9 @@
       },
       "connection": {
         "removeConfirm": "Удалить",
-        "refresh": "Обновить",
-        "removeNote": "К нему больше нельзя будет обращаться в GitHub, а его список людей GitHub очистится. Приложение Orca останется установленным.",
-        "finishSetup": "Завершить настройку",
-        "addAnotherAccount": "Добавить другую учётную запись"
+        "removeNote": "К нему больше нельзя будет обращаться в GitHub, а его список людей GitHub очистится. Приложение Orca останется установленным."
       },
       "account": {
-        "reconnect": "Подключиться снова",
         "unlink": "Отвязать учётную запись GitHub"
       },
       "whoCanAsk": {
@@ -9459,15 +9452,7 @@
       },
       "allRepositories": "Все репозитории {{account}}",
       "howToAskPlain": "Упомяните {{mention}} {{handle}} … в задаче или пул-реквесте.",
-      "addMore": "Добавить репозитории или организацию",
-      "checkingInstalls": "Проверка изменений в GitHub…",
       "connect": {
-        "readsOnly": "Orca читает только ваше имя пользователя и ID в GitHub.",
-        "requested": "Владельца организации попросили одобрить приложение Orca.",
-        "notInstalled": "Приложение Orca пока не установлено ни в одном из ваших репозиториев.",
-        "handoffPick": "Войдите и выберите репозитории.",
-        "signIn": "Войти в GitHub",
-        "pickSubtitle": "Выберите репозитории, в которых он может работать",
         "ipAllowList": "Список разрешённых IP-адресов вашей организации блокирует Orca. В настройках организации GitHub в разделе IP allow list включите параметр «Enable IP allow list configuration for installed GitHub Apps»."
       },
       "allRepositoriesShort": "все репозитории",

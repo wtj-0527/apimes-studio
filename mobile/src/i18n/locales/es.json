@@ -9370,10 +9370,7 @@
         "repositories": "Repositorios",
         "checking": "Comprobando GitHub…",
         "retry": "Reintentar",
-        "installing": "Esperando la instalación o la aprobación de un propietario de la organización…",
-        "install": "Instalar la app de Orca",
         "finish": "Listo",
-        "connectTitle": "Conectar GitHub",
         "close": "Cerrar",
         "tryIt": "Pruébalo en cualquier issue o PR",
         "preview": {
@@ -9383,26 +9380,14 @@
       },
       "connection": {
         "removeNote": "Ya nadie puede preguntarle en GitHub, y se borran sus personas de GitHub. La app de Orca sigue instalada.",
-        "removeConfirm": "Quitar",
-        "finishSetup": "Terminar la configuración",
-        "refresh": "Actualizar",
-        "addAnotherAccount": "Añadir otra cuenta"
+        "removeConfirm": "Quitar"
       },
       "allRepositories": "Todos los repositorios de {{account}}",
       "account": {
-        "unlink": "Desvincular la cuenta de GitHub",
-        "reconnect": "Reconectar"
+        "unlink": "Desvincular la cuenta de GitHub"
       },
       "howToAskPlain": "Menciona {{mention}} {{handle}} … en un issue o pull request.",
-      "addMore": "Añadir repositorios o una organización",
-      "checkingInstalls": "Buscando cambios en GitHub…",
       "connect": {
-        "readsOnly": "Orca solo lee tu nombre de usuario e ID de GitHub.",
-        "requested": "Se ha pedido a un propietario de la organización que apruebe la app de Orca.",
-        "notInstalled": "La app de Orca aún no está en ninguno de tus repositorios.",
-        "handoffPick": "Inicia sesión y elige los repositorios.",
-        "signIn": "Iniciar sesión en GitHub",
-        "pickSubtitle": "Elige los repositorios en los que puede trabajar",
         "ipAllowList": "La lista de IP permitidas de tu organización bloquea a Orca. En la configuración de tu organización de GitHub, en IP allow list, activa \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
       "allRepositoriesShort": "todos los repositorios",

@@ -8,7 +8,11 @@ import { useBotHostLabel } from '../use-bot-host-label'
 import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { connectAnotherAccount, useConnectorConnect } from '@/lib/connector-connect-state'
+import {
+  connectAnotherAccount,
+  startConnectorConnect,
+  useConnectorConnect
+} from '@/lib/connector-connect-state'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { awaitGitHubChange, refreshBotGitHub, useBotGitHub } from '@/lib/bot-github-state'
 import { GITHUB_INSTALL_FOLLOW } from '@/lib/bot-github-install-record'
@@ -23,6 +27,7 @@ import { STATUS_DOT_CLASSES } from '../bot-connector-row-parts'
 import { ConnectorDefaultBotPicker } from '../ConnectorDefaultBotPicker'
 import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
+import { GhSignedOutLine, useGhSignedOutHost } from './GhSignedOutLine'
 
 /** The default is one of the bots turned on for GitHub. */
 function DefaultBotPicker({
@@ -174,8 +179,9 @@ function GitHubLoginRow({
 }
 
 /**
- * Settings › GitHub: the GitHub users a host's Orca account is linked as, each with its default
- * agent. `hostName` names a paired server; null is this computer.
+ * Settings › Bots › GitHub: the one place GitHub is signed in and the Orca app installed, and the
+ * GitHub users a host's Orca account is linked as, each with its default agent. `hostName` names a
+ * paired server; null is this computer.
  */
 export function GitHubAccountSettings({
   hostId,
@@ -187,6 +193,8 @@ export function GitHubAccountSettings({
   const t = useTranslate()
   const view = useBotGitHub(hostId)
   const connect = useConnectorConnect(hostId, 'github')
+  const pagesOpen = useBotHostPagesOpen(hostId)
+  const ghHost = useGhSignedOutHost(hostId, view)
 
   // Until the cloud has GitHub, the Connectors list says "Coming soon".
   if (view.status === 'off' || view.status === 'loading') {
@@ -238,9 +246,21 @@ export function GitHubAccountSettings({
     )
   }
   const { accounts, installUrl } = view.github
+  const canSignIn = !isPairedWebClientWindow() && pagesOpen
+  const waiting = connect.status === 'waiting'
+  // GitHub is signed in and installed here, once; each bot then only picks what wakes it.
+  const signIn = (): void =>
+    void startConnectorConnect(hostId, 'github', logins.length > 0 ? { switchAccount: true } : {})
+  const addAccess = async (): Promise<void> => {
+    if (await openConnectorPageByDefault('cloud', null, installUrl)) {
+      awaitGitHubChange(hostId, undefined, GITHUB_INSTALL_FOLLOW)
+    }
+  }
+  const installed = logins.some((login) => login.installations.length > 0)
   return (
     <section className="space-y-3">
       {header}
+      {ghHost ? <GhSignedOutLine host={ghHost} /> : null}
       {logins.length > 0 ? (
         <div className="divide-y divide-border rounded-md border border-border">
           {logins.map((login) => (
@@ -263,11 +283,34 @@ export function GitHubAccountSettings({
                 { host: hostName ?? '' }
               )
             : t(
-                'bots.github.account.unlinked',
-                'Add GitHub from a bot’s Connectors to link your account.'
+                'bots.github.account.signInOnce',
+                'Sign in to GitHub here once. Each bot then only picks who can ask it and which repositories and events wake it.'
               )}
         </p>
       )}
+      {canSignIn && (logins.length === 0 || accounts || installed) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {logins.length === 0 ? (
+            <Button size="sm" disabled={waiting} onClick={signIn}>
+              {t('bots.github.account.signIn', 'Sign in with GitHub')}
+            </Button>
+          ) : accounts ? (
+            <Button size="sm" variant="outline" disabled={waiting} onClick={signIn}>
+              {t('bots.github.connection.addAccount', 'Add another GitHub account')}
+            </Button>
+          ) : null}
+          {installed ? (
+            <Button size="sm" variant="outline" onClick={() => void addAccess()}>
+              {t('bots.connectors.addGitHubAccess', 'Add repositories or organizations')}
+            </Button>
+          ) : null}
+          {waiting ? (
+            <span role="status" className="text-xs text-muted-foreground">
+              {t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {connect.status === 'failed' ? (
         <p role="alert" className="text-sm text-destructive">
           {botGitHubErrorMessage(connect.error, hostName)}

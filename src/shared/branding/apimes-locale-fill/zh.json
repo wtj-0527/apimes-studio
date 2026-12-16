@@ -1,4 +1,23 @@
 {
+  "bots": {
+    "github": {
+      "account": {
+        "signIn": "使用 GitHub 登录",
+        "signInOnce": "GitHub 只需在这里登录一次。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
+      },
+      "connection": {
+        "notInstalledGlobal": "已以 @{{login}} 身份登录。请先在{{place}}安装 Orca 应用",
+        "unlinkedGlobal": "请先在{{place}}登录 GitHub"
+      },
+      "globalFirst": {
+        "install": "已以 @{{login}} 身份登录。请先在{{place}}把 Orca 应用安装到你的仓库。",
+        "requested": "已以 @{{login}} 身份登录。已请组织所有者批准 Orca 应用，请在{{place}}查看进度。",
+        "section": "设置 › Bots › {{section}}",
+        "sectionOnHost": "{{host}} 的 设置 › Bots › {{section}}",
+        "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
+      }
+    }
+  },
   "installedBundleReplaced": {
     "detail": "已安装的文件与此窗口运行的版本不再一致。重启 Orca 之前，部分面板和文件可能无法打开。",
     "detailWithVersions": "现已安装版本 {{installedVersion}}，但此窗口仍在运行 {{runningVersion}}。重启 Orca 之前，部分面板和文件可能无法打开。",

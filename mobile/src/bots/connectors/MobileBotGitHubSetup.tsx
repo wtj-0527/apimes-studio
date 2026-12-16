@@ -1,34 +1,26 @@
-// Connect GitHub as a page inside the bot's settings: the desktop's BotGitHubSetupDialog. The account link
-// returns to 127.0.0.1 on the host, so it opens in Orca's browser there (shown here as that tab) and the
-// phone waits; GitHub's install page works in any browser, so it opens in the phone's, and the host
-// notices the install.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator } from 'react-native'
-import { ArrowUpRight } from 'lucide-react-native'
+// Add GitHub as a page inside the bot's settings: the desktop's BotGitHubSetupDialog. GitHub is signed in
+// and the Orca app installed once, in Settings › Bots on the computer; here the bot only turns on for it.
+import { useState, type ReactNode } from 'react'
 import {
   BOT_GITHUB_OFF,
   GITHUB_BOT_MENTION,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
-import { joinSentences } from '../../../../src/shared/text/sentence-joining'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
-import { openConnectorLink, GITHUB_LINK_HOSTS } from './connector-link'
-import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
+import { SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import { MobileConnectorLogo } from '../MobileConnectorSourceIcon'
-import { ConnectorHandoff, useFollowHost } from './MobileConnectorAccountParts'
+import { useFollowHost } from './MobileConnectorAccountParts'
 import { connectorAccountErrorMessage } from './mobile-connector-account-copy'
 import { MobileConnectorTryIt } from './MobileConnectorTryIt'
-import type { ConnectorPage } from './connector-pages'
 import type { PhoneGitHubView } from './use-phone-connector-account'
-import { usePhoneConnectTrip, useSignInOnOpen } from './use-phone-connect-trip'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { gitHubGlobalFirstNote } from './mobile-connector-account-copy'
 
 /** The repositories as one line, as the desktop's gitHubInstallationLabel. */
 function gitHubRepositoriesLine(
@@ -44,27 +36,19 @@ export function MobileBotGitHubSetup(props: {
   client: RpcClient | null
   bot: PhoneBot
   github: { view: PhoneGitHubView; refresh: () => Promise<void> }
-  /** Opens on GitHub's sign-in with the account picker. */
-  signIn: boolean
   hostName: string
   online: boolean
   banner: ReactNode
   showToast: (message: string) => void
   save: (updates: { github: Record<string, never> }) => Promise<boolean>
-  /** This page, reopened once a sign-in shown on the phone ends. */
-  page: ConnectorPage
   onClose: () => void
   /** On GitHub, after Try it: its page takes over. */
   onDone: () => void
 }) {
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const { bot, github, hostName } = props
   const [saving, setSaving] = useState(false)
-  const [opened, setOpened] = useState(false)
   const [done, setDone] = useState(false)
-  const { trip, start, cancel, showSignIn, here } = usePhoneConnectTrip('github', github.refresh)
-  useSignInOnOpen(props.signIn, trip, start)
   useBackClaim(() => {
     if (done) {
       props.onDone()
@@ -75,19 +59,15 @@ export function MobileBotGitHubSetup(props: {
   })
   const state = github.view.status === 'ready' ? github.view.value : null
   const step =
-    trip.status === 'waiting'
-      ? 'waiting'
-      : github.view.status === 'loading'
-        ? 'checking'
-        : !state
-          ? 'failed'
-          : // A sign-in this page opened for that failed shows its error, not the account it replaced.
-            !state.account || (props.signIn && trip.status === 'failed')
-            ? 'connect'
-            : state.installations.length === 0
-              ? 'install'
-              : 'turn-on'
-  useFollowHost(step === 'install', github.refresh)
+    github.view.status === 'loading'
+      ? 'checking'
+      : !state
+        ? 'failed'
+        : !state.account || state.installations.length === 0
+          ? 'global-first'
+          : 'turn-on'
+  // Follows the computer while GitHub is signed in or installed from its Settings › Bots.
+  useFollowHost(step === 'global-first', github.refresh)
 
   const turnOn = async () => {
     setSaving(true)
@@ -97,19 +77,6 @@ export function MobileBotGitHubSetup(props: {
       setDone(true)
     }
   }
-  // The sign-in was for turning the bot on: once it links with Orca installed, it turns on.
-  const resumed = useRef(false)
-  useEffect(() => {
-    if (trip.status === 'linked' && step === 'turn-on' && !resumed.current) {
-      resumed.current = true
-      // Add account, Refresh and Reconnect only link again, as the desktop's; the bot stays as it is.
-      if (props.signIn) {
-        props.onClose()
-      } else {
-        void turnOn()
-      }
-    }
-  })
 
   if (done) {
     const command = `${GITHUB_BOT_MENTION} ${bot.folder}`
@@ -135,12 +102,6 @@ export function MobileBotGitHubSetup(props: {
   }
   const mark = <MobileConnectorLogo source="github" size={28} />
   const error = (code: string) => connectorAccountErrorMessage('github', code, hostName, t)
-  const openInstall = () => {
-    if (state) {
-      setOpened(true)
-      openConnectorLink(state.installUrl, GITHUB_LINK_HOSTS)
-    }
-  }
   const body = (() => {
     switch (step) {
       case 'checking':
@@ -164,102 +125,9 @@ export function MobileBotGitHubSetup(props: {
           />
         )
       }
-      case 'connect': {
-        const failed = trip.status === 'failed' ? trip.error : null
+      case 'global-first':
         return (
-          <>
-            <SettingsSection
-              first
-              footer={
-                failed
-                  ? undefined
-                  : joinSentences([
-                      t('bots.connect.opensOnHost', 'Opens in Orca’s browser on {{host}}.', {
-                        host: hostName
-                      }),
-                      t(
-                        'bots.github.connect.readsOnly',
-                        'Orca only reads your GitHub username and id.'
-                      )
-                    ])
-              }
-            >
-              <ListRow
-                leading={<MobileConnectorLogo source="github" size={20} />}
-                title={BOT_CONNECTOR_NAMES.github}
-                subtitle={t(
-                  'bots.github.connect.pickSubtitle',
-                  'Choose the repositories it can work in'
-                )}
-              />
-              <ListRow
-                leading={<ArrowUpRight size={18} color={colors.accentBlue} />}
-                accent
-                title={
-                  failed
-                    ? t('bots.github.setup.retry', 'Try again')
-                    : t('bots.github.connect.signIn', 'Sign in to GitHub')
-                }
-                accessibilityRole="link"
-                disabled={!props.online}
-                onPress={() => start(props.signIn)}
-              />
-            </SettingsSection>
-            {failed ? <SettingsNote error>{error(failed)}</SettingsNote> : null}
-          </>
-        )
-      }
-      case 'waiting':
-        return (
-          <ConnectorHandoff
-            hostName={hostName}
-            message={t('bots.github.connect.handoffPick', 'Sign in and choose the repositories.')}
-            onOpenPage={showSignIn ? () => showSignIn(props.page) : null}
-            here={here}
-          />
-        )
-      case 'install':
-        return (
-          <SettingsSection
-            first
-            footer={
-              opened
-                ? t(
-                    'bots.github.setup.installing',
-                    'Waiting for the install, or for an owner of the organization to approve…'
-                  )
-                : undefined
-            }
-          >
-            <ListRow
-              leading={<ArrowUpRight size={18} color={colors.accentBlue} />}
-              accent
-              title={t('bots.github.setup.install', 'Install the Orca app')}
-              subtitle={
-                state?.ipAllowListBlocked
-                  ? t(
-                      'bots.github.connect.ipAllowList',
-                      'Your organization\'s IP allow list blocks Orca. In your GitHub organization settings, under IP allow list, turn on "Enable IP allow list configuration for installed GitHub Apps".'
-                    )
-                  : trip.status === 'linked' && trip.link?.install === 'requested'
-                    ? t(
-                        'bots.github.connect.requested',
-                        'An owner of the organization has been asked to approve the Orca app.'
-                      )
-                    : t(
-                        'bots.github.connect.notInstalled',
-                        'The Orca app is not on any of your repositories yet.'
-                      )
-              }
-              subtitleLines={state?.ipAllowListBlocked ? 0 : 2}
-              accessory={
-                opened ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined
-              }
-              accessibilityRole="link"
-              disabled={!props.online}
-              onPress={openInstall}
-            />
-          </SettingsSection>
+          <MobileStateView iconElement={mark} title={gitHubGlobalFirstNote(state, hostName, t)} />
         )
       case 'turn-on':
         return (
@@ -289,13 +157,9 @@ export function MobileBotGitHubSetup(props: {
   return (
     <>
       <SheetHeader
-        title={t('bots.github.setup.connectTitle', 'Connect GitHub')}
+        title={BOT_CONNECTOR_NAMES.github}
         subtitle={t('bots.setup.for', 'for {{name}}', { name: bot.name })}
-        leading={
-          step === 'waiting'
-            ? { label: t('bots.connect.cancel', 'Cancel'), onPress: cancel }
-            : { label: t('bots.github.setup.close', 'Close'), onPress: props.onClose }
-        }
+        leading={{ label: t('bots.github.setup.close', 'Close'), onPress: props.onClose }}
         trailing={
           step === 'turn-on'
             ? {

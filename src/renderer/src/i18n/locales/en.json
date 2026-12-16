@@ -31026,7 +31026,9 @@
         "finishSetup": "Finish setup",
         "orgDescription": "{{repos}} · signed in as @{{login}}",
         "addAccount": "Add another GitHub account",
-        "refresh": "Refresh"
+        "refresh": "Refresh",
+        "unlinkedGlobal": "Sign in to GitHub in {{place}} first.",
+        "notInstalledGlobal": "Signed in as @{{login}}. Install the Orca app in {{place}} first."
       },
       "setup": {
         "close": "Close",
@@ -31083,7 +31085,9 @@
         "linkFromApp": "Link GitHub from Orca on a computer paired to {{host}}.",
         "linkedOnHost": "Linked to {{host}}’s Orca account",
         "unlinkTitle": "Unlink {{login}}?",
-        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed."
+        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed.",
+        "signInOnce": "Sign in to GitHub here once. Each bot then only picks who can ask it and which repositories and events wake it.",
+        "signIn": "Sign in with GitHub"
       },
       "errors": {
         "off": "GitHub is coming soon.",
@@ -31133,7 +31137,14 @@
         "copy": "Copy {{text}}"
       },
       "approveWrites": "Approve each GitHub reply",
-      "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them."
+      "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them.",
+      "globalFirst": {
+        "sectionOnHost": "Settings › Bots › {{section}} for {{host}}",
+        "section": "Settings › Bots › {{section}}",
+        "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
+        "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
+        "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
+      }
     },
     "automations": {
       "paused": "Paused",

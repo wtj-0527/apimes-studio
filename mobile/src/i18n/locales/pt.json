@@ -9370,10 +9370,7 @@
         "repositories": "Repositórios",
         "checking": "Verificando o GitHub…",
         "retry": "Tentar novamente",
-        "installing": "Aguardando a instalação ou a aprovação de um proprietário da organização…",
-        "install": "Instalar o app Orca",
         "finish": "Concluído",
-        "connectTitle": "Conectar GitHub",
         "close": "Fechar",
         "tryIt": "Experimente em qualquer issue ou PR",
         "preview": {
@@ -9383,26 +9380,14 @@
       },
       "connection": {
         "removeNote": "As pessoas não podem mais pedir nada a ele no GitHub, e a lista de pessoas do GitHub dele é limpa. O app Orca continua instalado.",
-        "removeConfirm": "Remover",
-        "finishSetup": "Concluir configuração",
-        "refresh": "Atualizar",
-        "addAnotherAccount": "Adicionar outra conta"
+        "removeConfirm": "Remover"
       },
       "allRepositories": "Todos os repositórios de {{account}}",
       "account": {
-        "unlink": "Desvincular conta do GitHub",
-        "reconnect": "Reconectar"
+        "unlink": "Desvincular conta do GitHub"
       },
       "howToAskPlain": "Mencione {{mention}} {{handle}} … em uma issue ou um pull request.",
-      "addMore": "Adicionar repositórios ou uma organização",
-      "checkingInstalls": "Verificando alterações no GitHub…",
       "connect": {
-        "readsOnly": "O Orca lê apenas seu nome de usuário e ID do GitHub.",
-        "requested": "Foi solicitado a um proprietário da organização que aprove o app Orca.",
-        "notInstalled": "O app Orca ainda não está em nenhum dos seus repositórios.",
-        "handoffPick": "Entre e escolha os repositórios.",
-        "signIn": "Entrar no GitHub",
-        "pickSubtitle": "Escolha os repositórios em que ele pode trabalhar",
         "ipAllowList": "A lista de IPs permitidos da sua organização bloqueia o Orca. Nas configurações da sua organização no GitHub, em IP allow list, ative \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
       "allRepositoriesShort": "todos os repositórios",

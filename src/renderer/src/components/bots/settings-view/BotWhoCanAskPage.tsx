@@ -16,11 +16,14 @@ type PeopleEntry = Extract<BotConnectorEntry, { kind: 'slack' | 'linear' | 'disc
 function ConnectorPeople({
   bot,
   entry,
-  people
+  people,
+  waiting
 }: {
   bot: Bot
   entry: PeopleEntry
   people: BotWhoCanAskService
+  /** Grayed with why, e.g. GitHub not yet signed in from Settings › Bots. */
+  waiting?: string
 }): React.JSX.Element {
   const connector = BOT_CONNECTORS.find((candidate) => candidate.id === entry.kind)
   return (
@@ -29,9 +32,13 @@ function ConnectorPeople({
         {connector ? <connector.Icon className="size-3.5 shrink-0" /> : null}
         <span className="min-w-0 truncate">{botConnectorTitleText(entry.title)}</span>
       </h3>
-      <div className="rounded-[10px] bg-foreground/[0.035] p-3">
+      {waiting ? <p className="px-1 text-xs text-muted-foreground">{waiting}</p> : null}
+      <fieldset
+        disabled={waiting !== undefined}
+        className="min-w-0 rounded-[10px] bg-foreground/[0.035] p-3 disabled:pointer-events-none disabled:opacity-50"
+      >
         <BotWhoCanAskList bot={bot} service={people} />
-      </div>
+      </fieldset>
     </section>
   )
 }
@@ -73,8 +80,14 @@ function GitHubPeople({
   entry: PeopleEntry
   installation: ConnectorGitHubInstallation | undefined
 }): React.JSX.Element {
+  const { view, face, people } = useGitHubCard(bot, installation)
   return (
-    <ConnectorPeople bot={bot} entry={entry} people={useGitHubCard(bot, installation).people} />
+    <ConnectorPeople
+      bot={bot}
+      entry={entry}
+      people={people}
+      waiting={view.status === 'ready' && !face.ready ? face.description : undefined}
+    />
   )
 }
 

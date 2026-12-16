@@ -140,6 +140,8 @@ export function BotConnectorRow(props: {
   status: BotConnectorStatus | null
   checking?: boolean
   fix?: BotConnectorFix | null
+  /** Grays How to ask and Who can ask, e.g. while the service isn't signed in from Settings. */
+  disabled?: boolean
   /** First in the open row, under its header. */
   lead?: React.ReactNode
   /** Translated, with the text to type in <code>; see BotHowToAsk. */
@@ -187,14 +189,18 @@ export function BotConnectorRow(props: {
     >
       {props.lead ? <div className="mt-2">{props.lead}</div> : null}
       {props.body ?? (
-        <>
+        <fieldset
+          disabled={props.disabled}
+          aria-disabled={props.disabled}
+          className="min-w-0 disabled:pointer-events-none disabled:opacity-50"
+        >
           <BotConnectorSection title={t('bots.connector.howToAsk', 'How to ask')}>
             <p className="mb-4 text-xs leading-5 text-muted-foreground">
               <BotHowToAsk text={props.howToAsk} />
             </p>
           </BotConnectorSection>
           <BotWhoCanAskList bot={bot} service={people} />
-        </>
+        </fieldset>
       )}
       <BotConnectorPageSections.Provider value={false}>
         {props.children}

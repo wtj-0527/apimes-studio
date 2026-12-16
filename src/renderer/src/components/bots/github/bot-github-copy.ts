@@ -92,22 +92,49 @@ export function gitHubMention(bot: Pick<Bot, 'folder'>): string {
   return `${GITHUB_BOT_MENTION} ${bot.folder}`
 }
 
-/** What the install step says before Orca is installed on a repository. */
-export function gitHubInstallMessage(step: {
-  requested: boolean
-  ipAllowListBlocked: boolean
-}): string {
+/** Settings › Bots' GitHub section, where GitHub is signed in and the Orca app installed once. */
+export function gitHubSettingsSection(hostName: string | null): string {
+  const section = translate('bots.github.account.title', 'GitHub event wakes')
+  return hostName
+    ? translate(
+        'bots.github.globalFirst.sectionOnHost',
+        'Settings › Bots › {{section}} for {{host}}',
+        {
+          section,
+          host: hostName
+        }
+      )
+    : translate('bots.github.globalFirst.section', 'Settings › Bots › {{section}}', { section })
+}
+
+/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Bots. */
+export function gitHubGlobalFirstMessage(
+  step:
+    | { kind: 'connect' | 'waiting' }
+    | { kind: 'install'; login: string; requested: boolean; ipAllowListBlocked: boolean },
+  hostName: string | null
+): string {
+  const place = gitHubSettingsSection(hostName)
+  if (step.kind !== 'install') {
+    return translate(
+      'bots.github.globalFirst.signIn',
+      'Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.',
+      { place }
+    )
+  }
   if (step.ipAllowListBlocked) {
     return gitHubIpAllowListMessage()
   }
   return step.requested
     ? translate(
-        'bots.github.connect.requested',
-        'An owner of the organization has been asked to approve the Orca app.'
+        'bots.github.globalFirst.requested',
+        'Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.',
+        { login: step.login, place }
       )
     : translate(
-        'bots.github.connect.notInstalled',
-        'The Orca app is not on any of your repositories yet.'
+        'bots.github.globalFirst.install',
+        'Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first.',
+        { login: step.login, place }
       )
 }
 
