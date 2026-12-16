@@ -66,7 +66,8 @@ vi.mock('../lark/lark-host-install', () => ({
   installLarkHost: () => ({ stop: () => {}, ensureStarted: async () => null })
 }))
 vi.mock('../orca-profiles/cloud-auth/active-team-capabilities', () => ({
-  onTeamFeatureBlockChanged: () => () => {}
+  onTeamFeatureBlockChanged: () => () => {},
+  getActiveCloudCapabilities: () => undefined
 }))
 vi.mock('../bots/bot-access-request-watch', () => ({
   botAccessSeenFile: (dir: string) => join(dir, 'access-seen.json'),
