@@ -175,3 +175,11 @@
 3. CONNECTOR_PLAN_ENFORCED=1 才拦截：过期账号的 GitHub 事件不入队，Webhook 调用返回 409 not_live，计数 connector_refused_plan_total。
 4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。全面开放时设为 30：开启拦截时，每分钟删除过期满 30 天账号的 Webhook（含调用记录）和 GitHub 连接（gh_links、gh_repos）。非整数或负数拒绝启动。
 5. 回退：关闭 CONNECTOR_PLAN_ENFORCED 并重启即可，新增列保留不用。版本 2 的库不能交给旧版程序（旧版拒绝启动），回退代码只能先恢复升级前的备份。
+
+## 用量上报（第 8a 步）
+
+1. 与 Go 后端共用一个随机密钥（openssl rand -hex 32），连接服务配置 APIMES_STUDIO_CONNECTOR_REPORT_SECRET，Go 配置同名变量。密钥为空时不统计、不上报。
+2. APIMES_STUDIO_CONNECTOR_REPORT_URL 填 Go 的完整地址，以 /api/v1/studio-plan/connector/report 结尾，必须是 https（本机测试可用 http://127.0.0.1）。配置了密钥但地址不合法时拒绝启动。
+3. 每分钟上报一次有活动的账号：在线电脑数（2 分钟内有请求），这一分钟的 GitHub 事件、Webhook 调用、送达、过期、因订阅拒收次数，以及当前 GitHub 仓库数和 Webhook 数。不含仓库名和调用内容。
+4. 网络错误、429 和 5xx 用同一个 report_id 指数退避重试（5 秒起，最长 5 分钟一次），超过 60 分钟的报告丢弃并记日志。其他 4xx 记日志后丢弃。上报只存在内存里，重启会丢失未发送的部分。
+5. 回退：清空密钥并重启。

@@ -1,4 +1,5 @@
 import { ConnectorMetrics } from './metrics.js'
+import { ConnectorUsage } from './usage.js'
 import { DatabaseSync } from 'node:sqlite'
 import {
   CONNECTOR_LIMITS,
@@ -15,10 +16,12 @@ export const LAPSED_ACCOUNTS =
 export class Outbox {
   readonly db: DatabaseSync
   readonly metrics?: ConnectorMetrics
+  readonly usage?: ConnectorUsage
   constructor(
     file: string,
     measure = process.env.CONNECTOR_METRICS_ENABLED === '1',
-    readonly policy: PlanPolicy = { enforced: false, purgeDays: 0 }
+    readonly policy: PlanPolicy = { enforced: false, purgeDays: 0 },
+    report = false
   ) {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
@@ -53,6 +56,9 @@ export class Outbox {
     }
     if (measure) {
       this.metrics = new ConnectorMetrics()
+    }
+    if (report) {
+      this.usage = new ConnectorUsage()
     }
   }
   close() {
@@ -101,6 +107,7 @@ export class Outbox {
       return false
     }
     this.metrics?.inc('refused_plan_total')
+    this.usage?.add(account, 'refused_plan')
     return true
   }
   purgeBefore(now: number) {
@@ -109,14 +116,16 @@ export class Outbox {
       : null
   }
   sweep(now: number) {
-    this.metrics?.inc(
-      'expired_total',
-      Number(
-        this.db
-          .prepare("SELECT count(*) n FROM deliveries WHERE expires<=? AND state!='done'")
-          .get(now)?.n
-      )
-    )
+    if (this.metrics || this.usage) {
+      for (const row of this.db
+        .prepare(
+          "SELECT account,count(*) n FROM deliveries WHERE expires<=? AND state!='done' GROUP BY account"
+        )
+        .all(now)) {
+        this.metrics?.inc('expired_total', Number(row.n))
+        this.usage?.add(String(row.account), 'expired', Number(row.n))
+      }
+    }
     this.db.prepare('DELETE FROM deliveries WHERE expires<=?').run(now)
   }
   enqueue(owner: Owner, d: ConnectorDelivery, now: number) {
@@ -223,6 +232,9 @@ export class Outbox {
           ack.deliveryId,
           now
         )
+        if (ack.step === 'done' && updated) {
+          this.usage?.add(owner[0], 'delivered')
+        }
         if (ack.step === 'done' && updated?.queued_at) {
           this.metrics?.inc('ack_seconds_count')
           this.metrics?.inc('ack_seconds_sum', Math.max(0, now - Number(updated.queued_at)) / 1000)

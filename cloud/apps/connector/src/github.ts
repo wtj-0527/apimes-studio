@@ -186,6 +186,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           throw new Full()
         }
         if (result === 'queued') {
+          this.outbox.usage?.add(owner[0], 'github_events')
           count++
           this.wake(owner)
         }

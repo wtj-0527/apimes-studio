@@ -183,6 +183,7 @@ export function connector(
         db.metrics?.limit(claims.sub)
         return send(429)
       }
+      db.usage?.seen(...owner, Date.now())
       const plan = () => db.plan(owner, claims.plan_until ?? null, claims.iat * 1000)
       plan()
       const key = owner.join(':')

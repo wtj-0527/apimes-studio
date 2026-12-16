@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createLocalJWKSet } from 'jose'
 import { connector } from './server.js'
 import { Outbox } from './outbox.js'
+import { UsageReporter } from './usage-report.js'
 const { CONNECTOR_ENABLED, CONNECTOR_DATABASE, CONNECTOR_ISSUER, CONNECTOR_JWKS, PORT } =
   process.env
 if (CONNECTOR_ENABLED !== '1' || !CONNECTOR_DATABASE || !CONNECTOR_ISSUER || !CONNECTOR_JWKS) {
@@ -13,10 +14,20 @@ const purgeDays = Number(process.env.CONNECTOR_PLAN_PURGE_DAYS || 0)
 if (!Number.isInteger(purgeDays) || purgeDays < 0) {
   throw new Error('invalid CONNECTOR_PLAN_PURGE_DAYS')
 }
-const db = new Outbox(CONNECTOR_DATABASE, process.env.CONNECTOR_METRICS_ENABLED === '1', {
-  enforced: process.env.CONNECTOR_PLAN_ENFORCED === '1',
-  purgeDays
-})
+const reportSecret = process.env.APIMES_STUDIO_CONNECTOR_REPORT_SECRET ?? ''
+const reportUrl = process.env.APIMES_STUDIO_CONNECTOR_REPORT_URL ?? ''
+if (reportSecret && !/^https:\/\/|^http:\/\/127\.0\.0\.1[:/]/.test(reportUrl)) {
+  throw new Error('invalid APIMES_STUDIO_CONNECTOR_REPORT_URL')
+}
+const db = new Outbox(
+  CONNECTOR_DATABASE,
+  process.env.CONNECTOR_METRICS_ENABLED === '1',
+  { enforced: process.env.CONNECTOR_PLAN_ENFORCED === '1', purgeDays },
+  Boolean(reportSecret)
+)
+if (reportSecret) {
+  new UsageReporter(db, reportUrl, reportSecret).start()
+}
 const keys = createLocalJWKSet(JSON.parse(readFileSync(CONNECTOR_JWKS, 'utf8')))
 const webhooks =
   process.env.CONNECTOR_WEBHOOKS_ENABLED === '1'
