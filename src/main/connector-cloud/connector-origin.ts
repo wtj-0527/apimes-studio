@@ -8,9 +8,6 @@ import type { ConnectorCloud } from './connector-cloud'
 // desktops that default to it keep working.
 export const DEFAULT_CONNECTOR_ORIGIN = 'https://connector.orca.dev'
 
-/** APIMes' own connector service: only an address; the account's `connector.use` decides whether it connects. */
-export const APIMES_CONNECTOR_ORIGIN = 'https://connector.apimes.com'
-
 /** The connector service origin; null when this build has none. */
 export function resolveConnectorOrigin(env: NodeJS.ProcessEnv, packaged: boolean): string | null {
   return (
@@ -25,7 +22,7 @@ export function currentConnectorOrigin(): string | null {
 }
 
 function builtInConnectorOrigin(): string | null {
-  return isApimesForkActive() ? APIMES_CONNECTOR_ORIGIN : apimesCloud().connectorUrl
+  return apimesCloud().connectorUrl
 }
 
 /** Whether a development connector address is set; it may connect an account the service hasn't flagged. */

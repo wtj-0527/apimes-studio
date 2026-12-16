@@ -19,6 +19,10 @@ import { webhookSetUpDraft } from './use-webhooks-connector'
 import { WebhookHookRow } from './WebhookHookRow'
 import { signedOutConnectorFace } from '../orca-cloud-sign-in'
 import { useOrcaCloudSignedOut } from '../orca-cloud-signed-out'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { connectorPlanConnectedStatus } from '../connector-plan/connector-plan-copy'
+import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 
 function rowFace(
   hooks: readonly WebhookSummary[],
@@ -61,6 +65,8 @@ export function BotWebhooksCard({
   const read = useBotWebhooks(botTarget(bot), bot.id)
   const now = useNow(WEBHOOK_AGO_TICK_MS)
   const signedOut = useOrcaCloudSignedOut(bot.hostId)
+  const access = useConnectorAccess(bot.hostId)
+  const planStatus = isApimesForkActive() ? connectorPlanConnectedStatus(access) : null
   // Without webhooks on the cloud or this Orca, or with none made yet, there is no row.
   if (read.status !== 'ready' || read.value.length === 0) {
     return null
@@ -73,7 +79,15 @@ export function BotWebhooksCard({
           hooks: hooks.map((hook) => hook.automationName).join(', ')
         })
       }
-    : rowFace(hooks, now)
+    : planStatus
+      ? {
+          description:
+            access.state === 'lapsed'
+              ? `${rowFace(hooks, now).description} · ${t('apimes.connectorPlan.webhooksPaused', 'Not accepting calls while paused')}`
+              : rowFace(hooks, now).description,
+          status: planStatus
+        }
+      : rowFace(hooks, now)
   return (
     <BotConnectorRowFrame
       icon={<Webhook className="size-4" />}
@@ -83,6 +97,7 @@ export function BotWebhooksCard({
       // Hooks are paused and deleted one by one inside, so the menu stays empty.
       actions={{}}
     >
+      {planStatus ? <ConnectorPlanNotice hostId={bot.hostId} className="mt-2 mb-3" /> : null}
       <BotConnectorSection title={t('bots.webhooks.howToCall', 'How to call')}>
         <p className="mb-4 text-xs leading-5 text-muted-foreground">
           <BotHowToAsk

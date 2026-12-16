@@ -117,7 +117,8 @@ export function BotAppsCatalog({
     direct.some((row) => row.app.category === category)
   )
   const custom = useCustomApps(
-    !webhooks || !state.available(webhooks) ? 'off' : webhooksAdded ? 'added' : 'available'
+    !webhooks || !state.available(webhooks) ? 'off' : webhooksAdded ? 'added' : 'available',
+    bot.hostId
   )
 
   const connectComposio = (app: ComposioPick, attempt: number): void => {
