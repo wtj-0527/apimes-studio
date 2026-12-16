@@ -7,11 +7,17 @@ import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import type { MobileTerminalArtifactPreviewSource } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
-import { decodeCanonicalBase64Bytes } from '../../transport/encryption/base64-byte-codec'
-import { pairedE2EENativeCodec } from '../../transport/encryption/paired-e2ee-native-codec'
+import { assertChunkMatchesRequest, decodeChunkBase64 } from './mobile-media-chunk-bytes'
+import { expectFileChunkBinaryReply } from '../../transport/rpc/file-chunk-binary-inbox'
+import { readChunksInWindow } from './mobile-media-chunk-window'
 
 export const MOBILE_MEDIA_CHUNK_BYTES = 384 * 1024
 export const MOBILE_MEDIA_MAX_BYTES = 256 * 1024 * 1024
+// Chunks in flight at once: over a 300 ms relay round trip one at a time caps near 1 MB/s.
+export const MOBILE_MEDIA_DOWNLOAD_WINDOW = 4
+const CHUNK_TIMEOUT_MS = 30_000
+// A binary chunk frame precedes its JSON reply on the same socket; this only covers a reordering hop.
+const BINARY_FRAME_GRACE_MS = 5_000
 
 const mediaStatSchema = z.looseObject({
   size: z.number().int().nonnegative(),
@@ -21,7 +27,12 @@ const mediaStatSchema = z.looseObject({
 })
 
 const mediaChunkSchema = z.looseObject({
-  contentBase64: z.string().max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3),
+  // Absent when the bytes came as a binary frame (hosts that read binaryReplyId).
+  contentBase64: z
+    .string()
+    .max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3)
+    .optional(),
+  binaryReplyId: z.number().int().optional(),
   bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
   eof: z.boolean()
 })
@@ -131,7 +142,7 @@ export async function downloadMobileFileMedia(
   onProgress: (bytes: number, total: number) => void,
   download: MobileMediaDownloadOptions = {}
 ): Promise<string> {
-  const options = { failWhenDisconnected: true, timeoutMs: 30_000, signal }
+  const options = { failWhenDisconnected: true, timeoutMs: CHUNK_TIMEOUT_MS, signal }
   let activeArtifact =
     'source' in media && media.source === 'terminalArtifact' ? media.artifact : null
   const worktreeParams =
@@ -149,16 +160,56 @@ export async function downloadMobileFileMedia(
       : statRead.request(client, worktreeParams!, options)
   const interpretStat = (reply: Awaited<ReturnType<typeof requestStat>>) =>
     activeArtifact ? terminalArtifactStatRead.interpret(reply) : statRead.interpret(reply)
-  const requestChunk = (offset: number, length: number) =>
-    activeArtifact
+  // Each chunk waits behind the others in flight, so its timeout grows with the window.
+  const chunkOptions = { ...options, timeoutMs: CHUNK_TIMEOUT_MS * MOBILE_MEDIA_DOWNLOAD_WINDOW }
+  const requestChunk = (offset: number, length: number, binaryReplyId: number | undefined) => {
+    const range =
+      binaryReplyId === undefined ? { offset, length } : { offset, length, binaryReplyId }
+    return activeArtifact
       ? terminalArtifactChunkRead.request(
           client,
-          { ...artifactParams(activeArtifact), offset, length },
-          options
+          { ...artifactParams(activeArtifact), ...range },
+          chunkOptions
         )
-      : chunkRead.request(client, { ...worktreeParams!, offset, length }, options)
+      : chunkRead.request(client, { ...worktreeParams!, ...range }, chunkOptions)
+  }
   const interpretChunk = (reply: Awaited<ReturnType<typeof requestChunk>>) =>
     activeArtifact ? terminalArtifactChunkRead.interpret(reply) : chunkRead.interpret(reply)
+  // Off after one binary reply goes missing (e.g. a hop that drops the frame): base64 still works.
+  let binaryReplies = true
+  const readChunkBytes = async (
+    offset: number,
+    length: number,
+    size: number
+  ): Promise<Uint8Array> => {
+    const slot = binaryReplies ? expectFileChunkBinaryReply() : null
+    try {
+      const reply = await requestChunk(offset, length, slot?.replyId)
+      if (!reply.ok && isMobileMethodUnavailableError(reply.error.code, reply.error.message)) {
+        throw new MobileMediaHostOutdatedError()
+      }
+      const chunk = interpretChunk(reply)
+      checkDownloadActive(signal)
+      let bytes: Uint8Array
+      if (chunk.contentBase64 !== undefined) {
+        bytes = decodeChunkBase64(chunk.contentBase64)
+      } else if (slot && chunk.binaryReplyId === slot.replyId) {
+        try {
+          bytes = await slot.take(BINARY_FRAME_GRACE_MS, signal)
+        } catch {
+          checkDownloadActive(signal)
+          binaryReplies = false
+          return await readChunkBytes(offset, length, size)
+        }
+      } else {
+        throw new Error('File chunk reply has no content')
+      }
+      assertChunkMatchesRequest(bytes, chunk, { offset, length, size })
+      return bytes
+    } finally {
+      slot?.release()
+    }
+  }
 
   let activeSink: MobileMediaSink | null = typeof sink === 'function' ? null : sink
   let finished = false
@@ -225,33 +276,18 @@ export async function downloadMobileFileMedia(
     if (activeSink === null) {
       throw new Error('Media sink is unavailable')
     }
-    let offset = 0
-    while (offset < stat.size) {
-      checkDownloadActive(signal)
-      const length = Math.min(MOBILE_MEDIA_CHUNK_BYTES, stat.size - offset)
-      const chunkReply = await requestChunk(offset, length)
-      if (
-        !chunkReply.ok &&
-        isMobileMethodUnavailableError(chunkReply.error.code, chunkReply.error.message)
-      ) {
-        throw new MobileMediaHostOutdatedError()
+    await readChunksInWindow({
+      size: stat.size,
+      signal,
+      chunkBytes: MOBILE_MEDIA_CHUNK_BYTES,
+      window: MOBILE_MEDIA_DOWNLOAD_WINDOW,
+      readChunk: (offset, length) => readChunkBytes(offset, length, stat.size),
+      onBytes: (bytes, end) => {
+        download.onChunk?.(bytes)
+        activeSink!.append(bytes)
+        onProgress(end, stat.size)
       }
-      const chunk = interpretChunk(chunkReply)
-      checkDownloadActive(signal)
-      const bytes = decodeChunkBase64(chunk.contentBase64)
-      if (
-        bytes.byteLength !== chunk.bytesRead ||
-        chunk.bytesRead === 0 ||
-        chunk.bytesRead > length ||
-        (chunk.eof && offset + chunk.bytesRead !== stat.size)
-      ) {
-        throw new Error('File changed during download. Retry the preview')
-      }
-      download.onChunk?.(bytes)
-      activeSink.append(bytes)
-      offset += chunk.bytesRead
-      onProgress(offset, stat.size)
-    }
+    })
     const latest = interpretStat(await requestStat())
     checkDownloadActive(signal)
     if (
@@ -273,15 +309,6 @@ export async function downloadMobileFileMedia(
   } finally {
     signal.removeEventListener('abort', disposeActiveSink)
   }
-}
-
-function decodeChunkBase64(value: string): Uint8Array {
-  const native = pairedE2EENativeCodec()
-  const bytes = native ? native.decodeBase64(value) : decodeCanonicalBase64Bytes(value)
-  if (!bytes) {
-    throw new Error('File chunk is not valid base64')
-  }
-  return bytes
 }
 
 function checkDownloadActive(signal: AbortSignal): void {
