@@ -16,9 +16,9 @@ pnpm --filter @apimes-cloud/connector deploy --prod --offline "$work/deploy" >/d
 stage="$work/connector-$commit"
 mkdir -p "$stage"
 cp -R "$work/deploy/dist" "$work/deploy/node_modules" "$work/deploy/package.json" "$stage/"
-# Newest `PRAGMA user_version=N` the build migrates to; the server refuses to deploy over a newer database.
-schema="$(grep -ho 'user_version=[0-9]*' "$stage/dist/outbox.js" | cut -d= -f2 | sort -n | tail -1)"
-[[ "$schema" =~ ^[0-9]+$ ]] || { echo "cannot read schema version from dist/outbox.js" >&2; exit 2; }
+# The user_version this build migrates to; the host refuses to deploy it over a newer database.
+schema="$(cd "$stage" && node --no-warnings --input-type=module -e 'const { SCHEMA_VERSION } = await import("./dist/outbox.js"); console.log(SCHEMA_VERSION)')"
+[[ "$schema" =~ ^[0-9]+$ ]] || { echo "dist/outbox.js does not export SCHEMA_VERSION" >&2; exit 2; }
 printf 'commit=%s\nschema_version=%s\nnode_major=24\n' "$commit" "$schema" >"$stage/DEPLOY-MANIFEST"
 (cd "$stage" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do sha256 "$f"; done >"$work/SHA256SUMS")
 mv "$work/SHA256SUMS" "$stage/SHA256SUMS"

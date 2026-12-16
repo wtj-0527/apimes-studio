@@ -8,6 +8,8 @@ import {
   type ConnectorHelloRequest
 } from '@apimes-cloud/connector-contract'
 
+// The user_version this build migrates to; the deploy refuses to put an older build on a newer database.
+export const SCHEMA_VERSION = 2
 export type Owner = [account: string, machine: string]
 export type PlanPolicy = { enforced: boolean; purgeDays: number }
 // The newest token's plan_until per account; NULL means no plan limit.
@@ -43,7 +45,7 @@ export class Outbox {
         }
       })
     }
-    if (version() !== 2) {
+    if (version() !== SCHEMA_VERSION) {
       throw new Error('unsupported schema')
     }
     if (

@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # connector-deploy.yml: the runner inside the restricted path to the OVH connector host.
+  labels:
+    - apimes-connector-deploy

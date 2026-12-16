@@ -1,12 +1,17 @@
 name: Connector Deploy
 
-# Manual only. Builds cloud/apps/connector; with deploy=true it ships the artifact to the OVH host
-# through the connector-production environment (required reviewers, main only).
+# Manual only. Builds cloud/apps/connector. preflight and deploy run on the self-hosted runner that
+# already reaches the OVH host, through the connector-production environment (required reviewers, main only).
 on:
   workflow_dispatch:
     inputs:
-      deploy:
-        description: Deploy to the OVH connector host after building
+      action:
+        description: build only; preflight (read-only host check); deploy (preflight, then switch)
+        type: choice
+        options: [build, preflight, deploy]
+        default: build
+      first_install:
+        description: First install on a host with no current release and no database (otherwise upgrade)
         type: boolean
         default: false
 
@@ -28,7 +33,7 @@ jobs:
       sha256: ${{ steps.pack.outputs.sha256 }}
       schema_version: ${{ steps.pack.outputs.schema_version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
@@ -36,7 +41,7 @@ jobs:
         with:
           package-json-file: cloud/package.json
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: pnpm
@@ -53,7 +58,7 @@ jobs:
           printf '%s\n' "$result" | tee -a "$GITHUB_OUTPUT"
           { echo "### Connector artifact"; while IFS= read -r line; do echo "- $line"; done <<<"$result"; } >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: connector-${{ github.sha }}
           path: ${{ runner.temp }}/connector/
@@ -62,8 +67,9 @@ jobs:
 
   deploy:
     needs: build
-    if: inputs.deploy && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    if: inputs.action != 'build' && github.ref == 'refs/heads/main'
+    # A runner inside the existing restricted path to the host; SSH is never opened to hosted runners.
+    runs-on: [self-hosted, linux, apimes-connector-deploy]
     timeout-minutes: 20
     environment: connector-production
     env:
@@ -71,13 +77,14 @@ jobs:
       DEPLOY_HOST: ${{ vars.CONNECTOR_DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.CONNECTOR_DEPLOY_USER || 'connector-deploy' }}
       DEPLOY_PORT: ${{ vars.CONNECTOR_DEPLOY_PORT || '22' }}
+      DEPLOY_MODE: ${{ inputs.first_install && 'install' || 'deploy' }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts/connector-deploy
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: connector-${{ github.sha }}
           path: ${{ runner.temp }}/connector
@@ -101,22 +108,26 @@ jobs:
           (umask 077 && printf '%s\n' "$SSH_KEY" >"$RUNNER_TEMP/ssh/id" && printf '%s\n' "$KNOWN_HOSTS" >"$RUNNER_TEMP/ssh/known_hosts")
           printf '%s\n' "-i $RUNNER_TEMP/ssh/id -p $DEPLOY_PORT -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o ConnectTimeout=20 -o ServerAliveInterval=15" >"$RUNNER_TEMP/ssh/opts"
 
-      # The host runs a reviewed copy of server-deploy.sh as the forced command; refuse a stale copy.
-      - name: Check host deploy script
+      # Read-only: connectivity, forced command, sudo, script version, unit, runtime, database and disk.
+      - name: Preflight (no changes)
         run: |
           set -euo pipefail
           read -r -a opts <"$RUNNER_TEMP/ssh/opts"
-          remote="$(ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" version)"
+          remote="$(ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" version)" ||
+            { echo "::error::cannot reach the host deploy command over SSH"; exit 1; }
           repo="$(sha256sum .github/scripts/connector-deploy/server-deploy.sh | cut -d' ' -f1)"
           test "$remote" = "$repo" ||
-            { echo "::error::host deploy script $remote differs from repository $repo; reinstall it first"; exit 1; }
+            { echo "::error::host deploy script differs from repository $repo; reinstall it first"; exit 1; }
+          # shellcheck disable=SC2029 # the command is built on the runner on purpose
+          ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "preflight $DEPLOY_MODE"
 
       - name: Deploy
+        if: inputs.action == 'deploy'
         run: |
           set -euo pipefail
           read -r -a opts <"$RUNNER_TEMP/ssh/opts"
           # shellcheck disable=SC2029 # the command is built on the runner on purpose
-          ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA $EXPECTED_SHA256" \
+          ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$DEPLOY_MODE $GITHUB_SHA $EXPECTED_SHA256" \
             <"$RUNNER_TEMP/connector/connector-$GITHUB_SHA.tar.gz"
 
       - name: Remove SSH identity
