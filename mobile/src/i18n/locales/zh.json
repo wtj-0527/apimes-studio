@@ -2465,6 +2465,16 @@
         "pageRouteGrantMissing": "此界面需要更新版本的应用",
         "pageRouteUnlisted": "主机的工作区不包含此界面"
       }
+    },
+    "p2p": {
+      "run": "测试 P2P 直连",
+      "running": "正在测试 P2P…",
+      "auto": "打开 App 时自动测试",
+      "autoDetail": "每小时最多一次",
+      "summary": "成功次数",
+      "last": "最近一次",
+      "export": "导出结果",
+      "clear": "清除结果"
     }
   },
   "dictation": {

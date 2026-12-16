@@ -14,11 +14,20 @@ import {
   APIMES_ACCOUNT_USAGE_METHOD,
   APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD
 } from '../../../../shared/apimes/apimes/apimes-host-account'
+import {
+  P2P_DIAGNOSTICS_CLOSE_METHOD,
+  P2P_DIAGNOSTICS_OPEN_METHOD,
+  P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD
+} from '../../../../shared/apimes/p2p/p2p-diagnostics-contract'
 import { MOBILE_MANAGED_SERVER_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 
 /** Phone methods the relaying Mac always answers itself, even when the call names a server. */
 export const PAIRED_DESKTOP_METHODS = [
   // Device and pairing concerns of the phone's own pairing.
+  // APIMes fork layer: the development-only P2P diagnostic always tests the phone's own desktop.
+  P2P_DIAGNOSTICS_OPEN_METHOD,
+  P2P_DIAGNOSTICS_CLOSE_METHOD,
+  P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD,
   'mobileWeb.bundle.brotliRange',
   'mobileWeb.bundle.chunk',
   'mobileWeb.bundle.localeCatalog',

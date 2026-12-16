@@ -1,0 +1,138 @@
+// APIMes fork layer: the desktop end of the development-only P2P diagnostic (see
+// shared/apimes/p2p/p2p-diagnostics-contract), Electron's side of apimes/p2p/p2p-diagnostics-port.. WebRTC runs in one hidden helper window so main
+// needs no native module; the window opens on the first test and closes when no test is left.
+import { session, type BrowserWindow } from 'electron'
+import { openHiddenHelperWindow } from '../browser/hidden-helper-window'
+import {
+  P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
+  P2P_DIAGNOSTICS_SESSION_TTL_MS,
+  P2P_DIAGNOSTICS_STUN_URLS,
+  classifyNatMapping,
+  sdpCandidateLines,
+  type P2pDiagnosticsOpenResult
+} from '../../shared/apimes/p2p/p2p-diagnostics-contract'
+import { P2P_DIAGNOSTICS_PAGE_SCRIPT } from '../apimes/p2p/p2p-diagnostics-page-script'
+import type { P2pDiagnosticsPort } from '../apimes/p2p/p2p-diagnostics-port'
+
+const MAX_SESSIONS = 4
+
+type ActiveSession = { sessionId: string; expires: ReturnType<typeof setTimeout> }
+
+export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
+  private window: BrowserWindow | null = null
+  private ready: Promise<BrowserWindow> | null = null
+  // One test per phone: a new one from the same phone replaces its last.
+  private readonly byDevice = new Map<string, ActiveSession>()
+
+  async open(
+    deviceId: string,
+    sessionId: string,
+    offerSdp: string
+  ): Promise<P2pDiagnosticsOpenResult> {
+    const previous = this.byDevice.get(deviceId)
+    if (previous) {
+      this.close(deviceId, previous.sessionId)
+    }
+    if (this.byDevice.size >= MAX_SESSIONS) {
+      return { ok: false, reason: 'busy' }
+    }
+    let window: BrowserWindow
+    try {
+      window = await this.page()
+    } catch {
+      return { ok: false, reason: 'desktop-unsupported' }
+    }
+    const expires = setTimeout(
+      () => this.close(deviceId, sessionId),
+      P2P_DIAGNOSTICS_SESSION_TTL_MS
+    )
+    this.byDevice.set(deviceId, { sessionId, expires })
+    try {
+      const args = {
+        sessionId,
+        offerSdp,
+        stunUrls: [...P2P_DIAGNOSTICS_STUN_URLS],
+        gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
+        ttlMs: P2P_DIAGNOSTICS_SESSION_TTL_MS
+      }
+      const [answer, probeLines]: unknown[] = await Promise.all([
+        window.webContents.executeJavaScript(
+          `globalThis.__apimesP2p.open(${JSON.stringify(args)})`
+        ),
+        window.webContents.executeJavaScript(
+          `globalThis.__apimesP2p.probe(${JSON.stringify(args)})`
+        )
+      ])
+      const answerSdp =
+        typeof answer === 'object' && answer !== null && 'answerSdp' in answer
+          ? String(answer.answerSdp)
+          : ''
+      if (!answerSdp) {
+        this.close(deviceId, sessionId)
+        return { ok: false, reason: 'failed' }
+      }
+      return {
+        ok: true,
+        answerSdp,
+        desktopNat: classifyNatMapping(
+          Array.isArray(probeLines) ? probeLines.map(String) : sdpCandidateLines(answerSdp)
+        )
+      }
+    } catch {
+      this.close(deviceId, sessionId)
+      return { ok: false, reason: 'failed' }
+    }
+  }
+
+  close(deviceId: string, sessionId: string): void {
+    const active = this.byDevice.get(deviceId)
+    if (!active || active.sessionId !== sessionId) {
+      return
+    }
+    clearTimeout(active.expires)
+    this.byDevice.delete(deviceId)
+    const window = this.window
+    if (window && !window.isDestroyed()) {
+      void window.webContents
+        .executeJavaScript(`globalThis.__apimesP2p.close(${JSON.stringify(sessionId)})`)
+        .catch(() => {})
+    }
+    if (this.byDevice.size === 0) {
+      this.dispose()
+    }
+  }
+
+  private page(): Promise<BrowserWindow> {
+    this.ready ??= (async () => {
+      const window = openHiddenHelperWindow(session.fromPartition('apimes-p2p-diagnostics'))
+      this.window = window
+      window.on('closed', () => {
+        this.window = null
+        this.ready = null
+      })
+      await window.loadURL('about:blank')
+      await window.webContents.executeJavaScript(P2P_DIAGNOSTICS_PAGE_SCRIPT)
+      return window
+    })().catch((error: unknown) => {
+      this.dispose()
+      throw error
+    })
+    return this.ready
+  }
+
+  private dispose(): void {
+    const window = this.window
+    this.window = null
+    this.ready = null
+    if (window && !window.isDestroyed()) {
+      window.destroy()
+    }
+  }
+}
+
+let host: P2pDiagnosticsHost | null = null
+
+export function p2pDiagnosticsHost(): P2pDiagnosticsHost {
+  host ??= new P2pDiagnosticsHost()
+  return host
+}

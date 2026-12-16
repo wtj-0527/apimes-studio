@@ -1,0 +1,71 @@
+// APIMes fork layer: the development-only P2P diagnostic's desktop methods. Only the owner's own
+// phone may open one: a delegated or shared phone would learn this machine's public address.
+import { randomBytes } from 'node:crypto'
+import { defineMethod, type RpcContext } from '../core'
+import {
+  P2P_DIAGNOSTICS_CLOSE_METHOD,
+  P2P_DIAGNOSTICS_OPEN_METHOD,
+  P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD,
+  P2pDiagnosticsCloseParams,
+  P2pDiagnosticsOpenParams,
+  P2pDiagnosticsRelayChunkParams,
+  type P2pDiagnosticsOpenResult
+} from '../../../../shared/apimes/p2p/p2p-diagnostics-contract'
+import { replyFileChunk } from './files/file-chunk-binary-reply-sender'
+import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
+
+/** The phone paired with this desktop directly: not relayed through another, not a teammate. */
+export function ownerPhoneId(
+  ctx: Pick<RpcContext, 'clientKind' | 'pairedDeviceId' | 'pairedDeviceParentId'>
+): string | null {
+  return ctx.clientKind === 'mobile' && ctx.pairedDeviceId && ctx.pairedDeviceParentId === undefined
+    ? ctx.pairedDeviceId
+    : null
+}
+
+export const APIMES_P2P_DIAGNOSTICS_METHODS = [
+  defineMethod({
+    name: P2P_DIAGNOSTICS_OPEN_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: P2pDiagnosticsOpenParams,
+    handler: async ({ sessionId, offerSdp }, ctx): Promise<P2pDiagnosticsOpenResult> => {
+      const deviceId = ownerPhoneId(ctx)
+      if (!deviceId) {
+        return { ok: false, reason: 'not-owner-device' }
+      }
+      const port = await loadP2pDiagnosticsPort()
+      return port
+        ? port.open(deviceId, sessionId, offerSdp)
+        : { ok: false, reason: 'desktop-unsupported' }
+    }
+  }),
+  defineMethod({
+    name: P2P_DIAGNOSTICS_CLOSE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: P2pDiagnosticsCloseParams,
+    handler: async ({ sessionId }, ctx) => {
+      const deviceId = ownerPhoneId(ctx)
+      if (deviceId) {
+        const port = await loadP2pDiagnosticsPort()
+        port?.close(deviceId, sessionId)
+      }
+      return { ok: true }
+    }
+  }),
+  // Random bytes the phone reads over the relay, so the same test compares both paths.
+  defineMethod({
+    name: P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: P2pDiagnosticsRelayChunkParams,
+    handler: async ({ length, binaryReplyId }, { sendBinary }) =>
+      replyFileChunk(
+        { contentBase64: randomBytes(length).toString('base64'), bytesRead: length, eof: false },
+        binaryReplyId,
+        sendBinary,
+        P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD
+      )
+  })
+]

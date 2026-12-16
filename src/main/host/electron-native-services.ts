@@ -13,6 +13,7 @@ import {
   installElectronHeavyWorkerHost,
   installElectronJournalReaderHost
 } from './electron-utility-worker-hosts'
+import { setP2pDiagnosticsPortLoader } from '../apimes/p2p/p2p-diagnostics-port'
 
 export function installElectronNativeServices(): void {
   // Bind PTY IPC/power at process scope: headless serve has no window yet and must not register no-op handlers.
@@ -32,4 +33,8 @@ export function installElectronNativeServices(): void {
   setWorktreeWatcherRemoval(desktopWorktreeWatcherRemoval)
   installElectronJournalReaderHost()
   installElectronHeavyWorkerHost()
+  // APIMes fork layer: the dev-only P2P diagnostic needs Chromium's WebRTC.
+  setP2pDiagnosticsPortLoader(() =>
+    import('./electron-p2p-diagnostics-host').then((module) => module.p2pDiagnosticsHost())
+  )
 }

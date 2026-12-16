@@ -791,6 +791,16 @@
       "failed": "Showed the failure screen.",
       "waiting": "Waited for the host.",
       "offeredGeneration": " (generation {{generation}})"
+    },
+    "p2p": {
+      "run": "Test P2P direct connection",
+      "running": "Testing P2P…",
+      "auto": "Test when the app opens",
+      "autoDetail": "At most once an hour",
+      "summary": "Succeeded",
+      "last": "Last",
+      "export": "Export results",
+      "clear": "Clear results"
     }
   },
   "dictation": {

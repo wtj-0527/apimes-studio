@@ -55,6 +55,9 @@ import {
   NativeScreenRecovery
 } from '../src/components/feedback/NativeScreenRecovery'
 import { RelayBackgroundKeepAlive } from '../src/transport/connection/RelayBackgroundKeepAlive'
+import { P2pDiagnosticsAutoRunner } from '../src/diagnostics/p2p/P2pDiagnosticsAutoRunner'
+
+const isDevelopmentBuildForP2p = typeof __DEV__ !== 'undefined' && __DEV__
 
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   // Root layout is unmounted when this fallback renders, so retrying remounts the Stack at Home.
@@ -235,6 +238,8 @@ export default function RootLayout() {
       <OrcaQueryProvider>
         <RelayBackgroundKeepAlive />
         <NotificationViewingTracker />
+        {/* APIMes fork layer: the P2P diagnostic's foreground test exists only in development builds. */}
+        {isDevelopmentBuildForP2p ? <P2pDiagnosticsAutoRunner /> : null}
         <View style={styles.root} onLayout={onNavigatorLayout}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
           <NativeScreenErrorBoundary>

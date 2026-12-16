@@ -13,6 +13,11 @@ import {
   ApimesAnnouncementReadParams
 } from '../apimes/apimes/apimes-announcements'
 import { ApimesSetUnifiedSeatParams } from '../apimes/apimes/apimes-host-account'
+import {
+  P2pDiagnosticsCloseParams,
+  P2pDiagnosticsOpenParams,
+  P2pDiagnosticsRelayChunkParams
+} from '../apimes/p2p/p2p-diagnostics-contract'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
   BotGroupCreate,
@@ -2298,6 +2303,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.workerStop': WorkerDispatchParamsOfOrchestrationWorkerStopParams,
   'orchestration.workerTerminalUserInput': OrchestrationWorkerSubjectParams,
   'orchestration.workerTranscript': WorkerTranscriptParams,
+  'p2pDiagnostics.close': P2pDiagnosticsCloseParams,
+  'p2pDiagnostics.open': P2pDiagnosticsOpenParams,
+  'p2pDiagnostics.relayChunk': P2pDiagnosticsRelayChunkParams,
   'pairedServerAsks.decide': PairedServerAskDecideParams,
   'pairedServerAsks.list': PairedServerAskListParams,
   'pairedServerAsks.servers': PairedServerServersParams,
