@@ -37,6 +37,7 @@ export function installOrcadOrcaAccount(
   runtime: {
     bots: Pick<BotController, 'list'>
     serveOrcaProfile: (profileId: string) => void
+    notifyBotsChanged: (scope: { kinds: ['settings'] }) => void
     getConnectorCloud: () => Pick<
       ConnectorCloud,
       'accountChanged' | 'signOutStarted' | 'signOutFinished' | 'signedIn'
@@ -65,13 +66,17 @@ export function installOrcadOrcaAccount(
       onAuthMutation: () => {
         relay.accountChanged()
         runtime.getConnectorCloud()?.accountChanged()
+        runtime.notifyBotsChanged({ kinds: ['settings'] })
       },
       onSignedIn: () => runtime.getConnectorCloud()?.signedIn(),
       onBeforeSignOut: () => {
         relay.signOutStarted()
         runtime.getConnectorCloud()?.signOutStarted()
       },
-      onAfterSignOut: () => runtime.getConnectorCloud()?.signOutFinished()
+      onAfterSignOut: () => {
+        runtime.getConnectorCloud()?.signOutFinished()
+        runtime.notifyBotsChanged({ kinds: ['settings'] })
+      }
     }
   })
   setConnectorAccountRefresh(() => account.refreshAuth())

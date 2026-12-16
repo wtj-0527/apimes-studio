@@ -21,6 +21,8 @@ export function createDesktopOrcaAccountService(
         // An auth change retries relay installation after launch-time failure.
         state.core.relayHost?.accountChanged()
         mainProcessConnectorCloud()?.accountChanged()
+        // bots.list's connectorAccess follows the account's capabilities, with or without a connection.
+        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         broadcastOrcaProfileAuthStatusChanged()
@@ -35,6 +37,7 @@ export function createDesktopOrcaAccountService(
       },
       onAfterSignOut: () => {
         mainProcessConnectorCloud()?.signOutFinished()
+        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
       }
