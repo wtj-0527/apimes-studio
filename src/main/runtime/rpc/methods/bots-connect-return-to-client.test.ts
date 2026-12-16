@@ -27,7 +27,9 @@ const context = {
   runtime: {
     bots: { assertEnabled: () => {} },
     getConnectorCloud: () =>
-      new ConnectorAccountTransport(fake.origin, fake.mintFor('ada'), fake.fetch)
+      Object.assign(new ConnectorAccountTransport(fake.origin, fake.mintFor('ada'), fake.fetch), {
+        plan: { claimingTrial: <T>(run: () => Promise<T>) => run() }
+      })
   }
 } as unknown as RpcContext
 

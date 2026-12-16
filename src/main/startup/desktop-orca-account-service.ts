@@ -5,6 +5,7 @@ import { mainProcessState as state } from './main-process-state'
 import { redeclarePairedDesktopAccounts } from '../ipc/runtime-environments/connections/runtime-environment-request-connections'
 import { broadcastOrcaProfileAuthStatusChanged } from '../ipc/profiles/orca-profile-auth-status-broadcast'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
+import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 
 export function createDesktopOrcaAccountService(
   openBrowser: (url: string) => Promise<void>
@@ -20,6 +21,8 @@ export function createDesktopOrcaAccountService(
         // An auth change retries relay installation after launch-time failure.
         state.core.relayHost?.accountChanged()
         mainProcessConnectorCloud()?.accountChanged()
+        // bots.list's connectorAccess follows the account's capabilities, with or without a connection.
+        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         broadcastOrcaProfileAuthStatusChanged()
@@ -34,11 +37,13 @@ export function createDesktopOrcaAccountService(
       },
       onAfterSignOut: () => {
         mainProcessConnectorCloud()?.signOutFinished()
+        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
       }
     }
   })
+  setConnectorAccountRefresh(() => account.refreshAuth())
   state.core.stopTeamPolicyRefresh?.()
   state.core.stopTeamPolicyRefresh = scheduleTeamPolicyRefresh(account)
   return account

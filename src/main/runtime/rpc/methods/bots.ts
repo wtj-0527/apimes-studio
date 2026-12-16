@@ -1,4 +1,5 @@
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
+import { CONNECTOR_ACCESS_OFF } from '../../../../shared/bots/connector-access'
 import type { BotRosterEntry } from '../../../../shared/bot-roster'
 import { yieldToEventLoop } from '../../../../shared/concurrency/event-loop-yield'
 import {
@@ -83,6 +84,7 @@ export const BOT_METHODS = [
     // connectorNeedsSignIn: Orca Cloud refused this host's sign-in, so nothing reaches its bots.
     // connectorStatus: signed out, needs sign-in (the app is signed in but the connector refuses it),
     // can't reach Orca Cloud, refused (connectorMessage says why), or ok; absent without Orca Cloud.
+    // connectorAccess: whether the account may use GitHub event wakes and webhooks (APIMes Studio plan).
     // signInServer: this host's name when it is a headless server, whose signed-out copy names it;
     // null with a window (an older host omits it, so the CLI can't tell which).
     handler: async (_params, context) => {
@@ -121,7 +123,8 @@ export const BOT_METHODS = [
           threadReplies: false,
           githubEvents2: false,
           githubWorkflows: false,
-          githubCiFinished: false
+          githubCiFinished: false,
+          connectorAccess: CONNECTOR_ACCESS_OFF
         }),
         signInServer
       }

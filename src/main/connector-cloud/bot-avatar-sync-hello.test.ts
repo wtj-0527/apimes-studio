@@ -45,7 +45,8 @@ vi.mock('../../shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ isPackaged: () => false, getVersion: () => '1.0.0' })
 }))
 vi.mock('./connector-origin', () => ({
-  resolveConnectorOrigin: () => state.fake.origin
+  resolveConnectorOrigin: () => state.fake.origin,
+  connectorOriginOverridden: () => false
 }))
 vi.mock('./connector-token-mint', () => ({
   connectorAccount: () => 'ada',
@@ -65,7 +66,8 @@ vi.mock('../lark/lark-host-install', () => ({
   installLarkHost: () => ({ stop: () => {}, ensureStarted: async () => null })
 }))
 vi.mock('../orca-profiles/cloud-auth/active-team-capabilities', () => ({
-  onTeamFeatureBlockChanged: () => () => {}
+  onTeamFeatureBlockChanged: () => () => {},
+  getActiveCloudCapabilities: () => undefined
 }))
 vi.mock('../bots/bot-access-request-watch', () => ({
   botAccessSeenFile: (dir: string) => join(dir, 'access-seen.json'),

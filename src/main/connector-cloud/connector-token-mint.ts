@@ -139,7 +139,8 @@ export function desktopConnectorCredentials(
   // The sign-in's access token (refreshed once on a 401), this install's id, and its wake token.
   const cloudCall = connectorAccountCloudCall(authConfig, userDataPath)
   return {
-    mintFor: (account) => desktopConnectorTokenMint(authConfig, userDataPath, account),
+    mintFor: (account, claimTrial) =>
+      desktopConnectorTokenMint(authConfig, userDataPath, account, globalThis.fetch, claimTrial),
     signIn: {
       call: (operation) => cloudCall((accessToken) => operation(accessToken)),
       machineId: () => loadOrCreateHostInstallationId(userDataPath),
@@ -171,7 +172,8 @@ export function desktopConnectorTokenMint(
   authConfig: OrcaCloudAuthConfig,
   userDataPath: string,
   account: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch
+  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
+  claimTrial?: () => boolean
 ): ConnectorTokenMint {
   return async () => {
     const active = ensureActiveOrcaProfile(userDataPath)
@@ -184,8 +186,9 @@ export function desktopConnectorTokenMint(
       if (fresh.status !== 'found') {
         return SIGNED_OUT
       }
+      const trial = claimTrial?.() === true
       const mint = (session: OrcaCloudSession) =>
-        mintConnectorToken(authConfig, userDataPath, account, fetchImpl, session)
+        mintConnectorToken(authConfig, userDataPath, account, fetchImpl, session, trial)
       let answer = await mint(fresh.session)
       let refreshedNow = false
       if (sessionMayLiftRefusal(answer)) {
@@ -227,7 +230,8 @@ async function mintConnectorToken(
   userDataPath: string,
   account: string,
   fetchImpl: typeof globalThis.fetch,
-  session: OrcaCloudSession
+  session: OrcaCloudSession,
+  claimTrial: boolean
 ): Promise<ConnectorResult<ConnectorToken>> {
   // The per-install id the host descriptor already keeps; the cloud keys this machine on it.
   const machineId = await loadOrCreateHostInstallationId(userDataPath)
@@ -238,17 +242,21 @@ async function mintConnectorToken(
       {
         fetchImpl: timed.fetchImpl,
         url: authConfig.connectorTokenEndpoint,
-        body: hostKey
-          ? {
-              machineId,
-              hostKey: signConnectorHostProof(hostKey, {
-                userId: account,
-                machineId,
-                signedAt: Date.now() + clockOffsetMs,
-                reset
-              })
-            }
-          : { machineId },
+        body: {
+          machineId,
+          ...(hostKey
+            ? {
+                hostKey: signConnectorHostProof(hostKey, {
+                  userId: account,
+                  machineId,
+                  signedAt: Date.now() + clockOffsetMs,
+                  reset
+                })
+              }
+            : {}),
+          // APIMes: a user's own setup may start the account's Studio free trial; background mints never do.
+          ...(claimTrial ? { claimTrial: true } : {})
+        },
         token: session.accessToken
       },
       ConnectorTokenResponse

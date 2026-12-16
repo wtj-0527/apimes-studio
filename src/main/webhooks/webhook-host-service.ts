@@ -50,7 +50,7 @@ export type WebhookHostServiceDeps = {
   account: () => string | null
   cloud: () =>
     | (Pick<ConnectorCloud, 'call' | 'cloudFeatures' | 'withConnection'> &
-        Partial<Pick<ConnectorCloud, 'status'>>)
+        Partial<Pick<ConnectorCloud, 'status' | 'plan'>>)
     | null
   automations: {
     list: () => readonly Automation[]

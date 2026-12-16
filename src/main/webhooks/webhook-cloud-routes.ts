@@ -38,7 +38,7 @@ type WebhookRequestBody<K extends WebhookOperationWithBody> = Omit<
 
 export const CloudWebhookList = lazyZodSchema(() => z.object({ hooks: z.array(WebhookView) }))
 
-type Cloud = Pick<ConnectorCloud, 'call' | 'withConnection'>
+type Cloud = Pick<ConnectorCloud, 'call' | 'withConnection'> & Partial<Pick<ConnectorCloud, 'plan'>>
 
 /** The routes above, as calls; null while no cloud can be reached as this machine. */
 export function webhookCloudCalls(cloud: () => Cloud | null) {
@@ -61,10 +61,18 @@ export function webhookCloudCalls(cloud: () => Cloud | null) {
     }) ?? null
   return {
     // A bot's first hook is minted before any rule names it: the cloud knows the bot only once this host says hello.
-    mint: (body: WebhookRequestBody<'mint'>) =>
-      cloud()?.withConnection(
-        async () => (await write('mint', WEBHOOK_ROUTES.hooks, body, WebhookView)) ?? null
-      ) ?? null,
+    mint: (body: WebhookRequestBody<'mint'>) => {
+      const held = cloud()
+      if (!held) {
+        return null
+      }
+      const mint = () =>
+        held.withConnection(
+          async () => (await write('mint', WEBHOOK_ROUTES.hooks, body, WebhookView)) ?? null
+        )
+      // Making a webhook URL is the user's own step that may start the Studio free trial.
+      return held.plan ? held.plan.claimingTrial(mint) : mint()
+    },
     list: (botId: string) =>
       read('list', `${WEBHOOK_ROUTES.hooks}?botId=${encodeURIComponent(botId)}`, CloudWebhookList),
     get: (hookId: string) => read('get', WEBHOOK_ROUTES.hook(hookId), WebhookView),

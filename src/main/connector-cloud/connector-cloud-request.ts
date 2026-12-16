@@ -2,6 +2,10 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { ConnectorErrorResponse } from '../../shared/connectors/connector-cloud-contract'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
+import {
+  CONNECTOR_DEVICE_NOT_ALLOWED,
+  CONNECTOR_PLAN_REQUIRED
+} from '../../shared/bots/connector-access'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
 
@@ -58,6 +62,13 @@ export function connectorStop(failure: ConnectorFailure): string | null {
   // The cloud requires a host-key proof this host could not make (its key file is unreadable).
   if (failure.status === 403 && failure.error === 'host_proof_required') {
     return 'host_proof_required'
+  }
+  // APIMes: no Studio plan, or a computer outside the beta; only a capability change lifts either.
+  if (failure.status === 402 && failure.error === CONNECTOR_PLAN_REQUIRED) {
+    return CONNECTOR_PLAN_REQUIRED
+  }
+  if (failure.status === 403 && failure.error === CONNECTOR_DEVICE_NOT_ALLOWED) {
+    return CONNECTOR_DEVICE_NOT_ALLOWED
   }
   return failure.status === 403 && failure.error && SIGN_IN_STOPS.has(failure.error)
     ? failure.error

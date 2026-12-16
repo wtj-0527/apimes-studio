@@ -32,6 +32,11 @@ export function getActiveOrcaSessionAccount(): string | null {
   return getActiveCloudSession() ? (active?.profile.cloud?.userId ?? null) : null
 }
 
+/** The signed-in account's own capabilities as last saved, from memory. */
+export function getActiveCloudCapabilities(): OrcaCloudCapabilities | undefined {
+  return getActiveCloudSession()?.capabilities
+}
+
 export function getActiveTeamCapabilities(): OrcaCloudCapabilities | undefined {
   return getGoverningTeamCapabilities(getActiveCloudSession()?.capabilities)
 }

@@ -40,14 +40,18 @@ export const BOT_CONNECT_METHODS = [
     params: ConnectorConnectStart,
     handler: async ({ source, switchAccount, addAccess, returnTo }, context) => {
       assertConnectSourceAllowed(source)
-      return withHostCloudClient(context, (client) =>
-        startConnectorTrip(source, client, {
-          switchAccount,
-          keepLogin: keepLogin(source),
-          ...(source === 'github' && addAccess ? { addAccess } : {}),
-          ...(returnTo ? { returnTo } : {})
-        })
-      )
+      const start = () =>
+        withHostCloudClient(context, (client) =>
+          startConnectorTrip(source, client, {
+            switchAccount,
+            keepLogin: keepLogin(source),
+            ...(source === 'github' && addAccess ? { addAccess } : {}),
+            ...(returnTo ? { returnTo } : {})
+          })
+        )
+      // Connecting GitHub is the user's own step that may start the Studio free trial.
+      const cloud = source === 'github' ? context.runtime.getConnectorCloud() : null
+      return cloud ? cloud.plan.claimingTrial(start) : start()
     }
   }),
   defineMethod({

@@ -12,11 +12,14 @@ import { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-clou
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { ConnectorCloud } from './connector-cloud'
-import { resolveConnectorOrigin } from './connector-origin'
+import { connectorOriginOverridden, resolveConnectorOrigin } from './connector-origin'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { refreshConnectorAccount } from './connector-account-refresh'
 import type { ConnectorGitHubInstallations } from './connector-github-installations'
 import type { ConnectorRuntimeKind } from './connector-machine'
 import { connectorBots, displayText, type ConnectorPlacesStore } from './connector-places'
 import { connectorAccount, desktopConnectorCredentials } from './connector-token-mint'
+import { getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import {
   acceptBotShare,
   answerBotShare,
@@ -77,7 +80,7 @@ export function createConnectorCloud({
 }: ConnectorCloudHost): ConnectorCloud | null {
   const auth = getOrcaCloudAuthConfig()
   const origin = resolveConnectorOrigin(process.env, getAppEnvironment().isPackaged())
-  // No connector service (APIMes): no client, so the cloud session never leaves for one.
+  // No connector service: no client, so the cloud session never leaves for one.
   if (!auth.configured || !origin) {
     return null
   }
@@ -140,6 +143,13 @@ export function createConnectorCloud({
     isFenced,
     account: () => connectorAccount(userDataPath),
     ...desktopConnectorCredentials(auth.config, userDataPath),
+    // APIMes: GitHub event wakes and webhooks come with a Studio subscription; no `connector.use`, no connection.
+    entitlement: {
+      gated: isApimesForkActive(),
+      override: connectorOriginOverridden(),
+      capabilities: () => getActiveCloudCapabilities() ?? null,
+      trialClaimed: refreshConnectorAccount
+    },
     onStatusChanged: () => runtime.notifyBotsChanged({ kinds: ['settings'] }),
     onAccountSwitched: cancelConnectorConnectsForAccountChange,
     replyJournal: () => getStructuredAgentSessionHost()?.deps.store.connectorReplies() ?? null,
@@ -237,12 +247,14 @@ export function createConnectorCloud({
         }
         onHelloAnswered?.()
       },
+      // Background work connects only for an account the Studio plan lets use the connector.
       wantsConnection: () =>
-        origin === process.env.APIMES_STUDIO_CONNECTOR_URL?.trim().replace(/\/$/, '') ||
-        hostNeedsConnector(
-          store.getBots?.() ?? [],
-          connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
-        ),
+        (runtime.getConnectorCloud()?.plan.entitled() ?? false) &&
+        (origin === process.env.APIMES_STUDIO_CONNECTOR_URL?.trim().replace(/\/$/, '') ||
+          hostNeedsConnector(
+            store.getBots?.() ?? [],
+            connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
+          )),
       onHelloInputsChanged: (listener) => {
         // One hello per write, once Google's read has what it changed.
         runtime.onBotsWritten(() => void google.botsWritten(listener))

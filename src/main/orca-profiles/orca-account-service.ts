@@ -238,6 +238,8 @@ function authPolicyChanged(previous: OrcaProfileAuthStatus, next: OrcaProfileAut
     previous.managedGate?.reason !== next.managedGate?.reason ||
     JSON.stringify(previous.capabilities?.flags) !== JSON.stringify(next.capabilities?.flags) ||
     JSON.stringify(previous.capabilities?.teamPolicy) !==
-      JSON.stringify(next.capabilities?.teamPolicy)
+      JSON.stringify(next.capabilities?.teamPolicy) ||
+    JSON.stringify(previous.capabilities?.studioPlan) !==
+      JSON.stringify(next.capabilities?.studioPlan)
   )
 }
