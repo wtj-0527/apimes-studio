@@ -23,7 +23,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # preflight and recover skip the build so a broken build never stands between ops and the running service.
   build:
+    if: inputs.action == 'build' || inputs.action == 'deploy'
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     defaults:
@@ -67,7 +69,9 @@ jobs:
 
   deploy:
     needs: build
-    if: inputs.action != 'build' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && inputs.action != 'build' && github.ref == 'refs/heads/main' &&
+      (inputs.action != 'deploy' || needs.build.result == 'success')
     # A runner inside the existing restricted path to the host; SSH is never opened to hosted runners.
     runs-on: [self-hosted, linux, apimes-connector-deploy]
     timeout-minutes: 20
@@ -85,11 +89,13 @@ jobs:
           sparse-checkout: .github/scripts/connector-deploy
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.action == 'deploy'
         with:
           name: connector-${{ github.sha }}
           path: ${{ runner.temp }}/connector
 
       - name: Verify artifact digest
+        if: inputs.action == 'deploy'
         working-directory: ${{ runner.temp }}/connector
         run: |
           set -euo pipefail

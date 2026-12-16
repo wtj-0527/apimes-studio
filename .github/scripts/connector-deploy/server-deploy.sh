@@ -96,18 +96,21 @@ def ro(p):
         sys.exit("no database at " + p)
     return sqlite3.connect(p)
 if op == "roversion":
-    # Preflight only: never writes the database or checkpoints the WAL. With a live -shm the reader
-    # joins the running WAL; a database with neither -wal nor -shm is read immutable only while the
-    # service is stopped. Anything else cannot be read without writing and fails.
+    # Preflight only. The live files are opened read-only by the OS and copied into a private
+    # directory; SQLite runs on the copy, so it can never write the database, -wal or -shm.
+    import shutil, tempfile
     if not os.path.isfile(path):
         sys.exit("no database at " + path)
-    if os.path.exists(path + "-shm"):
-        uri = "file:" + path + "?mode=ro"
-    elif not os.path.exists(path + "-wal") and sys.argv[3] == "inactive":
-        uri = "file:" + path + "?mode=ro&immutable=1"
-    else:
-        sys.exit("cannot read read-only: WAL without shared-memory file")
-    print(sqlite3.connect(uri, uri=True).execute("PRAGMA user_version").fetchone()[0])
+    tmp = tempfile.mkdtemp(prefix="connector-preflight-")
+    try:
+        copy = os.path.join(tmp, "db.sqlite")
+        for ext in ("", "-wal"):
+            if os.path.exists(path + ext):
+                with open(path + ext, "rb") as src, open(copy + ext, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+        print(sqlite3.connect(copy).execute("PRAGMA user_version").fetchone()[0])
+    finally:
+        shutil.rmtree(tmp)
 elif op == "version":
     print(ro(path).execute("PRAGMA user_version").fetchone()[0])
 elif op == "integrity":
@@ -190,11 +193,26 @@ pid_cwd() {
   if [[ -e "/proc/$1/cwd" ]]; then readlink "/proc/$1/cwd"; else lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p'; fi
 }
 
+# Stopped only when both queries succeed, ActiveState is inactive or failed, and MainPID is 0.
+# activating/deactivating, other states or a failed query never count as stopped.
+unit_state() {
+  local state pid
+  state="$("$SYSTEMCTL" show -p ActiveState --value "$UNIT" 2>/dev/null)" || { echo unknown; return; }
+  pid="$("$SYSTEMCTL" show -p MainPID --value "$UNIT" 2>/dev/null)" || { echo unknown; return; }
+  case "$state" in
+    inactive | failed) if [[ "$pid" == 0 ]]; then echo stopped; else echo "$state-with-pid-$pid"; fi ;;
+    active) echo active ;;
+    [a-z]*) echo "$state" ;;
+    *) echo unknown ;;
+  esac
+}
+stopped() { [[ "$(unit_state)" == stopped ]]; }
+
 stop_confirmed() {
   local i
   "$SYSTEMCTL" stop "$UNIT" || return 1
-  for ((i = 0; i < 20; i++)); do
-    if ! "$SYSTEMCTL" is-active --quiet "$UNIT" && [[ "$(unit_prop MainPID)" == 0 ]]; then return 0; fi
+  for ((i = 0; i < 40; i++)); do
+    if stopped; then return 0; fi
     sleep 0.5
   done
   return 1
@@ -227,9 +245,14 @@ start_verified() {
 }
 
 service_status() {
-  if "$SYSTEMCTL" is-active --quiet "$UNIT"; then echo "still active";
-  elif [[ "$(unit_prop MainPID)" == 0 ]]; then echo "stopped";
-  else echo "in an unknown state"; fi
+  local st
+  st="$(unit_state)"
+  case "$st" in
+    stopped) echo "stopped (confirmed: inactive, MainPID 0)" ;;
+    active) echo "still active" ;;
+    unknown) echo "in an unknown state (status query failed)" ;;
+    *) echo "not confirmed stopped (state $st)" ;;
+  esac
 }
 
 block() {
@@ -237,8 +260,12 @@ block() {
   {
     printf '[connector-deploy] BLOCKED: %s\n' "$1"
     printf '  %s is %s. current -> %s; previous release %s\n' "$UNIT" "$(service_status)" "$(readlink "$ROOT/current" 2>/dev/null || echo none)" "$(state_get previous)"
-    printf '  user_version before deploy %s; pre-deploy backup %s\n' "$(state_get pre_version)" "$(state_get backup)"
-    printf '  Follow %s, then delete %s before the next deploy.\n' "$RUNBOOK" "$STATE"
+    printf '  user_version before deploy %s\n' "$(state_get pre_version)"
+    if [[ -n "$(state_get backup)" ]]; then
+      printf '  pre-deploy backup %s. Follow %s, then delete %s before the next deploy.\n' "$(state_get backup)" "$RUNBOOK" "$STATE"
+    else
+      printf '  no pre-deploy backup was taken. Check the database file and mount first (中断与恢复 in connector-owner-todo.md), then delete %s.\n' "$STATE"
+    fi
   } >&2
   exit 3
 }
@@ -308,7 +335,7 @@ check_tools() {
 
 # Read-only: proves the SSH key, forced command and sudo reach root, and that a deploy of this mode can start.
 preflight() {
-  local mode=$1 previous v svc dbdir size_kb need_kb free_kb dir activity=inactive
+  local mode=$1 previous v svc dbdir size_kb need_kb free_kb dir activity
   require_root
   check_tools
   log "access ok: uid $EUID"
@@ -327,8 +354,8 @@ preflight() {
     previous="$(readlink "$ROOT/current" 2>/dev/null || true)"
     [[ -n "$previous" && -f "$ROOT/$previous/dist/main.js" ]] || die "upgrade needs $ROOT/current pointing at a release" 2
     db_owner="$svc"
-    if "$SYSTEMCTL" is-active --quiet "$UNIT"; then activity=active; fi
-    v="$(db roversion "$DB" "$activity")" || die "cannot read user_version read-only" 2
+    activity="$(unit_state)"
+    v="$(python3 -I -c "$PYDB" roversion "$DB")" || die "cannot read user_version from a private copy" 2
     size_kb="$(du -sk "$DB" | cut -f1)"
     log "upgrade ok: current -> $previous, service $activity, database user_version $v"
   else
@@ -485,15 +512,14 @@ switch() {
   [[ "$(readlink "$ROOT/current")" == "$previous" ]] || { rm -f "$STATE"; die "current changed since staging; nothing switched"; }
   [[ -f "$DB" && "$(file_id "$DB")" == "$(state_get db_id)" ]] || { rm -f "$STATE"; die "database replaced since staging; nothing switched"; }
   db_owner="$(file_owner "$DB")"
+  # The staged user_version stays the baseline for every later check and for rollback.
+  pre="$(state_get pre_version)"
   state_put phase=stopping
   stop_confirmed || block "could not confirm $UNIT stopped"
-  pre="$(db_version)" || block "cannot read user_version of $DB after stopping; not starting anything on it"
-  [[ "$(file_id "$DB")" == "$(state_get db_id)" ]] || block "database replaced while stopping"
-  state_put "pre_version=$pre"
+  db_unchanged "$pre" || block "database changed between staging and stop; not starting anything on it"
   BACKUP_PATH=""
-  if ((pre > schema)); then
-    log "database user_version $pre is newer than this build ($schema)"
-  elif backup_db "$pre"; then
+  if backup_db "$pre"; then
+    db_unchanged "$pre" || block "database changed during backup; not starting anything on it"
     state_put phase=switching "backup=$BACKUP_PATH"
     if ((pre < schema)); then log "this release migrates user_version $pre -> $schema; rollback is blocked once it does"; fi
     swap_link "$release"
@@ -510,7 +536,7 @@ switch() {
   fi
   resume_previous
   rm -f "$STATE"
-  die "pre-deploy check or backup failed; nothing switched, $previous running again" 1
+  die "pre-deploy backup failed; nothing switched, $previous running again" 1
 }
 
 read -r -a argv <<<"${SSH_ORIGINAL_COMMAND-$*}"

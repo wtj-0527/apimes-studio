@@ -250,7 +250,8 @@
   - 阶段 staged（服务未动）：丢弃候选版本。
   - 阶段 stopping 或 switching：先确认服务已停，再核对 unit 库路径、库文件身份（设备号和 inode）以及 user_version 与部署前一致，全部通过才启动旧版本并验证。否则 BLOCKED，服务保持停止，不会在缺失或被替换的库上启动。
   - recover 之后工作流会重新跑 preflight。
-- BLOCKED（退出码 3）只能按下面两节人工处理。处理完删除 /opt/apimes-connector/deploy-state，再 preflight。
+- BLOCKED（退出码 3）只能按下面几节人工处理。处理完删除 /opt/apimes-connector/deploy-state，再 preflight。
+- 如果停服之后、备份生成之前就进入 BLOCKED（日志里 pre-deploy backup 为空，或原因写着 changed between staging and stop），本次部署没有可用的快照。先排查原库文件、挂载和属主是否完好，不要套用“按备份恢复”。只有确认原库就是暂存时那份、版本未变，才切回旧版本并启动。否则按第 4 条最近一次的日常备份处理，并核对差异。
 
 ### 按备份恢复
 
