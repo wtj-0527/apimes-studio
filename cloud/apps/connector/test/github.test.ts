@@ -78,7 +78,7 @@ async function linked(checkSuites: () => Suite[] = () => []) {
   query.set('code', 'abc')
   const callback = await app.callback(query)
   const link = new URL(String(callback))
-  expect(link.protocol + '//' + link.host + link.pathname).toBe('apimes-studio://github/link')
+  expect(`${link.protocol}//${link.host}${link.pathname}`).toBe('apimes-studio://github/link')
   const redeem = { v: 1, result: link.searchParams.get('t') }
   for (const other of others) {
     expect(manage(other, '/connect/redeem', redeem)[0]).toBe(409)
