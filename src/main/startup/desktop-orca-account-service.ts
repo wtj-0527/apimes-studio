@@ -5,6 +5,7 @@ import { mainProcessState as state } from './main-process-state'
 import { redeclarePairedDesktopAccounts } from '../ipc/runtime-environments/connections/runtime-environment-request-connections'
 import { broadcastOrcaProfileAuthStatusChanged } from '../ipc/profiles/orca-profile-auth-status-broadcast'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
+import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 
 export function createDesktopOrcaAccountService(
   openBrowser: (url: string) => Promise<void>
@@ -39,6 +40,7 @@ export function createDesktopOrcaAccountService(
       }
     }
   })
+  setConnectorAccountRefresh(() => account.refreshAuth())
   state.core.stopTeamPolicyRefresh?.()
   state.core.stopTeamPolicyRefresh = scheduleTeamPolicyRefresh(account)
   return account

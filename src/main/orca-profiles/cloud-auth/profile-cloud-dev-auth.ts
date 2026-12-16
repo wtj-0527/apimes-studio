@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
 import type {
   OrcaCloudCapabilities,
   OrcaCloudOrgSummary
@@ -19,9 +21,35 @@ function defaultDevOrganizations(): OrcaCloudOrgSummary[] {
   ]
 }
 
+// A JSON file of extra flags and a `studioPlan`, read on every dev sign-in and refresh, so a dev run can
+// walk through the connector's Studio plan states.
+function devCapabilityOverrides(): Partial<OrcaCloudCapabilities> {
+  const path = process.env.APIMES_STUDIO_CLOUD_DEV_CAPABILITIES_FILE?.trim()
+  if (!path) {
+    return {}
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>
+    const studioPlan = readConnectorStudioPlan(parsed.studioPlan)
+    return {
+      flags: Object.fromEntries(
+        Object.entries((parsed.flags as Record<string, unknown> | undefined) ?? {}).filter(
+          (entry): entry is [string, boolean] => typeof entry[1] === 'boolean'
+        )
+      ),
+      ...(studioPlan ? { studioPlan } : {})
+    }
+  } catch {
+    return {}
+  }
+}
+
 function devCapabilities(): OrcaCloudCapabilities {
+  const overrides = devCapabilityOverrides()
   return {
+    ...(overrides.studioPlan ? { studioPlan: overrides.studioPlan } : {}),
     flags: {
+      ...overrides.flags,
       share: true,
       team: true,
       'share.create': true,

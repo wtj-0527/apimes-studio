@@ -1,4 +1,5 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
 import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
@@ -73,6 +74,8 @@ export function installOrcadOrcaAccount(
       onAfterSignOut: () => runtime.getConnectorCloud()?.signOutFinished()
     }
   })
+  setConnectorAccountRefresh(() => account.refreshAuth())
+  registerCleanup(() => setConnectorAccountRefresh(null))
   const server = new OrcaServerSignIn({ account })
   installOrcaServerSignIn(server)
   server.startDailyRefresh()

@@ -20,6 +20,7 @@ import type {
 } from '../../shared/connectors/connector-cloud-contract'
 import { InviteWake } from './connector-invite-wake'
 import { connectorBotListFacts, type ConnectorBotListFacts } from './connector-bot-list-facts'
+import { ConnectorCloudAccess } from './connector-cloud-access'
 
 export type { ConnectorCloudOptions } from './connector-cloud-options'
 import type { ConnectorCloudOptions } from './connector-cloud-options'
@@ -42,6 +43,8 @@ export class ConnectorCloud {
   private readonly reach = new ConnectorReach(() => this.options.onStatusChanged?.())
   // One token cache per account, shared by the poll and the bot calls.
   private transport: { account: string; transport: ConnectorAccountTransport } | null = null
+  /** The Studio plan gate (APIMes); `entitled()` is part of what `machine.wantsConnection` asks. */
+  readonly plan: ConnectorCloudAccess
 
   // The account the last sign-in hook saw, so a refresh of the same one is not a switch.
   private lastAccount: string | null
@@ -49,6 +52,7 @@ export class ConnectorCloud {
   readonly invites: InviteWake
 
   constructor(private readonly options: ConnectorCloudOptions) {
+    this.plan = new ConnectorCloudAccess(options.entitlement, this, () => this.clientStop)
     this.lastAccount = options.account()
     this.invites = new InviteWake({
       ...options,
@@ -231,7 +235,7 @@ export class ConnectorCloud {
         account,
         transport: new ConnectorAccountTransport(
           this.options.origin,
-          this.options.mintFor(account),
+          this.plan.mint(this.options.mintFor)(account),
           this.options.fetchImpl,
           Date.now,
           (path, body) => this.outbound(path, body)
@@ -285,9 +289,7 @@ export class ConnectorCloud {
         onHalt: (reason) => {
           if (this.client === client) {
             this.clientStop = reason
-            if (this.needsSignIn()) {
-              this.options.onStatusChanged?.()
-            }
+            this.options.onStatusChanged?.()
           }
         }
       })

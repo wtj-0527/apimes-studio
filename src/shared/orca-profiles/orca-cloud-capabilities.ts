@@ -1,4 +1,5 @@
 import type { OrcaCloudTeamPolicy } from './orca-cloud-team-policy'
+import type { ConnectorStudioPlan } from '../bots/connector-access'
 
 export type OrcaCloudCapabilityFlags = Record<string, boolean>
 
@@ -8,6 +9,8 @@ export type OrcaCloudCapabilities = {
   teamPolicy?: OrcaCloudTeamPolicy
   /** The web console's https origin, as auth advertises it (its ticket URLs land there). */
   consoleOrigin?: string
+  /** APIMes: the account's Studio plan end and free-trial length, for the connector's access. */
+  studioPlan?: ConnectorStudioPlan
 }
 
 /**

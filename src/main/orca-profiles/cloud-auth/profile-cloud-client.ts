@@ -11,6 +11,7 @@ import { orcaCloudTeamPolicySchema } from '../../../shared/orca-profiles/orca-cl
 import type { OrcaCloudAuthConfig } from './profile-cloud-auth-config'
 import type { OrcaCloudAuthorizationCode } from './profile-cloud-pkce'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
+import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
 import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
@@ -97,6 +98,7 @@ function normalizeCapabilities(value: unknown): OrcaCloudCapabilities {
     flags[APIMES_STUDIO_CLOUD_TEAM_SETTINGS] === true
       ? orcaCloudTeamPolicySchema.safeParse(record.teamPolicy)
       : undefined
+  const studioPlan = readConnectorStudioPlan(record.studioPlan)
   return {
     flags,
     refreshedAt:
@@ -104,7 +106,8 @@ function normalizeCapabilities(value: unknown): OrcaCloudCapabilities {
         ? record.refreshedAt
         : Date.now(),
     ...(consoleOrigin ? { consoleOrigin } : {}),
-    ...(teamPolicy?.success ? { teamPolicy: teamPolicy.data } : {})
+    ...(teamPolicy?.success ? { teamPolicy: teamPolicy.data } : {}),
+    ...(studioPlan ? { studioPlan } : {})
   }
 }
 

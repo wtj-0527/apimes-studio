@@ -3,6 +3,19 @@ import type { ConnectorTokenMint } from './connector-transport'
 import type { ConnectorReplyJournal } from './connector-reply-outbox'
 import type { ConnectorWakeSocketFactory } from './connector-wake-socket'
 import type { InviteWakeSignIn } from './connector-invite-wake'
+import type { OrcaCloudCapabilities } from '../../shared/orca-profiles/orca-cloud-capabilities'
+
+/** APIMes: what decides whether the account may use the connector (a Studio subscription). */
+export type ConnectorEntitlement = {
+  /** False on builds whose connector needs no plan. */
+  gated: boolean
+  /** A development connector address is set. */
+  override: boolean
+  /** The signed-in account's capabilities as last refreshed; null while none are known. */
+  capabilities: () => OrcaCloudCapabilities | null
+  /** A mint started the account's free trial: its capabilities are stale. */
+  trialClaimed?: () => void
+}
 
 /** What a host's link to the Orca Cloud connector is built from. */
 export type ConnectorCloudOptions = {
@@ -13,8 +26,11 @@ export type ConnectorCloudOptions = {
   account: () => string | null
   /** Quitting or relaunching into another profile: nothing new starts, as for the relay. */
   isFenced: () => boolean
-  /** Mints connector tokens for one account and no other. */
-  mintFor: (account: string) => ConnectorTokenMint
+  /** Mints connector tokens for one account and no other; `claimTrial` says whether a mint now starts
+   *  the account's free trial. */
+  mintFor: (account: string, claimTrial?: () => boolean) => ConnectorTokenMint
+  /** Absent: the account may always connect. */
+  entitlement?: ConnectorEntitlement
   /** `status()` may have changed. */
   onStatusChanged?: () => void
   /** The signed-in account is another one, or none: setups in flight belong to the old one. */

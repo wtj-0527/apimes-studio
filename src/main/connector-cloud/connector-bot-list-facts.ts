@@ -2,6 +2,7 @@
 import type { ConnectorCloudStatus } from '../../shared/bots/connector-cloud-status'
 import type { ConnectorCloudFeature } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorCloud } from './connector-cloud'
+import type { ConnectorAccess } from '../../shared/bots/connector-access'
 
 export type ConnectorBotListFacts = {
   threadReplies: boolean
@@ -11,11 +12,16 @@ export type ConnectorBotListFacts = {
   connectorStatus: ConnectorCloudStatus
   connectorMessage?: string
   connectorNeedsSignIn?: true
+  /** APIMes: whether the account may use GitHub event wakes and webhooks (connector-access.ts). */
+  connectorAccess: ConnectorAccess
 }
 
 /** `refusal`: the cloud's words for the owner on its last refusal, if any. */
 export function connectorBotListFacts(
-  cloud: Pick<ConnectorCloud, 'status' | 'cloudFeatures' | 'needsSignIn' | 'takesThreadReplies'>,
+  cloud: Pick<
+    ConnectorCloud,
+    'status' | 'cloudFeatures' | 'needsSignIn' | 'takesThreadReplies' | 'plan'
+  >,
   refusal: string | null
 ): ConnectorBotListFacts {
   const connectorStatus = cloud.status()
@@ -34,6 +40,7 @@ export function connectorBotListFacts(
     ...((connectorStatus === 'refused' || connectorStatus === 'needs-sign-in') && refusal
       ? { connectorMessage: refusal }
       : {}),
-    ...(needsSignIn ? { connectorNeedsSignIn: true } : {})
+    ...(needsSignIn ? { connectorNeedsSignIn: true } : {}),
+    connectorAccess: cloud.plan.access()
   }
 }

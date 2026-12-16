@@ -45,10 +45,12 @@ vi.mock('../../shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ isPackaged: () => false, getVersion: () => '1.0.0' })
 }))
 vi.mock('./connector-origin', () => ({
-  resolveConnectorOrigin: () => state.fake.origin
+  resolveConnectorOrigin: () => state.fake.origin,
+  connectorOriginOverridden: () => false
 }))
 vi.mock('./connector-token-mint', () => ({
   connectorAccount: () => 'ada',
+  connectorCapabilities: () => null,
   connectorAccountCloudCall: () => async () => ({ ok: false, status: null, error: null }),
   connectorAccountName: () => 'Ada',
   desktopConnectorCredentials: () => ({

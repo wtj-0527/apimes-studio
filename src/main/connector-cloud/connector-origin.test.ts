@@ -1,13 +1,17 @@
 import { afterEach, expect, it } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../shared/branding/apimes-fork-mode'
-import { DEFAULT_CONNECTOR_ORIGIN, resolveConnectorOrigin } from './connector-origin'
+import {
+  APIMES_CONNECTOR_ORIGIN,
+  DEFAULT_CONNECTOR_ORIGIN,
+  resolveConnectorOrigin
+} from './connector-origin'
 
 afterEach(() => setApimesUpstreamTestMode(true))
 
-// APIMes: APIMes hosts no connector, and the connector would receive the APIMes cloud session.
-it('has no connector origin in APIMes Studio, so no connector client starts', () => {
+// APIMes: the cloud session may only ever go to APIMes' own connector, never another vendor's.
+it('defaults to the APIMes connector in APIMes Studio', () => {
   setApimesUpstreamTestMode(false)
-  expect(resolveConnectorOrigin({}, true)).toBeNull()
+  expect(resolveConnectorOrigin({}, true)).toBe(APIMES_CONNECTOR_ORIGIN)
   // A developer override still works in unpackaged runs.
   expect(
     resolveConnectorOrigin({ APIMES_STUDIO_CONNECTOR_URL: 'http://localhost:8787' }, false)

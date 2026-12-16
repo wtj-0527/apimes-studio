@@ -1,7 +1,7 @@
 // `orca bot connectors`: what a bot can use where, read live on this computer and from Orca Cloud.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
-import { currentConnectorOrigin } from '../../../connector-cloud/connector-origin'
+import { connectorServiceOff } from '../../../connector-cloud/connector-origin'
 import {
   botConnectorServices,
   type BotConnectorsView
@@ -82,7 +82,7 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         bot,
         {
           gh,
-          cloudUnavailable: currentConnectorOrigin() === null,
+          cloudUnavailable: connectorServiceOff(runtime.getConnectorCloud()),
           server: orcaSignInServer(runtime),
           cloudFailure:
             capabilities instanceof Error
