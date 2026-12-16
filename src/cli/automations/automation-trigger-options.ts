@@ -6,6 +6,7 @@ import {
 } from '../../shared/automation-event-triggers'
 import {
   botEventSources,
+  connectorPlanTriggerOptionsNote,
   signedOutTriggerOptionsNote,
   type BotConnectors
 } from '../../shared/bot-event-sources'
@@ -42,7 +43,13 @@ export function offeredEventSources(
   only?: AutomationEventSource,
   bot?: BotConnectors
 ): readonly AutomationEventSource[] {
-  const offered = ALL_SOURCES.filter((source) => source !== 'webhook' || bot?.webhooks === true)
+  // APIMes: GitHub and webhooks aren't offered where the host's connector service isn't open.
+  const closed = bot?.connectorAccess === 'off'
+  const offered = ALL_SOURCES.filter(
+    (source) =>
+      (source !== 'webhook' || bot?.webhooks === true) &&
+      !(closed && (source === 'github' || source === 'webhook'))
+  )
   return only ? offered.filter((source) => source === only) : offered
 }
 
@@ -120,6 +127,7 @@ export function formatAutomationTriggerOptions(
         ]
       : []),
     ...(bot?.cloudSignedOut ? [signedOutTriggerOptionsNote(bot)] : []),
+    ...(bot && !bot.cloudSignedOut ? [connectorPlanTriggerOptionsNote(bot)].filter(Boolean) : []),
     ...sources,
     'Besides these, only a time starts one: `--trigger` for a schedule, or `--once --by <ISO time>` alone for a one-time reminder ("in 10 minutes"). For an event that isn\'t listed, tell your owner instead of polling for it on a schedule. This list grows as connectors and Orca update: run this again before saying an event can\'t start one.',
     "A run gets your prompt, then the event: its source, kind and time; for Slack, the channel id and message ts (and thread ts in a thread); then, quoted, who did it, where, a link and the text. With --results-to thread (the default when only these events start it), the run answers in the event's thread: `orca bot reply` posts there, and so does its final message. `orca skills get apimes-studio-cli --reference automations` has each source's fields."

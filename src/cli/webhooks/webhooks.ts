@@ -100,7 +100,9 @@ export function printSavedAutomation(
   saved: RuntimeRpcSuccess<{ automation: Automation }>,
   json: boolean,
   on: readonly AutomationEventTrigger[] | undefined,
-  before?: Automation
+  before?: Automation,
+  /** Saved, but its rules wait on something only the user can do. */
+  wontFire?: string | null
 ): void {
   const rule = automationWebhookTrigger(saved.result.automation)
   // An edit that kept the hook keeps its URL and card.
@@ -109,8 +111,11 @@ export function printSavedAutomation(
     rule !== undefined &&
     rule.id !== (before && automationWebhookTrigger(before)?.id)
   const note = made ? webhookNote(saved.result.automation) : null
-  printAutomationResult(saved, json, (value) =>
-    [formatAutomationShow(value), ...(note ? [note] : [])].join('\n')
+  const shown = wontFire ? { ...saved, result: { ...saved.result, wontFire } } : saved
+  printAutomationResult(shown, json, (value) =>
+    [formatAutomationShow(value), ...(note ? [note] : []), ...(wontFire ? [wontFire] : [])].join(
+      '\n'
+    )
   )
 }
 
