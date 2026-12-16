@@ -9,7 +9,14 @@ if (CONNECTOR_ENABLED !== '1' || !CONNECTOR_DATABASE || !CONNECTOR_ISSUER || !CO
   throw new Error('connector disabled or missing configuration')
 }
 process.umask(0o077)
-const db = new Outbox(CONNECTOR_DATABASE, process.env.CONNECTOR_METRICS_ENABLED === '1')
+const purgeDays = Number(process.env.CONNECTOR_PLAN_PURGE_DAYS || 0)
+if (!Number.isInteger(purgeDays) || purgeDays < 0) {
+  throw new Error('invalid CONNECTOR_PLAN_PURGE_DAYS')
+}
+const db = new Outbox(CONNECTOR_DATABASE, process.env.CONNECTOR_METRICS_ENABLED === '1', {
+  enforced: process.env.CONNECTOR_PLAN_ENFORCED === '1',
+  purgeDays
+})
 const keys = createLocalJWKSet(JSON.parse(readFileSync(CONNECTOR_JWKS, 'utf8')))
 const webhooks =
   process.env.CONNECTOR_WEBHOOKS_ENABLED === '1'

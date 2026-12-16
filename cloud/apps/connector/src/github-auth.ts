@@ -8,7 +8,7 @@ import {
   ConnectorConnectStartRequestSchema,
   GITHUB_LOGIN_PATTERN
 } from '@apimes-cloud/connector-contract'
-import type { Outbox, Owner } from './outbox.js'
+import { LAPSED_ACCOUNTS, type Outbox, type Owner } from './outbox.js'
 
 export const root = CONNECTOR_PATHS.github
 export type Reply = [number, unknown?]
@@ -78,6 +78,16 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
   sweep(now: number) {
     this.db.prepare('DELETE FROM gh_trips WHERE expires<=?').run(now)
     this.db.prepare('DELETE FROM gh_seen WHERE at<=?').run(now - 7 * 86400000)
+    const before = this.outbox.purgeBefore(now)
+    if (before !== null) {
+      this.db.prepare(`DELETE FROM gh_repos WHERE account IN (${LAPSED_ACCOUNTS})`).run(before)
+      const n = this.db
+        .prepare(`DELETE FROM gh_links WHERE account IN (${LAPSED_ACCOUNTS})`)
+        .run(before)
+      if (n.changes) {
+        console.info('purged github links', n.changes)
+      }
+    }
   }
   private async api(path: string, bearer: string, form?: URLSearchParams) {
     const url = form
