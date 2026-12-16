@@ -5,9 +5,13 @@ import { viewedAnswer } from '../../../bots/team-share/bot-share-connector-views
 import {
   BotLinearDefaultBot,
   BotLinearMembers,
-  BotLinearWorkspace
+  BotLinearUnlink
 } from '../../../../shared/rpc-contract/bots-connector-setup-params'
 import { clearWorkspaceLogin } from '../../../linear/accounts/linear-login-store'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../bots/bot-connector-removal'
 import { defineMethod } from '../core'
 import { withHostCloudClient } from './bots-slack'
 
@@ -27,13 +31,19 @@ export const BOT_LINEAR_METHODS = [
     name: 'bots.linear.unlink',
     permission: 'accounts-admin',
     share: 'not-shared',
-    params: BotLinearWorkspace,
-    handler: async ({ workspaceId }, context) =>
+    params: BotLinearUnlink,
+    handler: async ({ workspaceId, removeFromBots }, context) =>
       withHostCloudClient(context, async (client) => {
         const unlinked = await client.unlinkLinear(workspaceId)
         // The login came with the link; it goes with it.
         if (unlinked.ok) {
           await clearWorkspaceLogin(workspaceId)
+        }
+        if (unlinked.ok && removeFromBots) {
+          await removeConnectorFromBots(runtimeConnectorRemoval(context.runtime), {
+            source: 'linear',
+            workspaceId
+          })
         }
         return unlinked
       })

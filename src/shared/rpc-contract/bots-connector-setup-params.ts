@@ -49,7 +49,10 @@ export const BotSlackPostAs = lazyZodSchema(() =>
   ])
 )
 
-export const BotLinearWorkspace = lazyZodSchema(() => z.object({ workspaceId: Id }))
+/** `removeFromBots`: Settings' Unlink, which takes it off every bot on the host too; Reconnect keeps them. */
+export const BotLinearUnlink = lazyZodSchema(() =>
+  z.object({ workspaceId: Id, removeFromBots: z.boolean().optional() })
+)
 export const BotLinearMembers = lazyZodSchema(() => z.object({ workspaceId: Id, query: Query }))
 export const BotLinearDefaultBot = lazyZodSchema(() =>
   z.object({ workspaceId: Id, botId: Id.nullable() })
@@ -61,7 +64,9 @@ const GitHubUserId = lazyZodSchema(() => z.string().regex(GITHUB_ID_PATTERN).opt
 export const BotGitHubDefaultBot = lazyZodSchema(() =>
   z.object({ botId: Id.nullable(), userId: GitHubUserId })
 )
-export const BotGitHubUnlink = lazyZodSchema(() => z.object({ userId: GitHubUserId }))
+export const BotGitHubUnlink = lazyZodSchema(() =>
+  z.object({ userId: GitHubUserId, removeFromBots: z.boolean().optional() })
+)
 
 const DiscordSnowflake = lazyZodSchema(() => z.string().regex(DISCORD_SNOWFLAKE_PATTERN))
 export const BotDiscordGuild = lazyZodSchema(() => z.object({ guildId: DiscordSnowflake }))

@@ -1,6 +1,7 @@
 import React from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostLabel } from '../use-bot-host-label'
@@ -75,6 +76,7 @@ function GitHubLoginRow({
   installUrl: string | null
 }): React.JSX.Element {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
   const connect = useConnectorConnect(hostId, 'github')
   const pagesOpen = useBotHostPagesOpen(hostId)
   const bots = useHostBots(hostId)
@@ -85,7 +87,19 @@ function GitHubLoginRow({
   const finishLabel = t('bots.github.connection.finishSetup', 'Finish setup')
 
   const unlink = async (): Promise<void> => {
-    const result = await botGitHubCalls(hostId).unlink({ userId })
+    const confirmed = await confirm({
+      title: t('bots.github.account.unlinkTitle', 'Unlink {{login}}?', { login: login.login }),
+      description: t(
+        'bots.github.account.unlinkNote',
+        'Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed.'
+      ),
+      confirmLabel: t('bots.github.account.unlink', 'Unlink'),
+      confirmVariant: 'destructive'
+    })
+    if (!confirmed) {
+      return
+    }
+    const result = await botGitHubCalls(hostId).unlink({ userId, removeFromBots: true })
     if (!result.ok) {
       toast.error(botGitHubErrorMessage(result.error, hostName))
     }

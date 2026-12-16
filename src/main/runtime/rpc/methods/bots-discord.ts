@@ -7,6 +7,10 @@ import {
   BotDiscordPeople,
   BotDiscordUnlink
 } from '../../../../shared/rpc-contract/bots-connector-setup-params'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../bots/bot-connector-removal'
 import { defineMethod } from '../core'
 import { withHostCloudClient } from './bots-slack'
 
@@ -70,7 +74,17 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     params: BotDiscordGuild,
     handler: async ({ guildId }, context) =>
-      withHostCloudClient(context, (client) => client.disconnectDiscordGuild(guildId))
+      withHostCloudClient(context, async (client) => {
+        const disconnected = await client.disconnectDiscordGuild(guildId)
+        // Off the account, so off every bot here; a bot's own Remove already took it off that bot.
+        if (disconnected.ok || disconnected.error === 'not_connected') {
+          await removeConnectorFromBots(runtimeConnectorRemoval(context.runtime), {
+            source: 'discord',
+            guildId
+          })
+        }
+        return disconnected
+      })
   }),
   defineMethod({
     name: 'bots.discord.unlink',

@@ -30973,7 +30973,9 @@
         "linkHelp": "To link your Linear account, or move it here from another Orca account, connect Linear from a bot’s Connectors.",
         "descriptionOnHost": "The Linear user {{host}}’s bots act as and are owned by. {{host}} keeps its sign-in.",
         "reconnect": "Reconnect",
-        "linkFromApp": "Link Linear from Orca on a computer paired to {{host}}."
+        "linkFromApp": "Link Linear from Orca on a computer paired to {{host}}.",
+        "unlinkTitle": "Unlink {{place}}?",
+        "unlinkNote": "Every bot here comes off {{place}} and its Linear people there are removed. A bot left with no Linear workspace loses its Linear wakes."
       },
       "errors": {
         "off": "Linear is coming soon.",
@@ -31079,7 +31081,9 @@
         "linkedAs": "Linked as {{login}}",
         "reconnect": "Reconnect",
         "linkFromApp": "Link GitHub from Orca on a computer paired to {{host}}.",
-        "linkedOnHost": "Linked to {{host}}’s Orca account"
+        "linkedOnHost": "Linked to {{host}}’s Orca account",
+        "unlinkTitle": "Unlink {{login}}?",
+        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed."
       },
       "errors": {
         "off": "GitHub is coming soon.",

@@ -1,12 +1,4 @@
 {
-  "installedBundleReplaced": {
-    "detail": "已安裝的檔案與此視窗執行的版本不再一致。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
-    "detailWithVersions": "目前已安裝版本 {{installedVersion}}，但此視窗仍在執行 {{runningVersion}}。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
-    "later": "稍後",
-    "message": "Orca 執行期間，這台電腦上的 Orca 已被更新。",
-    "restart": "重新啟動 Orca",
-    "title": "Orca 已在磁碟上更新"
-  },
   "apimes": {
     "apimes": {
       "buyPlan": "購買 Token Plan",
@@ -37,5 +29,27 @@
       "requiredTitle": "透過 Relay 配對手機需要 Studio 訂閱。",
       "subscribe": "訂閱"
     }
+  },
+  "bots": {
+    "github": {
+      "account": {
+        "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
+        "unlinkTitle": "取消連結 {{login}}？"
+      }
+    },
+    "linear": {
+      "account": {
+        "unlinkNote": "此處的所有 bot 都會移出 {{place}}，並清除它們在那裡的 Linear 人員。沒有剩餘 Linear 工作區的 bot 會失去 Linear 喚醒。",
+        "unlinkTitle": "取消連結 {{place}}？"
+      }
+    }
+  },
+  "installedBundleReplaced": {
+    "detail": "已安裝的檔案與此視窗執行的版本不再一致。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
+    "detailWithVersions": "目前已安裝版本 {{installedVersion}}，但此視窗仍在執行 {{runningVersion}}。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
+    "later": "稍後",
+    "message": "Orca 執行期間，這台電腦上的 Orca 已被更新。",
+    "restart": "重新啟動 Orca",
+    "title": "Orca 已在磁碟上更新"
   }
 }
