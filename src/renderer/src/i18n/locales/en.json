@@ -31064,7 +31064,7 @@
         "title": "GitHub event wakes",
         "description": "Your GitHub account, so your bots know which comments are yours.",
         "linked": "Linked to this Orca account",
-        "unlink": "Unlink",
+        "unlink": "Disconnect account",
         "descriptionOnHost": "The GitHub user {{host}}’s bots work as and are owned by.",
         "descriptionPlural": "Your GitHub accounts, so your bots know which comments are yours.",
         "descriptionOnHostPlural": "The GitHub users {{host}}’s bots work as and are owned by.",
@@ -31072,9 +31072,9 @@
         "reconnect": "Reconnect",
         "linkFromApp": "Link GitHub from Orca on a computer paired to {{host}}.",
         "linkedOnHost": "Linked to {{host}}’s Orca account",
-        "unlinkTitle": "Unlink {{login}}?",
-        "unlinkNote": "Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed.",
-        "signInOnce": "Sign in to GitHub here once. Each bot then only picks who can ask it and which repositories and events wake it.",
+        "unlinkTitle": "Disconnect {{login}} from bots?",
+        "unlinkNote": "This disconnects the account from bots. If it is the last GitHub account, all bots here lose their GitHub people and event wakes.",
+        "signInOnce": "Connect GitHub for bot events. In your browser, select repositories and authorize the GitHub App.",
         "signIn": "Sign in with GitHub"
       },
       "errors": {

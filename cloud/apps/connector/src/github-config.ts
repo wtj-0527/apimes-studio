@@ -25,6 +25,7 @@ export function githubConfig(): GitHubConfig | undefined {
       CREDENTIALS_DIRECTORY: z.string().min(1).optional(),
       GITHUB_PREVIOUS_SECRET: z.string().min(32).optional(),
       GITHUB_PREVIOUS_UNTIL: z.iso.datetime().optional(),
+      CONNECTOR_RETURN_SCHEME: z.enum(['apimes-studio', 'orca']).optional(),
       CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com'),
       CONNECTOR_GITHUB_ACTIONS_ENABLED: z.enum(['0', '1']).optional(),
       CONNECTOR_GITHUB_WRITE_REPOS: list(/^[1-9]\d*$/),
@@ -51,6 +52,7 @@ export function githubConfig(): GitHubConfig | undefined {
     clientSecret: env.GITHUB_CLIENT_SECRET,
     secret: env.GITHUB_WEBHOOK_SECRET,
     pem: readFileSync(file, 'utf8'),
+    returnScheme: env.CONNECTOR_RETURN_SCHEME,
     origin: env.CONNECTOR_PUBLIC_ORIGIN,
     ...(env.CONNECTOR_GITHUB_ACTIONS_ENABLED === '1'
       ? {

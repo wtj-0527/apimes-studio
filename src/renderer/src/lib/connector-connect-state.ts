@@ -147,24 +147,22 @@ export async function startConnectorConnect(
     options.addAccess,
     pairedReturn ? 'client' : undefined
   )
+  if (request !== trip.latest) {
+    return
+  }
   if (!started.ok) {
     await settle(hostId, source, request, started)
     return
   }
   // A newer start replaced this one on the host meanwhile: its trip is not ours to cancel.
   if (options.addAccess && started.value.addAccess !== true) {
-    if (request === trip.latest) {
-      void calls.cancel()
-      setConnectorTrip(trip, IDLE)
-      options.onOlderHost?.()
-    }
+    void calls.cancel()
+    setConnectorTrip(trip, IDLE)
+    options.onOlderHost?.()
     return
   }
   let opened: HttpLinkDestination | 'unrouted'
   if (bot && destination) {
-    if (request !== trip.latest) {
-      return
-    }
     // The browser can return a link before its open call reports back.
     if (pairedReturn) {
       rememberConnectorReturnHost(source, pairedReturn)

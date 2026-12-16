@@ -319,3 +319,19 @@ it('releases a canceled trip before the regular browser opener returns', async (
   expect(localStorage.length).toBe(0)
   expect(rpc.mock.calls.some(([, method]) => method === 'bots.connect.wait')).toBe(false)
 })
+
+it('a cancelled start cannot reopen its browser after a retry', async () => {
+  const first = Promise.withResolvers<{
+    ok: true
+    value: { tripId: string; authorizeUrl: string }
+  }>()
+  rpc.mockReturnValueOnce(first.promise)
+  const opened: string[] = []
+  const stale = startConnectorConnect('local', 'github', { onOpened: () => opened.push('stale') })
+  cancelConnectorConnect('local', 'github')
+  await startConnectorConnect('local', 'github', { onOpened: () => opened.push('retry') })
+  first.resolve({ ok: true, value: { tripId: 'old', authorizeUrl: url } })
+  await stale
+  expect(opened).toEqual(['retry'])
+  cancelConnectorConnect('local', 'github')
+})

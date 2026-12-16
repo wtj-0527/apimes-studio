@@ -9,7 +9,7 @@ import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
-  connectAnotherAccount,
+  cancelConnectorConnect,
   startConnectorConnect,
   useConnectorConnect
 } from '@/lib/connector-connect-state'
@@ -64,7 +64,7 @@ function DefaultBotPicker({
   )
 }
 
-/** One linked GitHub user: its default agent, or the install it lacks, and Reconnect and Unlink. */
+/** One linked GitHub user: its default agent, or the install it lacks, and Reconnect and Disconnect. */
 function GitHubLoginRow({
   hostId,
   hostName,
@@ -93,12 +93,14 @@ function GitHubLoginRow({
 
   const unlink = async (): Promise<void> => {
     const confirmed = await confirm({
-      title: t('bots.github.account.unlinkTitle', 'Unlink {{login}}?', { login: login.login }),
+      title: t('bots.github.account.unlinkTitle', 'Disconnect {{login}} from bots?', {
+        login: login.login
+      }),
       description: t(
         'bots.github.account.unlinkNote',
-        'Once no GitHub account is linked, every bot here comes off GitHub, and its GitHub people and GitHub event wakes are removed.'
+        'This disconnects the account from bots. If it is the last GitHub account, all bots here lose their GitHub people and event wakes.'
       ),
-      confirmLabel: t('bots.github.account.unlink', 'Unlink'),
+      confirmLabel: t('bots.github.account.unlink', 'Disconnect account'),
       confirmVariant: 'destructive'
     })
     if (!confirmed) {
@@ -110,13 +112,12 @@ function GitHubLoginRow({
     }
     await refreshBotGitHub(hostId)
   }
-  // A wrong user is fixed by signing in again as the right one; its sign-in replaces this link.
   const reconnect = (): void =>
-    void connectAnotherAccount(hostId, 'github', () => botGitHubCalls(hostId).unlink({ userId }))
+    void startConnectorConnect(hostId, 'github', { switchAccount: true })
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-3 px-3 py-2">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="truncate text-sm font-medium">
           {t('bots.github.account.linkedAs', 'Linked as {{login}}', { login: login.login })}
         </p>
@@ -171,8 +172,13 @@ function GitHubLoginRow({
           {t('bots.github.account.reconnect', 'Reconnect')}
         </Button>
       )}
-      <Button size="sm" variant="ghost" onClick={() => void unlink()}>
-        {t('bots.github.account.unlink', 'Unlink')}
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={connect.status === 'waiting'}
+        onClick={() => void unlink()}
+      >
+        {t('bots.github.account.unlink', 'Disconnect account')}
       </Button>
     </div>
   )
@@ -284,7 +290,7 @@ export function GitHubAccountSettings({
               )
             : t(
                 'bots.github.account.signInOnce',
-                'Sign in to GitHub here once. Each bot then only picks who can ask it and which repositories and events wake it.'
+                'Connect GitHub for bot events. In your browser, select repositories and authorize the GitHub App.'
               )}
         </p>
       )}
@@ -300,15 +306,24 @@ export function GitHubAccountSettings({
             </Button>
           ) : null}
           {installed ? (
-            <Button size="sm" variant="outline" onClick={() => void addAccess()}>
+            <Button size="sm" variant="outline" disabled={waiting} onClick={() => void addAccess()}>
               {t('bots.connectors.addGitHubAccess', 'Add repositories or organizations')}
             </Button>
           ) : null}
-          {waiting ? (
-            <span role="status" className="text-xs text-muted-foreground">
-              {t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
-            </span>
-          ) : null}
+        </div>
+      ) : null}
+      {waiting && !isPairedWebClientWindow() ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-xs text-muted-foreground">
+            {t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => cancelConnectorConnect(hostId, 'github')}
+          >
+            {t('bots.share.cancelSignIn', 'Cancel sign-in')}
+          </Button>
         </div>
       ) : null}
       {connect.status === 'failed' ? (

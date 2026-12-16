@@ -57,6 +57,7 @@ export type GitHubConfig = {
   secret: string
   pem: string
   origin: string
+  returnScheme?: 'apimes-studio' | 'orca'
   /** `/actions`, when on: the only repositories and bots that may write, by numeric id and bot id. */
   actions?: { writeRepos: readonly string[]; writeBots: readonly string[] }
   request?: typeof fetch
@@ -254,7 +255,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       ? `http://127.0.0.1:${trip.port}${CONNECTOR_CONNECT_LOOPBACK_PATH}?r=${result}&n=${
           trip.nonce
         }`
-      : `orca://github/link?t=${result}`
+      : `${this.config.returnScheme ?? 'apimes-studio'}://github/link?t=${result}`
   }
   manage(owner: Owner, method: string, url: URL, input: unknown): Reply {
     const path = url.pathname

@@ -71,11 +71,15 @@ async function linked(checkSuites: () => Suite[] = () => []) {
       app.manage(owner, data ? 'POST' : 'GET', new URL(root + path, 'https://localhost'), data)
     )
   const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
-  const query = new URL(start.authorizeUrl).searchParams
+  const page = new URL(start.authorizeUrl)
+  expect(page.origin + page.pathname).toBe('https://github.com/apps/test-app/installations/new')
+  const query = page.searchParams
   query.set('installation_id', '10')
   query.set('code', 'abc')
   const callback = await app.callback(query)
-  const redeem = { v: 1, result: new URL(String(callback)).searchParams.get('t') }
+  const link = new URL(String(callback))
+  expect(`${link.protocol}//${link.host}${link.pathname}`).toBe('apimes-studio://github/link')
+  const redeem = { v: 1, result: link.searchParams.get('t') }
   for (const other of others) {
     expect(manage(other, '/connect/redeem', redeem)[0]).toBe(409)
   }
@@ -133,6 +137,29 @@ async function linked(checkSuites: () => Suite[] = () => []) {
   const queued = (owner = a) => polled(owner).map((d) => d.automationId)
   return { db, app, a, others, manage, hello, send, queued, polled, previous, calls }
 }
+
+it('returns the one-time GitHub grant only to the latest local listener', async () => {
+  const { db, app, manage, a } = await linked()
+  try {
+    const start = (port: number, nonce: string) => {
+      const response = manage(a, '/connect', { v: 1, loopbackPort: port, loopbackNonce: nonce })[1] as { authorizeUrl: string }
+      const query = new URL(response.authorizeUrl).searchParams
+      query.set('installation_id', '10')
+      query.set('code', 'abc')
+      return query
+    }
+    const stale = start(4123, 'a'.repeat(43))
+    const current = start(4567, 'b'.repeat(43))
+    expect(await app.callback(stale)).toBeNull()
+    const target = new URL(String(await app.callback(current)))
+    expect(target.origin + target.pathname).toBe('http://127.0.0.1:4567/connector/done')
+    expect(target.searchParams.get('n')).toBe('b'.repeat(43))
+    expect(manage(a, '/connect/redeem', { v: 1, result: target.searchParams.get('r') })[0]).toBe(200)
+    expect(await app.callback(current)).toBeNull()
+  } finally {
+    db.close()
+  }
+})
 
 it('binds a single-use grant and signed PR deliveries to the authorized host and repository', async () => {
   const { db, a, others, manage, hello, send, queued, previous } = await linked()
