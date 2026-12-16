@@ -226,6 +226,9 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
         Number(sample),
         seal(this.key, callId, JSON.stringify(e))
       )
+    if (!sample) {
+      this.outbox.usage?.add(h.account, 'webhook_calls')
+    }
     return [200, { callId, status }]
   }
 }
