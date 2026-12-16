@@ -1,6 +1,7 @@
 import React from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostLabel } from '../use-bot-host-label'
@@ -62,11 +63,25 @@ export function LinearAccountSettings({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const view = useBotLinear(hostId)
+  const confirm = useConfirmationDialog()
   const connect = useConnectorConnect(hostId, 'linear')
   const pagesOpen = useBotHostPagesOpen(hostId)
 
-  const unlink = async (workspaceId: string): Promise<void> => {
-    const result = await botLinearCalls(hostId).unlink({ workspaceId })
+  const unlink = async (workspaceId: string, place: string): Promise<void> => {
+    const confirmed = await confirm({
+      title: t('bots.linear.account.unlinkTitle', 'Unlink {{place}}?', { place }),
+      description: t(
+        'bots.linear.account.unlinkNote',
+        'Every bot here comes off {{place}} and its Linear people there are removed. A bot left with no Linear workspace loses its Linear wakes.',
+        { place }
+      ),
+      confirmLabel: t('bots.linear.account.unlink', 'Unlink'),
+      confirmVariant: 'destructive'
+    })
+    if (!confirmed) {
+      return
+    }
+    const result = await botLinearCalls(hostId).unlink({ workspaceId, removeFromBots: true })
     if (!result.ok) {
       toast.error(botLinearErrorMessage(result.error, hostName))
     }
@@ -143,7 +158,16 @@ export function LinearAccountSettings({
                   {t('bots.linear.account.reconnect', 'Reconnect')}
                 </Button>
               )}
-              <Button size="sm" variant="ghost" onClick={() => void unlink(workspace.workspaceId)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  void unlink(
+                    workspace.workspaceId,
+                    linearWorkspaceLabel(workspace.name, workspace.urlKey)
+                  )
+                }
+              >
                 {t('bots.linear.account.unlink', 'Unlink')}
               </Button>
             </div>

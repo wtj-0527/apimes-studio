@@ -223,7 +223,12 @@ export function MobileBotGitHubPage(props: {
       return
     }
     void slackCall(
-      () => gitHubUnlink.request(client, { userId }, { failWhenDisconnected: true }),
+      () =>
+        gitHubUnlink.request(
+          client,
+          { userId, removeFromBots: !reconnect },
+          { failWhenDisconnected: true }
+        ),
       gitHubUnlink.interpret
     ).then((result) => {
       // The sign-in opens before the refresh, which may drop this org's page.

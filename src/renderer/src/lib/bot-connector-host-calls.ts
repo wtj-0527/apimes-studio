@@ -155,7 +155,9 @@ export function botSlackCalls(hostId: ExecutionHostId) {
 export function botLinearCalls(hostId: ExecutionHostId) {
   return {
     state: () => call<ConnectorLinearState>(hostId, 'bots.linear.state'),
-    unlink: (args: { workspaceId: string }) => call<undefined>(hostId, 'bots.linear.unlink', args),
+    /** `removeFromBots`: Unlink, which takes it off the host's bots too; Reconnect keeps them. */
+    unlink: (args: { workspaceId: string; removeFromBots?: boolean }) =>
+      call<undefined>(hostId, 'bots.linear.unlink', args),
     members: (args: { workspaceId: string; query: string }) =>
       call<ConnectorLinearMembersResponse>(hostId, 'bots.linear.members', args),
     setDefaultBot: (args: { workspaceId: string; botId: string | null }) =>
@@ -168,8 +170,10 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     state: () => call<ConnectorGitHubState>(hostId, 'bots.github.state'),
     users: (args: { query: string }) =>
       call<ConnectorGitHubUsersResponse>(hostId, 'bots.github.users', args),
-    /** `userId`: one linked GitHub user; none unlinks them all, as an older host does. */
-    unlink: (args: { userId?: string } = {}) => call<undefined>(hostId, 'bots.github.unlink', args),
+    /** `userId`: one linked GitHub user; none unlinks them all, as an older host does.
+     *  `removeFromBots`: Unlink, which takes GitHub off the host's bots once no user is left. */
+    unlink: (args: { userId?: string; removeFromBots?: boolean } = {}) =>
+      call<undefined>(hostId, 'bots.github.unlink', args),
     setDefaultBot: (args: { botId: string | null; userId?: string }) =>
       call<undefined>(hostId, 'bots.github.setDefaultBot', args)
   }

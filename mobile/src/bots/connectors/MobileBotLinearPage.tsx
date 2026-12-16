@@ -171,7 +171,7 @@ export function MobileBotLinearPage(props: {
       () =>
         linearUnlink.request(
           client,
-          { workspaceId: workspace.workspaceId },
+          { workspaceId: workspace.workspaceId, removeFromBots: !reconnect },
           { failWhenDisconnected: true }
         ),
       linearUnlink.interpret

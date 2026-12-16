@@ -8,6 +8,11 @@ import {
   BotGitHubUsers
 } from '../../../../shared/rpc-contract/bots-connector-setup-params'
 import { readGhSignIn } from '../../../bots/bot-local-sign-ins'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../bots/bot-connector-removal'
+import { gitHubLinkedAccounts } from '../../../../shared/connector-bot-github-contract'
 import { defineMethod } from '../core'
 import { withHostCloudClient } from './bots-slack'
 
@@ -47,8 +52,21 @@ export const BOT_GITHUB_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: BotGitHubUnlink,
-    handler: async ({ userId }, context) =>
-      withHostCloudClient(context, (client) => client.unlinkGitHub(userId))
+    handler: async ({ userId, removeFromBots }, context) =>
+      withHostCloudClient(context, async (client) => {
+        const unlinked = await client.unlinkGitHub(userId)
+        if (!unlinked.ok || !removeFromBots) {
+          return unlinked
+        }
+        // Another linked GitHub user keeps the bots on GitHub; with none left, they come off it.
+        const state = await client.githubState()
+        if (state.ok && gitHubLinkedAccounts(state.value).length === 0) {
+          await removeConnectorFromBots(runtimeConnectorRemoval(context.runtime), {
+            source: 'github'
+          })
+        }
+        return unlinked
+      })
   }),
   defineMethod({
     name: 'bots.github.setDefaultBot',
