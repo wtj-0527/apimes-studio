@@ -17,7 +17,10 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import { MobileConnectorLogo } from '../MobileConnectorSourceIcon'
 import { useFollowHost } from './MobileConnectorAccountParts'
-import { connectorAccountErrorMessage, gitHubGlobalFirstNote } from './mobile-connector-account-copy'
+import {
+  connectorAccountErrorMessage,
+  gitHubGlobalFirstNote
+} from './mobile-connector-account-copy'
 import { MobileConnectorTryIt } from './MobileConnectorTryIt'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 
