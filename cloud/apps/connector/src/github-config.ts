@@ -2,6 +2,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { GitHubConfig } from './github-auth.js'
+// A comma-separated allow list; unset is none.
+const list = (item: RegExp) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value ?? '').split(',').map((part) => part.trim()).filter(Boolean))
+    .pipe(z.array(z.string().regex(item)))
+
 export function githubConfig(): GitHubConfig | undefined {
   if (process.env.CONNECTOR_GITHUB_ENABLED !== '1') {
     return
@@ -17,7 +25,10 @@ export function githubConfig(): GitHubConfig | undefined {
       CREDENTIALS_DIRECTORY: z.string().min(1).optional(),
       GITHUB_PREVIOUS_SECRET: z.string().min(32).optional(),
       GITHUB_PREVIOUS_UNTIL: z.iso.datetime().optional(),
-      CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com')
+      CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com'),
+      CONNECTOR_GITHUB_ACTIONS_ENABLED: z.enum(['0', '1']).optional(),
+      CONNECTOR_GITHUB_WRITE_REPOS: list(/^[1-9]\d*$/),
+      CONNECTOR_GITHUB_WRITE_BOTS: list(/^[\w-]{1,128}$/)
     })
     .parse(process.env)
   const file = env.CREDENTIALS_DIRECTORY
@@ -40,6 +51,14 @@ export function githubConfig(): GitHubConfig | undefined {
     clientSecret: env.GITHUB_CLIENT_SECRET,
     secret: env.GITHUB_WEBHOOK_SECRET,
     pem: readFileSync(file, 'utf8'),
-    origin: env.CONNECTOR_PUBLIC_ORIGIN
+    origin: env.CONNECTOR_PUBLIC_ORIGIN,
+    ...(env.CONNECTOR_GITHUB_ACTIONS_ENABLED === '1'
+      ? {
+          actions: {
+            writeRepos: env.CONNECTOR_GITHUB_WRITE_REPOS,
+            writeBots: env.CONNECTOR_GITHUB_WRITE_BOTS
+          }
+        }
+      : {})
   }
 }

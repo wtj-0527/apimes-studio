@@ -12,7 +12,7 @@ import {
 } from '@apimes-cloud/connector-contract'
 import { Webhooks } from './webhooks.js'
 import { root, type GitHubConfig } from './github-auth.js'
-import { GitHubApp } from './github.js'
+import { GitHubConnector } from './github-actions.js'
 import {
   WEBHOOK_ENVELOPE_LIMITS,
   WEBHOOK_ROUTE_ROOTS,
@@ -69,7 +69,7 @@ export function connector(
 ) {
   const quota = new Quota()
   const waiting = new Map<string, () => void>()
-  const github = gh ? new GitHubApp(db, gh, (owner) => waiting.get(owner.join(':'))?.()) : null
+  const github = gh ? new GitHubConnector(db, gh, (owner) => waiting.get(owner.join(':'))?.()) : null
   const hooks = config
     ? new Webhooks(db, config.origin, config.key, (owner) => waiting.get(owner.join(':'))?.())
     : null
@@ -224,12 +224,18 @@ export function connector(
           helloRev,
           features: [
             ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
-            ...(github ? ['triggers.github2', 'triggers.github3', 'triggers.ci_finished'] : [])
+            ...(github ? ['triggers.github2', 'triggers.github3', 'triggers.ci_finished'] : []),
+            // GitHub issues only; every other source answers unsupported. No /replies: a GitHub
+            // conversation's answers never become comments, so /actions is the one way to write.
+            ...(github?.actionsEnabled ? ['actions', 'set'] : [])
           ]
         })
       }
       if (req.method !== 'POST') {
         return send(404)
+      }
+      if (github?.actionsEnabled && path === CONNECTOR_PATHS.actions) {
+        return send(...(await github.act(owner, await body(req))))
       }
       if (path === CONNECTOR_PATHS.acks) {
         const q = ConnectorAcksRequestSchema.parse(await body(req))

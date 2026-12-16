@@ -30682,7 +30682,9 @@
         "line": "{{host}} 上的 gh 未登入。請在該主機上執行 <code>gh auth login</code>。",
         "copy": "複製 {{text}}"
       },
-      "repositoryCount_one": "{{accounts}} 中有 {{count}} 個存放庫"
+      "repositoryCount_one": "{{accounts}} 中有 {{count}} 個存放庫",
+      "approveWrites": "每則 GitHub 回覆先經我核准",
+      "approveWritesNote": "它的留言、標籤和關閉操作會先掛到 Needs you 事項上，你核准後原樣發出。"
     },
     "upcoming": {
       "empty": "在聊天中請 {{name}} 依排程或在事件發生時執行某些工作。",
@@ -34946,13 +34948,14 @@
       "notInstalled": "未安裝"
     },
     "feedback": {
-      "accountNote": "將以你登入的 APIMes 帳號提交為工單，回覆會出現在 apimes.com 的「工單」裡。未登入時會複製回饋內容並開啟工單頁。",
+      "accountNote": "這裡提交的是登入帳號的私密工單，適合付費、帳號和附日誌的問題；回覆會出現在 apimes.com 的工單裡。未登入時會複製回饋內容並開啟工單頁。功能建議和公開 bug 也可以到 GitHub 公開回饋。",
       "followX": "關注 X",
       "reachUs": "其他聯絡方式",
       "screenshotsHint": "可直接貼上截圖（Ctrl/⌘+V）。最多 {{count}} 張，單張不超過 {{maxSize}}，支援 PNG / JPEG / WebP / GIF。",
       "signInRequired": "請先登入 APIMes 再於應用內傳送回饋。回饋內容已複製，工單頁已開啟，貼上提交即可。",
       "telegram": "Telegram 群組",
-      "tickets": "APIMes 工單"
+      "tickets": "付費 / 帳號問題（工單）",
+      "publicGitHub": "公開回饋（GitHub）"
     },
     "update": {
       "manualBody": "這台電腦上的 APIMes 無法自動安裝更新。請下載新版本並直接覆蓋安裝；設定和工作階段都會保留。",

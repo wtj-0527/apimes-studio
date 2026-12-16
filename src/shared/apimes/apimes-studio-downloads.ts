@@ -51,6 +51,10 @@ export const APIMES_STUDIO_PRIVACY_URL = 'https://www.apimes.com/legal/privacy'
  *  The feedback entries open the new-ticket dialog on that category (APIMes #879; signing in
  *  keeps the query). */
 export const APIMES_TICKETS_URL = 'https://www.apimes.com/tickets?new=1&category=studio'
+/** The public feedback repository: feature requests, public bugs and questions, answered by the
+ *  support bot once a person approves each reply. Paid, account and log-bearing issues stay tickets. */
+export const APIMES_FEEDBACK_REPO_URL =
+  'https://github.com/wtj-0527/apimes-studio-feedback/issues/new/choose'
 
 export type ApimesUpdateChannel = 'stable' | 'nightly'
 

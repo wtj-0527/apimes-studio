@@ -1,11 +1,12 @@
 // APIMes fork layer: the feedback dialog's APIMes parts. Feedback becomes an APIMes support ticket
 // of the signed-in account (src/main/apimes/feedback/apimes-feedback.ts), so the dialog points at
-// APIMes's own channels instead of Orca's (GitHub issues, Discord, @orca_build) and says where
-// replies arrive instead of showing a GitHub identity.
-import { ExternalLink, LifeBuoy, Send } from 'lucide-react'
+// APIMes's own channels instead of Orca's (its public feedback repository first, then tickets, X and
+// Telegram) and says where replies arrive instead of showing a GitHub identity.
+import { ExternalLink, Github, LifeBuoy, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  APIMES_FEEDBACK_REPO_URL,
   APIMES_TELEGRAM_URL,
   APIMES_TICKETS_URL,
   APIMES_X_URL
@@ -24,9 +25,14 @@ export function ApimesFeedbackChannels(): React.JSX.Element {
   const t = useTranslate()
   const channels = [
     {
+      url: APIMES_FEEDBACK_REPO_URL,
+      icon: <Github className="size-3.5" />,
+      label: t('apimes.feedback.publicGitHub', 'Public feedback (GitHub)')
+    },
+    {
       url: APIMES_TICKETS_URL,
       icon: <LifeBuoy className="size-3.5" />,
-      label: t('apimes.feedback.tickets', 'APIMes tickets')
+      label: t('apimes.feedback.tickets', 'Billing & account (tickets)')
     },
     { url: APIMES_X_URL, icon: <XGlyph />, label: t('apimes.feedback.followX', 'Follow on X') },
     {
@@ -66,7 +72,7 @@ export function ApimesFeedbackAccountNote(): React.JSX.Element {
     <div className="min-h-9 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
       {t(
         'apimes.feedback.accountNote',
-        'Sent as an APIMes support ticket of the account you signed in with; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens.'
+        'Sent as a private APIMes support ticket of the account you signed in with, the place for billing, account and log-bearing issues; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens. Feature ideas and public bugs can also go to the public GitHub feedback.'
       )}
     </div>
   )

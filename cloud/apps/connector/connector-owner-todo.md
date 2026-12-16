@@ -183,3 +183,15 @@
 3. 每分钟上报一次有活动的账号：在线电脑数（2 分钟内有请求），这一分钟的 GitHub 事件、Webhook 调用、送达、过期、因订阅拒收次数，以及当前 GitHub 仓库数和 Webhook 数。不含仓库名和调用内容。
 4. 网络错误、429 和 5xx 用同一个 report_id 指数退避重试（5 秒起，最长 5 分钟一次），超过 60 分钟的报告丢弃并记日志。其他 4xx 记日志后丢弃。上报只存在内存里，重启会丢失未发送的部分。
 5. 回退：清空密钥并重启。
+
+## 公开反馈仓库的 GitHub 写操作（/v1/connector/actions）
+
+1. 默认关闭。CONNECTOR_GITHUB_ACTIONS_ENABLED=1 才开，同时要求 CONNECTOR_GITHUB_ENABLED=1。开启后 hello 声明 actions 和 set，桌面端才会调用 /v1/connector/actions。
+2. CONNECTOR_GITHUB_WRITE_REPOS 填反馈仓库的数字 id（gh api repos/wtj-0527/apimes-studio-feedback --jq .id），CONNECTOR_GITHUB_WRITE_BOTS 填客服 Bot 的 id，多个用逗号分隔。不在名单里的仓库和 Bot 一律只读；不设即没有任何写入。
+3. 只支持 GitHub issue 的 capabilities、read、post（评论，可同时改标签和状态）、set（标签、open/closed/not_planned）。pull request、其他来源和其他 verb 都返回拒绝。没有 /replies，GitHub 会话的回答不会变成评论。
+4. 写操作必须带 turnFor=owner（只有王总在 Needs you 批准后，桌面端才这样发），用 POST /app/installations/{id}/access_tokens 收窄到该仓库 issues:write 的 token，标签必须是仓库已有的。
+5. 限流：每个 Bot 每小时 20、每天 100 条评论，每个 issue 每小时 3 条，每个安装每分钟 20 次写；每个仓库每小时最多唤醒 30 次 issue_opened，超出计 connector_issue_opened_limited_total。计数在 SQLite 的 gh_counts，重启不清零。GitHub 限流原样返回 rate_limited，不重试。
+6. 审计：gh_action_log 记录每次 read、post、set 的结果、仓库、issue、postId、正文的 SHA-256 和长度，不存正文，保留 180 天。指标 connector_actions_total{verb,outcome}。
+7. 幂等：gh_actions 按 (账号, postId) 记录。超时后的重试先在评论里找带 `<!-- apimes:<postId> -->` 的本应用评论，找到就不再发；同一 postId 换了内容返回 postid_reused。记录保留 30 天。
+8. installation_repositories 的 added 会把新仓库加给已经连接该安装的主机，不必重新连接。
+9. 回退：CONNECTOR_GITHUB_ACTIONS_ENABLED=0 并重启，或在 App 上把 Issues 改回 Read-only。新表保留不用。

@@ -56,7 +56,9 @@ export const ConnectorAct = lazyZodSchema(() =>
     sessionId: z.string().min(1, 'Missing session id'),
     verb: z.enum([...CONNECTOR_ACTION_VERBS, 'capabilities', 'places', 'reply']),
     ref: z.string().min(1).max(2048).optional(),
-    args: ConnectorActionArgs.default({})
+    args: ConnectorActionArgs.default({}),
+    // A held write's reasons, for its owner's approval; never sent to the cloud.
+    why: z.string().max(2000).optional()
   })
 )
 

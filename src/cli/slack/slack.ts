@@ -79,7 +79,7 @@ function sessionOf(): string {
 /** One connector.act call; a refusal, the host's or the cloud's, is thrown in words a bot acts on. */
 export async function callAct(
   client: HandlerContext['client'],
-  params: { sessionId: string; verb: string; ref?: string; args: ConnectorActionArgs }
+  params: { sessionId: string; verb: string; ref?: string; args: ConnectorActionArgs; why?: string }
 ) {
   const answer = await client
     .call<ActResponse>('connector.act', params, { timeoutMs: ACT_TIMEOUT_MS })

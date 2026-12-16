@@ -13,8 +13,9 @@ import {
 
 import type { GitHubProjectViewError } from '../../../../../shared/github/projects/project-result-types'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { APIMES_FEEDBACK_REPO_URL } from '../../../../../shared/apimes/apimes-studio-downloads'
 
-const APIMES_STUDIO_FEATURE_REQUEST_URL = 'https://github.com/stablyai/orca/issues/new'
+const APIMES_STUDIO_FEATURE_REQUEST_URL = APIMES_FEEDBACK_REPO_URL
 
 export function ProjectViewTabStrip({
   views,

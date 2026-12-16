@@ -43,6 +43,11 @@ export const BotToolsSetHostMcpServers = lazyZodSchema(() =>
   z.strictObject({ ...Target, enabled: z.boolean() })
 )
 
+// Whether the bot's GitHub writes wait for its owner's approval.
+export const BotSetOutboundApproval = lazyZodSchema(() =>
+  z.strictObject({ ...Target, github: z.boolean() })
+)
+
 // The address a sign-in's browser ended on, for a host the browser couldn't reach.
 export const BotToolFinishSignIn = lazyZodSchema(() =>
   z.object({

@@ -31279,7 +31279,9 @@
         "status": "gh sin sesión en {{host}}",
         "line": "gh no tiene la sesión iniciada en {{host}}. Ejecuta <code>gh auth login</code> allí.",
         "copy": "Copiar {{text}}"
-      }
+      },
+      "approveWrites": "Aprobar cada respuesta en GitHub",
+      "approveWritesNote": "Sus comentarios, etiquetas y cierres esperan en un elemento de Needs you y se envían tal cual cuando los apruebas."
     },
     "upcoming": {
       "empty": "Pide a {{name}} en el chat que ejecute algo según una programación o cuando ocurra algo.",
@@ -35422,6 +35424,13 @@
       "computerNotConnected": "El equipo en el que se ejecuta este host WSL no está conectado. Vuelve a conectarte a él e inténtalo de nuevo.",
       "updateFromHostComputer": "Actualiza este host WSL desde Orca en el equipo donde se ejecuta.",
       "machineCantReach": "{{machine}} no puede conectarse a este host WSL en este momento. Si está detenido, inícialo en Orca en {{machine}} e inténtalo de nuevo."
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "Comentarios públicos (GitHub)",
+      "tickets": "Facturación y cuenta (tickets)",
+      "accountNote": "Se envía como un ticket privado de soporte de APIMes de la cuenta con la que iniciaste sesión, para temas de facturación, cuenta o con registros; las respuestas aparecen en Tickets en apimes.com. Sin sesión, tus comentarios se copian y se abre la página de tickets. Las ideas y los errores públicos también pueden ir a los comentarios públicos en GitHub."
     }
   }
 }

@@ -33199,7 +33199,9 @@
         "status": "{{host}} üzerindeki gh oturumu kapalı",
         "line": "{{host}} üzerindeki gh oturumu kapalı. Orada <code>gh auth login</code> komutunu çalıştırın.",
         "copy": "{{text}} komutunu kopyala"
-      }
+      },
+      "approveWrites": "Her GitHub yanıtını onayla",
+      "approveWritesNote": "Yorumları, etiketleri ve kapatmaları bir Needs you öğesinde bekler, onayladığında yazıldığı gibi gönderilir."
     },
     "accessRequest": {
       "toast": "{{person}}, {{name}} botuna erişim istedi",
@@ -34822,6 +34824,13 @@
       "computerNotConnected": "Bu WSL ana makinesinin çalıştığı bilgisayar bağlı değil. Yeniden bağlanıp tekrar deneyin.",
       "updateFromHostComputer": "Bu WSL ana makinesini, çalıştığı bilgisayardaki Orca üzerinden güncelleyin.",
       "machineCantReach": "{{machine}} şu anda bu WSL ana makinesine ulaşamıyor. Durdurulduysa {{machine}} üzerindeki Orca’da başlatıp yeniden deneyin."
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "Herkese açık geri bildirim (GitHub)",
+      "tickets": "Faturalama ve hesap (talepler)",
+      "accountNote": "Oturum açtığın hesabın özel APIMes destek talebi olarak gönderilir; faturalama, hesap ve günlük içeren sorunlar içindir. Yanıtlar apimes.com'da Tickets altında görünür. Oturum kapalıyken geri bildirimin kopyalanır ve talep sayfası açılır. Özellik fikirleri ve herkese açık hatalar GitHub'daki açık geri bildirime de gönderilebilir."
     }
   }
 }

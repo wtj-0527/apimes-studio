@@ -201,6 +201,10 @@ export const CONNECTOR_ACT_ERROR_CODES = [
   'leave_unavailable',
   'thread_mute_not_saved',
   // A leave whose save's outcome is unknown: it may have taken.
-  'leave_unconfirmed'
+  'leave_unconfirmed',
+  // A write its owner must approve first, by a way that can't wait for approval (a reply).
+  'approval_required',
+  // A held write submitted again after it already went, or while it waits.
+  'already_sent'
 ] as const
 export type ConnectorActErrorCode = (typeof CONNECTOR_ACT_ERROR_CODES)[number]

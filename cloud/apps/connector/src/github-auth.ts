@@ -11,6 +11,14 @@ import {
 import { LAPSED_ACCOUNTS, type Outbox, type Owner } from './outbox.js'
 
 export const root = CONNECTOR_PATHS.github
+export class GitHubError extends Error {
+  constructor(
+    readonly status: number,
+    readonly limited: boolean
+  ) {
+    super('GitHub request failed')
+  }
+}
 export type Reply = [number, unknown?]
 const token = () => randomBytes(32).toString('base64url')
 const hash = (s: string) => createHash('sha256').update(s).digest('base64url')
@@ -49,6 +57,8 @@ export type GitHubConfig = {
   secret: string
   pem: string
   origin: string
+  /** `/actions`, when on: the only repositories and bots that may write, by numeric id and bot id. */
+  actions?: { writeRepos: readonly string[]; writeBots: readonly string[] }
   request?: typeof fetch
 }
 export class GitHubAuth {
@@ -92,26 +102,38 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
   protected async api(
     path: string,
     bearer: string,
-    init: { form?: URLSearchParams; method?: 'POST'; signal?: AbortSignal } = {}
+    init: {
+      form?: URLSearchParams
+      method?: 'POST' | 'PATCH' | 'DELETE'
+      json?: unknown
+      signal?: AbortSignal
+    } = {}
   ) {
-    const { form } = init
+    const { form, json } = init
     const url = form
       ? 'https://github.com/login/oauth/access_token'
       : `https://api.github.com${path}`
     const response = await (this.config.request ?? fetch)(url, {
       method: form ? 'POST' : (init.method ?? 'GET'),
-      body: form,
+      body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
       redirect: 'error',
       signal: init.signal ?? AbortSignal.timeout(8000),
       headers: {
         accept: 'application/json',
+        ...(json === undefined ? {} : { 'content-type': 'application/json' }),
         ...(bearer ? { authorization: `Bearer ${bearer}` } : {})
       }
     })
     if (!response.ok) {
-      throw new Error('GitHub request failed')
+      throw new GitHubError(
+        response.status,
+        response.status === 429 ||
+          (response.status === 403 &&
+            (response.headers.has('retry-after') ||
+              response.headers.get('x-ratelimit-remaining') === '0'))
+      )
     }
-    return response.json()
+    return response.status === 204 ? null : response.json()
   }
   private appJwt() {
     return new SignJWT()
@@ -137,6 +159,29 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         })
       )
     this.tokens.set(id, { token, until: Date.parse(expires_at) - 600000 })
+    return token
+  }
+  private scoped = new Map<string, { token: string; until: number }>()
+  /** A token that writes only one repository's issues, whatever the installation itself may do. */
+  protected async issueWriteToken(id: string, repository: string, signal?: AbortSignal) {
+    const key = `${id}:${repository}`
+    const kept = this.scoped.get(key)
+    if (kept && kept.until > Date.now()) {
+      return kept.token
+    }
+    const { token, expires_at } = z
+      .object({ token: z.string().min(1), expires_at: z.iso.datetime() })
+      .parse(
+        await this.api(`/app/installations/${id}/access_tokens`, await this.appJwt(), {
+          method: 'POST',
+          json: {
+            repository_ids: [Number(repository)],
+            permissions: { issues: 'write', metadata: 'read' }
+          },
+          signal
+        })
+      )
+    this.scoped.set(key, { token, until: Date.parse(expires_at) - 600000 })
     return token
   }
   private async grant(code: string, id: string) {

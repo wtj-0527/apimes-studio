@@ -30579,7 +30579,9 @@
         "status": "gh auf {{host}} abgemeldet",
         "line": "gh ist auf {{host}} abgemeldet. Führe dort <code>gh auth login</code> aus.",
         "copy": "{{text}} kopieren"
-      }
+      },
+      "approveWrites": "Jede GitHub-Antwort freigeben",
+      "approveWritesNote": "Kommentare, Labels und Schließungen warten auf einem Needs-you-Eintrag und gehen nach deiner Freigabe genau so raus."
     },
     "upcoming": {
       "empty": "Bitte {{name}} im Chat, etwas nach Zeitplan oder bei einem Ereignis auszuführen.",
@@ -34819,6 +34821,13 @@
       "computerNotConnected": "Der Computer, auf dem dieser WSL-Host läuft, ist nicht verbunden. Stelle die Verbindung wieder her und versuche es erneut.",
       "updateFromHostComputer": "Aktualisiere diesen WSL-Host über Orca auf dem Computer, auf dem er läuft.",
       "machineCantReach": "{{machine}} kann diesen WSL-Host derzeit nicht erreichen. Falls er gestoppt ist, starte ihn in Orca auf {{machine}} und versuche es erneut."
+    }
+  },
+  "apimes": {
+    "feedback": {
+      "publicGitHub": "Öffentliches Feedback (GitHub)",
+      "tickets": "Abrechnung & Konto (Tickets)",
+      "accountNote": "Wird als privates APIMes-Supportticket des angemeldeten Kontos gesendet, gedacht für Abrechnungs-, Konto- und Probleme mit Logs; Antworten erscheinen unter Tickets auf apimes.com. Abgemeldet wird dein Feedback kopiert und die Ticketseite geöffnet. Funktionsideen und öffentliche Fehler kannst du auch im öffentlichen GitHub-Feedback melden."
     }
   }
 }
