@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import { readConnectorAccess } from '../../shared/bots/connector-access'
 import {
   BOT_ROSTER_COMMANDS,
   type BotRosterClient,
@@ -42,6 +43,8 @@ export type BotsListResult = {
   githubWorkflows?: boolean
   githubCiFinished?: boolean
   connectorStatus?: string
+  /** APIMes: what the host's account may use of GitHub and webhooks; absent from an older host. */
+  connectorAccess?: unknown
   /** The host's name when it is a headless Orca server; null with a window; absent from an older host. */
   signInServer?: string | null
 }
@@ -57,9 +60,15 @@ export type HostBot = Bot &
     | 'githubEvents2'
     | 'githubWorkflows'
     | 'githubCiFinished'
+    | 'connectorAccess'
   > & {
     threadReplies: boolean
   }
+
+/** The host's connectorAccess state; nothing from an older host, which doesn't say. */
+export function hostConnectorAccess(value: unknown): Pick<BotConnectors, 'connectorAccess'> {
+  return value === undefined ? {} : { connectorAccess: readConnectorAccess(value).state }
+}
 
 /** The bot named by id or name (any case), with what its host's Orca Cloud takes. */
 export async function findBot(
@@ -83,6 +92,7 @@ export async function findBot(
     githubWorkflows: result.githubWorkflows === true,
     githubCiFinished: result.githubCiFinished === true,
     cloudSignedOut: orcaCloudNeedsSignIn(result.connectorStatus),
+    ...hostConnectorAccess(result.connectorAccess),
     ...(result.signInServer !== undefined ? { signInServer: result.signInServer } : {})
   }
 }

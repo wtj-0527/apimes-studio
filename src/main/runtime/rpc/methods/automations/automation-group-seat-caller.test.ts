@@ -523,6 +523,7 @@ describe('group room seat automation caller authorization', () => {
     const webhooks: AutomationWebhooks = {
       advertised: () => true,
       signedOut: () => false,
+      access: () => undefined,
       settle: async () => {
         mintCounter += 1
         const seq = mintCounter

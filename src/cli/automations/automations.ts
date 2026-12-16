@@ -3,6 +3,7 @@ import type {
   AutomationCreateInput,
   AutomationUpdateInput
 } from '../../shared/automations/automation-definition'
+import { connectorPlanSavedNote } from '../../shared/bot-event-sources'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { WorkspaceRunContext } from '../../shared/work-items/task-source-context'
 import type { AutomationDestination } from '../../shared/automations/ownership/automation-owner-precondition'
@@ -139,7 +140,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     }
     if (bot) {
       const saved = await createBotAutomation(client, flags, bot, schedule, on, once)
-      printSavedAutomation(saved, json, on)
+      printSavedAutomation(saved, json, on, undefined, connectorPlanSavedNote(bot.bot, on ?? []))
       return
     }
     const target = await resolveDefaultTarget(flags, cwd, client)
