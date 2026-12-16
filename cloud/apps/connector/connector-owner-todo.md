@@ -183,3 +183,28 @@
 3. 每分钟上报一次有活动的账号：在线电脑数（2 分钟内有请求），这一分钟的 GitHub 事件、Webhook 调用、送达、过期、因订阅拒收次数，以及当前 GitHub 仓库数和 Webhook 数。不含仓库名和调用内容。
 4. 网络错误、429 和 5xx 用同一个 report_id 指数退避重试（5 秒起，最长 5 分钟一次），超过 60 分钟的报告丢弃并记日志。其他 4xx 记日志后丢弃。上报只存在内存里，重启会丢失未发送的部分。
 5. 回退：清空密钥并重启。
+
+## 自动部署（GitHub Actions）
+
+工作流 .github/workflows/connector-deploy.yml 只能手动触发。deploy 不勾选时只构建并上传产物。勾选后仅 main 可部署，并需 connector-production 环境审批。产物只含 dist、生产依赖、DEPLOY-MANIFEST（提交、schema_version）和 SHA256SUMS。服务器复核提交和 SHA-256，按上文第 4 条做在线备份、integrity_check、user_version 核对和隔离目录恢复演练，再原子切换 /opt/apimes-connector/current 并重启 apimes-connector。健康检查失败时自动切回旧目录。user_version 已升级时不切回，停服务并打印按备份恢复的步骤。脚本不读取 /etc/apimes-connector。
+
+运维一次性准备（root）：
+
+    useradd --system --create-home --shell /bin/sh connector-deploy
+    install -o root -g root -m 0755 server-deploy.sh /usr/local/sbin/apimes-connector-deploy
+    install -d -m 0755 /opt/apimes-connector/releases
+
+- 来源为仓库 .github/scripts/connector-deploy/server-deploy.sh，每次更新后重新安装，工作流会比对 SHA-256。
+- /etc/sudoers.d/apimes-connector-deploy（visudo -c 检查）：
+
+      Defaults!/usr/local/sbin/apimes-connector-deploy env_keep += "SSH_ORIGINAL_COMMAND"
+      connector-deploy ALL=(root) NOPASSWD: /usr/local/sbin/apimes-connector-deploy
+
+- ~connector-deploy/.ssh/authorized_keys 只放一行专用部署公钥：
+
+      restrict,command="sudo -n /usr/local/sbin/apimes-connector-deploy" ssh-ed25519 AAAA... connector-deploy
+
+- unit 改为 WorkingDirectory=/opt/apimes-connector/current，ExecStart=/usr/bin/node /opt/apimes-connector/current/dist/main.js，其余沿用 EnvironmentFile。需要 sqlite3、curl 和 Node 24。
+- GitHub connector-production 环境：必需审批人，部署分支仅 main。环境 secret CONNECTOR_DEPLOY_SSH_KEY（上面公钥对应的私钥）。环境变量 CONNECTOR_DEPLOY_HOST、CONNECTOR_DEPLOY_KNOWN_HOSTS（ssh-keyscan 后线下核对指纹），可选 CONNECTOR_DEPLOY_USER（默认 connector-deploy）和 CONNECTOR_DEPLOY_PORT（默认 22）。
+
+旧版本目录保留在 /opt/apimes-connector/releases，按需手工清理，不要删 current 和上一个版本。备份写入 /var/backups/apimes-connector，沿用第 4 条的异机保存和七天轮转。
