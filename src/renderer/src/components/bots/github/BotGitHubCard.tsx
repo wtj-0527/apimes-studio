@@ -21,6 +21,10 @@ import { addGitHubAccount, openGitHubInstall } from '@/lib/bot-github-install-re
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
 import { GhSignedOutLine, ghSignedOutStatus, useGhSignedOutHost } from './GhSignedOutLine'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { connectorPlanConnectedStatus } from '../connector-plan/connector-plan-copy'
+import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import type { BotWhoCanAskService } from '../BotWhoCanAskList'
 import { gitHubCardFace, gitHubInstallationFace, type GitHubCardFace } from './bot-github-card-face'
 
@@ -116,6 +120,9 @@ export function BotGitHubCard({
   const installUrl = view.status === 'ready' ? view.github.installUrl : null
   // GitHub's install page, through the same setup as Add connector.
   const addAccess = useConnectorSetup(bot)
+  // APIMes: paused or held back by the host's Studio subscription, with its one step in the open row.
+  const access = useConnectorAccess(bot.hostId)
+  const planStatus = isApimesForkActive() ? connectorPlanConnectedStatus(access) : null
   const notReady = view.status === 'ready' && !face.ready
   // A cloud that links several logins lists them; a paired web client can't start a sign-in.
   const signsIn =
@@ -127,9 +134,16 @@ export function BotGitHubCard({
       description={face.description}
       status={
         face.status ??
+        planStatus ??
         (ghHost ? { label: ghSignedOutStatus(ghHost), tone: 'warning', listOnly: true } : null)
       }
-      lead={ghHost ? <GhSignedOutLine host={ghHost} /> : null}
+      lead={
+        planStatus ? (
+          <ConnectorPlanNotice hostId={bot.hostId} />
+        ) : ghHost ? (
+          <GhSignedOutLine host={ghHost} />
+        ) : null
+      }
       checking={view.status === 'loading'}
       fix={
         notReady

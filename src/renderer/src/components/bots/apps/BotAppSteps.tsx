@@ -2,6 +2,10 @@
 // in chat) and the one-time Composio account.
 import type { BotOnHost } from '@/lib/bot-hosts'
 import React, { useId, useState } from 'react'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { connectorPlanBlocks } from '../connector-plan/connector-plan-copy'
+import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import { Trans } from 'react-i18next'
 import { i18n } from '@/i18n/i18n'
 import { ExternalLink, Webhook } from 'lucide-react'
@@ -32,6 +36,9 @@ export function WebhooksStep({
   onSetUp: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // APIMes: a webhook address comes from the connector, so it waits for the host's Studio subscription.
+  const access = useConnectorAccess(bot.hostId)
+  const blocked = isApimesForkActive() && connectorPlanBlocks(access)
   return (
     <>
       <BotAppStepHeader onBack={onBack} onClose={onClose} />
@@ -48,8 +55,9 @@ export function WebhooksStep({
             { bot: bot.name }
           )}
         </p>
+        {blocked ? <ConnectorPlanNotice hostId={bot.hostId} className="mt-4" /> : null}
         <div className="mt-5 flex justify-end">
-          <Button size="sm" onClick={onSetUp}>
+          <Button size="sm" onClick={onSetUp} disabled={blocked}>
             {t('bots.connectors.setUpInChat', 'Set up in chat')}
           </Button>
         </div>

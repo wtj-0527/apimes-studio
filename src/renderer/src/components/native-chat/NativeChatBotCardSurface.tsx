@@ -33,9 +33,10 @@ const DESKTOP_BOT_CARDS: {
   ) => React.JSX.Element | null
 } = {
   memoryUpdated: (note) => <NativeChatMemoryUpdatedRow note={note} />,
-  // APIMes: an offer to connect Slack, Linear or GitHub has nothing to connect to (bot-connectors.ts).
+  // APIMes: Slack and Linear have nothing to connect to (bot-connectors.ts); GitHub's card always shows,
+  // saying what the host's Studio subscription allows.
   connectorOffer: (offer, { messageId, fallback }) =>
-    connectorOffered(offer.source) ? (
+    offer.source === 'github' || connectorOffered(offer.source) ? (
       <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />
     ) : null,
   importPlan: (plan, { messageId }) => (

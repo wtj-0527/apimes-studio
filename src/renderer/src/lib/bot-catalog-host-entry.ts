@@ -1,4 +1,5 @@
 // Per-host state records for bot-catalog-snapshot, kept apart to keep the snapshot store focused.
+import { CONNECTOR_ACCESS_OFF, type ConnectorAccess } from '../../../shared/bots/connector-access'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotListWaits } from '../../../shared/bots/bot-list-waits'
 import {
@@ -31,6 +32,8 @@ export type BotHostEntry = {
   connectorNeedsSignIn: boolean
   // The host's link to Orca Cloud as its bots.list says it; undefined from an older host, or without Orca Cloud.
   connectorStatus: BotHostConnectorStatus | undefined
+  // APIMes: whether the host's account may use GitHub event wakes and webhooks; off from an older host.
+  connectorAccess: ConnectorAccess
   // Each bot's waits from the last full read; an older host sends none.
   waits: BotListWaits
   // The agents showing a paired server's prompt, from the last full read; an older host sends none.
@@ -55,6 +58,7 @@ export function emptyBotHostEntry(state: BotHostState): BotHostEntry {
     webhooks: undefined,
     connectorNeedsSignIn: false,
     connectorStatus: undefined,
+    connectorAccess: CONNECTOR_ACCESS_OFF,
     waits: {},
     pairedServerAskBotIds: [],
     needsYou: undefined,
@@ -108,6 +112,7 @@ export function startingBotHostEntry(hostId: ExecutionHostId, state: BotHostStat
         webhooks: kept.webhooks,
         connectorNeedsSignIn: kept.connectorNeedsSignIn,
         connectorStatus: kept.connectorStatus,
+        connectorAccess: CONNECTOR_ACCESS_OFF,
         waits: kept.waits,
         pairedServerAskBotIds: [],
         needsYou: undefined,
@@ -148,7 +153,8 @@ export function botHostEntryFacts(entry: BotHostEntry): unknown[] {
     entry.pairedServerAskBotIds,
     entry.needsYou,
     entry.connectorNeedsSignIn,
-    entry.connectorStatus
+    entry.connectorStatus,
+    entry.connectorAccess
   ]
 }
 

@@ -34911,7 +34911,8 @@
     },
     "bots": {
       "wakeUnavailable": "Event wake-ups unavailable",
-      "connectorsEmptyNote": "Add apps or webhooks for {{name}} here. Manage MCP servers under Tools. GitHub and Linear event wake-ups are unavailable in this build."
+      "connectorsEmptyNoteGitHub": "Add apps or webhooks for {{name}} here, or connect GitHub so it starts working when a PR is merged or closed. Manage MCP servers under Tools.",
+      "connectorsEmptyNoteApps": "Add apps or webhooks for {{name}} here. Manage MCP servers under Tools."
     },
     "announcements": {
       "hide": "Hide",
@@ -34937,6 +34938,40 @@
       "momo": "Momo",
       "lumi": "Lumi",
       "hexo": "Hexo"
+    },
+    "connectorPlan": {
+      "signInAgain": "Sign in again",
+      "signIn": "Sign in",
+      "subscribe": "Subscribe",
+      "renew": "Renew",
+      "viewPlan": "View Studio subscription",
+      "recheckRenewed": "I’ve renewed — check again",
+      "retry": "Retry",
+      "dialogTitle": "Connect GitHub",
+      "off": "GitHub event wakes and webhook triggers aren’t available yet.",
+      "signedOut": "Sign in to your APIMes account so bots can start working when a GitHub PR is merged or closed, or a webhook arrives. This service comes with a Studio subscription.",
+      "trialAvailable": "GitHub event wakes and webhook triggers come with a Studio subscription. Your {{days}}-day free trial starts the first time you connect, and covers reaching this computer from your phone too.",
+      "required": "GitHub event wakes and webhook triggers come with a Studio subscription. Subscribe and bots start working when a PR is merged or closed, or a webhook arrives.",
+      "lapsed": "Your Studio subscription ended on {{date}}, so GitHub event wakes and webhook triggers are paused. Renew before {{purgeDate}} and they resume on their own, with your GitHub connection and webhook URLs unchanged. Events that arrive while it’s paused aren’t delivered later.",
+      "expiringSoon": "Your Studio subscription ends on {{date}}. After that, GitHub events and webhooks stop waking your bots; your setup is kept for 30 days.",
+      "trialUntil": "Studio free trial, ends {{date}}.",
+      "includedUntil": "Included with your Studio subscription, valid until {{date}}.",
+      "deviceNotAllowed": "GitHub event wakes are in a limited beta, and this computer isn’t in it yet.",
+      "unreachable": "Can’t reach the connector service right now; retrying automatically. Until it’s back, bots may miss GitHub events and webhooks.",
+      "rowTrial": "Connecting starts your {{days}}-day free trial",
+      "rowRequired": "Needs a Studio subscription",
+      "rowLapsed": "Paused · Studio subscription ended",
+      "rowDevice": "This computer isn’t in the beta",
+      "rowUnreachable": "Can’t connect right now; retrying",
+      "rowSignedOut": "This computer is signed out; events won’t arrive",
+      "cardOff": "This service isn’t available yet.",
+      "cardTrial": "Connecting starts your {{days}}-day Studio free trial.",
+      "cardRequired": "This comes with a Studio subscription.",
+      "cardLapsed": "Your Studio subscription ended on {{date}}; renew to connect.",
+      "cardDevice": "In limited beta; this computer isn’t in it yet.",
+      "cardUnreachable": "Can’t reach the connector service; try again shortly.",
+      "webhooksPaused": "Not accepting calls while paused",
+      "rowOff": "Not available yet"
     }
   },
   "hosts": {

@@ -28,7 +28,10 @@ import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { TelegramIcon } from '../icons/TelegramIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
-import { apimesCloud } from '../../../../shared/branding/apimes-cloud'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import type { ConnectorAccess } from '../../../../shared/bots/connector-access'
+import { readBotHostConnectorAccess } from '@/lib/bot-catalog-snapshot'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
 
 export type BotConnector = {
   id: 'slack' | 'discord' | 'telegram' | 'lark' | 'google' | 'linear' | 'github' | 'webhooks'
@@ -76,24 +79,36 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   }
 ]
 
-/** APIMes fork layer: Slack, Discord, Linear and GitHub reach a bot through Orca's closed connector
- *  service; APIMes Studio has none (apimesCloud().connectorUrl is null), so they are not offered.
- *  Google (the user's own OAuth client on this computer), Telegram (the user's own bot token),
- *  Feishu / Lark (Feishu's own sign-in) and webhooks stay. */
-const CONNECTOR_SERVICE_IDS: ReadonlySet<string> = new Set(['slack', 'discord', 'linear', 'github'])
+/** APIMes fork layer: Slack, Discord and Linear reach a bot through Orca's closed connector service,
+ *  which APIMes' own doesn't implement, so they are never offered. GitHub and webhooks come from the
+ *  APIMes connector, offered where the host's account has it and its hello lists them
+ *  (connectorAccess). Google, Telegram and Feishu / Lark stay. */
+const UNHOSTED_CONNECTOR_IDS: ReadonlySet<string> = new Set(['slack', 'discord', 'linear'])
 
-export function connectorServiceUnavailable(id: string): boolean {
-  return apimesCloud().connectorUrl === null && CONNECTOR_SERVICE_IDS.has(id)
+export function connectorServiceUnavailable(
+  id: string,
+  access: ConnectorAccess = readBotHostConnectorAccess(LOCAL_EXECUTION_HOST_ID)
+): boolean {
+  if (!isApimesForkActive()) {
+    return false
+  }
+  if (UNHOSTED_CONNECTOR_IDS.has(id)) {
+    return true
+  }
+  if (id === 'github' || id === 'webhooks') {
+    return access.state === 'off' || !access[id]
+  }
+  return false
 }
 
-/** The connectors this build offers, in BOT_CONNECTORS order. */
-export function offeredBotConnectors(): readonly BotConnector[] {
-  return BOT_CONNECTORS.filter((connector) => !connectorServiceUnavailable(connector.id))
+/** The connectors this build offers on a host with `access`, in BOT_CONNECTORS order. */
+export function offeredBotConnectors(access?: ConnectorAccess): readonly BotConnector[] {
+  return BOT_CONNECTORS.filter((connector) => !connectorServiceUnavailable(connector.id, access))
 }
 
 /** Whether this build offers a connector (a bot's chat offer for a hidden one is not shown). */
-export function connectorOffered(id: string): boolean {
-  return offeredBotConnectors().some((connector) => connector.id === id) || !isConnectorId(id)
+export function connectorOffered(id: string, access?: ConnectorAccess): boolean {
+  return offeredBotConnectors(access).some((connector) => connector.id === id) || !isConnectorId(id)
 }
 
 function isConnectorId(id: string): boolean {
@@ -101,8 +116,8 @@ function isConnectorId(id: string): boolean {
 }
 
 /** The connectors that link an account, for lists of linked accounts across bots. */
-export function accountConnectors(): readonly BotConnector[] {
-  return offeredBotConnectors().filter((connector) => connector.add === 'link')
+export function accountConnectors(access?: ConnectorAccess): readonly BotConnector[] {
+  return offeredBotConnectors(access).filter((connector) => connector.add === 'link')
 }
 
 /** Whether an account connector can be added now on the host: Linear, GitHub and Discord also wait for its cloud. */
@@ -169,10 +184,11 @@ export function useBotConnectorState(bot: Bot): {
 } {
   const accountAvailable = useBotConnectorAvailable(bot.hostId)
   const webhooks = useWebhooksConnector(bot)
+  const access = useConnectorAccess(bot.hostId)
   // Slack, Linear and GitHub set up on the bot's host; an older one can't from here.
   const setUpHere = useBotHostHas(bot.hostId, BOTS_CONNECTORS_RUNTIME_CAPABILITY)
   return {
-    catalog: offeredBotConnectors().filter(
+    catalog: offeredBotConnectors(access).filter(
       (connector) =>
         (connector.id !== 'webhooks' || webhooks !== null) &&
         (connector.id !== 'telegram' || accountAvailable(connector)) &&

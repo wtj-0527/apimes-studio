@@ -1,4 +1,9 @@
 // Each listed host's last bot list, held apart from bot-catalog so store code can read it without importing the store.
+import {
+  CONNECTOR_ACCESS_OFF,
+  readConnectorAccess,
+  type ConnectorAccess
+} from '../../../shared/bots/connector-access'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotListWait, BotListWaits } from '../../../shared/bots/bot-list-waits'
 import {
@@ -66,6 +71,8 @@ export function publishBots(
     needsYouStaleInMs?: number
     connectorNeedsSignIn?: boolean
     connectorStatus?: BotHostConnectorStatus
+    /** Read loosely: a paired host of another version may send anything. */
+    connectorAccess?: unknown
   },
   hostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID
 ): void {
@@ -101,6 +108,10 @@ export function publishBots(
     }
     entry.connectorNeedsSignIn = answer.connectorNeedsSignIn === true
     entry.connectorStatus = answer.connectorStatus
+    entry.connectorAccess = reuseEqualJson(
+      entry.connectorAccess,
+      readConnectorAccess(answer.connectorAccess)
+    )
   }
   // An answer that changes nothing tells no one: every bot reader (sidebar, tab rows, Cmd+J, open
   // chats) would otherwise render again on each host notice.
@@ -270,6 +281,10 @@ export function readBotHostConnectorStatus(
   hostId: ExecutionHostId
 ): BotHostConnectorStatus | undefined {
   return entryOf(hostId)?.connectorStatus
+}
+
+export function readBotHostConnectorAccess(hostId: ExecutionHostId): ConnectorAccess {
+  return entryOf(hostId)?.connectorAccess ?? CONNECTOR_ACCESS_OFF
 }
 
 export function readBotWebhooks(hostId: ExecutionHostId): boolean | undefined {

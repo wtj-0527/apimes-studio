@@ -7,7 +7,13 @@ import {
   type BotConnectorEntry,
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
-import { accountConnectors, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
+import {
+  accountConnectors,
+  connectorServiceUnavailable,
+  useBotConnectorAvailable
+} from '@/components/bots/bot-connectors'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { ConnectorPlanNotice } from '@/components/bots/connector-plan/ConnectorPlanNotice'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import {
   BotComposioAppRow,
@@ -103,27 +109,36 @@ export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
 function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }): React.JSX.Element {
   const t = useTranslate()
   const available = useBotConnectorAvailable(bot.hostId)
+  const access = useConnectorAccess(bot.hostId)
+  // APIMes: GitHub event wakes come with a Studio subscription; without the service, apps and webhooks only.
+  const githubOffered = !connectorServiceUnavailable('github', access)
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div className="flex gap-2">
-        {accountConnectors()
+        {accountConnectors(access)
           .filter((connector) => available(connector))
           .map((connector) => (
             <BotAppBrandLogo key={connector.id} app={connector} />
           ))}
       </div>
       <p className="max-w-64 text-xs leading-5 text-muted-foreground">
-        {isApimesForkActive()
+        {!isApimesForkActive()
           ? t(
-              'apimes.bots.connectorsEmptyNote',
-              'Add apps or webhooks for {{name}} here. Manage MCP servers under Tools. GitHub and Linear event wake-ups are unavailable in this build.',
-              { name: bot.name }
-            )
-          : t(
               'bots.connectors.emptyNote',
               'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
               { name: bot.name }
-            )}
+            )
+          : githubOffered
+            ? t(
+                'apimes.bots.connectorsEmptyNoteGitHub',
+                'Add apps or webhooks for {{name}} here, or connect GitHub so it starts working when a PR is merged or closed. Manage MCP servers under Tools.',
+                { name: bot.name }
+              )
+            : t(
+                'apimes.bots.connectorsEmptyNoteApps',
+                'Add apps or webhooks for {{name}} here. Manage MCP servers under Tools.',
+                { name: bot.name }
+              )}
       </p>
       {onAdd ? (
         <Button size="sm" onClick={onAdd}>
@@ -227,6 +242,7 @@ export function BotConnectorsSection({
         entries.length === 0 ? (
           <section className="flex flex-col gap-0.5">
             <BotConnectorsHostNotice bot={bot} />
+            {readOnly ? null : <ConnectorPlanNotice hostId={bot.hostId} quiet className="mb-1" />}
             <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
           </section>
         ) : (
@@ -239,6 +255,9 @@ export function BotConnectorsSection({
                 <>
                   <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
                   <BotConnectorsHostNotice bot={bot} />
+                  {readOnly ? null : (
+                    <ConnectorPlanNotice hostId={bot.hostId} quiet className="mx-1 mb-1" />
+                  )}
                 </>
               }
             >
