@@ -9,7 +9,7 @@ import {
   AUTOMATION_EVENT_KINDS,
   type AutomationEventSource
 } from '../../shared/automation-event-triggers'
-import type { BotConnectors } from '../../shared/bot-event-sources'
+import { studioGitHubEventKinds, type BotConnectors } from '../../shared/bot-event-sources'
 
 /** A source's events this bot's Orca Cloud sends: GitHub's newer ones only where it lists them. */
 export function offeredEvents(
@@ -21,7 +21,7 @@ export function offeredEvents(
     return kinds
   }
   if (bot.githubPrEvents !== undefined) {
-    return bot.githubPrEvents ? ['pr_merged', 'pr_closed'] : []
+    return bot.githubPrEvents ? studioGitHubEventKinds(bot) : []
   }
   return kinds.filter(
     (event) =>

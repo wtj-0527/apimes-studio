@@ -59,8 +59,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   botAccessWatch: Pick<BotAccessRequestWatch, 'list' | 'answered' | 'cachedPendingCount'> | null =
     null
   /** The host's GitHub orgs as its connector says them; null on a host without a connector. */
-  connectorGitHubInstallations: Pick<ConnectorGitHubInstallations, 'track' | 'supports'> | null =
-    null
+  connectorGitHubInstallations: Pick<ConnectorGitHubInstallations, 'track' | 'events'> | null = null
   /** Local Telegram host lifecycle manager; lazily initialized once configured or setup starts. */
   telegramHost: TelegramHostService | null = null
   /** Lazily boots telegramHost on demand when setup or a bot action runs. */

@@ -8,6 +8,7 @@ import {
   type ConnectorEventSource
 } from './automation-event-triggers'
 import { isGoogleTrigger } from './automation-google-triggers'
+import { STUDIO_GITHUB_EVENT_KINDS } from './automation-github-triggers'
 import type { Automation } from './automations/automation-definition'
 import type { Bot } from './bot-types'
 import { CONNECTOR_SOURCE_NAMES } from './connectors/external-conversation-link'
@@ -31,6 +32,9 @@ export type BotConnectors = Pick<Bot, 'name'> &
     signInServer?: string | null
     /** Its host's Orca Cloud sends GitHub's newer events and label= (`triggers.github2`). */
     githubPrEvents?: boolean
+    /** With githubPrEvents, the GitHub events APIMes Studio's connector sends; absent from an older
+     *  host, whose connector sends only STUDIO_GITHUB_EVENT_KINDS. */
+    githubPrEventKinds?: readonly string[]
     githubEvents2?: boolean
     /** Its host's Orca Cloud sends github.workflow_finished (`triggers.workflows`). */
     githubWorkflows?: boolean
@@ -42,6 +46,13 @@ export type BotConnectors = Pick<Bot, 'name'> &
   }
 
 type EventRule = Pick<AutomationEventTrigger, 'source' | 'event'>
+
+/** The GitHub events a bot's APIMes Studio connector sends, when githubPrEvents says it is one. */
+export function studioGitHubEventKinds(
+  bot: Pick<BotConnectors, 'githubPrEventKinds'>
+): readonly string[] {
+  return bot.githubPrEventKinds ?? STUDIO_GITHUB_EVENT_KINDS
+}
 
 const WEBHOOKS_OFF = "Orca Cloud doesn't support webhooks yet"
 
@@ -201,11 +212,12 @@ export function botEventTriggerRefusal(
   if (connectorPlanHeld(bot) && triggers.some(({ source }) => source === 'webhook')) {
     return WEBHOOK_PLAN_REQUIRED_MESSAGE
   }
+  const studio = studioGitHubEventKinds(bot)
   if (
     bot.githubPrEvents &&
-    triggers.some((t) => t.source === 'github' && !['pr_merged', 'pr_closed'].includes(t.event))
+    triggers.some((t) => t.source === 'github' && !studio.includes(t.event))
   ) {
-    return 'This connector only supports github.pr_merged and github.pr_closed.'
+    return `This connector only supports ${studio.map((event) => `github.${event}`).join(', ')}.`
   }
   const unheard = unheardEventTriggers(bot, triggers)
   if (unheard.some(({ source }) => source === 'webhook')) {

@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-type Host = { github?: unknown; ciFinished?: boolean }
+type Host = { github?: unknown; ciFinished?: boolean; studio?: { kinds?: string[] } }
 
 /** The `automation.create` params `orca automations watch-pr <argv>` sends a host whose bot has
  *  GitHub, on an Orca Cloud that sends github.ci_finished unless the host says otherwise. */
@@ -41,7 +41,8 @@ async function watchPr(argv: string[], host: Host = {}): Promise<Record<string, 
     bots: [bot],
     threadReplies: true,
     githubEvents2: true,
-    githubCiFinished: host.ciFinished ?? true
+    githubCiFinished: host.ciFinished ?? true,
+    ...(host.studio ? { githubPrBots: ['bot-1'], githubPrEventKinds: host.studio.kinds } : {})
   }
   const call = vi.fn(async (method: string, params?: Record<string, unknown>) =>
     method === 'bots.list'
@@ -77,6 +78,22 @@ describe('automations watch-pr', () => {
     const params = await watchPr([PR, '--bot', 'ranger'], { ciFinished: false })
     expect(params.on).toMatchObject(rules(['ci_passed', 'ci_failed', ...OTHER_RULES]))
     expect(params.on).toHaveLength(8)
+  })
+
+  it("waits only on what an APIMes Studio connector sends, by its host's event list", async () => {
+    const older = await watchPr([PR, '--bot', 'ranger'], { ciFinished: false, studio: {} })
+    expect(older.on).toEqual(
+      rules(['pr_merged', 'pr_closed']).map((r) => expect.objectContaining(r))
+    )
+    const kinds = ['pr_merged', 'pr_closed', 'issue_opened', 'comment', 'review']
+    const github3 = await watchPr([PR, '--bot', 'ranger'], {
+      studio: { kinds: [...kinds, 'review_comment', 'ci_failed', 'ci_passed', 'ci_finished'] }
+    })
+    expect(github3.on).toEqual(
+      rules(['ci_finished', 'pr_merged', 'pr_closed', 'review', 'review_comment', 'comment']).map(
+        (r) => expect.objectContaining(r)
+      )
+    )
   })
 
   it('marks a plain chat target for caller binding on older hosts', async () => {

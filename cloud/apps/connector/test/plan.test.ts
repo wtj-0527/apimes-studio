@@ -80,7 +80,7 @@ it('upgrades a version 1 database in place and keeps its rows', () => {
   }
 })
 
-it('drops inbound events for a lapsed account and purges its links after the retention days', () => {
+it('drops inbound events for a lapsed account and purges its links after the retention days', async () => {
   const db = new Outbox(':memory:', false, { enforced: true, purgeDays: 30 })
   const secret = 'local test key'.repeat(4)
   const app = new GitHubApp(
@@ -127,7 +127,7 @@ it('drops inbound events for a lapsed account and purges its links after the ret
       return minted.hookId
     })
     let n = 0
-    const pull = () => {
+    const pull = async () => {
       const raw = Buffer.from(
         JSON.stringify({
           action: 'closed',
@@ -138,11 +138,13 @@ it('drops inbound events for a lapsed account and purges its links after the ret
           pull_request: { merged: true, title: 'Test', closed_at: '2026-12-01T01:00:00Z' }
         })
       )
-      return app.receive(raw, {
-        'x-github-event': 'pull_request',
-        'x-github-delivery': `d${n}`,
-        'x-hub-signature-256': `sha256=${createHmac('sha256', secret).update(raw).digest('hex')}`
-      })[1]
+      return (
+        await app.receive(raw, {
+          'x-github-event': 'pull_request',
+          'x-github-delivery': `d${n}`,
+          'x-hub-signature-256': `sha256=${createHmac('sha256', secret).update(raw).digest('hex')}`
+        })
+      )[1]
     }
     const call = (i: number) => {
       const hook = hookIds[i]!
@@ -162,13 +164,13 @@ it('drops inbound events for a lapsed account and purges its links after the ret
     }
     const now = Date.now()
     db.plan(a, now - 1000, now - 60000)
-    expect(pull()).toEqual({ status: 'pr_merged', count: 1 })
+    expect(await pull()).toEqual({ status: 'pr_merged', count: 1 })
     expect(call(0)).toEqual([409, { error: 'not_live' }])
     expect(call(1)[0]).toBe(200)
     db.plan(a, null, now - 120000)
     expect(call(0)[0]).toBe(409)
     db.plan(a, now + day, now)
-    expect(pull()).toEqual({ status: 'pr_merged', count: 2 })
+    expect(await pull()).toEqual({ status: 'pr_merged', count: 2 })
     expect(call(0)[0]).toBe(200)
     db.plan(a, now - 30 * day + 1000, now + 1000)
     app.sweep(now)

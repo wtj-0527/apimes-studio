@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import { studioGitHubEvents } from '../../shared/automation-github-triggers'
 // The GitHub installations a hello lists for every bot, as GET /github/state last answered.
 import {
   BOT_GITHUB_OFF,
@@ -40,6 +41,14 @@ export class ConnectorGitHubInstallations {
       features?.has('triggers.github2') &&
       this.ids().some((id) => !bot.github?.removedInstallationIds?.includes(id))
     )
+  }
+
+  /** The GitHub events the connector sends this bot, or false when `supports` says none. */
+  events(
+    bot: Pick<Bot, 'github'>,
+    features?: ReadonlySet<string> | null
+  ): readonly string[] | false {
+    return this.supports(bot, features) && studioGitHubEvents(features)
   }
 
   ids(): string[] {

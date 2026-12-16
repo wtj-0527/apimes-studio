@@ -11,10 +11,12 @@ import { WEBHOOKS_NOT_CONNECTED } from './webhook-hooks'
 import type { AutomationWebhooks } from './webhook-host-service'
 import type { OrcaSignInServer } from '../../shared/bots/host-orca-sign-in'
 import type { ConnectorAccessState } from '../../shared/bots/connector-access'
+import { STUDIO_GITHUB_EVENT_KINDS } from '../../shared/automation-github-triggers'
 
 export class AutomationWebhookSaves {
   // Only a desktop signed in to Orca Cloud hosts the connector, so only it makes webhooks.
-  githubPrEvents: (bot: Bot) => boolean = () => false
+  /** The GitHub events the bot's APIMes Studio connector sends; false when it isn't one. */
+  githubPrEvents: (bot: Bot) => readonly string[] | false = () => false
   private webhooks: AutomationWebhooks | null = null
 
   /** This host's name when it is a headless server, whose signed-out refusal names it; set with the runtime. */
@@ -28,6 +30,7 @@ export class AutomationWebhookSaves {
    *  of it, for the event rule check. */
   hearing(bot: Bot): Bot & {
     githubPrEvents: boolean
+    githubPrEventKinds: readonly string[]
     webhooks: boolean
     cloudSignedOut: boolean
     signInServer?: string | null
@@ -36,9 +39,11 @@ export class AutomationWebhookSaves {
     const signedOut = this.webhooks?.signedOut() ?? false
     const server = signedOut ? this.signInServer() : undefined
     const access = this.webhooks?.access()
+    const studio = this.githubPrEvents(bot)
     return {
       ...bot,
-      githubPrEvents: this.githubPrEvents(bot),
+      githubPrEvents: studio !== false,
+      githubPrEventKinds: studio || STUDIO_GITHUB_EVENT_KINDS,
       webhooks: this.webhooks?.advertised() ?? false,
       cloudSignedOut: signedOut,
       ...(access !== undefined ? { connectorAccess: access } : {}),

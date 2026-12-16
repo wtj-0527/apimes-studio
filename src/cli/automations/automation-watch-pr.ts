@@ -5,6 +5,7 @@ import { REPEATED_FLAG_SEPARATOR } from '../arguments/args'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { WAIT_MAX_DEADLINE_MS } from '../../shared/automation-once'
 import { parseGitHubPrRefOrLink } from '../../shared/bots/bot-items'
+import { studioGitHubEventKinds } from '../../shared/bot-event-sources'
 
 type Flags = Map<string, string | boolean>
 
@@ -74,11 +75,21 @@ function watchDeadline(flags: Flags, now: number): string {
 export function watchPrCreateFlags(
   flags: Flags,
   now: number,
-  capabilities: boolean | { githubCiFinished?: boolean; githubPrEvents?: boolean }
+  capabilities:
+    | boolean
+    | {
+        githubCiFinished?: boolean
+        githubPrEvents?: boolean
+        githubPrEventKinds?: readonly string[]
+      }
 ): Flags {
   const ciFinished =
     typeof capabilities === 'boolean' ? capabilities : capabilities.githubCiFinished === true
-  const prOnly = typeof capabilities !== 'boolean' && capabilities.githubPrEvents
+  // APIMes Studio's connector: only the events it sends.
+  const studio =
+    typeof capabilities !== 'boolean' && capabilities.githubPrEvents
+      ? studioGitHubEventKinds(capabilities)
+      : null
   const pr = parseWatchedPr(getRequiredStringFlag(flags, 'pr'))
   const asked = getPresentStringFlag(flags, 'prompt')
   // The default already reads it fresh, so only a caller's own prompt gets the deadline line.
@@ -93,7 +104,8 @@ export function watchPrCreateFlags(
   created.set('prompt', prompt)
   created.set(
     'on',
-    (prOnly ? ['pr_merged', 'pr_closed'] : [...ciEvents(ciFinished), ...WATCH_PR_EVENTS])
+    [...ciEvents(ciFinished), ...WATCH_PR_EVENTS]
+      .filter((event) => !studio || studio.includes(event))
       .map((event) => `github.${event} subject=${pr}`)
       .join(REPEATED_FLAG_SEPARATOR)
   )

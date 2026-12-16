@@ -39,6 +39,8 @@ export type BotsListResult = {
   webhooks?: boolean
   threadReplies: boolean
   githubPrBots?: string[]
+  /** The GitHub events the host's APIMes Studio connector sends; absent from an older host. */
+  githubPrEventKinds?: string[]
   githubEvents2?: boolean
   githubWorkflows?: boolean
   githubCiFinished?: boolean
@@ -57,6 +59,7 @@ export type HostBot = Bot &
     | 'cloudSignedOut'
     | 'signInServer'
     | 'githubPrEvents'
+    | 'githubPrEventKinds'
     | 'githubEvents2'
     | 'githubWorkflows'
     | 'githubCiFinished'
@@ -88,6 +91,7 @@ export async function findBot(
     webhooks: result.webhooks,
     threadReplies: result.threadReplies,
     githubPrEvents: result.githubPrBots?.includes(bot.id),
+    ...(result.githubPrEventKinds ? { githubPrEventKinds: result.githubPrEventKinds } : {}),
     githubEvents2: result.githubEvents2 === true,
     githubWorkflows: result.githubWorkflows === true,
     githubCiFinished: result.githubCiFinished === true,

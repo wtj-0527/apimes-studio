@@ -5,12 +5,26 @@ import { Outbox, type Owner } from '../src/outbox.js'
 import { GitHubApp } from '../src/github.js'
 import { root } from '../src/github-auth.js'
 
-it('binds a single-use grant and signed PR deliveries to the authorized host and repository', async () => {
+const repository = { id: 20, full_name: 'wtj-0527/apimes-studio' }
+const account = { login: 'wtj-0527', id: 7 }
+const secret = 'local test key'.repeat(4)
+const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  .privateKey.export({ type: 'pkcs8', format: 'pem' })
+  .toString()
+type Suite = {
+  id: number
+  status: string
+  conclusion: string | null
+  latest_check_runs_count?: number
+  app?: { name: string }
+}
+
+/** A host linked to installation 10 through the real connect flow, with GitHub's API answered by
+ *  `checkSuites` for the commit's suites. */
+async function linked(checkSuites: () => Suite[] = () => []) {
   const db = new Outbox(':memory:')
-  const repository = { id: 20, full_name: 'wtj-0527/apimes-studio' }
-  const account = { login: 'wtj-0527', id: 7 }
-  const secret = 'local test key'.repeat(4)
   const previous = { secret: crypto.randomUUID(), until: Date.now() + 60000 }
+  const calls: string[] = []
   const app = new GitHubApp(
     db,
     {
@@ -20,20 +34,26 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
       clientSecret: 'secret',
       secret,
       previous,
-      pem: generateKeyPairSync('rsa', { modulusLength: 2048 })
-        .privateKey.export({ type: 'pkcs8', format: 'pem' })
-        .toString(),
+      pem,
       origin: 'https://connector.apimes.com',
-      request: async (url) => {
-        switch (new URL(String(url)).pathname) {
+      request: async (url, init) => {
+        const path = new URL(String(url)).pathname
+        calls.push(`${init?.method ?? 'GET'} ${path}`)
+        switch (path) {
           case '/login/oauth/access_token':
             return Response.json({ access_token: 'test' })
           case '/app/installations/10':
             return Response.json({ id: 10, app_id: 123, suspended_at: null, account })
+          case '/app/installations/10/access_tokens':
+            return Response.json({ token: 'inst', expires_at: '2999-01-01T00:00:00Z' })
           case '/user':
             return Response.json(account)
           case '/user/installations/10/repositories':
             return Response.json({ total_count: 1, repositories: [repository] })
+          case `/repos/${repository.full_name}/commits/${'a'.repeat(40)}/check-suites`: {
+            const list = checkSuites()
+            return Response.json({ total_count: list.length, check_suites: list })
+          }
           default:
             throw new Error('Unexpected GitHub request')
         }
@@ -41,28 +61,28 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
     },
     () => {}
   )
-  try {
-    const a: Owner = ['7', 'host']
-    const others: Owner[] = [
-      ['8', 'host'],
-      ['7', 'other']
-    ]
-    const manage = (owner: Owner, path: string, data?: object) =>
-      db.transaction(() =>
-        app.manage(owner, data ? 'POST' : 'GET', new URL(root + path, 'https://localhost'), data)
-      )
-    const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
-    const query = new URL(start.authorizeUrl).searchParams
-    query.set('installation_id', '10')
-    query.set('code', 'abc')
-    const callback = await app.callback(query)
-    const redeem = { v: 1, result: new URL(String(callback)).searchParams.get('t') }
-    for (const other of others) {
-      expect(manage(other, '/connect/redeem', redeem)[0]).toBe(409)
-    }
-    expect(manage(a, '/connect/redeem', redeem)[0]).toBe(200)
-    expect(manage(a, '/connect/redeem', redeem)[0]).toBe(409)
-    const hello = ConnectorHelloRequestSchema.parse({
+  const a: Owner = ['7', 'host']
+  const others: Owner[] = [
+    ['8', 'host'],
+    ['7', 'other']
+  ]
+  const manage = (owner: Owner, path: string, data?: object) =>
+    db.transaction(() =>
+      app.manage(owner, data ? 'POST' : 'GET', new URL(root + path, 'https://localhost'), data)
+    )
+  const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
+  const query = new URL(start.authorizeUrl).searchParams
+  query.set('installation_id', '10')
+  query.set('code', 'abc')
+  const callback = await app.callback(query)
+  const redeem = { v: 1, result: new URL(String(callback)).searchParams.get('t') }
+  for (const other of others) {
+    expect(manage(other, '/connect/redeem', redeem)[0]).toBe(409)
+  }
+  expect(manage(a, '/connect/redeem', redeem)[0]).toBe(200)
+  expect(manage(a, '/connect/redeem', redeem)[0]).toBe(409)
+  const hello = (events: { event: string; subject?: string }[], owners = [a, ...others]) => {
+    const h = ConnectorHelloRequestSchema.parse({
       v: 1,
       contract: 1,
       hostName: 'test',
@@ -82,27 +102,42 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
           sharedAppWorkspaces: [{ source: 'github', workspaceId: '10', members: [] }]
         }
       ],
-      triggers: ['pr_closed', 'pr_merged'].map((event) => ({
+      triggers: events.map(({ event, subject }) => ({
         id: event,
         event,
         source: 'github',
         automationId: event,
         botId: 'bot',
         graceMinutes: 10,
-        in: ['github:10:20']
+        in: ['github:10:20'],
+        ...(subject ? { subject } : {})
       }))
     })
-    for (const owner of [a, ...others]) {
-      db.hello(owner, hello)
+    for (const owner of owners) {
+      db.hello(owner, h)
     }
-    const send = (id: string, payload: object, event = 'pull_request', key = secret) => {
-      const raw = Buffer.from(JSON.stringify(payload))
-      return app.receive(raw, {
-        'x-github-event': event,
-        'x-github-delivery': id,
-        'x-hub-signature-256': `sha256=${createHmac('sha256', key).update(raw).digest('hex')}`
-      })
-    }
+  }
+  const send = (id: string, payload: object, event: string, key = secret) => {
+    const raw = Buffer.from(JSON.stringify(payload))
+    return app.receive(raw, {
+      'x-github-event': event,
+      'x-github-delivery': id,
+      'x-hub-signature-256': `sha256=${createHmac('sha256', key).update(raw).digest('hex')}`
+    })
+  }
+  // Each poll leases what it returns, so each call returns only what was queued since the last.
+  const polled = (owner = a) =>
+    (db.poll(owner, 1, Date.now())?.deliveries ?? []).flatMap((d) =>
+      d.kind === 'trigger' ? [d] : []
+    )
+  const queued = (owner = a) => polled(owner).map((d) => d.automationId)
+  return { db, app, a, others, manage, hello, send, queued, polled, previous, calls }
+}
+
+it('binds a single-use grant and signed PR deliveries to the authorized host and repository', async () => {
+  const { db, a, others, manage, hello, send, queued, previous } = await linked()
+  try {
+    hello([{ event: 'pr_closed' }, { event: 'pr_merged' }])
     const payload = {
       action: 'closed',
       installation: { id: 10 },
@@ -111,28 +146,187 @@ it('binds a single-use grant and signed PR deliveries to the authorized host and
       sender: { ...account, type: 'User' },
       pull_request: { merged: true, title: 'Test', closed_at: '2026-12-01T01:00:00Z' }
     }
-    expect(send('ping', payload, 'ping', previous.secret)[0]).toBe(202)
+    expect((await send('ping', payload, 'ping', previous.secret))[0]).toBe(202)
     previous.until = 0
-    expect(send('ping', payload, 'ping', previous.secret)[0]).toBe(401)
-    expect(send('one', payload, 'pull_request', 'wrong')[0]).toBe(401)
-    expect(send('other', { ...payload, repository: { ...repository, id: 21 } })[1]).toMatchObject({
-      count: 0
+    expect((await send('ping', payload, 'ping', previous.secret))[0]).toBe(401)
+    expect((await send('one', payload, 'pull_request', 'wrong'))[0]).toBe(401)
+    expect(
+      (
+        await send('other', { ...payload, repository: { ...repository, id: 21 } }, 'pull_request')
+      )[1]
+    ).toMatchObject({ count: 0 })
+    expect((await send('one', payload, 'pull_request'))[1]).toEqual({
+      status: 'pr_merged',
+      count: 1
     })
-    expect(send('one', payload)[1]).toEqual({ status: 'pr_merged', count: 1 })
-    expect(send('one', payload)[1]).toEqual({ status: 'duplicate' })
+    expect((await send('one', payload, 'pull_request'))[1]).toEqual({ status: 'duplicate' })
     expect(
-      send('two', { ...payload, pull_request: { ...payload.pull_request, merged: false } })[1]
+      (
+        await send(
+          'two',
+          { ...payload, pull_request: { ...payload.pull_request, merged: false } },
+          'pull_request'
+        )
+      )[1]
     ).toEqual({ status: 'pr_closed', count: 1 })
-    expect(
-      db.poll(a, 1, Date.now())?.deliveries.map((d) => d.kind === 'trigger' && d.automationId)
-    ).toEqual(['pr_merged', 'pr_closed'])
+    expect(queued()).toEqual(['pr_merged', 'pr_closed'])
     for (const other of others) {
       expect(db.poll(other, 1, Date.now())?.deliveries).toEqual([])
       expect(manage(other, '/state')[1]).toMatchObject({ account: null, installations: [] })
     }
-    send('delete', { action: 'deleted', installation: { id: 10 } }, 'installation')
+    await send('delete', { action: 'deleted', installation: { id: 10 } }, 'installation')
     expect(manage(a, '/state')[1]).toMatchObject({ installations: [] })
-    expect(send('after', payload)[1]).toMatchObject({ count: 0 })
+    expect((await send('after', payload, 'pull_request'))[1]).toMatchObject({ count: 0 })
+  } finally {
+    db.close()
+  }
+})
+
+it("wakes on others' issues, comments and reviews, never the owner's or a bot's", async () => {
+  const { db, hello, send, polled } = await linked()
+  try {
+    hello(['issue_opened', 'comment', 'review', 'review_comment'].map((event) => ({ event })))
+    const stranger = { login: 'reviewer', id: 99, type: 'User' }
+    const at = '2026-12-01T01:00:00Z'
+    const inRepo = { installation: { id: 10 }, repository, sender: stranger }
+    const comment = {
+      id: 501,
+      body: 'Please rename this',
+      html_url: 'https://github.com/x',
+      created_at: at
+    }
+    const issueComment = { ...inRepo, action: 'created', issue: { number: 9 }, comment }
+    const review = {
+      ...inRepo,
+      action: 'submitted',
+      pull_request: { number: 9 },
+      review: {
+        id: 601,
+        body: 'No',
+        state: 'CHANGES_REQUESTED',
+        html_url: 'https://github.com/r',
+        submitted_at: at
+      }
+    }
+    const reviewComment = { ...inRepo, action: 'created', pull_request: { number: 9 }, comment }
+    const issue = {
+      ...inRepo,
+      action: 'opened',
+      issue: {
+        number: 12,
+        title: 'Crash',
+        body: 'On launch',
+        html_url: 'https://github.com/i',
+        created_at: at
+      }
+    }
+    const count = async (id: string, payload: object, event: string) =>
+      ((await send(id, payload, event))[1] as { count?: number } | undefined)?.count
+    // The owner, as whom the bot acts on GitHub, and bots never wake it.
+    expect(
+      await count('own', { ...issueComment, sender: { ...account, type: 'User' } }, 'issue_comment')
+    ).toBe(0)
+    expect(
+      await count('bot', { ...issueComment, sender: { ...stranger, type: 'Bot' } }, 'issue_comment')
+    ).toBe(0)
+    expect(
+      await count(
+        'bare',
+        { ...review, review: { ...review.review, state: 'commented', body: '' } },
+        'pull_request_review'
+      )
+    ).toBeUndefined()
+    expect(
+      await count('edit', { ...issueComment, action: 'edited' }, 'issue_comment')
+    ).toBeUndefined()
+    expect(
+      await count('own-issue', { ...issue, sender: { ...account, type: 'User' } }, 'issues')
+    ).toBe(0)
+    expect(await count('i', issue, 'issues')).toBe(1)
+    expect(await count('c', issueComment, 'issue_comment')).toBe(1)
+    expect(await count('r', review, 'pull_request_review')).toBe(1)
+    expect(await count('rc', reviewComment, 'pull_request_review_comment')).toBe(1)
+    expect(
+      polled().map((d) => [d.automationId, d.event.key, d.event.subject, d.event.text])
+    ).toEqual([
+      ['issue_opened', '20:12:issue_opened:12', 'wtj-0527/apimes-studio#12', 'Crash\n\nOn launch'],
+      ['comment', '20:9:comment:501', 'wtj-0527/apimes-studio#9', 'Please rename this'],
+      ['review', '20:9:review:601', 'wtj-0527/apimes-studio#9', 'changes_requested: No'],
+      [
+        'review_comment',
+        '20:9:review_comment:501',
+        'wtj-0527/apimes-studio#9',
+        'Please rename this'
+      ]
+    ])
+  } finally {
+    db.close()
+  }
+})
+
+it("hears a commit's CI once: failed on the first failure, finished when every suite is", async () => {
+  const sha = 'a'.repeat(40)
+  let suites: Suite[] = []
+  const { db, hello, send, polled, calls } = await linked(() => suites)
+  try {
+    const subject = 'wtj-0527/apimes-studio#9'
+    const app = { name: 'GitHub Actions' }
+    hello(['ci_failed', 'ci_passed', 'ci_finished'].map((event) => ({ event, subject })))
+    const done = (id: number, conclusion: string, head = sha) => ({
+      action: 'completed',
+      installation: { id: 10 },
+      repository,
+      sender: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
+      check_suite: {
+        id,
+        head_sha: sha,
+        status: 'completed',
+        conclusion,
+        updated_at: '2026-12-01T01:00:00Z',
+        app: { name: 'GitHub Actions' },
+        pull_requests: [{ number: 9, head: { sha: head } }]
+      }
+    })
+    // A run the PR's newer head made stale reads nothing from GitHub and wakes no one.
+    expect((await send('stale', done(1, 'cancelled', 'b'.repeat(40)), 'check_suite'))[1]).toEqual({
+      status: 'ci',
+      count: 0
+    })
+    expect(calls.some((c) => c.includes('check-suites'))).toBe(false)
+    suites = [
+      { id: 1, status: 'completed', conclusion: 'failure', latest_check_runs_count: 3, app },
+      { id: 2, status: 'in_progress', conclusion: null, latest_check_runs_count: 1, app },
+      // Made but never run: never waited for.
+      { id: 3, status: 'queued', conclusion: null, latest_check_runs_count: 0 }
+    ]
+    expect((await send('s1', done(1, 'failure'), 'check_suite'))[1]).toEqual({
+      status: 'ci',
+      count: 1
+    })
+    // Suite 2 finishes at once with a second webhook racing it; GitHub's list still says it runs.
+    expect((await send('s2', done(2, 'success'), 'check_suite'))[1]).toEqual({
+      status: 'ci',
+      count: 1
+    })
+    suites[1] = { ...suites[1]!, status: 'completed', conclusion: 'success' }
+    expect((await send('s2-again', done(2, 'success'), 'check_suite'))[1]).toEqual({
+      status: 'ci',
+      count: 0
+    })
+    expect(polled().map((d) => [d.automationId, d.event.text])).toEqual([
+      ['ci_failed', 'GitHub Actions failure'],
+      ['ci_finished', 'result=failed\nGitHub Actions failure']
+    ])
+    // A rerun that passes on the same commit is a new result.
+    suites[0] = { ...suites[0]!, conclusion: 'success' }
+    expect((await send('s1-rerun', done(1, 'success'), 'check_suite'))[1]).toEqual({
+      status: 'ci',
+      count: 2
+    })
+    expect(polled().map((d) => d.automationId)).toEqual(['ci_finished', 'ci_passed'])
+    expect(
+      calls.filter((c) => c.startsWith('POST /app/installations/10/access_tokens'))
+    ).toHaveLength(1)
   } finally {
     db.close()
   }
