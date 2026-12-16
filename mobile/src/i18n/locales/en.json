@@ -7959,6 +7959,7 @@
       "valueNew": "New value",
       "valueSaved": "Saved",
       "hostMcpServers": "Your MCP servers",
+      "hostMcpAndMore": "Your MCP servers, {{rest}}",
       "signInNeedsNewerOrca": "Signing in to apps needs a newer version.",
       "lostLogin": "Saved sign-in or key is missing"
     },

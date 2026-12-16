@@ -83,7 +83,7 @@ export function countValue(count: number): string {
   return count > 0 ? String(count) : none()
 }
 
-/** "Sentry, Playwright · 6 more from Claude Code"; null until the tools are read. */
+/** "Your MCP servers, Sentry · 6 more from Claude Code"; null until the tools are read. */
 export function toolsLine(
   tools: BotTools | null,
   agentLabel: string,
@@ -101,7 +101,10 @@ export function toolsLine(
         count,
         agent: agentLabel
       }),
-    list: (names) => nameList(names, intlLocale)
+    list: (names) => nameList(names, intlLocale),
+    hostMcp: translate('settings.bots.tools.hostMcp', 'Your MCP servers'),
+    hostMcpAndMore: (rest) =>
+      translate('settings.bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
   })
 }
 

@@ -8435,6 +8435,7 @@
       "valueNew": "Valor nuevo",
       "valueSaved": "Guardado",
       "hostMcpServers": "Tus servidores MCP",
+      "hostMcpAndMore": "Tus servidores MCP, {{rest}}",
       "signInNeedsNewerOrca": "Iniciar sesión en apps requiere una versión más reciente.",
       "lostLogin": "Falta el inicio de sesión o la clave guardada"
     },

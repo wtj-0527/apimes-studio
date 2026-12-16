@@ -8673,6 +8673,7 @@
       "valueNew": "Yeni değer",
       "valueSaved": "Kaydedildi",
       "hostMcpServers": "MCP sunucularınız",
+      "hostMcpAndMore": "MCP sunucularınız, {{rest}}",
       "signInNeedsNewerOrca": "Uygulamalarda oturum açmak daha yeni bir sürüm gerektirir.",
       "lostLogin": "Kayıtlı oturum açma bilgisi veya anahtar eksik"
     },
