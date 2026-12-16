@@ -29,11 +29,19 @@
 
 4. SQLite WAL 适合单机单进程，避免连接池及额外服务。仅用本地持久盘，禁止多副本共享。首次启动事务创建版本 1，未知版本拒启。每天及迁移前做在线备份，加密异机保存七天并在隔离目录演练恢复。不要单独复制运行中的主文件。
 
+主机没有 sqlite3 命令行，以下用 python3 自带的 sqlite3 模块（backup API），只读取、不修改源库。以 root 执行，打开正式库的命令以库属主运行，避免留下 root 属主的 -wal/-shm。
+
     db=/var/lib/apimes-connector/outbox.sqlite
-    backup=/var/backups/connector-$(date +%F-%H%M).sqlite
-    sqlite3 "$db" ".backup '$backup'"
-    sqlite3 "$backup" 'pragma integrity_check; pragma user_version;'
-    sqlite3 "$db" "select state,count(*),min(expires) from deliveries group by state;"
+    owner=$(stat -c %U "$db")
+    work=$(dirname "$db")/backup-$(date +%F-%H%M).sqlite
+    runuser -u "$owner" -- python3 -I -c 'import os,sqlite3,sys; os.umask(0o077); s=sqlite3.connect(sys.argv[1]); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.execute("pragma journal_mode=delete"); d.close()' "$db" "$work"
+    install -d -m 700 /var/backups/apimes-connector
+    mv "$work" /var/backups/apimes-connector/ && backup=/var/backups/apimes-connector/$(basename "$work")
+    chown root:root "$backup" && chmod 600 "$backup"
+    python3 -I -c 'import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); print(d.execute("pragma integrity_check").fetchone()[0], d.execute("pragma user_version").fetchone()[0])' "$backup"
+    runuser -u "$owner" -- python3 -I -c 'import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); print(d.execute("select state,count(*),min(expires) from deliveries group by state").fetchall())' "$db"
+
+完整性一行应输出 ok 和当前 user_version。恢复演练：把备份复制进空目录，用同样的 backup 一行把它恢复成 restored.sqlite，再用完整性一行检查，结果应与备份一致。
 
 5. 只给获批测试机配置 APIMES_STUDIO_CONNECTOR_URL=https://connector.apimes.com 后重启。监控 HTTP 状态、长轮询超时、过期和租约重投、最老积压、磁盘和备份年龄。建议 5xx 超过 1% 持续五分钟、磁盘超 80%、备份超过 26 小时报警。阶段 3 补齐业务指标。
 6. 回退按顺序移除桌面变量、关闭 Go 开关、停网关入口和连接服务，保留 SQLite 卷和主机绑定。版本 1 回退至无服务无需删库。恢复旧快照前先核对新投递和已确认记录以防丢失或重放。Go 回退保留两张附加表，彻底下线且备份后才可执行 DROP TABLE studio_connector_nonces, studio_connector_hosts（会清除绑定）。
@@ -170,7 +178,7 @@
 
 ## Studio 订阅入口拦截（第 7 步）
 
-1. **升级前先做在线备份**：本版本启动时把数据库从版本 1 升到版本 2（hosts 表加 plan_until、plan_at 两列）。按上文“发布运维”第 4 条用 sqlite3 .backup 备份并核对 integrity_check 和 user_version 为 1，再重启新版本。启动后 user_version 应为 2。
+1. **升级前先做在线备份**：本版本启动时把数据库从版本 1 升到版本 2（hosts 表加 plan_until、plan_at 两列）。按上文“发布运维”第 4 条用 python3 sqlite3 模块的 backup API 备份并核对 integrity_check 和 user_version 为 1，再重启新版本。启动后 user_version 应为 2。
 2. 令牌带 plan_until（Go 开启 connector_enforce 后才有）时，每次凭令牌请求都会记到 hosts 表，账号以签发时间最新的令牌为准；没有这个字段视为不限。
 3. CONNECTOR_PLAN_ENFORCED=1 才拦截：过期账号的 GitHub 事件不入队，Webhook 调用返回 409 not_live，计数 connector_refused_plan_total。
 4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。全面开放时设为 30：开启拦截时，每分钟删除过期满 30 天账号的 Webhook（含调用记录）和 GitHub 连接（gh_links、gh_repos）。非整数或负数拒绝启动。
@@ -183,3 +191,90 @@
 3. 每分钟上报一次有活动的账号：在线电脑数（2 分钟内有请求），这一分钟的 GitHub 事件、Webhook 调用、送达、过期、因订阅拒收次数，以及当前 GitHub 仓库数和 Webhook 数。不含仓库名和调用内容。
 4. 网络错误、429 和 5xx 用同一个 report_id 指数退避重试（5 秒起，最长 5 分钟一次），超过 60 分钟的报告丢弃并记日志。其他 4xx 记日志后丢弃。上报只存在内存里，重启会丢失未发送的部分。
 5. 回退：清空密钥并重启。
+
+## 自动部署（GitHub Actions）
+
+工作流 .github/workflows/connector-deploy.yml 只能手动触发。action 默认 build，只构建并上传产物。preflight 和 deploy 仅限 main，需 connector-production 环境审批，并在带 apimes-connector-deploy 标签的 self-hosted runner 上运行。preflight 只做连通性、权限和主机状态检查，不做改动。deploy 先跑同样的检查，不通过即失败，再切换。first_install 只用于全新主机，默认是升级。产物只含 dist、生产依赖、DEPLOY-MANIFEST（提交和 schema_version）及 SHA256SUMS。
+
+主机脚本分两段。SSH 段以部署账号解包并复核 SHA-256、提交、逐文件摘要和链接范围，再暂存新版本。随后脚本经 systemd-run 在独立单元里切换，SSH 断开不会中断切换。切换段先停服务并确认已停，再对静止的库做 .backup、integrity_check、user_version 和隔离目录恢复演练（核对行数及各 state 汇总）。备份存入 root 专有的 /var/backups/apimes-connector，之后才原子切换 /opt/apimes-connector/current 并启动。健康检查要求主进程运行在新目录、无令牌请求返回 401，且 user_version 等于目标版本。失败时先停服务并确认，库版本与部署前一致才切回旧目录并同样验证。版本变了、读不到版本或没有旧版时一律阻断并保留 deploy-state，下次部署会拒绝，直到按“按备份恢复”处理完并删除该文件。部署中断后用 action=recover 处理，规则见“中断与恢复”。
+
+脚本只从 unit 的 EnvironmentFile 读取 CONNECTOR_DATABASE 这一行，不输出、不修改 /etc/apimes-connector 中的任何文件。
+
+### 运维一次性准备（root）
+
+    useradd --system --create-home --shell /bin/sh connector-deploy
+    install -o root -g root -m 0755 server-deploy.sh /usr/local/sbin/apimes-connector-deploy
+    install -d -m 0755 /opt/apimes-connector/releases
+    install -d -m 0700 /var/backups/apimes-connector
+
+- 来源为仓库 .github/scripts/connector-deploy/server-deploy.sh，每次更新后重新安装，工作流会比对 SHA-256。
+- 需要 python3 的 sqlite3 模块、curl、flock、runuser 和 systemd-run，不需要 sqlite3 命令行。Node 固定用 /opt/apimes-connector/node（24.x），不依赖 PATH，也不另装。
+- /etc/sudoers.d/apimes-connector-deploy（visudo -c 检查）：
+
+      Defaults!/usr/local/sbin/apimes-connector-deploy env_keep += "SSH_ORIGINAL_COMMAND"
+      connector-deploy ALL=(root) NOPASSWD: /usr/local/sbin/apimes-connector-deploy
+
+- ~connector-deploy/.ssh/authorized_keys 只放一行专用部署公钥：
+
+      restrict,command="sudo -n /usr/local/sbin/apimes-connector-deploy" ssh-ed25519 AAAA... connector-deploy
+
+- unit 的 Service 段使用 WorkingDirectory=/opt/apimes-connector/current 和 ExecStart=/opt/apimes-connector/node /opt/apimes-connector/current/dist/main.js（若 /opt/apimes-connector/node 是目录则用其中的 bin/node），CONNECTOR_DATABASE 仍写在 EnvironmentFile。改完执行 systemctl daemon-reload。
+
+### 首次接管已在运行的旧版
+
+主机已有数据库时只能升级，不能用 first_install。先让当前版本进入 releases 目录：
+
+1. 按第 4 条做在线备份并核对。
+2. 将当前构建的 dist、node_modules 和 package.json 复制到 /opt/apimes-connector/releases/adopted-日期，再执行 ln -sfn releases/adopted-日期 /opt/apimes-connector/current。
+3. 按上文修改 unit，daemon-reload 后重启。确认无令牌请求 http://127.0.0.1:8787/v1/connector/hello 返回 401。之后再用工作流升级。
+
+全新主机（无 current、无数据库）运行时勾选 first_install。
+
+### GitHub 配置
+
+- connector-production 环境：必需审批人，部署分支仅 main。
+- 环境 secret CONNECTOR_DEPLOY_SSH_KEY，为上面公钥对应的私钥。
+- 环境变量：
+  - CONNECTOR_DEPLOY_HOST；
+  - CONNECTOR_DEPLOY_KNOWN_HOSTS，ssh-keyscan 后线下核对指纹；
+  - 可选 CONNECTOR_DEPLOY_USER，默认 connector-deploy；
+  - 可选 CONNECTOR_DEPLOY_PORT，默认 22。
+- 部署 job 只在 self-hosted runner（标签 self-hosted、linux、apimes-connector-deploy）上运行。该 runner 须位于现有受限通道内，能按现有白名单访问主机 SSH。不新开端口，不放宽白名单，也不为 GitHub 托管 runner 开放 SSH。
+- 把该 runner 放进只允许本仓库 connector-deploy.yml 使用的受限 runner group，不承接普通构建和 PR。
+- 先用 action=preflight 验证通道，再用 action=deploy。
+
+### 中断与恢复
+
+- 部署中断（SSH 断开、进程被杀）后，preflight 和 deploy 以退出码 4 拒绝，提示 action=recover。
+- action=recover 在主机持锁运行，有部署正在执行时直接拒绝：
+  - 阶段 staged（服务未动）：丢弃候选版本。
+  - 阶段 stopping 或 switching：先确认服务已停，再核对 unit 库路径、库文件身份（设备号和 inode）以及 user_version 与部署前一致，全部通过才启动旧版本并验证。否则 BLOCKED，服务保持停止，不会在缺失或被替换的库上启动。
+  - recover 之后工作流会重新跑 preflight。
+- BLOCKED（退出码 3）只能按下面几节人工处理。处理完删除 /opt/apimes-connector/deploy-state，再 preflight。
+- 如果停服之后、备份生成之前就进入 BLOCKED（日志里 pre-deploy backup 为空，或原因写着 changed between staging and stop），本次部署没有可用的快照。先排查原库文件、挂载和属主是否完好，不要套用“按备份恢复”。只有确认原库就是暂存时那份、版本未变，才切回旧版本并启动。否则按第 4 条最近一次的日常备份处理，并核对差异。
+
+### 按备份恢复
+
+脚本报 BLOCKED 时，日志会写明服务状态（已停、仍在运行或未知）、部署前备份和旧版本目录。全部以 root 操作，备份文件只有 root 能读：
+
+1. 停写：网关暂停转发 /v1/connector/ 和 /hooks/。执行 systemctl stop apimes-connector，确认 systemctl is-active 为 inactive，且 systemctl show -p MainPID --value 为 0。确认不了就先不要动库。
+2. 保存现场：install -d -m 700 /var/backups/apimes-connector/forensic-时间，把 outbox.sqlite 及同名 -wal、-shm 一起复制进去，不删除原文件。
+3. 隔离恢复（root）：install -d -m 700 /var/backups/apimes-connector/restore-时间，用第 4 条的 backup 一行把备份恢复为其中的 restored.sqlite（源为备份路径，不加 runuser）。再用完整性一行检查 integrity_check 和 user_version。
+4. 核对差异：以 root 在现场副本和 restored.sqlite 上分别用 python3 sqlite3 模块执行 select account,machine,id,state from deliveries。列出备份后新入队或已确认的投递，按第 6 条判断需要补发还是作废，避免丢失或重放。
+5. 替换：把原 outbox.sqlite、-wal、-shm 移入现场目录。按原文件的属主和权限安装校验过的副本：
+
+       db=/var/lib/apimes-connector/outbox.sqlite
+       install -o "$(stat -c %U forensic目录/outbox.sqlite)" -g "$(stat -c %G forensic目录/outbox.sqlite)" -m "$(stat -c %a forensic目录/outbox.sqlite)" restore目录/restored.sqlite "$db"
+
+6. 切回：ln -sfn 旧版本目录 /opt/apimes-connector/current.next，再 mv -T 到 current。启动服务，确认无令牌请求返回 401、user_version 为备份版本。
+7. 恢复入口，删除 /opt/apimes-connector/deploy-state。
+
+### 首次安装失败
+
+首次安装没有旧版本，也没有备份。按上文第 1 步停写并确认已停。把 current 符号链接、数据库及其 -wal、-shm 移入 /var/backups/apimes-connector/forensic-时间，删除 deploy-state，查明原因后重新运行 action=preflight（first_install 勾选），再运行 action=deploy。
+
+### 保留
+
+- 旧版本目录保留在 /opt/apimes-connector/releases，手工清理时不要删 current 和上一个版本。
+- /var/backups/apimes-connector 中的部署前备份同样按第 4 条加密异机保存七天。上线前确认现有备份任务有权限采集这个目录和新的文件名，能加密保存七天，并实际从异机恢复过一次。
+- 部署日志在 /opt/apimes-connector/deploy-logs。
