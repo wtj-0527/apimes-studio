@@ -3,6 +3,7 @@ import { MobileWebBundleProbeRow } from '../src/diagnostics/mobile-web-bundle-pr
 import { MobileWebShellUpdateFailureRow } from '../src/diagnostics/mobile-web-shell-update-failure-row'
 import { TroubleshootView } from '../src/diagnostics/troubleshoot-view'
 import { useTroubleshootDiagnostics } from '../src/diagnostics/use-troubleshoot-diagnostics'
+import { P2pDiagnosticsRow } from '../src/diagnostics/p2p/P2pDiagnosticsRow'
 import { isApimesForkActive } from '../../src/shared/branding/apimes-fork-mode'
 
 // Guard __DEV__ outside RN. Static import keeps graph/schemas in release, but mounts no row and makes no host lookup/request.
@@ -27,6 +28,8 @@ export default function NativeTroubleshootRoute() {
         // The bundle probe stays development-only: it fetches.
         <>
           {isDevelopmentBuild ? <MobileWebBundleProbeRow /> : null}
+          {/* APIMes fork layer: the P2P diagnostic is development-only (it opens public UDP ports). */}
+          {isDevelopmentBuild ? <P2pDiagnosticsRow /> : null}
           {/* APIMes fork layer: the workspace-update failure (build id, cached generation) is
               developer evidence; the app retries on its own, so APIMes Studio users never see it. */}
           {isDevelopmentBuild || !isApimesForkActive() ? <MobileWebShellUpdateFailureRow /> : null}

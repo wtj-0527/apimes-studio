@@ -116,6 +116,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ['apimesAnnouncements.', 'apimesAccount.'],
     async () => (await import('./apimes-announcements')).APIMES_ANNOUNCEMENT_METHODS
   ),
+  group(
+    ['p2pDiagnostics.'],
+    async () => (await import('./apimes-p2p-diagnostics')).APIMES_P2P_DIAGNOSTICS_METHODS
+  ),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
   group(
     ['usage.'],

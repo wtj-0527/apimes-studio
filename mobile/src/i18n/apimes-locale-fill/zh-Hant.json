@@ -30,6 +30,18 @@
       }
     }
   },
+  "diagnostics": {
+    "p2p": {
+      "auto": "開啟 App 時自動測試",
+      "autoDetail": "每小時最多一次",
+      "clear": "清除結果",
+      "export": "匯出結果",
+      "last": "最近一次",
+      "run": "測試 P2P 直連",
+      "running": "正在測試 P2P…",
+      "summary": "成功次數"
+    }
+  },
   "onboarding": {
     "sessionViewPreview": {
       "chatCaption": "Claude Code、Codex 等的對話顯示成聊天氣泡，直接打字傳送訊息。",
