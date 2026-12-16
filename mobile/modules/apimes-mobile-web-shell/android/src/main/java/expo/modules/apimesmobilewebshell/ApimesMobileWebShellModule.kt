@@ -203,6 +203,16 @@ class ApimesMobileWebShellModule : Module() {
       saveImageToGallery(context, Uri.parse(uri), mime)
     }
 
+    AsyncFunction("saveToDownloads") { uri: String, name: String, mime: String ->
+      val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      saveFileToDownloads(context, Uri.parse(uri), name, mime)
+    }
+
+    AsyncFunction("openSavedFile") { uri: String, name: String, mime: String ->
+      val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+      openSavedFile(activity, Uri.parse(uri), name, mime)
+    }.runOnQueue(Queues.MAIN)
+
     View(ApimesMobileWebShellView::class) {
       Events("onLoadState", "onBridgeMessage", "onExternalNavigation")
 

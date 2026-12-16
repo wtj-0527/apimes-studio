@@ -1547,6 +1547,13 @@
       "responseNotSent": "Yanıt gönderilemedi",
       "responseNotSentDisconnected": "Yanıt gönderilemedi (bağlantı kesildi)",
       "responseUnconfirmed": "Yanıt doğrulanamadı — yeniden denemeden önce sohbeti kontrol edin"
+    },
+    "botFile": {
+      "open": "Aç",
+      "noAppToOpen": "Bu dosya türünü açabilecek uygulama yok",
+      "openNeedsDownload": "Açmak için yeniden indirin",
+      "openNeedsUpdate": "Dosyaları açmak için uygulamayı güncelleyin",
+      "openFailed": "Dosya açılamadı"
     }
   },
   "common": {

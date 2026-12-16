@@ -23911,7 +23911,6 @@
         "starting": "正在开始下载…",
         "savedToDownloads": "已保存到“下载” · {{size}}",
         "saved": "已保存 · {{size}}",
-        "cancelled": "已取消下载 · {{file}}",
         "overLimit": "超过 {{size}} MiB 文件上限",
         "failed": "下载失败，连接正常后重试"
       }
@@ -30407,7 +30406,8 @@
       "needYou_other": "{{count}} 个需要你",
       "addAnotherServer": "添加另一个服务器",
       "telegram": "在 Telegram 群组、论坛话题和私信中与 bot 聊天。",
-      "lark": "在飞书或 Lark 群组和私信中与 bot 聊天。"
+      "lark": "在飞书或 Lark 群组和私信中与 bot 聊天。",
+      "advanced": "高级"
     },
     "files": {
       "tab": "文件"

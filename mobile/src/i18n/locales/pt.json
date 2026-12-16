@@ -1593,6 +1593,13 @@
       "responseNotSent": "Resposta não enviada",
       "responseNotSentDisconnected": "Resposta não enviada (desconectado)",
       "responseUnconfirmed": "Resposta não confirmada — verifique o chat antes de tentar novamente"
+    },
+    "botFile": {
+      "open": "Abrir",
+      "noAppToOpen": "Nenhum app consegue abrir este tipo de arquivo",
+      "openNeedsDownload": "Baixe novamente para abrir",
+      "openNeedsUpdate": "Atualize o app para abrir arquivos",
+      "openFailed": "Não foi possível abrir o arquivo"
     }
   },
   "common": {

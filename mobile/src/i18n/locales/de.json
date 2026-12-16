@@ -1547,6 +1547,13 @@
       "responseNotSent": "Rückmeldung nicht gesendet",
       "responseNotSentDisconnected": "Rückmeldung nicht gesendet (getrennt)",
       "responseUnconfirmed": "Rückmeldung unbestätigt – prüfe den Chat vor einem erneuten Versuch"
+    },
+    "botFile": {
+      "open": "Öffnen",
+      "noAppToOpen": "Keine App kann diesen Dateityp öffnen",
+      "openNeedsDownload": "Lade die Datei erneut herunter, um sie zu öffnen",
+      "openNeedsUpdate": "Aktualisiere die App, um Dateien zu öffnen",
+      "openFailed": "Datei konnte nicht geöffnet werden"
     }
   },
   "common": {

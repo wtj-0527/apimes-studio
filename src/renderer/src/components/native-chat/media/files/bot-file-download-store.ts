@@ -15,7 +15,7 @@ import { createChatAttachmentReader } from '../text/native-chat-text-attachment-
 import { saveNativeChatAttachment } from './native-chat-attachment-save'
 
 export type BotFileDownloadState =
-  | { status: 'idle'; cancelled?: boolean }
+  | { status: 'idle' }
   | { status: 'running'; bytes: number; total: number; speed: number }
   | { status: 'done'; savedPath: string | null }
   | { status: 'failed'; reason: string; detail: string }
@@ -84,7 +84,8 @@ export function cancelBotFileDownload(path: string): void {
   if (job) {
     job.abort()
     jobs.delete(path)
-    publish(path, { status: 'idle', cancelled: true })
+    // Back to how the card was before the download, with nothing to say about it.
+    publish(path, IDLE)
   }
 }
 

@@ -30995,7 +30995,8 @@
       "needYou_many": "{{count}} te necesitan",
       "addAnotherServer": "Agregar otro servidor",
       "telegram": "Chatea con el bot desde grupos de Telegram, temas de foros y mensajes directos.",
-      "lark": "Chatea con el bot desde grupos y mensajes directos de Feishu o Lark."
+      "lark": "Chatea con el bot desde grupos y mensajes directos de Feishu o Lark.",
+      "advanced": "Avanzado"
     },
     "files": {
       "tab": "Archivos"

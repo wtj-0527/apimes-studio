@@ -15,6 +15,7 @@ import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-ty
 import {
   cancelMobileBotFileDownload,
   mobileBotFileSize,
+  openMobileBotFile,
   startMobileBotFileDownload,
   useMobileBotFileState,
   type MobileBotFileState
@@ -39,6 +40,8 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const client = useContext(MobileBotCardHostContext)?.client ?? null
   const state = useMobileBotFileState(path)
   const [size, setSize] = useState<number | null>(null)
+  // Why the saved file didn't open (no app for its type); the file stays saved.
+  const [openNote, setOpenNote] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     void mobileBotFileSize(client, path).then((bytes) => live && bytes !== null && setSize(bytes))
@@ -51,7 +54,25 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const running = state.status === 'running'
   const failed = state.status === 'failed'
   const percent = running ? (state.progress?.percent ?? 0) : 0
-  const start = sharer ? () => startMobileBotFileDownload(sharer, path) : null
+  const start = sharer
+    ? () => {
+        setOpenNote(null)
+        startMobileBotFileDownload(sharer, path)
+      }
+    : null
+  const open =
+    state.status === 'done' && sharer?.open
+      ? () => {
+          setOpenNote(null)
+          openMobileBotFile(sharer, path).catch((error: unknown) =>
+            setOpenNote(
+              error instanceof FileShareRefusedError
+                ? error.message
+                : t('chat.botFile.openFailed', "Couldn't open the file")
+            )
+          )
+        }
+      : null
   const action = running
     ? {
         Icon: X,
@@ -67,7 +88,8 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
             : t('chat.botFile.download', 'Download'),
           run: start
         }
-  const primary = !running && state.status !== 'done' ? start : null
+  const primary = running ? null : state.status === 'done' ? open : start
+  const openLabel = t('chat.botFile.open', 'Open')
   return (
     <View
       testID="bot-file-card"
@@ -78,7 +100,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         style={({ pressed }) => [styles.body, pressed && primary && pressedStyle]}
         disabled={!primary}
         accessibilityRole="button"
-        accessibilityLabel={`${action?.label ?? name}: ${name}`}
+        accessibilityLabel={`${action?.label ?? (open ? openLabel : name)}: ${name}`}
         onPress={primary ?? undefined}
       >
         <View style={styles.icon}>
@@ -100,7 +122,9 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
             numberOfLines={1}
             accessibilityLiveRegion="polite"
           >
-            {mobileBotFileMeta(state, size, name, !sharer, t, locale)}
+            {state.status === 'done' && openNote
+              ? openNote
+              : mobileBotFileMeta(state, size, name, !sharer, t, locale)}
           </Text>
         </View>
       </Pressable>
@@ -113,6 +137,17 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           onPress={action.run}
         >
           {createElement(action.Icon, { size: 20, color: colors.textSecondary, strokeWidth: 2 })}
+        </Pressable>
+      ) : open ? (
+        <Pressable
+          style={({ pressed }) => [styles.openAction, pressed && pressedStyle]}
+          accessibilityRole="button"
+          accessibilityLabel={`${openLabel}: ${name}`}
+          hitSlop={4}
+          onPress={open}
+          testID="bot-file-open"
+        >
+          <Text style={styles.openText}>{openLabel}</Text>
         </Pressable>
       ) : state.status === 'done' ? (
         <View style={styles.action}>
@@ -158,8 +193,6 @@ function mobileBotFileMeta(
       return state.error instanceof FileShareRefusedError
         ? state.error.message
         : t('chat.botFile.failed', "Couldn't download. Retry when connected.")
-    case 'cancelled':
-      return t('chat.botFile.cancelled', 'Download cancelled · {{file}}', { file: described })
     case 'idle':
       return needsUpdate ? t('chat.botFile.needsUpdate', 'Update the app to save files') : described
   }
@@ -226,6 +259,20 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.control,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  openAction: {
+    minWidth: 44,
+    height: 44,
+    marginRight: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.control,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  openText: {
+    color: colors.textPrimary,
+    fontSize: typography.bodySize,
+    fontWeight: '500'
   },
   track: {
     position: 'absolute',

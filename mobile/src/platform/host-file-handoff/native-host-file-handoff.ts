@@ -132,7 +132,7 @@ export function createNativeHostFileHandoff(options: {
   isFocused: () => boolean
   beforeDownload?: (request: HostFileRequest) => Promise<void>
   onProgress?: (bytes: number, total: number) => void
-  saveAttachment?: (uri: string, file: FsFile) => Promise<void>
+  saveAttachment?: (uri: string, file: FsFile, request: HostFileRequest) => Promise<void>
   present: (uri: string, file: FsFile) => Promise<void>
 }) {
   let current: AbortController | null = null
@@ -180,7 +180,7 @@ export function createNativeHostFileHandoff(options: {
           discardUnreturnedMediaFile(file)
           throw new Error(`the ${options.noun} open was cancelled`)
         }
-        await (options.saveAttachment ?? options.present)(uri, file)
+        await (options.saveAttachment ?? options.present)(uri, file, request)
         return
       }
       const { worktreeId, relativePath } = request

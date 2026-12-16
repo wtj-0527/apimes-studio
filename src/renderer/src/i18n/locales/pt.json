@@ -30896,7 +30896,8 @@
       "add": "Adicionar",
       "addAnotherServer": "Adicionar outro servidor",
       "telegram": "Converse com o bot em grupos do Telegram, tópicos de fórum e mensagens diretas.",
-      "lark": "Converse com o bot em grupos e mensagens diretas do Feishu ou Lark."
+      "lark": "Converse com o bot em grupos e mensagens diretas do Feishu ou Lark.",
+      "advanced": "Avançado"
     },
     "files": {
       "tab": "Arquivos"

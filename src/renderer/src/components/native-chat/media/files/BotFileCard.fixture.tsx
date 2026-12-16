@@ -23,7 +23,7 @@ const cards: { path: string; size: number | null; state: BotFileDownloadState }[
       detail: 'Unable to read this attachment on its host.'
     }
   },
-  { path: `${STORE}/notes`, size: null, state: { status: 'idle', cancelled: true } }
+  { path: `${STORE}/notes`, size: null, state: { status: 'idle' } }
 ]
 
 function Cards(): React.JSX.Element {

@@ -236,10 +236,6 @@ function botFileMeta(
     case 'failed':
       return state.reason
     case 'idle':
-      return state.cancelled
-        ? t('components.native-chat.botFile.cancelled', 'Download cancelled · {{file}}', {
-            file: described
-          })
-        : described
+      return described
   }
 }

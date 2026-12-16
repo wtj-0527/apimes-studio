@@ -31,6 +31,7 @@ import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
 import { BotCloudSignInNotice } from '@/components/bots/BotCloudSignInNotice'
 import { BotConnectorsHostNotice } from '@/components/bots/BotConnectorsHostNotice'
+import { BotConnectorsAdvanced } from '@/components/bots/BotConnectorsAdvanced'
 import {
   BotConnectorPageShown,
   BotConnectorRowKey,
@@ -157,6 +158,7 @@ export function BotConnectorList({
   onAdd,
   page = null,
   notices,
+  empty = false,
   children
 }: {
   title: string
@@ -164,6 +166,8 @@ export function BotConnectorList({
   page?: string | null
   /** Between the title and the card. */
   notices?: React.ReactNode
+  /** No rows on the card: it isn't drawn. */
+  empty?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -186,6 +190,7 @@ export function BotConnectorList({
       ) : null}
       {/* The same rows either way, so a page and its dialogs keep their state. */}
       <div
+        hidden={empty && page === null}
         data-page={page !== null}
         className="rounded-[10px] border border-border bg-card p-1 data-[page=true]:rounded-none data-[page=true]:border-0 data-[page=true]:bg-transparent data-[page=true]:p-0"
       >
@@ -219,9 +224,12 @@ export function BotConnectorsSection({
     webhooks === null ? [...inventory.unresolved, 'webhooks'] : inventory.unresolved
   )
   // Keyed by host and bot too, so showing another bot gives each of its rows a fresh mount.
-  const rows = entries.map((entry) => (
+  const row = (entry: BotConnectorEntry): React.JSX.Element => (
     <BotConnectorEntryRow key={botConnectorRowKey(bot, entry.key)} bot={bot} entry={entry} />
-  ))
+  )
+  // Webhooks stay usable but fold under Advanced, off the main list.
+  const rows = entries.filter((entry) => entry.kind !== 'webhooks').map(row)
+  const advancedRows = entries.filter((entry) => entry.kind === 'webhooks').map(row)
   const onKeyDown = (event: React.KeyboardEvent): void => {
     // Esc from within the page (not a menu or dialog it opened, which take their own) goes back.
     if (
@@ -251,6 +259,7 @@ export function BotConnectorsSection({
               title={t('settings.bots.connectors', 'Connectors')}
               onAdd={readOnly ? null : open}
               page={page}
+              empty={rows.length === 0}
               notices={
                 <>
                   <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
@@ -263,6 +272,18 @@ export function BotConnectorsSection({
             >
               <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
             </BotConnectorList>
+            {advancedRows.length > 0 ? (
+              <BotConnectorsAdvanced bare={page !== null} className="mt-1.5">
+                <div
+                  data-page={page !== null}
+                  className="mt-0.5 rounded-[10px] border border-border bg-card p-1 data-[page=true]:mt-0 data-[page=true]:rounded-none data-[page=true]:border-0 data-[page=true]:bg-transparent data-[page=true]:p-0"
+                >
+                  <BotConnectorPageShown.Provider value={page}>
+                    {advancedRows}
+                  </BotConnectorPageShown.Provider>
+                </div>
+              </BotConnectorsAdvanced>
+            ) : null}
           </section>
         )
       }

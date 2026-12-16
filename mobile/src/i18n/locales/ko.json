@@ -1543,6 +1543,13 @@
       "responseNotSent": "응답이 전송되지 않음",
       "responseNotSentDisconnected": "응답이 전송되지 않음(연결 끊김)",
       "responseUnconfirmed": "응답 확인 불가 — 다시 시도하기 전에 채팅을 확인하세요"
+    },
+    "botFile": {
+      "open": "열기",
+      "noAppToOpen": "이 유형의 파일을 열 수 있는 앱이 없습니다",
+      "openNeedsDownload": "열려면 다시 다운로드하세요",
+      "openNeedsUpdate": "파일을 열려면 앱을 업데이트하세요",
+      "openFailed": "파일을 열 수 없습니다"
     }
   },
   "common": {

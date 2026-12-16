@@ -231,10 +231,10 @@
     "saveFolder": {
       "heading": "Files",
       "folder": "Save folder",
-      "askEachTime": "Ask when saving",
       "storageRoot": "Device storage",
-      "clear": "Clear save folder",
-      "footer": "Files you download from chat save here. Clear it to choose a folder on the next save."
+      "footer": "Files you download from chat save here, in Download/APIMes unless you choose another folder.",
+      "defaultFolder": "Download/APIMes",
+      "useDefault": "Save to Download/APIMes"
     }
   },
   "common": {
@@ -4970,8 +4970,12 @@
       "starting": "Starting download…",
       "saved": "Saved · {{size}}",
       "failed": "Couldn't download. Retry when connected.",
-      "cancelled": "Download cancelled · {{file}}",
-      "needsUpdate": "Update the app to save files"
+      "needsUpdate": "Update the app to save files",
+      "open": "Open",
+      "noAppToOpen": "No app can open this type of file",
+      "openNeedsDownload": "Download it again to open it",
+      "openNeedsUpdate": "Update the app to open files",
+      "openFailed": "Couldn't open the file"
     }
   },
   "sourceControl": {

@@ -5,7 +5,10 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { attachmentDownload, type DownloadState } from './attachment-download'
 import { createMobileChatAttachmentReader } from './mobile-chat-attachment-read'
 
-export type MobileBotFileState = DownloadState | { status: 'idle' }
+// A cancelled download reads as idle: the card goes back to how it was before it.
+export type MobileBotFileState =
+  | Exclude<DownloadState, { status: 'cancelled' | 'done' }>
+  | { status: 'done' | 'idle' }
 
 const IDLE: MobileBotFileState = { status: 'idle' }
 // Module state, so a save keeps its card's progress while the transcript recycles the row.
@@ -27,12 +30,23 @@ export function startMobileBotFileDownload(sharer: FileSharer, path: string): vo
   let job = jobs.get(path)
   if (!job) {
     job = attachmentDownload(sharer, path, (state) => {
-      states.set(path, state)
+      if (state.status === 'running' || state.status === 'failed') {
+        states.set(path, state)
+      } else if (state.status === 'done') {
+        states.set(path, { status: 'done' })
+      } else {
+        states.delete(path)
+      }
       listeners.forEach((listener) => listener())
     })
     jobs.set(path, job)
   }
   void job.start()
+}
+
+/** Opens the saved copy in an app the user picks; rejects with copy the card can show. */
+export function openMobileBotFile(sharer: FileSharer, path: string): Promise<void> {
+  return sharer.open ? sharer.open({ attachmentPath: path }) : Promise.resolve()
 }
 
 export function cancelMobileBotFileDownload(path: string): void {

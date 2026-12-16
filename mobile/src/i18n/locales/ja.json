@@ -1543,6 +1543,13 @@
       "responseNotSent": "応答が送信されませんでした",
       "responseNotSentDisconnected": "応答未送信（切断中）",
       "responseUnconfirmed": "応答の送信を確認できませんでした — 再試行する前にチャットを確認してください"
+    },
+    "botFile": {
+      "open": "開く",
+      "noAppToOpen": "この種類のファイルを開けるアプリがありません",
+      "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
+      "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
+      "openFailed": "ファイルを開けませんでした"
     }
   },
   "common": {

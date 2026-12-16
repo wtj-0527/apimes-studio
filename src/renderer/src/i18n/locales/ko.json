@@ -30450,7 +30450,8 @@
       "needYou_one": "{{count}}개 확인 필요",
       "addAnotherServer": "다른 서버 추가",
       "telegram": "Telegram 그룹, 포럼 토픽 및 다이렉트 메시지에서 봇과 채팅하세요.",
-      "lark": "Feishu 또는 Lark 그룹 및 다이렉트 메시지에서 봇과 채팅하세요."
+      "lark": "Feishu 또는 Lark 그룹 및 다이렉트 메시지에서 봇과 채팅하세요.",
+      "advanced": "고급"
     },
     "files": {
       "tab": "파일"

@@ -30203,7 +30203,8 @@
       "add": "Ekle",
       "addAnotherServer": "Başka bir sunucu ekle",
       "telegram": "Telegram gruplarından, forum konularından ve doğrudan mesajlardan botla sohbet edin.",
-      "lark": "Feishu veya Lark gruplarından ve doğrudan mesajlardan botla sohbet edin."
+      "lark": "Feishu veya Lark gruplarından ve doğrudan mesajlardan botla sohbet edin.",
+      "advanced": "Gelişmiş"
     },
     "files": {
       "tab": "Dosyalar"

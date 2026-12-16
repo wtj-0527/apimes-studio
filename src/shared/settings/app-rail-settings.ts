@@ -2,28 +2,28 @@ export type AppRailSettings = {
   /** Experimental: icon-only app rail left of the workspace list for switching between Orca destinations. */
   experimentalAppRail?: boolean
   appRailSettingsSource?: 'default' | 'manual' | 'migrated'
+  /** One-shot guard for turning the rail and Activity Center off for everyone who never chose them. */
+  appRailDefaultedOffForAllUsers?: boolean
   /** App rail slides off-screen and peeks back on left-edge hover or keyboard focus, like the macOS Dock's auto-hide. */
   appRailAutoHide?: boolean
   /** Experimental: Activity Center inbox on the app rail for agents and bots needing attention; requires experimentalAppRail. */
   experimentalActivityCenter?: boolean
 }
 
+/** Turns both switches off once unless the user chose them; 'migrated' keeps older #204 builds from re-enabling them. */
 export function migrateAppRailSettings(
   saved: Record<string, unknown> = {}
 ): AppRailSettings | undefined {
-  const source = saved.appRailSettingsSource
-  if (source === 'manual' || source === 'default' || source === 'migrated') {
+  if (saved.appRailDefaultedOffForAllUsers === true) {
     return
   }
-  const rail = saved.experimentalAppRail
-  const activity = saved.experimentalActivityCenter
-  // Older releases filled missing switches with false, including profiles predating Activity Center.
-  const enableBoth =
-    (typeof rail !== 'boolean' && typeof activity !== 'boolean') ||
-    (rail === false && activity === false)
+  if (saved.appRailSettingsSource === 'manual') {
+    return { appRailDefaultedOffForAllUsers: true }
+  }
   return {
+    appRailDefaultedOffForAllUsers: true,
     appRailSettingsSource: 'migrated',
-    experimentalAppRail: enableBoth || rail === true,
-    experimentalActivityCenter: enableBoth || activity === true
+    experimentalAppRail: false,
+    experimentalActivityCenter: false
   }
 }

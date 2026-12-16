@@ -1,12 +1,37 @@
 import { Platform } from 'react-native'
 import { saveAndroidAttachment } from './save-android-attachment'
-import { installApk, shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
+import {
+  installApk,
+  openSavedFile,
+  shareFile
+} from '../../../modules/apimes-mobile-web-shell/src/index'
+import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
 
 // Android's share intent needs a type; iOS reads it from the file's extension.
 const UNKNOWN_FILE_MIME = 'application/octet-stream'
+
+// Android: where each chat attachment saved this app run, so Open reaches only files the shell wrote.
+type SavedFile =
+  | { kind: 'apk'; uri: string }
+  | { kind: 'file'; uri: string; name: string; mime: string }
+const savedFiles = new Map<string, SavedFile>()
+
+function savedFileKey(request: { attachmentPath: string; executionHost?: string }): string {
+  return JSON.stringify([request.attachmentPath, request.executionHost ?? ''])
+}
+
+async function openSaved(saved: SavedFile | undefined): Promise<void> {
+  if (!saved) {
+    throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
+  }
+  // An APK opens the installer, as its download did.
+  await (saved.kind === 'apk'
+    ? installApk(saved.uri)
+    : openSavedFile(saved.uri, saved.name, saved.mime))
+}
 
 // Serves native.file.share: the system share sheet (Save to Files on iOS) for any workspace file up to the download cap.
 export function createNativeFileSharer(
@@ -25,12 +50,23 @@ export function createNativeFileSharer(
     onProgress: (bytes, total) => {
       progress = { bytes, total }
     },
-    saveAttachment: (uri, file) =>
-      Platform.OS === 'android'
-        ? /\.apk$/i.test(file.name)
-          ? installApk(uri)
-          : saveAndroidAttachment(file)
-        : shareFile(uri, file.type || UNKNOWN_FILE_MIME),
+    saveAttachment: async (uri, file, request) => {
+      if (Platform.OS !== 'android') {
+        return shareFile(uri, file.type || UNKNOWN_FILE_MIME)
+      }
+      const key = 'attachmentPath' in request ? savedFileKey(request) : null
+      if (/\.apk$/i.test(file.name)) {
+        await installApk(uri)
+        if (key) {
+          savedFiles.set(key, { kind: 'apk', uri })
+        }
+        return
+      }
+      const saved = await saveAndroidAttachment(file)
+      if (key) {
+        savedFiles.set(key, { kind: 'file', ...saved })
+      }
+    },
     present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)
   })
   return {
@@ -38,6 +74,10 @@ export function createNativeFileSharer(
       const request = fileShareParamsSchema.parse(params)
       if (request.action === 'progress') {
         return progress ? { progress } : {}
+      }
+      if (request.action === 'openSaved') {
+        await openSaved(savedFiles.get(savedFileKey(request)))
+        return {}
       }
       progress = undefined
       if (request.action === 'open') {

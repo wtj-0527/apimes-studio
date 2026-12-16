@@ -25042,7 +25042,6 @@
         "starting": "Starting download…",
         "savedToDownloads": "Saved to Downloads · {{size}}",
         "saved": "Saved · {{size}}",
-        "cancelled": "Download cancelled · {{file}}",
         "overLimit": "Over the {{size}} MiB file limit",
         "failed": "Couldn't download. Retry when connected."
       }
@@ -30846,7 +30845,8 @@
       "needYou_other": "{{count}} need you",
       "addAnotherServer": "Add another server",
       "telegram": "Chat with the bot from Telegram groups, forum topics, and direct messages.",
-      "lark": "Chat with the bot from Feishu or Lark groups and direct messages."
+      "lark": "Chat with the bot from Feishu or Lark groups and direct messages.",
+      "advanced": "Advanced"
     },
     "files": {
       "tab": "Files"

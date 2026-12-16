@@ -54,11 +54,11 @@ describe('existing-profile default cohorts', () => {
     workspaceSession: {}
   })
 
-  it('starts App rail and Activity Center on and the sidebar Mobile item off for a new profile, and keeps turning them off across restart', async () => {
+  it('starts App rail and Activity Center off and the sidebar Mobile item off for a new profile, and keeps a later opt-in across restart', async () => {
     const store = createStore()
     expect(store.getSettings()).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true,
+      experimentalAppRail: false,
+      experimentalActivityCenter: false,
       showMobileButton: false
     })
     await store.flushAsync()
@@ -66,45 +66,37 @@ describe('existing-profile default cohorts', () => {
 
     const reopened = createStore()
     expect(reopened.getSettings()).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true,
-      showMobileButton: false
-    })
-    reopened.updateSettings({ experimentalActivityCenter: false })
-    await reopened.flushAsync()
-    await closeTestStores()
-
-    const afterActivityOff = createStore()
-    expect(afterActivityOff.getSettings()).toMatchObject({
-      appRailSettingsSource: 'manual',
-      experimentalAppRail: true,
-      experimentalActivityCenter: false
-    })
-    afterActivityOff.updateSettings({ experimentalActivityCenter: true })
-    afterActivityOff.updateSettings({ experimentalAppRail: false })
-    await afterActivityOff.flushAsync()
-    await closeTestStores()
-
-    expect(createStore().getSettings()).toMatchObject({
-      appRailSettingsSource: 'manual',
+      appRailDefaultedOffForAllUsers: true,
       experimentalAppRail: false,
       experimentalActivityCenter: false
     })
+    reopened.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
+    await reopened.flushAsync()
+    await closeTestStores()
+
+    for (let run = 0; run < 2; run++) {
+      expect(createStore().getSettings()).toMatchObject({
+        appRailSettingsSource: 'manual',
+        experimentalAppRail: true,
+        experimentalActivityCenter: true
+      })
+      await closeTestStores()
+    }
   })
 
-  it('starts App rail and Activity Center on for a profile created before its first load, through that load', async () => {
+  it('starts App rail and Activity Center off for a profile created before its first load, through that load', async () => {
     installFakeAppEnvironment({ getPath: () => testState.dir })
     initializeNewOrcaProfileState('persistence-test', undefined, testState.dir)
     const createdFile = getOrcaProfileDataFile('persistence-test', testState.dir)
     expect(readPersistedState(createdFile).settings).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true
+      experimentalAppRail: false,
+      experimentalActivityCenter: false
     })
     for (let run = 0; run < 2; run++) {
       const store = createSqliteTestStore(Store, { dataFile: createdFile })
       expect(store.getSettings()).toMatchObject({
-        experimentalAppRail: true,
-        experimentalActivityCenter: true
+        experimentalAppRail: false,
+        experimentalActivityCenter: false
       })
       await store.flushAsync()
       await closeTestStores()
@@ -140,60 +132,97 @@ describe('existing-profile default cohorts', () => {
     expect(store.getSettings().experimentalActivityCenter).toBe(false)
   })
 
-  it('migrates both switches once and retains a later opt-out across restarts and older writers', async () => {
-    const off = { experimentalAppRail: false, experimentalActivityCenter: false }
-    writeDataFile(legacyProfile(off))
-    const existing = createStore()
-    await existing.flushAsync()
-    await closeTestStores()
-    const migrated = readPersistedState().settings
-    expect(migrated).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true,
-      appRailSettingsSource: 'migrated'
-    })
-    // An older release changes both switches without knowing about the source field.
-    writeDataFile(legacyProfile({ ...migrated, ...off }))
-    const reopened = createStore()
-    expect(reopened.getSettings()).toMatchObject({ ...off, appRailSettingsSource: 'migrated' })
-    reopened.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-    reopened.updateSettings({ experimentalAppRail: false })
-    await reopened.flushAsync()
-    await closeTestStores()
-    expect(createStore().getSettings()).toMatchObject({ ...off, appRailSettingsSource: 'manual' })
-    await closeTestStores()
-    expect(createStore().getSettings()).toMatchObject({ ...off, appRailSettingsSource: 'manual' })
-  })
+  const railAndActivity = (store: Store) => {
+    const { experimentalAppRail, experimentalActivityCenter } = store.getSettings()
+    return [experimentalAppRail, experimentalActivityCenter]
+  }
 
-  it('enables missing rail defaults and preserves mixed choices', async () => {
-    const railAndActivity = (store: Store) => {
-      const { experimentalAppRail, experimentalActivityCenter } = store.getSettings()
-      return [experimentalAppRail, experimentalActivityCenter]
+  it.each([
+    ['without a source', {}],
+    ['on the default source', { appRailSettingsSource: 'default' }],
+    ['turned on by the earlier one-shot migration', { appRailSettingsSource: 'migrated' }]
+  ])(
+    'turns App rail and Activity Center off once for a profile %s and keeps a later opt-in',
+    async (_, source) => {
+      writeDataFile(
+        legacyProfile({ ...source, experimentalAppRail: true, experimentalActivityCenter: true })
+      )
+      const first = createStore()
+      expect(railAndActivity(first)).toEqual([false, false])
+      first.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
+      await first.flushAsync()
+      await closeTestStores()
+      for (let run = 0; run < 2; run++) {
+        expect(railAndActivity(createStore())).toEqual([true, true])
+        await closeTestStores()
+      }
     }
+  )
+
+  it('keeps manually chosen switches of an existing profile', async () => {
     for (const [rail, activity] of [
+      [true, true],
       [true, false],
-      [false, true],
-      [true, true]
+      [false, false]
     ]) {
       writeDataFile(
-        legacyProfile({ experimentalAppRail: rail, experimentalActivityCenter: activity })
+        legacyProfile({
+          appRailSettingsSource: 'manual',
+          experimentalAppRail: rail,
+          experimentalActivityCenter: activity
+        })
       )
       expect(railAndActivity(createStore())).toEqual([rail, activity])
       await closeTestStores()
+      expect(railAndActivity(createStore())).toEqual([rail, activity])
+      await closeTestStores()
     }
-    writeDataFile(legacyProfile({ theme: 'dark' }))
+  })
+
+  it('does not rerun after a downgrade to a build without the guard and an upgrade back', async () => {
+    writeDataFile(
+      legacyProfile({
+        appRailSettingsSource: 'migrated',
+        experimentalAppRail: true,
+        experimentalActivityCenter: true
+      })
+    )
+    const upgraded = createStore()
+    await upgraded.flushAsync()
+    await closeTestStores()
+    const migrated = readPersistedState().settings
+    expect(migrated).toMatchObject({
+      appRailDefaultedOffForAllUsers: true,
+      appRailSettingsSource: 'migrated',
+      experimentalAppRail: false,
+      experimentalActivityCenter: false
+    })
+
+    // The older build keeps the guard and the user turns the rail on there.
+    writeDataFile(
+      legacyProfile({
+        ...migrated,
+        appRailSettingsSource: 'manual',
+        experimentalAppRail: true,
+        experimentalActivityCenter: true
+      })
+    )
     expect(railAndActivity(createStore())).toEqual([true, true])
     await closeTestStores()
 
-    writeDataFile({
-      settings: {
-        telemetry: {
-          optedIn: true,
-          existedBeforeTelemetryRelease: true,
-          installId: 'install-1'
-        }
-      }
-    })
+    // An older build that drops the guard: an untouched profile stays off, a choice made there stays.
+    const { appRailDefaultedOffForAllUsers: _guard, ...withoutGuard } = migrated
+    writeDataFile(legacyProfile(withoutGuard))
+    expect(railAndActivity(createStore())).toEqual([false, false])
+    await closeTestStores()
+    writeDataFile(
+      legacyProfile({
+        ...withoutGuard,
+        appRailSettingsSource: 'manual',
+        experimentalAppRail: true,
+        experimentalActivityCenter: true
+      })
+    )
     expect(railAndActivity(createStore())).toEqual([true, true])
   })
 
@@ -771,34 +800,15 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 
-  it('enables App rail and Activity Center for an existing profile after an offline write that spreads defaults', () => {
-    writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
-    updateAgentHookSettingsInProfileState(
-      {
-        dataFile: dataFile(),
-        databaseFile: profileStateDatabaseFile(testState.dir),
-        profileId: 'persistence-test'
-      },
-      true
-    )
-    const persisted = readPersistedState().settings
-    expect(Object.hasOwn(persisted, 'experimentalAppRail')).toBe(false)
-    expect(Object.hasOwn(persisted, 'experimentalActivityCenter')).toBe(false)
-    expect(createStore().getSettings()).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true
-    })
-  })
-
-  it('starts App rail and Activity Center on for a never-loaded profile first written offline', () => {
+  it('starts App rail and Activity Center off for a never-loaded profile first written offline', () => {
     updateAgentHookSettingsFromProfileState(offlineLocation(), false)
     expect(readPersistedState().settings).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true
+      experimentalAppRail: false,
+      experimentalActivityCenter: false
     })
     expect(createStore().getSettings()).toMatchObject({
-      experimentalAppRail: true,
-      experimentalActivityCenter: true
+      experimentalAppRail: false,
+      experimentalActivityCenter: false
     })
   })
 
