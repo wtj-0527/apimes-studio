@@ -8,13 +8,22 @@ import {
 } from '@apimes-cloud/connector-contract'
 
 export type Owner = [account: string, machine: string]
+export type PlanPolicy = { enforced: boolean; purgeDays: number }
+// The newest token's plan_until per account; NULL means no plan limit.
+export const LAPSED_ACCOUNTS =
+  'SELECT account FROM hosts h WHERE plan_at=(SELECT max(plan_at) FROM hosts WHERE account=h.account) AND plan_until<=?'
 export class Outbox {
   readonly db: DatabaseSync
   readonly metrics?: ConnectorMetrics
-  constructor(file: string, measure = process.env.CONNECTOR_METRICS_ENABLED === '1') {
+  constructor(
+    file: string,
+    measure = process.env.CONNECTOR_METRICS_ENABLED === '1',
+    readonly policy: PlanPolicy = { enforced: false, purgeDays: 0 }
+  ) {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
-    if (this.db.prepare('PRAGMA user_version').get()?.user_version === 0) {
+    const version = () => this.db.prepare('PRAGMA user_version').get()?.user_version
+    if (version() === 0) {
       this.db.exec(`BEGIN IMMEDIATE;
  CREATE TABLE hosts(account TEXT,machine TEXT,rev INTEGER,first INTEGER,hello TEXT,PRIMARY KEY(account,machine));
  CREATE TABLE deliveries(account TEXT,machine TEXT,id TEXT,expires INTEGER,body TEXT,state TEXT DEFAULT 'queued',lease INTEGER DEFAULT 0,result TEXT,PRIMARY KEY(account,machine,id));
@@ -22,7 +31,16 @@ export class Outbox {
  CREATE INDEX pending ON deliveries(account,machine,state,lease);
  PRAGMA user_version=1; COMMIT;`)
     }
-    if (this.db.prepare('PRAGMA user_version').get()?.user_version !== 1) {
+    if (version() === 1) {
+      this.transaction(() => {
+        if (version() === 1) {
+          this.db.exec(`ALTER TABLE hosts ADD COLUMN plan_until INTEGER;
+ ALTER TABLE hosts ADD COLUMN plan_at INTEGER;
+ PRAGMA user_version=2;`)
+        }
+      })
+    }
+    if (version() !== 2) {
       throw new Error('unsupported schema')
     }
     if (
@@ -57,10 +75,38 @@ export class Outbox {
   hello(owner: Owner, hello: ConnectorHelloRequest) {
     return Number(
       this.db
-        .prepare(`INSERT INTO hosts VALUES(?,?,1,1,?)
+        .prepare(`INSERT INTO hosts(account,machine,rev,first,hello) VALUES(?,?,1,1,?)
  ON CONFLICT(account,machine) DO UPDATE SET rev=rev+1,first=1,hello=excluded.hello RETURNING rev`)
         .get(...owner, JSON.stringify(hello))?.rev
     )
+  }
+  plan(owner: Owner, until: number | null, issuedAt: number) {
+    this.db
+      .prepare(
+        'UPDATE hosts SET plan_until=?,plan_at=? WHERE account=? AND machine=? AND (plan_at IS NULL OR plan_at<?)'
+      )
+      .run(until, issuedAt, ...owner, issuedAt)
+  }
+  // Counts the refusal; callers drop the inbound event without queueing it.
+  refuse(account: string, now: number) {
+    if (!this.policy.enforced) {
+      return false
+    }
+    const until = this.db
+      .prepare(
+        'SELECT plan_until FROM hosts WHERE account=? AND plan_at IS NOT NULL ORDER BY plan_at DESC LIMIT 1'
+      )
+      .get(account)?.plan_until
+    if (until === null || until === undefined || Number(until) > now) {
+      return false
+    }
+    this.metrics?.inc('refused_plan_total')
+    return true
+  }
+  purgeBefore(now: number) {
+    return this.policy.enforced && this.policy.purgeDays > 0
+      ? now - this.policy.purgeDays * 86400000
+      : null
   }
   sweep(now: number) {
     this.metrics?.inc(

@@ -178,6 +178,9 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
             url: `https://github.com/${name}/pull/${p.number}`
           }
         })
+        if (this.outbox.refuse(owner[0], now)) {
+          continue
+        }
         const result = this.outbox.enqueue(owner, delivery, now)
         if (result === 'full') {
           throw new Full()

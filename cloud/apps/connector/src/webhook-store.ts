@@ -14,7 +14,7 @@ import {
   type WebhookView
 } from '@apimes-cloud/connector-contract'
 import { open, seal, envelope, verifyStandardWebhook } from './webhook-security.js'
-import type { Outbox, Owner } from './outbox.js'
+import { LAPSED_ACCOUNTS, type Outbox, type Owner } from './outbox.js'
 
 export type Hook = {
   id: string
@@ -73,6 +73,16 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
     this.db.prepare('DELETE FROM calls WHERE at<=?').run(now - day)
     this.db.prepare('DELETE FROM operations WHERE at<=?').run(now - day)
     this.db.prepare("DELETE FROM hooks WHERE state='pending' AND created<=?").run(now - 3600000)
+    const before = this.outbox.purgeBefore(now)
+    if (before !== null) {
+      this.db.prepare(`DELETE FROM calls WHERE account IN (${LAPSED_ACCOUNTS})`).run(before)
+      const n = this.db
+        .prepare(`DELETE FROM hooks WHERE account IN (${LAPSED_ACCOUNTS})`)
+        .run(before)
+      if (n.changes) {
+        console.info('purged hooks', n.changes)
+      }
+    }
   }
   hello(owner: Owner, h: ConnectorHelloRequest) {
     for (const hook of this.db
@@ -167,7 +177,7 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
     )
   }
   protected admit(h: Hook, nonce: string, e: WebhookEnvelope, sample: boolean): Reply {
-    if (h.state !== 'live' || !h.rule) {
+    if (h.state !== 'live' || !h.rule || this.outbox.refuse(h.account, e.receivedAt)) {
       return [409, { error: 'not_live' }]
     }
     const prior = this.db.prepare('SELECT id FROM calls WHERE hook=? AND nonce=?').get(h.id, nonce)

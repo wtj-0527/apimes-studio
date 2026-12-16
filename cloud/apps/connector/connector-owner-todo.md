@@ -167,3 +167,11 @@
 - connector_events_total、connector_invalid_signature_total、connector_duplicates_total 分别统计入口请求、验签失败及重复投递。签名失败持续增长时核对轮换窗口和 GitHub 投递记录。
 - connector_backlog、connector_oldest_seconds 为未完成条数和最老等待秒数。旧库无入队时间的行只计数量。connector_ack_seconds_sum 与 connector_ack_seconds_count 取增量之比为入队至最终确认平均秒数。connector_expired_total、connector_redelivered_total 增长时检查离线主机和租约。
 - connector_rate_limited_total 的 tenant 为每次启动随机生成的 HMAC 代号，超过容量合并到 overflow。匿名 IP 限流看 429。计数随进程重启清零。
+
+## Studio 订阅入口拦截（第 7 步）
+
+1. **升级前先做在线备份**：本版本启动时把数据库从版本 1 升到版本 2（hosts 表加 plan_until、plan_at 两列）。按上文“发布运维”第 4 条用 sqlite3 .backup 备份并核对 integrity_check 和 user_version 为 1，再重启新版本。启动后 user_version 应为 2。
+2. 令牌带 plan_until（Go 开启 connector_enforce 后才有）时，每次凭令牌请求都会记到 hosts 表，账号以签发时间最新的令牌为准；没有这个字段视为不限。
+3. CONNECTOR_PLAN_ENFORCED=1 才拦截：过期账号的 GitHub 事件不入队，Webhook 调用返回 409 not_live，计数 connector_refused_plan_total。
+4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。全面开放时设为 30：开启拦截时，每分钟删除过期满 30 天账号的 Webhook（含调用记录）和 GitHub 连接（gh_links、gh_repos）。非整数或负数拒绝启动。
+5. 回退：关闭 CONNECTOR_PLAN_ENFORCED 并重启即可，新增列保留不用。版本 2 的库不能交给旧版程序（旧版拒绝启动），回退代码只能先恢复升级前的备份。

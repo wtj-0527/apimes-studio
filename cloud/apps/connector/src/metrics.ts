@@ -29,6 +29,7 @@ export class ConnectorMetrics {
       'duplicates_total',
       'expired_total',
       'redelivered_total',
+      'refused_plan_total',
       'ack_seconds_sum',
       'ack_seconds_count'
     ]) {

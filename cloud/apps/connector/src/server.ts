@@ -57,7 +57,8 @@ const identity = z.object({
   purpose: z.literal('connector-host'),
   exp: z.number().int(),
   iat: z.number().int(),
-  aud: z.literal('apimes-connector')
+  aud: z.literal('apimes-connector'),
+  plan_until: z.number().int().optional()
 })
 export function connector(
   db: Outbox,
@@ -182,6 +183,8 @@ export function connector(
         db.metrics?.limit(claims.sub)
         return send(429)
       }
+      const plan = () => db.plan(owner, claims.plan_until ?? null, claims.iat * 1000)
+      plan()
       const key = owner.join(':')
       const path = req.url
       if (github && path?.startsWith(`${root}/`) && req.method) {
@@ -210,7 +213,9 @@ export function connector(
         }
         const helloRev = db.transaction(() => {
           hooks?.hello(owner, h)
-          return db.hello(owner, h)
+          const rev = db.hello(owner, h)
+          plan()
+          return rev
         })
         waiting.get(key)?.()
         console.info('hello', helloRev)
