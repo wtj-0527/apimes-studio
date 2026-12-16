@@ -32936,7 +32936,7 @@
         "title": "GitHub 事件唤醒",
         "description": "你的 GitHub 账户，让你的 bots 知道哪些评论是你发的",
         "linked": "已关联到此 Orca 账户",
-        "unlink": "取消关联",
+        "unlink": "断开账号",
         "descriptionOnHost": "{{host}} 上的 bots 以此 GitHub 用户的身份工作，并归其所有",
         "descriptionPlural": "你的 GitHub 账户，让 bots 知道哪些评论是你发的",
         "descriptionOnHostPlural": "{{host}} 上的 bots 以这些 GitHub 用户的身份工作，并归他们所有",
@@ -32944,8 +32944,10 @@
         "reconnect": "重新连接",
         "linkFromApp": "请在与 {{host}} 配对的电脑上通过 Orca 关联 GitHub",
         "linkedOnHost": "已关联到 {{host}} 的 Orca 账户",
-        "unlinkTitle": "取消关联 {{login}}？",
-        "unlinkNote": "没有任何 GitHub 账户关联后，此处的所有 bot 都会移除 GitHub，并清除它们的 GitHub 人员和 GitHub 事件唤醒。"
+        "unlinkTitle": "断开 {{login}} 与 Bot 的连接？",
+        "unlinkNote": "这将断开该账号与 Bot 的连接。如果这是最后一个 GitHub 账号，此处所有 Bot 的 GitHub 人员和事件唤醒配置都将被清除。",
+        "signInOnce": "连接 GitHub 以接收 Bot 事件。请在浏览器中选择仓库并授权 GitHub 应用。",
+        "signIn": "使用 GitHub 登录"
       },
       "errors": {
         "off": "GitHub 即将推出",
