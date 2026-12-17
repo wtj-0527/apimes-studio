@@ -156,17 +156,6 @@ function diagnoseFailure(
   }
 }
 
-export function getReportableConnectionIncidentId(args: DiagnoseConnectionArgs): string | null {
-  const selected = selectDiagnosticFailure(args.entries)
-  if (!selected || selected.staleSince) {
-    return null
-  }
-  return diagnoseFailure(args, selected.entry, diagnosticEvidence(selected.entry)).reportability ===
-    'apimes-relay'
-    ? selected.entry.id
-    : null
-}
-
 // Include the relay close code in the longer copy users paste into bug reports.
 const RELAY_DIAL_ADVICE: Record<
   RelayHostReachabilityFromCloseCode,

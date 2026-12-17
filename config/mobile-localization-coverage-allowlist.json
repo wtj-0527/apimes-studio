@@ -203,13 +203,6 @@
     "count": 1
   },
   {
-    "filePath": "mobile/src/diagnostics/connection-diagnostics-submission.ts",
-    "kind": "object-property:error",
-    "text": "status",
-    "dynamic": true,
-    "count": 1
-  },
-  {
     "filePath": "mobile/src/diagnostics/js-stall-watch.ts",
     "kind": "object-property:message",
     "text": "App stopped responding to taps",
