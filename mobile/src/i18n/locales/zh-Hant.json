@@ -9627,6 +9627,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes 網路連線",
+      "current": "目前線路",
+      "retry": "重新測試 P2P",
+      "unavailable": "暫無資料",
+      "none": "尚未測試",
+      "ok": "打洞成功",
+      "unsupported": "此裝置不支援",
+      "owner": "僅限本人直接配對的手機測試",
+      "failed": "測試失敗",
+      "note": "直連時手機直接連接電腦，中繼時由 APIMes 轉送。P2P 打洞測試會存取公共 STUN 伺服器，約消耗 12 MiB 流量，不會切換目前線路。"
+    },
     "aboutScreen": {
       "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",
       "website": "APIMes 官網",

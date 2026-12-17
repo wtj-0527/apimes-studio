@@ -9593,6 +9593,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes bağlantıları",
+      "current": "Geçerli yol",
+      "retry": "P2P’yi yeniden test et",
+      "unavailable": "Veri yok",
+      "none": "Test edilmedi",
+      "ok": "Başarılı",
+      "unsupported": "Cihaz desteklenmiyor",
+      "owner": "Yalnızca sahibinin eşleştirdiği telefon test yapabilir",
+      "failed": "Test başarısız",
+      "note": "Doğrudan bağlantı APIMes aktarıcısını kullanmaz. Test herkese açık STUN sunucularını ve yaklaşık 12 MiB veri kullanır. Bağlantı değişmez."
+    },
     "aboutScreen": {
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",

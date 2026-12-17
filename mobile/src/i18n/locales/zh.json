@@ -2469,8 +2469,6 @@
     "p2p": {
       "run": "测试 P2P 直连",
       "running": "正在测试 P2P…",
-      "auto": "打开 App 时自动测试",
-      "autoDetail": "每小时最多一次",
       "summary": "成功次数",
       "last": "最近一次",
       "export": "导出结果",
@@ -9637,6 +9635,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes 网络连接",
+      "current": "当前线路",
+      "retry": "重新测试 P2P",
+      "unavailable": "暂无数据",
+      "none": "尚未测试",
+      "ok": "打洞成功",
+      "unsupported": "当前设备不支持",
+      "owner": "仅限本人直接配对的手机测试",
+      "failed": "测试失败",
+      "note": "直连时手机直接连接电脑，中继时由 APIMes 转发。P2P 打洞测试会访问公共 STUN 服务器，约消耗 12 MiB 流量，不会切换当前线路。"
+    },
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
       "requiredDetail": "在同一网络下仍可直连。",

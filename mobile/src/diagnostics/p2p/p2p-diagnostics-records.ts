@@ -1,4 +1,4 @@
-// APIMes fork layer: results of the development-only P2P diagnostic, kept on the phone for export.
+// APIMes fork layer: results of the P2P diagnostic, kept on the phone for export.
 // Categories only: never an IP address or port.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type {
@@ -8,7 +8,6 @@ import type {
 import { appItem } from '../../storage/app-storage-names'
 
 const STORAGE_KEY = appItem('p2pDiagnostics.records')
-const AUTO_KEY = appItem('p2pDiagnostics.auto')
 const MAX_RECORDS = 300
 
 export type P2pFailureStage =
@@ -26,6 +25,9 @@ export type P2pPairKind = {
 }
 
 export type P2pDiagnosticsRecord = {
+  pairingKey?: string
+  directRttMs?: number
+  directMBps?: number
   at: number
   trigger: 'manual' | 'foreground'
   network: string
@@ -79,14 +81,6 @@ export async function appendP2pDiagnosticsRecord(
 
 export async function clearP2pDiagnosticsRecords(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY)
-}
-
-export async function loadP2pDiagnosticsAuto(): Promise<boolean> {
-  return (await AsyncStorage.getItem(AUTO_KEY).catch(() => null)) === '1'
-}
-
-export async function saveP2pDiagnosticsAuto(enabled: boolean): Promise<void> {
-  await AsyncStorage.setItem(AUTO_KEY, enabled ? '1' : '0')
 }
 
 /** Success rate and the median of P2P speed over relay speed, over the runs that measured both. */

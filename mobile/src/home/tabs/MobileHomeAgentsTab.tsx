@@ -274,6 +274,7 @@ export function MobileHomeAgentsTab(props: {
   return (
     <>
       <MobileHomeTabHeader
+        hostId={hostFilter}
         title={title}
         tabTitle={tabTitle}
         computer={shownComputer}

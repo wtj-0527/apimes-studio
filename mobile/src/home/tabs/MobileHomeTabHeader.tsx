@@ -1,3 +1,4 @@
+import { HomeNetworkButton } from '../MobileHomeNetwork'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Platform, StyleSheet, View } from 'react-native'
 import { NavBar } from '../../components/nav-bar/NavBar'
@@ -45,10 +46,18 @@ export function MobileHomeTabHeader(props: {
   title: string
   tabTitle: MobileHomeTabTitleState
   /** At most two NavBarButtons. */
+  hostId?: string | null
   trailing?: ReactNode
   computer?: HomeTabComputer | null
 }) {
-  return <NavBar grouped trailing={props.trailing} dividerOpacity={props.tabTitle.dividerOpacity} />
+  return (
+    <NavBar
+      grouped
+      leading={<HomeNetworkButton hostId={props.hostId} />}
+      trailing={props.trailing}
+      dividerOpacity={props.tabTitle.dividerOpacity}
+    />
+  )
 }
 
 /** The computer a tab shows, at the top of its list; tapping it picks another. Nothing without one. */
