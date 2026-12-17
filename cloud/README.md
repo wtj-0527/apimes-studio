@@ -1,12 +1,12 @@
 # APIMes Relay
 
-The relay that connects the Orca mobile app to a desktop host. Phones and
+The relay that connects the APIMes Studio mobile app to a desktop host. Phones and
 desktops never talk to each other directly: each opens an outbound WebSocket
 to a relay cell, the relay pairs the two sessions, and it splices frames
 between them. A director assigns hosts to cells and coordinates migrations;
 cells carry the user connections.
 
-This directory is an independent pnpm workspace inside the Orca monorepo. Run
+This directory is an independent pnpm workspace inside the APIMes Studio monorepo. Run
 its commands from `cloud/`, not the repository root. The source is covered by
 the repository's root [MIT license](../LICENSE).
 
@@ -27,16 +27,13 @@ the validation required before rolling out the updated images and host pins.
   and invoke rights only, never those mutation permissions.
 - `apps/push` and `packages/push-contract`: the mobile push gateway that holds
   the APNs key and sends to phones through APNs and FCM, and its wire contract.
-  Deployment and operations are owned by the private `stablyai/orca-cloud` repository.
-- `packages/connector-contract`: the wire contract between Orca and the
-  connector service, which receives Slack, Linear and GitHub events for signed-in
-  Orcas. The hosted service is run by Orca and is not in this repository; Orca
-  talks to it only through this contract.
+- `apps/connector` and `packages/connector-contract` implement the connector service
+  and the wire contract for Slack, Linear and GitHub events.
 
 ## Mobile push gateway
 
 `apps/push` is a separate Cloud Run service from the relay. Phones never hold an
-Orca credential for it: the desktop host authenticates with the same X25519
+APIMes Studio credential for it: the desktop host authenticates with the same X25519
 key it uses for the relay, answering an encrypted challenge to mint a 24 hour
 session, then registers each paired phone's native push token and asks the
 gateway to push. The gateway queues each event as its own notification,
@@ -57,22 +54,16 @@ and local development. Configure it with `APIMES_STUDIO_PUSH_PUBLIC_URL`, `APIME
 `APIMES_STUDIO_PUSH_DATABASE_URL`, the three APNs variables (`APIMES_STUDIO_PUSH_APNS_KEY`,
 `APIMES_STUDIO_PUSH_APNS_KEY_ID`, `APIMES_STUDIO_PUSH_APPLE_TEAM_ID`, all three or none), and
 optionally `APIMES_STUDIO_PUSH_APNS_TOPIC`. The FCM credential comes from
-the runtime service account, so no key material is configured for Android. See
-[push gateway operations](https://github.com/stablyai/orca-cloud/blob/main/cloud/docs/push-gateway.md) for deployment and recovery.
+the runtime service account, so no key material is configured for Android.
 
 Logging is aggregate counters only. Tokens, notification titles, notification
 bodies, and full host fingerprints never reach a log line.
 
 ## Deployment configuration
 
-The relay runtime and wire contracts are public. Production and staging Terraform,
-backend configuration, operator tools, runbooks, broker image assembly, and deployment
-workflows live in the private `stablyai/orca-cloud` repository. That repository pins
-an immutable public source revision and combines it with its deployment configuration.
-
-`Cloud Verify` here builds and tests public runtime code, audits dependencies, scans
-relay and push images, and checks for secrets without cloud credentials. Private CI
-also validates Terraform, scans the SQL proxy and broker, and runs deployment contracts.
+The [Cloud Verify workflow](../.github/workflows/cloud-verify.yml) checks the
+runtime and wire contracts in this repository. Keep deployment credentials and
+environment-specific configuration out of source control.
 
 ## Local development
 
@@ -88,11 +79,11 @@ when `APIMES_STUDIO_RELAY_TEST_POSTGRES_URL` points at a disposable PostgreSQL 1
 database, for example:
 
 ```sh
-docker run --rm -d --name orca-relay-pg -e POSTGRES_HOST_AUTH_METHOD=trust \
+docker run --rm -d --name apimes-relay-pg -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_DB=apimes_relay_test -p 55440:5432 postgres:16-alpine
 APIMES_STUDIO_RELAY_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55440/apimes_relay_test \
   pnpm --filter @apimes-cloud/relay test
-docker rm -f orca-relay-pg
+docker rm -f apimes-relay-pg
 ```
 
 Configuration is read from environment variables validated in
