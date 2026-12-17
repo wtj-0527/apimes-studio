@@ -221,7 +221,7 @@ export function reclaimManagedRuntimeReleasesAtLaunch(runtime: OrcaRuntimeServic
 async function removeRetiredAgyCopies(dataDirectory: string): Promise<void> {
   for (const name of ['agy', 'antigravity']) {
     await removeTree(join(dataDirectory, 'agent-runtimes', name)).catch((error: unknown) => {
-      console.warn(`[managed-runtime] Orca's old ${name} copy not removed yet:`, error)
+      console.warn(`[managed-runtime] APIMes's old ${name} copy not removed yet:`, error)
     })
   }
 }

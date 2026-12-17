@@ -238,7 +238,7 @@ function reconcilePass(
     removeHookTrustEntries(tomlPath, findStale(readHookTrustEntries(tomlPath)))
   } catch (error) {
     // The installed entry remains valid; leftover approvals match no hook.
-    console.warn('[codex-real-home-hooks] could not drop stale Orca approvals:', error)
+    console.warn('[codex-real-home-hooks] could not drop stale APIMes approvals:', error)
     return 'settled-incomplete'
   }
   return 'settled-written'

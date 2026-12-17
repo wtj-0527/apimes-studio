@@ -33,7 +33,7 @@ export function getManagedWslCliDir(opts: {
   if (!launcherPath || !existsSync(cliEntryPath ?? launcherPath)) {
     if (!warnedMissingRuntime) {
       warnedMissingRuntime = true
-      console.warn('[WSL CLI] Orca CLI runtime is missing; WSL terminals will not provide it.')
+      console.warn('[WSL CLI] APIMes CLI runtime is missing; WSL terminals will not provide it.')
     }
     return null
   }

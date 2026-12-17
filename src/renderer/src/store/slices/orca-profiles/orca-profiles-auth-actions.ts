@@ -64,7 +64,7 @@ export const createOrcaProfilesAuthActions: StateCreator<
         }
         return result
       } catch (err) {
-        console.error('Failed to create Orca cloud profile:', err)
+        console.error('Failed to create APIMes cloud profile:', err)
         toast.error(
           translate('auto.store.slices.orca.profiles.f0c9e11a6d', 'Failed to create cloud profile'),
           {
@@ -126,7 +126,7 @@ export const createOrcaProfilesAuthActions: StateCreator<
         }
         return result
       } catch (err) {
-        console.error('Failed to connect Orca profile:', err)
+        console.error('Failed to connect APIMes profile:', err)
         if (
           attempt >= appliedConnectAttempt &&
           get().orcaProfileAuthStatus?.state !== 'connected'
@@ -169,7 +169,7 @@ export const createOrcaProfilesAuthActions: StateCreator<
         }
         return result
       } catch (err) {
-        console.error('Failed to refresh Orca profile auth:', err)
+        console.error('Failed to refresh APIMes profile auth:', err)
         toast.error(
           translate('auto.store.slices.orca.profiles.2f6c78a039', 'Failed to refresh profile auth'),
           {
@@ -197,7 +197,7 @@ export const createOrcaProfilesAuthActions: StateCreator<
         }
         return result
       } catch (err) {
-        console.error('Failed to sign out of Orca profile:', err)
+        console.error('Failed to sign out of APIMes profile:', err)
         toast.error(translate('auto.store.slices.orca.profiles.83600521e7', 'Failed to sign out'), {
           description: err instanceof Error ? err.message : String(err)
         })
@@ -232,7 +232,7 @@ export const createOrcaProfilesAuthActions: StateCreator<
         }
         return result
       } catch (err) {
-        console.error('Failed to switch Orca profile org:', err)
+        console.error('Failed to switch APIMes profile org:', err)
         toast.error(
           translate('auto.store.slices.orca.profiles.76deec8f58', 'Failed to switch organization'),
           {
