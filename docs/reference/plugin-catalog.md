@@ -4,7 +4,7 @@
 
 The orca-catalog.json file that lists installable plugins and their releases.
 
-Add `"$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-catalog.v2.schema.json"` to `orca-catalog.json` for completion and inline errors in your editor.
+Add `"$schema": "https://raw.githubusercontent.com/wtj-0527/apimes-studio/main/docs/schemas/plugins/orca-catalog.v2.schema.json"` to `orca-catalog.json` for completion and inline errors in your editor.
 `Since` is the first upstream host release that reads the field. Older releases ignore fields they do not know.
 
 ## Fields

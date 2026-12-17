@@ -84,7 +84,7 @@ function fieldTable(schema: JsonSchema, defs: Record<string, JsonSchema>): strin
 /** Author reference rendered from the published JSON Schema, so prose and schema never drift. */
 export function renderPluginSchemaReference(
   schema: JsonSchema,
-  options: { file: string; schemaFile: string; sinceNote: string; appendix?: readonly string[] }
+  options: { file: string; schemaUrl: string; sinceNote: string; appendix?: readonly string[] }
 ): string {
   const defs = schema.$defs ?? {}
   const lines = [
@@ -94,7 +94,7 @@ export function renderPluginSchemaReference(
     '',
     schema.description ?? '',
     '',
-    `Add \`"$schema": "${schema.$id ?? options.schemaFile}"\` to \`${options.file}\` for completion and inline errors in your editor.`,
+    `Add \`"$schema": "${options.schemaUrl}"\` to \`${options.file}\` for completion and inline errors in your editor.`,
     options.sinceNote,
     '',
     '## Fields',

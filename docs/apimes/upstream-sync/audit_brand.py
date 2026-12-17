@@ -65,7 +65,14 @@ def channel_url_line(path, data):
     return None
 
 
+SCHEMA_IDS = {
+    f"docs/schemas/plugins/{filename}":
+        f"https://raw.githubusercontent.com/stablyai/{TOKEN.pattern.decode()}/main/docs/schemas/plugins/{filename}"
+    for filename in ("or" "ca-plugin.v2.schema.json", "or" "ca-catalog.v2.schema.json")
+}
+
 COMPATIBILITY = {
+    **{(path, f'  "$id": "{url}",'.encode()): "schema-identity" for path, url in SCHEMA_IDS.items()},
     ("src/main/plugins/catalog/plugin-kill-list-service.ts",
      b"export const PLUGIN_KILL_LIST_URL = 'https://or" b"ca.dev/plugins/kill-list.json'"): "plugin-revocations",
     ("cloud/packages/connector-contract/src/wake-messages.ts",
@@ -325,6 +332,10 @@ def audit():
         for number in parsed.get("inherited", []):
             record("interpolated-reference", path, number)
         data = file.read_bytes()
+        if path in SCHEMA_IDS:
+            expected = SCHEMA_IDS[path]
+            if (json.loads(data).get("$id") != expected or data.count(b'"$id"') != 1):
+                record("changed-schema-identity", path, 0)
         model_line = model_source_line(path, data)
         if path == MODEL_PATH and not model_line:
             record("changed-model-source", path, 0)

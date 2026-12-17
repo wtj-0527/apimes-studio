@@ -4,7 +4,7 @@
 
 The orca-plugin.json file at the root of an APIMes Studio plugin (manifest format 2).
 
-Add `"$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json"` to `orca-plugin.json` for completion and inline errors in your editor.
+Add `"$schema": "https://raw.githubusercontent.com/wtj-0527/apimes-studio/main/docs/schemas/plugins/orca-plugin.v2.schema.json"` to `orca-plugin.json` for completion and inline errors in your editor.
 `Since` is the first upstream host release that reads the field; raise `engines.orca` when you use a newer one.
 
 ## Fields

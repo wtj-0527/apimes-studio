@@ -5,11 +5,28 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
+from audit_brand import SCHEMA_IDS
 from audit_brand import MODEL_PATH, model_source_line
 from audit_brand import PLUGIN_CHANNELS, channel_url_line, READER_RECORD, REVIEWED, category, path_category, tracked_reference
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_published_schema_identity_is_not_an_editor_link(self):
+        root = Path(__file__).resolve().parents[3]
+        for path, url in SCHEMA_IDS.items():
+            filename = Path(path).name
+            identity = f'  "$id": "{url}",'.encode()
+            self.assertEqual(json.loads((root / path).read_text())["$id"], url)
+            self.assertEqual(category(path, identity), "schema-identity")
+            self.assertNotIn(category("guide.md", identity), REVIEWED)
+            for changed in (identity.replace(b"$id", b"$schema"), identity.replace(b"/main/", b"/next/"),
+                            identity.replace(b"stablyai", b"other")):
+                self.assertNotIn(category(path, changed), REVIEWED)
+            guide = "plugin-manifest" if "-plugin." in filename else "plugin-catalog"
+            text = (root / "docs/reference" / (guide + ".md")).read_text()
+            self.assertIn(f'"$schema": "https://raw.githubusercontent.com/wtj-0527/apimes-studio/main/{path}"', text)
+            self.assertNotIn(url, text)
+
     def test_model_feed_is_pinned_to_its_declaration(self):
         data = (Path(__file__).resolve().parents[3] / MODEL_PATH).read_bytes()
         self.assertIsNotNone(model_source_line(MODEL_PATH, data))
