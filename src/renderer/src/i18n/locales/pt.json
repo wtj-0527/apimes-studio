@@ -23233,7 +23233,7 @@
           "notInstalled": "Não instalado"
         },
         "PluginListRow": {
-          "official": "Oficial"
+          "official": "Projeto de origem (stablyai)"
         },
         "PluginListGroup": {
           "showAll": "Mostrar mais {{value0}}",

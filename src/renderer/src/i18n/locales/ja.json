@@ -20878,7 +20878,7 @@
           "showAllTotal": "{{value0}} 個のプラグインをすべて表示"
         },
         "PluginListRow": {
-          "official": "公式"
+          "official": "アップストリーム (stablyai)"
         }
       },
       "terminalPane": {

@@ -20878,7 +20878,7 @@
           "showAllTotal": "플러그인 {{value0}}개 모두 표시"
         },
         "PluginListRow": {
-          "official": "공식"
+          "official": "업스트림 (stablyai)"
         }
       },
       "terminalPane": {

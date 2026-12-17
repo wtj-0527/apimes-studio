@@ -21888,7 +21888,7 @@
           "notInstalled": "未安裝"
         },
         "PluginListRow": {
-          "official": "官方"
+          "official": "上游 (stablyai)"
         },
         "PluginListGroup": {
           "showAll": "再顯示 {{value0}} 個",

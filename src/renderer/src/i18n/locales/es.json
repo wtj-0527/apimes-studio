@@ -21199,7 +21199,7 @@
           "showAllTotal": "Mostrar los {{value0}} plugins"
         },
         "PluginListRow": {
-          "official": "Oficial"
+          "official": "Proyecto original (stablyai)"
         }
       },
       "terminalPane": {

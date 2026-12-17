@@ -20888,7 +20888,7 @@
           "showAllTotal": "显示全部 {{value0}} 个插件"
         },
         "PluginListRow": {
-          "official": "官方"
+          "official": "上游 (stablyai)"
         }
       },
       "terminalPane": {

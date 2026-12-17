@@ -21906,7 +21906,7 @@
           "showAllTotal": "Show all {{value0}} plugins"
         },
         "PluginListRow": {
-          "official": "Official"
+          "official": "Upstream (stablyai)"
         }
       },
       "terminalPane": {

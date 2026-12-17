@@ -21878,7 +21878,7 @@
           "notInstalled": "Yüklü değil"
         },
         "PluginListRow": {
-          "official": "Resmi"
+          "official": "Üst kaynak (stablyai)"
         },
         "PluginListGroup": {
           "showAll": "{{value0}} tane daha göster",

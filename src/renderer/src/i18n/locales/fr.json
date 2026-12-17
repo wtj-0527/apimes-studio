@@ -21818,7 +21818,7 @@
           "showAllTotal": "Afficher les {{value0}} plugins"
         },
         "PluginListRow": {
-          "official": "Officiel"
+          "official": "Projet amont (stablyai)"
         }
       },
       "terminalPane": {

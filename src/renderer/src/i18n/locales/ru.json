@@ -22570,7 +22570,7 @@
           "notInstalled": "Не установлено"
         },
         "PluginListRow": {
-          "official": "Официальный"
+          "official": "Исходный проект (stablyai)"
         },
         "PluginListGroup": {
           "showAll": "Показать ещё {{value0}}",

@@ -21875,7 +21875,7 @@
           "notInstalled": "Nicht installiert"
         },
         "PluginListRow": {
-          "official": "Offiziell"
+          "official": "Upstream (stablyai)"
         },
         "PluginListGroup": {
           "showAll": "{{value0}} weitere anzeigen",
