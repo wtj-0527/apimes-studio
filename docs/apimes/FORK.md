@@ -232,6 +232,7 @@ Last, record the upstream commit the merge brought in. The APIMes admin page rea
 
 ```bash
 # Stage new files before checking the full tracked tree. Resolve findings before committing.
+node docs/apimes/upstream-sync/audit_catalogs.mjs || exit 1
 python3 docs/apimes/upstream-sync/audit_brand.py --list || exit 1
 git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/apimes/upstream-sync/upstream.json
 ```

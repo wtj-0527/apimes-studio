@@ -1060,7 +1060,7 @@
     "uninstall": {
       "groupTitle": "アンインストール",
       "title": "Orca をアンインストール",
-      "searchDescription": "Agent のフック、orca コマンド、orca serve サーバー、SSH ホスト上のフックを削除します。",
+      "searchDescription": "Agent のフック、apimes コマンド、apimes serve サーバー、SSH ホスト上のフックを削除します。",
       "keywords": {
         "uninstall": "アンインストール",
         "remove": "削除",
@@ -3230,7 +3230,7 @@
         "parentViewFailed": "Claude は親の会話を開けませんでした。Claude ペインでもう一度お試しください。",
         "childViewFailed": "Claude はこの Agent を開けませんでした。Claude ペインでもう一度お試しください。",
         "parentNavigationSetup": "Claude は親の会話を開けませんでした。設定 → Agent でサブ Agent ナビゲーションを有効にしてから、このペインで Claude を再起動してください。",
-        "subagentNavigationSetup": "設定 → Agent で Claude のサブ Agent ナビゲーションを有効にしてから、Orca で Claude 2.1.300 以降を起動してください。keybindings.json で Ctrl+Alt+G、H、または V が引き続き command:orca-agent-view に割り当てられていることを確認してください。",
+        "subagentNavigationSetup": "設定 → Agent で Claude のサブ Agent ナビゲーションを有効にしてから、Orca で Claude 2.1.300 以降を起動してください。keybindings.json で Ctrl+Alt+G、H、または V が引き続き command:apimes-studio-agent-view に割り当てられていることを確認してください。",
         "permissionPrompt": "Agent を切り替える前に、Claude の権限確認に応答してください。"
       },
       "dropFailureReason": {
@@ -10925,7 +10925,7 @@
           "reconnectOnLaunch": "起動時に再接続",
           "reconnectOnLaunchHelp": "オフにすると、Orca は起動時にこのホストと、それを経由する Orca サーバーを、接続するまで切断したままにします。",
           "allowRemoteCliControl": "このホストにワークスペース内の Orca ブラウザのタブの操作を許可する",
-          "allowRemoteCliControlHelp": "新しいホストではデフォルトでオンです。このホストの Agent と orca コマンドは、このホストのワークスペース内に限り、接続中のみ、このデスクトップの Orca ブラウザのタブを開いて読み取り、操作できます。操作中のタブにはホスト名が表示されます。このホストで古い Orca が起動したターミナルで orca オーケストレーションコマンドを実行する場合も、この設定をオンにする必要があります。ファイル、クリップボード、Cookie は読み取れません。",
+          "allowRemoteCliControlHelp": "新しいホストではデフォルトでオンです。このホストの Agent と apimes コマンドは、このホストのワークスペース内に限り、接続中のみ、このデスクトップの Orca ブラウザのタブを開いて読み取り、操作できます。操作中のタブにはホスト名が表示されます。このホストで古い Orca が起動したターミナルで apimes オーケストレーションコマンドを実行する場合も、この設定をオンにする必要があります。ファイル、クリップボード、Cookie は読み取れません。",
           "addHost": "ホストを追加",
           "proxyConnectionReuse": "1 つのプロキシ接続を再利用",
           "proxyConnectionReuseHelp": "低速な ProxyCommand や ProxyJump ホスト経由の接続が速くなります。ssh_config がホスト固有の Match や %h ルールに依存していない場合にのみ有効にしてください。",
@@ -11266,7 +11266,7 @@
           "d8216eb22e": "これにより、WSL シェルコマンドが削除されます。 Orca 自体は Windows にインストールされたままになります。",
           "e49688f67f": "`{{value0}}` を WSL に登録しますか?",
           "61ac55278e": "WSL から {{value0}} を削除しますか?",
-          "7aa456a460": "WSL 内の~/.local/binに「orca-ide」を登録します。",
+          "7aa456a460": "WSL 内の~/.local/binに「apimes」を登録します。",
           "0307677bb9": "WSL CLI 登録を確認しています…"
         },
         "accounts": {
@@ -11473,7 +11473,7 @@
             "651f35b2c6": "スイッチャー",
             "e5bc35d59e": "ウィンドウ",
             "d18b54ca90": "ドック",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "アプリアイコン",
             "e80c2af428": "Dock とウィンドウのスイッチャーに表示されるアプリのアイコンを選択します。",
             "839fb1e3ed": "ツールボックス",
@@ -12517,7 +12517,7 @@
             "94e04427f6": "環境",
             "664f1a8984": "継続的インテグレーション",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "追跡しない",
             "83a6cd79b3": "追跡しない",
             "f7a2d9f137": "テレメトリ送信を無効にする環境変数。",
@@ -13867,7 +13867,7 @@
           "localPlaceholder": "プラグインフォルダーのパス",
           "localHelp": "orca-plugin.json があるフォルダー",
           "gitLabel": "リポジトリ URL",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "リポジトリ、リリース、またはタグのリンクを貼り付けてください。#tag や #commit がない場合は最新のバージョンタグを使用します。",
           "cancel": "キャンセル",
           "installing": "インストール中…",
@@ -17662,7 +17662,7 @@
           "title": "カスタムネットワークアドレス",
           "description": "スマートフォンから到達できるアドレスを指定します。たとえば、Tailscale ホスト名、IP アドレス、リバースプロキシ URL です。",
           "label": "アドレス",
-          "placeholder": "home.example.com:8443 または https://example.com/orca",
+          "placeholder": "home.example.com:8443 または https://example.com/server",
           "hint": "IPv4/IPv6 アドレス、ホスト名、または完全な HTTP(S)/WebSocket URL を入力してください。ポートは省略できます。",
           "cancel": "キャンセル",
           "use": "アドレスを使用",
@@ -18215,7 +18215,7 @@
             "4795ac2d4a": "尋ねてみてください:",
             "53905bd076": "開発プレビュー: スキル設定ターミナルを開きます。",
             "1da82af45b": "Orca CLI には注意が必要です",
-            "ce13a742d0": "orcaをPATHに登録しました。",
+            "ce13a742d0": "apimesをPATHに登録しました。",
             "d1a86c7eb5": "[設定] を開いて CLI セットアップを完了します。",
             "cliInstallFailed": "Orca CLI をインストールできませんでした。",
             "splitPrPrompt": "「この PR を 2 つの <term>ワークツリー</term>に分割し、それぞれに PR を作成して。」"
@@ -18334,7 +18334,7 @@
           },
           "MobileEmulatorAgentSetupGuideSteps": {
             "21f5687c07": "Orca CLI スキル",
-            "64fb057667": "このワークツリーの orca エミュレータコマンドを Agent に教えます。"
+            "64fb057667": "このワークツリーの apimes エミュレータコマンドを Agent に教えます。"
           },
           "MobileEmulatorTabIntroCallout": {
             "1924982130": "閉じる",
@@ -34368,7 +34368,7 @@
     "suggestionInstall": "インストール",
     "suggestionUse": "使用",
     "browseOnline": "参照",
-    "browseOnlineLabel": "orca.dev でコミュニティ翻訳を参照（ブラウザで開きます）",
+    "browseOnlineLabel": "コミュニティ翻訳を参照（ブラウザで開きます）",
     "pluginsDisabledCount_one": "{{count}} 件のコミュニティ翻訳にはプラグインの有効化が必要です。"
   },
   "agentCliUpdate": {

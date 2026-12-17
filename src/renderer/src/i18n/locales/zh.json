@@ -3238,7 +3238,7 @@
         }
       },
       "claudeAgentRowView": {
-        "subagentNavigationSetup": "请在“设置 → 智能体”中启用 Claude 子智能体导航，然后在 Orca 中启动 Claude 2.1.300+。检查 keybindings.json 是否仍将 Ctrl+Alt+G、H 或 V 绑定到 command:orca-agent-view",
+        "subagentNavigationSetup": "请在“设置 → 智能体”中启用 Claude 子智能体导航，然后在 Orca 中启动 Claude 2.1.300+。检查 keybindings.json 是否仍将 Ctrl+Alt+G、H 或 V 绑定到 command:apimes-studio-agent-view",
         "permissionPrompt": "请先回应 Claude 的权限提示，再切换智能体",
         "openParentConversation": "打开父级对话",
         "parentViewFailed": "Claude 无法打开父级对话，请在 Claude 窗格中重试",
@@ -11444,7 +11444,7 @@
             "651f35b2c6": "切换器",
             "e5bc35d59e": "窗口",
             "d18b54ca90": "程序坞",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "应用程序图标",
             "e80c2af428": "选择程序坞和窗口切换器中显示的应用程序图标",
             "839fb1e3ed": "工具箱",
@@ -12488,7 +12488,7 @@
             "94e04427f6": "环境",
             "664f1a8984": "持续集成",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "不跟踪",
             "83a6cd79b3": "不跟踪",
             "f7a2d9f137": "禁用遥测传输的环境变量",
@@ -13877,7 +13877,7 @@
           "localPlaceholder": "插件文件夹路径",
           "localHelp": "包含 orca-plugin.json 的文件夹",
           "gitLabel": "仓库 URL",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "粘贴仓库、发行版或标签链接。未指定 #tag 或 #commit 时，Orca 使用最新的版本标签",
           "cancel": "取消",
           "installing": "正在安装…",
@@ -17672,7 +17672,7 @@
           "title": "自定义网络地址",
           "description": "公布一个手机可访问的地址，例如 Tailscale 主机名、IP 地址或反向代理 URL",
           "label": "地址",
-          "placeholder": "home.example.com:8443 或 https://example.com/orca",
+          "placeholder": "home.example.com:8443 或 https://example.com/server",
           "hint": "请输入 IPv4/IPv6 地址、主机名或完整的 HTTP(S)/WebSocket URL，端口可选",
           "cancel": "取消",
           "use": "使用地址",
@@ -34425,7 +34425,7 @@
     "suggestionInstall": "安装",
     "suggestionUse": "使用",
     "browseOnline": "浏览",
-    "browseOnlineLabel": "在 orca.dev 上浏览社区翻译（在浏览器中打开）",
+    "browseOnlineLabel": "浏览社区翻译（在浏览器中打开）",
     "pluginsDisabledCount_one": "{{count}} 个社区翻译需要启用插件。"
   },
   "agentCliUpdate": {

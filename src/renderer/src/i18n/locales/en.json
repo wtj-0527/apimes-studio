@@ -4246,7 +4246,7 @@
         "parentViewFailed": "Claude could not open the parent conversation. Try again in the Claude pane.",
         "childViewFailed": "Claude could not open this agent. Try again in the Claude pane.",
         "parentNavigationSetup": "Claude could not open the parent conversation. Enable subagent navigation in Settings → Agents, then restart Claude in this pane.",
-        "subagentNavigationSetup": "Enable Claude subagent navigation in Settings → Agents, then launch Claude 2.1.300+ in Orca. Check that keybindings.json still binds Ctrl+Alt+G, H, or V to command:orca-agent-view.",
+        "subagentNavigationSetup": "Enable Claude subagent navigation in Settings → Agents, then launch Claude 2.1.300+ in Orca. Check that keybindings.json still binds Ctrl+Alt+G, H, or V to command:apimes-studio-agent-view.",
         "permissionPrompt": "Answer Claude’s permission prompt before switching agents."
       },
       "wslHostWindowsDriveRefusal": {
@@ -12521,7 +12521,7 @@
             "651f35b2c6": "switcher",
             "e5bc35d59e": "window",
             "d18b54ca90": "dock",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "app icon",
             "e80c2af428": "Choose the app icon shown in the Dock and window switcher.",
             "839fb1e3ed": "toolbox",
@@ -13564,7 +13564,7 @@
             "94e04427f6": "env",
             "664f1a8984": "continuous integration",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "do_not_track",
             "83a6cd79b3": "do not track",
             "f7a2d9f137": "Environment variables that disable telemetry transmission.",
@@ -14885,7 +14885,7 @@
           "localPlaceholder": "Path to a plugin folder",
           "localHelp": "The folder with orca-plugin.json",
           "gitLabel": "Repository URL",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "Paste a repository, release, or tag link. Without #tag or #commit, Orca uses the latest version tag.",
           "cancel": "Cancel",
           "installing": "Installing…",
@@ -18684,7 +18684,7 @@
           "title": "Custom network address",
           "description": "Advertise an address your phone can reach — for example a Tailscale hostname, IP address, or reverse-proxy URL.",
           "label": "Address",
-          "placeholder": "home.example.com:8443 or https://example.com/orca",
+          "placeholder": "home.example.com:8443 or https://example.com/server",
           "hint": "Enter an IPv4/IPv6 address, hostname, or full HTTP(S)/WebSocket URL. Ports are optional.",
           "cancel": "Cancel",
           "use": "Use address",
@@ -34474,7 +34474,7 @@
     "suggestionInstall": "Install",
     "suggestionUse": "Use",
     "browseOnline": "Browse",
-    "browseOnlineLabel": "Browse community translations on orca.dev (opens in your browser)"
+    "browseOnlineLabel": "Browse community translations (opens in your browser)"
   },
   "agentCliUpdate": {
     "updating": "Updating…",

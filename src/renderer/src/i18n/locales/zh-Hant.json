@@ -4232,7 +4232,7 @@
         "parentViewFailed": "Claude 無法開啟上層對話。請在 Claude 窗格中再試一次。",
         "childViewFailed": "Claude 無法開啟此代理程式。請在 Claude 窗格中再試一次。",
         "parentNavigationSetup": "Claude 無法開啟上層對話。請在「設定 → 代理程式」中啟用子代理程式導覽，然後在此窗格中重新啟動 Claude。",
-        "subagentNavigationSetup": "請先在「設定 → 代理程式」啟用 Claude 子代理程式導覽，再於 Orca 中啟動 Claude 2.1.300+。請確認 keybindings.json 仍將 Ctrl+Alt+G、H 或 V 繫結至 command:orca-agent-view。",
+        "subagentNavigationSetup": "請先在「設定 → 代理程式」啟用 Claude 子代理程式導覽，再於 Orca 中啟動 Claude 2.1.300+。請確認 keybindings.json 仍將 Ctrl+Alt+G、H 或 V 繫結至 command:apimes-studio-agent-view。",
         "permissionPrompt": "切換代理程式前，請先回應 Claude 的權限提示。"
       },
       "wslHostWindowsDriveRefusal": {
@@ -12507,7 +12507,7 @@
             "651f35b2c6": "切換器",
             "e5bc35d59e": "視窗",
             "d18b54ca90": "Dock",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "應用程式圖示",
             "e80c2af428": "選擇 Dock 和視窗切換器中顯示的應用程式圖示。",
             "839fb1e3ed": "工具箱",
@@ -13550,7 +13550,7 @@
             "94e04427f6": "環境",
             "664f1a8984": "持續整合",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "do_not_track",
             "83a6cd79b3": "不追蹤",
             "f7a2d9f137": "停用遙測傳輸的環境變數。",
@@ -14871,7 +14871,7 @@
           "localPlaceholder": "外掛資料夾的路徑",
           "localHelp": "包含 orca-plugin.json 的資料夾",
           "gitLabel": "存放庫 URL",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "貼上存放庫、發行版本或標籤連結。未指定 #tag 或 #commit 時，Orca 會使用最新的版本標籤。",
           "cancel": "取消",
           "installing": "正在安裝…",
@@ -18670,7 +18670,7 @@
           "title": "自訂網路位址",
           "description": "公告一個手機可存取的位址，例如 Tailscale 主機名稱、IP 位址或反向代理 URL。",
           "label": "位址",
-          "placeholder": "home.example.com:8443 或 https://example.com/orca",
+          "placeholder": "home.example.com:8443 或 https://example.com/server",
           "hint": "請輸入 IPv4/IPv6 位址、主機名稱或完整的 HTTP(S)/WebSocket URL。連接埠可選。",
           "cancel": "取消",
           "use": "使用位址",
@@ -34420,7 +34420,7 @@
     "suggestionInstall": "安裝",
     "suggestionUse": "使用",
     "browseOnline": "瀏覽",
-    "browseOnlineLabel": "在 orca.dev 瀏覽社群翻譯（在瀏覽器中開啟）",
+    "browseOnlineLabel": "瀏覽社群翻譯（在瀏覽器中開啟）",
     "pluginsDisabledCount_one": "{{count}} 個社群翻譯需要開啟外掛。"
   },
   "agentCliUpdate": {

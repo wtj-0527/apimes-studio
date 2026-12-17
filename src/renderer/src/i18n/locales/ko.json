@@ -866,7 +866,7 @@
     "uninstall": {
       "groupTitle": "제거",
       "title": "Orca 제거",
-      "searchDescription": "에이전트 훅, orca 명령, orca serve 서버, SSH 호스트의 훅을 제거합니다.",
+      "searchDescription": "에이전트 훅, apimes 명령, apimes serve 서버, SSH 호스트의 훅을 제거합니다.",
       "keywords": {
         "uninstall": "제거",
         "remove": "제거",
@@ -3230,7 +3230,7 @@
         "parentViewFailed": "Claude가 상위 대화를 열지 못했습니다. Claude 창에서 다시 시도하세요.",
         "childViewFailed": "Claude가 이 에이전트를 열지 못했습니다. Claude 창에서 다시 시도하세요.",
         "parentNavigationSetup": "Claude가 상위 대화를 열지 못했습니다. 설정 → 에이전트에서 서브에이전트 이동을 켠 뒤 이 창에서 Claude를 다시 시작하세요.",
-        "subagentNavigationSetup": "설정 → 에이전트에서 Claude 하위 에이전트 탐색을 활성화한 다음 Orca에서 Claude 2.1.300+를 실행하세요. keybindings.json에서 Ctrl+Alt+G, H 또는 V가 여전히 command:orca-agent-view에 바인딩되어 있는지 확인하세요.",
+        "subagentNavigationSetup": "설정 → 에이전트에서 Claude 하위 에이전트 탐색을 활성화한 다음 Orca에서 Claude 2.1.300+를 실행하세요. keybindings.json에서 Ctrl+Alt+G, H 또는 V가 여전히 command:apimes-studio-agent-view에 바인딩되어 있는지 확인하세요.",
         "permissionPrompt": "에이전트를 전환하기 전에 Claude의 권한 요청에 응답하세요."
       },
       "dropFailureReason": {
@@ -10886,7 +10886,7 @@
           "reconnectOnLaunch": "시작 시 다시 연결",
           "reconnectOnLaunchHelp": "끄면 Orca가 시작될 때 이 호스트와 이 호스트를 통해 연결되는 Orca 서버를 직접 연결할 때까지 연결하지 않습니다.",
           "allowRemoteCliControl": "이 호스트가 워크스페이스의 Orca 브라우저 탭을 제어하도록 허용",
-          "allowRemoteCliControlHelp": "새 호스트에서는 기본적으로 켜져 있습니다. 이 호스트의 에이전트와 orca 명령은 이 호스트의 워크스페이스에서만, 연결되어 있는 동안에만 이 데스크톱의 Orca 브라우저 탭을 열고 읽고 사용할 수 있습니다. 제어 중인 탭에는 호스트 이름이 표시됩니다. 이 호스트에서 이전 버전의 Orca가 시작한 터미널에서 orca 오케스트레이션 명령을 실행하려면 이 설정도 켜져 있어야 합니다. 파일, 클립보드, 쿠키는 읽을 수 없습니다.",
+          "allowRemoteCliControlHelp": "새 호스트에서는 기본적으로 켜져 있습니다. 이 호스트의 에이전트와 apimes 명령은 이 호스트의 워크스페이스에서만, 연결되어 있는 동안에만 이 데스크톱의 Orca 브라우저 탭을 열고 읽고 사용할 수 있습니다. 제어 중인 탭에는 호스트 이름이 표시됩니다. 이 호스트에서 이전 버전의 Orca가 시작한 터미널에서 apimes 오케스트레이션 명령을 실행하려면 이 설정도 켜져 있어야 합니다. 파일, 클립보드, 쿠키는 읽을 수 없습니다.",
           "addHost": "호스트 추가",
           "proxyConnectionReuse": "프록시 연결 하나를 재사용",
           "proxyConnectionReuseHelp": "느린 ProxyCommand 또는 ProxyJump 호스트를 통한 연결이 빨라집니다. ssh_config가 호스트별 Match 또는 %h 규칙에 의존하지 않는 경우에만 사용하세요.",
@@ -11434,7 +11434,7 @@
             "651f35b2c6": "스위처",
             "e5bc35d59e": "창",
             "d18b54ca90": "Dock",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "앱 아이콘",
             "e80c2af428": "Dock 및 창 전환기에 표시된 앱 아이콘을 선택합니다.",
             "839fb1e3ed": "도구 상자",
@@ -12478,7 +12478,7 @@
             "94e04427f6": "환경",
             "664f1a8984": "지속적인 통합",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "do_not_track",
             "83a6cd79b3": "추적하지 마세요",
             "f7a2d9f137": "텔레메트리 전송을 비활성화하는 환경 변수입니다.",
@@ -13867,7 +13867,7 @@
           "localPlaceholder": "플러그인 폴더 경로",
           "localHelp": "orca-plugin.json이 있는 폴더",
           "gitLabel": "저장소 URL",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "저장소, 릴리스 또는 태그 링크를 붙여넣으세요. #tag나 #commit이 없으면 최신 버전 태그를 사용합니다.",
           "cancel": "취소",
           "installing": "설치 중…",
@@ -17662,7 +17662,7 @@
           "title": "사용자 지정 네트워크 주소",
           "description": "휴대폰에서 접근할 수 있는 주소를 지정하세요. 예: Tailscale 호스트 이름, IP 주소 또는 리버스 프록시 URL.",
           "label": "주소",
-          "placeholder": "home.example.com:8443 또는 https://example.com/orca",
+          "placeholder": "home.example.com:8443 또는 https://example.com/server",
           "hint": "IPv4/IPv6 주소, 호스트 이름 또는 전체 HTTP(S)/WebSocket URL을 입력하세요. 포트는 선택 사항입니다.",
           "cancel": "취소",
           "use": "주소 사용",
@@ -18215,7 +18215,7 @@
             "4795ac2d4a": "다음과 같이 질문해 보세요.",
             "53905bd076": "개발 미리보기: 스킬 설정 터미널 열기.",
             "1da82af45b": "Orca CLI에 주의가 필요합니다",
-            "ce13a742d0": "PATH에 'orca'를 등록했습니다.",
+            "ce13a742d0": "PATH에 'apimes'를 등록했습니다.",
             "d1a86c7eb5": "설정을 열어 CLI 설정을 완료하세요.",
             "cliInstallFailed": "Orca CLI를 설치하지 못했습니다.",
             "splitPrPrompt": "“이 PR을 두 개의 <term>워크트리</term>로 나누고 각각 PR을 만들어 줘.”"
@@ -18334,7 +18334,7 @@
           },
           "MobileEmulatorAgentSetupGuideSteps": {
             "21f5687c07": "Orca CLI 스킬",
-            "64fb057667": "이 워크트리의 orca 에뮬레이터 명령을 에이전트에게 알려줍니다."
+            "64fb057667": "이 워크트리의 apimes 에뮬레이터 명령을 에이전트에게 알려줍니다."
           },
           "MobileEmulatorTabIntroCallout": {
             "1924982130": "닫기",
@@ -34377,7 +34377,7 @@
     "suggestionInstall": "설치",
     "suggestionUse": "사용",
     "browseOnline": "찾아보기",
-    "browseOnlineLabel": "orca.dev에서 커뮤니티 번역 둘러보기 (브라우저에서 열림)"
+    "browseOnlineLabel": "커뮤니티 번역 둘러보기 (브라우저에서 열림)"
   },
   "agentCliUpdate": {
     "updating": "업데이트 중…",

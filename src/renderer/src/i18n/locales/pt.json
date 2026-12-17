@@ -3032,7 +3032,7 @@
     "uninstall": {
       "groupTitle": "Desinstalar",
       "title": "Desinstalar o Orca",
-      "searchDescription": "Remover os hooks de agentes, o comando orca, o servidor orca serve e os hooks em hosts SSH.",
+      "searchDescription": "Remover os hooks de agentes, o comando apimes, o servidor apimes serve e os hooks em hosts SSH.",
       "keywords": {
         "uninstall": "desinstalar",
         "remove": "remover",
@@ -5441,7 +5441,7 @@
         }
       },
       "claudeAgentRowView": {
-        "subagentNavigationSetup": "Ative a navegação de subagentes do Claude em Configurações → Agentes e depois inicie o Claude 2.1.300+ no Orca. Verifique se o keybindings.json ainda associa Ctrl+Alt+G, H ou V a command:orca-agent-view.",
+        "subagentNavigationSetup": "Ative a navegação de subagentes do Claude em Configurações → Agentes e depois inicie o Claude 2.1.300+ no Orca. Verifique se o keybindings.json ainda associa Ctrl+Alt+G, H ou V a command:apimes-studio-agent-view.",
         "permissionPrompt": "Responda à solicitação de permissão do Claude antes de trocar de agente.",
         "openParentConversation": "Abrir conversa principal",
         "parentViewFailed": "Claude não conseguiu abrir a conversa principal. Tente novamente no painel Claude.",
@@ -7137,7 +7137,7 @@
             "651f35b2c6": "alternador",
             "e5bc35d59e": "janela",
             "d18b54ca90": "dock",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "ícone do app",
             "e80c2af428": "Escolha o ícone do app exibido no Dock e no alternador de janelas.",
             "839fb1e3ed": "caixa de ferramentas",
@@ -7686,8 +7686,8 @@
               "b8ddd13195": "emulador do agente",
               "1ad6fb6230": "dispositivo padrão",
               "ac0a985873": "skill de emulador",
-              "9353854ff3": "emulador orca",
-              "d4b7833894": "cli do orca",
+              "9353854ff3": "emulador apimes",
+              "d4b7833894": "cli do apimes",
               "84e5706975": "serve-sim",
               "7c5a8a2bee": "xcode",
               "bec7231663": "ipad",
@@ -9162,7 +9162,7 @@
           "reconnectOnLaunch": "Reconectar ao iniciar",
           "reconnectOnLaunchHelp": "Quando desativado, o Orca deixa este host, e qualquer servidor Orca acessado por ele, desconectado ao iniciar até você conectá-lo.",
           "allowRemoteCliControl": "Permitir que este host controle abas do navegador Orca nos espaços de trabalho dele",
-          "allowRemoteCliControlHelp": "Ativado por padrão para novos hosts. Agentes e comandos orca neste host podem abrir, ler e usar abas do navegador Orca neste computador, apenas nos espaços de trabalho deste host e enquanto ele estiver conectado. As abas que ele controla mostram o nome dele. Terminais iniciados neste host por um Orca mais antigo também precisam disto ativado para executar comandos de orquestração do orca. Ele não pode ler seus arquivos, área de transferência ou cookies.",
+          "allowRemoteCliControlHelp": "Ativado por padrão para novos hosts. Agentes e comandos apimes neste host podem abrir, ler e usar abas do navegador Orca neste computador, apenas nos espaços de trabalho deste host e enquanto ele estiver conectado. As abas que ele controla mostram o nome dele. Terminais iniciados neste host por um Orca mais antigo também precisam disto ativado para executar comandos de orquestração do apimes. Ele não pode ler seus arquivos, área de transferência ou cookies.",
           "addHost": "Adicionar host",
           "proxyConnectionReuse": "Reutilizar uma única conexão de proxy",
           "proxyConnectionReuseHelp": "Conexões mais rápidas por hosts ProxyCommand ou ProxyJump lentos. Ative somente se o seu ssh_config não depender de regras Match ou %h específicas de host.",
@@ -9614,7 +9614,7 @@
             "94e04427f6": "env",
             "664f1a8984": "integração contínua",
             "5854a5c752": "ci",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "do_not_track",
             "83a6cd79b3": "não rastrear",
             "f7a2d9f137": "Variáveis de ambiente que desativam a transmissão de telemetria.",
@@ -10252,7 +10252,7 @@
           "localPlaceholder": "Caminho para uma pasta de plugin",
           "localHelp": "A pasta com orca-plugin.json",
           "gitLabel": "URL do repositório",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "Cole um link de repositório, release ou tag. Sem #tag ou #commit, o Orca usa a tag de versão mais recente.",
           "cancel": "Cancelar",
           "installing": "Instalando…",
@@ -20462,7 +20462,7 @@
           "title": "Endereço de rede personalizado",
           "description": "Anuncie um endereço que seu celular possa alcançar — por exemplo, um nome de host do Tailscale, endereço IP, ou URL de proxy reverso.",
           "label": "Endereço",
-          "placeholder": "home.example.com:8443 ou https://example.com/orca",
+          "placeholder": "home.example.com:8443 ou https://example.com/server",
           "hint": "Digite um endereço IPv4/IPv6, nome de host, ou URL completa HTTP(S)/WebSocket. As portas são opcionais.",
           "cancel": "Cancelar",
           "use": "Usar endereço",
@@ -34945,7 +34945,7 @@
     "suggestionInstall": "Instalar",
     "suggestionUse": "Usar",
     "browseOnline": "Explorar",
-    "browseOnlineLabel": "Explorar traduções da comunidade em orca.dev (abre no navegador)"
+    "browseOnlineLabel": "Explorar traduções da comunidade (abre no navegador)"
   },
   "agentCliUpdate": {
     "updating": "Atualizando…",

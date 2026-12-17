@@ -83,7 +83,7 @@ export const getPrivacyPaneSearchEntries = createLocalizedCatalog(() => [
       ),
       ...translateSearchKeyword(
         'auto.components.settings.privacy.search.69637f4dc4',
-        'orca_telemetry_disabled'
+        'apimes_studio_telemetry_disabled'
       ),
       ...translateSearchKeyword('auto.components.settings.privacy.search.5854a5c752', 'ci'),
       ...translateSearchKeyword(

@@ -177,7 +177,7 @@
       },
       "statusDetails": {
         "runningListUnavailable": "Windows hat nicht gemeldet, ob die Distribution läuft.",
-        "guestUnanswered": "Die Distribution läuft, hat aber nicht auf Orcas Prüfanfrage geantwortet.",
+        "guestUnanswered": "Die Distribution läuft, hat aber nicht auf APIMes’ Prüfanfrage geantwortet.",
         "orcadUnanswered": "Der Orca-Server in der Distribution hat nicht geantwortet.",
         "restartGaveUp_one": "Der Orca-Server in {{distro}} konnte nach {{count}} Versuch nicht neu gestartet werden",
         "restartGaveUp_other": "Der Orca-Server in {{distro}} konnte nach {{count}} Versuchen nicht neu gestartet werden",
@@ -338,7 +338,7 @@
       "unavailable": "Für dieses Profil auf dem ausgewählten Host nicht verfügbar.",
       "action": "Google-Cookies löschen…",
       "confirmTitle": "Google-Cookies aus {{profile}} löschen?",
-      "confirmDescription": "Du wirst in Orcas Browser für dieses Profil von Google abgemeldet. Andere Websites bleiben angemeldet.",
+      "confirmDescription": "Du wirst in APIMes’ Browser für dieses Profil von Google abgemeldet. Andere Websites bleiben angemeldet.",
       "clear": "Löschen",
       "cancel": "Abbrechen",
       "cleared": "Google-Cookies aus {{profile}} gelöscht.",
@@ -866,8 +866,8 @@
       "notice": {
         "titleWithHost": "{{host}} wartet auf einen Passkey",
         "title": "Diese Seite wartet auf einen Passkey",
-        "macosDetail": "Touch ID und iCloud-Schlüsselbund sind in Orcas Browser nicht verfügbar.",
-        "systemDetail": "System-Passkeys sind in Orcas Browser nicht verfügbar.",
+        "macosDetail": "Touch ID und iCloud-Schlüsselbund sind in APIMes’ Browser nicht verfügbar.",
+        "systemDetail": "System-Passkeys sind in APIMes’ Browser nicht verfügbar.",
         "cancel": "Passkey abbrechen",
         "openInBrowser": "Im Browser öffnen"
       }
@@ -1464,7 +1464,7 @@
         "hide": "Passwort ausblenden",
         "show": "Passwort anzeigen",
         "offerToSave": "Speichern von Passwörtern anbieten",
-        "offerToSaveDescription": "Nach der Anmeldung auf einer Website in Orcas Browser anbieten, die Anmeldedaten zu speichern.",
+        "offerToSaveDescription": "Nach der Anmeldung auf einer Website in APIMes’ Browser anbieten, die Anmeldedaten zu speichern.",
         "fillReauth": "Vor dem Ausfüllen nach Touch ID fragen",
         "fillReauthDescription": "Für einen gemeinsam genutzten Computer. Beim Anzeigen oder Kopieren eines Passworts wird bereits gefragt.",
         "noReauth": "Dieser Computer kann deine Identität nicht mit Touch ID bestätigen, daher werden Passwörter ohne Prüfung angezeigt und ausgefüllt.",
@@ -1488,7 +1488,7 @@
         "searchLabel": "Passwörter durchsuchen",
         "deleteAllAction": "Löschen…",
         "title": "Passwörter",
-        "description": "Gespeicherte Anmeldedaten für Orcas Browser: hinzufügen, importieren, bearbeiten und löschen.",
+        "description": "Gespeicherte Anmeldedaten für APIMes’ Browser: hinzufügen, importieren, bearbeiten und löschen.",
         "httpSuffix": " · http",
         "deleteAllFailed": "Passwortdaten konnten nicht gelöscht werden"
       },
@@ -1735,7 +1735,7 @@
         "title": "Befehlszeile",
         "otherTerminals": "{{command}} in anderen Terminals",
         "skillTitle": "Orca-Skill für Agenten",
-        "description": "Orcas eigene Terminals haben es bereits.",
+        "description": "APIMes’ eigene Terminals haben es bereits.",
         "windowsUserPathRegistry": {
           "windowsOnly": "Die Windows-Benutzer-PATH-Registrierung ist nur unter Windows verfügbar.",
           "readKeyFailed": "Orca konnte den Registrierungsschlüssel für den Windows-Benutzer-PATH nicht lesen.",
@@ -2026,7 +2026,7 @@
     "uninstall": {
       "groupTitle": "Deinstallieren",
       "title": "Orca deinstallieren",
-      "searchDescription": "Agenten-Hooks, den Befehl orca, den Server orca serve und Hooks auf SSH-Hosts entfernen.",
+      "searchDescription": "Agenten-Hooks, den Befehl apimes, den Server apimes serve und Hooks auf SSH-Hosts entfernen.",
       "keywords": {
         "uninstall": "deinstallieren",
         "remove": "entfernen",
@@ -2591,10 +2591,10 @@
         "staleTerminals_other": "{{count}} Agenten-Terminals verwenden eine ältere MCP-Einrichtung",
         "staleTerminalsOnHost_one": "{{count}} Agenten-Terminal auf {{host}} verwendet eine ältere MCP-Einrichtung",
         "staleTerminalsOnHost_other": "{{count}} Agenten-Terminals auf {{host}} verwenden eine ältere MCP-Einrichtung",
-        "staleTerminalsRestart_one": "Starte es neu, um Orcas MCP-Server wieder zu verbinden.",
-        "staleTerminalsRestart_other": "Starte sie neu, um Orcas MCP-Server wieder zu verbinden.",
-        "staleTerminalsRestartManual_one": "Starte es selbst neu, um Orcas MCP-Server wieder zu verbinden.",
-        "staleTerminalsRestartManual_other": "Starte sie selbst neu, um Orcas MCP-Server wieder zu verbinden.",
+        "staleTerminalsRestart_one": "Starte es neu, um APIMes’ MCP-Server wieder zu verbinden.",
+        "staleTerminalsRestart_other": "Starte sie neu, um APIMes’ MCP-Server wieder zu verbinden.",
+        "staleTerminalsRestartManual_one": "Starte es selbst neu, um APIMes’ MCP-Server wieder zu verbinden.",
+        "staleTerminalsRestartManual_other": "Starte sie selbst neu, um APIMes’ MCP-Server wieder zu verbinden.",
         "staleTerminalsRestartSome_one": "Davon kannst du {{restartable}} hier fortsetzen. Starte das andere selbst neu.",
         "staleTerminalsRestartSome_other": "Davon kannst du {{restartable}} hier fortsetzen. Starte die anderen {{count}} selbst neu.",
         "addedMany": "{{count}} Server hinzugefügt",
@@ -4218,7 +4218,7 @@
         }
       },
       "claudeAgentRowView": {
-        "subagentNavigationSetup": "Die Navigation zwischen Claude-Subagenten unter Einstellungen → Agenten aktivieren, dann Claude 2.1.300+ in Orca starten. Prüfen, ob keybindings.json Ctrl+Alt+G, H oder V weiterhin command:orca-agent-view zuweist.",
+        "subagentNavigationSetup": "Die Navigation zwischen Claude-Subagenten unter Einstellungen → Agenten aktivieren, dann Claude 2.1.300+ in Orca starten. Prüfen, ob keybindings.json Ctrl+Alt+G, H oder V weiterhin command:apimes-studio-agent-view zuweist.",
         "permissionPrompt": "Vor dem Wechseln zwischen Agenten Claudes Berechtigungsabfrage beantworten.",
         "openParentConversation": "Übergeordnete Unterhaltung öffnen",
         "parentViewFailed": "Claude konnte die übergeordnete Unterhaltung nicht öffnen. Versuche es im Claude-Bereich erneut.",
@@ -4595,7 +4595,7 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "macOS-Berechtigungen gelten möglicherweise nicht für Orca-Terminals",
-        "description": "Die laufenden Orca-Terminals werden von einem Daemon bereitgestellt, der von einer früheren Orca-Installation gestartet wurde. macOS wendet Orcas Berechtigungen für Accessibility, Automation oder geschützte Dateien möglicherweise nicht auf diese Terminals an. Den Daemon unter „Sitzungen verwalten“ neu starten, um den Zugriff wiederherzustellen. Dadurch werden alle laufenden Orca-Terminals geschlossen.",
+        "description": "Die laufenden Orca-Terminals werden von einem Daemon bereitgestellt, der von einer früheren Orca-Installation gestartet wurde. macOS wendet APIMes’ Berechtigungen für Accessibility, Automation oder geschützte Dateien möglicherweise nicht auf diese Terminals an. Den Daemon unter „Sitzungen verwalten“ neu starten, um den Zugriff wiederherzustellen. Dadurch werden alle laufenden Orca-Terminals geschlossen.",
         "openManageSessions": "„Sitzungen verwalten“ öffnen",
         "dismiss": "Ausblenden",
         "folderAccessTitle": "Terminals können {{folder}} nicht lesen",
@@ -8500,7 +8500,7 @@
           "installAvailable": "Installation verfügbar",
           "otherBuild": "Von einer anderen Orca-Version installiert",
           "otherBuildKept": "Beibehalten: von einer anderen Orca-Version geschrieben",
-          "differsFromOrca": "Diese Kopie weicht von Orcas Kopie ab",
+          "differsFromOrca": "Diese Kopie weicht von APIMes’ Kopie ab",
           "replaceMovesFolder": "Beim Ersetzen wird der gesamte Ordner einschließlich zusätzlicher Dateien nach {{folder}} verschoben.",
           "replaceMovesFolderOnHost": "Beim Ersetzen wird der gesamte Ordner einschließlich zusätzlicher Dateien nach {{folder}} auf {{host}} verschoben.",
           "replaceMovesLink": "Beim Ersetzen wird dieser Link nach {{folder}} verschoben.",
@@ -10135,13 +10135,13 @@
         "MacFolderAccessFixDialog": {
           "stepAllow": "Orca unter „Files and Folders“ zulassen",
           "openSystemSettings": "System Settings öffnen",
-          "stepRestart": "Orcas Terminaldienst neu starten",
+          "stepRestart": "APIMes’ Terminaldienst neu starten",
           "restartConsequence": "Offene Terminals und Agenten werden neu gestartet.",
           "restarting": "Wird neu gestartet…",
           "restart": "Neu starten",
           "restartFailed": "Neustart fehlgeschlagen. Unter Einstellungen → Terminal → Sitzungen verwalten erneut versuchen.",
           "title": "Zugriff auf {{folder}} wiederherstellen",
-          "lead": "macOS blockiert den Zugriff von Orcas Terminaldienst auf diesen Ordner.",
+          "lead": "macOS blockiert den Zugriff von APIMes’ Terminaldienst auf diesen Ordner.",
           "done": "Abschließen",
           "cancel": "Abbrechen",
           "stepAllowUnknown": "Überprüfung nicht möglich. Überspringen, falls bereits erlaubt.",
@@ -10458,7 +10458,7 @@
           "cfd82406dd": "Wird gespeichert…",
           "40e7be7850": "Gespeichert",
           "7c7e34a66d": "Ungespeicherte Änderungen",
-          "commandTemplateDescription": "<basePrompt>{basePrompt}</basePrompt> verwenden, um Orcas <promptLink>integrierten Prompt für Branch-Namen</promptLink> einzubinden. Auch <firstPrompt>{firstPrompt}</firstPrompt> und <assistantMessage>{assistantMessage}</assistantMessage> können referenziert werden. Orca generiert nur das letzte Segment, etwa <example>fix-login-flow</example>; die Einstellung für das Branch-Präfix gilt weiterhin."
+          "commandTemplateDescription": "<basePrompt>{basePrompt}</basePrompt> verwenden, um APIMes’ <promptLink>integrierten Prompt für Branch-Namen</promptLink> einzubinden. Auch <firstPrompt>{firstPrompt}</firstPrompt> und <assistantMessage>{assistantMessage}</assistantMessage> können referenziert werden. Orca generiert nur das letzte Segment, etwa <example>fix-login-flow</example>; die Einstellung für das Branch-Präfix gilt weiterhin."
         },
         "BaseRefPicker": {
           "1b8e54151f": "Keine passenden Branches gefunden.",
@@ -10789,7 +10789,7 @@
         "FloatingWorkspacePane": {
           "3c900e26e5": "Das Tastenkürzel funktioniert unabhängig davon, wo die Umschaltfläche angezeigt wird.",
           "505001823e": "Verzeichnis für den schwebenden Arbeitsbereich auswählen",
-          "81afb79785": "Neue Terminal-Tabs im schwebenden Arbeitsbereich starten hier. Markdown-Notizen werden in Orcas eigenem schwebenden Arbeitsbereich gespeichert.",
+          "81afb79785": "Neue Terminal-Tabs im schwebenden Arbeitsbereich starten hier. Markdown-Notizen werden in APIMes’ eigenem schwebenden Arbeitsbereich gespeichert.",
           "41eb95f7f0": "Zeigt die Schaltfläche und das Panel des schwebenden Arbeitsbereichs an.",
           "37df688d6f": "Den schwebenden Arbeitsbereich aktivieren und festlegen, wo neue Tabs starten.",
           "172d1d75c3": "Schwebenden Arbeitsbereich aktivieren",
@@ -11938,7 +11938,7 @@
           "reconnectOnLaunch": "Beim Start erneut verbinden",
           "reconnectOnLaunchHelp": "Wenn deaktiviert, bleiben dieser Host und alle darüber erreichbaren Orca-Server beim Start getrennt, bis eine Verbindung hergestellt wird.",
           "allowRemoteCliControl": "Diesem Host erlauben, Orca-Browser-Tabs in seinen Arbeitsbereichen zu steuern",
-          "allowRemoteCliControlHelp": "Für neue Hosts standardmäßig aktiviert. Agents und orca-Befehle auf diesem Host können Orca-Browser-Tabs auf diesem Desktop öffnen, lesen und verwenden – nur in den Arbeitsbereichen dieses Hosts und nur bei bestehender Verbindung. Tabs, die er steuert, zeigen seinen Namen. Terminals, die auf diesem Host von einer älteren Orca-Version gestartet wurden, benötigen diese Option ebenfalls, um orca-Orchestrierungsbefehle auszuführen. Er kann weder deine Dateien noch Zwischenablage oder Cookies lesen.",
+          "allowRemoteCliControlHelp": "Für neue Hosts standardmäßig aktiviert. Agents und apimes-Befehle auf diesem Host können Orca-Browser-Tabs auf diesem Desktop öffnen, lesen und verwenden – nur in den Arbeitsbereichen dieses Hosts und nur bei bestehender Verbindung. Tabs, die er steuert, zeigen seinen Namen. Terminals, die auf diesem Host von einer älteren Orca-Version gestartet wurden, benötigen diese Option ebenfalls, um apimes-Orchestrierungsbefehle auszuführen. Er kann weder deine Dateien noch Zwischenablage oder Cookies lesen.",
           "editTitle": "SSH-Host bearbeiten",
           "addTitle": "SSH-Host hinzufügen",
           "editDescription": "Verbindungsdaten für diesen Rechner aktualisieren. Änderungen gelten ab der nächsten Verbindung.",
@@ -12494,7 +12494,7 @@
             "651f35b2c6": "Fensterwechsler",
             "e5bc35d59e": "Fenster",
             "d18b54ca90": "Dock",
-            "1f2880a9d5": "orca",
+            "1f2880a9d5": "apimes",
             "2cfb3420c0": "App-Symbol",
             "e80c2af428": "Das im Dock und im Fensterwechsler angezeigte App-Symbol auswählen.",
             "839fb1e3ed": "Werkzeugkasten",
@@ -13537,7 +13537,7 @@
             "94e04427f6": "env",
             "664f1a8984": "Kontinuierliche Integration",
             "5854a5c752": "CI",
-            "69637f4dc4": "orca_telemetry_disabled",
+            "69637f4dc4": "apimes_studio_telemetry_disabled",
             "058550f6bc": "do_not_track",
             "83a6cd79b3": "Nicht verfolgen",
             "f7a2d9f137": "Umgebungsvariablen, die die Übertragung von Telemetriedaten deaktivieren.",
@@ -14858,7 +14858,7 @@
           "localPlaceholder": "/Users/you/plugins/my-plugin oder C:\\Users\\you\\plugins\\my-plugin",
           "localHelp": "Vollständiger Pfad zu einem Ordner auf diesem Computer, der orca-plugin.json enthält. Der Pfad wird genau wie eingegeben verwendet.",
           "gitLabel": "Repository-URL mit #ref",
-          "gitPlaceholder": "https://github.com/acme/orca-notes",
+          "gitPlaceholder": "https://github.com/acme/sample-notes",
           "gitHelp": "Einen Repository-, Release- oder Tag-Link einfügen. Ohne #tag oder #commit verwendet Orca den neuesten Versions-Tag.",
           "cancel": "Abbrechen",
           "installing": "Wird installiert…",
@@ -14908,7 +14908,7 @@
           "title": "Marktplatzquellen",
           "description": "Marktplätze sind auf eine Referenz fixierte Git-Repositorys. Für private Repositorys verwendet Orca die vorhandenen Git-Zugangsdaten des Systems.",
           "urlLabel": "Git-URL",
-          "urlDescription": "Eine HTTPS- oder SSH-URL zu einem Repository verwenden, das orca-marketplace.json enthält.",
+          "urlDescription": "Eine HTTPS- oder SSH-URL zu einem Repository verwenden, das orca-catalog.json enthält.",
           "urlPlaceholder": "https://git.example.com/team/plugins.git",
           "refLabel": "Git-Referenz",
           "refDescription": "Einen Branch, Tag oder Commit auswählen. Jeder abgerufene Index wird mit einem genauen Commit erfasst.",
@@ -15468,7 +15468,7 @@
             "updateAnyway": "Trotzdem aktualisieren",
             "notNow": "Jetzt nicht",
             "forceUpdate": "Auf diesem Host laufen Terminals. Sie laufen während des Updates weiter, und ihre Bereiche verbinden sich erneut, wenn der Orca-Server neu startet.",
-            "forceUpdateUncounted": "Orca konnte die Terminals auf diesem Host nicht zählen. Das Update wird nur ausgeführt, wenn dort kein Terminal-Daemon läuft, und alle Terminals, die Orcas Server selbst ausführt, werden beendet."
+            "forceUpdateUncounted": "Orca konnte die Terminals auf diesem Host nicht zählen. Das Update wird nur ausgeführt, wenn dort kein Terminal-Daemon läuft, und alle Terminals, die APIMes’ Server selbst ausführt, werden beendet."
           },
           "description": "Orca installiert sich auf einem leeren SSH-Host und hält sich selbst aktuell.",
           "deploy": {
@@ -15730,7 +15730,7 @@
           "restartAsWslHost": {
             "button": "Als WSL-Host neu starten",
             "title": "Als WSL-Host neu starten?",
-            "description": "Beendet alle Terminals und Agenten auf {{host}}, auch die von einem SSH-Host geöffneten, und startet Orcas Server dann als WSL-Host neu.",
+            "description": "Beendet alle Terminals und Agenten auf {{host}}, auch die von einem SSH-Host geöffneten, und startet APIMes’ Server dann als WSL-Host neu.",
             "cancel": "Abbrechen",
             "action": "Terminals beenden und neu starten"
           },
@@ -15957,7 +15957,7 @@
           "attentionSharedNotCurrent": "Handlungsbedarf · Die von diesem Ordner verwendete gemeinsame Kopie stammt nicht von Orca",
           "resultUpdateSkippedPlaces": "{{result}} · Aktualisierung an {{places}} Stellen übersprungen: {{reason}}",
           "resultUpdateSkippedAgent": "{{result}} · Aktualisierung bei {{agent}} übersprungen: {{reason}}",
-          "attentionDiffersFromOrca": "Handlungsbedarf · Diese Kopie weicht von Orcas Kopie ab",
+          "attentionDiffersFromOrca": "Handlungsbedarf · Diese Kopie weicht von APIMes’ Kopie ab",
           "replaceMovesCopyToBackup": "Beim Ersetzen wird die aktuelle Kopie einschließlich zusätzlicher Dateien in eine Sicherungskopie verschoben.",
           "replaceMovesCopyToFolder": "Beim Ersetzen wird die aktuelle Kopie einschließlich zusätzlicher Dateien nach {{folder}} verschoben.",
           "replaceMovesCopyToFolderOnHost": "Beim Ersetzen wird die aktuelle Kopie einschließlich zusätzlicher Dateien nach {{folder}} auf {{host}} verschoben."
@@ -16030,7 +16030,7 @@
           "readyToUpdate": "Bereit zum Aktualisieren",
           "movedRepository": "Stammt aus einem anderen Repository",
           "newMcpServers": "MCP-Server",
-          "replacesAction": "{{value0}} wird anstelle von Orcas {{value1}} ausgeführt",
+          "replacesAction": "{{value0}} wird anstelle von APIMes’ {{value1}} ausgeführt",
           "readsRawBytes": "Kann jetzt Nicht-Textdateien, die geöffnet werden, lesen und ändern (z. B. Bilder)",
           "changesContentKind": "Verarbeitet geöffnete Dateien jetzt anders"
         },
@@ -16164,7 +16164,7 @@
           "editsFileTypes": "Öffnet und bearbeitet {{value0}}-Dateien in Orca. Es kann die geöffneten Dateien lesen.",
           "install": "Installieren und aktivieren",
           "keepOff": "Ausgeschaltet lassen",
-          "replacesAction": "{{value0}} wird anstelle von Orcas {{value1}} ausgeführt. Du kannst das auf der Plugin-Seite wieder umstellen.",
+          "replacesAction": "{{value0}} wird anstelle von APIMes’ {{value1}} ausgeführt. Du kannst das auf der Plugin-Seite wieder umstellen.",
           "area": {
             "workspaces": "Arbeitsbereiche",
             "agents": "Agenten",
@@ -16470,7 +16470,7 @@
         "StatusBarUsageFormatSetting": {
           "reset": "Zurücksetzen",
           "previewLabel": "Vorschau",
-          "previewBuiltin": "Leer lassen, um Orcas integriertes Format zu verwenden.",
+          "previewBuiltin": "Leer lassen, um APIMes’ integriertes Format zu verwenden.",
           "placeholder": {
             "provider": "Name des Anbieters",
             "plan": "Tarif (Codex)",
@@ -18657,7 +18657,7 @@
           "title": "Benutzerdefinierte Netzwerkadresse",
           "description": "Eine vom Smartphone erreichbare Adresse bekannt geben – zum Beispiel einen Tailscale-Hostnamen, eine IP-Adresse oder eine Reverse-Proxy-URL.",
           "label": "Adresse",
-          "placeholder": "home.example.com:8443 oder https://example.com/orca",
+          "placeholder": "home.example.com:8443 oder https://example.com/server",
           "hint": "IPv4-/IPv6-Adresse, Hostnamen oder vollständige HTTP(S)-/WebSocket-URL eingeben. Ports sind optional.",
           "cancel": "Abbrechen",
           "use": "Adresse verwenden",
@@ -18806,7 +18806,7 @@
             "b8dc9dd8a2": "Installiert",
             "1b51644c2d": "Agenten die Steuerung des Desktops ermöglichen: den Cursor bewegen, klicken und in beliebigen Apps tippen.",
             "362a07517d": "Computersteuerung",
-            "5e8fe5a72d": "Agenten direkten Zugriff auf Orcas Browser geben, damit sie Seiten testen, Screenshots erstellen und anhand der angezeigten Inhalte handeln können.",
+            "5e8fe5a72d": "Agenten direkten Zugriff auf APIMes’ Browser geben, damit sie Seiten testen, Screenshots erstellen und anhand der angezeigten Inhalte handeln können.",
             "e638da007a": "Browsersteuerung durch Agenten",
             "c61c91e642": "Agenten die Koordination über Orca ermöglichen, um große Aufgaben mit mehreren Schritten bis zum Abschluss voranzubringen.",
             "ac07f8887f": "Agenten-Orchestrierung",
@@ -19024,7 +19024,7 @@
                     "copy": {
                       "workOnTwoTasks": "Zwei Aufgaben gleichzeitig bearbeiten",
                       "62bac8f43c": "Gleichzeitig in 2 verschiedenen Worktrees arbeiten. Jeder ist isoliert (auch innerhalb desselben Projekts). Ideal, um 2 Funktionen gleichzeitig zu entwickeln.",
-                      "908898c3ee": "Orcas Browser verwenden",
+                      "908898c3ee": "APIMes’ Browser verwenden",
                       "43781563c3": "Die Web-App direkt in Orca nutzen. Ein beliebiges Element auswählen und dessen exakten Quellcode und Stile mit einem Klick an einen Agenten senden.",
                       "29aa2c2077": "Benachrichtigungen aktivieren",
                       "71bd9a8c95": "Sofort erfahren, wenn ein Agent fertig ist, Aufmerksamkeit benötigt oder blockiert wird.",
@@ -19037,7 +19037,7 @@
                       "2cf795433b": "Arbeit in mehreren Repos starten",
                       "42525ba8a4": "Wichtige Repos in Orca einbinden, um die Arbeit mit Agenten ohne Ordnersuche zu starten.",
                       "agentSkillsName": "Agenten mit Orca-Skills ausstatten",
-                      "agentSkillsDescription": "Die Skills installieren, mit denen Agenten Orcas Browser steuern, den Computer bedienen und Aufgaben mit mehreren Schritten koordinieren."
+                      "agentSkillsDescription": "Die Skills installieren, mit denen Agenten APIMes’ Browser steuern, den Computer bedienen und Aufgaben mit mehreren Schritten koordinieren."
                     }
                   }
                 }
@@ -22321,10 +22321,10 @@
           }
         },
         "PluginCommandReplacementRow": {
-          "title": "{{value0}} wird anstelle von Orcas {{value1}} ausgeführt",
+          "title": "{{value0}} wird anstelle von APIMes’ {{value1}} ausgeführt",
           "conflict": "Nicht verwendet: {{value0}} wurde zuerst installiert und ersetzt es",
-          "detail": "Über das Tastenkürzel, die Befehlspalette und Menüs. Schlägt das Plugin fehl, wird Orcas eigene Version ausgeführt.",
-          "switch": "{{value0}} anstelle von Orcas {{value1}} verwenden"
+          "detail": "Über das Tastenkürzel, die Befehlspalette und Menüs. Schlägt das Plugin fehl, wird APIMes’ eigene Version ausgeführt.",
+          "switch": "{{value0}} anstelle von APIMes’ {{value1}} verwenden"
         },
         "PluginCatalogLinkDialog": {
           "failed": "Dieser Katalog konnte nicht hinzugefügt werden.",
@@ -25478,7 +25478,7 @@
         "copySessionIdError": "Sitzungs-ID konnte nicht kopiert werden",
         "copySessionIdUnavailable": "Keine Sitzungs-ID zum Kopieren",
         "copyOrcaSessionId": "Orca-Sitzungs-ID kopieren",
-        "orcaSessionIdTooltip": "Orcas ID für diesen Agenten, getrennt von der eigenen Sitzungs-ID der Agenten-CLI. Agenten verwenden sie, um sich über Orca gegenseitig anzusprechen.",
+        "orcaSessionIdTooltip": "APIMes’ ID für diesen Agenten, getrennt von der eigenen Sitzungs-ID der Agenten-CLI. Agenten verwenden sie, um sich über Orca gegenseitig anzusprechen.",
         "orcaSessionIdCopied": "Orca-Sitzungs-ID kopiert",
         "orcaSessionIdCopyFailed": "Orca-Sitzungs-ID konnte nicht kopiert werden"
       },
@@ -26106,7 +26106,7 @@
       "recoverServer": {
         "titleOnHost": "Alte Sperre auf {{host}} aufheben?",
         "titleGeneric": "Alte Sperre aufheben?",
-        "summary": "Ein früherer Lauf hat eine Sperre hinterlassen, daher kann Orcas Server nicht starten.",
+        "summary": "Ein früherer Lauf hat eine Sperre hinterlassen, daher kann APIMes’ Server nicht starten.",
         "confirmCheckHomeFolder": "Kein anderer Rechner, der diesen Home-Ordner teilt, führt Orca aus",
         "details": "Details",
         "clearing": "Wird aufgehoben…"
@@ -26716,9 +26716,9 @@
       "message": "Orca konnte seine lokale Befehlsübertragung nicht starten.",
       "detail": "Orca funktioniert weiterhin, aber Befehle wie orca status, orca terminal und orchestration sind in dieser Sitzung nicht verfügbar.\n\n{{guidance}}\n\nUrsache: {{cause}}",
       "guidance": {
-        "permissionDenied": "Orca konnte seine Laufzeitdatei nicht schreiben. Die Berechtigungen für Orcas Datenordner prüfen und anschließend neu starten.",
+        "permissionDenied": "Orca konnte seine Laufzeitdatei nicht schreiben. Die Berechtigungen für APIMes’ Datenordner prüfen und anschließend neu starten.",
         "storageUnavailable": "Der Datenträger ist möglicherweise voll oder schreibgeschützt. Speicherplatz freigeben und Orca anschließend neu starten.",
-        "invalidPath": "Orcas Datenordner fehlt möglicherweise, wurde verschoben oder sein Pfad ist zu lang. Den Ordner wiederherstellen oder einen kürzeren Pfad verwenden und Orca anschließend neu starten.",
+        "invalidPath": "APIMes’ Datenordner fehlt möglicherweise, wurde verschoben oder sein Pfad ist zu lang. Den Ordner wiederherstellen oder einen kürzeren Pfad verwenden und Orca anschließend neu starten.",
         "addressInUse": "Ein anderer Prozess belegt möglicherweise den Port. Orca neu starten, um es erneut zu versuchen.",
         "unknown": "Orca neu starten, um es erneut zu versuchen."
       }
@@ -27056,7 +27056,7 @@
     "variables": {
       "assistantMessage": "Die erste Antwort des Agenten, sofern sie Orca vorliegt.",
       "baseBranch": "Der im Editor „PR erstellen“ ausgewählte Ziel-Branch.",
-      "basePrompt": "Orcas integrierter Prompt für diese Aktion, einschließlich des Kontexts, den Orca sicher erfassen kann.",
+      "basePrompt": "APIMes’ integrierter Prompt für diese Aktion, einschließlich des Kontexts, den Orca sicher erfassen kann.",
       "branch": "Der aktuelle Branch-Name in der Quellcodeverwaltung.",
       "changedFiles": "Eine Zusammenfassung der zwischen dem Branch und dem Basis-Branch geänderten Dateien.",
       "commitSummary": "Eine durch Zeilenumbrüche getrennte Liste der Commits auf dem Branch im Vergleich zum Basis-Branch.",
@@ -27538,7 +27538,7 @@
       "failed": "Der Bereich konnte nicht in einen neuen Tab verschoben werden."
     },
     "claudeOldTerminalBanner": {
-      "title": "Dieses Terminal wurde vor Orcas Update für Claude-Konten geöffnet. Daher verwendet claude hier die Anmeldung von „Systemstandard“.",
+      "title": "Dieses Terminal wurde vor APIMes’ Update für Claude-Konten geöffnet. Daher verwendet claude hier die Anmeldung von „Systemstandard“.",
       "dialogTitle": "Warum claude hier nicht das ausgewählte Konto verwendet",
       "dialogDescription": "Orca speichert jedes Claude-Konto jetzt in einem eigenen Ordner. In einem neuen Terminal verwendet claude das ausgewählte Konto.",
       "dialogCause": "Bei Terminals, die vor diesem Update geöffnet wurden, gilt das nicht. Daher meldet sich claude hier mit den Anmeldedaten von „Systemstandard“ an. Ein neues Terminal öffnen, um das ausgewählte Konto zu verwenden."
@@ -31229,7 +31229,7 @@
       "wslSetup": {
         "waiting": "Warte auf {{distro}}…",
         "starting": "{{distro}} wird gestartet",
-        "installing": "Orcas Server wird in ~/.apimes-studio-remote installiert",
+        "installing": "APIMes’ Server wird in ~/.apimes-studio-remote installiert",
         "connecting": "Verbindung wird hergestellt",
         "findingAgents": "Agenten in {{distro}} werden gesucht",
         "installingHint": "Beim ersten Mal wird auch die Linux-Node-Laufzeit heruntergeladen.",
@@ -31240,7 +31240,7 @@
         "title": "{{distro}} wird als Host eingerichtet",
         "subtitle": "Beim ersten Mal etwa eine Minute. Deine Windows-Dateien und andere Distributionen bleiben unberührt.",
         "cancel": "Abbrechen",
-        "failedGeneric": "Orcas Server ist in der Distribution nicht gestartet. Die Details zeigen, was ihn gestoppt hat."
+        "failedGeneric": "APIMes’ Server ist in der Distribution nicht gestartet. Die Details zeigen, was ihn gestoppt hat."
       },
       "wslNoAgent": {
         "field": "Kein Agent in {{distro}}",
@@ -33421,7 +33421,7 @@
       "appAdded": "Die Google-App deines Teams wurde hinzugefügt",
       "disconnect": {
         "title": "Verbindung zu {{email}} trennen?",
-        "revokeNote": "Bots nutzen dieses Konto hier nicht mehr, und Google widerruft Orcas Zugriff überall, wo er erlaubt war.",
+        "revokeNote": "Bots nutzen dieses Konto hier nicht mehr, und Google widerruft APIMes’ Zugriff überall, wo er erlaubt war.",
         "removeNote": "Bots nutzen dieses Konto hier nicht mehr. Die Bot-Einstellungen bleiben erhalten. Über „Google verbinden“ aktivierst du die Nutzung des Kontos wieder.",
         "confirm": "Verbindung trennen",
         "remove": "Von diesem Computer entfernen",
@@ -34366,7 +34366,7 @@
     "suggestionInstall": "Installieren",
     "suggestionUse": "Verwenden",
     "browseOnline": "Durchsuchen",
-    "browseOnlineLabel": "Community-Übersetzungen auf orca.dev durchsuchen (öffnet sich im Browser)"
+    "browseOnlineLabel": "Community-Übersetzungen durchsuchen (öffnet sich im Browser)"
   },
   "agentCliUpdate": {
     "updating": "Wird aktualisiert…",

@@ -23,7 +23,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
-      - run: python3 docs/apimes/upstream-sync/audit_brand.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node docs/apimes/upstream-sync/audit_catalogs.mjs
+      - if: ${{ !cancelled() }}
+        run: python3 docs/apimes/upstream-sync/audit_brand.py
 
   # Keep required verify present for docs-only PRs while routing expensive jobs by inputs; empty diffs fail closed to full checks.
   code_paths:
