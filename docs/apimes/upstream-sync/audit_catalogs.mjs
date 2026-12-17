@@ -302,3 +302,43 @@ try {
   process.stdout.write = stdout
   process.stderr.write = stderr
 }
+
+const daemon = `${legacy}d`
+const diagnostic = `${daemon}_migration_`
+const { require: loadTs } = await import('tsx/cjs/api')
+const loadSource = (path) => loadTs(`../../../src/${path}.ts`, import.meta.url)
+const claims = loadSource(`main/ssh/targets/ssh-target-${daemon}-claims`)
+const describeBlocker = claims[`${daemon}TargetBlockerMessage`]
+const blocker = {
+  code: `${diagnostic}dependent_state`,
+  dependencies: [{ kind: 'projects', count: 2 }]
+}
+const explanation = describeBlocker('host', blocker)
+assert.match(explanation, /APIMes Studio/)
+assert.match(explanation, /projects ×2/)
+assert.match(
+  describeBlocker('host', { code: `${diagnostic}direct_ssh_terminal_leases` }),
+  /terminal/i
+)
+const restore = loadSource(`shared/${daemon}-migration/${daemon}-migration-terminal-restore-hints`)
+const parseHints = restore[`parse${oldProduct}dMigrationTerminalRestoreHintsText`]
+const invalid = `${diagnostic}terminal_restore_hints_not_json`
+assert.throws(() => parseHints('{'), { message: invalid })
+const { RuntimeClientError } = loadSource('cli/runtime/connection/types')
+const { reportCliError, formatCliError } = loadSource('cli/output/cli-error')
+const failure = new RuntimeClientError(blocker.code, explanation, { reason: invalid })
+assert.equal(formatCliError(failure), explanation)
+const originalLog = console.log
+const lines = []
+try {
+  console.log = (line) => lines.push(line)
+  reportCliError(failure, true)
+} finally {
+  console.log = originalLog
+}
+assert.equal(lines.length, 1)
+assert.deepEqual(JSON.parse(lines[0]).error, {
+  code: blocker.code,
+  message: explanation,
+  data: { reason: invalid }
+})

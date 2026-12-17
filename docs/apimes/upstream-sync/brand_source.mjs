@@ -285,6 +285,66 @@ function cliUsage(token, file) {
   )
 }
 
+const sshOwners = new Map([
+  ['src/main/ssh/runtime-access/runtime-ssh-access.ts', 'sshAccessBlockerMessage'],
+  [`src/main/ssh/targets/ssh-target-${name}d-claims.ts`, `${name}dTargetBlockerMessage`]
+])
+const sshCodes = new Set(
+  [
+    'target_not_found',
+    'target_owned',
+    'owner_unrecorded',
+    'direct_ssh_repositories',
+    'direct_ssh_folder_workspaces',
+    'direct_ssh_terminal_leases',
+    'saved_port_forwards',
+    'dependent_state',
+    'dependency_unverifiable'
+  ].map((suffix) => `${name}d_migration_${suffix}`)
+)
+
+function migrationLiteral(token, file, line) {
+  if (!ts.isStringLiteral(token)) {
+    return false
+  }
+  const text = file.text.slice(file.getLineStarts()[line - 1], file.getLineStarts()[line]).trim()
+  const owner = ts.findAncestor(token, ts.isFunctionLike)
+  if (!owner || !ts.isFunctionDeclaration(owner)) {
+    return false
+  }
+  const parent = token.parent
+  if (ts.isCaseClause(parent) && parent.expression === token) {
+    return (
+      sshOwners.has(file.fileName) &&
+      sshOwners.get(file.fileName) === owner.name?.text &&
+      parent.parent.parent.expression.getText(file) === 'blocker.code' &&
+      sshCodes.has(token.text) &&
+      text === `case '${token.text}':`
+    )
+  }
+  if (file.fileName === 'src/main/ssh/host-server/ssh-host-server-on-connect.ts') {
+    return (
+      owner.name?.text === 'afterConversion' &&
+      ts.isBinaryExpression(parent) &&
+      text === `if (result.code === '${name}d_migration_terminals') {`
+    )
+  }
+  if (
+    file.fileName !== `src/shared/${name}d-migration/${name}d-migration-terminal-restore-hints.ts`
+  ) {
+    return false
+  }
+  const prefix = `${name}d_migration_terminal_restore_hints_`
+  return (
+    owner.name?.text ===
+      `parse${name[0].toUpperCase() + name.slice(1)}dMigrationTerminalRestoreHintsText` &&
+    ts.isNewExpression(parent) &&
+    ts.isThrowStatement(parent.parent) &&
+    [`${prefix}too_large`, `${prefix}not_json`].includes(token.text) &&
+    text === `throw new Error('${token.text}')`
+  )
+}
+
 function fixtureKind(token, file) {
   if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName)) {
     return null
@@ -460,7 +520,9 @@ for (const path of paths) {
     const line = file.getLineAndCharacterOfPosition(offset).line + 1
     const token = ts.getTokenAtPosition(file, offset)
     let kind = null
-    if (wordBoundary(token, file, offset)) {
+    if (token.getStart(file) <= offset && migrationLiteral(token, file, line)) {
+      kind = 'migration-protocol'
+    } else if (wordBoundary(token, file, offset)) {
       kind = 'word-boundary'
     } else if (shellLocal(token, file, path, line, offset)) {
       kind = 'shell-local'

@@ -81,6 +81,26 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(path, change), REVIEWED)
 
 
+    def test_migration_codes_require_the_exact_consumer(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/main/ssh/runtime-access/runtime-ssh-access.ts"
+        code = "or" "cad_migration_dependent_state"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "function sshAccessBlockerMessage(blocker) { switch (blocker.code) {\n"
+                f"case '{code}':\ncase '{code}_unknown':\n"
+                f"clipboard.writeText('{code}')\n}}}}\n"
+                f"function other(blocker) {{ switch (blocker.code) {{\ncase '{code}':\n}}}}"
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result["2"], "migration-protocol")
+            for line in ("3", "4", "7"):
+                self.assertNotIn(result.get(line), REVIEWED)
+
     def test_type_reference_does_not_cover_clipboard_values(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         with tempfile.TemporaryDirectory() as root:
