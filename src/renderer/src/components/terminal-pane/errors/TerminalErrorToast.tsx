@@ -192,15 +192,19 @@ export function TerminalErrorToast({
           <p className="mt-3 text-xs text-muted-foreground">
             {t(
               'auto.components.terminal.pane.TerminalErrorToast.5c8ce20be6',
-              'If this persists, please'
+              'Do not post sensitive information or security vulnerabilities publicly.'
             )}{' '}
             <a
-              href="https://github.com/stablyai/orca/issues"
+              href="https://github.com/wtj-0527/apimes-studio/issues"
+              rel="noreferrer"
+              referrerPolicy="no-referrer"
               className="underline underline-offset-2"
             >
-              {t('auto.components.terminal.pane.TerminalErrorToast.a7e2fd2699', 'file an issue')}
+              {t(
+                'auto.components.terminal.pane.TerminalErrorToast.a7e2fd2699',
+                'Report a general problem on GitHub (public)'
+              )}
             </a>
-            .
           </p>
         ) : null}
         {footer ? (

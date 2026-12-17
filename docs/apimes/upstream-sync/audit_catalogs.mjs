@@ -390,3 +390,36 @@ for (const url of [
 ]) {
   assert.equal(pairing.parsePairingCodeDetailed(url).ok, false)
 }
+
+const { default: ts } = await import('typescript-api')
+const toastFile = 'src/renderer/src/components/terminal-pane/errors/TerminalErrorToast.tsx'
+function publicIssueLink(source) {
+  const tree = ts.createSourceFile(toastFile, source, ts.ScriptTarget.Latest, true)
+  const links = []
+  function visitLink(node) {
+    if (ts.isJsxOpeningElement(node) && node.tagName.getText(tree) === 'a') {
+      const attrs = node.attributes.properties
+      if (
+        attrs.every(
+          (a) =>
+            ts.isJsxAttribute(a) &&
+            ts.isStringLiteral(a.initializer) &&
+            ['className', 'href', 'rel', 'referrerPolicy'].includes(a.name.getText(tree))
+        )
+      ) {
+        links.push(attrs.find((a) => a.name.getText(tree) === 'href')?.initializer.text)
+      }
+    }
+    ts.forEachChild(node, visitLink)
+  }
+  visitLink(tree)
+  return links.length === 1 && links[0] === 'https://github.com/wtj-0527/apimes-studio/issues'
+}
+assert.ok(publicIssueLink(readFileSync(toastFile, 'utf8')))
+for (const extra of ['?body=example', '#environment', '" onClick={submit} title="example']) {
+  assert.ok(
+    !publicIssueLink(
+      `<a href="https://github.com/wtj-0527/apimes-studio/issues${extra}">Report</a>`
+    )
+  )
+}
