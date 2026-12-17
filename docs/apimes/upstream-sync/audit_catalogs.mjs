@@ -126,3 +126,20 @@ const help = brand.process(
   withInvokedCliCommand([ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n'))
 )
 assert.equal(help.toLowerCase().includes(legacy), false, 'CLI help contains upstream text')
+
+const { BOT_AGENTS } = await tsImport('../../../src/shared/bot-types.ts', import.meta.url)
+const { buildBotPreamble } = await tsImport(
+  '../../../src/main/bots/bot-preamble.ts',
+  import.meta.url
+)
+for (const agent of BOT_AGENTS) {
+  const name = 'Example'
+  const prompt = buildBotPreamble({ agent, name, soul: null, memory: null })
+  assert.ok(!prompt.toLowerCase().includes(legacy), agent)
+  const custom = legacy[0].toUpperCase() + legacy.slice(1)
+  const original = buildBotPreamble({ agent, name: custom, soul: custom, memory: custom })
+  assert.ok(original.startsWith(`You are ${custom},`), agent)
+  assert.ok(original.includes(`## SOUL.md\n\n${custom}`), agent)
+  assert.ok(original.split('## MEMORY.md')[1].includes(custom), agent)
+}
+console.log('Checked bot prompts', BOT_AGENTS.length)

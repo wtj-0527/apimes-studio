@@ -38,7 +38,7 @@ const PR = automation('PR #858', {
 })
 // Ahead of the real clock, so these still read Waiting.
 const NORA_BY = { by: Date.now() + 4 * 3_600_000 }
-const NORA = automation("Nora's reply in #orca", {
+const NORA = automation("Nora's reply in #team", {
   once: NORA_BY,
   on: [{ id: 'r2', source: 'slack', event: 'message', in: ['C1'] }]
 })
