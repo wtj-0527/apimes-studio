@@ -97,7 +97,10 @@ function boundLiteralKind(file) {
     ) {
       return 'test-description'
     }
-    if (!file.fileName.startsWith('src/renderer/src/')) {
+    const renderer = file.fileName.startsWith('src/renderer/src/')
+    const mobile = file.fileName.startsWith('mobile/src/')
+    const main = file.fileName.startsWith('src/main/')
+    if (!(renderer || mobile || main)) {
       return null
     }
     if (
@@ -112,7 +115,17 @@ function boundLiteralKind(file) {
       return null
     }
     const binding = declaration(call.expression)
-    if (imported(binding, 'translate', '@/i18n/i18n')) {
+    const relative = (target) => {
+      const path = posix.relative(posix.dirname(file.fileName), target)
+      return path.startsWith('.') ? path : `./${path}`
+    }
+    if (
+      (renderer &&
+        (imported(binding, 'translate', '@/i18n/i18n') ||
+          imported(binding, 'translate', relative('src/renderer/src/i18n/i18n')))) ||
+      (main && imported(binding, 'translateMain', relative('src/main/i18n/main-i18n'))) ||
+      (mobile && imported(binding, 'translate', relative('mobile/src/i18n/mobile-i18n')))
+    ) {
       return 'translated-fallback'
     }
     if (
@@ -127,7 +140,14 @@ function boundLiteralKind(file) {
       ts.isCallExpression(init) &&
       !init.arguments.length &&
       ts.isIdentifier(init.expression) &&
-      imported(declaration(init.expression), 'useTranslate', '@/i18n/use-translate')
+      ((renderer &&
+        imported(declaration(init.expression), 'useTranslate', '@/i18n/use-translate')) ||
+        (mobile &&
+          imported(
+            declaration(init.expression),
+            'useMobileTranslation',
+            relative('mobile/src/i18n/use-mobile-translation')
+          )))
       ? 'translated-fallback'
       : null
   }
