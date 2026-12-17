@@ -177,6 +177,7 @@ PROMPT_COMMAND='printf "PROMPT_REMATCH:<%s>\\n" "\${BASH_REMATCH[1]-unset}"'
     expect(output).not.toContain('PROMPT_DEBUG:<(( __orca_exit_code == 0 ))>')
     expect(output).not.toContain('PROMPT_DEBUG:<__orca_restore_prompt_status')
     expect(output).not.toContain('PROMPT_DEBUG:<eval "$__orca_prompt_part">')
+    expect(output).not.toContain('PROMPT_DEBUG:<eval "$__apimes_prompt_part">')
     expectLifecycle(output)
   })
 

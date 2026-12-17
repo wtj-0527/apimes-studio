@@ -200,7 +200,7 @@ __orca_osc133_preexec() {
       [[ -n "\${__apimes_dispatching_user_prompt_command:-}" ]] || return 0
       if [[ "\${FUNCNAME[1]:-}" == "__apimes_run_prompt_command_array" ]]; then
         case "$BASH_COMMAND" in
-          '(( __orca_exit_code == 0 ))'|'__orca_restore_prompt_status "$__orca_exit_code"'|'eval "$__orca_prompt_part"'|'eval "$__apimes_final_prompt_command"'|__apimes_dispatching_user_prompt_command=*|__orca_osc133_precmd|__apimes_osc133_prompt_done|__orca_prompt_mark) return 0 ;;
+          '(( __orca_exit_code == 0 ))'|'__orca_restore_prompt_status "$__orca_exit_code"'|'eval "$__apimes_prompt_part"'|'eval "$__apimes_final_prompt_command"'|__apimes_dispatching_user_prompt_command=*|__orca_osc133_precmd|__apimes_osc133_prompt_done|__orca_prompt_mark) return 0 ;;
         esac
       fi
     elif [[ "\${FUNCNAME[1]:-}" == "__apimes_run_prompt_command_array" || "$BASH_COMMAND" == "__apimes_run_prompt_command_array" ]]; then

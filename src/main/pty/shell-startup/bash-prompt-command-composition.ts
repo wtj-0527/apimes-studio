@@ -11,35 +11,35 @@ if [[ -n "\${__bp_install_string:-}" && -z "\${__bp_enable_subshells:-}" && ! -o
   __bp_inside_precmd=0 __bp_inside_preexec=0
 fi
 __apimes_normalize_prompt_command_part() {
-  local __orca_value="$1" __apimes_output_name="$2" __apimes_character __apimes_chunk
+  local __apimes_value="$1" __apimes_output_name="$2" __apimes_character __apimes_chunk
   local __apimes_value_length=\${#1} __apimes_suffix_length=0 __apimes_backslash_length=0
   local __apimes_output_length __apimes_scan_start
   while (( __apimes_value_length - __apimes_suffix_length >= 1024 )); do
     __apimes_scan_start=$(( __apimes_value_length - __apimes_suffix_length - 1024 ))
-    __apimes_chunk="\${__orca_value:__apimes_scan_start:1024}"
+    __apimes_chunk="\${__apimes_value:__apimes_scan_start:1024}"
     case "$__apimes_chunk" in
       *[!$' \\t\\n;']*) break ;;
       *) __apimes_suffix_length=$(( __apimes_suffix_length + 1024 )) ;;
     esac
   done
   while (( __apimes_suffix_length < __apimes_value_length )); do
-    __apimes_character="\${__orca_value: -__apimes_suffix_length - 1:1}"
+    __apimes_character="\${__apimes_value: -__apimes_suffix_length - 1:1}"
     case "$__apimes_character" in
       ' '|$'\\t'|$'\\n'|';') __apimes_suffix_length=$(( __apimes_suffix_length + 1 )) ;;
       *) break ;;
     esac
   done
-  __apimes_output_length=$(( \${#__orca_value} - __apimes_suffix_length ))
+  __apimes_output_length=$(( \${#__apimes_value} - __apimes_suffix_length ))
   while (( __apimes_output_length - __apimes_backslash_length >= 1024 )); do
     __apimes_scan_start=$(( __apimes_output_length - __apimes_backslash_length - 1024 ))
-    __apimes_chunk="\${__orca_value:__apimes_scan_start:1024}"
+    __apimes_chunk="\${__apimes_value:__apimes_scan_start:1024}"
     case "$__apimes_chunk" in
       *[!\\\\]*) break ;;
       *) __apimes_backslash_length=$(( __apimes_backslash_length + 1024 )) ;;
     esac
   done
   while (( __apimes_backslash_length < __apimes_output_length )); do
-    __apimes_character="\${__orca_value:__apimes_output_length - __apimes_backslash_length - 1:1}"
+    __apimes_character="\${__apimes_value:__apimes_output_length - __apimes_backslash_length - 1:1}"
     [[ "$__apimes_character" == '\\' ]] || break
     __apimes_backslash_length=$(( __apimes_backslash_length + 1 ))
   done
@@ -48,13 +48,13 @@ __apimes_normalize_prompt_command_part() {
     __apimes_suffix_length=$(( __apimes_suffix_length - 1 ))
     __apimes_backslash_length=0
   fi
-  __apimes_output_length=$(( \${#__orca_value} - __apimes_suffix_length ))
-  __orca_value="\${__orca_value:0:__apimes_output_length}"
+  __apimes_output_length=$(( \${#__apimes_value} - __apimes_suffix_length ))
+  __apimes_value="\${__apimes_value:0:__apimes_output_length}"
   # Bash 4.4-5.0 scalar prompt evaluation preserves an odd terminal backslash.
   if (( __apimes_suffix_length == 0 && ((BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] == 0)) && __apimes_backslash_length % 2 == 1 )); then
-    __orca_value="$__orca_value\\\\"
+    __apimes_value="$__apimes_value\\\\"
   fi
-  printf -v "$__apimes_output_name" '%s' "$__orca_value"
+  printf -v "$__apimes_output_name" '%s' "$__apimes_value"
 }
 __orca_restore_prompt_status() {
   return "$1"
@@ -85,38 +85,38 @@ __apimes_adopt_outer_debug_trap() {
   __apimes_update_user_debug_trap "$__apimes_debug_trap_spec" "trap -- '__orca_osc133_preexec' DEBUG"
 }
 __apimes_run_prompt_command_array() {
-  local __orca_exit_code="\${__orca_prompt_status:-$?}" __orca_prompt_part __apimes_prompt_index __apimes_user_count
+  local __orca_exit_code="\${__orca_prompt_status:-$?}" __apimes_prompt_part __apimes_prompt_index __apimes_user_count
   local __apimes_suffix_part
   local __apimes_final_prompt_command
   local __apimes_in_prompt_dispatch=1 __apimes_dispatching_user_prompt_command=""
   unset __orca_prompt_status
   __apimes_adopt_outer_debug_trap
   trap '__orca_osc133_preexec' DEBUG
-  for __orca_prompt_part in "\${__apimes_prompt_command_prefix[@]+"\${__apimes_prompt_command_prefix[@]}"}"; do
+  for __apimes_prompt_part in "\${__apimes_prompt_command_prefix[@]+"\${__apimes_prompt_command_prefix[@]}"}"; do
     if (( __orca_exit_code == 0 )); then
-      eval "$__orca_prompt_part"
+      eval "$__apimes_prompt_part"
     else
-      __orca_restore_prompt_status "$__orca_exit_code" || eval "$__orca_prompt_part"
+      __orca_restore_prompt_status "$__orca_exit_code" || eval "$__apimes_prompt_part"
     fi
   done
   __apimes_user_count=0
-  for __orca_prompt_part in "\${__apimes_prompt_command_array[@]+"\${__apimes_prompt_command_array[@]}"}"; do
+  for __apimes_prompt_part in "\${__apimes_prompt_command_array[@]+"\${__apimes_prompt_command_array[@]}"}"; do
     __apimes_user_count=$(( __apimes_user_count + 1 ))
   done
   for (( __apimes_prompt_index = 0; __apimes_prompt_index + 1 < __apimes_user_count; __apimes_prompt_index++ )); do
-    __orca_prompt_part="\${__apimes_prompt_command_array[__apimes_prompt_index]}"
+    __apimes_prompt_part="\${__apimes_prompt_command_array[__apimes_prompt_index]}"
     __apimes_dispatching_user_prompt_command=1
     if (( __orca_exit_code == 0 )); then
-      eval "$__orca_prompt_part"
+      eval "$__apimes_prompt_part"
     else
-      __orca_restore_prompt_status "$__orca_exit_code" || eval "$__orca_prompt_part"
+      __orca_restore_prompt_status "$__orca_exit_code" || eval "$__apimes_prompt_part"
     fi
     __apimes_dispatching_user_prompt_command=""
   done
   if (( __apimes_user_count > 0 )); then
-    __orca_prompt_part="\${__apimes_prompt_command_array[__apimes_user_count - 1]}"
+    __apimes_prompt_part="\${__apimes_prompt_command_array[__apimes_user_count - 1]}"
     # Why: keep the final user hook and APIMes Studio suffixes in one status-preserving eval.
-    __apimes_final_prompt_command='eval "$__orca_prompt_part"'
+    __apimes_final_prompt_command='eval "$__apimes_prompt_part"'
     for __apimes_suffix_part in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
       __apimes_final_prompt_command+=$'\\n'"$__apimes_suffix_part"
     done
@@ -128,11 +128,11 @@ __apimes_run_prompt_command_array() {
     fi
     __apimes_dispatching_user_prompt_command=""
   else
-    for __orca_prompt_part in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
+    for __apimes_prompt_part in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
       if (( __orca_exit_code == 0 )); then
-        eval "$__orca_prompt_part"
+        eval "$__apimes_prompt_part"
       else
-        __orca_restore_prompt_status "$__orca_exit_code" || eval "$__orca_prompt_part"
+        __orca_restore_prompt_status "$__orca_exit_code" || eval "$__apimes_prompt_part"
       fi
     done
   fi
@@ -148,11 +148,11 @@ __apimes_finish_legacy_prompt_dispatch() {
 }
 __apimes_normalize_prompt_command() {
   [[ -z "\${__apimes_prompt_command_normalized:-}" ]] || return 0
-  local __orca_prompt_part
+  local __apimes_prompt_part
   local -a __apimes_normalized=()
-  for __orca_prompt_part in "\${PROMPT_COMMAND[@]+"\${PROMPT_COMMAND[@]}"}"; do
-    __apimes_normalize_prompt_command_part "$__orca_prompt_part" __orca_prompt_part
-    [[ -n "$__orca_prompt_part" ]] && __apimes_normalized+=("$__orca_prompt_part")
+  for __apimes_prompt_part in "\${PROMPT_COMMAND[@]+"\${PROMPT_COMMAND[@]}"}"; do
+    __apimes_normalize_prompt_command_part "$__apimes_prompt_part" __apimes_prompt_part
+    [[ -n "$__apimes_prompt_part" ]] && __apimes_normalized+=("$__apimes_prompt_part")
   done
   __apimes_prompt_command_normalized=1
   if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then
