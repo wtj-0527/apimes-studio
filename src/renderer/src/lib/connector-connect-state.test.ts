@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { botRefKey } from './bot-hosts'
+import { pendingGitHubAdd, reopenGitHubAdd } from './connector-connect-store'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
@@ -382,4 +384,28 @@ it('only the latest GitHub add can resume, once, across cancel, retry and late b
   await redeemConnectorLink('github', 'new')
   await redeemConnectorLink('github', 'new')
   expect(resumed).toEqual(['second'])
+})
+
+it('keeps a dismissed GitHub add scoped to its bot across browser switches and cancellation', async () => {
+  const other = { ...bot, id: 'other' }
+  const local = { ...bot, hostId: 'local' } as const
+  const resumed: string[] = []
+  await startConnectorConnect(bot.hostId, 'github', {
+    bot,
+    owner: botRefKey(bot),
+    onLinked: () => resumed.push('linked')
+  })
+  expect(pendingGitHubAdd(bot)).toEqual({ status: 'waiting' })
+  expect(pendingGitHubAdd(other)).toBeNull()
+  expect(pendingGitHubAdd(local)).toBeNull()
+  reopenGitHubAdd(bot, 'regular')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(await redeemConnectorLink('github', 'valid')).toEqual({ ok: true, value: link })
+  expect(resumed).toEqual(['linked'])
+  expect(pendingGitHubAdd(bot)).toBeNull()
+  await startConnectorConnect('local', 'github', { bot: local, owner: botRefKey(local) })
+  cancelConnectorConnect('local', 'github')
+  reopenGitHubAdd(local, 'regular')
+  expect(pendingGitHubAdd(local)).toBeNull()
+  expect(await redeemConnectorLink('github', 'late')).toEqual({ ok: false, error: 'expired' })
 })

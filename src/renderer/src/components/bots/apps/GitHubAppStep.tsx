@@ -17,6 +17,7 @@ import { botErrorMessage } from '../bot-presentation'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import { botGitHubErrorMessage } from '../github/bot-github-copy'
+import { GitHubBrowserPicker } from '../github/PendingGitHubRow'
 import { BotAppBrandLogo } from './BotAppBrandLogo'
 import { BotAppBrowserWait, BotAppOutcome, BotAppStepHeader } from './BotAppStepParts'
 
@@ -172,6 +173,11 @@ export function GitHubAppStep({
                 })
           }
           onClose={onClose}
+          openAgainAction={
+            !ready && trip.status === 'waiting' ? (
+              <GitHubBrowserPicker bot={bot} size="sm" onBrowserOpen={onClose} />
+            ) : undefined
+          }
           onOpenAgain={ready ? undefined : start}
           footer={
             trip.status === 'waiting' ? (

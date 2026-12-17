@@ -90,6 +90,7 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   telegramNeedsOwner?: (tg: BotTelegramLink) => boolean
   larkNeedsOwner?: (app: BotLarkApp) => boolean
   github: {
+    pending?: boolean
     /** The orgs Orca is installed in where the host is linked; none until read. */
     installations: readonly ConnectorGitHubInstallation[]
     /** GitHub as a whole needs the owner (shown while no org is). */ needsOwner: boolean
@@ -241,6 +242,9 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         hints: [app.botName, app.appId]
       }
     )
+  }
+  if (facts.github.pending && !bot.github) {
+    add({ kind: 'github', key: 'github', needsOwner: true }, { service: 'GitHub' })
   }
   if (bot.github) {
     const removed = bot.github.removedInstallationIds ?? []

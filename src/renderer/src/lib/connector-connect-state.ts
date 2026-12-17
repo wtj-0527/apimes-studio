@@ -88,6 +88,11 @@ export async function startConnectorConnect(
   cancelPairedConnectorReturn(source, hostId)
   trip.owner = options.owner ?? null
   trip.onLinked = options.onLinked
+  trip.reopen =
+    source === 'github' && options.bot && options.owner
+      ? (destination, onOpened) =>
+          void startConnectorConnect(hostId, source, { ...options, destination, onOpened })
+      : undefined
   setConnectorTrip(trip, { status: 'waiting' })
   const { bot, destination } = options
   let pairedReturn: PairedConnectorReturn | undefined

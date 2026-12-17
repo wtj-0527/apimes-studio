@@ -97,7 +97,7 @@ export function BotWhoCanAskPage({ bot }: { bot: Bot }): React.JSX.Element {
       entry.kind === 'slack' ||
       entry.kind === 'linear' ||
       entry.kind === 'discord' ||
-      entry.kind === 'github'
+      (entry.kind === 'github' && bot.github !== null)
   )
   if (entries.length === 0) {
     return <BotNoConnectors bot={bot} />
