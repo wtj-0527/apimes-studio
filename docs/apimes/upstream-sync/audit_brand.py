@@ -21,7 +21,17 @@ ATTRIBUTION = (
 
 # The callback scheme is also accepted by deployed clients. The key prefix is
 # part of both token authentication and redaction of existing secrets.
+# Deployed peers validate both signed audiences. The negative test rejects a connector token.
 COMPATIBILITY = {
+    ("cloud/packages/connector-contract/src/wake-messages.ts",
+     b"export const CONNECTOR_WAKE_TOKEN_AUDIENCE = 'or" b"ca-connector-wake'"): "wake-audience",
+    ("cloud/packages/connector-contract/src/wake-messages.ts",
+     b"export const CONNECTOR_WAKE_ADMIN_AUDIENCE = 'or" b"ca-connector-wake-admin'"): "wake-audience",
+    ("cloud/apps/connector-wake/test/auth.test.ts",
+     b"    .setAudience('or" b"ca-connector-wake-admin')"): "wake-audience",
+    ("cloud/apps/connector-wake/test/auth.test.ts",
+     b"    expect(await verifyWakeToken(env, await mintWake(privateKey, host, { audience: 'or"
+     b"ca-connector' }))).toEqual({ ok: false, reason: 'invalid', code: 'aud' })"): "wake-audience",
     ("src/main/window/clipboard/clipboard-remote-file-staging.ts",
      b"const REMOTE_CLIPBOARD_LEGACY_PREFIX = 'or" b"ca-clipboard-file-'"): "staging-cleanup",
     ("cloud/apps/connector/src/github-auth.ts",
