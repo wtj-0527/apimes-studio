@@ -43,7 +43,7 @@ SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
     "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
-    "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
+    "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
 
 

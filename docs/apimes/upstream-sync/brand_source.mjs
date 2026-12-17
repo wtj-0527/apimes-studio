@@ -1,9 +1,48 @@
 import { readFileSync, lstatSync } from 'node:fs'
 import ts from 'typescript-api'
+import { tsImport } from 'tsx/esm/api'
+
+const { withInvokedCliCommand } = await tsImport(
+  '../../../src/cli/orchestration/recovery/runtime-compatibility.ts',
+  import.meta.url
+)
 
 const name = String.fromCharCode(111, 114, 99, 97)
 const pattern = new RegExp(name, 'gi')
 const safeCase = new Set([name, name.toUpperCase(), name[0].toUpperCase() + name.slice(1)])
+function cliUsage(token, file) {
+  if (!ts.isStringLiteral(token) || !token.text.startsWith(`${name} `)) {
+    return false
+  }
+  const field = token.parent
+  if (!ts.isPropertyAssignment(field) || field.name.getText(file) !== 'usage') {
+    return false
+  }
+  const object = field.parent
+  if (!ts.isObjectLiteralExpression(object) || !ts.isArrayLiteralExpression(object.parent)) {
+    return false
+  }
+  const path = object.properties.find(
+    (p) => ts.isPropertyAssignment(p) && p.name.getText(file) === 'path'
+  )
+  if (!path || !ts.isArrayLiteralExpression(path.initializer)) {
+    return false
+  }
+  const parts = path.initializer.elements
+  if (
+    !parts.length ||
+    !parts.every((part) => ts.isStringLiteral(part) && /^[a-z0-9-]+$/.test(part.text))
+  ) {
+    return false
+  }
+  const command = [name, ...parts.map((part) => part.text)].join(' ')
+  return (
+    (token.text === command || token.text.startsWith(`${command} `)) &&
+    !token.text.slice(command.length).toLowerCase().includes(name) &&
+    withInvokedCliCommand(token.text) === `apimes${token.text.slice(name.length)}`
+  )
+}
+
 function fixtureKind(token, file) {
   if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName)) {
     return null
@@ -166,7 +205,10 @@ for (const path of paths) {
       } else if (offset < token.getStart(file) && ts.isInComment(file, offset)) {
         kind = 'source-comment'
       } else {
-        kind = fixtureKind(token, file)
+        kind =
+          /^src\/cli\/specs\/[\w/-]+\.ts$/.test(path) && cliUsage(token, file)
+            ? 'cli-usage'
+            : fixtureKind(token, file)
       }
     }
     if (!lines.has(line) || lines.get(line) !== kind) {

@@ -94,3 +94,24 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn("1", result)
             self.assertEqual(result["inherited"], [3])
             self.assertEqual(result["4"], "module-specifier")
+
+    def test_cli_usage_requires_matching_command_and_clean_arguments(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path("src/cli/specs/sample.ts")
+            target = Path(root, path)
+            target.parent.mkdir(parents=True)
+            target.write_text(
+                "export const specs = [\n"
+                "{path:['status'], usage:'or" "ca status --json'},\n"
+                "{path:['status'], usage:'or" "ca other'},\n"
+                "{path:['status'], usage:'or" "ca status @or" "ca-bots'},\n"
+                "{path:['status'], copy:'or" "ca status'}]\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path.as_posix()]).encode()
+            ))[path.as_posix()]
+            self.assertEqual(result["2"], "cli-usage")
+            for number in ("3", "4", "5"):
+                self.assertNotIn(number, result)
