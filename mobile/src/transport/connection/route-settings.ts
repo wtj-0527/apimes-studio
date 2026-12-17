@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appItem } from '../../storage/app-storage-names'
-import type { RoutePreferences } from './peer-route-policy'
+import { decodeRoutes, type RoutePreferences } from './peer-route-policy'
 
-export type RouteSettings = RoutePreferences & { consent: boolean }
+export type RouteSettings = RoutePreferences
 const key = appItem('connection.routes.v1')
 const legacy = appItem('downloads.stunConsent.v1')
 let settings: RouteSettings | null = null
@@ -25,25 +25,10 @@ function publish(value: RouteSettings) {
 }
 export function loadRoutes() {
   pending ??= Promise.all([AsyncStorage.getItem(key), AsyncStorage.getItem(legacy)])
-    .then(([raw, old]) => {
-      if (raw === null) {
-        publish({ direct: true, relay: true, p2p: old !== 'no', consent: false })
-        return
-      }
-      const saved: unknown = JSON.parse(raw)
-      if (!saved || typeof saved !== 'object') {
-        throw new Error('Invalid connection settings')
-      }
-      publish({
-        direct: 'direct' in saved && saved.direct === true,
-        relay: 'relay' in saved && saved.relay === true,
-        p2p: 'p2p' in saved && saved.p2p === true,
-        consent: 'consent' in saved && saved.consent === true
-      })
-    })
+    .then(([raw, old]) => publish(decodeRoutes(raw, old)))
     .catch(() => {
       pending = undefined
-      publish({ direct: false, relay: false, p2p: false, consent: false })
+      publish({ direct: false, relay: false, p2p: false })
     })
   return pending
 }

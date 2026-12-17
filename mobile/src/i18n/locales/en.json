@@ -9655,7 +9655,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "Allow P2P connections and tests? Public STUN servers and the paired computer can see your public IP address.",
       "saveFailed": "Could not save. Try again.",
       "title": "APIMes connections",
       "current": "Current path",
@@ -9670,7 +9669,6 @@
       "lan": "Local network",
       "internet": "Internet",
       "peer": "P2P direct",
-      "allow": "Allow P2P",
       "signal": "Enable Premium Relay or Direct to establish a P2P connection."
     },
     "relayPlan": {

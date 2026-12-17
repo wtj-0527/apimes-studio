@@ -34,7 +34,7 @@ export function PeerDownloads() {
     void loadRoutes()
     const update = () => {
       const settings = routeSettings()
-      configureDownloads(settings?.p2p && settings.consent && settings.relay ? randomV4Uuid : null)
+      configureDownloads(settings?.p2p && settings.relay ? randomV4Uuid : null)
     }
     update()
     const stopWatching = onRoutesChanged(update)

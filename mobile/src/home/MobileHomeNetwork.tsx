@@ -109,11 +109,13 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
   const [selected, open] = useState<string | null | undefined>(undefined)
   const [records, setRecords] = useState<P2pDiagnosticsRecord[]>([])
   const [testing, setTesting] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const taps = useRef({ count: 0, at: 0 })
   const locked = useRef(false)
   const runner = useP2pDiagnosticsRunner()
   const visible = selected !== undefined
   useEffect(() => {
-    if (!visible) {
+    if (!expanded) {
       return
     }
     let stale = false
@@ -125,7 +127,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
     return () => {
       stale = true
     }
-  }, [visible])
+  }, [expanded])
   const { sortedHostCatalog, allClients, autoConnectHostIds, hostStates } = data
   const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
   const rows = useMemo(
@@ -171,15 +173,21 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
       ? 'unknown'
       : 'loading'
   const context = useMemo(() => ({ rows, empty, open }) as const, [rows, empty])
-  const close = () => open(undefined)
+  const close = () => {
+    taps.current = { count: 0, at: 0 }
+    setExpanded(false)
+    open(undefined)
+  }
+  function onPeerTap() {
+    const now = Date.now()
+    const count = now - taps.current.at <= 600 ? taps.current.count + 1 : 1
+    taps.current = { count, at: now }
+    if (count === 5) {
+      setExpanded(true)
+    }
+  }
   async function test(row: (typeof rows)[number]) {
-    if (
-      locked.current ||
-      !prefs?.p2p ||
-      !prefs.consent ||
-      !row.client ||
-      row.client.getState() !== 'connected'
-    ) {
+    if (locked.current || !prefs?.p2p || !row.client || row.client.getState() !== 'connected') {
       return
     }
     locked.current = true
@@ -199,11 +207,18 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
       <BottomDrawer visible={visible} onClose={close}>
         <SheetHeader title={t('apimes.network.title', 'APIMes connections')} onClose={close} />
         <View style={{ paddingHorizontal: layout.screenInset, gap: spacing.md }}>
-          <RouteControls labels={labels} rows={rows} selected={selected ?? null} empty={empty} />
-          {!rows.length ? (
+          <RouteControls
+            labels={labels}
+            rows={rows}
+            selected={selected ?? null}
+            empty={empty}
+            expanded={expanded}
+            onPeerTap={onPeerTap}
+          />
+          {expanded && !rows.length ? (
             <Text style={[type.body, { color: colors.textPrimary }]}>{labels[empty]}</Text>
           ) : null}
-          {visible
+          {expanded
             ? rows
                 .filter((row) => !selected || row.id === selected)
                 .map((row) => {
@@ -214,7 +229,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
                     : record
                       ? t('apimes.network.retry', 'Retest P2P')
                       : t('diagnostics.p2p.run', 'Test P2P direct connection')
-                  const disabled = !!testing || !row.client || !prefs?.p2p || !prefs.consent
+                  const disabled = !!testing || !row.client || !prefs?.p2p
                   return (
                     <View key={row.key} style={{ gap: spacing.xs }}>
                       <Text
@@ -280,12 +295,14 @@ function TestResult({ record }: { record?: P2pDiagnosticsRecord }) {
             '',
             new Date(record.at).toLocaleString(),
             [labels.p2p, metric(record.p2pMBps, record.p2pRttMs)].join(' · '),
-            record.directMBps != null
+            record.directMBps != null && record.directRttMs != null
               ? [labels.direct, metric(record.directMBps, record.directRttMs)].join(' · ')
-              : record.relayMBps != null
+              : record.relayMBps != null && record.relayRttMs != null
                 ? [labels.relay, metric(record.relayMBps, record.relayRttMs)].join(' · ')
-                : [t('apimes.network.current', 'Current path'), missing].join(' · ')
-          ].join('\n')
+                : null
+          ]
+            .filter((line) => line !== null)
+            .join('\n')
         : null}
     </Text>
   )

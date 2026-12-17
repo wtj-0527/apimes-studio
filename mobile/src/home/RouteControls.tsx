@@ -1,4 +1,4 @@
-import { Alert, Switch, Text, View } from 'react-native'
+import { Alert, Pressable, Switch, Text, View } from 'react-native'
 import { useSyncExternalStore } from 'react'
 import { Wifi, Cloud, ArrowLeftRight, WifiOff } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -26,11 +26,15 @@ export function RouteControls({
   rows,
   selected,
   labels,
-  empty
+  empty,
+  expanded,
+  onPeerTap
 }: {
   rows: readonly { id: string; status: NetworkStatus; lan: boolean }[]
   selected: string | null
   labels: Record<NetworkStatus, string>
+  expanded: boolean
+  onPeerTap: () => void
   empty: NetworkStatus
 }) {
   const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
@@ -45,11 +49,6 @@ export function RouteControls({
   }
   const lan = status === 'direct' && active.length > 0 && active.every((row) => row.lan)
   const selectedRoute = lan ? 'direct' : status === 'direct' ? null : status
-  const warning = t(
-    'apimes.network.consent',
-    'Allow P2P connections and tests? Public STUN servers and the paired computer can see your public IP address.'
-  )
-  const allow = t('apimes.network.allow', 'Allow P2P')
   const save = (value: RouteSettings) => {
     void saveRoutes(value).catch(() =>
       Alert.alert(t('apimes.network.saveFailed', 'Could not save. Try again.'))
@@ -70,7 +69,19 @@ export function RouteControls({
               accessibilityState={{ selected: selectedRoute === route }}
               style={{ flex: 1, alignItems: 'center', gap: spacing.xs }}
             >
-              <Icon color={color} />
+              {route === 'p2p' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={names.p2p}
+                  accessibilityState={{ expanded }}
+                  onPress={onPeerTap}
+                  hitSlop={spacing.sm}
+                >
+                  <Icon color={color} />
+                </Pressable>
+              ) : (
+                <Icon color={color} />
+              )}
               <Text style={[type.footnote, { color }]}>{names[route]}</Text>
             </View>
           )
@@ -89,32 +100,24 @@ export function RouteControls({
           />
         </View>
       ))}
-      {prefs.p2p && !prefs.consent ? (
-        <View style={{ gap: spacing.sm }}>
-          <Text style={[type.footnote, { color: colors.textSecondary }]}>{warning}</Text>
-          <Text
-            accessibilityRole="button"
-            style={[type.body, { color: colors.accentBlue }]}
-            onPress={() => save({ ...prefs, consent: true })}
-          >
-            {allow}
+      {expanded ? (
+        <>
+          {prefs.p2p && !prefs.direct && !prefs.relay && status !== 'p2p' ? (
+            <Text style={[type.footnote, { color: colors.textSecondary }]}>
+              {t(
+                'apimes.network.signal',
+                'Enable Premium Relay or Direct to establish a P2P connection.'
+              )}
+            </Text>
+          ) : null}
+          <Text style={[type.footnote, { color: colors.textSecondary }]}>
+            {t(
+              'apimes.network.note',
+              'P2P tests use about 12 MiB of data and do not switch your connection.'
+            )}
           </Text>
-        </View>
+        </>
       ) : null}
-      {prefs.p2p && !prefs.direct && !prefs.relay && status !== 'p2p' ? (
-        <Text style={[type.footnote, { color: colors.textSecondary }]}>
-          {t(
-            'apimes.network.signal',
-            'Enable Premium Relay or Direct to establish a P2P connection.'
-          )}
-        </Text>
-      ) : null}
-      <Text style={[type.footnote, { color: colors.textSecondary }]}>
-        {t(
-          'apimes.network.note',
-          'P2P tests use about 12 MiB of data and do not switch your connection.'
-        )}
-      </Text>
     </>
   )
 }

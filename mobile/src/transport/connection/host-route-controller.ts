@@ -49,7 +49,7 @@ export function startHostRoutes(
       return
     }
     const active = connected()
-    const plan = routePlan(prefs, active, prefs.consent)
+    const plan = routePlan(prefs, active)
     if (active === 'p2p') {
       owner?.stop()
       owner = undefined
@@ -83,13 +83,7 @@ export function startHostRoutes(
   }
   function negotiate() {
     const prefs = routeSettings()
-    if (
-      !prefs ||
-      stopped ||
-      !foreground ||
-      peer ||
-      !routePlan(prefs, connected(), prefs.consent).negotiatePeer
-    ) {
+    if (!prefs || stopped || !foreground || peer || !routePlan(prefs, connected()).negotiatePeer) {
       return
     }
     const attempt = new AbortController()
@@ -116,7 +110,7 @@ export function startHostRoutes(
     owner?.stop()
     owner = undefined
     cancelPending()
-    const plan = routePlan(prefs, connected(), prefs.consent)
+    const plan = routePlan(prefs, connected())
     if (plan.active !== 'p2p') {
       peer?.abort()
       peer = undefined
