@@ -10,13 +10,10 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { ListGroup, ListRow } from '../../components/list/ListGroup'
-import { SwitchRow } from '../../host-screen/workspace-options/workspace-option-rows'
 import { troubleshootScreenStylesSheet } from '../troubleshoot-screen-styles'
 import {
   clearP2pDiagnosticsRecords,
-  loadP2pDiagnosticsAuto,
   loadP2pDiagnosticsRecords,
-  saveP2pDiagnosticsAuto,
   summarizeP2pDiagnostics,
   type P2pDiagnosticsRecord
 } from './p2p-diagnostics-records'
@@ -39,22 +36,18 @@ export function P2pDiagnosticsRow() {
   const t = useMobileTranslation()
   const [host, setHost] = useState<HostProfile | null>(null)
   const [records, setRecords] = useState<P2pDiagnosticsRecord[]>([])
-  const [auto, setAuto] = useState(false)
   const [requested, setRequested] = useState(false)
   const { client } = useHostClient(requested && host ? host.id : undefined)
   const runner = useP2pDiagnosticsRunner()
 
   useEffect(() => {
     let stale = false
-    void Promise.all([loadHosts(), loadP2pDiagnosticsRecords(), loadP2pDiagnosticsAuto()]).then(
-      ([hosts, loaded, enabled]) => {
-        if (!stale) {
-          setHost(hosts[0] ?? null)
-          setRecords(loaded)
-          setAuto(enabled)
-        }
+    void Promise.all([loadHosts(), loadP2pDiagnosticsRecords()]).then(([hosts, loaded]) => {
+      if (!stale) {
+        setHost(hosts[0] ?? null)
+        setRecords(loaded)
       }
-    )
+    })
     return () => {
       stale = true
     }
@@ -77,12 +70,14 @@ export function P2pDiagnosticsRow() {
     }
   }, [requested, client])
 
-  const toggleAuto = useCallback((enabled: boolean) => {
-    setAuto(enabled)
-    void saveP2pDiagnosticsAuto(enabled)
-  }, [])
   const exportRecords = useCallback(() => {
-    void Share.share({ message: JSON.stringify(records, null, 2) })
+    void Share.share({
+      message: JSON.stringify(
+        records.map(({ pairingKey: _key, ...record }) => record),
+        null,
+        2
+      )
+    })
   }, [records])
   const clear = useCallback(() => {
     void clearP2pDiagnosticsRecords().then(() => setRecords([]))
@@ -115,12 +110,6 @@ export function P2pDiagnosticsRow() {
         </Text>
       </Pressable>
       <ListGroup style={styles.group}>
-        <SwitchRow
-          label={t('diagnostics.p2p.auto', 'Test when the app opens')}
-          detail={t('diagnostics.p2p.autoDetail', 'At most once an hour')}
-          value={auto}
-          onChange={toggleAuto}
-        />
         <ListRow
           title={t('diagnostics.p2p.summary', 'Succeeded')}
           value={`${summary.successes} / ${summary.attempts} · IPv6 ${summary.ipv6Successes}${

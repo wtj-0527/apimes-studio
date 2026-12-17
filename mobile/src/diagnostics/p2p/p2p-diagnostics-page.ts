@@ -85,7 +85,8 @@ export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><
       })
       channel.send(JSON.stringify({ t: 'bulk', bytes: m.bulkBytes }))
       await withTimeout(done, 60000)
-      const seconds = (Date.now() - bulkStart) / 1000
+      if (received !== m.bulkBytes) throw new Error("incomplete")
+      const seconds = Math.max(1, Date.now() - bulkStart) / 1000
       post({
         t: 'result',
         connectMs,

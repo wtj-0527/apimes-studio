@@ -124,6 +124,7 @@ export function MobileHomeUsageTab(props: {
   return (
     <View style={styles.screen}>
       <MobileHomeTabHeader
+        hostId={host?.id}
         title={title}
         tabTitle={tabTitle}
         computer={host ? computer : null}

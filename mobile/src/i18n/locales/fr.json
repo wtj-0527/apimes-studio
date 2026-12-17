@@ -9791,6 +9791,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "Connexions APIMes",
+      "current": "Chemin actuel",
+      "retry": "Retester P2P",
+      "unavailable": "Indisponible",
+      "none": "Non testé",
+      "ok": "Réussi",
+      "unsupported": "Appareil non compatible",
+      "owner": "Seul le téléphone jumelé du propriétaire peut lancer le test",
+      "failed": "Échec du test",
+      "note": "La connexion directe évite le relais APIMes. Le test utilise des serveurs STUN publics et environ 12 Mio de données sans changer la connexion."
+    },
     "aboutScreen": {
       "website": "Site web d’APIMes",
       "telegram": "Groupe Telegram APIMes",

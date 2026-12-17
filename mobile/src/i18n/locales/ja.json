@@ -9589,6 +9589,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes 接続",
+      "current": "現在の経路",
+      "retry": "P2P を再テスト",
+      "unavailable": "データなし",
+      "none": "未テスト",
+      "ok": "成功",
+      "unsupported": "この端末では非対応",
+      "owner": "所有者がペアリングしたスマートフォンのみテストできます",
+      "failed": "テスト失敗",
+      "note": "直接接続では APIMes 中継を使用しません。テストでは公開 STUN サーバーと約 12 MiB の通信量を使用します。接続経路は変わりません。"
+    },
     "aboutScreen": {
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",

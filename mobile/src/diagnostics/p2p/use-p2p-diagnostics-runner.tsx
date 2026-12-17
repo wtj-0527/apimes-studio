@@ -13,7 +13,7 @@ import {
   classifyNatMapping,
   sdpCandidateLines
 } from '../../../../src/shared/apimes/p2p/p2p-diagnostics-contract'
-import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { P2P_DIAGNOSTICS_PAGE_HTML } from './p2p-diagnostics-page'
 import { closeP2pDiagnostics, measureRelay, openP2pDiagnostics } from './p2p-diagnostics-rpc'
 import {
@@ -52,8 +52,9 @@ export function useP2pDiagnosticsRunner(): {
   page: ReactElement | null
   running: boolean
   run: (
-    client: UnvalidatedRpcRequestPort,
-    trigger: P2pDiagnosticsRecord['trigger']
+    client: RpcClient,
+    trigger: P2pDiagnosticsRecord['trigger'],
+    pairingKey?: string
   ) => Promise<P2pDiagnosticsRecord>
 } {
   const [mounted, setMounted] = useState(false)
@@ -104,8 +105,9 @@ export function useP2pDiagnosticsRunner(): {
 
   const run = useCallback(
     async (
-      client: UnvalidatedRpcRequestPort,
-      trigger: P2pDiagnosticsRecord['trigger']
+      client: RpcClient,
+      trigger: P2pDiagnosticsRecord['trigger'],
+      pairingKey?: string
     ): Promise<P2pDiagnosticsRecord> => {
       const network = await getNetworkStateAsync()
         .then((state) => String(state.type ?? 'unknown'))
@@ -113,6 +115,7 @@ export function useP2pDiagnosticsRunner(): {
       const record: P2pDiagnosticsRecord = {
         at: Date.now(),
         trigger,
+        pairingKey,
         network,
         phoneNat: null,
         desktopNat: null,
@@ -163,18 +166,40 @@ export function useP2pDiagnosticsRunner(): {
           p2pRttMs: result.rttMs,
           p2pMBps: round(result.mbps)
         })
-        const relay = await measureRelay(
-          client,
-          P2P_DIAGNOSTICS_BULK_BYTES / 2,
-          controller.signal
-        ).catch(() => null)
-        if (relay) {
-          record.relayRttMs = relay.rttMs
-          record.relayMBps = round(relay.mbps)
-        }
       } catch (error) {
         record.failedAt = error instanceof StageError ? error.stage : 'measure'
       } finally {
+        // The comparison reads use the live RPC session, which can itself be direct.
+        if (opened && client.getState() === 'connected') {
+          const generation = client.getGeneration?.()
+          const path = client.getActivePath?.()
+          const unsubscribe = client.onStateChange((state) => {
+            if (state !== 'connected') {
+              controller.abort()
+            }
+          })
+          const sample = await measureRelay(
+            client,
+            P2P_DIAGNOSTICS_BULK_BYTES / 2,
+            controller.signal
+          ).catch(() => null)
+          unsubscribe()
+          if (
+            sample &&
+            Number.isFinite(sample.mbps) &&
+            !controller.signal.aborted &&
+            generation === client.getGeneration?.() &&
+            path === client.getActivePath?.()
+          ) {
+            if (path === 'relay') {
+              record.relayRttMs = sample.rttMs
+              record.relayMBps = round(sample.mbps)
+            } else if (path === 'lan' || path === 'tailscale') {
+              record.directRttMs = sample.rttMs
+              record.directMBps = round(sample.mbps)
+            }
+          }
+        }
         controller.abort()
         send({ t: 'stop' })
         if (opened) {
@@ -182,14 +207,19 @@ export function useP2pDiagnosticsRunner(): {
         }
         setMounted(false)
       }
-      await appendP2pDiagnosticsRecord(record)
+      await appendP2pDiagnosticsRecord(record).catch(() => null)
       return record
     },
     [nextMessage]
   )
 
   const page = mounted ? (
-    <View style={styles.hidden} pointerEvents="none">
+    <View
+      style={styles.hidden}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <WebView
         ref={webview}
         source={{ html: P2P_DIAGNOSTICS_PAGE_HTML, baseUrl: 'https://localhost' }}

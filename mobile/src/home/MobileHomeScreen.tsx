@@ -1,3 +1,4 @@
+import { HomeNetwork } from './MobileHomeNetwork'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -239,73 +240,75 @@ export function MobileHomeScreen() {
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.fill}>
-          {HOME_TABS.map((id) =>
-            visitedTabs.has(id) ? (
-              <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
-                {id === 'feed' ? (
-                  <MobileHomeFeedTab
-                    data={data}
-                    bottomInset={feedBottomInset}
-                    agentHandlers={agentActions.handlers}
-                    onSeeAllAgents={seeAllAgents}
-                    onOpenBot={openBot}
-                    onSeeAllBots={seeAllBots}
-                    onOpenHost={openHost}
-                    onOpenHostActions={openHostActions}
-                    onPairDesktop={pairDesktop}
-                    onPastePairingCode={pastePairingCode}
-                    onOpenTasks={openTasks}
-                    onOpenSettings={openSettings}
-                    active={id === tab}
-                  />
-                ) : id === 'bots' ? (
-                  <MobileHomeBotsTab
-                    data={data}
-                    bottomInset={spacing.xl}
-                    active={id === tab}
-                    onBarHeightChange={setBotsBarHeight}
-                    onNewBot={canCreateBot ? openNewBot : undefined}
-                    onOpenBot={openBot}
-                  />
-                ) : id === 'agents' ? (
-                  <MobileHomeAgentsTab
-                    data={data}
-                    handlers={agentActions.handlers}
-                    active={id === tab}
-                    onBarHeightChange={setAgentsBarHeight}
-                    onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
-                  />
-                ) : id === 'usage' ? (
-                  <MobileHomeUsageTab
-                    active={id === tab}
-                    hosts={data.sortedHosts}
-                    connectedHosts={data.connectedHosts}
-                    hostCatalog={data.hostCatalog}
-                    hostCatalogLoaded={data.hostCatalogLoaded}
-                    hostCatalogAuthoritative={data.hostCatalogAuthoritative}
-                    hostStates={data.hostStates}
-                    accountsByHost={data.accountsByHost}
-                    stats={data.stats}
-                    bottomInset={spacing.xl}
-                    onOpenAccounts={openMobileAccounts}
-                  />
-                ) : (
-                  <MobileHomeAutomationsTab
-                    active={id === tab}
-                    hosts={data.sortedHosts}
-                    connectedHosts={data.connectedHosts}
-                    hostCatalog={data.hostCatalog}
-                    hostCatalogLoaded={data.hostCatalogLoaded}
-                    hostCatalogAuthoritative={data.hostCatalogAuthoritative}
-                    hostStates={data.hostStates}
-                    bottomInset={automationsBottomInset}
-                    onOpenAutomations={openAutomations}
-                    onHostChange={setAutomationsHostId}
-                  />
-                )}
-              </HomeTabPane>
-            ) : null
-          )}
+          <HomeNetwork data={data}>
+            {HOME_TABS.map((id) =>
+              visitedTabs.has(id) ? (
+                <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
+                  {id === 'feed' ? (
+                    <MobileHomeFeedTab
+                      data={data}
+                      bottomInset={feedBottomInset}
+                      agentHandlers={agentActions.handlers}
+                      onSeeAllAgents={seeAllAgents}
+                      onOpenBot={openBot}
+                      onSeeAllBots={seeAllBots}
+                      onOpenHost={openHost}
+                      onOpenHostActions={openHostActions}
+                      onPairDesktop={pairDesktop}
+                      onPastePairingCode={pastePairingCode}
+                      onOpenTasks={openTasks}
+                      onOpenSettings={openSettings}
+                      active={id === tab}
+                    />
+                  ) : id === 'bots' ? (
+                    <MobileHomeBotsTab
+                      data={data}
+                      bottomInset={spacing.xl}
+                      active={id === tab}
+                      onBarHeightChange={setBotsBarHeight}
+                      onNewBot={canCreateBot ? openNewBot : undefined}
+                      onOpenBot={openBot}
+                    />
+                  ) : id === 'agents' ? (
+                    <MobileHomeAgentsTab
+                      data={data}
+                      handlers={agentActions.handlers}
+                      active={id === tab}
+                      onBarHeightChange={setAgentsBarHeight}
+                      onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
+                    />
+                  ) : id === 'usage' ? (
+                    <MobileHomeUsageTab
+                      active={id === tab}
+                      hosts={data.sortedHosts}
+                      connectedHosts={data.connectedHosts}
+                      hostCatalog={data.hostCatalog}
+                      hostCatalogLoaded={data.hostCatalogLoaded}
+                      hostCatalogAuthoritative={data.hostCatalogAuthoritative}
+                      hostStates={data.hostStates}
+                      accountsByHost={data.accountsByHost}
+                      stats={data.stats}
+                      bottomInset={spacing.xl}
+                      onOpenAccounts={openMobileAccounts}
+                    />
+                  ) : (
+                    <MobileHomeAutomationsTab
+                      active={id === tab}
+                      hosts={data.sortedHosts}
+                      connectedHosts={data.connectedHosts}
+                      hostCatalog={data.hostCatalog}
+                      hostCatalogLoaded={data.hostCatalogLoaded}
+                      hostCatalogAuthoritative={data.hostCatalogAuthoritative}
+                      hostStates={data.hostStates}
+                      bottomInset={automationsBottomInset}
+                      onOpenAutomations={openAutomations}
+                      onHostChange={setAutomationsHostId}
+                    />
+                  )}
+                </HomeTabPane>
+              ) : null
+            )}
+          </HomeNetwork>
           <MobileHomeFab
             visible={fab != null}
             accessibilityLabel={fab?.label ?? ''}

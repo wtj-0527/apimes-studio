@@ -795,8 +795,6 @@
     "p2p": {
       "run": "Test P2P direct connection",
       "running": "Testing P2P…",
-      "auto": "Test when the app opens",
-      "autoDetail": "At most once an hour",
       "summary": "Succeeded",
       "last": "Last",
       "export": "Export results",
@@ -9656,6 +9654,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes connections",
+      "current": "Current path",
+      "retry": "Retest P2P",
+      "unavailable": "Unavailable",
+      "none": "Not tested",
+      "ok": "Succeeded",
+      "unsupported": "Unavailable on this device",
+      "owner": "Only the owner’s paired phone can test",
+      "failed": "Test failed",
+      "note": "Direct connects to your computer without the APIMes relay. Testing uses public STUN servers and about 12 MiB of data. It does not change your connection."
+    },
     "relayPlan": {
       "requiredLabel": "Relay isn’t available for {{host}}",
       "requiredDetail": "On the same network you can still connect directly.",

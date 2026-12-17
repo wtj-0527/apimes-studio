@@ -9593,6 +9593,18 @@
     }
   },
   "apimes": {
+    "network": {
+      "title": "APIMes-Verbindungen",
+      "current": "Aktueller Pfad",
+      "retry": "P2P erneut testen",
+      "unavailable": "Nicht verfügbar",
+      "none": "Nicht getestet",
+      "ok": "Erfolgreich",
+      "unsupported": "Gerät nicht unterstützt",
+      "owner": "Nur das gekoppelte Telefon des Besitzers kann testen",
+      "failed": "Test fehlgeschlagen",
+      "note": "Direktverbindungen umgehen das APIMes-Relay. Der Test nutzt öffentliche STUN-Server und etwa 12 MiB Daten. Die Verbindung bleibt unverändert."
+    },
     "aboutScreen": {
       "website": "APIMes-Website",
       "telegram": "APIMes-Telegram-Gruppe",
