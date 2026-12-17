@@ -1295,6 +1295,7 @@
     "apimesAnnouncements.list",
     "apimesAnnouncements.markRead",
     "p2pDiagnostics.open",
+    "p2pDiagnostics.sessionV1",
     "p2pDiagnostics.close",
     "p2pDiagnostics.relayChunk",
     "apimesAccount.setUnifiedSeat",
