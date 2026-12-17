@@ -146,8 +146,17 @@ const { FEATURE_WALL_TILES } = await tsImport(
   '../../../src/shared/feature-education/explore/feature-wall-tiles.ts',
   import.meta.url
 )
-for (const { docsUrl } of FEATURE_WALL_TILES) {
-  if (apimesOpensExternalUrl(docsUrl)) {
+const { FEATURE_WALL_WORKFLOWS } = await tsImport(
+  '../../../src/shared/feature-education/explore/feature-wall-workflows.ts',
+  import.meta.url
+)
+for (const item of [...FEATURE_WALL_TILES, ...FEATURE_WALL_WORKFLOWS]) {
+  const { docsUrl, title, caption, lede, meta } = item
+  for (const text of [title, caption, lede, meta].filter(Boolean)) {
+    assert.ok(!text.toLowerCase().includes(legacy), item.id)
+  }
+  if (docsUrl !== undefined) {
+    assert.ok(apimesOpensExternalUrl(docsUrl), item.id)
     assert.ok(!docsUrl.toLowerCase().includes(legacy))
   }
 }

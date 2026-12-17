@@ -65,8 +65,8 @@ export function RelatedFeatures(props: {
   const items = workflow.relatedTileIds
     .map((id) => getFeatureWallMediaTile(id))
     .filter(
-      (tile): tile is NonNullable<typeof tile> =>
-        tile !== null && apimesOpensExternalUrl(tile.docsUrl)
+      (tile): tile is NonNullable<typeof tile> & { docsUrl: string } =>
+        tile !== null && !!tile.docsUrl && apimesOpensExternalUrl(tile.docsUrl)
     )
   if (items.length === 0) {
     return null
