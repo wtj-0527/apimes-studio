@@ -43,7 +43,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -142,7 +142,22 @@ def css_identifier(line):
     return bool(CSS_CLASS.fullmatch(text) and len(TOKEN.findall(text)) == 1)
 
 
+READER_RECORD = (
+    "src/main/runtime/rpc/methods/structured-sessions/protocol/"
+    "structured-agent-session-released-reader-record.test-fixture.json"
+)
+RECORD_ID = LEGACY + rb":1800000000000-[0-9a-f]{32}"
+RECORD_IMAGE = rb"file:///device/" + LEGACY + rb"%3A1800000000000-[0-9a-f]{32}-[0-9]+\.png"
+READER_FIELDS = re.compile(
+    rb'(?:(?:"id": )?"' + RECORD_ID + rb'"(?:: \[\]?)?'
+    + rb'|\["' + RECORD_ID + rb'", "Your message was not sent\."\]'
+    + rb'|(?:"url": )?"' + RECORD_IMAGE + rb'"),?'
+)
+
+
 def category(path, line, literal=False, internal=None):
+    if path == READER_RECORD and READER_FIELDS.fullmatch(line.strip()):
+        return "reader-fixture"
     if (path, line) in COMPATIBILITY:
         return COMPATIBILITY[path, line]
     if MENTION.search(line):

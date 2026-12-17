@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
-from audit_brand import REVIEWED, category, path_category
+from audit_brand import READER_RECORD, REVIEWED, category, path_category
 
 
 class BrandAuditTest(unittest.TestCase):
@@ -74,6 +74,14 @@ class BrandAuditTest(unittest.TestCase):
             self.assertEqual(result["3"], "translated-fallback")
             for number in ("4", "5"):
                 self.assertNotIn(number, result)
+
+    def test_released_reader_ids_do_not_cover_copy(self):
+        value = b'"or' b'ca:1800000000000-00000000000000000000000000000002"'
+        field = b'"id": ' + value
+        self.assertEqual(category(READER_RECORD, field), "reader-fixture")
+        for line in (b'"title": ' + value, field + b', "copy": "Or' b'ca"', field.upper()):
+            self.assertNotIn(category(READER_RECORD, line), REVIEWED)
+        self.assertNotIn(category("other.json", field), REVIEWED)
 
     def test_internal_context(self):
         for line, expected in [
