@@ -1,5 +1,5 @@
 export const BASH_PROMPT_COMMAND_COMPOSITION_BLOCK = `# Finish bash-preexec's deferred install now; composing PROMPT_COMMAND would strand its install string.
-# Not under function tracing: there Orca's chained DEBUG trap fires preexec during prompt hooks, pairing the wrong command.
+# Not under function tracing: there APIMes Studio's chained DEBUG trap fires preexec during prompt hooks, pairing the wrong command.
 # Not for a multi-element PROMPT_COMMAND before bash 5.1: the install rewrites only element 0, so preexec reports the later elements.
 if [[ -n "\${__bp_install_string:-}" && -z "\${__bp_enable_subshells:-}" && ! -o functrace && "\${PROMPT_COMMAND[*]:-}" == *"$__bp_install_string"* ]] &&
   ! shopt -q extdebug &&
@@ -59,30 +59,30 @@ __apimes_normalize_prompt_command_part() {
 __orca_restore_prompt_status() {
   return "$1"
 }
-__orca_update_user_debug_trap() {
-  local __orca_debug_trap_spec="$1" __orca_unchanged_debug_trap_spec="$2"
-  local __orca_debug_trap_command
-  [[ "$__orca_debug_trap_spec" != "$__orca_unchanged_debug_trap_spec" ]] || return 0
-  [[ "$__orca_debug_trap_spec" != "trap -- '__orca_osc133_preexec' DEBUG" ]] || return 0
-  if [[ -z "$__orca_debug_trap_spec" ]]; then
-    __orca_user_debug_trap=""
-    unset __orca_chained_debug_trap
+__apimes_update_user_debug_trap() {
+  local __apimes_debug_trap_spec="$1" __apimes_unchanged_debug_trap_spec="$2"
+  local __apimes_debug_trap_command
+  [[ "$__apimes_debug_trap_spec" != "$__apimes_unchanged_debug_trap_spec" ]] || return 0
+  [[ "$__apimes_debug_trap_spec" != "trap -- '__orca_osc133_preexec' DEBUG" ]] || return 0
+  if [[ -z "$__apimes_debug_trap_spec" ]]; then
+    __apimes_user_debug_trap=""
+    unset __apimes_chained_debug_trap
     return 0
   fi
-  __orca_debug_trap_command="\${__orca_debug_trap_spec#trap -- }"
-  __orca_debug_trap_command="\${__orca_debug_trap_command% DEBUG}"
-  eval "__orca_user_debug_trap=$__orca_debug_trap_command"
-  unset __orca_chained_debug_trap
+  __apimes_debug_trap_command="\${__apimes_debug_trap_spec#trap -- }"
+  __apimes_debug_trap_command="\${__apimes_debug_trap_command% DEBUG}"
+  eval "__apimes_user_debug_trap=$__apimes_debug_trap_command"
+  unset __apimes_chained_debug_trap
 }
-__orca_run_user_debug_trap() {
-  if [[ -n "\${__orca_user_debug_trap:-}" ]]; then
-    eval "$__orca_user_debug_trap" || true
+__apimes_run_user_debug_trap() {
+  if [[ -n "\${__apimes_user_debug_trap:-}" ]]; then
+    eval "$__apimes_user_debug_trap" || true
   fi
 }
-__orca_adopt_outer_debug_trap() {
-  local __orca_debug_trap_spec="\${__orca_outer_debug_trap_spec:-}"
+__apimes_adopt_outer_debug_trap() {
+  local __apimes_debug_trap_spec="\${__orca_outer_debug_trap_spec:-}"
   unset __orca_outer_debug_trap_spec
-  __orca_update_user_debug_trap "$__orca_debug_trap_spec" "trap -- '__orca_osc133_preexec' DEBUG"
+  __apimes_update_user_debug_trap "$__apimes_debug_trap_spec" "trap -- '__orca_osc133_preexec' DEBUG"
 }
 __apimes_run_prompt_command_array() {
   local __orca_exit_code="\${__orca_prompt_status:-$?}" __orca_prompt_part __apimes_prompt_index __apimes_user_count
@@ -90,7 +90,7 @@ __apimes_run_prompt_command_array() {
   local __apimes_final_prompt_command
   local __apimes_in_prompt_dispatch=1 __apimes_dispatching_user_prompt_command=""
   unset __orca_prompt_status
-  __orca_adopt_outer_debug_trap
+  __apimes_adopt_outer_debug_trap
   trap '__orca_osc133_preexec' DEBUG
   for __orca_prompt_part in "\${__apimes_prompt_command_prefix[@]+"\${__apimes_prompt_command_prefix[@]}"}"; do
     if (( __orca_exit_code == 0 )); then
@@ -115,7 +115,7 @@ __apimes_run_prompt_command_array() {
   done
   if (( __apimes_user_count > 0 )); then
     __orca_prompt_part="\${__apimes_prompt_command_array[__apimes_user_count - 1]}"
-    # Why: keep the final user hook and Orca suffixes in one status-preserving eval.
+    # Why: keep the final user hook and APIMes Studio suffixes in one status-preserving eval.
     __apimes_final_prompt_command='eval "$__orca_prompt_part"'
     for __apimes_suffix_part in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
       __apimes_final_prompt_command+=$'\\n'"$__apimes_suffix_part"
@@ -138,7 +138,7 @@ __apimes_run_prompt_command_array() {
   fi
   return "$__orca_exit_code"
 }
-__orca_finish_legacy_prompt_dispatch() {
+__apimes_finish_legacy_prompt_dispatch() {
   local __apimes_suffix_part
   if [[ -n "\${__apimes_in_prompt_command:-}" ]]; then
     for __apimes_suffix_part in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
@@ -167,7 +167,7 @@ __apimes_normalize_prompt_command() {
     __apimes_prompt_status_capture_command="$__apimes_prompt_status_variable=\\$?"
     __apimes_prompt_status_value="\\\${$__apimes_prompt_status_variable}"
     # Why: a changed DEBUG trap misses the capture command, and bash <= 4.3 reverts traps set in functions.
-    PROMPT_COMMAND="$__apimes_prompt_status_capture_command; __orca_in_legacy_prompt_wrapper=1; __orca_prompt_status=$__apimes_prompt_status_value"'; __orca_prompt_had_functrace=""; if [[ -o functrace ]]; then __orca_prompt_had_functrace=1; set +T; fi; __orca_outer_debug_trap_spec="$(trap -p DEBUG)"; [[ -z "$__orca_prompt_had_functrace" ]] || set -T; unset __orca_prompt_had_functrace; __apimes_run_prompt_command_array; __orca_finish_legacy_prompt_dispatch; trap __orca_osc133_preexec DEBUG; unset __orca_in_legacy_prompt_wrapper'
+    PROMPT_COMMAND="$__apimes_prompt_status_capture_command; __apimes_in_legacy_prompt_wrapper=1; __orca_prompt_status=$__apimes_prompt_status_value"'; __orca_prompt_had_functrace=""; if [[ -o functrace ]]; then __orca_prompt_had_functrace=1; set +T; fi; __orca_outer_debug_trap_spec="$(trap -p DEBUG)"; [[ -z "$__orca_prompt_had_functrace" ]] || set -T; unset __orca_prompt_had_functrace; __apimes_run_prompt_command_array; __apimes_finish_legacy_prompt_dispatch; trap __orca_osc133_preexec DEBUG; unset __apimes_in_legacy_prompt_wrapper'
   fi
 }
 __apimes_prepend_prompt_command() {
