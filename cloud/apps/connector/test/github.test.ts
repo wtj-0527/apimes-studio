@@ -541,15 +541,17 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
   const { db, a, others, hello, send, app, manage, create } = await linked()
   try {
     hello([{ event: 'comment' }])
-    const url = new URL(root + '/default-bot', 'https://localhost')
+    const url = new URL(`${root}/default-bot`, 'https://localhost')
     const put = (botId: string | null, userId = '7', owner = a) =>
       app.manage(owner, 'PUT', url, { v: 1, botId, userId })[0]
     expect(put('bot', '8')).toBe(409)
-    for (const owner of others) expect(put('bot', '7', owner)).toBe(409)
+    for (const owner of others) {
+      expect(put('bot', '7', owner)).toBe(409)
+    }
     expect(put('missing')).toBe(409)
     expect(put('bot')).toBe(204)
     expect(
-      create(db).manage(a, 'GET', new URL(root + '/state', 'https://localhost'), null)[1]
+      create(db).manage(a, 'GET', new URL(`${root}/state`, 'https://localhost'), null)[1]
     ).toMatchObject({ commentCommand: '/test-app', defaultBotId: 'bot' })
     const sender = { ...account, type: 'User' }
     const ask = (body: string, id: number) => ({

@@ -393,7 +393,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       : `${this.config.returnScheme ?? 'apimes-studio'}://github/link?t=${result}`
   }
   protected get command() {
-    return '/' + this.config.slug
+    return `/${this.config.slug}`
   }
 
   protected defaultBot(owner: Owner, user: string) {
@@ -407,7 +407,9 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     const host = this.db
       .prepare('SELECT hello FROM hosts WHERE account=? AND machine=?')
       .get(...owner)
-    if (!host) return false
+    if (!host) {
+      return false
+    }
     const hello: ConnectorHelloRequest = JSON.parse(String(host.hello))
     const bot = hello.bots?.find((b) => b.id === id)
     return (
@@ -487,15 +489,21 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         .get(...owner) ?? null
     if (method === 'PUT' && path === `${root}/default-bot`) {
       const parsed = ConnectorGitHubDefaultBotRequestSchema.safeParse(input)
-      if (!parsed.success) return [400, { error: 'invalid_request' }]
+      if (!parsed.success) {
+        return [400, { error: 'invalid_request' }]
+      }
       const { botId, userId } = parsed.data
-      if (!account || account.userId !== userId) return [409, { error: 'wrong_account' }]
+      if (!account || account.userId !== userId) {
+        return [409, { error: 'wrong_account' }]
+      }
       if (botId === null) {
         this.db
           .prepare('DELETE FROM gh_defaults WHERE account=? AND machine=? AND user=?')
           .run(...owner, userId)
       } else {
-        if (!this.eligible(owner, botId)) return [409, { error: 'github_bot_unavailable' }]
+        if (!this.eligible(owner, botId)) {
+          return [409, { error: 'github_bot_unavailable' }]
+        }
         this.db
           .prepare('INSERT OR REPLACE INTO gh_defaults VALUES(?,?,?,?)')
           .run(...owner, userId, botId)

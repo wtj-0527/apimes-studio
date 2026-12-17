@@ -219,7 +219,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
   }
   private dispatchComment(payload: unknown) {
     const parsed = requestComment.safeParse(payload)
-    if (!parsed.success) return 0
+    if (!parsed.success) {
+      return 0
+    }
     const { comment, issue, repository, sender, installation } = parsed.data
     const body = comment.body ?? ''
     if (
@@ -228,22 +230,31 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       comment.user.id !== sender.id ||
       !body.startsWith(this.command) ||
       body.length > CONNECTOR_LIMITS.maxTriggerTextLength
-    )
+    ) {
       return 0
+    }
     const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
       body.slice(this.command.length)
     )
     const prompt = match?.[2]?.trim()
-    if (!prompt) return 0
+    if (!prompt) {
+      return 0
+    }
     const handle = match?.[1]
     const now = Date.now()
     const askedAt = Date.parse(comment.created_at)
-    if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) return 0
+    if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
+      return 0
+    }
     const candidates = this.hosts(installation.id, repository).flatMap((row) => {
-      if (row.user !== sender.id) return []
+      if (row.user !== sender.id) {
+        return []
+      }
       const owner: Owner = [String(row.account), String(row.machine)]
       const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
-      if (!hello.sources.includes('github')) return []
+      if (!hello.sources.includes('github')) {
+        return []
+      }
       const id = handle ? null : this.defaultBot(owner, sender.id)
       return (hello.bots ?? []).flatMap((bot) =>
         (handle ? bot.handle === handle : bot.id === id) &&
@@ -256,11 +267,14 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       )
     })
     const target = candidates[0]
-    if (!target || candidates.length !== 1) return 0
+    if (!target || candidates.length !== 1) {
+      return 0
+    }
     const { owner, bot } = target
     const key = `ask:${repository.id}:${comment.id}`
-    if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes)
+    if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes) {
       return 0
+    }
     const delivery = ConnectorDeliverySchema.safeParse({
       kind: 'start',
       deliveryId: `gh_${installation.id}_${repository.id}_ask_${comment.id}`,
@@ -288,10 +302,16 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         url: comment.html_url
       }
     })
-    if (!delivery.success) return 0
+    if (!delivery.success) {
+      return 0
+    }
     const result = this.outbox.enqueue(owner, delivery.data, now)
-    if (result === 'full') throw new Full()
-    if (result !== 'queued') return 0
+    if (result === 'full') {
+      throw new Full()
+    }
+    if (result !== 'queued') {
+      return 0
+    }
     this.wake(owner)
     return 1
   }
