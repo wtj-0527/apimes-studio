@@ -233,9 +233,17 @@ def category(path, line, literal=False, internal=None):
     return "/".join(path.split("/")[:2]) if path.startswith("src/") else "other"
 
 
+def tracked_reference(path, line, tracked):
+    if path == "config/main-blocking-helper-baseline.txt":
+        match = re.fullmatch(rb"[1-9][0-9]* (src/(?:main|shared|daemon|preload)/[a-z0-9_./-]+\.ts)", line)
+        return bool(match and match[1] in tracked and path_category(os.fsdecode(match[1])) == "source-path")
+    return False
+
+
 def audit():
     counts = collections.Counter()
     files = subprocess.check_output(["git", "ls-files", "-z", "--cached"]).split(b"\0")
+    tracked = frozenset(files)
     verbose = "--list" in sys.argv
     source = json.loads(subprocess.check_output(
         ["node", str(pathlib.Path(__file__).with_name("brand_source.mjs"))],
@@ -279,6 +287,8 @@ def audit():
         for number, line in enumerate(data.splitlines(), 1):
             if TOKEN.search(line):
                 kind = category(path, line, literal, internal.get(number))
+                if tracked_reference(path, line, tracked):
+                    kind = "source-path"
                 syntax = parsed.get(str(number))
                 if syntax == "rendered-catalog":
                     if kind == "translations":

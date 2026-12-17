@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
-from audit_brand import READER_RECORD, REVIEWED, category, path_category
+from audit_brand import READER_RECORD, REVIEWED, category, path_category, tracked_reference
 
 
 class BrandAuditTest(unittest.TestCase):
@@ -151,6 +151,15 @@ class BrandAuditTest(unittest.TestCase):
             self.assertEqual(result["3"], "machine-name")
             for number in ("4", "5", "6"):
                 self.assertNotIn(number, result)
+
+    def test_ratchet_references_must_resolve_to_tracked_source(self):
+        path = "config/main-blocking-helper-baseline.txt"
+        source = b"src/main/or" b"ca-runtime.ts"
+        line = b"12 " + source
+        self.assertTrue(tracked_reference(path, line, {source}))
+        self.assertFalse(tracked_reference(path, line, set()))
+        self.assertFalse(tracked_reference(path, line + b" extra", {source}))
+        self.assertFalse(tracked_reference("copy.md", line, {source}))
 
     def test_internal_context(self):
         for line, expected in [
