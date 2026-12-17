@@ -48,6 +48,15 @@ describe('plugin install trust', () => {
   const refused = (key: string): string =>
     `${key} uses a name reserved for official Orca plugins; Orca installs it only from its official catalog`
 
+  it('keeps reserved publisher installs compatible with alternate catalog refs', () => {
+    const source = marketplace(official, 'https://github.com/stablyai/tools.git')
+    if (source.kind !== 'marketplace') {
+      throw new Error('Expected marketplace source')
+    }
+    source.marketplace.ref = 'release'
+    expect(pluginInstallTrustError('stablyai.tools', source)).toBeNull()
+  })
+
   it.each<[string, PluginInstallSource, boolean]>([
     [
       'stablyai.orca-secrets',

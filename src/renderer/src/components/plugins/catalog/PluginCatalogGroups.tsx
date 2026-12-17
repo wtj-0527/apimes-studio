@@ -21,18 +21,18 @@ import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 
 function sourceDetail(source: PluginMarketplaceHostSourceState, t: Translate = translate): string {
+  const origin = `${source.source.url}#${source.source.ref}`
   if (source.managed) {
-    return `${managedCatalogLabel(source.managedByTeams ?? [], t)} · ${source.source.url}`
+    return `${managedCatalogLabel(source.managedByTeams ?? [], t)} · ${origin}`
   }
   const channel = pluginChannelLabel(source.source)
   if (channel) {
-    return `${channel} · ${source.source.url}#${source.source.ref}`
+    return `${channel} · ${origin}`
   }
-  const trust = source.official
-    ? t('auto.components.settings.PluginManager.verified', 'verified')
-    : t('auto.components.settings.PluginManager.unverified', 'unverified')
-  const origin = source.official ? source.marketplace?.owner : source.source.url
-  return origin ? `${trust} · ${origin}` : trust
+  if (source.official) {
+    return origin
+  }
+  return `${t('auto.components.settings.PluginManager.unverified', 'unverified')} · ${origin}`
 }
 
 export function CatalogNotice({

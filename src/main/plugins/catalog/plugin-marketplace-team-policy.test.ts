@@ -1,3 +1,4 @@
+import { PluginMarketplaceTeamPolicy } from './plugin-marketplace-team-policy'
 import {
   pluginChannelLabel,
   isOfficialPluginChannel,
@@ -167,4 +168,15 @@ it('binds catalog attribution and team channels to the same repository and ref',
       expect(pluginChannelLabel(changed)).toBeNull()
     }
   }
+})
+
+it('preserves legacy repository matching only outside team channel policy', () => {
+  const alternate = { ...OFFICIAL_MARKETPLACE_GIT_SOURCE, ref: 'release' }
+  const team = new PluginMarketplaceTeamPolicy(() => ({
+    flags: { team_settings: true },
+    refreshedAt: 1
+  }))
+  expect(new PluginMarketplaceTeamPolicy().isDefaultOfficialSource(alternate)).toBe(true)
+  expect(team.isDefaultOfficialSource(alternate)).toBe(false)
+  expect(team.isDefaultOfficialSource(OFFICIAL_MARKETPLACE_GIT_SOURCE)).toBe(true)
 })
