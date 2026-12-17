@@ -1,3 +1,4 @@
+import { onRoutesChanged, routeSettings } from '../../transport/connection/route-settings'
 // APIMes fork layer: one P2P diagnostic run. A hidden WebView makes the offer and measures the
 // DataChannel; the offer and answer travel over the existing encrypted RPC; the relay is measured
 // the same way for comparison; the outcome is appended to the phone's records.
@@ -125,8 +126,22 @@ export function useP2pDiagnosticsRunner(): {
       const controller = new AbortController()
       inbox.current = []
       setMounted(true)
+      const cancelIfDisabled = () => {
+        const prefs = routeSettings()
+        if (!prefs?.p2p || !prefs.consent) {
+          controller.abort()
+          send({ t: 'stop' })
+          setMounted(false)
+          waiter.current?.({ t: 'error', stage: 'webview', detail: 'disabled' })
+        }
+      }
+      const unsubscribePolicy = onRoutesChanged(cancelIfDisabled)
       let opened = false
       try {
+        cancelIfDisabled()
+        if (controller.signal.aborted) {
+          throw new StageError('webview')
+        }
         const ready = await nextMessage(10_000, 'webview')
         if (ready.t !== 'ready' || !ready.webrtc) {
           throw new StageError('webview')
@@ -141,6 +156,9 @@ export function useP2pDiagnosticsRunner(): {
           throw new StageError(offer.t === 'error' ? offer.stage : 'gather')
         }
         record.phoneNat = classifyNatMapping(sdpCandidateLines(offer.sdp))
+        if (controller.signal.aborted) {
+          throw new StageError('webview')
+        }
         const answer = await openP2pDiagnostics(client, sessionId, offer.sdp).catch(() => {
           throw new StageError('desktop')
         })
@@ -148,6 +166,9 @@ export function useP2pDiagnosticsRunner(): {
           throw new StageError(answer.reason)
         }
         opened = true
+        if (controller.signal.aborted) {
+          throw new StageError('webview')
+        }
         record.desktopNat = answer.desktopNat
         send({
           t: 'answer',
@@ -169,6 +190,7 @@ export function useP2pDiagnosticsRunner(): {
       } catch (error) {
         record.failedAt = error instanceof StageError ? error.stage : 'measure'
       } finally {
+        unsubscribePolicy()
         // The comparison reads use the live RPC session, which can itself be direct.
         if (opened && client.getState() === 'connected') {
           const generation = client.getGeneration?.()

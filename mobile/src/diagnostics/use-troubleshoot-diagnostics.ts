@@ -11,10 +11,10 @@ import { formatEndpoint, testHostReachability, unreachableHostDetail } from './h
 import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import { apimesCloud } from '../../../src/shared/branding/apimes-cloud'
 
-/** The APIMes relay's health route (cloud/apps/relay, GET /health). */
+/** The Premium Relay's health route (cloud/apps/relay, GET /health). */
 const APIMES_RELAY_HEALTH_URL = `${apimesCloud().relayDirectorUrl ?? 'https://relay.apimes.com'}/health`
 
-/** Whether the APIMes relay answers, within five seconds. */
+/** Whether the Premium Relay answers, within five seconds. */
 async function relayAnswers(): Promise<boolean> {
   const check = startDiagnosticFetchTimeout(5000)
   try {
@@ -121,7 +121,7 @@ export function useTroubleshootDiagnostics() {
     const internetCheck = startDiagnosticFetchTimeout(5000)
     activeInternetCheckRef.current = internetCheck
     try {
-      // APIMes: dns.google is blocked in mainland China; the APIMes relay is what the app needs anyway.
+      // APIMes: dns.google is blocked in mainland China; the Premium Relay is what the app needs anyway.
       const resp = await fetch(
         isApimesForkActive()
           ? APIMES_RELAY_HEALTH_URL
@@ -175,7 +175,7 @@ export function useTroubleshootDiagnostics() {
           return
         }
         const reachable = await testHostReachability(host.endpoint)
-        // APIMes: a relay-paired host away from its network is reached through the APIMes relay; the
+        // APIMes: a relay-paired host away from its network is reached through the Premium Relay; the
         // direct address not answering is expected then, not a fault.
         const viaRelay =
           !reachable && isApimesForkActive() && host.relay !== undefined && (await relayAnswers())
@@ -190,7 +190,7 @@ export function useTroubleshootDiagnostics() {
                 endpoint: formatEndpoint(host.endpoint)
               })
             : viaRelay
-              ? t('apimes.troubleshoot.viaRelay', 'Connects through the APIMes relay')
+              ? t('apimes.troubleshoot.viaRelay', 'Connects through the Premium Relay')
               : unreachableHostDetail(host.endpoint)
         })
         setChecks([...results])

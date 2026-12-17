@@ -46,7 +46,8 @@ type EndpointOwner = EndpointLifecycle & {
 export function startMobileEndpointLifecycle(
   logical: StableLogicalRpcClient,
   initialHost: HostProfile,
-  onLog: ConnectionLogSink
+  onLog: ConnectionLogSink,
+  allowDirect = true
 ): EndpointLifecycle {
   let stopped = false
   let foreground = true
@@ -58,7 +59,7 @@ export function startMobileEndpointLifecycle(
     hostId: initialHost.id,
     saved: initialHost,
     openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog),
-    isForeground: () => foreground,
+    isForeground: () => foreground && allowDirect,
     onRelay: () => logical.getActivePath() === 'relay',
     now: Date.now
   })
@@ -72,7 +73,14 @@ export function startMobileEndpointLifecycle(
     if (stopped) {
       return
     }
-    const supervisor = createSupervisor(logical, initialHost, directEndpoints, relay, onLog)
+    const supervisor = createSupervisor(
+      logical,
+      initialHost,
+      directEndpoints,
+      relay,
+      onLog,
+      allowDirect
+    )
     owner.stop()
     owner = supervisor
     // Upgraded to Relay in place: this host now reaches off its network.
@@ -83,7 +91,14 @@ export function startMobileEndpointLifecycle(
   }
 
   if (initialHost.relay) {
-    owner = createSupervisor(logical, initialHost, directEndpoints, initialHost.relay, onLog)
+    owner = createSupervisor(
+      logical,
+      initialHost,
+      directEndpoints,
+      initialHost.relay,
+      onLog,
+      allowDirect
+    )
     void owner.start()
   } else {
     owner = new MobileRelayDirectUpgradeController(logical, initialHost, {
@@ -131,7 +146,7 @@ export function startMobileEndpointLifecycle(
   }
 }
 
-function openHostDirect(host: HostProfile, endpoint: string, onLog: ConnectionLogSink) {
+export function openHostDirect(host: HostProfile, endpoint: string, onLog: ConnectionLogSink) {
   return connect(endpoint, host.deviceToken, host.publicKeyB64, {
     onLog,
     hostId: host.id,
@@ -149,7 +164,8 @@ function createSupervisor(
   host: HostProfile,
   directEndpoints: HostDirectEndpointFollower,
   relay: MobileRelayEndpoint,
-  onLog: ConnectionLogSink
+  onLog: ConnectionLogSink,
+  allowDirect: boolean
 ): MobileEndpointSupervisor {
   return new MobileEndpointSupervisor(logical, host.id, relay, {
     openDirect: () => openHostDirect(host, directEndpoints.directEndpoint(), onLog),
@@ -161,7 +177,9 @@ function createSupervisor(
       return directProbeTimeoutMsForEndpoint(directEndpoints.directEndpoint())
     },
     get directUnavailable() {
-      return skipsDirectEndpoint({ ...host, endpoint: directEndpoints.directEndpoint() })
+      return (
+        !allowDirect || skipsDirectEndpoint({ ...host, endpoint: directEndpoints.directEndpoint() })
+      )
     },
     openRelay: (relay, credential, confirmReqId, onHostCloseReason) =>
       connectMobileRelayRpcSession({

@@ -1,7 +1,7 @@
 import { recomputeOn } from '../hooks/recompute-on'
-import { consent, setConsent } from '../diagnostics/p2p/PeerDownloads'
-import { subscribe, snapshot, downloading } from '../transport/connection/peer-download'
-import { Network } from 'lucide-react-native'
+import { routeSettings, onRoutesChanged } from '../transport/connection/route-settings'
+import { RouteControls, routeIcon } from './RouteControls'
+import { classifyRemotePairingHostname } from '../../../src/shared/remote-runtime/pairing/remote-pairing-address'
 import {
   createContext,
   useContext,
@@ -12,7 +12,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { Switch, Alert, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
@@ -38,9 +38,9 @@ import type { MobileHomeData } from './use-mobile-home-data'
 function useNetworkLabels(): Record<NetworkStatus, string> {
   const t = useMobileTranslation()
   return {
-    relay: t('apimes.connection.relay', 'APIMes relay'),
+    relay: t('apimes.connection.relay', 'Premium Relay'),
     direct: t('apimes.connection.direct', 'Direct'),
-    p2p: 'P2P',
+    p2p: t('apimes.network.peer', 'P2P direct'),
     offline: t('bots.list.offline', 'Offline'),
     auth: t('diagnostics.connectionDiagnosticsView.status.authFailed', 'Needs pairing again'),
     connecting: t('session.routeHelpers.connecting', 'Connecting'),
@@ -78,7 +78,7 @@ export function HomeNetworkButton({ hostId = null }: { hostId?: string | null })
             : colors.textMuted
   return (
     <NavBarButton
-      icon={Network}
+      icon={routeIcon(status)}
       iconColor={color}
       accessibilityLabel={[t('apimes.network.title', 'APIMes connections'), labels[status]].join(
         ', '
@@ -95,6 +95,13 @@ export function HomeNetwork({ data, children }: { data: MobileHomeData; children
   return <NetworkPanel data={data}>{children}</NetworkPanel>
 }
 
+function isLan(endpoint: string) {
+  try {
+    return classifyRemotePairingHostname(new URL(endpoint).hostname) === 'lan'
+  } catch {
+    return false
+  }
+}
 function NetworkPanel({ data, children }: { data: MobileHomeData; children: ReactNode }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -120,11 +127,10 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
     }
   }, [visible])
   const { sortedHostCatalog, allClients, autoConnectHostIds, hostStates } = data
-  const revision = useSyncExternalStore(subscribe, snapshot)
-  const enabled = recomputeOn([revision], consent)
+  const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
   const rows = useMemo(
     () =>
-      recomputeOn([revision], () => {
+      recomputeOn([prefs], () => {
         const clients = new Map(allClients.map((entry) => [entry.hostId, entry]))
         return sortedHostCatalog.map((host) => {
           const entry = clients.get(host.id)
@@ -138,15 +144,16 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
               ? 'auth'
               : host.credentialStatus !== 'ready'
                 ? 'unknown'
-                : currentPath(
-                    state,
-                    entry && downloading(entry.client) ? 'p2p' : entry?.client.getActivePath?.()
-                  )
+                : currentPath(state, entry?.client.getActivePath?.())
           return {
             id: host.id,
             name: host.name,
             key: pairingKey(host),
             status,
+            lan:
+              status === 'direct' &&
+              entry?.client.getActivePath?.() === 'lan' &&
+              isLan(host.endpoint),
             client:
               entry?.state === 'connected' &&
               host.credentialStatus === 'ready' &&
@@ -156,7 +163,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
           }
         })
       }),
-    [sortedHostCatalog, allClients, autoConnectHostIds, hostStates, revision]
+    [sortedHostCatalog, allClients, autoConnectHostIds, hostStates, prefs]
   )
   const empty = data.hostCatalogAuthoritative
     ? 'empty'
@@ -166,7 +173,13 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
   const context = useMemo(() => ({ rows, empty, open }) as const, [rows, empty])
   const close = () => open(undefined)
   async function test(row: (typeof rows)[number]) {
-    if (locked.current || !row.client || row.client.getState() !== 'connected') {
+    if (
+      locked.current ||
+      !prefs?.p2p ||
+      !prefs.consent ||
+      !row.client ||
+      row.client.getState() !== 'connected'
+    ) {
       return
     }
     locked.current = true
@@ -186,32 +199,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
       <BottomDrawer visible={visible} onClose={close}>
         <SheetHeader title={t('apimes.network.title', 'APIMes connections')} onClose={close} />
         <View style={{ paddingHorizontal: layout.screenInset, gap: spacing.md }}>
-          <Text style={[type.footnote, { color: colors.textSecondary }]}>
-            {t(
-              'apimes.network.note',
-              'Direct connects to your computer without the APIMes relay. Testing uses public STUN servers and about 12 MiB of data. It does not change your connection.'
-            )}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
-              {t(
-                'apimes.network.consent',
-                'Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.'
-              )}
-            </Text>
-            <Switch
-              accessibilityLabel={t(
-                'apimes.network.consent',
-                'Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.'
-              )}
-              value={enabled}
-              onValueChange={(value) => {
-                void setConsent(value).catch(() =>
-                  Alert.alert(t('apimes.network.saveFailed', 'Could not save. Try again.'))
-                )
-              }}
-            />
-          </View>
+          <RouteControls labels={labels} rows={rows} selected={selected ?? null} empty={empty} />
           {!rows.length ? (
             <Text style={[type.body, { color: colors.textPrimary }]}>{labels[empty]}</Text>
           ) : null}
@@ -226,7 +214,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
                     : record
                       ? t('apimes.network.retry', 'Retest P2P')
                       : t('diagnostics.p2p.run', 'Test P2P direct connection')
-                  const disabled = !!testing || !row.client
+                  const disabled = !!testing || !row.client || !prefs?.p2p || !prefs.consent
                   return (
                     <View key={row.key} style={{ gap: spacing.xs }}>
                       <Text

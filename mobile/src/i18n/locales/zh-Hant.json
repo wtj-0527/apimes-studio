@@ -9628,7 +9628,7 @@
   },
   "apimes": {
     "network": {
-      "consent": "允許與本人配對的電腦自動進行 P2P 下載。公共 STUN 伺服器和對端裝置可看到你的公網 IP 位址。",
+      "consent": "是否允許打洞直連和測速？公共 STUN 伺服器和配對電腦可以看到你的公網 IP 位址。",
       "saveFailed": "儲存失敗，請重試。",
       "title": "APIMes 網路連線",
       "current": "目前線路",
@@ -9639,7 +9639,12 @@
       "unsupported": "此裝置不支援",
       "owner": "僅限本人直接配對的手機測試",
       "failed": "測試失敗",
-      "note": "直連時手機直接連接電腦，中繼時由 APIMes 轉送。P2P 打洞測試會存取公共 STUN 伺服器，約消耗 12 MiB 流量，不會切換目前線路。"
+      "note": "打洞測速約消耗 12 MiB 流量，不會切換目前線路。",
+      "lan": "區域網路",
+      "internet": "網際網路",
+      "peer": "打洞直連",
+      "allow": "同意打洞直連",
+      "signal": "請開啟優享中繼或直連以建立打洞連線。"
     },
     "aboutScreen": {
       "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",
@@ -9655,9 +9660,9 @@
       "limitIssue": "Relay 突然無法使用",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自動恢復；期間區域網路配對照常可用。",
       "limitPhones": "經 Relay 配對的手機太多：在電腦「設定 → 行動端」撤銷不再使用的手機。",
-      "sameNetwork": "直連需要手機和電腦在同一網路；不在同一網路時，手機會透過 APIMes 中繼連線。",
+      "sameNetwork": "直連需要手機和電腦在同一網路；不在同一網路時，手機會透過 優享中繼連線。",
       "vpnRouting": "VPN 可能會把區域網路流量轉送到遠端伺服器。",
-      "viaRelay": "透過 APIMes 中繼連線"
+      "viaRelay": "透過 優享中繼連線"
     },
     "announcements": {
       "hide": "隱藏",
@@ -9693,7 +9698,7 @@
       "directBackToAuto": "改回自動"
     },
     "connection": {
-      "relay": "APIMes 中繼",
+      "relay": "優享中繼",
       "direct": "直連"
     },
     "usage": {
