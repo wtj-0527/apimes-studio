@@ -357,6 +357,22 @@ function renderedCatalog(source) {
   return invalid ? {} : lines
 }
 
+// Match whole camel-case words on each side of the accidental substring.
+function wordBoundary(token, file, offset) {
+  if (!ts.isIdentifier(token) || token.getStart(file) > offset) {
+    return false
+  }
+  const start = offset - token.getStart(file)
+  const left = token.text.slice(0, start + 2)
+  const right = token.text.slice(start + 2)
+  return (
+    /(?:^for|For|[a-z]Or|[Ee]rror|[Ee]ditor|[Ss]elector|[Cc]onnector|[Aa]ncestor|[Cc]oordinator|[Mm]onitor|[Mm]irror)$/.test(
+      left
+    ) &&
+    /^Ca(?:ll(?:er|back|s)?|rd|che|pture(?:d)?|ndidate|ret|tegory|rried)(?:[A-Z0-9_]|$)/.test(right)
+  )
+}
+
 const paths = JSON.parse(readFileSync(0, 'utf8'))
 const result = Object.create(null)
 for (const path of paths) {
@@ -390,7 +406,9 @@ for (const path of paths) {
     const line = file.getLineAndCharacterOfPosition(offset).line + 1
     const token = ts.getTokenAtPosition(file, offset)
     let kind = null
-    if (shellLocal(token, file, path, line, offset)) {
+    if (wordBoundary(token, file, offset)) {
+      kind = 'word-boundary'
+    } else if (shellLocal(token, file, path, line, offset)) {
       kind = 'shell-local'
     } else if (safeCase.has(match[0])) {
       if (token.getStart(file) <= offset && translated(token)) {

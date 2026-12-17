@@ -91,6 +91,26 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(path, entry), REVIEWED)
         self.assertNotIn(category("new.json", method), REVIEWED)
 
+    def test_word_boundaries_require_identifiers(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, "view.ts")
+            source.write_text(
+                "const err" "orCategory = 1\n"
+                "waitF" "orCard()\n"
+                "copy('Or" "Ca')\n"
+                "copy(oR" "CaName)\n"
+                "const err" "orCategory = 'Or" "ca'\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], input=json.dumps([str(source)]).encode()
+            ))[str(source)]
+            self.assertEqual(result["1"], "word-boundary")
+            self.assertEqual(result["2"], "word-boundary")
+            for line in ("3", "4", "5"):
+                self.assertNotIn(line, result)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),
