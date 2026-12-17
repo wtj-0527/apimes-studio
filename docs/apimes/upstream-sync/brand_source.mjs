@@ -1,3 +1,4 @@
+import { assembledLines } from './brand_assembly.mjs'
 import { upstreamEvidence } from './brand_evidence.mjs'
 import { registeredFallback } from './brand_catalog_key.mjs'
 import { readFileSync, lstatSync } from 'node:fs'
@@ -11,10 +12,11 @@ const { withInvokedCliCommand } = await tsImport(
   import.meta.url
 )
 
-const { APIMES_BRAND_POST_PROCESSOR: brand } = await tsImport(
-  '../../../src/shared/branding/apimes-brand.ts',
-  import.meta.url
-)
+const {
+  APIMES_BRAND_POST_PROCESSOR: brand,
+  applyApimesBrand,
+  applyApimesAgentBrand
+} = await tsImport('../../../src/shared/branding/apimes-brand.ts', import.meta.url)
 
 const name = String.fromCharCode(111, 114, 99, 97)
 const machine = await tsImport(
@@ -80,6 +82,26 @@ function boundLiteralKind(file) {
         !machine[fn](arg?.text).toLowerCase().includes(name)
       ) {
         return 'machine-name'
+      }
+    }
+    if (
+      ts.isStringLiteralLike(token) &&
+      ts.isCallExpression(call) &&
+      ts.isIdentifier(call.expression) &&
+      call.arguments.length === 1 &&
+      call.arguments[0] === token &&
+      !/[@]|:\/\//.test(token.text)
+    ) {
+      const module = posix.relative(
+        posix.dirname(file.fileName),
+        'src/shared/branding/apimes-brand'
+      )
+      const specifier = module.startsWith('.') ? module : `./${module}`
+      const binding = declaration(call.expression)
+      for (const [fn, convert] of Object.entries({ applyApimesBrand, applyApimesAgentBrand })) {
+        if (imported(binding, fn, specifier) && !convert(token.text).toLowerCase().includes(name)) {
+          return 'rendered-brand'
+        }
       }
     }
     if (!ts.isStringLiteral(token)) {
@@ -301,102 +323,6 @@ function fixtureKind(token, file) {
   return null
 }
 
-// Resolve only literal fragments. Never evaluate repository code or interpolate user data.
-function assembledLines(file) {
-  const lines = new Set()
-  const inherited = new Set()
-  const bindings = new Map()
-  function visit(node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer &&
-      node.parent.flags & ts.NodeFlags.Const
-    ) {
-      bindings.set(node.name.text, bindings.has(node.name.text) ? null : node.initializer)
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(file)
-  function value(node, depth = 0) {
-    if (!node || depth > 8) {
-      return '\0'
-    }
-    const child = (n) => value(n, depth + 1)
-    if (ts.isStringLiteralLike(node)) {
-      return node.text
-    }
-    if (ts.isIdentifier(node)) {
-      return child(bindings.get(node.text))
-    }
-    if (
-      ts.isParenthesizedExpression(node) ||
-      ts.isAsExpression(node) ||
-      ts.isSatisfiesExpression(node) ||
-      ts.isNonNullExpression(node)
-    ) {
-      return child(node.expression)
-    }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === 'concat' &&
-      ts.isStringLiteralLike(node.expression.expression)
-    ) {
-      return child(node.expression.expression) + node.arguments.map(child).join('')
-    }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-      return child(node.left) + child(node.right)
-    }
-    if (ts.isTemplateExpression(node)) {
-      return (
-        node.head.text +
-        node.templateSpans.map((span) => child(span.expression) + span.literal.text).join('')
-      )
-    }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === 'join' &&
-      ts.isArrayLiteralExpression(node.expression.expression) &&
-      child(node.arguments[0]) === ''
-    ) {
-      return node.expression.expression.elements.map(child).join('')
-    }
-    return '\0'
-  }
-  function check(node) {
-    if (
-      ts.isBinaryExpression(node) ||
-      ts.isTemplateExpression(node) ||
-      ts.isCallExpression(node) ||
-      ts.isStringLiteralLike(node)
-    ) {
-      const raw = node.getText(file)
-      if (!raw.toLowerCase().includes(name) && value(node).toLowerCase().includes(name)) {
-        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
-        const fragments = ts.isTemplateExpression(node)
-          ? node.templateSpans.map((span) => span.expression)
-          : ts.isBinaryExpression(node)
-            ? [node.left, node.right]
-            : ts.isCallExpression(node) &&
-                ts.isPropertyAccessExpression(node.expression) &&
-                ts.isArrayLiteralExpression(node.expression.expression)
-              ? node.expression.expression.elements
-              : []
-        if (fragments.some((fragment) => value(fragment).toLowerCase().includes(name))) {
-          inherited.add(line)
-        } else {
-          lines.add(line)
-        }
-      }
-    }
-    ts.forEachChild(node, check)
-  }
-  check(file)
-  return { assembled: [...lines], inherited: [...inherited].filter((line) => !lines.has(line)) }
-}
-
 const shellTemplates = new Map([
   [
     'src/main/pty/shell-startup/bash-prompt-command-composition.ts',
@@ -526,7 +452,7 @@ for (const path of paths) {
   if (file.parseDiagnostics.length) {
     continue
   }
-  const { assembled, inherited } = assembledLines(file)
+  const { assembled, inherited } = assembledLines(file, name)
   const boundKind = boundLiteralKind(file)
   const lines = new Map()
   for (const match of source.matchAll(pattern)) {

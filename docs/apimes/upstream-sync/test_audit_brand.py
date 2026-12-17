@@ -83,6 +83,28 @@ class BrandAuditTest(unittest.TestCase):
                      b"background: url(or" b"ca.svg);", b".oR" b"Ca-icon {"]:
             self.assertNotIn(category("app.css", line), REVIEWED)
 
+    def test_rendered_copy_requires_real_binding_and_complete_conversion(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/main/example.ts"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "import {applyApimesBrand as render} from '../shared/branding/apimes-brand'\n"
+                "clipboard.writeText(render('Use or" "ca type or or" "ca fill instead.'))\n"
+                "function f(render) { clipboard.writeText(render('Or" "ca')) }\n"
+                "clipboard.writeText(render('@or" "ca-bots'))\n"
+                "clipboard.writeText('Or" "ca')\n"
+                "render('oR" "Ca')\n"
+                "render('Or" "ca', false)\n"
+                "render('https://or" "ca.dev')\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result, {"2": "rendered-brand", "assembled": [], "inherited": []})
+
     def test_translation_binding_and_shadowed_copy(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "src/renderer/src/view.ts"
