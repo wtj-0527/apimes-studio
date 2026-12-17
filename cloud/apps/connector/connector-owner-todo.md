@@ -170,9 +170,9 @@
 
 ## Studio 订阅入口拦截（第 7 步）
 
-1. 先升级 APIMes 签发端并开启 connector_enforce，确认有效 Studio 订阅和有效试用都签发 plan_until（Unix 毫秒），无权益不签发有效令牌。等待旧令牌最长 300 秒失效。
+1. 先升级 APIMes 签发端（apimes#915，无需开启旧 connector_enforce）。确认有效 Studio 订阅和有效试用都签发 plan_until（Unix 毫秒），无权益不签发令牌。JWT 的 iat 和 exp 使用 Unix 秒，exp 取签发后 300 秒与权益到期时间向下取整到秒的较早值。等待旧令牌最长 300 秒失效。
 2. 按“发布运维”第 4 条在线备份 SQLite，检查 integrity_check 和 user_version（1 或 2），再升级连接服务。启动后版本为 3。按账号迁移最新签发的有效期，同秒冲突取较早到期值，缺失优先拒绝。保留机器、连接与队列，未知有效期不自动清理。
-3. 确认新令牌已刷新后开启 CONNECTOR_PLAN_ENFORCED=1 并重启。缺少 plan_until 或已到期的主机请求返回 403，GitHub 事件不入队，Webhook 返回 409 not_live。续订后任一机器的新令牌刷新账号权益，各机仍须各自持有效令牌，投递和确认按账号、机器隔离。
+3. 确认新令牌已刷新后开启 CONNECTOR_PLAN_ENFORCED=1 并重启。JWT 已过期返回 401；JWT 仍有效但缺少 plan_until 或权益已到期时返回 403，GitHub 事件不入队，Webhook 返回 409 not_live。续订后任一机器的新令牌刷新账号权益，各机仍须各自持有效令牌，投递和确认按账号、机器隔离。
 4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。验证续订和离线机器恢复后再按需设为 30，仅清理明确过期满 30 天的账号连接与 Webhook 调用记录。
 5. 紧急回退可关闭 CONNECTOR_PLAN_ENFORCED 并重启（将暂停权益校验）。旧程序无法读取版本 3，回退代码前需恢复备份并评估备份后新增数据的损失。
 
