@@ -9,6 +9,27 @@ from audit_brand import REVIEWED, category, path_category
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_shell_declaration_requires_its_owner_and_entire_statement(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/main/pty/shell-startup/bash-prompt-command-composition.ts"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "export const BASH_PROMPT_COMMAND_COMPOSITION_BLOCK = `\n"
+                "local __or" "ca_value\n"
+                "local __or" "ca_value; echo Or" "ca\n"
+                "echo __or" "ca_value\n"
+                "`\nclipboard.writeText(`\nlocal __or" "ca_value\n`)\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result["2"], "shell-local")
+            for number in ("3", "4", "7"):
+                self.assertNotIn(number, result)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),

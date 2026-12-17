@@ -164,6 +164,52 @@ function assembledLines(file) {
   return { assembled: [...lines], inherited: [...inherited].filter((line) => !lines.has(line)) }
 }
 
+const shellTemplates = new Map([
+  [
+    'src/main/pty/shell-startup/bash-prompt-command-composition.ts',
+    'BASH_PROMPT_COMMAND_COMPOSITION_BLOCK'
+  ],
+  [
+    'src/main/providers/local-pty/local-pty-shell-ready-bash-rcfile.ts',
+    'getBashShellReadyRcfileContent'
+  ],
+  [
+    'src/main/daemon/shell-readiness/daemon-bash-shell-ready-rcfile.ts',
+    'getDaemonBashShellReadyRcfileContent'
+  ]
+])
+const privateVariable = `__${name}_[a-z][a-z0-9_]*`
+const shellDeclaration = new RegExp(
+  `^(?:${privateVariable}\\(\\) \\{|(?:local(?: -a)?|unset(?: -f)?) (?:${
+    privateVariable
+  }(?:="(?:\\$[0-9]|)")?)(?: ${privateVariable})*|${privateVariable}=(?:[01]|""))$`
+)
+function shellLocal(token, file, path, line, offset) {
+  const expected = shellTemplates.get(path)
+  if (!expected || token.getStart(file) > offset || !ts.isTemplateLiteralToken(token)) {
+    return false
+  }
+  const template = ts.isNoSubstitutionTemplateLiteral(token)
+    ? token
+    : ts.isTemplateHead(token)
+      ? token.parent
+      : token.parent.parent
+  const owner = template.parent
+  if (
+    (ts.isVariableDeclaration(owner) &&
+      owner.initializer === template &&
+      owner.name.getText(file) === expected) ||
+    (ts.isReturnStatement(owner) &&
+      ts.isBlock(owner.parent) &&
+      ts.isFunctionDeclaration(owner.parent.parent) &&
+      owner.parent.parent.name?.text === expected)
+  ) {
+    const start = file.getLineStarts()[line - 1]
+    return shellDeclaration.test(file.text.slice(start, file.getLineStarts()[line]).trim())
+  }
+  return false
+}
+
 const paths = JSON.parse(readFileSync(0, 'utf8'))
 const result = Object.create(null)
 for (const path of paths) {
@@ -185,7 +231,9 @@ for (const path of paths) {
     const line = file.getLineAndCharacterOfPosition(offset).line + 1
     const token = ts.getTokenAtPosition(file, offset)
     let kind = null
-    if (safeCase.has(match[0])) {
+    if (shellLocal(token, file, path, line, offset)) {
+      kind = 'shell-local'
+    } else if (safeCase.has(match[0])) {
       if (
         ts.isIdentifier(token) &&
         token.getStart(file) <= offset &&
