@@ -200,6 +200,7 @@ export function ConnectorHandoff(props: {
 /** "Default bot for my requests": Ask which bot, or one of the host's bots on this service. */
 export function ConnectorDefaultBotPage(props: {
   bots: readonly { id: string; name: string }[]
+  noneLabel?: string
   current: string | null
   online: boolean
   banner: ReactNode
@@ -212,7 +213,7 @@ export function ConnectorDefaultBotPage(props: {
     return true
   })
   const choices = [
-    { id: null, name: t('bots.connect.askEachTime', 'Ask which bot') },
+    { id: null, name: props.noneLabel ?? t('bots.connect.askEachTime', 'Ask which bot') },
     ...props.bots,
     // A default the host's list doesn't have is a bot on another computer.
     ...(props.current && !props.bots.some((bot) => bot.id === props.current)

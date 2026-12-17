@@ -31059,7 +31059,6 @@
       },
       "account": {
         "defaultBot": "Default bot for my requests",
-        "askEachTime": "Ask which bot",
         "otherComputer": "A bot on another computer",
         "title": "GitHub event wakes",
         "description": "Your GitHub account, so your bots know which comments are yours.",
@@ -31135,7 +31134,12 @@
         "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
         "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
         "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
-      }
+      },
+      "explicitOnly": "Require a bot name",
+      "emptyScope": "No repositories synced for this account.",
+      "dispatchNote": "Only GitHub bots on this host are listed. Start your own issue or PR comment with {{command}}: followed by a request for the default bot, or {{command}} bot-name followed by a request for a specific bot.",
+      "refreshScope": "Refresh repositories",
+      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access."
     },
     "automations": {
       "paused": "Paused",

@@ -32931,7 +32931,6 @@
       },
       "account": {
         "defaultBot": "处理我的请求的默认 bot",
-        "askEachTime": "询问使用哪个 bot",
         "otherComputer": "另一台电脑上的 bot",
         "title": "GitHub 事件唤醒",
         "description": "你的 GitHub 账户，让你的 bots 知道哪些评论是你发的",
@@ -33000,7 +32999,12 @@
         "copy": "复制 {{text}}"
       },
       "approveWrites": "每条 GitHub 回复先经我批准",
-      "approveWritesNote": "它的评论、标签和关闭操作会先挂到 Needs you 事项上，你批准后原样发出。"
+      "approveWritesNote": "它的评论、标签和关闭操作会先挂到 Needs you 事项上，你批准后原样发出。",
+      "explicitOnly": "必须指定 Bot",
+      "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。",
+      "emptyScope": "此账号尚未同步任何仓库。",
+      "dispatchNote": "仅列出此主机上已启用 GitHub 的 Bot。在议题或 PR 评论开头输入「{{command}}: 请求」交给默认 Bot，或输入「{{command}} Bot代号 请求」指定 Bot。仅限您本人发出的评论。",
+      "refreshScope": "刷新仓库"
     },
     "access": {
       "thisComputer": "此电脑",

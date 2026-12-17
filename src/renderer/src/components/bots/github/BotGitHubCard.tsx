@@ -157,7 +157,10 @@ export function BotGitHubCard({
       checking={view.status === 'loading'}
       disabled={notReady}
       bot={bot}
-      howToAsk={gitHubHowToAsk(bot)}
+      howToAsk={gitHubHowToAsk(
+        bot,
+        view.status === 'ready' ? view.github.commentCommand : undefined
+      )}
       people={people}
       defaultOpen={defaultOpen}
       remove={{

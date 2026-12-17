@@ -3,6 +3,8 @@ import { SignJWT } from 'jose'
 import { z } from 'zod'
 import {
   CONNECTOR_PATHS,
+  ConnectorGitHubDefaultBotRequestSchema,
+  type ConnectorHelloRequest,
   CONNECTOR_CONNECT_LOOPBACK_PATH,
   ConnectorConnectRedeemRequestSchema,
   ConnectorConnectStartRequestSchema,
@@ -80,6 +82,7 @@ export class GitHubAuth {
     this.db.exec(`
 CREATE TABLE IF NOT EXISTS gh_trips(state TEXT PRIMARY KEY,account TEXT,machine TEXT,port INTEGER,nonce TEXT,workspace TEXT,expires INTEGER,grant_json TEXT,UNIQUE(account,machine));
 CREATE TEMP TABLE IF NOT EXISTS gh_choices(choice TEXT PRIMARY KEY,trip TEXT,installation TEXT,user TEXT);
+CREATE TABLE IF NOT EXISTS gh_defaults(account TEXT,machine TEXT,user TEXT,bot TEXT,PRIMARY KEY(account,machine,user));
 CREATE TABLE IF NOT EXISTS gh_links(account TEXT,machine TEXT,user TEXT,login TEXT,PRIMARY KEY(account,machine));
 CREATE TABLE IF NOT EXISTS gh_repos(installation TEXT,repo TEXT,name TEXT,org TEXT,account TEXT,machine TEXT,PRIMARY KEY(installation,repo,account,machine));
 CREATE INDEX IF NOT EXISTS gh_owner ON gh_repos(account,machine);
@@ -94,6 +97,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     const before = this.outbox.purgeBefore(now)
     if (before !== null) {
       this.db.prepare(`DELETE FROM gh_repos WHERE account IN (${LAPSED_ACCOUNTS})`).run(before)
+      this.db.prepare(`DELETE FROM gh_defaults WHERE account IN (${LAPSED_ACCOUNTS})`).run(before)
       const n = this.db
         .prepare(`DELETE FROM gh_links WHERE account IN (${LAPSED_ACCOUNTS})`)
         .run(before)
@@ -388,6 +392,40 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         }`
       : `${this.config.returnScheme ?? 'apimes-studio'}://github/link?t=${result}`
   }
+  protected get command() {
+    return `/${this.config.slug}`
+  }
+
+  protected defaultBot(owner: Owner, user: string) {
+    const value = this.db
+      .prepare('SELECT bot FROM gh_defaults WHERE account=? AND machine=? AND user=?')
+      .get(...owner, user)
+    return value ? String(value.bot) : null
+  }
+
+  private eligible(owner: Owner, id: string) {
+    const host = this.db
+      .prepare('SELECT hello FROM hosts WHERE account=? AND machine=?')
+      .get(...owner)
+    if (!host) {
+      return false
+    }
+    const hello: ConnectorHelloRequest = JSON.parse(String(host.hello))
+    const bot = hello.bots?.find((b) => b.id === id)
+    return (
+      hello.sources.includes('github') &&
+      bot &&
+      !bot.paused &&
+      bot.sharedAppWorkspaces?.some(
+        (w) =>
+          w.source === 'github' &&
+          this.db
+            .prepare('SELECT 1 FROM gh_repos WHERE account=? AND machine=? AND installation=?')
+            .get(...owner, w.workspaceId)
+      )
+    )
+  }
+
   manage(owner: Owner, method: string, url: URL, input: unknown): Reply {
     const path = url.pathname
     if (method === 'POST' && path === `${root}/connect`) {
@@ -449,6 +487,29 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       this.db
         .prepare('SELECT user userId,login FROM gh_links WHERE account=? AND machine=?')
         .get(...owner) ?? null
+    if (method === 'PUT' && path === `${root}/default-bot`) {
+      const parsed = ConnectorGitHubDefaultBotRequestSchema.safeParse(input)
+      if (!parsed.success) {
+        return [400, { error: 'invalid_request' }]
+      }
+      const { botId, userId } = parsed.data
+      if (!account || account.userId !== userId) {
+        return [409, { error: 'wrong_account' }]
+      }
+      if (botId === null) {
+        this.db
+          .prepare('DELETE FROM gh_defaults WHERE account=? AND machine=? AND user=?')
+          .run(...owner, userId)
+      } else {
+        if (!this.eligible(owner, botId)) {
+          return [409, { error: 'github_bot_unavailable' }]
+        }
+        this.db
+          .prepare('INSERT OR REPLACE INTO gh_defaults VALUES(?,?,?,?)')
+          .run(...owner, userId, botId)
+      }
+      return [204]
+    }
     if (method === 'GET' && path === `${root}/state`) {
       const rows = this.db
         .prepare('SELECT installation,org,name FROM gh_repos WHERE account=? AND machine=?')
@@ -460,7 +521,17 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         accountLogin: items?.[0]?.org,
         repositories: items?.map((r) => ({ fullName: r.name }))
       }))
-      return [200, { installUrl: this.installUrl, account, installations, defaultBotId: null }]
+      const saved = account && this.defaultBot(owner, String(account.userId))
+      return [
+        200,
+        {
+          installUrl: this.installUrl,
+          account,
+          installations,
+          commentCommand: this.command,
+          defaultBotId: saved && this.eligible(owner, saved) ? saved : null
+        }
+      ]
     }
     if (
       method === 'DELETE' &&
@@ -477,6 +548,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       .prepare("DELETE FROM deliveries WHERE account=? AND machine=? AND id GLOB 'gh_*'")
       .run(...owner)
     this.db.prepare('DELETE FROM gh_trips WHERE account=? AND machine=?').run(...owner)
+    this.db.prepare('DELETE FROM gh_defaults WHERE account=? AND machine=?').run(...owner)
     this.db.prepare('DELETE FROM gh_links WHERE account=? AND machine=?').run(...owner)
     this.db.prepare('DELETE FROM gh_repos WHERE account=? AND machine=?').run(...owner)
   }
