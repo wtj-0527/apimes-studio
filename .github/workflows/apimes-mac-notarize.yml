@@ -39,7 +39,6 @@ jobs:
     outputs:
       # Validated manifests: accepted builds whose dmgs still need the ticket.
       staple: ${{ steps.promote.outputs.staple }}
-      accepted: ${{ steps.accepted.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -93,6 +92,10 @@ jobs:
                   snapshot="$(jq -er .snapshot <<<"$plan")"
                   env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_API_KEY_P8 -u GH_TOKEN \
                     "$site" mac-fetch "$channel" "accepted/$channel" "$snapshot"
+                  source="$(env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_API_KEY_P8 \
+                    -u R2_ACCESS_KEY_ID -u R2_SECRET_ACCESS_KEY -u R2_ENDPOINT -u R2_BUCKET \
+                    config/scripts/release/apimes/mac-source.sh "$pending" "$channel")"
+                  plan="$(jq -c --argjson src "$source" '. + {source:$src}' <<<"$plan")"
                   staple="$(jq -c --argjson plan "$plan" '. + [$plan]' <<<"$staple")"
                 fi
                 ;;
@@ -106,16 +109,6 @@ jobs:
           done
           echo "staple=$staple" >>"$GITHUB_OUTPUT"
           exit "$failed"
-
-      - uses: actions/upload-artifact@v7
-        id: accepted
-        if: ${{ !cancelled() && steps.promote.outputs.staple != '' && steps.promote.outputs.staple != '[]' }}
-        with:
-          name: accepted-mac-${{ github.run_attempt }}
-          path: accepted/*/*.dmg
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
 
       - name: Check Apple again in 10 minutes
         if: ${{ !cancelled() && steps.promote.outputs.waiting == 'true' && fromJSON(inputs.hop || '0') < 72 }}
@@ -133,7 +126,10 @@ jobs:
   # app's too. The update zip is left as it is (same app; Gatekeeper finds its ticket online).
   staple:
     needs: notarize
-    if: ${{ !cancelled() && needs.notarize.outputs.accepted != '' && needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]' }}
+    if: ${{ !cancelled() && needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]' }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: macos-15
     timeout-minutes: 30
     strategy:
@@ -146,9 +142,17 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             config/scripts/release/apimes
+      - name: Require the pinned release source
+        env:
+          RUN_ID: ${{ matrix.build.source.run }}
+          ARTIFACT_ID: ${{ matrix.build.source.artifact }}
+        run: '[[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
       - uses: actions/download-artifact@v8
         with:
-          artifact-ids: ${{ needs.notarize.outputs.accepted }}
+          github-token: ${{ github.token }}
+          repository: wtj-0527/apimes-studio
+          run-id: ${{ matrix.build.source.run }}
+          artifact-ids: ${{ matrix.build.source.artifact }}
           digest-mismatch: error
           merge-multiple: true
           path: accepted
@@ -159,13 +163,12 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          dir="accepted/$(jq -er .channel <<<"$PLAN")"
-          config/scripts/release/apimes/mac-verify.sh "$dir" "$PLAN"
+          config/scripts/release/apimes/mac-verify.sh accepted "$PLAN"
           mkdir stapled
           version="$(jq -er .version <<<"$PLAN")"
           for arch in arm64 x64; do
             dmg="stapled/apimes-studio-$version-macos-$arch.dmg"
-            mv "$dir/${dmg##*/}" "$dmg"
+            mv "accepted/${dmg##*/}" "$dmg"
             config/scripts/release/apimes/mac-check-app.sh "$dmg" "$version" "$arch"
             if [ "$(jq -r .stapled <<<"$PLAN")" = true ]; then
               xcrun stapler validate "$dmg"

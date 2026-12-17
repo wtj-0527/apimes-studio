@@ -266,6 +266,8 @@ jobs:
       cancel-in-progress: false
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
+      artifact: ${{ steps.images.outputs.artifact-id }}
+      digest: ${{ steps.images.outputs.artifact-digest }}
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
@@ -409,6 +411,7 @@ jobs:
           cat dist/notary.json
 
       - uses: actions/upload-artifact@v7
+        id: images
         with:
           name: apimes-studio-macos
           path: |
@@ -541,9 +544,16 @@ jobs:
           sparse-checkout: |
             config/scripts/release/apimes
 
+      - name: Require the build artifact ID
+        env:
+          ARTIFACT_ID: ${{ needs.macos.outputs.artifact }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+
       - uses: actions/download-artifact@v8
         with:
-          name: apimes-studio-macos
+          artifact-ids: ${{ needs.macos.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
           path: dist
 
       - name: Stage on download.apimes.com
@@ -555,6 +565,8 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
           MAC_SIGNED: ${{ needs.macos.outputs.signed }}
+          MAC_ARTIFACT_ID: ${{ needs.macos.outputs.artifact }}
+          MAC_ARTIFACT_DIGEST: ${{ needs.macos.outputs.digest }}
           TAG: ${{ needs.meta.outputs.tag }}
           SHA: ${{ github.sha }}
         run: |

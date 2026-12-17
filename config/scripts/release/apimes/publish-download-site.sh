@@ -475,11 +475,19 @@ publish_desktop_mac() {
     return 1
   fi
   publish_integrity "$prefix" "$version" "$dir"
+  local source=null
+  if [ "$signed" = true ]; then
+    source="$(jq -nce --arg run "${GITHUB_RUN_ID:?}" --arg artifact "${MAC_ARTIFACT_ID:?}" \
+      --arg sha "${GITHUB_SHA:?}" --arg digest "${MAC_ARTIFACT_DIGEST:?}" '
+      select(([$run,$artifact] | all(test("^[1-9][0-9]*\\z"))) and
+        ($sha | test("^[0-9a-f]{40}\\z")) and ($digest | test("^[0-9a-f]{64}\\z")))
+      | {run:$run, artifact:$artifact, sha:$sha, digest:$digest}')"
+  fi
   pending="$(mktemp)"
-  jq -c --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
+  jq -c --argjson source "$source" --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
     --argjson signed "$signed" --argjson submissions "$submissions" \
     '{version: $v, commit: $sha, tag: $tag, stagedAt: $at, signed: $signed, submissions: $submissions, files: .}
-     | if $signed then . + {storage: "sealed-v1"} else . end' \
+     | if $signed then . + {storage: "sealed-v1", source: $source} else . end' \
     "$files" >"$pending"
   put "$pending" "desktop/$channel/mac-pending.json" "$REVALIDATE"
   rm -f "$files" "$pending"
