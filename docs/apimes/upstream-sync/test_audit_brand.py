@@ -328,6 +328,21 @@ class BrandAuditTest(unittest.TestCase):
             ))
             self.assertEqual(result[str(path)]["assembled"], [2, 3, 4, 6, 7])
 
+    def test_identifier_does_not_mask_split_copy(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "copy.test.ts")
+            path.write_text(
+                "const or" "caPart = 'oR'\n"
+                "clipboard.writeText(`@${or" "caPart}Ca-bots`)\n"
+                "translate('key', 'or' + /* Or" "ca */ 'ca')\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], input=json.dumps([str(path)]).encode()
+            ))
+            self.assertEqual(result[str(path)]["assembled"], [2, 3])
+
     def test_fixture_ids_do_not_exempt_copy(self):
         path = "src/renderer/src/components/sidebar/__goldens__/sidebar-list/group-by-none.txt"
         row = b"ITEM key=or" b"ca::/w/feat-a"

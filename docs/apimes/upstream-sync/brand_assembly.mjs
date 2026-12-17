@@ -70,8 +70,21 @@ export function assembledLines(file, name) {
       ts.isCallExpression(node) ||
       ts.isStringLiteralLike(node)
     ) {
-      const raw = node.getText(file)
-      if (!raw.toLowerCase().includes(name) && value(node).toLowerCase().includes(name)) {
+      const rendered = value(node).toLowerCase()
+      if (!rendered.includes(name)) {
+        return ts.forEachChild(node, check)
+      }
+      // An unrelated identifier or comment containing the token must not mask a split value.
+      let explicit = 0
+      function countLiteral(part) {
+        if (ts.isStringLiteralLike(part) || ts.isTemplateLiteralToken(part)) {
+          explicit += part.getText(file).toLowerCase().split(name).length - 1
+        } else {
+          ts.forEachChild(part, countLiteral)
+        }
+      }
+      countLiteral(node)
+      if (rendered.split(name).length - 1 > explicit) {
         const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
         const fragments = ts.isTemplateExpression(node)
           ? node.templateSpans.map((span) => span.expression)
