@@ -1,5 +1,8 @@
 // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-import { buildAgentFeatureSkillInstallCommand as buildPinnedSkillInstallCommand } from '../../../../../shared/skills/installation/agent-feature-install-commands'
+import {
+  buildAgentFeatureSkillInstallCommand as buildPinnedSkillInstallCommand,
+  isSkillSourceCommit
+} from '../../../../../shared/skills/installation/agent-feature-install-commands'
 import {
   APIMES_STUDIO_CLI_SKILL_NAME,
   APIMES_STUDIO_LINEAR_SKILL_NAME,
@@ -8,6 +11,12 @@ import {
 
 /** The interactive install, pinned to this build; also the update, since `add` re-copies. */
 export function buildAgentFeatureSkillInstallCommand(skillNames: readonly string[]): string {
+  if (
+    typeof APIMES_STUDIO_BUILD_COMMIT === 'undefined' ||
+    !isSkillSourceCommit(APIMES_STUDIO_BUILD_COMMIT)
+  ) {
+    return ''
+  }
   return buildPinnedSkillInstallCommand(skillNames, { sourceCommit: APIMES_STUDIO_BUILD_COMMIT })
 }
 

@@ -9,10 +9,10 @@ export function resolveBuildSourceCommit() {
     throw new Error(
       `Could not read the source commit with \`git rev-parse HEAD\`: ${
         error instanceof Error ? error.message : String(error)
-      }. Orca builds must run from a git checkout so official skills can pin to it.`
+      }. APIMes Studio builds must run from a git checkout so official skills can pin to it.`
     )
   }
-  if (!/^[0-9a-f]{40}$/.test(commit)) {
+  if (!/^[0-9a-f]{40}$/.test(commit) || /^0+$/.test(commit)) {
     throw new Error(`\`git rev-parse HEAD\` returned "${commit}", not a full commit hash.`)
   }
   return commit
