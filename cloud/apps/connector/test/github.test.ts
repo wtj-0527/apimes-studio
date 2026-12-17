@@ -388,7 +388,9 @@ it('keeps the last authorized repositories and event rules across a failed recon
           loopbackNonce: 'b'.repeat(43)
         })[1] as { authorizeUrl: string }
         const query = new URL(start.authorizeUrl).searchParams
-        for (const [key, value] of Object.entries(params)) query.set(key, value)
+        for (const [key, value] of Object.entries(params)) {
+          query.set(key, value)
+        }
         const target = new URL(String(await app.callback(query)))
         expect(target.origin).toBe('http://127.0.0.1:4567')
         const redeem = { v: 1, result: target.searchParams.get('r') }
@@ -402,7 +404,7 @@ it('keeps the last authorized repositories and event rules across a failed recon
     try {
       const app = create(reopened)
       expect(
-        app.manage(a, 'GET', new URL(root + '/state', 'https://localhost'), undefined)[1]
+        app.manage(a, 'GET', new URL(`${root}/state`, 'https://localhost'), undefined)[1]
       ).toMatchObject({
         account: { userId: '7', login: 'wtj-0527' },
         installations: [

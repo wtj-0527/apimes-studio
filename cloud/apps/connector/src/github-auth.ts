@@ -258,7 +258,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       installationId &&
       /^\d{1,20}$/.test(installationId)
     ) {
-      const next = token() + '.' + installationId
+      const next = `${token()}.${installationId}`
       if (
         !this.db
           .prepare('UPDATE gh_trips SET state=? WHERE state=? AND expires>?')
@@ -268,7 +268,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       }
       const authorize = new URL('https://github.com/login/oauth/authorize')
       authorize.searchParams.set('client_id', this.config.clientId)
-      authorize.searchParams.set('redirect_uri', this.config.origin + root + '/callback')
+      authorize.searchParams.set('redirect_uri', `${this.config.origin}${root}/callback`)
       authorize.searchParams.set('state', next)
       return authorize.href
     }
