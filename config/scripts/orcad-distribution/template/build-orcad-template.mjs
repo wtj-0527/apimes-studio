@@ -54,7 +54,7 @@ const root = resolve(import.meta.dirname, '../../../..')
 const outputDir = join(root, 'out', 'apimes-studiod-template')
 const buildDir = join(root, 'out', '.orcad-template-build')
 
-function copy(source, destination, executable = false) {
+function copyArtifact(source, destination, executable = false) {
   mkdirSync(dirname(destination), { recursive: true })
   copyFileSync(source, destination)
   if (executable && process.platform !== 'win32') {
@@ -153,7 +153,7 @@ function stageTarget(target, packageDir) {
   for (const filename of targetFilenames) {
     const staged = join(destination, ...filename.split('/'))
     const executable = isOrcadExecutableArtifact(filename)
-    copy(join(packageDir, ...filename.split('/')), staged, executable)
+    copyArtifact(join(packageDir, ...filename.split('/')), staged, executable)
     if (isOrcadNativeBinaryArtifact(filename)) {
       verifyNativeBinaryFormat(staged, targetPlatform, targetArch, formatOptions)
     }
@@ -169,7 +169,7 @@ function stageTarget(target, packageDir) {
     return { files }
   }
   const browserDestination = join(destination, browserName)
-  copy(browserSource, browserDestination, true)
+  copyArtifact(browserSource, browserDestination, true)
   verifyNativeBinaryFormat(browserDestination, targetPlatform, targetArch, formatOptions)
   return { files, browserName, browserSha256: sha256(browserDestination) }
 }
@@ -234,7 +234,7 @@ function stageCompatTarget(compat, basePackageDir) {
       writeFileSync(staged, `${pinnedNodeRuntimeAsset(compat).executableSha256}\n`)
     } else {
       const source = slotFiles.get(filename) ?? join(basePackageDir, ...filename.split('/'))
-      copy(source, staged, isOrcadExecutableArtifact(filename))
+      copyArtifact(source, staged, isOrcadExecutableArtifact(filename))
     }
     files[filename] = sha256(staged)
   }
@@ -277,7 +277,11 @@ async function main() {
         throw new Error(`${filename} differs between ${firstTarget} and ${target} packages`)
       }
     }
-    copy(source, join(outputDir, ...filename.split('/')), isOrcadExecutableArtifact(filename))
+    copyArtifact(
+      source,
+      join(outputDir, ...filename.split('/')),
+      isOrcadExecutableArtifact(filename)
+    )
   }
   const targets = Object.fromEntries(
     templateTargets.map((target) => [target, stageTarget(target, packages[target])])

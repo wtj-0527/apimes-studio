@@ -226,7 +226,7 @@ export async function activateInstalledOrcad(
       `Could not snapshot ${options.userDataDir} before activating ${fullVersion}` +
         `${reason ? `: ${reason}` : ''}. APIMes Studio's persisted state carries no schema version, so ` +
         'without a snapshot a rollback has no way back. Refusing to activate. Fix what stops ' +
-        `the copy (often a full disk or quota on ${orcadRemoteBaseDir(options.host, options.remoteHome)}), ` +
+        `the snapshot (often a full disk or quota on ${orcadRemoteBaseDir(options.host, options.remoteHome)}), ` +
         `then reconnect.${restarted}`
     )
   }

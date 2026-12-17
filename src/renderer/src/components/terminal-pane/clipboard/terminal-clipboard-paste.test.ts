@@ -9,11 +9,11 @@ describe('pasteTerminalClipboard', () => {
       readClipboardContent: async () => ({ text: '', filePaths: [], linkHtml: '', hasImage: null }),
       eventCopiedFilePaths: ['C:\\shots\\shot.png'],
       copiedFiles: { hasImage: async () => true, paste: pasteFiles },
-      saveClipboardImageAsTempFile: async () => '/tmp/orca-paste.png',
+      saveClipboardImageAsTempFile: async () => '/tmp/apimes-studio-paste.png',
       pasteText
     })
     expect(result).toEqual({ status: 'pasted', kind: 'image-path' })
     expect(pasteFiles).not.toHaveBeenCalled()
-    expect(pasteText).toHaveBeenCalledWith('/tmp/orca-paste.png', expect.anything())
+    expect(pasteText).toHaveBeenCalledWith('/tmp/apimes-studio-paste.png', expect.anything())
   })
 })

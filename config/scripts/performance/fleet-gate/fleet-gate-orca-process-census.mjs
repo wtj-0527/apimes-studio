@@ -1,4 +1,4 @@
-// Orca's own processes on Linux for the memory soak: which processes belong to one copy, and one trusted sample.
+// APIMes Studio processes on Linux for the memory soak: which processes belong to one copy, and one trusted sample.
 import fs from 'node:fs'
 
 // A process that vanished mid-read; other read errors are judged by whether the process was already counted.
@@ -59,7 +59,7 @@ export const linuxProc = {
 export class CensusUnsure extends Error {}
 
 /**
- * Orca's own processes Electron doesn't list, for one copy: those running its Electron binary (the terminal
+ * APIMes Studio processes Electron doesn't list, for one copy: those running its Electron binary (the terminal
  * daemon, which hosts the chat relays, and other Node children) and each chat's native provider processes
  * (the `apimes-studio-provider-exec` the app launches: supervisor and watcher). A process with one of those executables is
  * this copy's when its parent chain reaches main, or, when its parent exited or its parent pid was reused

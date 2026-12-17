@@ -13,13 +13,13 @@ export type CopyOrcaIdMenuItemCopy = {
 }
 
 // Module level: React Compiler can't lower try/catch/finally inside a component.
-async function copyOrcaId(
-  resolveOrcaSessionId: () => Promise<string | null>,
+async function copySessionAddress(
+  resolveSessionId: () => Promise<string | null>,
   copy: CopyOrcaIdMenuItemCopy,
   onSettled: (() => void) | undefined
 ): Promise<void> {
   try {
-    const address = sessionAddressForClipboard(await resolveOrcaSessionId())
+    const address = sessionAddressForClipboard(await resolveSessionId())
     if (address) {
       await window.api.ui.writeClipboardText(address)
       toast.success(copy.copied)
@@ -46,7 +46,9 @@ export function CopyOrcaIdMenuItem({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <DropdownMenuItem onSelect={() => void copyOrcaId(resolveOrcaSessionId, copy, onSettled)}>
+        <DropdownMenuItem
+          onSelect={() => void copySessionAddress(resolveOrcaSessionId, copy, onSettled)}
+        >
           <Copy />
           {copy.label}
         </DropdownMenuItem>
