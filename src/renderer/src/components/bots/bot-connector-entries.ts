@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { botTarget, ownBotHost } from '@/lib/bot-hosts'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useBotDiscord, type BotDiscordView } from '@/lib/bot-discord-state'
+import { usePendingGitHubAdd } from '@/lib/connector-connect-store'
 import { useBotGitHub } from '@/lib/bot-github-state'
 import { useBotLark, type BotLarkView } from '@/lib/bot-lark-state'
 import { useBotLinear } from '@/lib/bot-linear-state'
@@ -43,6 +44,7 @@ export type BotConnectorSources = {
   discord?: BotDiscordView
   telegram?: BotTelegramView
   lark?: BotLarkView
+  pendingGitHub?: boolean
   github: BotGitHubView
   google: GoogleHostView
   composio: ComposioBotView
@@ -79,6 +81,7 @@ export function useBotConnectorInventory(
   const discord = useBotDiscord(hostId, shown)
   const telegram = useBotTelegram(hostId, shown)
   const lark = useBotLark(hostId, shown)
+  const pendingGitHub = Boolean(usePendingGitHubAdd(bot))
   const github = useBotGitHub(hostId, shown)
   // No bot shown (or one without Google) reads nothing, so the host it would read is only a placeholder.
   const google = useGoogleHost(bot ? botTarget(bot) : ownBotHost().target, bot?.google === true)
@@ -107,12 +110,25 @@ export function useBotConnectorInventory(
     return {
       entries: botConnectorEntries(
         bot,
-        { slack, linear, discord, telegram, lark, github, google, composio, tools },
+        { slack, linear, discord, telegram, lark, github, pendingGitHub, google, composio, tools },
         t
       ),
       unresolved
     }
-  }, [bot, slack, linear, discord, telegram, lark, github, google, composio, tools, t])
+  }, [
+    bot,
+    slack,
+    linear,
+    discord,
+    telegram,
+    lark,
+    github,
+    pendingGitHub,
+    google,
+    composio,
+    tools,
+    t
+  ])
 }
 
 /** The list itself, from the bot and its sources. */
@@ -125,6 +141,7 @@ export function botConnectorEntries(
     telegram = { status: 'off' },
     lark = { status: 'off' },
     github,
+    pendingGitHub,
     google,
     composio,
     tools
@@ -154,6 +171,7 @@ export function botConnectorEntries(
       return tone === 'attention' || tone === 'warning'
     },
     github: {
+      pending: pendingGitHub,
       installations:
         github.status === 'ready' && github.github.account ? github.github.installations : [],
       needsOwner: gitHubCardFace(github, null).status?.tone === 'attention'

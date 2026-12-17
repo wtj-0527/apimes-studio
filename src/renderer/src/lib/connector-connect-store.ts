@@ -1,3 +1,6 @@
+import { botRefKey, type BotRef } from './bot-hosts'
+import type { HttpLinkDestination } from './browser/navigation/http-link-routing'
+import type { ConnectorBrowser } from './connector-page-browser-policy'
 import { useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { signedInOrcaAccount } from './signed-in-orca-account'
@@ -24,6 +27,7 @@ export const IDLE: ConnectorConnectView = { status: 'idle' }
  *  until it takes the link to carry on from it. */
 type Trip = {
   view: ConnectorConnectView
+  reopen?: (destination: ConnectorBrowser, onOpened?: (opened: HttpLinkDestination) => void) => void
   onLinked?: () => void
   latest: number
   owner: string | null
@@ -55,6 +59,9 @@ export function setConnectorTrip(trip: Trip, next: ConnectorConnectView): void {
   const resume = trip.onLinked
   if (next.status !== 'waiting') {
     trip.onLinked = undefined
+  }
+  if (next.status === 'idle' || next.status === 'linked') {
+    trip.reopen = undefined
   }
   trip.view = next
   trip.resume = next.status === 'linked' ? trip.owner : null
@@ -147,6 +154,7 @@ function watchSignedInAccount(): void {
       const trip = trips.get(tripKey(LOCAL_EXECUTION_HOST_ID, source))
       if (trip) {
         trip.latest++
+        trip.reopen = undefined
         trip.view = IDLE
         trip.onLinked = undefined
         trip.resume = null
@@ -177,4 +185,34 @@ export function takeConnectorResume(
   }
   trip.resume = null
   return true
+}
+
+export function pendingGitHubAdd(bot: BotRef) {
+  const trip = readConnectorTrip(bot.hostId, 'github')
+  if (
+    !trip?.reopen ||
+    trip.owner !== botRefKey(bot) ||
+    (trip.view.status !== 'waiting' && trip.view.status !== 'failed')
+  ) {
+    return null
+  }
+  return trip.view
+}
+
+export function usePendingGitHubAdd(bot: BotRef | null) {
+  return useSyncExternalStore(subscribeToConnectorTrips, () => (bot ? pendingGitHubAdd(bot) : null))
+}
+
+export function reopenGitHubAdd(
+  bot: BotRef,
+  destination: ConnectorBrowser,
+  onBrowserOpen?: () => void
+): void {
+  if (pendingGitHubAdd(bot)) {
+    readConnectorTrip(bot.hostId, 'github')?.reopen?.(destination, (opened) => {
+      if (opened === 'orca-browser') {
+        onBrowserOpen?.()
+      }
+    })
+  }
 }

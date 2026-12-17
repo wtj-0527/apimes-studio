@@ -22,6 +22,7 @@ import {
 import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-connector'
 import { Button } from '@/components/ui/button'
 import { BotDiscordCard } from '@/components/bots/discord/BotDiscordCard'
+import { PendingGitHubRow } from '@/components/bots/github/PendingGitHubRow'
 import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
 import { BotTelegramCard } from '@/components/bots/telegram/BotTelegramCard'
 import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
@@ -78,6 +79,9 @@ function BotConnectorEntryCard({
     case 'lark':
       return <BotLarkCard bot={bot} app={entry.lark} title={title} />
     case 'github':
+      if (!bot.github) {
+        return <PendingGitHubRow bot={bot} />
+      }
       return <BotGitHubCard bot={bot} installation={entry.installation} title={title} />
     case 'google':
       return <BotGoogleCard bot={bot} title={title} />
