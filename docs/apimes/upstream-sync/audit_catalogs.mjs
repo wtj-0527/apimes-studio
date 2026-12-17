@@ -370,3 +370,23 @@ for (const message of [
   assert.ok(!message.toLowerCase().includes(legacy))
   assert.match(message, /apimes in a new terminal|apimes --help in a new terminal/)
 }
+
+const pairing = loadSource('shared/remote-runtime/pairing/pairing')
+const offer = {
+  v: 2,
+  endpoint: 'ws://127.0.0.1:41000/runtime',
+  deviceToken: 'example',
+  publicKeyB64: Buffer.alloc(32, 7).toString('base64'),
+  scope: 'runtime'
+}
+const pairUrl = pairing.encodePairingOffer(offer)
+assert.ok(pairUrl.startsWith('apimes-studio://pair?code='))
+assert.deepEqual(pairing.parsePairingCode(pairUrl), offer)
+assert.equal(pairing.parsePairingCodeDetailed(pairUrl).ok, true)
+for (const url of [
+  pairUrl.replace('apimes-studio', legacy),
+  pairUrl.replace('://pair?', '://pairing?'),
+  `prefix ${pairUrl}`
+]) {
+  assert.equal(pairing.parsePairingCodeDetailed(url).ok, false)
+}

@@ -59,7 +59,7 @@ function extractPairingCodeFromUrl(url: string): string | null {
   } catch {
     return null
   }
-  // Exact pairing host prevents prefix matches such as orca://pairing from carrying runtime credentials.
+  // Exact pairing host prevents prefix matches such as pairing from carrying runtime credentials.
   if (!isOrcaUrlProtocol(parsed.protocol) || parsed.hostname !== 'pair') {
     return null
   }
@@ -104,7 +104,7 @@ export function parsePairingCodeDetailed(input: string): ParsePairingCodeDetaile
     return { ok: false, reason: 'extra-text-or-quotes' }
   }
 
-  const isOrcaUrl = trimmed.toLowerCase().startsWith('orca://')
+  const isOrcaUrl = trimmed.toLowerCase().startsWith(`${orcaUrlScheme()}://`)
   let code: string
   if (isOrcaUrl) {
     const extracted = extractPairingCodeFromUrl(trimmed)
@@ -171,7 +171,7 @@ function stripOuterWrappers(value: string): string {
 
 function hasSurroundingQuotesOrExtraText(trimmed: string): boolean {
   const lower = trimmed.toLowerCase()
-  const pairIndex = lower.indexOf('orca://pair')
+  const pairIndex = lower.indexOf(`${orcaUrlScheme()}://pair`)
   if (pairIndex > 0) {
     return true
   }
@@ -181,7 +181,8 @@ function hasSurroundingQuotesOrExtraText(trimmed: string): boolean {
   const unwrapped = stripOuterWrappers(trimmed).trim()
   if (
     unwrapped !== trimmed &&
-    (unwrapped.toLowerCase().startsWith('orca://') || /^eyJ[A-Za-z0-9+/_-]{8,}/.test(unwrapped))
+    (unwrapped.toLowerCase().startsWith(`${orcaUrlScheme()}://`) ||
+      /^eyJ[A-Za-z0-9+/_-]{8,}/.test(unwrapped))
   ) {
     return true
   }
