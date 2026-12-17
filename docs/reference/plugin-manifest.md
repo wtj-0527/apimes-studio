@@ -94,12 +94,12 @@ An event subscription. Requires `main`, the `trusted-worker` execution profile a
 
 ## HookContribution
 
-A hook Orca runs through the worker before (or after) it acts. Requires `main` and the `trusted-worker` execution profile.
+A hook APIMes Studio runs through the worker before (or after) it acts. Requires `main` and the `trusted-worker` execution profile.
 
 | Field | Type | Required | Since | Description |
 | --- | --- | --- | --- | --- |
 | `event` | `"terminal.send"` \| `"workspace.create.before"` \| `"workspace.create.after"` \| `"agent.launch.before"` \| `"agent.prompt.before"` \| `"agent.tool.before"` \| `"agent.tool.after"` \| `"editor.save.before"` | yes | 1.4.248 | Hook the worker handles with `orca.hooks.on`. |
-| `onError` | `"pass"` \| `"deny"` | no | 1.4.248 | What Orca does when this plugin's hook throws, times out, crashes or does not start: `pass` (the default) carries on as if it passed; `deny` refuses the action, naming the plugin, so a guard fails closed. Ignored for hooks that only observe. |
+| `onError` | `"pass"` \| `"deny"` | no | 1.4.248 | What APIMes Studio does when this plugin's hook throws, times out, crashes or does not start: `pass` (the default) carries on as if it passed; `deny` refuses the action, naming the plugin, so a guard fails closed. Ignored for hooks that only observe. |
 
 ## LanguagePackContribution
 
