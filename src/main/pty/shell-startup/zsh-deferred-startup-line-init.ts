@@ -6,10 +6,10 @@ export const ZSH_DEFERRED_LINE_INIT_BLOCK = `__orca_deferred_line_init() {
     return 0
   fi
   (( \${+functions[__orca_deferred_init]} )) || return 0
-  local __orca_direct_line_init=0
-  [[ "\${widgets[zle-line-init]:-}" == user:__orca_deferred_line_init ]] && __orca_direct_line_init=1
+  local __apimes_direct_line_init=0
+  [[ "\${widgets[zle-line-init]:-}" == user:__orca_deferred_line_init ]] && __apimes_direct_line_init=1
   __orca_deferred_init
-  if (( __orca_direct_line_init && \${+widgets[zle-line-init]} )); then
+  if (( __apimes_direct_line_init && \${+widgets[zle-line-init]} )); then
     zle zle-line-init "$@"
   elif [[ "\${widgets[zle-line-init]:-}" == user:__orca_prompt_mark ]]; then
     local __orca_prev_line_init_fn=""

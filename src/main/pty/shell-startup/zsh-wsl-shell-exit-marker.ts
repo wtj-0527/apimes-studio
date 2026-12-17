@@ -8,19 +8,19 @@ import { wslShellExitMarkerPrintf } from '../../../shared/shell/wsl/wsl-shell-ex
  * argument), reports nothing.
  */
 export const ZSH_WSL_SHELL_EXIT_MARKER_BLOCK = `__orca_wsl_exit() {
-  builtin local __orca_status=$?
+  builtin local __apimes_status=$?
   if (( $# > 1 )); then
     builtin exit "$@"
     return
   fi
-  (( $# )) && __orca_status=$1
+  (( $# )) && __apimes_status=$1
   # A trap: \`trap '...' SIG\` shows in zsh_eval_context, a TRAPSIG function only in funcstack.
   if (( ! ZSH_SUBSHELL && ! \${#jobstates} && ! \${zsh_eval_context[(I)trap]} &&
     ! \${funcstack[(I)TRAP[A-Z]*]} )) &&
-    [[ $__orca_status == <-> ]]; then
-    builtin ${wslShellExitMarkerPrintf('"$__orca_status"')}
+    [[ $__apimes_status == <-> ]]; then
+    builtin ${wslShellExitMarkerPrintf('"$__apimes_status"')}
   fi
-  builtin exit "$__orca_status"
+  builtin exit "$__apimes_status"
 }`
 
 /** Runs inside the deferred init, after user startup files: a user's own `exit` stays theirs. */
