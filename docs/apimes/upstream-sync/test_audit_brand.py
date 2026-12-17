@@ -430,10 +430,16 @@ class BrandAuditTest(unittest.TestCase):
                 f"const text = `\n{comment}\n`\n"
                 f"{comment} function mixed() {{ clipboard.writeText('Or" "ca') }\n"
             )
+            with source.open("a") as out:
+                for index, span in enumerate(("value", "unknown", "Or" "ca", "or" "ca login", "value()")):
+                    out.write(f"/** {comment[4:-3]} `{span}` */\nfunction fn{index}(value) {{}}\n")
             rows = json.loads(subprocess.check_output(
                 ["node", str(script)], cwd=root, input=b'["sample.ts"]'
             ))["sample.ts"]
             self.assertEqual(rows["1"], "source-comment")
+            self.assertEqual(rows["9"], "source-comment")
+            for line in ("11", "13", "15", "17"):
+                self.assertNotIn(rows.get(line), REVIEWED)
             for line in ("3", "6", "8"):
                 self.assertNotIn(rows.get(line), REVIEWED)
 

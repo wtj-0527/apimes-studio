@@ -297,9 +297,22 @@ function privateDoc(token, file, offset) {
     !token.parent.name ||
     token.tags?.length ||
     typeof token.comment !== 'string' ||
-    /[@`:/\\]/.test(token.comment)
+    /[@:/\\]/.test(token.comment)
   ) {
     return false
+  }
+  if (token.comment.includes('`')) {
+    const parameters = new Set(
+      token.parent.parameters
+        .filter((p) => ts.isIdentifier(p.name))
+        .map((p) => p.name.getText(file))
+    )
+    const prose = token.comment.replace(/`([a-zA-Z_]\w*)`/g, (span, id) =>
+      parameters.has(id) && !id.toLowerCase().includes(name) ? '' : span
+    )
+    if (prose.includes('`')) {
+      return false
+    }
   }
   const row = file.getLineAndCharacterOfPosition(offset).line
   const start = file.getLineStarts()[row]
