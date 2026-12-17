@@ -46,6 +46,13 @@ class BrandAuditTest(unittest.TestCase):
             ))[path]
             self.assertEqual(result, {"5": "upstream-evidence"})
 
+    def test_css_output_is_not_a_selector(self):
+        for line in [b".or" b"ca-menu {", b"color: var(--or" b"ca-primary);"]:
+            self.assertEqual(category("app.css", line), "css-identifier")
+        for line in [b'content: "Or' b'ca";', b'.or' b'ca-x { content: "Or' b'ca"; }',
+                     b"background: url(or" b"ca.svg);", b".oR" b"Ca-icon {"]:
+            self.assertNotIn(category("app.css", line), REVIEWED)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),

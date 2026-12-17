@@ -43,7 +43,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -129,11 +129,26 @@ def sidebar_fixture(path, line):
     return residual != line and not TOKEN.search(residual)
 
 
+CSS_ID = LEGACY + rb"-[a-z][a-z0-9-]*"
+CSS_CLASS = re.compile(rb"[a-z. #-]*\." + CSS_ID + rb"(?:[.:][a-z-]+)*\s*[{,]")
+CSS_PROPERTY = re.compile(rb"--" + CSS_ID + rb":\s*(?:#[a-fA-F0-9]{3,8}|[0-9.]+(?:px|rem|%)?);")
+CSS_USE = re.compile(rb"[a-z-]+:\s*var\(--" + CSS_ID + rb"(?:,\s*[0-9.]+px)?\);")
+
+
+def css_identifier(line):
+    text = line.strip()
+    if CSS_PROPERTY.fullmatch(text) or CSS_USE.fullmatch(text):
+        return True
+    return bool(CSS_CLASS.fullmatch(text) and len(TOKEN.findall(text)) == 1)
+
+
 def category(path, line, literal=False, internal=None):
     if (path, line) in COMPATIBILITY:
         return COMPATIBILITY[path, line]
     if MENTION.search(line):
         return "github-mention"
+    if path.endswith(".css") and css_identifier(line):
+        return "css-identifier"
     if sidebar_fixture(path, line):
         return "sidebar-fixture-id"
     if (path, line) == ATTRIBUTION:
