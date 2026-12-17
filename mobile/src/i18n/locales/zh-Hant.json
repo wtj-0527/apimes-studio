@@ -9628,7 +9628,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "是否允許打洞直連和測速？公共 STUN 伺服器和配對電腦可以看到你的公網 IP 位址。",
       "saveFailed": "儲存失敗，請重試。",
       "title": "APIMes 網路連線",
       "current": "目前線路",
@@ -9643,7 +9642,6 @@
       "lan": "區域網路",
       "internet": "網際網路",
       "peer": "打洞直連",
-      "allow": "同意打洞直連",
       "signal": "請開啟優享中繼或直連以建立打洞連線。"
     },
     "aboutScreen": {

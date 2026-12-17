@@ -9594,7 +9594,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "Automatische P2P-Downloads mit gekoppelten Computern erlauben. Öffentliche STUN-Server und die Gegenstelle sehen deine öffentliche IP-Adresse.",
       "saveFailed": "Speichern fehlgeschlagen. Erneut versuchen.",
       "title": "APIMes-Verbindungen",
       "current": "Aktueller Pfad",

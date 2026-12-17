@@ -9594,7 +9594,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "Eşleştirilen bilgisayarlardan otomatik P2P indirmelerine izin ver. Genel STUN sunucuları ve karşı cihaz genel IP adresinizi görebilir.",
       "saveFailed": "Kaydedilemedi. Tekrar deneyin.",
       "title": "APIMes bağlantıları",
       "current": "Geçerli yol",

@@ -9792,7 +9792,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "Permitir descargas P2P automáticas con equipos vinculados. Los servidores STUN públicos y el otro dispositivo ven tu IP pública.",
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "title": "Conexiones de APIMes",
       "current": "Ruta actual",

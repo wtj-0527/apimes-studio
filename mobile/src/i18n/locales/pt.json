@@ -9792,7 +9792,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "Permitir downloads P2P automáticos com computadores pareados. Servidores STUN públicos e o outro dispositivo podem ver seu IP público.",
       "saveFailed": "Não foi possível salvar. Tente novamente.",
       "title": "Conexões APIMes",
       "current": "Rota atual",

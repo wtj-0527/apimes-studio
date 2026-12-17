@@ -128,7 +128,7 @@ export function useP2pDiagnosticsRunner(): {
       setMounted(true)
       const cancelIfDisabled = () => {
         const prefs = routeSettings()
-        if (!prefs?.p2p || !prefs.consent) {
+        if (!prefs?.p2p) {
           controller.abort()
           send({ t: 'stop' })
           setMounted(false)

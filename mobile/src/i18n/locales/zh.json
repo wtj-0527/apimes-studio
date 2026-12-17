@@ -9636,7 +9636,6 @@
   },
   "apimes": {
     "network": {
-      "consent": "是否允许打洞直连和测速？公共 STUN 服务器和配对电脑可以看到你的公网 IP 地址。",
       "saveFailed": "保存失败，请重试。",
       "title": "APIMes 网络连接",
       "current": "当前线路",
@@ -9651,7 +9650,6 @@
       "lan": "局域网",
       "internet": "互联网",
       "peer": "打洞直连",
-      "allow": "同意打洞直连",
       "signal": "请开启优享中继或直连以建立打洞连接。"
     },
     "relayPlan": {
