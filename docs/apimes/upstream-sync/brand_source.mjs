@@ -1,3 +1,5 @@
+import { upstreamEvidence } from './brand_evidence.mjs'
+import { registeredFallback } from './brand_catalog_key.mjs'
 import { readFileSync, lstatSync } from 'node:fs'
 import { visit } from 'jsonc-parser'
 import { posix } from 'node:path'
@@ -106,11 +108,17 @@ function boundLiteralKind(file) {
     if (
       !ts.isCallExpression(call) ||
       call.arguments.length !== 2 ||
-      call.arguments[1] !== token ||
       !ts.isStringLiteral(call.arguments[0]) ||
+      !ts.isStringLiteral(call.arguments[1]) ||
       !ts.isIdentifier(call.expression) ||
-      /[{}]/.test(token.text) ||
-      brand.process(token.text).toLowerCase().includes(name)
+      /[{}@]/.test(call.arguments[1].text) ||
+      brand.process(call.arguments[1].text).toLowerCase().includes(name) ||
+      (call.arguments[1] !== token &&
+        !(
+          renderer &&
+          call.arguments[0] === token &&
+          registeredFallback(token.text, call.arguments[1].text)
+        ))
     ) {
       return null
     }
@@ -435,45 +443,6 @@ function shellLocal(token, file, path, line, offset) {
   return false
 }
 
-function upstreamEvidence(source) {
-  const lines = source.split(/\r?\n/)
-  const evidence = {}
-  const url = new RegExp(
-    `^https://github\\.com/stablyai/${name}/(?:issues/[1-9]\\d*(?:#issuecomment-\\d+)?|pull/[1-9]\\d*|actions/runs/[1-9]\\d*)$`
-  )
-  let invalid = false
-  visit(
-    source,
-    {
-      onError() {
-        invalid = true
-      },
-      onLiteralValue(value, offset, length, line, column, getPath) {
-        const path = getPath()
-        if (
-          path.length !== 4 ||
-          path[0] !== 'gates' ||
-          !Number.isInteger(path[1]) ||
-          path[2] !== 'motivatingLinks' ||
-          !Number.isInteger(path[3]) ||
-          !url.test(value)
-        ) {
-          return
-        }
-        const text = lines[line]?.trim().replace(/,$/, '')
-        if (
-          text === JSON.stringify(value) ||
-          text === `"motivatingLinks": [${JSON.stringify(value)}]`
-        ) {
-          evidence[line + 1] = 'upstream-evidence'
-        }
-      }
-    },
-    { allowTrailingComma: true }
-  )
-  return invalid ? {} : evidence
-}
-
 const catalogPath =
   /^(?:mobile\/src\/i18n\/(?:locales|apimes-locale-fill)|src\/renderer\/src\/i18n\/locales|src\/shared\/branding\/apimes-locale-fill)\/[a-zA-Z-]+\.json$/
 function renderedCatalog(source) {
@@ -543,7 +512,7 @@ for (const path of paths) {
     continue
   }
   if (path === 'config/reliability-gates.jsonc' && lstatSync(path).isFile()) {
-    result[path] = upstreamEvidence(readFileSync(path, 'utf8'))
+    result[path] = upstreamEvidence(readFileSync(path, 'utf8'), name)
     continue
   }
   if (!/\.[cm]?[jt]sx?$/.test(path) || !lstatSync(path).isFile()) {

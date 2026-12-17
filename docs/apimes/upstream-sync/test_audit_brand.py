@@ -86,14 +86,18 @@ class BrandAuditTest(unittest.TestCase):
                 "t('key', 'Open Or" "ca')\n"
                 "function f(t) { clipboard.writeText(t('key', 'Open Or" "ca')) }\n"
                 "t('key', 'Open Or" "ca', {postProcess:false})\n"
-                "t('key', '@or" "ca-bots')\n",
+                "t('key', '@or" "ca-bots')\n"
+                "t('auto.components.sidebar.Or" "caYamlTrustDialog.vmRecipe', 'VM recipe')\n"
+                "t('auto.components.sidebar.Or" "caYamlTrustDialog.vmRecipe', 'Mismatched')\n"
+                "clipboard.writeText('auto.components.sidebar.Or" "caYamlTrustDialog.vmRecipe')\n",
                 encoding="utf8",
             )
             result = json.loads(subprocess.check_output(
                 ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
             ))[path]
             self.assertEqual(result["3"], "translated-fallback")
-            for number in ("4", "5"):
+            self.assertEqual(result["7"], "translated-fallback")
+            for number in ("4", "5", "6", "8", "9"):
                 self.assertNotIn(number, result)
 
     def test_released_reader_ids_do_not_cover_copy(self):
