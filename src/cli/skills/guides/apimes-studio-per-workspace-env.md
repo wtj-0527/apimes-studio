@@ -112,14 +112,9 @@ Provisioning and building often takes 20 to 30 minutes.
   by every environment booted from it: the pairing keypair and device-token registry
   (`apimes-studio-devices.json`, `apimes-studio-e2ee-keypair.json`), `agent-session-authority.key`, and the build
   box's logs, terminal history, and orchestration database. Two VMs from one such snapshot emitted
-  identical `deviceToken` and `pairedDeviceId`. Snapshot before the runtime has ever run, or delete
-  the resolved user-data directory first:
-  `orca_user_data_path="${APIMES_STUDIO_USER_DATA_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/orca}"`.
-  Resolve symlinks and inspect that path before deleting it: it must be an absolute directory
-  dedicated to APIMes Studio runtime data, never `/`, the home directory, or an ancestor of home. Refuse
-  empty or relative paths. Remove only that verified directory, not an unchecked environment value.
-  That matches APIMes Studio's Linux precedence for custom and default paths; deleting a named file list
-  drifts as APIMes Studio adds state.
+  identical `deviceToken` and `pairedDeviceId`. Snapshot before the runtime has ever run. If the
+  runtime already started, build a fresh environment from the clean image and repeat the setup.
+  Deleting selected files can leave credentials or state behind. Never delete a guessed data directory.
 - Snapshot the stopped environment, parse the snapshot id, and write it plus scope, project, port,
   and repo into state.
 
