@@ -10,6 +10,16 @@ const login = {
 }
 
 describe('connect login seal', () => {
+  it('opens a v1 login sealed by the previous client', () => {
+    const key = {
+      publicKey: 'EmvRNdmj1-UEJFeHfpMWQCdfSG_uhN0o5-rv8tDl2FM',
+      privateKey: 'sL8gBJwrqkrDKlWjcWGQmQzWgixaF4vsfe7YsV-HBHQ'
+    }
+    const sealed =
+      'yrpRFVlAEoytw5eSFwCDpou1OjpXvFQwueuMjb9_rGj1fbP5R3koKe_nAvNZxcNb-iPB40y7CFFqfGsLz5ZMIZsyWi2PgXcEAicN6S93Y2TCvUE4wh6tsjnsnJIYVfwfVdhTYDdcKi1X-iUoHU0StrYKdnUpB4v8vOjg1gpuVYnCEhTH_DtvZhtJPqQW6uR47k7htlBHjjQ_W_liOiAFY16P5z2oEcPazgB4'
+    expect(openConnectLogin(key, sealed)).toEqual(login)
+  })
+
   it('opens only with the key it was sealed to', () => {
     const key = createConnectLoginKey()
     expect(key.publicKey).toMatch(CONNECT_LOGIN_KEY_PATTERN)

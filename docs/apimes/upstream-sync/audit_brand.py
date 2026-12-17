@@ -22,6 +22,19 @@ ATTRIBUTION = (
 # The callback scheme is also accepted by deployed clients. The key prefix is
 # part of both token authentication and redaction of existing secrets.
 # Deployed peers validate both signed audiences. The negative test rejects a connector token.
+LOGIN_PATH = "cloud/packages/connector-contract/src/connect-login-seal.ts"
+LOGIN_INFO = b"const INFO = Buffer.from('or" b"ca connect login v1')"
+LOGIN_USE = b"    hkdfSync('sha256', diffieHellman({ privateKey, publicKey }), salt, INFO, KEY_BYTES)"
+
+
+def login_info_line(path, data):
+    if path != LOGIN_PATH:
+        return None
+    lines = data.splitlines()
+    if lines.count(LOGIN_INFO) == lines.count(LOGIN_USE) == 1 and data.count(b"INFO") == 2:
+        return lines.index(LOGIN_INFO) + 1
+
+
 MODEL_PATH = "src/main/agent-cli-update/agent-cli-model-requirements.ts"
 MODEL_URL = (b"  'https://raw.githubusercontent.com/stablyai/or"
              b"ca/main/src/main/agent-cli-update/agent-cli-model-requirements.json'")
@@ -105,7 +118,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "model-compatibility", "plugin-channel", "rendered-brand", "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "login-protocol", "model-compatibility", "plugin-channel", "rendered-brand", "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -345,6 +358,9 @@ def audit():
             expected = SCHEMA_IDS[path]
             if (json.loads(data).get("$id") != expected or data.count(b'"$id"') != 1):
                 record("changed-schema-identity", path, 0)
+        login_line = login_info_line(path, data)
+        if path == LOGIN_PATH and not login_line:
+            record("changed-login-protocol", path, 0)
         model_line = model_source_line(path, data)
         if path == MODEL_PATH and not model_line:
             record("changed-model-source", path, 0)
@@ -376,6 +392,8 @@ def audit():
                     kind = syntax
                 elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
+                if number == login_line and not literal:
+                    kind = "login-protocol"
                 if number == model_line:
                     kind = "model-compatibility"
                 record("plugin-channel" if number == channel_line else kind, path, number)

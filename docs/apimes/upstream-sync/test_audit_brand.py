@@ -5,12 +5,27 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
-from audit_brand import SCHEMA_IDS
+from audit_brand import LOGIN_PATH, login_info_line, SCHEMA_IDS
 from audit_brand import MODEL_PATH, model_source_line
 from audit_brand import PLUGIN_CHANNELS, channel_url_line, READER_RECORD, REVIEWED, category, path_category, tracked_reference
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_login_domain_separation_is_not_a_command(self):
+        root = Path(__file__).resolve().parents[3]
+        data = (root / LOGIN_PATH).read_bytes()
+        value = bytes.fromhex("6f726361") + b" connect login v1"
+        line = login_info_line(LOGIN_PATH, data)
+        self.assertEqual(data.splitlines()[line - 1], b"const INFO = Buffer.from('" + value + b"')")
+        self.assertIsNone(login_info_line("cli.ts", data))
+        for i in range(len(value)):
+            changed = value[:i] + bytes([value[i] ^ 1]) + value[i+1:]
+            self.assertIsNone(login_info_line(LOGIN_PATH, data.replace(value, changed)))
+        self.assertIsNone(login_info_line(LOGIN_PATH, data + b"\nconsole.log(INFO)"))
+        for sink in (b"console.log", b"clipboard.writeText", b"exec"):
+            output = sink + b"('" + value + b"')"
+            self.assertNotIn(category(LOGIN_PATH, output), REVIEWED)
+
     def test_frame_token_pair_requires_exact_api_mapping(self):
         path = "docs/reference/plugin-theme-tokens.md"
         row = b"| `--or" b"ca-background` | `--background` |"
