@@ -3,11 +3,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub スター数" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="全リリースの合計ダウンロード数" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="ライセンス: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Orca の Discord に参加" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="X で Orca をフォロー" /></a>
+  <a href="https://x.com/apimesunion"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="X で APIMes Studio をフォロー" /></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="対応プラットフォーム: macOS、Windows、Linux" />
 </p>
 
@@ -20,31 +17,15 @@
   Codex、Claude Code、OpenCode、Pi を並べて実行 — それぞれを専用のワークツリーで動かし、1 か所で追跡できます。
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>APIMes をダウンロード</ins></a></h3>
-
-<p align="center">
-  <img src="../assets/readme-hero.jpg" alt="並列ワークツリーでエージェントを実行する Orca デスクトップアプリと、隅に表示された Orca モバイル companion アプリ" width="960" />
-</p>
+<h3 align="center"><a href="https://www.apimes.com/#download"><ins>APIMes をダウンロード</ins></a></h3>
 
 ## 機能
-
-<table>
-<tr>
-<td width="50%" valign="middle">
 
 ### モバイル Companion
 
 スマートフォンからエージェントを監視・操作 — エージェントの完了を通知で受け取り、どこからでもフォローアップを送信できます。
 
-[iOS · Android](../site/content/docs/mobile.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/mobile.mdx"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Orca デスクトップとモバイル companion アプリ" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[iOS · Android](https://www.apimes.com/#mobile)
 
 ### 並列ワークツリー
 
@@ -52,27 +33,11 @@
 
 [ドキュメント →](../site/content/docs/model/worktrees.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/worktrees.mdx"><picture><source srcset="https://orca.dev/whats-new/tab-split.gif" type="image/gif"><img src="https://orca.dev/whats-new/posters/tab-split.jpg" alt="並列ワークツリーのオーケストレーション" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### ターミナル分割
 
 WebGL レンダリング、無制限の分割、再起動後も残るスクロールバックを備えた Ghostty クラスのターミナル。
 
 [ドキュメント →](../site/content/docs/terminal.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/terminal.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-02.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-02.poster.jpg" alt="ターミナル分割" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### デザインモード
 
@@ -80,27 +45,11 @@ WebGL レンダリング、無制限の分割、再起動後も残るスクロ�
 
 [ドキュメント →](../site/content/docs/browser/design-mode.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/browser/design-mode.mdx"><picture><source srcset="https://orca.dev/whats-new/orca-design-mode.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-05.poster.jpg" alt="組み込みブラウザとデザインモード" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### GitHub &amp; Linear をネイティブに
 
 PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意のタスクからワークツリーを開き、コンテキストスイッチなしでレビューできます。
 
 [ドキュメント →](../site/content/docs/review/linear.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/linear.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-03.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-03.poster.jpg" alt="Orca の GitHub と Linear タスクワークフロー" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### SSH ワークツリー
 
@@ -108,27 +57,11 @@ PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意の�
 
 [ドキュメント →](../site/content/docs/ssh.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/ssh.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-06.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-06.poster.jpg" alt="SSH 経由のリモートワークツリー" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### AI Diff に注釈
 
-任意の Diff 行にコメントを付けてエージェントへ送り返せます — Orca から離れずにレビュー、編集、コミットまで完結します。
+任意の Diff 行にコメントを付けてエージェントへ送り返せます — APIMes Studio から離れずにレビュー、編集、コミットまで完結します。
 
 [ドキュメント →](../site/content/docs/review/annotate-ai-diff.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/annotate-ai-diff.mdx"><picture><source srcset="https://orca.dev/whats-new/annotate-ai-diff.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-08.poster.jpg" alt="AI が生成した Diff への注釈" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### ファイルをエージェントへドラッグ
 
@@ -136,26 +69,11 @@ PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意の�
 
 [ドキュメント →](../site/content/docs/editing/file-explorer.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/editing/file-explorer.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-07.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-07.poster.jpg" alt="ファイルや画像をエージェントのプロンプトへドラッグ" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+### APIMes Studio CLI
 
-### Orca CLI
-
-エージェント自身も Orca を操作できます — `apimes worktree create`、`snapshot`、`click`、`fill` であらゆるワークフローをスクリプト化できます。
+エージェント自身も APIMes Studio を操作できます — `apimes worktree create`、`snapshot`、`click`、`fill` であらゆるワークフローをスクリプト化できます。
 
 [ドキュメント →](../site/content/docs/cli/overview.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/overview.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-09.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-09.poster.jpg" alt="CLI から Orca をスクリプト操作" width="100%" /></picture></a>
-</td>
-</tr>
-</table>
 
 **さらに同梱:**
 
@@ -170,7 +88,7 @@ PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意の�
 
 ## 対応するエージェント
 
-**あらゆる CLI エージェント**で動作します — ターミナルで動くものなら、Orca でも動きます。
+**あらゆる CLI エージェント**で動作します — ターミナルで動くものなら、APIMes Studio でも動きます。
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="../assets/claude-logo.svg" alt="Claude Code logo" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -211,18 +129,16 @@ PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意の�
 
 ## インストール
 
-- [デスクトップ — macOS, Windows, Linux](../site/content/docs/install.mdx)
-- [モバイル Companion — iOS, Android](../site/content/docs/mobile.mdx)
+- [デスクトップ — macOS, Windows, Linux](https://www.apimes.com/#download)
+- [モバイル Companion — iOS, Android](https://www.apimes.com/#mobile)
 
 ---
 
 ## コミュニティとサポート
 
-- **Discord:** **[Discord](https://discord.gg/fzjDKHxv8Q)** のコミュニティに参加してください。
-- **Twitter / X:** アップデートやお知らせは **[@orca_build](https://x.com/orca_build)** をフォローしてください。
+- **Twitter / X:** アップデートやお知らせは **[@apimesunion](https://x.com/apimesunion)** をフォローしてください。
 - **フィードバックとアイデア:** 私たちは高速にリリースしています。足りない機能がありますか？[機能リクエストを送信](https://www.apimes.com/tickets?new=1&category=studio)してください。
-- **プライバシー:** Orca が収集する匿名の利用データとオプトアウトの方法については、[プライバシーとテレメトリーのドキュメント](../site/content/docs/telemetry.mdx)をご覧ください。
-- **応援する:** 毎日のリリースを追うために、このリポジトリに[スター](https://github.com/stablyai/orca)を付けてください。
+- [プライバシーとテレメトリーのドキュメント](https://www.apimes.com/legal/privacy)
 
 ---
 
@@ -230,10 +146,6 @@ PR、Issue、プロジェクトボードをアプリ内で閲覧 — 任意の�
 
 貢献したい、またはローカルで実行したいですか？ [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) ガイドをご覧ください。
 
-<a href="https://github.com/stablyai/orca/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=stablyai/orca" alt="Orca のコントリビューター" />
-</a>
-
 ## ライセンス
 
-Orca は [MIT License](../../LICENSE) の下で無料かつオープンソースです。
+APIMes Studio は [MIT License](../../LICENSE) の下で無料かつオープンソースです。

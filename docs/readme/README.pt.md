@@ -3,11 +3,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="Estrelas no GitHub" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="Total de downloads em todas as versões" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="Licença: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Entre no Discord do Orca" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Siga o Orca no X" /></a>
+  <a href="https://x.com/apimesunion"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Siga o APIMes Studio no X" /></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="Plataformas compatíveis: macOS, Windows e Linux" />
 </p>
 
@@ -20,31 +17,15 @@
   Rode Codex, ClaudeCode, OpenCode ou Pi lado a lado — cada um em seu próprio worktree, acompanhado em um só lugar.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Baixar o APIMes</ins></a></h3>
-
-<p align="center">
-  <img src="../assets/readme-hero.jpg" alt="App desktop do Orca executando agentes em worktrees paralelos, com o app companion móvel do Orca no canto" width="960" />
-</p>
+<h3 align="center"><a href="https://www.apimes.com/#download"><ins>Baixar o APIMes</ins></a></h3>
 
 ## Recursos
-
-<table>
-<tr>
-<td width="50%" valign="middle">
 
 ### Companion móvel
 
 Monitore e conduza seus agentes pelo celular — receba uma notificação quando um agente terminar e envie instruções de acompanhamento de qualquer lugar.
 
-[iOS · Android](../site/content/docs/mobile.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/mobile.mdx"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Orca desktop com o app companion móvel" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[iOS · Android](https://www.apimes.com/#mobile)
 
 ### Worktrees paralelos
 
@@ -52,27 +33,11 @@ Envie um mesmo prompt para cinco agentes, cada um em seu próprio worktree git i
 
 [Docs →](../site/content/docs/model/worktrees.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/worktrees.mdx"><picture><source srcset="https://orca.dev/whats-new/tab-split.gif" type="image/gif"><img src="https://orca.dev/whats-new/posters/tab-split.jpg" alt="Orquestração de worktrees paralelos" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Terminais divididos
 
 Terminais no nível do Ghostty com renderização WebGL, divisões infinitas e scrollback que sobrevive a reinicializações.
 
 [Docs →](../site/content/docs/terminal.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/terminal.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-02.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-02.poster.jpg" alt="Terminais divididos" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Modo Design
 
@@ -80,27 +45,11 @@ Clique em qualquer elemento de UI em uma janela real do Chromium para enviar HTM
 
 [Docs →](../site/content/docs/browser/design-mode.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/browser/design-mode.mdx"><picture><source srcset="https://orca.dev/whats-new/orca-design-mode.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-05.poster.jpg" alt="Navegador integrado e Modo Design" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### GitHub e Linear nativos
 
 Navegue por PRs, issues e quadros de projeto dentro do app — abra um worktree a partir de qualquer tarefa e revise sem trocar de contexto.
 
 [Docs →](../site/content/docs/review/linear.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/linear.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-03.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-03.poster.jpg" alt="Fluxos de trabalho de tarefas do GitHub e Linear no Orca" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Worktrees por SSH
 
@@ -108,27 +57,11 @@ Execute agentes em uma máquina remota potente com edição completa de arquivos
 
 [Docs →](../site/content/docs/ssh.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/ssh.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-06.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-06.poster.jpg" alt="Worktrees remotos por SSH" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Anotar diffs de IA
 
-Deixe comentários em qualquer linha de diff e envie-os de volta ao agente — revise, edite e faça commit sem sair do Orca.
+Deixe comentários em qualquer linha de diff e envie-os de volta ao agente — revise, edite e faça commit sem sair do APIMes Studio.
 
 [Docs →](../site/content/docs/review/annotate-ai-diff.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/annotate-ai-diff.mdx"><picture><source srcset="https://orca.dev/whats-new/annotate-ai-diff.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-08.poster.jpg" alt="Anotar diffs gerados por IA" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Arraste arquivos para agentes
 
@@ -136,26 +69,11 @@ O editor do VS Code com salvamento automático em todos os lugares — arraste a
 
 [Docs →](../site/content/docs/editing/file-explorer.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/editing/file-explorer.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-07.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-07.poster.jpg" alt="Arraste arquivos e imagens para o prompt de um agente" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+### APIMes Studio CLI
 
-### Orca CLI
-
-Agentes também controlam o Orca — automatize qualquer fluxo de trabalho com `apimes worktree create`, `snapshot`, `click` e `fill`.
+Agentes também controlam o APIMes Studio — automatize qualquer fluxo de trabalho com `apimes worktree create`, `snapshot`, `click` e `fill`.
 
 [Docs →](../site/content/docs/cli/overview.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/overview.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-09.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-09.poster.jpg" alt="Automatize o Orca pela CLI" width="100%" /></picture></a>
-</td>
-</tr>
-</table>
 
 **Também incluído:**
 
@@ -170,7 +88,7 @@ Agentes também controlam o Orca — automatize qualquer fluxo de trabalho com `
 
 ## Agentes compatíveis
 
-Funciona com **qualquer agente CLI** — se roda em um terminal, roda no Orca.
+Funciona com **qualquer agente CLI** — se roda em um terminal, roda no APIMes Studio.
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="../assets/claude-logo.svg" alt="Logotipo do Claude Code" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -213,18 +131,16 @@ Funciona com **qualquer agente CLI** — se roda em um terminal, roda no Orca.
 
 ## Instalação
 
-- [Desktop — macOS, Windows, Linux](../site/content/docs/install.mdx)
-- [Companion móvel — iOS, Android](../site/content/docs/mobile.mdx)
+- [Desktop — macOS, Windows, Linux](https://www.apimes.com/#download)
+- [Companion móvel — iOS, Android](https://www.apimes.com/#mobile)
 
 ---
 
 ## Comunidade e suporte
 
-- **Discord:** Entre na comunidade no **[Discord](https://discord.gg/fzjDKHxv8Q)**.
-- **Twitter / X:** Siga **[@orca_build](https://x.com/orca_build)** para atualizações e anúncios.
+- **Twitter / X:** Siga **[@apimesunion](https://x.com/apimesunion)** para atualizações e anúncios.
 - **Feedback e ideias:** Lançamos rápido. Sentiu falta de algo? [Peça um novo recurso](https://www.apimes.com/tickets?new=1&category=studio).
-- **Privacidade:** Veja a [documentação de privacidade e telemetria](../site/content/docs/telemetry.mdx) para saber quais dados anônimos de uso o Orca coleta e como desativar.
-- **Mostre apoio:** Dê uma [estrela](https://github.com/stablyai/orca) neste repositório para acompanhar nossos lançamentos diários.
+- [documentação de privacidade e telemetria](https://www.apimes.com/legal/privacy)
 
 ---
 
@@ -232,10 +148,6 @@ Funciona com **qualquer agente CLI** — se roda em um terminal, roda no Orca.
 
 Quer contribuir ou rodar localmente? Veja nosso guia [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
 
-<a href="https://github.com/stablyai/orca/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=stablyai/orca" alt="Contribuidores do Orca" />
-</a>
-
 ## Licença
 
-Orca é livre e de código aberto sob a [Licença MIT](../../LICENSE).
+APIMes Studio é livre e de código aberto sob a [Licença MIT](../../LICENSE).

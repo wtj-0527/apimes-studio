@@ -3,11 +3,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="Звёзды на GitHub" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="Общее число скачиваний всех выпусков" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="Лицензия: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Присоединяйтесь к сообществу Orca в Discord" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Подпишитесь на Orca в X" /></a>
+  <a href="https://x.com/apimesunion"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Подпишитесь на APIMes Studio в X" /></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="Поддерживаемые платформы: macOS, Windows и Linux" />
 </p>
 
@@ -20,31 +17,15 @@
   Запускайте Codex, ClaudeCode, OpenCode или Pi параллельно — каждый в своём рабочем дереве, все под контролем в одном месте.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Скачать APIMes</ins></a></h3>
-
-<p align="center">
-  <img src="../assets/readme-hero.jpg" alt="Настольное приложение Orca с агентами в параллельных рабочих деревьях и мобильным приложением Orca в углу" width="960" />
-</p>
+<h3 align="center"><a href="https://www.apimes.com/#download"><ins>Скачать APIMes</ins></a></h3>
 
 ## Возможности
-
-<table>
-<tr>
-<td width="50%" valign="middle">
 
 ### Мобильное приложение
 
 Следите за агентами и направляйте их работу с телефона — получайте уведомления о завершении задач и отправляйте дополнительные указания откуда угодно.
 
-[iOS · Android](../site/content/docs/mobile.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/mobile.mdx"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Настольное и мобильное приложения Orca" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[iOS · Android](https://www.apimes.com/#mobile)
 
 ### Параллельные рабочие деревья
 
@@ -52,27 +33,11 @@
 
 [Документация →](../site/content/docs/model/worktrees.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/worktrees.mdx"><picture><source srcset="https://orca.dev/whats-new/tab-split.gif" type="image/gif"><img src="https://orca.dev/whats-new/posters/tab-split.jpg" alt="Управление параллельными рабочими деревьями" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Разделение терминала
 
 Терминалы уровня Ghostty с отрисовкой через WebGL, неограниченным разделением на панели и историей вывода, которая сохраняется после перезапуска.
 
 [Документация →](../site/content/docs/terminal.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/terminal.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-02.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-02.poster.jpg" alt="Разделение терминала на панели" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Режим дизайна
 
@@ -80,27 +45,11 @@
 
 [Документация →](../site/content/docs/browser/design-mode.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/browser/design-mode.mdx"><picture><source srcset="https://orca.dev/whats-new/orca-design-mode.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-05.poster.jpg" alt="Встроенный браузер и режим дизайна" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Встроенная поддержка GitHub и Linear
 
 Просматривайте пул-реквесты, задачи и доски проектов прямо в приложении — открывайте рабочее дерево из любой задачи и проверяйте код, не переключая контекст.
 
 [Документация →](../site/content/docs/review/linear.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/linear.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-03.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-03.poster.jpg" alt="Работа с задачами GitHub и Linear в Orca" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Рабочие деревья по SSH
 
@@ -108,27 +57,11 @@
 
 [Документация →](../site/content/docs/ssh.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/ssh.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-06.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-06.poster.jpg" alt="Удалённые рабочие деревья по SSH" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Комментарии к изменениям ИИ
 
-Оставляйте комментарии к любой строке в сравнении и отправляйте их агенту — проверяйте и редактируйте код, создавайте коммиты, не выходя из Orca.
+Оставляйте комментарии к любой строке в сравнении и отправляйте их агенту — проверяйте и редактируйте код, создавайте коммиты, не выходя из APIMes Studio.
 
 [Документация →](../site/content/docs/review/annotate-ai-diff.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/annotate-ai-diff.mdx"><picture><source srcset="https://orca.dev/whats-new/annotate-ai-diff.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-08.poster.jpg" alt="Комментирование изменений, созданных ИИ" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Перетаскивание файлов в запросы агентов
 
@@ -136,26 +69,11 @@
 
 [Документация →](../site/content/docs/editing/file-explorer.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/editing/file-explorer.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-07.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-07.poster.jpg" alt="Перетаскивание файлов и изображений в запрос агенту" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+### APIMes Studio CLI
 
-### Orca CLI
-
-Агенты тоже управляют Orca — автоматизируйте любые рабочие процессы с помощью `apimes worktree create`, `snapshot`, `click` и `fill`.
+Агенты тоже управляют APIMes Studio — автоматизируйте любые рабочие процессы с помощью `apimes worktree create`, `snapshot`, `click` и `fill`.
 
 [Документация →](../site/content/docs/cli/overview.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/overview.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-09.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-09.poster.jpg" alt="Автоматизация Orca через CLI" width="100%" /></picture></a>
-</td>
-</tr>
-</table>
 
 **А ещё:**
 
@@ -170,7 +88,7 @@
 
 ## Поддерживаемые агенты
 
-Работает с **любым CLI-агентом** — если он запускается в терминале, то запустится и в Orca.
+Работает с **любым CLI-агентом** — если он запускается в терминале, то запустится и в APIMes Studio.
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="../assets/claude-logo.svg" alt="Логотип Claude Code" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -214,22 +132,17 @@
 
 ## Установка
 
-- [Настольное приложение — macOS, Windows, Linux](../site/content/docs/install.mdx)
-- [Мобильное приложение — iOS, Android](../site/content/docs/mobile.mdx)
+- [Настольное приложение — macOS, Windows, Linux](https://www.apimes.com/#download)
+- [Мобильное приложение — iOS, Android](https://www.apimes.com/#mobile)
 
 ---
 
 ## Сообщество и поддержка
 
-- **Discord:** Присоединяйтесь к сообществу в **[Discord](https://discord.gg/fzjDKHxv8Q)**.
-- **Twitter / X:** Подпишитесь на **[@orca_build](https://x.com/orca_build)**, чтобы узнавать об обновлениях и анонсах.
-- **WeChat:** Отсканируйте QR-код, чтобы присоединиться к группе сообщества Orca в WeChat.
-
-  <img src="../assets/wechat-qr.png" alt="QR-код группы сообщества Orca в WeChat" width="160" />
+- **Twitter / X:** Подпишитесь на **[@apimesunion](https://x.com/apimesunion)**, чтобы узнавать об обновлениях и анонсах.
 
 - **Отзывы и идеи:** Мы быстро выпускаем обновления. Чего-то не хватает? [Предложите новую возможность](https://www.apimes.com/tickets?new=1&category=studio).
-- **Конфиденциальность:** В [документации о конфиденциальности и телеметрии](../site/content/docs/telemetry.mdx) описано, какие анонимные данные об использовании собирает Orca и как отказаться от их сбора.
-- **Поддержите проект:** Отметьте этот репозиторий [звездой](https://github.com/stablyai/orca), чтобы следить за нашими ежедневными выпусками.
+- [документации о конфиденциальности и телеметрии](https://www.apimes.com/legal/privacy)
 
 ---
 
@@ -240,18 +153,6 @@
 Сервис-посредник для подключения мобильного приложения к компьютеру тоже находится в этом репозитории —
 в [`cloud/`](../../cloud/README.md), с отдельным рабочим пространством pnpm и руководством по настройке.
 
-<a href="https://github.com/stablyai/orca/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=stablyai/orca" alt="Участники проекта Orca" />
-</a>
-
-<p align="center">
-  <img src="../assets/star-history.png" alt="График числа звёзд stablyai/orca на GitHub" width="880" />
-</p>
-
-## Подписанные сборки
-
-Подписание кода для Windows спонсирует и обеспечивает [SignPath.io](https://signpath.io), сертификат предоставляет [SignPath Foundation](https://signpath.org).
-
 ## Лицензия
 
-Orca — бесплатное ПО с открытым исходным кодом под [лицензией MIT](../../LICENSE).
+APIMes Studio — бесплатное ПО с открытым исходным кодом под [лицензией MIT](../../LICENSE).

@@ -3,11 +3,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub 스타" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="전체 릴리스 누적 다운로드 수" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="라이선스: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Orca Discord 참여" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="X에서 Orca 팔로우" /></a>
+  <a href="https://x.com/apimesunion"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="X에서 APIMes Studio 팔로우" /></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="지원 플랫폼: macOS, Windows, Linux" />
 </p>
 
@@ -20,31 +17,15 @@
   Codex, Claude Code, OpenCode, Pi를 나란히 실행하세요. — 각 에이전트는 자체 worktree에서 실행되고 한곳에서 추적됩니다.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>APIMes 다운로드</ins></a></h3>
-
-<p align="center">
-  <img src="../assets/readme-hero.jpg" alt="병렬 worktree에서 에이전트를 실행 중인 Orca 데스크톱 앱과 한쪽 모서리에 보이는 Orca 모바일 companion 앱" width="960" />
-</p>
+<h3 align="center"><a href="https://www.apimes.com/#download"><ins>APIMes 다운로드</ins></a></h3>
 
 ## 기능
-
-<table>
-<tr>
-<td width="50%" valign="middle">
 
 ### 모바일 Companion
 
 휴대폰에서 에이전트를 모니터링하고 조종하세요 — 에이전트가 완료되면 알림을 받고 어디서든 후속 지시를 보낼 수 있습니다.
 
-[iOS · Android](../site/content/docs/mobile.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/mobile.mdx"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Orca 데스크톱과 모바일 companion 앱" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[iOS · Android](https://www.apimes.com/#mobile)
 
 ### 병렬 Worktree
 
@@ -52,27 +33,11 @@
 
 [문서 →](../site/content/docs/model/worktrees.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/worktrees.mdx"><picture><source srcset="https://orca.dev/whats-new/tab-split.gif" type="image/gif"><img src="https://orca.dev/whats-new/posters/tab-split.jpg" alt="병렬 worktree 오케스트레이션" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### 터미널 분할
 
 WebGL 렌더링, 무한 분할, 재시작 후에도 유지되는 스크롤백을 갖춘 Ghostty급 터미널.
 
 [문서 →](../site/content/docs/terminal.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/terminal.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-02.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-02.poster.jpg" alt="터미널 분할" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### 디자인 모드
 
@@ -80,27 +45,11 @@ WebGL 렌더링, 무한 분할, 재시작 후에도 유지되는 스크롤백을
 
 [문서 →](../site/content/docs/browser/design-mode.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/browser/design-mode.mdx"><picture><source srcset="https://orca.dev/whats-new/orca-design-mode.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-05.poster.jpg" alt="내장 브라우저와 디자인 모드" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### GitHub &amp; Linear 네이티브
 
 PR, issue, 프로젝트 보드를 앱 안에서 탐색하세요 — 어떤 작업에서든 worktree를 열고 컨텍스트 전환 없이 리뷰할 수 있습니다.
 
 [문서 →](../site/content/docs/review/linear.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/linear.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-03.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-03.poster.jpg" alt="Orca의 GitHub 및 Linear 작업 워크플로" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### SSH Worktree
 
@@ -108,27 +57,11 @@ PR, issue, 프로젝트 보드를 앱 안에서 탐색하세요 — 어떤 작�
 
 [문서 →](../site/content/docs/ssh.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/ssh.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-06.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-06.poster.jpg" alt="SSH를 통한 원격 worktree" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### AI Diff 주석
 
-diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내세요 — Orca를 떠나지 않고 리뷰하고 수정하고 커밋할 수 있습니다.
+diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내세요 — APIMes Studio를 떠나지 않고 리뷰하고 수정하고 커밋할 수 있습니다.
 
 [문서 →](../site/content/docs/review/annotate-ai-diff.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/annotate-ai-diff.mdx"><picture><source srcset="https://orca.dev/whats-new/annotate-ai-diff.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-08.poster.jpg" alt="AI가 생성한 diff에 주석 달기" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### 에이전트로 파일 드래그
 
@@ -136,26 +69,11 @@ diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내
 
 [문서 →](../site/content/docs/editing/file-explorer.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/editing/file-explorer.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-07.gif" type="image/gif"><img src="../../resources/onboarding/feature-wall/tile-07.poster.jpg" alt="파일과 이미지를 에이전트 프롬프트로 드래그" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+### APIMes Studio CLI
 
-### Orca CLI
-
-에이전트도 Orca를 조작할 수 있습니다 — `apimes worktree create`, `snapshot`, `click`, `fill`로 모든 워크플로를 스크립팅하세요.
+에이전트도 APIMes Studio를 조작할 수 있습니다 — `apimes worktree create`, `snapshot`, `click`, `fill`로 모든 워크플로를 스크립팅하세요.
 
 [문서 →](../site/content/docs/cli/overview.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/overview.mdx"><picture><source srcset="../../resources/onboarding/feature-wall/tile-09.webp" type="image/webp"><img src="../../resources/onboarding/feature-wall/tile-09.poster.jpg" alt="CLI에서 Orca 스크립팅" width="100%" /></picture></a>
-</td>
-</tr>
-</table>
 
 **그 밖에 기본으로 제공되는 기능:**
 
@@ -170,7 +88,7 @@ diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내
 
 ## 지원 에이전트
 
-**모든 CLI 에이전트**와 함께 작동합니다 — 터미널에서 실행되는 에이전트라면 Orca에서도 실행됩니다.
+**모든 CLI 에이전트**와 함께 작동합니다 — 터미널에서 실행되는 에이전트라면 APIMes Studio에서도 실행됩니다.
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="../assets/claude-logo.svg" alt="Claude Code logo" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -213,22 +131,17 @@ diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내
 
 ## 설치
 
-- [데스크톱 — macOS, Windows, Linux](../site/content/docs/install.mdx)
-- [모바일 Companion — iOS, Android](../site/content/docs/mobile.mdx)
+- [데스크톱 — macOS, Windows, Linux](https://www.apimes.com/#download)
+- [모바일 Companion — iOS, Android](https://www.apimes.com/#mobile)
 
 ---
 
 ## 커뮤니티와 지원
 
-- **Discord:** **[Discord](https://discord.gg/fzjDKHxv8Q)** 커뮤니티에 참여하세요.
-- **Twitter / X:** 업데이트와 공지는 **[@orca_build](https://x.com/orca_build)** 를 팔로우하세요.
-- **WeChat:** QR 코드를 스캔해 Orca 커뮤니티 WeChat 그룹에 참여하세요.
-
-  <img src="../assets/wechat-qr.png" alt="Orca 커뮤니티 WeChat 그룹 QR 코드" width="160" />
+- **Twitter / X:** 업데이트와 공지는 **[@apimesunion](https://x.com/apimesunion)** 를 팔로우하세요.
 
 - **피드백과 아이디어:** 우리는 빠르게 출시합니다. 필요한 기능이 있나요? [새 기능을 요청](https://www.apimes.com/tickets?new=1&category=studio)하세요.
-- **개인정보 보호:** Orca가 수집하는 익명 사용 데이터와 수집 거부 방법은 [개인정보 및 텔레메트리 문서](../site/content/docs/telemetry.mdx)를 참고하세요.
-- **응원하기:** 이 리포지토리에 [Star](https://github.com/stablyai/orca)를 눌러 매일 공개되는 릴리스 소식을 확인해 주세요.
+- [개인정보 및 텔레메트리 문서](https://www.apimes.com/legal/privacy)
 
 ---
 
@@ -236,18 +149,6 @@ diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내
 
 기여하거나 로컬에서 실행하고 싶으신가요? [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) 가이드를 확인하세요.
 
-<a href="https://github.com/stablyai/orca/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=stablyai/orca" alt="Orca 기여자" />
-</a>
-
-<p align="center">
-  <img src="../assets/star-history.png" alt="stablyai/orca GitHub Star 히스토리 차트" width="880" />
-</p>
-
-## 서명된 빌드
-
-Windows 코드 서명은 [SignPath.io](https://signpath.io)가 후원·제공하며, 인증서는 [SignPath Foundation](https://signpath.org)에서 제공합니다.
-
 ## 라이선스
 
-Orca는 [MIT 라이선스](../../LICENSE)에 따라 자유롭게 사용할 수 있는 오픈 소스입니다.
+APIMes Studio는 [MIT 라이선스](../../LICENSE)에 따라 자유롭게 사용할 수 있는 오픈 소스입니다.

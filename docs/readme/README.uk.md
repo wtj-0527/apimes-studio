@@ -3,11 +3,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="Зірки на GitHub" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="Загальна кількість завантажень усіх випусків" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="Ліцензія: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Приєднатися до спільноти Orca в Discord" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Підписатися на Orca в X" /></a>
+  <a href="https://x.com/apimesunion"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Підписатися на APIMes Studio в X" /></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="Підтримувані платформи: macOS, Windows і Linux" />
 </p>
 
@@ -21,31 +18,15 @@
   Відкритий код. Користуйтеся власними Claude Code чи Codex, локальними чи віддаленими машинами та звичними інструментами. Давайте завдання зі Slack або з телефона. Коли боту потрібна ваша участь, достатньо відкрити його вкладку.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Завантажити APIMes</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/bots"><ins>Дізнатися про ботів →</ins></a></h3>
-
-<p align="center">
-  <img src="../assets/readme-hero.jpg" alt="Настільний застосунок Orca: агент-координатор запускає агентів-виконавців у паралельних робочих просторах; у куті — мобільний застосунок Orca" width="960" />
-</p>
+<h3 align="center"><a href="https://www.apimes.com/#download"><ins>Завантажити APIMes</ins></a> &nbsp;·&nbsp; <a href="../site/content/docs/bots/index.mdx"><ins>Дізнатися про ботів →</ins></a></h3>
 
 ## Можливості
 
-<table>
-<tr>
-<td width="50%" valign="middle">
+### Боти APIMes Studio
 
-### Боти Orca
+Попросіть бота в Slack, Linear або GitHub виправити помилку, а згодом отримайте перевірений тестами пул-реквест. Бот працює у вашому Claude Code чи Codex. Відкрийте результати його роботи в APIMes Studio, щоб переглянути їх або втрутитися.
 
-Попросіть бота в Slack, Linear або GitHub виправити помилку, а згодом отримайте перевірений тестами пул-реквест. Бот працює у вашому Claude Code чи Codex. Відкрийте результати його роботи в Orca, щоб переглянути їх або втрутитися.
-
-[Огляд](https://orca.dev/bots) · [Безпека](../site/content/docs/bots/security.mdx) · [Документація →](../site/content/docs/bots/index.mdx)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/bots"><picture><source srcset="../assets/readme-features/bots.webp" type="image/webp"><img src="../assets/readme-features/bots.poster.jpg" alt="Бот в Orca разом із двома агентами-виконавцями виправив помилку оформлення замовлення, додав посилання на пул-реквест і чекає відповіді на запитання в розділі «Needs you»" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[Огляд](../site/content/docs/bots/index.mdx) · [Безпека](../site/content/docs/bots/security.mdx) · [Документація →](../site/content/docs/bots/index.mdx)
 
 ### Чат або термінал
 
@@ -53,55 +34,23 @@
 
 [Документація →](../site/content/docs/agents/native-chat.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/agents/native-chat.mdx"><picture><source srcset="../assets/readme-features/chat-or-terminal.webp" type="image/webp"><img src="../assets/readme-features/chat-or-terminal.poster.jpg" alt="Та сама розмова з агентом у чаті й терміналі поруч" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Координація агентів
 
 Доручіть велике завдання одному агенту. Він розподілить роботу, запустить агентів-виконавців у їхніх власних робочих просторах і поверне вам результати.
 
 [Документація →](../site/content/docs/cli/orchestration.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/orchestration.mdx"><picture><source srcset="../assets/readme-features/orchestration.webp" type="image/webp"><img src="../assets/readme-features/orchestration.poster.jpg" alt="Агент-координатор ділить завдання між двома агентами-виконавцями й повідомляє про їхні результати" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Робота будь-де
 
-Під’єднайте Remote Orca Server, працюйте на будь-якому хості через SSH або виділіть робочому дереву Git окрему хмарну віртуальну машину. Агенти продовжать працювати, навіть коли ноутбук перейде в режим сну.
+Під’єднайте Remote APIMes Studio Server, працюйте на будь-якому хості через SSH або виділіть робочому дереву Git окрему хмарну віртуальну машину. Агенти продовжать працювати, навіть коли ноутбук перейде в режим сну.
 
 [Документація →](../site/content/docs/ways-to-run.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/ways-to-run.mdx"><picture><source srcset="../assets/readme-features/remote.webp" type="image/webp"><img src="../assets/readme-features/remote.poster.jpg" alt="Вибір машини для нового робочого дерева Git: цей комп’ютер, SSH-хост або окреме середовище для робочого простору" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Мобільний застосунок
 
-З’єднайте Orca з мобільним застосунком, щоб отримувати сповіщення, коли агент потребує вашої участі, відповідати в чаті й продовжувати роботу на будь-якій зі своїх машин, навіть коли ви не за комп’ютером.
+З’єднайте APIMes Studio з мобільним застосунком, щоб отримувати сповіщення, коли агент потребує вашої участі, відповідати в чаті й продовжувати роботу на будь-якій зі своїх машин, навіть коли ви не за комп’ютером.
 
-[iOS · Android](../site/content/docs/mobile.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/mobile.mdx"><picture><source srcset="../assets/readme-features/mobile-companion.webp" type="image/webp"><img src="../assets/readme-features/mobile-companion.poster.jpg" alt="Мобільний застосунок Orca отримує сповіщення, що Claude потребує відповіді; користувач відкриває сеанс і відповідає, після чого агент відкриває пул-реквест" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+[iOS · Android](https://www.apimes.com/#mobile)
 
 ### Перевірка результатів ШІ
 
@@ -109,27 +58,11 @@
 
 [Документація →](../site/content/docs/review/annotate-ai-diff.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/annotate-ai-diff.mdx"><picture><source srcset="../assets/readme-features/annotate-ai-diffs.webp" type="image/webp"><img src="../assets/readme-features/annotate-ai-diffs.poster.jpg" alt="Примітку до зміненого рядка надіслано агенту" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Інтеграція з Git
 
 Готуйте чернетки повідомлень комітів і пул-реквестів на основі змін, а результати невдалих перевірок чи зауваження до пул-реквестів передавайте агенту на виправлення.
 
 [Документація →](../site/content/docs/review/commit-push.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/commit-push.mdx"><picture><source srcset="../assets/readme-features/git-integration.webp" type="image/webp"><img src="../assets/readme-features/git-integration.poster.jpg" alt="Підготовка чернеток коміту й пул-реквесту та передавання агенту зауваження з рецензії" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Паралельні робочі дерева Git
 
@@ -137,27 +70,11 @@
 
 [Документація →](../site/content/docs/model/worktrees.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/worktrees.mdx"><picture><source srcset="../assets/readme-features/parallel-worktrees.webp" type="image/webp"><img src="../assets/readme-features/parallel-worktrees.poster.jpg" alt="Створення нового робочого дерева Git з окремим агентом поруч з іншими активними робочими деревами Git" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
 ### Режим дизайну
 
-Натисніть будь-який елемент у браузері Orca, щоб скопіювати його HTML, стилі й селектор, а потім вставте їх у чат з агентом.
+Натисніть будь-який елемент у браузері APIMes Studio, щоб скопіювати його HTML, стилі й селектор, а потім вставте їх у чат з агентом.
 
 [Документація →](../site/content/docs/browser/design-mode.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/browser/design-mode.mdx"><picture><source srcset="../assets/readme-features/design-mode.webp" type="image/webp"><img src="../assets/readme-features/design-mode.poster.jpg" alt="Вибір кнопки в браузері Orca й надсилання її до чату з агентом" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Вбудована інтеграція з GitHub і Linear
 
@@ -165,54 +82,21 @@
 
 [Документація →](../site/content/docs/review/linear.mdx)
 
-</td>
-<td width="50%">
-  <a href="../site/content/docs/review/linear.mdx"><picture><source srcset="../assets/readme-features/github-linear-tasks.webp" type="image/webp"><img src="../assets/readme-features/github-linear-tasks.poster.jpg" alt="Завдання GitHub і Linear в Orca; з одного із завдань Linear створено робочий простір" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
+### APIMes Studio CLI
 
-### Orca CLI
-
-Агенти можуть робити все, що й ви в Orca: створювати робочі дерева Git, запускати агентів-виконавців, керувати браузером і настільними застосунками та планувати автоматизації — усе з командного рядка.
+Агенти можуть робити все, що й ви в APIMes Studio: створювати робочі дерева Git, запускати агентів-виконавців, керувати браузером і настільними застосунками та планувати автоматизації — усе з командного рядка.
 
 [Документація →](../site/content/docs/cli/overview.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/cli/overview.mdx"><picture><source srcset="../assets/readme-features/orca-cli.webp" type="image/webp"><img src="../assets/readme-features/orca-cli.poster.jpg" alt="Агент виконує команду orca worktree create, щоб запустити агента-виконавця в новому робочому дереві Git" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Плагіни
 
 Теми, редактори, мови й панелі від спільноти — встановлюйте одним натисканням.
-
-[Переглянути плагіни →](https://orca.dev/plugins)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/plugins"><picture><source srcset="../assets/readme-features/plugins.webp" type="image/webp"><img src="../assets/readme-features/plugins.poster.jpg" alt="Встановлення теми Orca Midnight з каталогу плагінів" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
 
 ### Поділ робочої області
 
 Розміщуйте агентів, термінали, браузери й перегляди змін поруч на окремих панелях, як зручно для завдання.
 
 [Документація →](../site/content/docs/model/tabs-panes-splits.mdx)
-
-</td>
-<td width="50%">
-  <a href="../site/content/docs/model/tabs-panes-splits.mdx"><picture><source srcset="../assets/readme-features/split-anything.webp" type="image/webp"><img src="../assets/readme-features/split-anything.poster.jpg" alt="Перетягування вкладок на окремі панелі з агентом, браузером, терміналом і переглядом змін" width="100%" /></picture></a>
-</td>
-</tr>
-</table>
 
 **Також доступні:**
 
@@ -222,7 +106,7 @@
 - **[Швидкий перехід](../site/content/docs/model/quick-open.mdx)**: однією комбінацією клавіш переходьте до будь-якого робочого простору чи вкладки в усіх репозиторіях і на всіх хостах.
 - **[Вбудований попередній перегляд](../site/content/docs/editing/viewers.mdx)**: відкривайте зображення, PDF і Markdown прямо в робочому просторі поруч з агентом, який їх створив.
 - **[Емуляція мобільних пристроїв](../site/content/docs/cli/overview.mdx#mobile-emulator)**: запускайте iOS Simulator або емулятор Android поруч з агентом і дозвольте йому натискати елементи, вводити текст і перевіряти результати своєї роботи.
-- **[Диктування](../site/content/docs/settings.mdx#voice)**: натисніть комбінацію клавіш і говоріть. Orca введе сказане в поле запиту агента або в термінал.
+- **[Диктування](../site/content/docs/settings.mdx#voice)**: натисніть комбінацію клавіш і говоріть. APIMes Studio введе сказане в поле запиту агента або в термінал.
 - **[Використання й облікові записи](../site/content/docs/agents/usage-tracking.mdx)**: дізнавайтеся, яку частину лімітів використали агенти й коли ліміти оновляться, та перемикайте облікові записи без виходу з них.
 - **[Автоматизації](../site/content/docs/cli/automations.mdx)**: плануйте виконання запитів у будь-якому репозиторії: нічне оновлення залежностей, щотижневе сортування завдань, пошук нестабільних тестів.
 - **[Керування комп’ютером](../site/content/docs/cli/computer-use.mdx)**: якщо немає CLI чи API, агенти можуть бачити й керувати настільними застосунками та зовнішніми браузерами.
@@ -232,7 +116,7 @@
 
 ## Підтримувані агенти
 
-Працює з **будь-яким CLI-агентом**: якщо агент запускається в терміналі, він запускається і в Orca.
+Працює з **будь-яким CLI-агентом**: якщо агент запускається в терміналі, він запускається і в APIMes Studio.
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="../assets/claude-logo.svg" alt="Логотип Claude Code" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -276,41 +160,24 @@
 
 ## Встановлення
 
-- [Настільний застосунок — macOS, Windows, Linux](../site/content/docs/install.mdx)
-- [Мобільний застосунок — iOS, Android](../site/content/docs/mobile.mdx)
+- [Настільний застосунок — macOS, Windows, Linux](https://www.apimes.com/#download)
+- [Мобільний застосунок — iOS, Android](https://www.apimes.com/#mobile)
 
 ---
 
 ## Спільнота й підтримка
 
-- **Discord:** Приєднуйтеся до спільноти в **[Discord](https://discord.gg/fzjDKHxv8Q)**.
-- **Twitter / X:** Підпишіться на **[@orca_build](https://x.com/orca_build)**, щоб отримувати новини й оголошення.
-- **WeChat:** Відскануйте QR-код, щоб приєднатися до групи 28 спільноти Orca у WeChat.
-
-  <img src="../assets/wechat-qr.png" alt="QR-код WeChat для групи 28 спільноти Orca" width="160" />
+- **Twitter / X:** Підпишіться на **[@apimesunion](https://x.com/apimesunion)**, щоб отримувати новини й оголошення.
 
 - **Відгуки й ідеї:** Ми швидко випускаємо оновлення. Чогось бракує? [Запропонуйте нову можливість](https://www.apimes.com/tickets?new=1&category=studio).
-- **Конфіденційність:** У [документації про конфіденційність і телеметрію](../site/content/docs/telemetry.mdx) описано, які анонімні дані про використання збирає Orca та як вимкнути їх збирання.
-- **Підтримка проєкту:** [Поставте зірку репозиторію](https://github.com/stablyai/orca), щоб стежити за щоденними оновленнями.
+- [документації про конфіденційність і телеметрію](https://www.apimes.com/legal/privacy)
 
 ---
 
 ## Розробка
 
-Хочете долучитися до розробки або запустити Orca локально? Див. посібник [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
-
-<a href="https://github.com/stablyai/orca/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=stablyai/orca&max=500&columns=30" alt="Учасники розробки Orca" />
-</a>
-
-<p align="center">
-  <img src="../assets/star-history.png" alt="Графік зміни кількості зірок репозиторію stablyai/orca на GitHub" width="880" />
-</p>
-
-## Підписані збірки
-
-Підписування коду для Windows надає та спонсорує [SignPath.io](https://signpath.io), а сертифікат надає [SignPath Foundation](https://signpath.org).
+Хочете долучитися до розробки або запустити APIMes Studio локально? Див. посібник [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
 
 ## Ліцензія
 
-Orca — безплатне програмне забезпечення з відкритим кодом під [ліцензією MIT](../../LICENSE).
+APIMes Studio — безплатне програмне забезпечення з відкритим кодом під [ліцензією MIT](../../LICENSE).
