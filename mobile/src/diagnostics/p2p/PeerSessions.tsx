@@ -75,10 +75,7 @@ export function upgradePeer(
   return client.migrateTo(next, 'p2p', 45000, stale)
 }
 const source = {
-  html:
-    '<script>' +
-    SESSION_PAGE +
-    ';startPeer().then(sdp=>window.ReactNativeWebView.postMessage(JSON.stringify({sdp}))).catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify("closed")))</script>',
+  html: `<script>${SESSION_PAGE};startPeer().then(sdp=>window.ReactNativeWebView.postMessage(JSON.stringify({sdp}))).catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify("closed")))</script>`,
   baseUrl: 'https://localhost'
 }
 function Channel({ entry }: { entry: Entry }) {
@@ -101,13 +98,13 @@ function Channel({ entry }: { entry: Entry }) {
         return stop()
       }
       entry.write = (frame) =>
-        page.current?.injectJavaScript('writePeer(' + JSON.stringify(frame) + ');true;')
+        page.current?.injectJavaScript(`writePeer(${JSON.stringify(frame)});true;`)
       void openPeerSession(entry.client, entry.id, event.sdp)
         .then((answer) => {
           if (!answer) {
             return stop()
           }
-          page.current?.injectJavaScript('answerPeer(' + JSON.stringify(answer) + ');true;')
+          page.current?.injectJavaScript(`answerPeer(${JSON.stringify(answer)});true;`)
         })
         .catch(stop)
     } catch {
