@@ -8211,7 +8211,7 @@
           "66270286ac": "· You can retry safely.",
           "157de228b4": "Inspect skill",
           "69236de8d6": "Checking…",
-          "66cff7a804": "https://app.orca.dev/skills/share/…",
+          "66cff7a804": "https://share.apimes.com/skills/share/…",
           "93eb0fe8c7": "Orca skill link",
           "releaseNotes": "Release notes:",
           "targetHeader": "Installation Target",
@@ -11120,7 +11120,7 @@
           "c12b253997": "Copy example prompt",
           "d151e25078": "\"",
           "b525ff2b12": "\"",
-          "4daa95f25a": "Paste any of these into Claude Code, Codex, or another agent in a project where the Orca CLI skill is installed.",
+          "4daa95f25a": "Paste any of these into Claude Code, Codex, or another agent in a project where the APIMes Studio CLI skill is installed.",
           "0820b3f84f": "Try it — example prompts",
           "1f608e7d60": "Failed to copy prompt.",
           "2b077b5544": "Copied prompt."
@@ -23833,10 +23833,10 @@
         "deferredNote": "Loaded on demand. Not counted in the used total."
       },
       "contextMenu": {
-        "copyOrcaSessionId": "Copy Orca Session ID",
-        "orcaSessionIdCopied": "Orca session ID copied",
-        "orcaSessionIdCopyFailed": "Unable to copy Orca session ID",
-        "orcaSessionIdTooltip": "Orca's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Orca.",
+        "copyOrcaSessionId": "Copy APIMes Studio Session ID",
+        "orcaSessionIdCopied": "APIMes Studio session ID copied",
+        "orcaSessionIdCopyFailed": "Unable to copy APIMes Studio session ID",
+        "orcaSessionIdTooltip": "APIMes Studio's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through APIMes Studio.",
         "noSessionContext": "No chat context is available."
       },
       "dismissDeliveryNotice": "Dismiss",
@@ -25516,10 +25516,10 @@
         "copySessionIdSuccess": "Session ID copied",
         "copySessionIdError": "Unable to copy session ID",
         "copySessionIdUnavailable": "No session ID to copy",
-        "copyOrcaSessionId": "Copy Orca Session ID",
-        "orcaSessionIdTooltip": "Orca's ID for this agent, separate from the agent CLI's own session ID. Agents use it to refer to each other through Orca.",
-        "orcaSessionIdCopied": "Orca session ID copied",
-        "orcaSessionIdCopyFailed": "Unable to copy Orca session ID"
+        "copyOrcaSessionId": "Copy APIMes Studio Session ID",
+        "orcaSessionIdTooltip": "APIMes Studio's ID for this agent, separate from the agent CLI's own session ID. Agents use it to refer to each other through APIMes Studio.",
+        "orcaSessionIdCopied": "APIMes Studio session ID copied",
+        "orcaSessionIdCopyFailed": "Unable to copy APIMes Studio session ID"
       },
       "hostFile": {
         "updateHostForOutsideFiles": "Update Orca on {{value0}} to open files outside its workspaces"
@@ -29045,7 +29045,7 @@
       "ownerPresent": "Present",
       "ownerAbsent": "Absent",
       "ownerUnknown": "Unknown",
-      "sessionId": "Orca session ID",
+      "sessionId": "APIMes Studio session ID",
       "incarnation": "Incarnation",
       "workspace": "Workspace",
       "cwd": "Last-reported cwd",
@@ -29053,10 +29053,10 @@
       "agentOwnership": "Agent ownership evidence",
       "observationTime": "Observation time",
       "pid": "PID",
-      "idCopied": "Orca session ID copied",
-      "copyFailed": "Could not copy Orca session ID",
+      "idCopied": "APIMes Studio session ID copied",
+      "copyFailed": "Could not copy APIMes Studio session ID",
       "goToTerminal": "Go to terminal",
-      "copyId": "Copy Orca session ID",
+      "copyId": "Copy APIMes Studio session ID",
       "refreshBeforeEnd": "End is unavailable until PTYs are refreshed.",
       "endUnsupported": "End is unavailable for this terminal. Its host does not support the required safety checks. Close it from its tab or on its host.",
       "checkingTabs": "Checking tabs…",
@@ -32697,7 +32697,7 @@
         "origin": "From {{who}}'s link",
         "originAnonymous": "From a shared link",
         "back": "Back",
-        "linkPlaceholder": "https://app.orca.dev/bots/share/…"
+        "linkPlaceholder": "https://share.apimes.com/bots/share/…"
       },
       "review": {
         "reviewAgain": "Review again",

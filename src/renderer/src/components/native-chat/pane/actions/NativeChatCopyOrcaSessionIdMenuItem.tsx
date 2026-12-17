@@ -58,7 +58,7 @@ export function CopyOrcaIdMenuItem({
   )
 }
 
-/** Copies the chat's Orca session ID from the host: `orca_session_id:<root>`, which `/clear` keeps. */
+/** Copies the chat's APIMes Studio session ID from the host: `apimes_session_id:<root>`, which `/clear` keeps. */
 export function NativeChatCopyOrcaSessionIdMenuItem({
   resolveOrcaSessionId
 }: {
@@ -69,18 +69,21 @@ export function NativeChatCopyOrcaSessionIdMenuItem({
     <CopyOrcaIdMenuItem
       resolveOrcaSessionId={resolveOrcaSessionId}
       copy={{
-        label: t('components.native-chat.contextMenu.copyOrcaSessionId', 'Copy Orca Session ID'),
+        label: t(
+          'components.native-chat.contextMenu.copyOrcaSessionId',
+          'Copy APIMes Studio Session ID'
+        ),
         tooltip: t(
           'components.native-chat.contextMenu.orcaSessionIdTooltip',
-          "Orca's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Orca."
+          "APIMes Studio's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through APIMes Studio."
         ),
         copied: t(
           'components.native-chat.contextMenu.orcaSessionIdCopied',
-          'Orca session ID copied'
+          'APIMes Studio session ID copied'
         ),
         failed: t(
           'components.native-chat.contextMenu.orcaSessionIdCopyFailed',
-          'Unable to copy Orca session ID'
+          'Unable to copy APIMes Studio session ID'
         )
       }}
     />

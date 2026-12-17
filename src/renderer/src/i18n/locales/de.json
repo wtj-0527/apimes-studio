@@ -8184,7 +8184,7 @@
           "66270286ac": "· Ein erneuter Versuch ist sicher möglich.",
           "157de228b4": "Skill prüfen",
           "69236de8d6": "Wird geprüft…",
-          "66cff7a804": "https://app.orca.dev/skills/share/…",
+          "66cff7a804": "https://share.apimes.com/skills/share/…",
           "93eb0fe8c7": "Orca-Skill-Link",
           "releaseNotes": "Versionshinweise:",
           "targetHeader": "Installationsziel",
@@ -33052,7 +33052,7 @@
         "origin": "Aus dem Link von {{who}}",
         "originAnonymous": "Aus einem geteilten Link",
         "back": "Zurück",
-        "linkPlaceholder": "https://app.orca.dev/bots/share/…"
+        "linkPlaceholder": "https://share.apimes.com/bots/share/…"
       },
       "review": {
         "reviewAgain": "Erneut überprüfen",

@@ -4,12 +4,11 @@ import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { applyApimesBrand } from '../../../../../../shared/branding/apimes-brand'
 
 const EXAMPLE_PROMPTS: string[] = [
-  'Using Orca CLI, open https://github.com/notifications and click the first unread pull request.',
-  "Take a screenshot of my open Linear board with the Orca CLI and tell me what's blocked.",
-  'With Orca CLI, go to our staging app, log in (my cookies are imported), and verify the checkout flow works.'
+  'Using APIMes Studio CLI, open https://github.com/notifications and click the first unread pull request.',
+  "Take a screenshot of my open Linear board with the APIMes Studio CLI and tell me what's blocked.",
+  'With APIMes Studio CLI, go to our staging app, log in (my cookies are imported), and verify the checkout flow works.'
 ]
 
 async function handleCopyText(text: string, label: string): Promise<void> {
@@ -46,7 +45,7 @@ export function BrowserUseExamples(): React.JSX.Element {
         )}
       </p>
       <ul className="mt-3 space-y-2">
-        {EXAMPLE_PROMPTS.map(applyApimesBrand).map((prompt) => (
+        {EXAMPLE_PROMPTS.map((prompt) => (
           <li
             key={prompt}
             className="flex items-start gap-2 rounded-lg border border-border/50 bg-background/60 px-3 py-2"
