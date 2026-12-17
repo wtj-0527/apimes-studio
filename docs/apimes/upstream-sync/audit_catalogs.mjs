@@ -92,6 +92,31 @@ inspect(runtimeEnglish, '', JSON.parse(readFileSync(runtimeEnglish, 'utf8')))
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')
+const { parsePluginInstallLink } = await tsImport(
+  '../../../src/shared/plugins/catalog/plugin-install-link.ts',
+  import.meta.url
+)
+const catalogExample = readFileSync('docs/reference/plugin-catalog.md', 'utf8')
+  .split('\n')
+  .find((line) => line.includes('://plugins/acme.gleam-syntax?'))
+const parsedExample = parsePluginInstallLink(catalogExample ?? '')
+assert.equal(parsedExample?.pluginKey, 'acme.gleam-syntax')
+assert.equal(parsedExample.catalog.kind, 'community')
+const { BUNDLED_SKILL_SOURCES } = await tsImport(
+  '../../../src/main/skills/bundled-skill-install/bundled-skill-sources.ts',
+  import.meta.url
+)
+const { BUNDLED_SKILL_GUIDES } = await tsImport(
+  '../../../src/cli/skills/bundled-skill-guides.ts',
+  import.meta.url
+)
+for (const content of [
+  ...BUNDLED_SKILL_SOURCES.map((s) => s.text),
+  ...BUNDLED_SKILL_GUIDES.flatMap((g) => [g.markdown, ...g.references.map((r) => r.markdown)])
+]) {
+  assert.ok(!content.toLowerCase().includes(legacy + '-dev'))
+  assert.ok(!content.toLowerCase().includes(legacy + '.dev/'))
+}
 const { googleConsoleStepUrl } = await tsImport(
   '../../../src/shared/google/google-console-setup.ts',
   import.meta.url

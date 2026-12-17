@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
-  "title": "Orca plugin manifest",
-  "description": "The orca-plugin.json file at the root of an Orca plugin (manifest format 2).",
+  "title": "APIMes Studio plugin manifest",
+  "description": "The orca-plugin.json file at the root of an APIMes Studio plugin (manifest format 2).",
   "type": "object",
   "properties": {
     "$schema": {
