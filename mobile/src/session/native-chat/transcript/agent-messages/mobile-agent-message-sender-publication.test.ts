@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createOrcaSessionId,
+  formatOrcaSessionAddress,
   type OrcaSessionId
 } from '../../../../../../src/shared/agent-session/identity/orca-session-address'
 import type { AgentMessageSender } from '../../../../../../src/shared/agent-session/journal/agent-session-message-source'
@@ -126,7 +127,7 @@ describe('mobile agent message host-published sender identity', () => {
   it('follows /clear canonical successor chat for live name, icon, and status dot', () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const oldSender = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const oldSender = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Old Name',
       orcaSessionId: SESSION_OLD
     })
@@ -135,7 +136,7 @@ describe('mobile agent message host-published sender identity', () => {
       worktree: WT,
       agentSenderAssociations: pub([
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_NEW),
           worktreeId: WT,
           sessionId: SESSION_NEW
@@ -226,7 +227,7 @@ describe('mobile agent message host-published sender identity', () => {
   it('distinguishes absent old-host fallback from authoritative empty/miss and vetoes replaced kinds', () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const chatSender = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const chatSender = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Saved Chat',
       agent: 'gemini',
       orcaSessionId: SESSION_OLD
@@ -279,7 +280,7 @@ describe('mobile agent message host-published sender identity', () => {
     const store = createMobileAgentSenderStore()
     const sourceA = createMobileAgentMessageSource(HOST_A, WT, store)
     const sourceB = createMobileAgentMessageSource(HOST_B, WT, store)
-    const twinSender = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const twinSender = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Saved Twin',
       orcaSessionId: SESSION_OLD
     })
@@ -291,7 +292,7 @@ describe('mobile agent message host-published sender identity', () => {
       worktree: WT,
       agentSenderAssociations: pub([
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_OLD),
           worktreeId: WT,
           sessionId: SESSION_OLD
@@ -302,7 +303,7 @@ describe('mobile agent message host-published sender identity', () => {
       worktree: WT,
       agentSenderAssociations: pub([
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_OLD),
           worktreeId: WT,
           sessionId: SESSION_OLD
@@ -411,7 +412,7 @@ describe('mobile agent message host-published sender identity', () => {
   it('orders publications by epoch/revision, keeps delta-omitted frames, and handles scope removal', () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const sender = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const sender = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Saved',
       agent: 'claude',
       orcaSessionId: SESSION_OLD
@@ -419,7 +420,7 @@ describe('mobile agent message host-published sender identity', () => {
     source.update([chatTab(SESSION_OLD, 'Live Chat', 'claude', 'working')], [], NOW)
 
     const row: AgentSenderAssociation = {
-      identity: `orca_session_id:${SESSION_OLD}`,
+      identity: formatOrcaSessionAddress(SESSION_OLD),
       paneKey: chatPaneKey(SESSION_OLD),
       worktreeId: WT,
       sessionId: SESSION_OLD
@@ -470,12 +471,12 @@ describe('mobile agent message host-published sender identity', () => {
   it('keeps senders during pending stream omission sync, blocks stale replies, and reconciles via poll despite racing ticks', async () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const senderOld = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const senderOld = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Old Chat',
       agent: 'claude',
       orcaSessionId: SESSION_OLD
     })
-    const senderNew = senderOf(`orca_session_id:${SESSION_NEW}`, {
+    const senderNew = senderOf(formatOrcaSessionAddress(SESSION_NEW), {
       name: 'New Chat',
       agent: 'gemini',
       orcaSessionId: SESSION_NEW
@@ -489,7 +490,7 @@ describe('mobile agent message host-published sender identity', () => {
     const rev1 = pub(
       [
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_OLD),
           worktreeId: WT,
           sessionId: SESSION_OLD
@@ -500,7 +501,7 @@ describe('mobile agent message host-published sender identity', () => {
     const rev2 = pub(
       [
         {
-          identity: `orca_session_id:${SESSION_NEW}`,
+          identity: formatOrcaSessionAddress(SESSION_NEW),
           paneKey: chatPaneKey(SESSION_NEW),
           worktreeId: WT,
           sessionId: SESSION_NEW
@@ -616,7 +617,7 @@ describe('mobile agent message host-published sender identity', () => {
   it('clears stale senders and stops retrying when list also omits or fails repeatedly on a quiet stream', async () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const sender = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const sender = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Old Chat',
       agent: 'claude',
       orcaSessionId: SESSION_OLD
@@ -627,7 +628,7 @@ describe('mobile agent message host-published sender identity', () => {
     const rev1 = pub(
       [
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_OLD),
           worktreeId: WT,
           sessionId: SESSION_OLD
@@ -747,12 +748,12 @@ describe('mobile agent message host-published sender identity', () => {
   it('clears stale senders on markerless near-cap list replies without letting superseded or activate replies wipe fresh senders', () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const senderOld = senderOf(`orca_session_id:${SESSION_OLD}`, {
+    const senderOld = senderOf(formatOrcaSessionAddress(SESSION_OLD), {
       name: 'Old Chat',
       agent: 'claude',
       orcaSessionId: SESSION_OLD
     })
-    const senderNew = senderOf(`orca_session_id:${SESSION_NEW}`, {
+    const senderNew = senderOf(formatOrcaSessionAddress(SESSION_NEW), {
       name: 'New Chat',
       agent: 'gemini',
       orcaSessionId: SESSION_NEW
@@ -766,7 +767,7 @@ describe('mobile agent message host-published sender identity', () => {
     const rev1 = pub(
       [
         {
-          identity: `orca_session_id:${SESSION_OLD}`,
+          identity: formatOrcaSessionAddress(SESSION_OLD),
           paneKey: chatPaneKey(SESSION_OLD),
           worktreeId: WT,
           sessionId: SESSION_OLD
@@ -777,7 +778,7 @@ describe('mobile agent message host-published sender identity', () => {
     const rev2 = pub(
       [
         {
-          identity: `orca_session_id:${SESSION_NEW}`,
+          identity: formatOrcaSessionAddress(SESSION_NEW),
           paneKey: chatPaneKey(SESSION_NEW),
           worktreeId: WT,
           sessionId: SESSION_NEW

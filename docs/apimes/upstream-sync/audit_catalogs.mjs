@@ -160,10 +160,17 @@ for (const item of [...FEATURE_WALL_TILES, ...FEATURE_WALL_WORKFLOWS]) {
     assert.ok(!docsUrl.toLowerCase().includes(legacy))
   }
 }
-const { sessionAddressForClipboard } = await tsImport(
+const sessionCodec = await tsImport(
   `../../../src/shared/agent-session/identity/${legacy}-session-address.ts`,
   import.meta.url
 )
+const { sessionAddressForClipboard } = sessionCodec
+const sessionName = legacy[0].toUpperCase() + legacy.slice(1)
+const uuid = '11111111-1111-4111-8111-111111111111'
+const parseSession = sessionCodec[`parse${sessionName}SessionAddress`]
+assert.equal(sessionCodec[`format${sessionName}SessionAddress`](uuid), `apimes_session_id:${uuid}`)
+assert.equal(parseSession(`apimes_session_id:${uuid}`), uuid)
+assert.equal(parseSession(`${legacy}_session_id:${uuid}`), null)
 const opaqueId = `record_${legacy}_42`
 const address = `apimes_session_id:${opaqueId}`
 assert.equal(sessionAddressForClipboard(address), address)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createOrcaSessionId,
+  formatOrcaSessionAddress,
   type OrcaSessionId
 } from '../../../../../../src/shared/agent-session/identity/orca-session-address'
 import type { AgentMessageSender } from '../../../../../../src/shared/agent-session/journal/agent-session-message-source'
@@ -73,8 +74,8 @@ describe('mobile agent sender request-start list fence', () => {
   it('fences markerless list replies to request start across superseded, advancing-omission, and tab-gate races', async () => {
     const store = createMobileAgentSenderStore()
     const source = createMobileAgentMessageSource(HOST_A, WT, store)
-    const senderOld = senderOf(`orca_session_id:${SESSION_OLD}`, 'claude', SESSION_OLD)
-    const senderNew = senderOf(`orca_session_id:${SESSION_NEW}`, 'gemini', SESSION_NEW)
+    const senderOld = senderOf(formatOrcaSessionAddress(SESSION_OLD), 'claude', SESSION_OLD)
+    const senderNew = senderOf(formatOrcaSessionAddress(SESSION_NEW), 'gemini', SESSION_NEW)
     const liveTabs = [
       chatTab(SESSION_OLD, 'Old Live', 'claude'),
       chatTab(SESSION_NEW, 'New Live', 'gemini')
@@ -82,13 +83,13 @@ describe('mobile agent sender request-start list fence', () => {
     source.update(liveTabs, [], NOW)
 
     const oldAssoc: AgentSenderAssociation = {
-      identity: `orca_session_id:${SESSION_OLD}`,
+      identity: formatOrcaSessionAddress(SESSION_OLD),
       paneKey: chatPaneKey(SESSION_OLD),
       worktreeId: WT,
       sessionId: SESSION_OLD
     }
     const newAssoc: AgentSenderAssociation = {
-      identity: `orca_session_id:${SESSION_NEW}`,
+      identity: formatOrcaSessionAddress(SESSION_NEW),
       paneKey: chatPaneKey(SESSION_NEW),
       worktreeId: WT,
       sessionId: SESSION_NEW
