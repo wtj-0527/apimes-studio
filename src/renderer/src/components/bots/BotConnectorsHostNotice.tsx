@@ -161,7 +161,7 @@ function SignInWaiting({
                 )
               : t(
                   'bots.host.signIn.waiting',
-                  'Approve in Orca’s browser for {{host}}. Check the page shows {{code}}.',
+                  'Approve in APIMes’s browser for {{host}}. Check the page shows {{code}}.',
                   { host, code }
                 )}
         </span>
@@ -317,7 +317,7 @@ function ServerNotice({
           <p>
             {t(
               'bots.host.notice.updateNeeded',
-              'Update Orca on {{host}} to set up {{name}}’s connectors from here.',
+              'Update APIMes on {{host}} to set up {{name}}’s connectors from here.',
               { host, name }
             )}
           </p>
@@ -337,7 +337,7 @@ function ServerNotice({
         return (
           <>
             {line(
-              t('bots.host.notice.cantSave', '{{host}} can’t save an Orca sign-in: {{reason}}', {
+              t('bots.host.notice.cantSave', '{{host}} can’t save an APIMes sign-in: {{reason}}', {
                 host,
                 reason: state.reason
               })
@@ -345,7 +345,7 @@ function ServerNotice({
             <p>
               {t(
                 'bots.host.notice.cantSaveNext',
-                'Unlock or set up a keychain on {{host}} and restart Orca there, then sign it in here.',
+                'Unlock or set up a keychain on {{host}} and restart APIMes there, then sign it in here.',
                 { host }
               )}
             </p>
@@ -356,11 +356,11 @@ function ServerNotice({
           <>
             {line(
               state.email
-                ? t('bots.host.notice.lapsed', '{{host}}’s Orca sign-in for {{email}} changed.', {
+                ? t('bots.host.notice.lapsed', '{{host}}’s APIMes sign-in for {{email}} changed.', {
                     host,
                     email: state.email
                   })
-                : t('bots.host.notice.lapsedNoEmail', '{{host}}’s Orca sign-in changed.', {
+                : t('bots.host.notice.lapsedNoEmail', '{{host}}’s APIMes sign-in changed.', {
                     host
                   })
             )}
@@ -374,7 +374,9 @@ function ServerNotice({
               ? line(
                   joinSentences(
                     [
-                      t('bots.host.notice.signedOut', '{{host}} is signed out of Orca.', { host }),
+                      t('bots.host.notice.signedOut', '{{host}} is signed out of APIMes.', {
+                        host
+                      }),
                       state.linkedTo?.email === null
                         ? t(
                             'bots.host.notice.linksBelongElsewhere',

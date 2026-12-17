@@ -145,7 +145,7 @@ function typeCopy(
       // Older hosts may still reject roadmaps; keep the explanation independent of the requested layout.
       return t(
         'projectViews.unsupported.description',
-        'Orca renders table, board, and roadmap project views. This view uses a layout it cannot render yet.'
+        'APIMes renders table, board, and roadmap project views. This view uses a layout it cannot render yet.'
       )
     case 'schema_drift':
       return error.detail

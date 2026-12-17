@@ -122,7 +122,7 @@ export function SkillFreshnessNudge(): null {
       {
         description: translate(
           'auto.components.skills.SkillFreshnessNudge.description',
-          'Update {{value0}} so agents follow the current instructions for this version of Orca.',
+          'Update {{value0}} so agents follow the current instructions for this version of APIMes.',
           { value0: outdatedNames }
         ),
         // Keep the nudge until action; quitting records no dismissal, allowing one prompt next launch.

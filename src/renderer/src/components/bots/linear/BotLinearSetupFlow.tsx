@@ -315,7 +315,7 @@ export function BotLinearSetupFlow({
             <p className="break-words text-sm text-muted-foreground">
               {t(
                 'bots.linear.setup.install',
-                'Orca is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.',
+                'APIMes is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.',
                 { workspace: linearWorkspaceLabel(step.workspace.name, step.workspace.urlKey) }
               )}
             </p>

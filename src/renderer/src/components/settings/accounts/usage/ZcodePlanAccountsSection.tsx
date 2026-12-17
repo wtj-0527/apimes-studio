@@ -188,7 +188,7 @@ export function ZcodePlanAccountsSection({
                       )
                     : t(
                         'auto.components.settings.ZcodePlanAccountsSection.usingCliOnHostHelp',
-                        'Orca reads the selected Coding Plan from the ZCode CLI credential store on {{host}}. Save an API key below to link the plan there instead.',
+                        'APIMes reads the selected Coding Plan from the ZCode CLI credential store on {{host}}. Save an API key below to link the plan there instead.',
                         { host: hostLabel }
                       )}
                 </p>

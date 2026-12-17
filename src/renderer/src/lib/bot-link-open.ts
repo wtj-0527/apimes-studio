@@ -242,9 +242,13 @@ function sayNotOpened(
       return
     case 'update-needed':
       toast.info(
-        translate('bots.deepLink.updateNeeded', 'Update Orca on {{hosts}} to open this bot here.', {
-          hosts: hostNames(resolution.hostIds)
-        })
+        translate(
+          'bots.deepLink.updateNeeded',
+          'Update APIMes on {{hosts}} to open this bot here.',
+          {
+            hosts: hostNames(resolution.hostIds)
+          }
+        )
       )
   }
 }

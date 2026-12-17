@@ -104,7 +104,7 @@ export function webhookHostLine(
   if (host === 'host_needs_update') {
     return translate(
       'bots.webhooks.hostNeedsUpdate',
-      'Your Orca needs an update before {{bot}} can do this.',
+      'Your APIMes needs an update before {{bot}} can do this.',
       { bot: botName }
     )
   }
@@ -143,7 +143,7 @@ export function webhookFallbackText(
   return names
     ? translate(
         'bots.webhooks.fallbackNamed',
-        'Webhook “{{automation}}” is live. Copy its URL from Orca on a computer: Settings › Bots › {{bot}} › Webhooks. To pause or delete it, ask {{bot}} here.',
+        'Webhook “{{automation}}” is live. Copy its URL from APIMes on a computer: Settings › Bots › {{bot}} › Webhooks. To pause or delete it, ask {{bot}} here.',
         { automation: names.automationName, bot: names.botName }
       )
     : translate(

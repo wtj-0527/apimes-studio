@@ -117,7 +117,7 @@ export function RemoteMobilePairingPane({
               <p className="font-medium text-foreground">
                 {t(
                   'components.settings.mobile.remote.updateRequired',
-                  'Update Orca on {{host}} to pair a phone from here.',
+                  'Update APIMes on {{host}} to pair a phone from here.',
                   h
                 )}
               </p>
@@ -228,7 +228,7 @@ export function RemoteMobilePairingPane({
                   <p className="font-medium">
                     {t(
                       'components.settings.mobile.remote.relaySignedOutTitle',
-                      '{{host}} needs to sign in to Orca for Relay.',
+                      '{{host}} needs to sign in to APIMes for Relay.',
                       h
                     )}
                   </p>
@@ -264,7 +264,7 @@ export function RemoteMobilePairingPane({
                           ) : null}
                           {t(
                             'components.settings.mobile.remote.signInHost',
-                            'Sign {{host}} in to Orca',
+                            'Sign {{host}} in to APIMes',
                             h
                           )}
                         </Button>
@@ -323,7 +323,7 @@ export function RemoteMobilePairingPane({
           <p className="text-xs text-muted-foreground" data-testid="remote-mobile-relay-only-note">
             {t(
               'components.settings.mobile.remote.relayOnlyNote',
-              'Relay only: {{host}} only listens on itself, so your phone connects through Orca Relay.',
+              'Relay only: {{host}} only listens on itself, so your phone connects through APIMes Relay.',
               h
             )}
           </p>

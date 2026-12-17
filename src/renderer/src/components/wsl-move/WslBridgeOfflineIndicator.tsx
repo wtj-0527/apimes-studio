@@ -55,7 +55,7 @@ export function WslBridgeOfflineIndicator({
     step === 'convert'
       ? t(
           'wslMove.offline.wsl1',
-          '{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move this project to its host, or remove it from Orca.',
+          '{{distro}} uses WSL 1, which can’t run an APIMes host. Convert it with {{command}}, then move this project to its host, or remove it from APIMes.',
           { distro, command: wslSetVersion2Command(distro) }
         )
       : why

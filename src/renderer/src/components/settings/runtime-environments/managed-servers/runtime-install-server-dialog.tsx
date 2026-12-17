@@ -67,7 +67,7 @@ export function RuntimeInstallServerDialog({
         toast.message(managedServerOutcomeLabel(result))
       } else {
         toast.success(
-          t('auto.components.settings.serverList.setUpDone', 'Orca is set up on {{name}}.', {
+          t('auto.components.settings.serverList.setUpDone', 'APIMes is set up on {{name}}.', {
             name: result.environment.name
           })
         )
@@ -95,7 +95,7 @@ export function RuntimeInstallServerDialog({
       toast.message(
         t(
           'auto.components.settings.serverList.settingUpInBackground',
-          'Setting up Orca on {{name}} in the background. It appears in the list when it’s ready.',
+          'Setting up APIMes on {{name}} in the background. It appears in the list when it’s ready.',
           { name: serverName }
         )
       )
@@ -216,7 +216,7 @@ export function RuntimeInstallServerDialog({
               {deploying
                 ? t(
                     'auto.components.settings.sshHostServer.deploying',
-                    'Setting up Orca on {{host}}…',
+                    'Setting up APIMes on {{host}}…',
                     {
                       host: targetLabel
                     }

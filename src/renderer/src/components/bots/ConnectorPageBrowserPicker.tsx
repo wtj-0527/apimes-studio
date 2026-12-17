@@ -182,7 +182,7 @@ export function ConnectorPageBrowserPicker({
       label: t('bots.connectorBrowser.localOrcaBrowser', 'Orca browser on this computer'),
       description: t(
         'bots.connectorBrowser.localOrcaSignIn',
-        '{{service}} sign-in in Orca on this computer.',
+        '{{service}} sign-in in APIMes on this computer.',
         {
           service
         }
@@ -193,7 +193,7 @@ export function ConnectorPageBrowserPicker({
       label: t('bots.connectorBrowser.pairedOrcaBrowser', 'Orca browser on {{host}}', { host }),
       description: t(
         'bots.connectorBrowser.pairedOrcaSignIn',
-        '{{service}} sign-in in Orca for {{host}}.',
+        '{{service}} sign-in in APIMes for {{host}}.',
         {
           service,
           host

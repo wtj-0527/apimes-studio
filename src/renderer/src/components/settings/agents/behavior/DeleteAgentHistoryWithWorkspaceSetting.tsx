@@ -81,7 +81,7 @@ function DeleteOrcaChatsSwitch(props: HistorySettingProps): React.JSX.Element {
             <TooltipContent side="bottom" className="max-w-72">
               {t(
                 'components.settings.agents.deleteHistoryWithWorkspace.orcaChatHistoryTooltip',
-                'Space Orca uses for its chat history on {{host}}, including chats from workspaces you still have.',
+                'Space APIMes uses for its chat history on {{host}}, including chats from workspaces you still have.',
                 { host: hostLabel }
               )}
             </TooltipContent>
@@ -262,7 +262,7 @@ function HistoryDeletionSwitch({
             setting.state === 'unsupported'
               ? t(
                   'components.settings.agents.deleteHistoryWithWorkspace.unsupported',
-                  'Update Orca on {{host}} to use this setting there.',
+                  'Update APIMes on {{host}} to use this setting there.',
                   { host: hostLabel }
                 )
               : search.description

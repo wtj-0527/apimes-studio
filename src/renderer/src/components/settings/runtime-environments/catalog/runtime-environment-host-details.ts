@@ -84,7 +84,7 @@ export function getHostDetailsDescription(
   if (details.runtimeStatus === null && details.compatibility === null) {
     const unavailableDescription = t(
       'auto.components.settings.RuntimeEnvironmentsPane.serverRuntimeUnavailableDescription',
-      'SSH transport is connected, but the Orca runtime did not answer. The host may still be running.'
+      'SSH transport is connected, but the APIMes runtime did not answer. The host may still be running.'
     )
     return details.error ? `${unavailableDescription} ${details.error}` : unavailableDescription
   }

@@ -36,7 +36,7 @@ export function BotServerOutageCard({
           stopped
             ? t(
                 'bots.page.serverDownBody',
-                'Check that Orca is running on {{host}}, then reconnect.',
+                'Check that APIMes is running on {{host}}, then reconnect.',
                 {
                   host
                 }

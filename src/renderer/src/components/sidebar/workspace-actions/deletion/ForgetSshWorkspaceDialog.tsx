@@ -156,7 +156,7 @@ export function ForgetSshWorkspaceDialog(): React.JSX.Element | null {
           <DialogTitle>
             {t(
               'components.sidebar.ForgetSshWorkspaceDialog.removeFromOrcaTitle',
-              'Remove {{name}} from Orca?',
+              'Remove {{name}} from APIMes?',
               { name: displayName }
             )}
           </DialogTitle>

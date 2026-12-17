@@ -115,7 +115,7 @@ export function renderClaudeAccountsSection(
         }
         description={t(
           'auto.components.settings.AccountsPane.72b36ea174',
-          'Optional. Orca can use your normal Claude login; add accounts only if you want quick switching without moving chat sessions.'
+          'Optional. APIMes can use your normal Claude login; add accounts only if you want quick switching without moving chat sessions.'
         )}
       >
         <SearchableSetting
@@ -288,7 +288,7 @@ export function renderClaudeAccountsSection(
                       )
                     : t(
                         'auto.components.settings.AccountsPane.3fe7862418',
-                        "No managed Claude accounts for {{value0}}. Orca will use that environment's system default Claude login until you add one here.",
+                        "No managed Claude accounts for {{value0}}. APIMes will use that environment's system default Claude login until you add one here.",
                         { value0: accountRuntimeSentenceLabel }
                       )}
                 </AccountCardPlaceholder>

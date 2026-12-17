@@ -54,7 +54,7 @@ export function WslDriveUncConversionRow({
         alignTop
         description={t(
           'wslDriveUnc.description',
-          'Orca opens this project through WSL. Open it at {{drivePath}} instead: Git runs on Windows, which is much faster here, and terminals and agents stay in {{distro}}.',
+          'APIMes opens this project through WSL. Open it at {{drivePath}} instead: Git runs on Windows, which is much faster here, and terminals and agents stay in {{distro}}.',
           { drivePath, distro }
         )}
         control={
@@ -82,7 +82,7 @@ export function WslDriveUncConversionRow({
           <p className="text-xs text-muted-foreground">
             {t(
               'wslDriveUnc.review',
-              'Orca pauses this project’s terminals, restarts, and reopens it at {{drivePath}}. Tabs, terminals with their history, chats and settings come along, and paused terminals pick up where they were.',
+              'APIMes pauses this project’s terminals, restarts, and reopens it at {{drivePath}}. Tabs, terminals with their history, chats and settings come along, and paused terminals pick up where they were.',
               { drivePath }
             )}
           </p>

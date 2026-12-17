@@ -103,7 +103,7 @@ async function requestWorkerStop(
 function helperTitle(name: string | undefined): string {
   return translate(
     'components.native-chat.workers.stopHelperUnconfirmed',
-    'Orca couldn’t confirm a helper of {{agent}} stopped.',
+    'APIMes couldn’t confirm a helper of {{agent}} stopped.',
     { agent: name || translate('auto.lib.activateAiVaultStructuredSession.theAgent', 'the agent') }
   )
 }

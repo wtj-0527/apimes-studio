@@ -19,7 +19,7 @@ export function RepoWslBridgeOfflineIndicator({
       distro={distro}
       why={t(
         'wslMove.offline.why',
-        'Orca no longer opens WSL projects from Windows. Move this project to the {{distro}} host to keep using it, or remove it from Orca. Your files stay where they are.',
+        'APIMes no longer opens WSL projects from Windows. Move this project to the {{distro}} host to keep using it, or remove it from APIMes. Your files stay where they are.',
         { distro }
       )}
       only={() => ({ kind: 'repo', id: repo.id })}

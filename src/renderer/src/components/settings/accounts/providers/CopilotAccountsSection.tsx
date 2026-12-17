@@ -200,7 +200,7 @@ export function CopilotAccountsSection(): React.JSX.Element {
                   {readingSource
                     ? t(
                         'auto.components.settings.CopilotAccountsSection.signedInFrom',
-                        'Signed in. Orca reads AI credits from {{source}}.',
+                        'Signed in. APIMes reads AI credits from {{source}}.',
                         { source: readingSource }
                       )
                     : t(

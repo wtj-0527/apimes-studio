@@ -33,7 +33,7 @@ function formatCookieImportWarning(warning: CookieImportWarning): string {
       if (!isHandledWireDiscriminant(reason, HANDLED_UNDECRYPTABLE_REASONS)) {
         return translate(
           'auto.lib.browser.cookie.import.toast.undecryptableUnrecognizedReason',
-          '{{value0}} cookies could not be decrypted and were skipped for a reason this version of Orca does not recognize. Update Orca to see the details, then try the import again.',
+          '{{value0}} cookies could not be decrypted and were skipped for a reason this version of APIMes does not recognize. Update APIMes to see the details, then try the import again.',
           { value0: warning.failedCookies }
         )
       }
@@ -42,12 +42,12 @@ function formatCookieImportWarning(warning: CookieImportWarning): string {
           return warning.otherFailedCookies
             ? translate(
                 'auto.lib.browser.cookie.import.toast.undecryptableAppBoundMixed',
-                "Orca cannot decrypt {{value0}} of this browser's cookies because they use app-bound encryption; {{value1}} more could not be decrypted for another reason. You can import cookies from a file using “From File…”.",
+                "APIMes cannot decrypt {{value0}} of this browser's cookies because they use app-bound encryption; {{value1}} more could not be decrypted for another reason. You can import cookies from a file using “From File…”.",
                 { value0: warning.failedCookies, value1: warning.otherFailedCookies }
               )
             : translate(
                 'auto.lib.browser.cookie.import.toast.undecryptableAppBound',
-                "Orca cannot decrypt {{value0}} of this browser's cookies because they use app-bound encryption. You can import cookies from a file using “From File…”.",
+                "APIMes cannot decrypt {{value0}} of this browser's cookies because they use app-bound encryption. You can import cookies from a file using “From File…”.",
                 { value0: warning.failedCookies }
               )
         case 'linux-keyring-unavailable':
@@ -61,21 +61,21 @@ function formatCookieImportWarning(warning: CookieImportWarning): string {
               case 'secret-tool-missing':
                 message = translate(
                   'auto.lib.browser.cookie.import.toast.secretToolMissing',
-                  "Orca couldn't read {{count}} of {{browser}}'s encrypted cookies because secret-tool isn't installed. Install libsecret-tools (or your distribution's equivalent) and import again.",
+                  "APIMes couldn't read {{count}} of {{browser}}'s encrypted cookies because secret-tool isn't installed. Install libsecret-tools (or your distribution's equivalent) and import again.",
                   values
                 )
                 break
               case 'keyring-locked':
                 message = translate(
                   'auto.lib.browser.cookie.import.toast.cookieKeyLocked',
-                  "Orca couldn't read {{count}} of {{browser}}'s encrypted cookies because access to the system keyring was locked or denied. Unlock your login keyring, allow access if prompted, and import again.",
+                  "APIMes couldn't read {{count}} of {{browser}}'s encrypted cookies because access to the system keyring was locked or denied. Unlock your login keyring, allow access if prompted, and import again.",
                   values
                 )
                 break
               case 'key-unavailable':
                 message = translate(
                   'auto.lib.browser.cookie.import.toast.cookieKeyUnavailable',
-                  "Orca couldn't read {{count}} of {{browser}}'s encrypted cookies because the cookie encryption key couldn't be read. Try importing again, import cookies using “From File…”, or sign in directly in Orca.",
+                  "APIMes couldn't read {{count}} of {{browser}}'s encrypted cookies because the cookie encryption key couldn't be read. Try importing again, import cookies using “From File…”, or sign in directly in APIMes.",
                   values
                 )
                 break
@@ -202,7 +202,7 @@ function partitionSkippedImportMessage(summary: BrowserCookieImportSummary): str
   }
   return translate(
     'auto.lib.browser.cookie.import.toast.partitionSkipped',
-    '{{value0}} cookies were not imported because their site-partition could not be read. Sign in to those sites again in Orca.',
+    '{{value0}} cookies were not imported because their site-partition could not be read. Sign in to those sites again in APIMes.',
     { value0: summary.partitionSkippedCookies }
   )
 }

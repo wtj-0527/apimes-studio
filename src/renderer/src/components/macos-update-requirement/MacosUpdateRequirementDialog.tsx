@@ -56,14 +56,14 @@ export function MacosUpdateRequirementDialog({
       >
         <DialogHeader>
           <DialogTitle size="display" className="mr-6">
-            {t('macosUpdateRequirement.title', 'Orca updates now need macOS {{macos}}', {
+            {t('macosUpdateRequirement.title', 'APIMes updates now need macOS {{macos}}', {
               macos
             })}
           </DialogTitle>
           <DialogDescription>
             {t(
               'macosUpdateRequirement.description',
-              'Orca {{version}} requires macOS {{macos}} or later. This version keeps working, but it won’t get new updates on this Mac.',
+              'APIMes {{version}} requires macOS {{macos}} or later. This version keeps working, but it won’t get new updates on this Mac.',
               { version: requirement.version, macos }
             )}
           </DialogDescription>

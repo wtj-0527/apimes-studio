@@ -156,7 +156,7 @@ export function DeepSeekAccountsSection({
                         )
                       : t(
                           'auto.components.settings.DeepSeekAccountsSection.usingEnvOnHostHelp',
-                          'Orca reads DEEPSEEK_API_KEY from {{host}}’s environment. Save a key below to override it.',
+                          'APIMes reads DEEPSEEK_API_KEY from {{host}}’s environment. Save a key below to override it.',
                           { host: hostLabel }
                         )}
                 </p>

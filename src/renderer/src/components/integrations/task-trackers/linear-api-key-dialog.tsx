@@ -147,7 +147,7 @@ export function LinearApiKeyDialog({
     (workspace
       ? t(
           'taskProviders.linear.workspaceApiKeyHint',
-          'Paste a Personal API key for {{workspace}}. If this workspace is already connected, Orca replaces its stored key.',
+          'Paste a Personal API key for {{workspace}}. If this workspace is already connected, APIMes replaces its stored key.',
           { workspace: workspace.organizationName }
         )
       : t(

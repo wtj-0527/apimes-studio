@@ -76,7 +76,7 @@ export function failureReason(
     case 'unverifiable':
       return translate(
         'auto.store.slices.worktrees.localBaseRefSyncUnverifiable',
-        'Orca couldn’t confirm {{value0}} is free.',
+        'APIMes couldn’t confirm {{value0}} is free.',
         { value0: branch }
       )
     case 'not_eligible':

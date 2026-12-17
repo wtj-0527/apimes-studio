@@ -16,7 +16,7 @@ function stepLabel(step: BotWslSetupStage, distro: string, t: Translate): string
     case 'installing-server':
       return t(
         'bots.new.wslSetup.installing',
-        'Installing Orca’s server in ~/.apimes-studio-remote'
+        'Installing APIMes’s server in ~/.apimes-studio-remote'
       )
     case 'connecting':
       return t('bots.new.wslSetup.connecting', 'Connecting')

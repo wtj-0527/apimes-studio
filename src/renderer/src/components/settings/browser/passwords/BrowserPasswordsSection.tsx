@@ -225,7 +225,7 @@ function BrowserPasswordsProfile({
           <p className="text-xs text-muted-foreground">
             {t(
               'settings.browser.passwords.profileDescription',
-              'Saved logins for the {{profile}} profile. Orca fills one only when you pick it under a sign-in field.',
+              'Saved logins for the {{profile}} profile. APIMes fills one only when you pick it under a sign-in field.',
               { profile: profileLabel }
             )}
           </p>

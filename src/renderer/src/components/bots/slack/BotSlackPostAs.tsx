@@ -258,7 +258,7 @@ function SlackPostPreview({
       <span className="min-w-0 flex-1 pr-5">
         <span className="flex min-w-0 items-baseline gap-1">
           <span className="truncate text-[13px] leading-[18px] font-black">
-            {t('bots.slack.postAs.viaOrca', '{{name}} (via Orca)', { name: poster.name })}
+            {t('bots.slack.postAs.viaOrca', '{{name}} (via APIMes)', { name: poster.name })}
           </span>
           <span className="shrink-0 rounded-sm bg-[var(--slack-muted)]/15 px-0.5 text-[9px] leading-3 font-bold text-[var(--slack-muted)]">
             {t('bots.slack.postAs.app', 'APP')}

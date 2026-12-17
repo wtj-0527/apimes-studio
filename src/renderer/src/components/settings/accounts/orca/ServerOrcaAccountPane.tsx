@@ -65,7 +65,7 @@ export function ServerOrcaAccountPane({
           )
         : accountStatusCopy(undefined, undefined, t)
       : cantSave !== null
-        ? t('bots.host.notice.cantSave', '{{host}} can’t save an Orca sign-in: {{reason}}', {
+        ? t('bots.host.notice.cantSave', '{{host}} can’t save an APIMes sign-in: {{reason}}', {
             host,
             reason: cantSave
           })

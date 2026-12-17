@@ -163,7 +163,7 @@ export function CursorAccountsSection(): React.JSX.Element {
                     ? sourceLabel
                       ? t(
                           'auto.components.settings.CursorAccountsSection.signedInFrom',
-                          'Signed in. Orca reads the session stored in {{source}}.',
+                          'Signed in. APIMes reads the session stored in {{source}}.',
                           { source: sourceLabel }
                         )
                       : t(

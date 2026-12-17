@@ -68,7 +68,7 @@ function allowStepHelper(
   if (canResetPermission(mismatch)) {
     return t(
       'auto.components.shared.MacFolderAccessFixDialog.stepAllowDenied',
-      'Orca is already allowed, but macOS isn’t applying it to the terminal service. Reset asks macOS for the permission again. Click Allow when it prompts.'
+      'APIMes is already allowed, but macOS isn’t applying it to the terminal service. Reset asks macOS for the permission again. Click Allow when it prompts.'
     )
   }
   return undefined
@@ -95,7 +95,7 @@ function FixSteps({
             canResetPermission(mismatch)
               ? t(
                   'auto.components.shared.MacFolderAccessFixDialog.stepReallow',
-                  'Re-allow Orca for your {{folder}}',
+                  'Re-allow APIMes for your {{folder}}',
                   { folder }
                 )
               : t(

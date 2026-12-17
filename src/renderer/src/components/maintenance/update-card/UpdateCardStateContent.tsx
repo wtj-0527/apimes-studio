@@ -70,7 +70,7 @@ export function UpdateCardStateContent({
           unsupported
             ? t(
                 'macosUpdateRequirement.settingsStatus',
-                'Orca {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac.',
+                'APIMes {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac.',
                 { version: unsupported.version, macos: unsupported.minimumMacosVersion }
               )
             : t('auto.components.UpdateCard.ea2a41adbe', "You're on the latest version.")

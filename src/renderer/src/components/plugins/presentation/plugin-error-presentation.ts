@@ -75,7 +75,7 @@ export function invalidPluginErrorMessage(
   if (installed && !detail.includes('requires orca')) {
     return t(
       'auto.components.settings.pluginError.installedManifestUnloadable',
-      "This version can't load in this Orca. Update or reinstall it."
+      "This version can't load in this APIMes. Update or reinstall it."
     )
   }
   if (detail.includes('missing orca-plugin.json')) {

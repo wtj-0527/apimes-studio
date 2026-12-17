@@ -43,7 +43,7 @@ export function PluginCommandReplacementRow({
       icon={<Replace />}
       title={t(
         'auto.components.plugins.PluginCommandReplacementRow.title',
-        '{{value0}} runs instead of Orca’s {{value1}}',
+        '{{value0}} runs instead of APIMes’s {{value1}}',
         { value0: command.title, value1: action }
       )}
       wrap
@@ -67,7 +67,7 @@ export function PluginCommandReplacementRow({
             onCheckedChange={setOn}
             aria-label={t(
               'auto.components.plugins.PluginCommandReplacementRow.switch',
-              'Use {{value0}} instead of Orca’s {{value1}}',
+              'Use {{value0}} instead of APIMes’s {{value1}}',
               { value0: command.title, value1: action }
             )}
           />

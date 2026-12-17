@@ -37,7 +37,7 @@ function getYamlStateCopy(
         ),
         description: t(
           'auto.components.settings.RepositoryHooksSection.aba825233f',
-          'The file contains configuration keys that this version of Orca does not recognize. You may need to update Orca, or check the file for typos.'
+          'The file contains configuration keys that this version of APIMes does not recognize. You may need to update APIMes, or check the file for typos.'
         )
       }
     default:
@@ -48,7 +48,7 @@ function getYamlStateCopy(
         ),
         description: t(
           'auto.components.settings.RepositoryHooksSection.0cc712b823',
-          'The core configuration file exists in the repo root, but Orca could not parse the supported hook definitions yet.'
+          'The core configuration file exists in the repo root, but APIMes could not parse the supported hook definitions yet.'
         )
       }
   }

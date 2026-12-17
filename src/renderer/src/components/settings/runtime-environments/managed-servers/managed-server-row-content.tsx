@@ -67,7 +67,7 @@ export function ManagedServerDetailLines({
       <p>
         {t(
           'auto.components.settings.managedServers.row.orcaVersion',
-          'Orca on this host: {{version}}',
+          'APIMes on this host: {{version}}',
           {
             version: managedServerVersionLabel(status, statusError, t)
           }

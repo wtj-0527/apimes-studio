@@ -158,7 +158,7 @@ export function WslDriveRuntimeProjectAsk({
           <p className="text-muted-foreground">
             {t(
               'wslDriveRuntimeAsk.project.why',
-              '{{name}} is on a Windows drive but runs in {{distro}}. Orca is ending support for that, so run it on Windows instead (recommended). Agents may need you to sign in again on Windows.',
+              '{{name}} is on a Windows drive but runs in {{distro}}. APIMes is ending support for that, so run it on Windows instead (recommended). Agents may need you to sign in again on Windows.',
               { name, distro }
             )}
           </p>

@@ -97,7 +97,7 @@ export function getRemoteServerManualUpdateHelp(
   if (entry.managedOverSsh) {
     return t(
       'auto.components.settings.RemoteServerUpdateStatus.managedOverSshRowMenuHelp',
-      'This desktop updates this server over SSH. In Remote Orca Servers, choose Update Orca on this host in its ⋯ menu.'
+      'This desktop updates this server over SSH. In Remote APIMes Servers, choose Update APIMes on this host in its ⋯ menu.'
     )
   }
   // Name why remote updates are off, then what to do instead.
@@ -112,7 +112,7 @@ export function getRemoteServerManualUpdateHelp(
         )
       : t(
           'auto.components.settings.RemoteServerUpdateStatus.updaterNotStartedHelp',
-          'Remote updates are off: Orca on this server has not started its updater. Restart Orca there and check again, or update it on the server.'
+          'Remote updates are off: APIMes on this server has not started its updater. Restart APIMes there and check again, or update it on the server.'
         )
   }
   if (support?.reason === 'manual-service-update-required') {
@@ -123,7 +123,7 @@ export function getRemoteServerManualUpdateHelp(
         )
       : t(
           'auto.components.settings.RemoteServerUpdateStatus.systemPackageHelp',
-          'Remote updates are off: Orca on this server was installed by a system package or another installer that has to update it. Update it the way it was installed, for example with apt or dnf for a .deb or .rpm.'
+          'Remote updates are off: APIMes on this server was installed by a system package or another installer that has to update it. Update it the way it was installed, for example with apt or dnf for a .deb or .rpm.'
         )
   }
   if (support?.reason === 'pinned-update-unsupported') {
@@ -135,13 +135,13 @@ export function getRemoteServerManualUpdateHelp(
   if (support?.reason === 'updates-disabled-by-policy') {
     return t(
       'auto.components.settings.RemoteServerUpdateStatus.updatesDisabledByPolicyHelp',
-      'Remote updates are off: your team disabled Orca updates.'
+      'Remote updates are off: your team disabled APIMes updates.'
     )
   }
   if (support?.reason === 'disabled-by-host-policy') {
     return t(
       'auto.components.settings.RemoteServerUpdateStatus.disabledByHostPolicyHelp',
-      'Remote updates are off: this server’s administrator turned off Orca updates.'
+      'Remote updates are off: this server’s administrator turned off APIMes updates.'
     )
   }
   if (support?.reason === 'unpackaged-build') {

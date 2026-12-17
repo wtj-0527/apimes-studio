@@ -11,12 +11,12 @@ export function sshHostSetupRemedyText(
     case 'retry':
       return t(
         'auto.components.settings.sshHostServer.setupRetry',
-        'Orca couldn’t start its server on this host. Try connecting again.'
+        'APIMes couldn’t start its server on this host. Try connecting again.'
       )
     case 'free-host-space':
       return t(
         'auto.components.settings.sshHostServer.setupFreeHostSpace',
-        'This host doesn’t have enough free disk space for Orca to keep a backup of its server data while starting it. Free up space on the host, then connect again.'
+        'This host doesn’t have enough free disk space for APIMes to keep a backup of its server data while starting it. Free up space on the host, then connect again.'
       )
     case 'stop-unmanaged-runtime':
       return t(

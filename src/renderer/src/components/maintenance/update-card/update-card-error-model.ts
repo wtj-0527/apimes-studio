@@ -54,7 +54,7 @@ export function buildUpdateCardErrorModel(
     return {
       variant: 'waiting',
       title: t('updates.installOnQuit.title', 'Update ready to install'),
-      summary: t('updates.installOnQuit.summary', 'Quit Orca. Reopen after installation.'),
+      summary: t('updates.installOnQuit.summary', 'Quit APIMes. Reopen after installation.'),
       // Coded messages are retry instructions with no cause; only uncoded host text is a diagnostic.
       detail:
         installError ??
@@ -96,7 +96,7 @@ export function buildUpdateCardErrorModel(
       footnote: {
         text: t(
           'updates.installBlock.retainedDownload',
-          'Orca stays open. No need to download again.'
+          'APIMes stays open. No need to download again.'
         )
       },
       primaryAction: {
@@ -140,7 +140,7 @@ export function buildUpdateCardErrorModel(
       title: t('auto.components.UpdateCard.1339b82cee', 'HTTP/2 Download Blocked'),
       summary: t(
         'auto.components.UpdateCard.http1RetryAvailable',
-        'Orca can retry through HTTP/1.1 compatibility mode.'
+        'APIMes can retry through HTTP/1.1 compatibility mode.'
       ),
       explainer: t(
         'auto.components.UpdateCard.90559b14e3',

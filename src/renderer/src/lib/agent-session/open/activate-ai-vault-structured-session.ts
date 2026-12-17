@@ -63,7 +63,7 @@ export const structuredSessionOpenFeedbackText = {
     agent
       ? translate(
           'auto.lib.activateAiVaultStructuredSession.notLocatedNamed',
-          "Orca can't find where {{agent}} is running, so it can't open it.",
+          "APIMes can't find where {{agent}} is running, so it can't open it.",
           { agent }
         )
       : translate(

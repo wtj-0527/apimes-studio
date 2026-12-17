@@ -58,7 +58,7 @@ export function CliRegistrationDialog({
                 )
               : t(
                   'auto.components.settings.CliSection.aa6536977e',
-                  'Orca will register {{value0}} so the command works from your terminal.',
+                  'APIMes will register {{value0}} so the command works from your terminal.',
                   { value0: commandPath ?? commandName }
                 )}
           </DialogDescription>

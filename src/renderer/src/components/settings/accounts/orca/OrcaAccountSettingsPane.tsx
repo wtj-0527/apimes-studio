@@ -37,7 +37,7 @@ export function accountStatusCopy(
   if (state === 'unconfigured') {
     return t(
       'auto.components.settings.orcaAccount.unavailable',
-      'Orca sign-in is unavailable in this build.'
+      'APIMes sign-in is unavailable in this build.'
     )
   }
   if (state === 'local') {

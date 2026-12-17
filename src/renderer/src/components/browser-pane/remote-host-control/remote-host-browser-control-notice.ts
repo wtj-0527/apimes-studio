@@ -21,7 +21,7 @@ export function showRemoteHostBrowserControlNotice(
     toast.success(
       translate(
         'remoteHostBrowserControl.stopped',
-        '{{host}} stopped controlling browser tabs until Orca restarts.',
+        '{{host}} stopped controlling browser tabs until APIMes restarts.',
         { host }
       )
     )

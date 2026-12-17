@@ -37,8 +37,8 @@ export function RequiredUpdateRestartContent({
   const t = useTranslate()
   const locale = useIntlLocale()
   const title = requiredByOrca
-    ? t('updates.emergencyRequired.title', 'Orca {{version}} is required', { version })
-    : t('updates.teamRequired.title', 'Your team requires Orca {{version}}', { version })
+    ? t('updates.emergencyRequired.title', 'APIMes {{version}} is required', { version })
+    : t('updates.teamRequired.title', 'Your team requires APIMes {{version}}', { version })
   const restartNow = t('updates.teamRequired.restartNow', 'Restart now')
   if (restart.phase === 'countdown') {
     return (
@@ -80,7 +80,7 @@ export function RequiredUpdateRestartContent({
             )
           : t(
               'updates.teamRequired.deadline',
-              'Restart by {{deadline}}. Orca saves your sessions before restarting.',
+              'Restart by {{deadline}}. APIMes saves your sessions before restarting.',
               {
                 deadline: new Date(restart.deadlineAt).toLocaleString(locale, {
                   dateStyle: 'medium',

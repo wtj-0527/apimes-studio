@@ -290,7 +290,7 @@ export function PluginInstallConsent({
                 <PermissionRow icon={PLUGIN_EDITOR_ICON}>
                   {t(
                     'auto.components.settings.PluginInstallConsent.editsFileTypes',
-                    'Opens and edits {{value0}} files in Orca. It can read the files it opens.',
+                    'Opens and edits {{value0}} files in APIMes. It can read the files it opens.',
                     { value0: formatFileTypeList(fileTypes) }
                   )}
                 </PermissionRow>
@@ -387,7 +387,7 @@ function ConsentNotices({
           <span>
             {t(
               'auto.components.settings.PluginInstallConsent.replacesAction',
-              '{{value0}} runs instead of Orca’s {{value1}}. You can switch it back in its plugin page.',
+              '{{value0}} runs instead of APIMes’s {{value1}}. You can switch it back in its plugin page.',
               { value0: replacement.command, value1: builtInActionTitle(replacement.action) }
             )}
           </span>

@@ -65,7 +65,7 @@ export function UnexpectedSignoutCardBody({
             {email
               ? t(
                   'auto.components.UnexpectedSignoutCard.7b4d9e1f2a',
-                  'Sign in again as {{value0}} to restore Artifact sharing, Orca Relay, and skill sharing.',
+                  'Sign in again as {{value0}} to restore Artifact sharing, APIMes Relay, and skill sharing.',
                   { value0: email }
                 )
               : t(

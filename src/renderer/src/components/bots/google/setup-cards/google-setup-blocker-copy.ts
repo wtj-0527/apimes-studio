@@ -112,7 +112,7 @@ export function googleSetupBlockerText(blocker: GoogleSetupBlocker): string {
     case 'check-failed':
       return translate(
         'bots.googleSetup.blocker.checkFailed',
-        'Orca couldn’t check {{services}}.',
+        'APIMes couldn’t check {{services}}.',
         { services: googleSetupServicesList(blocker.services) }
       )
   }

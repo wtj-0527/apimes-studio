@@ -126,7 +126,7 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
           kind: 'host-unreachable',
           message: translate(
             'auto.web.webPreloadApi.remotePairingUnreachable',
-            'Cannot reach Orca at {{endpoint}}.',
+            'Cannot reach APIMes at {{endpoint}}.',
             { endpoint: parsed.value.displayEndpoint }
           )
         }

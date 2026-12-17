@@ -63,9 +63,13 @@ export function discordCardFace(
   }
   const live = guilds.find((e) => e.guildId === server.guildId)
   if (!live?.installed || !live.joined) {
-    const msg = t('bots.discord.connection.notInstalled', 'Orca is not installed in {{server}}.', {
-      server: name
-    })
+    const msg = t(
+      'bots.discord.connection.notInstalled',
+      'APIMes is not installed in {{server}}.',
+      {
+        server: name
+      }
+    )
     return mk(
       msg,
       t('settings.bots.discordStatus.notInstalled', 'Not installed'),

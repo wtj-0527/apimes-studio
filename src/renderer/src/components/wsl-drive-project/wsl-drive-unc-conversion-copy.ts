@@ -50,7 +50,7 @@ function blockerMessage(blocker: WslDriveUncConversionBlocker, drivePath: string
       if (blocker.cause === 'differing-saved-data') {
         return translate(
           'wslDriveUnc.blocker.differingState',
-          'Orca saved different details for this folder under both its WSL path and {{drivePath}}, so nothing changed.',
+          'APIMes saved different details for this folder under both its WSL path and {{drivePath}}, so nothing changed.',
           { drivePath }
         )
       }
@@ -69,7 +69,7 @@ function blockerMessage(blocker: WslDriveUncConversionBlocker, drivePath: string
         case 'duplicate-windows-project':
           return translate(
             'wslDriveUnc.blocker.duplicate',
-            '{{drivePath}} is already a project in Orca.',
+            '{{drivePath}} is already a project in APIMes.',
             { drivePath }
           )
         case 'mixed-locations':

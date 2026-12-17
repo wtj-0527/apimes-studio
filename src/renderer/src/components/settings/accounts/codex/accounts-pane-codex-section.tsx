@@ -61,7 +61,7 @@ export function renderCodexAccountsSection(
             <span className="block">
               {t(
                 'auto.components.settings.AccountsPane.cedfab35ab',
-                'Optional. Orca can use your normal Codex login; add accounts only if you want quick switching in Orca.'
+                'Optional. APIMes can use your normal Codex login; add accounts only if you want quick switching in APIMes.'
               )}
             </span>
             <span className="block">
@@ -261,7 +261,7 @@ export function renderCodexAccountsSection(
                       )
                     : t(
                         'auto.components.settings.AccountsPane.b4c9450319',
-                        "No managed Codex accounts for {{value0}}. Orca will use that environment's system default Codex login until you add one here.",
+                        "No managed Codex accounts for {{value0}}. APIMes will use that environment's system default Codex login until you add one here.",
                         { value0: accountRuntimeSentenceLabel }
                       )}
                 </AccountCardPlaceholder>

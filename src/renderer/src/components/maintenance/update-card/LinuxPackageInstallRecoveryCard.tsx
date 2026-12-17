@@ -14,7 +14,7 @@ import { apimesManualDownloadUrl } from '../../../../../shared/apimes/apimes-stu
 function copiedNote(packageFileName: string): string {
   return translate(
     'auto.components.LinuxPackageInstallRecoveryCard.aa57fa4f80',
-    'Command copied. Quit Orca, run it in a system terminal to install {{value0}}, then reopen Orca.',
+    'Command copied. Quit APIMes, run it in a system terminal to install {{value0}}, then reopen APIMes.',
     {
       value0: packageFileName
     }

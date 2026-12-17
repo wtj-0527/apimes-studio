@@ -161,7 +161,7 @@ function SecretForm({
         <DialogDescription>
           {t(
             'bots.webhooks.secret.note',
-            'Orca then accepts only calls signed with this secret, so a leaked URL alone can’t start “{{automation}}”.',
+            'APIMes then accepts only calls signed with this secret, so a leaked URL alone can’t start “{{automation}}”.',
             { automation: summary.automationName }
           )}
         </DialogDescription>
@@ -219,7 +219,7 @@ function SecretForm({
           <p className="text-xs text-muted-foreground">
             {t(
               'bots.webhooks.secret.generateNote',
-              'Orca makes this secret. You copy it into {{sender}} next.',
+              'APIMes makes this secret. You copy it into {{sender}} next.',
               { sender }
             )}
           </p>

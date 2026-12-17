@@ -67,7 +67,7 @@ export function WslDriveProjectGitRow({
         label={t('wslDriveProject.label', 'Git')}
         description={t(
           'wslDriveProject.converted',
-          'Orca runs Git on Windows for this project. Terminals and agents still run in {{distro}}.',
+          'APIMes runs Git on Windows for this project. Terminals and agents still run in {{distro}}.',
           { distro: resolution.runtime.distro }
         )}
         control={null}
@@ -129,7 +129,7 @@ export function WslDriveProjectGitRow({
           legacy
             ? t(
                 'wslDriveProject.legacyDescription',
-                'Orca runs Git for this project on Windows, except workspace commands, which run in {{distro}}. Pick one Git for all of it; terminals and agents stay in {{distro}}.',
+                'APIMes runs Git for this project on Windows, except workspace commands, which run in {{distro}}. Pick one Git for all of it; terminals and agents stay in {{distro}}.',
                 { distro: resolution.runtime.distro }
               )
             : t(

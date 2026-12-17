@@ -15,7 +15,7 @@ export function pluginNotOfficialBody(
   if (notice === 'translations') {
     return t(
       'auto.components.settings.PluginNotOfficialWarning.translations',
-      'Translations can change any text in Orca. Make sure you trust {{value0}}.',
+      'Translations can change any text in APIMes. Make sure you trust {{value0}}.',
       { value0 }
     )
   }

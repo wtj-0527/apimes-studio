@@ -127,7 +127,7 @@ export function antigravityAccountSwitchCopy(t: Translate = translate): AccountS
       if (count === 1 && fresh === 1) {
         return t(
           'accounts.antigravity.switchSessions.bodyFresh',
-          "1 Antigravity session is still running on {{previous}}. Orca doesn't know its conversation, so restarting starts a new one on {{next}}. A busy session stops its current work and restarts now.",
+          "1 Antigravity session is still running on {{previous}}. APIMes doesn't know its conversation, so restarting starts a new one on {{next}}. A busy session stops its current work and restarts now.",
           { previous, next }
         )
       }

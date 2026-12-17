@@ -282,7 +282,7 @@ export function SourceControlAgentActionDialogForm({
               <span>
                 {t(
                   'auto.components.right.sidebar.SourceControlAgentActionDialogForm.23280cbab1',
-                  "This template does not include {basePrompt}, so the agent will not receive Orca's default prompt."
+                  "This template does not include {basePrompt}, so the agent will not receive APIMes's default prompt."
                 )}
               </span>
             </p>

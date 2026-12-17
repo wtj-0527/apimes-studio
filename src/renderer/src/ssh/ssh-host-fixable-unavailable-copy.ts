@@ -10,12 +10,12 @@ export function hostFixableUnavailableText(
     case 'runtime_noexec':
       return t(
         'auto.components.settings.sshHostServer.runtimeNoexec',
-        'This host doesn’t allow running programs from ~/.apimes-studio-remote, so Orca can’t start its server there. This usually means the home folder is mounted with noexec. Ask the host’s administrator to allow running programs there, then connect again.'
+        'This host doesn’t allow running programs from ~/.apimes-studio-remote, so APIMes can’t start its server there. This usually means the home folder is mounted with noexec. Ask the host’s administrator to allow running programs there, then connect again.'
       )
     case 'windows_build_unsupported':
       return t(
         'auto.components.settings.sshHostServer.windowsBuildUnsupported',
-        'This host runs a version of Windows older than Windows 10 and Windows Server 2016, so it can’t run Orca’s server. Use a host with a newer version of Windows, or a Linux or macOS host.'
+        'This host runs a version of Windows older than Windows 10 and Windows Server 2016, so it can’t run APIMes’s server. Use a host with a newer version of Windows, or a Linux or macOS host.'
       )
     case 'windows_no_extractor':
       return t(

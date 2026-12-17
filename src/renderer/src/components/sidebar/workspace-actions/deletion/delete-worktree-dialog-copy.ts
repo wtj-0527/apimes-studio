@@ -97,7 +97,7 @@ export function getDeleteWorktreeDialogCopy(
       : args.isFolderWorkspaceDelete
         ? t(
             'auto.components.sidebar.DeleteWorktreeDialog.removeSingleFolderFromOrca',
-            'Removes it from Orca. The folder on disk is kept.'
+            'Removes it from APIMes. The folder on disk is kept.'
           )
         : t(
             'auto.components.sidebar.DeleteWorktreeDialog.deleteSingleWorktreeAndBranch',

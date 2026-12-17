@@ -44,7 +44,7 @@ export function bundledSkillSetupAttentionMessage(plan: BundledSkillPlan): strin
     case 'unwritable':
       return translate(
         'auto.components.settings.bundledSkillSetupCopy.attentionUnwritable',
-        "Needs attention · Orca can't write to {{folder}}",
+        "Needs attention · APIMes can't write to {{folder}}",
         { folder: collapseHomePath(dirname(blocked.path), plan.homeDirectory) }
       )
     case 'busy':

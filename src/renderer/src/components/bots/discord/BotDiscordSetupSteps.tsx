@@ -67,7 +67,7 @@ function InviteUrlRow({
       <p className="text-xs text-muted-foreground">
         {t(
           'bots.discord.setup.inviteNoteUntil',
-          'Works once, until {{time}}. Orca leaves any unrecognized server automatically.',
+          'Works once, until {{time}}. APIMes leaves any unrecognized server automatically.',
           { time }
         )}
       </p>

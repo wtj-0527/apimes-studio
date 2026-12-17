@@ -87,7 +87,7 @@ export function SetupScriptReviewDialog({
             ) : (
               t(
                 'auto.components.sidebar.SetupScriptReviewDialog.description',
-                'Saving runs this whenever Orca creates a worktree for {{repo}}.',
+                'Saving runs this whenever APIMes creates a worktree for {{repo}}.',
                 { repo: repoDisplayName }
               )
             )}
