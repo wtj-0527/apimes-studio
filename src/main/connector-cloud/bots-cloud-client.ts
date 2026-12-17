@@ -308,7 +308,7 @@ export function botsCloudClient(cloud: Pick<ConnectorCloud, 'call'>) {
       ),
     /** Null clears it, so a comment naming none asks which one; `userId` picks the linked user. */
     setGitHubDefaultBot: async (botId: string | null, userId?: string) =>
-      gitHubAnswer(
+      offAnswer('github_default_unsupported')(
         await cloud.call(
           `${CONNECTOR_PATHS.github}/default-bot`,
           userId ? { v: 1, botId, userId } : { v: 1, botId },

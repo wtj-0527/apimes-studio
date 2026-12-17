@@ -118,6 +118,7 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
       bots: [
         {
           id: 'bot',
+          handle: 'reviewer',
           agent: 'test',
           name: 'Bot',
           members: [],
@@ -531,6 +532,84 @@ it('offers installation only after OAuth finds no match and rotates the state', 
       'https://github.com/apps/test-app/installations/new'
     )
     expect(await app.callback(query)).toBeNull()
+  } finally {
+    db.close()
+  }
+})
+
+it('scopes comment commands to a linked author, host, enabled bot and repository', async () => {
+  const { db, a, others, hello, send, app, manage, create } = await linked()
+  try {
+    hello([{ event: 'comment' }])
+    const url = new URL(root + '/default-bot', 'https://localhost')
+    const put = (botId: string | null, userId = '7', owner = a) =>
+      app.manage(owner, 'PUT', url, { v: 1, botId, userId })[0]
+    expect(put('bot', '8')).toBe(409)
+    for (const owner of others) expect(put('bot', '7', owner)).toBe(409)
+    expect(put('missing')).toBe(409)
+    expect(put('bot')).toBe(204)
+    expect(
+      create(db).manage(a, 'GET', new URL(root + '/state', 'https://localhost'), null)[1]
+    ).toMatchObject({ commentCommand: '/test-app', defaultBotId: 'bot' })
+    const sender = { ...account, type: 'User' }
+    const ask = (body: string, id: number) => ({
+      action: 'created',
+      installation: { id: 10 },
+      repository,
+      issue: { number: 3 },
+      sender,
+      comment: {
+        user: sender,
+        id,
+        body,
+        created_at: new Date().toISOString(),
+        html_url: 'https://github.com/wtj-0527/apimes-studio/issues/3'
+      }
+    })
+    const request = ask('/test-app: review this', 700)
+    expect((await send('bad', request, 'issue_comment', 'incorrect'))[0]).toBe(401)
+    await send('other-repo', { ...request, repository: { ...repository, id: 21 } }, 'issue_comment')
+    await send(
+      'wrong-actor',
+      { ...request, comment: { ...request.comment, user: { ...sender, id: 8 } } },
+      'issue_comment'
+    )
+    await send('unknown', ask('/test-app unknown check', 701), 'issue_comment')
+    await send('plain', ask('review this', 702), 'issue_comment')
+    const poll = () => db.poll(a, 1, Date.now())?.deliveries
+    expect(poll()).toEqual([])
+    await send('valid', request, 'issue_comment')
+    await send('again', request, 'issue_comment')
+    expect(poll()).toMatchObject([
+      {
+        kind: 'start',
+        prompt: 'review this',
+        placeId: 'WyJib3QiLCJib3QiXQ',
+        asker: { role: 'owner', userId: '7' }
+      }
+    ])
+    await send('explicit', ask('/test-app reviewer named', 704), 'issue_comment')
+    expect(poll()).toMatchObject([{ kind: 'start', prompt: 'named' }])
+    expect(put(null)).toBe(204)
+    expect(manage(a, '/state')[1]).toMatchObject({ defaultBotId: null })
+    await send('cleared', ask('/test-app: check', 703), 'issue_comment')
+    await send('upstream', ask('@orca-bots reviewer check', 705), 'issue_comment')
+    await send(
+      'expired',
+      { ...request, comment: { ...request.comment, id: 706, created_at: '2020-01-01T00:00:00Z' } },
+      'issue_comment'
+    )
+    expect(poll()).toEqual([])
+    expect(put('bot')).toBe(204)
+    await send(
+      'removed',
+      { action: 'removed', installation: { id: 10 }, repositories_removed: [repository] },
+      'installation_repositories'
+    )
+    expect(put('bot')).toBe(409)
+    expect(manage(a, '/state')[1]).toMatchObject({ defaultBotId: null })
+    await send('denied', ask('/test-app: check', 707), 'issue_comment')
+    expect(poll()).toEqual([])
   } finally {
     db.close()
   }

@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   BOT_GITHUB_OFF,
-  GITHUB_BOT_MENTION,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
@@ -81,14 +80,16 @@ export function MobileBotGitHubSetup(props: {
   }
 
   if (done) {
-    const command = `${GITHUB_BOT_MENTION} ${bot.folder}`
+    const command = state?.commentCommand ? `${state.commentCommand} ${bot.folder}` : undefined
     return (
       <MobileConnectorTryIt
         connector="github"
         subtitle={t('bots.github.setup.isOn', '{{name}} is on GitHub', { name: bot.name })}
-        heading={t('bots.github.setup.tryIt', 'Try it on any issue or PR')}
+        heading={command ? t('bots.github.setup.tryIt', 'Try it on any issue or PR') : 'GitHub'}
         prompt={{
-          text: `${command} ${t('bots.github.setup.preview.ask', 'review this PR')}`,
+          text: command
+            ? `${command} ${t('bots.github.setup.preview.ask', 'review this PR')}`
+            : t('bots.github.setup.isOn', '{{name}} is on GitHub', { name: bot.name }),
           copy: command
         }}
         footer={t(

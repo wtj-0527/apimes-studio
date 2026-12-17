@@ -30660,7 +30660,6 @@
       },
       "account": {
         "defaultBot": "내 요청을 맡을 기본 봇",
-        "askEachTime": "어느 봇인지 묻기",
         "otherComputer": "다른 컴퓨터의 봇",
         "title": "GitHub 이벤트 깨우기",
         "description": "내 GitHub 계정입니다. 봇이 어떤 댓글이 내 것인지 아는 데 사용됩니다.",

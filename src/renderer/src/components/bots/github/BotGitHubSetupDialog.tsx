@@ -204,7 +204,12 @@ function BotGitHubSetupFlow({
         return (
           <div className="space-y-4">
             <div className="space-y-2">
-              <GitHubTryItPreview bot={bot} login={step.login} userId={step.userId} />
+              <GitHubTryItPreview
+                prefix={view.status === 'ready' ? view.github.commentCommand : undefined}
+                bot={bot}
+                login={step.login}
+                userId={step.userId}
+              />
               <p className="text-xs text-muted-foreground">{gitHubPushesAs(bot, hostName)}</p>
             </div>
             {installed(step)}

@@ -224,7 +224,7 @@ export function connector(
       const path = req.url
       if (github && path?.startsWith(`${root}/`) && req.method) {
         const method = req.method
-        const input = method === 'POST' ? await body(req) : null
+        const input = method === 'POST' || method === 'PUT' ? await body(req) : null
         if (denied(Date.now())) {
           return
         }

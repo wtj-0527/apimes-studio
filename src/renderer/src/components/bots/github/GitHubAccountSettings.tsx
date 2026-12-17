@@ -1,4 +1,7 @@
 import React from 'react'
+import { BotConnectorDetails } from '../BotConnectorRow'
+import { GitHubRepositoryGroups } from './github-repository-groups'
+
 import { useGitHubSettingsTarget } from './github-settings-target'
 import { refreshAfterConnectorConnect } from '@/lib/connector-connect-refresh'
 import { toast } from 'sonner'
@@ -23,6 +26,7 @@ import { openConnectorPageByDefault } from '@/lib/connector-page-browser-open'
 import { connectorBrowserChoices } from '@/lib/connector-page-browser-policy'
 import {
   type ConnectorGitHubLinkedAccount,
+  type ConnectorGitHubInstallation,
   gitHubLinkedAccounts
 } from '../../../../../shared/connector-bot-github-contract'
 import { STATUS_DOT_CLASSES } from '../bot-connector-row-parts'
@@ -31,6 +35,7 @@ import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
 import { GhSignedOutLine, useGhSignedOutHost } from './GhSignedOutLine'
 
+const noNewInstalls = new Set<string>()
 /** The default is one of the bots turned on for GitHub. */
 function DefaultBotPicker({
   hostId,
@@ -59,7 +64,7 @@ function DefaultBotPicker({
       bots={bots}
       defaultBotId={defaultBotId}
       ariaLabel={t('bots.github.account.defaultBot', 'Default bot for my requests')}
-      askEachTimeLabel={t('bots.github.account.askEachTime', 'Ask which bot')}
+      askEachTimeLabel={t('bots.github.explicitOnly', 'Require a bot name')}
       otherComputerLabel={t('bots.github.account.otherComputer', 'A bot on another computer')}
       onChoose={choose}
     />
@@ -72,15 +77,19 @@ function GitHubLoginRow({
   hostName,
   login,
   userId,
+  command,
+  installations,
   installUrl
 }: {
+  installations: ConnectorGitHubInstallation[]
+  command?: string
   hostId: ExecutionHostId
   hostName: string | null
   login: ConnectorGitHubLinkedAccount
   /** Sent to the cloud only when it links several users; an older one has just this one. */
   userId: string | undefined
-  /** Set when this user sees no installation of the Orca app. */
-  installUrl: string | null
+
+  installUrl: string
 }): React.JSX.Element {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
@@ -91,7 +100,10 @@ function GitHubLoginRow({
   const followInstall = (): void => {
     awaitGitHubChange(hostId, undefined, GITHUB_INSTALL_FOLLOW)
   }
-  const finishLabel = t('bots.github.connection.finishSetup', 'Finish setup')
+  const installed = installations.length > 0
+  const finishLabel = installed
+    ? t('bots.connectors.addGitHubAccess', 'Add repositories or organizations')
+    : t('bots.github.connection.finishSetup', 'Finish setup')
 
   const unlink = async (): Promise<void> => {
     const confirmed = await confirm({
@@ -123,7 +135,7 @@ function GitHubLoginRow({
         <p className="truncate text-sm font-medium">
           {t('bots.github.account.linkedAs', 'Linked as {{login}}', { login: login.login })}
         </p>
-        {installUrl ? (
+        {!installed ? (
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <span className={STATUS_DOT_CLASSES.attention} aria-hidden />
             {t('settings.bots.githubStatus.notInstalled', 'Orca not installed')}
@@ -138,32 +150,36 @@ function GitHubLoginRow({
           </p>
         )}
       </div>
-      {!installUrl ? (
-        <DefaultBotPicker hostId={hostId} defaultBotId={login.defaultBotId} userId={userId} />
-      ) : bot ? (
-        <ConnectorPageBrowserPicker
-          bot={bot}
-          url={installUrl}
-          service="GitHub"
-          label={finishLabel}
-          choices={connectorBrowserChoices('cloud', { hostId })}
-          size="sm"
-          className="w-auto shrink-0"
-          onOpened={followInstall}
-        />
-      ) : pagesOpen ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={async () => {
-            if (await openConnectorPageByDefault('cloud', null, installUrl)) {
-              followInstall()
-            }
-          }}
-        >
-          {finishLabel}
-        </Button>
-      ) : null}
+      {command && installed && (
+        <DefaultBotPicker hostId={hostId} defaultBotId={login.defaultBotId} userId={login.userId} />
+      )}
+      {!isPairedWebClientWindow() &&
+        pagesOpen &&
+        connect.status !== 'waiting' &&
+        (bot ? (
+          <ConnectorPageBrowserPicker
+            bot={bot}
+            url={installUrl}
+            service="GitHub"
+            label={finishLabel}
+            choices={connectorBrowserChoices('cloud', { hostId })}
+            size="sm"
+            className="w-auto shrink-0"
+            onOpened={followInstall}
+          />
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              if (await openConnectorPageByDefault('cloud', null, installUrl)) {
+                followInstall()
+              }
+            }}
+          >
+            {finishLabel}
+          </Button>
+        ))}
       {isPairedWebClientWindow() || !pagesOpen ? null : (
         <Button
           size="sm"
@@ -182,6 +198,36 @@ function GitHubLoginRow({
       >
         {t('bots.github.account.unlink', 'Disconnect account')}
       </Button>
+      <div className="w-full space-y-2">
+        <BotConnectorDetails
+          rows={[
+            {
+              label: t('bots.github.setup.repositories', 'Repositories'),
+              value: installed ? (
+                <GitHubRepositoryGroups installations={installations} newInstalls={noNewInstalls} />
+              ) : (
+                t('bots.github.emptyScope', 'No repositories synced for this account.')
+              )
+            }
+          ]}
+        />
+        {command && installed && (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.github.dispatchNote',
+              'Only GitHub bots on this host are listed. Start your own issue or PR comment with {{command}}: followed by a request for the default bot, or {{command}} bot-name followed by a request for a specific bot.',
+              { command }
+            )}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void refreshAfterConnectorConnect('github', hostId)}
+        >
+          {t('bots.github.refreshScope', 'Refresh repositories')}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -280,11 +326,6 @@ export function GitHubAccountSettings({
     void startConnectorConnect(hostId, 'github', {
       switchAccount: logins.length > 0
     })
-  const addAccess = async (): Promise<void> => {
-    if (await openConnectorPageByDefault('cloud', null, installUrl)) {
-      awaitGitHubChange(hostId, undefined, GITHUB_INSTALL_FOLLOW)
-    }
-  }
   const installed = logins.some((login) => login.installations.length > 0)
   return (
     <section ref={section} className="space-y-3">
@@ -298,8 +339,12 @@ export function GitHubAccountSettings({
               hostId={hostId}
               hostName={hostName}
               login={login}
+              installations={view.github.installations.filter((i) =>
+                login.installations.includes(i.installationId)
+              )}
               userId={accounts ? login.userId : undefined}
-              installUrl={login.installations.length === 0 ? installUrl : null}
+              installUrl={installUrl}
+              command={view.github.commentCommand}
             />
           ))}
         </div>
@@ -335,11 +380,6 @@ export function GitHubAccountSettings({
               onClick={() => cancelConnectorConnect(hostId, 'github')}
             >
               {t('bots.share.cancelSignIn', 'Cancel sign-in')}
-            </Button>
-          ) : null}
-          {installed ? (
-            <Button size="sm" variant="outline" disabled={waiting} onClick={() => void addAccess()}>
-              {t('bots.connectors.addGitHubAccess', 'Add repositories or organizations')}
             </Button>
           ) : null}
         </div>

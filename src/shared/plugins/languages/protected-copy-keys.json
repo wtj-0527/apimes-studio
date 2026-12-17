@@ -831,6 +831,7 @@
     "bots.github.account.title",
     "bots.github.allRepositories",
     "bots.github.connect.ipAllowList",
+    "bots.github.defaultUnavailable",
     "bots.github.errors.alreadyLinked",
     "bots.github.errors.github_approval",
     "bots.github.errors.github_code",

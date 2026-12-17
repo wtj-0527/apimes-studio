@@ -27,6 +27,10 @@ export const ConnectorGitHubStateSchema = z.object({
       repositories: z.array(z.object({ fullName: z.string().min(1) })).nullable()
     })
   ),
+  commentCommand: z
+    .string()
+    .regex(/^\/[a-z0-9-]+$/)
+    .optional(),
   defaultBotId: z.string().nullable()
 })
 
@@ -66,6 +70,7 @@ export const ConnectorGitHubUsersResponseSchema = z.object({
 // PUT `${github}/default-bot`: one of the account's own bots on GitHub, or null for none.
 export const ConnectorGitHubDefaultBotRequestSchema = z.object({
   v: z.literal(1),
+  userId: z.string().regex(GITHUB_ID_PATTERN),
   botId: OpaqueIdSchema.nullable()
 })
 

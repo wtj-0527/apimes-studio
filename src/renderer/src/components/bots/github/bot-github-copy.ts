@@ -1,7 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import {
   BOT_GITHUB_OFF,
-  GITHUB_BOT_MENTION,
   type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -15,6 +14,12 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
     return onHost
   }
   switch (code) {
+    case 'github_default_unsupported':
+    case 'github_bot_unavailable':
+      return translate(
+        'bots.github.defaultUnavailable',
+        'This host cannot use that default bot. Refresh GitHub and check bot access.'
+      )
     case BOT_GITHUB_OFF:
       return translate('bots.github.errors.off', 'GitHub is coming soon.')
     case 'github_approval':
@@ -84,11 +89,14 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
 }
 
 /** "How to ask", the same wherever it shows; render it with BotHowToAsk. */
-export function gitHubHowToAsk(bot: Bot): string {
+export function gitHubHowToAsk(bot: Bot, command?: string): string {
+  if (!command) {
+    return ''
+  }
   return translate(
     'bots.github.howToAsk',
     'Mention <code>{{mention}} {{handle}} …</code> on an issue or pull request.',
-    { mention: GITHUB_BOT_MENTION, handle: bot.folder, ...HOW_TO_ASK_ESCAPED }
+    { mention: command, handle: bot.folder, ...HOW_TO_ASK_ESCAPED }
   )
 }
 
@@ -120,8 +128,8 @@ export function gitHubPushesAs(bot: Pick<Bot, 'name'>, hostName: string | null):
 }
 
 /** What to type on an issue or pull request to ask the bot. */
-export function gitHubMention(bot: Pick<Bot, 'folder'>): string {
-  return `${GITHUB_BOT_MENTION} ${bot.folder}`
+export function gitHubMention(bot: Pick<Bot, 'folder'>, command: string): string {
+  return `${command} ${bot.folder}`
 }
 
 /** Settings › Integrations' GitHub section, where GitHub is signed in and the Orca app installed once. */

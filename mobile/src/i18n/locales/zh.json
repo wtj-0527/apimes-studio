@@ -9070,7 +9070,9 @@
       "ghSignedOut": {
         "line": "gh 已退出登录（{{host}}），请在该电脑上运行 gh auth login",
         "copy": "复制 {{text}}"
-      }
+      },
+      "explicitOnly": "必须指定 Bot",
+      "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。"
     },
     "connect": {
       "finishOnHost": "请在 {{host}} 上的 Orca 中完成 {{service}} 的连接",

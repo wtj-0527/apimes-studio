@@ -9238,7 +9238,9 @@
       "ghSignedOut": {
         "line": "{{host}} 上的 gh 未登入。請在該主機上執行 gh auth login。",
         "copy": "複製 {{text}}"
-      }
+      },
+      "explicitOnly": "必須指定 Bot",
+      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。"
     },
     "connect": {
       "finishOnHost": "請在 {{host}} 上的 Orca 中完成 {{service}} 的連線。",

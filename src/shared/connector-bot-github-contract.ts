@@ -4,9 +4,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from './schema/lazy-zod-schema'
 
-/** How people ask a bot on GitHub: "@orca-bots ranger …" in an issue or pull request comment. */
-export const GITHUB_BOT_MENTION = '@orca-bots'
-
 // Exactly the cloud's (connector-contract), so both sides accept the same ids and logins.
 /** GitHub's numeric ids (users, installations), as strings. */
 export const GITHUB_ID_PATTERN = /^[1-9][0-9]{0,19}$/
@@ -65,6 +62,11 @@ export const ConnectorGitHubState = lazyZodSchema(() =>
     ),
     /** True when GitHub refuses Orca because the organization's IP allow list blocks it. */
     ipAllowListBlocked: z.boolean().optional().catch(undefined),
+    commentCommand: z
+      .string()
+      .regex(/^\/[a-z0-9-]+$/)
+      .optional()
+      .catch(undefined),
     /** The first linked user's default (see `accounts`). */
     defaultBotId: z.string().nullable(),
     /** gh's sign-in on the host that answered, which its bots act through; set by the host, never

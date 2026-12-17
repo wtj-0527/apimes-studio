@@ -33128,7 +33128,6 @@
       },
       "account": {
         "defaultBot": "İsteklerim için varsayılan bot",
-        "askEachTime": "Hangi bot olduğunu sor",
         "otherComputer": "Başka bir bilgisayardaki bot",
         "title": "GitHub olay uyandırmaları",
         "description": "Botlarınızın hangi yorumların size ait olduğunu anlamak için kullandığı GitHub hesabınız.",
