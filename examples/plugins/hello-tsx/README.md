@@ -1,13 +1,13 @@
 # Hello TSX
 
-A components panel written in TSX with no build step and no `dist/` folder. Orca transpiles
+A components panel written in TSX with no build step and no `dist/` folder. APIMes Studio transpiles
 `src/*.tsx` and `src/*.ts` when the panel loads (types stripped, JSX compiled for `orca`, relative
 imports such as `./todos` resolved to their files).
 
 ```sh
-orca plugin dev load .   # also writes .orca/types, the typings tsconfig.json extends
+apimes plugin dev load .   # also writes .orca/types, the typings tsconfig.json extends
 npx tsc -p .             # optional type check
-orca plugin check .      # renders the panel once and reports errors with file:line
+apimes plugin check .      # renders the panel once and reports errors with file:line
 ```
 
 Import only `orca` and relative files: there is no bundler, so `import 'react'` fails with an
