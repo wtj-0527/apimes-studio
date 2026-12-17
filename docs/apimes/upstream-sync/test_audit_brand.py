@@ -53,6 +53,28 @@ class BrandAuditTest(unittest.TestCase):
                      b"background: url(or" b"ca.svg);", b".oR" b"Ca-icon {"]:
             self.assertNotIn(category("app.css", line), REVIEWED)
 
+    def test_translation_binding_and_shadowed_copy(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/renderer/src/view.ts"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "import {useTranslate} from '@/i18n/use-translate'\n"
+                "const t = useTranslate()\n"
+                "t('key', 'Open Or" "ca')\n"
+                "function f(t) { clipboard.writeText(t('key', 'Open Or" "ca')) }\n"
+                "t('key', 'Open Or" "ca', {postProcess:false})\n"
+                "t('key', '@or" "ca-bots')\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result["3"], "translated-fallback")
+            for number in ("4", "5"):
+                self.assertNotIn(number, result)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),

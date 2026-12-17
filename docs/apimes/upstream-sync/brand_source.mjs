@@ -8,6 +8,71 @@ const { withInvokedCliCommand } = await tsImport(
   import.meta.url
 )
 
+const { APIMES_BRAND_POST_PROCESSOR: brand } = await tsImport(
+  '../../../src/shared/branding/apimes-brand.ts',
+  import.meta.url
+)
+
+function rendererFallback(file) {
+  let checker
+  function declaration(id) {
+    if (!checker) {
+      const options = { noLib: true, noResolve: true, types: [] }
+      const host = ts.createCompilerHost(options)
+      host.getSourceFile = (path) => (path === file.fileName ? file : undefined)
+      checker = ts.createProgram([file.fileName], options, host).getTypeChecker()
+    }
+    const declarations = checker.getSymbolAtLocation(id)?.declarations
+    return declarations?.length === 1 ? declarations[0] : undefined
+  }
+  function imported(node, expected, path) {
+    return (
+      !!node &&
+      ts.isImportSpecifier(node) &&
+      !node.isTypeOnly &&
+      !node.parent.parent.isTypeOnly &&
+      (node.propertyName ?? node.name).text === expected &&
+      node.parent.parent.parent.moduleSpecifier.text === path
+    )
+  }
+  return (token) => {
+    if (!file.fileName.startsWith('src/renderer/src/') || !ts.isStringLiteral(token)) {
+      return false
+    }
+    const call = token.parent
+    if (
+      !ts.isCallExpression(call) ||
+      call.arguments.length !== 2 ||
+      call.arguments[1] !== token ||
+      !ts.isStringLiteral(call.arguments[0]) ||
+      !ts.isIdentifier(call.expression) ||
+      /[{}]/.test(token.text) ||
+      brand.process(token.text).toLowerCase().includes(name)
+    ) {
+      return false
+    }
+    const binding = declaration(call.expression)
+    if (imported(binding, 'translate', '@/i18n/i18n')) {
+      return true
+    }
+    if (
+      !binding ||
+      !ts.isVariableDeclaration(binding) ||
+      !(binding.parent.flags & ts.NodeFlags.Const)
+    ) {
+      return false
+    }
+    const init = binding.initializer
+    return (
+      !!init &&
+      ts.isCallExpression(init) &&
+      !init.arguments.length &&
+      ts.isIdentifier(init.expression) &&
+      imported(declaration(init.expression), 'useTranslate', '@/i18n/use-translate')
+    )
+  }
+}
+
 const name = String.fromCharCode(111, 114, 99, 97)
 const pattern = new RegExp(name, 'gi')
 const safeCase = new Set([name, name.toUpperCase(), name[0].toUpperCase() + name.slice(1)])
@@ -269,6 +334,7 @@ for (const path of paths) {
     continue
   }
   const { assembled, inherited } = assembledLines(file)
+  const translated = rendererFallback(file)
   const lines = new Map()
   for (const match of source.matchAll(pattern)) {
     const offset = match.index
@@ -278,7 +344,9 @@ for (const path of paths) {
     if (shellLocal(token, file, path, line, offset)) {
       kind = 'shell-local'
     } else if (safeCase.has(match[0])) {
-      if (
+      if (token.getStart(file) <= offset && translated(token)) {
+        kind = 'translated-fallback'
+      } else if (
         ts.isIdentifier(token) &&
         token.getStart(file) <= offset &&
         token.text.length > name.length &&
