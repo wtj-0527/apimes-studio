@@ -1,6 +1,7 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, win32 } from 'node:path'
 import type { OrcaUninstallInstallKind } from '../../shared/uninstall/orca-uninstall-types'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { packagedProductIdentity } from '../../shared/branding/apimes-package-identity'
 
 export type OrcaInstallIdentity = {
@@ -25,8 +26,7 @@ export type OrcaInstallIdentityInput = {
 }
 
 // Every channel ships one bundle id; APIMes release builds ship APIMes's (apimes-package-identity.ts).
-// Cask tokens from Casks/orca.rb and Casks/orca@rc.rb.
-const APIMES_STUDIO_CASKS = ['orca', 'orca@rc']
+const UPSTREAM_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
 function linuxPackageExecutable(): string {
   const { productName, linuxExecutableName } = packagedProductIdentity()
@@ -97,7 +97,10 @@ async function otherWindowsBuild(
 }
 
 async function homebrewCask(input: Required<OrcaInstallIdentityInput>): Promise<string | null> {
-  for (const cask of APIMES_STUDIO_CASKS) {
+  if (isApimesForkActive()) {
+    return null
+  }
+  for (const cask of UPSTREAM_CASKS) {
     for (const root of CASKROOMS) {
       if (await input.exists(posix.join(root, cask))) {
         return cask
