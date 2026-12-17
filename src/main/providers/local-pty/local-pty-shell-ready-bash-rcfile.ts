@@ -168,7 +168,7 @@ ${BASH_CWD_REPORT_BLOCK}
 __orca_initializing_wrapper=1
 __orca_osc133_precmd() {
   local exit_code=$?
-  __orca_in_prompt_command=1
+  __apimes_in_prompt_command=1
   __orca_osc133_cwd_report
   # An interrupt skips the startup hook's own cleanup.
   unset __orca_in_startup_command
@@ -182,39 +182,39 @@ __orca_osc133_precmd() {
 __orca_osc133_prompt_done() {
   # functrace runs DEBUG inside the adoption helpers; keep the prompt flag set so they cannot emit C.
   __orca_adopt_outer_debug_trap
-  unset __orca_in_prompt_command
+  unset __apimes_in_prompt_command
   trap '__orca_osc133_preexec' DEBUG
 }
 __orca_osc133_preexec() {
-  if [[ -n "\${__orca_prompt_status_capture_command:-}" && "$BASH_COMMAND" == "$__orca_prompt_status_capture_command" ]]; then
+  if [[ -n "\${__apimes_prompt_status_capture_command:-}" && "$BASH_COMMAND" == "$__apimes_prompt_status_capture_command" ]]; then
     unset __orca_initial_prompt
     __orca_in_legacy_prompt_wrapper=1
     return 0
   fi
-  if [[ -n "\${__orca_initializing_wrapper:-}\${__orca_in_debug_capture:-}\${__orca_initial_prompt:-}\${__orca_in_prompt_dispatch:-}\${__orca_in_legacy_prompt_wrapper:-}\${__orca_in_prompt_command:-}" ]]; then
+  if [[ -n "\${__orca_initializing_wrapper:-}\${__orca_in_debug_capture:-}\${__orca_initial_prompt:-}\${__apimes_in_prompt_dispatch:-}\${__orca_in_legacy_prompt_wrapper:-}\${__apimes_in_prompt_command:-}" ]]; then
     [[ -z "\${__orca_initializing_wrapper:-}\${__orca_in_debug_capture:-}" ]] || return 0
     if [[ -n "\${__orca_initial_prompt:-}" && "$BASH_COMMAND" == "__orca_osc133_precmd" ]]; then
       unset __orca_initial_prompt; return 0
     fi
-    if [[ -n "\${__orca_in_prompt_dispatch:-}" ]]; then
-      [[ -n "\${__orca_dispatching_user_prompt_command:-}" ]] || return 0
-      if [[ "\${FUNCNAME[1]:-}" == "__orca_run_prompt_command_array" ]]; then
+    if [[ -n "\${__apimes_in_prompt_dispatch:-}" ]]; then
+      [[ -n "\${__apimes_dispatching_user_prompt_command:-}" ]] || return 0
+      if [[ "\${FUNCNAME[1]:-}" == "__apimes_run_prompt_command_array" ]]; then
         case "$BASH_COMMAND" in
-          '(( __orca_exit_code == 0 ))'|'__orca_restore_prompt_status "$__orca_exit_code"'|'eval "$__orca_prompt_part"'|'eval "$__orca_final_prompt_command"'|__orca_dispatching_user_prompt_command=*|__orca_osc133_precmd|__orca_osc133_prompt_done|__orca_prompt_mark) return 0 ;;
+          '(( __orca_exit_code == 0 ))'|'__orca_restore_prompt_status "$__orca_exit_code"'|'eval "$__orca_prompt_part"'|'eval "$__apimes_final_prompt_command"'|__apimes_dispatching_user_prompt_command=*|__orca_osc133_precmd|__orca_osc133_prompt_done|__orca_prompt_mark) return 0 ;;
         esac
       fi
-    elif [[ "\${FUNCNAME[1]:-}" == "__orca_run_prompt_command_array" || "$BASH_COMMAND" == "__orca_run_prompt_command_array" ]]; then
+    elif [[ "\${FUNCNAME[1]:-}" == "__apimes_run_prompt_command_array" || "$BASH_COMMAND" == "__apimes_run_prompt_command_array" ]]; then
       return 0
     fi
-    [[ -z "\${__orca_in_legacy_prompt_wrapper:-}" || -n "\${__orca_dispatching_user_prompt_command:-}" ]] || return 0
-    if [[ -n "\${__orca_in_prompt_command:-}" && "$BASH_COMMAND" == "__orca_in_debug_capture=1" ]]; then
+    [[ -z "\${__orca_in_legacy_prompt_wrapper:-}" || -n "\${__apimes_dispatching_user_prompt_command:-}" ]] || return 0
+    if [[ -n "\${__apimes_in_prompt_command:-}" && "$BASH_COMMAND" == "__orca_in_debug_capture=1" ]]; then
       return 0
     fi
   fi
   case "\${FUNCNAME[1]:-}" in __orca_osc133_*|__orca_prompt_mark|__orca_restore_prompt_status) return 0 ;; esac
   case "$BASH_COMMAND" in __orca_osc133_precmd|__orca_osc133_prompt_done|__orca_prompt_mark) return 0 ;; esac
   __orca_run_user_debug_trap
-  [[ -z "\${__orca_in_prompt_command:-}" ]] || return 0
+  [[ -z "\${__apimes_in_prompt_command:-}" ]] || return 0
   [[ -z "\${__orca_in_command:-}" ]] || return 0
   # The startup hook publishes its own command start after echoing the submitted line.
   case "$BASH_COMMAND" in __orca_run_startup_command|__orca_in_startup_command=1) return 0 ;; esac
@@ -227,7 +227,7 @@ __orca_osc133_preexec() {
 }
 ${BASH_PROMPT_COMMAND_COMPOSITION_BLOCK}
 # Capture $? before the user's PROMPT_COMMAND chain mutates it.
-__orca_prepend_prompt_command "__orca_osc133_precmd"
+__apimes_prepend_prompt_command "__orca_osc133_precmd"
 # Mark readiness after user prompt setup without rerunning startup files.
 if [[ -n "$__orca_ready_marker" ]]; then
   # Once: the host strips only the first marker, so later ones would reach the terminal.
@@ -258,8 +258,8 @@ if [[ -n "$__orca_debug_trap_spec" && "$__orca_debug_trap_spec" != "trap -- '__o
   eval "__orca_user_debug_trap=$__orca_debug_trap_command"
 fi
 unset __orca_debug_trap_spec __orca_debug_trap_command __orca_had_functrace
-unset -f __orca_normalize_prompt_command_part __orca_normalize_prompt_command __orca_prepend_prompt_command __orca_append_prompt_command
-unset __orca_prompt_command_normalized
+unset -f __apimes_normalize_prompt_command_part __apimes_normalize_prompt_command __apimes_prepend_prompt_command __orca_append_prompt_command
+unset __apimes_prompt_command_normalized
 # Arm DEBUG after wrapper setup to avoid fake foreground C/D events before the first prompt.
 __orca_initial_prompt=1
 trap '__orca_osc133_preexec' DEBUG
