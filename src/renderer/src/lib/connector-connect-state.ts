@@ -45,6 +45,7 @@ import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connecto
 
 import {
   IDLE,
+  type ConnectorConnectView,
   failWaitingConnectorTrip,
   followConnectorRedemption,
   setConnectorTrip,
@@ -310,9 +311,13 @@ export async function redeemConnectorLink(
 /** Ends the trip; the browser tab is left as is, and its return is no longer listened for. */
 export function cancelConnectorConnect(
   hostId: ExecutionHostId,
-  source: ConnectorConnectSource
+  source: ConnectorConnectSource,
+  expected?: ConnectorConnectView
 ): void {
   const trip = tripOf(hostId, source)
+  if (expected && trip.view !== expected) {
+    return
+  }
   trip.latest++
   if (source === 'github') {
     endDesktopGitHubReturn(hostId)
