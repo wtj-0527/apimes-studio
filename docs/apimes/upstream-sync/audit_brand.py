@@ -109,6 +109,11 @@ def path_category(path):
         return "upstream-cask"
     if MENTION.search(os.fsencode(path)):
         return "github-mention"
+    # Only the daemon namespace segment is internal. Check the remaining path independently.
+    path = re.sub(r"^src/main/(?:wsl/|runtime/rpc/methods/)?"
+                  + LEGACY.decode() + r"d/", "src/main/", path)
+    path = path.replace("src/main/ipc/runtime-environments/managed-" + LEGACY.decode() + "d/",
+                        "src/main/ipc/runtime-environments/")
     if (path.startswith(("src/", "mobile/src/", "tests/"))
             and path.endswith(SOURCE)
             and re.fullmatch(r"[a-z0-9_./-]+", path)
@@ -279,7 +284,10 @@ def category(path, line, literal=False, internal=None):
 
 
 def tracked_reference(path, line, tracked):
-    if path == "config/main-blocking-helper-baseline.txt":
+    if path in {"config/main-blocking-helper-baseline.txt", "config/main-sync-fs-baseline.txt"}:
+        line, _, note = line.partition(b" # ")
+        if TOKEN.search(note):
+            return False
         match = re.fullmatch(rb"[1-9][0-9]* (src/(?:main|shared|daemon|preload)/[a-z0-9_./-]+\.ts)", line)
         return bool(match and match[1] in tracked and path_category(os.fsdecode(match[1])) == "source-path")
     return False

@@ -271,6 +271,17 @@ class BrandAuditTest(unittest.TestCase):
                 self.assertIn(f"Casks/{path.name}:0 [upstream-cask]", result.stdout)
                 path.unlink()
 
+    def test_daemon_segment_does_not_approve_other_hits(self):
+        root = "src/main/wsl/or" "cad/"
+        self.assertEqual(path_category(root + "bridge.ts"), "source-path")
+        for suffix in ("Or" "ca.ts", "oR" "Ca.ts", "image.png", "@or" "ca-bots.ts"):
+            self.assertNotIn(path_category(root + suffix), REVIEWED)
+        self.assertNotIn(category(root + "bridge.ts", b"copy('Or" b"ca')"), REVIEWED)
+        source = (root + "bridge.ts").encode()
+        ratchet = "config/main-sync-fs-baseline.txt"
+        self.assertTrue(tracked_reference(ratchet, b"2 " + source + b" # read", {source}))
+        self.assertFalse(tracked_reference(ratchet, b"2 " + source + b" # Or" b"ca", {source}))
+
     def test_paths(self):
         self.assertEqual(path_category("src/shared/or" "ca-runtime.ts"), "source-path")
         for path in ("src/oR" "Ca-runtime.ts", "resources/or" "ca.png", "src/@or" "ca-bots.ts"):
