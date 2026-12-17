@@ -102,6 +102,22 @@ inspect(runtimeEnglish, '', JSON.parse(readFileSync(runtimeEnglish, 'utf8')))
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')
+const { renderServeReadiness } = await tsImport(
+  '../../../src/main/server/serve-readiness.ts',
+  import.meta.url
+)
+const ready = {
+  runtimeId: 'fixture',
+  pairing: { available: false, reason: 'disabled_by_operator', guidance: 'Disabled' }
+}
+const machine = JSON.parse(renderServeReadiness(ready, { mode: 'json' }))
+assert.equal(machine.type, `${legacy}_server_ready`)
+assert.equal(machine.pairing.available, false)
+assert.throws(
+  () => renderServeReadiness(ready, { mode: 'recipe-json' }),
+  /requires runtime pairing/
+)
+
 const { parsePluginInstallLink } = await tsImport(
   '../../../src/shared/plugins/catalog/plugin-install-link.ts',
   import.meta.url

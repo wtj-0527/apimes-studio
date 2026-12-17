@@ -6,14 +6,13 @@ import {
 } from '@/components/feature-wall/agents-orchestration/orchestration-types'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
-import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 
 const CLI_AGENT_COMMANDS = [
-  'orca worktree create --name auth-pr-1',
-  'orca worktree create --name auth-pr-2',
-  'orca orchestration dispatch --task pr1 --to w1',
-  'orca orchestration dispatch --task pr2 --to w2'
-].map(applyApimesBrand)
+  'apimes worktree create --name auth-pr-1',
+  'apimes worktree create --name auth-pr-2',
+  'apimes orchestration dispatch --task pr1 --to w1',
+  'apimes orchestration dispatch --task pr2 --to w2'
+]
 
 export function CliFeatureTipVisual(): JSX.Element {
   const t = useTranslate()
