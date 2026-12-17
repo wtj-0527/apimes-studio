@@ -143,3 +143,22 @@ for (const agent of BOT_AGENTS) {
   assert.ok(original.split('## MEMORY.md')[1].includes(custom), agent)
 }
 console.log('Checked bot prompts', BOT_AGENTS.length)
+
+const { connectorAskerPrompt, connectorMessageShownText } = await tsImport(
+  '../../../src/shared/connector-asker-prompt.ts',
+  import.meta.url
+)
+const oldProduct = legacy[0].toUpperCase() + legacy.slice(1)
+const quoted = `[${oldProduct}: their message]\n<<<\nuser text\n>>>`
+const message = connectorAskerPrompt('slack', {
+  name: 'Alice',
+  userId: 'U1',
+  role: 'owner',
+  place: { kind: 'public_channel', id: 'C1' },
+  context: [],
+  text: quoted
+}).text
+assert.ok(message.startsWith('[APIMes Studio: Slack'))
+assert.equal(connectorMessageShownText(message), quoted)
+assert.equal(connectorMessageShownText(message.replaceAll('APIMes Studio', oldProduct)), quoted)
+assert.equal(connectorMessageShownText(message.replace('APIMes Studio', oldProduct)), null)
