@@ -22,7 +22,7 @@ it('offers Connect and no issue link while the host waits on the user', async ()
       />
     </TooltipProvider>
   )
-  expect(screen.queryByText('file an issue')).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
   expect(onConnectHost).toHaveBeenCalledOnce()
 })
@@ -33,6 +33,8 @@ it('keeps the issue link and no Connect for an ordinary error', () => {
       <TerminalErrorToast error="Something broke" paneOnClient={false} onDismiss={() => {}} />
     </TooltipProvider>
   )
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.getByRole('link').getAttribute('href')).toBe(
+    'https://github.com/wtj-0527/apimes-studio/issues'
+  )
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
 })
