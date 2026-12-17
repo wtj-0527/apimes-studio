@@ -33562,13 +33562,6 @@
         "continue": "繼續"
       },
       "connectDescription": "讓你的機器人存取 Gmail、日曆和雲端硬碟。你的登入資訊會保留在 {{host}} 上。",
-      "links": {
-        "homePage": "應用程式首頁",
-        "privacyPolicy": "應用程式隱私權政策連結",
-        "authorizedDomain": "已授權網域",
-        "copy": "複製{{label}}",
-        "owner": "你是此 Google 應用程式的擁有者；這些連結只是指向 Orca。"
-      },
       "setUp": "設定 Google",
       "setUpOpens": "會開啟 {{bot}} 的聊天",
       "createBotToSetUp": "新機器人",
@@ -33591,8 +33584,8 @@
           "either": "目標對象：Gmail 帳戶選擇<b>外部</b>，工作帳戶選擇<b>內部</b>。"
         },
         "links": {
-          "domain": "在<b>應用程式網域</b>下，貼上首頁和隱私權政策連結。",
-          "authorized": "在<b>已授權網域</b>下，新增該網域。",
+          "domain": "如 Google 要求，請填寫應用程式首頁和隱私權政策網址。",
+          "authorized": "如需授權網域，請新增專案擁有者能驗證的網域。",
           "save": "點選<b>儲存</b>。"
         },
         "publish": {

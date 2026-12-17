@@ -1273,8 +1273,8 @@
             "agree": "勾選 <b>I agree to the Google API Services: User Data Policy</b>，然後點選<b>建立</b>。"
           },
           "links": {
-            "domain": "在<b>應用程式網域</b>下，貼上首頁和隱私權政策連結。",
-            "authorized": "在<b>已獲授權的網域</b>下，新增該網域。",
+            "domain": "如 Google 要求，請填寫應用程式首頁和隱私權政策網址。",
+            "authorized": "如需授權網域，請新增專案擁有者能驗證的網域。",
             "save": "點選<b>儲存</b>。"
           },
           "publish": {

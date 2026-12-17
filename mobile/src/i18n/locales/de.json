@@ -1276,8 +1276,8 @@
             "agree": "Setze ein Häkchen bei <b>Ich akzeptiere die Richtlinie zu Nutzerdaten für Google API-Dienste</b> und klicke dann auf <b>Erstellen</b>."
           },
           "links": {
-            "domain": "Füge unter <b>App-Domain</b> die Links zur Startseite und zur Datenschutzerklärung ein.",
-            "authorized": "Füge unter <b>Autorisierte Domains</b> die Domain hinzu.",
+            "domain": "Falls Google danach fragt, gib die URLs der Startseite und der Datenschutzerklärung der App ein.",
+            "authorized": "Füge bei Bedarf eine Domain hinzu, die der Projektinhaber bestätigen kann.",
             "save": "Klicke auf <b>Speichern</b>."
           },
           "publish": {

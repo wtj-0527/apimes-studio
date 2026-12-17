@@ -1260,8 +1260,8 @@
             "agree": "Marca <b>Acepto la Política de Datos del Usuario de los Servicios de las APIs de Google</b> y luego <b>Crear</b>."
           },
           "links": {
-            "domain": "En <b>Dominio de la aplicación</b>, pega los enlaces de la página principal y de la política de privacidad.",
-            "authorized": "En <b>Dominios autorizados</b>, añade el dominio.",
+            "domain": "Si Google lo solicita, introduce las URL de inicio y de la política de privacidad de la aplicación.",
+            "authorized": "Si es necesario, añade un dominio que el propietario del proyecto pueda verificar.",
             "save": "Haz clic en <b>Guardar</b>."
           },
           "publish": {

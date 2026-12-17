@@ -31781,13 +31781,6 @@
         "continue": "Continue"
       },
       "connectDescription": "Give your bots access to Gmail, Calendar and Drive. Your sign-in stays on {{host}}.",
-      "links": {
-        "homePage": "Application home page",
-        "privacyPolicy": "Application privacy policy link",
-        "authorizedDomain": "Authorized domain",
-        "copy": "Copy {{label}}",
-        "owner": "You’re the owner of this Google app; these links just point to Orca."
-      },
       "setUp": "Set up Google",
       "setUpOpens": "Opens {{bot}}’s chat",
       "createBotToSetUp": "New bot",
@@ -31810,8 +31803,8 @@
           "either": "Audience: <b>External</b> for a Gmail account, <b>Internal</b> for a work account."
         },
         "links": {
-          "domain": "Under <b>App domain</b>, paste the home page and privacy policy links.",
-          "authorized": "Under <b>Authorized domains</b>, add the domain.",
+          "domain": "If Google asks, enter the app’s home page and privacy policy URLs.",
+          "authorized": "If required, add a domain the project owner can verify.",
           "save": "Click <b>Save</b>."
         },
         "publish": {

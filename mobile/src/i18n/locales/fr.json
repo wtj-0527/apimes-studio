@@ -1286,8 +1286,8 @@
             "agree": "Cochez <b>J’accepte le Règlement sur les données utilisateur dans les services d’API Google</b>, puis cliquez sur <b>Créer</b>."
           },
           "links": {
-            "domain": "Sous <b>Domaine de l’application</b>, collez les liens de la page d’accueil et des règles de confidentialité.",
-            "authorized": "Sous <b>Domaines autorisés</b>, ajoutez le domaine.",
+            "domain": "Si Google le demande, indiquez les URL de la page d’accueil et de la politique de confidentialité de l’application.",
+            "authorized": "Si nécessaire, ajoutez un domaine que le propriétaire du projet peut valider.",
             "save": "Cliquez sur <b>Enregistrer</b>."
           },
           "publish": {

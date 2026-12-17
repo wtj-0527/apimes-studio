@@ -225,11 +225,11 @@ export function googleStepNotes(
       return [
         translate(
           'bots.google.notes.links.domain',
-          'Under <b>App domain</b>, paste the home page and privacy policy links.'
+          'If Google asks, enter the app’s home page and privacy policy URLs.'
         ),
         translate(
           'bots.google.notes.links.authorized',
-          'Under <b>Authorized domains</b>, add the domain.'
+          'If required, add a domain the project owner can verify.'
         ),
         translate('bots.google.notes.links.save', 'Click <b>Save</b>.')
       ]

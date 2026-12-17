@@ -1338,8 +1338,8 @@
             "agree": "<b>I agree to the Google API Services: User Data Policy</b> kutusunu işaretleyin, ardından <b>Create</b> düğmesine tıklayın."
           },
           "links": {
-            "domain": "<b>App domain</b> bölümüne ana sayfa ve gizlilik politikası bağlantılarını yapıştırın.",
-            "authorized": "<b>Authorized domains</b> bölümüne alan adını ekleyin.",
+            "domain": "Google isterse uygulamanın ana sayfa ve gizlilik politikası adreslerini girin.",
+            "authorized": "Gerekirse proje sahibinin doğrulayabileceği bir alan adı ekleyin.",
             "save": "<b>Save</b> düğmesine tıklayın."
           },
           "publish": {

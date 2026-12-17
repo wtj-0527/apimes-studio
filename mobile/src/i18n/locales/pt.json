@@ -1318,8 +1318,8 @@
             "agree": "Marque <b>I agree to the Google API Services: User Data Policy</b> e depois clique em <b>Create</b>."
           },
           "links": {
-            "domain": "Em <b>App domain</b>, cole os links da página inicial e da política de privacidade.",
-            "authorized": "Em <b>Authorized domains</b>, adicione o domínio.",
+            "domain": "Se o Google solicitar, informe os URLs da página inicial e da política de privacidade do app.",
+            "authorized": "Se necessário, adicione um domínio que o proprietário do projeto possa verificar.",
             "save": "Clique em <b>Save</b>."
           },
           "publish": {

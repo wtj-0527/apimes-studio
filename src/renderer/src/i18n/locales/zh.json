@@ -32001,13 +32001,6 @@
         "continue": "继续"
       },
       "connectDescription": "让你的 bots 能够访问 Gmail、日历和云端硬盘。你的登录信息会保留在 {{host}} 上",
-      "links": {
-        "homePage": "应用首页",
-        "privacyPolicy": "应用隐私权政策链接",
-        "authorizedDomain": "已获授权的网域",
-        "copy": "复制“{{label}}”",
-        "owner": "你是此 Google 应用的所有者；这些链接只是指向 Orca"
-      },
       "setUp": "设置 Google",
       "setUpOpens": "将打开 {{bot}} 的聊天",
       "createBotToSetUp": "新建 bot",
@@ -32030,8 +32023,8 @@
           "either": "受众群体：Gmail 账户选择<b>外部</b>，工作账户选择<b>内部</b>"
         },
         "links": {
-          "domain": "在<b>应用网域</b>下，粘贴首页和隐私权政策链接",
-          "authorized": "在<b>已获授权的网域</b>下，添加该网域",
+          "domain": "如 Google 要求，请填写应用主页和隐私政策网址。",
+          "authorized": "如需授权域名，请添加项目所有者能验证的域名。",
           "save": "点击<b>保存</b>"
         },
         "publish": {

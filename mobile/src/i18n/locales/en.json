@@ -4744,8 +4744,8 @@
             "agree": "Tick <b>I agree to the Google API Services: User Data Policy</b>, then <b>Create</b>."
           },
           "links": {
-            "domain": "Under <b>App domain</b>, paste the home page and privacy policy links.",
-            "authorized": "Under <b>Authorized domains</b>, add the domain.",
+            "domain": "If Google asks, enter the app’s home page and privacy policy URLs.",
+            "authorized": "If required, add a domain the project owner can verify.",
             "save": "Click <b>Save</b>."
           },
           "publish": {

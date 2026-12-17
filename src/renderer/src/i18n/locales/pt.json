@@ -33764,13 +33764,6 @@
       "haveSetupFile": "Tem um arquivo de configuração da sua equipe?",
       "importSetupFile": "Importar arquivo",
       "connectDescription": "Dê aos seus bots acesso ao Gmail, à Agenda e ao Drive. Seu login fica em {{host}}.",
-      "links": {
-        "homePage": "Página inicial do app",
-        "privacyPolicy": "Link da política de privacidade do app",
-        "authorizedDomain": "Domínio autorizado",
-        "copy": "Copiar {{label}}",
-        "owner": "Você é o dono deste app do Google; estes links só apontam para o Orca."
-      },
       "setUp": "Configurar Google",
       "setUpOpens": "Abre o chat de {{bot}}",
       "notes": {
@@ -33792,8 +33785,8 @@
           "either": "Público: <b>External</b> para uma conta do Gmail, <b>Internal</b> para uma conta de trabalho."
         },
         "links": {
-          "domain": "Em <b>App domain</b>, cole os links da página inicial e da política de privacidade.",
-          "authorized": "Em <b>Authorized domains</b>, adicione o domínio.",
+          "domain": "Se o Google solicitar, informe os URLs da página inicial e da política de privacidade do app.",
+          "authorized": "Se necessário, adicione um domínio que o proprietário do projeto possa verificar.",
           "save": "Clique em <b>Save</b>."
         },
         "publish": {

@@ -16,7 +16,6 @@ import {
   googleSetupShownStepStatus,
   googleSetupStepCardView
 } from '../../../../../../shared/google/google-setup-card-view'
-import { GoogleBrandingLinks } from '../GoogleBrandingLinks'
 import { googleConsoleStepUrl } from '../../../../../../shared/google/google-console-setup'
 import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 import type { GoogleSetupFoundKey } from '../../../../../../shared/google/google-setup-ipc-types'
@@ -316,11 +315,6 @@ export function GoogleSetupStepCard({
         {notes.length > 0 ? <GoogleSetupStepNotes notes={notes} /> : null}
         {ended ? null : (
           <>
-            {!done && !handedBack && step === 'links' ? (
-              <div className="mt-2">
-                <GoogleBrandingLinks />
-              </div>
-            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {url ? (
                 <Button

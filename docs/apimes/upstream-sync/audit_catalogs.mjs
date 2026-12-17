@@ -92,6 +92,24 @@ inspect(runtimeEnglish, '', JSON.parse(readFileSync(runtimeEnglish, 'utf8')))
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')
+const { googleConsoleStepUrl } = await tsImport(
+  '../../../src/shared/google/google-console-setup.ts',
+  import.meta.url
+)
+assert.equal(
+  googleConsoleStepUrl('links', { choices: [], projectId: 'sample' }),
+  'https://console.cloud.google.com/auth/branding?project=sample'
+)
+const googleGuide = readFileSync(
+  'src/cli/skills/guides/apimes-studio-cli/references/google-setup.md',
+  'utf8'
+)
+for (const url of googleGuide.matchAll(/https?:[/][/][^/`\s]+/g)) {
+  assert.ok(
+    ['console.cloud.google.com', 'accounts.google.com'].includes(new URL(url[0]).hostname),
+    url[0]
+  )
+}
 const { FEATURE_WALL_TILES } = await tsImport(
   '../../../src/shared/feature-education/explore/feature-wall-tiles.ts',
   import.meta.url

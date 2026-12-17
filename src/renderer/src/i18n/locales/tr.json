@@ -32571,13 +32571,6 @@
         "continue": "Devam et"
       },
       "connectDescription": "Botlarınıza Gmail, Takvim ve Drive erişimi verin. Oturum bilgileriniz {{host}} üzerinde kalır.",
-      "links": {
-        "homePage": "Uygulamanın ana sayfası",
-        "privacyPolicy": "Uygulamanın gizlilik politikası bağlantısı",
-        "authorizedDomain": "Yetkilendirilmiş alan adı",
-        "copy": "Kopyala: {{label}}",
-        "owner": "Bu Google uygulamasının sahibi sizsiniz; bu bağlantılar yalnızca Orca’ya yönlendirir."
-      },
       "setUp": "Google kurulumunu başlat",
       "setUpOpens": "{{bot}} ile sohbeti açar",
       "createBotToSetUp": "Yeni bot",
@@ -32600,8 +32593,8 @@
           "either": "Audience olarak Gmail hesabı için <b>External</b>, iş hesabı için <b>Internal</b> seçin."
         },
         "links": {
-          "domain": "<b>App domain</b> bölümüne ana sayfa ve gizlilik politikası bağlantılarını yapıştırın.",
-          "authorized": "<b>Authorized domains</b> bölümüne alan adını ekleyin.",
+          "domain": "Google isterse uygulamanın ana sayfa ve gizlilik politikası adreslerini girin.",
+          "authorized": "Gerekirse proje sahibinin doğrulayabileceği bir alan adı ekleyin.",
           "save": "<b>Save</b> düğmesine tıklayın."
         },
         "publish": {

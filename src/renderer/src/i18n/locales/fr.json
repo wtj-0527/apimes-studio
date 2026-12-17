@@ -33620,13 +33620,6 @@
         "continue": "Continuer"
       },
       "connectDescription": "Donnez à vos bots accès à Gmail, Agenda et Drive. Votre connexion reste sur {{host}}.",
-      "links": {
-        "homePage": "Page d’accueil de l’application",
-        "privacyPolicy": "Lien vers les règles de confidentialité de l’application",
-        "authorizedDomain": "Domaine autorisé",
-        "copy": "Copier la valeur du champ {{label}}",
-        "owner": "Vous êtes le propriétaire de cette app Google ; ces liens pointent simplement vers Orca."
-      },
       "setUp": "Configurer Google",
       "setUpOpens": "Ouvre le chat de {{bot}}",
       "createBotToSetUp": "Nouveau bot",
@@ -33649,8 +33642,8 @@
           "either": "Audience : <b>Externe</b> pour un compte Gmail, <b>Interne</b> pour un compte professionnel."
         },
         "links": {
-          "domain": "Sous <b>Domaine de l’application</b>, collez les liens de la page d’accueil et des règles de confidentialité.",
-          "authorized": "Sous <b>Domaines autorisés</b>, ajoutez le domaine.",
+          "domain": "Si Google le demande, indiquez les URL de la page d’accueil et de la politique de confidentialité de l’application.",
+          "authorized": "Si nécessaire, ajoutez un domaine que le propriétaire du projet peut valider.",
           "save": "Cliquez sur <b>Enregistrer</b>."
         },
         "publish": {

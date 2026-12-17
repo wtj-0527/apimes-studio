@@ -33498,13 +33498,6 @@
         "continue": "Weiter"
       },
       "connectDescription": "Gib deinen Bots Zugriff auf Gmail, Kalender und Drive. Deine Anmeldung bleibt auf {{host}}.",
-      "links": {
-        "homePage": "Startseite der Anwendung",
-        "privacyPolicy": "Link zur Datenschutzerklärung der Anwendung",
-        "authorizedDomain": "Autorisierte Domain",
-        "copy": "{{label}} kopieren",
-        "owner": "Du bist der Eigentümer dieser Google-App; diese Links verweisen nur auf Orca."
-      },
       "setUp": "Google einrichten",
       "setUpOpens": "Öffnet den Chat von {{bot}}",
       "createBotToSetUp": "Neuer Bot",
@@ -33527,8 +33520,8 @@
           "either": "Zielgruppe: <b>Extern</b> für ein Gmail-Konto, <b>Intern</b> für ein Arbeitskonto."
         },
         "links": {
-          "domain": "Füge unter <b>App-Domain</b> die Links zur Startseite und zur Datenschutzerklärung ein.",
-          "authorized": "Füge unter <b>Autorisierte Domains</b> die Domain hinzu.",
+          "domain": "Falls Google danach fragt, gib die URLs der Startseite und der Datenschutzerklärung der App ein.",
+          "authorized": "Füge bei Bedarf eine Domain hinzu, die der Projektinhaber bestätigen kann.",
           "save": "Klicke auf <b>Speichern</b>."
         },
         "publish": {

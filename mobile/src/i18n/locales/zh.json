@@ -1331,8 +1331,8 @@
             "agree": "勾选 <b>I agree to the Google API Services: User Data Policy</b>，然后点击<b>创建</b>"
           },
           "links": {
-            "domain": "在<b>应用网域</b>下，粘贴首页和隐私权政策链接",
-            "authorized": "在<b>已获授权的网域</b>下，添加该网域",
+            "domain": "如 Google 要求，请填写应用主页和隐私政策网址。",
+            "authorized": "如需授权域名，请添加项目所有者能验证的域名。",
             "save": "点击<b>保存</b>"
           },
           "publish": {
