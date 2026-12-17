@@ -231,6 +231,8 @@ node config/scripts/localization/catalog-validation/verify-apimes-locale-fill.mj
 Last, record the upstream commit the merge brought in. The APIMes admin page reads this file to show how far Studio is behind Orca; Orca's `package.json` version on `main` never changes, because releases are cut on their own commits:
 
 ```bash
+# Stage new files before checking the full tracked tree. Resolve findings before committing.
+python3 docs/apimes/upstream-sync/audit_brand.py --list || exit 1
 git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/apimes/upstream-sync/upstream.json
 ```
 

@@ -18,6 +18,13 @@ permissions:
   contents: read
 
 jobs:
+  brand_audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 docs/apimes/upstream-sync/audit_brand.py
+
   # Keep required verify present for docs-only PRs while routing expensive jobs by inputs; empty diffs fail closed to full checks.
   code_paths:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
@@ -1334,6 +1341,7 @@ jobs:
     # Publish an explicit result after every required dependency settles.
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     needs:
+      - brand_audit
       - code_paths
       - preflight
       - preflight_quality
@@ -1358,6 +1366,7 @@ jobs:
       # Keep E2E advisory while main’s scheduled suite is red, allowing fixes to merge. To gate, add e2e to needs/E2E env and check success-or-skipped outside the strict required-job loop.
       - name: Require successful checks
         env:
+          BRAND_AUDIT: ${{ needs.brand_audit.result }}
           CODE_PATHS: ${{ needs.code_paths.result }}
           SHOULD_RUN: ${{ needs.code_paths.outputs.should_run }}
           PREFLIGHT: ${{ needs.preflight.result }}
@@ -1389,7 +1398,7 @@ jobs:
           DEPENDENCY_ISOLATION: ${{ needs.dependency_isolation.result }}
           DEPENDENCY_ISOLATION_SHOULD_RUN: ${{ needs.code_paths.outputs.dependency_isolation }}
         run: |
-          if [ "$CODE_PATHS" != "success" ]; then
+          if [ "$BRAND_AUDIT" != "success" ] || [ "$CODE_PATHS" != "success" ]; then
             exit 1
           fi
           case "$STATIC_ANALYSIS_SHOULD_RUN:$TYPECHECK_SHOULD_RUN" in
