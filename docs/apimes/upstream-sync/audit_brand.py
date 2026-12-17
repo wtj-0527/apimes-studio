@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 
+import brand_internal
+
 TOKEN = re.compile(b"or" + b"ca", re.I)
 MENTION = re.compile(b"@" + TOKEN.pattern + b"-bots", re.I)
 # Exact path and complete line. Preserve required attribution in the vendored grammar.
@@ -40,7 +42,7 @@ LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
     "attribution", "jpeg-compressed-bytes", "upstream-test-address",
-    "source-path", "module-reference", "identifier", "comment", "catalog",
+    "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "protocol-field", *COMPATIBILITY.values(),
 }
 
@@ -80,10 +82,6 @@ def catalog_category(line):
 
 
 def source_category(line):
-    if line.lstrip().startswith(b"//") and not line.lstrip().startswith(b"///"):
-        return "comment"
-    if line.lstrip().startswith(b"/**") and not line.partition(b"*/")[2].strip():
-        return "comment"
     if any(m.group() not in (LEGACY, LEGACY.title(), LEGACY.upper())
            for m in TOKEN.finditer(line)):
         return None
@@ -109,7 +107,7 @@ def source_category(line):
     return "identifier"
 
 
-def category(path, line, literal=False):
+def category(path, line, literal=False, internal=None):
     if (path, line) in COMPATIBILITY:
         return COMPATIBILITY[path, line]
     if MENTION.search(line):
@@ -125,14 +123,16 @@ def category(path, line, literal=False):
         return "clipboard"
     if re.search(rb"console\.|throw |title:|message:|label:|stdout|stderr|notify", line, re.I):
         return "output"
-    if path.endswith(SOURCE) and not literal and b"://" not in line:
-        kind = source_category(line)
-        if kind:
-            return kind
     if b"://" in line:
         return "links"
     if literal or b"`" in line or b"${" in line:
         return "dynamic"
+    if internal:
+        return internal
+    if path.endswith(SOURCE):
+        kind = source_category(line)
+        if kind:
+            return kind
     if re.search(rb"\b" + LEGACY + rb"(?:-ide)?\s+(?:--?|[a-z])", line):
         return "command-or-copy"
     if "/i18n/" in path or "/locales/" in path:
@@ -179,20 +179,11 @@ def audit():
                 record("binary", path, 0)
             continue
         literal = False
-        doc = False
+        internal = brand_internal.internal_lines(path, data)
         for number, line in enumerate(data.splitlines(), 1):
             if TOKEN.search(line):
-                kind = category(path, line, literal)
-                if doc and b"*/" not in line and not MENTION.search(line):
-                    kind = "comment"
+                kind = category(path, line, literal, internal.get(number))
                 record(kind, path, number)
-            if path.endswith(SOURCE) and not literal and b"://" not in line:
-                if line.lstrip().startswith(b"/**"):
-                    doc = True
-                if b"*/" in line:
-                    doc = False
-                if doc:
-                    continue
             if path.endswith(SOURCE) and b"`" in line and not (
                     not literal and line.lstrip().startswith(b"//")):
                 if line.replace(b"\\`", b"").count(b"`") % 2:

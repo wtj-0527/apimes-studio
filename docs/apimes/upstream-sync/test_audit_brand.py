@@ -1,5 +1,6 @@
 import unittest
 
+from brand_internal import internal_lines
 from audit_brand import REVIEWED, category, path_category
 
 
@@ -8,7 +9,6 @@ class BrandAuditTest(unittest.TestCase):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),
             (b"runtime: Or" b"caRuntimeService,", "identifier"),
-            (b"// Or" b"ca runtime", "comment"),
             (b"or" b"ca_session_id: string", "protocol-field"),
         ]:
             self.assertEqual(category("src/main/app.ts", line), expected)
@@ -35,6 +35,14 @@ class BrandAuditTest(unittest.TestCase):
         self.assertNotIn(category("mobile/src/i18n/other/en.json", line), REVIEWED)
         for value in (b"oR" b"Ca", b"@or" b"ca-bots", b"or" b"ca.yaML"):
             self.assertNotIn(category(path, b'"title": "' + value + b'"'), REVIEWED)
+
+    def test_comment_requires_lexical_context(self):
+        path = "src/main/app.ts"
+        line = b"// Or" b"ca runtime"
+        data = line + b"\nconst body = `\n" + line + b"\n`"
+        kinds = internal_lines(path, data)
+        self.assertIn(category(path, line, internal=kinds.get(1)), REVIEWED)
+        self.assertNotIn(category(path, line, internal=kinds.get(3)), REVIEWED)
 
     def test_paths(self):
         self.assertEqual(path_category("src/shared/or" "ca-runtime.ts"), "source-path")

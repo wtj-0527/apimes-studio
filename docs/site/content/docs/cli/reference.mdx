@@ -77,7 +77,7 @@ apimes serve restore resume --json
 `apimes serve` starts a runtime server in the foreground without opening the desktop window. Use it for [Remote APIMes Servers](/docs/remote-servers) or headless environments, and stop it with `Ctrl-C`. It accepts clients from localhost, LAN and Tailscale addresses; add `--allow-public` to accept public internet addresses too.
 Use `--bind <literal-ip>` to choose the listening interface; `--pairing-address` changes the address advertised to clients.
 
-`apimes serve --supervise` is for service managers: the server restarts itself with growing delays instead of exiting when it stops, waits while an update replaces the app, and gives up after repeated failures. `apimes serve service install` writes a per-user LaunchAgent (macOS) or systemd user unit (Linux) that runs `apimes serve --supervise --no-pairing` for this profile; `apimes serve service status` reports whether it is running, and `apimes serve service uninstall` stops and removes it. `apimes serve restore resume` clears a pause on automatic terminal restores and lists restores an older client asked for. None of these are available on Windows yet, and the service and supervisor commands need the APIMes app installed on the machine. See [Remote APIMes Servers → `apimes serve` as a service](/docs/remote-servers#orca-serve-as-a-service).
+`apimes serve --supervise` is for service managers: the server restarts itself with growing delays instead of exiting when it stops, waits while an update replaces the app, and gives up after repeated failures. `apimes serve service install` writes a per-user LaunchAgent (macOS) or systemd user unit (Linux) that runs `apimes serve --supervise --no-pairing` for this profile; `apimes serve service status` reports whether it is running, and `apimes serve service uninstall` stops and removes it. `apimes serve restore resume` clears a pause on automatic terminal restores and lists restores an older client asked for. None of these are available on Windows yet, and the service and supervisor commands need the APIMes app installed on the machine. See [Remote APIMes Servers → `apimes serve` as a service](/docs/remote-servers#apimes-serve-as-a-service).
 
 ## Repos
 
@@ -553,7 +553,7 @@ apimes environment stop --environment <selector> --yes --json
 apimes environment forget --environment <selector> --yes --json
 ```
 
-`--environment` names a managed APIMes server this machine deployed over SSH (the same actions as **Settings → Managed servers**); `stop` decommissions a server and `forget` unlinks one whose host is gone. See [SSH worktrees → Managed APIMes server](/docs/ssh#managed-orca-server).
+`--environment` names a managed APIMes server this machine deployed over SSH (the same actions as **Settings → Managed servers**); `stop` decommissions a server and `forget` unlinks one whose host is gone. See [SSH worktrees → Managed APIMes server](/docs/ssh#managed-apimes-server).
 
 Remote runtime environments:
 
