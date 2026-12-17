@@ -1,6 +1,6 @@
 import React from 'react'
 import { Button } from '@/components/ui/button'
-import { openBotSettingsPage } from '../bot-settings-open'
+import { revealGitHubSettings } from './github-settings-target'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
@@ -115,7 +115,7 @@ export function BotGitHubCard({
   // APIMes: paused or held back by the host's Studio subscription, with its one step in the open row.
   const access = useConnectorAccess(bot.hostId)
   const planStatus = isApimesForkActive() ? connectorPlanConnectedStatus(access) : null
-  // Signing in and installing happen once in Settings › Bots › GitHub; until then this bot's
+  // Signing in and installing happen once in Settings › Integrations › GitHub; until then this bot's
   // GitHub settings wait there, grayed.
   const notReady = view.status === 'ready' && !face.ready
   const hostName = useBotHostLabel(bot.hostId)
@@ -134,7 +134,7 @@ export function BotGitHubCard({
           : { kind: 'connect' },
         hostName
       )}
-      <Button variant="link" size="sm" onClick={() => openBotSettingsPage(bot.id, 'github')}>
+      <Button variant="link" size="sm" onClick={() => revealGitHubSettings(bot.hostId)}>
         {t('bots.github.account.openSettings', 'Open GitHub settings')}
       </Button>
     </p>

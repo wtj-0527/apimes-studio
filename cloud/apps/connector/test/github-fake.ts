@@ -25,12 +25,21 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     const u = new URL(String(url))
     const path = u.pathname
     const method = init?.method ?? 'GET'
-    const token = String(new Headers(init?.headers).get('authorization') ?? '').replace('Bearer ', '')
+    const token = String(new Headers(init?.headers).get('authorization') ?? '').replace(
+      'Bearer ',
+      ''
+    )
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
     calls.push({ method, path, token, ...(body ? { body } : {}) })
     const account = { login, id: 7 }
     if (path === '/login/oauth/access_token') {
       return Response.json({ access_token: 'user' })
+    }
+    if (path === '/user/installations') {
+      return Response.json({
+        total_count: 1,
+        installations: [{ id: 10, app_id: 123, suspended_at: null, account }]
+      })
     }
     if (path === '/user') {
       return Response.json(account)
@@ -43,10 +52,16 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     }
     if (path === '/app/installations/10/access_tokens') {
       const t = `tok${next++}`
-      tokens.set(t, { repos: body?.repository_ids ?? null, write: body?.permissions?.issues === 'write' })
+      tokens.set(t, {
+        repos: body?.repository_ids ?? null,
+        write: body?.permissions?.issues === 'write'
+      })
       return Response.json({ token: t, expires_at: '2999-01-01T00:00:00Z' })
     }
-    const m = /^\/repos\/([^/]+\/[^/]+)\/(issues|labels)(?:\/(\d+))?(?:\/(comments|labels))?(?:\/(.+))?$/.exec(path)
+    const m =
+      /^\/repos\/([^/]+\/[^/]+)\/(issues|labels)(?:\/(\d+))?(?:\/(comments|labels))?(?:\/(.+))?$/.exec(
+        path
+      )
     const repo = repos.find((r) => r.full_name === m?.[1])
     const grant = tokens.get(token)
     if (!m || !repo || !grant || (grant.repos && !grant.repos.includes(repo.id))) {
@@ -62,7 +77,10 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     if (!issue) {
       return new Response(null, { status: 404 })
     }
-    const view = (c: Comment) => ({ ...c, html_url: `https://github.com/${repo.full_name}/issues/${issue.number}#issuecomment-${c.id}` })
+    const view = (c: Comment) => ({
+      ...c,
+      html_url: `https://github.com/${repo.full_name}/issues/${issue.number}#issuecomment-${c.id}`
+    })
     if (!m[4]) {
       if (method === 'PATCH') {
         issue.state = body.state
@@ -83,7 +101,12 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
       })
     }
     if (m[4] === 'comments' && method === 'POST') {
-      const comment = { id: next++, body: body.body, user: { login: `${slug}[bot]` }, created_at: at() }
+      const comment = {
+        id: next++,
+        body: body.body,
+        user: { login: `${slug}[bot]` },
+        created_at: at()
+      }
       issue.comments.push(comment)
       if (fail !== null) {
         const status = fail
@@ -107,7 +130,10 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
   return {
     request,
     calls,
-    writes: () => calls.filter((c) => c.method !== 'GET' && !c.path.startsWith('/app/') && !c.path.startsWith('/login/')),
+    writes: () =>
+      calls.filter(
+        (c) => c.method !== 'GET' && !c.path.startsWith('/app/') && !c.path.startsWith('/login/')
+      ),
     /** The next comment is made, but its answer is this status, as when GitHub times out after posting. */
     failNextPost: (status: number) => {
       fail = status

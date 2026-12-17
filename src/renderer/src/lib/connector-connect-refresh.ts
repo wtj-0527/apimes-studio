@@ -54,7 +54,7 @@ export async function settle(
   if (source === 'github' && trip.owner === null) {
     const { revealGitHubSettings } = await import('@/components/bots/github/github-settings-target')
     if (request === trip.latest) {
-      revealGitHubSettings(hostId, trip.githubBotId)
+      revealGitHubSettings(hostId)
     }
   }
 }

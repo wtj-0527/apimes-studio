@@ -16,7 +16,7 @@ import {
   useConnectorConnect
 } from '@/lib/connector-connect-state'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { awaitGitHubChange, refreshBotGitHub, useBotGitHub } from '@/lib/bot-github-state'
+import { awaitGitHubChange, useBotGitHub } from '@/lib/bot-github-state'
 import { GITHUB_INSTALL_FOLLOW } from '@/lib/bot-github-install-record'
 import { useBotHostPagesOpen } from '@/lib/bot-host-page'
 import { openConnectorPageByDefault } from '@/lib/connector-page-browser-open'
@@ -51,7 +51,7 @@ function DefaultBotPicker({
     if (!result.ok) {
       toast.error(botGitHubErrorMessage(result.error, hostName))
     }
-    await refreshBotGitHub(hostId)
+    await refreshAfterConnectorConnect('github', hostId)
   }
 
   return (
@@ -68,7 +68,6 @@ function DefaultBotPicker({
 
 /** One linked GitHub user: its default agent, or the install it lacks, and Reconnect and Disconnect. */
 function GitHubLoginRow({
-  botId,
   hostId,
   hostName,
   login,
@@ -77,7 +76,6 @@ function GitHubLoginRow({
 }: {
   hostId: ExecutionHostId
   hostName: string | null
-  botId?: string
   login: ConnectorGitHubLinkedAccount
   /** Sent to the cloud only when it links several users; an older one has just this one. */
   userId: string | undefined
@@ -114,10 +112,10 @@ function GitHubLoginRow({
     if (!result.ok) {
       toast.error(botGitHubErrorMessage(result.error, hostName))
     }
-    await refreshBotGitHub(hostId)
+    await refreshAfterConnectorConnect('github', hostId)
   }
   const reconnect = (): void =>
-    void startConnectorConnect(hostId, 'github', { switchAccount: true, githubBotId: botId })
+    void startConnectorConnect(hostId, 'github', { switchAccount: true })
 
   return (
     <div className="flex flex-wrap items-center gap-3 px-3 py-2">
@@ -189,18 +187,16 @@ function GitHubLoginRow({
 }
 
 /**
- * Settings › Bots › GitHub: the one place GitHub is signed in and the Orca app installed, and the
+ * Settings › Integrations › GitHub: the one place GitHub is signed in and the Orca app installed, and the
  * GitHub users a host's Orca account is linked as, each with its default agent. `hostName` names a
  * paired server; null is this computer.
  */
 export function GitHubAccountSettings({
-  botId,
   hostId,
   hostName
 }: {
   hostId: ExecutionHostId
   hostName: string | null
-  botId?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const view = useBotGitHub(hostId)
@@ -259,7 +255,7 @@ export function GitHubAccountSettings({
           {connect.status === 'waiting' ? (
             <Button
               size="sm"
-              variant="ghost"
+              variant="outline"
               onClick={() => cancelConnectorConnect(hostId, 'github')}
             >
               {t('bots.share.cancelSignIn', 'Cancel sign-in')}
@@ -282,8 +278,7 @@ export function GitHubAccountSettings({
   // GitHub is signed in and installed here, once; each bot then only picks what wakes it.
   const signIn = (): void =>
     void startConnectorConnect(hostId, 'github', {
-      switchAccount: logins.length > 0,
-      githubBotId: botId
+      switchAccount: logins.length > 0
     })
   const addAccess = async (): Promise<void> => {
     if (await openConnectorPageByDefault('cloud', null, installUrl)) {
@@ -299,7 +294,6 @@ export function GitHubAccountSettings({
         <div className="divide-y divide-border rounded-md border border-border">
           {logins.map((login) => (
             <GitHubLoginRow
-              botId={botId}
               key={login.userId}
               hostId={hostId}
               hostName={hostName}
@@ -323,7 +317,7 @@ export function GitHubAccountSettings({
               )}
         </p>
       )}
-      {canSignIn && (logins.length === 0 || accounts || installed) ? (
+      {waiting || (canSignIn && (logins.length === 0 || accounts || installed)) ? (
         <div className="flex flex-wrap items-center gap-2">
           {logins.length === 0 ? (
             <Button size="sm" disabled={waiting} onClick={signIn}>
@@ -332,6 +326,15 @@ export function GitHubAccountSettings({
           ) : accounts ? (
             <Button size="sm" variant="outline" disabled={waiting} onClick={signIn}>
               {t('bots.github.connection.addAccount', 'Add another GitHub account')}
+            </Button>
+          ) : null}
+          {waiting ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => cancelConnectorConnect(hostId, 'github')}
+            >
+              {t('bots.share.cancelSignIn', 'Cancel sign-in')}
             </Button>
           ) : null}
           {installed ? (
@@ -346,13 +349,6 @@ export function GitHubAccountSettings({
           <span role="status" className="text-xs text-muted-foreground">
             {t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
           </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => cancelConnectorConnect(hostId, 'github')}
-          >
-            {t('bots.share.cancelSignIn', 'Cancel sign-in')}
-          </Button>
         </div>
       ) : null}
       {connect.status === 'failed' ? (

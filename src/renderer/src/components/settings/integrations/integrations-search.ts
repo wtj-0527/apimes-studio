@@ -9,6 +9,7 @@ import {
 // Provider rows carry these ids so search results can scroll to and highlight them.
 export const INTEGRATION_SETTING_TARGET_IDS = {
   github: 'integrations-github',
+  githubEvents: 'integrations-github-events',
   gitlab: 'integrations-gitlab',
   bitbucket: 'integrations-bitbucket',
   azuredevops: 'integrations-azure-devops',
@@ -38,6 +39,19 @@ export const getIntegrationsPaneSearchEntries = createLocalizedCatalog(() => [
         'auto.components.settings.integrations.search.c450244ad7',
         'integration'
       )
+    ]
+  },
+  {
+    targetSectionId: INTEGRATION_SETTING_TARGET_IDS.githubEvents,
+    title: translate('bots.github.account.title', 'GitHub event wakes'),
+    description: translate('bots.github.account.signIn', 'Sign in with GitHub'),
+    keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.integrations.search.b79c21bd42',
+        'github'
+      ),
+      ...translateSearchKeyword('components.settings.workspaceCleanup.search.bots', 'bots'),
+      ...translateSearchKeyword('auto.components.settings.accounts.search.b0a4e8c6d9', 'oauth')
     ]
   },
   {

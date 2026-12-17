@@ -2,7 +2,8 @@ import React, { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { botTarget } from '@/lib/bot-hosts'
 import { toast } from 'sonner'
-import { openBotSettingsPage } from './bot-settings-open'
+import { revealGitHubSettings } from './github/github-settings-target'
+import { LazyAddConnectorDialog } from './lazy-bot-dialogs'
 import type { BotConnectorId } from './AddConnectorDialog'
 import { refreshGoogle } from './google/google-connect-client'
 import {
@@ -45,9 +46,10 @@ export function useConnectorSetup(bot: Bot): {
   dialogs: React.JSX.Element
 } {
   const [setupOpen, setSetupOpen] = useState<BotConnectorId | 'google-accounts' | null>(null)
+  const [workspace, setWorkspace] = useState<string>()
   const openSlackSetup = useOwnedSlackSetup(bot)
   const openDiscordSetup = useOwnedDiscordSetup(bot)
-  const start = (connector: BotConnectorId, _options: { workspace?: string } = {}): void => {
+  const start = (connector: BotConnectorId, options: { workspace?: string } = {}): void => {
     if (handOffConnectorSetup(bot, connector)) {
       return
     }
@@ -75,7 +77,12 @@ export function useConnectorSetup(bot: Bot): {
       return
     }
     if (connector === 'github') {
-      openBotSettingsPage(bot.id, 'github')
+      if (bot.github && !options.workspace) {
+        revealGitHubSettings(bot.hostId)
+      } else {
+        setWorkspace(options.workspace)
+        setSetupOpen('github')
+      }
       return
     }
     if (connector === 'slack') {
@@ -94,6 +101,15 @@ export function useConnectorSetup(bot: Bot): {
   }
   const dialogs = (
     <Suspense fallback={null}>
+      {setupOpen === 'github' ? (
+        <LazyAddConnectorDialog
+          bot={bot}
+          open
+          initialStep={{ kind: 'github', workspace }}
+          onOpenChange={() => setSetupOpen(null)}
+          onAdd={start}
+        />
+      ) : null}
       {setupOpen === 'linear' ? (
         <BotLinearSetupDialog
           bot={bot}

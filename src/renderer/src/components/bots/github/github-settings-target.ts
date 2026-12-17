@@ -2,20 +2,22 @@ import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { openBotSettingsPage } from '../bot-settings-open'
+import { botHostTarget } from '@/lib/bot-hosts'
+import { INTEGRATION_SETTING_TARGET_IDS } from '../../settings/integrations/integrations-search'
 
 let pending: ExecutionHostId | null = null
 const listeners = new Set<() => void>()
 
-export function revealGitHubSettings(hostId: ExecutionHostId, botId?: string): void {
+export function revealGitHubSettings(hostId: ExecutionHostId): void {
   pending = hostId
-  if (botId) {
-    openBotSettingsPage(botId, 'github')
-  } else {
-    const { openSettingsTarget, openSettingsPage } = useAppStore.getState()
-    openSettingsTarget({ pane: 'bots', repoId: null })
-    openSettingsPage()
-  }
+  const { openSettingsTarget, openSettingsPage } = useAppStore.getState()
+  openSettingsTarget({
+    pane: 'integrations',
+    repoId: null,
+    hostScope: botHostTarget(hostId),
+    sectionId: INTEGRATION_SETTING_TARGET_IDS.githubEvents
+  })
+  openSettingsPage()
   listeners.forEach((listener) => listener())
 }
 

@@ -31092,7 +31092,7 @@
         "signedOut": "Sign in to Orca Cloud to connect GitHub.",
         "unreachable": "Orca Cloud could not be reached. Check your connection and try again.",
         "wrongAccount": "This sign-in was started from another Orca account. Sign in with GitHub again from this one.",
-        "alreadyLinked": "This Orca account is linked to another GitHub user. Unlink it in Settings › Bots › GitHub first.",
+        "alreadyLinked": "This Orca account is linked to another GitHub user. Unlink it in Settings › Integrations › GitHub first.",
         "replaced": "GitHub didn’t finish. A newer Linear or GitHub connect may have replaced it. Start again."
       },
       "howToAsk": "Mention <code>{{mention}} {{handle}} …</code> on an issue or pull request.",
@@ -31130,8 +31130,8 @@
       "approveWrites": "Approve each GitHub reply",
       "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them.",
       "globalFirst": {
-        "sectionOnHost": "Settings › Bots › {{section}} for {{host}}",
-        "section": "Settings › Bots › {{section}}",
+        "sectionOnHost": "Settings › Integrations › {{section}} for {{host}}",
+        "section": "Settings › Integrations › {{section}}",
         "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
         "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
         "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."

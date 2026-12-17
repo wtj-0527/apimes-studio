@@ -24,7 +24,7 @@ export const IDLE: ConnectorConnectView = { status: 'idle' }
  *  until it takes the link to carry on from it. */
 type Trip = {
   view: ConnectorConnectView
-  githubBotId?: string
+  onLinked?: () => void
   latest: number
   owner: string | null
   resume: string | null
@@ -52,8 +52,15 @@ export function tripOf(hostId: ExecutionHostId, source: ConnectorConnectSource):
 
 export function setConnectorTrip(trip: Trip, next: ConnectorConnectView): void {
   watchSignedInAccount()
+  const resume = trip.onLinked
+  if (next.status !== 'waiting') {
+    trip.onLinked = undefined
+  }
   trip.view = next
   trip.resume = next.status === 'linked' ? trip.owner : null
+  if (next.status === 'linked') {
+    resume?.()
+  }
   listeners.forEach((listener) => listener())
 }
 
@@ -141,6 +148,7 @@ function watchSignedInAccount(): void {
       if (trip) {
         trip.latest++
         trip.view = IDLE
+        trip.onLinked = undefined
         trip.resume = null
       }
     }

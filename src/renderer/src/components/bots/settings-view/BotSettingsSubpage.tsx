@@ -1,4 +1,3 @@
-import { BotGitHubSettings } from '../github/BotGitHubSettings'
 // One drill-in of the settings view: each mounts the section component that owns it.
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -76,8 +75,6 @@ export function BotSettingsSubpage({
       ) : (
         <NoHome bot={bot} />
       )
-    case 'github':
-      return <BotGitHubSettings bot={bot} />
     case 'connectors':
       return <BotConnectorsSection bot={bot} />
     case 'who-can-ask':

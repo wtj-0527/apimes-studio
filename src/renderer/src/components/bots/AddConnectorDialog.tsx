@@ -19,15 +19,17 @@ export function AddConnectorDialog({
   bot,
   open,
   onOpenChange,
-  onAdd
+  onAdd,
+  initialStep
 }: {
+  initialStep?: BotAppsStep
   bot: Bot
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdd: (connector: BotConnectorId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [step, setStep] = useState<BotAppsStep | null>(null)
+  const [step, setStep] = useState<BotAppsStep | null>(initialStep ?? null)
   // Google signed in on the bot's host: its Add continues here, on which accounts the bot may use.
   const [googleStep, setGoogleStep] = useState(false)
   const googleSignedIn = useGoogleSignedInFor(bot, open)

@@ -1,5 +1,6 @@
 // Add apps' body: the header, the search, the chips and the list they filter, or the step an Add opened.
 import React, { useCallback, useRef, useState } from 'react'
+import { GitHubAppStep } from './GitHubAppStep'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 
 /** Where Add leads when it isn't Orca's own connector setup, which opens in its own dialog. */
 export type BotAppsStep =
+  | { kind: 'github'; workspace?: string }
   | { kind: 'webhooks' }
   | { kind: 'mcp'; app: Extract<BotDirectApp, { route: 'mcp' }> }
   | { kind: 'custom' }
@@ -167,6 +169,9 @@ export function BotAppsCatalog({
   }
   const back = (): void => setStep(null)
 
+  if (step?.kind === 'github') {
+    return <GitHubAppStep bot={bot} workspace={step.workspace} onClose={close} />
+  }
   if (step?.kind === 'webhooks') {
     return (
       <WebhooksStep
@@ -252,7 +257,9 @@ export function BotAppsCatalog({
       row={row}
       onAdd={(picked) =>
         'connector' in picked
-          ? onAdd(picked.connector.id)
+          ? picked.connector.id === 'github'
+            ? setStep({ kind: 'github' })
+            : onAdd(picked.connector.id)
           : setStep({ kind: 'mcp', app: picked.app })
       }
       onAnother={onAdd}

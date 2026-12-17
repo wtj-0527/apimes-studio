@@ -12,8 +12,8 @@
       "globalFirst": {
         "install": "已以 @{{login}} 身份登录。请先在{{place}}把 Orca 应用安装到你的仓库。",
         "requested": "已以 @{{login}} 身份登录。已请组织所有者批准 Orca 应用，请在{{place}}查看进度。",
-        "section": "设置 › Bots › {{section}}",
-        "sectionOnHost": "{{host}} 的 设置 › Bots › {{section}}",
+        "section": "设置 › 集成 › {{section}}",
+        "sectionOnHost": "{{host}} 的 设置 › 集成 › {{section}}",
         "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
       }
     }
