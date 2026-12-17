@@ -38,8 +38,8 @@ export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><
     }
   }
   const start = async (m) => {
-    pc = new RTCPeerConnection({ iceServers: [{ urls: m.stunUrls }] })
-    channel = pc.createDataChannel('diag', { ordered: true })
+    pc = new RTCPeerConnection({ iceServers: m.stunUrls.length ? [{ urls: m.stunUrls }] : [] })
+    channel = pc.createDataChannel(m.download?'ranges':'diag', { ordered: true })
     channel.binaryType = 'arraybuffer'
     await pc.setLocalDescription(await pc.createOffer())
     await new Promise((resolve) => {
@@ -60,6 +60,30 @@ export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><
       }), m.connectMs)
     } catch (error) {
       return fail('connect', error)
+    }
+    if (m.download) {
+      let range = null
+      channel.onclose = channel.onerror = () => fail('transfer','closed')
+      channel.onmessage = ({data}) => {
+        try {
+          if (typeof data === 'string') {
+            const {id,size} = JSON.parse(data)
+            if (range || !Number.isSafeInteger(id) || !Number.isInteger(size) || size<1 || size>393216) throw Error()
+            range = {id,size,received:0,parts:[]}
+            return
+          }
+          if (!range || !(data instanceof ArrayBuffer) || !data.byteLength || data.byteLength>16384 || range.parts.length>=24) throw Error()
+          range.received+=data.byteLength
+          if (range.received>range.size) throw Error()
+          range.parts.push(String.fromCharCode(...new Uint8Array(data)))
+          if (range.received===range.size) {
+            post({t:'range',id:range.id,data:btoa(range.parts.join(''))})
+            range=null
+          }
+        } catch { channel.close(); fail('transfer','invalid') }
+      }
+      post({t:'connected'})
+      return
     }
     const connectMs = Date.now() - began
     try {

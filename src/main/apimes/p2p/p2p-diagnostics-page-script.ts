@@ -53,10 +53,15 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
   }
   const open = async (args) => {
     closeSession(args.sessionId)
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: args.stunUrls }] })
+    const pc = new RTCPeerConnection({ iceServers: args.stunUrls.length ? [{ urls: args.stunUrls }] : [] })
     const timer = setTimeout(() => closeSession(args.sessionId), args.ttlMs)
     sessions.set(args.sessionId, { pc, timer })
-    pc.ondatachannel = (event) => serveChannel(event.channel)
+    pc.ondatachannel = ({channel}) => {
+      if (!args.download) return serveChannel(channel)
+      const session = sessions.get(args.sessionId)
+      if (!session || session.channel || channel.label !== 'ranges') return channel.close()
+      session.channel = channel
+    }
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeSession(args.sessionId)
     }
@@ -77,7 +82,7 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
   // NAT mapping comes from a throwaway offer: an answerer that connects at once (same LAN) stops
   // gathering before its STUN answers arrive, which would read as no STUN response.
   const probe = async (args) => {
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: args.stunUrls }] })
+    const pc = new RTCPeerConnection({ iceServers: args.stunUrls.length ? [{ urls: args.stunUrls }] : [] })
     const lines = []
     pc.onicecandidate = (event) => { if (event.candidate) lines.push(event.candidate.candidate) }
     pc.createDataChannel('probe')
@@ -90,5 +95,15 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     pc.close()
     return lines
   }
-  globalThis.__apimesP2p = { open, close: closeSession, probe }
+  const send = ([key,id,data]) => {
+    const channel = sessions.get(key)?.channel
+    if (!channel || channel.readyState !== 'open' || channel.bufferedAmount > 2097152) return false
+    const bytes = atob(data)
+    channel.send(JSON.stringify({id,size:bytes.length}))
+    for (let i=0;i<bytes.length;i+=16384) {
+      channel.send(Uint8Array.from(bytes.slice(i,i+16384), c => c.charCodeAt(0)))
+    }
+    return true
+  }
+  globalThis.__apimesP2p = { send, open, close: closeSession, probe }
 })()`

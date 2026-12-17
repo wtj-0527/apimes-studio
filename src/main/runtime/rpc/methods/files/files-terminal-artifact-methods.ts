@@ -1,3 +1,4 @@
+import { peerRange } from './peer-range'
 import { defineMethod } from '../../core'
 import { remoteFileContentBudget } from './files-remote-content-budget'
 import { replyFileChunk } from './file-chunk-binary-reply-sender'
@@ -57,20 +58,21 @@ export const FILE_TERMINAL_ARTIFACT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: TerminalArtifactFileChunk,
-    handler: async (params, { runtime, clientId, sendBinary }) =>
-      replyFileChunk(
-        await runtime.readTerminalArtifactChunk(
-          params.worktree,
-          params.grantId,
-          params.absolutePath,
-          params.offset,
-          params.length,
-          clientId
-        ),
-        params.binaryReplyId,
-        sendBinary,
-        'files.readTerminalArtifactChunk'
+    handler: async (params, ctx) => {
+      const { runtime, sendBinary, clientId } = ctx
+      const chunk = await runtime.readTerminalArtifactChunk(
+        params.worktree,
+        params.grantId,
+        params.absolutePath,
+        params.offset,
+        params.length,
+        clientId
       )
+      return (
+        (await peerRange(ctx, params.peerRange, chunk)) ??
+        replyFileChunk(chunk, params.binaryReplyId, sendBinary, 'files.readTerminalArtifactChunk')
+      )
+    }
   }),
   defineMethod({
     name: 'files.writeTerminalArtifact',

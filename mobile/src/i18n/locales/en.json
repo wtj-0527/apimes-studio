@@ -9655,6 +9655,8 @@
   },
   "apimes": {
     "network": {
+      "consent": "Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.",
+      "saveFailed": "Could not save. Try again.",
       "title": "APIMes connections",
       "current": "Current path",
       "retry": "Retest P2P",

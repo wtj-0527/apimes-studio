@@ -22,6 +22,7 @@ import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileColorScheme, useMobileColors } from '../src/theme/use-mobile-color-scheme'
 import { navigationThemeForScheme } from '../src/theme/navigation-theme'
 import { ApimesStudioLogo } from '../src/components/icons/ApimesStudioLogo'
+import { PeerDownloads } from '../src/diagnostics/p2p/PeerDownloads'
 import { RpcClientProvider } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
@@ -232,6 +233,7 @@ export default function RootLayout() {
 
   return (
     <RpcClientProvider>
+      <PeerDownloads />
       <OrcaQueryProvider>
         <RelayBackgroundKeepAlive />
         <NotificationViewingTracker />

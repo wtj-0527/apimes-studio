@@ -1,3 +1,4 @@
+import { peerRange } from './peer-range'
 import type { z } from 'zod'
 import { BOT_FOLDER_READ, confinedFolderRead } from './files-bot-folder-read'
 import { notShared, defineMethod } from '../../core'
@@ -180,20 +181,19 @@ export const FILE_METHODS = [
     name: 'files.readChunk',
     ...BOT_FOLDER_READ,
     params: FileReadChunk,
-    handler: confinedFolderRead(
-      async (params: z.infer<typeof FileReadChunk>, { runtime, sendBinary }) =>
-        replyFileChunk(
-          await runtime.readFileExplorerChunk(
-            params.worktree,
-            params.relativePath,
-            params.offset,
-            params.length
-          ),
-          params.binaryReplyId,
-          sendBinary,
-          'files.readChunk'
-        )
-    )
+    handler: confinedFolderRead(async (params: z.infer<typeof FileReadChunk>, ctx) => {
+      const { runtime, sendBinary } = ctx
+      const chunk = await runtime.readFileExplorerChunk(
+        params.worktree,
+        params.relativePath,
+        params.offset,
+        params.length
+      )
+      return (
+        (await peerRange(ctx, params.peerRange, chunk)) ??
+        replyFileChunk(chunk, params.binaryReplyId, sendBinary, 'files.readChunk')
+      )
+    })
   }),
   defineMethod({
     name: 'files.readDir',

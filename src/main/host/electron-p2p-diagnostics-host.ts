@@ -1,6 +1,7 @@
 // APIMes fork layer: the desktop end of the development-only P2P diagnostic (see
 // shared/apimes/p2p/p2p-diagnostics-contract), Electron's side of apimes/p2p/p2p-diagnostics-port.. WebRTC runs in one hidden helper window so main
 // needs no native module; the window opens on the first test and closes when no test is left.
+import { randomUUID } from 'node:crypto'
 import { session, type BrowserWindow } from 'electron'
 import { openHiddenHelperWindow } from '../browser/hidden-helper-window'
 import {
@@ -16,7 +17,12 @@ import type { P2pDiagnosticsPort } from '../apimes/p2p/p2p-diagnostics-port'
 
 const MAX_SESSIONS = 4
 
-type ActiveSession = { sessionId: string; expires: ReturnType<typeof setTimeout> }
+type ActiveSession = {
+  key: string
+  connection?: string
+  sessionId: string
+  expires: ReturnType<typeof setTimeout>
+}
 
 export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
   private window: BrowserWindow | null = null
@@ -27,7 +33,8 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
   async open(
     deviceId: string,
     sessionId: string,
-    offerSdp: string
+    offerSdp: string,
+    connection?: string
   ): Promise<P2pDiagnosticsOpenResult> {
     const previous = this.byDevice.get(deviceId)
     if (previous) {
@@ -42,14 +49,23 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     } catch {
       return { ok: false, reason: 'desktop-unsupported' }
     }
+    if (
+      this.byDevice.has(deviceId) ||
+      this.byDevice.size >= MAX_SESSIONS ||
+      window !== this.window
+    ) {
+      return { ok: false, reason: 'busy' }
+    }
+    const key = randomUUID()
     const expires = setTimeout(
       () => this.close(deviceId, sessionId),
       P2P_DIAGNOSTICS_SESSION_TTL_MS
     )
-    this.byDevice.set(deviceId, { sessionId, expires })
+    this.byDevice.set(deviceId, { key, connection, sessionId, expires })
     try {
       const args = {
-        sessionId,
+        sessionId: key,
+        download: !!connection,
         offerSdp,
         stunUrls: [...P2P_DIAGNOSTICS_STUN_URLS],
         gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
@@ -59,9 +75,11 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         window.webContents.executeJavaScript(
           `globalThis.__apimesP2p.open(${JSON.stringify(args)})`
         ),
-        window.webContents.executeJavaScript(
-          `globalThis.__apimesP2p.probe(${JSON.stringify(args)})`
-        )
+        connection
+          ? []
+          : window.webContents.executeJavaScript(
+              `globalThis.__apimesP2p.probe(${JSON.stringify(args)})`
+            )
       ])
       const answerSdp =
         typeof answer === 'object' && answer !== null && 'answerSdp' in answer
@@ -84,6 +102,29 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     }
   }
 
+  private sending = 0
+  async send(device: string, connection: string, sessionId: string, id: number, data: string) {
+    const active = this.byDevice.get(device)
+    if (
+      !active ||
+      active.connection !== connection ||
+      active.sessionId !== sessionId ||
+      !this.window ||
+      this.sending >= 8
+    ) {
+      return false
+    }
+    this.sending++
+    try {
+      return (
+        (await this.window.webContents.executeJavaScript(
+          `globalThis.__apimesP2p.send(${JSON.stringify([active.key, id, data])})`
+        )) === true
+      )
+    } finally {
+      this.sending--
+    }
+  }
   close(deviceId: string, sessionId: string): void {
     const active = this.byDevice.get(deviceId)
     if (!active || active.sessionId !== sessionId) {
@@ -94,7 +135,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     const window = this.window
     if (window && !window.isDestroyed()) {
       void window.webContents
-        .executeJavaScript(`globalThis.__apimesP2p.close(${JSON.stringify(sessionId)})`)
+        .executeJavaScript(`globalThis.__apimesP2p.close(${JSON.stringify(active.key)})`)
         .catch(() => {})
     }
     if (this.byDevice.size === 0) {
@@ -107,6 +148,9 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
       const window = openHiddenHelperWindow(session.fromPartition('apimes-p2p-diagnostics'))
       this.window = window
       window.on('closed', () => {
+        if (this.window !== window) {
+          return
+        }
         this.window = null
         this.ready = null
       })

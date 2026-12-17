@@ -39,8 +39,8 @@ export function currentPath(
 }
 
 const priority: NetworkStatus[] = [
-  'relay',
   'p2p',
+  'relay',
   'direct',
   'reconnecting',
   'connecting',

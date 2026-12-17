@@ -1,3 +1,6 @@
+import { recomputeOn } from '../hooks/recompute-on'
+import { consent, setConsent } from '../diagnostics/p2p/PeerDownloads'
+import { subscribe, snapshot, downloading } from '../transport/connection/peer-download'
 import { Network } from 'lucide-react-native'
 import {
   createContext,
@@ -5,10 +8,11 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
   useState,
   type ReactNode
 } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Switch, Alert, Pressable, Text, View } from 'react-native'
 import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
@@ -116,35 +120,44 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
     }
   }, [visible])
   const { sortedHostCatalog, allClients, autoConnectHostIds, hostStates } = data
-  const rows = useMemo(() => {
-    const clients = new Map(allClients.map((entry) => [entry.hostId, entry]))
-    return sortedHostCatalog.map((host) => {
-      const entry = clients.get(host.id)
-      const state = resolveHomeHostConnectionState(
-        host.id,
-        entry?.state ?? hostStates[host.id],
-        autoConnectHostIds
-      )
-      const status: NetworkStatus =
-        host.credentialStatus === 'missing' || entry?.pairingRejected
-          ? 'auth'
-          : host.credentialStatus !== 'ready'
-            ? 'unknown'
-            : currentPath(state, entry?.client.getActivePath?.())
-      return {
-        id: host.id,
-        name: host.name,
-        key: pairingKey(host),
-        status,
-        client:
-          entry?.state === 'connected' &&
-          host.credentialStatus === 'ready' &&
-          !entry.pairingRejected
-            ? entry.client
-            : null
-      }
-    })
-  }, [sortedHostCatalog, allClients, autoConnectHostIds, hostStates])
+  const revision = useSyncExternalStore(subscribe, snapshot)
+  const enabled = recomputeOn([revision], consent)
+  const rows = useMemo(
+    () =>
+      recomputeOn([revision], () => {
+        const clients = new Map(allClients.map((entry) => [entry.hostId, entry]))
+        return sortedHostCatalog.map((host) => {
+          const entry = clients.get(host.id)
+          const state = resolveHomeHostConnectionState(
+            host.id,
+            entry?.state ?? hostStates[host.id],
+            autoConnectHostIds
+          )
+          const status: NetworkStatus =
+            host.credentialStatus === 'missing' || entry?.pairingRejected
+              ? 'auth'
+              : host.credentialStatus !== 'ready'
+                ? 'unknown'
+                : currentPath(
+                    state,
+                    entry && downloading(entry.client) ? 'p2p' : entry?.client.getActivePath?.()
+                  )
+          return {
+            id: host.id,
+            name: host.name,
+            key: pairingKey(host),
+            status,
+            client:
+              entry?.state === 'connected' &&
+              host.credentialStatus === 'ready' &&
+              !entry.pairingRejected
+                ? entry.client
+                : null
+          }
+        })
+      }),
+    [sortedHostCatalog, allClients, autoConnectHostIds, hostStates, revision]
+  )
   const empty = data.hostCatalogAuthoritative
     ? 'empty'
     : data.hostCatalogLoaded
@@ -179,6 +192,26 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
               'Direct connects to your computer without the APIMes relay. Testing uses public STUN servers and about 12 MiB of data. It does not change your connection.'
             )}
           </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
+              {t(
+                'apimes.network.consent',
+                'Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.'
+              )}
+            </Text>
+            <Switch
+              accessibilityLabel={t(
+                'apimes.network.consent',
+                'Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.'
+              )}
+              value={enabled}
+              onValueChange={(value) => {
+                void setConsent(value).catch(() =>
+                  Alert.alert(t('apimes.network.saveFailed', 'Could not save. Try again.'))
+                )
+              }}
+            />
+          </View>
           {!rows.length ? (
             <Text style={[type.body, { color: colors.textPrimary }]}>{labels[empty]}</Text>
           ) : null}

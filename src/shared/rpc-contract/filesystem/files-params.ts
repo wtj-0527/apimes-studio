@@ -1,3 +1,4 @@
+import { peerRangeFields } from '../../apimes/p2p/p2p-diagnostics-contract'
 import { PATH_EXISTENCE_BATCH_MAX } from '../../file-access/path-existence-batch'
 import { FILE_READ_DIR_MAX_PAGE_ENTRIES } from '../../file-listing/file-dir-page'
 import { z } from 'zod'
@@ -129,7 +130,10 @@ export const FileChunkRange = {
 
 /** Asks for the chunk as a binary frame (see file-chunk-binary-reply); a bad id falls back to base64. */
 export function fileChunkBinaryReply() {
-  return { binaryReplyId: z.number().int().min(1).max(0xffffffff).optional().catch(undefined) }
+  return {
+    ...peerRangeFields(),
+    binaryReplyId: z.number().int().min(1).max(0xffffffff).optional().catch(undefined)
+  }
 }
 
 export const FileReadChunk = lazyZodSchema(() =>

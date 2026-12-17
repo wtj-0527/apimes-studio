@@ -3,7 +3,19 @@
 import type { P2pDiagnosticsOpenResult } from '../../../shared/apimes/p2p/p2p-diagnostics-contract'
 
 export type P2pDiagnosticsPort = {
-  open(deviceId: string, sessionId: string, offerSdp: string): Promise<P2pDiagnosticsOpenResult>
+  open(
+    deviceId: string,
+    sessionId: string,
+    offerSdp: string,
+    connection?: string
+  ): Promise<P2pDiagnosticsOpenResult>
+  send?(
+    device: string,
+    connection: string,
+    sessionId: string,
+    id: number,
+    data: string
+  ): Promise<boolean>
   close(deviceId: string, sessionId: string): void
 }
 
