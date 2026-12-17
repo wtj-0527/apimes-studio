@@ -2,7 +2,7 @@
 
 Thanks for contributing to APIMes Studio.
 
-Found a security vulnerability? Do not open a public issue or PR; report it privately as described in [`SECURITY.md`](./SECURITY.md).
+Found a security vulnerability? Keep the details private and read the [security guidance](./SECURITY.md).
 
 ## Local Setup
 
