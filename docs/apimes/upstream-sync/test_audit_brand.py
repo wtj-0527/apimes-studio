@@ -30,6 +30,22 @@ class BrandAuditTest(unittest.TestCase):
             for number in ("3", "4", "7"):
                 self.assertNotIn(number, result)
 
+    def test_only_numeric_upstream_evidence_in_motivating_links(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "config/reliability-gates.jsonc"
+        url = "https://github.com/stablyai/or" "ca/issues/12"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir()
+            source.write_text(json.dumps({"gates": [{
+                "motivatingLinks": [url, url + "?copy=1", url.upper()],
+                "commands": [url],
+            }]}, indent=2), encoding="utf8")
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result, {"5": "upstream-evidence"})
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),

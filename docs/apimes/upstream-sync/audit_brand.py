@@ -45,7 +45,7 @@ SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
     "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
-    "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
+    "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
 
 
@@ -217,7 +217,7 @@ def audit():
             if TOKEN.search(line):
                 kind = category(path, line, literal, internal.get(number))
                 syntax = parsed.get(str(number))
-                if kind != "github-mention" and syntax in {"source-comment", "module-specifier", "cli-usage", "shell-local"}:
+                if kind != "github-mention" and syntax in {"source-comment", "module-specifier", "cli-usage", "shell-local", "upstream-evidence"}:
                     kind = syntax
                 elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
