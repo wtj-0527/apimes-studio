@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../shared/apimes/p2p/peer-socket'
 // APIMes fork layer: the desktop end of the development-only P2P diagnostic (see
 // shared/apimes/p2p/p2p-diagnostics-contract), Electron's side of apimes/p2p/p2p-diagnostics-port.. WebRTC runs in one hidden helper window so main
 // needs no native module; the window opens on the first test and closes when no test is left.
@@ -27,6 +28,10 @@ type ActiveSession = {
 export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
   private window: BrowserWindow | null = null
   private ready: Promise<BrowserWindow> | null = null
+  async session(offer: string, attach: (socket: PeerSocket) => void) {
+    const { answerPeer } = await import('./electron-peer-session')
+    return answerPeer(offer, attach)
+  }
   // One test per phone: a new one from the same phone replaces its last.
   private readonly byDevice = new Map<string, ActiveSession>()
 

@@ -1,5 +1,5 @@
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../mobile/peer-session'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { DeviceRegistry } from './pairing/device-registry'
 import type { PairedDevicesChange } from './pairing/device-registry-store'
@@ -39,7 +39,10 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
   }
 
   /** Binary frames are client data (terminal input, uploads), so they are use on every socket. */
-  protected handleWebSocketBinaryMessage(bytes: Uint8Array<ArrayBufferLike>, ws: WebSocket): void {
+  protected handleWebSocketBinaryMessage(
+    bytes: Uint8Array<ArrayBufferLike>,
+    ws: SessionSocket
+  ): void {
     if (this.idleStopFenced || this.candidateFenced) {
       return
     }
@@ -59,7 +62,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     }
   }
 
-  protected registerWebSocketDispatchAbort(ws: WebSocket): {
+  protected registerWebSocketDispatchAbort(ws: SessionSocket): {
     signal: AbortSignal
     dispose: () => void
   } {
@@ -100,7 +103,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     }
   }
 
-  protected abortWebSocketDispatches(ws: WebSocket): void {
+  protected abortWebSocketDispatches(ws: SessionSocket): void {
     const state = this.wsDispatchAbortStates.get(ws)
     if (!state) {
       return

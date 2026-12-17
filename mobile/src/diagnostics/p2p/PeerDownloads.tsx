@@ -1,3 +1,4 @@
+import { PeerSessions } from './PeerSessions'
 import { recomputeOn } from '../../hooks/recompute-on'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
@@ -61,6 +62,7 @@ export function PeerDownloads() {
   }, [])
   return (
     <>
+      <PeerSessions />
       {recomputeOn([revision], downloads).map((peer) => (
         <Transfer key={peer.sessionId} peer={peer} />
       ))}

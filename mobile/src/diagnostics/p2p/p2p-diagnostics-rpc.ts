@@ -147,3 +147,24 @@ export async function measureRelay(
   })
   return { rttMs: rtts[2]!, mbps: bytes / 1048576 / ((Date.now() - started) / 1000) }
 }
+
+const sessionRead = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'p2p-diagnostics.sessionV1',
+    method: 'p2pDiagnostics.sessionV1',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant(
+      'p2p-session',
+      z.object({ answer: z.string().min(1).max(65536).nullable() })
+    )
+  })
+)
+export async function openPeerSession(
+  client: UnvalidatedRpcRequestPort,
+  sessionId: string,
+  offerSdp: string
+) {
+  return sessionRead.interpret(await sessionRead.request(client, { sessionId, offerSdp }, OPTIONS))
+    .answer
+}

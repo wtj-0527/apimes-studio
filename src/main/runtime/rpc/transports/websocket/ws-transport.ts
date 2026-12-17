@@ -1,3 +1,4 @@
+import type { SessionSocket } from '../../mobile/peer-session'
 // WebSocket transport letting mobile clients reach the Orca runtime over LAN (ws://); auth is per-device tokens, and E2EE runs above this layer.
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import type { Socket } from 'node:net'
@@ -87,7 +88,10 @@ export class WebSocketTransport implements RpcTransport {
   private preAuthTimers = new WeakMap<WebSocket, ReturnType<typeof setTimeout>>()
   private readonly sourceCap = new UnauthenticatedSourceCap()
   // Captured at upgrade: a closed socket no longer reports its peer.
-  private readonly peers = new WeakMap<WebSocket, { socket: Socket; source: DirectSocketSource }>()
+  private readonly peers = new WeakMap<
+    SessionSocket,
+    { socket: Socket; source: DirectSocketSource }
+  >()
 
   constructor({
     host,
@@ -141,7 +145,7 @@ export class WebSocketTransport implements RpcTransport {
     }
   }
 
-  peerSourceOf(ws: WebSocket): DirectSocketSource {
+  peerSourceOf(ws: SessionSocket): DirectSocketSource {
     return this.peers.get(ws)?.source ?? { transport: 'direct' }
   }
 

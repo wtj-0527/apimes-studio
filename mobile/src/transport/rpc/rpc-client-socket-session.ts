@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import type { PairedE2EEFraming } from '../../../../src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
 import { PAIRED_E2EE_HANDSHAKE_DEADLINE_MS } from '../../../../src/shared/remote-runtime/e2ee/paired-e2ee-handshake-deadline'
 import type { PairedE2EEFramingPolicy } from '../../../../src/shared/remote-runtime/e2ee/paired-e2ee-framing-policy'
@@ -21,6 +22,7 @@ const WEBSOCKET_CONNECTING_STATE = 0
 const UNAUTHORIZED_CLOSE_CODE = 4001
 
 type SocketSessionOptions = {
+  peerSocket?: PeerSocket
   endpoint: string
   deviceToken: string
   serverPublicKeyB64: string
@@ -28,7 +30,7 @@ type SocketSessionOptions = {
   shouldPreferBearerToken?: () => boolean
   onDeviceKeyFallbackToToken?: () => void
   framingPolicy: PairedE2EEFramingPolicy
-  getCurrentSocket: () => WebSocket | null
+  getCurrentSocket: () => WebSocket | PeerSocket | null
   getState: () => ConnectionState
   getReconnectAttempt: () => number
   isIntentionallyClosed: () => boolean
@@ -45,7 +47,7 @@ type SocketSessionOptions = {
 }
 
 export class RpcClientSocketSession {
-  readonly socket: WebSocket
+  readonly socket: WebSocket | PeerSocket
   readonly constructedAt = Date.now()
   private framing: DirectSocketFraming | null = null
   // Why: chosen when the socket opens, so a latch recorded while it was dialing applies.
@@ -57,7 +59,7 @@ export class RpcClientSocketSession {
   private readonly deadlines: RpcSocketDeadlineTimers
 
   constructor(private readonly options: SocketSessionOptions) {
-    this.socket = receiveBinaryAsBase64(new WebSocket(options.endpoint))
+    this.socket = options.peerSocket ?? receiveBinaryAsBase64(new WebSocket(options.endpoint))
     this.deadlines = new RpcSocketDeadlineTimers({
       isPending: (kind) =>
         this.options.getCurrentSocket() === this.socket &&
@@ -69,7 +71,7 @@ export class RpcClientSocketSession {
       onExpired: () => this.options.onForcedClose(this)
     })
     this.attachHandlers()
-    this.deadlines.arm('connect', CONNECT_TIMEOUT_MS)
+    this.deadlines.arm('connect', options.peerSocket ? 40_000 : CONNECT_TIMEOUT_MS)
   }
 
   sendEncrypted(request: RpcRequest): boolean {
@@ -140,7 +142,7 @@ export class RpcClientSocketSession {
       this.options.emitLog('success', 'WebSocket open', 'Starting E2EE handshake')
       this.startHandshake()
     }
-    this.socket.onmessage = (event) => {
+    this.socket.onmessage = (event: { data: unknown }) => {
       if (this.isStale('message')) {
         return
       }
@@ -149,7 +151,7 @@ export class RpcClientSocketSession {
       this.options.onAnyInbound(receivedAt)
       this.framing?.handleInbound(event.data)
     }
-    this.socket.onclose = (event) => {
+    this.socket.onclose = (event: unknown) => {
       const closeCode = logRpcSocketClose({
         event,
         state: this.options.getState(),
@@ -162,7 +164,7 @@ export class RpcClientSocketSession {
       })
       this.options.onClosed(this, this.classifyClose(closeCode))
     }
-    this.socket.onerror = (event) => {
+    this.socket.onerror = (event: unknown) => {
       if (this.isStale('error')) {
         return
       }
@@ -192,7 +194,7 @@ export class RpcClientSocketSession {
   private startHandshake(): void {
     const isCurrent = () => this.options.getCurrentSocket() === this.socket
     const policy = this.options.framingPolicy
-    this.framingKind = policy.framingForNextDial()
+    this.framingKind = this.options.peerSocket ? 'v2' : policy.framingForNextDial()
     const keyAuth = this.options.prepareDeviceKeyAuth?.(
       this.framingKind === 'v2' && !this.options.shouldPreferBearerToken?.()
     )

@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import {
   createPairedE2EEClientHandshake,
   PairedE2EEDowngradeError,
@@ -39,7 +40,7 @@ export type DirectSocketFraming = {
 export function createDirectSocketFraming(args: {
   framing: PairedE2EEFraming
   mayUseLegacy: () => boolean
-  socket: WebSocket
+  socket: WebSocket | PeerSocket
   serverPublicKeyB64: string
   deviceToken: string
   authCredential?: PairedE2EEClientCredential

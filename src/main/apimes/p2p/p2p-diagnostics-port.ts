@@ -1,8 +1,10 @@
+import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 // APIMes fork layer: the P2P diagnostic's desktop end, behind a port. Only Electron has the
 // Chromium WebRTC it uses; Node hosts (orcad) install nothing and answer desktop-unsupported.
 import type { P2pDiagnosticsOpenResult } from '../../../shared/apimes/p2p/p2p-diagnostics-contract'
 
 export type P2pDiagnosticsPort = {
+  session?(offer: string, attach: (socket: PeerSocket) => void): Promise<string>
   open(
     deviceId: string,
     sessionId: string,

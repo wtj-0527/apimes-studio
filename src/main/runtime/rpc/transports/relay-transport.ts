@@ -1,3 +1,4 @@
+import type { SessionSocket } from '../mobile/peer-session'
 import type { Agent } from 'node:http'
 import { Agent as HttpsAgent } from 'node:https'
 import type WebSocket from 'ws'
@@ -115,7 +116,10 @@ export class CloudRelayTransport implements RpcTransport, MobileSocketTransport 
     this.closeHandler = handler
   }
 
-  metadataFor(ws: WebSocket): MobileSocketTransportMetadata {
+  metadataFor(ws: SessionSocket): MobileSocketTransportMetadata {
+    if (!('ping' in ws)) {
+      throw new Error('unexpected peer')
+    }
     const metadata = this.metadataBySocket.get(ws)
     if (!metadata) {
       throw new Error('unknown_relay_socket')

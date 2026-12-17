@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import { describeSocketEvent } from '../../diagnostics/connection/socket-event-debug'
 import type { ConnectionState } from '../connection/connection-state'
 
@@ -13,14 +14,14 @@ type SocketCloseLogOptions = {
 }
 
 export class RpcSynthesizedCloseIndex {
-  private readonly authenticationBySocket = new WeakMap<WebSocket, number>()
+  private readonly authenticationBySocket = new WeakMap<WebSocket | PeerSocket, number>()
 
-  remember(socket: WebSocket, authenticationGeneration: number): void {
+  remember(socket: WebSocket | PeerSocket, authenticationGeneration: number): void {
     this.authenticationBySocket.set(socket, authenticationGeneration)
   }
 
   takeUnauthorized(
-    socket: WebSocket,
+    socket: WebSocket | PeerSocket,
     closeCode: number | undefined,
     authenticationGeneration: number,
     unauthorizedCloseCode: number
@@ -34,8 +35,8 @@ export class RpcSynthesizedCloseIndex {
 }
 
 export function isStaleRpcSocketEvent(
-  current: WebSocket | null,
-  opening: WebSocket,
+  current: WebSocket | PeerSocket | null,
+  opening: WebSocket | PeerSocket,
   eventName: string,
   state: ConnectionState,
   attempt: number

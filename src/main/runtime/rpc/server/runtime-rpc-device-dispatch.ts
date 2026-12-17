@@ -2,7 +2,7 @@
 // teammates' share devices, which get only what `dispatchForDevice` gives every device.
 import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomUUID } from 'node:crypto'
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../mobile/peer-session'
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
@@ -82,7 +82,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected pairedDeviceContext(
     device: DeviceEntry,
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
-    ws: WebSocket | undefined
+    ws: SessionSocket | undefined
   ): PairedDeviceContext {
     return {
       updateClientCapabilities:
@@ -143,7 +143,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     request: RpcRequest,
     reply: (response: string) => void,
     sendBinary: RpcBinarySender,
-    ws: WebSocket | undefined,
+    ws: SessionSocket | undefined,
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
     device: {
       deviceId: string

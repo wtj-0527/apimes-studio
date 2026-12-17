@@ -2306,6 +2306,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'p2pDiagnostics.close': P2pDiagnosticsCloseParams,
   'p2pDiagnostics.open': P2pDiagnosticsOpenParams,
   'p2pDiagnostics.relayChunk': P2pDiagnosticsRelayChunkParams,
+  'p2pDiagnostics.sessionV1': P2pDiagnosticsOpenParams,
   'pairedServerAsks.decide': PairedServerAskDecideParams,
   'pairedServerAsks.list': PairedServerAskListParams,
   'pairedServerAsks.servers': PairedServerServersParams,

@@ -7,7 +7,7 @@ import {
   EAGER_RPC_METHODS
 } from '../methods/eager-rpc-method-registry'
 import type { RpcTransport } from '../transport'
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../mobile/peer-session'
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { BotShareDeviceStore } from './pairing/bot-share-device-store'
 import { RuntimeClientConnectionLog } from './runtime-rpc-client-connection-log'
@@ -144,7 +144,7 @@ export class RuntimeRpcState {
   protected unpairedDeviceAuthThrottle: UnpairedDeviceAuthThrottle | null = null
   protected readonly binaryMessageRouter = new RuntimeBinaryMessageRouter()
   protected readonly wsDispatchAbortStates = new Map<
-    WebSocket,
+    SessionSocket,
     { controllers: Set<AbortController>; abortOnClose: () => void }
   >()
   // Count long-running dispatches separately from socket maxConnections (design §§3.1, 7).

@@ -1,4 +1,4 @@
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../peer-session'
 import { encrypt } from '../../../../../shared/remote-runtime/e2ee/node/e2ee-crypto'
 import type { MobileE2EEDesktopOutboundOwner } from './mobile-e2ee-desktop-outbound-owner'
 import {
@@ -12,7 +12,7 @@ import type { RpcBinarySender } from '../../transports/rpc-binary-sender'
 
 /** Reply senders for one legacy-framed request. */
 export function createLegacyReplySenders(args: {
-  ws: WebSocket
+  ws: SessionSocket
   outbound: MobileE2EEDesktopOutboundOwner
   /** The request these replies answer; its method names an overflow in telemetry. */
   request: string
