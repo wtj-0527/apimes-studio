@@ -251,13 +251,15 @@ class BrandAuditTest(unittest.TestCase):
                 "navigator.clipboard.writeText(start + 'Ca')\n"
                 "translate('help', `@${start}ca-bots`)\n"
                 "copy(['Or', 'ca'].join(''))\n"
-                "copy('APIMes forecast')\n",
+                "copy('APIMes forecast')\n"
+                "writeClipboardText('oR'.concat('Ca'))\n"
+                "translate('key', ('or' as const) + 'ca')\n",
                 encoding="utf8",
             )
             result = json.loads(subprocess.check_output(
                 ["node", str(script)], input=json.dumps([str(path)]).encode()
             ))
-            self.assertEqual(result[str(path)]["assembled"], [2, 3, 4])
+            self.assertEqual(result[str(path)]["assembled"], [2, 3, 4, 6, 7])
 
     def test_fixture_ids_do_not_exempt_copy(self):
         path = "src/renderer/src/components/sidebar/__goldens__/sidebar-list/group-by-none.txt"

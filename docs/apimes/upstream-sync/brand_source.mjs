@@ -321,8 +321,21 @@ function assembledLines(file) {
     if (ts.isIdentifier(node)) {
       return child(bindings.get(node.text))
     }
-    if (ts.isParenthesizedExpression(node)) {
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isNonNullExpression(node)
+    ) {
       return child(node.expression)
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'concat' &&
+      ts.isStringLiteralLike(node.expression.expression)
+    ) {
+      return child(node.expression.expression) + node.arguments.map(child).join('')
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       return child(node.left) + child(node.right)
