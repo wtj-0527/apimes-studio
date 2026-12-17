@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://www.apimes.com/"><img src="../../resources/build/icon.png" alt="APIMes" width="64" valign="middle" /></a> APIMes
 </h1>
 
 <p align="center">
@@ -20,7 +20,7 @@
   Codex, Claude Code, OpenCode veya Pi'yi yan yana çalıştırın - her biri kendi worktree'sinde, hepsi tek yerden takip edilir.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Orca'yı indirin</ins></a></h3>
+<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>APIMes'yı indirin</ins></a></h3>
 
 <p align="center">
   <img src="../assets/readme-hero.jpg" alt="Paralel worktree'lerde ajan çalıştıran Orca masaüstü uygulaması, köşede Orca mobil yardımcı uygulaması" width="960" />
@@ -164,7 +164,7 @@ Orca'yı ajanlar da kullanır - her akışı `apimes worktree create`, `snapshot
 - **[Zengin repo önizlemeleri](../site/content/docs/editing/markdown.mdx)** - Çalışma alanında Markdown, görsel, PDF ve repo dokümanlarını önizleyin.
 - **[Bilgisayar Kullanımı](../site/content/docs/cli/computer-use.mdx)** - Bir akış gerçek etkileşim gerektirdiğinde ajanların masaüstü uygulamalarını ve görünür arayüzü kullanmasına izin verin.
 - **[Bildirimler ve okunmadı durumu](../site/content/docs/notifications.mdx)** - Bir ajan bittiğinde ya da ilginizi istediğinde haberiniz olsun; sonra dönmek için konuşmaları okunmadı olarak işaretleyin.
-- **Ve çok daha fazlası** - her gün sürüm çıkarıyoruz, bu liste sürekli geride kalıyor. Asıl özellik listesi [changelog](https://github.com/stablyai/orca/releases).
+- **Ve çok daha fazlası** - her gün sürüm çıkarıyoruz, bu liste sürekli geride kalıyor. Asıl özellik listesi [changelog](https://www.apimes.com/studio/changelog).
 
 ---
 
@@ -227,7 +227,7 @@ Orca'yı ajanlar da kullanır - her akışı `apimes worktree create`, `snapshot
 
   <img src="../assets/wechat-qr.png" alt="Orca topluluğunun WeChat grubu karekodu" width="160" />
 
-- **Geri bildirim ve fikirler:** Hızlı sürüm çıkarıyoruz. Eksik bulduğunuz bir şey mi var? [Yeni bir özellik isteyin](https://github.com/wtj-0527/apimes-studio/issues).
+- **Geri bildirim ve fikirler:** Hızlı sürüm çıkarıyoruz. Eksik bulduğunuz bir şey mi var? [Yeni bir özellik isteyin](https://www.apimes.com/tickets?new=1&category=studio).
 - **Gizlilik:** Orca'nın hangi anonim kullanım verisini topladığını ve bunu nasıl kapatacağınızı [gizlilik ve telemetri dokümanlarında](../site/content/docs/telemetry.mdx) bulabilirsiniz.
 - **Destek olun:** Günlük sürümleri takip etmek için bu repoyu [yıldızlayın](https://github.com/stablyai/orca).
 

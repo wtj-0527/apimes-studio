@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://www.apimes.com/"><img src="../../resources/build/icon.png" alt="APIMes" width="64" valign="middle" /></a> APIMes
 </h1>
 
 <p align="center">
@@ -21,7 +21,7 @@
   Відкритий код. Користуйтеся власними Claude Code чи Codex, локальними чи віддаленими машинами та звичними інструментами. Давайте завдання зі Slack або з телефона. Коли боту потрібна ваша участь, достатньо відкрити його вкладку.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Завантажити Orca</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/bots"><ins>Дізнатися про ботів →</ins></a></h3>
+<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Завантажити APIMes</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/bots"><ins>Дізнатися про ботів →</ins></a></h3>
 
 <p align="center">
   <img src="../assets/readme-hero.jpg" alt="Настільний застосунок Orca: агент-координатор запускає агентів-виконавців у паралельних робочих просторах; у куті — мобільний застосунок Orca" width="960" />
@@ -226,7 +226,7 @@
 - **[Використання й облікові записи](../site/content/docs/agents/usage-tracking.mdx)**: дізнавайтеся, яку частину лімітів використали агенти й коли ліміти оновляться, та перемикайте облікові записи без виходу з них.
 - **[Автоматизації](../site/content/docs/cli/automations.mdx)**: плануйте виконання запитів у будь-якому репозиторії: нічне оновлення залежностей, щотижневе сортування завдань, пошук нестабільних тестів.
 - **[Керування комп’ютером](../site/content/docs/cli/computer-use.mdx)**: якщо немає CLI чи API, агенти можуть бачити й керувати настільними застосунками та зовнішніми браузерами.
-- **І багато іншого**: ми випускаємо оновлення щодня, тож цей список не встигає за змінами. Актуальний перелік можливостей — у [журналі змін](https://github.com/stablyai/orca/releases).
+- **І багато іншого**: ми випускаємо оновлення щодня, тож цей список не встигає за змінами. Актуальний перелік можливостей — у [журналі змін](https://www.apimes.com/studio/changelog).
 
 ---
 
@@ -289,7 +289,7 @@
 
   <img src="../assets/wechat-qr.png" alt="QR-код WeChat для групи 28 спільноти Orca" width="160" />
 
-- **Відгуки й ідеї:** Ми швидко випускаємо оновлення. Чогось бракує? [Запропонуйте нову можливість](https://github.com/wtj-0527/apimes-studio/issues).
+- **Відгуки й ідеї:** Ми швидко випускаємо оновлення. Чогось бракує? [Запропонуйте нову можливість](https://www.apimes.com/tickets?new=1&category=studio).
 - **Конфіденційність:** У [документації про конфіденційність і телеметрію](../site/content/docs/telemetry.mdx) описано, які анонімні дані про використання збирає Orca та як вимкнути їх збирання.
 - **Підтримка проєкту:** [Поставте зірку репозиторію](https://github.com/stablyai/orca), щоб стежити за щоденними оновленнями.
 

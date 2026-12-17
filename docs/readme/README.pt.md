@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://www.apimes.com/"><img src="../../resources/build/icon.png" alt="APIMes" width="64" valign="middle" /></a> APIMes
 </h1>
 
 <p align="center">
@@ -20,7 +20,7 @@
   Rode Codex, ClaudeCode, OpenCode ou Pi lado a lado — cada um em seu próprio worktree, acompanhado em um só lugar.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Baixar o Orca</ins></a></h3>
+<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Baixar o APIMes</ins></a></h3>
 
 <p align="center">
   <img src="../assets/readme-hero.jpg" alt="App desktop do Orca executando agentes em worktrees paralelos, com o app companion móvel do Orca no canto" width="960" />
@@ -164,7 +164,7 @@ Agentes também controlam o Orca — automatize qualquer fluxo de trabalho com `
 - **[Prévias ricas do repositório](../site/content/docs/editing/markdown.mdx)** — Pré-visualize Markdown, imagens, PDFs e documentos do repositório no workspace.
 - **[Computer Use](../site/content/docs/cli/computer-use.mdx)** — Deixe agentes operarem apps de desktop e UI visível quando um fluxo de trabalho precisa de interação real.
 - **[Notificações e estado de não lido](../site/content/docs/notifications.mdx)** — Saiba quando um agente termina ou precisa de atenção, depois marque conversas como não lidas para voltar depois.
-- **E muito, muito mais** — lançamos novidades todos os dias, então esta lista vive atrasada. O [changelog](https://github.com/stablyai/orca/releases) é a lista real de recursos.
+- **E muito, muito mais** — lançamos novidades todos os dias, então esta lista vive atrasada. O [changelog](https://www.apimes.com/studio/changelog) é a lista real de recursos.
 
 ---
 
@@ -222,7 +222,7 @@ Funciona com **qualquer agente CLI** — se roda em um terminal, roda no Orca.
 
 - **Discord:** Entre na comunidade no **[Discord](https://discord.gg/fzjDKHxv8Q)**.
 - **Twitter / X:** Siga **[@orca_build](https://x.com/orca_build)** para atualizações e anúncios.
-- **Feedback e ideias:** Lançamos rápido. Sentiu falta de algo? [Peça um novo recurso](https://github.com/wtj-0527/apimes-studio/issues).
+- **Feedback e ideias:** Lançamos rápido. Sentiu falta de algo? [Peça um novo recurso](https://www.apimes.com/tickets?new=1&category=studio).
 - **Privacidade:** Veja a [documentação de privacidade e telemetria](../site/content/docs/telemetry.mdx) para saber quais dados anônimos de uso o Orca coleta e como desativar.
 - **Mostre apoio:** Dê uma [estrela](https://github.com/stablyai/orca) neste repositório para acompanhar nossos lançamentos diários.
 

@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://www.apimes.com/"><img src="../../resources/build/icon.png" alt="APIMes" width="64" valign="middle" /></a> APIMes
 </h1>
 
 <p align="center">
@@ -20,7 +20,7 @@
   Lancez Codex, Claude Code, OpenCode ou Pi côte à côte — chacun dans son propre worktree, le tout suivi au même endroit.
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Télécharger Orca</ins></a></h3>
+<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>Télécharger APIMes</ins></a></h3>
 
 <p align="center">
   <img src="../assets/readme-hero.jpg" alt="Application de bureau Orca exécutant des agents dans des worktrees parallèles, avec l'app companion mobile Orca dans le coin" width="960" />
@@ -164,7 +164,7 @@ Les agents pilotent aussi Orca — scriptez n'importe quel workflow avec `apimes
 - **[Aperçus riches du repo](../site/content/docs/editing/markdown.mdx)** — Prévisualisez Markdown, images, PDF et docs du repo dans le workspace.
 - **[Computer Use](../site/content/docs/cli/computer-use.mdx)** — Laissez les agents piloter des apps desktop et l'UI visible quand un workflow demande une vraie interaction.
 - **[Notifications et non-lus](../site/content/docs/notifications.mdx)** — Sachez quand un agent termine ou a besoin d'attention, puis marquez des fils comme non lus pour y revenir plus tard.
-- **Et bien plus encore** — on ship tous les jours, donc cette liste est toujours en retard. Le [changelog](https://github.com/stablyai/orca/releases) est la vraie liste des features.
+- **Et bien plus encore** — on ship tous les jours, donc cette liste est toujours en retard. Le [changelog](https://www.apimes.com/studio/changelog) est la vraie liste des features.
 
 ---
 
@@ -226,7 +226,7 @@ Fonctionne avec **n'importe quel agent CLI** — s'il tourne dans un terminal, i
 
   <img src="../assets/wechat-qr.png" alt="QR code du groupe WeChat de la communauté Orca" width="160" />
 
-- **Feedback &amp; idées :** On ship vite. Il manque quelque chose ? [Demandez une feature](https://github.com/wtj-0527/apimes-studio/issues).
+- **Feedback &amp; idées :** On ship vite. Il manque quelque chose ? [Demandez une feature](https://www.apimes.com/tickets?new=1&category=studio).
 - **Confidentialité :** Voir la [doc confidentialité &amp; télémétrie](../site/content/docs/telemetry.mdx) pour ce qu'Orca collecte en anonyme et comment désactiver la télémétrie.
 - **Soutenez-nous :** [Mettez une star](https://github.com/stablyai/orca) sur ce repo pour suivre nos ships quotidiens.
 

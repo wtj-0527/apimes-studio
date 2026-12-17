@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://www.apimes.com/"><img src="../../resources/build/icon.png" alt="APIMes" width="64" valign="middle" /></a> APIMes
 </h1>
 
 <p align="center">
@@ -20,7 +20,7 @@
   并排运行 Codex、Claude Code、OpenCode 或 Pi — 每个都在自己的 worktree 中运行，并在一个地方统一跟踪。
 </p>
 
-<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>下载 Orca</ins></a></h3>
+<h3 align="center"><a href="../site/content/docs/install.mdx"><ins>下载 APIMes</ins></a></h3>
 
 <p align="center">
   <img src="../assets/readme-hero.jpg" alt="Orca 桌面应用在并行 worktree 中运行智能体，角落里是 Orca 移动 companion 应用" width="960" />
@@ -164,7 +164,7 @@ VS Code 的编辑器，处处自动保存 — 把文件或图片直接拖入智�
 - **[丰富仓库预览](../site/content/docs/editing/markdown.mdx)** — 在工作区中预览 Markdown、图片、PDF 和仓库文档。
 - **[Computer Use](../site/content/docs/cli/computer-use.mdx)** — 当工作流需要真实交互时，让智能体操作桌面应用和可见 UI。
 - **[通知与未读状态](../site/content/docs/notifications.mdx)** — 第一时间知道智能体何时完成或需要关注，并可将会话标记为未读，稍后再回来处理。
-- **还有很多很多** — 我们每天发布新功能，这个列表永远跟不上。[更新日志](https://github.com/stablyai/orca/releases)才是真正的功能列表。
+- **还有很多很多** — 我们每天发布新功能，这个列表永远跟不上。[更新日志](https://www.apimes.com/studio/changelog)才是真正的功能列表。
 
 ---
 
@@ -224,7 +224,7 @@ VS Code 的编辑器，处处自动保存 — 把文件或图片直接拖入智�
 
   <img src="../assets/wechat-qr.png" alt="Orca 社区微信群 28 群二维码" width="160" />
 
-- **反馈与想法:** 我们发布很快。缺少什么功能？[提交功能请求](https://github.com/wtj-0527/apimes-studio/issues)。
+- **反馈与想法:** 我们发布很快。缺少什么功能？[提交功能请求](https://www.apimes.com/tickets?new=1&category=studio)。
 - **隐私:** 查看[隐私与遥测文档](../site/content/docs/telemetry.mdx)，了解 Orca 收集哪些匿名使用数据以及如何退出。
 - **支持我们:** 给这个仓库点 [Star](https://github.com/stablyai/orca)，关注我们的日常发布。
 
