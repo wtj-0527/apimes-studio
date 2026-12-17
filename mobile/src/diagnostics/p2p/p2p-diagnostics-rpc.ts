@@ -53,7 +53,10 @@ const closeRead = bindDeferredRpcOperation(
     method: 'p2pDiagnostics.close',
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant('p2p-close', z.looseObject({ ok: z.boolean() }))
+    read: rpcResultVariant(
+      'p2p-close',
+      z.looseObject({ ok: z.boolean(), peerRanges: z.boolean().optional() })
+    )
   })
 )
 
@@ -79,11 +82,18 @@ const OPTIONS = { failWhenDisconnected: true, timeoutMs: 30_000 }
 export async function openP2pDiagnostics(
   client: UnvalidatedRpcRequestPort,
   sessionId: string,
-  offerSdp: string
+  offerSdp: string,
+  download?: true
 ): Promise<P2pDiagnosticsOpenResult> {
-  return openRead.interpret(await openRead.request(client, { sessionId, offerSdp }, OPTIONS))
+  return openRead.interpret(
+    await openRead.request(client, { sessionId, offerSdp, download }, OPTIONS)
+  )
 }
 
+export async function supportsPeerRanges(client: UnvalidatedRpcRequestPort, sessionId: string) {
+  const result = closeRead.interpret(await closeRead.request(client, { sessionId }, OPTIONS))
+  return result.ok && result.peerRanges === true
+}
 export async function closeP2pDiagnostics(
   client: UnvalidatedRpcRequestPort,
   sessionId: string

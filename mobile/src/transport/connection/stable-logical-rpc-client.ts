@@ -1,3 +1,4 @@
+import { readWithPeer, disconnectPeer } from './peer-download'
 import type { ConnectionState } from './connection-state'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
 import type { RpcClient } from '../rpc/rpc-client-contract'
@@ -84,16 +85,14 @@ export function createStableLogicalRpcClient(
       const requestGeneration = generation
       const session = activeSession
       return new Promise<RpcResponse>((resolve, reject) => {
-        void session
-          .sendRequest(method, projectMobileRpcRequestParams(method, params), options)
+        void readWithPeer(logical, method, params, options?.signal, (input) =>
+          session.sendRequest(method, projectMobileRpcRequestParams(method, input), options)
+        )
           // A staged reply's parts live on the host that answered, so they are read on this session.
           .then((response) => readMobileStagedReply(response, session, options))
           .then(
-            (response) => {
-              // A correlated response is definitive even if close/cutover won the
-              // callback race after the physical promise had already settled.
-              resolve(response)
-            },
+            // A correlated response remains definitive across a cutover.
+            resolve,
             (error: unknown) => {
               // Keep the physical error as cause: only that layer knows whether the frame reached the wire.
               reject(
@@ -261,6 +260,7 @@ export function createStableLogicalRpcClient(
         }
         disposePrevious?.()
       }
+      disconnectPeer(logical)
       generation = nextGeneration
       activeSession = nextSession
       activePath = path
@@ -324,6 +324,9 @@ export function createStableLogicalRpcClient(
       return
     }
     state = next
+    if (next !== 'connected') {
+      disconnectPeer(logical)
+    }
     if (next === 'connected') {
       connectionPath.clearAfterConnected()
     }

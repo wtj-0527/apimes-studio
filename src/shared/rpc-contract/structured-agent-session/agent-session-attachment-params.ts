@@ -1,3 +1,4 @@
+import { peerRangeFields } from '../../apimes/p2p/p2p-diagnostics-contract'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { MAX_FILE_RANGE_READ_BYTES } from '../../file-content/file-range-read'
@@ -51,6 +52,7 @@ export const AttachmentTextReadParams = lazyZodSchema(() =>
   AttachmentReadParams.extend({
     offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     length: z.number().int().positive().max(MAX_FILE_RANGE_READ_BYTES),
+    ...peerRangeFields(),
     download: z.boolean().optional(),
     expectedSnapshot: z
       .string()

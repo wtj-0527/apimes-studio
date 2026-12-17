@@ -9628,6 +9628,8 @@
   },
   "apimes": {
     "network": {
+      "consent": "允許與本人配對的電腦自動進行 P2P 下載。公共 STUN 伺服器和對端裝置可看到你的公網 IP 位址。",
+      "saveFailed": "儲存失敗，請重試。",
       "title": "APIMes 網路連線",
       "current": "目前線路",
       "retry": "重新測試 P2P",

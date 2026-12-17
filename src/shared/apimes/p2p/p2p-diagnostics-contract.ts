@@ -27,6 +27,7 @@ export const P2P_DIAGNOSTICS_MAX_SDP_CHARS = 64 * 1024
 export const P2pDiagnosticsOpenParams = lazyZodSchema(() =>
   z.object({
     sessionId: z.string().min(8).max(64),
+    download: z.literal(true).optional(),
     offerSdp: z.string().min(1).max(P2P_DIAGNOSTICS_MAX_SDP_CHARS)
   })
 )
@@ -129,4 +130,12 @@ export function sdpCandidateLines(sdp: string): string[] {
     .split(/\r?\n/)
     .filter((line) => line.startsWith('a=candidate:'))
     .map((line) => line.slice(2))
+}
+
+export function peerRangeFields() {
+  return {
+    peerRange: z
+      .object({ sessionId: z.string().uuid(), id: z.number().int().positive().max(0xffffffff) })
+      .optional()
+  }
 }

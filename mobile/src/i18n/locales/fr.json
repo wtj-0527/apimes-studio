@@ -9792,6 +9792,8 @@
   },
   "apimes": {
     "network": {
+      "consent": "Autoriser les téléchargements P2P automatiques avec les ordinateurs associés. Les serveurs STUN publics et l’autre appareil voient votre IP publique.",
+      "saveFailed": "Échec de l’enregistrement. Réessayez.",
       "title": "Connexions APIMes",
       "current": "Chemin actuel",
       "retry": "Retester P2P",

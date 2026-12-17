@@ -29,14 +29,14 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: P2pDiagnosticsOpenParams,
-    handler: async ({ sessionId, offerSdp }, ctx): Promise<P2pDiagnosticsOpenResult> => {
+    handler: async ({ sessionId, offerSdp, download }, ctx): Promise<P2pDiagnosticsOpenResult> => {
       const deviceId = ownerPhoneId(ctx)
-      if (!deviceId) {
+      if (!deviceId || (download && !ctx.connectionId)) {
         return { ok: false, reason: 'not-owner-device' }
       }
       const port = await loadP2pDiagnosticsPort()
       return port
-        ? port.open(deviceId, sessionId, offerSdp)
+        ? port.open(deviceId, sessionId, offerSdp, download ? ctx.connectionId : undefined)
         : { ok: false, reason: 'desktop-unsupported' }
     }
   }),
@@ -50,6 +50,9 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
       if (deviceId) {
         const port = await loadP2pDiagnosticsPort()
         port?.close(deviceId, sessionId)
+        if (port?.send && ctx.connectionId) {
+          return { ok: true, peerRanges: true }
+        }
       }
       return { ok: true }
     }

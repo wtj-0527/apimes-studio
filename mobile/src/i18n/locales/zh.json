@@ -9636,6 +9636,8 @@
   },
   "apimes": {
     "network": {
+      "consent": "允许与本人配对的电脑自动进行 P2P 下载。公共 STUN 服务器和对端设备可看到你的公网 IP 地址。",
+      "saveFailed": "保存失败，请重试。",
       "title": "APIMes 网络连接",
       "current": "当前线路",
       "retry": "重新测试 P2P",

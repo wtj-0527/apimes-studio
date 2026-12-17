@@ -1,3 +1,4 @@
+import { peerRange } from '../../files/peer-range'
 import {
   SHARE_BY_ATTACHMENT,
   SHARE_BY_SESSION,
@@ -45,7 +46,11 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     params: AttachmentTextReadParams,
     handler: async (params, ctx) => {
       const { store } = await requireStore(ctx)
-      return store.readTextChunk(params, remoteFileContentBudget(ctx.clientKind, ctx.requestId))
+      const chunk = await store.readTextChunk(
+        params,
+        remoteFileContentBudget(ctx.clientKind, ctx.requestId)
+      )
+      return (await peerRange(ctx, params.peerRange, chunk)) ?? chunk
     }
   }),
   defineMethod({
