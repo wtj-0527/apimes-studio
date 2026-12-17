@@ -57,7 +57,7 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
     case 'already_linked':
       return translate(
         'bots.github.errors.alreadyLinked',
-        'This Orca account is linked to another GitHub user. Unlink it in Settings › Bots › GitHub first.'
+        'This Orca account is linked to another GitHub user. Unlink it in Settings › Integrations › GitHub first.'
       )
     case 'wrong_account':
       return translate(
@@ -124,22 +124,24 @@ export function gitHubMention(bot: Pick<Bot, 'folder'>): string {
   return `${GITHUB_BOT_MENTION} ${bot.folder}`
 }
 
-/** Settings › Bots' GitHub section, where GitHub is signed in and the Orca app installed once. */
+/** Settings › Integrations' GitHub section, where GitHub is signed in and the Orca app installed once. */
 export function gitHubSettingsSection(hostName: string | null): string {
   const section = translate('bots.github.account.title', 'GitHub event wakes')
   return hostName
     ? translate(
         'bots.github.globalFirst.sectionOnHost',
-        'Settings › Bots › {{section}} for {{host}}',
+        'Settings › Integrations › {{section}} for {{host}}',
         {
           section,
           host: hostName
         }
       )
-    : translate('bots.github.globalFirst.section', 'Settings › Bots › {{section}}', { section })
+    : translate('bots.github.globalFirst.section', 'Settings › Integrations › {{section}}', {
+        section
+      })
 }
 
-/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Bots. */
+/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Integrations. */
 export function gitHubGlobalFirstMessage(
   step:
     | { kind: 'connect' | 'waiting' }

@@ -130,6 +130,24 @@ export function connector(
         if (!target) {
           return send(400)
         }
+        if (typeof target !== 'string') {
+          res.writeHead(200, {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+            'referrer-policy': 'no-referrer',
+            'content-security-policy':
+              "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+          })
+          // Login is restricted to GitHub's ASCII login pattern and URLs are generated locally.
+          const rows = target.choices
+            .map(
+              ({ login, url }) => `<li><a href="${url.replaceAll('&', '&amp;')}">${login}</a></li>`
+            )
+            .join('')
+          return res.end(
+            `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>GitHub</title><h1>选择 GitHub 账户或组织 · Choose a GitHub account or organization</h1><ul>${rows}</ul>`
+          )
+        }
         res.writeHead(302, {
           location: target,
           'cache-control': 'no-store',

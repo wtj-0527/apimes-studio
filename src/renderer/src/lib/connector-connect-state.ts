@@ -69,12 +69,12 @@ export async function startConnectorConnect(
   hostId: ExecutionHostId,
   source: ConnectorConnectSource,
   options: {
-    githubBotId?: string
     switchAccount?: boolean
     bot?: BotRef
     destination?: ConnectorBrowser
     /** The surface starting it, which alone carries on once it links (see useResumeAfterConnect). */
     owner?: string
+    onLinked?: () => void
     /** Where the page opened, e.g. so a dialog in front of Orca's browser can step aside. */
     onOpened?: (destination: HttpLinkDestination) => void
     /** GitHub: the trip adds access, for `workspace` if named (see ConnectorConnectStartRequest). */
@@ -87,8 +87,8 @@ export async function startConnectorConnect(
   const request = ++trip.latest
   cancelPairedConnectorReturn(source, hostId)
   trip.owner = options.owner ?? null
+  trip.onLinked = options.onLinked
   setConnectorTrip(trip, { status: 'waiting' })
-  trip.githubBotId = options.githubBotId
   const { bot, destination } = options
   let pairedReturn: PairedConnectorReturn | undefined
   if (bot && destination === 'regular' && hostId !== LOCAL_EXECUTION_HOST_ID) {

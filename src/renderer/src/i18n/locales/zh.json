@@ -32964,7 +32964,7 @@
         "signedOut": "登录 Orca Cloud 以连接 GitHub",
         "unreachable": "无法连接到 Orca Cloud。请检查网络连接，然后重试",
         "wrongAccount": "此登录是从另一个 Orca 账户发起的。请从当前账户重新使用 GitHub 登录",
-        "alreadyLinked": "此 Orca 账户已关联到另一个 GitHub 用户。请先在“设置 › Bots › GitHub”中取消关联",
+        "alreadyLinked": "此 Orca 账户已关联到另一个 GitHub 用户。请先在“设置 › 集成 › GitHub”中取消关联",
         "replaced": "GitHub 连接未完成，可能已被之后发起的 Linear 或 GitHub 连接取代。请重新开始"
       },
       "howToAsk": "在议题或 PR 中提及 <code>{{mention}} {{handle}} …</code>",

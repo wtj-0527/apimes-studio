@@ -365,3 +365,21 @@ it('a late GitHub deep link cannot displace an active loopback or reopen a cance
   })
   expect(result.current).toEqual({ status: 'idle' })
 })
+
+it('only the latest GitHub add can resume, once, across cancel, retry and late browser returns', async () => {
+  const resumed: string[] = []
+  const add = (owner: string) =>
+    startConnectorConnect('local', 'github', { owner, onLinked: () => resumed.push(owner) })
+  await add('first')
+  const pending = Promise.withResolvers<{ ok: true; value: typeof link }>()
+  rpc.mockImplementationOnce(() => pending.promise)
+  const late = redeemConnectorLink('github', 'old')
+  cancelConnectorConnect('local', 'github')
+  await add('second')
+  pending.resolve({ ok: true, value: link })
+  await late
+  expect(resumed).toEqual([])
+  await redeemConnectorLink('github', 'new')
+  await redeemConnectorLink('github', 'new')
+  expect(resumed).toEqual(['second'])
+})

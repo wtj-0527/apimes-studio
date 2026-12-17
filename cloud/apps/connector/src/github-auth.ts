@@ -79,6 +79,7 @@ export class GitHubAuth {
     this.installUrl = `https://github.com/apps/${config.slug}/installations/new`
     this.db.exec(`
 CREATE TABLE IF NOT EXISTS gh_trips(state TEXT PRIMARY KEY,account TEXT,machine TEXT,port INTEGER,nonce TEXT,workspace TEXT,expires INTEGER,grant_json TEXT,UNIQUE(account,machine));
+CREATE TEMP TABLE IF NOT EXISTS gh_choices(choice TEXT PRIMARY KEY,trip TEXT,installation TEXT,user TEXT);
 CREATE TABLE IF NOT EXISTS gh_links(account TEXT,machine TEXT,user TEXT,login TEXT,PRIMARY KEY(account,machine));
 CREATE TABLE IF NOT EXISTS gh_repos(installation TEXT,repo TEXT,name TEXT,org TEXT,account TEXT,machine TEXT,PRIMARY KEY(installation,repo,account,machine));
 CREATE INDEX IF NOT EXISTS gh_owner ON gh_repos(account,machine);
@@ -88,6 +89,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
   }
   sweep(now: number) {
     this.db.prepare('DELETE FROM gh_trips WHERE expires<=?').run(now)
+    this.db.exec('DELETE FROM gh_choices WHERE trip NOT IN (SELECT state FROM gh_trips)')
     this.db.prepare('DELETE FROM gh_seen WHERE at<=?').run(now - 7 * 86400000)
     const before = this.outbox.purgeBefore(now)
     if (before !== null) {
@@ -185,7 +187,60 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     this.scoped.set(key, { token, until: Date.parse(expires_at) - 600000 })
     return token
   }
-  private async grant(code: string, id: string): Promise<Grant | { error: string }> {
+  private authorize(state: string) {
+    const url = new URL('https://github.com/login/oauth/authorize')
+    url.searchParams.set('client_id', this.config.clientId)
+    url.searchParams.set('redirect_uri', `${this.config.origin}${root}/callback`)
+    url.searchParams.set('state', state)
+    return url.href
+  }
+
+  private rotate(state: string, next: string) {
+    return this.db
+      .prepare('UPDATE gh_trips SET state=? WHERE state=? AND expires>? AND grant_json IS NULL')
+      .run(hash(next), state, Date.now()).changes
+  }
+
+  private async installations(access: string, workspace: string | null) {
+    const entry = installation.extend({ suspended_at: z.string().nullable() })
+    const found = new Map<string, string>()
+    let count = 0
+    for (let page = 1; page <= 10; page++) {
+      const list = z
+        .object({
+          total_count: z.number().int().nonnegative().max(1000),
+          installations: z.array(entry)
+        })
+        .parse(await this.api(`/user/installations?per_page=100&page=${page}`, access))
+      for (const item of list.installations) {
+        if (
+          item.app_id === this.config.appId &&
+          item.suspended_at === null &&
+          (!workspace || workspace.toLowerCase() === item.account.login.toLowerCase())
+        ) {
+          found.set(item.id, item.account.login)
+        }
+      }
+      count += list.installations.length
+      if (count === list.total_count) {
+        return found
+      }
+      if (!list.installations.length) {
+        break
+      }
+    }
+    throw new Error('Incomplete installation list')
+  }
+
+  private async grant(
+    code: string,
+    requested: string | null,
+    state: string,
+    trip: Trip,
+    expectedUser?: string
+  ): Promise<
+    Grant | { error: string } | { redirect: string } | { choices: { login: string; url: string }[] }
+  > {
     const { clientId, clientSecret, origin, appId } = this.config
     const form = new URLSearchParams({
       client_id: clientId,
@@ -198,14 +253,42 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       const access = z
         .object({ access_token: z.string().min(1) })
         .parse(await this.api('', '', { form })).access_token
+      stage = 'github_identity'
+      const me = user.parse(await this.api('/user', access))
+      if (expectedUser && me.id !== expectedUser) {
+        return { error: 'github_identity' }
+      }
       stage = 'github_installation'
+      const available = await this.installations(access, trip.workspace)
+      if (!requested && !available.size) {
+        const next = `${token()}.install.${me.id}`
+        if (!this.rotate(state, next)) {
+          throw new Error('Expired')
+        }
+        return { redirect: `${this.installUrl}?state=${next}` }
+      }
+      if (!requested && available.size > 1) {
+        const next = token()
+        if (!this.rotate(state, next)) {
+          throw new Error('Expired')
+        }
+        const save = this.db.prepare('INSERT INTO gh_choices VALUES(?,?,?,?)')
+        const choices = Array.from(available, ([id, login]) => {
+          const choice = token()
+          save.run(hash(choice), hash(next), id, me.id)
+          return { login, url: this.authorize(choice) }
+        })
+        return { choices }
+      }
+      const id = requested ?? available.keys().next().value
+      if (!id || !available.has(id)) {
+        return { error: 'github_installation' }
+      }
       const jwt = await this.appJwt()
       const info = installation.parse(await this.api(`/app/installations/${id}`, jwt))
       if (info.id !== id || info.app_id !== appId) {
         throw new Error('Wrong app')
       }
-      stage = 'github_identity'
-      const me = user.parse(await this.api('/user', access))
       stage = 'github_repositories'
       const repositories: z.infer<typeof repo>[] = []
       for (let page = 1; page <= 10; page++) {
@@ -225,6 +308,9 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
           throw new Error('Incomplete repository list')
         }
       }
+      if (!repositories.length) {
+        return { error: 'github_repositories' }
+      }
       return {
         userId: me.id,
         login: me.login,
@@ -237,9 +323,14 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       return { error: stage }
     }
   }
-  async callback(query: URLSearchParams): Promise<string | null> {
+  async callback(
+    query: URLSearchParams
+  ): Promise<string | null | { choices: { login: string; url: string }[] }> {
     const rawState = query.get('state') ?? ''
-    const state = hash(rawState)
+    const choice = this.db
+      .prepare('SELECT * FROM gh_choices WHERE choice=?')
+      .get(hash(rawState)) as { trip: string; installation: string; user: string } | undefined
+    const state = choice?.trip ?? hash(rawState)
     const trip = this.db
       .prepare('SELECT * FROM gh_trips WHERE state=? AND grant_json IS NULL AND expires>?')
       .get(state, Date.now()) as Trip | undefined
@@ -248,7 +339,8 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     }
     const code = query.get('code')
     // A setup URL can precede OAuth. Bind the installation to a fresh, single-use state.
-    const bound = rawState.split('.')[1]
+    const [, step, expectedUser] = rawState.split('.')
+    const bound = choice?.installation ?? (step === 'install' ? undefined : step)
     const installationId = bound ?? query.get('installation_id')
     if (
       !bound &&
@@ -258,28 +350,24 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       installationId &&
       /^\d{1,20}$/.test(installationId)
     ) {
-      const next = `${token()}.${installationId}`
-      if (
-        !this.db
-          .prepare('UPDATE gh_trips SET state=? WHERE state=? AND expires>?')
-          .run(hash(next), state, Date.now()).changes
-      ) {
-        return null
-      }
-      const authorize = new URL('https://github.com/login/oauth/authorize')
-      authorize.searchParams.set('client_id', this.config.clientId)
-      authorize.searchParams.set('redirect_uri', `${this.config.origin}${root}/callback`)
-      authorize.searchParams.set('state', next)
-      return authorize.href
+      const next = [token(), installationId, expectedUser].filter(Boolean).join('.')
+      return this.rotate(state, next) ? this.authorize(next) : null
     }
     const grant =
       query.has('error') || query.get('setup_action') === 'request'
         ? { error: 'github_approval' }
-        : !installationId || !/^\d{1,20}$/.test(installationId)
+        : (installationId !== null && !/^\d{1,20}$/.test(installationId)) ||
+            (step === 'install' && !installationId)
           ? { error: 'github_installation' }
           : !code
             ? { error: 'github_code' }
-            : await this.grant(code, installationId)
+            : await this.grant(code, installationId, state, trip, choice?.user ?? expectedUser)
+    if ('redirect' in grant) {
+      return grant.redirect
+    }
+    if ('choices' in grant) {
+      return grant
+    }
     const outcome =
       !('error' in grant) &&
       trip.workspace &&
@@ -315,7 +403,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
           q.addAccess?.workspace ?? null,
           Date.now() + 600000
         )
-      return [200, { authorizeUrl: `${this.installUrl}?state=${state}` }]
+      return [200, { authorizeUrl: this.authorize(state) }]
     }
     if (method === 'POST' && path === `${root}/connect/redeem`) {
       const state = hash(ConnectorConnectRedeemRequestSchema.parse(input).result)

@@ -28,6 +28,9 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
   const db = new Outbox(file)
   const previous = { secret: crypto.randomUUID(), until: Date.now() + 60000 }
   const calls: string[] = []
+  const installed = { id: 10, app_id: 123, suspended_at: null as string | null, account }
+  const available = [installed]
+  const repositories = [repository]
   const create = (store: Outbox) =>
     new GitHubApp(
       store,
@@ -50,10 +53,22 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
               return Response.json({ id: 10, app_id: 123, suspended_at: null, account })
             case '/app/installations/10/access_tokens':
               return Response.json({ token: 'inst', expires_at: '2999-01-01T00:00:00Z' })
+            case '/user/installations': {
+              const page = Number(new URL(String(url)).searchParams.get('page'))
+              return Response.json({
+                total_count: available.length,
+                installations: available.slice(page - 1, page)
+              })
+            }
             case '/user':
               return Response.json(account)
-            case '/user/installations/10/repositories':
-              return Response.json({ total_count: 1, repositories: [repository] })
+            case '/user/installations/10/repositories': {
+              const page = Number(new URL(String(url)).searchParams.get('page'))
+              return Response.json({
+                total_count: repositories.length,
+                repositories: repositories.slice(page - 1, page)
+              })
+            }
             case `/repos/${repository.full_name}/commits/${'a'.repeat(40)}/check-suites`: {
               const list = checkSuites()
               return Response.json({ total_count: list.length, check_suites: list })
@@ -77,9 +92,8 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
     )
   const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
   const page = new URL(start.authorizeUrl)
-  expect(page.origin + page.pathname).toBe('https://github.com/apps/test-app/installations/new')
+  expect(page.origin + page.pathname).toBe('https://github.com/login/oauth/authorize')
   const query = page.searchParams
-  query.set('installation_id', '10')
   query.set('code', 'abc')
   const callback = await app.callback(query)
   const link = new URL(String(callback))
@@ -140,7 +154,23 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
       d.kind === 'trigger' ? [d] : []
     )
   const queued = (owner = a) => polled(owner).map((d) => d.automationId)
-  return { create, db, app, a, others, manage, hello, send, queued, polled, previous, calls }
+  return {
+    available,
+    repositories,
+    installed,
+    create,
+    db,
+    app,
+    a,
+    others,
+    manage,
+    hello,
+    send,
+    queued,
+    polled,
+    previous,
+    calls
+  }
 }
 
 it('returns the one-time GitHub grant only to the latest local listener', async () => {
@@ -378,7 +408,7 @@ it('keeps the last authorized repositories and event rules across a failed recon
     try {
       hello([{ event: 'pr_merged' }], [a])
       for (const [params, error] of [
-        [{ code: 'test' }, 'github_installation'],
+        [{}, 'github_code'],
         [{ installation_id: '11', code: 'test' }, 'github_installation'],
         [{ error: 'access_denied' }, 'github_approval']
       ] as const) {
@@ -446,6 +476,61 @@ it('binds an installation-only callback to one OAuth continuation and rejects a 
       200
     )
     expect(await app.callback(oauth)).toBeNull()
+  } finally {
+    db.close()
+  }
+})
+
+it('paginates OAuth installations and repos, binds a choice and rejects its replay', async () => {
+  const { db, app, manage, a, available, installed, repositories } = await linked()
+  try {
+    available.unshift(
+      { ...installed, id: 22, app_id: 999 },
+      { ...installed, id: 23, suspended_at: '2026-01-01' }
+    )
+    available.push({ ...installed, id: 30, account: { id: 30, login: 'other' } })
+    repositories.push({ id: 21, full_name: 'wtj-0527/second' })
+    const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
+    const oauth = (url: string) => {
+      const query = new URL(url).searchParams
+      query.set('code', 'abc')
+      return app.callback(query)
+    }
+    const picker = await oauth(start.authorizeUrl)
+    if (!picker || typeof picker === 'string') {
+      throw new Error('Expected installation choice')
+    }
+    expect(picker.choices.map((c) => c.login)).toEqual(['wtj-0527', 'other'])
+    const result = new URL(String(await oauth(picker.choices[0]!.url)))
+    expect(manage(a, '/connect/redeem', { v: 1, result: result.searchParams.get('t') })[0]).toBe(
+      200
+    )
+    expect(manage(a, '/state')[1]).toMatchObject({
+      installations: [
+        {
+          installationId: '10',
+          repositories: [{ fullName: 'wtj-0527/apimes-studio' }, { fullName: 'wtj-0527/second' }]
+        }
+      ]
+    })
+    expect(await oauth(picker.choices[1]!.url)).toBeNull()
+  } finally {
+    db.close()
+  }
+})
+
+it('offers installation only after OAuth finds no match and rotates the state', async () => {
+  const { db, app, manage, a, available } = await linked()
+  try {
+    available.length = 0
+    const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
+    const query = new URL(start.authorizeUrl).searchParams
+    query.set('code', 'abc')
+    const install = new URL(String(await app.callback(query)))
+    expect(install.origin + install.pathname).toBe(
+      'https://github.com/apps/test-app/installations/new'
+    )
+    expect(await app.callback(query)).toBeNull()
   } finally {
     db.close()
   }

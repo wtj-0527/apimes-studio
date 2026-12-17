@@ -14,6 +14,12 @@ import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/obse
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { useTranslate } from '@/i18n/use-translate'
+import { GitHubAccountSettings } from '../../bots/github/GitHubAccountSettings'
+import { useBotHostLabel } from '../../bots/use-bot-host-label'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 
 // Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
@@ -40,6 +46,11 @@ export function IntegrationsPane({
 }): React.JSX.Element {
   const t = useTranslate()
   useIntegrationProviderStatusRefresh(hostScope)
+  const hostId =
+    hostScope.target.kind === 'environment'
+      ? toRuntimeExecutionHostId(hostScope.target.environmentId)
+      : LOCAL_EXECUTION_HOST_ID
+  const hostName = useBotHostLabel(hostId)
 
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
@@ -54,6 +65,15 @@ export function IntegrationsPane({
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.github}>
             <GitHubIntegrationCard />
           </ProviderRow>
+          {hostScope.available ? (
+            <div
+              id={INTEGRATION_SETTING_TARGET_IDS.githubEvents}
+              data-settings-row=""
+              className="scroll-mt-6 py-4"
+            >
+              <GitHubAccountSettings key={hostId} hostId={hostId} hostName={hostName} />
+            </div>
+          ) : null}
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>
             <GitLabIntegrationCard />
           </ProviderRow>

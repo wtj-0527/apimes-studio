@@ -1,4 +1,4 @@
-// Settings › Bots below the switches: each Orca account's Slack, Linear and GitHub once, then each
+// Settings › Bots below the switches: each Orca account's Slack, and Linear once, then each
 // computer's own group (its Enable switch, connectors, Google and Composio key).
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
@@ -7,7 +7,6 @@ import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyContro
 import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccountSettings'
-import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
 import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
@@ -85,7 +84,7 @@ function SettingsGroup({
   )
 }
 
-/** An Orca account's Slack workspaces, Linear and GitHub, answered by one computer on it. */
+/** An Orca account's Slack workspaces, and Linear, answered by one computer on it. */
 export function BotAccountGroup({ account }: { account: BotSettingsAccount }): React.JSX.Element {
   const t = useTranslate()
   const computers = account.computers.join(', ')
@@ -112,7 +111,6 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
         botHostIds={account.hostIds}
         hostName={account.hostName}
       />
-      <GitHubAccountSettings hostId={account.hostId} hostName={account.hostName} />
     </SettingsGroup>
   )
 }
