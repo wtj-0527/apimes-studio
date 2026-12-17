@@ -737,7 +737,7 @@ describe('closeFinishedBotChat', () => {
     async (sweep) => {
       let clock = HOST_TEST_NOW
       const [orphanChat, teammateChat, backgroundChat] = [9, 10, 11].map(testChatId)
-      const botsRoot = join(tmpdir(), 'orca-test-bots-root')
+      const botsRoot = join(tmpdir(), 'test-test-bots-root')
       const { rig: r, runtime, bg, tabPeople } = await setup(orphanChat, () => clock)
       await r.store.pinLaunchDirectory(orphanChat, join(botsRoot, 'deleted-bot'))
       for (const id of [teammateChat, backgroundChat]) {

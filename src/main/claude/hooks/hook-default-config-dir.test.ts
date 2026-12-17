@@ -21,8 +21,8 @@ afterEach(() => vi.unstubAllEnvs())
 
 describe('Claude hook default config directory resolution', () => {
   it('isolates CLAUDE_CONFIG_DIR without leaking to profiles, other agents, or remote paths', () => {
-    const custom = join(tmpdir(), 'orca-custom-claude-config')
-    const profile = join(tmpdir(), 'orca-separate-claude-profile')
+    const custom = join(tmpdir(), 'test-custom-claude-config')
+    const profile = join(tmpdir(), 'test-separate-claude-profile')
     vi.stubEnv('QWEN_HOME', '')
     vi.stubEnv('CLAUDE_CONFIG_DIR', `  ${custom}  `)
 
@@ -39,11 +39,11 @@ describe('Claude hook default config directory resolution', () => {
   })
 
   it('follows an absolute or tilde QWEN_HOME and leaves empty or relative values on ~/.qwen', () => {
-    const custom = join(tmpdir(), 'orca-qwen-home')
+    const custom = join(tmpdir(), 'test-qwen-home')
     const explicit = join(tmpdir(), 'explicit-qwen')
     vi.stubEnv('QWEN_HOME', custom)
-    vi.stubEnv('QWEN_CONFIG_DIR', join(tmpdir(), 'orca-qwen-config'))
-    vi.stubEnv('QWEN_CLI_HOME', join(tmpdir(), 'orca-qwen-cli-home'))
+    vi.stubEnv('QWEN_CONFIG_DIR', join(tmpdir(), 'test-qwen-config'))
+    vi.stubEnv('QWEN_CLI_HOME', join(tmpdir(), 'test-qwen-cli-home'))
     expect(getConfigPath(QWEN_CODE_HOOK_SETTINGS)).toBe(join(custom, 'settings.json'))
     expect(getConfigPath(QWEN_CODE_HOOK_SETTINGS, explicit)).toBe(join(explicit, 'settings.json'))
 
@@ -67,8 +67,8 @@ describe('Claude hook default config directory resolution', () => {
   })
 
   it('ignores Orca-injected profile dirs and restores the saved user dir', () => {
-    const injected = join(tmpdir(), 'orca-injected-profile')
-    const userDir = join(tmpdir(), 'orca-user-claude-dir')
+    const injected = join(tmpdir(), 'test-injected-profile')
+    const userDir = join(tmpdir(), 'test-user-claude-dir')
 
     vi.stubEnv('CLAUDE_CONFIG_DIR', injected)
     vi.stubEnv(CLAUDE_INJECTED_CONFIG_DIR_ENV, injected)

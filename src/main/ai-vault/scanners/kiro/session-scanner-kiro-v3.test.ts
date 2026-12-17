@@ -337,7 +337,7 @@ describe('Kiro V3 paths, scope cwd, and KIRO_HOME discovery', () => {
   })
 
   it('scans both $KIRO_HOME/sessions and ~/.kiro/sessions without duplicates', () => {
-    const customHome = join(tmpdir(), 'orca-custom-kiro-home')
+    const customHome = join(tmpdir(), 'test-custom-kiro-home')
     vi.stubEnv('KIRO_HOME', customHome)
     expect(KIRO_AGENT_SOURCE.rootDirs({}, ['/wsl/home/ada'])).toEqual([
       join(customHome, 'sessions', 'cli'),

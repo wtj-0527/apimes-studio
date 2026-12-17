@@ -145,7 +145,7 @@ describe('daemons outside the inventory', () => {
 
   it('treats an unreadable runtime directory as possibly owned', async () => {
     await expect(
-      mayUnaskedDaemonRunSessions(join(tmpdir(), 'orca-missing-runtime-dir'), new Set())
+      mayUnaskedDaemonRunSessions(join(tmpdir(), 'test-missing-runtime-dir'), new Set())
     ).resolves.toBe(true)
     await expect(mayUnaskedDaemonRunSessions(null, new Set())).resolves.toBe(true)
   })

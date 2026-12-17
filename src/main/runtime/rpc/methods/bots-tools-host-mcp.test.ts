@@ -62,8 +62,8 @@ describe('bots.tools.setHostMcpServers', () => {
   })
 
   it('never restores a revoked host MCP relay grant from a stale bot snapshot or pre-revocation home', async () => {
-    const botFolder = join(tmpdir(), 'orca-test-bot-scout')
-    const hostFolder = join(tmpdir(), 'orca-test-host-mcp')
+    const botFolder = join(tmpdir(), 'test-test-bot-scout')
+    const hostFolder = join(tmpdir(), 'test-test-host-mcp')
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: botToolsHome reads only id, agent, folder and hostMcpServers.
     let liveBot = {
       id: 'scout',

@@ -25,7 +25,7 @@ describe('attach-only lookups while a newer daemon may run the session', () => {
     for (const dir of dirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true })
     }
-    await discoverNewerProtocolHolds(join(tmpdir(), 'orca-no-such-runtime-dir'))
+    await discoverNewerProtocolHolds(join(tmpdir(), 'test-no-such-runtime-dir'))
   })
 
   // A newer generation whose pid record is torn but whose endpoint answers cannot be ruled out.

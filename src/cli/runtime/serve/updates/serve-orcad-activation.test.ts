@@ -588,7 +588,7 @@ describe.skipIf(process.platform === 'win32')('foreground update candidate', () 
   it('rejects a candidate whose program cannot be started instead of hanging', async () => {
     const commit = vi.fn(async () => {})
     const result = await launchForegroundCandidate({
-      spec: { ...candidateSpec(''), program: join(tmpdir(), 'orca-no-such-runtime') },
+      spec: { ...candidateSpec(''), program: join(tmpdir(), 'test-no-such-runtime') },
       transactionId: CUTOVER,
       spawnChild: (spec) => spawn(spec.program, spec.args ?? [], { stdio: spec.stdio }),
       expected: EXPECTED,

@@ -179,7 +179,7 @@ describe('LarkCredentialStore', () => {
   })
 
   it('keeps standard-profile Lark credential path under ~/.orca/lark and state under <userData>', () => {
-    const fakeAppData = join(tmpdir(), 'orca-app-data-standard-lark')
+    const fakeAppData = join(tmpdir(), 'test-app-data-standard-lark')
     setAppEnvironment({
       getPath: (name) => (name === 'appData' ? fakeAppData : join(fakeAppData, 'Orca')),
       getAppPath: () => fakeAppData,

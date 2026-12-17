@@ -16,7 +16,7 @@ function git(cwd: string, ...args: string[]): void {
 
 // finished=false models interrupted checkout; commits=false models a finished empty clone.
 function checkout(originUrl: string, { finished = true, commits = true } = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'orca-saved-clone-target-'))
+  const root = mkdtempSync(join(tmpdir(), 'test-saved-clone-target-'))
   roots.push(root)
   const path = join(root, 'orca')
   if (finished && !commits) {
@@ -117,7 +117,7 @@ describe('reuseSavedCloneTarget', () => {
   })
 
   it('says the recorded repository differs without disclosing its credential-bearing URL', async () => {
-    const project = saved(join(tmpdir(), 'orca-saved-clone-target-absent'), {
+    const project = saved(join(tmpdir(), 'test-saved-clone-target-absent'), {
       gitRemoteIdentity: {
         canonicalKey: 'github.com/someone/orca',
         remoteName: 'origin',
@@ -153,7 +153,7 @@ describe('reuseSavedCloneTarget', () => {
   })
 
   it('refuses to re-clone into a fork project whose stored identity is its upstream', async () => {
-    const path = join(tmpdir(), 'orca-saved-clone-target-deleted-fork')
+    const path = join(tmpdir(), 'test-saved-clone-target-deleted-fork')
     const upstream = {
       canonicalKey: 'github.com/stablyai/orca',
       remoteName: 'upstream',

@@ -13,11 +13,11 @@ const execFileAsync = promisify(execFile)
 installRealWorkerThreadChildProcesses()
 
 const hostPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
-const worktreePath = join(tmpdir(), 'orca-missing-worktree-removal-failure')
+const worktreePath = join(tmpdir(), 'test-missing-worktree-removal-failure')
 const record = {
   worktreeId: 'repo::wt',
   repoId: 'repo',
-  repoPath: join(tmpdir(), 'orca-missing-repo'),
+  repoPath: join(tmpdir(), 'test-missing-repo'),
   worktreePath,
   branch: 'feature',
   head: '',

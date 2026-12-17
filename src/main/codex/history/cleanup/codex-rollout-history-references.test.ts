@@ -291,7 +291,7 @@ describe('codex-rollout-history-references edge cases', () => {
   })
 
   it('keeps rolloutStem scoped to sessions/ and rejects archive-only paths', () => {
-    const home = join(tmpdir(), 'orca-stem-home')
+    const home = join(tmpdir(), 'test-stem-home')
     const archivedOnly = join(home, 'archived_sessions', NAMED(309))
     const dated = join(home, ...DATED, NAMED(309))
     expect(rolloutStem([home], archivedOnly)).toBeNull()

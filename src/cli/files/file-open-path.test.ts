@@ -43,7 +43,7 @@ it.each([
 ])(
   'resolves $typedPath from <root>/src (remote: $isRemote)',
   async ({ isRemote, typedPath, expected }) => {
-    const root = join(tmpdir(), 'orca-file-open-root')
+    const root = join(tmpdir(), 'test-file-open-root')
     const ctx = createContext(isRemote, join(root, 'src'), root)
 
     const result = await resolveFilePath(ctx, 'id:wt-1', typedPath).catch(
