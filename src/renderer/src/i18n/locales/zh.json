@@ -32946,10 +32946,18 @@
         "linkedOnHost": "已关联到 {{host}} 的 Orca 账户",
         "unlinkTitle": "断开 {{login}} 与 Bot 的连接？",
         "unlinkNote": "这将断开该账号与 Bot 的连接。如果这是最后一个 GitHub 账号，此处所有 Bot 的 GitHub 人员和事件唤醒配置都将被清除。",
+        "openSettings": "打开 GitHub 设置",
         "signInOnce": "连接 GitHub 以接收 Bot 事件。请在浏览器中选择仓库并授权 GitHub 应用。",
         "signIn": "使用 GitHub 登录"
       },
       "errors": {
+        "github_approval": "GitHub 授权被拒绝或需要管理员批准。",
+        "github_code": "GitHub 未返回授权码，请检查 GitHub App 的 OAuth 设置。",
+        "github_oauth": "GitHub 授权码兑换失败。",
+        "github_installation": "无法验证 GitHub App 安装，请检查所选组织。",
+        "github_identity": "无法验证 GitHub 用户身份。",
+        "github_repositories": "无法读取已授权仓库，请检查仓库访问权限。",
+        "github_refresh": "授权已返回，请刷新以确认保存的账号。",
         "off": "GitHub 即将推出",
         "rateLimited": "尝试次数过多。请等待一分钟，然后重试",
         "unavailable": "GitHub 未响应。请重试",
@@ -34832,6 +34840,7 @@
   },
   "connectors": {
     "callback": {
+      "githubReturn": "返回应用查看 GitHub 授权结果",
       "signedInToSource": "已登录 {{source}}"
     }
   },

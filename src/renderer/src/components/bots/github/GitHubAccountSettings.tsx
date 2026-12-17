@@ -1,4 +1,6 @@
 import React from 'react'
+import { useGitHubSettingsTarget } from './github-settings-target'
+import { refreshAfterConnectorConnect } from '@/lib/connector-connect-refresh'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -66,6 +68,7 @@ function DefaultBotPicker({
 
 /** One linked GitHub user: its default agent, or the install it lacks, and Reconnect and Disconnect. */
 function GitHubLoginRow({
+  botId,
   hostId,
   hostName,
   login,
@@ -74,6 +77,7 @@ function GitHubLoginRow({
 }: {
   hostId: ExecutionHostId
   hostName: string | null
+  botId?: string
   login: ConnectorGitHubLinkedAccount
   /** Sent to the cloud only when it links several users; an older one has just this one. */
   userId: string | undefined
@@ -113,7 +117,7 @@ function GitHubLoginRow({
     await refreshBotGitHub(hostId)
   }
   const reconnect = (): void =>
-    void startConnectorConnect(hostId, 'github', { switchAccount: true })
+    void startConnectorConnect(hostId, 'github', { switchAccount: true, githubBotId: botId })
 
   return (
     <div className="flex flex-wrap items-center gap-3 px-3 py-2">
@@ -190,16 +194,22 @@ function GitHubLoginRow({
  * paired server; null is this computer.
  */
 export function GitHubAccountSettings({
+  botId,
   hostId,
   hostName
 }: {
   hostId: ExecutionHostId
   hostName: string | null
+  botId?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const view = useBotGitHub(hostId)
   const connect = useConnectorConnect(hostId, 'github')
   const pagesOpen = useBotHostPagesOpen(hostId)
+  const section = useGitHubSettingsTarget(
+    hostId,
+    view.status !== 'loading' && view.status !== 'off'
+  )
   const ghHost = useGhSignedOutHost(hostId, view)
 
   // Until the cloud has GitHub, the Connectors list says "Coming soon".
@@ -238,13 +248,28 @@ export function GitHubAccountSettings({
   )
   if (view.status === 'failed') {
     return (
-      <section className="space-y-3">
+      <section ref={section} className="space-y-3">
         {header}
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {botGitHubErrorMessage(view.error, hostName)}
+            {connect.status === 'linked'
+              ? botGitHubErrorMessage('github_refresh', hostName)
+              : botGitHubErrorMessage(view.error, hostName)}
           </p>
-          <Button size="sm" variant="outline" onClick={() => void refreshBotGitHub(hostId)}>
+          {connect.status === 'waiting' ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => cancelConnectorConnect(hostId, 'github')}
+            >
+              {t('bots.share.cancelSignIn', 'Cancel sign-in')}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void refreshAfterConnectorConnect('github', hostId)}
+          >
             {t('bots.github.setup.retry', 'Try again')}
           </Button>
         </div>
@@ -256,7 +281,10 @@ export function GitHubAccountSettings({
   const waiting = connect.status === 'waiting'
   // GitHub is signed in and installed here, once; each bot then only picks what wakes it.
   const signIn = (): void =>
-    void startConnectorConnect(hostId, 'github', logins.length > 0 ? { switchAccount: true } : {})
+    void startConnectorConnect(hostId, 'github', {
+      switchAccount: logins.length > 0,
+      githubBotId: botId
+    })
   const addAccess = async (): Promise<void> => {
     if (await openConnectorPageByDefault('cloud', null, installUrl)) {
       awaitGitHubChange(hostId, undefined, GITHUB_INSTALL_FOLLOW)
@@ -264,13 +292,14 @@ export function GitHubAccountSettings({
   }
   const installed = logins.some((login) => login.installations.length > 0)
   return (
-    <section className="space-y-3">
+    <section ref={section} className="space-y-3">
       {header}
       {ghHost ? <GhSignedOutLine host={ghHost} /> : null}
       {logins.length > 0 ? (
         <div className="divide-y divide-border rounded-md border border-border">
           {logins.map((login) => (
             <GitHubLoginRow
+              botId={botId}
               key={login.userId}
               hostId={hostId}
               hostName={hostName}
@@ -312,14 +341,14 @@ export function GitHubAccountSettings({
           ) : null}
         </div>
       ) : null}
-      {waiting && !isPairedWebClientWindow() ? (
+      {waiting ? (
         <div className="flex flex-wrap items-center gap-2">
           <span role="status" className="text-xs text-muted-foreground">
             {t('bots.github.connect.waiting', 'Finish signing in to GitHub in your browser…')}
           </span>
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
             onClick={() => cancelConnectorConnect(hostId, 'github')}
           >
             {t('bots.share.cancelSignIn', 'Cancel sign-in')}
@@ -327,9 +356,16 @@ export function GitHubAccountSettings({
         </div>
       ) : null}
       {connect.status === 'failed' ? (
-        <p role="alert" className="text-sm text-destructive">
-          {botGitHubErrorMessage(connect.error, hostName)}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-destructive">
+            {botGitHubErrorMessage(connect.error, hostName)}
+          </p>
+          {canSignIn ? (
+            <Button size="sm" variant="outline" onClick={signIn}>
+              {t('bots.github.setup.retry', 'Try again')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   )

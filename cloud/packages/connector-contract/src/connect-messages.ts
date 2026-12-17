@@ -81,7 +81,13 @@ export const CONNECTOR_CONNECT_ERRORS = [
   'expired',
   'wrong_account',
   'already_linked',
-  'not_a_member'
+  'not_a_member',
+  'github_approval',
+  'github_code',
+  'github_oauth',
+  'github_installation',
+  'github_identity',
+  'github_repositories'
 ] as const
 export const ConnectorConnectErrorSchema = z.object({ error: z.enum(CONNECTOR_CONNECT_ERRORS) })
 

@@ -110,6 +110,9 @@ export async function redeemConnectorFallback(
     return { ok: false, error: EXPIRED }
   }
   const redeemed = await client.redeemConnect(source, result)
+  if (fallbacks.get(source) !== fallback) {
+    return { ok: false, error: FLOW_ERRORS.cancelled }
+  }
   if (redeemed.ok) {
     fallbacks.delete(source)
   }
@@ -198,9 +201,14 @@ export async function connectConnector(
       timeoutMs: CONNECT_TIMEOUT_MS,
       signal: controller.signal,
       successPage: orcaCallbackSuccessPage(
-        translate('connectors.callback.signedInToSource', 'Signed in to {{source}}', {
-          source: SOURCE_LABELS[source]
-        })
+        source === 'github'
+          ? translate(
+              'connectors.callback.githubReturn',
+              'Return to the app to check GitHub authorization'
+            )
+          : translate('connectors.callback.signedInToSource', 'Signed in to {{source}}', {
+              source: SOURCE_LABELS[source]
+            })
       ),
       errors: FLOW_ERRORS,
       read: (url) => {

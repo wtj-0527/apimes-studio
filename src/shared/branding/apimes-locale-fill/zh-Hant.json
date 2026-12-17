@@ -33,6 +33,7 @@
   "bots": {
     "github": {
       "account": {
+        "openSettings": "開啟 GitHub 設定",
         "signIn": "使用 GitHub 登入",
         "signInOnce": "GitHub 只需在這裡登入一次。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
         "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
@@ -41,6 +42,15 @@
       "connection": {
         "notInstalledGlobal": "已以 @{{login}} 身分登入。請先在{{place}}安裝 Orca 應用程式",
         "unlinkedGlobal": "請先在{{place}}登入 GitHub"
+      },
+      "errors": {
+        "github_approval": "GitHub 授權遭拒或需要管理員核准。",
+        "github_code": "GitHub 未傳回授權碼，請檢查 GitHub App 的 OAuth 設定。",
+        "github_identity": "無法驗證 GitHub 使用者身分。",
+        "github_installation": "無法驗證 GitHub App 安裝，請檢查所選組織。",
+        "github_oauth": "GitHub 授權碼兌換失敗。",
+        "github_refresh": "已收到授權回應，請重新整理以確認儲存的帳號。",
+        "github_repositories": "無法讀取已授權的存放庫，請檢查存取權限。"
       },
       "globalFirst": {
         "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
@@ -55,6 +65,11 @@
         "unlinkNote": "此處的所有 bot 都會移出 {{place}}，並清除它們在那裡的 Linear 人員。沒有剩餘 Linear 工作區的 bot 會失去 Linear 喚醒。",
         "unlinkTitle": "取消連結 {{place}}？"
       }
+    }
+  },
+  "connectors": {
+    "callback": {
+      "githubReturn": "返回應用程式查看 GitHub 授權結果"
     }
   },
   "installedBundleReplaced": {

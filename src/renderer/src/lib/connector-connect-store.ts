@@ -24,6 +24,7 @@ export const IDLE: ConnectorConnectView = { status: 'idle' }
  *  until it takes the link to carry on from it. */
 type Trip = {
   view: ConnectorConnectView
+  githubBotId?: string
   latest: number
   owner: string | null
   resume: string | null

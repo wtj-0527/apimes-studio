@@ -132,6 +132,12 @@ export function forgetPairedConnectorReturn(
   }
 }
 
+export function endDesktopGitHubReturn(hostId: ExecutionHostId): void {
+  if (connectorReturnHost('github') === hostId) {
+    rememberEndedReturn('github')
+  }
+}
+
 export function cancelPairedConnectorReturn(
   source: ConnectorConnectSource,
   hostId: ExecutionHostId

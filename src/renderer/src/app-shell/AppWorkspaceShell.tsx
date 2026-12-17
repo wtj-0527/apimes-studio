@@ -56,11 +56,6 @@ const BotShareReceiveFlow = lazy(() =>
     default: module.BotShareReceiveFlow
   }))
 )
-const GitHubInstallMount = lazy(() =>
-  import('../components/bots/github/GitHubInstallMount').then((module) => ({
-    default: module.GitHubInstallMount
-  }))
-)
 const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
 
 type WorktreeSidebarScrollRefs = {
@@ -151,9 +146,6 @@ const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Element {
       <SlackSetupMount />
       <DiscordSetupMount />
       <TelegramSetupMount />
-      <Suspense fallback={null}>
-        <GitHubInstallMount />
-      </Suspense>
     </>
   )
 })

@@ -47,7 +47,7 @@ function openBotLink(outcome: BotDeepLinkOutcome): void {
       return
     }
     void redeemConnectorLink(source, token).then((result) => {
-      if (isConnectorSetupOpen()) {
+      if (source === 'github' || isConnectorSetupOpen()) {
         return
       }
       if (!result.ok) {
