@@ -97,7 +97,7 @@ const version = '0.1.0+111111111111'
 const executableName = orcadStandaloneExecutable(target)
 
 async function stagedSources(standalone = true) {
-  const root = await makeTempDir('orca-local-install-')
+  const root = await makeTempDir('test-local-install-')
   const source = join(root, 'source')
   const slot = join(root, '.apimes-studio-remote', `apimes-studiod-${version}`)
   const conn = createLocalOrcadHostTransport({ signal: new AbortController().signal })
@@ -751,7 +751,7 @@ describe.skipIf(process.platform === 'win32')('local APIMes Studio staging', () 
   )
 
   it('releases the runtime-store lock and stage after aborting a running bundled Node self-test', async () => {
-    const root = await makeTempDir('orca-node-promotion-abort-')
+    const root = await makeTempDir('test-node-promotion-abort-')
     const controller = new AbortController()
     const host = getRemoteHostPlatform('linux-x64')
     const slotDir = join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+111111111111')
@@ -786,7 +786,7 @@ describe.skipIf(process.platform === 'win32')('local APIMes Studio staging', () 
   it.skipIf(process.platform !== 'linux')(
     'holds the install lock until an interrupted file copy closes and can then retry',
     async () => {
-      const root = await makeTempDir('orca-local-install-abort-')
+      const root = await makeTempDir('test-local-install-abort-')
       const source = join(root, 'source')
       const slot = join(root, '.apimes-studio-remote', 'apimes-studiod-0.1.0+111111111111')
       const target = 'linux-x64-glibc'

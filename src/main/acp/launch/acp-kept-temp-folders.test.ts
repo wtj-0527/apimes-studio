@@ -94,7 +94,7 @@ function relayInfo(overrides: Partial<ProviderRelayInfo> = {}): ProviderRelayInf
 
 describe('acp-kept-temp-folders', () => {
   it('does not reserve a folder when the selected daemon cannot fence a spawn', async () => {
-    const dataDirectory = await makeTempDir('orca-kept-temp-legacy-')
+    const dataDirectory = await makeTempDir('test-kept-temp-legacy-')
     await expect(
       reserveAcpKeptTempFolder(fakeDaemonClient('legacy'), {
         dataDirectory,
@@ -104,7 +104,7 @@ describe('acp-kept-temp-folders', () => {
     expect(await exists(await acpKeptTempRoot(dataDirectory, 'antigravity'))).toBe(false)
   })
   it('uses a downgrade-safe root separate from acp-temp and isolates attempts so old exits cannot delete newer folders', async () => {
-    const dataDir = await makeTempDir('orca-kept-temp-root-')
+    const dataDir = await makeTempDir('test-kept-temp-root-')
     const keptRoot = await acpKeptTempRoot(dataDir, 'antigravity')
     tempDirs.push(keptRoot)
     expect(keptRoot).not.toContain('acp-temp')
@@ -145,7 +145,7 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('fails pre-spawn and cleans up the empty folder if owner metadata cannot be written', async () => {
-    const dataDir = await makeTempDir('orca-kept-temp-ro-')
+    const dataDir = await makeTempDir('test-kept-temp-ro-')
     const keptRoot = await acpKeptTempRoot(dataDir, 'antigravity')
     await mkdir(keptRoot, { recursive: true, mode: 0o700 })
     await chmod(keptRoot, 0o500)
@@ -170,7 +170,7 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('preserves unowned, corrupt, and unknown-owner folders while reclaiming only positively proven dead folders', async () => {
-    const root = await makeTempDir('orca-kept-temp-sweep-')
+    const root = await makeTempDir('test-kept-temp-sweep-')
     const now = 500_000
 
     // 1. Folder with no owner file (Finding #4) -> MUST be preserved.
@@ -316,7 +316,7 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('clears a reservation after its daemon-enforced deadline and an exact inventory answer', async () => {
-    const dataDirectory = await makeTempDir('orca-kept-temp-deadline-')
+    const dataDirectory = await makeTempDir('test-kept-temp-deadline-')
     const request = vi.fn(async () => ({
       daemonInstance: 'deadline-owner',
       spawnFencedThroughMs: 2_000,
@@ -369,7 +369,7 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('holds an orphan with an unproven tree after a lost close reply until its own start confirms absence', async () => {
-    const dataDirectory = await makeTempDir('orca-kept-temp-lost-close-')
+    const dataDirectory = await makeTempDir('test-kept-temp-lost-close-')
     const close = vi.fn(async () => {
       throw new Error('lost close reply')
     })
@@ -480,8 +480,8 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('settles a fenced child that exits on its own before its first close across close, retention, sweep, and daemon idle', async () => {
-    const dataDirectory = await makeTempDir('orca-kept-temp-natural-exit-')
-    const runtimeDir = await makeTempDir('orca-kept-temp-natural-runtime-')
+    const dataDirectory = await makeTempDir('test-kept-temp-natural-exit-')
+    const runtimeDir = await makeTempDir('test-kept-temp-natural-runtime-')
     const processes: { finishNaturally: () => void }[] = []
     const host = new ProviderRelayHost({
       runtimeDir,
@@ -665,7 +665,7 @@ describe('acp-kept-temp-folders', () => {
   })
 
   it('re-probes absent relayId owners before removing when the cached sweep listing predates their spawn deadline', async () => {
-    const root = await makeTempDir('orca-kept-temp-late-relay-')
+    const root = await makeTempDir('test-kept-temp-late-relay-')
     const lateDir = join(root, 'run-late-live')
     await mkdir(lateDir, { recursive: true })
     const lateOwner: AcpKeptTempOwner = {

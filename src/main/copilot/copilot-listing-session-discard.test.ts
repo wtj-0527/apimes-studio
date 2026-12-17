@@ -46,9 +46,9 @@ describe('discardCopilotListingSession', () => {
   const runAgent = async () => ''
 
   it('removes only a listing session whose workspace.yaml proves matching id and cwd', async () => {
-    const accountHomePath = await makeTempDir('orca-copilot-home-')
+    const accountHomePath = await makeTempDir('test-copilot-home-')
     const listingCwd = await makeTempDir('orca copilot #1 ')
-    const userCwd = await makeTempDir('orca-user-project-')
+    const userCwd = await makeTempDir('test-user-project-')
 
     const listingId = '11111111-2222-3333-4444-555555555555'
     const otherCwdId = '22222222-3333-4444-5555-666666666666'
@@ -91,7 +91,7 @@ describe('discardCopilotListingSession', () => {
   })
 
   it('matches Windows casing, separators, and extended-length prefixes in workspace.yaml', async () => {
-    const accountHomePath = await makeTempDir('orca-copilot-win-')
+    const accountHomePath = await makeTempDir('test-copilot-win-')
     const listingId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
     const session = writeCopilotSession(
       accountHomePath,
@@ -111,7 +111,7 @@ describe('discardCopilotListingSession', () => {
   })
 
   it('refuses oversized workspace.yaml files and parses yaml-folded Application Support paths', async () => {
-    const accountHomePath = await makeTempDir('orca-copilot-home-')
+    const accountHomePath = await makeTempDir('test-copilot-home-')
     const foldedRoot = await makeTempDir('Library Application Support orca ')
     const foldedCwd = join(
       foldedRoot,
@@ -222,8 +222,8 @@ describe('COPILOT_LAUNCH_SPEC model discovery', () => {
   })
 
   it('lists models in a private folder, deduplicates auto, and discards only its listing session', async () => {
-    const dataDirectory = await makeTempDir('orca-copilot-data-')
-    const copilotHome = await makeTempDir('orca-copilot-acct-')
+    const dataDirectory = await makeTempDir('test-copilot-data-')
+    const copilotHome = await makeTempDir('test-copilot-acct-')
     const userSessionId = 'aaaaaaaa-1111-2222-3333-444444444444'
     const listingSessionId = 'bbbbbbbb-1111-2222-3333-444444444444'
     const userSession = writeCopilotSession(
