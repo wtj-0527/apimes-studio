@@ -53,7 +53,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }

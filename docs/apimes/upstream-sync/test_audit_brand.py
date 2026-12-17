@@ -111,6 +111,25 @@ class BrandAuditTest(unittest.TestCase):
             for line in ("3", "4", "5"):
                 self.assertNotIn(line, result)
 
+    def test_test_titles_do_not_cover_callbacks_or_shadowed_functions(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "scope.test.ts")
+            path.write_text(
+                "import {it} from 'vitest'\n"
+                "it('loads Or" "ca data', () => {})\n"
+                "it('loads Or" "ca data', () => { copy('Or" "ca') })\n"
+                "function f(it) { it('Or" "ca', () => {}) }\n"
+                "it('@or" "ca-bots', () => {})\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], input=json.dumps([str(path)]).encode()
+            ))[str(path)]
+            self.assertEqual(result["2"], "test-description")
+            for number in ("3", "4", "5"):
+                self.assertNotIn(number, result)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),

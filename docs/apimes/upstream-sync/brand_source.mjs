@@ -13,7 +13,7 @@ const { APIMES_BRAND_POST_PROCESSOR: brand } = await tsImport(
   import.meta.url
 )
 
-function rendererFallback(file) {
+function boundLiteralKind(file) {
   let checker
   function declaration(id) {
     if (!checker) {
@@ -36,10 +36,27 @@ function rendererFallback(file) {
     )
   }
   return (token) => {
-    if (!file.fileName.startsWith('src/renderer/src/') || !ts.isStringLiteral(token)) {
-      return false
+    if (!ts.isStringLiteral(token)) {
+      return null
     }
     const call = token.parent
+    if (
+      /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName) &&
+      ts.isCallExpression(call) &&
+      ts.isIdentifier(call.expression) &&
+      ['describe', 'it', 'test'].includes(call.expression.text) &&
+      call.arguments[0] === token &&
+      call.arguments.length === 2 &&
+      ts.isArrowFunction(call.arguments[1]) &&
+      ts.isBlock(call.arguments[1].body) &&
+      !/[@:/\\`]/.test(token.text) &&
+      imported(declaration(call.expression), call.expression.text, 'vitest')
+    ) {
+      return 'test-description'
+    }
+    if (!file.fileName.startsWith('src/renderer/src/')) {
+      return null
+    }
     if (
       !ts.isCallExpression(call) ||
       call.arguments.length !== 2 ||
@@ -49,27 +66,27 @@ function rendererFallback(file) {
       /[{}]/.test(token.text) ||
       brand.process(token.text).toLowerCase().includes(name)
     ) {
-      return false
+      return null
     }
     const binding = declaration(call.expression)
     if (imported(binding, 'translate', '@/i18n/i18n')) {
-      return true
+      return 'translated-fallback'
     }
     if (
       !binding ||
       !ts.isVariableDeclaration(binding) ||
       !(binding.parent.flags & ts.NodeFlags.Const)
     ) {
-      return false
+      return null
     }
     const init = binding.initializer
-    return (
-      !!init &&
+    return !!init &&
       ts.isCallExpression(init) &&
       !init.arguments.length &&
       ts.isIdentifier(init.expression) &&
       imported(declaration(init.expression), 'useTranslate', '@/i18n/use-translate')
-    )
+      ? 'translated-fallback'
+      : null
   }
 }
 
@@ -399,7 +416,7 @@ for (const path of paths) {
     continue
   }
   const { assembled, inherited } = assembledLines(file)
-  const translated = rendererFallback(file)
+  const boundKind = boundLiteralKind(file)
   const lines = new Map()
   for (const match of source.matchAll(pattern)) {
     const offset = match.index
@@ -411,9 +428,9 @@ for (const path of paths) {
     } else if (shellLocal(token, file, path, line, offset)) {
       kind = 'shell-local'
     } else if (safeCase.has(match[0])) {
-      if (token.getStart(file) <= offset && translated(token)) {
-        kind = 'translated-fallback'
-      } else if (
+      kind = token.getStart(file) <= offset ? boundKind(token) : null
+      if (
+        !kind &&
         ts.isIdentifier(token) &&
         token.getStart(file) <= offset &&
         token.text.length > name.length &&
@@ -431,7 +448,7 @@ for (const path of paths) {
         kind = 'module-specifier'
       } else if (offset < token.getStart(file) && ts.isInComment(file, offset)) {
         kind = 'source-comment'
-      } else {
+      } else if (!kind) {
         kind =
           /^src\/cli\/specs\/[\w/-]+\.ts$/.test(path) && cliUsage(token, file)
             ? 'cli-usage'
