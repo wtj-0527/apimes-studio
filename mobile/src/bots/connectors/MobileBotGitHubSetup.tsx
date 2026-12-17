@@ -5,6 +5,7 @@ import {
   BOT_GITHUB_OFF,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
+import { githubCommentCommand } from '../../../../src/shared/github-comment-command'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { ListRow } from '../../components/list/ListGroup'
@@ -80,7 +81,7 @@ export function MobileBotGitHubSetup(props: {
   }
 
   if (done) {
-    const command = state?.commentCommand ? `${state.commentCommand} ${bot.folder}` : undefined
+    const command = githubCommentCommand(state?.commentCommand, bot.folder)
     return (
       <MobileConnectorTryIt
         connector="github"

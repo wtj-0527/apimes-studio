@@ -1,132 +1,125 @@
 ---
-title: Orca CLI overview
-description: Use the Orca CLI to script Orca from a terminal, manage worktrees, control agent terminals, automate the built-in browser, and install agent skills.
+title: APIMes CLI overview
+description: Use the APIMes CLI to script APIMes from a terminal, manage worktrees, control agent terminals, automate the built-in browser, and install agent skills.
 keywords:
-  - orca cli
-  - Orca CLI
-  - orca command line
-  - Orca skills
-  - npx skills add
+  - apimes cli
+  - APIMes CLI
+  - apimes command line
+  - APIMes skills
+  - apimes skills install
   - agent CLI
 ---
 
-import { Callout, ImagePlaceholder } from '@/components/docs/prose'
+import { Callout } from '@/components/docs/prose'
 
-The Orca CLI is the `orca` command-line interface for scripting a running Orca editor from any shell. Use it to create and inspect worktrees, drive agent terminals, open files and diffs, automate the built-in browser, run scheduled automations, share HTML/Markdown artifacts, and control Orca-native tools from scripts or AI agents.
+The APIMes CLI is the `apimes` command-line interface for scripting a running APIMes editor from any shell. Use it to create and inspect worktrees, drive agent terminals, open files and diffs, automate the built-in browser, run scheduled automations, share HTML/Markdown artifacts, and control APIMes-native tools from scripts or AI agents.
 
-It ships with the desktop app; register it under [Settings → General → Orca CLI](/docs/settings). On Linux the command is `orca-ide`, because GNOME Orca's screen reader already owns `/usr/bin/orca` — see [Install → Linux](/docs/install#linux). Orca keeps its own `orca` command first on a terminal's `PATH` even when a shell startup file adds an older global install, so scripts and agents call the CLI that matches the running app.
+It ships with the desktop app; register it under [Settings → General → APIMes CLI](/docs/settings). APIMes keeps its own `apimes` command first on a terminal's `PATH` even when a shell startup file adds an older global install, so scripts and agents call the CLI that matches the running app.
 
-Agents can install the matching Orca CLI skill with:
+Agents can install the matching APIMes CLI skill with:
 
 ```bash
-npx skills add https://github.com/stablyai/orca --skill orca-cli
-# headless / no Settings UI:
-orca skills install --skill orca-cli
+apimes skills install --skill apimes-studio-cli
 ```
 
-See [Skills registry & MCP](/docs/cli/skills) for every installable Orca skill, including `orca skills install` / `orca skills update`.
-
-<ImagePlaceholder
-  src="/docs/videos/orca-cli-demo.mp4"
-  caption="Orca CLI — drive worktrees, terminals, and the built-in browser from any shell"
-/>
+See [Skills registry & MCP](/docs/cli/skills) for every installable APIMes skill, including `apimes skills install` / `apimes skills update`.
 
 ## Install & verify
 
 ```
-command -v orca
-orca status --json
+command -v apimes
+apimes status --json
 ```
 
 ## Worktree commands
 
 ```
-orca worktree ps --json
-orca worktree create --repo id:<repoId> --name my-task --issue 123 --json
-orca worktree create --repo id:<repoId> --name review-pr-123 --pr 123 --json
-orca worktree current --json
-orca worktree set --worktree active --comment "reproduced bug" --json
-orca worktree set --worktree active --gitlab-issue 42 --gitlab-mr 77 --json
-orca worktree set --worktree active --pr null --json
-orca worktree rm --worktree id:<id> --force --json
+apimes worktree ps --json
+apimes worktree create --repo id:<repoId> --name my-task --issue 123 --json
+apimes worktree create --repo id:<repoId> --name review-pr-123 --pr 123 --json
+apimes worktree current --json
+apimes worktree set --worktree active --comment "reproduced bug" --json
+apimes worktree set --worktree active --gitlab-issue 42 --gitlab-mr 77 --json
+apimes worktree set --worktree active --pr null --json
+apimes worktree rm --worktree id:<id> --force --json
 ```
 
-For selectors, setup flags, parent/child worktrees, and the broader command map, see [Orca CLI reference](/docs/cli/reference).
+For selectors, setup flags, parent/child worktrees, and the broader command map, see [APIMes CLI reference](/docs/cli/reference).
 
 ## Terminal commands
 
 ```
-orca terminal list --json
-orca terminal read --json
-orca terminal send --text "npm test" --enter --json
-orca terminal wait --for tui-idle --timeout-ms 30000 --json
-orca terminal create --worktree path:/projects/app --command "npm test" --json
-orca terminal split --direction vertical --command "npm run dev" --json
+apimes terminal list --json
+apimes terminal read --json
+apimes terminal send --text "npm test" --enter --json
+apimes terminal wait --for tui-idle --timeout-ms 30000 --json
+apimes terminal create --worktree path:/projects/app --command "npm test" --json
+apimes terminal split --direction vertical --command "npm run dev" --json
 ```
 
-`terminal send` is for shells, dev servers and REPLs. To message another agent, use `orca orchestration send`; for tracked multi-agent work, use [Orchestration](/docs/cli/orchestration).
+`terminal send` is for shells, dev servers and REPLs. To message another agent, use `apimes orchestration send`; for tracked multi-agent work, use [Orchestration](/docs/cli/orchestration).
 
 ## File commands
 
-Open files and diffs as tabs in their Orca worktree from a shell. They open without changing what you are looking at; add `--focus` to be brought to the file:
+Open files and diffs as tabs in their APIMes worktree from a shell. They open without changing what you are looking at; add `--focus` to be brought to the file:
 
 ```
-orca file open src/App.tsx
-orca file diff src/App.tsx --staged
-orca file open-changed --mode both
+apimes file open src/App.tsx
+apimes file diff src/App.tsx --staged
+apimes file open-changed --mode both
 ```
 
 Use `--worktree <selector>` when the shell's current directory is not inside the target worktree.
 
 ## Browser profiles
 
-Browser profiles isolate tab session state, so a script or agent can test with different cookies, local storage, and logged-in identities. The CLI exposes profile commands under `orca tab profile`; start with `orca tab profile list --json`, then use `create`, `set`, `clone`, or `use-default` as needed.
+Browser profiles isolate tab session state, so a script or agent can test with different cookies, local storage, and logged-in identities. The CLI exposes profile commands under `apimes tab profile`; start with `apimes tab profile list --json`, then use `create`, `set`, `clone`, or `use-default` as needed.
 
 ## Scheduled automations
 
-Use `orca automations` to create, inspect, run, and remove scheduled Orca tasks from a shell. Start with [Scheduled automations](/docs/cli/automations) when you want a recurring prompt to run against a repo or an existing worktree.
+Use `apimes automations` to create, inspect, run, and remove scheduled APIMes tasks from a shell. Start with [Scheduled automations](/docs/cli/automations) when you want a recurring prompt to run against a repo or an existing worktree.
 
 ## Artifacts
 
-Share HTML or Markdown as public view links through the signed-in Orca account (`orca artifacts share|update|list|delete`). Publishing follows **Settings → Artifacts → Allow publishing public artifact links**: on by default for new profiles, while profiles created before this default keep their previous setting. Command details: [CLI reference → Artifacts](/docs/cli/reference#artifacts).
+Share HTML or Markdown as public view links through the signed-in APIMes account (`apimes artifacts share|update|list|delete`). Publishing follows **Settings → Artifacts → Allow publishing public artifact links**: on by default for new profiles, while profiles created before this default keep their previous setting. Command details: [CLI reference → Artifacts](/docs/cli/reference#artifacts).
 
 ## Browser automation
 
 The CLI also drives the built-in browser with a snapshot-interact-re-snapshot loop:
 
 ```
-orca goto --url https://example.com --json
-orca snapshot --json     # returns refs like @e1, @e3
-orca click --element @e3 --json
-orca fill --element @e1 --value "user@example.com" --json
-orca screenshot --json
+apimes goto --url https://example.com --json
+apimes snapshot --json     # returns refs like @e1, @e3
+apimes click --element @e3 --json
+apimes fill --element @e1 --value "user@example.com" --json
+apimes screenshot --json
 ```
 
 For responsive browser checks, switch the active tab to a named device profile:
 
 ```
-orca set device --name "iPhone 12" --json
-orca screenshot --json
+apimes set device --name "iPhone 12" --json
+apimes screenshot --json
 ```
 
 ## Mobile emulator
 
-The CLI can also drive an iOS Simulator through Orca's mobile emulator bridge. It is scoped to the active worktree, so agents and scripts can attach a simulator, list the worktree's attached devices with `orca emulator list`, tap normalized coordinates, type text, send gestures, rotate the device, and shut it down without leaving Orca.
+The CLI can also drive an iOS Simulator through APIMes's mobile emulator bridge. It is scoped to the active worktree, so agents and scripts can attach a simulator, list the worktree's attached devices with `apimes emulator list`, tap normalized coordinates, type text, send gestures, rotate the device, and shut it down without leaving APIMes.
 
 ```
-orca emulator list --json
-orca emulator attach "<device-name-or-udid>" --json
-orca emulator tap 0.5 0.7 --json
-orca emulator type "hello" --json
-orca emulator gesture '[{"type":"begin","x":0.5,"y":0.8},{"type":"move","x":0.5,"y":0.4},{"type":"end","x":0.5,"y":0.2}]' --json
-orca emulator rotate landscape_left --json
-orca emulator kill --json
+apimes emulator list --json
+apimes emulator attach "<device-name-or-udid>" --json
+apimes emulator tap 0.5 0.7 --json
+apimes emulator type "hello" --json
+apimes emulator gesture '[{"type":"begin","x":0.5,"y":0.8},{"type":"move","x":0.5,"y":0.4},{"type":"end","x":0.5,"y":0.2}]' --json
+apimes emulator rotate landscape_left --json
+apimes emulator kill --json
 ```
 
 Use `--worktree <selector>`, `--device <udid-or-name>`, or `--emulator <id>` when a script needs an explicit target.
 
 <Callout>
-  For the full command surface including tabs, waits, cookies, and frames, see [Orca CLI
-  reference](/docs/cli/reference), then install the Orca CLI skill (see [Skills
+  For the full command surface including tabs, waits, cookies, and frames, see [APIMes CLI
+  reference](/docs/cli/reference), then install the APIMes CLI skill (see [Skills
   registry](/docs/cli/skills)) and point your agent at it.
 </Callout>

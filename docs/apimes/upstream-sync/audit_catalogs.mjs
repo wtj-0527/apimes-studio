@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 
@@ -10,6 +11,19 @@ const { APIMES_BRAND_POST_PROCESSOR: brand } =
   await import('../../../src/shared/branding/apimes-brand.ts')
 
 const legacy = 'or' + 'ca'
+const { githubCommentCommand } = await import('../../../src/shared/github-comment-command.ts')
+const { apimesOpensExternalUrl } = await import('../../../src/shared/branding/apimes-links.ts')
+const command = githubCommentCommand('/test-app', 'reviewer')
+assert.equal(command, '/test-app reviewer')
+assert.equal(githubCommentCommand(undefined, 'reviewer'), undefined)
+assert.equal(githubCommentCommand(`@${legacy}-bots`, 'reviewer'), undefined)
+assert.equal(apimesOpensExternalUrl(`https://${legacy}.dev/docs`), false)
+assert.equal(apimesOpensExternalUrl('https://www.apimes.com'), true)
+assert.equal(
+  brand.process(`https://app.${legacy}.dev/bots/share/id`),
+  'https://share.apimes.com/bots/share/id'
+)
+
 const settings = 'auto.components.settings.'
 const manifestKeys = new Set(
   [
@@ -32,7 +46,19 @@ function inspect(file, key, value) {
   }
 
   checked++
-  let output = brand.process(value)
+  const rendered = value.replace(/{{\s*(command|text|mention|handle)\s*}}/g, (_, name) => {
+    if (name === 'mention') {
+      return '/test-app'
+    }
+    if (name === 'handle') {
+      return 'reviewer'
+    }
+    return command
+  })
+  let output = brand.process(rendered)
+  if (key === 'bots.github.setup.preview.label' || key === 'bots.setup.copyHowToAsk') {
+    assert.ok(output.includes(command), `${file} ${key} missing command`)
+  }
   if (file.startsWith('src/renderer/src/i18n/locales/')) {
     if (manifestKeys.has(key)) {
       output = output.replace(`${legacy}-plugin.json`, '')

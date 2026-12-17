@@ -127,11 +127,6 @@ export function gitHubPushesAs(bot: Pick<Bot, 'name'>, hostName: string | null):
       )
 }
 
-/** What to type on an issue or pull request to ask the bot. */
-export function gitHubMention(bot: Pick<Bot, 'folder'>, command: string): string {
-  return `${command} ${bot.folder}`
-}
-
 /** Settings › Integrations' GitHub section, where GitHub is signed in and the Orca app installed once. */
 export function gitHubSettingsSection(hostName: string | null): string {
   const section = translate('bots.github.account.title', 'GitHub event wakes')

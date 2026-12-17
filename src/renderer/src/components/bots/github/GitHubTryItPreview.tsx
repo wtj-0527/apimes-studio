@@ -7,7 +7,7 @@ import { cn } from '@/lib/class-names'
 
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotAvatar } from '../BotAvatar'
-import { gitHubMention } from './bot-github-copy'
+import { githubCommentCommand } from '../../../../../shared/github-comment-command'
 
 // GitHub sets a mention bold in its link blue; the theme's accent is that blue in either scheme.
 const MENTION = 'font-semibold text-theme-accent'
@@ -28,10 +28,10 @@ export function GitHubTryItPreview({
   const t = useTranslate()
   const headingId = useId()
   const now = t('bots.github.setup.preview.commented', 'commented now')
-  if (!prefix) {
+  const command = githubCommentCommand(prefix, bot.folder)
+  if (!command) {
     return null
   }
-  const command = gitHubMention(bot, prefix)
   const ask = t('bots.github.setup.preview.ask', 'review this PR')
   const reply = t('bots.github.setup.preview.reply', 'On it.')
   return (
