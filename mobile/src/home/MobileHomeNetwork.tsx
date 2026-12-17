@@ -208,7 +208,7 @@ function NetworkPanel({ data, children }: { data: MobileHomeData; children: Reac
                       <TestResult record={record} />
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={row.name + ', ' + action}
+                        accessibilityLabel={[row.name, action].join(', ')}
                         accessibilityState={{ busy, disabled }}
                         disabled={disabled}
                         onPress={() => void test(row)}
@@ -239,7 +239,7 @@ function TestResult({ record }: { record?: P2pDiagnosticsRecord }) {
   const labels = useNetworkLabels()
   const missing = t('apimes.network.unavailable', 'Unavailable')
   const metric = (speed?: number, rtt?: number) =>
-    speed != null && rtt != null ? speed + ' MiB/s · ' + rtt + ' ms' : missing
+    speed != null && rtt != null ? `${speed} MiB/s · ${rtt} ms` : missing
   const outcome = !record
     ? t('apimes.network.none', 'Not tested')
     : record.ok
@@ -248,23 +248,23 @@ function TestResult({ record }: { record?: P2pDiagnosticsRecord }) {
         ? t('apimes.network.unsupported', 'Unavailable on this device')
         : record.failedAt === 'not-owner-device'
           ? t('apimes.network.owner', 'Only the owner’s paired phone can test')
-          : t('apimes.network.failed', 'Test failed') + ' · ' + (record.failedAt ?? labels.unknown)
+          : [t('apimes.network.failed', 'Test failed'), record.failedAt ?? labels.unknown].join(
+              ' · '
+            )
   return (
     <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: colors.textSecondary }]}>
       {t('diagnostics.p2p.last', 'Last')} {labels.p2p} · {outcome}
       {record
-        ? '\n' +
-          new Date(record.at).toLocaleString() +
-          '\n' +
-          labels.p2p +
-          ' · ' +
-          metric(record.p2pMBps, record.p2pRttMs) +
-          '\n' +
-          (record.directMBps != null
-            ? labels.direct + ' · ' + metric(record.directMBps, record.directRttMs)
-            : record.relayMBps != null
-              ? labels.relay + ' · ' + metric(record.relayMBps, record.relayRttMs)
-              : t('apimes.network.current', 'Current path') + ' · ' + missing)
+        ? [
+            '',
+            new Date(record.at).toLocaleString(),
+            [labels.p2p, metric(record.p2pMBps, record.p2pRttMs)].join(' · '),
+            record.directMBps != null
+              ? [labels.direct, metric(record.directMBps, record.directRttMs)].join(' · ')
+              : record.relayMBps != null
+                ? [labels.relay, metric(record.relayMBps, record.relayRttMs)].join(' · ')
+                : [t('apimes.network.current', 'Current path'), missing].join(' · ')
+          ].join('\n')
         : null}
     </Text>
   )

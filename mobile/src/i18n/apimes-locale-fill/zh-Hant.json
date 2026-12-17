@@ -32,8 +32,6 @@
   },
   "diagnostics": {
     "p2p": {
-      "auto": "開啟 App 時自動測試",
-      "autoDetail": "每小時最多一次",
       "clear": "清除結果",
       "export": "匯出結果",
       "last": "最近一次",
