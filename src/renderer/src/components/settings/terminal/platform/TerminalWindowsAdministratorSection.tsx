@@ -1,3 +1,4 @@
+import { apimesOpensExternalUrl } from '../../../../../../shared/branding/apimes-links'
 import { useEffect, useState } from 'react'
 import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
@@ -199,19 +200,19 @@ export function TerminalWindowsAdministratorSection(): React.JSX.Element {
                 >
                   {t('settings.terminal.windows.manualAdministratorSteps', 'Manual steps')}
                 </Button>
-              ) : (
+              ) : apimesOpensExternalUrl(adminGuide) ? (
                 <Button
                   variant="link-muted"
                   size="inline"
                   onClick={(event) =>
-                    openAppHttpLink('https://orca.dev/docs/terminal#windows-administrator-mode', {
+                    openAppHttpLink(adminGuide, {
                       event
                     })
                   }
                 >
                   {t('settings.terminal.windows.administratorDocumentation', 'Read the guide')}
                 </Button>
-              )
+              ) : null
             }
           >
             <DialogCancel>
@@ -241,3 +242,5 @@ export function TerminalWindowsAdministratorSection(): React.JSX.Element {
     </SearchableSetting>
   )
 }
+
+const adminGuide = 'https://orca.dev/docs/terminal#windows-administrator-mode'

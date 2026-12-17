@@ -92,6 +92,15 @@ inspect(runtimeEnglish, '', JSON.parse(readFileSync(runtimeEnglish, 'utf8')))
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')
+const { FEATURE_WALL_TILES } = await tsImport(
+  '../../../src/shared/feature-education/explore/feature-wall-tiles.ts',
+  import.meta.url
+)
+for (const { docsUrl } of FEATURE_WALL_TILES) {
+  if (apimesOpensExternalUrl(docsUrl)) {
+    assert.ok(!docsUrl.toLowerCase().includes(legacy))
+  }
+}
 const { sessionAddressForClipboard } = await tsImport(
   `../../../src/shared/agent-session/identity/${legacy}-session-address.ts`,
   import.meta.url

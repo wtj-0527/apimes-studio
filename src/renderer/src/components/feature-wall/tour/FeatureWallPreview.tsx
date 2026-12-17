@@ -1,3 +1,4 @@
+import { apimesOpensExternalUrl } from '../../../../../shared/branding/apimes-links'
 import { useState } from 'react'
 import type { JSX } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -63,7 +64,10 @@ export function RelatedFeatures(props: {
   const { workflow, source } = props
   const items = workflow.relatedTileIds
     .map((id) => getFeatureWallMediaTile(id))
-    .filter((tile): tile is NonNullable<typeof tile> => tile !== null)
+    .filter(
+      (tile): tile is NonNullable<typeof tile> =>
+        tile !== null && apimesOpensExternalUrl(tile.docsUrl)
+    )
   if (items.length === 0) {
     return null
   }
