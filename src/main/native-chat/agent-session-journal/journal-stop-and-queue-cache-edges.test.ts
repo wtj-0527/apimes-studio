@@ -82,7 +82,7 @@ async function createLiveRecord(
 }
 
 async function openFreshJournal(prefix: string, sessionId: string, operationSuffix = '1') {
-  const root = await mkdtemp(join(tmpdir(), `orca-m2-${prefix}-`))
+  const root = await mkdtemp(join(tmpdir(), `test-m2-${prefix}-`))
   roots.push(root)
   const clock = {
     value: BASE_TIME,

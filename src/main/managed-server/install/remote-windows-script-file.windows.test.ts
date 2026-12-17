@@ -26,7 +26,7 @@ afterEach(() => {
 })
 
 function stage(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'orca script file '))
+  const directory = mkdtempSync(join(tmpdir(), 'test script file '))
   directories.push(directory)
   return directory
 }

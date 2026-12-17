@@ -96,7 +96,7 @@ afterEach(async () => {
 async function startServer(name: string) {
   const server = new OrcaRuntimeRpcServer({
     runtime: new OrcaRuntimeService(),
-    userDataPath: mkdtempSync(join(tmpdir(), `orca-relayed-wsl-path-${name}-`)),
+    userDataPath: mkdtempSync(join(tmpdir(), `test-relayed-wsl-path-${name}-`)),
     methods: methodsFor(name),
     enableWebSocket: true,
     wsPort: 0

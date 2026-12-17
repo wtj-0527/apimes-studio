@@ -524,7 +524,7 @@ describe('bot worktree auto-cleanup recheck and freshness invariants', () => {
 
     // 4. An unrecorded scheduled pass still notifies when report() observed running: true, without persisting history,
     //    and a late report() queued right as the run finishes never returns running: true without a notification.
-    const historyDir = mkdtempSync(join(tmpdir(), 'orca-unrecorded-notify-'))
+    const historyDir = mkdtempSync(join(tmpdir(), 'test-unrecorded-notify-'))
     openDbs.push({ close: () => rmSync(historyDir, { recursive: true, force: true }) })
     let releasePs!: () => void
     const psGate = new Promise<void>((resolve) => {

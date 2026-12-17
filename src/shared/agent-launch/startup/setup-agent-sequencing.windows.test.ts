@@ -105,7 +105,7 @@ it.skipIf(process.platform !== 'win32')(
     if (!gitBashPath) {
       return
     }
-    const root = await mkdtemp(join(tmpdir(), 'orca git bash setup '))
+    const root = await mkdtemp(join(tmpdir(), 'test git bash setup '))
     try {
       const marker = join(root, 'ran.txt')
       const runner = join(root, 'setup-runner.cmd')

@@ -38,7 +38,7 @@ function resolveKeyChat(dataDirectory: string, shell: Record<string, string>, in
 }
 
 function folder(): string {
-  const path = mkdtempSync(join(tmpdir(), 'agy-orca-env-'))
+  const path = mkdtempSync(join(tmpdir(), 'agy-test-env-'))
   folders.push(path)
   return path
 }

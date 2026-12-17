@@ -46,7 +46,7 @@ afterEach(() => {
 })
 
 function folder(): string {
-  const path = mkdtempSync(join(tmpdir(), 'agy-orca-home-'))
+  const path = mkdtempSync(join(tmpdir(), 'agy-test-home-'))
   folders.push(path)
   return path
 }

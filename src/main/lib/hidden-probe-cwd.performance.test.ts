@@ -53,7 +53,7 @@ describe('hidden-probe-cwd sync fs contract', () => {
 
   beforeEach(() => {
     previousUserDataPath = process.env.APIMES_STUDIO_USER_DATA_PATH
-    tempDir = actualFs.mkdtempSync(join(tmpdir(), 'orca-hidden-probe-cwd-perf-'))
+    tempDir = actualFs.mkdtempSync(join(tmpdir(), 'test-hidden-probe-cwd-perf-'))
     invalidateHiddenProbeCwd()
     resetFsSpies()
   })

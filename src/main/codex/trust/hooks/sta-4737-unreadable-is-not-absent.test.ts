@@ -108,8 +108,8 @@ const runtimeConfigPath = (): string => join(runtimeHome(), 'config.toml')
 
 beforeEach(() => {
   denials.reset()
-  fakeHomeDir = realFs.mkdtempSync(join(tmpdir(), 'orca-sta4737-home-'))
-  userDataDir = realFs.mkdtempSync(join(tmpdir(), 'orca-sta4737-data-'))
+  fakeHomeDir = realFs.mkdtempSync(join(tmpdir(), 'test-sta4737-home-'))
+  userDataDir = realFs.mkdtempSync(join(tmpdir(), 'test-sta4737-data-'))
   previousUserDataPath = process.env.APIMES_STUDIO_USER_DATA_PATH
   process.env.APIMES_STUDIO_USER_DATA_PATH = userDataDir
   homedirMock.mockReturnValue(fakeHomeDir)

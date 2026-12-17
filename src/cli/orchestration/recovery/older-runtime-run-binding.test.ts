@@ -24,7 +24,7 @@ describe('older-runtime Run hint quoting', () => {
     if (process.platform === 'win32') {
       return
     }
-    root = mkdtempSync(path.join(tmpdir(), 'orca-older-runtime-hint-'))
+    root = mkdtempSync(path.join(tmpdir(), 'test-older-runtime-hint-'))
     const spacedDir = path.join(root, 'a b')
     mkdirSync(spacedDir, { recursive: true })
     spacedStub = path.join(spacedDir, 'orca')

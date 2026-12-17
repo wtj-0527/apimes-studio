@@ -136,8 +136,8 @@ const baselinePath = (): string =>
 
 beforeEach(() => {
   denials.reset()
-  fakeHomeDir = realFs.mkdtempSync(join(tmpdir(), 'orca-sta4823-home-'))
-  userDataDir = realFs.mkdtempSync(join(tmpdir(), 'orca-sta4823-data-'))
+  fakeHomeDir = realFs.mkdtempSync(join(tmpdir(), 'test-sta4823-home-'))
+  userDataDir = realFs.mkdtempSync(join(tmpdir(), 'test-sta4823-data-'))
   runtimeHomePath = join(userDataDir, 'codex-runtime-home', 'home')
   previousUserDataPath = process.env.APIMES_STUDIO_USER_DATA_PATH
   process.env.APIMES_STUDIO_USER_DATA_PATH = userDataDir
