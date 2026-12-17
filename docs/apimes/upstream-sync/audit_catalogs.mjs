@@ -88,3 +88,21 @@ for (const dir of [
   }
 }
 console.log('Checked translation strings', checked)
+
+const { tsImport } = await import('tsx/esm/api')
+const { withInvokedCliCommand } = await tsImport(
+  '../../../src/cli/orchestration/recovery/runtime-compatibility.ts',
+  import.meta.url
+)
+const { ROOT_HELP_TEXT_PRIMARY } = await tsImport(
+  '../../../src/cli/discovery/root-help-text-primary.ts',
+  import.meta.url
+)
+const { ROOT_HELP_TEXT_SECONDARY } = await tsImport(
+  '../../../src/cli/discovery/root-help-text-secondary.ts',
+  import.meta.url
+)
+const help = brand.process(
+  withInvokedCliCommand([ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n'))
+)
+assert.equal(help.toLowerCase().includes(legacy), false, 'CLI help contains upstream text')
