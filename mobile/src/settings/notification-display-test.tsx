@@ -196,16 +196,13 @@ export function NotificationDisplayTest({ onTroubleshoot }: { onTroubleshoot: ()
                     'settings.notificationDisplayTest.suppressed',
                     'Phone received the test and suppressed it.'
                   )
-          setMessage(
-            state +
-              ' ' +
-              (result.accepted
-                ? t('settings.notificationDisplayTest.queued', 'Push service accepted the test.')
-                : t(
-                    'settings.notificationDisplayTest.failedQueue',
-                    'Push service did not confirm acceptance.'
-                  ))
-          )
+          const service = result.accepted
+            ? t('settings.notificationDisplayTest.queued', 'Push service accepted the test.')
+            : t(
+                'settings.notificationDisplayTest.failedQueue',
+                'Push service did not confirm acceptance.'
+              )
+          setMessage(`${state} ${service}`)
           return
         }
         if (result?.accepted) {
