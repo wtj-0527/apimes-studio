@@ -101,7 +101,7 @@ export function botCreateErrorMessage(
     refusedForOlderHostPurposeLimit(error.code, error.message, purpose)
     ? translate(
         'bots.errors.purposeTooLongForHost',
-        "APIMes on {{host}} takes up to 200 characters for what it's for. Shorten it, or update APIMes on {{host}}.",
+        "Orca on {{host}} takes up to 200 characters for what it's for. Shorten it, or update Orca on {{host}}.",
         { host }
       )
     : botErrorMessage(error)

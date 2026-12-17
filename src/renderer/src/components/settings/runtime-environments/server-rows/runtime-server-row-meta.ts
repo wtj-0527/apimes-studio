@@ -112,10 +112,7 @@ export function getRuntimeServerProblemLine(
     !(remoteUpdate.managedOverSsh && managedUpdateAvailable)
   ) {
     return {
-      text: t(
-        'auto.components.settings.serverList.manualUpdate',
-        'Update Orca on the server host'
-      ),
+      text: t('auto.components.settings.serverList.manualUpdate', 'Update Orca on the server host'),
       destructive: false
     }
   }

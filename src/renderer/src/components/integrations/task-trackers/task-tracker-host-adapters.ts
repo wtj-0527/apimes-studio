@@ -145,7 +145,7 @@ const JIRA_ADAPTER: HostIntegrationAdapter<
   updateHostToChange: (t, host) =>
     t(
       'components.integrations.jira.updateHostToChange',
-      'Update APIMes on {{host}} to change its Jira access from here.',
+      'Update Orca on {{host}} to change its Jira access from here.',
       { host }
     ),
   hostUnreachable: (t, host) =>

@@ -374,9 +374,7 @@ function ServerNotice({
               ? line(
                   joinSentences(
                     [
-                      t('bots.host.notice.signedOut', '{{host}} is signed out of APIMes.', {
-                        host
-                      }),
+                      t('bots.host.notice.signedOut', 'Signed out on {{host}}.', { host }),
                       state.linkedTo?.email === null
                         ? t(
                             'bots.host.notice.linksBelongElsewhere',

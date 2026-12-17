@@ -46,7 +46,7 @@ export function relayedWslHostUnavailable(
       ['checking', 'transport-connecting', 'never-asked'].includes(contact.reason)
     const reason = translate(
       'auto.lib.executionHostFacts.relayedWslHostMachineOffline',
-      'APIMes on {{machine}} isn’t connected. Reconnect to it, then try again.',
+      'Orca on {{machine}} isn’t connected. Reconnect to it, then try again.',
       { machine }
     )
     return withheld(reason, 'reconnectServer', pending)
@@ -62,7 +62,7 @@ export function relayedWslHostUnavailable(
   if (view?.stopped) {
     const reason = translate(
       'auto.lib.executionHostFacts.relayedWslHostStopped',
-      'This WSL host is stopped. Start it in APIMes on {{machine}}, then try again.',
+      'This WSL host is stopped. Start it in Orca on {{machine}}, then try again.',
       { machine }
     )
     return withheld(reason, 'reconnectServer')

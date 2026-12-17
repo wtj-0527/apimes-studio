@@ -4135,8 +4135,8 @@
         "hostCannotOpen": "This chat can't be reopened until Orca is updated.",
         "notLocatedNamed": "APIMes can't find where {{agent}} is running, so it can't open it.",
         "notLocated": "Orca can't find where this agent is running, so it can't open it.",
-        "pairedServerUnpaired": "{{agent}} runs on a computer this APIMes is no longer paired with, so it can't open it.",
-        "pairedServerUnreachable": "APIMes couldn't reach {{server}} to open {{agent}}.",
+        "pairedServerUnpaired": "{{agent}} runs on a computer this Orca is no longer paired with, so it can't open it.",
+        "pairedServerUnreachable": "Orca couldn't reach {{server}} to open {{agent}}.",
         "pairedServerGone": "{{agent}} is no longer running on {{server}}.",
         "pairedServerElsewhere": "{{agent}} runs on a computer paired with {{server}}, not with this one, so APIMes can't open it here.",
         "thisAgent": "This agent",
@@ -4302,9 +4302,9 @@
         "runtimePlatformUpdate": "This Orca server does not report its operating system. Update the server to launch agents on it.",
         "hostUnresolvedWithheld": "Orca cannot tell which host owns this workspace yet.",
         "relayedWslHostMachine": "the computer it runs on",
-        "relayedWslHostMachineOffline": "APIMes on {{machine}} isn’t connected. Reconnect to it, then try again.",
+        "relayedWslHostMachineOffline": "Orca on {{machine}} isn’t connected. Reconnect to it, then try again.",
         "relayedWslHostNeedsUpdate": "Update APIMes in this WSL host on {{machine}} to launch agents on it from here.",
-        "relayedWslHostStopped": "This WSL host is stopped. Start it in APIMes on {{machine}}, then try again.",
+        "relayedWslHostStopped": "This WSL host is stopped. Start it in Orca on {{machine}}, then try again.",
         "relayedWslHostUnreachable": "{{machine}} can’t reach this WSL host right now. If it’s stopped, start it in APIMes on {{machine}}, then try again."
       },
       "fileOwnerRuntimeTarget": {
@@ -26401,7 +26401,7 @@
       "failed": "Installation failed. Try again.",
       "cancelFailed": "Couldn't cancel the installation. Try again.",
       "install": "Install {{agent}}",
-      "installedByOrca": "Installed by APIMes · {{version}}",
+      "installedByOrca": "Installed by Orca · {{version}}",
       "notInstalled": "Not installed.",
       "progress": "{{agent}} download",
       "readFailed": "Could not check {{agent}} on this host. Retrying.",
@@ -26667,7 +26667,7 @@
       },
       "jira": {
         "disconnectFailed": "Couldn't disconnect Jira.",
-        "updateHostToChange": "Update APIMes on {{host}} to change its Jira access from here.",
+        "updateHostToChange": "Update Orca on {{host}} to change its Jira access from here.",
         "hostUnreachable": "Couldn't read Jira access from {{host}}. Nothing from this computer is shown in its place."
       },
       "statusUnavailable": "Unavailable"
@@ -29018,7 +29018,7 @@
       "copyCommand": "Copy {{command}}",
       "move": "Move to {{distro}} host…",
       "remove": "Remove from Orca…",
-      "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from APIMes."
+      "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca."
     },
     "undo": {
       "spawnFenced": "This project is moving back to this computer; its terminals start here."
@@ -29537,7 +29537,7 @@
   "wslRuntimeRetired": {
     "hint": "To run agents in WSL, add the project on its WSL host instead.",
     "addedTitle": "{{name}} runs on Windows",
-    "pinnedBody": "APIMes doesn't run projects stored on Windows drives in WSL anymore, so this project's Git, terminals and agents run on Windows. To run agents in {{distro}} too, add the folder to {{distro}} as well.",
+    "pinnedBody": "Orca doesn't run projects stored on Windows drives in WSL anymore, so this project's Git, terminals and agents run on Windows. To run agents in {{distro}} too, add the folder to {{distro}} as well.",
     "leaveProject": "WSL can't be selected again; you can add the project on its WSL host instead.",
     "leaveDefault": "WSL can't be selected again; you can add projects on their WSL host instead. Projects that use the default also leave WSL."
   },
@@ -30549,7 +30549,7 @@
     },
     "errors": {
       "nameTaken": "Another bot already has that name.",
-      "purposeTooLongForHost": "APIMes on {{host}} takes up to 200 characters for what it's for. Shorten it, or update APIMes on {{host}}.",
+      "purposeTooLongForHost": "Orca on {{host}} takes up to 200 characters for what it's for. Shorten it, or update Orca on {{host}}.",
       "generic": "Something went wrong. Try again.",
       "avatarHomeUnreadable": "Couldn't read the saved picture. Choose it again.",
       "folderNotOwned": "Couldn't verify this bot's folder.",
@@ -30768,7 +30768,7 @@
       "missing": "That conversation isn't open on this computer.",
       "unreachable": "Couldn't reach {{hosts}}. The bot may be there; open the link again once it's back.",
       "pick": "More than one computer has a bot for this link: {{hosts}}. Open it from the sidebar.",
-      "updateNeeded": "Update APIMes on {{hosts}} to open this bot here.",
+      "updateNeeded": "Update APIMes on {{hosts}} to open this bot.",
       "itemMissing": "That item isn't on this computer.",
       "itemNotOwner": "This work is tracked in its owner's Orca. Only the agent's owner can open it."
     },
@@ -31845,7 +31845,7 @@
       "useAnotherSignInDetail": "Uses your current Google app",
       "setUpNewAppDetail": "If your current app doesn’t work for this account or organization",
       "updateToSetUpNewApp": "Update APIMes on {{host}} to set up a new Google app.",
-      "updateToChooseAccounts": "Update APIMes on {{host}} to choose accounts.",
+      "updateToChooseAccounts": "Update Orca on {{host}} to choose accounts.",
       "picker": {
         "label": "Google accounts",
         "addAccount": "Add another account",
@@ -33134,7 +33134,7 @@
         "cantSaveNext": "Unlock or set up a keychain on {{host}} and restart APIMes there, then sign it in here.",
         "lapsed": "{{host}}’s APIMes sign-in for {{email}} changed.",
         "lapsedNoEmail": "{{host}}’s APIMes sign-in changed.",
-        "signedOut": "{{host}} is signed out of APIMes.",
+        "signedOut": "Signed out on {{host}}.",
         "linksBelong": "{{name}}’s connectors belong to {{email}}.",
         "signedOutFirst": "{{host}} is signed out of Orca, so {{name}} can’t use Slack, Linear or GitHub yet.",
         "linksBelongElsewhere": "{{name}}’s connectors belong to another Orca account."
