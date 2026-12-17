@@ -1,11 +1,11 @@
 {
   "extraKnownMarketplaces": {
-    "orca-agent-plugins": {
+    "apimes-studio-agent-plugins": {
       "source": { "source": "directory", "path": "./config/agent-plugins" }
     }
   },
   "enabledPlugins": {
-    "orca-typescript@orca-agent-plugins": true,
+    "apimes-studio-typescript@apimes-studio-agent-plugins": true,
     "typescript-lsp@claude-plugins-official": false
   }
 }
