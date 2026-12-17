@@ -39,6 +39,7 @@ jobs:
     outputs:
       # Validated manifests: accepted builds whose dmgs still need the ticket.
       staple: ${{ steps.promote.outputs.staple }}
+      accepted: ${{ steps.accepted.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -61,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           site=config/scripts/release/apimes/publish-download-site.sh
+          mkdir accepted
           failed=0
           staple='[]'
           for channel in stable nightly; do
@@ -88,6 +90,9 @@ jobs:
                 if [ "$(jq -r .storage <<<"$pending")" = stapled-v1 ]; then
                   config/scripts/release/apimes/mac-finish.sh "$channel" "$pending"
                 else
+                  snapshot="$(jq -er .snapshot <<<"$plan")"
+                  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_API_KEY_P8 -u GH_TOKEN \
+                    "$site" mac-fetch "$channel" "accepted/$channel" "$snapshot"
                   staple="$(jq -c --argjson plan "$plan" '. + [$plan]' <<<"$staple")"
                 fi
                 ;;
@@ -101,6 +106,16 @@ jobs:
           done
           echo "staple=$staple" >>"$GITHUB_OUTPUT"
           exit "$failed"
+
+      - uses: actions/upload-artifact@v7
+        id: accepted
+        if: ${{ !cancelled() && steps.promote.outputs.staple != '' && steps.promote.outputs.staple != '[]' }}
+        with:
+          name: accepted-mac-${{ github.run_attempt }}
+          path: accepted/*/*.dmg
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
       - name: Check Apple again in 10 minutes
         if: ${{ !cancelled() && steps.promote.outputs.waiting == 'true' && fromJSON(inputs.hop || '0') < 72 }}
@@ -118,7 +133,7 @@ jobs:
   # app's too. The update zip is left as it is (same app; Gatekeeper finds its ticket online).
   staple:
     needs: notarize
-    if: ${{ !cancelled() && needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]' }}
+    if: ${{ !cancelled() && needs.notarize.outputs.accepted != '' && needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]' }}
     runs-on: macos-15
     timeout-minutes: 30
     strategy:
@@ -131,18 +146,12 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             config/scripts/release/apimes
-      - name: Read accepted images from R2
-        env:
-          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
-          CHANNEL: ${{ matrix.build.channel }}
-          SNAPSHOT: ${{ matrix.build.snapshot }}
-        run: |
-          set -euo pipefail
-          site=config/scripts/release/apimes/publish-download-site.sh
-          "$site" mac-fetch "$CHANNEL" staged "$SNAPSHOT"
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.notarize.outputs.accepted }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: accepted
 
       - name: Staple the notarization ticket
         env:
@@ -150,12 +159,13 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          config/scripts/release/apimes/mac-verify.sh staged "$PLAN"
+          dir="accepted/$(jq -er .channel <<<"$PLAN")"
+          config/scripts/release/apimes/mac-verify.sh "$dir" "$PLAN"
           mkdir stapled
           version="$(jq -er .version <<<"$PLAN")"
           for arch in arm64 x64; do
             dmg="stapled/apimes-studio-$version-macos-$arch.dmg"
-            mv "staged/${dmg##*/}" "$dmg"
+            mv "$dir/${dmg##*/}" "$dmg"
             config/scripts/release/apimes/mac-check-app.sh "$dmg" "$version" "$arch"
             if [ "$(jq -r .stapled <<<"$PLAN")" = true ]; then
               xcrun stapler validate "$dmg"
