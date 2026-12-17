@@ -3195,19 +3195,19 @@
     "recoverServer": {
       "errors": {
         "busy": "An update, rollback or recovery holds this host; try again when it finishes.",
-        "noActivatedServer": "This host has no activated Orca server.",
+        "noActivatedServer": "This host has no activated APIMes Studio server.",
         "chatsRunning": "Chats are running on this server. Close them before restarting it.",
-        "unverifiedRunningChats": "Orca could not verify that the server has no running chats. Retry when the host answers.",
+        "unverifiedRunningChats": "APIMes Studio could not verify that the server has no running chats. Retry when the host answers.",
         "terminalCountStale": "The terminal count went stale before the stop. Restart again.",
-        "daemonKeptRunning": "This host’s Orca server restarted, but its terminal daemon kept running because a terminal was open at the stop, so terminals may still lack local network access.",
-        "stoppedButDidNotStart": "This host’s Orca server stopped but did not start again ({{outcome}}); reconnect to start it.",
-        "restartedEndedSshSession": "This host’s Orca server restarted, but its terminals still belong to an SSH session that has ended: its terminal daemon was still running, or this connection opens a new SSH session for each command. Turn on SSH connection reuse for this host if it is off, then restart again.",
-        "clearedButDidNotStartDetail": "The lock was cleared, but this host’s Orca server did not start: {{detail}}",
-        "clearedButDidNotStartOutcome": "The lock was cleared, but this host’s Orca server did not start ({{outcome}}); reconnect to start it.",
-        "noStaleLockRecovery": "This host’s Orca server has no stale-lock recovery.",
-        "predatesRecovery": "This host’s Orca server predates the stale-lock recovery.",
-        "serverTooOld": "This host’s Orca server is too old for Orca to clear the lock from here.",
-        "unreadableAnswer": "This host’s Orca server gave no answer Orca understands to the stale-lock check."
+        "daemonKeptRunning": "This host’s APIMes Studio server restarted, but its terminal daemon kept running because a terminal was open at the stop, so terminals may still lack local network access.",
+        "stoppedButDidNotStart": "This host’s APIMes Studio server stopped but did not start again ({{outcome}}); reconnect to start it.",
+        "restartedEndedSshSession": "This host’s APIMes Studio server restarted, but its terminals still belong to an SSH session that has ended: its terminal daemon was still running, or this connection opens a new SSH session for each command. Turn on SSH connection reuse for this host if it is off, then restart again.",
+        "clearedButDidNotStartDetail": "The lock was cleared, but this host’s APIMes Studio server did not start: {{detail}}",
+        "clearedButDidNotStartOutcome": "The lock was cleared, but this host’s APIMes Studio server did not start ({{outcome}}); reconnect to start it.",
+        "noStaleLockRecovery": "This host’s APIMes Studio server has no stale-lock recovery.",
+        "predatesRecovery": "This host’s APIMes Studio server predates the stale-lock recovery.",
+        "serverTooOld": "This host’s APIMes Studio server is too old for APIMes Studio to clear the lock from here.",
+        "unreadableAnswer": "This host’s APIMes Studio server gave no answer APIMes Studio understands to the stale-lock check."
       }
     },
     "terminalImport": {
