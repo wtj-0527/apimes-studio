@@ -1358,7 +1358,7 @@ function hostError(code, message) {
   return Object.assign(new Error(message), { code, retryable: code === "timeout" });
 }
 function unavailable(what) {
-  return Promise.reject(hostError("unavailable", `${what} is not available in this Orca`));
+  return Promise.reject(hostError("unavailable", `${what} is not available in this version of APIMes`));
 }
 function isComponentTag(name) {
   return Object.hasOwn(PLUGIN_DECLARATIVE_COMPONENT_PROPS, name);
@@ -1451,7 +1451,7 @@ function createOrcaSdk(source) {
 // src/shared/plugins/declarative/runtime/declarative-data-sdk.ts
 function unavailable2(what) {
   return Promise.reject(
-    Object.assign(new Error(`${what} is not available in this Orca`), {
+    Object.assign(new Error(`${what} is not available in this version of APIMes`), {
       code: "unavailable",
       retryable: false
     })
