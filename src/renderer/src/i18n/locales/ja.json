@@ -13925,7 +13925,6 @@
           "add": "ソースを追加",
           "configured": "ソース",
           "empty": "ソースはまだありません",
-          "official": "公式",
           "owner": "オーナー: {{value0}}",
           "pinnedCommit": "{{value0}}に固定",
           "stale": "更新できませんでした。古い可能性があります。",
@@ -15058,7 +15057,6 @@
           "sources": "カタログのソース…"
         },
         "PluginManager": {
-          "verified": "検証済み",
           "unverified": "未検証",
           "catalogLoading": "カタログ",
           "catalogFailedTitle": "プラグインカタログを読み込めませんでした。",

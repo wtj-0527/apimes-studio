@@ -13935,7 +13935,6 @@
           "add": "添加源",
           "configured": "来源",
           "empty": "暂无来源",
-          "official": "官方",
           "owner": "所有者：{{value0}}",
           "pinnedCommit": "固定在 {{value0}}",
           "stale": "无法刷新。可能已过时",
@@ -15069,7 +15068,6 @@
           "sources": "目录来源…"
         },
         "PluginManager": {
-          "verified": "已验证",
           "unverified": "未验证",
           "catalogLoading": "目录",
           "catalogFailedTitle": "无法加载插件目录",

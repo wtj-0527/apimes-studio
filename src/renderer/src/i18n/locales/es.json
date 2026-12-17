@@ -14137,7 +14137,6 @@
           "add": "Añadir fuente",
           "configured": "Fuentes",
           "empty": "Aún no hay fuentes",
-          "official": "Oficial",
           "owner": "Propietario: {{value0}}",
           "pinnedCommit": "Fijado en {{value0}}",
           "stale": "No se pudo actualizar. Puede estar desactualizado.",
@@ -15277,7 +15276,6 @@
           "sources": "Fuentes del catálogo…"
         },
         "PluginManager": {
-          "verified": "verificado",
           "unverified": "sin verificar",
           "catalogLoading": "Catálogo",
           "catalogFailedTitle": "No se pudo cargar el catálogo de plugins.",

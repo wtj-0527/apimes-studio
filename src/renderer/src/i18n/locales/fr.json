@@ -14747,7 +14747,6 @@
           "add": "Ajouter une source",
           "configured": "Sources",
           "empty": "Aucune source pour l'instant",
-          "official": "Officiel",
           "owner": "Propriétaire : {{value0}}",
           "pinnedCommit": "Épinglé à {{value0}}",
           "stale": "Actualisation impossible. Peut être obsolète.",
@@ -15896,7 +15895,6 @@
           "sources": "Sources du catalogue…"
         },
         "PluginManager": {
-          "verified": "vérifié",
           "unverified": "non vérifié",
           "catalogLoading": "Catalogue",
           "catalogFailedTitle": "Impossible de charger le catalogue de plugins.",

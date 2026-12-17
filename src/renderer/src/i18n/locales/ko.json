@@ -13925,7 +13925,6 @@
           "add": "소스 추가",
           "configured": "소스",
           "empty": "아직 소스가 없습니다",
-          "official": "공식",
           "owner": "소유자: {{value0}}",
           "pinnedCommit": "{{value0}}에 고정됨",
           "stale": "새로고침하지 못했습니다. 오래된 정보일 수 있습니다.",
@@ -15058,7 +15057,6 @@
           "sources": "카탈로그 소스…"
         },
         "PluginManager": {
-          "verified": "확인됨",
           "unverified": "확인되지 않음",
           "catalogLoading": "카탈로그",
           "catalogFailedTitle": "플러그인 카탈로그를 불러올 수 없습니다.",

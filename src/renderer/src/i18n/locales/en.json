@@ -14943,7 +14943,6 @@
           "add": "Add source",
           "configured": "Sources",
           "empty": "No sources yet",
-          "official": "Official",
           "owner": "Owner: {{value0}}",
           "pinnedCommit": "Pinned at {{value0}}",
           "stale": "Couldn’t refresh. May be out of date.",
@@ -16022,7 +16021,6 @@
           "sources": "Catalog sources…"
         },
         "PluginManager": {
-          "verified": "verified",
           "unverified": "unverified",
           "catalogLoading": "Catalog",
           "catalogFailedTitle": "Couldn’t load the plugin catalog.",
