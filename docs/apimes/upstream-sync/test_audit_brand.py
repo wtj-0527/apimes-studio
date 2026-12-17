@@ -81,6 +81,43 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(path, change), REVIEWED)
 
 
+    def test_timing_requires_matching_measured_session_and_log(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "tests/tools/benchmarks/results/terminal-perf-fix-abdf-2026-07-02T07-59-11-820Z.json"
+        tree = ("11111111-1111-4111-8111-111111111111::C:/Users/sample/"
+                "AppData/Local/Temp/or" "ca-termperf-a1b2c3/repo")
+        terminal = tree + "@@1234abcd"
+        timing = (f"[pty-spawn-timing] id={terminal} total=9ms preflight=1ms auth=1ms "
+                  "host_env=1ms options=1ms provider_spawn=5ms daemon=true reattach=false")
+        sample = {"worktreeId": tree, "ptyId": terminal}
+        record = {
+            "scenarios": {"workspace-switch": {"samples": [sample]}},
+            "finalDiagnostics": {"ptySessions": {"value": [{"id": terminal}]}},
+            "appLogsTail": [{"line": timing}], "ptySpawnTimings": [timing],
+            "message": terminal
+        }
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+
+            def scan(data):
+                source.write_text(json.dumps(data, indent=2))
+                return json.loads(subprocess.check_output(
+                    ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+                ))[path]
+
+            result = scan(record)
+            self.assertEqual(list(result.values()), ["timing-evidence"] * 5)
+            self.assertNotIn(str(len(source.read_text().splitlines()) - 1), result)
+            for changed in (
+                {"ptySpawnTimings": []},
+                {"appLogsTail": [{"line": timing + " copy"}]},
+                {"ptySpawnTimings": [timing + " copy"], "appLogsTail": [{"line": timing + " copy"}]},
+                {"finalDiagnostics": {"ptySessions": {"value": [{"id": terminal + "0"}]}}},
+                {"scenarios": {"workspace-switch": {"samples": [dict(sample, worktreeId=tree + "/..")]}}},
+            ):
+                self.assertEqual(scan({**record, **changed}), {})
+
     def test_migration_codes_require_the_exact_consumer(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "src/main/ssh/runtime-access/runtime-ssh-access.ts"

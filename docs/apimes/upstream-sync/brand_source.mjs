@@ -1,5 +1,5 @@
 import { assembledLines } from './brand_assembly.mjs'
-import { upstreamEvidence } from './brand_evidence.mjs'
+import { timingFiles, timingEvidence, upstreamEvidence } from './brand_evidence.mjs'
 import { registeredFallback } from './brand_catalog_key.mjs'
 import { readFileSync, lstatSync } from 'node:fs'
 import { visit } from 'jsonc-parser'
@@ -495,6 +495,10 @@ for (const path of paths) {
     lstatSync(path).isFile()
   ) {
     result[path] = renderedCatalog(readFileSync(path, 'utf8'))
+    continue
+  }
+  if (timingFiles.has(path) && lstatSync(path).isFile()) {
+    result[path] = timingEvidence(readFileSync(path, 'utf8'), name)
     continue
   }
   if (path === 'config/reliability-gates.jsonc' && lstatSync(path).isFile()) {
