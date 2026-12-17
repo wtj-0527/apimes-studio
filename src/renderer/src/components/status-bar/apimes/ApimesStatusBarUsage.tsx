@@ -4,6 +4,7 @@
 // cards as Settings (ApimesUsagePlans), like upstream's provider details menu.
 import { ApimesLoginReminder } from './ApimesLoginReminder'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { UsageRefreshButton } from '../usage/UsageRefreshButton'
 import { BarChart3, Settings } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ApimesUsagePlans } from '@/components/settings/accounts/providers/ApimesUsagePlans'
@@ -23,61 +24,101 @@ import {
 const STATUS_POLL_MS = 15_000
 
 type Snapshot = { status: ApimesStatus | null; usage: ApimesUsage | null }
-type LiveSnapshot = Snapshot & { refresh: () => void }
+type Trigger = 'poll' | 'refresh' | 'changed'
 
-function readSnapshot(withUsage: boolean, previous: ApimesUsage | null): Promise<Snapshot> {
-  return window.api.apimes.getStatus().then((status) =>
-    status.connected && withUsage
-      ? window.api.apimes.getUsage().then(
-          (usage) => ({ status, usage }),
-          () => ({ status, usage: previous })
-        )
-      : { status, usage: status.connected ? previous : null }
-  )
+function installUsagePolling(
+  refreshRef: React.RefObject<(trigger: Trigger) => void>,
+  setSnapshot: (snapshot: Snapshot) => void,
+  setRefreshing: (refreshing: boolean) => void
+): () => void {
+  let cancelled = false
+  let readingStatus = false
+  let readingUsage = false
+  let forced = false
+  let previous: Snapshot = { status: null, usage: null }
+  let usageAt = 0
+
+  const tick = async (trigger: Trigger): Promise<void> => {
+    if (cancelled) {
+      return
+    }
+    if (readingUsage) {
+      // A save can finish after the server took the current snapshot.
+      if (trigger === 'changed') {
+        forced = true
+      }
+      return
+    }
+    if (trigger !== 'poll') {
+      forced = true
+    }
+    if (readingStatus) {
+      return
+    }
+    readingStatus = true
+    try {
+      const status = await window.api.apimes.getStatus()
+      if (cancelled) {
+        return
+      }
+      const sameAccount =
+        status.baseUrl === previous.status?.baseUrl &&
+        status.keyHint === previous.status.keyHint &&
+        status.connected === previous.status.connected
+      if (!forced && sameAccount && Date.now() - usageAt < APIMES_USAGE_POLL_MS) {
+        return
+      }
+      forced = false
+      usageAt = Date.now()
+      let usage: ApimesUsage | null = null
+      if (status.connected) {
+        readingUsage = true
+        setRefreshing(true)
+        usage = await window.api.apimes
+          .getUsage()
+          .catch(() => (sameAccount ? previous.usage : null))
+      }
+      if (!cancelled && !forced) {
+        previous = { status, usage }
+        setSnapshot(previous)
+      }
+    } catch {
+      // Retry a failed status read on the next tick.
+      forced = false
+    } finally {
+      readingStatus = false
+      readingUsage = false
+      if (!cancelled) {
+        if (forced) {
+          void tick('refresh')
+        } else {
+          setRefreshing(false)
+        }
+      }
+    }
+  }
+  void tick('refresh')
+  refreshRef.current = tick
+  const stop = installWindowVisibilityInterval({
+    run: () => void tick('poll'),
+    runOnVisible: () => void tick('refresh'),
+    intervalMs: STATUS_POLL_MS,
+    slowWhileUnfocused: true
+  })
+  return () => {
+    cancelled = true
+    stop()
+  }
 }
 
-function useApimesUsageSnapshot(): LiveSnapshot {
+function useApimesUsageSnapshot() {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: null, usage: null })
-  const refreshRef = useRef<() => void>(() => {})
-  useEffect(() => {
-    let cancelled = false
-    let keyHint: string | null | undefined
-    let usageAt = 0
-    let usage: ApimesUsage | null = null
-    const tick = (forceUsage: boolean): void => {
-      void window.api.apimes.getStatus().then((status) => {
-        // A new sign-in, another key or a stale reading fetches usage again.
-        const due =
-          forceUsage || status.keyHint !== keyHint || Date.now() - usageAt >= APIMES_USAGE_POLL_MS
-        keyHint = status.keyHint
-        if (!due) {
-          return
-        }
-        usageAt = Date.now()
-        return readSnapshot(true, usage).then((next) => {
-          usage = next.usage
-          if (!cancelled) {
-            setSnapshot(next)
-          }
-        })
-      })
-    }
-    tick(true)
-    refreshRef.current = () => tick(true)
-    // Paused while the window is hidden; a returning window refreshes usage at once.
-    const stop = installWindowVisibilityInterval({
-      run: () => tick(false),
-      runOnVisible: () => tick(true),
-      intervalMs: STATUS_POLL_MS,
-      slowWhileUnfocused: true
-    })
-    return () => {
-      cancelled = true
-      stop()
-    }
-  }, [])
-  const refresh = useCallback(() => refreshRef.current(), [])
-  return { ...snapshot, refresh }
+  const [isRefreshing, setRefreshing] = useState(false)
+  const refreshRef = useRef<(trigger: Trigger) => void>(() => {})
+  useEffect(() => installUsagePolling(refreshRef, setSnapshot, setRefreshing), [])
+  const refresh = useCallback(() => refreshRef.current('refresh'), [])
+  const changed = useCallback(() => refreshRef.current('changed'), [])
+  return { ...snapshot, refresh, changed, isRefreshing }
 }
 
 function formatResetTime(locale: string, iso: string | null): string {
@@ -98,10 +139,14 @@ function formatResetTime(locale: string, iso: string | null): string {
 /** The click-open panel: every plan with labelled 5-hour / weekly rows, as in Settings. */
 export function ApimesUsagePanelBody({
   usage,
+  onRefresh,
+  isRefreshing = false,
   onSeatsChanged,
   onOpenSettings
 }: {
   usage: ApimesUsage
+  onRefresh?: () => void
+  isRefreshing?: boolean
   onSeatsChanged?: () => void
   onOpenSettings: () => void
 }): React.JSX.Element {
@@ -110,17 +155,26 @@ export function ApimesUsagePanelBody({
   const numbers = new Intl.NumberFormat(locale)
   return (
     <>
-      <div className="flex items-baseline justify-between gap-2 border-b border-border px-3 py-2">
-        <span className="text-sm font-medium">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <span className="shrink-0 text-sm font-medium">
           {t('apimes.apimes.statusBar.usageTitle', 'APIMes usage')}
         </span>
         {usage.today ? (
-          <span className="truncate text-xs text-muted-foreground tabular-nums">
+          <span className="ml-auto truncate text-xs text-muted-foreground tabular-nums">
             {t('apimes.apimes.today', 'Today: {{requests}} requests, {{tokens}} tokens', {
               requests: numbers.format(usage.today.requests),
               tokens: numbers.format(usage.today.totalTokens)
             })}
           </span>
+        ) : null}
+        {onRefresh ? (
+          <div className={usage.today ? 'shrink-0' : 'ml-auto shrink-0'}>
+            <UsageRefreshButton
+              providerName="APIMes"
+              isRefreshing={isRefreshing}
+              onRefresh={onRefresh}
+            />
+          </div>
         ) : null}
       </div>
       <div className="scrollbar-sleek max-h-[60vh] overflow-y-auto px-3 py-3">
@@ -148,7 +202,7 @@ export function ApimesUsagePanelBody({
 export function ApimesStatusBarUsage(): React.JSX.Element | null {
   const t = useTranslate()
   const display = normalizeUsagePercentageDisplay(useAppStore((s) => s.usagePercentageDisplay))
-  const { status, usage, refresh } = useApimesUsageSnapshot()
+  const { status, usage, refresh, changed, isRefreshing } = useApimesUsageSnapshot()
   const [open, setOpen] = useState(false)
   const openSettings = useCallback(() => {
     setOpen(false)
@@ -160,7 +214,7 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
   const chipClass =
     'inline-flex h-5 min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground'
   if (!status.connected) {
-    return <ApimesLoginReminder refresh={refresh} chipClass={chipClass} />
+    return <ApimesLoginReminder refresh={changed} chipClass={chipClass} />
   }
   const label =
     usage && !usage.valid ? t('apimes.apimes.statusBar.inactive', 'APIMes key inactive') : 'APIMes'
@@ -196,7 +250,9 @@ export function ApimesStatusBarUsage(): React.JSX.Element | null {
       >
         <ApimesUsagePanelBody
           usage={usage}
-          onSeatsChanged={refresh}
+          onRefresh={refresh}
+          isRefreshing={isRefreshing}
+          onSeatsChanged={changed}
           onOpenSettings={openSettings}
         />
       </PopoverContent>
