@@ -114,8 +114,8 @@ for (const content of [
   ...BUNDLED_SKILL_SOURCES.map((s) => s.text),
   ...BUNDLED_SKILL_GUIDES.flatMap((g) => [g.markdown, ...g.references.map((r) => r.markdown)])
 ]) {
-  assert.ok(!content.toLowerCase().includes(legacy + '-dev'))
-  assert.ok(!content.toLowerCase().includes(legacy + '.dev/'))
+  assert.ok(!content.toLowerCase().includes(`${legacy}-dev`))
+  assert.ok(!content.toLowerCase().includes(`${legacy}.dev/`))
 }
 const { googleConsoleStepUrl } = await tsImport(
   '../../../src/shared/google/google-console-setup.ts',
