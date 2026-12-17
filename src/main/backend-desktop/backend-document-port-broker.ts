@@ -153,7 +153,7 @@ export class BackendDocumentPortBroker {
       if (this.documents.get(sender.id) === document && !document.isCurrent()) {
         document.retire()
       }
-      throw new Error('The document was replaced before Orca connected.')
+      throw new Error('The document was replaced before APIMes connected.')
     }
     this.deliverPort(child, document, incarnation)
     return document.token

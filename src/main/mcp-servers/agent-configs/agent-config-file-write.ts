@@ -131,7 +131,7 @@ export async function readAgentConfigText(
           return null
         }
         if (attempt >= 5) {
-          throw new Error(`${target} is currently being updated by another Orca instance`)
+          throw new Error(`${target} is currently being updated by another APIMes instance`)
         }
         await pause(20)
       }

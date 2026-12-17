@@ -22,7 +22,7 @@ async function getLiveDaemonProtocols(): Promise<{
   if (!provider) {
     const localProvider = getLocalPtyProvider()
     if (!(localProvider instanceof LocalPtyProvider)) {
-      throw new Error('Could not verify terminal preservation. Restart Orca and try again.')
+      throw new Error('Could not verify terminal preservation. Restart APIMes and try again.')
     }
     const localProcesses = await localProvider.listProcesses()
     if (localProcesses.length > 0) {

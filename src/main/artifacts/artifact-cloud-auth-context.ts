@@ -73,7 +73,9 @@ function authContext(
       !cloudCurrent ||
       !isArtifactShareLifecycleCurrent(active.profile.id, userDataPath, lifecycleGeneration)
     ) {
-      throw new Error('The signed-in Orca account changed while the artifact request was running.')
+      throw new Error(
+        'The signed-in APIMes account changed while the artifact request was running.'
+      )
     }
   }
   // Sign-out fences the session generation before awaiting remote logout, and a revoked
@@ -115,7 +117,7 @@ export function storedSessionAuthContext(
   allowance: ArtifactRateLimitAllowance
 ): ArtifactAuthContext {
   if (!active.profile.cloud) {
-    throw new Error('The active Orca profile is not linked to a cloud account.')
+    throw new Error('The active APIMes profile is not linked to a cloud account.')
   }
   return authContext(
     active,
