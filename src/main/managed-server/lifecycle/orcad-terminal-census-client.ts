@@ -88,14 +88,14 @@ export async function requestOrcadTerminalCensus(
           !status.ok ||
           !status.result.capabilities?.includes(APIMES_DAEMON_TERMINAL_CENSUS_RUNTIME_CAPABILITY)
         ) {
-          throw new Error('This host’s Orca server does not report a terminal census.')
+          throw new Error('This host’s APIMes Studio server does not report a terminal census.')
         }
         if (
           options.admissionFenceId &&
           !status.result.capabilities?.includes(APIMES_DAEMON_MANAGED_STOP_FENCE_RUNTIME_CAPABILITY)
         ) {
           throw new Error(
-            'This host’s Orca server does not support a managed stop admission fence.'
+            'This host’s APIMes Studio server does not support a managed stop admission fence.'
           )
         }
       },

@@ -298,7 +298,7 @@ export async function installOrcadBundle(
 export class OrcadInstallTakenOverError extends Error {
   constructor(cause: unknown) {
     super(
-      'Another Orca window took over installing the Orca server in this distro, so this window stopped its own install. Try connecting again.',
+      'Another APIMes Studio window took over installing the APIMes Studio server in this distro, so this window stopped its own install. Try connecting again.',
       { cause }
     )
     this.name = 'OrcadInstallTakenOverError'
@@ -309,7 +309,7 @@ export class OrcadInstallTakenOverError extends Error {
 export class OrcadInstallHolderLostError extends Error {
   constructor(cause: unknown) {
     super(
-      'Orca lost track of its own install in this distro, so it stopped. Try connecting again.',
+      'APIMes Studio lost track of its own install in this distro, so it stopped. Try connecting again.',
       { cause }
     )
     this.name = 'OrcadInstallHolderLostError'
