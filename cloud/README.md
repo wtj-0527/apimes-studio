@@ -89,3 +89,9 @@ docker rm -f apimes-relay-pg
 Configuration is read from environment variables validated in
 `apps/relay/src/config.ts`. `APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY` (at least 32
 bytes) is the only required value; everything else has a local default.
+
+## Connector Wake alert deployment checks
+
+Before deploying the alert scheduler, verify the target Wake Worker name against the deployment configuration for that environment. Set `CF_SCRIPT_NAME` on the scheduler to that exact name when using `CF_GRAPHQL_TOKEN` or `CF_GRAPHQL_USE_AE_TOKEN=1`. Verify the token has Account Analytics read access and confirm that the query selects the Wake Worker.
+
+A missing or blank script name skips GraphQL and raises an hourly configuration warning. Existing Cloudflare error alerts retain their state until a successful read. Other monitoring continues. Without GraphQL credentials the scheduler skips this check silently.

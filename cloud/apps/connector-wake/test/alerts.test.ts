@@ -6,12 +6,13 @@ const healthy = { socket_open: 400, refuse_401: 3, refuse_country: 0, keys_unava
 type Row = typeof healthy
 const env: WakeAlertsEnv = {
   ACCOUNT_ID: 'acct',
-  DATASET: 'orca_connector_wake_test',
+  DATASET: 'connector_wake_test',
   ENVIRONMENT: 'test',
   AE_READ_TOKEN: 'token',
   ALERT_WEBHOOK_URL: 'https://hook.test/post',
   MIN_VOLUME: '20',
   EDGE_PROBE_URL: 'https://wake.test',
+  CF_SCRIPT_NAME: 'wake-test',
   CF_GRAPHQL_USE_AE_TOKEN: '1'
 }
 
@@ -121,9 +122,37 @@ describe('wake alerts', () => {
     expect((await run(silent, silent)).fired).toEqual([])
   })
 
-  it('reads Cloudflare errors for the wake Worker, never the relay edge', async () => {
-    expect((await run({})).graphqlScript).toBe('orca-connector-wake')
-    expect((await run({}, {}, { env: { CF_SCRIPT_NAME: 'orca-connector-wake-staging' } })).graphqlScript).toBe('orca-connector-wake-staging')
+  for (const credentials of [
+    { CF_GRAPHQL_USE_AE_TOKEN: '1' },
+    { CF_GRAPHQL_USE_AE_TOKEN: undefined, CF_GRAPHQL_TOKEN: 'dedicated' }
+  ]) {
+    const mode = credentials.CF_GRAPHQL_TOKEN ? 'dedicated' : 'shared'
+    it(`queries only the configured wake script with a ${mode} token`, async () => {
+      const result = await run({}, {}, { env: { ...credentials, CF_SCRIPT_NAME: ' wake-test-staging ' } })
+      expect(result.graphqlScript).toBe('wake-test-staging')
+    })
+
+    it.each([undefined, '', '  '])(`preserves firing state with a ${mode} token and missing script %j`, async (CF_SCRIPT_NAME) => {
+      const kv = memoryKv()
+      const missing = { ...credentials, CF_SCRIPT_NAME }
+      expect((await run({}, {}, { kv, at: at(10, 17), cfErrors: 100 })).fired[0]).toMatch(/^FIRING cloudflare-errors/)
+      const quiet = await run({}, {}, { kv, at: at(10, 22), env: missing })
+      expect(quiet.graphqlVars).toBeUndefined()
+      expect(quiet.posts).toEqual([])
+      const hourly = await run({ admin_failures: 3 }, {}, { kv, at: at(11, 2), env: missing })
+      expect(hourly.graphqlVars).toBeUndefined()
+      expect(hourly.posts).toHaveLength(2)
+      expect(hourly.posts[0]).toContain('CF_SCRIPT_NAME')
+      expect(hourly.posts[1]).toContain('FIRING admin-failures')
+      const recovered = await run({}, {}, { kv, at: at(11, 7), env: credentials })
+      expect(recovered.fired).toContain('RESOLVED cloudflare-errors')
+    })
+  }
+
+  it('stays quiet on the hour without GraphQL credentials or a script', async () => {
+    const result = await run({}, {}, { at: at(11, 2), env: { CF_GRAPHQL_USE_AE_TOKEN: undefined, CF_SCRIPT_NAME: undefined } })
+    expect(result.graphqlVars).toBeUndefined()
+    expect(result.posts).toEqual([])
   })
 
   it('fires cloudflare-errors from the GraphQL counts', async () => {
@@ -278,7 +307,7 @@ describe('wake alerts', () => {
     expect(line).toMatch(/^cloudflare analytics read failed \{/)
     expect(line).not.toMatch(/acct|token/)
     const logged = JSON.parse(line.slice(line.indexOf('{')))
-    expect(logged).toMatchObject({ reason: 'cloudflare analytics query returned errors', script: 'orca-connector-wake', status: 200, errors: [{ path: ['viewer', 'accounts'], code: 'authz' }] })
+    expect(logged).toMatchObject({ reason: 'cloudflare analytics query returned errors', script: 'wake-test', status: 200, errors: [{ path: ['viewer', 'accounts'], code: 'authz' }] })
     expect(logged.errors[0].message).toMatch(/^account \[redacted\] rejected key \[redacted\] x+…$/)
     expect(logged.errors[0].message).toHaveLength(200)
 
