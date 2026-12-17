@@ -216,7 +216,7 @@ function ExpandableDiagram({
       <button
         ref={buttonRef}
         type="button"
-        data-orca-export-hide="true"
+        data-apimes-export-hide="true"
         aria-label={label}
         title={label}
         onClick={(event) => {
