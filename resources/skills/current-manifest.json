@@ -4,176 +4,176 @@
     {
       "name": "apimes-studio-cli",
       "sourcePath": "skills/apimes-studio-cli",
-      "packageDigest": "3265f24324feb2523f704c69a56a884ae02969c644641cfb4474e5de39e84eee",
+      "packageDigest": "e7f6f6ecfa2142dbb368af50609bfa1a28a7ce536b844142bdb86446ffbb7e07",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3831,
+          "size": 3895,
           "executable": false,
           "classification": "text",
-          "exactSha256": "9f27c3543a953b713ec457b6debefb43f1c5b69c489cf93b572160663bc9d582",
-          "textNormalizedSha256": "9f27c3543a953b713ec457b6debefb43f1c5b69c489cf93b572160663bc9d582",
-          "identitySha256": "9f27c3543a953b713ec457b6debefb43f1c5b69c489cf93b572160663bc9d582"
+          "exactSha256": "9977592a075065d9b80efe6b34e144a3ce549195b18eac5224e9e77222c598da",
+          "textNormalizedSha256": "9977592a075065d9b80efe6b34e144a3ce549195b18eac5224e9e77222c598da",
+          "identitySha256": "9977592a075065d9b80efe6b34e144a3ce549195b18eac5224e9e77222c598da"
         }
       ]
     },
     {
       "name": "apimes-studio-computer-use",
       "sourcePath": "skills/apimes-studio-computer-use",
-      "packageDigest": "b2d9db86ff534122587e366356dcd740bc22f736cec90546503e49e250fb8c14",
+      "packageDigest": "c4691afc28d1e6117a2c318f7a1af30129e34c15dbd3e3156acbd7c935c701a8",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3457,
+          "size": 3521,
           "executable": false,
           "classification": "text",
-          "exactSha256": "938f816146b4ed6b0896b9276c6c38c6064053294c03de43c8b10333eaa15b9c",
-          "textNormalizedSha256": "938f816146b4ed6b0896b9276c6c38c6064053294c03de43c8b10333eaa15b9c",
-          "identitySha256": "938f816146b4ed6b0896b9276c6c38c6064053294c03de43c8b10333eaa15b9c"
+          "exactSha256": "8f663567a862d5eacb9977965305ac6fe05f3f6bb65905479e5b3080b30dfc0a",
+          "textNormalizedSha256": "8f663567a862d5eacb9977965305ac6fe05f3f6bb65905479e5b3080b30dfc0a",
+          "identitySha256": "8f663567a862d5eacb9977965305ac6fe05f3f6bb65905479e5b3080b30dfc0a"
         }
       ]
     },
     {
       "name": "apimes-studio-emulator",
       "sourcePath": "skills/apimes-studio-emulator",
-      "packageDigest": "8f572c9290945c0806f9e4311dcee0a26cab73cde51a7870cb53eec5a25133c9",
+      "packageDigest": "ad8ff03b0b9bd7f4c7d1e033266cdd48683eb3d005157249567fbb0b6c9c7820",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3492,
+          "size": 3556,
           "executable": false,
           "classification": "text",
-          "exactSha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47",
-          "textNormalizedSha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47",
-          "identitySha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47"
+          "exactSha256": "60070e3321e37b3383b4040b87e650b7ce2a3f1b462276c94fe0d2af237499c2",
+          "textNormalizedSha256": "60070e3321e37b3383b4040b87e650b7ce2a3f1b462276c94fe0d2af237499c2",
+          "identitySha256": "60070e3321e37b3383b4040b87e650b7ce2a3f1b462276c94fe0d2af237499c2"
         }
       ]
     },
     {
       "name": "apimes-studio-emulator-android",
       "sourcePath": "skills/apimes-studio-emulator-android",
-      "packageDigest": "330672c5dcaf724d4595df93ccd10584e12e7380c283ad05862677c3c2d4d499",
+      "packageDigest": "19e2a66215cc8b073d8d5c73b0ed114e5658c7481266cd8971652e79d4433f82",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3371,
+          "size": 3435,
           "executable": false,
           "classification": "text",
-          "exactSha256": "02ebec15a4156103d87cd0d800b0cbdd323673059a9dde788626f0b767a4b545",
-          "textNormalizedSha256": "02ebec15a4156103d87cd0d800b0cbdd323673059a9dde788626f0b767a4b545",
-          "identitySha256": "02ebec15a4156103d87cd0d800b0cbdd323673059a9dde788626f0b767a4b545"
+          "exactSha256": "50ab5bf6b16d567034c58080bbf78c3f0d5b52ea0ce044c2bd3c2ebbb7c70dc8",
+          "textNormalizedSha256": "50ab5bf6b16d567034c58080bbf78c3f0d5b52ea0ce044c2bd3c2ebbb7c70dc8",
+          "identitySha256": "50ab5bf6b16d567034c58080bbf78c3f0d5b52ea0ce044c2bd3c2ebbb7c70dc8"
         }
       ]
     },
     {
       "name": "apimes-studio-jira",
       "sourcePath": "skills/apimes-studio-jira",
-      "packageDigest": "f98354b429c4ebb1a5c795996251d6860aafbedb931cf72adba8f2460d5dd85b",
+      "packageDigest": "06c9777f94d02dffe69c2dafaf858ec87d038d06d32ecdb8821acb58adc9292a",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3208,
+          "size": 3272,
           "executable": false,
           "classification": "text",
-          "exactSha256": "c2939d2b3fb07a94276cf707d0e4959f865b50b4d92efded64946fcf2e01dfa6",
-          "textNormalizedSha256": "c2939d2b3fb07a94276cf707d0e4959f865b50b4d92efded64946fcf2e01dfa6",
-          "identitySha256": "c2939d2b3fb07a94276cf707d0e4959f865b50b4d92efded64946fcf2e01dfa6"
+          "exactSha256": "cb7112af81911ae4189c4ee9021be4ba0ba2f5192c8847bc759dade688fa45eb",
+          "textNormalizedSha256": "cb7112af81911ae4189c4ee9021be4ba0ba2f5192c8847bc759dade688fa45eb",
+          "identitySha256": "cb7112af81911ae4189c4ee9021be4ba0ba2f5192c8847bc759dade688fa45eb"
         }
       ]
     },
     {
       "name": "apimes-studio-linear",
       "sourcePath": "skills/apimes-studio-linear",
-      "packageDigest": "b83b1de5c73894a63540f4e72a0e99dbe8c60b9abbd5735798fd133e751a34ab",
+      "packageDigest": "fc190647255dd728def3f67d60c2d355b03837bad235c40cd22b2389cd59b8d5",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3216,
+          "size": 3280,
           "executable": false,
           "classification": "text",
-          "exactSha256": "e1e82b57f24b1dee356dccab297e87239bf111e715c3237e4c372867d77b76a6",
-          "textNormalizedSha256": "e1e82b57f24b1dee356dccab297e87239bf111e715c3237e4c372867d77b76a6",
-          "identitySha256": "e1e82b57f24b1dee356dccab297e87239bf111e715c3237e4c372867d77b76a6"
+          "exactSha256": "bb671d442b3421ee7f5a3bcb1973df7dbec15803778f5938a04503a6aea4622f",
+          "textNormalizedSha256": "bb671d442b3421ee7f5a3bcb1973df7dbec15803778f5938a04503a6aea4622f",
+          "identitySha256": "bb671d442b3421ee7f5a3bcb1973df7dbec15803778f5938a04503a6aea4622f"
         }
       ]
     },
     {
       "name": "apimes-studio-per-workspace-env",
       "sourcePath": "skills/apimes-studio-per-workspace-env",
-      "packageDigest": "656643df965747314b74f7f2b2475617e03f72c14cbd3ca6903a331c3afcd11c",
+      "packageDigest": "c402ae4ab3dd920dbe14491d8130ce1f9f45e584ae5086ad35c65ae81339739c",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3405,
+          "size": 3469,
           "executable": false,
           "classification": "text",
-          "exactSha256": "218f7059c3323826c13baad713f383684f325ee3cce7370d25cec4bc796bb2b4",
-          "textNormalizedSha256": "218f7059c3323826c13baad713f383684f325ee3cce7370d25cec4bc796bb2b4",
-          "identitySha256": "218f7059c3323826c13baad713f383684f325ee3cce7370d25cec4bc796bb2b4"
+          "exactSha256": "36e0d8539b635061748813ebc30ec44aeff6667413661e63ff4e4f92b57c4ff0",
+          "textNormalizedSha256": "36e0d8539b635061748813ebc30ec44aeff6667413661e63ff4e4f92b57c4ff0",
+          "identitySha256": "36e0d8539b635061748813ebc30ec44aeff6667413661e63ff4e4f92b57c4ff0"
         }
       ]
     },
     {
       "name": "apimes-studio-plugin-authoring",
       "sourcePath": "skills/apimes-studio-plugin-authoring",
-      "packageDigest": "c2355dd0ad691ba3c26f7e6efd5c306c5bd4735d056a4cb716f062fcab04b5ba",
+      "packageDigest": "8d65ea28db52a755ae501cf2bf855e613d27278fc0070542ffdca717f53faab7",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3475,
+          "size": 3539,
           "executable": false,
           "classification": "text",
-          "exactSha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73",
-          "textNormalizedSha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73",
-          "identitySha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73"
+          "exactSha256": "44cec9e30320690889e73eaa5ee9b70b4f77c8e65854854155ef5576e2ea444d",
+          "textNormalizedSha256": "44cec9e30320690889e73eaa5ee9b70b4f77c8e65854854155ef5576e2ea444d",
+          "identitySha256": "44cec9e30320690889e73eaa5ee9b70b4f77c8e65854854155ef5576e2ea444d"
         }
       ]
     },
     {
       "name": "jira-tickets",
       "sourcePath": "skills/jira-tickets",
-      "packageDigest": "775bc03d3f5793ace516bc7cd4421155fbbda20232ba7eac6ab0e0dc9594c278",
+      "packageDigest": "3d70cee34cb0d0cce70dea000b92423ebe935a9ab648be2a35cc08866dd8a7f9",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3223,
+          "size": 3287,
           "executable": false,
           "classification": "text",
-          "exactSha256": "a5a37ef5b2d1be6126a8277b88f02d015d7e2dc97bebeba99932ff3ec9614808",
-          "textNormalizedSha256": "a5a37ef5b2d1be6126a8277b88f02d015d7e2dc97bebeba99932ff3ec9614808",
-          "identitySha256": "a5a37ef5b2d1be6126a8277b88f02d015d7e2dc97bebeba99932ff3ec9614808"
+          "exactSha256": "2ba42e96373d9086990247fa8877ab4ce95eeea878c848955f610c99396d87d2",
+          "textNormalizedSha256": "2ba42e96373d9086990247fa8877ab4ce95eeea878c848955f610c99396d87d2",
+          "identitySha256": "2ba42e96373d9086990247fa8877ab4ce95eeea878c848955f610c99396d87d2"
         }
       ]
     },
     {
       "name": "linear-tickets",
       "sourcePath": "skills/linear-tickets",
-      "packageDigest": "d53db02b85491909bbf3793f034143cc0f2141b69dd05957184d23fff55c8059",
+      "packageDigest": "8850bbb5099fa6cd39bf175b86ac817ffd13a36f6bb4303f72e85add92e12077",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3343,
+          "size": 3407,
           "executable": false,
           "classification": "text",
-          "exactSha256": "2865e4b1f01b8a1dcb7463c3cd7555e3151448306476964674bc95599ce35d0c",
-          "textNormalizedSha256": "2865e4b1f01b8a1dcb7463c3cd7555e3151448306476964674bc95599ce35d0c",
-          "identitySha256": "2865e4b1f01b8a1dcb7463c3cd7555e3151448306476964674bc95599ce35d0c"
+          "exactSha256": "062ad1bb3d2ec6797e059f6f6e72a870a0f628bff2d870e147dd1c47f96ff728",
+          "textNormalizedSha256": "062ad1bb3d2ec6797e059f6f6e72a870a0f628bff2d870e147dd1c47f96ff728",
+          "identitySha256": "062ad1bb3d2ec6797e059f6f6e72a870a0f628bff2d870e147dd1c47f96ff728"
         }
       ]
     },
     {
       "name": "orchestration",
       "sourcePath": "skills/orchestration",
-      "packageDigest": "cb12ed3154fcee9f687dd855ec38b2530e39ff152acb02c0de3d2d111d2da2a6",
+      "packageDigest": "50b9d5ec4c836f0e8e7ca7c86694ec6bf3922931e64ad5812cb615d8b7dbf195",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 4368,
+          "size": 4432,
           "executable": false,
           "classification": "text",
-          "exactSha256": "67fe14ee3b35aba7a55ff38e41de16825c099ed74341327da4210dde9d9e0a57",
-          "textNormalizedSha256": "67fe14ee3b35aba7a55ff38e41de16825c099ed74341327da4210dde9d9e0a57",
-          "identitySha256": "67fe14ee3b35aba7a55ff38e41de16825c099ed74341327da4210dde9d9e0a57"
+          "exactSha256": "3fa335964cfa027c49bafe9652be7fb12455cd4cc3db7f3cf2ba8328623ba0f1",
+          "textNormalizedSha256": "3fa335964cfa027c49bafe9652be7fb12455cd4cc3db7f3cf2ba8328623ba0f1",
+          "identitySha256": "3fa335964cfa027c49bafe9652be7fb12455cd4cc3db7f3cf2ba8328623ba0f1"
         }
       ]
     }

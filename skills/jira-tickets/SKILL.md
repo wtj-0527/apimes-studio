@@ -15,7 +15,7 @@ Choose the executable once and reuse it for every later command:
 - If the `APIMES_STUDIO_CLI_COMMAND` environment variable is set, use its value. APIMes Studio exports it
   in sessions it starts when it knows their executable, such as WSL terminals and agent
   chats.
-- Otherwise, in a dev checkout whose session exposes `APIMES_STUDIO_DEV_REPO_ROOT`, use `orca-dev`.
+- Otherwise, in a dev checkout whose session exposes `APIMES_STUDIO_DEV_REPO_ROOT`, run `node config/scripts/development/launch/apimes-dev.mjs` from that checkout.
 - Otherwise, use `apimes`.
 
 Below, `STUDIO` is a placeholder for the executable you resolved. Substitute it before

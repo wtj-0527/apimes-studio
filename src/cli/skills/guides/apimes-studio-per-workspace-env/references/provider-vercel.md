@@ -144,11 +144,11 @@ vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m 
 # 3. (remote) start apimes serve in the background, writing recipe JSON to a file; poll until it parses
 recipe_json="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 60s \
   --env "APIMES_STUDIO_PORT=$port" --env "APIMES_STUDIO_PROJECT_ROOT=$project_root" --env "APIMES_STUDIO_PAIRING_ADDRESS=$pairing_ws" \
-  -- bash -lc 'set -euo pipefail; cd "$APIMES_STUDIO_PROJECT_ROOT"; rm -f /tmp/orca-recipe.json /tmp/apimes-studio-serve.log; \
-    nohup pnpm exec orca-dev serve --port "$APIMES_STUDIO_PORT" --project-root "$APIMES_STUDIO_PROJECT_ROOT" \
-      --pairing-address "$APIMES_STUDIO_PAIRING_ADDRESS" --recipe-json >/tmp/orca-recipe.json 2>/tmp/apimes-studio-serve.log </dev/null & \
+  -- bash -lc 'set -euo pipefail; cd "$APIMES_STUDIO_PROJECT_ROOT"; rm -f /tmp/apimes-studio-recipe.json /tmp/apimes-studio-serve.log; \
+    nohup node config/scripts/development/launch/apimes-dev.mjs serve --port "$APIMES_STUDIO_PORT" --project-root "$APIMES_STUDIO_PROJECT_ROOT" \
+      --pairing-address "$APIMES_STUDIO_PAIRING_ADDRESS" --recipe-json >/tmp/apimes-studio-recipe.json 2>/tmp/apimes-studio-serve.log </dev/null & \
     pid=$!; for _ in $(seq 1 80); do \
-      node -e "JSON.parse(require(\"node:fs\").readFileSync(\"/tmp/orca-recipe.json\",\"utf8\"))" >/dev/null 2>&1 && { cat /tmp/orca-recipe.json; exit 0; }; \
+      node -e "JSON.parse(require(\"node:fs\").readFileSync(\"/tmp/apimes-studio-recipe.json\",\"utf8\"))" >/dev/null 2>&1 && { cat /tmp/apimes-studio-recipe.json; exit 0; }; \
       kill -0 "$pid" 2>/dev/null || { cat /tmp/apimes-studio-serve.log >&2; exit 1; }; sleep 0.25; \
     done; cat /tmp/apimes-studio-serve.log >&2; echo "serve recipe JSON timed out" >&2; exit 1')"
 
