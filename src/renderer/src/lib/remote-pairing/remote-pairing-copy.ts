@@ -19,7 +19,7 @@ export function translateHostAccessLinkError(
     case 'extra-text-or-quotes':
       return t(
         'auto.lib.remotePairingCopy.extraTextOrQuotes',
-        'Remove surrounding quotes or extra text around the orca://pair?... link.'
+        'Remove surrounding quotes or extra text around the apimes-studio://pair?... link.'
       )
     case 'whitespace-in-code':
       return t(

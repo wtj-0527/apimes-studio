@@ -1508,9 +1508,6 @@
           "wslCodexHomeUnavailable": "WSL Codex home unavailable for {{distro}}",
           "wslKimiHomeUnavailable": "WSL Kimi home unavailable for {{distro}}"
         }
-      },
-      "remotePairingCopy": {
-        "extraTextOrQuotes": "Remove surrounding quotes or extra text around the apimes-studio://pair?... link."
       }
     },
     "runtime": {
@@ -1528,11 +1525,6 @@
           "localBaseRefSyncedMoved_one": "New branch {{value0}} has your {{count}} commit",
           "localBaseRefSyncedMoved_other": "New branch {{value0}} has your {{count}} commits"
         }
-      }
-    },
-    "web": {
-      "WebConnect": {
-        "27393856e4": "apimes-studio://pair?code=..."
       }
     }
   },
