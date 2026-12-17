@@ -8,8 +8,8 @@
 #   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir>       Windows + Linux
 #   publish-download-site.sh desktop-mac <stable|nightly> <version> <commit> <dir>   macOS, staged
 #   publish-download-site.sh mac-pending <stable|nightly>     print the staged macOS build awaiting Apple
-#   publish-download-site.sh mac-restage <stable|nightly> <dir>   swap in the stapled dmgs of <dir>
-#   publish-download-site.sh mac-promote <stable|nightly>     list the staged macOS build in latest.json
+#   publish-download-site.sh mac-restage <stable|nightly> <dir> <snapshot>   swap in the stapled dmgs of <dir>
+#   publish-download-site.sh mac-promote <stable|nightly> <pending>     list the staged macOS build in latest.json
 #   publish-download-site.sh mac-fail <stable|nightly>        Apple refused the staged macOS build
 #   publish-download-site.sh reconcile <stable|nightly>       re-merge the macOS build into latest.json
 #   publish-download-site.sh android <version> <version code> <signer cert sha256> <apk>
@@ -37,8 +37,7 @@
 # from a modified one.
 #
 # Versioned files are uploaded first; latest.json is replaced last, so a reader never sees a
-# manifest naming files that are not there yet. Every upload is read back through the public domain
-# and compared by size.
+# manifest naming files that are not there yet. Signed DMGs are checked via authenticated GET. Other uploads are checked by public size.
 
 set -euo pipefail
 
@@ -98,7 +97,7 @@ verify_public() {
 }
 
 s3() {
-  curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
+  curl -q --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
     --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" "$@"
 }
 
@@ -110,7 +109,10 @@ put() {
   s3 --fail -H 'x-amz-content-sha256: UNSIGNED-PAYLOAD' \
     -H "Content-Type: $(content_type "$key")" -H "Cache-Control: $cache" \
     --upload-file "$file" "$R2_ENDPOINT/$R2_BUCKET/$key" >/dev/null
-  verify_public "$key" "$bytes"
+  case "$key" in
+    desktop/*/staged/*.enc | desktop/*/stapled/*/*.dmg) return 0 ;;
+    *) verify_public "$key" "$bytes" ;;
+  esac
 }
 
 # r2_get <key> <out>: reads a key from the bucket itself (no edge cache) and prints its ETag.
@@ -280,7 +282,15 @@ upload_build() {
     printf '['
     for file in "${files[@]}"; do
       name="$(basename "$file")"
-      put "$file" "$prefix/$name" "$IMMUTABLE"
+      if [ "${4:-}" = true ] && [[ "$name" = *.dmg ]]; then
+        local sealed
+        sealed="$(mktemp)"
+        node "$here/mac-stage.mjs" seal "$file" "$sealed"
+        put "$sealed" "$prefix/staged/$name.enc" 'private, no-store'
+        rm -f "$sealed"
+      else
+        put "$file" "$prefix/$name" "$IMMUTABLE"
+      fi
       [ "$first" = 1 ] || printf ','
       first=0
       printf '{"name":%s,"url":%s,"bytes":%s,"sha256":%s}' \
@@ -459,16 +469,25 @@ publish_desktop_mac() {
       { log "::error::$dir/notary.json lists no notarization submissions"; return 1; }
   fi
   files="$(mktemp)"
-  upload_build "$prefix" "$dir" "$files"
+  upload_build "$prefix" "$dir" "$files" "$signed"
   if ! jq -e --arg mark "$MAC_MARK" 'all(.[]; .name | contains($mark))' "$files" >/dev/null; then
     log "::error::desktop-mac takes only macOS files"
     return 1
   fi
   publish_integrity "$prefix" "$version" "$dir"
+  local source=null
+  if [ "$signed" = true ]; then
+    source="$(jq -nce --arg run "${GITHUB_RUN_ID:?}" --arg artifact "${MAC_ARTIFACT_ID:?}" \
+      --arg sha "${GITHUB_SHA:?}" --arg digest "${MAC_ARTIFACT_DIGEST:?}" '
+      select(([$run,$artifact] | all(test("^[1-9][0-9]*\\z"))) and
+        ($sha | test("^[0-9a-f]{40}\\z")) and ($digest | test("^[0-9a-f]{64}\\z")))
+      | {run:$run, artifact:$artifact, sha:$sha, digest:$digest}')"
+  fi
   pending="$(mktemp)"
-  jq -c --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
+  jq -c --argjson source "$source" --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
     --argjson signed "$signed" --argjson submissions "$submissions" \
-    '{version: $v, commit: $sha, tag: $tag, stagedAt: $at, signed: $signed, submissions: $submissions, files: .}' \
+    '{version: $v, commit: $sha, tag: $tag, stagedAt: $at, signed: $signed, submissions: $submissions, files: .}
+     | if $signed then . + {storage: "sealed-v1", source: $source} else . end' \
     "$files" >"$pending"
   put "$pending" "desktop/$channel/mac-pending.json" "$REVALIDATE"
   rm -f "$files" "$pending"
@@ -485,33 +504,69 @@ mac_pending() {
   jq -c --arg promoted "$promoted" 'select(.failed != true and .version != $promoted)' <<<"$pending"
 }
 
-# Once Apple accepts, apimes-mac-notarize.yml staples the ticket to the staged dmgs on a Mac and
-# hands them back here: they replace the staged files (same names; nothing links them before the
-# promotion) and mac-pending.json records their sizes and hashes, with stapled: true so a retry
-# promotes without stapling again. A stapled dmg lets Gatekeeper check the app offline; without it
-# every first launch waits on Apple's servers (seconds on slow networks).
-restage_mac() {
-  local channel="$1" dir="$2" pending prefix name file out
-  check_channel "$channel"
+here="$(cd "$(dirname "$0")" && pwd)"
+
+mac_plan() {
+  check_channel "$1"
+  local digest
+  digest="$(printf '%s' "$2" | shasum -a 256 | cut -d ' ' -f 1)"
+  jq -ce --arg channel "$1" -f "$here/mac-plan.jq" <<<"$2" |
+    jq -ce --arg snapshot "$digest" '. + {snapshot: $snapshot}'
+}
+
+fetch_mac() {
+  local channel="$1" dir="$2" pending plan name prefix digest
   pending="$(mac_pending "$channel")"
-  [ -n "$pending" ] || { log "::error::no staged macOS build on $channel"; return 1; }
-  prefix="desktop/$channel/$(jq -r .version <<<"$pending")"
-  shopt -s nullglob
-  local dmgs=("$dir"/*.dmg)
-  shopt -u nullglob
-  [ "${#dmgs[@]}" -gt 0 ] || { log "::error::no dmgs in $dir"; return 1; }
-  for file in "${dmgs[@]}"; do
-    name="$(basename "$file")"
-    jq -e --arg n "$name" 'any(.files[]; .name == $n)' <<<"$pending" >/dev/null ||
-      { log "::error::$name is not part of the staged build"; return 1; }
-    put "$file" "$prefix/$name" "$IMMUTABLE"
-    pending="$(jq -c --arg n "$name" --argjson b "$(file_bytes "$file")" \
-      --arg s "$(sha256sum "$file" | cut -d ' ' -f 1)" \
-      '.files |= map(if .name == $n then .bytes = $b | .sha256 = $s else . end)' <<<"$pending")"
-  done
+  plan="$(mac_plan "$channel" "$pending")"
+  [ "$(jq -er .snapshot <<<"$plan")" = "$3" ] || { log 'macOS staging changed'; return 1; }
+  prefix="desktop/$channel/$(jq -er .version <<<"$plan")"
+  mkdir "$dir"
+  while read -r name; do
+    case "$(jq -r '.storage // "legacy"' <<<"$pending")" in
+      sealed-v1)
+        r2_get "$prefix/staged/$name.enc" "$dir/$name.enc" >/dev/null
+        node "$here/mac-stage.mjs" open "$dir/$name.enc" "$dir/$name"
+        rm "$dir/$name.enc" ;;
+      stapled-v1)
+        digest="$(jq -er --arg n "$name" '.dmgs[] | select(.name == $n) | .sha256' <<<"$plan")"
+        r2_get "$prefix/stapled/$digest/$name" "$dir/$name" >/dev/null ;;
+      legacy) r2_get "$prefix/$name" "$dir/$name" >/dev/null ;;
+      *) return 1 ;;
+    esac
+  done < <(jq -r '.dmgs[].name' <<<"$plan")
+  "$here/mac-verify.sh" "$dir" "$plan"
+}
+
+# A new immutable URL for each stapled image, including upgrades from legacy pending builds.
+restage_mac() {
+  local channel="$1" dir="$2" expected pending prefix name file out etag
+  check_channel "$channel"
   out="$(mktemp)"
-  jq -c '. + {stapled: true}' <<<"$pending" >"$out"
-  put "$out" "desktop/$channel/mac-pending.json" "$REVALIDATE"
+  etag="$(r2_get "desktop/$channel/mac-pending.json" "$out")"
+  pending="$(jq -ce . "$out")"
+  expected="$(mac_plan "$channel" "$pending")"
+  [ -n "$etag" ] && [ "$(jq -r .snapshot <<<"$expected")" = "$3" ] &&
+    [ "$(mac_pending "$channel")" = "$pending" ] || { log 'macOS staging changed'; return 1; }
+  prefix="desktop/$channel/$(jq -r .version <<<"$pending")"
+  local dmgs=("$dir"/*.dmg)
+  [ "${#dmgs[@]}" -eq 2 ]
+  for file in "${dmgs[@]}"; do
+    [ -s "$file" ] && [ ! -L "$file" ] || return 1
+    jq -e --arg n "${file##*/}" 'any(.dmgs[]; .name == $n)' <<<"$expected" >/dev/null
+  done
+  for file in "${dmgs[@]}"; do
+    name="${file##*/}"
+    local digest key
+    digest="$(sha256sum "$file" | cut -d ' ' -f 1)"
+    key="$prefix/stapled/$digest/$name"
+    put "$file" "$key" "$IMMUTABLE"
+    pending="$(jq -c --arg n "$name" --argjson b "$(file_bytes "$file")" \
+      --arg s "$digest" --arg url "$PUBLIC_BASE/$key" \
+      '.files |= map(if .name == $n then .bytes = $b | .sha256 = $s | .url = $url else . end)' <<<"$pending")"
+  done
+  jq -c '. + {stapled: true, storage: "stapled-v1"}' <<<"$pending" >"$out"
+  put_if "$out" "desktop/$channel/mac-pending.json" "$REVALIDATE" "$etag"
+  cat "$out"
   rm -f "$out"
 }
 
@@ -534,6 +589,10 @@ promote_mac() {
   check_channel "$channel"
   offered="$(referenced_versions "desktop/$channel")"
   pending="$(mac_pending "$channel")"
+  if [ "$#" -eq 2 ]; then
+    [ -n "$pending" ] && [ "$pending" = "$2" ] || return 1
+    jq -e '.storage == "stapled-v1" and .stapled == true' <<<"$pending" >/dev/null
+  fi
   if [ -n "$pending" ]; then
     log "promote macOS $(jq -r .version <<<"$pending")"
     update_json "desktop/$channel/latest-mac.json" "$REVALIDATE" merge_mac "$pending"
@@ -578,8 +637,10 @@ case "${1:-}" in
   desktop) shift; [ "$#" -eq 4 ] || usage 'desktop <channel> <version> <commit> <dir>'; publish_desktop "$@" ;;
   desktop-mac) shift; [ "$#" -eq 4 ] || usage 'desktop-mac <channel> <version> <commit> <dir>'; publish_desktop_mac "$@" ;;
   mac-pending) shift; [ "$#" -eq 1 ] || usage 'mac-pending <channel>'; mac_pending "$@" ;;
-  mac-restage) shift; [ "$#" -eq 2 ] || usage 'mac-restage <channel> <dir>'; restage_mac "$@" ;;
-  mac-promote) shift; [ "$#" -eq 1 ] || usage 'mac-promote <channel>'; promote_mac "$@" ;;
+  mac-plan) shift; mac_plan "$@" ;;
+  mac-fetch) shift; fetch_mac "$@" ;;
+  mac-restage) shift; [ "$#" -eq 3 ] || usage 'mac-restage <channel> <dir> <snapshot>'; restage_mac "$@" ;;
+  mac-promote) shift; [ "$#" -eq 2 ] || usage 'mac-promote <channel> <pending>'; promote_mac "$@" ;;
   mac-fail) shift; [ "$#" -eq 1 ] || usage 'mac-fail <channel>'; fail_mac "$@" ;;
   reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1" ;;
   # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
