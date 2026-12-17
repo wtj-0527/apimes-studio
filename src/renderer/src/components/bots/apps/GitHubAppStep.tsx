@@ -5,11 +5,7 @@ import { updateBot } from '@/lib/bot-catalog'
 import { useConnectorAccess } from '@/lib/bot-connector-access'
 import { readBotHostConnectorAccess, readHostBots } from '@/lib/bot-catalog-snapshot'
 import { readBotGitHub, refreshBotGitHub, useBotGitHub } from '@/lib/bot-github-state'
-import {
-  startConnectorConnect,
-  useConnectorConnect,
-  cancelConnectorConnect
-} from '@/lib/connector-connect-state'
+import { startConnectorConnect, useConnectorConnect } from '@/lib/connector-connect-state'
 import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
@@ -179,20 +175,6 @@ export function GitHubAppStep({
             ) : undefined
           }
           onOpenAgain={ready ? undefined : start}
-          footer={
-            trip.status === 'waiting' ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  cancelConnectorConnect(bot.hostId, 'github')
-                  onClose()
-                }}
-              >
-                {t('bots.share.cancelSignIn', 'Cancel sign-in')}
-              </Button>
-            ) : null
-          }
         />
       )}
     </>

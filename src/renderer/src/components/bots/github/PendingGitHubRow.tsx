@@ -1,14 +1,15 @@
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cancelConnectorConnect } from '@/lib/connector-connect-state'
 import { reopenGitHubAdd, usePendingGitHubAdd } from '@/lib/connector-connect-store'
 import type { Bot } from '../../../../../shared/bot-types'
-import { BotConnectorRowFrame } from '../BotConnectorRow'
+import { BotConnectorDetails, BotConnectorRowFrame } from '../BotConnectorRow'
 import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { BotAppBrandLogo } from '../apps/BotAppBrandLogo'
 import { botToolSignInBrowserChoices, botToolSignInWords } from '../bot-tool-sign-in-action'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { botGitHubErrorMessage } from './bot-github-copy'
+
+const GITHUB_ORIGIN = 'https://github.com'
 
 export function GitHubBrowserPicker({
   bot,
@@ -61,14 +62,41 @@ export function PendingGitHubRow({ bot }: { bot: Bot }): React.JSX.Element | nul
       }
       status={null}
       trailing={<GitHubBrowserPicker bot={bot} size="xs" />}
+      actions={{
+        remove: {
+          label: t('bots.toolApp.removeNamed', 'Remove {{app}}', { app: 'GitHub' }),
+          onSelect: () => cancelConnectorConnect(bot.hostId, 'github', pending)
+        }
+      }}
     >
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => cancelConnectorConnect(bot.hostId, 'github')}
-      >
-        {t('bots.share.cancelSignIn', 'Cancel sign-in')}
-      </Button>
+      <BotConnectorDetails
+        rows={[
+          {
+            label: t('bots.toolApp.uses', 'Uses'),
+            value: t('bots.apps.line.github', 'Mentions and events on issues and PRs')
+          },
+          {
+            label: t('bots.toolApp.address', 'Address'),
+            value: <span className="font-mono break-all">{GITHUB_ORIGIN}</span>
+          },
+          {
+            label: t('bots.toolApp.people', 'People'),
+            value: t(
+              'bots.github.whoCanAsk.needsSetup',
+              'Finish setup to link your GitHub account, then pick people here.'
+            )
+          },
+          {
+            label: t('bots.toolApp.signInLabel', 'Sign-in'),
+            value:
+              pending.status === 'waiting'
+                ? t('bots.apps.signInAllow', 'Sign in to {{app}} and allow access.', {
+                    app: 'GitHub'
+                  })
+                : t('bots.apps.couldNotSignIn', 'Couldn’t sign in to {{app}}', { app: 'GitHub' })
+          }
+        ]}
+      />
     </BotConnectorRowFrame>
   )
 }
