@@ -1,3 +1,7 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 
 from brand_internal import internal_lines
@@ -48,3 +52,26 @@ class BrandAuditTest(unittest.TestCase):
         self.assertEqual(path_category("src/shared/or" "ca-runtime.ts"), "source-path")
         for path in ("src/oR" "Ca-runtime.ts", "resources/or" "ca.png", "src/@or" "ca-bots.ts"):
             self.assertNotIn(path_category(path), REVIEWED)
+
+    def test_assembled_copy_and_translation(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "copy.ts")
+            path.write_text(
+                "const start = 'oR'\n"
+                "navigator.clipboard.writeText(start + 'Ca')\n"
+                "translate('help', `@${start}ca-bots`)\n"
+                "copy(['Or', 'ca'].join(''))\n"
+                "copy('APIMes forecast')\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], input=json.dumps([str(path)]).encode()
+            ))
+            self.assertEqual(result[str(path)]["assembled"], [2, 3, 4])
+
+    def test_fixture_ids_do_not_exempt_copy(self):
+        path = "src/renderer/src/components/sidebar/__goldens__/sidebar-list/group-by-none.txt"
+        row = b"ITEM key=or" b"ca::/w/feat-a"
+        self.assertIn(category(path, row), REVIEWED)
+        self.assertNotIn(category(path, row + b' label="Or' b'ca"'), REVIEWED)

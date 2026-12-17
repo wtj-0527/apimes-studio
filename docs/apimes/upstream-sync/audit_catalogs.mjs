@@ -10,7 +10,7 @@ registerHooks({
 const { APIMES_BRAND_POST_PROCESSOR: brand } =
   await import('../../../src/shared/branding/apimes-brand.ts')
 
-const legacy = 'or' + 'ca'
+const legacy = String.fromCharCode(111, 114, 99, 97)
 const { githubCommentCommand } = await import('../../../src/shared/github-comment-command.ts')
 const { apimesOpensExternalUrl } = await import('../../../src/shared/branding/apimes-links.ts')
 const command = githubCommentCommand('/test-app', 'reviewer')

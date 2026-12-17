@@ -43,7 +43,7 @@ SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
     "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
-    "protocol-field", *COMPATIBILITY.values(),
+    "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
 
 
@@ -107,11 +107,33 @@ def source_category(line):
     return "identifier"
 
 
+# Exact synthetic IDs from sidebar-list-golden-store.test-fixture.ts.
+SIDEBAR_KEY = re.compile(
+    rb"(?<![\w-])(?:project:p-" + LEGACY + rb"|"
+    + LEGACY + rb"::/(?:w/(?:feat-[abc]|Zeta)|" + LEGACY + rb")|"
+    + LEGACY + rb"-ssh::/(?:w/remote-x|" + LEGACY + rb"-ssh))(?![\w/-])"
+)
+
+
+def sidebar_fixture(path, line):
+    if not re.fullmatch(
+        r"src/renderer/src/components/sidebar/__goldens__/sidebar-list(?:-stamp-order)?/[\w-]+\.txt",
+        path,
+    ):
+        return False
+    if not re.match(rb"(?:ITEM|HEADER|PREFERRED|cmd1-9|visible:|SECTION|selectionOrder:|cmd|--) ", line):
+        return False
+    residual = SIDEBAR_KEY.sub(b"", line)
+    return residual != line and not TOKEN.search(residual)
+
+
 def category(path, line, literal=False, internal=None):
     if (path, line) in COMPATIBILITY:
         return COMPATIBILITY[path, line]
     if MENTION.search(line):
         return "github-mention"
+    if sidebar_fixture(path, line):
+        return "sidebar-fixture-id"
     if (path, line) == ATTRIBUTION:
         return "attribution"
     if (path == "src/shared/agent-session/identity/or" "ca-session-address-prefix.ts"
@@ -171,6 +193,9 @@ def audit():
             if TOKEN.search(os.readlink(raw)):
                 record("symlink-target", path, 0)
             continue
+        parsed = source.get(path, {})
+        for number in parsed.get("assembled", []):
+            record("assembled-output", path, number)
         data = file.read_bytes()
         if not TOKEN.search(data):
             continue
@@ -182,7 +207,6 @@ def audit():
             else:
                 record("binary", path, 0)
             continue
-        parsed = source.get(path, {})
         literal = False
         internal = brand_internal.internal_lines(path, data)
         for number, line in enumerate(data.splitlines(), 1):
