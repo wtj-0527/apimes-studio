@@ -212,6 +212,22 @@ class BrandAuditTest(unittest.TestCase):
         self.assertIn(category(path, line, internal=kinds.get(1)), REVIEWED)
         self.assertNotIn(category(path, line, internal=kinds.get(3)), REVIEWED)
 
+    def test_sync_blocks_restored_casks_even_when_empty(self):
+        script = Path(__file__).resolve().with_name("audit_brand.py")
+        with tempfile.TemporaryDirectory() as root:
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            directory = Path(root, "Casks")
+            directory.mkdir()
+            for suffix in (".rb", "@rc.rb"):
+                path = directory / ("Or" "Ca" + suffix)
+                path.touch()
+                subprocess.run(["git", "add", "Casks"], cwd=root, check=True)
+                result = subprocess.run(["python3", "-B", str(script)], cwd=root,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(f"Casks/{path.name}:0 [upstream-cask]", result.stdout)
+                path.unlink()
+
     def test_paths(self):
         self.assertEqual(path_category("src/shared/or" "ca-runtime.ts"), "source-path")
         for path in ("src/oR" "Ca-runtime.ts", "resources/or" "ca.png", "src/@or" "ca-bots.ts"):

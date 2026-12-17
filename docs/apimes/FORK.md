@@ -228,6 +228,8 @@ node config/scripts/localization/apimes-locale-fill/apply.mjs /tmp/fill-done.jso
 node config/scripts/localization/catalog-validation/verify-apimes-locale-fill.mjs --fix   # drops entries upstream now covers
 ```
 
+Keep the upstream stable and RC Homebrew recipes out of this fork. If a sync restores either recipe under `Casks/`, remove it from the merge and rerun the audit. The macOS distribution channel remains the signed DMG and its existing updater. Never run the upstream uninstall or cleanup commands to resolve a merge.
+
 Last, record the upstream commit the merge brought in. The APIMes admin page reads this file to show how far Studio is behind Orca; Orca's `package.json` version on `main` never changes, because releases are cut on their own commits:
 
 ```bash

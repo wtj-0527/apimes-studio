@@ -60,6 +60,8 @@ REVIEWED = {
 
 
 def path_category(path):
+    if path.casefold() in {"casks/or" "ca.rb", "casks/or" "ca@rc.rb"}:
+        return "upstream-cask"
     if MENTION.search(os.fsencode(path)):
         return "github-mention"
     if (path.startswith(("src/", "mobile/src/", "tests/"))
