@@ -114,7 +114,14 @@ for (const content of [
   ...BUNDLED_SKILL_SOURCES.map((s) => s.text),
   ...BUNDLED_SKILL_GUIDES.flatMap((g) => [g.markdown, ...g.references.map((r) => r.markdown)])
 ]) {
-  assert.ok(!content.toLowerCase().includes(`${legacy}-dev`))
+  for (const stale of [
+    `${legacy}-dev`,
+    `scripts/${legacy}-vm/`,
+    `${legacy}-docker-ssh-entrypoint`,
+    `${legacy}-pairing-code-or-url`
+  ]) {
+    assert.ok(!content.toLowerCase().includes(stale), stale)
+  }
   assert.ok(!content.toLowerCase().includes(`${legacy}.dev/`))
 }
 const { googleConsoleStepUrl } = await tsImport(

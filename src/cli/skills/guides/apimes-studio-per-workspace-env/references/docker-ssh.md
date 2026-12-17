@@ -22,8 +22,8 @@ authenticated image per-workspace `create` boots from. The emitted result is the
   finished.
 - Do not bind-mount or copy the host's full agent home into the image. Let each container keep
   writable agent state; only the committed auth image carries reusable authenticated state.
-- When committing from an interactive shell, force the runtime entrypoint back to `sshd`:
-  `docker commit --change='ENTRYPOINT ["/usr/local/bin/orca-docker-ssh-entrypoint"]' …`.
+- When committing from an interactive shell, restore the actual path of your image’s SSH entrypoint, for example
+  `docker commit --change='ENTRYPOINT ["/usr/local/bin/apimes-docker-ssh-entrypoint"]' …`.
 - `destroy` reads `recipeResult.userData.resourceId` and runs `docker rm -f "$resource_id"`.
 
 ## Validation before wiring or live use

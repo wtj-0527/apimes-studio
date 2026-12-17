@@ -107,9 +107,10 @@ gh_token="${GH_TOKEN:-${GITHUB_TOKEN:-$(command -v gh >/dev/null 2>&1 && gh auth
 recipe_id="${APIMES_STUDIO_RECIPE_ID:-vercel-sandbox}"
 recipe_id="${recipe_id//./-}"  # Vercel names forbid dots.
 instance_id="${APIMES_STUDIO_VM_INSTANCE_ID:-$(date +%s)}"
-max_recipe_id_length=$((128 - ${#instance_id} - 6))  # Preserve the unique instance suffix.
+name_prefix=apimes
+max_recipe_id_length=$((128 - ${#instance_id} - ${#name_prefix} - 2))  # Preserve the unique instance suffix.
 [ "$max_recipe_id_length" -gt 0 ] || { echo "APIMES_STUDIO_VM_INSTANCE_ID is too long for a Vercel sandbox name" >&2; exit 1; }
-name="orca-${recipe_id:0:max_recipe_id_length}-${instance_id}"
+name="${name_prefix}-${recipe_id:0:max_recipe_id_length}-${instance_id}"
 
 # Arm cleanup BEFORE create so a failing create can't leak a half-built paid sandbox.
 cleanup_on_error() { [ "$?" -ne 0 ] && vercel sandbox remove "$name" ${vercel_args[@]+"${vercel_args[@]}"} >/dev/null 2>&1 || true; }
