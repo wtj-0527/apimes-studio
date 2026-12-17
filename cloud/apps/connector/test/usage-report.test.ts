@@ -18,6 +18,7 @@ it('reports per-account usage and retries a report under the same id until it se
     features: [],
     sources: []
   } as ConnectorHelloRequest
+  db.plan(a, t0 + 60000, t0)
   const rev = db.hello(a, hello)
   db.hello(['8', 'm'], hello)
   const delivery = (id: string, expiresAt: number) =>
