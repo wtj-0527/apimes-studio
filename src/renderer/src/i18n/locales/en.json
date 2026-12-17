@@ -6540,7 +6540,7 @@
             "title": "Terminal issue",
             "errorTitle": "Terminal error",
             "copyErrorDetails": "Copy error details",
-            "wslBridgeDistroMissing": "This project's files are in that distro. If you removed it, reinstall or import it, or remove the project from APIMes."
+            "wslBridgeDistroMissing": "This project's files are in that distro. If you removed it, reinstall or import it, or remove the project from Orca."
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "Git Bash console limit reached",
@@ -28796,13 +28796,13 @@
       "action": "Repair",
       "running": "Repairing…",
       "startFirst": "Start it, then choose Repair again.",
-      "confirm": "Repair points these worktrees at Linux paths now, before the move. Until this project moves to the {{distro}} host, Git for Windows and APIMes on this computer can’t use them, and Git for Windows may later prune their records. Nothing is deleted now.",
+      "confirm": "Repair points these worktrees at Linux paths now, before the move. Until this project moves to the {{distro}} host, Git for Windows and Orca on this computer can’t use them, and Git for Windows may later prune their records. Nothing is deleted now.",
       "confirmAction": "Repair for the move",
       "gitTooOld": "Update Git in {{distro}} to 2.31 or newer (it has {{version}}), then choose Repair again.",
       "windowsGitTooOld": "Update Git for Windows to 2.31 or newer (it has {{version}}), then choose Repair again.",
       "blockedTitle": "Repair changed nothing",
       "blockedMissing": "{{path}} (its folder is gone)",
-      "blockedUnreadable": "{{path}} (APIMes can’t access its folder)",
+      "blockedUnreadable": "{{path}} (Orca can’t access its folder)",
       "blockedOutOfReach": "{{path}} (this Git can’t reach it)",
       "blockedOtherRepo": "{{path}} (its folder now holds another repository’s worktree)",
       "blockedWindowsGit": "Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the project with Git for Windows; for any other, check git worktree list there. Then choose Repair again.",
@@ -30706,7 +30706,7 @@
       "problem": {
         "reconnecting": "Waiting for {{host}} to reconnect…",
         "reconnectingNext": "APIMes will check Slack again once {{host}} is back.",
-        "offline": "APIMes can’t reach {{host}}.",
+        "offline": "Orca can’t reach {{host}}.",
         "offlineNext": "Check that APIMes is running on {{host}}, then reconnect. APIMes will check Slack again once {{host}} is back.",
         "otherUser": "A different Slack account approved the connection.",
         "otherUserNext": "Someone signed in to another Slack account approved the Slack link, so {{bot}} can’t act as you. Get a new link and approve it while signed in to your own Slack account.",
@@ -31844,7 +31844,7 @@
       "useAnotherSignIn": "Sign in with Google",
       "useAnotherSignInDetail": "Uses your current Google app",
       "setUpNewAppDetail": "If your current app doesn’t work for this account or organization",
-      "updateToSetUpNewApp": "Update APIMes on {{host}} to set up a new Google app.",
+      "updateToSetUpNewApp": "Update Orca on {{host}} to set up a new Google app.",
       "updateToChooseAccounts": "Update Orca on {{host}} to choose accounts.",
       "picker": {
         "label": "Google accounts",

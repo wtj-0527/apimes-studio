@@ -65,7 +65,7 @@ function blockedRecordLine(record: WslWorktreeRepairBlockedRecord, t: Translate)
     case 'unreadable':
       return t(
         'wslMove.repair.blockedUnreadable',
-        '{{path}} (APIMes can’t access its folder)',
+        '{{path}} (Orca can’t access its folder)',
         record
       )
     case 'out-of-reach':

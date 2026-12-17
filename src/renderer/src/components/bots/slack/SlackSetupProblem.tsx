@@ -120,7 +120,7 @@ function problemWords(
       }
     case 'offline':
       return {
-        headline: t('bots.slack.problem.offline', 'APIMes can’t reach {{host}}.', {
+        headline: t('bots.slack.problem.offline', 'Orca can’t reach {{host}}.', {
           host: hostName
         }),
         next: t(
