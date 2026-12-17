@@ -56,7 +56,7 @@ export async function postConnectorOffer(
   // Null for a session this host doesn't run.
   const destination = await host?.captureAgentStartDestination(callerSessionId)
   if (!host || !destination) {
-    throw new InvalidArgumentError('Run this from your chat in Orca.')
+    throw new InvalidArgumentError('Run this from your chat in APIMes.')
   }
   return host.appendAgentStart(
     destination,

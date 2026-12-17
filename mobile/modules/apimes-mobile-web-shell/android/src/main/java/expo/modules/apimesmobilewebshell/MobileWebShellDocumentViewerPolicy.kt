@@ -58,7 +58,7 @@ internal fun validateDocumentViewerTarget(
     parsedUri.query != null ||
     parsedUri.fragment != null
   ) {
-    throw CodedException("native_verb_params", "Document URI is outside Orca's FileProvider", null)
+    throw CodedException("native_verb_params", "Document URI is outside the app FileProvider", null)
   }
   val segments = parsedUri.pathSegments
   if (
@@ -74,7 +74,7 @@ internal fun validateDocumentViewerTarget(
         segment.contains('\u0000')
     }
   ) {
-    throw CodedException("native_verb_params", "Document path is outside Orca's cache folder", null)
+    throw CodedException("native_verb_params", "Document path is outside the app cache folder", null)
   }
   val canonicalCache = cacheDir.canonicalFile
   val expectedFolder = File(canonicalCache, folder)
@@ -85,7 +85,7 @@ internal fun validateDocumentViewerTarget(
   val canonicalTarget = target.canonicalFile
   val rootPrefix = expectedFolder.path + File.separator
   if (!canonicalTarget.isFile || !canonicalTarget.path.startsWith(rootPrefix)) {
-    throw CodedException("native_verb_params", "Document file escapes Orca's cache folder", null)
+    throw CodedException("native_verb_params", "Document file escapes the app cache folder", null)
   }
   val uriMime = mimeForFileName(segments.last(), allowedMimeByExtension)
   val canonicalMime = mimeForFileName(canonicalTarget.name, allowedMimeByExtension)

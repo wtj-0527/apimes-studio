@@ -217,7 +217,7 @@ try {
   const version = readFileSync(join(slot, ${JSON.stringify(APIMES_DAEMON_VERSION_FILENAME)}), 'utf8').trim()
   selection = ${selectionExpr}
 } catch (error) {
-  process.stderr.write('This Orca server install is incomplete; extract the release archive again.\\n')
+  process.stderr.write('This APIMes server install is incomplete; extract the release archive again.\\n')
   process.exit(1)
 }
 process.stdout.write('APIMES_STUDIO_SERVE_RUNTIME ' + JSON.stringify(selection) + '\\n')

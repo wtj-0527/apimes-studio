@@ -147,7 +147,7 @@ async function readBotOfferDestination(
   }
   const installationId = status.hostDescriptor?.installationId
   if (!installationId) {
-    throw new InvalidArgumentError(`Could not verify the identity of Orca on ${server.name}.`)
+    throw new InvalidArgumentError(`Could not verify the identity of APIMes on ${server.name}.`)
   }
   const choices = await read('bots.agentChoices', OfferDestinationAgents, { proposedName: name })
   if (!choices.offer) {
@@ -161,7 +161,7 @@ async function readBotOfferDestination(
   }
   if (!choices.offer.nameTaken) {
     if (!choices.offer.accountReady) {
-      throw new InvalidArgumentError(`Ask your owner to sign in to Orca on ${server.name} first.`)
+      throw new InvalidArgumentError(`Ask your owner to sign in to APIMes on ${server.name} first.`)
     }
     if (!choices.agents.includes(agent) || choices.unavailable?.[agent]) {
       throw new InvalidArgumentError(
@@ -233,7 +233,7 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
     // Null for a session this host doesn't run.
     const chat = await host?.captureAgentStartDestination(callerSessionId)
     if (!host || !chat) {
-      throw new InvalidArgumentError('Run this from your chat in Orca.')
+      throw new InvalidArgumentError('Run this from your chat in APIMes.')
     }
     const agent = proposal.agent ?? bot.agent
     const model = proposal.launch?.model
