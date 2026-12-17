@@ -309,7 +309,7 @@ describe('automation run commit serialization performance contract', () => {
   }, 60_000)
 
   it('keeps the complete-document fallback working for legacy duplicate-ID histories', async () => {
-    const dir = makeTempDir('orca-auto-runs-legacy-dup-perf-')
+    const dir = makeTempDir('test-auto-runs-legacy-dup-perf-')
     installFakeAppEnvironment({ getPath: () => dir })
     const dbPath = join(dir, 'profile-state.db')
     const dataFile = join(dir, 'apimes-studio-data.json')

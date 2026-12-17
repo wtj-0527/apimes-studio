@@ -87,7 +87,7 @@ function createFeatureWorktree(branch: string): {
   worktreeId: string
   headOid: string
 } {
-  const root = makeTempDir('orca-bot-safety-')
+  const root = makeTempDir('test-bot-safety-')
   const repoPath = join(root, 'repo')
   const worktreePath = join(root, 'wt-bot')
   execFileSync('git', ['init', '-b', 'main', repoPath], { encoding: 'utf8', env: testGitEnv() })

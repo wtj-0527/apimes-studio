@@ -200,7 +200,7 @@ describe('worktree background FS libuv-bound contract', () => {
   })
 
   it('short-circuits annotateSparseCheckoutStatus when repo config disables sparse checkout', async () => {
-    const root = makeTempDir('orca-sparse-fast-')
+    const root = makeTempDir('test-sparse-fast-')
     const repoDir = path.join(root, 'repo')
     mkdirSync(path.join(repoDir, '.git', 'worktrees', 'wt-1', 'info'), { recursive: true })
     writeFileSync(

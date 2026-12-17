@@ -22,7 +22,7 @@ async function makeTempDir(prefix: string): Promise<string> {
 
 describe('companion-setup-script', () => {
   it('fails closed when approval hashes are supplied and a companion setup script is unapproved', async () => {
-    const root = await makeTempDir('orca-comp-setup-')
+    const root = await makeTempDir('test-comp-setup-')
     const apiCheckout = path.join(root, 'acme-api')
     const webCheckout = path.join(root, 'acme-web')
     await fs.mkdir(apiCheckout, { recursive: true })
@@ -63,7 +63,7 @@ describe('companion-setup-script', () => {
   })
 
   it('chains approved companion setup scripts with isolated subshells and per-repo ORCA paths', async () => {
-    const root = await makeTempDir('orca-comp-setup-ok-')
+    const root = await makeTempDir('test-comp-setup-ok-')
     const apiCheckout = path.join(root, 'acme-api')
     const webCheckout = path.join(root, 'acme-web')
     await fs.mkdir(apiCheckout, { recursive: true })
@@ -112,7 +112,7 @@ describe('companion-setup-script', () => {
   })
 
   it('skips companion orca.yaml when anchor policy is local-only', async () => {
-    const root = await makeTempDir('orca-comp-localonly-')
+    const root = await makeTempDir('test-comp-localonly-')
     const apiCheckout = path.join(root, 'acme-api')
     const webCheckout = path.join(root, 'acme-web')
     await fs.mkdir(apiCheckout, { recursive: true })

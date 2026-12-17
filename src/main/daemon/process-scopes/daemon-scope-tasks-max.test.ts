@@ -26,7 +26,7 @@ function makeTempDir(prefix: string): string {
 }
 
 async function createBusSocketDir(): Promise<string> {
-  const dir = makeTempDir('orca-bus-dir-')
+  const dir = makeTempDir('test-bus-dir-')
   const server = createServer()
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
@@ -94,7 +94,7 @@ describe('Linux durable daemon scope TasksMax invariants', () => {
   })
 
   it('detects capped adopted orca-daemon scopes on cgroup v2, v1, and hybrid layouts', async () => {
-    const root = makeTempDir('orca-cgroup-parse-')
+    const root = makeTempDir('test-cgroup-parse-')
     const procRoot = join(root, 'proc')
     const cgroupRoot = join(root, 'cgroup')
     const v2ScopeRel = 'user.slice/user-1000.slice/user@1000.service/app.slice/orca-daemon-v2.scope'
@@ -153,7 +153,7 @@ describe('Linux durable daemon scope TasksMax invariants', () => {
   it.skipIf(process.platform === 'win32')(
     'lifts TasksMax=infinity live asynchronously via busctl with clamped recovery timeout',
     async () => {
-      const root = makeTempDir('orca-cgroup-live-')
+      const root = makeTempDir('test-cgroup-live-')
       const procRoot = join(root, 'proc')
       const cgroupRoot = join(root, 'cgroup')
       const scopeRel =
@@ -165,7 +165,7 @@ describe('Linux durable daemon scope TasksMax invariants', () => {
       writeFileSync(join(cgroupRoot, scopeRel, 'pids.max'), '977\n')
 
       const busDir = await createBusSocketDir()
-      const bootDir = makeTempDir('orca-systemd-boot-')
+      const bootDir = makeTempDir('test-systemd-boot-')
       const runRelax = vi.fn<AsyncScopeCommandRunner>(async () => ({ code: 0, timedOut: false }))
 
       vi.useFakeTimers()

@@ -89,7 +89,7 @@ afterEach(() => {
 
 describe('managed stop admission', () => {
   it('honors a committed dispatch after staged cleanup fails and admission expires', async () => {
-    const request = makeManagedStopRequest(makeTempDir('orca-managed-stop-cleanup-'), {
+    const request = makeManagedStopRequest(makeTempDir('test-managed-stop-cleanup-'), {
       schemaVersion: 2,
       admissionDeadline: 100
     })
@@ -128,7 +128,7 @@ describe('managed stop admission', () => {
     vi.useFakeTimers()
     const admission = new TerminalUpdateAdmission(async () => [])
     bindOrcadStopTerminalAdmission(admission)
-    const root = makeTempDir('orca-managed-stop-delayed-')
+    const root = makeTempDir('test-managed-stop-delayed-')
     const original = makeManagedStopRequest(root, { schemaVersion: 2 })
     const request = { ...original, admissionDeadline: admission.close(100, original.transactionId) }
     writeInstanceLock(request)
@@ -307,7 +307,7 @@ function installTestRelay(
 describe('managed-stop shutdown deadline safety (STA-20129)', () => {
   it('bounds claimed-stop preparation inside shutdown lifecycle under total caller budget and ignores late completion', async () => {
     vi.useFakeTimers()
-    const root = makeTempDir('orca-managed-stop-budget-')
+    const root = makeTempDir('test-managed-stop-budget-')
     const request = makeManagedStopRequest(root)
     const lateRetire = Promise.withResolvers<{
       retirement: 'retired'
@@ -514,7 +514,7 @@ describe('managed-stop shutdown deadline safety (STA-20129)', () => {
 
   it('withdraws an unclaimed canceled stop request so a later transaction can claim shutdown', async () => {
     vi.useFakeTimers()
-    const root = makeTempDir('orca-managed-stop-cancel-')
+    const root = makeTempDir('test-managed-stop-cancel-')
     const canceledRequest = makeManagedStopRequest(root, {
       transactionId: '11111111-2222-4333-8444-555555555551'
     })

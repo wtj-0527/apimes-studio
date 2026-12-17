@@ -85,7 +85,7 @@ function createRealGitRepoAndWorktree(options?: {
   commitFeature?: boolean
   pushToRemote?: boolean
 }): { repo: Repo; worktreePath: string; worktreeId: string } {
-  const root = makeTempDir('orca-bot-cleanup-')
+  const root = makeTempDir('test-bot-cleanup-')
   const remotePath = join(root, 'remote.git')
   const repoPath = join(root, 'repo')
   const worktreePath = join(root, 'wt-bot')
@@ -783,7 +783,7 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
   })
 
   it('suppresses empty scheduled run-history writes and PR backfills on human-only hosts under defaults', async () => {
-    const historyDir = makeTempDir('orca-cleanup-history-')
+    const historyDir = makeTempDir('test-cleanup-history-')
     const repo: Repo = {
       id: 'repo-human',
       path: historyDir,

@@ -103,7 +103,7 @@ function makeHermesRecord(sessionId: string, homePath: string): ChatFileCleanupR
 
 describe('agent-home session file cleanup ownership boundary', () => {
   it('removes only dead Orca-shaped files for this userData and leaves all foreign, live, symlink, other-install, and sibling files untouched', async () => {
-    const root = makeTempDir('orca-agent-home-cleanup-')
+    const root = makeTempDir('test-agent-home-cleanup-')
     const fakeHome = join(root, 'home')
     const stateDir = join(root, 'orca-userdata')
     const otherUserData = join(root, 'other-orca-userdata')
@@ -280,7 +280,7 @@ describe('agent-home session file cleanup ownership boundary', () => {
   })
 
   it('keeps Antigravity orca-sessions dir when another install file remains, and removes nothing on null roster or live-token race', async () => {
-    const root = makeTempDir('orca-agent-home-edge-')
+    const root = makeTempDir('test-agent-home-edge-')
     const fakeHome = join(root, 'home')
     const stateDir = join(root, 'orca-userdata')
     const agySessions = join(fakeHome, '.gemini', 'antigravity-cli', 'orca-sessions')
@@ -422,7 +422,7 @@ describe('agent-home session file cleanup ownership boundary', () => {
   })
 
   it('advances per-directory cursor across sweeps so dead files past 1000 unremovable entries are not stranded', async () => {
-    const root = makeTempDir('orca-agent-home-cursor-')
+    const root = makeTempDir('test-agent-home-cursor-')
     const fakeHome = join(root, 'home')
     const stateDir = join(root, 'orca-userdata')
     const hermesSessions = join(fakeHome, '.hermes', 'orca-sessions')

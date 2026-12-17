@@ -149,7 +149,7 @@ function dumpAutomationRunTables(db: ReturnType<typeof openProfileStateDatabase>
 
 describe('automation runs keyed row patches', () => {
   it('produces bit-for-bit identical SQLite rows, metadata, and JSON exports as full-array writes', () => {
-    const dir = makeTempDir('orca-auto-patch-parity-')
+    const dir = makeTempDir('test-auto-patch-parity-')
     const { db: dbPatch } = openProfileStateDatabase(join(dir, 'patch.db'), 'parity')
     const { db: dbFull } = openProfileStateDatabase(join(dir, 'full.db'), 'parity')
     try {
@@ -248,7 +248,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('rejects corrupted stored history against the base aggregate hash on both cold and warm paths', () => {
-    const dir = makeTempDir('orca-auto-patch-corrupt-')
+    const dir = makeTempDir('test-auto-patch-corrupt-')
     const { db } = openProfileStateDatabase(join(dir, 'corrupt.db'), 'corrupt')
     try {
       // Seed 140 runs so checkpoints exist (stride 64 -> checkpoints at 63, 127, 139).
@@ -428,7 +428,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('persists cold restarts, run-writer updates, and transient retries via keyed patches', async () => {
-    const appDir = makeTempDir('orca-auto-patch-durability-')
+    const appDir = makeTempDir('test-auto-patch-durability-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
     const dataFile = join(appDir, 'apimes-studio-data.json')
@@ -522,7 +522,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('preserves queued run patches across a transient write failure and concurrent mutations', async () => {
-    const appDir = makeTempDir('orca-auto-patch-retry-')
+    const appDir = makeTempDir('test-auto-patch-retry-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const { store, authority, readState } = await delayedFixture()
     const [automation] = store.listAutomations()
@@ -563,7 +563,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('falls back to complete-document storage for legacy duplicate-ID histories and normalizes once unique', async () => {
-    const appDir = makeTempDir('orca-auto-patch-legacy-dup-')
+    const appDir = makeTempDir('test-auto-patch-legacy-dup-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
     const dataFile = join(appDir, 'apimes-studio-data.json')
@@ -677,7 +677,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('falls back cleanly when deleting an automation whose legacy run has a non-string id', async () => {
-    const appDir = makeTempDir('orca-auto-patch-nonstring-id-')
+    const appDir = makeTempDir('test-auto-patch-nonstring-id-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const dbPath = join(appDir, 'profile-state.db')
     const dataFile = join(appDir, 'apimes-studio-data.json')
@@ -739,7 +739,7 @@ describe('automation runs keyed row patches', () => {
   })
 
   it('routes every production store automation-run mutation through the change tracker', async () => {
-    const appDir = makeTempDir('orca-auto-patch-all-mutations-')
+    const appDir = makeTempDir('test-auto-patch-all-mutations-')
     installFakeAppEnvironment({ getPath: () => appDir })
     const { store, authority, readState } = await delayedFixture()
     const [automation] = store.listAutomations()

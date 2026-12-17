@@ -135,7 +135,7 @@ describe('chat_history_cleanup_run telemetry', () => {
     ]) {
       vi.stubEnv(envVar, '')
     }
-    const root = makeTempDir('orca-telemetry-completed-')
+    const root = makeTempDir('test-telemetry-completed-')
     const repoPath = join(root, 'repos', 'app')
     const workspaces = join(root, 'workspaces')
     const goneWs = join(workspaces, 'app', 'gone-ws')
@@ -264,7 +264,7 @@ describe('chat_history_cleanup_run telemetry', () => {
   })
 
   it('reports skipped_no_nested_parents for flat layout', async () => {
-    const root = makeTempDir('orca-telemetry-skips-')
+    const root = makeTempDir('test-telemetry-skips-')
     const repoPath = join(root, 'repos', 'app')
     const workspaces = join(root, 'workspaces')
     mkdirSync(repoPath, { recursive: true })
@@ -283,7 +283,7 @@ describe('chat_history_cleanup_run telemetry', () => {
   })
 
   it('reports skipped_catalog_incomplete for symlink loops', async (ctx) => {
-    const root = makeTempDir('orca-telemetry-skips-')
+    const root = makeTempDir('test-telemetry-skips-')
     const workspaces = join(root, 'workspaces')
     mkdirSync(workspaces, { recursive: true })
     const loopA = join(root, 'loop-a')
@@ -325,7 +325,7 @@ describe('chat_history_cleanup_run telemetry', () => {
     ]) {
       vi.stubEnv(envVar, '')
     }
-    const root = makeTempDir('orca-telemetry-budget-')
+    const root = makeTempDir('test-telemetry-budget-')
     const repoPath = join(root, 'repos', 'app')
     const workspaces = join(root, 'workspaces')
     mkdirSync(repoPath, { recursive: true })
@@ -434,7 +434,7 @@ describe('chat_history_cleanup_run telemetry', () => {
   })
 
   it('reports noWriterLocks instead of openInCodex when Codex homes lack thread-writer-locks', async () => {
-    const root = makeTempDir('orca-telemetry-nolocks-')
+    const root = makeTempDir('test-telemetry-nolocks-')
     vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(root, 'user-data'))
     const homeWithoutLocks = join(root, 'codex-old')
     const homeWithLocks = join(root, 'codex-new')

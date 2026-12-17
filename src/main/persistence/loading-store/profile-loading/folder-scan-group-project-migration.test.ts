@@ -42,8 +42,8 @@ function buildBaseState(
 
 describe('folder-scan ProjectGroup migration to Multi-Repo Project', () => {
   it('auto-migrates hook-free folder-scan groups, preserves manual groups, and skips groups with custom hooks', () => {
-    const cleanRoot = makeTempDir('orca-mig-clean-')
-    const yamlHookRoot = makeTempDir('orca-mig-yaml-')
+    const cleanRoot = makeTempDir('test-mig-clean-')
+    const yamlHookRoot = makeTempDir('test-mig-yaml-')
     const hookedGroup = {
       id: 'grp-yaml-hook',
       name: 'Legacy Hooked',
@@ -190,7 +190,7 @@ describe('folder-scan ProjectGroup migration to Multi-Repo Project', () => {
   })
 
   it('returns migrated worktree id pairs and preserves same-id remote host twins', () => {
-    const root = makeTempDir('orca-mig-twin-')
+    const root = makeTempDir('test-mig-twin-')
     const workspaceUuid = '11111111-2222-4333-8444-555555555555'
     const oldKey = `folder:${workspaceUuid}`
     const state = buildBaseState({
