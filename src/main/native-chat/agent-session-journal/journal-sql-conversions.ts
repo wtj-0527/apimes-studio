@@ -77,7 +77,7 @@ export class JournalSqlConversions {
       () => this.closed,
       (error, sessionId) => warnLegacy('comparing', sessionId, error)
     ).catch((error: unknown) =>
-      console.warn('[agent-session-journal] comparing chats an older Orca saved stopped', error)
+      console.warn('[agent-session-journal] legacy chat comparison stopped', error)
     )
   }
 

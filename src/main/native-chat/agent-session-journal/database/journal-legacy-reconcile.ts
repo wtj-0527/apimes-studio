@@ -207,7 +207,7 @@ function absorbChats(
         db.isTransaction
       ) {
         retainEnumeratedClaims(db, adoption.claims)
-        console.warn('[agent-session-journal] keeping chats an older Orca saved paused', error)
+        console.warn('[agent-session-journal] legacy chat retention paused', error)
         return false
       }
       const failure: JournalLegacyFailure = {
@@ -237,7 +237,7 @@ function absorbChats(
         )
         return false
       }
-      console.warn('[agent-session-journal] keeping an older Orca chat failed', error)
+      console.warn('[agent-session-journal] failed to preserve a legacy chat', error)
       // The failed chat's transaction rolled back, and with it any tab it added.
       for (const [sessionId, tab] of adoption.added.splice(added)) {
         adoption.tabbed.delete(sessionId)

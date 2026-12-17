@@ -131,7 +131,7 @@ async function applyToConfigDir(
       throw error
     }
   }).catch((error: unknown) => {
-    console.warn(`[claude-theme] Could not select the Orca theme in ${settingsPath}:`, error)
+    console.warn(`[claude-theme] Could not select the managed theme in ${settingsPath}:`, error)
   })
   return replaced
 }
