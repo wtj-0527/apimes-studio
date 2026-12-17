@@ -78,10 +78,10 @@ export function readVerifiedShebangInterpreter(filePath: string): string | null 
   return isExecutable(interpreter) ? interpreter : null
 }
 
-const POSIX_TOMBSTONE = String.raw`#!__ORCA_INTERPRETER__
+const POSIX_TOMBSTONE = String.raw`#!__APIMES_SHIM_INTERPRETER__
 set -u
 
-command_name="__ORCA_COMMAND__"
+command_name="__APIMES_SHIM_COMMAND__"
 # Why this shape, rather than dirname: an unresolvable external would leave the substitution empty
 # and cd into it succeeds, silently making wrapper_dir the cwd. With no slash the %/* strip yields the
 # file name rather than a directory, so that case takes $PWD. CDPATH is cleared because cd searches
@@ -159,7 +159,7 @@ if [[ -n "$real_command" && "$real_command" -ef "${SHELL_DOLLAR}{BASH_SOURCE[0]}
   real_command=""
 fi
 if [[ -z "$real_command" ]]; then
-  printf 'Orca compatibility wrapper could not locate %s on PATH.\n' "$command_name" >&2
+  printf 'APIMes Studio compatibility wrapper could not locate %s on PATH.\n' "$command_name" >&2
   exit 127
 fi
 PATH="$cleaned_path" exec "$real_command" "$@"
@@ -169,8 +169,8 @@ export function renderLegacyTerminalPosixTombstone(
   command: 'git' | 'gh',
   interpreter: string = resolvePosixTombstoneInterpreter() ?? WINDOWS_POSIX_INTERPRETER
 ): string {
-  return POSIX_TOMBSTONE.replaceAll('__ORCA_INTERPRETER__', interpreter).replaceAll(
-    '__ORCA_COMMAND__',
+  return POSIX_TOMBSTONE.replaceAll('__APIMES_SHIM_INTERPRETER__', interpreter).replaceAll(
+    '__APIMES_SHIM_COMMAND__',
     command
   )
 }
