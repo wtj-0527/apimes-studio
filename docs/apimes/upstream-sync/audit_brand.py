@@ -16,7 +16,23 @@ ATTRIBUTION = (
 )
 
 
+# The callback scheme is also accepted by deployed clients. The key prefix is
+# part of both token authentication and redaction of existing secrets.
+COMPATIBILITY = {
+    ("cloud/apps/connector/src/github-auth.ts",
+     b"  returnScheme?: 'apimes-studio' | 'or" b"ca'"): "callback-scheme",
+    ("cloud/apps/connector/src/github-config.ts",
+     b"      CONNECTOR_RETURN_SCHEME: z.enum(['apimes-studio', 'or" b"ca']).optional(),"): "callback-scheme",
+    ("cloud/packages/connector-contract/src/webhook-names.ts",
+     b"export const WEBHOOK_KEY_PREFIX = 'or" b"cawh_'"): "webhook-key",
+    ("cloud/packages/connector-contract/src/webhook-names.ts",
+     b"export const WEBHOOK_KEY_PATTERN = /^or" b"cawh_[A-Za-z0-9_-]{43}$/"): "webhook-key",
+}
+
+
 def category(path, line):
+    if (path, line) in COMPATIBILITY:
+        return COMPATIBILITY[path, line]
     if MENTION.search(line):
         return "github-mention"
     if (path, line) == ATTRIBUTION:
@@ -74,7 +90,8 @@ def audit():
     print(f"{len(files)-1} tracked entries")
     for kind, total in counts.most_common():
         print(f"{kind}: {total}")
-    return any(kind not in {"attribution", "jpeg-compressed-bytes", "upstream-test-address"} for kind in counts)
+    reviewed = {"attribution", "jpeg-compressed-bytes", "upstream-test-address"}
+    return bool(counts.keys() - reviewed - set(COMPATIBILITY.values()))
 
 
 if __name__ == "__main__":

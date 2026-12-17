@@ -60,7 +60,7 @@ export type BotWhoCanAskService = {
   ownerId: string | null
   /** The owner's other accounts here (GitHub's other linked logins): found as the owner, never offered. */
   otherOwnerIds?: readonly string[]
-  /** Its name there, e.g. "@orca-bots"; null when unknown. */
+  /** Its display name on the connector, or null when unknown. */
   ownerName: string | null
   kind: BotAccessConnector
   /** Named in the access confirmation, e.g. "Slack" and its workspace. */

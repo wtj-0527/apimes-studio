@@ -61,9 +61,9 @@ const KEY_IN_PATH = String.raw`(?<=\/hooks\/wh_[A-Za-z0-9]{16}\/)[^\s/?#"'<>)\]]
 const KEY_IN_TEXT = new RegExp(`${KEY_TOKEN}|${KEY_IN_PATH}`, 'g')
 
 /** What a webhook key becomes in a stored call or an outbound post. */
-export const REDACTED_WEBHOOK_KEY = '[orca webhook key]'
+export const REDACTED_WEBHOOK_KEY = '[redacted webhook key]'
 
-/** The text with every webhook key in it replaced, for text that leaves Orca. */
+/** The text with every webhook key in it replaced, for outgoing text. */
 export function redactWebhookKeys(text: string, replacement = REDACTED_WEBHOOK_KEY): string {
   return text.replace(KEY_IN_TEXT, replacement)
 }

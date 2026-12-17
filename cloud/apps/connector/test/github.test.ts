@@ -595,7 +595,7 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
     expect(put(null)).toBe(204)
     expect(manage(a, '/state')[1]).toMatchObject({ defaultBotId: null })
     await send('cleared', ask('/test-app: check', 703), 'issue_comment')
-    await send('upstream', ask('@orca-bots reviewer check', 705), 'issue_comment')
+    await send('mention', ask('@test-app reviewer check', 705), 'issue_comment')
     await send(
       'expired',
       { ...request, comment: { ...request.comment, id: 706, created_at: '2020-01-01T00:00:00Z' } },

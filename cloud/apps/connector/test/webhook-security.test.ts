@@ -105,7 +105,7 @@ it('scopes a scrubbed call and its single start grant to its host and throttles 
       expect(api.manage(other, 'GET', `${routes.hooks}?botId=bot`, null)[1]).toEqual({ hooks: [] })
     }
     const stored = JSON.stringify(api.manage(a, 'GET', routes.envelope(first.callId), null)[1])
-    expect(stored).toContain('[orca webhook key]')
+    expect(stored).toContain('[redacted webhook key]')
     for (const value of [key, signature, 'authorization', 'webhook-signature']) {
       expect(stored).not.toContain(value)
     }
