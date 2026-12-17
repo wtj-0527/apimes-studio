@@ -142,6 +142,24 @@ def css_identifier(line):
     return bool(CSS_CLASS.fullmatch(text) and len(TOKEN.findall(text)) == 1)
 
 
+RPC_METHOD = re.compile(
+    LEGACY + rb"Account\.(?:selectOrg|signIn\.(?:cancel|complete|start|wait)|signOut|status|subscribe|unsubscribe)"
+    + rb"|" + LEGACY + rb"d\.(?:terminalCensus|migration\.(?:abortCatalog(?:ByReference)?|catalogState|commitCatalog|stageBlobChunk|stageCatalog|stageSnapshotChunk))"
+    + rb"|skills\.(?:autoUpdate|execute|plan)Bundled" + LEGACY.title()
+    + rb"|workspaceCleanup\.(?:(?:deleteOld|old)" + LEGACY.title() + rb"Chats|" + LEGACY + rb"ChatHistoryDiskUsage)"
+)
+
+
+def protocol_method(path, line):
+    if path == "src/main/runtime/rpc/callers/teammate-method-classes.json":
+        match = re.fullmatch(rb'"([\w.]+)",?', line)
+    elif path == "src/shared/rpc-contract/rpc-params-catalog.generated.ts":
+        match = re.fullmatch(rb"'([\w.]+)': (?:null|[A-Z]\w*(?:Schema|Params)),?", line)
+    else:
+        return False
+    return bool(match and RPC_METHOD.fullmatch(match[1]))
+
+
 READER_RECORD = (
     "src/main/runtime/rpc/methods/structured-sessions/protocol/"
     "structured-agent-session-released-reader-record.test-fixture.json"
@@ -156,6 +174,8 @@ READER_FIELDS = re.compile(
 
 
 def category(path, line, literal=False, internal=None):
+    if protocol_method(path, line.strip()):
+        return "internal-protocol"
     if path == READER_RECORD and READER_FIELDS.fullmatch(line.strip()):
         return "reader-fixture"
     if (path, line) in COMPATIBILITY:

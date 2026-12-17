@@ -83,6 +83,14 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(READER_RECORD, line), REVIEWED)
         self.assertNotIn(category("other.json", field), REVIEWED)
 
+    def test_protocol_registry_excludes_non_methods(self):
+        path = "src/main/runtime/rpc/callers/teammate-method-classes.json"
+        method = b'"or' b'caAccount.status",'
+        self.assertEqual(category(path, method), "internal-protocol")
+        for entry in (method.upper(), b'"copy": ' + method, method.replace(b"status", b"new")):
+            self.assertNotIn(category(path, entry), REVIEWED)
+        self.assertNotIn(category("new.json", method), REVIEWED)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),
