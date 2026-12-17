@@ -124,8 +124,11 @@ export const BROWSER_ENV_HANDLERS: Record<string, CommandHandler> = {
   },
   'clipboard read': async ({ flags, client, cwd, json }) => {
     const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<unknown>('browser.clipboardRead', target)
-    printResult(result, json, (v) => JSON.stringify(v, null, 2))
+    const response = await client.call<unknown>('browser.clipboardRead', target)
+    // Clipboard data must survive the CLI's product-copy transform byte for byte.
+    process.stdout.write(
+      Buffer.from(`${JSON.stringify(json ? response : response.result, null, 2)}\n`)
+    )
   },
   'clipboard write': async ({ flags, client, cwd, json }) => {
     const text = getRequiredStringFlag(flags, 'text')

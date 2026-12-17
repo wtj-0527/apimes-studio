@@ -162,3 +162,39 @@ assert.ok(message.startsWith('[APIMes Studio: Slack'))
 assert.equal(connectorMessageShownText(message), quoted)
 assert.equal(connectorMessageShownText(message.replaceAll('APIMes Studio', oldProduct)), quoted)
 assert.equal(connectorMessageShownText(message.replace('APIMes Studio', oldProduct)), null)
+
+const { BROWSER_ENV_HANDLERS } = await tsImport(
+  '../../../src/cli/browser/browser-env.ts',
+  import.meta.url
+)
+const { installApimesCliOutputBrand } = await tsImport(
+  '../../../src/cli/output/apimes-cli-output-brand.ts',
+  import.meta.url
+)
+const clipboard = { result: { text: `${oldProduct} — ${legacy} serve\n@${legacy}-bots` } }
+const stdout = process.stdout.write
+const stderr = process.stderr.write
+try {
+  const chunks = []
+  process.stdout.write = (chunk) => {
+    chunks.push(Buffer.from(chunk))
+    return true
+  }
+  installApimesCliOutputBrand(['clipboard', 'read'])
+  for (const json of [false, true]) {
+    chunks.length = 0
+    await BROWSER_ENV_HANDLERS['clipboard read']({
+      flags: new Map([['page', 'shown']]),
+      client: { call: async () => clipboard },
+      cwd: process.cwd(),
+      json
+    })
+    assert.deepEqual(
+      JSON.parse(Buffer.concat(chunks).toString()),
+      json ? clipboard : clipboard.result
+    )
+  }
+} finally {
+  process.stdout.write = stdout
+  process.stderr.write = stderr
+}
