@@ -37,7 +37,7 @@ jobs:
       contents: write
       actions: write
     outputs:
-      # JSON array of {channel, dmgs: [url]}: accepted builds whose dmgs still need the ticket.
+      # Validated manifests: accepted builds whose dmgs still need the ticket.
       staple: ${{ steps.promote.outputs.staple }}
     steps:
       - uses: actions/checkout@v6
@@ -69,6 +69,7 @@ jobs:
               "$site" reconcile "$channel"
               continue
             fi
+            plan="$("$site" mac-plan "$channel" "$pending")"
             version="$(jq -r .version <<<"$pending")"
             mapfile -t ids < <(jq -r '.submissions[].id' <<<"$pending")
             report="$(node config/scripts/release/apimes/notary-status.mjs "${ids[@]}")"
@@ -80,11 +81,14 @@ jobs:
                 echo waiting=true >>"$GITHUB_OUTPUT"
                 ;;
               Accepted)
-                if [ "$(jq -r '.stapled // false' <<<"$pending")" = true ]; then
+                jq -e --argjson p "$pending" '
+                  all(.submissions[]; .status == "Accepted") and
+                  ([.submissions[] | {id, name}] | sort_by(.id)) == ($p.submissions | sort_by(.id))
+                ' <<<"$report" >/dev/null
+                if [ "$(jq -r .storage <<<"$pending")" = stapled-v1 ]; then
                   config/scripts/release/apimes/mac-finish.sh "$channel" "$pending"
                 else
-                  staple="$(jq -c --arg c "$channel" --argjson p "$pending" \
-                    '. + [{channel: $c, dmgs: [$p.files[] | select(.name | endswith(".dmg")) | .url]}]' <<<"$staple")"
+                  staple="$(jq -c --argjson plan "$plan" '. + [$plan]' <<<"$staple")"
                 fi
                 ;;
               *)
@@ -122,17 +126,41 @@ jobs:
       matrix:
         build: ${{ fromJSON(needs.notarize.outputs.staple) }}
     steps:
-      - name: Staple the notarization ticket
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            config/scripts/release/apimes
+      - name: Read accepted images from R2
         env:
-          DMGS: ${{ toJSON(matrix.build.dmgs) }}
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          CHANNEL: ${{ matrix.build.channel }}
+          SNAPSHOT: ${{ matrix.build.snapshot }}
         run: |
           set -euo pipefail
-          mkdir -p stapled
-          for url in $(jq -r '.[]' <<<"$DMGS"); do
-            dmg="stapled/${url##*/}"
-            # A cache-busting query: the edge must not keep the unstapled copy under the real url.
-            curl --silent --show-error --fail --retry 5 --retry-all-errors --location \
-              --output "$dmg" "$url?staple=$RANDOM$RANDOM"
+          site=config/scripts/release/apimes/publish-download-site.sh
+          "$site" mac-fetch "$CHANNEL" staged "$SNAPSHOT"
+
+      - name: Staple the notarization ticket
+        env:
+          PLAN: ${{ toJSON(matrix.build) }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          config/scripts/release/apimes/mac-verify.sh staged "$PLAN"
+          mkdir stapled
+          version="$(jq -er .version <<<"$PLAN")"
+          for arch in arm64 x64; do
+            dmg="stapled/apimes-studio-$version-macos-$arch.dmg"
+            mv "staged/${dmg##*/}" "$dmg"
+            config/scripts/release/apimes/mac-check-app.sh "$dmg" "$version" "$arch"
+            if [ "$(jq -r .stapled <<<"$PLAN")" = true ]; then
+              xcrun stapler validate "$dmg"
+              continue
+            fi
             for attempt in 1 2 3 4 5; do
               if xcrun stapler staple "$dmg"; then break; fi
               [ "$attempt" -lt 5 ] || { echo "::error::could not staple $dmg"; exit 1; }
@@ -140,12 +168,12 @@ jobs:
             done
             xcrun stapler validate "$dmg"
           done
-          ls -l stapled
+          (cd stapled && shasum -a 256 ./*.dmg >SHA256SUMS)
 
       - uses: actions/upload-artifact@v7
         with:
           name: stapled-${{ matrix.build.channel }}
-          path: stapled/*.dmg
+          path: stapled/
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
@@ -175,6 +203,10 @@ jobs:
           name: stapled-${{ matrix.build.channel }}
           path: stapled
 
+      - name: Verify returned images
+        working-directory: stapled
+        run: sha256sum --check --strict SHA256SUMS
+
       - name: Publish the stapled build
         env:
           R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
@@ -182,10 +214,11 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
           CHANNEL: ${{ matrix.build.channel }}
+          SNAPSHOT: ${{ matrix.build.snapshot }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           site=config/scripts/release/apimes/publish-download-site.sh
-          "$site" mac-restage "$CHANNEL" stapled
-          config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$("$site" mac-pending "$CHANNEL")"
+          pending="$("$site" mac-restage "$CHANNEL" stapled "$SNAPSHOT")"
+          config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$pending"

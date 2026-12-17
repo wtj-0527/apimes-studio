@@ -11,17 +11,17 @@ channel="$1"
 pending="$2"
 here="$(cd "$(dirname "$0")" && pwd)"
 
-"$here/publish-download-site.sh" mac-promote "$channel"
+site="$here/publish-download-site.sh"
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+jq -e '.storage == "stapled-v1" and .stapled == true' <<<"$pending" >/dev/null
+snapshot="$("$site" mac-plan "$channel" "$pending" | jq -er .snapshot)"
+"$site" mac-fetch "$channel" "$dir/dmgs" "$snapshot"
+"$site" mac-promote "$channel" "$pending"
 tag="$(jq -r '.tag // empty' <<<"$pending")"
 commit="$(jq -r .commit <<<"$pending")"
 # Only the release built from this commit gets the dmgs (the rolling nightly moves on).
 target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
 if [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]]; then
-  dir="$(mktemp -d)"
-  jq -r '.files[] | select(.name | endswith(".dmg")) | .url' <<<"$pending" | while read -r url; do
-    curl --silent --show-error --fail --retry 5 --retry-all-errors --location \
-      --output "$dir/${url##*/}" "$url"
-  done
-  gh release upload "$tag" "$dir"/*.dmg --clobber
-  rm -rf "$dir"
+  gh release upload "$tag" "$dir/dmgs"/*.dmg --clobber
 fi
