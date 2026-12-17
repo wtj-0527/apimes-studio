@@ -150,6 +150,10 @@ def audit():
     counts = collections.Counter()
     files = subprocess.check_output(["git", "ls-files", "-z", "--cached"]).split(b"\0")
     verbose = "--list" in sys.argv
+    source = json.loads(subprocess.check_output(
+        ["node", str(pathlib.Path(__file__).with_name("brand_source.mjs"))],
+        input=json.dumps([os.fsdecode(raw) for raw in files if raw]).encode()
+    ))
 
     def record(kind, path, number):
         counts[kind] += 1
@@ -178,11 +182,15 @@ def audit():
             else:
                 record("binary", path, 0)
             continue
+        parsed = source.get(path, {})
         literal = False
         internal = brand_internal.internal_lines(path, data)
         for number, line in enumerate(data.splitlines(), 1):
             if TOKEN.search(line):
                 kind = category(path, line, literal, internal.get(number))
+                syntax = parsed.get(str(number))
+                if syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
+                    kind = syntax
                 record(kind, path, number)
             if path.endswith(SOURCE) and b"`" in line and not (
                     not literal and line.lstrip().startswith(b"//")):

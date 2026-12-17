@@ -20,10 +20,10 @@ permissions:
 jobs:
   brand_audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/install-node-dependencies
         with:
           node-version: '24'
       - run: python3 -B -m unittest discover -s docs/apimes/upstream-sync
