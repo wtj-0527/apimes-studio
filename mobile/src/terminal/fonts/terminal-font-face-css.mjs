@@ -20,7 +20,7 @@ function terminalFontFaceCss(family, url, unicodeRange, weight = '400') {
 /** @param {string} url */
 export function terminalNerdFontCss(url) {
   return terminalFontFaceCss(
-    'Orca Nerd Font Symbols',
+    'APIMes Studio Nerd Font Symbols',
     url,
     'U+E000-F8FF,U+F0000-FFFFD,U+100000-10FFFD'
   )
@@ -29,7 +29,7 @@ export function terminalNerdFontCss(url) {
 // Noto Sans Symbols 2 subset: Android ships no font with ⏴⏵⏶⏷ (Claude Code's ⏵⏵ mode marker).
 /** @param {string} url */
 export function terminalSymbolsFontCss(url) {
-  return terminalFontFaceCss('Orca Terminal Symbols', url, 'U+23F4-23F7')
+  return terminalFontFaceCss('APIMes Studio Terminal Symbols', url, 'U+23F4-23F7')
 }
 
 // Google Fonts' latin and latin-ext subsets; anything else falls through to the system mono stack.
