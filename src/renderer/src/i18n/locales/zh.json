@@ -30270,7 +30270,6 @@
     "dismiss": "知道了",
     "checkingAction": "正在检查 Mac…",
     "updateAction": "如何更新 macOS",
-    "discussionAction": "加入讨论",
     "checkAction": "检查兼容性",
     "settingsStatus": "Orca {{version}} 需要 macOS {{macos}} 或更高版本。这是适用于此 Mac 的最新版本"
   },

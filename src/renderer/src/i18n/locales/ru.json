@@ -35309,7 +35309,6 @@
     "dismiss": "Понятно",
     "checkingAction": "Проверка Mac…",
     "updateAction": "Как обновить macOS",
-    "discussionAction": "Присоединиться к обсуждению",
     "checkAction": "Проверить совместимость",
     "settingsStatus": "Для Orca {{version}} требуется macOS {{macos}} или новее. Это последняя версия для этого Mac."
   },

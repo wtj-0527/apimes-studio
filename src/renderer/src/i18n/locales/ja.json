@@ -30356,7 +30356,6 @@
     "dismiss": "了解",
     "checkingAction": "Mac を確認中…",
     "updateAction": "macOS の更新方法",
-    "discussionAction": "ディスカッションに参加",
     "checkAction": "互換性を確認",
     "settingsStatus": "Orca {{version}} には macOS {{macos}} 以降が必要です。この Mac ではこのバージョンが最新です。"
   },

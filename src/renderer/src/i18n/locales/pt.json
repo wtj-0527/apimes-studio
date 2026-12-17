@@ -30770,7 +30770,6 @@
     "dismiss": "Entendi",
     "checkingAction": "Verificando seu Mac…",
     "updateAction": "Como atualizar o macOS",
-    "discussionAction": "Participar da discussão",
     "checkAction": "Verificar compatibilidade",
     "settingsStatus": "O Orca {{version}} requer o macOS {{macos}} ou posterior. Esta é a versão mais recente para este Mac."
   },

@@ -34216,7 +34216,6 @@
     "dismiss": "知道了",
     "checkingAction": "正在檢查 Mac…",
     "updateAction": "如何更新 macOS",
-    "discussionAction": "加入討論",
     "checkAction": "檢查相容性",
     "settingsStatus": "Orca {{version}} 需要 macOS {{macos}} 或以上版本。這是適用於此 Mac 的最新版本。"
   },

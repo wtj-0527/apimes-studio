@@ -34095,7 +34095,6 @@
     "dismiss": "Anladım",
     "checkingAction": "Mac’iniz kontrol ediliyor…",
     "updateAction": "macOS nasıl güncellenir",
-    "discussionAction": "Tartışmaya katıl",
     "checkAction": "Uyumluluğu kontrol et",
     "settingsStatus": "Orca {{version}}, macOS {{macos}} veya sonraki bir sürümü gerektirir. Bu, Mac’iniz için en son sürümdür."
   },

@@ -34152,7 +34152,6 @@
     "dismiss": "Verstanden",
     "checkingAction": "Mac wird überprüft…",
     "updateAction": "So aktualisierst du macOS",
-    "discussionAction": "An der Diskussion teilnehmen",
     "checkAction": "Kompatibilität prüfen",
     "settingsStatus": "Orca {{version}} benötigt macOS {{macos}} oder neuer. Dies ist die neueste Version für diesen Mac."
   },

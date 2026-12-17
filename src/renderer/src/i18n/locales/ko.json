@@ -30306,7 +30306,6 @@
     "dismiss": "확인",
     "checkingAction": "Mac 확인 중…",
     "updateAction": "macOS 업데이트 방법",
-    "discussionAction": "토론에 참여",
     "checkAction": "호환성 확인",
     "settingsStatus": "Orca {{version}}에는 macOS {{macos}} 이상이 필요합니다. 이 버전이 이 Mac의 최신 버전입니다."
   },
