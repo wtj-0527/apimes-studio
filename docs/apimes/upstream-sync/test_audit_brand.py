@@ -22,6 +22,9 @@ class BrandAuditTest(unittest.TestCase):
         for line in [
             b"console.log('oR" b"Ca')",
             b"const Or" b"caName = 'Or" b"ca'",
+            b"component.copy(or" b"caName)",
+            b"<Button copy={or" b"caName} />",
+            b"writeClipboardText(or" b"caName)",
             b"clipboard.writeText(or" b"caName)",
             b"const url = 'or" b"ca://open'",
             b"run('or" b"ca --help')",

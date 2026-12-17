@@ -13,7 +13,7 @@ BINARY = os.path.abspath(sys.argv.pop(1))
 class X11PublisherTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.directory = tempfile.TemporaryDirectory(prefix="orca-clipboard-x11-")
+        cls.directory = tempfile.TemporaryDirectory(prefix="apimes-studio-clipboard-x11-")
         reader, writer = os.pipe()
         cls.display = subprocess.Popen(
             ["Xvfb", "-displayfd", str(writer), "-screen", "0", "640x480x24", "-nolisten", "tcp"],

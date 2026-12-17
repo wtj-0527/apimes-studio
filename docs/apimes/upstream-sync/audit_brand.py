@@ -22,6 +22,8 @@ ATTRIBUTION = (
 # The callback scheme is also accepted by deployed clients. The key prefix is
 # part of both token authentication and redaction of existing secrets.
 COMPATIBILITY = {
+    ("src/main/window/clipboard/clipboard-remote-file-staging.ts",
+     b"const REMOTE_CLIPBOARD_LEGACY_PREFIX = 'or" b"ca-clipboard-file-'"): "staging-cleanup",
     ("cloud/apps/connector/src/github-auth.ts",
      b"  returnScheme?: 'apimes-studio' | 'or" b"ca'"): "callback-scheme",
     ("cloud/apps/connector/src/github-config.ts",
@@ -137,11 +139,11 @@ def category(path, line, literal=False, internal=None):
     if (path, line) == ATTRIBUTION:
         return "attribution"
     if (path == "src/shared/agent-session/identity/or" "ca-session-address-prefix.ts"
-            and line == b"  : 'or" b"ca_session_id:'"):
+            and line == b"export const LEGACY_SESSION_PREFIX = 'or" b"ca_session_id:'"):
         return "upstream-test-address"
     if path.endswith(".json") and path.rpartition("/")[0] in CATALOGS:
         return catalog_category(line)
-    if re.search(rb"writeText|clipboard|copyTo", line, re.I):
+    if re.search(rb"writeText|clipboard|copyTo|\bcopy\s*(?:\(|=|:)", line, re.I):
         return "clipboard"
     if re.search(rb"console\.|throw |title:|message:|label:|stdout|stderr|notify", line, re.I):
         return "output"
@@ -215,8 +217,9 @@ def audit():
             if TOKEN.search(line):
                 kind = category(path, line, literal, internal.get(number))
                 syntax = parsed.get(str(number))
-                if syntax and kind not in {"github-mention", "clipboard", "output", "links"} and (
-                        kind != "dynamic" or syntax in {"source-comment", "module-specifier"}):
+                if kind != "github-mention" and syntax in {"source-comment", "module-specifier", "cli-usage"}:
+                    kind = syntax
+                elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
                 record(kind, path, number)
             if path.endswith(SOURCE) and b"`" in line and not (

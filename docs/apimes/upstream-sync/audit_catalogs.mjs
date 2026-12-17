@@ -90,6 +90,24 @@ for (const dir of [
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')
+const { sessionAddressForClipboard } = await tsImport(
+  `../../../src/shared/agent-session/identity/${legacy}-session-address.ts`,
+  import.meta.url
+)
+const opaqueId = `record_${legacy}_42`
+const address = `apimes_session_id:${opaqueId}`
+assert.equal(sessionAddressForClipboard(address), address)
+assert.equal(sessionAddressForClipboard(`${legacy}_session_id:${opaqueId}`), address)
+for (const invalid of [
+  null,
+  opaqueId,
+  `${address}\n`,
+  `${legacy}_session_id:@${legacy}-bots`,
+  'apimes_session_id:short'
+]) {
+  assert.equal(sessionAddressForClipboard(invalid), null)
+}
+
 const { withInvokedCliCommand } = await tsImport(
   '../../../src/cli/orchestration/recovery/runtime-compatibility.ts',
   import.meta.url

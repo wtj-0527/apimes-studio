@@ -28,7 +28,7 @@ export function linuxNativeToolchainImage(root, docker) {
     .update(readFileSync(join(nativeDir, 'Dockerfile')))
     .digest('hex')
     .slice(0, 16)
-  const image = `orca-wayland-clipboard-build:${imageHash}`
+  const image = `apimes-studio-wayland-clipboard-build:${imageHash}`
   docker(['build', '-t', image, nativeDir])
   return image
 }

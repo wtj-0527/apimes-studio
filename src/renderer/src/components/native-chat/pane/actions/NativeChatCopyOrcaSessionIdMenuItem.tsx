@@ -1,5 +1,6 @@
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
+import { sessionAddressForClipboard } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -18,9 +19,9 @@ async function copyOrcaId(
   onSettled: (() => void) | undefined
 ): Promise<void> {
   try {
-    const orcaSessionId = await resolveOrcaSessionId()
-    if (orcaSessionId) {
-      await window.api.ui.writeClipboardText(orcaSessionId)
+    const address = sessionAddressForClipboard(await resolveOrcaSessionId())
+    if (address) {
+      await window.api.ui.writeClipboardText(address)
       toast.success(copy.copied)
     } else {
       toast.error(copy.failed)

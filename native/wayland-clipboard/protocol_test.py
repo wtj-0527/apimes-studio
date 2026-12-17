@@ -24,7 +24,7 @@ class DataControlServer:
     def __init__(self, protocol, selection_event=None):
         self.protocol = protocol
         self.selection_event = selection_event
-        self.directory = tempfile.TemporaryDirectory(prefix="orca-clipboard-protocol-")
+        self.directory = tempfile.TemporaryDirectory(prefix="apimes-studio-clipboard-protocol-")
         self.socket = socket.socket(socket.AF_UNIX)
         self.socket.bind(os.path.join(self.directory.name, "wayland-test"))
         self.socket.listen(1)
