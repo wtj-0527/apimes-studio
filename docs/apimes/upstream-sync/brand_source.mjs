@@ -42,7 +42,7 @@ function boundLiteralKind(file) {
   let checker
   function declaration(id) {
     if (!checker) {
-      const options = { noLib: true, noResolve: true, types: [] }
+      const options = { allowJs: true, noLib: true, noResolve: true, types: [] }
       const host = ts.createCompilerHost(options)
       host.getSourceFile = (path) => (path === file.fileName ? file : undefined)
       checker = ts.createProgram([file.fileName], options, host).getTypeChecker()
