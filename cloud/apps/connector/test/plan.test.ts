@@ -209,7 +209,9 @@ it('requires a signed live plan on every host route and rejects stale tokens aft
   await once(server, 'listening')
   try {
     const addr = server.address()
-    if (!addr || typeof addr === 'string') throw new Error('missing listener')
+    if (!addr || typeof addr === 'string') {
+      throw new Error('missing listener')
+    }
     const now = Math.floor(Date.now() / 1000)
     const token = (iat: number, plan_until?: number) =>
       new SignJWT({

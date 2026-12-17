@@ -198,14 +198,18 @@ export function connector(
         }
         return false
       }
-      if (denied(Date.now())) return
+      if (denied(Date.now())) {
+        return
+      }
       db.usage?.seen(...owner, Date.now())
       const key = owner.join(':')
       const path = req.url
       if (github && path?.startsWith(`${root}/`) && req.method) {
         const method = req.method
         const input = method === 'POST' ? await body(req) : null
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         return send(
           ...db.transaction(() =>
             github.manage(owner, method, new URL(path, 'https://localhost'), input)
@@ -220,12 +224,16 @@ export function connector(
       ) {
         const method = req.method
         const input = method === 'POST' || method === 'PUT' ? await body(req) : null
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         return send(...db.transaction(() => hooks.manage(owner, method, path, input)))
       }
       if (req.method === 'PUT' && path === CONNECTOR_PATHS.hello) {
         const h = ConnectorHelloRequestSchema.parse(await body(req))
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         if (h.contract !== 1 || h.botPages) {
           return send(400, { error: 'unsupported' })
         }
@@ -251,12 +259,16 @@ export function connector(
       }
       if (github?.actionsEnabled && path === CONNECTOR_PATHS.actions) {
         const input = await body(req)
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         return send(...(await github.act(owner, input)))
       }
       if (path === CONNECTOR_PATHS.acks) {
         const q = ConnectorAcksRequestSchema.parse(await body(req))
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         if (!db.ack(owner, q, Date.now())) {
           return send(409, { error: 'hello_required' })
         }
@@ -273,7 +285,9 @@ export function connector(
         !process.env.CONNECTOR_TRUST_PROXY
       ) {
         const delivery = ConnectorDeliverySchema.parse(await body(req))
-        if (denied(Date.now())) return
+        if (denied(Date.now())) {
+          return
+        }
         const result = db.enqueue(owner, delivery, Date.now())
         if (result === 'queued') {
           waiting.get(key)?.()
@@ -284,7 +298,9 @@ export function connector(
         return send(404)
       }
       const q = ConnectorPollRequestSchema.parse(await body(req))
-      if (denied(Date.now())) return
+      if (denied(Date.now())) {
+        return
+      }
       const deadline = Math.min(
         Date.now() + Math.min(q.holdMs ?? 65000, 65000),
         until,
@@ -295,7 +311,9 @@ export function connector(
       }
       while (!res.destroyed) {
         const now = Date.now()
-        if (denied(now)) return
+        if (denied(now)) {
+          return
+        }
         const r = db.poll(owner, q.helloRev, now, Boolean(hooks), Boolean(github))
         if (!r) {
           return send(409, { error: 'hello_required' })
