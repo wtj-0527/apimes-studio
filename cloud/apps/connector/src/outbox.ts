@@ -10,9 +10,7 @@ import {
 
 export type Owner = [account: string, machine: string]
 export type PlanPolicy = { enforced: boolean; purgeDays: number }
-// The newest token's plan_until per account; NULL means no plan limit.
-export const LAPSED_ACCOUNTS =
-  'SELECT account FROM hosts h WHERE plan_at=(SELECT max(plan_at) FROM hosts WHERE account=h.account) AND plan_until<=?'
+export const LAPSED_ACCOUNTS = 'SELECT account FROM plans WHERE plan_until>0 AND plan_until<=?'
 export class Outbox {
   readonly db: DatabaseSync
   readonly metrics?: ConnectorMetrics
@@ -43,7 +41,20 @@ export class Outbox {
         }
       })
     }
-    if (version() !== 2) {
+    if (version() === 2) {
+      this.transaction(() => {
+        if (version() === 2) {
+          this.db
+            .exec(`CREATE TABLE plans(account TEXT PRIMARY KEY,plan_until INTEGER,plan_at INTEGER NOT NULL);
+ INSERT INTO plans SELECT account,plan_until,plan_at FROM (
+ SELECT account,plan_until,plan_at,row_number() OVER (
+ PARTITION BY account ORDER BY plan_at DESC,plan_until ASC) AS position
+ FROM hosts WHERE plan_at IS NOT NULL) WHERE position=1;
+ PRAGMA user_version=3;`)
+        }
+      })
+    }
+    if (version() !== 3) {
       throw new Error('unsupported schema')
     }
     if (
@@ -89,21 +100,18 @@ export class Outbox {
   plan(owner: Owner, until: number | null, issuedAt: number) {
     this.db
       .prepare(
-        'UPDATE hosts SET plan_until=?,plan_at=? WHERE account=? AND machine=? AND (plan_at IS NULL OR plan_at<?)'
+        `INSERT INTO plans VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET
+ plan_until=excluded.plan_until,plan_at=excluded.plan_at
+ WHERE excluded.plan_at>plan_at OR (excluded.plan_at=plan_at AND
+ (excluded.plan_until IS NULL OR excluded.plan_until<plan_until))`
       )
-      .run(until, issuedAt, ...owner, issuedAt)
+      .run(owner[0], until, issuedAt)
   }
-  // Counts the refusal; callers drop the inbound event without queueing it.
   refuse(account: string, now: number) {
-    if (!this.policy.enforced) {
-      return false
-    }
-    const until = this.db
-      .prepare(
-        'SELECT plan_until FROM hosts WHERE account=? AND plan_at IS NOT NULL ORDER BY plan_at DESC LIMIT 1'
-      )
-      .get(account)?.plan_until
-    if (until === null || until === undefined || Number(until) > now) {
+    if (
+      !this.policy.enforced ||
+      this.db.prepare('SELECT 1 FROM plans WHERE account=? AND plan_until>?').get(account, now)
+    ) {
       return false
     }
     this.metrics?.inc('refused_plan_total')
@@ -129,7 +137,7 @@ export class Outbox {
     this.db.prepare('DELETE FROM deliveries WHERE expires<=?').run(now)
   }
   enqueue(owner: Owner, d: ConnectorDelivery, now: number) {
-    if (d.expiresAt <= now || d.expiresAt > now + 86400000) {
+    if (this.refuse(owner[0], now) || d.expiresAt <= now || d.expiresAt > now + 86400000) {
       return 'invalid'
     }
     return this.transaction(() => {
@@ -166,7 +174,7 @@ export class Outbox {
   poll(owner: Owner, rev: number, now: number, webhooks = true, github = true) {
     return this.transaction(() => {
       const host = this.host(owner, rev)
-      if (!host) {
+      if (!host || this.refuse(owner[0], now)) {
         return null
       }
       let unsettled
@@ -217,7 +225,7 @@ export class Outbox {
   }
   ack(owner: Owner, request: ConnectorAcksRequest, now: number) {
     return this.transaction(() => {
-      if (!this.host(owner, request.helloRev)) {
+      if (this.refuse(owner[0], now) || !this.host(owner, request.helloRev)) {
         return false
       }
       const update = this.db.prepare(

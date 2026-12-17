@@ -69,7 +69,9 @@ export function connector(
 ) {
   const quota = new Quota()
   const waiting = new Map<string, () => void>()
-  const github = gh ? new GitHubConnector(db, gh, (owner) => waiting.get(owner.join(':'))?.()) : null
+  const github = gh
+    ? new GitHubConnector(db, gh, (owner) => waiting.get(owner.join(':'))?.())
+    : null
   const hooks = config
     ? new Webhooks(db, config.origin, config.key, (owner) => waiting.get(owner.join(':'))?.())
     : null
@@ -183,14 +185,31 @@ export function connector(
         db.metrics?.limit(claims.sub)
         return send(429)
       }
+      const until = db.policy.enforced ? (claims.plan_until ?? 0) : Infinity
+      db.plan(owner, claims.plan_until ?? null, claims.iat * 1000)
+      const denied = (now: number) => {
+        if (now >= claims.exp * 1000) {
+          send(401)
+          return true
+        }
+        if (db.refuse(owner[0], now) || now >= until) {
+          send(403, { error: 'plan_lapsed' })
+          return true
+        }
+        return false
+      }
+      if (denied(Date.now())) {
+        return
+      }
       db.usage?.seen(...owner, Date.now())
-      const plan = () => db.plan(owner, claims.plan_until ?? null, claims.iat * 1000)
-      plan()
       const key = owner.join(':')
       const path = req.url
       if (github && path?.startsWith(`${root}/`) && req.method) {
         const method = req.method
         const input = method === 'POST' ? await body(req) : null
+        if (denied(Date.now())) {
+          return
+        }
         return send(
           ...db.transaction(() =>
             github.manage(owner, method, new URL(path, 'https://localhost'), input)
@@ -205,18 +224,22 @@ export function connector(
       ) {
         const method = req.method
         const input = method === 'POST' || method === 'PUT' ? await body(req) : null
+        if (denied(Date.now())) {
+          return
+        }
         return send(...db.transaction(() => hooks.manage(owner, method, path, input)))
       }
       if (req.method === 'PUT' && path === CONNECTOR_PATHS.hello) {
         const h = ConnectorHelloRequestSchema.parse(await body(req))
+        if (denied(Date.now())) {
+          return
+        }
         if (h.contract !== 1 || h.botPages) {
           return send(400, { error: 'unsupported' })
         }
         const helloRev = db.transaction(() => {
           hooks?.hello(owner, h)
-          const rev = db.hello(owner, h)
-          plan()
-          return rev
+          return db.hello(owner, h)
         })
         waiting.get(key)?.()
         console.info('hello', helloRev)
@@ -235,10 +258,17 @@ export function connector(
         return send(404)
       }
       if (github?.actionsEnabled && path === CONNECTOR_PATHS.actions) {
-        return send(...(await github.act(owner, await body(req))))
+        const input = await body(req)
+        if (denied(Date.now())) {
+          return
+        }
+        return send(...(await github.act(owner, input)))
       }
       if (path === CONNECTOR_PATHS.acks) {
         const q = ConnectorAcksRequestSchema.parse(await body(req))
+        if (denied(Date.now())) {
+          return
+        }
         if (!db.ack(owner, q, Date.now())) {
           return send(409, { error: 'hello_required' })
         }
@@ -254,7 +284,11 @@ export function connector(
         addr === '127.0.0.1' &&
         !process.env.CONNECTOR_TRUST_PROXY
       ) {
-        const result = db.enqueue(owner, ConnectorDeliverySchema.parse(await body(req)), Date.now())
+        const delivery = ConnectorDeliverySchema.parse(await body(req))
+        if (denied(Date.now())) {
+          return
+        }
+        const result = db.enqueue(owner, delivery, Date.now())
         if (result === 'queued') {
           waiting.get(key)?.()
         }
@@ -264,8 +298,12 @@ export function connector(
         return send(404)
       }
       const q = ConnectorPollRequestSchema.parse(await body(req))
+      if (denied(Date.now())) {
+        return
+      }
       const deadline = Math.min(
         Date.now() + Math.min(q.holdMs ?? 65000, 65000),
+        until,
         claims.exp * 1000 - 500
       )
       if (waiting.has(key)) {
@@ -273,8 +311,8 @@ export function connector(
       }
       while (!res.destroyed) {
         const now = Date.now()
-        if (now >= claims.exp * 1000) {
-          return send(401)
+        if (denied(now)) {
+          return
         }
         const r = db.poll(owner, q.helloRev, now, Boolean(hooks), Boolean(github))
         if (!r) {
