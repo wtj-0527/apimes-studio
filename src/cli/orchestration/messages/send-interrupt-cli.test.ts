@@ -15,7 +15,7 @@ describe('orchestration send --interrupt CLI handling', () => {
   })
 
   it('sends plain mail on a runtime advertising the older chat-only interrupt capability', async () => {
-    const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+    const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
     const status = {
       capabilities: [
         ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
@@ -61,7 +61,7 @@ describe('orchestration send --interrupt CLI handling', () => {
   })
 
   it('reuses the contract status probe and binds --interrupt to socket-level status preflight', async () => {
-    const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+    const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
     const calls: { method: string; params: unknown; options?: RuntimeCallOptions }[] = []
     vi.spyOn(client, 'call').mockImplementation(
       async (method: string, params?: unknown, options?: RuntimeCallOptions) => {
@@ -120,7 +120,7 @@ describe('orchestration send --interrupt CLI handling', () => {
 
   it('refuses --delivery immediate on an older runtime without sending mail and forwards it when supported', async () => {
     const run = (capabilities: string[]) => {
-      const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+      const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
       const calls: { method: string; params: unknown }[] = []
       vi.spyOn(client, 'call').mockImplementation(async (method: string, params?: unknown) => {
         calls.push({ method, params })

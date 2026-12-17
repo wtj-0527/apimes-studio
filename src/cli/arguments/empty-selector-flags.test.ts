@@ -16,7 +16,7 @@ import { REPEATED_FLAG_SEPARATOR } from './args'
 // derived name, bot tools connect --finish started a new sign-in, and webhooks calls --call listed
 // every call instead of one.
 function clientWithSpy() {
-  const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+  const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
   const call = vi.spyOn(client, 'call').mockImplementation(async () => ({
     id: 'req-1',
     ok: true,

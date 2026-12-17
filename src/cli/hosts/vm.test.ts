@@ -45,7 +45,7 @@ it('does not split an emoji at the transcript head/tail or remediation tail cuts
       ['repo-path', repoPath],
       ['provision', true]
     ]),
-    client: new RuntimeClient('/tmp/orca-unused', 1_000, null, null),
+    client: new RuntimeClient('/tmp/test-unused', 1_000, null, null),
     cwd: repoPath,
     json: true
   })

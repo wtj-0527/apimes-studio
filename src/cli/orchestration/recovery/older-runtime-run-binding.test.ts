@@ -77,7 +77,7 @@ describe('older-runtime Run hint quoting', () => {
         '--json'
       ])
 
-      const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+      const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
       vi.spyOn(client, 'call').mockResolvedValue({
         id: 'status',
         ok: true,

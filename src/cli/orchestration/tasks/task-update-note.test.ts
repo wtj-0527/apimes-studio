@@ -8,7 +8,7 @@ describe('orchestration task-update --note runtime capability check', () => {
   })
 
   it('fails clearly when connected to an older runtime that lacks task-update --note support', async () => {
-    const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
+    const client = new RuntimeClient('/tmp/test-unused', 1_000, null, null)
     vi.spyOn(client, 'call').mockImplementation(async (method: string) => {
       if (method === 'status.get') {
         return {
