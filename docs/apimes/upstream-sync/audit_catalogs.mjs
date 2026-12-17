@@ -87,6 +87,8 @@ for (const dir of [
     inspect(file, '', JSON.parse(readFileSync(file, 'utf8')))
   }
 }
+const runtimeEnglish = 'src/renderer/src/i18n/en-runtime-required.json'
+inspect(runtimeEnglish, '', JSON.parse(readFileSync(runtimeEnglish, 'utf8')))
 console.log('Checked translation strings', checked)
 
 const { tsImport } = await import('tsx/esm/api')

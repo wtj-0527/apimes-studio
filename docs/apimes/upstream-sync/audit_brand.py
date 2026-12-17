@@ -156,7 +156,8 @@ def category(path, line, literal=False, internal=None):
     if (path == "src/shared/agent-session/identity/or" "ca-session-address-prefix.ts"
             and line == b"export const LEGACY_SESSION_PREFIX = 'or" b"ca_session_id:'"):
         return "upstream-test-address"
-    if path.endswith(".json") and path.rpartition("/")[0] in CATALOGS:
+    if path == "src/renderer/src/i18n/en-runtime-required.json" or (
+            path.endswith(".json") and path.rpartition("/")[0] in CATALOGS):
         return catalog_category(line)
     if re.search(rb"writeText|clipboard|copyTo|\bcopy\s*(?:\(|=|:)", line, re.I):
         return "clipboard"
