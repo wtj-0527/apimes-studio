@@ -1,6 +1,10 @@
+import {
+  signalingOwners,
+  type SessionSocket,
+  type MobileSocketTransportMetadata
+} from './peer-session'
 import type { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomBytes } from 'node:crypto'
-import type { WebSocket } from 'ws'
 import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
 import { EPHEMERAL_DEVICE_SWEEP_INTERVAL_MS } from '../server/pairing/ephemeral-device-rows'
@@ -19,20 +23,10 @@ import { createMobileE2EEOutboundMemoryBudget } from './e2ee/mobile-e2ee-outboun
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
-import type { DirectSocketSource } from '../transports/websocket/ws-transport'
 
 type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>
 
-export type MobileSocketTransportMetadata =
-  | DirectSocketSource
-  | {
-      transport: 'relay'
-      relayHostId: string
-      relayDeviceId: string
-      basisConnId: string
-      credentialKind: 'invite' | 'resume'
-    }
-
+export type { MobileSocketTransportMetadata } from './peer-session'
 export type { PreparedEarlyRelayE2EE }
 
 export type MobileSocketTransport = {
@@ -40,18 +34,18 @@ export type MobileSocketTransport = {
     handler: (
       message: MobileSocketPayload,
       reply: (response: string) => void,
-      ws: WebSocket
+      ws: SessionSocket
     ) => void
   ): void
   onConnectionClose(
-    handler: (clientId: string | null, ws: WebSocket, hasOtherConnections: boolean) => void
+    handler: (clientId: string | null, ws: SessionSocket, hasOtherConnections: boolean) => void
   ): void
-  setClientId(ws: WebSocket, clientId: string): void
+  setClientId(ws: SessionSocket, clientId: string): void
   terminateClientConnections(clientId: string): number
 }
 
 export type AuthenticatedMobileSocket = {
-  ws: WebSocket
+  ws: SessionSocket
   connectionId: string
   device: E2EEAuthenticatedDevice
   // Why: a device-key registration proves possession over this exact connection.
@@ -84,9 +78,9 @@ export class MobileSocketWiring {
   private readonly deviceStores: SocketDeviceStores
   private readonly onClose: MobileSocketWiringOptions['onClose']
   private readonly ephemeralSweep: ReturnType<typeof setInterval>
-  private readonly channels = new Map<WebSocket, E2EEChannel>()
-  private readonly connectionIds = new Map<WebSocket, string>()
-  private readonly authenticatedSockets = new Map<WebSocket, AuthenticatedMobileSocket>()
+  private readonly channels = new Map<SessionSocket, E2EEChannel>()
+  private readonly connectionIds = new Map<SessionSocket, string>()
+  private readonly authenticatedSockets = new Map<SessionSocket, AuthenticatedMobileSocket>()
   private readonly transports = new Set<MobileSocketTransport>()
   private readonly outboundMemoryBudget = createMobileE2EEOutboundMemoryBudget()
 
@@ -136,7 +130,7 @@ export class MobileSocketWiring {
 
   attachTransport(
     transport: MobileSocketTransport,
-    getMetadata: (ws: WebSocket) => MobileSocketTransportMetadata = () => ({
+    getMetadata: (ws: SessionSocket) => MobileSocketTransportMetadata = () => ({
       transport: 'direct'
     })
   ): () => void {
@@ -155,7 +149,7 @@ export class MobileSocketWiring {
     }
   }
 
-  getConnectionId(ws: WebSocket): string | undefined {
+  getConnectionId(ws: SessionSocket): string | undefined {
     return this.connectionIds.get(ws)
   }
 
@@ -212,7 +206,7 @@ export class MobileSocketWiring {
 
   private createChannel(
     transport: MobileSocketTransport,
-    ws: WebSocket,
+    ws: SessionSocket,
     metadata: MobileSocketTransportMetadata,
     initialV2Session?: DesktopMobileE2EEV2Session
   ): E2EEChannel {
@@ -224,7 +218,7 @@ export class MobileSocketWiring {
         metadata.transport === 'relay'
           ? { transport: 'relay', relayHostId: metadata.relayHostId }
           : { transport: 'direct' },
-      requireV2: metadata.transport === 'relay',
+      requireV2: metadata.transport === 'relay' || !!metadata.peerDeviceId,
       outboundMemoryBudget: this.outboundMemoryBudget,
       initialV2Session,
       ...createMobileDeviceAuthResolvers(this.deviceStores, metadata),
@@ -245,6 +239,7 @@ export class MobileSocketWiring {
           transport: metadata
         }
         this.authenticatedSockets.set(ws, socket)
+        signalingOwners.set(connectionId, this)
         transport.setClientId(ws, device.deviceId)
         // Share devices keep no registry row to update.
         let firstPairedDevice: ReturnType<DeviceRegistry['updateLastSeenDeferred']> = null
@@ -294,7 +289,7 @@ export class MobileSocketWiring {
 
   private handleRawMessage(
     transport: MobileSocketTransport,
-    ws: WebSocket,
+    ws: SessionSocket,
     message: MobileSocketPayload,
     metadata: MobileSocketTransportMetadata
   ): void {
@@ -312,8 +307,11 @@ export class MobileSocketWiring {
     channel.handleRawMessage(message)
   }
 
-  private handleClose(ws: WebSocket): void {
+  private handleClose(ws: SessionSocket): void {
     const socket = this.authenticatedSockets.get(ws) ?? null
+    if (socket) {
+      signalingOwners.delete(socket.connectionId)
+    }
     this.authenticatedSockets.delete(ws)
     this.channels.get(ws)?.destroy()
     this.channels.delete(ws)

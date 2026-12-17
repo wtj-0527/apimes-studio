@@ -21,8 +21,24 @@ export function createMobileDeviceAuthResolvers(
       if (metadata.transport === 'relay' && metadata.relayDeviceId !== device.deviceId) {
         return null
       }
+      if (
+        metadata.transport === 'direct' &&
+        metadata.peerDeviceId &&
+        metadata.peerDeviceId !== device.deviceId
+      ) {
+        return null
+      }
       return toAuthenticatedDevice(device, token)
     },
-    resolveAuthenticatedDeviceKey: (deviceId) => resolveSocketDeviceKey(stores, deviceId, metadata)
+    resolveAuthenticatedDeviceKey: (deviceId) => {
+      if (
+        metadata.transport === 'direct' &&
+        metadata.peerDeviceId &&
+        metadata.peerDeviceId !== deviceId
+      ) {
+        return { kind: 'refused' }
+      }
+      return resolveSocketDeviceKey(stores, deviceId, metadata)
+    }
   }
 }

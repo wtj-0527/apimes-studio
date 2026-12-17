@@ -1,4 +1,4 @@
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../peer-session'
 import {
   createWsOutboundBackpressureQueue,
   type WsOutboundBackpressureQueue,
@@ -86,7 +86,7 @@ export function isMobileE2EEOutboundItemWithinLimit(
 }
 
 export function createLegacyMobileE2EEReplyQueue(args: {
-  ws: WebSocket
+  ws: SessionSocket
   isKeyed: () => boolean
   onOverflow: (evidence: WsOutboundOverflowEvidence) => void
   memoryBudget: MobileE2EEOutboundMemoryBudget

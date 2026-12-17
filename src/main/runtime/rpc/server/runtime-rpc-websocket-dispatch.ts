@@ -1,4 +1,4 @@
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../mobile/peer-session'
 import {
   botShareCallerScopeOf,
   botSharePrincipalOf,
@@ -104,7 +104,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     reply: (response: string, method?: string) => void,
     sendBinary: RpcBinarySender,
     wsTransport?: WebSocketTransport,
-    ws?: WebSocket,
+    ws?: SessionSocket,
     authenticatedDeviceToken?: string | null,
     authenticatedSocket?: AuthenticatedMobileSocket
   ): Promise<void> {
@@ -285,7 +285,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     }
 
     // Why: bind the device to this socket so ws.on('close') knows which client disconnected.
-    if (wsTransport && ws) {
+    if (wsTransport && ws && 'ping' in ws) {
       wsTransport.setClientId(ws, principal.deviceId)
     }
     await this.dispatchForDevice(

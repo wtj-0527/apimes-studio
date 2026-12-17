@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import { DirectRpcClient } from './direct-rpc-client'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { ConnectionState } from '../connection/connection-state'
@@ -5,6 +6,7 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import type { RpcClient } from './rpc-client-contract'
 
 export type ConnectOptions = {
+  peerSocket?: PeerSocket
   onStateChange?: (state: ConnectionState) => void
   onLog?: ConnectionLogSink
   /** The paired host, so the capabilities its loaded page declares are advertised too. */

@@ -1,4 +1,4 @@
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../peer-session'
 import type {
   WsOutboundBackpressureQueue,
   WsOutboundQueuePriority
@@ -67,7 +67,7 @@ export class MobileE2EEDesktopOutboundOwner {
   private readonly backlogBytes = new Map<string, number>()
 
   constructor(
-    private readonly ws: WebSocket,
+    private readonly ws: SessionSocket,
     private readonly isLegacyKeyed: () => boolean,
     private readonly onClose: (close: MobileE2EEOutboundBudgetClose) => void,
     private readonly clientCapabilities: RuntimeClientCapabilities,

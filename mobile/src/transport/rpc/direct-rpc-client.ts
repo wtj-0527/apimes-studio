@@ -94,6 +94,7 @@ export class DirectRpcClient implements RpcClient {
       onTimeout: this.connectionLog.livenessTimeout
     })
     this.socketFactory = new RpcClientSocketFactory({
+      peerSocket: options.peerSocket,
       endpoint,
       deviceToken,
       serverPublicKeyB64,
@@ -234,6 +235,10 @@ export class DirectRpcClient implements RpcClient {
 
   private openConnection(): void {
     if (this.intentionallyClosed) {
+      return
+    }
+    if (this.options.peerSocket && this.options.peerSocket.readyState !== 0) {
+      this.close()
       return
     }
     this.connectionState.publish('connecting')

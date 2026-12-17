@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import type { PairedE2EEFramingPolicy } from '../../../../src/shared/remote-runtime/e2ee/paired-e2ee-framing-policy'
 import { createDirectE2EEFramingPolicy } from '../encryption/direct-e2ee-framing-policy'
 import { publicKeyFromBase64 } from '../encryption/e2ee'
@@ -9,11 +10,12 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import type { RpcResponse } from './rpc-wire-types'
 
 type SocketFactoryOptions = {
+  peerSocket?: PeerSocket
   endpoint: string
   deviceToken: string
   serverPublicKeyB64: string
   prepareDeviceKeyAuth?: PrepareMobileDeviceKeyAuth
-  getCurrentSocket: () => WebSocket | null
+  getCurrentSocket: () => WebSocket | PeerSocket | null
   getState: () => ConnectionState
   getReconnectAttempt: () => number
   getLastConnectedAt: () => number | null
@@ -64,6 +66,7 @@ export class RpcClientSocketFactory {
       redactSocketEndpoint(this.options.endpoint)
     )
     return new RpcClientSocketSession({
+      peerSocket: this.options.peerSocket,
       endpoint: this.options.endpoint,
       deviceToken: this.options.deviceToken,
       serverPublicKeyB64: this.options.serverPublicKeyB64,

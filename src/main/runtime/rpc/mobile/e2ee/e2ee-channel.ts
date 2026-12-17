@@ -1,5 +1,5 @@
 // Keep E2EE framing outside transport-independent plaintext RPC handlers.
-import type { WebSocket } from 'ws'
+import type { SessionSocket } from '../peer-session'
 import { PAIRED_E2EE_HANDSHAKE_DEADLINE_MS } from '../../../../../shared/remote-runtime/e2ee/paired-e2ee-handshake-deadline'
 import {
   deriveSharedKey,
@@ -60,7 +60,7 @@ export class E2EEChannel {
   private sharedKey: Uint8Array | null = null
   private consecutiveFailures = 0
   private handshakeTimer: ReturnType<typeof setTimeout> | null = null
-  private readonly ws: WebSocket
+  private readonly ws: SessionSocket
   private readonly serverSecretKey: Uint8Array
   private readonly resolvers: Pick<
     E2EEChannelOptions,
@@ -85,7 +85,7 @@ export class E2EEChannel {
   authenticatedDevice: E2EEAuthenticatedDevice | null = null
   readonly capabilitySource = new RuntimeClientCapabilities()
 
-  constructor(ws: WebSocket, options: E2EEChannelOptions) {
+  constructor(ws: SessionSocket, options: E2EEChannelOptions) {
     this.ws = ws
     this.serverSecretKey = options.serverSecretKey
     this.resolvers = options

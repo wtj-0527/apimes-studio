@@ -1,5 +1,6 @@
 // APIMes fork layer: the development-only P2P diagnostic's desktop methods. Only the owner's own
 // phone may open one: a delegated or shared phone would learn this machine's public address.
+import { openPeer } from '../mobile/peer-session'
 import { randomBytes } from 'node:crypto'
 import { defineMethod, type RpcContext } from '../core'
 import {
@@ -24,6 +25,19 @@ export function ownerPhoneId(
 }
 
 export const APIMES_P2P_DIAGNOSTICS_METHODS = [
+  defineMethod({
+    name: 'p2pDiagnostics.sessionV1',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: P2pDiagnosticsOpenParams,
+    handler: async ({ offerSdp }, ctx) => {
+      const id = ownerPhoneId(ctx)
+      if (!id || !ctx.connectionId) {
+        return { answer: null }
+      }
+      return { answer: await openPeer(id, ctx.connectionId, offerSdp) }
+    }
+  }),
   defineMethod({
     name: P2P_DIAGNOSTICS_OPEN_METHOD,
     permission: 'workspace',
