@@ -16,6 +16,29 @@ describe('readModelsNeedingCliUpdate', () => {
     vi.useRealTimers()
   })
 
+  it('rejects invalid model versions and projects only advisory fields after recovery', async () => {
+    const model = {
+      agent: 'codex',
+      id: 'remote',
+      name: 'Remote',
+      minVersion: '0.171.0',
+      command: 'unexpected',
+      install: true
+    }
+    fetch
+      .mockResolvedValueOnce(
+        Response.json({ models: [{ ...model, minVersion: '0.171.0 invalid' }] })
+      )
+      .mockResolvedValueOnce(Response.json({ models: [model] }))
+    const { refreshModelRequirementsOnDemand } = await import('./agent-cli-model-requirements')
+    const bundled = await import('./agent-cli-model-requirements.json')
+    expect((await refreshModelRequirementsOnDemand()).list).toEqual(bundled.default)
+    vi.setSystemTime(Date.now() + 60_000)
+    expect((await refreshModelRequirementsOnDemand()).list).toEqual({
+      models: [{ agent: 'codex', id: 'remote', name: 'Remote', minVersion: '0.171.0' }]
+    })
+  })
+
   it('falls back to the bundled list on fetch failure, retries after backoff, and caches success hourly', async () => {
     const published = {
       models: [{ agent: 'codex', id: 'gpt-next', name: 'GPT-Next', minVersion: '0.171.0' }]

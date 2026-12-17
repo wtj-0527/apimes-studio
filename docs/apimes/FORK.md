@@ -122,6 +122,8 @@ Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WR
 
 Development env overrides (`APIMES_STUDIO_CLOUD_API_URL`, `APIMES_STUDIO_PUSH_GATEWAY_URL`, `APIMES_STUDIO_ARTIFACTS_API_URL`, ...) still work for self-hosted testing.
 
+The CLI model compatibility table follows a mutable upstream main branch. The audit pins its location, not its contents. Treat the model names and minimum versions as advisory. Update commands come from local CLI plans. Keep schema validation, timeout, backoff, last good data and the bundled fallback when migrating this feed. Review ownership and version coverage before changing the source.
+
 Keep plugin revocation refresh, validation and disk persistence independent of marketplace popularity. The audit pins only the full `PLUGIN_KILL_LIST_URL` declaration in the safety service. A replacement source needs a separate trust review before switching. After sync, keep installation counts local to the existing `plugin-install-stats.json` cache. Missing or invalid caches leave counts unknown and exclude those entries from popularity rankings. No cache migration or deletion is needed.
 
 Left for later:

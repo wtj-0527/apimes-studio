@@ -22,6 +22,23 @@ ATTRIBUTION = (
 # The callback scheme is also accepted by deployed clients. The key prefix is
 # part of both token authentication and redaction of existing secrets.
 # Deployed peers validate both signed audiences. The negative test rejects a connector token.
+MODEL_PATH = "src/main/agent-cli-update/agent-cli-model-requirements.ts"
+MODEL_URL = (b"  'https://raw.githubusercontent.com/stablyai/or"
+             b"ca/main/src/main/agent-cli-update/agent-cli-model-requirements.json'")
+
+
+def model_source_line(path, data):
+    if path != MODEL_PATH:
+        return None
+    lines = data.splitlines()
+    declaration = b"const LIST_URL ="
+    if lines.count(declaration) == 1:
+        start = lines.index(declaration)
+        if lines[start + 1:start + 2] == [MODEL_URL]:
+            return start + 2
+    return None
+
+
 PLUGIN_CHANNELS = {
     "src/shared/plugins/catalog/plugin-marketplace.ts": ("OFFICIAL", "plugins"),
     "src/shared/plugins/catalog/plugin-install-link.ts": ("COMMUNITY", "community-plugins"),
@@ -81,7 +98,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "plugin-channel", "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "model-compatibility", "plugin-channel", "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -300,6 +317,9 @@ def audit():
         for number in parsed.get("inherited", []):
             record("interpolated-reference", path, number)
         data = file.read_bytes()
+        model_line = model_source_line(path, data)
+        if path == MODEL_PATH and not model_line:
+            record("changed-model-source", path, 0)
         channel_line = channel_url_line(path, data)
         if path in PLUGIN_CHANNELS and not channel_line:
             record("changed-plugin-channel", path, 0)
@@ -328,6 +348,8 @@ def audit():
                     kind = syntax
                 elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
+                if number == model_line:
+                    kind = "model-compatibility"
                 record("plugin-channel" if number == channel_line else kind, path, number)
             if path.endswith(SOURCE) and b"`" in line and not (
                     not literal and line.lstrip().startswith(b"//")):

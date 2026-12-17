@@ -5,10 +5,19 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
+from audit_brand import MODEL_PATH, model_source_line
 from audit_brand import PLUGIN_CHANNELS, channel_url_line, READER_RECORD, REVIEWED, category, path_category, tracked_reference
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_model_feed_is_pinned_to_its_declaration(self):
+        data = (Path(__file__).resolve().parents[3] / MODEL_PATH).read_bytes()
+        self.assertIsNotNone(model_source_line(MODEL_PATH, data))
+        self.assertIsNone(model_source_line("other.ts", data))
+        for old in [b"LIST_URL", b"raw.githubusercontent.com", b"stablyai", b"/main/",
+                    b"agent-cli-model-requirements.json"]:
+            self.assertIsNone(model_source_line(MODEL_PATH, data.replace(old, b"other")))
+
     def test_catalog_declarations_are_exact(self):
         for path in PLUGIN_CHANNELS:
             data = (Path(__file__).resolve().parents[3] / path).read_bytes()
