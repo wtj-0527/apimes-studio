@@ -4746,6 +4746,11 @@
       "needsNewerOrca": "在此手機上接收通知需要更新的版本。"
     },
     "notificationDisplayTest": {
+      "presented": "已確認測試通知出現在 Android 通知欄。",
+      "received": "手機已收到測試通知，尚未確認顯示。",
+      "suppressed": "手機已收到測試通知，已按設定攔截。",
+      "queued": "推播服務已接受請求。",
+      "failedQueue": "推播服務未確認接受請求。",
       "accepted": "Orca 的推播服務已接受請求。請查看是否收到通知。",
       "connectDesktop": "請先連線至電腦，再試一次。",
       "description": "測試推播送達；推播無法使用時，測試本機通知。",

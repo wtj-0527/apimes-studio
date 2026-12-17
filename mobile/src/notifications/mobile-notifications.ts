@@ -1,3 +1,5 @@
+import { Platform } from 'react-native'
+import { receiveAndroidDelivery } from './foreground-delivery/android-session'
 import { requestNotificationCatchup } from './dismissal/push-dismissal-reconciliation'
 import { dismissHostPushNotification } from './dismissal/push-socket-dismissal'
 import type { DismissNotificationEvent } from './dismissal/desktop-notification-events'
@@ -100,14 +102,24 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
     )
   }
 
-  const params = { includeDesktopSuppressed: true }
+  const params = {
+    includeDesktopSuppressed: true,
+    ...(Platform.OS === 'android' ? { androidDelivery: true } : {})
+  }
   const unsubscribeStream = client.subscribe('notifications.subscribe', params, (data: unknown) => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: notifications.subscribe emits the runtime's dispatch/dismiss union or transport control frames, with no transformation of notification fields.
     const event = data as
       | MobileNotificationDispatchEvent
       | DismissNotificationEvent
+      | { type: 'androidDelivery' }
       | { type: 'ready' | 'end' | 'error' }
     // Transport detaches the listener on unsubscribe, so any callback still running precedes disposal.
+    if (!disposed && event.type === 'androidDelivery') {
+      void receiveAndroidDelivery(event, client, hostId, () => !disposed).catch(() =>
+        console.warn('[push] Android session delivery failed')
+      )
+      return
+    }
     if (event.type === 'ready') {
       // Use the watermark only to dismiss stale pushes; socket history must not become another OS delivery route.
       void requestNotificationCatchup(client, hostId, () => disposed).catch(() => {})

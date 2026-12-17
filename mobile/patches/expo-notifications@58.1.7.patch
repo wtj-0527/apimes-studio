@@ -1,0 +1,91 @@
+diff --git a/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt b/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+--- a/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
++++ b/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+@@ -145,7 +145,11 @@
+       }
+         .onFailure { Log.e("expo-notifications", "Failed to clean up group summary notifications.", it) }
+ 
+-      notificationManager.notify(tag, id, androidNotification)
++      val remote = request.trigger as? expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
++      val payload = remote?.let { JSONObject(it.remoteMessage.data) } ?: request.content.body
++      DeliveryLedger.present(context, payload) {
++        notificationManager.notify(tag, id, androidNotification)
++      }
+ 
+       request.content.group?.let { group ->
+         runCatching { postGroupSummary(group, tag, androidNotification) }
+diff --git a/android/src/main/java/expo/modules/notifications/service/delegates/FirebaseMessagingDelegate.kt b/android/src/main/java/expo/modules/notifications/service/delegates/FirebaseMessagingDelegate.kt
+--- a/android/src/main/java/expo/modules/notifications/service/delegates/FirebaseMessagingDelegate.kt
++++ b/android/src/main/java/expo/modules/notifications/service/delegates/FirebaseMessagingDelegate.kt
+@@ -107,6 +107,9 @@
+   override fun onMessageReceived(remoteMessage: RemoteMessage) {
+     // the entry point for notifications. For its behavior, see table at https://firebase.google.com/docs/cloud-messaging/android/receive
+     DebugLogging.logRemoteMessage("FirebaseMessagingDelegate.onMessageReceived: message", remoteMessage)
++    if (remoteMessage.data["kind"] == "dismiss") {
++      DeliveryLedger.dismiss(context, org.json.JSONObject(remoteMessage.data))
++    }
+     val notification = createNotification(remoteMessage)
+     DebugLogging.logNotification("FirebaseMessagingDelegate.onMessageReceived: notification", notification)
+     NotificationsService.receive(context, notification)
+diff --git a/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt b/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
+--- a/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
++++ b/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
+@@ -24,6 +24,10 @@
+ 
+   override fun definition() = ModuleDefinition {
+     Name("ExpoNotificationPresenter")
++
++    AsyncFunction("rememberAndroidDismissal") { json: String ->
++      expo.modules.notifications.service.delegates.DeliveryLedger.dismiss(context, org.json.JSONObject(json))
++    }
+ 
+     AsyncFunction("getPresentedNotificationsAsync") { promise: Promise ->
+       getAllPresented(
+diff --git a/android/src/main/java/expo/modules/notifications/service/delegates/DeliveryLedger.kt b/android/src/main/java/expo/modules/notifications/service/delegates/DeliveryLedger.kt
+new file mode 100644
+--- /dev/null
++++ b/android/src/main/java/expo/modules/notifications/service/delegates/DeliveryLedger.kt
+@@ -0,0 +1,43 @@
++package expo.modules.notifications.service.delegates
++
++import android.content.Context
++import org.json.JSONObject
++import java.security.MessageDigest
++
++internal object DeliveryLedger {
++  private fun key(data: JSONObject): String? {
++    val host = data.optString("hostFingerprint")
++    val epoch = data.optString("notificationEpoch")
++    val seq = data.optLong("notificationSeq", -1)
++    if (host.isEmpty() || epoch.isEmpty() || seq < 0) return null
++    val id = data.optString("notificationId").ifEmpty { seq.toString() }
++    val bytes = "$host\u0000$epoch\u0000$id".toByteArray()
++    return android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(bytes), android.util.Base64.NO_WRAP)
++  }
++
++  @Synchronized
++  fun dismiss(context: Context, data: JSONObject) {
++    record(context, data) {}
++  }
++
++  @Synchronized
++  fun present(context: Context, data: JSONObject?, post: () -> Unit) {
++    record(context, data, post)
++  }
++
++  private fun record(context: Context, data: JSONObject?, post: () -> Unit) {
++    val key = data?.let { key(it) }
++    if (key == null || data == null) return post()
++    val prefs = context.getSharedPreferences("apimes-delivery-v1", Context.MODE_PRIVATE)
++    val now = System.currentTimeMillis()
++    val edit = prefs.edit()
++    for ((id, value) in prefs.all) {
++      if ((value as? String)?.substringBefore(':')?.toLongOrNull()?.let { it < now } == true) edit.remove(id)
++    }
++    val previous = prefs.getString(key, null)?.substringAfter(':')?.toLongOrNull() ?: -1L
++    val seq = data.optLong("notificationSeq")
++    if (previous >= seq) return
++    post()
++    edit.putString(key, "${now + 86400000L}:$seq").commit()
++  }
++}

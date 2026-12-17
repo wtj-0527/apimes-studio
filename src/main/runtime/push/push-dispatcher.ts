@@ -40,6 +40,7 @@ const PUSH_RETRY_DELAY_MS = 2_000
 export const MAX_REGISTRATIONS_PER_SEND = 20
 
 type PushDispatcherOptions = {
+  parallel?: (device: string, notification: PushSendNotification) => void
   client: Pick<PushGatewayClient, 'send'>
   registry: PushDispatcherRegistry
   deliveryMode?: MobilePushDeliveryMode
@@ -65,7 +66,9 @@ export class PushDispatcher {
   private readonly coverage: ExecutionHostPushCoverage | undefined
   private readonly onRegistrationsDropped: (() => void) | undefined
 
+  private parallel: PushDispatcherOptions['parallel']
   constructor(options: PushDispatcherOptions) {
+    this.parallel = options.parallel
     this.coverage = options.coverage
     this.onRegistrationsDropped = options.onRegistrationsDropped
     this.client = options.client
@@ -141,6 +144,11 @@ export class PushDispatcher {
         )
         for (let start = 0; start < targets.length; start += MAX_REGISTRATIONS_PER_SEND) {
           const batch = targets.slice(start, start + MAX_REGISTRATIONS_PER_SEND)
+          for (const target of batch) {
+            if (target.registration.android) {
+              this.parallel?.(target.deviceId, { ...plan.notification, sound })
+            }
+          }
           const queued = this.deliver(
             batch,
             { ...plan.notification, ...(!sound ? { sound: false } : {}) },

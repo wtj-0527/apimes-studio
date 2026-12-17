@@ -1,3 +1,4 @@
+import { mirrorDismissal } from './mirror-dismissal'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { AppPushPayload } from '../payload-identity/push-payload'
 import { nativePushDismissal } from './native-push-dismissal'
@@ -67,6 +68,9 @@ export async function rememberPushDismissals(payloads: readonly AppPushPayload[]
   return queueDismissalOperation(async () => {
     if (nativePushDismissal) {
       return nativePushDismissal.rememberAll(valid.map(({ payload }) => payload))
+    }
+    for (const { payload } of valid) {
+      await mirrorDismissal?.(payload)
     }
     const entries = new Map((await readEntries()).map((entry) => [entry.key, entry]))
     const expiresAt = Date.now() + RETENTION_MS

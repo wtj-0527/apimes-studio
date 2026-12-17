@@ -19,6 +19,12 @@ export const NotificationUnsubscribeParams = lazyZodSchema(() =>
 // (#8591). Old clients retain seq-only cuts; replaying a watermark cannot duplicate already-delivered sequences.
 export const NotificationGetMissedSinceParams = lazyZodSchema(() =>
   z.object({
+    androidReceipt: z
+      .object({
+        receipt: z.string().uuid(),
+        state: z.enum(['received', 'presented', 'suppressed'])
+      })
+      .optional(),
     lastSeenSeq: z.number().int().min(0, 'lastSeenSeq must be a non-negative integer'),
     epoch: z.string().optional(),
     includeDesktopSuppressed: z.boolean().optional(),
@@ -62,7 +68,12 @@ export const NotificationRegisterPushParams = lazyZodSchema(() =>
 )
 
 export const NotificationsSubscribeParams = lazyZodSchema(() =>
-  z.object({ includeDesktopSuppressed: z.boolean().optional() }).optional()
+  z
+    .object({
+      androidDelivery: z.boolean().optional(),
+      includeDesktopSuppressed: z.boolean().optional()
+    })
+    .optional()
 )
 
 export const NotificationReportDesktopPresenceParams = lazyZodSchema(() =>
