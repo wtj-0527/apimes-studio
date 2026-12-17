@@ -98,11 +98,9 @@ it('never retries an authorization failure or accepts bytes changed on relay ret
       }
       return success({ bytesRead: 1, contentBase64: 'Yg==' })
     })
-    if (revoked) {
-      await expect(result).resolves.toEqual(denied)
-    } else {
-      await expect(result).rejects.toThrow('File changed')
-    }
+    await (revoked
+      ? expect(result).resolves.toEqual(denied)
+      : expect(result).rejects.toThrow('File changed'))
     client.close()
   }
 })
