@@ -286,6 +286,32 @@ function cliUsage(token, file) {
   )
 }
 
+function privateDoc(token, file, offset) {
+  if (
+    !ts.isJSDoc(token) ||
+    !ts.isFunctionDeclaration(token.parent) ||
+    token.parent.parent !== file ||
+    file.statements.some((s) => ts.isExportDeclaration(s) || ts.isExportAssignment(s)) ||
+    token.parent.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ||
+    !token.parent.body ||
+    !token.parent.name ||
+    token.tags?.length ||
+    typeof token.comment !== 'string' ||
+    /[@`:/\\]/.test(token.comment)
+  ) {
+    return false
+  }
+  const row = file.getLineAndCharacterOfPosition(offset).line
+  const start = file.getLineStarts()[row]
+  const end = file.getLineStarts()[row + 1] ?? file.text.length
+  return (
+    offset >= token.pos &&
+    offset < token.end &&
+    !file.text.slice(start, Math.max(start, token.pos)).trim() &&
+    !file.text.slice(Math.min(end, token.end), end).trim()
+  )
+}
+
 function fixtureKind(token, file) {
   if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName)) {
     return null
@@ -469,6 +495,8 @@ for (const path of paths) {
       kind = 'relay-protocol'
     } else if (token.getStart(file) <= offset && migrationLiteral(token, file, line)) {
       kind = 'migration-protocol'
+    } else if (privateDoc(token, file, offset)) {
+      kind = 'source-comment'
     } else if (wordBoundary(token, file, offset)) {
       kind = 'word-boundary'
     } else if (shellLocal(token, file, path, line, offset)) {

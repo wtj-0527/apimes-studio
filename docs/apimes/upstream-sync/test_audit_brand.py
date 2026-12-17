@@ -419,6 +419,24 @@ class BrandAuditTest(unittest.TestCase):
         for value in (b"oR" b"Ca", b"@or" b"ca-bots", b"or" b"ca.yaML"):
             self.assertNotIn(category(path, b'"title": "' + value + b'"'), REVIEWED)
 
+    def test_local_function_docs_do_not_hide_generated_docs_or_output(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, "sample.ts")
+            comment = "/** Internal Or" "ca bookkeeping. */"
+            source.write_text(
+                f"{comment}\nfunction local() {{}}\n"
+                f"{comment}\nexport function publicApi() {{}}\n"
+                f"const text = `\n{comment}\n`\n"
+                f"{comment} function mixed() {{ clipboard.writeText('Or" "ca') }\n"
+            )
+            rows = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=b'["sample.ts"]'
+            ))["sample.ts"]
+            self.assertEqual(rows["1"], "source-comment")
+            for line in ("3", "6", "8"):
+                self.assertNotIn(rows.get(line), REVIEWED)
+
     def test_comment_requires_lexical_context(self):
         path = "src/main/app.ts"
         line = b"// Or" b"ca runtime"
