@@ -1,4 +1,7 @@
-import type { RemoteServerUpdaterSnapshot } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
+import type {
+  RemoteServerUpdateRestartImpact,
+  RemoteServerUpdaterSnapshot
+} from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import type {
   RemoteServerUpdateEntry,
   RemoteServerUpdateTiming
@@ -38,3 +41,22 @@ export function withoutInstall(entry: RemoteServerUpdateEntry): RemoteServerUpda
   const { install: _accepted, ...rest } = entry
   return rest
 }
+
+export type HostOrcaRestartImpact =
+  | { state: 'loading' }
+  | { state: 'ready'; impact: RemoteServerUpdateRestartImpact }
+  // The host didn't say; the confirm must not read as "nothing stops".
+  | { state: 'unknown' }
+
+/** One computer's Orca update as the phone follows it; kept while the app runs, so Hide never stops it. */
+export type HostOrcaUpdate = {
+  /** The computer's updater as last read. */
+  snapshot: RemoteServerUpdaterSnapshot | null
+  /** The update the phone is running or ran, from Download to back online. */
+  entry: RemoteServerUpdateEntry | null
+  impact: HostOrcaRestartImpact | null
+  /** A stage is in flight; a second tap does nothing. */
+  busy: boolean
+}
+
+export const EMPTY: HostOrcaUpdate = { snapshot: null, entry: null, impact: null, busy: false }

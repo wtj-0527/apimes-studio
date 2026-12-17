@@ -60,6 +60,12 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
   }
   const { version, percent, message, installing, failurePhase, delayedUpdate, changelog } =
     fields.data
+  const policy = {
+    automaticDownload: Boolean(
+      raw.automaticDownload || raw.automaticInstallHeld || raw.teamRestart
+    ),
+    requiredByTeam: Boolean(raw.requiredByTeam || raw.requiredByOrca)
+  }
   switch (raw.state) {
     case 'checking':
       return { state: 'checking' }
@@ -67,13 +73,21 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
       return { state: 'not-available', ...(delayedUpdate ? { delayedUpdate } : {}) }
     case 'available':
       return version
-        ? { state: 'available', version, changelog: changelog ?? null }
+        ? {
+            ...policy,
+            externallyManaged: Boolean(raw.externallyManaged),
+            state: 'available',
+            version,
+            changelog: changelog ?? null
+          }
         : { state: 'idle' }
     case 'downloading':
-      return version ? { state: 'downloading', version, percent: percent ?? 0 } : { state: 'idle' }
+      return version
+        ? { ...policy, state: 'downloading', version, percent: percent ?? 0 }
+        : { state: 'idle' }
     case 'downloaded':
       return version
-        ? { state: 'downloaded', version, ...(installing ? { installing } : {}) }
+        ? { ...policy, state: 'downloaded', version, ...(installing ? { installing } : {}) }
         : { state: 'idle' }
     case 'error':
       return {

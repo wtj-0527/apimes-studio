@@ -22,7 +22,14 @@ export function sameSnapshot(
     a.support.automatic === b.support.automatic &&
     a.support.installMode === b.support.installMode &&
     a.support.reason === b.support.reason &&
+    a.pinnedVersionSupported === b.pinnedVersionSupported &&
+    a.pinnedVersion === b.pinnedVersion &&
+    a.status.automaticDownload === b.status.automaticDownload &&
+    a.status.requiredByTeam === b.status.requiredByTeam &&
     a.status.state === b.status.state &&
+    (a.status.state !== 'available' ||
+      b.status.state !== 'available' ||
+      a.status.externallyManaged === b.status.externallyManaged) &&
     offeredOrcaVersion(a) === offeredOrcaVersion(b)
   )
 }
