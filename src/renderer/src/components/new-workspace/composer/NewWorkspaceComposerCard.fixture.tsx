@@ -9,15 +9,15 @@ import NewWorkspaceComposerCard from './NewWorkspaceComposerCard'
 import type { ComposerSetupFailure } from './new-workspace-composer-card-props'
 
 const REPO: Repo = {
-  id: 'orca-fixture-repo',
-  path: '/src/orca',
-  displayName: 'orca',
+  id: 'demo-fixture-repo',
+  path: '/src/demo',
+  displayName: 'demo',
   badgeColor: 'var(--muted-foreground)',
   addedAt: 0
 }
 
 const LONG_REPO: Repo = {
-  id: 'orca-fixture-repo-long',
+  id: 'demo-fixture-repo-long',
   path: '/src/platform-monorepo-workspace-orchestration-service',
   displayName: 'platform-monorepo-workspace-orchestration-service',
   badgeColor: 'var(--muted-foreground)',

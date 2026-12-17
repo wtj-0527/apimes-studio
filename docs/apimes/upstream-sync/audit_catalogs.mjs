@@ -24,6 +24,16 @@ assert.equal(
   'https://share.apimes.com/bots/share/id'
 )
 
+const { host, storage } = await import('../../../resources/plugins/declarative/orca-runtime.mjs')
+await assert.rejects(host.call('probe'), {
+  code: 'unavailable',
+  message: 'host.call is not available in this version of APIMes'
+})
+await assert.rejects(storage.get('probe'), {
+  code: 'unavailable',
+  message: 'storage is not available in this version of APIMes'
+})
+
 const settings = 'auto.components.settings.'
 const manifestKeys = new Set(
   [

@@ -3,7 +3,7 @@ import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { makeRepo, makeWorktree } from '../../../worktree-jump/worktree-jump-palette-test-fixtures'
 import WorktreeCard from '../surface/WorktreeCard'
 
-const repo = { ...makeRepo(), displayName: 'orca' }
+const repo = { ...makeRepo(), displayName: 'demo' }
 const worktree = makeWorktree('identity-fixture', 'Primary workspace', {
   branch: 'main',
   isMainWorktree: true,
@@ -38,7 +38,7 @@ export const primarySparse = defineFixture({
 const imageRepo = {
   ...makeRepo(),
   id: 'repo-image',
-  displayName: 'orca-app',
+  displayName: 'demo-app',
   repoIcon: {
     type: 'image' as const,
     source: 'upload' as const,
@@ -46,7 +46,7 @@ const imageRepo = {
   }
 }
 
-const pinnedWorktree = makeWorktree('pinned-classic', 'orca worktree space', {
+const pinnedWorktree = makeWorktree('pinned-classic', 'demo worktree space', {
   repoId: imageRepo.id,
   branch: 'nwparker/tracked-source-clone-benchmark',
   isPinned: true
