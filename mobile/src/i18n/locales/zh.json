@@ -9636,7 +9636,7 @@
   },
   "apimes": {
     "network": {
-      "consent": "允许与本人配对的电脑自动进行 P2P 下载。公共 STUN 服务器和对端设备可看到你的公网 IP 地址。",
+      "consent": "是否允许打洞直连和测速？公共 STUN 服务器和配对电脑可以看到你的公网 IP 地址。",
       "saveFailed": "保存失败，请重试。",
       "title": "APIMes 网络连接",
       "current": "当前线路",
@@ -9647,7 +9647,12 @@
       "unsupported": "当前设备不支持",
       "owner": "仅限本人直接配对的手机测试",
       "failed": "测试失败",
-      "note": "直连时手机直接连接电脑，中继时由 APIMes 转发。P2P 打洞测试会访问公共 STUN 服务器，约消耗 12 MiB 流量，不会切换当前线路。"
+      "note": "打洞测速约消耗 12 MiB 流量，不会切换当前线路。",
+      "lan": "局域网",
+      "internet": "互联网",
+      "peer": "打洞直连",
+      "allow": "同意打洞直连",
+      "signal": "请开启优享中继或直连以建立打洞连接。"
     },
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
@@ -9673,9 +9678,9 @@
       "limitIssue": "Relay 突然用不了",
       "limitDaily": "今天的 Relay 流量可能已用完，明天自动恢复；期间局域网配对照常可用。",
       "limitPhones": "经 Relay 配对的手机太多：在电脑「设置 → 移动端」撤销不再使用的手机。",
-      "sameNetwork": "直连需要手机和电脑在同一网络；不在同一网络时，手机会通过 APIMes 中继连接。",
+      "sameNetwork": "直连需要手机和电脑在同一网络；不在同一网络时，手机会通过 优享中继连接。",
       "vpnRouting": "VPN 可能会把局域网流量转发到远程服务器。",
-      "viaRelay": "通过 APIMes 中继连接"
+      "viaRelay": "通过 优享中继连接"
     },
     "announcements": {
       "hide": "隐藏",
@@ -9711,7 +9716,7 @@
       "directBackToAuto": "改回自动"
     },
     "connection": {
-      "relay": "APIMes 中继",
+      "relay": "优享中继",
       "direct": "直连"
     },
     "usage": {

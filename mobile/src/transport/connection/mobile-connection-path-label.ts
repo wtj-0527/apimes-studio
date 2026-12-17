@@ -4,10 +4,13 @@ import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-
 
 /** APIMes: the relay is APIMes's, and it is the usual way in, so it is named in the user's language. */
 function relayLabel(t: Translate): string {
-  return isApimesForkActive() ? t('apimes.connection.relay', 'APIMes relay') : 'Orca Relay'
+  return isApimesForkActive() ? t('apimes.connection.relay', 'Premium Relay') : 'Orca Relay'
 }
 
 export function mobileConnectionPathLabel(path: MobileConnectionPath, t: Translate): string {
+  if (path === 'p2p') {
+    return t('apimes.network.peer', 'P2P direct')
+  }
   if (path === 'relay') {
     return relayLabel(t)
   }
@@ -24,6 +27,9 @@ export function mobileConnectionPathAccessibilityLabel(
   path: MobileConnectionPath,
   t: Translate
 ): string {
+  if (path === 'p2p') {
+    return t('apimes.network.peer', 'P2P direct')
+  }
   if (path === 'relay') {
     return relayLabel(t)
   }

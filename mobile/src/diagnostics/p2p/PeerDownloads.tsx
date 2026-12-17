@@ -1,13 +1,17 @@
 import { PeerSessions } from './PeerSessions'
 import { recomputeOn } from '../../hooks/recompute-on'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import {
+  onRoutesChanged,
+  routeSettings,
+  loadRoutes
+} from '../../transport/connection/route-settings'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
 import { P2P_DIAGNOSTICS_STUN_URLS } from '../../../../src/shared/apimes/p2p/p2p-diagnostics-contract'
 import { randomV4Uuid } from '../../platform/random-v4-uuid'
-import { appItem } from '../../storage/app-storage-names'
+
 import {
   connected,
   configureDownloads,
@@ -21,43 +25,22 @@ import {
 import { closeP2pDiagnostics, openP2pDiagnostics, supportsPeerRanges } from './p2p-diagnostics-rpc'
 import { P2P_DIAGNOSTICS_PAGE_HTML } from './p2p-diagnostics-page'
 
-const key = appItem('downloads.stunConsent.v1')
-let version = 0
-let enabled = false
-export function consent() {
-  return enabled
-}
-function apply(value: boolean) {
-  enabled = value
-  configureDownloads(value ? randomV4Uuid : null)
-}
-export async function setConsent(value: boolean) {
-  const token = ++version
-  if (!value) {
-    apply(false)
-  }
-  await AsyncStorage.setItem(key, value ? 'yes' : 'no')
-  if (token === version) {
-    apply(value)
-  }
-}
 export function PeerDownloads() {
   const revision = useSyncExternalStore(subscribe, snapshot)
   useEffect(() => {
     if (!isApimesForkActive()) {
       return
     }
-    const token = ++version
-    void AsyncStorage.getItem(key)
-      .then((value) => {
-        if (token === version) {
-          apply(value === 'yes')
-        }
-      })
-      .catch(() => {})
+    void loadRoutes()
+    const update = () => {
+      const settings = routeSettings()
+      configureDownloads(settings?.p2p && settings.consent && settings.relay ? randomV4Uuid : null)
+    }
+    update()
+    const stopWatching = onRoutesChanged(update)
     return () => {
-      version++
-      apply(false)
+      stopWatching()
+      configureDownloads(null)
     }
   }, [])
   return (

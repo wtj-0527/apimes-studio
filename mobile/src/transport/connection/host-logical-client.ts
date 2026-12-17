@@ -1,3 +1,5 @@
+import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
+import { startHostRoutes } from './host-route-controller'
 import { AppState, Platform } from 'react-native'
 import { setKeptBotsRevoked } from '../../bots/kept-server-bot-listings'
 import { processDeviceStore } from '../../device-store/device-store'
@@ -26,8 +28,9 @@ export function openHostLogicalClient(
 ): RpcClient {
   // Keep app-visible RPC/subscription identity stable while replacing physical sockets.
   // Web runs no relay supervisor, so it must keep dialing whatever endpoint it has.
+  const managed = Platform.OS !== 'web' && isApimesForkActive()
   const logical = createStableLogicalRpcClient(
-    Platform.OS !== 'web' && skipsDirectEndpoint(host)
+    managed || (Platform.OS !== 'web' && skipsDirectEndpoint(host))
       ? createUndialableDirectClient()
       : connect(host.endpoint, host.deviceToken, host.publicKeyB64, {
           onLog,
@@ -50,7 +53,9 @@ export function openHostLogicalClient(
   }
 
   setHostReachesOffLan(host.id, host.relay !== undefined || isTailscaleEndpoint(host.endpoint))
-  const endpointLifecycle = startMobileEndpointLifecycle(logical, host, onLog)
+  const endpointLifecycle = managed
+    ? startHostRoutes(logical, host, onLog)
+    : startMobileEndpointLifecycle(logical, host, onLog)
   let wasBackgrounded = AppState.currentState === 'background'
   endpointLifecycle.setForeground(AppState.currentState === 'active', false)
   const appStateSubscription = AppState.addEventListener('change', (state) => {

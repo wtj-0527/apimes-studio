@@ -9655,7 +9655,7 @@
   },
   "apimes": {
     "network": {
-      "consent": "Allow automatic P2P downloads on paired computers. Public STUN servers and the other device can see your public IP address.",
+      "consent": "Allow P2P connections and tests? Public STUN servers and the paired computer can see your public IP address.",
       "saveFailed": "Could not save. Try again.",
       "title": "APIMes connections",
       "current": "Current path",
@@ -9666,7 +9666,12 @@
       "unsupported": "Unavailable on this device",
       "owner": "Only the owner’s paired phone can test",
       "failed": "Test failed",
-      "note": "Direct connects to your computer without the APIMes relay. Testing uses public STUN servers and about 12 MiB of data. It does not change your connection."
+      "note": "P2P tests use about 12 MiB of data and do not switch your connection.",
+      "lan": "Local network",
+      "internet": "Internet",
+      "peer": "P2P direct",
+      "allow": "Allow P2P",
+      "signal": "Enable Premium Relay or Direct to establish a P2P connection."
     },
     "relayPlan": {
       "requiredLabel": "Relay isn’t available for {{host}}",
@@ -9692,9 +9697,9 @@
       "limitIssue": "Relay stopped working",
       "limitDaily": "Today’s Relay traffic may be used up: it resets tomorrow. LAN pairing still works meanwhile.",
       "limitPhones": "Too many phones paired over Relay: revoke unused phones on the computer under Settings → Mobile.",
-      "sameNetwork": "A direct connection needs both devices on the same network; away from it, the phone connects through the APIMes relay.",
+      "sameNetwork": "A direct connection needs both devices on the same network; away from it, the phone connects through the Premium Relay.",
       "vpnRouting": "A VPN can route local traffic through a remote server.",
-      "viaRelay": "Connects through the APIMes relay"
+      "viaRelay": "Connects through the Premium Relay"
     },
     "announcements": {
       "hide": "Hide",
@@ -9730,7 +9735,7 @@
       "directBackToAuto": "Back to automatic"
     },
     "connection": {
-      "relay": "APIMes relay",
+      "relay": "Premium Relay",
       "direct": "Direct"
     },
     "usage": {

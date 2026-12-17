@@ -37,7 +37,7 @@ export function troubleshootCommonIssues(
   if (ports.size === 0) {
     ports.add('6768')
   }
-  // APIMes fork layer: phones reach APIMes Studio through the APIMes relay, else the same network.
+  // APIMes fork layer: phones reach APIMes Studio through the Premium Relay, else the same network.
   // Tailscale still works for whoever sets it up, but the app never suggests it (王总 12-10):
   // 100.64.0.0/10 is also carrier-grade NAT, so the address alone would mislabel ordinary hosts.
   const apimes = isApimesForkActive()
@@ -51,7 +51,7 @@ export function troubleshootCommonIssues(
         apimes
           ? t(
               'apimes.troubleshoot.sameNetwork',
-              'A direct connection needs both devices on the same network; away from it, the phone connects through the APIMes relay.'
+              'A direct connection needs both devices on the same network; away from it, the phone connects through the Premium Relay.'
             )
           : t(
               'diagnostics.troubleshootCommonIssues.sameNetwork',

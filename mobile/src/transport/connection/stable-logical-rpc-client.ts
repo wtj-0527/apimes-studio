@@ -12,7 +12,7 @@ import { waitForAuthenticated } from '../relay/replacement-session-authenticatio
 import { projectMobileRpcRequestParams } from '../rpc/mobile-rpc-request-projection'
 import { readMobileStagedReply } from '../rpc/rpc-staged-reply-read'
 import { LogicalClientConnectionPath } from './logical-client-connection-path'
-import type { RelayHostReachability } from '../relay/relay-host-reachability'
+import type { StableLogicalRpcClient } from './logical-client-contract'
 import { isRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
 import { LogicalClientCutoverError } from './logical-client-cutover-error'
 import { LogicalClientSuspendedError } from './logical-client-suspended-error'
@@ -29,32 +29,7 @@ type SubscriptionRecord = {
   cancelled: boolean
 }
 
-export type StableLogicalRpcClient = RpcClient & {
-  migrateTo(
-    session: RpcClient,
-    path: MobileConnectionPath,
-    timeoutMs?: number,
-    // Allow a racing caller to withdraw after replacement authentication, before closing the active winner.
-    shouldAbort?: () => boolean,
-    subscribeAbort?: (check: () => void) => () => void
-  ): Promise<void>
-  suspendActiveSession(): void
-  getActivePath(): MobileConnectionPath
-  // The path the user is waiting on while migration or scheduled recovery is active.
-  getPendingPath(): MobileConnectionPath | null
-  setRecoveryPath(path: MobileConnectionPath | null, attempt?: number): void
-  setRecoveryAttempt(attempt: number): void
-  // Latched when the desktop has repeatedly refused this device's relay credential.
-  setPairingRejected(rejected: boolean): void
-  isPairingRejected(): boolean
-  // Latch authoritative relay close reasons or repeated identical failures naming the desktop’s state.
-  setRelayHostReachability(reachability: RelayHostReachability): void
-  getRelayHostReachability(): RelayHostReachability
-  // Recovery attempts share this signal so status-only changes rerender.
-  onConnectionPathChange(listener: () => void): () => void
-  getGeneration(): number
-}
-
+export type { StableLogicalRpcClient } from './logical-client-contract'
 export function createStableLogicalRpcClient(
   initialSession: RpcClient,
   initialPath: MobileConnectionPath
@@ -185,6 +160,23 @@ export function createStableLogicalRpcClient(
       publishState('disconnected')
     },
 
+    resumeDial(session, path) {
+      if (closed || !suspended) {
+        session.close()
+        return
+      }
+      generation++
+      activeSession = session
+      activePath = path
+      suspended = false
+      bindActiveState(session, generation)
+      for (const record of subscriptions.values()) {
+        if (!record.options?.holdReplay?.(() => resumeHeld(record))) {
+          attachSubscription(record, session, generation)
+        }
+      }
+      publishState(session.getState())
+    },
     suspendActiveSession() {
       if (closed || suspended) {
         return

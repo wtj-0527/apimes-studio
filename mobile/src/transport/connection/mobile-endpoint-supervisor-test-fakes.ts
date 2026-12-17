@@ -112,6 +112,10 @@ export class FakeLogicalClient extends FakeSession implements StableLogicalRpcCl
       this.publishState('connected')
     }
   )
+  resumeDial = (session: RpcClient, path: MobileConnectionPath) => {
+    this.path = path
+    this.publishState(session.getState())
+  }
   suspendActiveSession = vi.fn(() => this.publishState('disconnected'))
   getReconnectAttempt = () => (this.getPendingPath() === 'relay' ? this.recoveryAttempt : 0)
   getActivePath = () => this.path
