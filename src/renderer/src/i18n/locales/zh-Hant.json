@@ -30610,7 +30610,6 @@
       },
       "account": {
         "defaultBot": "處理我的請求的預設機器人",
-        "askEachTime": "詢問使用哪個機器人",
         "otherComputer": "另一台電腦上的機器人",
         "title": "GitHub 事件喚醒",
         "description": "你的 GitHub 帳戶，讓你的機器人知道哪些留言是你的。",
@@ -30667,7 +30666,12 @@
       },
       "repositoryCount_one": "{{accounts}} 中有 {{count}} 個存放庫",
       "approveWrites": "每則 GitHub 回覆先經我核准",
-      "approveWritesNote": "它的留言、標籤和關閉操作會先掛到 Needs you 事項上，你核准後原樣發出。"
+      "approveWritesNote": "它的留言、標籤和關閉操作會先掛到 Needs you 事項上，你核准後原樣發出。",
+      "explicitOnly": "必須指定 Bot",
+      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。",
+      "emptyScope": "此帳號尚未同步任何儲存庫。",
+      "dispatchNote": "僅列出此主機上已啟用 GitHub 的 Bot。在議題或 PR 留言開頭輸入「{{command}}: 請求」交給預設 Bot，或輸入「{{command}} Bot代號 請求」指定 Bot。僅限您本人發出的留言。",
+      "refreshScope": "重新整理儲存庫"
     },
     "upcoming": {
       "empty": "在聊天中請 {{name}} 依排程或在事件發生時執行某些工作。",

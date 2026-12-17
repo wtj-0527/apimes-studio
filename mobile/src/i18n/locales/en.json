@@ -8626,7 +8626,9 @@
         "sectionOnHost": "Settings › Bots › {{section}} for {{host}}",
         "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
         "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
-      }
+      },
+      "explicitOnly": "Require a bot name",
+      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access."
     },
     "connect": {
       "finishOnHost": "Finish connecting {{service}} in Orca on {{host}}.",

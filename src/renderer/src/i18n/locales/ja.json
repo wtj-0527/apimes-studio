@@ -30710,7 +30710,6 @@
       },
       "account": {
         "defaultBot": "自分のリクエストに使うデフォルトのボット",
-        "askEachTime": "どのボットにするか確認",
         "otherComputer": "別のコンピュータ上のボット",
         "title": "GitHub イベントによる起動",
         "description": "あなたの GitHub アカウントです。ボットはどのコメントがあなたのものか識別できます。",

@@ -25,6 +25,10 @@ const comment = z.object({
   created_at: z.iso.datetime()
 })
 const issueComment = inRepo.extend({ issue: number, comment })
+const requestComment = inRepo.extend({
+  issue: number.extend({ pull_request: z.object({}).optional() }),
+  comment: comment.extend({ user: sender })
+})
 const issueOpened = inRepo.extend({
   issue: number.extend({
     title: z.string(),
@@ -189,7 +193,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       } else {
         const event = this.parse(kind, action, payload)
         if (event) {
-          return [202, { status: event.event, count: this.route([event]) }]
+          const requests =
+            kind === 'issue_comment' && action === 'created' ? this.dispatchComment(payload) : 0
+          return [202, { status: event.event, count: requests + this.route([event]) }]
         }
       }
       return [202]
@@ -210,6 +216,104 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       }
       throw error
     }
+  }
+  private dispatchComment(payload: unknown) {
+    const parsed = requestComment.safeParse(payload)
+    if (!parsed.success) {
+      return 0
+    }
+    const { comment, issue, repository, sender, installation } = parsed.data
+    const body = comment.body ?? ''
+    if (
+      sender.type !== 'User' ||
+      comment.user.type !== 'User' ||
+      comment.user.id !== sender.id ||
+      !body.startsWith(this.command) ||
+      body.length > CONNECTOR_LIMITS.maxTriggerTextLength
+    ) {
+      return 0
+    }
+    const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
+      body.slice(this.command.length)
+    )
+    const prompt = match?.[2]?.trim()
+    if (!prompt) {
+      return 0
+    }
+    const handle = match?.[1]
+    const now = Date.now()
+    const askedAt = Date.parse(comment.created_at)
+    if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
+      return 0
+    }
+    const candidates = this.hosts(installation.id, repository).flatMap((row) => {
+      if (row.user !== sender.id) {
+        return []
+      }
+      const owner: Owner = [String(row.account), String(row.machine)]
+      const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
+      if (!hello.sources.includes('github')) {
+        return []
+      }
+      const id = handle ? null : this.defaultBot(owner, sender.id)
+      return (hello.bots ?? []).flatMap((bot) =>
+        (handle ? bot.handle === handle : bot.id === id) &&
+        !bot.paused &&
+        bot.sharedAppWorkspaces?.some(
+          (w) => w.source === 'github' && w.workspaceId === installation.id
+        )
+          ? [{ owner, bot }]
+          : []
+      )
+    })
+    const target = candidates[0]
+    if (!target || candidates.length !== 1) {
+      return 0
+    }
+    const { owner, bot } = target
+    const key = `ask:${repository.id}:${comment.id}`
+    if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes) {
+      return 0
+    }
+    const delivery = ConnectorDeliverySchema.safeParse({
+      kind: 'start',
+      deliveryId: `gh_${installation.id}_${repository.id}_ask_${comment.id}`,
+      seq: now,
+      expiresAt: now + 86400000,
+      conversation: {
+        source: 'github',
+        externalId: `github:${installation.id}:${repository.id}:${issue.number}`
+      },
+      agent: bot.agent,
+      placeId: Buffer.from(JSON.stringify(['bot', bot.id])).toString('base64url'),
+      prompt,
+      mentioned: true,
+      askedAt,
+      asker: {
+        userId: sender.id,
+        name: sender.login,
+        role: 'owner',
+        text: prompt,
+        context: [],
+        place: {
+          kind: issue.pull_request ? 'pull_request' : 'issue',
+          id: `${repository.full_name}#${issue.number}`
+        },
+        url: comment.html_url
+      }
+    })
+    if (!delivery.success) {
+      return 0
+    }
+    const result = this.outbox.enqueue(owner, delivery.data, now)
+    if (result === 'full') {
+      throw new Full()
+    }
+    if (result !== 'queued') {
+      return 0
+    }
+    this.wake(owner)
+    return 1
   }
   private parse(kind: string, action: string, payload: unknown): GitHubEvent | null {
     if (kind === 'pull_request' && action === 'closed') {

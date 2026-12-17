@@ -51,6 +51,12 @@ export function connectorAccountErrorMessage(
       })
     case BOT_LINEAR_OFF:
       return t('bots.linear.errors.off', 'Linear is coming soon.')
+    case 'github_default_unsupported':
+    case 'github_bot_unavailable':
+      return t(
+        'bots.github.defaultUnavailable',
+        'This host cannot use that default bot. Refresh GitHub and check bot access.'
+      )
     case BOT_GITHUB_OFF:
       return t('bots.github.errors.off', 'GitHub is coming soon.')
     case 'expired':

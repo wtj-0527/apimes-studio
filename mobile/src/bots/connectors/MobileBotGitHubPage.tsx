@@ -14,7 +14,6 @@ import {
   type BotMember
 } from '../../../../src/shared/bot-types'
 import {
-  GITHUB_BOT_MENTION,
   gitHubLinkedAccounts,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
@@ -107,9 +106,10 @@ export function MobileBotGitHubPage(props: {
   if (people.overlay) {
     return people.overlay
   }
-  if (pickingDefault && account) {
+  if (pickingDefault && account && state?.commentCommand) {
     return (
       <ConnectorDefaultBotPage
+        noneLabel={t('bots.github.explicitOnly', 'Require a bot name')}
         bots={props.hostBots.filter((other) => other.github !== null)}
         current={account.defaultBotId}
         online={props.online}
@@ -181,7 +181,7 @@ export function MobileBotGitHubPage(props: {
   const defaultBot = account?.defaultBotId
     ? (props.hostBots.find((other) => other.id === account.defaultBotId)?.name ??
       t('bots.connect.otherComputer', 'A bot on another computer'))
-    : t('bots.connect.askEachTime', 'Ask which bot')
+    : t('bots.github.explicitOnly', 'Require a bot name')
   const repositories = installation
     ? installation.repositories === null
       ? [
@@ -236,13 +236,15 @@ export function MobileBotGitHubPage(props: {
         }
       />
       {props.banner}
-      <SettingsNote>
-        {t(
-          'bots.github.howToAskPlain',
-          'Mention {{mention}} {{handle}} … on an issue or pull request.',
-          { mention: GITHUB_BOT_MENTION, handle: bot.folder }
-        )}
-      </SettingsNote>
+      {state?.commentCommand && (
+        <SettingsNote>
+          {t(
+            'bots.github.howToAskPlain',
+            'Mention {{mention}} {{handle}} … on an issue or pull request.',
+            { mention: state.commentCommand, handle: bot.folder }
+          )}
+        </SettingsNote>
+      )}
       <MobileConnectorAccessLine access={props.connectorAccess} />
       {github.view.status === 'failed' ? (
         <SettingsNote error>
@@ -255,13 +257,15 @@ export function MobileBotGitHubPage(props: {
       {account ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>
           <ListRow title={t('bots.connect.linkedAs', 'Linked as')} value={`@${account.login}`} />
-          <ListRow
-            title={t('bots.connect.defaultBot', 'Default bot for my requests')}
-            value={defaultBot}
-            navigates
-            disabled={!props.online}
-            onPress={() => setPickingDefault(true)}
-          />
+          {state?.commentCommand && (
+            <ListRow
+              title={t('bots.connect.defaultBot', 'Default bot for my requests')}
+              value={defaultBot}
+              navigates
+              disabled={!props.online}
+              onPress={() => setPickingDefault(true)}
+            />
+          )}
         </SettingsSection>
       ) : null}
       {installation ? (

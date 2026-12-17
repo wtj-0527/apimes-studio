@@ -30979,7 +30979,6 @@
         "descriptionPlural": "Suas contas do GitHub, para que seus bots saibam quais comentários são seus.",
         "descriptionOnHostPlural": "Os usuários do GitHub em nome dos quais os bots de {{host}} atuam e aos quais pertencem.",
         "defaultBot": "Bot padrão para minhas solicitações",
-        "askEachTime": "Perguntar qual bot",
         "otherComputer": "Um bot em outro computador",
         "title": "Ativações por eventos do GitHub",
         "description": "Sua conta do GitHub, para que seus bots saibam quais comentários são seus.",

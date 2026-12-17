@@ -30508,7 +30508,6 @@
       },
       "account": {
         "defaultBot": "Standard-Bot für meine Anfragen",
-        "askEachTime": "Nach dem Bot fragen",
         "otherComputer": "Ein Bot auf einem anderen Computer",
         "title": "GitHub-Ereignis-Weckrufe",
         "description": "Dein GitHub-Konto, damit deine Bots wissen, welche Kommentare von dir stammen.",

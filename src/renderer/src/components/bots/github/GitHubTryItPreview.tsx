@@ -4,7 +4,7 @@ import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { ConnectorAvatar } from '@/components/ConnectorAvatar'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { GITHUB_BOT_MENTION } from '../../../../../shared/connector-bot-github-contract'
+
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotAvatar } from '../BotAvatar'
 import { gitHubMention } from './bot-github-copy'
@@ -15,18 +15,23 @@ const MENTION = 'font-semibold text-theme-accent'
 export function GitHubTryItPreview({
   bot,
   login,
+  prefix,
   userId
 }: {
+  prefix?: string
   bot: Bot
   /** The signed-in GitHub user, who asks in the sample. */
   login: string
   /** Their numeric GitHub id, for their picture; initials stand in until (or unless) it loads. */
   userId: string | null
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const headingId = useId()
   const now = t('bots.github.setup.preview.commented', 'commented now')
-  const command = gitHubMention(bot)
+  if (!prefix) {
+    return null
+  }
+  const command = gitHubMention(bot, prefix)
   const ask = t('bots.github.setup.preview.ask', 'review this PR')
   const reply = t('bots.github.setup.preview.reply', 'On it.')
   return (
@@ -69,7 +74,7 @@ export function GitHubTryItPreview({
           {/* What to type keeps its room: the sample ask ends in "…" first, and only a handle
               wider than the whole row is cut. */}
           <span className="max-w-full shrink-0 truncate">
-            <span className={MENTION}>{GITHUB_BOT_MENTION}</span> {bot.folder}
+            <span className={MENTION}>{prefix}</span> {bot.folder}
           </span>{' '}
           <span className="min-w-0 truncate">{ask}</span>
         </GitHubComment>
