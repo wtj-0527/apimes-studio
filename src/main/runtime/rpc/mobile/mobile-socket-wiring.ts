@@ -1,7 +1,10 @@
-import { signalingOwners } from './peer-session'
+import {
+  signalingOwners,
+  type SessionSocket,
+  type MobileSocketTransportMetadata
+} from './peer-session'
 import type { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomBytes } from 'node:crypto'
-import type { SessionSocket } from './peer-session'
 import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
 import { EPHEMERAL_DEVICE_SWEEP_INTERVAL_MS } from '../server/pairing/ephemeral-device-rows'
@@ -20,7 +23,6 @@ import { createMobileE2EEOutboundMemoryBudget } from './e2ee/mobile-e2ee-outboun
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
-import type { MobileSocketTransportMetadata } from './peer-session'
 
 type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>
 
