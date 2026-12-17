@@ -1,6 +1,7 @@
 """Audit tracked paths, binary payloads and source without trusting a previous scan."""
 import collections
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -30,7 +31,85 @@ COMPATIBILITY = {
 }
 
 
-def category(path, line):
+# Keep these direct children in sync with audit_catalogs.mjs.
+CATALOGS = {
+    "mobile/src/i18n/locales", "src/renderer/src/i18n/locales",
+    "mobile/src/i18n/apimes-locale-fill", "src/shared/branding/apimes-locale-fill",
+}
+LEGACY = TOKEN.pattern
+SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+REVIEWED = {
+    "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "source-path", "module-reference", "identifier", "comment", "catalog",
+    "protocol-field", *COMPATIBILITY.values(),
+}
+
+
+def path_category(path):
+    if MENTION.search(os.fsencode(path)):
+        return "github-mention"
+    if (path.startswith(("src/", "mobile/src/", "tests/"))
+            and path.endswith(SOURCE)
+            and re.fullmatch(r"[a-z0-9_./-]+", path)
+            and all(re.match(rb"d?[-.]", os.fsencode(path)[m.end():])
+                    for m in TOKEN.finditer(os.fsencode(path)))):
+        return "source-path"
+    return "path"
+
+
+def catalog_category(line):
+    try:
+        entry = json.loads(b"{" + line.strip().removesuffix(b",") + b"}", object_pairs_hook=list)
+    except ValueError:
+        return "translations"
+    if len(entry) != 1:
+        return "translations"
+    key, value = entry[0]
+    if not isinstance(value, str):
+        return "translations"
+    raw = value.encode()
+    if MENTION.search(raw) or MENTION.search(key.encode()):
+        return "github-mention"
+    if any(m.group() not in (LEGACY, LEGACY.title(), LEGACY.upper())
+           for m in TOKEN.finditer(key.encode())):
+        return "translations"
+    # Only accept substitutions guaranteed by the catalog postprocessor.
+    remaining = re.sub(rb"\bOr" rb"ca\b|\bOR" rb"CA\b(?!-)", b"", raw)
+    remaining = re.sub(rb"\b" + LEGACY + rb"(?:://|\.yaml\b)", b"", remaining)
+    return "translations" if TOKEN.search(remaining) else "catalog"
+
+
+def source_category(line):
+    if line.lstrip().startswith(b"//") and not line.lstrip().startswith(b"///"):
+        return "comment"
+    if line.lstrip().startswith(b"/**") and not line.partition(b"*/")[2].strip():
+        return "comment"
+    if any(m.group() not in (LEGACY, LEGACY.title(), LEGACY.upper())
+           for m in TOKEN.finditer(line)):
+        return None
+    if re.fullmatch(rb"""\s*(?:import(?: [\w {},*$]+ from)?|export [\w {},*$]+ from|} from) ['"](?:\.{1,2}/|@"""
+                    + LEGACY + rb"""/)[\w./-]+['"];?\s*""", line):
+        return "module-reference"
+    if re.fullmatch(rb"\s*(?:creator_)?" + LEGACY + rb"_session_id\??:\s*string[;,]?\s*", line):
+        return "protocol-field"
+    if re.search(rb"""['"`#\\]|//|/\*|</|>\s*\w+\s*<""", line):
+        return None
+    # Require code syntax and a conventional identifier at every hit.
+    if not re.search(rb"[:=(),{}.]|\b(?:type|interface|class|import|return)\s", line):
+        return None
+    for match in TOKEN.finditer(line):
+        before, after = line[:match.start()], line[match.end():]
+        name = match.group()
+        if name in (LEGACY, LEGACY.title()):
+            if not re.match(rb"d?[A-Z]|d?_", after) and not (
+                    name == LEGACY.title() and re.search(rb"[a-z]$", before)):
+                return None
+        elif name != LEGACY.upper() or not after.startswith(b"_"):
+            return None
+    return "identifier"
+
+
+def category(path, line, literal=False):
     if (path, line) in COMPATIBILITY:
         return COMPATIBILITY[path, line]
     if MENTION.search(line):
@@ -40,10 +119,22 @@ def category(path, line):
     if (path == "src/shared/agent-session/identity/or" "ca-session-address-prefix.ts"
             and line == b"  : 'or" b"ca_session_id:'"):
         return "upstream-test-address"
+    if path.endswith(".json") and path.rpartition("/")[0] in CATALOGS:
+        return catalog_category(line)
     if re.search(rb"writeText|clipboard|copyTo", line, re.I):
         return "clipboard"
+    if re.search(rb"console\.|throw |title:|message:|label:|stdout|stderr|notify", line, re.I):
+        return "output"
+    if path.endswith(SOURCE) and not literal and b"://" not in line:
+        kind = source_category(line)
+        if kind:
+            return kind
     if b"://" in line:
         return "links"
+    if literal or b"`" in line or b"${" in line:
+        return "dynamic"
+    if re.search(rb"\b" + LEGACY + rb"(?:-ide)?\s+(?:--?|[a-z])", line):
+        return "command-or-copy"
     if "/i18n/" in path or "/locales/" in path:
         return "translations"
     if re.search(r"\.test\.|/tests?/|^tests/", path):
@@ -70,9 +161,13 @@ def audit():
             continue
         path = os.fsdecode(raw)
         if TOKEN.search(raw):
-            record("path", path, 0)
+            record(path_category(path), path, 0)
         file = pathlib.Path(path)
-        data = os.readlink(raw) if file.is_symlink() else file.read_bytes()
+        if file.is_symlink():
+            if TOKEN.search(os.readlink(raw)):
+                record("symlink-target", path, 0)
+            continue
+        data = file.read_bytes()
         if not TOKEN.search(data):
             continue
         if b"\0" in data:
@@ -83,15 +178,32 @@ def audit():
             else:
                 record("binary", path, 0)
             continue
+        literal = False
+        doc = False
         for number, line in enumerate(data.splitlines(), 1):
             if TOKEN.search(line):
-                record(category(path, line), path, number)
+                kind = category(path, line, literal)
+                if doc and b"*/" not in line and not MENTION.search(line):
+                    kind = "comment"
+                record(kind, path, number)
+            if path.endswith(SOURCE) and not literal and b"://" not in line:
+                if line.lstrip().startswith(b"/**"):
+                    doc = True
+                if b"*/" in line:
+                    doc = False
+                if doc:
+                    continue
+            if path.endswith(SOURCE) and b"`" in line and not (
+                    not literal and line.lstrip().startswith(b"//")):
+                if line.replace(b"\\`", b"").count(b"`") % 2:
+                    literal = not literal
 
     print(f"{len(files)-1} tracked entries")
     for kind, total in counts.most_common():
         print(f"{kind}: {total}")
-    reviewed = {"attribution", "jpeg-compressed-bytes", "upstream-test-address"}
-    return bool(counts.keys() - reviewed - set(COMPATIBILITY.values()))
+    blocked = sum(total for kind, total in counts.items() if kind not in REVIEWED)
+    print(f"{blocked} blocking findings")
+    return bool(blocked)
 
 
 if __name__ == "__main__":
