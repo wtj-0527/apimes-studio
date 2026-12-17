@@ -58,6 +58,20 @@ async function startServer(handler: RequestListener): Promise<string> {
   return `http://127.0.0.1:${address.port}`
 }
 
+async function fileHandlePrototype() {
+  const probe = await open(join(await makeTempDir(), 'probe'), 'wx')
+  const prototype: {
+    write(
+      bytes: Uint8Array,
+      offset?: number,
+      length?: number,
+      position?: number | null
+    ): Promise<{ bytesWritten: number }>
+  } = Object.getPrototypeOf(probe)
+  await probe.close()
+  return prototype
+}
+
 async function buildSampleTarball(
   arch: 'x64' | 'arm64',
   options: { runtimeLine?: string; payload?: Buffer } = {}
@@ -149,17 +163,8 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
   it('preserves the full staged artifact when the filesystem accepts a short write', async () => {
     const payload = Buffer.alloc(1024 * 1024, 0xa5)
     const fixture = await stageFixture(await buildSampleTarball('x64', { payload }))
-    const probe = await open(join(await makeTempDir(), 'probe'), 'wx')
-    const prototype: {
-      write(
-        bytes: Uint8Array,
-        offset?: number,
-        length?: number,
-        position?: number | null
-      ): Promise<{ bytesWritten: number }>
-    } = Object.getPrototypeOf(probe)
+    const prototype = await fileHandlePrototype()
     const write = prototype.write
-    await probe.close()
     const shortWrites = vi.spyOn(prototype, 'write').mockImplementation(function (
       this: FileHandle,
       bytes,
@@ -286,14 +291,40 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
     'joins archive work and removes partial scratch when stopped during %s',
     async (filename) => {
       const fixture = await stageFixture(
-        await buildSampleTarball('x64', { payload: Buffer.alloc(32 * 1024 * 1024) })
+        await buildSampleTarball('x64', { payload: Buffer.alloc(32 * 1024 * 1024, 0xa5) })
       )
       const host = new AbortController()
       const stop = new Error('Host stopped during archive work.')
       const observer = new AbortController()
-      const events = watch(fixture.remoteRoot, { recursive: true, signal: observer.signal })
+      const prototype = await fileHandlePrototype()
+      const write = prototype.write
+      // Filesystem notifications may arrive after staging has already finished.
+      const writes = vi.spyOn(prototype, 'write').mockImplementation(async function (
+        this: FileHandle,
+        bytes,
+        offset = 0,
+        length = bytes.byteLength - offset,
+        position = null
+      ) {
+        const result = await write.call(this, bytes, offset, length, position)
+        if (
+          filename === 'large.bin' &&
+          length > 1024 &&
+          bytes[offset] === 0xa5 &&
+          bytes[offset + 1023] === 0xa5
+        ) {
+          host.abort(stop)
+        }
+        return result
+      })
       const observed = (async () => {
-        for await (const event of events) {
+        if (filename !== 'release.tar') {
+          return
+        }
+        for await (const event of watch(fixture.remoteRoot, {
+          recursive: true,
+          signal: observer.signal
+        })) {
           if (event.filename?.split(/[\\/]/u).at(-1) === filename) {
             host.abort(stop)
             return
@@ -307,6 +338,7 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
         expect(await readdir(fixture.remoteRoot)).toEqual([])
         expect((await fixture.stage()).appVersion).toBe('1.4.300')
       } finally {
+        writes.mockRestore()
         observer.abort()
         await observed.catch(() => undefined)
       }
