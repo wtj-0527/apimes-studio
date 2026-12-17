@@ -91,7 +91,7 @@ export function RuntimeHostAccessForm({
           }}
           placeholder={t(
             'auto.components.settings.RuntimeHostAccessForm.accessLinkPlaceholder',
-            'orca://pair?code=...'
+            'apimes-studio://pair?code=...'
           )}
           className="min-w-0 font-mono"
           autoFocus
