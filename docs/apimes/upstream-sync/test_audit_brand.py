@@ -481,6 +481,15 @@ class BrandAuditTest(unittest.TestCase):
         self.assertIn(category(path, row), REVIEWED)
         self.assertNotIn(category(path, row + b' label="Or' b'ca"'), REVIEWED)
 
+        repo = b"or" b"ca"
+        header = (b'HEADER key=project:p-' + repo + b' label="' + repo +
+                  b'" count=2 tone="text-foreground" icon=FolderTree repo=' + repo +
+                  b'-ssh projectGroupDepth=0 hostCounts={local:1 ssh:gpu-vm:1}')
+        self.assertEqual(category(path, header), "sidebar-fixture-id")
+        for changed in (header.replace(b"project:p-", b"other:"), header + b" copy " + repo,
+                        header.replace(b'-ssh ', b'-other '), header.replace(b'" count', b' CLI" count')):
+            self.assertNotIn(category(path, changed), REVIEWED)
+
     def test_fixture_and_copy_on_same_line(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         with tempfile.TemporaryDirectory() as root:

@@ -199,6 +199,13 @@ SIDEBAR_KEY = re.compile(
 )
 
 
+SIDEBAR_REPO_HEADER = re.compile(
+    rb'^HEADER key=project:p-' + LEGACY + rb' label="' + LEGACY +
+    rb'" count=[1-9][0-9]* tone="text-foreground" icon=FolderTree repo=' +
+    LEGACY + rb'(?:-ssh)? projectGroupDepth=[01] (?=hostCounts=)'
+)
+
+
 def sidebar_fixture(path, line):
     if not re.fullmatch(
         r"src/renderer/src/components/sidebar/__goldens__/sidebar-list(?:-stamp-order)?/[\w-]+\.txt",
@@ -207,7 +214,7 @@ def sidebar_fixture(path, line):
         return False
     if not re.match(rb"(?:ITEM|HEADER|PREFERRED|cmd1-9|visible:|SECTION|selectionOrder:|cmd|--) ", line):
         return False
-    residual = SIDEBAR_KEY.sub(b"", line)
+    residual = SIDEBAR_KEY.sub(b"", SIDEBAR_REPO_HEADER.sub(b"", line))
     return residual != line and not TOKEN.search(residual)
 
 
