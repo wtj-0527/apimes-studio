@@ -5,7 +5,7 @@ import {
   isBunVirtualPath
 } from '../../shared/runtime/bun-compiled-executable'
 import { ensureWorkerSendLedger, releaseWorkerSendLedgerSlot } from './worker-send-ledger'
-import type { WorkerThreadRole } from './worker-thread-roles'
+import { workerThreadName, type WorkerThreadRole } from './worker-thread-roles'
 
 /** V8's default CodeRange (512 MB on x64) costs every worker ~600 MB of address space, so a few
  * workers exhaust a `ulimit -v` host (#37538). Worker JIT code stays far below this. */
@@ -80,6 +80,7 @@ export function spawnWorkerThread(
       : filename
   const worker = new Worker(resolvedFilename, {
     ...options,
+    name: workerThreadName(options.name),
     resourceLimits: {
       codeRangeSizeMb: WORKER_CODE_RANGE_MB,
       maxYoungGenerationSizeMb: WORKER_MAX_YOUNG_GENERATION_MB,

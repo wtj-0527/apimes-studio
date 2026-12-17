@@ -14,7 +14,7 @@ import {
   setWorkerLargeSendLog,
   type WorkerSendLedgerEntry
 } from './worker-send-ledger'
-import type { WorkerThreadRole } from './worker-thread-roles'
+import { workerThreadName } from './worker-thread-roles'
 import { readJournalReaderRetention } from '../native-chat/agent-session-journal/journal-sql-reader-retention'
 import { readSubscriberRetention } from '../native-chat/agent-session-wire/publication/subscribers/agent-session-subscriber-retention'
 import {
@@ -45,7 +45,7 @@ const REPORTED_WORKERS = 4
 const ANNOTATION_MAX_LENGTH = 127
 const MB = 2 ** 20
 
-type LiveWorker = { worker: Worker; role: WorkerThreadRole; threadId: number }
+type LiveWorker = { worker: Worker; role: string; threadId: number }
 type WorkerHeap = { entry: LiveWorker; heap: number }
 
 const live = new Set<LiveWorker>()
@@ -76,7 +76,8 @@ export function installWorkerThreadDiagnostics(): void {
         setWorkerLargeSendLog(join(getLogsDirectory(), 'worker-large-sends.ndjson'))
       }
     },
-    spawned: (worker, role) => {
+    spawned: (worker, workerRole) => {
+      const role = workerThreadName(workerRole)
       const entry = { worker, role, threadId: worker.threadId }
       live.add(entry)
       worker.on('error', (error: Error & { code?: unknown }) => {

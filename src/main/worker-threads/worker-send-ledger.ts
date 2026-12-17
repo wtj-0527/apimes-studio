@@ -13,7 +13,7 @@ import {
   isLargeWorkerMessage,
   type WorkerMessageShape
 } from './worker-message-shape'
-import type { WorkerThreadRole } from './worker-thread-roles'
+import { workerThreadName, type WorkerThreadRole } from './worker-thread-roles'
 
 /**
  * Each worker writes what it last posted to its parent into shared memory before posting, so the
@@ -147,7 +147,9 @@ export function installWorkerSendLedger(role: WorkerThreadRole): void {
 
 /** A shared entry (the foreign SQLite reader) serves several roles; the spawn's own name is exact. */
 function spawnedRole(entryRole: WorkerThreadRole): string {
-  return typeof threadName === 'string' && threadName.startsWith('orca') ? threadName : entryRole
+  return typeof threadName === 'string' && /^(?:apimes-studio|orca)d?-/.test(threadName)
+    ? threadName
+    : workerThreadName(entryRole)
 }
 
 function recordSend(view: DataView, shape: WorkerMessageShape): void {

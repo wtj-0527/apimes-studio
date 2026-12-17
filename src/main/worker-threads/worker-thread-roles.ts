@@ -1,3 +1,5 @@
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
+
 /** Thread names: crash reports and native samples show these instead of "WorkerThread". */
 export type WorkerThreadRole =
   | 'orca-agent-identity'
@@ -35,3 +37,7 @@ export type WorkerThreadRole =
   | 'orca-worktree-catalog'
   | 'orca-worktree-stat'
   | 'orcad-event-loop-watchdog'
+
+export function workerThreadName(role: WorkerThreadRole): string {
+  return orcaFileName(role)
+}
