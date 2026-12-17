@@ -1,3 +1,4 @@
+import { updateHostStudio } from './host-studio-install'
 import { describe, expect, it, vi } from 'vitest'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import type { RpcClientContextValue } from '../../../transport/connection/rpc-client-context-contract'
@@ -47,9 +48,16 @@ function computer(hostId: string) {
     }
     const { appVersion, runtimeId, status } = host
     const support = { installMode: 'interactive', automatic: true, reason: 'available' }
-    return { appVersion, runtimeId, support, status }
+    return { appVersion, runtimeId, support, status, pinnedVersionSupported: true }
   }
+  let disconnect = () => {}
   const client = {
+    onStateChange: (listener: (state: string) => void) => {
+      disconnect = () => listener('disconnected')
+      return () => {
+        disconnect = () => {}
+      }
+    },
     sendRequest: async (method: string, params?: unknown) => {
       if (method === 'updater.install') {
         host.lastInstallParams = params
@@ -74,7 +82,7 @@ function computer(hostId: string) {
     acquire: () => {},
     release: () => {}
   } as unknown as RpcClientContextValue
-  return { host, rpc, connections }
+  return { host, rpc, connections, disconnect: () => disconnect() }
 }
 
 function held(host: FakeHost, method: string) {
@@ -139,4 +147,69 @@ describe('Orca update store: the newest answer wins', () => {
       version: '2.0.0'
     })
   })
+})
+
+describe('One tap Studio update', () => {
+  async function ready(id: string) {
+    const device = computer(id)
+    await readHostOrcaUpdate(device.rpc, id)
+    await refreshHostOrcaRestartImpact(device.connections, id)
+    const shown = readHostOrcaUpdateState(id)
+    const run = (active = () => true) =>
+      updateHostStudio(device.connections, id, 'Mac', shown, active)
+    return { ...device, run }
+  }
+
+  it('pins the accepted update, reconnects and consumes the offer', async () => {
+    const { run, host } = await ready('once')
+    await Promise.all([run(), run()])
+    expect(host.lastInstallParams).toEqual({ expectedVersion: '2.0.0' })
+    expect(readHostOrcaUpdateState('once').entry?.phase).toBe('updated')
+    await run()
+    expect(readHostOrcaUpdateState('once').entry?.phase).toBe('updated')
+  })
+
+  it('does not adopt a download that another client finished before the tap', async () => {
+    const { run, host } = await ready('observer')
+    host.status = { state: 'downloaded', version: '2.0.0' }
+    await run()
+    expect(host.runtimeId).toBe('r1')
+    expect(readHostOrcaUpdateState('observer').snapshot?.status.state).toBe('downloaded')
+  })
+
+  it.each(['disconnect', 'leave', 'impact', 'version', 'automatic', 'installing', 'runtime'])(
+    'cancels automatic restart after %s',
+    async (reason) => {
+      const { run, host, disconnect } = await ready(reason)
+      const { hold, release } = held(host, 'updater.download')
+      let active = true
+      const pending = run(() => active)
+      await vi.waitFor(() => expect(hold.reached).toBe(true))
+      if (reason === 'disconnect') {
+        disconnect()
+      }
+      if (reason === 'leave') {
+        active = false
+      }
+      if (reason === 'impact') {
+        host.ssh = ['new']
+      }
+      if (reason === 'version') {
+        host.status.version = '3.0.0'
+      }
+      if (reason === 'runtime') {
+        host.runtimeId = 'different'
+      }
+      if (reason === 'automatic') {
+        Object.assign(host.status, { automaticDownload: true })
+      }
+      if (reason === 'installing') {
+        Object.assign(host.status, { installing: true })
+      }
+      release()
+      await pending
+      expect(host.appVersion).toBe('1.0.0')
+      expect(readHostOrcaUpdateState(reason).busy).toBe(false)
+    }
+  )
 })

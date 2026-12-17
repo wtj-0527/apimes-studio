@@ -1,7 +1,5 @@
-// APIMes fork layer: Edit computer's APIMes Studio section. The computer's version and channel,
-// Check for updates, the download with its progress, and Restart and install behind a confirm that
-// says the computer's APIMes Studio restarts and running bot sessions stop.
-import { useEffect, useRef, useState } from 'react'
+import { updateHostStudio } from './host-studio-install'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { CircleCheck } from 'lucide-react-native'
 import {
@@ -96,6 +94,20 @@ export function HostStudioUpdateSection(props: {
     }
   }, [props.checkOnOpen, view.kind, connections, hostId])
 
+  const visit = useRef<object | null>(null)
+  const eligible = props.online && view.kind !== 'unsupported'
+  useLayoutEffect(() => {
+    visit.current = eligible ? {} : null
+    return () => {
+      visit.current = null
+    }
+  }, [hostId, eligible, connections])
+  const offer = view.kind === 'available' ? update.snapshot : null
+  useEffect(() => {
+    if (offer) {
+      void refreshHostOrcaRestartImpact(connections, hostId)
+    }
+  }, [offer, connections, hostId])
   const startCheck = () => void checkHostStudioUpdate(connections, hostId)
   const download = () => void downloadHostOrcaUpdate(connections, hostId, hostName)
   const openConfirm = () => {
@@ -108,6 +120,13 @@ export function HostStudioUpdateSection(props: {
   const installed = view.kind === 'updated' ? view.version : props.installedVersion
   const channel = installed ? apimesUpdateChannel(installed) : null
   const counts = hostStudioRestartCounts(update.impact)
+  const automatic =
+    offer?.pinnedVersionSupported &&
+    offer.status.state === 'available' &&
+    !offer.status.externallyManaged &&
+    !offer.status.automaticDownload &&
+    !offer.status.requiredByTeam &&
+    counts
   const confirmVersion = view.kind === 'downloaded' ? view.version : ''
 
   return (
@@ -141,6 +160,28 @@ export function HostStudioUpdateSection(props: {
           preparing,
           check: startCheck,
           download,
+          updateNow: automatic
+            ? () => {
+                const current = visit.current
+                if (current) {
+                  void updateHostStudio(
+                    connections,
+                    hostId,
+                    hostName,
+                    update,
+                    () => current === visit.current
+                  )
+                }
+              }
+            : null,
+          warning: automatic
+            ? t(
+                'apimes.hostUpdate.warning',
+                'APIMes Studio on {{host}} will restart after downloading. Sessions interrupted: {{sessions}}. Terminals interrupted: {{terminals}}.',
+                { host: hostName, ...automatic }
+              )
+            : null,
+          loadingImpact: !update.impact || update.impact.state === 'loading',
           rewait: () => void restartHostOrcaUpdate(connections, hostId),
           openConfirm,
           openNotes: (version) => void openExternalLink(apimesStudioReleaseNotesUrl(version))
@@ -153,7 +194,7 @@ export function HostStudioUpdateSection(props: {
         })}
         message={t(
           'apimes.hostUpdate.confirmMessage',
-          'APIMes Studio on {{host}} will restart, and running bot sessions will be interrupted.',
+          'APIMes Studio on {{host}} will restart, and running sessions and terminals will be interrupted.',
           { host: hostName }
         )}
         details={
@@ -191,6 +232,9 @@ function statusRows(input: {
   busy: boolean
   preparing: boolean
   check: () => void
+  updateNow: (() => void) | null
+  warning: string | null
+  loadingImpact: boolean
   download: () => void
   rewait: () => void
   openConfirm: () => void
@@ -250,10 +294,16 @@ function statusRows(input: {
         />,
         <ListRow
           key="download"
-          title={t('apimes.hostUpdate.download', 'Download update')}
+          {...(input.warning ? { subtitle: input.warning, subtitleLines: 8 } : {})}
+          title={
+            input.updateNow
+              ? t('apimes.hostUpdate.updateNow', 'Update and restart APIMes Studio')
+              : t('apimes.hostUpdate.download', 'Download update')
+          }
           accent
-          disabled={input.busy}
-          onPress={input.download}
+          wrapTitle
+          disabled={input.busy || input.loadingImpact}
+          onPress={input.updateNow ?? input.download}
         />
       ]
     case 'downloading':
@@ -303,7 +353,7 @@ function statusRows(input: {
       return (
         <ListRow
           key="restarting"
-          title={t('apimes.hostUpdate.restarting', 'Computer restarting, reconnecting…')}
+          title={t('apimes.hostUpdate.restarting', 'APIMes Studio is restarting, reconnecting…')}
           wrapTitle
           accessory={spinner}
         />
@@ -337,11 +387,9 @@ function statusRows(input: {
           accent
           disabled={input.busy}
           onPress={
-            view.during === 'check'
-              ? input.check
-              : view.error === 'remote_update_reconnect_timeout'
-                ? input.rewait
-                : input.download
+            view.during === 'update' && view.error === 'remote_update_reconnect_timeout'
+              ? input.rewait
+              : input.check
           }
         />
       ]

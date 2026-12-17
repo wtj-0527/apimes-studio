@@ -1,7 +1,4 @@
-import type {
-  RemoteServerUpdateRestartImpact,
-  RemoteServerUpdaterSnapshot
-} from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
+import type { RemoteServerUpdaterSnapshot } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import {
   downloadRemoteServerUpdate,
   installRemoteServerUpdate,
@@ -27,27 +24,10 @@ import {
   STATUS_READ_TIMEOUT_MS
 } from './host-orca-update-transport'
 import { createKeyedUpdateListeners } from './keyed-update-listeners'
-import { PHONE_UPDATE_TIMING, startEntry, withoutInstall } from './host-orca-update-entry'
+import { EMPTY, PHONE_UPDATE_TIMING, startEntry, withoutInstall } from './host-orca-update-entry'
 
-export type HostOrcaRestartImpact =
-  | { state: 'loading' }
-  | { state: 'ready'; impact: RemoteServerUpdateRestartImpact }
-  // The host didn't say; the confirm must not read as "nothing stops".
-  | { state: 'unknown' }
-
-/** One computer's Orca update as the phone follows it; kept while the app runs, so Hide never stops it. */
-export type HostOrcaUpdate = {
-  /** The computer's updater as last read. */
-  snapshot: RemoteServerUpdaterSnapshot | null
-  /** The update the phone is running or ran, from Download to back online. */
-  entry: RemoteServerUpdateEntry | null
-  impact: HostOrcaRestartImpact | null
-  /** A stage is in flight; a second tap does nothing. */
-  busy: boolean
-}
-
-const EMPTY: HostOrcaUpdate = { snapshot: null, entry: null, impact: null, busy: false }
-
+import type { HostOrcaRestartImpact, HostOrcaUpdate } from './host-orca-update-entry'
+export type { HostOrcaRestartImpact, HostOrcaUpdate } from './host-orca-update-entry'
 const hosts = new Map<string, HostOrcaUpdate>()
 const listeners = createKeyedUpdateListeners()
 // One token per computer in use; work for a removed computer holds an old token and writes nothing.
@@ -154,6 +134,31 @@ const onProgress =
   (hostId: string, owner: HostOrcaUpdateOwner) => (entry: RemoteServerUpdateEntry) =>
     write(hostId, (update) => ({ ...update, entry }), owner)
 
+export async function runStudioInstall(
+  connections: RpcClientContextValue,
+  hostId: string,
+  stage: (
+    transport: RemoteServerUpdateStageTransport,
+    progress: (entry: RemoteServerUpdateEntry) => void,
+    alive: () => boolean,
+    publish: (snapshot: RemoteServerUpdaterSnapshot) => void
+  ) => Promise<RemoteServerUpdateEntry | null>
+): Promise<void> {
+  const owner = ownerOf(hostId)
+  const number = startSnapshotRead(owner)
+  const result = await runStage(connections, hostId, (transport) =>
+    stage(
+      transport,
+      onProgress(hostId, owner),
+      () => owners.get(hostId) === owner,
+      (snapshot) => showSnapshot(hostId, owner, number, snapshot)
+    )
+  )
+  if (result?.phase === 'updated') {
+    showVerifiedVersion(connections, hostId, owner, result)
+  }
+}
+
 /** Downloads the offered update, or follows one already downloading; then reads what a restart stops. */
 export async function downloadHostOrcaUpdate(
   connections: RpcClientContextValue,
@@ -240,7 +245,7 @@ export async function restartHostOrcaUpdate(
   }
   // The list the user accepted with this tap; a sheet reopened meanwhile may refresh the shown one.
   const accepted = read(hostId).impact
-  const updated = await runStage(connections, hostId, async (transport) => {
+  await runStudioInstall(connections, hostId, async (transport, progress) => {
     if (!entry.install) {
       // Anything that would now stop and wasn't on the confirm is shown first, never restarted over.
       const readNumber = startImpactRead(owner)
@@ -250,15 +255,12 @@ export async function restartHostOrcaUpdate(
         return entry
       }
     }
-    return installRemoteServerUpdate(entry, transport, onProgress(hostId, owner), {
+    return installRemoteServerUpdate(entry, transport, progress, {
       timing: PHONE_UPDATE_TIMING,
       // A restart already asked for is waited for again, never asked for twice.
       ...(entry.install ? { install: entry.install } : {})
     })
   })
-  if (updated?.phase === 'updated') {
-    showVerifiedVersion(connections, hostId, owner, updated)
-  }
 }
 
 /**
@@ -338,9 +340,7 @@ export const subscribeHostOrcaUpdates = listeners.subscribe
 export const subscribeHostOrcaUpdate = listeners.subscribeKey
 
 /** One followed update by key, as last written. */
-export function readHostOrcaUpdateState(key: string): HostOrcaUpdate {
-  return read(key)
-}
+export const readHostOrcaUpdateState = read
 
 /** What opening an update sheet starts: a fresh restart list, or straight to it when already downloaded. */
 export function prepareHostOrcaUpdateSheet(
