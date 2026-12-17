@@ -4,9 +4,48 @@ import ts from 'typescript-api'
 const name = String.fromCharCode(111, 114, 99, 97)
 const pattern = new RegExp(name, 'gi')
 const safeCase = new Set([name, name.toUpperCase(), name[0].toUpperCase() + name.slice(1)])
+function fixtureKind(token, file) {
+  if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName)) {
+    return null
+  }
+  const parent = token.parent
+  if (!ts.isStringLiteralLike(token)) {
+    return null
+  }
+  if (ts.isCallExpression(parent) && parent.arguments[0] === token) {
+    if (
+      /^vi\.(?:mock|doMock|unmock|importActual)$/.test(parent.expression.getText(file)) &&
+      /^(?:\.\.?\/|@)[\w./-]+$/.test(token.text)
+    ) {
+      return 'module-specifier'
+    }
+  }
+  if (
+    ts.isPropertyAssignment(parent) &&
+    parent.initializer === token &&
+    /^(?:from|to|rootSession|identity)$/.test(parent.name.getText(file)) &&
+    new RegExp(`^${name}_session_id:[\\w-]+$`).test(token.text)
+  ) {
+    return 'test-fixture'
+  }
+  if (
+    ts.isCallExpression(parent) &&
+    parent.arguments[1] === token &&
+    /^(?:path\.)?join$/.test(parent.expression.getText(file)) &&
+    /^(?:os\.)?tmpdir\(\)$/.test(parent.arguments[0].getText(file)) &&
+    ts.isCallExpression(parent.parent) &&
+    /^(?:fs\.)?mkdtemp(?:Sync)?$/.test(parent.parent.expression.getText(file)) &&
+    new RegExp(`^${name}[a-z0-9-]*-$`).test(token.text)
+  ) {
+    return 'test-fixture'
+  }
+  return null
+}
+
 // Resolve only literal fragments. Never evaluate repository code or interpolate user data.
 function assembledLines(file) {
   const lines = new Set()
+  const inherited = new Set()
   const bindings = new Map()
   function visit(node) {
     if (
@@ -63,13 +102,27 @@ function assembledLines(file) {
     ) {
       const raw = node.getText(file)
       if (!raw.toLowerCase().includes(name) && value(node).toLowerCase().includes(name)) {
-        lines.add(file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1)
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
+        const fragments = ts.isTemplateExpression(node)
+          ? node.templateSpans.map((span) => span.expression)
+          : ts.isBinaryExpression(node)
+            ? [node.left, node.right]
+            : ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                ts.isArrayLiteralExpression(node.expression.expression)
+              ? node.expression.expression.elements
+              : []
+        if (fragments.some((fragment) => value(fragment).toLowerCase().includes(name))) {
+          inherited.add(line)
+        } else {
+          lines.add(line)
+        }
       }
     }
     ts.forEachChild(node, check)
   }
   check(file)
-  return [...lines]
+  return { assembled: [...lines], inherited: [...inherited].filter((line) => !lines.has(line)) }
 }
 
 const paths = JSON.parse(readFileSync(0, 'utf8'))
@@ -86,7 +139,7 @@ for (const path of paths) {
   if (file.parseDiagnostics.length) {
     continue
   }
-  const assembled = assembledLines(file)
+  const { assembled, inherited } = assembledLines(file)
   const lines = new Map()
   for (const match of source.matchAll(pattern)) {
     const offset = match.index
@@ -112,17 +165,20 @@ for (const path of paths) {
         kind = 'module-specifier'
       } else if (offset < token.getStart(file) && ts.isInComment(file, offset)) {
         kind = 'source-comment'
+      } else {
+        kind = fixtureKind(token, file)
       }
     }
     if (!lines.has(line) || lines.get(line) !== kind) {
       lines.set(line, lines.has(line) ? null : kind)
     }
   }
-  if (assembled.length) {
-    result[path] = { assembled }
-  }
-  if (lines.size) {
-    result[path] = { assembled, ...Object.fromEntries([...lines].filter(([, kind]) => kind)) }
+  if (assembled.length || inherited.length || lines.size) {
+    result[path] = {
+      assembled,
+      inherited,
+      ...Object.fromEntries([...lines].filter(([, kind]) => kind))
+    }
   }
 }
 process.stdout.write(JSON.stringify(result))

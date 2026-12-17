@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
 import { classifyAgentLaunchReplayRefusal } from '../../shared/agent-launch/contracts/agent-launch-replay-refusal'
 import {
@@ -71,8 +72,9 @@ export async function withCliAgentLaunchRecovery<T>(
       error instanceof RuntimeRpcFailureError && error.code === 'invalid_argument'
         ? error.message.trim()
         : ''
-    const message =
+    const message = applyApimesBrand(
       'Orca could not confirm the launch outcome; the agent may already be running and the prompt may already be submitted.'
+    )
     throw new RuntimeClientError(
       'agent_session_operation_unknown',
       refusal ? `${message} ${refusal}` : message,
@@ -85,7 +87,7 @@ export async function withCliAgentLaunchRecovery<T>(
         nextSteps,
         cause:
           error instanceof Error
-            ? error.message.replace(/\bRestart Orca and try again\./g, '')
+            ? error.message.replace(/\bRestart (?:Orca|APIMes) and try again\./g, '')
             : String(error)
       }
     )

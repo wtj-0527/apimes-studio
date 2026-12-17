@@ -196,6 +196,8 @@ def audit():
         parsed = source.get(path, {})
         for number in parsed.get("assembled", []):
             record("assembled-output", path, number)
+        for number in parsed.get("inherited", []):
+            record("interpolated-reference", path, number)
         data = file.read_bytes()
         if not TOKEN.search(data):
             continue
@@ -213,7 +215,8 @@ def audit():
             if TOKEN.search(line):
                 kind = category(path, line, literal, internal.get(number))
                 syntax = parsed.get(str(number))
-                if syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
+                if syntax and kind not in {"github-mention", "clipboard", "output", "links"} and (
+                        kind != "dynamic" or syntax in {"source-comment", "module-specifier"}):
                     kind = syntax
                 record(kind, path, number)
             if path.endswith(SOURCE) and b"`" in line and not (

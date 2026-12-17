@@ -75,3 +75,22 @@ class BrandAuditTest(unittest.TestCase):
         row = b"ITEM key=or" b"ca::/w/feat-a"
         self.assertIn(category(path, row), REVIEWED)
         self.assertNotIn(category(path, row + b' label="Or' b'ca"'), REVIEWED)
+
+    def test_fixture_and_copy_on_same_line(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "mixed.test.ts")
+            fixture = "const dir = mkdtempSync(join(tmpdir(), 'or" "ca-run-'))"
+            path.write_text(
+                fixture + "; copy('Or" "ca')\n"
+                "const alias = 'Or" "ca'\n"
+                "clipboard.writeText(`Open ${alias}`)\n"
+                "vi.mock('../or" "ca-runtime')\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], input=json.dumps([str(path)]).encode()
+            ))[str(path)]
+            self.assertNotIn("1", result)
+            self.assertEqual(result["inherited"], [3])
+            self.assertEqual(result["4"], "module-specifier")
