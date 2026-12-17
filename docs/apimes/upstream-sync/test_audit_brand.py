@@ -81,6 +81,22 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(path, change), REVIEWED)
 
 
+    def test_historical_session_fields_require_original_bytes(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "tests/tools/benchmarks/results/terminal-perf-baseline-2026-07-02T07-23-46-933Z.json"
+        root = script.parents[3]
+        def scan(directory):
+            return json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=directory, input=json.dumps([path]).encode()
+            ))[path]
+        result = scan(root)
+        self.assertEqual(list(result.values()), ["historical-session-id"] * 30)
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory, path)
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes((root / path).read_bytes() + b" ")
+            self.assertEqual(scan(directory), {})
+
     def test_timing_requires_matching_measured_session_and_log(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "tests/tools/benchmarks/results/terminal-perf-fix-abdf-2026-07-02T07-59-11-820Z.json"

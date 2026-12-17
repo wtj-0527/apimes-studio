@@ -498,7 +498,7 @@ for (const path of paths) {
     continue
   }
   if (timingFiles.has(path) && lstatSync(path).isFile()) {
-    result[path] = timingEvidence(readFileSync(path, 'utf8'), name)
+    result[path] = timingEvidence(readFileSync(path), name, path)
     continue
   }
   if (path === 'config/reliability-gates.jsonc' && lstatSync(path).isFile()) {

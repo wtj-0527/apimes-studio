@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { visit } from 'jsonc-parser'
 export function upstreamEvidence(source, name) {
   const lines = source.split(/\r?\n/)
@@ -47,18 +48,34 @@ export const timingFiles = new Set(
   ].map((id) => `tests/tools/benchmarks/results/terminal-perf-${id}.json`)
 )
 
-export function timingEvidence(source, name) {
+// ad1e58d966 predates spawn timings. Only the linked workspace and PTY fields are evidence.
+const historicalFile =
+  'tests/tools/benchmarks/results/terminal-perf-baseline-2026-07-02T07-23-46-933Z.json'
+const historicalDigest = '6a4054c3d7bdf537382034ff101856e03282aca3e818789bbcfb5d973c3fa513'
+
+export function timingEvidence(bytes, name, path) {
+  const historical = path === historicalFile
+  if (historical && createHash('sha256').update(bytes).digest('hex') !== historicalDigest) {
+    return {}
+  }
+  const source = bytes.toString('utf8')
   let data
   try {
     data = JSON.parse(source)
   } catch {
     return {}
   }
-  const timings = data?.ptySpawnTimings
+  const timings = historical ? [] : data?.ptySpawnTimings
   const logs = data?.appLogsTail
   const samples = data?.scenarios?.['workspace-switch']?.samples
   const sessions = data?.finalDiagnostics?.ptySessions?.value
-  if (![timings, logs, samples, sessions].every((v) => Array.isArray(v) && v.length)) {
+  if (!historical && !timings?.length) {
+    return {}
+  }
+  if (
+    !Array.isArray(timings) ||
+    ![logs, samples, sessions].every((v) => Array.isArray(v) && v.length)
+  ) {
     return {}
   }
   const workspace = new RegExp(
@@ -102,7 +119,7 @@ export function timingEvidence(source, name) {
     }
     measured.add(match[1])
   }
-  if (![...ids].every((id) => measured.has(id))) {
+  if (!historical && ![...ids].every((id) => measured.has(id))) {
     return {}
   }
   const active = data.finalDiagnostics.activePane?.ptyId
@@ -140,7 +157,7 @@ export function timingEvidence(source, name) {
       }
       const prefix = typeof last === 'string' ? `${JSON.stringify(last)}: ` : ''
       if (lines[line].trim().replace(/,$/, '') === prefix + JSON.stringify(value)) {
-        result[line + 1] = 'timing-evidence'
+        result[line + 1] = historical ? 'historical-session-id' : 'timing-evidence'
       }
     }
   })
