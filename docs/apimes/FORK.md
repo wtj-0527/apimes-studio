@@ -272,3 +272,13 @@ The fork's own layer was called "Mes" until 12-13; its files, identifiers, i18n 
 
 - settings keys `mesChinaMirrors` / `mesOpenAtLogin` load as `apimesChinaMirrors` / `apimesOpenAtLogin` (`normalizeLoadedGlobalSettings`);
 - launch variables `MES_APIMES_KEY` / `MES_APIMES_MODEL` and Codex's `mes_apimes` provider flags are rewritten to `APIMES_KEY` / `APIMES_MODEL` / `apimes` at startup (`src/main/apimes/apimes/apimes-legacy-routing.ts`); the agents' own config files follow on the next model refresh, and Qwen also recognises entries naming the old variable.
+
+### Open release-source risk in #252
+
+`MAIN_RELEASE_REPO` remains an audit blocker. The remote Linux daemon updater builds an upstream GitHub release URL but asks for `apimes-studio-server-sha256sums.txt` and `apimes-studio-server-linux-<arch>.tar.gz`. The 20 release attachments reviewed in the fork contained neither artifact. Changing the repository alone cannot supply them.
+
+- The release age policy reads tag and release metadata. The remote updater checks the selected release before staging. A missing checksums file (HTTP 404) yields `not-published`. A list without the selected archive yields `asset-missing`. Other checksum fetch errors, conflicting digests and unsuccessful archive downloads fail the operation. Preserve redirect restrictions, verification and the isolated test override.
+- Release asset policy and agent state rules use that repository for separate live data feeds. Keep their validation, local overrides and cached or bundled fallbacks independent of daemon publication.
+- Stable and RC channel selection also use this repository. Bun AOT checks its explicit override and the fork's runtime URL before the GitHub fallback. A global repository replacement would affect multiple consumers.
+
+Before migrating the daemon source, establish the publisher, supported architectures, version tags and verified digest publication. Exercise missing and mismatched artifacts before enabling a new source.
