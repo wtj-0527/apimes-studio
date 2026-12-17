@@ -5,10 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import {
+  CONNECTOR_PATHS,
   ConnectorHelloRequestSchema,
   WEBHOOK_ROUTES as routes,
   webhookRuleId
 } from '@apimes-cloud/connector-contract'
+import { once } from 'node:events'
+import { generateKeyPair, SignJWT } from 'jose'
+import { connector } from '../src/server.js'
 import { Outbox, type Owner } from '../src/outbox.js'
 import { GitHubApp } from '../src/github.js'
 import { Webhooks } from '../src/webhooks.js'
@@ -68,8 +72,9 @@ it('upgrades a version 1 database in place and keeps its rows', () => {
  PRAGMA user_version=1;`)
     old.close()
     for (let i = 0; i < 2; i++) {
-      const box = new Outbox(file, false)
-      expect(box.db.prepare('PRAGMA user_version').get()?.user_version).toBe(2)
+      const box = new Outbox(file, false, { enforced: true, purgeDays: 30 })
+      expect(box.refuse('7', Date.now())).toBe(true)
+      expect(box.db.prepare('PRAGMA user_version').get()?.user_version).toBe(3)
       expect(box.db.prepare('SELECT rev,plan_until,plan_at FROM hosts').all()).toEqual([
         { rev: 3, plan_until: null, plan_at: null }
       ])
@@ -103,7 +108,8 @@ it('drops inbound events for a lapsed account and purges its links after the ret
     const a: Owner = ['7', 'host']
     const b: Owner = ['8', 'host']
     const hookSecret = `whsec_${Buffer.alloc(32).toString('base64')}`
-    const hookIds = [a, b].map((owner) => {
+    const other: Owner = ['7', 'other']
+    const hookIds = [a, b, other].map((owner) => {
       const minted = hooks.manage(owner, 'POST', routes.hooks, {
         v: 1,
         operationId: 'mint',
@@ -163,19 +169,26 @@ it('drops inbound events for a lapsed account and purges its links after the ret
       )
     }
     const now = Date.now()
+    db.plan(b, now + day, now)
     db.plan(a, now - 1000, now - 60000)
     expect(await pull()).toEqual({ status: 'pr_merged', count: 1 })
     expect(call(0)).toEqual([409, { error: 'not_live' }])
     expect(call(1)[0]).toBe(200)
     db.plan(a, null, now - 120000)
     expect(call(0)[0]).toBe(409)
-    db.plan(a, now + day, now)
-    expect(await pull()).toEqual({ status: 'pr_merged', count: 2 })
+    db.plan(other, now + day, now)
+    expect(await pull()).toEqual({ status: 'pr_merged', count: 3 })
+    for (const owner of [a, other]) {
+      expect(db.poll(owner, 1, Date.now())?.deliveries).toHaveLength(1)
+      expect(db.poll(owner, 1, Date.now())?.deliveries).toHaveLength(0)
+    }
+    expect(db.poll(b, 1, Date.now(), false)?.deliveries).toHaveLength(2)
+    expect(db.poll(a, 1, now + day)).toBeNull()
     expect(call(0)[0]).toBe(200)
     db.plan(a, now - 30 * day + 1000, now + 1000)
     app.sweep(now)
     hooks.sweep(now)
-    expect(db.db.prepare('SELECT account FROM gh_links').all()).toHaveLength(2)
+    expect(db.db.prepare('SELECT account FROM gh_links').all()).toHaveLength(3)
     app.sweep(now + 1000)
     hooks.sweep(now + 1000)
     for (const table of ['gh_links', 'gh_repos', 'hooks', 'calls']) {
@@ -185,5 +198,87 @@ it('drops inbound events for a lapsed account and purges its links after the ret
     }
   } finally {
     db.close()
+  }
+})
+
+it('requires a signed live plan on every host route and rejects stale tokens after lapse', async () => {
+  const db = new Outbox(':memory:', false, { enforced: true, purgeDays: 0 })
+  const keys = await generateKeyPair('ES256')
+  const server = connector(db, 'issuer', async () => keys.publicKey)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const addr = server.address()
+    if (!addr || typeof addr === 'string') throw new Error('missing listener')
+    const now = Math.floor(Date.now() / 1000)
+    const token = (iat: number, plan_until?: number) =>
+      new SignJWT({
+        purpose: 'connector-host',
+        mid: '00000000-0000-4000-8000-000000000001',
+        plan_until
+      })
+        .setProtectedHeader({ alg: 'ES256' })
+        .setIssuer('issuer')
+        .setAudience('apimes-connector')
+        .setSubject('7')
+        .setIssuedAt(iat)
+        .setExpirationTime(iat + 300)
+        .sign(keys.privateKey)
+    const request = async (path: string, jwt: string) => {
+      const response = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
+        method: path === CONNECTOR_PATHS.hello ? 'PUT' : 'POST',
+        headers: { authorization: `Bearer ${jwt}` },
+        body: JSON.stringify(hello('hook'))
+      })
+      await response.text()
+      return response.status
+    }
+    const missing = await token(now - 4)
+    const live = await token(now - 3, Date.now() + day)
+    const expired = await token(now - 2, now * 1000)
+    for (const path of [
+      CONNECTOR_PATHS.hello,
+      CONNECTOR_PATHS.poll,
+      CONNECTOR_PATHS.acks,
+      CONNECTOR_PATHS.actions,
+      routes.hooks,
+      `${CONNECTOR_PATHS.github}/connect`
+    ]) {
+      expect(await request(path, missing)).toBe(403)
+    }
+    expect(await request(CONNECTOR_PATHS.hello, live)).toBe(200)
+    expect(await request(CONNECTOR_PATHS.hello, expired)).toBe(403)
+    expect(await request(CONNECTOR_PATHS.hello, live)).toBe(403)
+    expect(await request(CONNECTOR_PATHS.hello, await token(now, Date.now() + day))).toBe(200)
+    expect(await request(CONNECTOR_PATHS.hello, expired)).toBe(403)
+    expect(db.refuse('7', Date.now())).toBe(false)
+  } finally {
+    server.close()
+    db.close()
+  }
+})
+
+it('migrates the latest signed account expiry conservatively across legacy machines', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'connector-'))
+  const file = join(dir, 'outbox.sqlite')
+  try {
+    const old = new DatabaseSync(file)
+    old.exec(`CREATE TABLE hosts(account TEXT,machine TEXT,plan_until INTEGER,plan_at INTEGER);
+ CREATE TABLE deliveries(queued_at INTEGER);
+ INSERT INTO hosts VALUES('7','a',9000,1),('7','b',NULL,2),('8','a',5000,2),('8','b',7000,2);
+ PRAGMA user_version=2;`)
+    old.close()
+    const box = new Outbox(file, false, { enforced: true, purgeDays: 0 })
+    try {
+      expect(box.refuse('7', 4000)).toBe(true)
+      expect(box.refuse('8', 4000)).toBe(false)
+      expect(box.refuse('8', 5000)).toBe(true)
+      box.plan(['7', 'a'], 9000, 3)
+      expect(box.refuse('7', 4000)).toBe(false)
+    } finally {
+      box.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })

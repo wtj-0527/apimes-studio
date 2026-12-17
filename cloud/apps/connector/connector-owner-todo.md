@@ -170,11 +170,11 @@
 
 ## Studio 订阅入口拦截（第 7 步）
 
-1. **升级前先做在线备份**：本版本启动时把数据库从版本 1 升到版本 2（hosts 表加 plan_until、plan_at 两列）。按上文“发布运维”第 4 条用 sqlite3 .backup 备份并核对 integrity_check 和 user_version 为 1，再重启新版本。启动后 user_version 应为 2。
-2. 令牌带 plan_until（Go 开启 connector_enforce 后才有）时，每次凭令牌请求都会记到 hosts 表，账号以签发时间最新的令牌为准；没有这个字段视为不限。
-3. CONNECTOR_PLAN_ENFORCED=1 才拦截：过期账号的 GitHub 事件不入队，Webhook 调用返回 409 not_live，计数 connector_refused_plan_total。
-4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。全面开放时设为 30：开启拦截时，每分钟删除过期满 30 天账号的 Webhook（含调用记录）和 GitHub 连接（gh_links、gh_repos）。非整数或负数拒绝启动。
-5. 回退：关闭 CONNECTOR_PLAN_ENFORCED 并重启即可，新增列保留不用。版本 2 的库不能交给旧版程序（旧版拒绝启动），回退代码只能先恢复升级前的备份。
+1. 先升级 APIMes 签发端并开启 connector_enforce，确认有效 Studio 订阅和有效试用都签发 plan_until（Unix 毫秒），无权益不签发有效令牌。等待旧令牌最长 300 秒失效。
+2. 按“发布运维”第 4 条在线备份 SQLite，检查 integrity_check 和 user_version（1 或 2），再升级连接服务。启动后版本为 3。按账号迁移最新签发的有效期，同秒冲突取较早到期值，缺失优先拒绝。保留机器、连接与队列，未知有效期不自动清理。
+3. 确认新令牌已刷新后开启 CONNECTOR_PLAN_ENFORCED=1 并重启。缺少 plan_until 或已到期的主机请求返回 403，GitHub 事件不入队，Webhook 返回 409 not_live。续订后任一机器的新令牌刷新账号权益，各机仍须各自持有效令牌，投递和确认按账号、机器隔离。
+4. CONNECTOR_PLAN_PURGE_DAYS 默认 0 不清理。验证续订和离线机器恢复后再按需设为 30，仅清理明确过期满 30 天的账号连接与 Webhook 调用记录。
+5. 紧急回退可关闭 CONNECTOR_PLAN_ENFORCED 并重启（将暂停权益校验）。旧程序无法读取版本 3，回退代码前需恢复备份并评估备份后新增数据的损失。
 
 ## 用量上报（第 8a 步）
 
