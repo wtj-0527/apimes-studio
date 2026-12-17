@@ -35,14 +35,18 @@ jobs:
             const NOTE_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
             // Metadata headings in accepted order; equal rank = current/legacy names of one field.
+            const RETIRED_HEADINGS = new Map([
+              ["Where were you using Orca?", "Where were you using APIMes Studio?"],
+              ["Orca version", "APIMes Studio version"],
+            ]);
             const HEADING_RANKS = new Map([
               ["Summary", 1],
-              ["Where were you using Orca?", 2],
+              ["Where were you using APIMes Studio?", 2],
               ["Client", 2],
               ["Operating system", 3],
               ["Host operating system", 3],
               ["Remote host operating system", 4],
-              ["Orca version", 5],
+              ["APIMes Studio version", 5],
               ["Coding harness and version", 6],
               ["Details", 7],
               ["Reproduction steps", 7],
@@ -61,6 +65,7 @@ jobs:
             const WHERE_IS_MOBILE = new Map([
               ["desktop only", false],
               ["desktop + ssh host", false],
+              ["desktop + apimes studio server", false],
               ["desktop + orca server", false],
               ["desktop + wsl", false],
               ["mobile app", true],
@@ -127,7 +132,8 @@ jobs:
                   return null;
                 }
                 // Exact "### <heading>" only; any other heading shape is unknown.
-                const name = line.startsWith("### ") ? line.slice(4) : null;
+                const heading = line.startsWith("### ") ? line.slice(4) : null;
+                const name = RETIRED_HEADINGS.get(heading) ?? heading;
                 const rank = HEADING_RANKS.get(name);
                 if (rank === undefined || rank < lastRank || fields.has(name)) {
                   return null;
@@ -159,7 +165,7 @@ jobs:
             // Returns the managed labels the body asks for, or null to leave the issue untouched.
             function desiredLabelsFor(body) {
               const fields = readFormFields(body);
-              if (!fields || !fields.has("Orca version")) {
+              if (!fields || !fields.has("APIMes Studio version")) {
                 return null;
               }
               const osHeading = ["Operating system", "Host operating system"].find((name) =>
@@ -182,8 +188,8 @@ jobs:
               }
 
               // The current heading wins by presence, even when blank.
-              const whereChoices = fields.has("Where were you using Orca?")
-                ? ["Where were you using Orca?", WHERE_IS_MOBILE]
+              const whereChoices = fields.has("Where were you using APIMes Studio?")
+                ? ["Where were you using APIMes Studio?", WHERE_IS_MOBILE]
                 : fields.has("Client")
                   ? ["Client", CLIENT_IS_MOBILE]
                   : null;
