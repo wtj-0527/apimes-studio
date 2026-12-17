@@ -242,7 +242,16 @@ READER_FIELDS = re.compile(
 )
 
 
+FRAME_TOKENS = pathlib.Path(__file__).resolve().parents[3] / "src/shared/plugins/frames/plugin-panel-design-tokens.ts"
+FRAME_ROWS = {
+    b"| `--" + TOKEN.pattern + b"-" + name + b"` | `--" + name + b"` |"
+    for name in re.findall(rb"^  '--([a-z][a-z0-9-]*)',?$", FRAME_TOKENS.read_bytes(), re.M)
+}
+
+
 def category(path, line, literal=False, internal=None):
+    if path == "docs/reference/plugin-theme-tokens.md" and line in FRAME_ROWS:
+        return "css-identifier"
     if protocol_method(path, line.strip()):
         return "internal-protocol"
     if path == READER_RECORD and READER_FIELDS.fullmatch(line.strip()):

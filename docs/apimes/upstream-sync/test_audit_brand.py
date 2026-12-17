@@ -11,6 +11,16 @@ from audit_brand import PLUGIN_CHANNELS, channel_url_line, READER_RECORD, REVIEW
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_frame_token_pair_requires_exact_api_mapping(self):
+        path = "docs/reference/plugin-theme-tokens.md"
+        row = b"| `--or" b"ca-background` | `--background` |"
+        self.assertEqual(category(path, row), "css-identifier")
+        for bad in (row + b" copy", row.replace(b"--background", b"--card"),
+                    row.replace(b"background", b"unknown"), b"https://" + row):
+            self.assertNotIn(category(path, bad), REVIEWED)
+        self.assertNotIn(category("help.md", row), REVIEWED)
+
+
     def test_published_schema_identity_is_not_an_editor_link(self):
         root = Path(__file__).resolve().parents[3]
         for path, url in SCHEMA_IDS.items():
