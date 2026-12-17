@@ -33,7 +33,7 @@ async function copyOrcaId(
   }
 }
 
-/** Copies an Orca id the host resolves at click, `orca_session_id:<id>`; null resolves as a failure. */
+/** Copies the current session address after the host resolves its ID. A missing ID fails the copy. */
 export function CopyOrcaIdMenuItem({
   resolveOrcaSessionId,
   copy,

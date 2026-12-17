@@ -88,7 +88,7 @@ export async function saveNativeChatClipboardImage(
     ready?: () => void
     /** The paste event's picture; saved instead of re-reading the clipboard. */
     eventImage?: Blob
-    /** Bytes Orca drew (a notes image), saved in place of any clipboard picture. */
+    /** Bytes the app drew (a notes image), saved in place of any clipboard picture. */
     png?: Uint8Array
     /** The name those bytes are saved under, where the message box's store keeps names. */
     fileName?: string

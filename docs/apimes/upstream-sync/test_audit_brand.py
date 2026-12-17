@@ -81,6 +81,23 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category(path, change), REVIEWED)
 
 
+    def test_type_reference_does_not_cover_clipboard_values(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        with tempfile.TemporaryDirectory() as root:
+            typ = "Or" "caClipboard"
+            Path(root, "copy.ts").write_text(
+                f"type Copy = {typ}\n"
+                f"clipboard.writeText({typ})\n"
+                f"const copy: {typ} = 'Or" "ca'\n"
+                f"clipboard.writeText(`copy ${{{typ}}}`)\n"
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=b'["copy.ts"]'
+            ))["copy.ts"]
+            self.assertEqual(result["1"], "type-reference")
+            for line in ("2", "3", "4"):
+                self.assertNotEqual(result.get(line), "type-reference")
+
     def test_shell_declaration_requires_its_owner_and_entire_statement(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "src/main/pty/shell-startup/bash-prompt-command-composition.ts"

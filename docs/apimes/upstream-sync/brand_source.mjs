@@ -474,7 +474,10 @@ for (const path of paths) {
         !ts.isJsxAttribute(token.parent) &&
         !ts.isJsxNamespacedName(token.parent)
       ) {
-        kind = 'identifier'
+        kind =
+          ts.isTypeReferenceNode(token.parent) && token.parent.typeName === token
+            ? 'type-reference'
+            : 'identifier'
       } else if (
         ts.isStringLiteral(token) &&
         token.getStart(file) <= offset &&

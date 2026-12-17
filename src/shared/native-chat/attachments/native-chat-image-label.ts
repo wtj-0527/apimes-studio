@@ -22,12 +22,12 @@ const pastedImageName = (): RegExp =>
     'i'
   )
 
-/** Use friendly UI labels for Orca clipboard-image temp filenames. */
+/** Use friendly UI labels for clipboard-image temp filenames. */
 export function isNativeChatPastedImagePath(path: string): boolean {
   return pastedImageName().test(getRuntimePathBasename(path))
 }
 
-/** True for a long text paste Orca saved as a file (`orca-paste-<ts>-<uuid>.txt`). */
+/** True for a long text paste the app saved as a file. */
 export function isNativeChatPastedTextPath(path: string): boolean {
   const base = path.split(/[\\/]/).findLast(Boolean) ?? path
   return new RegExp(`^${pastePrefix()}.+\\.txt$`, 'i').test(base)
