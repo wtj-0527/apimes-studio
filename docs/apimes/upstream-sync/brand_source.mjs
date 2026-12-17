@@ -315,9 +315,58 @@ function upstreamEvidence(source) {
   return invalid ? {} : evidence
 }
 
+const catalogPath =
+  /^(?:mobile\/src\/i18n\/(?:locales|apimes-locale-fill)|src\/renderer\/src\/i18n\/locales|src\/shared\/branding\/apimes-locale-fill)\/[a-zA-Z-]+\.json$/
+function renderedCatalog(source) {
+  const lines = {}
+  const raw = source.split(/\r?\n/)
+  let invalid = false
+  visit(
+    source,
+    {
+      onError() {
+        invalid = true
+      },
+      onLiteralValue(value, offset, length, line, column, getPath) {
+        if (
+          typeof value !== 'string' ||
+          !value.toLowerCase().includes(name) ||
+          value.includes('{{') ||
+          /[{}]/.test(value) ||
+          value.includes('@') ||
+          brand.process(value).toLowerCase().includes(name)
+        ) {
+          return
+        }
+        const key = getPath().at(-1)
+        if (
+          typeof key !== 'string' ||
+          key.toLowerCase().includes(name) ||
+          [...value.matchAll(pattern)].some((match) => !safeCase.has(match[0]))
+        ) {
+          return
+        }
+        const text = raw[line]?.trim().replace(/,$/, '')
+        if (text === `${JSON.stringify(key)}: ${JSON.stringify(value)}`) {
+          lines[line + 1] = 'rendered-catalog'
+        }
+      }
+    },
+    { disallowComments: true }
+  )
+  return invalid ? {} : lines
+}
+
 const paths = JSON.parse(readFileSync(0, 'utf8'))
 const result = Object.create(null)
 for (const path of paths) {
+  if (
+    (catalogPath.test(path) || path === 'src/renderer/src/i18n/en-runtime-required.json') &&
+    lstatSync(path).isFile()
+  ) {
+    result[path] = renderedCatalog(readFileSync(path, 'utf8'))
+    continue
+  }
   if (path === 'config/reliability-gates.jsonc' && lstatSync(path).isFile()) {
     result[path] = upstreamEvidence(readFileSync(path, 'utf8'))
     continue

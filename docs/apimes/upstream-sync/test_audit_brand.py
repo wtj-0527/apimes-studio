@@ -101,6 +101,24 @@ class BrandAuditTest(unittest.TestCase):
             self.assertNotIn(category("src/app.ts", line), REVIEWED, line)
         self.assertNotIn(category("src/app.ts", b"// Or" b"ca", literal=True), REVIEWED)
 
+    def test_catalog_rendering_rejects_mixed_and_interpolated_values(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "mobile/src/i18n/locales/en.json"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(json.dumps({
+                "usage": "or" "ca serve",
+                "dynamic": "or" "ca serve {{host}}",
+                "mixed": "oR" "Ca serve",
+                "mention": "@or" "ca-bots",
+                "unknown": "or" "ca.example"
+            }, indent=2), encoding="utf8")
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result, {"2": "rendered-catalog"})
+
     def test_catalog_scope(self):
         path = "mobile/src/i18n/locales/en.json"
         line = b'"title": "Open Or' b'ca",'
