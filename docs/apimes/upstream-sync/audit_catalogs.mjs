@@ -167,10 +167,41 @@ const { BROWSER_ENV_HANDLERS } = await tsImport(
   '../../../src/cli/browser/browser-env.ts',
   import.meta.url
 )
-const { installApimesCliOutputBrand } = await tsImport(
+const { installApimesCliOutputBrand, pluginCopy } = await tsImport(
   '../../../src/cli/output/apimes-cli-output-brand.ts',
   import.meta.url
 )
+const { COMMAND_SPECS } = await tsImport('../../../src/cli/specs/index.ts', import.meta.url)
+const { formatCommandHelp } = await tsImport('../../../src/cli/discovery/help.ts', import.meta.url)
+const sdk = `.${legacy}/types`
+const pluginContracts = new Map([
+  ['plugin create', [sdk]],
+  ['plugin dev load', [sdk]],
+  ['plugin types', [`${sdk}/${legacy}/index.d.ts`, `${sdk}/tsconfig.json`]],
+  ['plugin test', [`.${legacy}, dist`, `\`${legacy}\` and \`${legacy}/testing\``]],
+  ['plugin validate', [`${legacy}-plugin.json`, `${legacy}-catalog.json`]],
+  ['plugin release-entry', [`${legacy}-catalog.json`]],
+  ['plugin dev watch', [sdk, `.${legacy}/shots`]],
+  ['plugin dev emit', [`${legacy}.events.on`, `${legacy}.on`]],
+  ['plugin dev hook', [`${legacy}.hooks.on`]],
+  ['plugin dev request', [`${legacy}.panels.handle`]],
+  ['plugin shot', [`.${legacy}/shots`, `${legacy}-plugin.json`, `${legacy}.document.get`]],
+  ['status', [`caller.${legacy}SessionId`]]
+])
+for (const spec of COMMAND_SPECS) {
+  const command = spec.path.join(' ')
+  const raw = withInvokedCliCommand(formatCommandHelp(spec))
+  let copy = spec.path[0] === 'plugin' ? pluginCopy(raw) : brand.process(raw)
+  if (command === 'plugin types') {
+    assert.ok(copy.includes(`${sdk}/${legacy}/index.d.ts`))
+  }
+  for (const contract of pluginContracts.get(command) ?? []) {
+    copy = copy.replaceAll(contract, '')
+  }
+  assert.ok(!copy.toLowerCase().includes(legacy), command)
+}
+console.log('Checked CLI commands', COMMAND_SPECS.length)
+
 const clipboard = { result: { text: `${oldProduct} — ${legacy} serve\n@${legacy}-bots` } }
 const stdout = process.stdout.write
 const stderr = process.stderr.write

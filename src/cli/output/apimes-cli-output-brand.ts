@@ -10,7 +10,16 @@ const PASSTHROUGH_COMMANDS: ReadonlySet<string> = new Set(['mcp', 'agent-teams-t
 
 let installed = false
 
-function brandStream(stream: NodeJS.WriteStream): void {
+// Plugin imports and generated paths are part of the public SDK.
+export function pluginCopy(text: string): string {
+  const sdk = /(`orca`(?= and `orca\/testing`)|\.orca\/(?:types|shots)\b)/g
+  return text
+    .split(sdk)
+    .map((part, index) => (index % 2 ? part : applyApimesBrand(part)))
+    .join('')
+}
+
+function brandStream(stream: NodeJS.WriteStream, brand: (text: string) => string): void {
   const write = stream.write.bind(stream)
   // Only string chunks are copy; Buffers pass through. Same overloads as write itself.
   function brandedWrite(
@@ -18,7 +27,7 @@ function brandStream(stream: NodeJS.WriteStream): void {
     encoding?: BufferEncoding | ((error?: Error | null) => void),
     callback?: (error?: Error | null) => void
   ): boolean {
-    const text = typeof chunk === 'string' ? applyApimesBrand(chunk) : chunk
+    const text = typeof chunk === 'string' ? brand(chunk) : chunk
     if (typeof encoding === 'function') {
       return write(text, encoding)
     }
@@ -34,6 +43,7 @@ export function installApimesCliOutputBrand(argv: readonly string[]): void {
     return
   }
   installed = true
-  brandStream(process.stdout)
-  brandStream(process.stderr)
+  const brand = argv[0] === 'plugin' ? pluginCopy : applyApimesBrand
+  brandStream(process.stdout, brand)
+  brandStream(process.stderr, brand)
 }
