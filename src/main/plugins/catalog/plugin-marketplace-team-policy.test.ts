@@ -1,3 +1,8 @@
+import {
+  pluginChannelLabel,
+  isOfficialPluginChannel,
+  isCommunityPluginChannel
+} from '../../../shared/plugins/catalog/plugin-channel'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -143,5 +148,23 @@ it('keeps discovery and install lookups within every governing version range and
     expect(await marketplace.findPlugin(internalSource.id, pluginKey)).toBeNull()
   } finally {
     await rm(pluginsDataDir, { recursive: true, force: true })
+  }
+})
+
+it('binds catalog attribution and team channels to the same repository and ref', () => {
+  for (const [source, label, matches] of [
+    [OFFICIAL_MARKETPLACE_GIT_SOURCE, 'Upstream (stablyai)', isOfficialPluginChannel],
+    [COMMUNITY_MARKETPLACE_GIT_SOURCE, 'Community (stablyai)', isCommunityPluginChannel]
+  ] as const) {
+    expect(matches(source)).toBe(true)
+    expect(pluginChannelLabel(source)).toBe(label)
+    for (const changed of [
+      { ...source, ref: 'other' },
+      { ...source, url: source.url.replace('stablyai/', 'other/') },
+      { ...source, url: source.url.replace('.git', '-copy.git') }
+    ]) {
+      expect(matches(changed)).toBe(false)
+      expect(pluginChannelLabel(changed)).toBeNull()
+    }
   }
 })

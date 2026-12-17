@@ -5,11 +5,13 @@ import {
 } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import {
   isOfficialMarketplaceGitSource,
-  isSameGitRepository,
-  OFFICIAL_MARKETPLACE_GIT_SOURCE,
   type PluginMarketplaceGitSource
 } from '../../../shared/plugins/catalog/plugin-marketplace'
-import { COMMUNITY_MARKETPLACE_GIT_SOURCE } from '../../../shared/plugins/catalog/plugin-install-link'
+import {
+  isOfficialPluginChannel,
+  isCommunityPluginChannel
+} from '../../../shared/plugins/catalog/plugin-channel'
+export { isOfficialPluginChannel, isCommunityPluginChannel }
 import {
   marketplaceSourceId,
   type PluginMarketplaceRegisteredSource,
@@ -29,12 +31,6 @@ function findInternalCatalog(
   return capabilities?.teamPolicy?.internalCatalogs?.find((catalog) => sameCatalog(catalog, source))
 }
 
-export function isOfficialPluginChannel(source: CatalogSource): boolean {
-  return (
-    source.ref === OFFICIAL_MARKETPLACE_GIT_SOURCE.ref && isOfficialMarketplaceGitSource(source.url)
-  )
-}
-
 export function getCatalogManagingTeams(
   source: CatalogSource,
   capabilities: OrcaCloudCapabilities | undefined
@@ -46,13 +42,6 @@ export function getCatalogManagingTeams(
     capabilities?.teamPolicy?.internalCatalogAttribution?.find(({ catalog }) =>
       sameCatalog(catalog, source)
     )?.teamNames ?? []
-  )
-}
-
-export function isCommunityPluginChannel(source: CatalogSource): boolean {
-  return (
-    source.ref === COMMUNITY_MARKETPLACE_GIT_SOURCE.ref &&
-    isSameGitRepository(source.url, COMMUNITY_MARKETPLACE_GIT_SOURCE.url)
   )
 }
 

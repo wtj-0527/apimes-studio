@@ -15,7 +15,7 @@ import {
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { managedCatalogLabel } from '../presentation/plugin-author'
-import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { pluginChannelLabel } from '../../../../../shared/plugins/catalog/plugin-channel'
 
 type PluginMarketplaceSourceDialogProps = {
   open: boolean
@@ -229,12 +229,9 @@ export function PluginMarketplaceSourceDialog({
                           <Badge variant="outline" className="ml-2 align-middle">
                             {managedCatalogLabel(source.managedByTeams ?? [], t)}
                           </Badge>
-                        ) : source.official && !isApimesForkActive() ? (
+                        ) : pluginChannelLabel(source.source) ? (
                           <Badge variant="outline" className="ml-2 align-middle">
-                            {t(
-                              'auto.components.settings.PluginMarketplaceSourceDialog.official',
-                              'Official'
-                            )}
+                            {pluginChannelLabel(source.source)}
                           </Badge>
                         ) : null}
                       </p>
@@ -247,7 +244,7 @@ export function PluginMarketplaceSourceDialog({
                           )}
                         </p>
                       ) : null}
-                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+                      <p className="mt-1 select-text break-all font-mono text-xs text-muted-foreground">
                         {source.source.url}#{source.source.ref}
                       </p>
                       {source.marketplace ? (

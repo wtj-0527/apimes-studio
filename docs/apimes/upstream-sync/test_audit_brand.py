@@ -5,10 +5,19 @@ import tempfile
 import unittest
 
 from brand_internal import internal_lines
-from audit_brand import READER_RECORD, REVIEWED, category, path_category, tracked_reference
+from audit_brand import PLUGIN_CHANNELS, channel_url_line, READER_RECORD, REVIEWED, category, path_category, tracked_reference
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_catalog_declarations_are_exact(self):
+        for path in PLUGIN_CHANNELS:
+            data = (Path(__file__).resolve().parents[3] / path).read_bytes()
+            self.assertIsNotNone(channel_url_line(path, data))
+            for old, new in [(b"stablyai/", b"other/"), (b"-plugins.git", b"-plugins2.git"),
+                             (b"ref: 'main'", b"ref: 'next'"), (b"_GIT_SOURCE:", b"_OTHER:")]:
+                self.assertIsNone(channel_url_line(path, data.replace(old, new)))
+            self.assertIsNone(channel_url_line("other.ts", data))
+
     def test_plugin_revocation_origin_is_exact(self):
         path = "src/main/plugins/catalog/plugin-kill-list-service.ts"
         line = b"export const PLUGIN_KILL_LIST_URL = 'https://or" b"ca.dev/plugins/kill-list.json'"

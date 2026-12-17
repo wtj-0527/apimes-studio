@@ -1,3 +1,4 @@
+import { pluginChannelLabel } from '../../shared/plugins/catalog/plugin-channel'
 import { existsSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
@@ -201,7 +202,7 @@ async function updateAll(ctx: HandlerContext): Promise<void> {
 }
 
 function formatCatalog(entry: CatalogEntry): string {
-  const tags = [entry.official ? 'official' : null, entry.stale ? 'stale' : null]
+  const tags = [pluginChannelLabel(entry), entry.stale ? 'stale' : null]
   return `${entry.id}  ${entry.name ?? '(not fetched)'}  ${entry.url} (${entry.ref})${tags.some(Boolean) ? `  ${tags.filter(Boolean).join(', ')}` : ''}${entry.error ? `\n  ${entry.error}` : ''}`
 }
 

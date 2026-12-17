@@ -12,7 +12,8 @@ let installed = false
 
 // Plugin imports and generated paths are part of the public SDK.
 export function pluginCopy(text: string): string {
-  const sdk = /(`orca`(?= and `orca\/testing`)|\.orca\/(?:types|shots)\b)/g
+  const sdk =
+    /(https?:\/\/[^\s"\x27<>]+|git@[^\s"\x27<>]+|`orca`(?= and `orca\/testing`)|\.orca\/(?:types|shots)\b)/g
   return text
     .split(sdk)
     .map((part, index) => (index % 2 ? part : applyApimesBrand(part)))

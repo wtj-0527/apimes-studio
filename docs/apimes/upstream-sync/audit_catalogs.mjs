@@ -173,6 +173,11 @@ const { installApimesCliOutputBrand, pluginCopy } = await tsImport(
 )
 const { COMMAND_SPECS } = await tsImport('../../../src/cli/specs/index.ts', import.meta.url)
 const { formatCommandHelp } = await tsImport('../../../src/cli/discovery/help.ts', import.meta.url)
+for (const suffix of ['plugins', 'community-plugins']) {
+  const url = `https://github.com/stablyai/${legacy}-${suffix}.git`
+  assert.equal(pluginCopy(`${url} (main)`), `${url} (main)`)
+  assert.equal(pluginCopy(JSON.stringify({ url })), JSON.stringify({ url }))
+}
 const sdk = `.${legacy}/types`
 const pluginContracts = new Map([
   ['plugin create', [sdk]],

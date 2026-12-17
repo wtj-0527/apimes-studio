@@ -1,3 +1,4 @@
+import { pluginChannelLabel } from '../../../../../shared/plugins/catalog/plugin-channel'
 import { pluginBlockCopy } from '../presentation/plugin-block-copy'
 import { managedCatalogLabel } from '../presentation/plugin-author'
 import { AlertTriangle, CircleAlert } from 'lucide-react'
@@ -22,6 +23,10 @@ import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 function sourceDetail(source: PluginMarketplaceHostSourceState, t: Translate = translate): string {
   if (source.managed) {
     return `${managedCatalogLabel(source.managedByTeams ?? [], t)} · ${source.source.url}`
+  }
+  const channel = pluginChannelLabel(source.source)
+  if (channel) {
+    return `${channel} · ${source.source.url}#${source.source.ref}`
   }
   const trust = source.official
     ? t('auto.components.settings.PluginManager.verified', 'verified')

@@ -22,6 +22,32 @@ ATTRIBUTION = (
 # The callback scheme is also accepted by deployed clients. The key prefix is
 # part of both token authentication and redaction of existing secrets.
 # Deployed peers validate both signed audiences. The negative test rejects a connector token.
+PLUGIN_CHANNELS = {
+    "src/shared/plugins/catalog/plugin-marketplace.ts": ("OFFICIAL", "plugins"),
+    "src/shared/plugins/catalog/plugin-install-link.ts": ("COMMUNITY", "community-plugins"),
+}
+
+
+def channel_url_line(path, data):
+    if path not in PLUGIN_CHANNELS:
+        return None
+    name, repository = PLUGIN_CHANNELS[path]
+    declaration = (
+        f"export const {name}_MARKETPLACE_GIT_SOURCE: PluginMarketplaceGitSource = {{",
+        "  kind: 'git',",
+        "  url: 'https://github.com/stablyai/or" + f"ca-{repository}.git',",
+        "  ref: 'main'",
+        "}",
+    )
+    lines = data.splitlines()
+    expected = [line.encode() for line in declaration]
+    if lines.count(expected[0]) == 1:
+        start = lines.index(expected[0])
+        if lines[start:start + len(expected)] == expected:
+            return start + 3
+    return None
+
+
 COMPATIBILITY = {
     ("src/main/plugins/catalog/plugin-kill-list-service.ts",
      b"export const PLUGIN_KILL_LIST_URL = 'https://or" b"ca.dev/plugins/kill-list.json'"): "plugin-revocations",
@@ -55,7 +81,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "plugin-channel", "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -274,6 +300,9 @@ def audit():
         for number in parsed.get("inherited", []):
             record("interpolated-reference", path, number)
         data = file.read_bytes()
+        channel_line = channel_url_line(path, data)
+        if path in PLUGIN_CHANNELS and not channel_line:
+            record("changed-plugin-channel", path, 0)
         if not TOKEN.search(data):
             continue
         if b"\0" in data:
@@ -299,7 +328,7 @@ def audit():
                     kind = syntax
                 elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
-                record(kind, path, number)
+                record("plugin-channel" if number == channel_line else kind, path, number)
             if path.endswith(SOURCE) and b"`" in line and not (
                     not literal and line.lstrip().startswith(b"//")):
                 if line.replace(b"\\`", b"").count(b"`") % 2:
