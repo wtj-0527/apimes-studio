@@ -39,14 +39,14 @@ it('gives a project override the setting copy, without share steps or an issue l
   expect(text).not.toContain(FOLLOWS_DEFAULT)
   expect(text).not.toContain(SHARE_STEPS)
   expect(text).not.toContain('wsl-distro-missing')
-  expect(screen.queryByText('file an issue')).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
 })
 
 it('names the global default as the setting to change', () => {
   const text = renderToast(refusal('global-default'))
   expect(text).toContain(NOT_INSTALLED)
   expect(text).toContain(FOLLOWS_DEFAULT)
-  expect(screen.queryByText('file an issue')).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
 })
 
 it('adds reinstall-or-remove steps for a project opened from that distro share', () => {
@@ -61,15 +61,15 @@ it('explains the bare code from an older host', () => {
   )
   expect(text).toContain("This project's WSL distro is not installed.")
   expect(text).not.toContain('wsl-distro-missing')
-  expect(screen.queryByText('file an issue')).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
 })
 
 it('keeps the issue link when another error shares the pane', () => {
   renderToast(`${refusal('project-override')}\nFailed to spawn shell "pwsh.exe": spawn ENOENT`)
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.getByRole('link')).toBeTruthy()
 })
 
 it('keeps the issue link for an unrelated spawn error', () => {
   renderToast('Failed to spawn shell "wsl.exe": spawn wsl.exe ENOENT')
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.getByRole('link')).toBeTruthy()
 })
