@@ -1,4 +1,6 @@
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { openBotSettingsPage } from '../bot-settings-open'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
@@ -132,6 +134,9 @@ export function BotGitHubCard({
           : { kind: 'connect' },
         hostName
       )}
+      <Button variant="link" size="sm" onClick={() => openBotSettingsPage(bot.id, 'github')}>
+        {t('bots.github.account.openSettings', 'Open GitHub settings')}
+      </Button>
     </p>
   ) : null
   const approval = isApimesForkActive() && face.ready ? <BotGitHubWriteApproval bot={bot} /> : null

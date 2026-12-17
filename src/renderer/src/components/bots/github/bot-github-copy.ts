@@ -17,6 +17,38 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
   switch (code) {
     case BOT_GITHUB_OFF:
       return translate('bots.github.errors.off', 'GitHub is coming soon.')
+    case 'github_approval':
+      return translate(
+        'bots.github.errors.github_approval',
+        'GitHub authorization was declined or needs approval.'
+      )
+    case 'github_code':
+      return translate(
+        'bots.github.errors.github_code',
+        'GitHub did not return an authorization code. Check the GitHub App OAuth settings.'
+      )
+    case 'github_oauth':
+      return translate(
+        'bots.github.errors.github_oauth',
+        'GitHub could not exchange the authorization code.'
+      )
+    case 'github_installation':
+      return translate(
+        'bots.github.errors.github_installation',
+        'Could not verify the GitHub App installation. Check the selected organization.'
+      )
+    case 'github_identity':
+      return translate('bots.github.errors.github_identity', 'Could not verify the GitHub user.')
+    case 'github_repositories':
+      return translate(
+        'bots.github.errors.github_repositories',
+        'Could not read the authorized repositories. Check repository access.'
+      )
+    case 'github_refresh':
+      return translate(
+        'bots.github.errors.github_refresh',
+        'Authorization returned. Refresh to check the saved account.'
+      )
     case 'expired':
       return translate(
         'bots.github.errors.replaced',

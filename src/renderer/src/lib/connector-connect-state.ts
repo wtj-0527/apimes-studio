@@ -1,7 +1,7 @@
 // One "Connect Linear" / "Connect GitHub" / Sign in with Slack trip per host and source, as every setup surface sees it.
 // The host runs the trip as its own Orca account; this window opens its page where the host's
 // return reaches (a server's own page in Orca's browser) and waits on the host for its end.
-import { refreshAfterConnectorConnect } from './connector-connect-refresh'
+import { refreshAfterConnectorConnect, settle } from './connector-connect-refresh'
 import {
   CONNECTOR_TRIP_CANCELLED as CANCELLED,
   CONNECTOR_TRIP_EXPIRED as EXPIRED,
@@ -24,6 +24,7 @@ import {
   cancelPairedConnectorReturn,
   CONNECTOR_TRIP_MS,
   connectorReturnHost,
+  endDesktopGitHubReturn,
   forgetPairedConnectorReturn,
   hasConnectorReturnHost,
   isCurrentPairedConnectorReturn,
@@ -60,26 +61,6 @@ export {
 
 const FAILED = { ok: false, error: BOT_SLACK_DESKTOP_ERRORS.failed } as const
 
-async function settle(
-  hostId: ExecutionHostId,
-  source: ConnectorConnectSource,
-  request: number,
-  result: BotSlackResult<ConnectorConnectRedeem>
-): Promise<void> {
-  const trip = tripOf(hostId, source)
-  if (!result.ok) {
-    if (request === trip.latest) {
-      const error = result.error
-      setConnectorTrip(trip, error === CANCELLED ? IDLE : { status: 'failed', error })
-    }
-    return
-  }
-  await refreshAfterConnectorConnect(source, hostId)
-  if (request === trip.latest) {
-    setConnectorTrip(trip, { status: 'linked', link: result.value })
-  }
-}
-
 /**
  * Starts the host's trip and opens its page; `switchAccount` is "Not you?", which lets the person
  * pick another account. `bot` lends its workspace for a server's page.
@@ -88,6 +69,7 @@ export async function startConnectorConnect(
   hostId: ExecutionHostId,
   source: ConnectorConnectSource,
   options: {
+    githubBotId?: string
     switchAccount?: boolean
     bot?: BotRef
     destination?: ConnectorBrowser
@@ -106,6 +88,7 @@ export async function startConnectorConnect(
   cancelPairedConnectorReturn(source, hostId)
   trip.owner = options.owner ?? null
   setConnectorTrip(trip, { status: 'waiting' })
+  trip.githubBotId = options.githubBotId
   const { bot, destination } = options
   let pairedReturn: PairedConnectorReturn | undefined
   if (bot && destination === 'regular' && hostId !== LOCAL_EXECUTION_HOST_ID) {
@@ -294,16 +277,27 @@ export async function redeemConnectorLink(
     }
     return expired
   }
-  const request = ++trip.latest
+  const waiting = trip.view.status === 'waiting'
+  const request = source === 'github' && waiting ? pending : ++trip.latest
   setConnectorTrip(trip, { status: 'waiting' })
   const redemption = connectorTripCalls(hostId, source, pairingRevision)
     .redeem(result)
     .then(async (redeemed) => {
+      if (request !== trip.latest) {
+        return expired
+      }
+      if (source === 'github' && waiting) {
+        if (!redeemed.ok && redeemed.error === EXPIRED) {
+          return redeemed
+        }
+        trip.latest++
+      }
       if (redeemed.ok && typeof route !== 'string') {
         forgetPairedConnectorReturn(source, route)
       }
-      await settle(hostId, source, request, redeemed)
-      return redeemed
+      const currentRequest = trip.latest
+      await settle(hostId, source, currentRequest, redeemed)
+      return currentRequest === trip.latest ? redeemed : expired
     })
   return trackConnectorRedemption(trip, request, result, redemption, generation)
 }
@@ -315,6 +309,9 @@ export function cancelConnectorConnect(
 ): void {
   const trip = tripOf(hostId, source)
   trip.latest++
+  if (source === 'github') {
+    endDesktopGitHubReturn(hostId)
+  }
   setConnectorTrip(trip, IDLE)
   void connectorTripCalls(hostId, source, cancelPairedConnectorReturn(source, hostId)).cancel()
 }

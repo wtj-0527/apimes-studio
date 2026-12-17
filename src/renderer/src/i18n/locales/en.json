@@ -31074,10 +31074,18 @@
         "linkedOnHost": "Linked to {{host}}’s Orca account",
         "unlinkTitle": "Disconnect {{login}} from bots?",
         "unlinkNote": "This disconnects the account from bots. If it is the last GitHub account, all bots here lose their GitHub people and event wakes.",
+        "openSettings": "Open GitHub settings",
         "signInOnce": "Connect GitHub for bot events. In your browser, select repositories and authorize the GitHub App.",
         "signIn": "Sign in with GitHub"
       },
       "errors": {
+        "github_approval": "GitHub authorization was declined or needs approval.",
+        "github_code": "GitHub did not return an authorization code. Check the GitHub App OAuth settings.",
+        "github_oauth": "GitHub could not exchange the authorization code.",
+        "github_installation": "Could not verify the GitHub App installation. Check the selected organization.",
+        "github_identity": "Could not verify the GitHub user.",
+        "github_repositories": "Could not read the authorized repositories. Check repository access.",
+        "github_refresh": "Authorization returned. Refresh to check the saved account.",
         "off": "GitHub is coming soon.",
         "rateLimited": "Too many tries. Wait a minute, then try again.",
         "unavailable": "GitHub did not answer. Try again.",
@@ -35038,6 +35046,7 @@
   },
   "connectors": {
     "callback": {
+      "githubReturn": "Return to the app to check GitHub authorization",
       "signedInToSource": "Signed in to {{source}}"
     }
   },

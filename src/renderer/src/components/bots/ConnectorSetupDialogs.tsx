@@ -2,7 +2,7 @@ import React, { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { botTarget } from '@/lib/bot-hosts'
 import { toast } from 'sonner'
-import { openGitHubInstall } from '@/lib/bot-github-install-record'
+import { openBotSettingsPage } from './bot-settings-open'
 import type { BotConnectorId } from './AddConnectorDialog'
 import { refreshGoogle } from './google/google-connect-client'
 import {
@@ -10,9 +10,6 @@ import {
   startGoogleSetupInChat
 } from './google/setup-cards/google-setup-run-store'
 import { botErrorMessage } from './bot-presentation'
-import { readBotHostConnectorAccess } from '@/lib/bot-catalog-snapshot'
-import { connectorPlanBlocks } from './connector-plan/connector-plan-copy'
-import { ConnectorPlanDialog } from './connector-plan/ConnectorPlanNotice'
 import { handOffConnectorSetup } from './connector-setup-handoff'
 import { useOwnedDiscordSetup } from './discord/DiscordSetupMount'
 import { useOwnedSlackSetup } from './slack/slack-setup-request'
@@ -47,9 +44,7 @@ export function useConnectorSetup(bot: Bot): {
   start: (connector: BotConnectorId, options?: { workspace?: string }) => void
   dialogs: React.JSX.Element
 } {
-  const [setupOpen, setSetupOpen] = useState<
-    BotConnectorId | 'google-accounts' | 'github-plan' | null
-  >(null)
+  const [setupOpen, setSetupOpen] = useState<BotConnectorId | 'google-accounts' | null>(null)
   const openSlackSetup = useOwnedSlackSetup(bot)
   const openDiscordSetup = useOwnedDiscordSetup(bot)
   const start = (connector: BotConnectorId, _options: { workspace?: string } = {}): void => {
@@ -79,15 +74,8 @@ export function useConnectorSetup(bot: Bot): {
       })
       return
     }
-    // APIMes: GitHub needs the host's Studio subscription; without it, why and how to get it.
-    if (connector === 'github' && connectorPlanBlocks(readBotHostConnectorAccess(bot.hostId))) {
-      setSetupOpen('github-plan')
-      return
-    }
-    // Signing in and installing are done once in Settings › Bots › GitHub; the setup only turns the
-    // bot on for what is installed there, or says to sign in there first.
     if (connector === 'github') {
-      openGitHubInstall(bot)
+      openBotSettingsPage(bot.id, 'github')
       return
     }
     if (connector === 'slack') {
@@ -125,13 +113,6 @@ export function useConnectorSetup(bot: Bot): {
           bot={bot}
           open
           onOpenChange={(next) => setSetupOpen(next ? 'google-accounts' : null)}
-        />
-      ) : null}
-      {setupOpen === 'github-plan' ? (
-        <ConnectorPlanDialog
-          hostId={bot.hostId}
-          open
-          onOpenChange={(next) => setSetupOpen(next ? 'github-plan' : null)}
         />
       ) : null}
       {setupOpen === 'google' ? (

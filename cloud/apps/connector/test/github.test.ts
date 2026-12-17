@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createHmac, generateKeyPairSync } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { ConnectorHelloRequestSchema } from '@apimes-cloud/connector-contract'
@@ -21,46 +24,48 @@ type Suite = {
 
 /** A host linked to installation 10 through the real connect flow, with GitHub's API answered by
  *  `checkSuites` for the commit's suites. */
-async function linked(checkSuites: () => Suite[] = () => []) {
-  const db = new Outbox(':memory:')
+async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') {
+  const db = new Outbox(file)
   const previous = { secret: crypto.randomUUID(), until: Date.now() + 60000 }
   const calls: string[] = []
-  const app = new GitHubApp(
-    db,
-    {
-      appId: '123',
-      slug: 'test-app',
-      clientId: 'client',
-      clientSecret: 'secret',
-      secret,
-      previous,
-      pem,
-      origin: 'https://connector.apimes.com',
-      request: async (url, init) => {
-        const path = new URL(String(url)).pathname
-        calls.push(`${init?.method ?? 'GET'} ${path}`)
-        switch (path) {
-          case '/login/oauth/access_token':
-            return Response.json({ access_token: 'test' })
-          case '/app/installations/10':
-            return Response.json({ id: 10, app_id: 123, suspended_at: null, account })
-          case '/app/installations/10/access_tokens':
-            return Response.json({ token: 'inst', expires_at: '2999-01-01T00:00:00Z' })
-          case '/user':
-            return Response.json(account)
-          case '/user/installations/10/repositories':
-            return Response.json({ total_count: 1, repositories: [repository] })
-          case `/repos/${repository.full_name}/commits/${'a'.repeat(40)}/check-suites`: {
-            const list = checkSuites()
-            return Response.json({ total_count: list.length, check_suites: list })
+  const create = (store: Outbox) =>
+    new GitHubApp(
+      store,
+      {
+        appId: '123',
+        slug: 'test-app',
+        clientId: 'client',
+        clientSecret: 'secret',
+        secret,
+        previous,
+        pem,
+        origin: 'https://connector.apimes.com',
+        request: async (url, init) => {
+          const path = new URL(String(url)).pathname
+          calls.push(`${init?.method ?? 'GET'} ${path}`)
+          switch (path) {
+            case '/login/oauth/access_token':
+              return Response.json({ access_token: 'test' })
+            case '/app/installations/10':
+              return Response.json({ id: 10, app_id: 123, suspended_at: null, account })
+            case '/app/installations/10/access_tokens':
+              return Response.json({ token: 'inst', expires_at: '2999-01-01T00:00:00Z' })
+            case '/user':
+              return Response.json(account)
+            case '/user/installations/10/repositories':
+              return Response.json({ total_count: 1, repositories: [repository] })
+            case `/repos/${repository.full_name}/commits/${'a'.repeat(40)}/check-suites`: {
+              const list = checkSuites()
+              return Response.json({ total_count: list.length, check_suites: list })
+            }
+            default:
+              throw new Error('Unexpected GitHub request')
           }
-          default:
-            throw new Error('Unexpected GitHub request')
         }
-      }
-    },
-    () => {}
-  )
+      },
+      () => {}
+    )
+  const app = create(db)
   const a: Owner = ['7', 'host']
   const others: Owner[] = [
     ['8', 'host'],
@@ -135,14 +140,18 @@ async function linked(checkSuites: () => Suite[] = () => []) {
       d.kind === 'trigger' ? [d] : []
     )
   const queued = (owner = a) => polled(owner).map((d) => d.automationId)
-  return { db, app, a, others, manage, hello, send, queued, polled, previous, calls }
+  return { create, db, app, a, others, manage, hello, send, queued, polled, previous, calls }
 }
 
 it('returns the one-time GitHub grant only to the latest local listener', async () => {
   const { db, app, manage, a } = await linked()
   try {
     const start = (port: number, nonce: string) => {
-      const response = manage(a, '/connect', { v: 1, loopbackPort: port, loopbackNonce: nonce })[1] as { authorizeUrl: string }
+      const response = manage(a, '/connect', {
+        v: 1,
+        loopbackPort: port,
+        loopbackNonce: nonce
+      })[1] as { authorizeUrl: string }
       const query = new URL(response.authorizeUrl).searchParams
       query.set('installation_id', '10')
       query.set('code', 'abc')
@@ -154,7 +163,9 @@ it('returns the one-time GitHub grant only to the latest local listener', async 
     const target = new URL(String(await app.callback(current)))
     expect(target.origin + target.pathname).toBe('http://127.0.0.1:4567/connector/done')
     expect(target.searchParams.get('n')).toBe('b'.repeat(43))
-    expect(manage(a, '/connect/redeem', { v: 1, result: target.searchParams.get('r') })[0]).toBe(200)
+    expect(manage(a, '/connect/redeem', { v: 1, result: target.searchParams.get('r') })[0]).toBe(
+      200
+    )
     expect(await app.callback(current)).toBeNull()
   } finally {
     db.close()
@@ -354,6 +365,87 @@ it("hears a commit's CI once: failed on the first failure, finished when every s
     expect(
       calls.filter((c) => c.startsWith('POST /app/installations/10/access_tokens'))
     ).toHaveLength(1)
+  } finally {
+    db.close()
+  }
+})
+
+it('keeps the last authorized repositories and event rules across a failed reconnect and restart', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'github-restart-'))
+  try {
+    const file = join(dir, 'connector.sqlite')
+    const { create, db, app, manage, a, hello } = await linked(undefined, file)
+    try {
+      hello([{ event: 'pr_merged' }], [a])
+      for (const [params, error] of [
+        [{ code: 'test' }, 'github_installation'],
+        [{ installation_id: '11', code: 'test' }, 'github_installation'],
+        [{ error: 'access_denied' }, 'github_approval']
+      ] as const) {
+        const start = manage(a, '/connect', {
+          v: 1,
+          loopbackPort: 4567,
+          loopbackNonce: 'b'.repeat(43)
+        })[1] as { authorizeUrl: string }
+        const query = new URL(start.authorizeUrl).searchParams
+        for (const [key, value] of Object.entries(params)) {
+          query.set(key, value)
+        }
+        const target = new URL(String(await app.callback(query)))
+        expect(target.origin).toBe('http://127.0.0.1:4567')
+        const redeem = { v: 1, result: target.searchParams.get('r') }
+        expect(manage(a, '/connect/redeem', redeem)).toEqual([409, { error }])
+        expect(manage(a, '/connect/redeem', redeem)).toEqual([409, { error: 'expired' }])
+      }
+    } finally {
+      db.close()
+    }
+    const reopened = new Outbox(file)
+    try {
+      const app = create(reopened)
+      expect(
+        app.manage(a, 'GET', new URL(`${root}/state`, 'https://localhost'), undefined)[1]
+      ).toMatchObject({
+        account: { userId: '7', login: 'wtj-0527' },
+        installations: [
+          { installationId: '10', repositories: [{ fullName: 'wtj-0527/apimes-studio' }] }
+        ]
+      })
+      const row = reopened.db
+        .prepare('SELECT hello FROM hosts WHERE account=? AND machine=?')
+        .get(...a)
+      expect(JSON.parse(String(row?.hello)).triggers).toMatchObject([
+        { event: 'pr_merged', botId: 'bot', in: ['github:10:20'] }
+      ])
+    } finally {
+      reopened.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+it('binds an installation-only callback to one OAuth continuation and rejects a stale return', async () => {
+  const { db, app, manage, a } = await linked()
+  try {
+    const start = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
+    const install = new URL(start.authorizeUrl).searchParams
+    install.set('installation_id', '10')
+    const next = new URL(String(await app.callback(install)))
+    expect(next.origin + next.pathname).toBe('https://github.com/login/oauth/authorize')
+    expect(await app.callback(install)).toBeNull()
+    const oauth = new URLSearchParams({
+      state: String(next.searchParams.get('state')),
+      code: 'test'
+    })
+    const forged = new URLSearchParams(oauth)
+    forged.set('state', String(oauth.get('state')).replace(/\.10$/, '.11'))
+    expect(await app.callback(forged)).toBeNull()
+    const target = new URL(String(await app.callback(oauth)))
+    expect(manage(a, '/connect/redeem', { v: 1, result: target.searchParams.get('t') })[0]).toBe(
+      200
+    )
+    expect(await app.callback(oauth)).toBeNull()
   } finally {
     db.close()
   }

@@ -335,3 +335,33 @@ it('a cancelled start cannot reopen its browser after a retry', async () => {
   expect(opened).toEqual(['retry'])
   cancelConnectorConnect('local', 'github')
 })
+
+it('a late GitHub deep link cannot displace an active loopback or reopen a cancelled trip', async () => {
+  const { result } = renderHook(() => useConnectorConnect('local', 'github'))
+  const waiting = Promise.withResolvers<void>()
+  const callback = Promise.withResolvers<unknown>()
+  rpc
+    .mockImplementationOnce(async () => ({
+      ok: true,
+      value: { tripId: 'loopback', authorizeUrl: url }
+    }))
+    .mockImplementationOnce(() => {
+      waiting.resolve()
+      return callback.promise
+    })
+    .mockResolvedValueOnce({ ok: false, error: 'expired' })
+  await act(async () => {
+    const trip = startConnectorConnect('local', 'github')
+    await waiting.promise
+    await redeemConnectorLink('github', 'stale')
+    callback.resolve({ state: 'done', result: { ok: true, value: link } })
+    await trip
+  })
+  expect(result.current).toEqual({ status: 'linked', link })
+  await act(async () => {
+    await startConnectorConnect('local', 'github')
+    cancelConnectorConnect('local', 'github')
+    expect(await redeemConnectorLink('github', 'late')).toEqual({ ok: false, error: 'expired' })
+  })
+  expect(result.current).toEqual({ status: 'idle' })
+})
