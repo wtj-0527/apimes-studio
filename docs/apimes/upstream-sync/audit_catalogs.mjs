@@ -349,3 +349,24 @@ assert.deepEqual(JSON.parse(lines[0]).error, {
   message: explanation,
   data: { reason: invalid }
 })
+
+const relay = loadSource('main/ssh/legacy-relay/cli/legacy-relay-cli-server')
+const legacyServer = relay.createLegacyRelayCliServer({
+  targetId: 'sample',
+  remoteCliControl: () => true
+})
+const relayHelp = await legacyServer.cli({ argv: ['--help'] }, new AbortController().signal)
+assert.match(relayHelp.stdout, /apimes orchestration check, inbox, send, ask and reply/)
+assert.match(relayHelp.stdout, /apimes --help in a new terminal on this host/)
+await assert.rejects(
+  legacyServer.cli({ argv: ['orchestration', 'spawn'] }, new AbortController().signal),
+  { message: relay.LEGACY_RELAY_CLI_UNSUPPORTED }
+)
+for (const message of [
+  relayHelp.stdout,
+  relay.LEGACY_RELAY_CLI_UNSUPPORTED,
+  relay.LEGACY_RELAY_CLI_CONTROL_OFF
+]) {
+  assert.ok(!message.toLowerCase().includes(legacy))
+  assert.match(message, /apimes in a new terminal|apimes --help in a new terminal/)
+}

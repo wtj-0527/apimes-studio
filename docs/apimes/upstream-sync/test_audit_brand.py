@@ -134,6 +134,24 @@ class BrandAuditTest(unittest.TestCase):
             ):
                 self.assertEqual(scan({**record, **changed}), {})
 
+    def test_relay_protocol_requires_exact_rpc_and_owner(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/main/ssh/legacy-relay/cli/legacy-relay-cli-server.ts"
+        content = (script.parents[3] / path).read_text()
+        with tempfile.TemporaryDirectory() as root:
+            file = Path(root, path)
+            file.parent.mkdir(parents=True)
+            def count(text):
+                file.write_text(text)
+                result = json.loads(subprocess.check_output(
+                    ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+                ))[path]
+                return list(result.values()).count("relay-protocol")
+            self.assertEqual(count(content), 2)
+            self.assertEqual(count(content.replace("function buildCall", "function copy")), 0)
+            self.assertEqual(count(content.replace("method: 'orchestration.ask'", "method: 'orchestration.send'")), 1)
+            self.assertEqual(count(content.replace("compatibilityCliCommand:", "title:")), 0)
+
     def test_migration_codes_require_the_exact_consumer(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "src/main/ssh/runtime-access/runtime-ssh-access.ts"

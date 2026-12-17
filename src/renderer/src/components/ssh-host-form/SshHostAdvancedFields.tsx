@@ -178,7 +178,7 @@ export function SshHostAdvancedFields({
               <Label className="text-xs font-medium">
                 {t(
                   'auto.components.settings.SshTargetForm.allowRemoteCliControl',
-                  'Allow this host to control Orca browser tabs in its workspaces'
+                  'Allow this host to control APIMes Studio browser tabs in its workspaces'
                 )}
               </Label>
               <p className="text-muted-foreground">
@@ -199,7 +199,7 @@ export function SshHostAdvancedFields({
               }
               aria-label={t(
                 'auto.components.settings.SshTargetForm.allowRemoteCliControl',
-                'Allow this host to control Orca browser tabs in its workspaces'
+                'Allow this host to control APIMes Studio browser tabs in its workspaces'
               )}
             />
           </div>

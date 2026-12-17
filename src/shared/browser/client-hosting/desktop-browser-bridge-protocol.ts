@@ -41,7 +41,7 @@ export const DESKTOP_BROWSER_BRIDGE_SCOPE_CODE = 'desktop_browser_bridge_out_of_
 export const DESKTOP_BROWSER_BRIDGE_UNROUTED_CODE = 'desktop_browser_bridge_unrouted'
 
 export const DESKTOP_BROWSER_BRIDGE_SETTING_LABEL =
-  'Allow this host to control Orca browser tabs in its workspaces'
+  'Allow this host to control APIMes Studio browser tabs in its workspaces'
 
 /** The desktop also withholds the bridge while this host's pages browse from the desktop's own network. */
 export const DESKTOP_BROWSER_BRIDGE_ROUTING_SETTING_LABEL = 'Settings › Browser › SSH workspaces'

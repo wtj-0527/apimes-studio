@@ -303,6 +303,49 @@ const sshCodes = new Set(
   ].map((suffix) => `${name}d_migration_${suffix}`)
 )
 
+function legacyRelayCommand(token, file, line) {
+  if (
+    file.fileName !== 'src/main/ssh/legacy-relay/cli/legacy-relay-cli-server.ts' ||
+    !ts.isStringLiteral(token) ||
+    token.text !== name
+  ) {
+    return false
+  }
+  const property = token.parent
+  if (
+    !ts.isPropertyAssignment(property) ||
+    property.name.getText(file) !== 'compatibilityCliCommand' ||
+    property.initializer !== token
+  ) {
+    return false
+  }
+  const params = property.parent.parent
+  if (!ts.isPropertyAssignment(params) || params.name.getText(file) !== 'params') {
+    return false
+  }
+  const statement = params.parent.parent
+  if (!ts.isReturnStatement(statement) || !ts.isCaseClause(statement.parent)) {
+    return false
+  }
+  const clause = statement.parent
+  const owner = ts.findAncestor(clause, ts.isFunctionLike)
+  if (
+    !owner ||
+    !ts.isFunctionDeclaration(owner) ||
+    owner.name?.text !== 'buildCall' ||
+    clause.parent.parent.expression.getText(file) !== 'command'
+  ) {
+    return false
+  }
+  const row = file.text.slice(file.getLineStarts()[line - 1], file.getLineStarts()[line]).trim()
+  return ['check', 'ask'].some(
+    (action) =>
+      clause.expression.getText(file) === `'orchestration ${action}'` &&
+      params.parent.properties[0].getText(file) === `method: 'orchestration.${action}'` &&
+      row === `compatibilityCliCommand: '${name}'${action === 'check' ? ',' : ''}`
+  )
+}
+
 function migrationLiteral(token, file, line) {
   if (!ts.isStringLiteral(token)) {
     return false
@@ -524,7 +567,9 @@ for (const path of paths) {
     const line = file.getLineAndCharacterOfPosition(offset).line + 1
     const token = ts.getTokenAtPosition(file, offset)
     let kind = null
-    if (token.getStart(file) <= offset && migrationLiteral(token, file, line)) {
+    if (token.getStart(file) <= offset && legacyRelayCommand(token, file, line)) {
+      kind = 'relay-protocol'
+    } else if (token.getStart(file) <= offset && migrationLiteral(token, file, line)) {
       kind = 'migration-protocol'
     } else if (wordBoundary(token, file, offset)) {
       kind = 'word-boundary'
