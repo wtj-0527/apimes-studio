@@ -1,9 +1,10 @@
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import { profileStateSectionLabels } from '../recovery/profile-state-section-labels'
 import type { ProfileStateDialogTranslate } from './profile-state-startup-recovery-dialog'
 
 // Logs keep English; dialogs pass translateMain.
 const english: ProfileStateDialogTranslate = (_key, fallback, options) =>
-  fallback.replace(/\{\{(\w+)\}\}/g, (slot, name: string) =>
+  applyApimesBrand(fallback).replace(/\{\{(\w+)\}\}/g, (slot, name: string) =>
     options && Object.hasOwn(options, name) ? options[name] : slot
   )
 
@@ -97,7 +98,7 @@ export function formatProfileStateStartupFailure(
           'profileState.startupFailure.repairCommand',
           'Stop Orca, then run `{{command}}` to repair only the damaged parts and keep everything else. Orca keeps a copy of the damaged file.',
           {
-            command: `orca profile state rollback --repair --profile-id ${error.profileId}`
+            command: `apimes profile state rollback --repair --profile-id ${error.profileId}`
           }
         ),
         sqlitePath,
@@ -105,8 +106,8 @@ export function formatProfileStateStartupFailure(
           'profileState.startupFailure.restoreWholeBackup',
           'To restore a whole backup instead, run `{{exportsCommand}}`, then `{{rollbackCommand}}`.',
           {
-            exportsCommand: 'orca profile state exports',
-            rollbackCommand: 'orca profile state rollback --backup <id>'
+            exportsCommand: 'apimes profile state exports',
+            rollbackCommand: 'apimes profile state rollback --backup <id>'
           }
         )
       ].join('\n')
@@ -127,14 +128,14 @@ export function formatProfileStateStartupFailure(
       translate(
         'profileState.startupFailure.chooseRecoveryArtifact',
         'Stop Orca, then run `{{command}}` and choose a known-good recovery artifact.',
-        { command: 'orca profile state exports' }
+        { command: 'apimes profile state exports' }
       ),
       translate(
         'profileState.startupFailure.restoreCommands',
         'Restore SQLite with `{{backupCommand}}`, or restore a JSON export with `{{revisionCommand}}`.',
         {
-          backupCommand: 'orca profile state rollback --backup <id>',
-          revisionCommand: 'orca profile state rollback --revision <revision>'
+          backupCommand: 'apimes profile state rollback --backup <id>',
+          revisionCommand: 'apimes profile state rollback --revision <revision>'
         }
       )
     ].join('\n')
@@ -158,19 +159,19 @@ export function formatProfileStateStartupFailure(
       translate(
         'profileState.startupFailure.authorityKeepJson',
         'To keep the current JSON, including edits from an older build, run `{{command}}`. This archives both copies and does not merge their contents.',
-        { command: 'orca profile state rollback --current-json' }
+        { command: 'apimes profile state rollback --current-json' }
       ),
       translate(
         'profileState.startupFailure.authorityInspect',
         'Run `{{command}}` to inspect retained recovery points.',
-        { command: 'orca profile state exports' }
+        { command: 'apimes profile state exports' }
       ),
       translate(
         'profileState.startupFailure.authorityRestore',
         'Use `{{backupCommand}}` or `{{revisionCommand}}` only after selecting the state you want to restore.',
         {
-          backupCommand: 'orca profile state rollback --backup <id>',
-          revisionCommand: 'orca profile state rollback --revision <revision>'
+          backupCommand: 'apimes profile state rollback --backup <id>',
+          revisionCommand: 'apimes profile state rollback --revision <revision>'
         }
       )
     ].join('\n')
