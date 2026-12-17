@@ -135,6 +135,73 @@ function boundLiteralKind(file) {
 
 const pattern = new RegExp(name, 'gi')
 const safeCase = new Set([name, name.toUpperCase(), name[0].toUpperCase() + name.slice(1)])
+const { COMMAND_SPECS } = await tsImport('../../../src/cli/specs/index.ts', import.meta.url)
+const { pluginCopy } = await tsImport(
+  '../../../src/cli/output/apimes-cli-output-brand.ts',
+  import.meta.url
+)
+const commands = new Map(COMMAND_SPECS.map((spec) => [spec.path.join(' '), spec]))
+
+function verifiedHelp(token, file) {
+  if (!ts.isStringLiteral(token) || token.text.includes('@') || token.text.includes('://')) {
+    return false
+  }
+  const parent = token.parent
+  if (/^src\/cli\/discovery\/root-help-text-(primary|secondary)\.ts$/.test(file.fileName)) {
+    if (
+      !ts.isArrayLiteralExpression(parent) ||
+      !ts.isPropertyAccessExpression(parent.parent) ||
+      parent.parent.name.text !== 'join' ||
+      !ts.isCallExpression(parent.parent.parent)
+    ) {
+      return false
+    }
+    const field = parent.parent.parent.parent
+    const key = file.fileName.endsWith('primary.ts')
+      ? 'ROOT_HELP_TEXT_PRIMARY'
+      : 'ROOT_HELP_TEXT_SECONDARY'
+    return (
+      ts.isVariableDeclaration(field) &&
+      field.name.getText(file) === key &&
+      !brand.process(withInvokedCliCommand(token.text)).toLowerCase().includes(name)
+    )
+  }
+  if (!/^src\/cli\/specs\/[\w/-]+\.ts$/.test(file.fileName)) {
+    return false
+  }
+  const array = ts.isArrayLiteralExpression(parent)
+  const property = array ? parent.parent : parent
+  if (
+    !ts.isPropertyAssignment(property) ||
+    !ts.isObjectLiteralExpression(property.parent) ||
+    !ts.isArrayLiteralExpression(property.parent.parent)
+  ) {
+    return false
+  }
+  const key = property.name.getText(file)
+  if (!(array ? ['notes', 'examples'] : ['summary']).includes(key)) {
+    return false
+  }
+  const path = property.parent.properties.find(
+    (p) => ts.isPropertyAssignment(p) && p.name.getText(file) === 'path'
+  )
+  if (
+    !path ||
+    !ts.isArrayLiteralExpression(path.initializer) ||
+    !path.initializer.elements.every(ts.isStringLiteral)
+  ) {
+    return false
+  }
+  const parts = path.initializer.elements.map((part) => part.text)
+  const spec = commands.get(parts.join(' '))
+  if (!spec || !(array ? spec[key]?.includes(token.text) : spec[key] === token.text)) {
+    return false
+  }
+  const text = withInvokedCliCommand(token.text)
+  const rendered = parts[0] === 'plugin' ? pluginCopy(text) : brand.process(text)
+  return !rendered.toLowerCase().includes(name)
+}
+
 function cliUsage(token, file) {
   if (!ts.isStringLiteral(token) || !token.text.startsWith(`${name} `)) {
     return false
@@ -490,6 +557,8 @@ for (const path of paths) {
         kind = 'module-specifier'
       } else if (offset < token.getStart(file) && ts.isInComment(file, offset)) {
         kind = 'source-comment'
+      } else if (!kind && token.getStart(file) <= offset && verifiedHelp(token, file)) {
+        kind = 'verified-help'
       } else if (!kind) {
         kind =
           /^src\/cli\/specs\/[\w/-]+\.ts$/.test(path) && cliUsage(token, file)

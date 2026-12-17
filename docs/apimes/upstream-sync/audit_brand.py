@@ -53,7 +53,7 @@ CATALOGS = {
 LEGACY = TOKEN.pattern
 SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 REVIEWED = {
-    "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
+    "verified-help", "machine-name", "test-description", "word-boundary", "reader-fixture", "rendered-catalog", "css-identifier", "attribution", "jpeg-compressed-bytes", "upstream-test-address",
     "source-path", "module-reference", "identifier", "catalog", *brand_internal.INTERNAL_KINDS,
     "translated-fallback", "upstream-evidence", "shell-local", "cli-usage", "sidebar-fixture-id", "protocol-field", *COMPATIBILITY.values(),
 }
@@ -283,7 +283,7 @@ def audit():
                 if syntax == "rendered-catalog":
                     if kind == "translations":
                         kind = syntax
-                elif kind != "github-mention" and syntax in {"machine-name", "word-boundary", "source-comment", "module-specifier", "cli-usage", "shell-local", "upstream-evidence", "translated-fallback"}:
+                elif kind != "github-mention" and syntax in {"verified-help", "machine-name", "word-boundary", "source-comment", "module-specifier", "cli-usage", "shell-local", "upstream-evidence", "translated-fallback"}:
                     kind = syntax
                 elif syntax and kind not in {"github-mention", "clipboard", "output", "links", "dynamic"}:
                     kind = syntax
