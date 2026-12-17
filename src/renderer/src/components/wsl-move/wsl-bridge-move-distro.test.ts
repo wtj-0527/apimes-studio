@@ -36,10 +36,10 @@ describe('moveWslBridgeDistro', () => {
         "Error invoking remote method 'wslHosts:add': Error: Catastrophic failure E_UNEXPECTED"
       )
     )
-    await expect(moveWslBridgeDistro('orca-qa-s3a')).resolves.toBeUndefined()
+    await expect(moveWslBridgeDistro('demo-qa-s3a')).resolves.toBeUndefined()
     expect(mocks.openWslMoveDialogFor).not.toHaveBeenCalled()
-    expect(mocks.toastError).toHaveBeenCalledWith("Couldn't set up the orca-qa-s3a host.", {
-      id: 'wsl-bridge-move-failed:orca-qa-s3a',
+    expect(mocks.toastError).toHaveBeenCalledWith("Couldn't set up the demo-qa-s3a host.", {
+      id: 'wsl-bridge-move-failed:demo-qa-s3a',
       description: 'Catastrophic failure E_UNEXPECTED'
     })
   })
@@ -58,12 +58,12 @@ describe('moveWslBridgeDistro', () => {
 
   it("shows a refusal's short WSL reason, never the command, once per distro", async () => {
     mocks.runWslDistroAsHost.mockResolvedValue({ ok: false, kind: 'failed', message: RAW })
-    await moveWslBridgeDistro('orca-qa-s3a')
-    await moveWslBridgeDistro('orca-qa-s3a')
+    await moveWslBridgeDistro('demo-qa-s3a')
+    await moveWslBridgeDistro('demo-qa-s3a')
     const expected = [
-      "Couldn't set up the orca-qa-s3a host.",
+      "Couldn't set up the demo-qa-s3a host.",
       {
-        id: 'wsl-bridge-move-failed:orca-qa-s3a',
+        id: 'wsl-bridge-move-failed:demo-qa-s3a',
         description: 'Catastrophic failure (Wsl/Service/E_UNEXPECTED)'
       }
     ]

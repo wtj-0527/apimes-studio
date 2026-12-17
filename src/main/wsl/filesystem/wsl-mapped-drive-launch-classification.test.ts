@@ -91,7 +91,7 @@ describe('launch classification', () => {
     expect(done).toBe(false)
     finish()
     await launch
-    expect(lastKnown.wslMappedDriveDistroForPath('F:\\src\\app')).toBe('orca-qa-own')
+    expect(lastKnown.wslMappedDriveDistroForPath('F:\\src\\app')).toBe('demo-qa-own')
   })
 
   it('waits for projects and folders, and classifies worktree records and tabs without waiting', async () => {
@@ -144,7 +144,7 @@ describe('launch classification', () => {
     await vi.waitFor(() => expect(driveLetterClassifiedAt('L')).toBeDefined())
     // Still gated: the next launch, with the drive re-mapped, must not boot the distro.
     for (const letter of ['L', 'M', 'N']) {
-      expect(lastKnown.wslMappedDriveDistroForPath(`${letter}:\\src`)).toBe('orca-qa-own')
+      expect(lastKnown.wslMappedDriveDistroForPath(`${letter}:\\src`)).toBe('demo-qa-own')
     }
   })
 

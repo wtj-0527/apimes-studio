@@ -389,7 +389,7 @@ it('moves the tabs when another host partition only points at the old id as last
       activeWorktreeId: backslashId,
       activeWorkspaceKey: `worktree:${backslashId}`
     },
-    'runtime:wsl%3Aorca-qa-login'
+    'runtime:wsl%3Ademo-qa-login'
   )
   await written.flushPendingOrThrowAsync()
   await closeTestStores()
@@ -399,7 +399,7 @@ it('moves the tabs when another host partition only points at the old id as last
   expect(store.getWorkspaceSession().tabsByWorktree?.[forwardId]).toHaveLength(4)
   expect(store.getWorktreeMeta(forwardId)?.displayName).toBe('renamed-main')
   // The WSL host's last-active pointer follows the move.
-  const wsl = store.getWorkspaceSession('runtime:wsl%3Aorca-qa-login')
+  const wsl = store.getWorkspaceSession('runtime:wsl%3Ademo-qa-login')
   expect(wsl.activeWorktreeId).toBe(forwardId)
   expect(wsl.activeWorkspaceKey).toBe(`worktree:${forwardId}`)
 })
@@ -417,7 +417,7 @@ it('still refuses when another host partition holds saved tab rows for the old i
       ...getDefaultWorkspaceSession(),
       tabsByWorktree: { [backslashId]: tabs(backslashId, 1) }
     },
-    'runtime:wsl%3Aorca-qa-login'
+    'runtime:wsl%3Ademo-qa-login'
   )
   await written.flushPendingOrThrowAsync()
   await closeTestStores()

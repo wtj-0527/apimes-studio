@@ -46,7 +46,7 @@ vi.mock('./orcad-profile-state-telemetry', () => ({
 vi.mock('../orcad-served-profile', () => ({ recordOrcadServedProfile: () => {} }))
 
 const platform = process.platform
-const SHARE = '\\\\wsl.localhost\\orca-qa-own'
+const SHARE = '\\\\wsl.localhost\\demo-qa-own'
 let userData = ''
 
 beforeEach(async () => {
@@ -90,12 +90,12 @@ describe("a backend or orcad core's store startup, on Windows", () => {
     runProcess.mockResolvedValue({ code: 0, timedOut: false, stdout: `M||${SHARE}\nD||${SHARE}` })
     const { createOrcadProfileStateStartup } = await import('./orcad-profile-state-startup')
     await createOrcadProfileStateStartup(userData)
-    expect(seededBeforeStore).toBe('orca-qa-own')
+    expect(seededBeforeStore).toBe('demo-qa-own')
     // The store's own project drives were classified before startup returned.
-    expect(gate.wslDistroForPath('M:\\src\\app')).toBe('orca-qa-own')
+    expect(gate.wslDistroForPath('M:\\src\\app')).toBe('demo-qa-own')
     // The gate's checks are installed: a drive saved outside WSL is rechecked in the background.
     expect(gate.wslDistroForPath('D:\\src\\app')).toBeNull()
-    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('orca-qa-own'))
+    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('demo-qa-own'))
   })
 
   it('still waits on project drives when the terminal tabs cannot be read', async () => {

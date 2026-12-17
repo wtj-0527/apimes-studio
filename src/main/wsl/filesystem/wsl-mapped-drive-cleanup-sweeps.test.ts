@@ -50,7 +50,7 @@ vi.mock('@orca/process-host', () => ({
   runProcess: async () => ({
     code: 0,
     timedOut: false,
-    stdout: 'L||\\\\wsl.localhost\\orca-qa-own'
+    stdout: 'L||\\\\wsl.localhost\\demo-qa-own'
   })
 }))
 vi.mock('@orca/process-host/windows-system-binary', () => ({ windowsPowerShellPath: () => 'ps' }))
@@ -96,7 +96,7 @@ beforeEach(async () => {
   Object.defineProperty(process, 'platform', { value: 'win32' })
   const lastKnown = await import('./wsl-mapped-drive-last-known')
   lastKnown.seedWslMappedDriveAnswers([
-    { letter: 'L', share: '\\\\wsl.localhost\\orca-qa-own', at: 1, lookup: 'read' }
+    { letter: 'L', share: '\\\\wsl.localhost\\demo-qa-own', at: 1, lookup: 'read' }
   ])
 })
 

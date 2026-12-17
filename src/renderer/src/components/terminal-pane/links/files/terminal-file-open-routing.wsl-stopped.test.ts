@@ -52,14 +52,14 @@ const WSL_HOST = {
   id: 'wsl-g16',
   orcadDeployment: {
     kind: 'wsl' as const,
-    distro: 'orca-qa-g16',
+    distro: 'demo-qa-g16',
     localPort: 7000,
     remotePort: 7001
   }
 }
 const STOPPED = {
   environmentId: 'wsl-g16',
-  distro: 'orca-qa-g16',
+  distro: 'demo-qa-g16',
   state: 'distro-stopped' as const,
   detail: null
 }
@@ -105,7 +105,7 @@ describe('a terminal link to a stopped distro’s file', () => {
       clickLink(gesture)
       await vi.waitFor(() => expect(toastError).toHaveBeenCalled())
       expect(toastError).toHaveBeenCalledWith("Failed to open 'report.txt'.", {
-        description: 'orca-qa-g16 is stopped',
+        description: 'demo-qa-g16 is stopped',
         action: expect.objectContaining({ label: 'Start' })
       })
       expect(resolveHostWorkspaceFile).not.toHaveBeenCalled()
@@ -125,7 +125,7 @@ describe('a terminal link to a stopped distro’s file', () => {
     })
     clickLink()
     await vi.waitFor(() => expect(toastError).toHaveBeenCalled())
-    expect(toastError.mock.calls[0][1]).toMatchObject({ description: 'orca-qa-g16 is stopped' })
+    expect(toastError.mock.calls[0][1]).toMatchObject({ description: 'demo-qa-g16 is stopped' })
     expect(openFailure).not.toHaveBeenCalled()
   })
 

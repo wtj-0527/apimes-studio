@@ -46,7 +46,7 @@ describe('mid-session rechecks', () => {
     classifierSays(`D||${SHARE}`)
     const gate = await import('./wsl-unc-access-gate')
     expect(gate.wslDistroForPath('D:\\src\\app')).toBeNull()
-    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('orca-qa-own'))
+    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('demo-qa-own'))
     expect(runProcess).toHaveBeenCalledTimes(1)
   })
 
@@ -60,7 +60,7 @@ describe('mid-session rechecks', () => {
     // Once WSL is known, a later recheck runs: only for the letter it was asked about.
     wsl.installation = 'present'
     gate.wslDistroForPath('E:\\src\\app')
-    await vi.waitFor(() => expect(gate.wslDistroForPath('E:\\src\\app')).toBe('orca-qa-own'))
+    await vi.waitFor(() => expect(gate.wslDistroForPath('E:\\src\\app')).toBe('demo-qa-own'))
     expect(runProcess.mock.calls.map(([request]) => String(request.args.at(-1)))).not.toEqual(
       expect.arrayContaining([expect.stringContaining("'D'")])
     )
@@ -75,7 +75,7 @@ describe('mid-session rechecks', () => {
     await startup.loadWslMappedDriveStartup('/nonexistent/orca-user-data')
     const gate = await import('./wsl-unc-access-gate')
     expect(gate.wslDistroForPath('D:\\src\\app')).toBeNull()
-    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('orca-qa-own'))
+    await vi.waitFor(() => expect(gate.wslDistroForPath('D:\\src\\app')).toBe('demo-qa-own'))
   })
 
   it('holds a restored shell against the distro a drive was remapped into', async () => {
