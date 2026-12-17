@@ -1,5 +1,6 @@
 import { readFileSync, lstatSync } from 'node:fs'
 import { visit } from 'jsonc-parser'
+import { posix } from 'node:path'
 import ts from 'typescript-api'
 import { tsImport } from 'tsx/esm/api'
 
@@ -12,6 +13,26 @@ const { APIMES_BRAND_POST_PROCESSOR: brand } = await tsImport(
   '../../../src/shared/branding/apimes-brand.ts',
   import.meta.url
 )
+
+const name = String.fromCharCode(111, 114, 99, 97)
+const machine = await tsImport(
+  '../../../src/shared/branding/apimes-machine-names.ts',
+  import.meta.url
+)
+const machineFunctions = new Set([
+  'cliCommandName',
+  ...[
+    'FileName',
+    'PartitionName',
+    'MarkerText',
+    'HeaderName',
+    'HomeDirName',
+    'RemoteDirName',
+    'NamePrefix',
+    'IdPrefix',
+    'UrlScheme'
+  ].map((suffix) => name + suffix)
+])
 
 function boundLiteralKind(file) {
   let checker
@@ -36,10 +57,32 @@ function boundLiteralKind(file) {
     )
   }
   return (token) => {
+    const call = token.parent
+    if (
+      ts.isCallExpression(call) &&
+      ts.isIdentifier(call.expression) &&
+      machineFunctions.has(call.expression.text) &&
+      call.arguments.length <= 1 &&
+      (token === call.expression || token === call.arguments[0])
+    ) {
+      const fn = call.expression.text
+      const arg = call.arguments[0]
+      const module = posix.relative(
+        posix.dirname(file.fileName),
+        'src/shared/branding/apimes-machine-names'
+      )
+      const specifier = module.startsWith('.') ? module : `./${module}`
+      if (
+        imported(declaration(call.expression), fn, specifier) &&
+        (arg ? ts.isStringLiteral(arg) && !arg.text.includes('@') : machine[fn].length === 0) &&
+        !machine[fn](arg?.text).toLowerCase().includes(name)
+      ) {
+        return 'machine-name'
+      }
+    }
     if (!ts.isStringLiteral(token)) {
       return null
     }
-    const call = token.parent
     if (
       /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file.fileName) &&
       ts.isCallExpression(call) &&
@@ -90,7 +133,6 @@ function boundLiteralKind(file) {
   }
 }
 
-const name = String.fromCharCode(111, 114, 99, 97)
 const pattern = new RegExp(name, 'gi')
 const safeCase = new Set([name, name.toUpperCase(), name[0].toUpperCase() + name.slice(1)])
 function cliUsage(token, file) {

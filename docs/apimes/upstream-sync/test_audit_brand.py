@@ -130,6 +130,28 @@ class BrandAuditTest(unittest.TestCase):
             for number in ("3", "4", "5"):
                 self.assertNotIn(number, result)
 
+    def test_machine_names_verify_imports_and_results(self):
+        script = Path(__file__).resolve().with_name("brand_source.mjs")
+        path = "src/main/clipboard.ts"
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root, path)
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "import {cliCommandName} from '../shared/branding/apimes-machine-names'\n"
+                "import {or" "caFileName} from './fake'\n"
+                "writeText(cliCommandName('or" "ca'))\n"
+                "writeText(cliCommandName('or" "ca-dev'))\n"
+                "function f(cliCommandName) { copy(cliCommandName('or" "ca')) }\n"
+                "writeText(or" "caFileName('or" "ca-log'))\n",
+                encoding="utf8",
+            )
+            result = json.loads(subprocess.check_output(
+                ["node", str(script)], cwd=root, input=json.dumps([path]).encode()
+            ))[path]
+            self.assertEqual(result["3"], "machine-name")
+            for number in ("4", "5", "6"):
+                self.assertNotIn(number, result)
+
     def test_internal_context(self):
         for line, expected in [
             (b"import { run } from '@or" b"ca/process-host'", "module-reference"),
