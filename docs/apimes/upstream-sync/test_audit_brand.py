@@ -9,6 +9,18 @@ from audit_brand import READER_RECORD, REVIEWED, category, path_category, tracke
 
 
 class BrandAuditTest(unittest.TestCase):
+    def test_plugin_revocation_origin_is_exact(self):
+        path = "src/main/plugins/catalog/plugin-kill-list-service.ts"
+        line = b"export const PLUGIN_KILL_LIST_URL = 'https://or" b"ca.dev/plugins/kill-list.json'"
+        source = Path(__file__).resolve().parents[3] / path
+        self.assertEqual(source.read_bytes().splitlines().count(line), 1)
+        self.assertEqual(category(path, line), "plugin-revocations")
+        self.assertNotIn(category("other.ts", line), REVIEWED)
+        for change in (line.replace(b"KILL_LIST", b"STATS"), line.replace(b".dev", b".dev.invalid"),
+                       line.replace(b"kill-list", b"stats"), line + b"; copy(PLUGIN_KILL_LIST_URL)"):
+            self.assertNotIn(category(path, change), REVIEWED)
+
+
     def test_shell_declaration_requires_its_owner_and_entire_statement(self):
         script = Path(__file__).resolve().with_name("brand_source.mjs")
         path = "src/main/pty/shell-startup/bash-prompt-command-composition.ts"

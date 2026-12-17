@@ -23,6 +23,8 @@ ATTRIBUTION = (
 # part of both token authentication and redaction of existing secrets.
 # Deployed peers validate both signed audiences. The negative test rejects a connector token.
 COMPATIBILITY = {
+    ("src/main/plugins/catalog/plugin-kill-list-service.ts",
+     b"export const PLUGIN_KILL_LIST_URL = 'https://or" b"ca.dev/plugins/kill-list.json'"): "plugin-revocations",
     ("cloud/packages/connector-contract/src/wake-messages.ts",
      b"export const CONNECTOR_WAKE_TOKEN_AUDIENCE = 'or" b"ca-connector-wake'"): "wake-audience",
     ("cloud/packages/connector-contract/src/wake-messages.ts",

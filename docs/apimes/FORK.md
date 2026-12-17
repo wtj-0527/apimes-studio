@@ -122,9 +122,11 @@ Telemetry (PostHog) only runs when official CI injects `APIMES_STUDIO_POSTHOG_WR
 
 Development env overrides (`APIMES_STUDIO_CLOUD_API_URL`, `APIMES_STUDIO_PUSH_GATEWAY_URL`, `APIMES_STUDIO_ARTIFACTS_API_URL`, ...) still work for self-hosted testing.
 
+Keep plugin revocation refresh, validation and disk persistence independent of marketplace popularity. The audit pins only the full `PLUGIN_KILL_LIST_URL` declaration in the safety service. A replacement source needs a separate trust review before switching. After sync, keep installation counts local to the existing `plugin-install-stats.json` cache. Missing or invalid caches leave counts unknown and exclude those entries from popularity rankings. No cache migration or deletion is needed.
+
 Left for later:
 
-- The plugin catalog, kill list and stats on `orca.dev/plugins`.
+- The upstream plugin catalog.
 - Bundled skill guides that mention Orca's hosting.
 - The inherited `.github/workflows` that still run as checks. The Orca-only release, publish, docs, badge, runner and review workflows were deleted (12-10); after an upstream sync, keep them deleted (`git rm` on a modify/delete conflict).
 

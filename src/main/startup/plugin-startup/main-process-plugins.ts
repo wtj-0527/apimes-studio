@@ -4,7 +4,7 @@ import type { CatalogImageLoader } from '../../plugins/catalog/plugin-catalog-im
 import { PLUGIN_IMAGE_SCHEME } from '../../../shared/plugins/images/plugin-image-url'
 import { getPluginDesktopFrameServices } from '../../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version'
-import { app, BrowserWindow, net, protocol } from 'electron'
+import { app, net, protocol } from 'electron'
 import { performance } from 'node:perf_hooks'
 import { PluginService } from '../../plugins/plugin-service'
 import { PluginKillListService } from '../../plugins/catalog/plugin-kill-list-service'
@@ -63,20 +63,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   await core.pluginKillListService.initialize()
   const getPluginBlock = (key: string) =>
     core.pluginKillListService?.find(key) ?? findTeamPluginBlock(key)
-  core.pluginInstallStatsService = new PluginInstallStatsService({
-    pluginsDataDir,
-    // Why packaged only (like the safety list): dev and e2e runs must not reach the network unasked.
-    isFetchAllowed: () =>
-      store.getSettings().pluginSystemEnabled === true &&
-      (app.isPackaged || process.env.APIMES_STUDIO_PLUGIN_INSTALL_STATS === '1')
-  })
-  core.pluginInstallStatsService.onChanged(() => {
-    for (const window of BrowserWindow.getAllWindows()) {
-      if (!window.isDestroyed()) {
-        window.webContents.send('plugins:installCountsChanged')
-      }
-    }
-  })
+  core.pluginInstallStatsService = new PluginInstallStatsService({ pluginsDataDir })
   const pluginImageCache = new PluginImageCache(join(pluginsDataDir, 'image-cache'))
   const ensureMarketplaceServices = createLazyPluginMarketplaceServicesLoader({
     core,
