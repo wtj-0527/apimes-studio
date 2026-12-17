@@ -137,7 +137,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     recordedGitCalls.length = 0
     await service.captureTurnBaseline({
       sessionId: 'sess-tier',
-      itemId: 'orca:send:1',
+      itemId: 'demo:send:1',
       cwd: repo,
       wslDistro: null
     })
@@ -154,13 +154,13 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     expect(await storage.read({ kind: 'list-session', sessionId: 'sess-tier' })).toEqual([])
 
     // Drain path also runs update-ref at background tier.
-    const ref = turnCheckpointRef('sess-drain', 'orca:send:1')
+    const ref = turnCheckpointRef('sess-drain', 'demo:send:1')
     await git(repo, ['update-ref', ref, 'HEAD'])
     await storage.write({
       kind: 'upsert',
       row: {
         sessionId: 'sess-drain',
-        itemId: 'orca:send:1',
+        itemId: 'demo:send:1',
         checkpointRef: ref,
         cwd: repo,
         wslDistro: null,
@@ -190,13 +190,13 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     recordedGitCalls.length = 0
     await service.captureTurnBaseline({
       sessionId: 'sess-bot',
-      itemId: 'orca:send:1',
+      itemId: 'demo:send:1',
       cwd: folder,
       wslDistro: null
     })
     await service.captureTurnBaseline({
       sessionId: 'sess-bot',
-      itemId: 'orca:send:2',
+      itemId: 'demo:send:2',
       cwd: folder,
       wslDistro: null
     })
@@ -205,7 +205,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     expect(
       await service.checkRewindCheckpoint({
         sessionId: 'sess-bot',
-        itemId: 'orca:send:1',
+        itemId: 'demo:send:1',
         isWorkspaceBusy: notBusy
       })
     ).toEqual({ canRestoreFiles: false, reason: 'non-git' })
@@ -229,7 +229,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     await writeFile(fileAsCwd, 'plain file\n', 'utf8')
 
     const repo = await createRepo()
-    const refInRepo = turnCheckpointRef('sess-file-with-common', 'orca:send:1')
+    const refInRepo = turnCheckpointRef('sess-file-with-common', 'demo:send:1')
     await git(repo, ['update-ref', refInRepo, 'HEAD'])
 
     const { storage } = createSqliteStorage()
@@ -244,7 +244,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
         kind: 'upsert',
         row: {
           sessionId,
-          itemId: 'orca:send:1',
+          itemId: 'demo:send:1',
           checkpointRef: ref,
           cwd,
           wslDistro: null,
@@ -254,14 +254,14 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
         }
       })
 
-    await seed('sess-missing', missingDir, null, turnCheckpointRef('sess-missing', 'orca:send:1'))
+    await seed('sess-missing', missingDir, null, turnCheckpointRef('sess-missing', 'demo:send:1'))
     await seed(
       'sess-missing-common',
       missingDir,
       missingCommonDir,
-      turnCheckpointRef('sess-missing-common', 'orca:send:1')
+      turnCheckpointRef('sess-missing-common', 'demo:send:1')
     )
-    await seed('sess-file', fileAsCwd, null, turnCheckpointRef('sess-file', 'orca:send:1'))
+    await seed('sess-file', fileAsCwd, null, turnCheckpointRef('sess-file', 'demo:send:1'))
     await seed('sess-file-with-common', fileAsCwd, path.join(repo, '.git'), refInRepo)
 
     recordedGitCalls.length = 0
@@ -295,13 +295,13 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
       () => now
     )
 
-    const ref = turnCheckpointRef('sess-lock', 'orca:send:1')
+    const ref = turnCheckpointRef('sess-lock', 'demo:send:1')
     await git(repo, ['update-ref', ref, 'HEAD'])
     await storage.write({
       kind: 'upsert',
       row: {
         sessionId: 'sess-lock',
-        itemId: 'orca:send:1',
+        itemId: 'demo:send:1',
         checkpointRef: ref,
         cwd: repo,
         wslDistro: null,
@@ -352,8 +352,8 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
         kind: 'upsert',
         row: {
           sessionId: 'sess-eacces',
-          itemId: 'orca:send:1',
-          checkpointRef: turnCheckpointRef('sess-eacces', 'orca:send:1'),
+          itemId: 'demo:send:1',
+          checkpointRef: turnCheckpointRef('sess-eacces', 'demo:send:1'),
           cwd: folder,
           wslDistro: null,
           gitCommonDir: null,
@@ -388,8 +388,8 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
       kind: 'upsert',
       row: {
         sessionId: 'sess-race-nogit',
-        itemId: 'orca:send:1',
-        checkpointRef: turnCheckpointRef('sess-race-nogit', 'orca:send:1'),
+        itemId: 'demo:send:1',
+        checkpointRef: turnCheckpointRef('sess-race-nogit', 'demo:send:1'),
         cwd: repo,
         wslDistro: null,
         gitCommonDir: null,
@@ -415,8 +415,8 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
       kind: 'upsert',
       row: {
         sessionId: 'sess-race-enoent',
-        itemId: 'orca:send:1',
-        checkpointRef: turnCheckpointRef('sess-race-enoent', 'orca:send:1'),
+        itemId: 'demo:send:1',
+        checkpointRef: turnCheckpointRef('sess-race-enoent', 'demo:send:1'),
         cwd: repo2,
         wslDistro: null,
         gitCommonDir: null,
@@ -448,7 +448,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     recordedGitCalls.length = 0
     await service.captureTurnBaseline({
       sessionId: 'sess-deleted-sub',
-      itemId: 'orca:send:1',
+      itemId: 'demo:send:1',
       cwd: deletedSubdir,
       wslDistro: null
     })
@@ -457,7 +457,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     expect(
       await service.checkRewindCheckpoint({
         sessionId: 'sess-deleted-sub',
-        itemId: 'orca:send:1',
+        itemId: 'demo:send:1',
         isWorkspaceBusy: notBusy
       })
     ).toEqual({ canRestoreFiles: false, reason: 'non-git' })
@@ -474,7 +474,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     }
     await service.captureTurnBaseline({
       sessionId: 'sess-not-repo-err',
-      itemId: 'orca:send:1',
+      itemId: 'demo:send:1',
       cwd: repo,
       wslDistro: null
     })
@@ -482,7 +482,7 @@ describe('RewindCheckpoint cleanup admission tier, absence classification, and n
     expect(
       await service.checkRewindCheckpoint({
         sessionId: 'sess-not-repo-err',
-        itemId: 'orca:send:1',
+        itemId: 'demo:send:1',
         isWorkspaceBusy: notBusy
       })
     ).toEqual({ canRestoreFiles: false, reason: 'non-git' })

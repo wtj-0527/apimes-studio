@@ -112,6 +112,12 @@ async function fileExists(target: string): Promise<boolean> {
   }
 }
 
+it('preserves legacy checkpoint keys and separates messages with the same suffix', () => {
+  const legacy = turnCheckpointRef('sess-1', 'orca:send:m1')
+  expect(legacy.endsWith('/turn-91bbc0c947d6852707b8')).toBe(true)
+  expect(turnCheckpointRef('sess-1', 'demo:send:m1')).not.toBe(legacy)
+})
+
 describe('RewindCheckpointService', () => {
   it('captures and restores tracked edits, deletions, untracked files, and gitignore-hidden files without mutating HEAD or user index', async () => {
     const repo = await createRepo()
@@ -122,7 +128,7 @@ describe('RewindCheckpointService', () => {
     // Turn 1: clean HEAD fast path
     await service.captureTurnBaseline({
       sessionId: 'sess-1',
-      itemId: 'orca:send:m1',
+      itemId: 'demo:send:m1',
       cwd: repo,
       wslDistro: null
     })
@@ -142,7 +148,7 @@ describe('RewindCheckpointService', () => {
     // Turn 2: dirty capture using kept scratch index
     await service.captureTurnBaseline({
       sessionId: 'sess-1',
-      itemId: 'orca:send:m2',
+      itemId: 'demo:send:m2',
       cwd: repo,
       wslDistro: null
     })
@@ -151,12 +157,12 @@ describe('RewindCheckpointService', () => {
     // Turn 3: unchanged disk should copy turn 2's checkpoint ref
     await service.captureTurnBaseline({
       sessionId: 'sess-1',
-      itemId: 'orca:send:m3',
+      itemId: 'demo:send:m3',
       cwd: repo,
       wslDistro: null
     })
     expect(
-      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-1', 'orca:send:m3'))
+      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-1', 'demo:send:m3'))
     ).toBe(true)
 
     // Further edits during turn 3
@@ -166,7 +172,7 @@ describe('RewindCheckpointService', () => {
     // Restore back to turn 1
     const restored = await service.restoreForRewind({
       sessionId: 'sess-1',
-      itemId: 'orca:send:m1',
+      itemId: 'demo:send:m1',
       operationId: 'op-1',
       isWorkspaceBusy: notBusy
     })
@@ -202,7 +208,7 @@ describe('RewindCheckpointService', () => {
 
     await service.captureTurnBaseline({
       sessionId: 'sess-wt',
-      itemId: 'orca:send:w1',
+      itemId: 'demo:send:w1',
       cwd: worktree,
       wslDistro: null
     })
@@ -216,7 +222,7 @@ describe('RewindCheckpointService', () => {
     // Rewind files -> working tree restores LF baseline + file-over-dir byte-for-byte AND user's staged index stays intact
     const restored = await service.restoreForRewind({
       sessionId: 'sess-wt',
-      itemId: 'orca:send:w1',
+      itemId: 'demo:send:w1',
       operationId: 'op-wt',
       isWorkspaceBusy: notBusy
     })
@@ -229,7 +235,7 @@ describe('RewindCheckpointService', () => {
     await rm(worktree, { recursive: true, force: true })
     await service.deleteSessionCheckpoints('sess-wt')
     expect(
-      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-wt', 'orca:send:w1'))
+      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-wt', 'demo:send:w1'))
     ).toBe(false)
   })
 
@@ -241,14 +247,14 @@ describe('RewindCheckpointService', () => {
 
     await service.captureTurnBaseline({
       sessionId: 'sess-ng',
-      itemId: 'orca:send:m1',
+      itemId: 'demo:send:m1',
       cwd: folder,
       wslDistro: null
     })
     expect(
       await service.checkRewindCheckpoint({
         sessionId: 'sess-ng',
-        itemId: 'orca:send:m1',
+        itemId: 'demo:send:m1',
         isWorkspaceBusy: notBusy
       })
     ).toEqual({ canRestoreFiles: false, reason: 'non-git' })
@@ -256,7 +262,7 @@ describe('RewindCheckpointService', () => {
     const repo = await createRepo()
     await service.captureTurnBaseline({
       sessionId: 'sess-busy',
-      itemId: 'orca:send:m1',
+      itemId: 'demo:send:m1',
       cwd: repo,
       wslDistro: null
     })
@@ -265,14 +271,14 @@ describe('RewindCheckpointService', () => {
     expect(
       await service.checkRewindCheckpoint({
         sessionId: 'sess-busy',
-        itemId: 'orca:send:m1',
+        itemId: 'demo:send:m1',
         isWorkspaceBusy: busy
       })
     ).toEqual({ canRestoreFiles: false, reason: 'workspace-busy' })
     expect(
       await service.restoreForRewind({
         sessionId: 'sess-busy',
-        itemId: 'orca:send:m1',
+        itemId: 'demo:send:m1',
         operationId: 'op-busy',
         isWorkspaceBusy: busy
       })
@@ -314,13 +320,13 @@ describe('RewindCheckpointService', () => {
       })
     // Older non-git debt fills the whole 64-row drain page ahead of the real debt, with one row beyond it.
     for (let index = 0; index < 65; index++) {
-      await seed('sess-ng', `orca:send:d${index}`, folder, 'deleting', index)
+      await seed('sess-ng', `demo:send:d${index}`, folder, 'deleting', index)
     }
-    await seed('sess-ng', 'orca:send:e1', folder, 'error', 65)
-    await seed('sess-ng', 'orca:send:m1', folder, 'missing', 66)
-    const realRef = turnCheckpointRef('sess-real', 'orca:send:r1')
+    await seed('sess-ng', 'demo:send:e1', folder, 'error', 65)
+    await seed('sess-ng', 'demo:send:m1', folder, 'missing', 66)
+    const realRef = turnCheckpointRef('sess-real', 'demo:send:r1')
     await git(repo, ['update-ref', realRef, 'HEAD'])
-    await seed('sess-real', 'orca:send:r1', repo, 'deleting', 100)
+    await seed('sess-real', 'demo:send:r1', repo, 'deleting', 100)
     // Sorted by item: requeued rows share a timestamp, so the query's order among them is arbitrary.
     const listSession = async (sessionId: string) =>
       (await storage.read({ kind: 'list-session', sessionId })).sort((a, b) =>
@@ -395,8 +401,8 @@ describe('RewindCheckpointService', () => {
             kind: 'upsert',
             row: {
               sessionId,
-              itemId: `orca:send:${index}`,
-              checkpointRef: turnCheckpointRef(sessionId, `orca:send:${index}`),
+              itemId: `demo:send:${index}`,
+              checkpointRef: turnCheckpointRef(sessionId, `demo:send:${index}`),
               cwd: folder,
               wslDistro: null,
               gitCommonDir: null,
@@ -470,20 +476,20 @@ describe('RewindCheckpointService', () => {
       })
 
     // Trigger an ordinary Git failure so the real repository enters workspace backoff.
-    await seed('sess-fail', 'orca:send:f1', 'refs/orca/checkpoints/invalid..ref', 'deleting', 1)
+    await seed('sess-fail', 'demo:send:f1', 'refs/orca/checkpoints/invalid..ref', 'deleting', 1)
     await service.drainDeletingCheckpoints()
     expect(warnings).toHaveLength(1)
 
-    const realRef = turnCheckpointRef('sess-mixed', 'orca:send:r1')
+    const realRef = turnCheckpointRef('sess-mixed', 'demo:send:r1')
     await git(repo, ['update-ref', realRef, 'HEAD'])
     await seed(
       'sess-mixed',
-      'orca:send:m1',
-      turnCheckpointRef('sess-mixed', 'orca:send:m1'),
+      'demo:send:m1',
+      turnCheckpointRef('sess-mixed', 'demo:send:m1'),
       'missing',
       2
     )
-    await seed('sess-mixed', 'orca:send:r1', realRef, 'ready', 3)
+    await seed('sess-mixed', 'demo:send:r1', realRef, 'ready', 3)
 
     now += 1_000
     writes.length = 0
@@ -494,8 +500,8 @@ describe('RewindCheckpointService', () => {
       (a, b) => a.itemId.localeCompare(b.itemId)
     )
     expect(rows.map(({ itemId, status, capturedAt }) => ({ itemId, status, capturedAt }))).toEqual([
-      { itemId: 'orca:send:m1', status: 'deleting', capturedAt: now },
-      { itemId: 'orca:send:r1', status: 'deleting', capturedAt: now }
+      { itemId: 'demo:send:m1', status: 'deleting', capturedAt: now },
+      { itemId: 'demo:send:r1', status: 'deleting', capturedAt: now }
     ])
   })
 
@@ -516,8 +522,8 @@ describe('RewindCheckpointService', () => {
         kind: 'upsert',
         row: {
           sessionId: 'sess-locked',
-          itemId: 'orca:send:l1',
-          checkpointRef: turnCheckpointRef('sess-locked', 'orca:send:l1'),
+          itemId: 'demo:send:l1',
+          checkpointRef: turnCheckpointRef('sess-locked', 'demo:send:l1'),
           cwd: folder,
           wslDistro: null,
           gitCommonDir: null,
@@ -549,14 +555,14 @@ describe('RewindCheckpointService', () => {
     await writeFile(path.join(repo, 'tracked.txt'), 'dirty-1\n', 'utf8')
     await service.captureTurnBaseline({
       sessionId: 'sess-alias',
-      itemId: 'orca:send:c1',
+      itemId: 'demo:send:c1',
       cwd: repo,
       wslDistro: null
     })
     await writeFile(path.join(repo, 'tracked.txt'), 'dirty-2\n', 'utf8')
     await service.captureTurnBaseline({
       sessionId: 'sess-alias',
-      itemId: 'orca:send:c2',
+      itemId: 'demo:send:c2',
       cwd: repo,
       wslDistro: null
     })
@@ -583,7 +589,7 @@ describe('RewindCheckpointService', () => {
       'epoch-1',
       'c1',
       1,
-      'orca:send:c1',
+      'demo:send:c1',
       1,
       1,
       'fp-1',
@@ -594,7 +600,7 @@ describe('RewindCheckpointService', () => {
       'epoch-1',
       'c2',
       2,
-      'orca:send:c2',
+      'demo:send:c2',
       2,
       2,
       'fp-2',
@@ -612,10 +618,10 @@ describe('RewindCheckpointService', () => {
     // Prune c2 via its canonical provider item id
     await service.pruneAfterRewind('sess-alias', ['provider-msg-2'])
     expect(
-      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'orca:send:c2'))
+      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'demo:send:c2'))
     ).toBe(false)
     expect(
-      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'orca:send:c1'))
+      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'demo:send:c1'))
     ).toBe(true)
 
     // Delete session -> removes remaining refs, leftover pre-rewind ref, SQLite rows, and kept capture index
@@ -623,7 +629,7 @@ describe('RewindCheckpointService', () => {
     expect((await readdir(indexRoot)).length).toBeGreaterThan(0)
     await service.deleteSessionCheckpoints('sess-alias')
     expect(
-      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'orca:send:c1'))
+      await hasGitCheckpointRef({ cwd: repo }, turnCheckpointRef('sess-alias', 'demo:send:c1'))
     ).toBe(false)
     expect(await hasGitCheckpointRef({ cwd: repo }, leftoverPreRef)).toBe(false)
     expect(
