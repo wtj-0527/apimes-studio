@@ -180,6 +180,31 @@ export function NotificationDisplayTest({ onTroubleshoot }: { onTroubleshoot: ()
           )
         }
         const result = delivered.value
+        if (result?.deviceState) {
+          const state =
+            result.deviceState === 'presented'
+              ? t(
+                  'settings.notificationDisplayTest.presented',
+                  'Notification confirmed in the Android notification tray.'
+                )
+              : result.deviceState === 'received'
+                ? t(
+                    'settings.notificationDisplayTest.received',
+                    'Phone received the test. Display is unconfirmed.'
+                  )
+                : t(
+                    'settings.notificationDisplayTest.suppressed',
+                    'Phone received the test and suppressed it.'
+                  )
+          const service = result.accepted
+            ? t('settings.notificationDisplayTest.queued', 'Push service accepted the test.')
+            : t(
+                'settings.notificationDisplayTest.failedQueue',
+                'Push service did not confirm acceptance.'
+              )
+          setMessage(`${state} ${service}`)
+          return
+        }
         if (result?.accepted) {
           setMessage(
             t(

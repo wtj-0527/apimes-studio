@@ -27,6 +27,7 @@ export const MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS = 128
 
 /** Persisted on the paired DeviceEntry so a host restart can push without the phone re-registering. */
 export type MobilePushRegistration = {
+  android?: boolean
   registrationId: string
   filter: MobilePushFilter
   expiresAt: number
@@ -102,6 +103,7 @@ export function parseMobilePushRegistration(value: unknown): MobilePushRegistrat
     return undefined
   }
   return {
+    ...(registration.android === true ? { android: true } : {}),
     registrationId: registration.registrationId,
     filter,
     expiresAt: registration.expiresAt,
@@ -113,7 +115,7 @@ export function parseMobilePushRegistration(value: unknown): MobilePushRegistrat
   }
 }
 
-export type MobilePushTestResult =
+export type MobilePushTestResult = { deviceState?: 'received' | 'presented' | 'suppressed' } & (
   | { accepted: true }
   | {
       accepted: false
@@ -121,3 +123,4 @@ export type MobilePushTestResult =
       /** Push sign-in was refused because this host's clock is this far ahead (negative: behind). Older phones ignore it. */
       clockSkewSeconds?: number
     }
+)

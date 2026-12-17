@@ -1,9 +1,6 @@
 // Push authenticates with host keys, independent of cloud sign-in; retain gateway registrations and durable cleanup for accountless hosts too.
-import type {
-  MobilePushTestResult,
-  MobilePushRegisterInput,
-  MobilePushRegisterResult
-} from '../../../shared/notifications/mobile-push-contract'
+import { type AndroidDelivery, androidDeliveries, createDelivery } from './android-delivery'
+import type * as Push from '../../../shared/notifications/mobile-push-contract'
 import { runKeyedSerializedOperation } from '../../../shared/concurrency/keyed-serialized-operations'
 import type { DeviceRegistry } from '../rpc/server/pairing/device-registry'
 import type { OrcaRuntimeService } from '../orca-runtime'
@@ -33,9 +30,7 @@ type DesktopPushServiceOptions = {
   runtime: OrcaRuntimeService
   runtimeRpc: OrcaRuntimeRpcServer
   gatewayUrl: string
-  /** Inject a gateway client for tests. */
   client?: PushGatewayClient
-  /** Inject outbox backoff scheduling for tests. */
   scheduleRetry?: (run: () => void, delayMs: number) => void
   /** Inject the per-device registration bucket for tests. */
   registerThrottle?: PushRegisterThrottle
@@ -62,6 +57,7 @@ export class DesktopPushService {
   private stopped = false
   private readonly deviceOperations = new Map<string, Promise<void>>()
 
+  private readonly deliveries: AndroidDelivery
   private constructor(
     options: DesktopPushServiceOptions,
     registry: DeviceRegistry,
@@ -73,21 +69,19 @@ export class DesktopPushService {
     this.client = client
     this.outbox = options.runtimeRpc.getPushUnregisterOutbox()
     this.deliveryMode = readMobilePushDeliveryMode()
+    this.deliveries = createDelivery(this.outbox, this.runtimeRpc, registry, this.deliveryMode)
     this.badgeSync = new PushBadgeSync({ client, registry, runtime: options.runtime })
     this.dispatcher = new PushDispatcher({
       client,
       registry,
       deliveryMode: this.deliveryMode,
+      parallel: (device, n) => this.deliveries.enqueue(device, n),
       coverage: options.coverage,
       onRegistrationsDropped: () => this.badgeSync.noteRegistrationsChanged()
     })
     this.registerThrottle = options.registerThrottle ?? new PushRegisterThrottle()
     this.scheduleRetry =
-      options.scheduleRetry ??
-      ((run, delayMs) => {
-        // Why: a queued gateway delete must never hold the app open at quit.
-        setTimeout(run, delayMs).unref?.()
-      })
+      options.scheduleRetry ?? ((run, delayMs) => setTimeout(run, delayMs).unref?.())
   }
 
   /** Returns null when the mobile runtime never came up, so there is nothing to push for. */
@@ -104,6 +98,7 @@ export class DesktopPushService {
 
   start(): void {
     this.stopped = false
+    androidDeliveries.set(this.runtime, this.deliveries)
     this.dispatcher.start()
     this.runtime.setMobilePushRegistrar(this)
     this.unsubscribe = this.runtime.onNotificationDispatched((event) => {
@@ -114,6 +109,7 @@ export class DesktopPushService {
     }
     // Unpairing queues a delete without going through this service; drain on that too.
     this.runtimeRpc.setOnPushUnregisterQueued(() => {
+      this.deliveries.prune()
       void this.flushUnregisterOutbox()
     })
     // Deletes queued while the gateway was unreachable — including across restarts.
@@ -122,6 +118,7 @@ export class DesktopPushService {
 
   stop(): void {
     this.stopped = true
+    androidDeliveries.delete(this.runtime)
     this.dispatcher.stop()
     this.unsubscribe?.()
     this.unsubscribe = null
@@ -130,9 +127,11 @@ export class DesktopPushService {
     this.runtime.setMobilePushRegistrar(null)
   }
 
-  test(deviceId: string): Promise<MobilePushTestResult> {
+  test(deviceId: string): Promise<Push.MobilePushTestResult> {
     const device = this.registry.getDevice(deviceId)
     return sendMobilePushTestNotification({
+      deviceId,
+      deliveries: this.deliveries,
       client: this.client,
       registration: device?.pushRegistration,
       isMobile: device?.scope === 'mobile',
@@ -140,7 +139,7 @@ export class DesktopPushService {
     })
   }
 
-  async register(input: MobilePushRegisterInput): Promise<MobilePushRegisterResult> {
+  async register(input: Push.MobilePushRegisterInput): Promise<Push.MobilePushRegisterResult> {
     if (this.deliveryMode === 'disabled') {
       return { registered: false, reason: 'gateway_rejected' }
     }
@@ -167,8 +166,8 @@ export class DesktopPushService {
   }
 
   private async registerAfterCleanup(
-    input: MobilePushRegisterInput
-  ): Promise<MobilePushRegisterResult> {
+    input: Push.MobilePushRegisterInput
+  ): Promise<Push.MobilePushRegisterResult> {
     if (this.outbox.isUnreadable()) {
       return { registered: false, reason: 'registration_storage_failed' }
     }
@@ -226,6 +225,7 @@ export class DesktopPushService {
       primary.tokenDigest,
       'opt-out'
     )
+    this.deliveries.prune()
     return { unregistered: primary.unregistered || anchorUnregistered }
   }
 

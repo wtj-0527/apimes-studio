@@ -34,7 +34,7 @@ export class PushUnregisterOutbox {
   private outboxUnreadable = false
   private items: PushUnregisterOutboxItem[]
 
-  constructor(userDataPath: string) {
+  constructor(readonly userDataPath: string) {
     this.path = join(userDataPath, OUTBOX_FILENAME)
     this.items = this.load()
   }

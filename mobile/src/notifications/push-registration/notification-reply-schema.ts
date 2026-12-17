@@ -32,6 +32,7 @@ export const PUSH_REGISTER_REFUSAL_REASONS = hostUnionArms<
 // Salvage unknown reasons/nonobjects to generic send-failure copy; schema errors here would instead surface the reader’s message.
 export const pushDeliveryTestResultSchema = z
   .looseObject({
+    deviceState: salvagedOptional('deviceState', z.enum(['received', 'presented', 'suppressed'])),
     accepted: salvagedOptional('accepted', z.boolean()),
     reason: salvagedOptional('reason', z.enum(PUSH_TEST_REFUSAL_REASONS)),
     clockSkewSeconds: salvagedOptional('clockSkewSeconds', z.number().finite())

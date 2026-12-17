@@ -1,10 +1,11 @@
+import type { AndroidDelivery } from './android-delivery'
 import { randomUUID } from 'node:crypto'
 import type {
   MobilePushRegistration,
   MobilePushTestResult
 } from '../../../shared/notifications/mobile-push-contract'
 import type { PushGatewayResult } from './push-gateway-response'
-import type { PushGatewayClient, PushSendResult } from './push-gateway-client'
+import type { PushGatewayClient, PushSendResult, PushSendNotification } from './push-gateway-client'
 
 /** What the phone's "send test notification" reports for the gateway's answer to its one registration. */
 export function pushTestResult(
@@ -39,6 +40,8 @@ export async function sendMobilePushTestNotification(args: {
   client: Pick<PushGatewayClient, 'send' | 'currentClockSkewMs'>
   registration: MobilePushRegistration | undefined
   isMobile: boolean
+  deviceId?: string
+  deliveries?: AndroidDelivery
   active: boolean
 }): Promise<MobilePushTestResult> {
   if (!args.isMobile || !args.registration || args.registration.expiresAt <= Date.now()) {
@@ -47,21 +50,28 @@ export async function sendMobilePushTestNotification(args: {
   if (!args.active) {
     return { accepted: false, reason: 'unavailable' }
   }
+  const notification: PushSendNotification = {
+    source: 'terminal-bell',
+    agentState: null,
+    title: 'Test notification',
+    body: '',
+    notificationId: randomUUID(),
+    notificationEpoch: randomUUID(),
+    notificationSeq: 0,
+    expiresAt: Date.now() + 300_000,
+    sound: args.registration.filter.sound !== false
+  }
+  const receipt = args.deviceId ? args.deliveries?.enqueue(args.deviceId, notification) : undefined
   const result = await args.client.send({
     registrationIds: [args.registration.registrationId],
-    notification: {
-      source: 'terminal-bell',
-      agentState: null,
-      title: 'Test notification',
-      body: '',
-      notificationId: randomUUID(),
-      notificationEpoch: randomUUID(),
-      notificationSeq: 0,
-      expiresAt: Date.now() + 300_000,
-      sound: args.registration.filter.sound !== false
-    }
+    notification
   })
-  return pushTestResult(result, args.registration.registrationId)
+  const response = pushTestResult(result, args.registration.registrationId)
+  if (!args.deviceId || !receipt || !args.deliveries) {
+    return response
+  }
+  const deviceState = await args.deliveries.testStatus(args.deviceId, receipt)
+  return deviceState ? { ...response, deviceState } : response
 }
 
 function clockSkew(skewMs: number | undefined): { clockSkewSeconds?: number } {

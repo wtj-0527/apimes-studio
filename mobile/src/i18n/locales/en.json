@@ -107,6 +107,11 @@
       "needsNewerOrca": "Notifications on this phone need a newer version."
     },
     "notificationDisplayTest": {
+      "presented": "Notification confirmed in the Android notification tray.",
+      "received": "Phone received the test. Display is unconfirmed.",
+      "suppressed": "Phone received the test and suppressed it.",
+      "queued": "Push service accepted the test.",
+      "failedQueue": "Push service did not confirm acceptance.",
       "loadFailed": "Could not load paired desktops.",
       "pairDesktop": "Pair a desktop and try again.",
       "connectDesktop": "Connect a desktop and try again.",

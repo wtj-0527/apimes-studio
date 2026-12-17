@@ -1,3 +1,4 @@
+import { androidDeliveries } from '../../../push/android-delivery'
 import type { z } from 'zod'
 import { createNotificationStreamFilter } from './notification-stream-policy'
 import { defineStreamingMethod, defineMethod, type RpcContext } from '../../core'
@@ -55,9 +56,13 @@ export const NOTIFICATION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: NotificationsSubscribeParams,
-    handler: async (params, { runtime, connectionId }, emit) => {
+    handler: async (params, { runtime, connectionId, clientKind, pairedDeviceId }, emit) => {
       const shouldEmit = createNotificationStreamFilter(params?.includeDesktopSuppressed)
       await new Promise<void>((resolve) => {
+        const stopDelivery =
+          params?.androidDelivery && clientKind === 'mobile' && pairedDeviceId
+            ? androidDeliveries.get(runtime)?.subscribe(pairedDeviceId, emit)
+            : undefined
         const unsubscribe = runtime.onNotificationDispatched((event) => {
           if (shouldEmit(event)) {
             emit(event)
@@ -70,6 +75,7 @@ export const NOTIFICATION_METHODS = [
         runtime.registerSubscriptionCleanup(
           subscriptionId,
           () => {
+            stopDelivery?.()
             unsubscribe()
             emit({ type: 'end' })
             resolve()
@@ -98,7 +104,12 @@ export const NOTIFICATION_METHODS = [
     share: 'not-shared',
     params: NotificationGetMissedSinceParams,
     // Runtime sequence/epoch is authoritative for notifications missed while the socket was reaped.
-    handler: async (params, { runtime }) => {
+    handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
+      if (params.androidReceipt && clientKind === 'mobile' && pairedDeviceId) {
+        androidDeliveries
+          .get(runtime)
+          ?.ack(pairedDeviceId, params.androidReceipt.receipt, params.androidReceipt.state)
+      }
       const missed = runtime.getMissedNotificationsSince(params.lastSeenSeq, params.epoch)
       return {
         notifications: missed.filter(

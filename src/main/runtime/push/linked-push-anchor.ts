@@ -16,6 +16,7 @@ export function storeDevicePushRegistration(
 ): PushRegisterStorageFailure | null {
   try {
     const stored = registry.setPushRegistration(input.deviceId, {
+      ...(input.platform === 'android' ? { android: true } : {}),
       registrationId,
       filter: input.filter,
       expiresAt: Date.now() + 7 * 24 * 60 * 60_000,
