@@ -353,6 +353,7 @@ it('holds a teammate’s connector calls made as the owner’s to the shared age
     'google.client.import',
     'google.client.export',
     'bots.linear.setDefaultBot',
+    'bots.github.setRepositoryRule',
     'bots.github.setDefaultBot'
   ]) {
     expect([method, await refusalOf(method, { botId: AGENT.id })]).toEqual([method, 'refused'])

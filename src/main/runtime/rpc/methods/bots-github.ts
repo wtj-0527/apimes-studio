@@ -12,7 +12,10 @@ import {
   removeConnectorFromBots,
   runtimeConnectorRemoval
 } from '../../../bots/bot-connector-removal'
-import { gitHubLinkedAccounts } from '../../../../shared/connector-bot-github-contract'
+import {
+  gitHubLinkedAccounts,
+  BotGitHubRepository
+} from '../../../../shared/connector-bot-github-contract'
 import { defineMethod } from '../core'
 import { withHostCloudClient } from './bots-slack'
 
@@ -67,6 +70,14 @@ export const BOT_GITHUB_METHODS = [
         }
         return unlinked
       })
+  }),
+  defineMethod({
+    name: 'bots.github.setRepositoryRule',
+    permission: 'accounts-admin',
+    share: 'not-shared',
+    params: BotGitHubRepository,
+    handler: async (params, context) =>
+      withHostCloudClient(context, (client) => client.setGitHubRepositoryRule(params))
   }),
   defineMethod({
     name: 'bots.github.setDefaultBot',

@@ -20,7 +20,8 @@ import type {
 } from '../../../shared/connector-bot-linear-contract'
 import type {
   ConnectorGitHubState,
-  ConnectorGitHubUsersResponse
+  ConnectorGitHubUsersResponse,
+  RepositoryRequest
 } from '../../../shared/connector-bot-github-contract'
 import type {
   ConnectorDiscordDisconnectResponse,
@@ -170,6 +171,8 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     state: () => call<ConnectorGitHubState>(hostId, 'bots.github.state'),
     users: (args: { query: string }) =>
       call<ConnectorGitHubUsersResponse>(hostId, 'bots.github.users', args),
+    setRepositoryRule: (args: RepositoryRequest) =>
+      call<undefined>(hostId, 'bots.github.setRepositoryRule', args),
     /** `userId`: one linked GitHub user; none unlinks them all, as an older host does.
      *  `removeFromBots`: Unlink, which takes GitHub off the host's bots once no user is left. */
     unlink: (args: { userId?: string; removeFromBots?: boolean } = {}) =>

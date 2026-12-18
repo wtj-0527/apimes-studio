@@ -1,4 +1,5 @@
 import React from 'react'
+import { repositoryEditor } from './RepositoryEditor'
 import { BotConnectorDetails } from '../BotConnectorRow'
 import { GitHubRepositoryGroups } from './github-repository-groups'
 
@@ -204,7 +205,11 @@ function GitHubLoginRow({
             {
               label: t('bots.github.setup.repositories', 'Repositories'),
               value: installed ? (
-                <GitHubRepositoryGroups installations={installations} newInstalls={noNewInstalls} />
+                <GitHubRepositoryGroups
+                  installations={installations}
+                  newInstalls={noNewInstalls}
+                  editor={repositoryEditor(hostId, login.userId)}
+                />
               ) : (
                 t('bots.github.emptyScope', 'No repositories synced for this account.')
               )

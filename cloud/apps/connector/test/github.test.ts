@@ -137,6 +137,7 @@ async function linked(checkSuites: () => Suite[] = () => [], file = ':memory:') 
         ...(subject ? { subject } : {})
       }))
     })
+    h.bots?.push({ ...h.bots[0]!, id: 'second', handle: 'other' })
     for (const owner of owners) {
       db.hello(owner, h)
     }
@@ -580,6 +581,76 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
     await send('plain', ask('review this', 702), 'issue_comment')
     const poll = () => db.poll(a, 1, Date.now())?.deliveries
     expect(poll()).toEqual([])
+    const ruleUrl = new URL(`${root}/repository-rule`, 'https://localhost')
+    const rule = { botId: 'bot', userIds: ['8'] }
+    const save = (changes: object = {}, owner = a) =>
+      app.manage(owner, 'PUT', ruleUrl, {
+        v: 1,
+        userId: '7',
+        installationId: '10',
+        repoId: '20',
+        rule,
+        ...changes
+      })[0]
+    for (const owner of others) {
+      expect(save({}, owner)).toBe(409)
+    }
+    expect(save({ userId: '8' })).toBe(409)
+    expect(save({ repoId: '21' })).toBe(409)
+    expect(save({ installationId: '11' })).toBe(409)
+    expect(save({ rule: { ...rule, userIds: ['alice'] } })).toBe(400)
+    expect(save({ rule: { ...rule, botId: 'missing' } })).toBe(409)
+    const external = async (id: number, body = '/test-app: review', actor = 8) => {
+      const user = { ...sender, id: actor }
+      const payload = ask(body, id)
+      await send(
+        `external-${id}`,
+        { ...payload, sender: user, comment: { ...payload.comment, user } },
+        'issue_comment'
+      )
+    }
+    await external(800)
+    expect(poll()).toMatchObject([{ kind: 'trigger' }])
+    expect(save()).toBe(204)
+    expect(put(null)).toBe(204)
+    expect(
+      create(db).manage(a, 'GET', new URL(`${root}/state`, 'https://localhost'), null)[1]
+    ).toMatchObject({
+      installations: [{ repositories: [{ repoId: '20', rule: { botId: 'bot', userIds: ['8'] } }] }]
+    })
+    db.db.exec(
+      `CREATE TEMP TRIGGER fail_rule BEFORE INSERT ON gh_rules BEGIN SELECT RAISE(ABORT,'write failed'); END`
+    )
+    expect(() => save({ rule: { botId: 'second', userIds: [] } })).toThrow('write failed')
+    db.db.exec('DROP TRIGGER fail_rule')
+    await external(801, '/test-app reviewer review', 9)
+    await external(802, '/test-app other review')
+    expect(poll()).toEqual([])
+    await external(811, '/test-app:   ')
+    await external(812, '/test-app not-a-request')
+    expect(poll()).toMatchObject([{ kind: 'trigger' }, { kind: 'trigger' }])
+    await external(808, 'ordinary comment')
+    expect(poll()).toMatchObject([{ kind: 'trigger' }])
+    await send('named-owner', ask('/test-app other review', 809), 'issue_comment')
+    expect(poll()).toEqual([])
+    await external(803)
+    expect(poll()).toMatchObject([
+      {
+        asker: { role: 'member', userId: '8', place: { id: 'wtj-0527/apimes-studio#3' } },
+        conversation: { externalId: 'github:10:20:3:member:8' }
+      }
+    ])
+    await external(810)
+    expect(save({ rule: { ...rule, userIds: [] } })).toBe(204)
+    expect(db.poll(a, 1, Date.now() + 31000)?.deliveries.filter((d) => d.kind === 'start')).toEqual(
+      []
+    )
+    await external(804, '/test-app reviewer review')
+    expect(poll()).toEqual([])
+    expect(save({ rule: null })).toBe(204)
+    await external(805)
+    expect(poll()).toMatchObject([{ kind: 'trigger' }])
+    expect(put('bot')).toBe(204)
     await send('valid', request, 'issue_comment')
     await send('again', request, 'issue_comment')
     expect(poll()).toMatchObject([

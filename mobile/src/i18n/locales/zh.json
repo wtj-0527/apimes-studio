@@ -9076,6 +9076,9 @@
         "line": "gh 已退出登录（{{host}}），请在该电脑上运行 gh auth login",
         "copy": "复制 {{text}}"
       },
+      "inherit": "沿用账号规则",
+      "repoBot": "仓库 Bot",
+      "repoUsers": "默认仅自己可提问。添加 GitHub 数字用户 ID 可允许其他人提问（逗号分隔，最多 50 人）",
       "explicitOnly": "必须指定 Bot",
       "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。"
     },

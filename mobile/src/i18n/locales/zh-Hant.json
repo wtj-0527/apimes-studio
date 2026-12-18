@@ -9244,6 +9244,9 @@
         "line": "{{host}} 上的 gh 未登入。請在該主機上執行 gh auth login。",
         "copy": "複製 {{text}}"
       },
+      "inherit": "沿用帳號規則",
+      "repoBot": "儲存庫 Bot",
+      "repoUsers": "預設僅自己可提問。新增 GitHub 數字使用者 ID 可允許其他人提問（逗號分隔，最多 50 人）",
       "explicitOnly": "必須指定 Bot",
       "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。"
     },
