@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../../../../shared/branding/apimes-brand'
 import type { RuntimeTerminalWait } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { agentStartupBlockedMessage } from '../../../../../../terminal/wait/agent-startup-blocked-message'
@@ -192,7 +193,7 @@ async function settleReadinessWait(
     wait.blockedReason
       ? await agentStartupBlockedMessage(runtime, setupStage.terminalHandle, wait.blockedReason)
       : unobserved
-        ? `Orca lost sight of Setup (${wait.reason}), so it never sent the brief; Setup may still be running.`
+        ? `${applyApimesBrand('Orca')} lost sight of Setup (${wait.reason}), so it never sent the brief; Setup may still be running.`
         : structuredSession
           ? `Setup did not finish before the structured worker started (${wait.status}).`
           : `Agent did not become ready (${wait.status}).`

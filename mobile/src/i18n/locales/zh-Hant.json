@@ -9170,7 +9170,7 @@
         "removeConfirm": "移除",
         "finishSetup": "完成設定"
       },
-      "howToAskPlain": "在議題中提及 @Orca {{handle}}，或新增標籤 bot:{{handle}}。",
+      "howToAskPlain": "在 Linear 議題中輸入 @，選擇已安裝的應用程式，再輸入機器人代號 {{handle}}，或新增標籤 bot:{{handle}}。",
       "setup": {
         "isOn": "{{name}} 已在 Linear 上啟用",
         "checking": "正在檢查 Linear…",
@@ -9181,7 +9181,7 @@
         "copied": "已複製連結。",
         "connectTitle": "連線 Linear",
         "close": "關閉",
-        "tryIt": "在任意 Linear 議題上試試",
+        "tryIt": "在 Linear 議題中輸入 @，選擇已安裝的應用程式，再輸入機器人代號",
         "orLabelLine": "或新增標籤 {{label}}。"
       },
       "connect": {

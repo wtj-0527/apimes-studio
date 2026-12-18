@@ -132,7 +132,7 @@ export class OrcadManagedTunnelTransportProvider implements SshPortForwardProvid
     this.bridgedGenerations.set(conn, generation)
     if (!this.dependencies.stdio.canHandle(conn)) {
       throw new Error(
-        `The tunnel to this host’s Orca server has no route: ${forwardFailure}, and there is no stdio bridge.`
+        `The tunnel to this host’s APIMes server has no route: ${forwardFailure}, and there is no stdio bridge.`
       )
     }
     // Closed/orphaned ssh -L processes may still hold the persisted port.

@@ -30507,7 +30507,7 @@
         "titleOn": "Linear 中的 {{name}}",
         "isOn": "{{name}} 已在 Linear 上啟用",
         "connectTitle": "連線 Linear",
-        "tryIt": "在任意 Linear 議題上試試",
+        "tryIt": "在 Linear 議題中輸入 @，選擇已安裝的應用程式，再輸入機器人代號",
         "orLabel": "或新增標籤",
         "actsOnHost": "Orca 會從 {{host}} 以該 Linear 使用者的身分操作。",
         "actsAsYou": "Orca 會從這台電腦以你的身分在 Linear 中操作。"
@@ -30542,7 +30542,7 @@
         "wrongAccount": "此登入是從另一個 Orca 帳戶發起的。請從目前帳戶重新連線 Linear。",
         "replaced": "Linear 連線未完成，可能已被之後發起的 Linear 或 GitHub 連線取代。請重新開始。"
       },
-      "howToAsk": "在議題中提及 <code>@Orca {{handle}}</code>，或新增標籤 <code>bot:{{handle}}</code>。",
+      "howToAsk": "在 Linear 議題中輸入 @，選擇已安裝的應用程式，再輸入機器人代號 <code>{{handle}}</code>，或新增標籤 <code>bot:{{handle}}</code>。",
       "connect": {
         "who": "{{workspace}} 中的 {{name}}",
         "button": "連線 Linear",

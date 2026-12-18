@@ -7155,7 +7155,7 @@
         "removeConfirm": "Kaldır",
         "finishSetup": "Kurulumu tamamla"
       },
-      "howToAskPlain": "Bir sorunda @Orca {{handle}} yazarak bottan bahsedin veya bot:{{handle}} etiketini ekleyin.",
+      "howToAskPlain": "Linear kaydında @ yazın, yüklü uygulamayı seçin ve bot kullanıcı adını girin {{handle}}, veya şu etiketi ekleyin bot:{{handle}}.",
       "setup": {
         "isOn": "{{name}} Linear’a bağlı",
         "checking": "Linear denetleniyor…",
@@ -7166,7 +7166,7 @@
         "copied": "Bağlantı kopyalandı.",
         "connectTitle": "Linear'ı bağla",
         "close": "Kapat",
-        "tryIt": "Herhangi bir Linear sorununda deneyin",
+        "tryIt": "Linear kaydında @ yazın, yüklü uygulamayı seçin ve bot kullanıcı adını girin",
         "orLabelLine": "Ya da {{label}} etiketini ekleyin."
       },
       "connect": {

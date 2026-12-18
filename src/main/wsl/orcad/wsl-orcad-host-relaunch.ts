@@ -118,7 +118,7 @@ export async function relaunchAsWslHost(args: {
     throw new Error(
       wake.outcome === 'recovery-refused'
         ? wake.reason
-        : `This host’s Orca server stopped to restart as a WSL host but did not start again (${wake.outcome}); connect to start it.`
+        : `This host’s APIMes server stopped to restart as a WSL host but did not start again (${wake.outcome}); connect to start it.`
     )
   }
   const { readiness, launch } = await args.reprobe()

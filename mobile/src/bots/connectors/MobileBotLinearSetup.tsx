@@ -1,7 +1,6 @@
 // Connect Linear as a page inside the bot's settings: the desktop's BotLinearSetupFlow. Linear's sign-in
 // returns to 127.0.0.1 on the host, so it opens in Orca's browser there (shown here as that tab) and the
 // phone waits; the steps after it (pick, admin install, turn on) are all here.
-import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react-native'
 import { botLinearWorkspaces, type BotLinearLink } from '../../../../src/shared/bot-types'
@@ -168,14 +167,16 @@ export function MobileBotLinearSetup(props: {
   useFollowHost(step.kind === 'needs-admin', refresh)
 
   if (done) {
-    const mention = `${applyApimesBrand('@Orca')} ${bot.folder}`
     const label = `bot:${bot.folder}`
     return (
       <MobileConnectorTryIt
         connector="linear"
         subtitle={t('bots.linear.setup.isOn', '{{name}} is on Linear', { name: bot.name })}
-        heading={t('bots.linear.setup.tryIt', 'Try it on any Linear issue')}
-        prompt={{ text: mention, copy: mention }}
+        heading={t(
+          'bots.linear.setup.tryIt',
+          'On a Linear issue, type @, select the installed app, then enter the bot handle'
+        )}
+        prompt={{ text: bot.folder }}
         footer={t('bots.linear.setup.orLabelLine', 'Or add the label {{label}}.', { label })}
         banner={props.banner}
         showToast={props.showToast}

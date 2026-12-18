@@ -52,7 +52,7 @@ export async function clearLocalInstallMarker(
     }
   )
   if (sourceMarker) {
-    throw new Error(`The local Orca bundle already contains ${marker}.`)
+    throw new Error(`The local APIMes bundle already contains ${marker}.`)
   }
   // A slot with missing artifacts may still have a marker from an earlier install.
   const staleMarker = joinRemotePath(host, destinationDir, marker)
@@ -118,7 +118,7 @@ export async function verifyLocalInstallArtifacts(
   )) {
     const result = await execCommand(conn, command, { signal })
     if (result.trim() !== 'OK') {
-      throw new Error(`The installed Orca bundle at ${directory} is missing required artifacts.`)
+      throw new Error(`The installed APIMes bundle at ${directory} is missing required artifacts.`)
     }
   }
 }

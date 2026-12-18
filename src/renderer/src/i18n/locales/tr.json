@@ -33025,7 +33025,7 @@
         "titleOn": "Linear’da {{name}}",
         "isOn": "{{name}} Linear’a bağlı",
         "connectTitle": "Linear'ı bağla",
-        "tryIt": "Herhangi bir Linear sorununda deneyin",
+        "tryIt": "Linear kaydında @ yazın, yüklü uygulamayı seçin ve bot kullanıcı adını girin",
         "orLabel": "veya etiketi ekleyin",
         "actsOnHost": "Orca, {{host}} üzerinden bu Linear kullanıcısı adına işlem yapar.",
         "actsAsYou": "Orca bu bilgisayardan Linear’da sizin adınıza işlem yapar."
@@ -33060,7 +33060,7 @@
         "wrongAccount": "Oturum açma işlemi başka bir Orca hesabından başlatılmış. Linear’ı bu hesaptan yeniden bağlayın.",
         "replaced": "Linear bağlantısı tamamlanmadı. Sonradan başlatılan bir Linear veya GitHub bağlantısı bu işlemin yerini almış olabilir. Baştan başlayın."
       },
-      "howToAsk": "Bir sorunda <code>@Orca {{handle}}</code> yazarak bottan bahsedin veya <code>bot:{{handle}}</code> etiketini ekleyin.",
+      "howToAsk": "Linear kaydında @ yazın, yüklü uygulamayı seçin ve bot kullanıcı adını girin <code>{{handle}}</code>, veya şu etiketi ekleyin <code>bot:{{handle}}</code>.",
       "connect": {
         "who": "{{workspace}} çalışma alanında {{name}}",
         "button": "Linear'ı bağla",

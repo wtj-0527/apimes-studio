@@ -9002,7 +9002,7 @@
         "removeConfirm": "移除",
         "finishSetup": "完成设置"
       },
-      "howToAskPlain": "在议题中提及 @Orca {{handle}}，或添加标签 bot:{{handle}}",
+      "howToAskPlain": "在 Linear 事项中输入 @，选择已安装的应用，然后输入机器人标识 {{handle}}，或添加标签 bot:{{handle}}。",
       "setup": {
         "isOn": "{{name}} 已接入 Linear",
         "checking": "正在检查 Linear…",
@@ -9013,7 +9013,7 @@
         "copied": "已复制链接",
         "connectTitle": "连接 Linear",
         "close": "关闭",
-        "tryIt": "在任意 Linear 议题上试试",
+        "tryIt": "在 Linear 事项中输入 @，选择已安装的应用，然后输入机器人标识",
         "orLabelLine": "或添加标签 {{label}}"
       },
       "connect": {

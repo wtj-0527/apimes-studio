@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 // Verify/start in staging, then publish by rename; commit precedes cleanup so later failures cannot undo installation.
 
 import { randomUUID } from 'node:crypto'
@@ -219,13 +220,13 @@ function assertFreeSpace(
   }
   if (available === null) {
     throw new Error(
-      `Orca couldn't read this host's free disk space, so it didn't update ${label} by itself. Update installs it.`
+      `APIMes couldn't read this host's free disk space, so it didn't update ${label} by itself. Update installs it.`
     )
   }
   const automatic = needed + automaticMargin
   if (available < automatic) {
     throw new Error(
-      `Orca updates ${label} by itself only with ${megabytes(automatic)} MB free, and this host has ${megabytes(available)} MB. Update needs ${megabytes(manual)} MB.`
+      `${applyApimesBrand('Orca')} updates ${label} by itself only with ${megabytes(automatic)} MB free, and this host has ${megabytes(available)} MB. Update needs ${megabytes(manual)} MB.`
     )
   }
 }

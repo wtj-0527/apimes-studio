@@ -47,7 +47,7 @@ export function relaunchApp(
   recordDurableCrashBreadcrumb('app_relaunch_requested', { ...data, reason })
   try {
     if (!runWithLaunchPath(() => appImageAwareRelaunch(options ?? defaultRelaunchOptions()))) {
-      throw new Error('Orca could not register the relaunch')
+      throw new Error('APIMes could not register the relaunch')
     }
   } catch (error) {
     const cause = error instanceof Error ? error.name : typeof error

@@ -41,7 +41,6 @@ import {
   botLinearErrorMessage,
   linearActsAs,
   linearLabel,
-  linearMention,
   linearWorkspaceLabel
 } from './bot-linear-copy'
 import { LinkedPeople } from './LinearSetupParts'
@@ -380,9 +379,12 @@ export function BotLinearSetupFlow({
         return (
           <div className="space-y-4">
             <ConnectorTryIt
-              heading={t('bots.linear.setup.tryIt', 'Try it on any Linear issue')}
+              heading={t(
+                'bots.linear.setup.tryIt',
+                'On a Linear issue, type @, select the installed app, then enter the bot handle'
+              )}
               ways={[
-                { key: 'mention', shown: linearMention(bot), copy: linearMention(bot) },
+                { key: 'handle', shown: bot.folder },
                 {
                   key: 'label',
                   lead: t('bots.linear.setup.orLabel', 'or add the label'),

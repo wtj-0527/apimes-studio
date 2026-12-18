@@ -42,7 +42,7 @@ export type PluginDevEmitResult = {
 }
 
 const LOGS_HINT =
-  'Handler errors appear in `orca plugin logs <plugin-key>` and `orca plugin dev watch`.'
+  'Handler errors appear in `apimes plugin logs <plugin-key>` and `apimes plugin dev watch`.'
 
 function parseEventName(event: string): PluginEventName {
   const known = PLUGIN_EVENT_NAMES.find((name) => name === event)

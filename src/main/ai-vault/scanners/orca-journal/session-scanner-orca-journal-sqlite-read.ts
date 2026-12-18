@@ -181,7 +181,7 @@ function readOrcaJournalSessionSync(
         )
         if (rows.length > OPENCODE_CAPTURE_RECORD_LIMIT) {
           throw new Error(
-            `Orca journal capture exceeded ${OPENCODE_CAPTURE_RECORD_LIMIT} messages; no partial read was published.`
+            `APIMes journal capture exceeded ${OPENCODE_CAPTURE_RECORD_LIMIT} messages; no partial read was published.`
           )
         }
         for (const row of rows) {

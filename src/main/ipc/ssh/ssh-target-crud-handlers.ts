@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 import type { RegisterSshRequest } from '../../ssh/application/ssh-application-requests'
 import type {
   SshConfigHostListArgs,
@@ -125,7 +126,9 @@ async function assertNotManagedServerHost(targetId: string): Promise<void> {
 
 function managedServerHostRemovalError(): Error {
   return new Error(
-    'Orca runs on this host. Use Stop… under Settings › Orca on your SSH hosts to stop it and remove it from the host first, or Forget… there if the host is gone.'
+    applyApimesBrand(
+      'Orca runs on this host. Use Stop… under Settings › Orca on your SSH hosts to stop it and remove it from the host first, or Forget… there if the host is gone.'
+    )
   )
 }
 

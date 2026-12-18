@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import { createHash } from 'node:crypto'
 import { statSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -7,7 +8,7 @@ import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/w
 import type { InstalledBrowserExtension } from '../../../../shared/browser/extensions/browser-extension-types'
 import {
   BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
-  BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE,
+  BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE as LEGACY_WRAPPER,
   BROWSER_EXTENSION_ORIGINAL_MANIFEST_FILE,
   BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
   BROWSER_EXTENSION_WORKER_SHIM_FILE,
@@ -179,7 +180,7 @@ const ROOT_FILES = [
 const GENERATED_FILE_NAMES = new Set([
   ...ROOT_FILES,
   BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
-  BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE
+  LEGACY_WRAPPER
 ])
 
 /**
@@ -195,17 +196,14 @@ export async function refuseOrcaFileCollisions(
   // the wrapper's downgrade guard could not tell a worker by that name from it.
   const workerFiles = injection
     ? [
-        posix.join(
-          posix.dirname(injection.workerPath),
-          BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE
-        ),
+        posix.join(posix.dirname(injection.workerPath), LEGACY_WRAPPER),
         ...(injection.type === 'classic' ? [injection.movedWorkerPath] : [])
       ]
     : []
   for (const path of [...ROOT_FILES, ...workerFiles]) {
     const target = resolveInsideExtensionDirectory(directory, path)
     if (target && (await stat(target).catch(() => null))) {
-      throw new Error(`Orca can't load this extension: its file ${path} uses a name Orca reserves`)
+      throw new Error(`${path} ${applyApimesBrand('uses a name Orca reserves')}`)
     }
   }
 }

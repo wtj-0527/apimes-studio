@@ -74,14 +74,14 @@ export async function runServerSignIn(
   const config = configState.config
   const storage = readOrcaAccountStorage()
   if (storage.kind === 'refused') {
-    throw new Error(`Orca can't save your sign-in on this server: ${storage.reason}`)
+    throw new Error(`APIMes can't save your sign-in on this server: ${storage.reason}`)
   }
   assertMayStart(deps, intentOf(provider))
   const clientId =
     deps.env?.APIMES_STUDIO_CLOUD_SERVER_CLIENT_ID?.trim() || DEFAULT_SERVER_CLIENT_ID
   const probe = deps.probe ?? probeOrcaServerSignIn
   if (!(await probe(config, clientId))) {
-    throw new Error("Orca Cloud doesn't support server sign-in yet.")
+    throw new Error("APIMes doesn't support server sign-in yet.")
   }
   const pkce = createOrcaCloudPkceSecrets()
   const authorizeOrigin = new URL(config.authorizeEndpoint).origin
@@ -158,7 +158,7 @@ async function awaitApproval(
   )
   // Only show a link on the Orca Cloud this host signs in to.
   if (!isOnOrigin(request.verificationUrl, new URL(config.authorizeEndpoint).origin)) {
-    throw new Error('Orca Cloud sent a sign-in link for another site. Start again.')
+    throw new Error('APIMes sent a sign-in link for another site. Start again.')
   }
   channel.onPrompt({
     kind: 'approve-in-browser',
