@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { translate } from '@/i18n/i18n'
 import type { Bot } from '../../../../../shared/bot-types'
 import { BOT_LINEAR_OFF } from '../../../../../shared/connector-bot-linear-contract'
@@ -87,7 +88,7 @@ export function linearActsAs(hostName: string | null): string {
 
 /** What to type on a Linear issue to ask the bot. */
 export function linearMention(bot: Pick<Bot, 'folder'>): string {
-  return `@Orca ${bot.folder}`
+  return `${applyApimesBrand('@Orca')} ${bot.folder}`
 }
 
 /** The label that asks the bot when added to a Linear issue. */
