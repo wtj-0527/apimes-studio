@@ -235,7 +235,7 @@ async function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   main().catch((error) => {
-    console.error(`[orca-dev] ${error.message}`)
+    console.error(`[apimes-dev] ${error.message}`)
     process.exitCode = 1
   })
 }

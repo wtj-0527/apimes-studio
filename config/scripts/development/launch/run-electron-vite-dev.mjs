@@ -443,7 +443,7 @@ async function prepareDevProfile({ kind, userDataPath }) {
   try {
     await seedDevProfile({ sourceDir, targetDir: userDataPath })
   } catch (error) {
-    console.error(`[orca-dev] Profile seed skipped: ${error.message}`)
+    console.error(`[apimes-dev] Profile seed skipped: ${error.message}`)
   }
 }
 
@@ -455,7 +455,7 @@ function prepareDevCliWrapper(userDataPath) {
   })
 
   process.env.PATH = `${binDir}${path.delimiter}${process.env.PATH ?? ''}`
-  console.log(`[orca-dev] Prepared wrapper in ${binDir}`)
+  console.log(`[apimes-dev] Prepared wrapper in ${binDir}`)
 }
 
 function getElectronExecutable() {
@@ -515,7 +515,7 @@ function prepareDevWebClient() {
     return
   }
   const inputs = captureDevWebClientInputs(repoRoot)
-  console.error('[orca-dev] Building web client for pairing in the background...')
+  console.error('[apimes-dev] Building web client for pairing in the background...')
   // Pairing reads out/web per request, so a stale bundle must not delay Electron startup.
   // Stage then swap, so an interrupted build never leaves out/web empty.
   const stagingDir = path.join(repoRoot, 'out', '.web-next')
@@ -544,7 +544,7 @@ function prepareDevWebClient() {
     // Priority is best effort; the build still runs at normal priority.
   }
   build.once('error', (error) => {
-    console.error(`[orca-dev] Web client build failed to start: ${error.message}`)
+    console.error(`[apimes-dev] Web client build failed to start: ${error.message}`)
   })
   build.once('exit', (code, signal) => {
     webClientBuild = null
@@ -561,19 +561,19 @@ function prepareDevWebClient() {
       rmSync(outDir, { recursive: true, force: true })
       renameSync(stagingDir, outDir)
       recordDevWebClientInputs(repoRoot, inputs)
-      console.error('[orca-dev] Web client for pairing is ready')
+      console.error('[apimes-dev] Web client for pairing is ready')
     } catch (error) {
-      console.error(`[orca-dev] Could not install the web client build: ${error.message}`)
+      console.error(`[apimes-dev] Could not install the web client build: ${error.message}`)
     }
   })
 }
 
 if (!isHelpOrVersion && process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL) {
-  console.error(`[orca-dev] Instance: ${process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL}`)
+  console.error(`[apimes-dev] Instance: ${process.env.APIMES_STUDIO_DEV_INSTANCE_LABEL}`)
 }
 // Log background-launch mode so automation’s focus-preserving behavior is visible.
 if (!isHelpOrVersion && process.env.APIMES_STUDIO_BACKGROUND_LAUNCH === '1') {
-  console.error('[orca-dev] Background launch: window stays off screen; automate through CDP')
+  console.error('[apimes-dev] Background launch: window stays off screen; automate through CDP')
 }
 let forwardedExtras = []
 if (!isHelpOrVersion) {

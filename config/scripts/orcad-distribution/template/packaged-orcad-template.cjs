@@ -148,7 +148,7 @@ async function finalizePackagedOrcadTemplate(resourcesDir, options) {
     if (isOrcadTemplateRequired(env)) {
       throw new Error(`Packaged app is missing the orcad deployment template: ${templateDir}`)
     }
-    console.log('[packaged-orcad-template] skipped: this build ships no orcad template')
+    console.log('[packaged-apimes-studiod-template] skipped: this build ships no daemon template')
     return { signedDarwinRipgrep: false }
   }
   // Deduplicate byte-identical ripgrep (including darwin-*) before macOS signing rewrites Mach-O bytes.
@@ -188,7 +188,9 @@ function resealSignedWindowsApp(appDir, signedListFile) {
     if (isOrcadTemplateRequired()) {
       throw new Error(`Signed app is missing the orcad deployment template under ${resourcesDir}`)
     }
-    console.log('[packaged-orcad-template] skipped reseal: this build ships no orcad template')
+    console.log(
+      '[packaged-apimes-studiod-template] skipped reseal: this build ships no daemon template'
+    )
     return
   }
   resealOrcadTemplateManifest(join(resourcesDir, APIMES_DAEMON_TEMPLATE_RESOURCE_DIR), signed)
@@ -198,7 +200,9 @@ function resealSignedWindowsApp(appDir, signedListFile) {
   resealSignedPackagedRipgrep(resourcesDir, signedResources)
   resealSignedPackagedBrowser(resourcesDir, signedResources)
   verifyPackagedOrcadTemplate(resourcesDir)
-  console.log(`[packaged-orcad-template] resealed ${signed.length} signed template file(s)`)
+  console.log(
+    `[packaged-apimes-studiod-template] resealed ${signed.length} signed template file(s)`
+  )
 }
 
 module.exports = {

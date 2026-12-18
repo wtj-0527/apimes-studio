@@ -357,7 +357,7 @@ if (umdInputs.length > 0) {
 }
 
 if (graphErrors.length > 0) {
-  console.error(`[build-orcad] ${graphErrors.join('\n')}`)
+  console.error(`[build-apimes-studiod] ${graphErrors.join('\n')}`)
   // Entry directly imports ipc/pty beyond runtime ratchet graph; add orcad as ratchet entry to prevent the measurements drifting.
   process.exitCode = 1
 } else {
@@ -438,7 +438,7 @@ for (const { label, smoke } of workerSmokes) {
       await smoke(OUT_DIR, { runtimePath: nodeRuntimePath })
     }
   } catch (error) {
-    console.error(`[build-orcad] ${label} check failed:`, error)
+    console.error(`[build-apimes-studiod] ${label} check failed:`, error)
     process.exitCode = 1
   }
 }

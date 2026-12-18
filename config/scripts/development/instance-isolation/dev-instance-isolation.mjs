@@ -338,9 +338,9 @@ export function announceDevInstance({ repoRoot, profile, cdpPort, rendererPort }
     runnerPid: process.pid
   }
   if (cdpPort !== null) {
-    console.error(`[orca-dev] Remote debugging on ${instance.cdpUrl}`)
+    console.error(`[apimes-dev] Remote debugging on ${instance.cdpUrl}`)
   }
-  console.error(`[orca-dev] Profile (${profile.kind}): ${profile.userDataPath}`)
+  console.error(`[apimes-dev] Profile (${profile.kind}): ${profile.userDataPath}`)
   writeDevInstanceRecord(repoRoot, instance)
   // Why stdout: agents grep `APIMES_STUDIO_DEV_INSTANCE ` to find the profile and CDP endpoint.
   console.log(`APIMES_STUDIO_DEV_INSTANCE ${JSON.stringify(instance)}`)

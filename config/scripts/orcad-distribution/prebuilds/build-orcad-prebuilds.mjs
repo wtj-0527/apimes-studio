@@ -220,7 +220,7 @@ function requireSlots(slots) {
     process.exitCode = 1
     return
   }
-  console.log(`[orcad-prebuilds] verified ${slots.length} slot(s): ${slots.join(', ')}`)
+  console.log(`[apimes-studiod-prebuilds] verified ${slots.length} slot(s): ${slots.join(', ')}`)
 }
 
 // Always gate Linux architecture; apply glibc/libstdc++ floors only to glibc slots.
@@ -325,7 +325,7 @@ async function build() {
         )
       }
     }
-    console.log(`[orcad-prebuilds] stored ${slot}/${relative}`)
+    console.log(`[apimes-studiod-prebuilds] stored ${slot}/${relative}`)
   }
 
   const libc = detectLibc()

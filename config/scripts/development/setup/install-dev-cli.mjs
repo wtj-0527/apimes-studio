@@ -11,7 +11,7 @@ const commandPath =
   process.platform === 'darwin' || process.platform === 'linux' ? '/usr/local/bin/orca-dev' : null
 
 if (!commandPath) {
-  console.log('[orca-dev] Skipping global symlink (unsupported platform).')
+  console.log('[apimes-dev] Skipping global symlink (unsupported platform).')
   process.exit(0)
 }
 
@@ -45,7 +45,7 @@ if (isDanglingSymlink(commandPath)) {
 
 if (existsSync(commandPath)) {
   if (isOwnedByUs(commandPath)) {
-    console.log(`[orca-dev] ${commandPath} already points to dev CLI.`)
+    console.log(`[apimes-dev] ${commandPath} already points to dev CLI.`)
     process.exit(0)
   }
   console.error(
@@ -56,7 +56,7 @@ if (existsSync(commandPath)) {
 
 try {
   execFileSync('ln', ['-s', source, commandPath], { stdio: 'inherit' })
-  console.log(`[orca-dev] Symlinked ${commandPath} → ${source}`)
+  console.log(`[apimes-dev] Symlinked ${commandPath} → ${source}`)
 } catch {
   console.log(
     `[orca-dev] Could not create ${commandPath} (permission denied). Run once with:\n` +

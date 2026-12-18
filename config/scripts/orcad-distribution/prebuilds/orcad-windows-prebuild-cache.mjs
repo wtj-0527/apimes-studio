@@ -201,7 +201,7 @@ if (process.argv[1]?.endsWith('orcad-windows-prebuild-cache.mjs')) {
     }
     console.log(JSON.stringify(identity))
   } else if (process.argv.includes('--validate')) {
-    console.log(`[orcad-prebuilds] validated cached ${validateWindowsPrebuildCache()}`)
+    console.log(`[apimes-studiod-prebuilds] validated cached ${validateWindowsPrebuildCache()}`)
   } else {
     throw new Error('Usage: orcad-windows-prebuild-cache.mjs --fingerprint | --validate')
   }
