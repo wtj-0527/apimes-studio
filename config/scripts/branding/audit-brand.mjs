@@ -1,0 +1,266 @@
+import { execFileSync } from 'node:child_process'
+import { lstatSync, readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import ts from 'typescript-api'
+
+registerHooks({
+  resolve(name, context, next) {
+    return next(name === './apimes-fork-mode' ? `${name}.ts` : name, context)
+  }
+})
+const { APIMES_BRAND_POST_PROCESSOR: brand } =
+  await import('../../../src/shared/branding/apimes-brand.ts')
+
+export function stale(text) {
+  return /(?<![\w./-])orca(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
+    text.replace('export default function activate(orca)', '')
+  )
+}
+
+export function translation(key, value) {
+  let result = brand.process(value, key)
+  // language-dropdown-groups removes the marketplace action in the fork.
+  if (key === 'languages.browseOnlineLabel') {
+    result = result.replace('orca.dev', '')
+  }
+  if (
+    /^auto\.components\.settings\.(PluginInstallDialog\.localHelp|pluginError\.(installManifestInvalid|installManifestMissing|installReservedIdentity|invalidManifest|invalidManifestMissing))$/.test(
+      key
+    )
+  ) {
+    result = result.replace('orca-plugin.json', '')
+  }
+  if (key === 'auto.components.settings.PluginMarketplaceSourceDialog.urlDescription') {
+    result = result.replace('orca-catalog.json', '')
+  }
+  return result
+}
+
+export function outputs(file, source, check) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+  const scopes = [new Map()]
+  const cli = file.startsWith('src/cli/')
+  const main = file.startsWith('src/main/')
+  function string(node, depth = 0) {
+    if (!node || depth > 10) {
+      return '?'
+    }
+    const read = (child) => string(child, depth + 1)
+    if (ts.isStringLiteralLike(node) || ts.isJsxText(node)) {
+      return node.text
+    }
+    if (ts.isIdentifier(node)) {
+      for (let i = scopes.length - 1; i >= 0; i--) {
+        if (scopes[i].has(node.text)) {
+          return read(scopes[i].get(node.text))
+        }
+      }
+      return '?'
+    }
+    if (ts.isCallExpression(node) && node.expression.getText() === 'applyApimesBrand') {
+      return brand.process(read(node.arguments[0]))
+    }
+    if (ts.isParenthesizedExpression(node) || ts.isJsxExpression(node) || ts.isAsExpression(node)) {
+      return read(node.expression)
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      return read(node.left) + read(node.right)
+    }
+    if (ts.isTemplateExpression(node)) {
+      return (
+        node.head.text +
+        node.templateSpans.map((span) => read(span.expression) + span.literal.text).join('')
+      )
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'join' &&
+      ts.isArrayLiteralExpression(node.expression.expression)
+    ) {
+      return node.expression.expression.elements.map(read).join(read(node.arguments[0]))
+    }
+    return '?'
+  }
+  function visit(node) {
+    const scoped = ts.isBlock(node) || ts.isFunctionLike(node)
+    if (scoped) {
+      scopes.push(new Map())
+    }
+    const emit = (child, transform = (value) => value) => {
+      if (!child) {
+        return
+      }
+      if (ts.isConditionalExpression(child)) {
+        emit(child.whenTrue, transform)
+        emit(child.whenFalse, transform)
+        return
+      }
+      const raw = string(child)
+      check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw))
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      node.parent.flags & ts.NodeFlags.Const
+    ) {
+      scopes.at(-1).set(node.name.text, node.initializer)
+      if (/^APIMES_(FEEDBACK_REPO|TICKETS)_URL$/.test(node.name.text)) {
+        emit(node.initializer)
+      }
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      node.left.getText() === 'document.title'
+    ) {
+      emit(node.right)
+    }
+    if (ts.isJsxElement(node) && node.children.some(ts.isJsxExpression)) {
+      const joined = node.children.map((child) => string(child)).join('')
+      if (stale(joined) && !node.children.some((child) => stale(string(child)))) {
+        check(tree.getLineAndCharacterOfPosition(node.getStart()).line + 1, joined)
+      }
+    }
+    if (ts.isJsxText(node)) {
+      emit(node)
+    }
+    if (ts.isJsxExpression(node) && ts.isJsxElement(node.parent)) {
+      emit(node.expression)
+    }
+    if (
+      ts.isJsxAttribute(node) &&
+      /^(title|aria-label|alt|placeholder|href|label)$/.test(node.name.getText())
+    ) {
+      emit(node.initializer)
+    }
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+      const target = node.expression.getText()
+      const name = target.split('.').pop()
+      const args = node.arguments ?? []
+      if (/^toast\.(error|info|success|warning|message)$/.test(target)) {
+        emit(args[0])
+      }
+      if (name === 't' || name === 'translate') {
+        emit(args[1], (value) => translation(string(args[0]), value))
+      }
+      if (
+        /^(writeText|copyToClipboard|setTitle|openExternal|alert|showErrorBox|toast|push|write|Error)$/.test(
+          name
+        )
+      ) {
+        if (name === 'push' && !file.includes('diagnostics')) {
+          return ts.forEachChild(node, visit)
+        }
+        // Main errors are checked as IPC/RPC responses. Clipboard and link targets leave verbatim.
+        const branded =
+          name === 'showErrorBox' ||
+          (name === 'Error' && (main || cli)) ||
+          (cli && name === 'write')
+        for (const arg of args) {
+          emit(arg, branded ? (value) => brand.process(value) : undefined)
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+    if (scoped) {
+      scopes.pop()
+    }
+  }
+  visit(tree)
+}
+
+function audit() {
+  const files = execFileSync('git', ['ls-files', '-z'], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024
+  })
+    .split('\0')
+    .filter(Boolean)
+  let messages = 0,
+    findings = 0,
+    candidates = 0
+  for (const file of files) {
+    if (!lstatSync(file).isFile()) {
+      continue
+    }
+    const data = readFileSync(file)
+    if (data.subarray(0, 8192).includes(0)) {
+      continue
+    }
+    const source = data.toString()
+    const check = (line, value) => {
+      if (!stale(value)) {
+        return
+      }
+      findings++
+      console.error(file, line, value.slice(0, 130))
+    }
+    if (
+      /\/(?:i18n\/(?:locales\/|en-runtime-required)|branding\/apimes-locale-fill\/|i18n\/apimes-locale-fill\/).*\.json$/.test(
+        file
+      )
+    ) {
+      function walk(key, value) {
+        if (typeof value === 'string') {
+          messages++
+          check(key, translation(key, value))
+        } else {
+          for (const [name, child] of Object.entries(value ?? {})) {
+            walk(key ? `${key}.${name}` : name, child)
+          }
+        }
+      }
+      walk('', JSON.parse(source))
+      continue
+    }
+    if (/orca|stably\.ai/i.test(source)) {
+      candidates++
+    }
+    if (
+      /(?:\.(?:test|fixture|spec)\.|-test-fixture\.|__fixtures__\/|^tests\/|\/[^/]+-eval\/)/.test(
+        file
+      )
+    ) {
+      continue
+    }
+    if (/\.mdx?$/.test(file)) {
+      for (const match of source.matchAll(
+        /\]\((https?:\/\/github\.com\/stablyai\/orca\/issues(?!\/\d)[^)]*)\)/gi
+      )) {
+        check(source.slice(0, match.index).split('\n').length, match[1])
+      }
+    }
+    const product = /^(?:src\/|mobile\/src\/|resources\/|config\/scripts\/build\/)/.test(file)
+    if (product && /\.[cm]?[jt]sx?$/.test(file)) {
+      outputs(file, source, check)
+    }
+    if ((product || /\.html?$/.test(file)) && !/(?:\/fixtures\.html|\/mock-)/.test(file)) {
+      for (const match of source.matchAll(/<title>([^<>]+)<\/title>/gi)) {
+        check(source.slice(0, match.index).split('\n').length, match[1])
+      }
+    }
+    if (
+      /^(mobile\/README|src\/cli\/skills\/guides\/.*|docs\/site\/content\/docs\/(github-errors|troubleshooting))\.mdx?$/.test(
+        file
+      )
+    ) {
+      source.split('\n').forEach((line, i) => {
+        const prose = line.replace(
+          /\borca\.[a-zA-Z]\w*|\borca-(?:plugin|catalog)\.json|\bactivate\(orca\b|['"`]orca['"`]|--external:orca\b|\borca: OrcaFrameApi/g,
+          ''
+        )
+        check(i + 1, prose)
+      })
+    }
+  }
+  console.log({ files: files.length, candidates, messages, findings })
+  if (findings || !messages) {
+    process.exitCode = 1
+  }
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  audit()
+}

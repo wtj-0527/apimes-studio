@@ -228,6 +228,8 @@ node config/scripts/localization/apimes-locale-fill/apply.mjs /tmp/fill-done.jso
 node config/scripts/localization/catalog-validation/verify-apimes-locale-fill.mjs --fix   # drops entries upstream now covers
 ```
 
+Stage the sync changes and run `pnpm audit:branding` from the repository root with Node 24 and the locked dependencies. PR checks run the same command. It checks tracked files on disk, including newly staged files. Resolve findings at the display or generator source and regenerate affected bundles. Keep wire identifiers, SDK imports and attribution intact. Review runtime data and dynamically loaded copy separately because the scanner can only reconstruct static expressions.
+
 Last, record the upstream commit the merge brought in. The APIMes admin page reads this file to show how far Studio is behind Orca; Orca's `package.json` version on `main` never changes, because releases are cut on their own commits:
 
 ```bash

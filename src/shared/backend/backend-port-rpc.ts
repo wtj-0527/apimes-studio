@@ -1,4 +1,4 @@
-import { BackendRequestSchema } from './backend-service-contract'
+import { BACKEND_PORT_DISCONNECTED_MESSAGE, BackendRequestSchema } from './backend-service-contract'
 import { RuntimeRpcEnvelopeSchema } from '../remote-runtime/rpc/runtime-rpc-envelope'
 import {
   BackendRpcChannelBudget,
@@ -117,7 +117,7 @@ export class BackendPortRpc {
     options?: { idleExempt?: boolean }
   ): Promise<unknown> {
     if (this.closed) {
-      return Promise.reject(new Error('Orca disconnected. Try again after it reconnects.'))
+      return Promise.reject(new Error(BACKEND_PORT_DISCONNECTED_MESSAGE))
     }
     if (signal?.aborted) {
       return Promise.reject(cancelled())
@@ -185,7 +185,7 @@ export class BackendPortRpc {
     this.port.close()
     this.pending.forEach((call) => {
       call.release?.()
-      call.reject(new Error('Orca disconnected. Try again after it reconnects.'))
+      call.reject(new Error(BACKEND_PORT_DISCONNECTED_MESSAGE))
     })
     this.pending.clear()
     this.pendingBudget.clear()

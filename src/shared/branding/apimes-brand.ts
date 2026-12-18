@@ -95,10 +95,30 @@ export function applyApimesAgentBrand(text: string): string {
   return rebrand(text, APIMES_AGENT_PRODUCT_NAME)
 }
 
+// These static translations mention the executable next to punctuation or non-Latin text.
+const CLI_TRANSLATIONS = new Set([
+  'settings.uninstall.searchDescription',
+  'auto.components.settings.SshTargetForm.allowRemoteCliControlHelp',
+  'auto.components.feature.tips.FeatureTipsModal.ce13a742d0',
+  'auto.components.emulator.pane.MobileEmulatorAgentSetupGuideSteps.64fb057667',
+  'auto.components.settings.mobile.emulator.search.9353854ff3',
+  'auto.components.settings.mobile.emulator.search.d4b7833894',
+  'auto.components.settings.shortcuts.search.afda131738',
+  'auto.components.settings.appearance.search.1f2880a9d5'
+])
+
 /** i18next post-processor: every translated string (t(), <Trans>, fallbacks) passes through it. */
 export const APIMES_BRAND_POST_PROCESSOR = {
   type: 'postProcessor' as const,
   name: 'apimes-brand',
-  process: (value: unknown): unknown =>
-    typeof value === 'string' ? applyApimesBrand(value) : value
+  process: (value: unknown, key?: string | string[]): unknown => {
+    if (typeof value !== 'string' || !isApimesForkActive()) {
+      return value
+    }
+    const output = applyApimesBrand(value)
+    const lookup = Array.isArray(key) ? key[0] : key
+    return lookup && CLI_TRANSLATIONS.has(lookup)
+      ? output.replace(/(^|[^\w./-])orca(?![\w/-]|\.\w)/g, '$1apimes')
+      : output
+  }
 }

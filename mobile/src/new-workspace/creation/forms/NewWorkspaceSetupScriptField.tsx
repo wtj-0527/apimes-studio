@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../src/shared/branding/apimes-brand'
 import { Text, View } from 'react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { SetupDecision as WorkspaceCreateSetupDecision } from '../../../../../src/shared/worktree/create-types'
@@ -43,7 +44,9 @@ export function NewWorkspaceSetupScriptField({
         <Text style={styles.setupLabel}>
           {t('components.newWorkspaceSetupScriptField.label', 'Setup script')}
         </Text>
-        {source === 'orca.yaml' ? <Text style={styles.setupSource}>orca.yaml</Text> : null}
+        {source === 'orca.yaml' ? (
+          <Text style={styles.setupSource}>{applyApimesBrand(source)}</Text>
+        ) : null}
       </View>
       <ListGroup>
         {runPolicy === 'ask' ? (

@@ -68,7 +68,7 @@ export async function mountWorker(module: WorkerModule, options: MountWorkerOpti
   if (typeof activate !== 'function') {
     throw new TypeError(
       typeof module.activate === 'function'
-        ? 'mountWorker: the module exports activate by name, but Orca calls the default export: write `export default function activate(orca)`'
+        ? 'mountWorker: the module exports activate by name, but APIMes calls the default export: write `export default function activate(orca)`'
         : 'mountWorker: the module has no default-exported activate(orca) function'
     )
   }
@@ -123,7 +123,7 @@ export async function mountWorker(module: WorkerModule, options: MountWorkerOpti
     /** Delivers an event as Orca would, and resolves once every handler has finished. */
     async emit(event: string, payload: unknown): Promise<void> {
       if (!isEventName(event)) {
-        throw new Error(`emit: "${event}" is not an event Orca sends to workers`)
+        throw new Error(`emit: "${event}" is not an event APIMes sends to workers`)
       }
       if (!subscribed.has(event)) {
         throw new Error(`emit: "${event}" never arrives: it is not in contributes.events`)
@@ -143,7 +143,7 @@ export async function mountWorker(module: WorkerModule, options: MountWorkerOpti
        *  same fields `next` may change, and the same checks on what it returns. */
       async fire(event: string, payload: unknown): Promise<HookDecision> {
         if (!isPluginHookName(event)) {
-          throw new Error(`hooks.fire: "${event}" is not a hook Orca runs`)
+          throw new Error(`hooks.fire: "${event}" is not a hook APIMes runs`)
         }
         if (!hooked.has(event)) {
           throw new Error(`hooks.fire: "${event}" never runs: it is not in contributes.hooks`)

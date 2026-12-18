@@ -16,10 +16,8 @@ import {
   discordGuildDefaultBot,
   type ConnectorDiscordUser
 } from '../../../../../shared/connector-bot-discord-contract'
-import { discordMention } from './bot-discord-copy'
+import { DISCORD_MENTION_PREFIX, discordMention } from './bot-discord-copy'
 import { discordNeedsHandle } from './discord-setup-step'
-
-const DISCORD_MENTION_PREFIX = '@Orca'
 
 export function DiscordTryItPreview({
   bot,
