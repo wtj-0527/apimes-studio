@@ -73,7 +73,7 @@ export function startOrcadBrowserProvider(options: OrcadBrowserProviderOptions):
       (error: unknown) => {
         startupError = error
         if (!controller.signal.aborted) {
-          console.warn('[orcad] Browser startup failed:', error)
+          console.warn('[apimes-studiod] Browser startup failed:', error)
         }
       }
     )

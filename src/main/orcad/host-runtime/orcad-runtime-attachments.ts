@@ -96,7 +96,7 @@ export async function startOrcadHostSearchAndModels(
   const { startAgentStateRulesLiveUpdates } =
     await import('../../runtime/agent-state-rules/agent-state-rules-live-update')
   startAgentStateRulesLiveUpdates(store, (rules) =>
-    console.info(`[orcad] agent state rules ${rules.version} (${rules.source})`)
+    console.info(`[apimes-studiod] agent state rules ${rules.version} (${rules.source})`)
   )
   // Paired phones dictate through this host; keep its model loaded the same way the desktop does.
   const { startSpeechModelWarmup } = await import('../../speech/speech-model-warmup')
@@ -124,7 +124,7 @@ export async function publishOrcadRuntimeGraph(runtime: OrcaRuntimeService): Pro
   publishHeadlessRuntimeGraph(runtime)
   // Only the runtime can identify running shells and install deferred migrated history.
   void runtime.installPendingOrcadMigrationShellHistory().catch((error: unknown) => {
-    console.error('[orcad-migration] installing pending shell history failed:', error)
+    console.error('[apimes-studiod-migration] installing pending shell history failed:', error)
   })
 }
 

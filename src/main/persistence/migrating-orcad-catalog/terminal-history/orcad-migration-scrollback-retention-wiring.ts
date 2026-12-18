@@ -17,7 +17,7 @@ export function installOrcadMigrationScrollbackRetention(
       store.syncOrcadMigrationScrollbackRetention(pending.map((cutover) => cutover.manifest))
     } catch (error) {
       // An unreadable journal keeps whatever is held; releasing on a guess could lose bytes.
-      console.warn('[orcad-migration] Could not sync scrollback retention:', error)
+      console.warn('[apimes-studiod-migration] Could not sync scrollback retention:', error)
     }
   }
   setOrcadMigrationJournalChangeListener(sync)

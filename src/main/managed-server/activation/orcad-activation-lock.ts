@@ -242,7 +242,9 @@ async function releaseActivationFence(
   const answer = (await execOrcadRemote(target, command)).trim()
   forgetHeldOrcadFence(fence.token)
   if (answer.endsWith('SUPERSEDED')) {
-    console.warn('[orcad] A newer run had taken this activation fence over; it was left in place.')
+    console.warn(
+      '[apimes-studiod] A newer run had taken this activation fence over; it was left in place.'
+    )
   }
 }
 

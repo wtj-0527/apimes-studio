@@ -213,6 +213,6 @@ async function removeLeftoverElectronSidecarProfile(orcadUserDataPath: string): 
   }
   await stopOrphanedSidecar(profilePath)
   await removeTree(profilePath).catch((error: unknown) =>
-    console.warn('[orcad] Leftover Electron browser sidecar data was not removed:', error)
+    console.warn('[apimes-studiod] Leftover Electron browser sidecar data was not removed:', error)
   )
 }

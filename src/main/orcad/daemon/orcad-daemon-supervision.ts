@@ -35,7 +35,9 @@ export async function startOrcadDaemon(
   try {
     await initDaemonPtyProvider(undefined, policy).catch((error: unknown) => {
       // Retry a cold-start miss once: managed activation refuses daemonless candidates.
-      console.warn(`[orcad] The terminal daemon did not start (${errorMessage(error)}); retrying`)
+      console.warn(
+        `[apimes-studiod] The terminal daemon did not start (${errorMessage(error)}); retrying`
+      )
       return initDaemonPtyProvider(undefined, policy)
     })
   } catch (error) {

@@ -37,7 +37,7 @@ export function createOrcadRelay(
         onStatus: (status) => {
           if (status !== lastStatus) {
             lastStatus = status
-            console.error(`[orcad] relay ${status}`)
+            console.error(`[apimes-studiod] relay ${status}`)
           }
         }
       })

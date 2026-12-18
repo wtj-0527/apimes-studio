@@ -54,7 +54,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     installRoot,
     getShutdownTrigger: () => shutdownTrigger
   }).catch((error: unknown) => {
-    console.warn('[orcad] A launch hook failed; starting without it', error)
+    console.warn('[apimes-studiod] A launch hook failed; starting without it', error)
   })
   // Fire-and-forget startup work can reject before its first await completes.
   installOrcadProcessErrorGuards(() => shutdownTrigger)

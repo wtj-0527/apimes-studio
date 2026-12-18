@@ -21,6 +21,6 @@ export async function installOrcadSessionSearchService(args: {
     resolveRoots: localSessionSearchScanRoots,
     settings: resolveAiVaultSearchSettings(args.getSettings()),
     getScopeCatalog: args.getScopeCatalog,
-    onError: (error) => console.error('[orcad] session search:', error)
+    onError: (error) => console.error('[apimes-studiod] session search:', error)
   })
 }

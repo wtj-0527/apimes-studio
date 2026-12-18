@@ -51,7 +51,7 @@ export async function pruneManagedOrcadVersions(args: ManagedOrcadPruneArgs): Pr
     })
   } catch (error) {
     // Cleanup must not fail completed deploys; later connects retry.
-    console.warn('[orcad-gc] Pruning old orcad versions failed:', error)
+    console.warn('[apimes-studiod-gc] Pruning old daemon versions failed:', error)
     return false
   }
 }
@@ -71,7 +71,7 @@ export async function pruneSupersededOrcadCandidates(
     readiness = await probeOrcadSlotReadiness(slot, active)
   } catch (error) {
     // Without the incumbent's daemon version a staged tree may still be executing.
-    console.warn('[orcad-gc] Skipped pruning staged orcad versions:', error)
+    console.warn('[apimes-studiod-gc] Skipped pruning staged daemon versions:', error)
     return
   }
   await pruneManagedOrcadVersions({

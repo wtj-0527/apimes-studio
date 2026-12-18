@@ -167,7 +167,7 @@ export async function launchOrcadAndAwaitReadiness(
       }
       // Failed reads do not prove launch failure; stopping here could kill a healthy candidate.
       lastWaitError = error
-      console.warn(`[orcad] readiness wait failed; retrying: ${errorMessage(error)}`)
+      console.warn(`[apimes-studiod] readiness wait failed; retrying: ${errorMessage(error)}`)
       await sleep(READINESS_RETRY_PAUSE_MS)
       continue
     }

@@ -46,7 +46,7 @@ function listenForRequest<T>(
         const failure = error instanceof Error ? error.message : String(error)
         if (failure !== lastFailure) {
           lastFailure = failure
-          console.error(`[orcad] refused stop request at ${requestPath}:`, error)
+          console.error(`[apimes-studiod] refused stop request at ${requestPath}:`, error)
         }
       }
       return
@@ -71,11 +71,13 @@ function listenForRequest<T>(
         check()
       }
     })
-    watcher.on('error', (error) => console.error('[orcad] stop-request watcher failed:', error))
+    watcher.on('error', (error) =>
+      console.error('[apimes-studiod] stop-request watcher failed:', error)
+    )
     watcher.unref()
   } catch (error) {
     // Polling still delivers requests when filesystem watching fails.
-    console.error('[orcad] stop-request watcher could not start:', error)
+    console.error('[apimes-studiod] stop-request watcher could not start:', error)
   }
   const poll = setInterval(check, pollIntervalMs)
   poll.unref()

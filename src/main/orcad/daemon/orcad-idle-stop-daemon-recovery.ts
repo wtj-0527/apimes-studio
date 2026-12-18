@@ -33,7 +33,7 @@ export async function recoverDaemonAfterCancelledIdleStop(
       .catch((): RetirementOutcome => ({ retirement: 'unverifiable' }))
     if (!(await retired(retry))) {
       if (ports.admissionClosed()) {
-        console.error('[orcad] the terminal daemon may be retiring and did not settle it')
+        console.error('[apimes-studiod] the terminal daemon may be retiring and did not settle it')
         return 'unservable'
       }
       return 'serving'
@@ -41,10 +41,12 @@ export async function recoverDaemonAfterCancelledIdleStop(
   }
   try {
     await ports.replaceDaemon()
-    console.error('[orcad] a client returned during idle stop; started a fresh terminal daemon')
+    console.error(
+      '[apimes-studiod] a client returned during idle stop; started a fresh terminal daemon'
+    )
     return 'serving'
   } catch (error) {
-    console.error('[orcad] could not replace the retired terminal daemon:', error)
+    console.error('[apimes-studiod] could not replace the retired terminal daemon:', error)
     return 'unservable'
   }
 }

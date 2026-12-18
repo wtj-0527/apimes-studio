@@ -41,6 +41,6 @@ export async function prepareOrcadManagedStop(
     persistOrcadDaemonRetirementRecord(request, outcome)
   } catch (error) {
     // Missing retirement records remain unverifiable to the completion reader.
-    console.error('[orcad] could not record daemon retirement:', error)
+    console.error('[apimes-studiod] could not record daemon retirement:', error)
   }
 }

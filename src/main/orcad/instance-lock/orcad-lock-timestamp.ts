@@ -19,7 +19,7 @@ export function refreshOrcadLockTimestamp(
     .catch((error: unknown) => {
       if (isHeld()) {
         // A stalled heartbeat lets a machine sharing this machine-id take the lock.
-        console.warn('[orcad] could not refresh the instance lock heartbeat:', error)
+        console.warn('[apimes-studiod] could not refresh the instance lock heartbeat:', error)
       }
     })
     .finally(() => refreshing.delete(owner))

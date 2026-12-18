@@ -54,7 +54,7 @@ export function beginOrcadIdleExit(userDataPath: string): {
   }
   const previousIdleStop = consumeOrcadIdleStopRecord(userDataPath)
   if (previousIdleStop) {
-    console.error(`[orcad] the previous run stopped idle at ${previousIdleStop.stoppedAt}`)
+    console.error(`[apimes-studiod] the previous run stopped idle at ${previousIdleStop.stoppedAt}`)
   }
   const version = getAppEnvironment().getVersion()
   return {
@@ -144,7 +144,7 @@ async function startOrcadManagedIdleExit(
         try {
           requestOrcadWslHolderRelease(input.userDataPath)
         } catch (error) {
-          console.error('[orcad] could not release the WSL distro holder:', error)
+          console.error('[apimes-studiod] could not release the WSL distro holder:', error)
         }
       }
       // Same turn as the check above: no request can slip in between and be lost to the exit.
@@ -203,11 +203,11 @@ async function stopForIdle(
   evidence: OrcadIdleExitEvidence,
   retireDaemon: () => Promise<OrcadDaemonRetirement>
 ): Promise<OrcadDaemonRetirement> {
-  console.error(`[orcad] stopping: no client, terminal or job for ${evidence.timeoutMs}ms`)
+  console.error(`[apimes-studiod] stopping: no client, terminal or job for ${evidence.timeoutMs}ms`)
   try {
     writeOrcadIdleStopRecord(input.userDataPath, evidence, input.version)
   } catch (error) {
-    console.error('[orcad] could not record the idle stop:', error)
+    console.error('[apimes-studiod] could not record the idle stop:', error)
   }
   // Only the daemon’s atomic empty census can authorize retirement.
   const outcome = await retireDaemon().catch((error: unknown): OrcadDaemonRetirement => ({

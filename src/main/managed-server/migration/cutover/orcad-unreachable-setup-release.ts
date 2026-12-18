@@ -36,7 +36,9 @@ export async function releaseUnreachableOrcadSetup(args: {
   const environmentId = cutover.destinationEnvironmentId
   await closeOrcadManagedTunnel(environmentId).catch(() => undefined)
   await stopStrandedOrcad(args.targetId, args.signal).catch((error: unknown) => {
-    console.warn(`[orcad] Could not stop the unreachable setup's server: ${errorMessage(error)}`)
+    console.warn(
+      `[apimes-studiod] Could not stop the unreachable setup's server: ${errorMessage(error)}`
+    )
   })
   const isRegistered = async (id: string): Promise<boolean> =>
     (await listEnvironments(args.userDataPath)).some((entry) => entry.id === id)

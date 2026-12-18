@@ -42,6 +42,6 @@ export function withdrawOrcadWslHolderRelease(
   try {
     rmSync(orcadWslHolderReleasePath(userDataPath), { force: true })
   } catch (error) {
-    console.error('[orcad] could not withdraw the WSL holder release request:', error)
+    console.error('[apimes-studiod] could not withdraw the WSL holder release request:', error)
   }
 }

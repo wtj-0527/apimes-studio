@@ -61,7 +61,7 @@ function installReceivedBlobs(
     store.installOrcadMigrationReceivedBlobs?.(manifest, { worktreeHasLiveShells })
   } catch (error) {
     // The catalog is committed; a failed install keeps its blob for the next retry.
-    console.error('[orcad-migration] installing received blobs failed:', error)
+    console.error('[apimes-studiod-migration] installing received blobs failed:', error)
   }
 }
 

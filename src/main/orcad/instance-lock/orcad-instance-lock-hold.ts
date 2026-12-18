@@ -70,7 +70,7 @@ async function beatOrcadInstanceLock(
         return 'held'
       }
     } catch (error) {
-      console.warn('[orcad] could not restore the removed instance lock:', error)
+      console.warn('[apimes-studiod] could not restore the removed instance lock:', error)
       return 'unproven'
     }
     // Another starter published between the read and the restore.
@@ -82,7 +82,9 @@ async function beatOrcadInstanceLock(
   const holder = parseOrcadInstanceLockRecord(current ?? '')
   if (!holder) {
     // Starters refuse unreadable records, and torn ones show up as a new holder by the next beat.
-    console.warn(`[orcad] could not read the instance lock ${lockPath} to confirm ownership`)
+    console.warn(
+      `[apimes-studiod] could not read the instance lock ${lockPath} to confirm ownership`
+    )
     return 'unproven'
   }
   if (holder.nonce !== record.nonce) {

@@ -46,7 +46,7 @@ export function consumeOrcadIdleStopRecord(userDataPath: string): OrcadIdleStopR
     if (hasErrorCode(error, 'ENOENT')) {
       return null
     }
-    console.error('[orcad] ignoring an unreadable idle-stop record:', error)
+    console.error('[apimes-studiod] ignoring an unreadable idle-stop record:', error)
   }
   rmSync(path, { force: true })
   return record

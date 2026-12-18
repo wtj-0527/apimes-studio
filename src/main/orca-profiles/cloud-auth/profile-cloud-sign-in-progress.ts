@@ -17,7 +17,7 @@ function update(next: typeof current): void {
     try {
       listener(progress)
     } catch (error) {
-      console.warn('[orca-profiles] Sign-in progress listener failed:', error)
+      console.warn('[apimes-profiles] Sign-in progress listener failed:', error)
     }
   }
 }

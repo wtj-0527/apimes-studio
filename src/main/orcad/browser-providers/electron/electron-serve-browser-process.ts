@@ -150,7 +150,7 @@ export class ElectronServeBrowserProcess {
     if (profile && !profile.persistent) {
       // Windows helpers may briefly hold this temp profile; cleanup failure must not strand the instance lock.
       await removeTree(profile.path).catch((error: unknown) =>
-        console.warn('[orcad] Electron browser sidecar data was not removed:', error)
+        console.warn('[apimes-studiod] Electron browser sidecar data was not removed:', error)
       )
     }
   }

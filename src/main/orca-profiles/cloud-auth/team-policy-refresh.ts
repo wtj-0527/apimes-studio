@@ -50,7 +50,7 @@ export function scheduleTeamPolicyRefresh(
   }
   const run = (): void => {
     timer = undefined
-    void refresh().catch((error) => console.warn('[orca-account] Team refresh failed:', error))
+    void refresh().catch((error) => console.warn('[apimes-account] Team refresh failed:', error))
   }
   const unsubscribe = onTeamCapabilitiesInvalidated(schedule)
   schedule()

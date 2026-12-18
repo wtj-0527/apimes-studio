@@ -76,7 +76,7 @@ export function startOrcadManagedAgentHooks(
   try {
     refreshInstalledOpenCodeStatusPlugins(getSettings())
   } catch (error) {
-    console.warn('[orcad] could not refresh OpenCode status plugins:', error)
+    console.warn('[apimes-studiod] could not refresh OpenCode status plugins:', error)
   }
   return { readinessPublished: () => published.resolve() }
 }

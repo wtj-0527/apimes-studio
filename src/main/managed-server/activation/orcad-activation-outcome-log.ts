@@ -12,7 +12,7 @@ export async function logOrcadActivationOutcome<T extends Unsettled>(
   try {
     result = await run()
   } catch (error) {
-    console.warn(`[orcad] ${operation} failed: ${errorMessage(error)}`)
+    console.warn(`[apimes-studiod] ${operation} failed: ${errorMessage(error)}`)
     throw error
   }
   if (!settled.includes(result.outcome)) {

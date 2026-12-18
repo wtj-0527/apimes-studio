@@ -272,7 +272,7 @@ export function createHostPRCache(deps: {
           await Promise.all([start(targets, options.signal), ...pending])
         } catch (error) {
           // The caller's own read must go on with whatever the cache holds.
-          console.warn('[orcad] PR cache backfill failed', error)
+          console.warn('[apimes-studiod] PR cache backfill failed', error)
         }
       })()
       if (options.wait) {

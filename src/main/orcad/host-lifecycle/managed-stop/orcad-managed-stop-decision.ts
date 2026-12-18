@@ -68,7 +68,7 @@ export function claimOrcadManagedStopDecision(
     try {
       rmSync(staged, { force: true })
     } catch (error) {
-      console.warn('[orcad] could not remove staged managed-stop decision:', error)
+      console.warn('[apimes-studiod] could not remove staged managed-stop decision:', error)
     }
   }
 }

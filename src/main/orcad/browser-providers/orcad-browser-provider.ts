@@ -254,7 +254,7 @@ export async function resolveOrcadBrowserProvider(
       if (options.signal?.aborted) {
         return null
       }
-      console.warn('[orcad] Installed Electron browser provider unavailable:', error)
+      console.warn('[apimes-studiod] Installed Electron browser provider unavailable:', error)
       electronFailure = { reason: 'electron_start_failed', detail: errorMessage(error) }
     }
   }
@@ -296,7 +296,7 @@ export async function resolveOrcadBrowserProvider(
     if (options.signal?.aborted) {
       return null
     }
-    console.warn('[orcad] External Chromium browser provider unavailable:', error)
+    console.warn('[apimes-studiod] External Chromium browser provider unavailable:', error)
     return declined({ reason: 'chromium_start_failed', detail: errorMessage(error) })
   }
 }

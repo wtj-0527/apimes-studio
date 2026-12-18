@@ -8,7 +8,7 @@ export async function appendOrcaChatCard(
   what: string
 ): Promise<boolean> {
   const fail = (error: unknown): false => {
-    console.warn(`[orca-chat-card] ${what} failed`, error)
+    console.warn(`[apimes-chat-card] ${what} failed`, error)
     return false
   }
   try {

@@ -246,7 +246,7 @@ export async function startOrcadWithLifecycle<T extends object>(
       await cleanup()
     } catch (cleanupError) {
       // Preserve the startup fault while recording cleanup failures.
-      console.error('[orcad] startup cleanup failed:', cleanupError)
+      console.error('[apimes-studiod] startup cleanup failed:', cleanupError)
     }
     throw error
   }
@@ -262,7 +262,7 @@ export async function startOrcadWithHost<T extends object>(
   const instanceLock = acquireOrcadInstanceLock(userDataPath, {
     // Yield the data root to the process that took its lock; supervisors stand by on this code.
     onExclusivityLost: () => {
-      console.error('[orcad] Stopping so only one runtime writes this data root.')
+      console.error('[apimes-studiod] Stopping so only one runtime writes this data root.')
       installedShutdown?.(
         'instance lock lost',
         undefined,

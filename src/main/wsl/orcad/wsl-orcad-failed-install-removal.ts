@@ -57,7 +57,7 @@ export async function removeFailedFreshWslOrcadInstall(
     )
   } catch (error) {
     // The connect already failed; a cleanup error must not replace its reason.
-    console.warn(`[wsl-orcad] Could not remove failed orcad ${version}:`, error)
+    console.warn(`[wsl-apimes-studiod] Could not remove failed daemon ${version}:`, error)
   }
 }
 

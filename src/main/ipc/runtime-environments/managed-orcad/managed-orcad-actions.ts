@@ -198,6 +198,9 @@ async function resumeLiftedStatus(environmentIds: readonly string[]): Promise<vo
     await resumeRuntimeEnvironmentStatus(environmentIds)
   } catch (error) {
     // A server removed during the action has no status to resume; keep the action's own result.
-    console.warn('[managed-orcad] Could not resume status after an explicit action:', error)
+    console.warn(
+      '[managed-apimes-studiod] Could not resume status after an explicit action:',
+      error
+    )
   }
 }

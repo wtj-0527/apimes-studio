@@ -122,7 +122,7 @@ export class OrcaServerSignIn {
       await this.flows.cancel(pending.owner, pending.flowId)
     }
     await this.deps.account.signOut()
-    console.info('[orca-account] Signed out')
+    console.info('[apimes-account] Signed out')
     return this.publish()
   }
 
@@ -141,7 +141,7 @@ export class OrcaServerSignIn {
     }
     const result = await this.deps.account.refreshAuth().catch(() => null)
     if (result?.status === 'reconnect-required') {
-      console.info('[orca-account] Session expired; sign in again')
+      console.info('[apimes-account] Session expired; sign in again')
       this.publish()
     }
   }

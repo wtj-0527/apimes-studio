@@ -62,7 +62,7 @@ function updateHeld(change: (held: HeldFence[]) => HeldFence[] | null): void {
       writeDurableSecureJsonFile(file, next)
     }
   } catch (error) {
-    console.warn(`[orcad] Could not update the held fence token file: ${String(error)}`)
+    console.warn(`[apimes-studiod] Could not update the held fence token file: ${String(error)}`)
   }
 }
 
