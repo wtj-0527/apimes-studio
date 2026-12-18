@@ -195,7 +195,7 @@ export async function googleApi(
       request.method === 'GET' || request.lookup ? throwGoogleUnreachable : throwWriteAnswerCutOff
     const value = read(parseBody(await response.text().catch(cutOff)))
     if (value === null) {
-      throw new GoogleToolError('Google answered in a shape Orca does not understand.')
+      throw new GoogleToolError('Google answered in a shape APIMes does not understand.')
     }
     return value
   }
@@ -229,7 +229,7 @@ export async function googleApi(
         false
       )
       if (value === null) {
-        throw new GoogleToolError('Google answered in a shape Orca does not understand.')
+        throw new GoogleToolError('Google answered in a shape APIMes does not understand.')
       }
       return value
     },
