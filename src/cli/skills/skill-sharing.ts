@@ -71,7 +71,7 @@ function requireCloudOperation<T>(operation: SkillCloudOperation<T>): T {
     return operation.value
   }
   if (operation.status === 'reconnect-required') {
-    throw new RuntimeClientError('authentication_required', 'Sign in to Orca and try again.')
+    throw new RuntimeClientError('authentication_required', 'Sign in to APIMes and try again.')
   }
   throw new RuntimeClientError('authentication_unconfigured', operation.message)
 }

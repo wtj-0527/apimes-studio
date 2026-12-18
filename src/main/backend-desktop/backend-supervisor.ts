@@ -237,7 +237,7 @@ export class BackendSupervisor {
       throw new Error('Orca is shutting down.')
     }
     if (explicit && this.disposeFailedStartup && !this.disposeFailedStartup()) {
-      throw new Error('Previous Orca backend process is still shutting down. Try again shortly.')
+      throw new Error('Previous APIMes backend process is still shutting down. Try again shortly.')
     }
     if (this.ready) {
       return this.ready
