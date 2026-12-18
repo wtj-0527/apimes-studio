@@ -35,12 +35,18 @@ function computer(hostId: string) {
     ssh: [],
     hold: null
   }
+  let connected = true
+  let generation = 1
   const answer = (method: string): unknown => {
     if (method === 'updater.download') {
       host.status = { state: 'downloaded', version: '2.0.0' }
     } else if (method === 'updater.install') {
-      // The new process is up by the restart wait's first read, so nothing waits on its poll.
-      Object.assign(host, { appVersion: '2.0.0', runtimeId: 'r2', status: { state: 'idle' } })
+      connected = false
+      Object.assign(host, {
+        appVersion: '2.0.0',
+        runtimeId: `r${++generation}`,
+        status: { state: 'idle' }
+      })
       return { accepted: true, fromVersion: '1.0.0', targetVersion: '2.0.0', runtimeId: 'r1' }
     } else if (method === 'updater.restartImpact') {
       const plainSshTerminals = host.ssh.map((targetId) => ({ targetId, label: targetId }))
@@ -62,6 +68,9 @@ function computer(hostId: string) {
       if (method === 'updater.install') {
         host.lastInstallParams = params
       }
+      if (!connected) {
+        throw new Error('host_not_connected')
+      }
       // The host answers as it stands when asked, however late the reply arrives.
       const result = answer(method)
       const hold = host.hold
@@ -71,8 +80,10 @@ function computer(hostId: string) {
       }
       return { id: method, ok: true, result }
     },
-    getState: () => 'connected',
-    notifyForeground: () => {}
+    getState: () => (connected ? 'connected' : 'disconnected'),
+    notifyForeground: () => {
+      connected = true
+    }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store only sends requests and reads state.
   const rpc = client as unknown as RpcClient
@@ -166,7 +177,12 @@ describe('One tap Studio update', () => {
     expect(host.lastInstallParams).toEqual({ expectedVersion: '2.0.0' })
     expect(readHostOrcaUpdateState('once').entry?.phase).toBe('updated')
     await run()
-    expect(readHostOrcaUpdateState('once').entry?.phase).toBe('updated')
+    expect(readHostOrcaUpdateState('once').entry).toMatchObject({
+      phase: 'updated',
+      runtimeId: 'r2',
+      currentVersion: '2.0.0'
+    })
+    expect(host.runtimeId).toBe('r2')
   })
 
   it('does not adopt a download that another client finished before the tap', async () => {

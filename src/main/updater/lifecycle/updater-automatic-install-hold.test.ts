@@ -21,6 +21,7 @@ const { autoUpdater, nativeUpdater, hasAutomaticInstallBlockingWork } = await vi
 
 vi.mock('electron', () => ({
   app: Object.assign(new EventEmitter(), { isPackaged: true, getVersion: () => '1.0.0' }),
+  net: { fetch: async () => Response.json({ version: '1.1.0' }) },
   autoUpdater: nativeUpdater,
   powerMonitor: new EventEmitter()
 }))
@@ -41,8 +42,9 @@ vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => nu
 vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
   prepareRendererForUpdate: async () => () => {}
 }))
+const park = vi.hoisted(() => vi.fn<() => Promise<void>>(async () => {}))
 vi.mock('./serve-supervisor-install-park', () => ({
-  commitServeSupervisorPark: async () => {},
+  commitServeSupervisorPark: park,
   releaseServeSupervisorPark: async () => {}
 }))
 vi.mock('../updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
@@ -50,7 +52,7 @@ vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
   preExtractDownloadedAppImageUpdate: async () => false
 }))
 
-describe('automatic install held for live sessions', () => {
+describe('update restart preparation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     // The reported platform; macOS adds a Squirrel staging step this harness does not emulate.
@@ -69,6 +71,57 @@ describe('automatic install held for live sessions', () => {
     vi.restoreAllMocks()
     vi.useRealTimers()
   })
+
+  it.each([
+    ['manual', 'cleanup'],
+    ['manual', 'park'],
+    ['remote', 'cleanup'],
+    ['remote', 'checkpoint'],
+    ['remote', 'park']
+  ] as const)(
+    '%s cannot reach the native installer before %s completes',
+    async (trigger, pending) => {
+      const gate = Promise.withResolvers<void>()
+      class DesktopUpdater extends UpdaterSetup {
+        protected override async prepareRendererForInstall(): Promise<boolean> {
+          if (pending === 'checkpoint') {
+            await gate.promise
+          }
+          return trigger === 'remote'
+        }
+      }
+      const updater = new DesktopUpdater()
+      updater.setupAutoUpdater(null, {
+        getAutomaticUpdateMode: () => 'auto',
+        getLastUpdateCheckAt: Date.now,
+        onBeforeQuit: () => (pending === 'cleanup' ? gate.promise : undefined)
+      })
+      await downloadAutomatically(updater)
+      expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version: '1.1.0' })
+      park.mockReturnValueOnce(pending === 'park' ? gate.promise : Promise.resolve())
+      autoUpdater.quitAndInstall.mockImplementationOnce(() => {
+        throw new Error('installer unavailable')
+      })
+      if (trigger === 'remote') {
+        expect(() =>
+          updater.installRemoteServerUpdate('desktop', { expectedVersion: '1.2.0' })
+        ).toThrow('remote_update_version_mismatch')
+        updater.installRemoteServerUpdate('desktop', { expectedVersion: '1.1.0' })
+      } else {
+        updater.quitAndInstall('manual')
+      }
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(updater.isQuittingForUpdate()).toBe(true)
+      gate.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(updater.isQuittingForUpdate()).toBe(false)
+      expect(updater.getUpdateStatus()).toMatchObject({
+        state: 'error',
+        failurePhase: 'install',
+        message: expect.stringContaining('installer unavailable')
+      })
+    }
+  )
 
   it('keeps a held update ready, then installs it on a later check once sessions end', async () => {
     const updater = new UpdaterSetup()
