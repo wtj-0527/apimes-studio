@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   CONNECTOR_PATHS,
   ConnectorGitHubDefaultBotRequestSchema,
+  ConnectorGitHubRepositoryRequestSchema,
   type ConnectorHelloRequest,
   CONNECTOR_CONNECT_LOOPBACK_PATH,
   ConnectorConnectRedeemRequestSchema,
@@ -85,6 +86,11 @@ CREATE TEMP TABLE IF NOT EXISTS gh_choices(choice TEXT PRIMARY KEY,trip TEXT,ins
 CREATE TABLE IF NOT EXISTS gh_defaults(account TEXT,machine TEXT,user TEXT,bot TEXT,PRIMARY KEY(account,machine,user));
 CREATE TABLE IF NOT EXISTS gh_links(account TEXT,machine TEXT,user TEXT,login TEXT,PRIMARY KEY(account,machine));
 CREATE TABLE IF NOT EXISTS gh_repos(installation TEXT,repo TEXT,name TEXT,org TEXT,account TEXT,machine TEXT,PRIMARY KEY(installation,repo,account,machine));
+CREATE TABLE IF NOT EXISTS gh_rules(account TEXT,machine TEXT,installation TEXT,repo TEXT,user TEXT,bot TEXT,users TEXT,PRIMARY KEY(account,machine,installation,repo,user));
+CREATE TRIGGER IF NOT EXISTS gh_remove_rule AFTER DELETE ON gh_repos BEGIN
+ DELETE FROM deliveries WHERE account=OLD.account AND machine=OLD.machine AND id GLOB ('gh_' || OLD.installation || '_' || OLD.repo || '_ask_*');
+ DELETE FROM gh_rules WHERE account=OLD.account AND machine=OLD.machine AND installation=OLD.installation AND repo=OLD.repo;
+END;
 CREATE INDEX IF NOT EXISTS gh_owner ON gh_repos(account,machine);
 CREATE TABLE IF NOT EXISTS gh_seen(id TEXT PRIMARY KEY,at INTEGER);
 CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
@@ -403,7 +409,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     return value ? String(value.bot) : null
   }
 
-  private eligible(owner: Owner, id: string) {
+  private eligible(owner: Owner, id: string, installation?: string) {
     const host = this.db
       .prepare('SELECT hello FROM hosts WHERE account=? AND machine=?')
       .get(...owner)
@@ -419,6 +425,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       bot.sharedAppWorkspaces?.some(
         (w) =>
           w.source === 'github' &&
+          (!installation || w.workspaceId === installation) &&
           this.db
             .prepare('SELECT 1 FROM gh_repos WHERE account=? AND machine=? AND installation=?')
             .get(...owner, w.workspaceId)
@@ -469,9 +476,13 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         .prepare('INSERT OR REPLACE INTO gh_links VALUES(?,?,?,?)')
         .run(...owner, grant.userId, grant.login)
       this.db
-        .prepare('DELETE FROM gh_repos WHERE account=? AND machine=? AND installation=?')
-        .run(...owner, grant.installation)
-      const insert = this.db.prepare('INSERT INTO gh_repos VALUES(?,?,?,?,?,?)')
+        .prepare(
+          'DELETE FROM gh_repos WHERE account=? AND machine=? AND installation=? AND repo NOT IN (SELECT value FROM json_each(?))'
+        )
+        .run(...owner, grant.installation, JSON.stringify(grant.repositories.map((r) => r.id)))
+      const insert = this.db.prepare(
+        'INSERT INTO gh_repos VALUES(?,?,?,?,?,?) ON CONFLICT DO UPDATE SET name=excluded.name,org=excluded.org'
+      )
       for (const item of grant.repositories) {
         insert.run(grant.installation, item.id, item.full_name, grant.accountLogin, ...owner)
       }
@@ -487,6 +498,52 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       this.db
         .prepare('SELECT user userId,login FROM gh_links WHERE account=? AND machine=?')
         .get(...owner) ?? null
+    if (method === 'PUT' && path === `${root}/repository-rule`) {
+      const parsed = ConnectorGitHubRepositoryRequestSchema.safeParse(input)
+      if (!parsed.success) {
+        return [400, { error: 'invalid_request' }]
+      }
+      const { userId, installationId, repoId, rule } = parsed.data
+      const scope = [...owner, installationId, repoId]
+      if (
+        account?.userId !== userId ||
+        !this.db
+          .prepare(
+            'SELECT 1 FROM gh_repos WHERE account=? AND machine=? AND installation=? AND repo=?'
+          )
+          .get(...scope)
+      ) {
+        return [409, { error: 'wrong_account' }]
+      }
+      if (rule && !this.eligible(owner, rule.botId, installationId)) {
+        return [409, { error: 'github_bot_unavailable' }]
+      }
+      this.db
+        .prepare(
+          'DELETE FROM gh_rules WHERE account=? AND machine=? AND installation=? AND repo=? AND user=?'
+        )
+        .run(...scope, userId)
+      if (rule) {
+        this.db
+          .prepare('INSERT INTO gh_rules VALUES(?,?,?,?,?,?,?)')
+          .run(
+            ...scope,
+            userId,
+            rule.botId,
+            JSON.stringify([...new Set(rule.userIds)].filter((id) => id !== userId))
+          )
+      }
+      this.db
+        .prepare(`DELETE FROM deliveries WHERE account=? AND machine=? AND id GLOB ? AND state!='done'
+AND json_extract(body,'$.asker.role')='member' AND (json_extract(body,'$.placeId')!=? OR json_extract(body,'$.asker.userId') NOT IN (SELECT value FROM json_each(?)))`)
+        .run(
+          ...owner,
+          `gh_${installationId}_${repoId}_ask_*`,
+          Buffer.from(JSON.stringify(['bot', rule?.botId])).toString('base64url'),
+          JSON.stringify(rule?.userIds ?? [])
+        )
+      return [204]
+    }
     if (method === 'PUT' && path === `${root}/default-bot`) {
       const parsed = ConnectorGitHubDefaultBotRequestSchema.safeParse(input)
       if (!parsed.success) {
@@ -512,14 +569,20 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     }
     if (method === 'GET' && path === `${root}/state`) {
       const rows = this.db
-        .prepare('SELECT installation,org,name FROM gh_repos WHERE account=? AND machine=?')
-        .all(...owner)
+        .prepare(
+          'SELECT installation,org,name,repo,bot,users FROM gh_repos LEFT JOIN gh_rules USING(account,machine,installation,repo) WHERE account=? AND machine=? AND (user IS NULL OR user=?)'
+        )
+        .all(...owner, String(account?.userId))
       const installations = Object.entries(
         Object.groupBy(rows, (row) => String(row.installation))
       ).map(([installationId, items]) => ({
         installationId,
         accountLogin: items?.[0]?.org,
-        repositories: items?.map((r) => ({ fullName: r.name }))
+        repositories: items?.map((r) => ({
+          fullName: r.name,
+          repoId: r.repo,
+          rule: r.bot ? { botId: r.bot, userIds: JSON.parse(String(r.users)) } : null
+        }))
       }))
       const saved = account && this.defaultBot(owner, String(account.userId))
       return [

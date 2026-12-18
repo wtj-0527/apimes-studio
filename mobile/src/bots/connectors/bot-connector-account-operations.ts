@@ -18,6 +18,7 @@ function operation<
     | 'bots.linear.setDefaultBot'
     | 'bots.linear.unlink'
     | 'bots.github.setDefaultBot'
+    | 'bots.github.setRepositoryRule'
     | 'bots.github.unlink'
     | 'google.bot.set'
     | 'bots.googleSetup.start'
@@ -72,6 +73,10 @@ export const connectRedeem = operation('bots.connect.redeem', result(ConnectLink
 // The host's success carries no value, which JSON drops.
 export const linearSetDefaultBot = operation(
   'bots.linear.setDefaultBot',
+  result(z.unknown().optional())
+)
+export const gitHubSetRepositoryRule = operation(
+  'bots.github.setRepositoryRule',
   result(z.unknown().optional())
 )
 export const gitHubSetDefaultBot = operation(

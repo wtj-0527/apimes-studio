@@ -31135,6 +31135,9 @@
         "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
         "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
       },
+      "inherit": "Use account rules",
+      "repoBot": "Repository bot",
+      "repoUsers": "Only me unless GitHub user IDs are added (comma-separated, up to 50)",
       "explicitOnly": "Require a bot name",
       "emptyScope": "No repositories synced for this account.",
       "dispatchNote": "Only GitHub bots on this host are listed. Start your own issue or PR comment with {{command}}: followed by a request for the default bot, or {{command}} bot-name followed by a request for a specific bot.",

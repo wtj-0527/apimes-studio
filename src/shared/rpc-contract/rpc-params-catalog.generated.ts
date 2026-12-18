@@ -63,6 +63,7 @@ import {
   DesktopBrowserBridgeResultChunkParams,
   DesktopBrowserBridgeResultParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
+import { BotGitHubRepository } from '../connector-bot-github-contract'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
@@ -1516,6 +1517,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.discord.state': null,
   'bots.discord.unlink': BotDiscordUnlink,
   'bots.github.setDefaultBot': BotGitHubDefaultBot,
+  'bots.github.setRepositoryRule': BotGitHubRepository,
   'bots.github.state': null,
   'bots.github.unlink': BotGitHubUnlink,
   'bots.github.users': BotGitHubUsers,

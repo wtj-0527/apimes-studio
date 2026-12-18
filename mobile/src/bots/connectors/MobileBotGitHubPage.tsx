@@ -15,6 +15,7 @@ import {
 } from '../../../../src/shared/bot-types'
 import {
   gitHubLinkedAccounts,
+  type RepositoryRequest,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
@@ -29,7 +30,13 @@ import { SettingsNote, SettingsSection } from '../../settings/settings-screen-fr
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import type { BotAccessRequests } from '../use-bot-access-requests'
-import { gitHubSetDefaultBot, gitHubUnlink } from './bot-connector-account-operations'
+import { TextField } from '../../components/composer-input/TextField'
+import { createGitHubRepositoryRuleHook } from '../../../../src/shared/bots/use-github-repository-rule'
+import {
+  gitHubSetRepositoryRule,
+  gitHubSetDefaultBot,
+  gitHubUnlink
+} from './bot-connector-account-operations'
 import { slackCall } from './bot-slack-operations'
 import { ConnectorDefaultBotPage, useConnectorPeople } from './MobileConnectorAccountParts'
 import {
@@ -38,6 +45,8 @@ import {
 } from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+
+const useGitHubRepositoryRule = createGitHubRepositoryRuleHook(useState)
 
 export function MobileBotGitHubPage(props: {
   client: RpcClient | null
@@ -189,7 +198,7 @@ export function MobileBotGitHubPage(props: {
             account: installation.accountLogin
           })
         ]
-      : installation.repositories.map((repository) => repository.fullName)
+      : installation.repositories
     : []
   const unlink = (userId: string) => {
     const client = props.client
@@ -273,13 +282,47 @@ export function MobileBotGitHubPage(props: {
           title={t('bots.github.setup.repositories', 'Repositories')}
           separatorInset={LIST_LEADING_INSET}
         >
-          {repositories.map((name) => (
-            <ListRow
-              key={name}
-              leading={<BookMarked size={18} color={colors.textSecondary} />}
-              title={name}
-            />
-          ))}
+          {repositories.map((repo) => {
+            const name = typeof repo === 'string' ? repo : repo.fullName
+            if (typeof repo === 'string' || !account || !repo.repoId || repo.rule === undefined) {
+              return (
+                <ListRow
+                  key={name}
+                  leading={<BookMarked size={18} color={colors.textSecondary} />}
+                  title={name}
+                />
+              )
+            }
+            return (
+              <RepositoryRow
+                key={JSON.stringify([account.userId, installation.installationId, repo])}
+                name={name}
+                bots={props.hostBots}
+                online={props.online}
+                scope={{
+                  userId: account.userId,
+                  installationId: installation.installationId,
+                  repoId: repo.repoId,
+                  rule: repo.rule
+                }}
+                save={async (request) => {
+                  const client = props.client
+                  if (!client) {
+                    return false
+                  }
+                  const result = await slackCall(
+                    () =>
+                      gitHubSetRepositoryRule.request(client, request, {
+                        failWhenDisconnected: true
+                      }),
+                    gitHubSetRepositoryRule.interpret
+                  )
+                  await report(result)
+                  return result.ok
+                }}
+              />
+            )
+          })}
         </SettingsSection>
       ) : null}
       {people.section}
@@ -300,6 +343,65 @@ export function MobileBotGitHubPage(props: {
         onClose={() => setMenuOpen(false)}
         groups={[accountMenu]}
       />
+    </>
+  )
+}
+
+function RepositoryRow(props: {
+  name: string
+  bots: readonly PhoneBot[]
+  scope: RepositoryRequest
+  online: boolean
+  save: (request: RepositoryRequest) => Promise<boolean>
+}) {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  const editor = useGitHubRepositoryRule(props.bots, props.scope, props.save)
+  const inherit = t('bots.github.inherit', 'Use account rules')
+  const label = t('bots.github.repoBot', 'Repository bot')
+  return (
+    <>
+      <ListRow
+        title={props.name}
+        leading={<BookMarked size={18} color={colors.textSecondary} />}
+        value={
+          props.scope.rule
+            ? (props.bots.find((b) => b.id === props.scope.rule?.botId)?.name ?? label)
+            : inherit
+        }
+        onPress={() => editor.setOpen(!editor.open)}
+      />
+      {editor.open && (
+        <>
+          {[{ id: null, name: inherit }, ...editor.choices].map((choice) => (
+            <ListRow
+              key={choice.id ?? 'inherit'}
+              title={choice.name}
+              selected={editor.botId === choice.id}
+              accessibilityRole="radio"
+              onPress={() => editor.choose(choice.id)}
+            />
+          ))}
+          {editor.botId && (
+            <TextField
+              label={t(
+                'bots.github.repoUsers',
+                'Only me unless GitHub user IDs are added (comma-separated, up to 50)'
+              )}
+              value={editor.ids}
+              onChangeText={editor.setIds}
+              autoCorrect={false}
+              editable={!editor.busy}
+            />
+          )}
+          <ListRow
+            accent
+            title={t('common.save', 'Save')}
+            disabled={!props.online || editor.busy || !editor.valid}
+            onPress={() => void editor.submit()}
+          />
+        </>
+      )}
     </>
   )
 }

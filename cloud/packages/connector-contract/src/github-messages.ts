@@ -14,6 +14,18 @@ const GitHubUserSchema = z.object({
   login: z.string().regex(GITHUB_LOGIN_PATTERN)
 })
 
+const RepositoryRule = z.strictObject({
+  botId: OpaqueIdSchema,
+  userIds: z.array(z.string().regex(GITHUB_ID_PATTERN)).max(50)
+})
+export const ConnectorGitHubRepositoryRequestSchema = z.strictObject({
+  v: z.literal(1),
+  userId: z.string().regex(GITHUB_ID_PATTERN),
+  installationId: z.string().regex(GITHUB_ID_PATTERN),
+  repoId: z.string().regex(GITHUB_ID_PATTERN),
+  rule: RepositoryRule.nullable()
+})
+
 // GET `${github}/state`: the GitHub user the account is linked as, the Orca app's installations that
 // user can reach, and the bot their requests go to when they name none.
 export const ConnectorGitHubStateSchema = z.object({
@@ -24,7 +36,15 @@ export const ConnectorGitHubStateSchema = z.object({
       installationId: z.string().regex(GITHUB_ID_PATTERN),
       accountLogin: z.string().regex(GITHUB_LOGIN_PATTERN),
       // Null when the app may use every repository of that account.
-      repositories: z.array(z.object({ fullName: z.string().min(1) })).nullable()
+      repositories: z
+        .array(
+          z.object({
+            fullName: z.string().min(1),
+            repoId: z.string().regex(GITHUB_ID_PATTERN).optional(),
+            rule: RepositoryRule.nullable().optional()
+          })
+        )
+        .nullable()
     })
   ),
   commentCommand: z

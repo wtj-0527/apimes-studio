@@ -19,11 +19,7 @@ import {
   ConnectorLinearMembersResponse,
   ConnectorLinearState
 } from '../../shared/connector-bot-linear-contract'
-import {
-  BOT_GITHUB_OFF,
-  ConnectorGitHubState,
-  ConnectorGitHubUsersResponse
-} from '../../shared/connector-bot-github-contract'
+import { githubCloudClient, gitHubAnswer } from './connector-github-cloud-client'
 import { discordCloudAnswer, discordCloudClient } from './connector-discord-cloud-client'
 import {
   ConnectorAccessRequest,
@@ -58,7 +54,6 @@ const teamQuery = (teamId: string | undefined, separator: '?' | '&'): string =>
 
 // A cloud with Linear, GitHub or Discord off, or from before Sign in with Slack.
 const linearAnswer = offAnswer(BOT_LINEAR_OFF)
-const gitHubAnswer = offAnswer(BOT_GITHUB_OFF)
 const SOURCE_ANSWERS: Record<
   ConnectorConnectSource,
   <T>(result: ConnectorResult<T>) => BotSlackResult<T>
@@ -281,41 +276,7 @@ export function botsCloudClient(cloud: Pick<ConnectorCloud, 'call'>) {
       ),
     /** The account's linked Slack, GitHub and Linear people. */
     links: connectorLinksClient(cloud),
-    githubState: async () =>
-      gitHubAnswer(
-        await cloud.call(`${CONNECTOR_PATHS.github}/state`, undefined, ConnectorGitHubState, {
-          method: 'GET'
-        })
-      ),
-    /** One linked GitHub user; none unlinks the account as an older cloud does. */
-    unlinkGitHub: async (userId?: string) =>
-      gitHubAnswer(
-        await cloud.call(
-          `${CONNECTOR_PATHS.github}/link${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`,
-          undefined,
-          z.undefined(),
-          { method: 'DELETE' }
-        )
-      ),
-    githubUsers: async (query: string) =>
-      gitHubAnswer(
-        await cloud.call(
-          `${CONNECTOR_PATHS.github}/users?q=${encodeURIComponent(query)}`,
-          undefined,
-          ConnectorGitHubUsersResponse,
-          { method: 'GET' }
-        )
-      ),
-    /** Null clears it, so a comment naming none asks which one; `userId` picks the linked user. */
-    setGitHubDefaultBot: async (botId: string | null, userId?: string) =>
-      offAnswer('github_default_unsupported')(
-        await cloud.call(
-          `${CONNECTOR_PATHS.github}/default-bot`,
-          userId ? { v: 1, botId, userId } : { v: 1, botId },
-          z.undefined(),
-          { method: 'PUT' }
-        )
-      ),
+    ...githubCloudClient(cloud),
     ...discordCloudClient(cloud)
   }
 }

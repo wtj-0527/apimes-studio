@@ -247,7 +247,8 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       return 0
     }
     const candidates = this.hosts(installation.id, repository).flatMap((row) => {
-      if (row.user !== sender.id) {
+      const role = row.user === sender.id ? ('owner' as const) : ('member' as const)
+      if (role === 'member' && (!row.bot || !JSON.parse(String(row.users)).includes(sender.id))) {
         return []
       }
       const owner: Owner = [String(row.account), String(row.machine)]
@@ -255,14 +256,15 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       if (!hello.sources.includes('github')) {
         return []
       }
-      const id = handle ? null : this.defaultBot(owner, sender.id)
+      const id = row.bot ?? (handle ? null : this.defaultBot(owner, sender.id))
       return (hello.bots ?? []).flatMap((bot) =>
-        (handle ? bot.handle === handle : bot.id === id) &&
+        (!handle || bot.handle === handle) &&
+        ((handle && !row.bot) || bot.id === id) &&
         !bot.paused &&
         bot.sharedAppWorkspaces?.some(
           (w) => w.source === 'github' && w.workspaceId === installation.id
         )
-          ? [{ owner, bot }]
+          ? [{ owner, bot, role }]
           : []
       )
     })
@@ -270,7 +272,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (!target || candidates.length !== 1) {
       return 0
     }
-    const { owner, bot } = target
+    const { owner, bot, role } = target
     const key = `ask:${repository.id}:${comment.id}`
     if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes) {
       return 0
@@ -282,7 +284,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       expiresAt: now + 86400000,
       conversation: {
         source: 'github',
-        externalId: `github:${installation.id}:${repository.id}:${issue.number}`
+        externalId:
+          `github:${installation.id}:${repository.id}:${issue.number}` +
+          (role === 'member' ? `:member:${sender.id}` : '')
       },
       agent: bot.agent,
       placeId: Buffer.from(JSON.stringify(['bot', bot.id])).toString('base64url'),
@@ -292,12 +296,14 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       asker: {
         userId: sender.id,
         name: sender.login,
-        role: 'owner',
+        role,
         text: prompt,
         context: [],
         place: {
           kind: issue.pull_request ? 'pull_request' : 'issue',
-          id: `${repository.full_name}#${issue.number}`
+          id:
+            `${repository.full_name}#${issue.number}` +
+            (role === 'member' ? `:member:${sender.id}` : '')
         },
         url: comment.html_url
       }
@@ -391,8 +397,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
   }
   private hosts(installation: string, repository: z.infer<typeof repo>) {
     return this.db
-      .prepare(`SELECT r.account,r.machine,l.user,h.hello FROM gh_repos r
+      .prepare(`SELECT r.account,r.machine,l.user,h.hello,g.bot,g.users FROM gh_repos r
 JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
+LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.installation=r.installation AND g.repo=r.repo AND g.user=l.user
 WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
       .all(installation, repository.id, repository.full_name)
   }
@@ -532,6 +539,10 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           !hello.features.includes('trigger') ||
           // CI is GitHub's own report, whoever started it.
           (!CI_EVENTS.includes(e.event) && e.sender.type !== 'User') ||
+          // A repository command must never also run as an owner's automation.
+          (row.bot &&
+            e.event === 'comment' &&
+            (e.text.startsWith(this.command + ':') || e.text.startsWith(this.command + ' '))) ||
           (e.personal && actorId === row.user)
         ) {
           continue

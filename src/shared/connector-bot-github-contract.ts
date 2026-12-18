@@ -31,6 +31,19 @@ const GitHubLinkedAccount = lazyZodSchema(() =>
 )
 export type ConnectorGitHubLinkedAccount = z.infer<typeof GitHubLinkedAccount>
 
+const RepositoryRule = lazyZodSchema(() =>
+  z.strictObject({ botId: z.string().min(1).max(256), userIds: z.array(GitHubId).max(50) })
+)
+export const BotGitHubRepository = lazyZodSchema(() =>
+  z.strictObject({
+    userId: GitHubId,
+    installationId: GitHubId,
+    repoId: GitHubId,
+    rule: RepositoryRule.nullable()
+  })
+)
+export type RepositoryRequest = z.infer<typeof BotGitHubRepository>
+
 // GET `${github}/state`: the GitHub users this Orca account is linked as, and the Orca app's
 // installations they can see.
 export const ConnectorGitHubState = lazyZodSchema(() =>
@@ -57,7 +70,15 @@ export const ConnectorGitHubState = lazyZodSchema(() =>
         /** The user or organization the app is installed on. */
         accountLogin: GitHubLogin,
         /** Null when the app may use every repository of that account. */
-        repositories: z.array(z.object({ fullName: z.string().min(1) })).nullable()
+        repositories: z
+          .array(
+            z.object({
+              fullName: z.string().min(1),
+              repoId: GitHubId.optional(),
+              rule: RepositoryRule.nullable().optional()
+            })
+          )
+          .nullable()
       })
     ),
     /** True when GitHub refuses Orca because the organization's IP allow list blocks it. */

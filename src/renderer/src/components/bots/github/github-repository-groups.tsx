@@ -5,15 +5,21 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ConnectorGitHubInstallation } from '../../../../../shared/connector-bot-github-contract'
 
+type Editor = (
+  installationId: string,
+  repo: NonNullable<ConnectorGitHubInstallation['repositories']>[number]
+) => React.ReactNode
 const ROW = 'flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-sm'
 
 /** One row per account or organization the Orca app is on, with its repositories folded under it. */
 export function GitHubRepositoryGroups({
   installations,
-  newInstalls
+  newInstalls,
+  editor
 }: {
   installations: readonly ConnectorGitHubInstallation[]
   /** Installs the last trip to GitHub added, marked New. */
+  editor?: Editor
   newInstalls: ReadonlySet<string>
 }): React.JSX.Element {
   return (
@@ -23,6 +29,7 @@ export function GitHubRepositoryGroups({
         <GitHubRepositoryGroup
           key={installation.installationId}
           installation={installation}
+          editor={editor}
           isNew={newInstalls.has(installation.installationId)}
         />
       ))}
@@ -32,9 +39,11 @@ export function GitHubRepositoryGroups({
 
 function GitHubRepositoryGroup({
   installation,
-  isNew
+  isNew,
+  editor
 }: {
   installation: ConnectorGitHubInstallation
+  editor?: Editor
   isNew: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -90,11 +99,14 @@ function GitHubRepositoryGroup({
       {open ? (
         <ul>
           {repositories.map((repository) => (
-            <li key={repository.fullName} className={cn(ROW, 'pl-8')}>
-              <BookMarked className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate" title={repository.fullName}>
-                {repository.fullName.slice(repository.fullName.indexOf('/') + 1)}
-              </span>
+            <li key={repository.fullName}>
+              <div className={cn(ROW, 'pl-8')}>
+                <BookMarked className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-0 flex-1 truncate" title={repository.fullName}>
+                  {repository.fullName.slice(repository.fullName.indexOf('/') + 1)}
+                </span>
+              </div>
+              {editor?.(installation.installationId, repository)}
             </li>
           ))}
         </ul>
