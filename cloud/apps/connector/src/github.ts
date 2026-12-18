@@ -74,8 +74,11 @@ const PASSED = new Set(['success', 'neutral', 'skipped'])
 const CI_EVENTS = ['ci_failed', 'ci_passed', 'ci_finished']
 const WHOLE_CI_EVENTS = ['ci_passed', 'ci_finished']
 
+type CommentCommand = { handle: string | undefined; prompt: string }
+
 /** One GitHub event as rules match it and deliveries quote it. */
 type GitHubEvent = {
+  command?: CommentCommand | undefined
   installation: string
   repository: z.infer<typeof repo>
   event: string
@@ -193,8 +196,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       } else {
         const event = this.parse(kind, action, payload)
         if (event) {
-          const requests =
-            kind === 'issue_comment' && action === 'created' ? this.dispatchComment(payload) : 0
+          const requests = event.command ? this.dispatchComment(payload, event.command) : 0
           return [202, { status: event.event, count: requests + this.route([event]) }]
         }
       }
@@ -217,30 +219,25 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       throw error
     }
   }
-  private dispatchComment(payload: unknown) {
-    const parsed = requestComment.safeParse(payload)
-    if (!parsed.success) {
-      return 0
-    }
-    const { comment, issue, repository, sender, installation } = parsed.data
-    const body = comment.body ?? ''
-    if (
-      sender.type !== 'User' ||
-      comment.user.type !== 'User' ||
-      comment.user.id !== sender.id ||
-      !body.startsWith(this.command) ||
-      body.length > CONNECTOR_LIMITS.maxTriggerTextLength
-    ) {
-      return 0
+  private parseCommand(body: string): CommentCommand | undefined {
+    if (!body.startsWith(this.command) || body.length > CONNECTOR_LIMITS.maxTriggerTextLength) {
+      return
     }
     const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
       body.slice(this.command.length)
     )
     const prompt = match?.[2]?.trim()
-    if (!prompt) {
+    return prompt ? { handle: match?.[1], prompt } : undefined
+  }
+  private dispatchComment(payload: unknown, { handle, prompt }: CommentCommand) {
+    const parsed = requestComment.safeParse(payload)
+    if (!parsed.success) {
       return 0
     }
-    const handle = match?.[1]
+    const { comment, issue, repository, sender, installation } = parsed.data
+    if (sender.type !== 'User' || comment.user.type !== 'User' || comment.user.id !== sender.id) {
+      return 0
+    }
     const now = Date.now()
     const askedAt = Date.parse(comment.created_at)
     if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
@@ -277,6 +274,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes) {
       return 0
     }
+    const thread = `github:${installation.id}:${repository.id}:${issue.number}`
     const delivery = ConnectorDeliverySchema.safeParse({
       kind: 'start',
       deliveryId: `gh_${installation.id}_${repository.id}_ask_${comment.id}`,
@@ -284,9 +282,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       expiresAt: now + 86400000,
       conversation: {
         source: 'github',
-        externalId:
-          `github:${installation.id}:${repository.id}:${issue.number}` +
-          (role === 'member' ? `:member:${sender.id}` : '')
+        externalId: role === 'member' ? `${thread}:member:${sender.id}` : thread
       },
       agent: bot.agent,
       placeId: Buffer.from(JSON.stringify(['bot', bot.id])).toString('base64url'),
@@ -301,9 +297,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         context: [],
         place: {
           kind: issue.pull_request ? 'pull_request' : 'issue',
-          id:
-            `${repository.full_name}#${issue.number}` +
-            (role === 'member' ? `:member:${sender.id}` : '')
+          id: `${repository.full_name}#${issue.number}`
         },
         url: comment.html_url
       }
@@ -352,7 +346,11 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     }
     if (kind === 'issue_comment' && action === 'created') {
       const p = issueComment.parse(payload)
-      return this.said(p, 'comment', p.issue.number, p.comment, p.comment.body ?? '')
+      const body = p.comment.body ?? ''
+      return {
+        ...this.said(p, 'comment', p.issue.number, p.comment, body),
+        command: this.parseCommand(body)
+      }
     }
     if (kind === 'pull_request_review_comment' && action === 'created') {
       const p = reviewComment.parse(payload)
@@ -540,9 +538,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           // CI is GitHub's own report, whoever started it.
           (!CI_EVENTS.includes(e.event) && e.sender.type !== 'User') ||
           // A repository command must never also run as an owner's automation.
-          (row.bot &&
-            e.event === 'comment' &&
-            (e.text.startsWith(this.command + ':') || e.text.startsWith(this.command + ' '))) ||
+          (row.bot && e.command) ||
           (e.personal && actorId === row.user)
         ) {
           continue

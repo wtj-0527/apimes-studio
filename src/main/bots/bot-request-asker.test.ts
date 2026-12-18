@@ -18,6 +18,7 @@ import {
   type BotActingTurnLookups,
   type BotRequestActsFor
 } from './bot-request-asker'
+import { connectorOpenerActsFor } from './bot-stamped-askers'
 import { firstMessageActsFor } from './first-message-acts-for'
 
 const t = (_key: string, fallback: string): string => fallback
@@ -112,6 +113,38 @@ const journalRow = (itemId: string, body: unknown, extra: Partial<AgentJournalRe
     body,
     ...extra
   }) as AgentJournalRenderItem
+
+it('keeps a GitHub repository member out of owner turns at open and journal replay', () => {
+  const key = { source: 'github' as const, externalId: 'github:10:20:3:member:8' }
+  const asker = ConnectorAsker.parse({
+    userId: '8',
+    name: 'owner',
+    role: 'member',
+    place: { kind: 'issue', id: 'org/repo#3' },
+    text: 'review',
+    context: []
+  })
+  const conversationActsFor = connectorOpenerActsFor({ key, asker })
+  expect(conversationActsFor).toMatchObject([
+    { kind: 'person', source: 'github', role: 'member', userId: '8' }
+  ])
+  const row = journalRow('github-request', {
+    ...message,
+    origin: 'connector',
+    asker: storedConnectorAsker('github', asker)
+  })
+  const replay = firstMessageActsFor([row], {
+    botRequestAskers: () => null,
+    conversationWorkspaceId: 'github'
+  })
+  expect(replay).toEqual(conversationActsFor)
+  const turn = readBotActingTurn([row], {
+    ...lookups,
+    conversationActsFor,
+    conversationWorkspaceId: 'github'
+  })
+  expect(turnActsForOwner(turn)).toBe(false)
+})
 
 type Turn = [unknown, Sent | null, unknown[]?]
 

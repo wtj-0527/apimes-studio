@@ -518,30 +518,32 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
       if (rule && !this.eligible(owner, rule.botId, installationId)) {
         return [409, { error: 'github_bot_unavailable' }]
       }
-      this.db
-        .prepare(
-          'DELETE FROM gh_rules WHERE account=? AND machine=? AND installation=? AND repo=? AND user=?'
-        )
-        .run(...scope, userId)
-      if (rule) {
+      this.outbox.transaction(() => {
         this.db
-          .prepare('INSERT INTO gh_rules VALUES(?,?,?,?,?,?,?)')
-          .run(
-            ...scope,
-            userId,
-            rule.botId,
-            JSON.stringify([...new Set(rule.userIds)].filter((id) => id !== userId))
+          .prepare(
+            'DELETE FROM gh_rules WHERE account=? AND machine=? AND installation=? AND repo=? AND user=?'
           )
-      }
-      this.db
-        .prepare(`DELETE FROM deliveries WHERE account=? AND machine=? AND id GLOB ? AND state!='done'
+          .run(...scope, userId)
+        if (rule) {
+          this.db
+            .prepare('INSERT INTO gh_rules VALUES(?,?,?,?,?,?,?)')
+            .run(
+              ...scope,
+              userId,
+              rule.botId,
+              JSON.stringify([...new Set(rule.userIds)].filter((id) => id !== userId))
+            )
+        }
+        this.db
+          .prepare(`DELETE FROM deliveries WHERE account=? AND machine=? AND id GLOB ? AND state!='done'
 AND json_extract(body,'$.asker.role')='member' AND (json_extract(body,'$.placeId')!=? OR json_extract(body,'$.asker.userId') NOT IN (SELECT value FROM json_each(?)))`)
-        .run(
-          ...owner,
-          `gh_${installationId}_${repoId}_ask_*`,
-          Buffer.from(JSON.stringify(['bot', rule?.botId])).toString('base64url'),
-          JSON.stringify(rule?.userIds ?? [])
-        )
+          .run(
+            ...owner,
+            `gh_${installationId}_${repoId}_ask_*`,
+            Buffer.from(JSON.stringify(['bot', rule?.botId])).toString('base64url'),
+            JSON.stringify(rule?.userIds ?? [])
+          )
+      })
       return [204]
     }
     if (method === 'PUT' && path === `${root}/default-bot`) {

@@ -604,7 +604,7 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
       const user = { ...sender, id: actor }
       const payload = ask(body, id)
       await send(
-        'external-' + id,
+        `external-${id}`,
         { ...payload, sender: user, comment: { ...payload.comment, user } },
         'issue_comment'
       )
@@ -618,9 +618,17 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
     ).toMatchObject({
       installations: [{ repositories: [{ repoId: '20', rule: { botId: 'bot', userIds: ['8'] } }] }]
     })
+    db.db.exec(
+      `CREATE TEMP TRIGGER fail_rule BEFORE INSERT ON gh_rules BEGIN SELECT RAISE(ABORT,'write failed'); END`
+    )
+    expect(() => save({ rule: { botId: 'second', userIds: [] } })).toThrow('write failed')
+    db.db.exec('DROP TRIGGER fail_rule')
     await external(801, '/test-app reviewer review', 9)
     await external(802, '/test-app other review')
     expect(poll()).toEqual([])
+    await external(811, '/test-app:   ')
+    await external(812, '/test-app not-a-request')
+    expect(poll()).toMatchObject([{ kind: 'trigger' }, { kind: 'trigger' }])
     await external(808, 'ordinary comment')
     expect(poll()).toMatchObject([{ kind: 'trigger' }])
     await send('named-owner', ask('/test-app other review', 809), 'issue_comment')
@@ -628,12 +636,15 @@ it('scopes comment commands to a linked author, host, enabled bot and repository
     await external(803)
     expect(poll()).toMatchObject([
       {
-        asker: { role: 'member', userId: '8' },
+        asker: { role: 'member', userId: '8', place: { id: 'wtj-0527/apimes-studio#3' } },
         conversation: { externalId: 'github:10:20:3:member:8' }
       }
     ])
     await external(810)
     expect(save({ rule: { ...rule, userIds: [] } })).toBe(204)
+    expect(db.poll(a, 1, Date.now() + 31000)?.deliveries.filter((d) => d.kind === 'start')).toEqual(
+      []
+    )
     await external(804, '/test-app reviewer review')
     expect(poll()).toEqual([])
     expect(save({ rule: null })).toBe(204)
