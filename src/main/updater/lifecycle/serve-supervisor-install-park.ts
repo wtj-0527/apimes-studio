@@ -191,12 +191,12 @@ export async function commitServeSupervisorPark(
   const blockers = await listBlockers().catch(() => null)
   if (blockers === null || blockers.length > 0) {
     await releaseServeSupervisorPark()
-    throw new Error('An Orca server started again before the install began.')
+    throw new Error('An APIMes server started again before the install began.')
   }
   if (now() + COMMIT_DEADLINE_MARGIN_MS >= activePark.record.parkDeadlineAt) {
     // Expired holds may have restarted servers that block ShipIt; abort installation.
     await releaseServeSupervisorPark()
-    throw new Error('Paused Orca serve services resumed before the install began.')
+    throw new Error('Paused APIMes serve services resumed before the install began.')
   }
   const record: ServeParkRecord = {
     ...activePark.record,

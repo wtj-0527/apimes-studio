@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { translate } from '@/i18n/i18n'
 import { BOT_DISCORD_OFF } from '../../../../../shared/connector-bot-discord-contract'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -82,6 +83,8 @@ export function discordHowToAsk(bot: Pick<Bot, 'folder'>): string {
 }
 
 /** Example named mention for Discord. */
+export const DISCORD_MENTION_PREFIX = applyApimesBrand('@Orca')
+
 export function discordMention(bot: Pick<Bot, 'folder'>): string {
-  return `@Orca ${bot.folder}`
+  return `${DISCORD_MENTION_PREFIX} ${bot.folder}`
 }

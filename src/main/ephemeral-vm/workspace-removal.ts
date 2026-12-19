@@ -222,7 +222,7 @@ export async function removeRecipeWorkspace(
         !(await waitForCheckoutGone(ports, environmentId, params.worktree, waitForRemoval))
       ) {
         throw new Error(
-          'The checkout is still being removed. Its environment was not destroyed; destroy it from Settings > Cloud VMs in Orca once removal finishes.'
+          'The checkout is still being removed. Its environment was not destroyed; destroy it from Settings > Cloud VMs in APIMes once removal finishes.'
         )
       }
       checkoutResult = { ...removed, removed: true }

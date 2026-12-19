@@ -47,6 +47,11 @@ export function readAgentSessionUsageLimit(value: unknown): AgentSessionUsageLim
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
+function formatDateTime(formatter: Intl.DateTimeFormat, date: Date, locale?: string): string {
+  const value = formatter.format(date)
+  return !locale || locale.toLowerCase().startsWith('en-us') ? value.replace(' at ', ', ') : value
+}
+
 /** True when `resetsAt` falls on the same local calendar day as `now`. */
 export function isUsageLimitResetToday(resetsAt: number, now: number = Date.now()): boolean {
   return new Date(resetsAt).toDateString() === new Date(now).toDateString()
@@ -66,17 +71,21 @@ export function formatUsageLimitResetClock(
     ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
     : { hour: 'numeric', minute: '2-digit' }
   if (today) {
-    return new Intl.DateTimeFormat(locale, timeFormat).format(at)
+    return formatDateTime(new Intl.DateTimeFormat(locale, timeFormat), at, locale)
   }
   if (options?.short && resetsAt >= now && resetsAt - now < SEVEN_DAYS_MS) {
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(at)
-    const time = new Intl.DateTimeFormat(locale, timeFormat).format(at)
+    const time = formatDateTime(new Intl.DateTimeFormat(locale, timeFormat), at, locale)
     return `${weekday} ${time}`
   }
-  return new Intl.DateTimeFormat(
-    locale,
-    options?.short
-      ? { month: 'short', day: 'numeric', ...timeFormat }
-      : { weekday: 'short', month: 'short', day: 'numeric', ...timeFormat }
-  ).format(at)
+  return formatDateTime(
+    new Intl.DateTimeFormat(
+      locale,
+      options?.short
+        ? { month: 'short', day: 'numeric', ...timeFormat }
+        : { weekday: 'short', month: 'short', day: 'numeric', ...timeFormat }
+    ),
+    at,
+    locale
+  )
 }

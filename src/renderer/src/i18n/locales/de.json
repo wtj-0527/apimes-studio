@@ -30405,7 +30405,7 @@
         "titleOn": "{{name}} in Linear",
         "isOn": "{{name}} ist auf Linear",
         "connectTitle": "Linear verbinden",
-        "tryIt": "Probiere es an einem beliebigen Linear-Issue aus",
+        "tryIt": "Gib in einem Linear-Ticket @ ein, wähle die installierte App und gib dann den Bot-Namen ein",
         "orLabel": "oder füge das Label hinzu",
         "actsOnHost": "Orca handelt von {{host}} aus als dieser Linear-Benutzer.",
         "actsAsYou": "Orca handelt in Linear von diesem Computer aus in deinem Namen."
@@ -30440,7 +30440,7 @@
         "wrongAccount": "Diese Anmeldung wurde von einem anderen Orca-Konto gestartet. Verbinde Linear erneut von diesem aus.",
         "replaced": "Der Verbindungsversuch mit Linear wurde nicht abgeschlossen. Möglicherweise hat ihn ein neuerer Versuch mit Linear oder GitHub ersetzt. Starte die Einrichtung erneut."
       },
-      "howToAsk": "Erwähne <code>@Orca {{handle}}</code> in einem Issue oder füge das Label <code>bot:{{handle}}</code> hinzu.",
+      "howToAsk": "Gib in einem Linear-Ticket @ ein, wähle die installierte App und gib dann den Bot-Namen ein <code>{{handle}}</code>, oder füge dieses Label hinzu <code>bot:{{handle}}</code>.",
       "connect": {
         "who": "{{name}} in {{workspace}}",
         "button": "Linear verbinden",

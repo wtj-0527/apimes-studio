@@ -246,7 +246,7 @@ yay -S stably-orca-bin
 
   <img src="../assets/wechat-qr.png" alt="Orca 社区微信群 28 群二维码" width="160" />
 
-- **反馈与想法:** 我们发布很快。缺少什么功能？[提交功能请求](https://github.com/stablyai/orca/issues)。
+- **反馈与想法:** 我们发布很快。缺少什么功能？[提交功能请求](https://github.com/wtj-0527/apimes-studio-feedback/issues/new/choose)。
 - **隐私:** 查看[隐私与遥测文档](https://orca.dev/docs/telemetry)，了解 Orca 收集哪些匿名使用数据以及如何退出。
 - **支持我们:** 给这个仓库点 [Star](https://github.com/stablyai/orca)，关注我们的日常发布。
 

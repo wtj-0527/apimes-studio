@@ -9328,7 +9328,7 @@
         "removeConfirm": "Retirer",
         "finishSetup": "Terminer la configuration"
       },
-      "howToAskPlain": "Mentionnez @Orca {{handle}} sur une issue, ou ajoutez l’étiquette bot:{{handle}}.",
+      "howToAskPlain": "Dans un ticket Linear, tapez @, sélectionnez l’application installée, puis saisissez l’identifiant du bot {{handle}}, ou ajoutez le libellé bot:{{handle}}.",
       "setup": {
         "isOn": "{{name}} est sur Linear",
         "checking": "Vérification de Linear…",
@@ -9339,7 +9339,7 @@
         "copied": "Lien copié.",
         "connectTitle": "Connecter Linear",
         "close": "Fermer",
-        "tryIt": "Essayez-le sur n’importe quelle issue Linear",
+        "tryIt": "Dans un ticket Linear, tapez @, sélectionnez l’application installée, puis saisissez l’identifiant du bot",
         "orLabelLine": "Ou ajoutez l’étiquette {{label}}."
       },
       "connect": {

@@ -1,50 +1,66 @@
 {
   "brand": {
-    "name": "Orca",
-    "siteOrigin": "https://orca.dev"
+    "name": "APIMes",
+    "siteOrigin": "https://www.apimes.com"
   },
   "header": {
     "nav": [
-      { "label": "Bots", "path": "/bots", "responsiveClass": "hidden md:inline-flex" },
+      { "label": "Bots", "path": "/docs/bots", "responsiveClass": "hidden md:inline-flex" },
       { "label": "Docs", "path": "/docs", "responsiveClass": "hidden sm:inline-flex" },
-      { "label": "Changelog", "path": "/changelog", "responsiveClass": "hidden sm:inline-flex" },
-      { "label": "Enterprise", "path": "/enterprise", "responsiveClass": "hidden lg:inline-flex" }
+      {
+        "label": "Changelog",
+        "path": "/studio/changelog",
+        "responsiveClass": "hidden sm:inline-flex"
+      },
+      {
+        "label": "Support",
+        "path": "/tickets?new=1&category=studio",
+        "responsiveClass": "hidden lg:inline-flex"
+      }
     ],
     "social": {
-      "discord": "https://discord.gg/fzjDKHxv8Q",
-      "x": "https://x.com/orca_build",
+      "support": "https://www.apimes.com/tickets?new=1&category=studio",
+      "x": "https://x.com/apimesunion",
       "github": "https://github.com/stablyai/orca"
     }
   },
   "footer": {
     "tagline": "The agent development environment. Free and open source for macOS, Windows, and Linux.",
     "copyrightOwner": "Lovecast Inc. d/b/a Stably AI",
-    "subline": "Backed by Y Combinator. Built in San Francisco.",
+    "subline": "Based on the MIT-licensed Orca project.",
     "columns": [
       {
         "title": "Product",
         "links": [
-          { "label": "Download", "path": "/download" },
-          { "label": "Changelog", "path": "/changelog" },
-          { "label": "Plugins", "path": "/plugins" },
-          { "label": "Enterprise", "path": "/enterprise" },
+          { "label": "Download", "path": "/#download" },
+          { "label": "Changelog", "path": "/studio/changelog" },
+          { "label": "Plugins", "href": "/docs/settings#plugins" },
+          { "label": "Support", "path": "/tickets?new=1&category=studio" },
           { "label": "Docs", "path": "/docs" }
         ]
       },
       {
         "title": "Community",
         "links": [
-          { "label": "GitHub", "href": "https://github.com/stablyai/orca", "external": true },
-          { "label": "Discord", "href": "https://discord.gg/fzjDKHxv8Q", "external": true },
-          { "label": "X", "href": "https://x.com/orca_build", "external": true }
+          {
+            "label": "Upstream GitHub",
+            "href": "https://github.com/stablyai/orca",
+            "external": true
+          },
+          {
+            "label": "Feedback",
+            "href": "https://github.com/wtj-0527/apimes-studio-feedback/issues/new/choose",
+            "external": true
+          },
+          { "label": "X", "href": "https://x.com/apimesunion", "external": true }
         ]
       },
       {
         "title": "Company",
         "links": [
           { "label": "Stably", "href": "https://stably.ai", "external": true },
-          { "label": "Privacy", "path": "/privacy" },
-          { "label": "Terms", "path": "/terms" }
+          { "label": "Privacy", "path": "/legal/privacy" },
+          { "label": "Upstream terms", "href": "https://orca.dev/terms" }
         ]
       }
     ],

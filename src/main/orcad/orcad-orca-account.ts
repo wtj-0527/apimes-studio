@@ -54,7 +54,7 @@ export function installOrcadOrcaAccount(
   const account = new OrcaAccountService({
     openBrowser: async () => {
       throw new Error(
-        'This server has no browser. Sign it in from a paired client or `orca auth login`.'
+        'This server has no browser. Sign it in from a paired client or `apimes auth login`.'
       )
     },
     accountBoundLinks: botAccountSwitchBlocker({

@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -11,9 +12,12 @@ import type { RelayedPhoneReplies } from './relayed-phone-replies'
 export const RELAY_ANTIGRAVITY_PREFLIGHT_TIMEOUT_MS = 12_000
 
 export const PREFLIGHT_CANCELED_MSG = 'The relayed request was cancelled.'
-export const PREFLIGHT_TIMEOUT_MSG = 'Timed out confirming the executing Orca server.'
-export const PREFLIGHT_CONFIRM_FAILED_MSG =
+export const PREFLIGHT_TIMEOUT_MSG = applyApimesBrand(
+  'Timed out confirming the executing Orca server.'
+)
+export const PREFLIGHT_CONFIRM_FAILED_MSG = applyApimesBrand(
   'Unable to confirm the executing Orca server. Try again.'
+)
 
 export type HostAntigravitySupport = {
   supported: boolean

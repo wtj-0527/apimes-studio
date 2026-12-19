@@ -107,7 +107,7 @@ export async function resolveWslGuestPaths(
     roots.length !== letters.length ||
     roots.some((root) => !root.startsWith('/'))
   ) {
-    throw new Error(`Orca could not find the Windows drive mount in WSL distro ${distro}.`)
+    throw new Error(`APIMes could not find the Windows drive mount in WSL distro ${distro}.`)
   }
   const rootFor = new Map(letters.map((letter, index) => [letter, roots[index]]))
   return unc.map((path) => {

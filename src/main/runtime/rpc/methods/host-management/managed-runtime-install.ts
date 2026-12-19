@@ -96,8 +96,8 @@ function noRuntimeError(agent: string): Error {
   const command = agent === 'antigravity' && agentSessionInstallCommand(agent, process.platform)
   return new Error(
     command
-      ? `Orca no longer installs agy. Install it with: ${command}`
-      : `Orca installs no runtime for ${agent}.`
+      ? `APIMes no longer installs agy. Install it with: ${command}`
+      : `APIMes installs no runtime for ${agent}.`
   )
 }
 

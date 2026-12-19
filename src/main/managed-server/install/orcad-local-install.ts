@@ -90,7 +90,7 @@ export async function referenceLocalNodeRuntime(options: {
     }
   )
   if (sourceReference.trim() !== sha256) {
-    throw new Error('The local Orca bundle runtime reference does not match its Node digest.')
+    throw new Error('The local APIMes bundle runtime reference does not match its Node digest.')
   }
   const reference = quotePosixShell(join(slot, marker))
   const temporary = quotePosixShell(join(slot, `${marker}.${token}`))

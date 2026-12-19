@@ -18,6 +18,19 @@ permissions:
   contents: read
 
 jobs:
+  branding:
+    name: Product branding
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          node-version: '24'
+      - run: pnpm audit:branding
+
   # Keep required verify present for docs-only PRs while routing expensive jobs by inputs; empty diffs fail closed to full checks.
   code_paths:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
@@ -1334,6 +1347,7 @@ jobs:
     # Publish an explicit result after every required dependency settles.
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     needs:
+      - branding
       - code_paths
       - preflight
       - preflight_quality
@@ -1358,6 +1372,7 @@ jobs:
       # Keep E2E advisory while main’s scheduled suite is red, allowing fixes to merge. To gate, add e2e to needs/E2E env and check success-or-skipped outside the strict required-job loop.
       - name: Require successful checks
         env:
+          BRANDING: ${{ needs.branding.result }}
           CODE_PATHS: ${{ needs.code_paths.result }}
           SHOULD_RUN: ${{ needs.code_paths.outputs.should_run }}
           PREFLIGHT: ${{ needs.preflight.result }}
@@ -1389,7 +1404,7 @@ jobs:
           DEPENDENCY_ISOLATION: ${{ needs.dependency_isolation.result }}
           DEPENDENCY_ISOLATION_SHOULD_RUN: ${{ needs.code_paths.outputs.dependency_isolation }}
         run: |
-          if [ "$CODE_PATHS" != "success" ]; then
+          if [ "$BRANDING" != "success" ] || [ "$CODE_PATHS" != "success" ]; then
             exit 1
           fi
           case "$STATIC_ANALYSIS_SHOULD_RUN:$TYPECHECK_SHOULD_RUN" in

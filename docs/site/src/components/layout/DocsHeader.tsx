@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Blocks, Download } from 'lucide-react'
-import { DiscordIcon, GithubIcon, XIcon } from '@/components/icons/BrandIcons'
+import { LifeBuoy, Blocks, Download } from 'lucide-react'
+import { GithubIcon, XIcon } from '@/components/icons/BrandIcons'
 import { DocsMobileSiteMenu } from '@/components/layout/DocsMobileSiteMenu'
 import { cn } from '@/lib/class-names'
 import pluginsLinkStyles from './plugins-link.module.css'
@@ -48,7 +48,9 @@ export async function DocsHeader() {
             className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-80"
           >
             <Image src="/docs/logo.svg" alt="" width={32} height={20} priority />
-            <span className="text-[15px] font-semibold tracking-[-0.02em]">Orca</span>
+            <span className="text-[15px] font-semibold tracking-[-0.02em]">
+              {siteChrome.brand.name}
+            </span>
           </a>
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
@@ -65,7 +67,7 @@ export async function DocsHeader() {
               ) : (
                 <a
                   key={item.path}
-                  href={`${SITE_ORIGIN}${item.path}`}
+                  href={item.path.startsWith('/docs/') ? item.path : `${SITE_ORIGIN}${item.path}`}
                   className={`${item.responsiveClass} h-8 items-center px-2.5 text-[13.5px] font-medium tracking-[-0.005em] text-white/65 transition-colors hover:text-white`}
                 >
                   {item.label}
@@ -78,25 +80,26 @@ export async function DocsHeader() {
         <div className="flex items-center gap-2.5">
           <div className="hidden items-center gap-0.5 sm:flex">
             <a
-              href="https://discord.gg/fzjDKHxv8Q"
+              href={siteChrome.header.social.support}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Join the Orca Discord"
+              aria-label="Contact APIMes support"
               className="flex size-8 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/[0.05] hover:text-white"
             >
-              <DiscordIcon className="size-4" />
+              <LifeBuoy className="size-4" />
             </a>
             <a
-              href="https://x.com/orca_build"
+              href={siteChrome.header.social.x}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Follow Orca on X"
+              aria-label="Follow APIMes on X"
               className="flex size-8 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/[0.05] hover:text-white"
             >
               <XIcon className="size-3.5" />
             </a>
             <a
-              href="https://github.com/stablyai/orca"
+              aria-label="Upstream project on GitHub"
+              href={siteChrome.header.social.github}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-white/90 transition-colors hover:bg-white/[0.05] hover:text-white"
@@ -110,8 +113,8 @@ export async function DocsHeader() {
             </a>
           </div>
 
-          <a
-            href={`${SITE_ORIGIN}/plugins`}
+          <Link
+            href="/docs/settings#plugins"
             className={cn(
               pluginsLinkStyles.link,
               'hidden h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-white/[0.04] px-3 text-[13px] font-medium tracking-[-0.005em] text-white/85 outline-none transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:ring-2 focus-visible:ring-white/50 sm:inline-flex'
@@ -119,10 +122,10 @@ export async function DocsHeader() {
           >
             <Blocks className="size-3.5 shrink-0" aria-hidden="true" />
             Plugins
-          </a>
+          </Link>
 
           <a
-            href={`${SITE_ORIGIN}/download`}
+            href={`${SITE_ORIGIN}/#download`}
             className="hidden h-8 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3.5 text-[13px] font-medium tracking-[-0.005em] text-primary-foreground transition-colors hover:bg-white/90 sm:inline-flex"
           >
             <Download className="size-4 shrink-0" aria-hidden="true" />

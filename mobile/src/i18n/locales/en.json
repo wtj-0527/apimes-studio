@@ -8552,7 +8552,7 @@
         "removeConfirm": "Remove",
         "finishSetup": "Finish setup"
       },
-      "howToAskPlain": "Mention @Orca {{handle}} on an issue, or add the label bot:{{handle}}.",
+      "howToAskPlain": "On a Linear issue, type @, select the installed app, then enter the bot handle {{handle}}, or add the label bot:{{handle}}.",
       "setup": {
         "isOn": "{{name}} is on Linear",
         "checking": "Checking Linear…",
@@ -8563,7 +8563,7 @@
         "copied": "Link copied.",
         "connectTitle": "Connect Linear",
         "close": "Close",
-        "tryIt": "Try it on any Linear issue",
+        "tryIt": "On a Linear issue, type @, select the installed app, then enter the bot handle",
         "orLabelLine": "Or add the label {{label}}."
       },
       "connect": {

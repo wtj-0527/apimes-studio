@@ -107,7 +107,7 @@ export async function resolveBranchSwitchTarget(
         throw error
       }
       throw new Error(
-        "Orca couldn't read this repository's remotes. Check its remote settings in a terminal, then try again."
+        "APIMes couldn't read this repository's remotes. Check its remote settings in a terminal, then try again."
       )
     })
   ).stdout
@@ -150,7 +150,7 @@ export function branchSwitchFailure(error: unknown, branch: string): Error {
     return new Error(tracking)
   }
   return new Error(
-    "Orca couldn't switch branches. Check this repository in a terminal, then try again."
+    "APIMes couldn't switch branches. Check this repository in a terminal, then try again."
   )
 }
 

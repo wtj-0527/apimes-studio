@@ -135,6 +135,21 @@ describe('folder names and links in copy', () => {
 })
 
 describe('APIMes brand post-processor', () => {
+  it('distinguishes a translated command from protocol and package identifiers', () => {
+    const { translate } = createOrcaI18n({
+      loadCatalog: () => undefined,
+      englishResources: {}
+    })
+    expect(
+      translate(
+        'settings.uninstall.searchDescription',
+        '「{{prefix}}ca」コマンド、orca-plugin.json、/usr/bin/orca',
+        { prefix: 'or' }
+      )
+    ).toBe('「apimes」コマンド、orca-plugin.json、/usr/bin/orca')
+    expect(translate('plugin.id', 'orca')).toBe('orca')
+  })
+
   it('applies to catalog entries and inline English fallbacks alike', () => {
     const { translate } = createOrcaI18n({
       loadCatalog: () => undefined,

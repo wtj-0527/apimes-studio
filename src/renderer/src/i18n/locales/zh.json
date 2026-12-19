@@ -33336,7 +33336,7 @@
         "titleOn": "Linear 中的 {{name}}",
         "isOn": "{{name}} 已接入 Linear",
         "connectTitle": "连接 Linear",
-        "tryIt": "在任意 Linear 议题上试试",
+        "tryIt": "在 Linear 事项中输入 @，选择已安装的应用，然后输入机器人标识",
         "orLabel": "或添加标签",
         "actsOnHost": "Orca 会在 {{host}} 上以该 Linear 用户的身份操作",
         "actsAsYou": "Orca 会从此电脑以你的身份在 Linear 中操作"
@@ -33373,7 +33373,7 @@
         "wrongAccount": "此登录是从另一个 Orca 账户发起的。请从当前账户重新连接 Linear",
         "replaced": "Linear 连接未完成，可能已被之后发起的 Linear 或 GitHub 连接取代。请重新开始"
       },
-      "howToAsk": "在议题中提及 <code>@Orca {{handle}}</code>，或添加标签 <code>bot:{{handle}}</code>",
+      "howToAsk": "在 Linear 事项中输入 @，选择已安装的应用，然后输入机器人标识 <code>{{handle}}</code>，或添加标签 <code>bot:{{handle}}</code>。",
       "connect": {
         "who": "{{workspace}} 中的 {{name}}",
         "button": "连接 Linear",

@@ -26,9 +26,9 @@ type HookChange = NonNullable<LedgerHook['change']>
 const STALE_INTENT_MS = 10 * 60 * 1000
 const MINT_ATTEMPTS = 3
 
-export const WEBHOOKS_UNSUPPORTED = "Orca Cloud doesn't support webhooks yet."
+export const WEBHOOKS_UNSUPPORTED = "APIMes doesn't support webhooks yet."
 export const WEBHOOKS_NOT_CONNECTED =
-  "This Orca isn't connected to Orca Cloud, so it can't make a webhook. Sign in to Orca and try again."
+  "This APIMes isn't connected to APIMes, so it can't make a webhook. Sign in to APIMes and try again."
 
 // The cloud's refusals at mint, in words the bot relays.
 const MINT_REFUSALS: Record<string, string> = {
@@ -117,7 +117,7 @@ export class WebhookHooks {
     }
     const kept = input.current && automationWebhookTrigger(input.current)
     if (wanted.id && wanted.id !== kept?.id) {
-      throw new Error("A webhook's id comes from Orca Cloud; leave it out to make a new one.")
+      throw new Error("A webhook's id comes from APIMes; leave it out to make a new one.")
     }
     const others = input.next.filter((trigger) => trigger !== wanted)
     if (kept) {

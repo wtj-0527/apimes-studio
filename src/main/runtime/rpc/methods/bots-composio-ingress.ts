@@ -45,7 +45,7 @@ export async function createComposioIngress(
   const rule = automationWebhookTrigger(automation)
   const hookId = rule ? hookIdOfRule(rule.id) : null
   if (!hookId) {
-    throw new Error('Orca couldn’t make the Composio events hook. Try again.')
+    throw new Error('APIMes couldn’t make the Composio events hook. Try again.')
   }
   return { automationId: automation.id, hookId }
 }

@@ -7137,7 +7137,7 @@
         "removeConfirm": "제거",
         "finishSetup": "설정 완료"
       },
-      "howToAskPlain": "이슈에서 @Orca {{handle}}을(를) 멘션하거나 bot:{{handle}} 라벨을 추가하세요.",
+      "howToAskPlain": "Linear 이슈에서 @를 입력하고 설치된 앱을 선택한 다음 봇 핸들을 입력하세요 {{handle}}, 또는 다음 라벨을 추가하세요 bot:{{handle}}.",
       "setup": {
         "isOn": "{{name}}이(가) Linear에 연결되었습니다",
         "checking": "Linear 확인 중…",
@@ -7148,7 +7148,7 @@
         "copied": "링크를 복사했습니다.",
         "connectTitle": "Linear 연결",
         "close": "닫기",
-        "tryIt": "아무 Linear 이슈에서 사용해 보세요",
+        "tryIt": "Linear 이슈에서 @를 입력하고 설치된 앱을 선택한 다음 봇 핸들을 입력하세요",
         "orLabelLine": "또는 {{label}} 라벨을 추가하세요."
       },
       "connect": {

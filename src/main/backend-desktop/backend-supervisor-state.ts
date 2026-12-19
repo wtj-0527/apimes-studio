@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import type { BackendChannelLimits } from '../../shared/backend/backend-port-rpc'
 import {
@@ -24,7 +25,7 @@ export type BackendSupervisorOptions = {
 }
 
 export function backendRoleMessages(role: BackendSupervisorRole) {
-  const n = role === 'runtime' ? 'Orca backend' : 'Usage'
+  const n = role === 'runtime' ? applyApimesBrand('Orca backend') : 'Usage'
   const a = role === 'runtime' ? 'restarting it' : 'refreshing the usage view'
   return {
     disconnected: `${n} disconnected. Try again after it reconnects.`,

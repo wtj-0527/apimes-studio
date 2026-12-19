@@ -89,9 +89,9 @@ if (shouldSmoke) {
     const ms = (performance.now() - t0).toFixed(1)
     if (res.status !== 0) {
       throw new Error(
-        `[build-cli-bun-aot] Smoke failed for \`orca ${args.join(' ')}\` (exit=${res.status}): ${res.stderr}`
+        `[build-cli-bun-aot] Smoke failed for \`apimes ${args.join(' ')}\` (exit=${res.status}): ${res.stderr}`
       )
     }
-    console.log(`[build-cli-bun-aot] Smoke \`orca ${args.join(' ')}\` OK (${ms}ms)`)
+    console.log(`[build-cli-bun-aot] Smoke \`apimes ${args.join(' ')}\` OK (${ms}ms)`)
   }
 }

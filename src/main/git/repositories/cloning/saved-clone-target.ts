@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { normalizeGitRemoteUrl } from '../../../../shared/git/remotes/git-remote-identity'
 import { isShowRefNoMatchError } from '../../../../shared/git/refs/git-show-ref-no-match'
@@ -134,10 +135,10 @@ export async function reuseSavedCloneTarget(
     return null
   }
   throw new Error(
-    `"${saved.displayName}" is already an Orca project at ${saved.path}, and Orca couldn't confirm that folder is a clone of this URL: ${
+    `"${saved.displayName}" is already an ${applyApimesBrand('Orca')} project at ${saved.path}, and APIMes couldn't confirm that folder is a clone of this URL: ${
       storedOrigin
-        ? 'Orca has that project recorded as a different repository'
-        : 'Orca has no record of which repository that project holds, so it cannot tell whether the folder is missing or holds something else'
-    }. Clone into a different folder name, or remove the project from Orca.`
+        ? 'APIMes has that project recorded as a different repository'
+        : 'APIMes has no record of which repository that project holds, so it cannot tell whether the folder is missing or holds something else'
+    }. Clone into a different folder name, or remove the project from APIMes.`
   )
 }

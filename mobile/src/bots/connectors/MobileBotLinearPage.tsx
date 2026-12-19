@@ -217,7 +217,7 @@ export function MobileBotLinearPage(props: {
       <SettingsNote>
         {t(
           'bots.linear.howToAskPlain',
-          'Mention @Orca {{handle}} on an issue, or add the label bot:{{handle}}.',
+          'On a Linear issue, type @, select the installed app, then enter the bot handle {{handle}}, or add the label bot:{{handle}}.',
           { handle: bot.folder }
         )}
       </SettingsNote>

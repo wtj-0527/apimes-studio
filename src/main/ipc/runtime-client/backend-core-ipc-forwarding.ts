@@ -1,3 +1,4 @@
+import { BACKEND_PORT_DISCONNECTED_MESSAGE } from '../../../shared/backend/backend-service-contract'
 import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import {
   BACKEND_CORE_IPC_INVOKE_CHANNELS,
@@ -12,8 +13,6 @@ import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-ab
 import type { BackendRuntimeControlClient } from './backend-runtime-forwarding'
 
 export type BackendCoreIpcForwarder = { register(): void; dispose(): void }
-
-const PORT_DISCONNECTED_MESSAGE = 'Orca disconnected. Try again after it reconnects.'
 
 function maybeBroadcastWslRetry(result: unknown, arg: unknown): void {
   if (
@@ -45,7 +44,7 @@ export function createBackendCoreIpcForwarder(
     disconnected,
     startFailed,
     unavailableTimeout,
-    PORT_DISCONNECTED_MESSAGE
+    BACKEND_PORT_DISCONNECTED_MESSAGE
   ])
   const activeControllers = new Set<AbortController>()
 

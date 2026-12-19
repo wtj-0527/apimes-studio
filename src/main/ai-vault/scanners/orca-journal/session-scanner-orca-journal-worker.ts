@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import type {
   AiVaultScanIssue,
   AiVaultSession
@@ -80,7 +81,7 @@ export class OrcaJournalSqliteWorkerClient {
         args.signal
       )
       if (response.kind !== 'orcaJournalDiscover') {
-        throw new Error('Unexpected Orca journal discover response.')
+        throw new Error(applyApimesBrand('Unexpected Orca journal discover response.'))
       }
       args.issues.push(...response.value.issues)
       return response.value.rows
@@ -124,7 +125,7 @@ export class OrcaJournalSqliteWorkerClient {
       args.signal
     )
     if (response.kind !== 'orcaJournalParse') {
-      throw new Error('Unexpected Orca journal parse response.')
+      throw new Error('Unexpected APIMes journal parse response.')
     }
     return response.value
   }
@@ -151,7 +152,7 @@ export class OrcaJournalSqliteWorkerClient {
       args.signal
     )
     if (response.kind !== 'orcaJournalCapture') {
-      throw new Error('Unexpected Orca journal capture response.')
+      throw new Error('Unexpected APIMes journal capture response.')
     }
     return parseOpenCodeSqliteCaptureValue(response.value)
   }
@@ -209,7 +210,7 @@ export function getOrcaJournalSqliteClient(): Promise<OrcaJournalSqliteWorkerCli
       ...(workerPath ? {} : { log: reportMissingBundleOnce }),
       workerFactory: () => {
         if (!workerPath) {
-          throw new Error(`Orca journal SQLite worker entry not found under ${__dirname}`)
+          throw new Error(`APIMes journal SQLite worker entry not found under ${__dirname}`)
         }
         return spawnWorkerThread(workerPath, { name: 'orca-foreign-sqlite-reader' })
       }

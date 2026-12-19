@@ -135,7 +135,7 @@ export class OrcadManagedTunnelManager {
     checks: OrcadTunnelStartChecks = {}
   ): Promise<number> {
     if (!target.generation) {
-      throw new Error('Managed Orca SSH target has no registration generation.')
+      throw new Error('Managed APIMes SSH target has no registration generation.')
     }
     this.buildTargets.set(environmentId, target.id)
     const managerGeneration = this.managerGeneration

@@ -64,21 +64,23 @@ function orca(pairingCode, args) {
     }
   )
   if (result.error) {
-    throw new Error(`orca ${args[0]} failed to spawn: ${result.error.message}`)
+    throw new Error(`apimes ${args[0]} failed to spawn: ${result.error.message}`)
   }
   if (result.status !== 0) {
     throw new Error(
-      `orca ${args.join(' ')} exited ${result.signal ?? result.status}:\n${result.stderr || result.stdout}`
+      `apimes ${args.join(' ')} exited ${result.signal ?? result.status}:\n${result.stderr || result.stdout}`
     )
   }
   const line = (result.stdout ?? '').trim()
   if (!line.startsWith('{')) {
-    throw new Error(`orca ${args.join(' ')} produced no JSON:\n${result.stdout}\n${result.stderr}`)
+    throw new Error(
+      `apimes ${args.join(' ')} produced no JSON:\n${result.stdout}\n${result.stderr}`
+    )
   }
   const parsed = JSON.parse(line)
   if (parsed.ok === false) {
     throw new Error(
-      `orca ${args.join(' ')} returned ${parsed.error?.code}: ${parsed.error?.message}`
+      `apimes ${args.join(' ')} returned ${parsed.error?.code}: ${parsed.error?.message}`
     )
   }
   return parsed.result

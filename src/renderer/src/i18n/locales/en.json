@@ -30952,7 +30952,7 @@
         "titleOn": "{{name}} in Linear",
         "isOn": "{{name}} is on Linear",
         "connectTitle": "Connect Linear",
-        "tryIt": "Try it on any Linear issue",
+        "tryIt": "On a Linear issue, type @, select the installed app, then enter the bot handle",
         "orLabel": "or add the label",
         "actsOnHost": "Orca acts as that Linear user from {{host}}.",
         "actsAsYou": "Orca acts as you in Linear from this computer."
@@ -30989,7 +30989,7 @@
         "wrongAccount": "This sign-in was started from another Orca account. Connect Linear again from this one.",
         "replaced": "Linear didn’t finish. A newer Linear or GitHub connect may have replaced it. Start again."
       },
-      "howToAsk": "Mention <code>@Orca {{handle}}</code> on an issue, or add the label <code>bot:{{handle}}</code>.",
+      "howToAsk": "On a Linear issue, type @, select the installed app, then enter the bot handle <code>{{handle}}</code>, or add the label <code>bot:{{handle}}</code>.",
       "connect": {
         "who": "{{name}} in {{workspace}}",
         "button": "Connect Linear",

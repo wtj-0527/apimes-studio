@@ -73,7 +73,7 @@ In Slack, look for the **Open this thread in Orca** link in the thread. It opens
 - **The ask.** In the bot's chat: "When a new issue is filed for the ENG team in Linear, check it has steps to reproduce, look for duplicates, and suggest a label and an owner. Ask me before you close anything."
 - **What the bot does.** It sets up an automation that starts on Linear's new-issue event. For each new issue it reads the description, searches for likely duplicates, and makes the changes you said it may make, as you.
 - **What comes back.** A short line per issue in the bot's chat: what it found and what it changed.
-- **Where you step in.** Anything you said it should ask about, such as closing a duplicate, waits under **Needs you**. People can also hand it a single issue. In Linear the mention goes through the Orca app, so they write `@Orca scout` (not `@scout`) on the issue, or add the label `bot:scout`.
+- **Where you step in.** Anything you said it should ask about, such as closing a duplicate, waits under **Needs you**. People can also hand it a single issue. In Linear they type `@`, select the installed app and enter `scout` on the issue, or add the label `bot:scout`.
 
 ## Watch CI and fix a failing check
 

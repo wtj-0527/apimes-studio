@@ -33467,7 +33467,7 @@
         "titleOn": "{{name}} в Linear",
         "isOn": "{{name}} в Linear",
         "connectTitle": "Подключить Linear",
-        "tryIt": "Попробуйте на любой задаче Linear",
+        "tryIt": "В задаче Linear введите @, выберите установленное приложение и укажите идентификатор бота",
         "orLabel": "или добавьте метку",
         "actsOnHost": "Orca действует от имени этого пользователя Linear с {{host}}.",
         "actsAsYou": "Orca действует в Linear от вашего имени с этого компьютера."
@@ -33502,7 +33502,7 @@
         "wrongAccount": "Этот вход был начат из другой учётной записи Orca. Подключите Linear снова из этой.",
         "replaced": "Подключение Linear не завершилось. Возможно, его заменило более новое подключение Linear или GitHub. Начните заново."
       },
-      "howToAsk": "Упомяните <code>@Orca {{handle}}</code> в задаче или добавьте метку <code>bot:{{handle}}</code>.",
+      "howToAsk": "В задаче Linear введите @, выберите установленное приложение и укажите идентификатор бота <code>{{handle}}</code>, или добавьте метку <code>bot:{{handle}}</code>.",
       "connect": {
         "who": "{{name}} в {{workspace}}",
         "button": "Подключить Linear",

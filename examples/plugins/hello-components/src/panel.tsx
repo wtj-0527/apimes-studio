@@ -116,7 +116,7 @@ export default function Panel() {
         </Button>
       </Row>
       <Text muted size="xs">
-        Runs isolated with no network; Orca draws every control. Theme changes seen:{' '}
+        Runs isolated with no network; APIMes draws every control. Theme changes seen:{' '}
         {read(seenThemes)}.
       </Text>
     </Stack>

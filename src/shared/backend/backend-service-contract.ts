@@ -3,6 +3,8 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { RuntimeRpcResponse } from '../remote-runtime/rpc/runtime-rpc-envelope'
 import type { AutomationRunUsage } from '../automations/history/automation-run'
 
+// IPC forwarding and secret recovery match this transport error before display branding.
+export const BACKEND_PORT_DISCONNECTED_MESSAGE = 'Orca disconnected. Try again after it reconnects.'
 export const BACKEND_PORT_REQUEST = 'backend:connect'
 export const BACKEND_PORT_DELIVERY = 'backend:port'
 export const BACKEND_CONNECTION_CHANGED = 'backend:connectionChanged'
