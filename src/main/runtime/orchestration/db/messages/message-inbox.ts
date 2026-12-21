@@ -6,6 +6,8 @@ import { exposeMessageTimestamps, exposeMessageListTimestamps } from '../utc-tim
 import { addLifecycleRejectionMarker } from '../lifecycle-rejection-marker'
 import type { OrchestrationDb } from '../orchestration-db'
 import { MESSAGE_COLUMN_LIST } from '../row-column-lists'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
 import { stampQuestionTakes, type MailTaker } from './mail-taker'
 import { MESSAGE_ID_UPDATE_BATCH_SIZE, unreadMailboxesOf } from './message-read-mailboxes'
@@ -106,8 +108,12 @@ export function convertLifecycleMessageToRejection(
     return message
   }
 
-  const originalBody = message.body ? `\n\nOriginal body:\n${message.body}` : ''
-  const body = `Orca rejected this ${message.type}: ${reason}${originalBody}`
+  const originalBody = message.body ? `\n\nOriginal body:\n${verbatim(message.body)}` : ''
+  // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+  const { subject, body } = appMailInOwnName({
+    subject: `Rejected ${message.type}: ${verbatim(message.subject)}`,
+    body: `Orca rejected this ${message.type}: ${reason}${originalBody}`
+  })
   const payload = addLifecycleRejectionMarker(message.payload, code, reason)
   // Keep rejected lifecycle signals auditable but non-actionable on read paths.
   this.db
@@ -117,7 +123,7 @@ export function convertLifecycleMessageToRejection(
            priority = 'high', subject = ?, body = ?, payload = ?
        WHERE id = ?`
     )
-    .run(`Rejected ${message.type}: ${message.subject}`, body, payload, messageId)
+    .run(subject, body, payload, messageId)
   return this.getMessageById(messageId)
 }
 

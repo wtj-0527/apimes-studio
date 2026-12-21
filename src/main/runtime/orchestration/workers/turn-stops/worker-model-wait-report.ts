@@ -13,6 +13,7 @@ import {
 import { redactFailure } from './worker-turn-stop-wording'
 import { recordWorkerModelWaitStall } from './worker-model-wait-stalls'
 import { sliceAtCodeUnitLimit } from '../../../../../shared/text/surrogate-safe-text-slice'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 /** A worker's turn is still open. These notices leave it running. */
 export type WorkerModelWaitNotice = {
@@ -159,7 +160,7 @@ function describeModelWait(
     return `Worker ${notice.from} has shown no new activity for 2 hours. Check its latest output with orca orchestration worker-read --dispatch ${dispatchId} and decide whether to intervene. The worker is still running. This is the last reminder for this turn.`
   }
   const seen = notice.lastSeen
-    ? ` Last seen: ${sentence(modelWaitLastSeenLine(notice.lastSeen))}`
+    ? ` Last seen: ${verbatim(sentence(modelWaitLastSeenLine(notice.lastSeen)))}`
     : ''
   if (notice.kind === 'retrying') {
     return `Worker ${notice.from} is retrying a model API error on task ${task}.${seen} It is still working; nothing was stopped.`

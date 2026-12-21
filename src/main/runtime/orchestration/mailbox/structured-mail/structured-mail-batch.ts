@@ -1,6 +1,5 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import { applyApimesAgentBrandOutsideQuotes } from '../../../../../shared/branding/apimes-agent-text-brand'
-import { mailTextAsWritten } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 import { brandMailCardText } from './apimes-mail-card-brand'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -208,8 +207,8 @@ function unbrandedMailCardBody(
   }
 }
 
-/** structuredMailCardBody's text in this app's name; quoted mail, and mail people and agents wrote
- *  (mailTextAsWritten), stay as written. */
+/** structuredMailCardBody's text with its banner in this app's name; every mail in it stays as
+ *  stored, which is already in the app's name where the app wrote it (mail-text-as-written.ts). */
 export function structuredMailCardBody(
   input: Parameters<typeof unbrandedMailCardBody>[0]
 ): ReturnType<typeof unbrandedMailCardBody> {
@@ -217,11 +216,7 @@ export function structuredMailCardBody(
   if (!card.body) {
     return card
   }
-  const asWritten = new Set(
-    input.members.flatMap(({ message }) =>
-      mailTextAsWritten(message.from_handle) ? [message.id] : []
-    )
-  )
+  const asWritten = new Set(input.members.map(({ message }) => message.id))
   const first = card.body.blocks.findIndex((block) => block.type === 'text')
   const branded = brandMailCardText(card.body, first, asWritten)
   const blocks = card.body.blocks.map((block, index) =>

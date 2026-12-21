@@ -16,6 +16,8 @@ import {
   stringifyRedactedPayload
 } from '../../runtime/orchestration/terminal-authority/views/worker-terminal-redaction'
 import { AUTOMATION_RUN_OWNER_NOTICE_SENDER } from '../../../shared/orchestration/mailbox/system-mail-senders'
+import { verbatim } from '../../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../../shared/orchestration/mailbox/mail-text-as-written'
 import { WORKER_MODEL_WAIT_MS } from '../../runtime/orchestration/workers/turn-stops/worker-model-wait-report'
 
 export { AUTOMATION_RUN_OWNER_NOTICE_SENDER } from '../../../shared/orchestration/mailbox/system-mail-senders'
@@ -126,12 +128,17 @@ function sendNotice(
     if (db.getMessageById(notice.id)) {
       return 'duplicate'
     }
+    // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+    const mail = appMailInOwnName({
+      subject: replaceWrappedDispatchCapabilities(notice.subject).value,
+      body: replaceWrappedDispatchCapabilities(notice.body).value
+    })
     const message = db.insertMessage({
       id: notice.id,
       from: AUTOMATION_RUN_OWNER_NOTICE_SENDER,
       to: formatOrcaSessionAddress(recipientSessionId),
-      subject: replaceWrappedDispatchCapabilities(notice.subject).value,
-      body: replaceWrappedDispatchCapabilities(notice.body).value,
+      subject: mail.subject,
+      body: mail.body,
       type: 'escalation',
       priority: 'high',
       payload: stringifyRedactedPayload(notice.payload),
@@ -154,11 +161,11 @@ export function notifyAutomationRunPrompt(
 ): AutomationRunNoticeSendResult {
   const label = prompt.kind === 'question' ? 'question' : 'permission prompt'
   const where = run.chatSessionId ? ` in chat ${run.chatSessionId}` : ''
-  const detail = prompt.what ? `\n\nPrompt: ${prompt.what}` : ''
+  const detail = prompt.what ? `\n\nPrompt: ${verbatim(prompt.what)}` : ''
   return sendNotice(deps, recipientSessionId, {
     id: automationRunPromptNoticeId(run.id, prompt.promptId),
-    subject: `Automation "${automationName}" is waiting on a ${label}`,
-    body: `Automation "${automationName}" (run ${run.id}) is waiting on a ${label}${where}.${detail}\n\n${automationCommands(run.automationId, run.id)}`,
+    subject: `Automation "${verbatim(automationName)}" is waiting on a ${label}`,
+    body: `Automation "${verbatim(automationName)}" (run ${run.id}) is waiting on a ${label}${where}.${detail}\n\n${automationCommands(run.automationId, run.id)}`,
     payload: {
       automationId: run.automationId,
       runId: run.id,
@@ -182,8 +189,8 @@ export function notifyAutomationRunQuiet(
   const where = run.chatSessionId ? ` in chat ${run.chatSessionId}` : ''
   return sendNotice(deps, recipientSessionId, {
     id: automationRunQuietNoticeId(run.id, turnItemId),
-    subject: `Automation "${automationName}" has had no output for ${minutes} min`,
-    body: `Automation "${automationName}" (run ${run.id}) has had no output${where} for ${minutes} min. It is still running; nothing was stopped.\n\n${automationCommands(run.automationId, run.id)}`,
+    subject: `Automation "${verbatim(automationName)}" has had no output for ${minutes} min`,
+    body: `Automation "${verbatim(automationName)}" (run ${run.id}) has had no output${where} for ${minutes} min. It is still running; nothing was stopped.\n\n${automationCommands(run.automationId, run.id)}`,
     payload: {
       automationId: run.automationId,
       runId: run.id,
@@ -207,8 +214,8 @@ export function notifyAutomationRunTerminalBlocked(
   return (
     sendNotice(deps, recipientSessionId, {
       id: automationRunBlockedNoticeId(run.id, blockedReason),
-      subject: `Automation "${automationName}" is blocked`,
-      body: `Automation "${automationName}" (run ${run.id}) stopped because its terminal agent is blocked (${blockedReason})${detail ? `: ${detail}` : '.'}\n\n${automationCommands(run.automationId, run.id)}`,
+      subject: `Automation "${verbatim(automationName)}" is blocked`,
+      body: `Automation "${verbatim(automationName)}" (run ${run.id}) stopped because its terminal agent is blocked (${blockedReason})${detail ? `: ${detail}` : '.'}\n\n${automationCommands(run.automationId, run.id)}`,
       payload: {
         automationId: run.automationId,
         runId: run.id,

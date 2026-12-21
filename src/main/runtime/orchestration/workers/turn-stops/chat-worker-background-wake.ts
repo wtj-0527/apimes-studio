@@ -5,6 +5,8 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { DispatchContextRow } from '../../db/orchestration-records'
 import type { WorkerTurnStopReportDeps } from './worker-turn-stop-report'
 import { BACKGROUND_WAKE_SENDER } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 
 /** How long Orca waits for a best-effort self-waking agent to start its own turn after a
  *  background exit before falling back to waking it through its Dispatch mailbox. */
@@ -48,14 +50,17 @@ export function wakeChatWorkerAfterBackgroundExit(
     return
   }
   const commands = wait.commands?.length
-    ? `\n\n${wait.commands.map((command) => `- ${command}`).join('\n')}`
+    ? `\n\n${wait.commands.map((command) => `- ${verbatim(command)}`).join('\n')}`
     : ''
   const message = db.insertMessage({
     id,
     from: BACKGROUND_WAKE_SENDER,
     to,
-    subject: 'Your background task finished',
-    body: `Orca: the background task you left running has ended.${commands}\n\nRead its output and continue your task; if the output can't be read any more, say so rather than guess what it printed. This is not coordinator mail; don't reply to it.`,
+    // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+    ...appMailInOwnName({
+      subject: 'Your background task finished',
+      body: `Orca: the background task you left running has ended.${commands}\n\nRead its output and continue your task; if the output can't be read any more, say so rather than guess what it printed. This is not coordinator mail; don't reply to it.`
+    }),
     runId: dispatch.run_id
   })
   deps.notify(message.to_handle, message.type)

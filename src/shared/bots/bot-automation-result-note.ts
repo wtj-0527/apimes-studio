@@ -1,6 +1,7 @@
 // An automation run's result in its bot's Home Chat: an Orca note the agent never receives on its own.
 // It rides along with the person's next message, once; older clients paint its `text` as a plain line.
 import { sliceAtCodeUnitLimit } from '../text/surrogate-safe-text-slice'
+import { verbatim } from '../branding/apimes-brand'
 import type {
   AgentJournalItemBody,
   AgentJournalPlainStatusItem
@@ -139,7 +140,8 @@ export function readAutomationResultNote(value: unknown): AutomationResultNote |
 
 /**
  * What the agent reads ahead of the person's words: unread results, oldest first, each cut at
- * `perResult`; past `results`, the oldest are only counted; the whole stays under `total`.
+ * `perResult`; past `results`, the oldest are only counted; the whole stays under `total`. Names
+ * and results are verbatim(): the caller rebrands the copy around them.
  */
 export function automationResultsPreamble(
   notes: readonly AutomationResultNote[],
@@ -154,9 +156,8 @@ export function automationResultsPreamble(
     .slice(-results)
     .map(
       (note) =>
-        `- ${formatTime(note.at)}, ${note.automationName}, ${automationResultVerb(note)}: ${clip(
-          note.result.replace(/\s+/g, ' ').trim(),
-          perResult
+        `- ${formatTime(note.at)}, ${verbatim(note.automationName)}, ${automationResultVerb(note)}: ${verbatim(
+          clip(note.result.replace(/\s+/g, ' ').trim(), perResult)
         )}`
     )
   const compose = (): string => {

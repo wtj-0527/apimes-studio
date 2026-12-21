@@ -67,3 +67,21 @@ assert.equal(
 )
 assert.equal(stale(translation('heading', 'orca-plugin.json')), true)
 assert.equal(stale(translation('heading', 'Open oRcA')), true)
+// Mail is shown as stored: the app's own mail must be written in its name where it is made.
+assert.deepEqual(
+  findings(`
+  db.insertMessage({ from, to, subject: 'Task done', body: \`Orca: \${what} has ended.\` })
+  const notice = { subject: \`Automation "\${name}" is blocked\`, body: 'Check: orca automations runs' }
+`),
+  ['Orca: ? has ended.', 'Check: orca automations runs']
+)
+assert.deepEqual(
+  findings(`
+  db.insertMessage({ from, to, ...appMailInOwnName({ subject: 'Task done', body: 'Orca: it ended.' }) })
+  escalateWorkerFailure(db, dispatch, {
+    describe: (task) => ({ subject: 'Stuck', body: \`Orca could not continue \${task}\` })
+  })
+  db.insertMessage({ from, to, subject: \`New item: \${verbatim(title)}\`, body: applyApimesAgentBrand('Run orca bot item show') })
+`),
+  []
+)

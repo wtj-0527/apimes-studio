@@ -19,6 +19,7 @@ import {
 import { statusOf } from './bot-items-rows'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../shared/orchestration/mailbox/mail-text-as-written'
 import { BOT_ITEM_WAITING_CHECK_BACK_WHY } from './bot-item-waiting-check-back'
 
 const STATUS_WORDS: Record<BotItemStatus, string> = {
@@ -34,14 +35,10 @@ function itemName(item: Pick<BotItemRecord, 'number' | 'title'>): string {
   return `item ${item.number} "${theirs(item.title)}"`
 }
 
-// APIMes: item mail is in the app's name where it is written, so readers pass it on as is
-// (mail-text-as-written.ts); what people and bots wrote in it stays as they wrote it.
+// APIMes: item mail is in the app's name where it is written (mail-text-as-written.ts); what people
+// and bots wrote in it stays as they wrote it.
 function theirs(text: string, max?: number): string {
   return verbatim(inlineUntrusted(text, max))
-}
-
-function branded(mail: { subject: string; body: string }): { subject: string; body: string } {
-  return { subject: applyApimesAgentBrand(mail.subject), body: applyApimesAgentBrand(mail.body) }
 }
 
 function isClosed(status: BotItemStatus): boolean {
@@ -158,7 +155,7 @@ export function botItemChangeMail(
     tos.some((to) => !isClosed(to) && to !== 'waiting') ? 'Pick a moved item up from there.' : null
   ].filter((line) => line !== null)
   const subjectWhat = lines.length === 1 ? first.what : items.size === 1 ? 'updated' : 'changed'
-  return branded({
+  return appMailInOwnName({
     subject: `${who} ${subjectWhat} (${named})`,
     body: [
       `${who} changed ${named}:`,
@@ -300,7 +297,7 @@ export function botItemRequestMail(item: {
   doneMeans: string | null
 }): { subject: string; body: string } {
   const doneMeans = item.doneMeans ? `\nDone means: ${theirs(item.doneMeans, 400)}` : ''
-  return branded({
+  return appMailInOwnName({
     subject: `New item: ${theirs(item.title)}`,
     body: `An item was added for you: "${theirs(item.title)}".${doneMeans}\nRead it with \`orca bot item show ${item.uid}\`, then do it and keep the item current. If show says it was never made, add it yourself if it is still wanted.`
   })
@@ -332,7 +329,7 @@ export function botItemMakerCommentMail(
   commentText: string,
   images: readonly BotItemCommentImage[] = []
 ): { subject: string; body: string } {
-  return branded({
+  return appMailInOwnName({
     subject: `${verbatim(makerName)} commented (${itemName(item)})`,
     body: `${verbatim(makerName)}, which added ${itemName(item)} for you, commented on it:\n${verbatim(fenceQuotedText(commentText))}${imagesNote(images, 0, false)}\n\nCheck with \`orca bot item show ${item.number}\` before acting. If nothing needs doing, stay silent with ${BOT_QUIET_MARKER}.`
   })

@@ -9,6 +9,15 @@ import { botItemRequestMail } from '../bots/bot-items-mail-text'
 import { brandMailCardText } from '../runtime/orchestration/mailbox/structured-mail/apimes-mail-card-brand'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { orchestrationMailNotice } from '../../shared/agent-session/journal/agent-session-message-source'
+import { testOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address-test-fixture'
+import { automationResultsPreamble } from '../../shared/bots/bot-automation-result-note'
+import { applyApimesAgentBrandOutsideQuotes } from '../../shared/branding/apimes-agent-text-brand'
+import { sideChatHandoverMail } from '../bots/bot-side-chat-handover-mail'
+import {
+  automationRunPromptNoticeId,
+  notifyAutomationRunPrompt
+} from '../automations/observation/automation-run-owner-notice'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 
 beforeEach(() => setApimesUpstreamTestMode(false))
 afterEach(() => setApimesUpstreamTestMode(true))
@@ -64,5 +73,59 @@ describe('what people and bots wrote stays as written', () => {
     const moved = orchestrationMailNotice(branded.from)?.messages[0]?.content
     expect(moved && branded.text.slice(...moved.subject)).toBe(TITLE)
     expect(moved?.body && branded.text.slice(...moved.body)).toBe('Orca said hi')
+  })
+
+  it('writes the app’s system mail in its name around titles people and bots wrote', () => {
+    const handover = sideChatHandoverMail({
+      chatId: 'c1',
+      chatTitle: 'Orca 迁移',
+      reason: 'closed',
+      items: [{ number: 2, title: TITLE, status: 'working' }],
+      totalItems: 1,
+      runCount: 0,
+      workers: [{ id: 'd1', title: 'Rename Orca' }],
+      automations: [{ id: 'a1', name: 'Orca nightly' }]
+    })
+    expect(handover.subject).toBe('Side chat "Orca 迁移" closed')
+    expect(handover.body).toBe(
+      [
+        'Side chat "Orca 迁移" (chat:c1) was closed. APIMes Studio handed its custody over to Home Chat, so worker reports, item mail, and linked waits now route here.',
+        `Open items: #2 "${TITLE}" (in progress).`,
+        'Active workers: dispatch:d1 ("Rename Orca").',
+        'Active waits/automations routed here: "Orca nightly".'
+      ].join('\n')
+    )
+
+    const db = new OrchestrationDb(':memory:')
+    const deps = { getDb: () => db, notify: () => {} }
+    const run = { id: 'r1', automationId: 'a1', title: 't', chatSessionId: null }
+    const to = testOrcaSessionId('11111111-1111-4111-8111-111111111111')
+    notifyAutomationRunPrompt(deps, to, run, 'Orca nightly', {
+      kind: 'question',
+      promptId: 'p1',
+      what: 'Keep Orca?'
+    })
+    const mail = db.getMessageById(automationRunPromptNoticeId('r1', 'p1'))
+    expect(mail?.subject).toBe('Automation "Orca nightly" is waiting on a question')
+    expect(mail?.body).toContain('Prompt: Keep Orca?')
+    expect(mail?.body).toContain('apimes automations runs --id a1')
+    expect(`${mail?.subject}${mail?.body}`).not.toMatch(/[\uFDD0-\uFDD2]|orca automations/)
+    db.close()
+  })
+
+  it('keeps automation results as written in the copy an agent gets', () => {
+    const note = {
+      automationId: 'a1',
+      automationName: 'Orca nightly',
+      botName: 'b',
+      runId: 'r1',
+      trigger: 'schedule' as const,
+      outcome: 'finished' as const,
+      result: 'Removed Orca strings',
+      at: 0
+    }
+    const text = applyApimesAgentBrandOutsideQuotes(automationResultsPreamble([note], () => '9:00'))
+    expect(text).toContain('- 9:00, Orca nightly, finished: Removed Orca strings]')
+    expect(text).not.toMatch(/[\uFDD0-\uFDD2]/)
   })
 })
