@@ -1,16 +1,27 @@
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 
+// The product's TS sources import each other without extensions.
 registerHooks({
   resolve(name, context, next) {
-    return next(name === './apimes-fork-mode' ? `${name}.ts` : name, context)
+    if (/^\.\.?\//.test(name) && context.parentURL?.endsWith('.ts')) {
+      const path = fileURLToPath(new URL(name, context.parentURL))
+      if (!existsSync(path) && existsSync(`${path}.ts`)) {
+        return next(`${name}.ts`, context)
+      }
+    }
+    return next(name, context)
   }
 })
 const { APIMES_BRAND_POST_PROCESSOR: brand } =
   await import('../../../src/shared/branding/apimes-brand.ts')
+// Mail senders reach the chat through the same name the chat shows for them.
+const { senderAddressName } =
+  await import('../../../src/shared/orchestration/mailbox/sender-address-name.ts')
+const senderShown = (value) => senderAddressName(value) ?? ''
 
 export function stale(text) {
   return /(?<![\w./-])orca(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
@@ -110,6 +121,18 @@ export function outputs(file, source, check) {
       if (/^APIMES_(FEEDBACK_REPO|TICKETS)_URL$/.test(node.name.text)) {
         emit(node.initializer)
       }
+      if (node.name.text.endsWith('_SENDER')) {
+        emit(node.initializer, senderShown)
+      }
+    }
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText() === 'from' &&
+      ts.isObjectLiteralExpression(node.parent) &&
+      ts.isCallExpression(node.parent.parent) &&
+      node.parent.parent.expression.getText().split('.').pop() === 'insertMessage'
+    ) {
+      emit(node.initializer, senderShown)
     }
     if (
       ts.isBinaryExpression(node) &&

@@ -10,7 +10,10 @@ import {
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../../../../../shared/orchestration/orchestration-rpc-contract'
 import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
 import type { OrchestrationMailContent } from '../../../../../shared/agent-session/journal/agent-session-message-source'
-import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
+import {
+  isReservedSystemMailSender,
+  systemMailSenderName
+} from '../../../../../shared/orchestration/mailbox/system-mail-senders'
 import { isBackgroundWakeSender } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import {
   formatReportFollowUpLine,
@@ -158,7 +161,12 @@ export function formatMessageBannerWithContent(
           : ''
   const botRequest = readBotRequestRecord(msg, options.peerMail)
   const paired = pairedSenderOf(msg, options.peerMail, botRequest)
-  const from = paired ?? `${msg.from_handle.toUpperCase()} (${msg.from_handle})`
+  const systemSender = isReservedSystemMailSender(msg.from_handle)
+  const from =
+    paired ??
+    (systemSender
+      ? systemMailSenderName()
+      : `${msg.from_handle.toUpperCase()} (${msg.from_handle})`)
 
   const header = `──── From: ${from}${priorityTag}${authorityTag} (${msg.type}) ────`
 
@@ -180,11 +188,7 @@ export function formatMessageBannerWithContent(
     lines.push(
       `[${formatReportFollowUpLine(options.followUp, cliCommandName(options.cliCommand ?? 'orca'))}]`
     )
-  } else if (
-    authority === 'current' &&
-    msg.from_handle !== BOT_ITEM_MAIL_SENDER &&
-    !isBackgroundWakeSender(msg.from_handle)
-  ) {
+  } else if (authority === 'current' && !systemSender && !isBackgroundWakeSender(msg.from_handle)) {
     const explicitFrom =
       msg.to_handle.startsWith('run:') || msg.to_handle.startsWith('dispatch:')
         ? ''
