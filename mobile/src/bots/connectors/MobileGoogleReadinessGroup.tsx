@@ -5,8 +5,8 @@ import {
   Folder,
   Mail,
   Users,
-  type LucideIcon
-} from 'lucide-react-native'
+  type AppIcon
+} from '../../components/icons/app-icons'
 import {
   GOOGLE_CHOICE_SERVICES,
   GOOGLE_SERVICES,
@@ -27,7 +27,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 export type GoogleAccount = NonNullable<PhoneGoogleStatus['accounts']>[number]
 type Readiness = GoogleAccount['services'][number]
 
-const SERVICE_ICONS: Record<string, LucideIcon> = {
+const SERVICE_ICONS: Record<string, AppIcon> = {
   gmail: Mail,
   calendar: CalendarDays,
   files: Folder,

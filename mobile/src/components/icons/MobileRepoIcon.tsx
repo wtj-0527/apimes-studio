@@ -11,7 +11,7 @@ import {
   Gauge,
   Globe,
   Layers,
-  type LucideIcon,
+  type AppIcon,
   Package,
   Palette,
   Rocket,
@@ -21,7 +21,7 @@ import {
   Sparkles,
   SquareTerminal,
   Wrench
-} from 'lucide-react-native'
+} from './app-icons'
 import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import type { MobileRenderableRepoIcon } from '../../host-screen/host-screen-reply-schema'
@@ -31,7 +31,7 @@ import { radii } from '../../theme/mobile-theme'
 import { useMobileColorScheme, useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 // Match desktop repo-icon picker’s lucide glyphs so mobile project headers retain chosen icons.
-const REPO_LUCIDE_ICONS: Record<string, LucideIcon> = {
+const REPO_LUCIDE_ICONS: Record<string, AppIcon> = {
   Folder,
   Code2,
   SquareTerminal,

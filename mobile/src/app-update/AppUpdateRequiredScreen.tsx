@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react-native'
+import { Download } from '../components/icons/app-icons'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

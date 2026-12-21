@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useRouter } from 'expo-router'
-import { MessagesSquare } from 'lucide-react-native'
+import { MessagesSquare } from '../components/icons/app-icons'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { ListRow } from '../components/list/ListGroup'
 import { useMobileDefaultSessionViewPreference } from '../session/use-mobile-default-session-view-preference'

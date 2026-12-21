@@ -8,6 +8,9 @@ const METER_GAP = 10
 
 export const mobileHomeUsageStylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1 },
+  // A computer card's usage, under its row.
+  summary: { paddingHorizontal: spacing.lg, paddingBottom: 14, gap: 2 },
+  summaryTitle: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: colors.textSecondary },
   content: { paddingHorizontal: spacing.lg },
   card: { paddingVertical: 14, paddingHorizontal: spacing.lg, backgroundColor: colors.sheetGroup },
   cardSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },

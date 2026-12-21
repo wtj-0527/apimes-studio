@@ -16,7 +16,7 @@ export function mobileConnectionPathLabel(path: MobileConnectionPath, t: Transla
   }
   // APIMes never names Tailscale: a 100.64.x host may just sit behind carrier-grade NAT.
   if (isApimesForkActive()) {
-    return t('apimes.connection.direct', 'Direct')
+    return t('apimes.route.lan', 'LAN direct')
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directTailscale', 'Direct · Tailscale')
@@ -34,7 +34,7 @@ export function mobileConnectionPathAccessibilityLabel(
     return relayLabel(t)
   }
   if (isApimesForkActive()) {
-    return t('apimes.connection.direct', 'Direct')
+    return t('apimes.route.lan', 'LAN direct')
   }
   return path === 'tailscale'
     ? t('connection.connectionPathLabel.directViaTailscale', 'Direct via Tailscale')

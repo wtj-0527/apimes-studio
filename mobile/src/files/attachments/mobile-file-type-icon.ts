@@ -7,11 +7,11 @@ import {
   FilePlay,
   FileSpreadsheet,
   FileText,
-  type LucideIcon
-} from 'lucide-react-native'
+  type AppIcon
+} from '../../components/icons/app-icons'
 
-const ICON_BY_EXTENSION: Record<string, LucideIcon> = {}
-function assign(icon: LucideIcon, extensions: string): void {
+const ICON_BY_EXTENSION: Record<string, AppIcon> = {}
+function assign(icon: AppIcon, extensions: string): void {
   for (const extension of extensions.split(' ')) {
     ICON_BY_EXTENSION[extension] = icon
   }
@@ -29,7 +29,7 @@ assign(
 assign(FileText, 'txt md pdf doc docx rtf pages key ppt pptx log')
 
 /** The lucide icon for a file name's type; a plain file when the extension says nothing. */
-export function mobileFileTypeIcon(name: string): LucideIcon {
+export function mobileFileTypeIcon(name: string): AppIcon {
   const extension = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1]?.toLowerCase()
   return (
     (extension && Object.hasOwn(ICON_BY_EXTENSION, extension) && ICON_BY_EXTENSION[extension]) ||

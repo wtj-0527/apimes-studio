@@ -1,6 +1,6 @@
 import { Pressable, Text, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { ChevronsRight } from 'lucide-react-native'
+import { ChevronsRight } from '../../../../components/icons/app-icons'
 import {
   COMPOSER_LINE_HEIGHT,
   COMPOSER_TEXT_SIZE,
@@ -8,11 +8,10 @@ import {
   MESSAGE_PADDING_VERTICAL
 } from '../../../../components/composer-input/composer-input-styles'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { feedback, spacing } from '../../../../theme/mobile-theme'
+import { feedback, hitTarget, spacing } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useKeyboardPersistingTaps } from '../../../../platform/keyboard/keyboard-persisting-taps'
-import { hitTarget } from '../../../../ui/theme/tokens'
 
 const EXPANDED_SUGGESTION_MAX_LINES = 3
 const HINT_ICON_SIZE = 14

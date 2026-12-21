@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { MessageSquare, SquareTerminal } from 'lucide-react-native'
+import { MessageSquare, SquareTerminal } from '../components/icons/app-icons'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { radii, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'

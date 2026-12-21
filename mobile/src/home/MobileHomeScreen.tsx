@@ -1,4 +1,3 @@
-import { HomeNetwork } from './MobileHomeNetwork'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -46,7 +45,11 @@ import { useOpenBotHome } from '../bots/use-open-bot-home'
 import { MobileHomeFab } from './tabs/MobileHomeFab'
 import { MobileHomeFeedTab } from './tabs/MobileHomeFeedTab'
 import { MobileHomeTabBar } from './tabs/MobileHomeTabBar'
-import { MobileHomeUsageTab } from './tabs/MobileHomeUsageTab'
+import { MobileHomeComputersTab } from './tabs/MobileHomeComputersTab'
+import { HomeNetwork } from './MobileHomeNetwork'
+import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
+import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
+import { useHomeNewAutomation } from './use-home-new-automation'
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
 const FAB_CLEARANCE = 56 + spacing.lg + 6 + spacing.md
@@ -70,7 +73,6 @@ export function MobileHomeScreen() {
   const [tab, setTab] = useState<HomeTabId>('feed')
   // A tab mounts on first visit and then stays mounted, keeping its scroll and data.
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<HomeTabId>>(() => new Set(['feed']))
-  const [automationsHostId, setAutomationsHostId] = useState<string | null>(null)
   const [newBotOpen, setNewBotOpen] = useState(false)
   const openBotHome = useOpenBotHome({ standalone: true })
   const [tabBarHeight, setTabBarHeight] = useState(0)
@@ -215,12 +217,12 @@ export function MobileHomeScreen() {
   const actionTargetConnected =
     actionTarget != null && data.hostStates[actionTarget.id] === 'connected'
 
-  const automationsHostConnected =
-    automationsHostId != null && data.hostStates[automationsHostId] === 'connected'
+  const { chrome, routes } = useHomeComputerChromeValue(data, openHostActions)
+  const newAutomation = useHomeNewAutomation(data.connectedHosts, chrome.scope.hostId)
   const newWorkspace = () =>
     data.router.push(newWorkspaceOverlayHref(data.connectedHosts.map((host) => host.id)))
   const feedHasFab = data.connectedHosts.length > 0
-  const automationsHasFab = automationsHostId != null && automationsHostConnected
+  const automationsHasFab = newAutomation.available
   // + shows only where it can work: Feed with a computer connected, Automations on a connected one.
   const fab =
     tab === 'feed' && feedHasFab
@@ -228,7 +230,7 @@ export function MobileHomeScreen() {
       : tab === 'automations' && automationsHasFab
         ? {
             label: t('home.automationsTab.newAutomation', 'New automation'),
-            onPress: () => openMobileAutomations(automationsHostId, { create: true })
+            onPress: newAutomation.create
           }
         : null
   // Per-tab FAB clearance keeps scrolled controls clear without re-rendering other tabs on switch.
@@ -238,163 +240,163 @@ export function MobileHomeScreen() {
   return (
     // Agent rows swipe; no gesture root sits above Home.
     <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.fill}>
-          <HomeNetwork data={data}>
-            {HOME_TABS.map((id) =>
-              visitedTabs.has(id) ? (
-                <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
-                  {id === 'feed' ? (
-                    <MobileHomeFeedTab
-                      data={data}
-                      bottomInset={feedBottomInset}
-                      agentHandlers={agentActions.handlers}
-                      onSeeAllAgents={seeAllAgents}
-                      onOpenBot={openBot}
-                      onSeeAllBots={seeAllBots}
-                      onOpenHost={openHost}
-                      onOpenHostActions={openHostActions}
-                      onPairDesktop={pairDesktop}
-                      onPastePairingCode={pastePairingCode}
-                      onOpenTasks={openTasks}
-                      onOpenSettings={openSettings}
-                      active={id === tab}
-                    />
-                  ) : id === 'bots' ? (
-                    <MobileHomeBotsTab
-                      data={data}
-                      bottomInset={spacing.xl}
-                      active={id === tab}
-                      onBarHeightChange={setBotsBarHeight}
-                      onNewBot={canCreateBot ? openNewBot : undefined}
-                      onOpenBot={openBot}
-                    />
-                  ) : id === 'agents' ? (
-                    <MobileHomeAgentsTab
-                      data={data}
-                      handlers={agentActions.handlers}
-                      active={id === tab}
-                      onBarHeightChange={setAgentsBarHeight}
-                      onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
-                    />
-                  ) : id === 'usage' ? (
-                    <MobileHomeUsageTab
-                      active={id === tab}
-                      hosts={data.sortedHosts}
-                      connectedHosts={data.connectedHosts}
-                      hostCatalog={data.hostCatalog}
-                      hostCatalogLoaded={data.hostCatalogLoaded}
-                      hostCatalogAuthoritative={data.hostCatalogAuthoritative}
-                      hostStates={data.hostStates}
-                      accountsByHost={data.accountsByHost}
-                      stats={data.stats}
-                      bottomInset={spacing.xl}
-                      onOpenAccounts={openMobileAccounts}
-                    />
-                  ) : (
-                    <MobileHomeAutomationsTab
-                      active={id === tab}
-                      hosts={data.sortedHosts}
-                      connectedHosts={data.connectedHosts}
-                      hostCatalog={data.hostCatalog}
-                      hostCatalogLoaded={data.hostCatalogLoaded}
-                      hostCatalogAuthoritative={data.hostCatalogAuthoritative}
-                      hostStates={data.hostStates}
-                      bottomInset={automationsBottomInset}
-                      onOpenAutomations={openAutomations}
-                      onHostChange={setAutomationsHostId}
-                    />
-                  )}
-                </HomeTabPane>
-              ) : null
-            )}
-          </HomeNetwork>
-          <MobileHomeFab
-            visible={fab != null}
-            accessibilityLabel={fab?.label ?? ''}
-            bottom={spacing.lg}
-            onPress={() => fab?.onPress()}
-          />
-        </View>
-        <View onLayout={(event) => setTabBarHeight(event.nativeEvent.layout.height)}>
-          <HomeTabBarUnderKeyboard focused={focused}>
-            <MobileHomeTabBar
-              tabs={HOME_TABS}
-              active={tab}
-              bottomInset={insets.bottom}
-              agentsBadge={data.agentsNeedingYou.length}
-              botsBadge={data.bots.needsYou}
-              onSelect={selectTab}
+      <HomeComputerChromeProvider value={chrome}>
+        <SafeAreaView style={styles.container} edges={['top']}>
+          <View style={styles.fill}>
+            <HomeNetwork
+              routes={routes}
+              catalogAuthoritative={data.hostCatalogAuthoritative}
+              catalogLoaded={data.hostCatalogLoaded}
+            >
+              {HOME_TABS.map((id) =>
+                visitedTabs.has(id) ? (
+                  <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
+                    {id === 'feed' ? (
+                      <MobileHomeFeedTab
+                        data={data}
+                        bottomInset={feedBottomInset}
+                        agentHandlers={agentActions.handlers}
+                        onSeeAllAgents={seeAllAgents}
+                        onOpenBot={openBot}
+                        onSeeAllBots={seeAllBots}
+                        onOpenHost={openHost}
+                        onOpenHostActions={openHostActions}
+                        onPairDesktop={pairDesktop}
+                        onPastePairingCode={pastePairingCode}
+                        onOpenTasks={openTasks}
+                        onOpenSettings={openSettings}
+                        active={id === tab}
+                      />
+                    ) : id === 'bots' ? (
+                      <MobileHomeBotsTab
+                        data={data}
+                        bottomInset={spacing.xl}
+                        active={id === tab}
+                        onBarHeightChange={setBotsBarHeight}
+                        onNewBot={canCreateBot ? openNewBot : undefined}
+                        onOpenBot={openBot}
+                      />
+                    ) : id === 'agents' ? (
+                      <MobileHomeAgentsTab
+                        data={data}
+                        handlers={agentActions.handlers}
+                        active={id === tab}
+                        onBarHeightChange={setAgentsBarHeight}
+                        onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
+                      />
+                    ) : id === 'automations' ? (
+                      <MobileHomeAutomationsTab
+                        active={id === tab}
+                        hosts={data.sortedHosts}
+                        hostStates={data.hostStates}
+                        hostCatalogLoaded={data.hostCatalogLoaded}
+                        bottomInset={automationsBottomInset}
+                        onOpenAutomations={openAutomations}
+                      />
+                    ) : (
+                      <MobileHomeComputersTab
+                        data={data}
+                        active={id === tab}
+                        bottomInset={spacing.xl}
+                        onOpenHost={openHost}
+                        onOpenHostActions={openHostActions}
+                        onPairDesktop={pairDesktop}
+                        onPastePairingCode={pastePairingCode}
+                        onOpenAccounts={openMobileAccounts}
+                      />
+                    )}
+                  </HomeTabPane>
+                ) : null
+              )}
+            </HomeNetwork>
+            <MobileHomeFab
+              visible={fab != null}
+              accessibilityLabel={fab?.label ?? ''}
+              bottom={spacing.lg}
+              onPress={() => fab?.onPress()}
             />
-          </HomeTabBarUnderKeyboard>
-        </View>
-        {agentActions.sheet}
-        <HomeNewBotSheet
-          visible={newBotOpen}
-          bots={bots}
-          clientOf={clientOf}
-          onClose={() => setNewBotOpen(false)}
-        />
-        <ActionSheetModal
-          visible={actionTarget != null}
-          title={actionTarget?.name}
-          message={
-            actionTarget
-              ? [
-                  [
-                    actionTargetConnected && actionTargetPath
-                      ? mobileConnectionPathLabel(actionTargetPath, t)
-                      : null,
-                    hostActionEndpointLabel(actionTarget, t)
+          </View>
+          <View onLayout={(event) => setTabBarHeight(event.nativeEvent.layout.height)}>
+            <HomeTabBarUnderKeyboard focused={focused}>
+              <MobileHomeTabBar
+                tabs={HOME_TABS}
+                active={tab}
+                bottomInset={insets.bottom}
+                agentsBadge={data.agentsNeedingYou.length}
+                botsBadge={data.bots.needsYou}
+                onSelect={selectTab}
+              />
+            </HomeTabBarUnderKeyboard>
+          </View>
+          {agentActions.sheet}
+          {newAutomation.sheet}
+          <HomeNewBotSheet
+            visible={newBotOpen}
+            bots={bots}
+            clientOf={clientOf}
+            onClose={() => setNewBotOpen(false)}
+          />
+          <ActionSheetModal
+            visible={actionTarget != null}
+            title={actionTarget?.name}
+            message={
+              actionTarget
+                ? [
+                    [
+                      actionTargetConnected && actionTargetPath
+                        ? mobileConnectionPathLabel(actionTargetPath, t)
+                        : null,
+                      hostActionEndpointLabel(actionTarget, t)
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    // The why behind a row's "same Wi-Fi only".
+                    actionTarget.relay ? null : sameNetworkOnlyNote(t)
                   ]
                     .filter(Boolean)
-                    .join(' · '),
-                  // The why behind a row's "same Wi-Fi only".
-                  actionTarget.relay ? null : sameNetworkOnlyNote(t)
-                ]
-                  .filter(Boolean)
-                  .join('\n')
-              : undefined
-          }
-          actions={getHostListActionSheetActions({
-            host: actionTarget,
-            state: actionTarget
-              ? resolveHomeHostConnectionState(
-                  actionTarget.id,
-                  data.hostStates[actionTarget.id],
-                  data.autoConnectHostIds
-                )
-              : 'disconnected',
-            hasEverConnected: actionTarget
-              ? (data.hostLastConnected[actionTarget.id] ?? null) != null
-              : false,
-            onDismiss: () => setActionTarget(null),
-            onReconnect: (hostId) => void forceReconnectHost?.(hostId),
-            onDisconnect: disconnectHostClient,
-            onDiagnostics: (hostId) =>
-              data.router.push({ pathname: '/connection-log', params: { hostId } }),
-            onEdit: openMobileHostEdit,
-            onRemove: (host) => setConfirmRemove(host),
-            t
-          })}
-          onClose={() => setActionTarget(null)}
-        />
-        <ConfirmModal
-          visible={confirmRemove != null}
-          title={t('home.screen.removeComputerTitle', 'Remove computer')}
-          message={t(
-            'home.screen.removeComputerMessage',
-            'Remove “{{name}}”? You can pair it again later.',
-            {
-              name: confirmRemove?.name
+                    .join('\n')
+                : undefined
             }
-          )}
-          confirmLabel={t('common.remove', 'Remove')}
-          destructive
-          onConfirm={() => void handleRemove()}
-          onCancel={() => setConfirmRemove(null)}
-        />
-      </SafeAreaView>
+            actions={getHostListActionSheetActions({
+              host: actionTarget,
+              state: actionTarget
+                ? resolveHomeHostConnectionState(
+                    actionTarget.id,
+                    data.hostStates[actionTarget.id],
+                    data.autoConnectHostIds
+                  )
+                : 'disconnected',
+              hasEverConnected: actionTarget
+                ? (data.hostLastConnected[actionTarget.id] ?? null) != null
+                : false,
+              onDismiss: () => setActionTarget(null),
+              onReconnect: (hostId) => void forceReconnectHost?.(hostId),
+              onDisconnect: disconnectHostClient,
+              onDiagnostics: (hostId) =>
+                data.router.push({ pathname: '/connection-log', params: { hostId } }),
+              onEdit: openMobileHostEdit,
+              onRemove: (host) => setConfirmRemove(host),
+              t
+            })}
+            onClose={() => setActionTarget(null)}
+          />
+          <ConfirmModal
+            visible={confirmRemove != null}
+            title={t('home.screen.removeComputerTitle', 'Remove computer')}
+            message={t(
+              'home.screen.removeComputerMessage',
+              'Remove “{{name}}”? You can pair it again later.',
+              {
+                name: confirmRemove?.name
+              }
+            )}
+            confirmLabel={t('common.remove', 'Remove')}
+            destructive
+            onConfirm={() => void handleRemove()}
+            onCancel={() => setConfirmRemove(null)}
+          />
+        </SafeAreaView>
+      </HomeComputerChromeProvider>
     </GestureHandlerRootView>
   )
 }

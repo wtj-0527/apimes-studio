@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
-import { Plus } from 'lucide-react-native'
+import { Plus } from '../icons/app-icons'
 
 import { radii, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'

@@ -22,7 +22,7 @@ vi.mock('react-native', () => ({
   View: 'View',
   Platform: { OS: 'ios', select: (options: Record<string, unknown>) => options.ios }
 }))
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../../../components/icons/app-icons', () => ({
   CircleCheck: 'CircleCheck',
   CircleSlash: 'CircleSlash',
   ListTodo: 'ListTodo',

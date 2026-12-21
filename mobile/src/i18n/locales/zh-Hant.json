@@ -2766,11 +2766,11 @@
       "emptyTitle": "排定代理程式工作",
       "newAutomation": "新增自動化",
       "scheduled": "已排定",
-      "showFor": "選擇要顯示自動化的電腦",
       "toggleFailed": "無法更新 {{name}}",
       "pairComputer": "請先配對電腦，才能檢視及執行自動化。",
       "needsNewerOrca": "自動化需要較新版本的 Orca。",
-      "loading": "正在載入自動化…"
+      "loading": "正在載入自動化…",
+      "newOn": "新增自動化到"
     },
     "listFooter": {
       "openTasksOn": "選擇開啟任務的主機"
@@ -2804,20 +2804,17 @@
     "tabs": {
       "automations": "自動化",
       "feed": "動態",
-      "usage": "用量",
       "agents": "代理程式",
       "bots": "機器人",
-      "chooseComputer": "{{desktop}}，選擇其他電腦"
+      "computers": "電腦"
     },
     "usage": {
       "active": "使用中",
       "connectDesktop": "請連線 {{desktop}}，才能查看代理程式帳戶用量。",
       "emptyTitle": "尚無用量",
       "refresh": "重新整理用量",
-      "showUsageFor": "選擇要顯示用量的電腦",
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "剛剛更新",
-      "pairComputer": "請先配對電腦，才能查看代理程式帳戶用量。",
       "addAccountsOnComputer": "請在電腦上的 Orca 中，前往「設定」→「帳戶」新增帳戶。",
       "openComputerAccountsHint": "開啟這台電腦的帳戶"
     },
@@ -2853,13 +2850,20 @@
       "new": "新機器人或群組"
     },
     "computers": {
-      "pairComputer": "配對電腦"
+      "pairComputer": "配對電腦",
+      "actions": "電腦操作"
     },
     "hostCard": {
       "activeCount": "{{count}} 個使用中",
       "workspaceCount_one": "{{count}} 個工作區",
       "workspaceCount_other": "{{count}} 個工作區",
       "workspaceListUnavailable": "工作區清單無法使用"
+    },
+    "fleet": {
+      "summary": "{{count}} 台電腦 · {{online}} 台在線",
+      "routes": "線路",
+      "all": "全部",
+      "showAll": "全部電腦"
     }
   },
   "hooks": {
@@ -6852,8 +6856,6 @@
       "activeLabel": "篩選，已套用 {{count}} 項",
       "reset": "重設",
       "done": "完成",
-      "computer": "電腦",
-      "allComputers": "所有電腦",
       "show": "顯示",
       "workers": "工作者"
     }
@@ -9644,7 +9646,6 @@
   "apimes": {
     "network": {
       "saveFailed": "儲存失敗，請重試。",
-      "title": "APIMes 網路連線",
       "current": "目前線路",
       "retry": "重新測試 P2P",
       "unavailable": "暫無資料",
@@ -9654,10 +9655,9 @@
       "owner": "僅限本人直接配對的手機測試",
       "failed": "測試失敗",
       "note": "打洞測速約消耗 12 MiB 流量，不會切換目前線路。",
-      "lan": "區域網路",
-      "internet": "網際網路",
       "peer": "打洞直連",
-      "signal": "請開啟優享中繼或直連以建立打洞連線。"
+      "signal": "請開啟優享中繼或直連以建立打洞連線。",
+      "routesTitle": "網路線路"
     },
     "aboutScreen": {
       "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",
@@ -9711,8 +9711,7 @@
       "directBackToAuto": "改回自動"
     },
     "connection": {
-      "relay": "優享中繼",
-      "direct": "直連"
+      "relay": "優享中繼"
     },
     "usage": {
       "signInOnComputer": "在電腦上的 APIMes 中登入帳號後，這裡會顯示你的 Token Plan 用量。",
@@ -9766,6 +9765,13 @@
       "blockManual": "這台電腦上的 APIMes Studio 需要在電腦上手動更新。",
       "blockPolicy": "這台電腦的更新原則已關閉更新。",
       "notBack": "電腦尚未重新連線，可能仍在安裝。"
+    },
+    "route": {
+      "lan": "區域網路直連",
+      "lanHint": "同一 Wi-Fi 或 Tailscale，最快",
+      "p2pHint": "不同網路也能直連，不經中繼",
+      "relayHint": "任何網路都能連，作為備援",
+      "allowedTitle": "允許使用的線路"
     }
   }
 }

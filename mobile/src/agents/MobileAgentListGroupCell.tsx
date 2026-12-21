@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react-native'
+import { ChevronDown, ChevronRight } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from '../home/home-list-styles'

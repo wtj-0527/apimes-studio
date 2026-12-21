@@ -2,7 +2,7 @@
 // paired computer, keeps every result, and exports them; troubleshoot.tsx mounts it in dev builds.
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native'
-import { Radio } from 'lucide-react-native'
+import { Radio } from '../../components/icons/app-icons'
 import { loadHosts } from '../../host-catalog/host-store'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { useHostClient } from '../../transport/connection/host-client-hooks'

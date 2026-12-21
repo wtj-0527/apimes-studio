@@ -1,76 +1,46 @@
-import { Gauge, RefreshCw } from 'lucide-react-native'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Animated as ScrollAnimated, View } from 'react-native'
+import { Gauge, RefreshCw } from '../../components/icons/app-icons'
+import { useCallback, useEffect, useState } from 'react'
+import { Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { hasRenderableUsage } from '../../accounts/usage/usage-selectors'
 import type { AccountsSnapshot } from '../../accounts/accounts-snapshot'
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
-import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
+import { useTransientToast } from '../../components/feedback/TransientToast'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { MOTION_ROLES } from '../../components/motion/motion-roles'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
-import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
 import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useResponsiveLayout } from '../../layout/responsive-layout'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
-import type { HomeStatsSummary } from '../../stats/home-stats-total'
-import { spacing } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
-import type { ConnectionState } from '../../transport/connection/connection-state'
-import type { HostCatalogEntry, HostProfile } from '../../host-catalog/host-profile'
+import type { HostProfile } from '../../host-catalog/host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { homeListStylesSheet } from '../home-list-styles'
 import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
-import { MobileHomeStats } from '../MobileHomeStats'
 import { selectHomeUsageSections, type HomeUsageCard } from './home-usage-cards'
-import { useHomeTabComputer } from './MobileHomeTabComputer'
-import { useHomeTabHost } from './home-tab-host'
 import { apimesUsageCards, apimesUsageEmptyMessage, useHostApimesUsage } from './apimes-usage-cards'
-import {
-  MobileHomeTabHeader,
-  MobileHomeTabTitle,
-  useMobileHomeTabTitle
-} from './MobileHomeTabHeader'
-import { mobileHomeUsageStylesSheet } from './mobile-home-usage-styles'
 import { formatUpdatedLabel, UsageCard } from './MobileHomeUsageCard'
+import { MobileHomeUsageMeter } from './MobileHomeUsageMeter'
+import { mobileHomeUsageStylesSheet } from './mobile-home-usage-styles'
+import { resolveUsageWindowRows } from '../../accounts/usage/usage-window-rows'
 import {
   useApimesUnifiedSeatSwitch,
   type ApimesUnifiedSeatSwitch as SeatSwitch
 } from './use-apimes-unified-seat-switch'
 import { getProviderDisplayName } from '../../../../src/shared/agent-usage/display/usage-provider-windows'
 
-/** Usage: agent account quota on one desktop, after the totals across all of them. */
-export function MobileHomeUsageTab(props: {
-  active?: boolean
-  hosts: readonly HostProfile[]
-  connectedHosts: readonly HostProfile[]
-  hostCatalog: readonly HostCatalogEntry[]
-  hostCatalogLoaded: boolean
-  hostCatalogAuthoritative: boolean
-  hostStates: Record<string, ConnectionState>
-  accountsByHost: Record<string, AccountsSnapshot>
-  stats: HomeStatsSummary | null
-  bottomInset: number
-  onOpenAccounts: (hostId: string) => void
+/** One computer's own usage: its APIMes Token Plan seats first, then its agent accounts. */
+export function useComputerUsage(props: {
+  host: HostProfile | null
+  connected: boolean
+  snapshot: AccountsSnapshot | null
 }) {
-  const styles = useThemedStyles(mobileHomeUsageStylesSheet)
-  const t = useMobileTranslation()
-  const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
-  const { host, loading, pick } = useHomeTabHost('usage', {
-    hosts: props.hosts,
-    preferred: props.connectedHosts,
-    catalog: props.hostCatalog,
-    catalogLoaded: props.hostCatalogLoaded,
-    catalogAuthoritative: props.hostCatalogAuthoritative
-  })
+  const { host, connected, snapshot } = props
   const { client } = useHostClient(host?.id)
-  const connected = host != null && props.hostStates[host.id] === 'connected'
   const [refreshingHostId, setRefreshingHostId] = useState<string | null>(null)
   const refreshing = host != null && refreshingHostId === host.id
-  const snapshot = host ? (props.accountsByHost[host.id] ?? null) : null
   const [apimesRefresh, setApimesRefresh] = useState(0)
   const apimes = useHostApimesUsage(client, connected, apimesRefresh)
   const { message: toast, showToast } = useTransientToast()
@@ -81,7 +51,6 @@ export function MobileHomeUsageTab(props: {
     onSaved: rereadApimes,
     showToast
   })
-
   // Why: the host pushes the refreshed usage over accounts.subscribe too, so the reply goes unread.
   const refresh = useCallback(async () => {
     if (!client || !host || refreshing) {
@@ -102,80 +71,27 @@ export function MobileHomeUsageTab(props: {
       setRefreshingHostId((current) => (current === host.id ? null : current))
     }
   }, [client, host, refreshing, snapshot])
+  const apimesCards = apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []
+  return { apimesCards, unifiedSeat, refresh, refreshing, canRefresh: connected && !!client, toast }
+}
 
-  const tabTitle = useMobileHomeTabTitle()
-  const title = t('home.tabs.usage', 'Usage')
-  const hostTitle = useHostDisplay(host).title
-  const computerOptions = useMemo(() => hostPickerOptions(t, [...props.hosts]), [props.hosts, t])
-  const { computer, picker } = useHomeTabComputer({
-    label: hostTitle,
-    state: host ? (props.hostStates[host.id] ?? 'disconnected') : null,
-    pickerTitle: t('home.usage.showUsageFor', 'Show usage for'),
-    options: computerOptions,
-    selected: host?.id ?? '',
-    onPick: pick,
-    chooseLabel: t('home.tabs.chooseComputer', '{{desktop}}, choose another computer', {
-      desktop: hostTitle
-    })
-  })
+/** The bar's refresh for one computer's usage, spinning only once a refresh outlasts the delay. */
+export function ComputerUsageRefreshButton(props: {
+  refreshing: boolean
+  disabled: boolean
+  onRefresh: () => void
+}) {
+  const t = useMobileTranslation()
   // A wait shorter than the spinner delay shows nothing, so a quick refresh never flashes.
-  const showSpinner = useShownAfter(refreshing, MOTION_ROLES.contentSwap.spinnerDelayMs)
-
+  const showSpinner = useShownAfter(props.refreshing, MOTION_ROLES.contentSwap.spinnerDelayMs)
   return (
-    <View style={styles.screen}>
-      <MobileHomeTabHeader
-        hostId={host?.id}
-        title={title}
-        tabTitle={tabTitle}
-        computer={host ? computer : null}
-        trailing={
-          host ? (
-            <NavBarButton
-              icon={showSpinner ? RefreshSpinner : RefreshCw}
-              busy={refreshing}
-              disabled={!connected || !client}
-              accessibilityLabel={t('home.usage.refresh', 'Refresh usage')}
-              onPress={() => void refresh()}
-            />
-          ) : undefined
-        }
-      />
-      <ScrollAnimated.ScrollView
-        {...tabTitle.scrollProps}
-        contentContainerStyle={[
-          { paddingBottom: spacing.xl + props.bottomInset },
-          isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
-        ]}
-      >
-        <MobileHomeTabTitle title={title} tabTitle={tabTitle} computer={host ? computer : null} />
-        <View style={styles.content}>
-          {props.stats ? <MobileHomeStats stats={props.stats} first /> : null}
-          {loading ? (
-            <MobileStateView
-              loading
-              title={t('accounts.screen.loadingAccounts', 'Loading accounts…')}
-            />
-          ) : host ? (
-            <HostUsage
-              active={props.active !== false}
-              host={host}
-              connected={connected}
-              snapshot={snapshot}
-              apimesCards={apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []}
-              first={!props.stats}
-              onOpenAccounts={props.onOpenAccounts}
-              unifiedSeat={unifiedSeat}
-            />
-          ) : (
-            <UsageEmpty
-              message={t('home.usage.pairComputer', 'Pair a computer to see agent account usage.')}
-            />
-          )}
-        </View>
-      </ScrollAnimated.ScrollView>
-      {picker}
-      <TransientToast message={toast} bottomInset={props.bottomInset} />
-    </View>
+    <NavBarButton
+      icon={showSpinner ? RefreshSpinner : RefreshCw}
+      busy={props.refreshing}
+      disabled={props.disabled}
+      accessibilityLabel={t('home.usage.refresh', 'Refresh usage')}
+      onPress={props.onRefresh}
+    />
   )
 }
 
@@ -198,7 +114,7 @@ function useShownAfter(active: boolean, delayMs: number): boolean {
   return active && shown
 }
 
-function HostUsage(props: {
+export function HostUsage(props: {
   active: boolean
   host: HostProfile
   connected: boolean
@@ -302,5 +218,48 @@ function UsageEmpty(props: { message: string }) {
       title={t('home.usage.emptyTitle', 'No usage yet')}
       message={props.message}
     />
+  )
+}
+
+/** A computer card's usage: its first plan's two nearest windows, or why there is none to show. */
+export function ComputerUsageSummary(props: {
+  host: HostProfile
+  connected: boolean
+  snapshot: AccountsSnapshot | null
+  active: boolean
+}) {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(mobileHomeUsageStylesSheet)
+  const reducedMotion = useReduceMotion()
+  const { client } = useHostClient(props.host.id)
+  const apimes = useHostApimesUsage(client, props.connected, 0)
+  const now = useNow(60_000, props.connected && props.active)
+  if (!props.connected) {
+    return null
+  }
+  const cards = apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []
+  const card =
+    cards[0] ?? (props.snapshot ? selectHomeUsageSections(props.snapshot)[0]?.cards[0] : undefined)
+  if (!card) {
+    return null
+  }
+  const windows = resolveUsageWindowRows(card.limits, t).slice(0, 2)
+  return (
+    <View style={styles.summary}>
+      <Text style={styles.summaryTitle} numberOfLines={1}>
+        {card.title ?? getProviderDisplayName(card.provider)}
+      </Text>
+      {windows.map((row) => (
+        <MobileHomeUsageMeter
+          key={row.key}
+          label={row.label}
+          limits={card.limits}
+          usageWindow={row.window}
+          fetching={card.fetching}
+          now={now}
+          reducedMotion={reducedMotion}
+        />
+      ))}
+    </View>
   )
 }

@@ -1,9 +1,7 @@
-import { HomeNetworkButton } from '../MobileHomeNetwork'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Animated, Platform, StyleSheet, View } from 'react-native'
+import { Animated, Platform } from 'react-native'
 import { NavBar } from '../../components/nav-bar/NavBar'
-import { layout, spacing } from '../../theme/mobile-theme'
-import { MobileHomeTabComputerLine, type HomeTabComputer } from './MobileHomeTabComputer'
+import { HomeFleetSummary, HomeRouteButton, HomeScopeLine } from '../scope/HomeComputerChrome'
 
 export type MobileHomeTabTitleState = ReturnType<typeof useMobileHomeTabTitle>
 
@@ -41,46 +39,28 @@ export function useMobileHomeTabTitle(_options: { refreshable?: boolean } = {}) 
   return { dividerOpacity, scrollProps: { ref, onScroll, scrollEventThrottle: 16 } }
 }
 
-/** A Home tab's bar: no back and no title, its buttons trailing. */
+/** A Home tab's bar: no title; how many computers are online leads, the routes and the tab's buttons trail. */
 export function MobileHomeTabHeader(props: {
-  title: string
   tabTitle: MobileHomeTabTitleState
-  /** At most two NavBarButtons. */
-  hostId?: string | null
+  /** At most two NavBarButtons, after the routes button. */
   trailing?: ReactNode
-  computer?: HomeTabComputer | null
 }) {
   return (
     <NavBar
       grouped
-      leading={<HomeNetworkButton hostId={props.hostId} />}
-      trailing={props.trailing}
+      leading={<HomeFleetSummary />}
+      trailing={
+        <>
+          <HomeRouteButton />
+          {props.trailing}
+        </>
+      }
       dividerOpacity={props.tabTitle.dividerOpacity}
     />
   )
 }
 
-/** The computer a tab shows, at the top of its list; tapping it picks another. Nothing without one. */
-export function MobileHomeTabTitle(props: {
-  title: string
-  tabTitle: MobileHomeTabTitleState
-  computer?: HomeTabComputer | null
-}) {
-  return props.computer ? (
-    <View style={styles.computer}>
-      <MobileHomeTabComputerLine computer={props.computer} />
-    </View>
-  ) : null
+/** The top of a tab's scroll: the computer strip that scopes every tab. */
+export function MobileHomeTabTitle(props: { children?: ReactNode }) {
+  return <HomeScopeLine>{props.children}</HomeScopeLine>
 }
-
-const styles = StyleSheet.create({
-  computer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minWidth: 0,
-    paddingHorizontal: layout.screenInset,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.md
-  }
-})

@@ -1,6 +1,6 @@
 import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Check, Download, RotateCw, X } from 'lucide-react-native'
+import { Check, Download, RotateCw, X } from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'

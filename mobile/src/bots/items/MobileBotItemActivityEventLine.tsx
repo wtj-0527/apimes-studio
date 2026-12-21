@@ -1,7 +1,7 @@
 // Non-comment Activity event and worker lines on mobile (status moves, edits, links, snoozes, workers).
 import { useCallback, useState } from 'react'
 import { Platform, Pressable, Text, View, type HostInstance } from 'react-native'
-import { ChevronDown } from 'lucide-react-native'
+import { ChevronDown } from '../../components/icons/app-icons'
 import {
   botItemWorkerStopReason,
   type BotItemActivityEntry

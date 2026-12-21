@@ -6,7 +6,7 @@ import {
 } from './mobile-markdown-image-placement'
 import type { Code, List, Nodes, RootContent, Table } from 'mdast'
 import { Fragment, type ReactNode } from 'react'
-import { Square, SquareCheck } from 'lucide-react-native'
+import { Square, SquareCheck } from '../../icons/app-icons'
 import { Pressable, Text as NativeText, View, type StyleProp, type TextStyle } from 'react-native'
 import type { NativeChatVisualDirective } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { isMobileMermaidLanguage } from './mobile-mermaid-language'

@@ -6,7 +6,7 @@ import {
   type AccessibilityActionEvent,
   type AccessibilityActionInfo
 } from 'react-native'
-import { Check, ChevronRight, ChevronsUpDown } from 'lucide-react-native'
+import { Check, ChevronRight, ChevronsUpDown } from '../icons/app-icons'
 import { triggerMediumImpact, triggerSelection } from '../../platform/haptics/haptics'
 import { feedback, spacing, type, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'

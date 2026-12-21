@@ -2808,7 +2808,6 @@
       "emptyTitle": "Planifier le travail des agents",
       "newAutomation": "Nouvelle automatisation",
       "scheduled": "Planifiées",
-      "showFor": "Afficher les automatisations de",
       "toggleFailed": "Impossible de mettre à jour {{name}}",
       "pairComputer": "Appairez un ordinateur pour afficher et exécuter des automatisations.",
       "needsNewerOrca": "Les automatisations nécessitent une version plus récente.",
@@ -2846,20 +2845,16 @@
     "tabs": {
       "automations": "Automatisations",
       "feed": "Activité",
-      "usage": "Utilisation",
       "agents": "Agents",
-      "bots": "Bots",
-      "chooseComputer": "{{desktop}}, choisir un autre ordinateur"
+      "bots": "Bots"
     },
     "usage": {
       "active": "Actif",
       "connectDesktop": "Connectez {{desktop}} pour voir l'utilisation des comptes d'agent.",
       "emptyTitle": "Aucune utilisation pour l'instant",
       "refresh": "Actualiser l'utilisation",
-      "showUsageFor": "Afficher l'utilisation de",
       "updatedAgo": "Mis à jour il y a {{time}}",
       "updatedJustNow": "Mis à jour à l'instant",
-      "pairComputer": "Appairez un ordinateur pour voir l'utilisation des comptes d'agent.",
       "addAccountsOnComputer": "Ajoutez des comptes dans Paramètres → Comptes sur l'ordinateur.",
       "openComputerAccountsHint": "Ouvre les comptes de cet ordinateur"
     },
@@ -6979,8 +6974,6 @@
       "activeLabel": "Filtre, filtres actifs : {{count}}",
       "reset": "Réinitialiser",
       "done": "Terminé",
-      "computer": "Ordinateur",
-      "allComputers": "Tous les ordinateurs",
       "show": "Afficher",
       "workers": "Workers"
     }
@@ -9793,7 +9786,6 @@
   "apimes": {
     "network": {
       "saveFailed": "Échec de l’enregistrement. Réessayez.",
-      "title": "Connexions APIMes",
       "current": "Chemin actuel",
       "retry": "Retester P2P",
       "unavailable": "Indisponible",

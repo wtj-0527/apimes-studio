@@ -3,7 +3,14 @@ import { DragReorderList } from '../../../../components/reorder/DragReorderList'
 import type { DragReorderMove } from '../../../../components/reorder/drag-reorder-positions'
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { LayoutRectangle } from 'react-native'
-import { ArrowUpRight, CircleStop, Pencil, Play, Send, Trash2 } from 'lucide-react-native'
+import {
+  ArrowUpRight,
+  CircleStop,
+  Pencil,
+  Play,
+  Send,
+  Trash2
+} from '../../../../components/icons/app-icons'
 import { ActionSheetModal } from '../../../../components/sheets/ActionSheetModal'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -396,11 +403,8 @@ export function MobileNativeChatQueuedMessages({
                   disabled: !menuEditable,
                   // Runs once the sheet's Modal is gone, so the composer Edit fills can take focus.
                   closeBeforePress: true,
-                  onPress: () => {
-                    if (menuCard) {
-                      void run(menuCard.messageId, onEdit, undefined, 'more')
-                    }
-                  }
+                  onPress: () =>
+                    void (menuCard && run(menuCard.messageId, onEdit, undefined, 'more'))
                 }
               ]),
           {
@@ -409,11 +413,7 @@ export function MobileNativeChatQueuedMessages({
             icon: Trash2,
             destructive: true,
             disabled: menuCard === undefined || busyIds.has(menuCard.messageId),
-            onPress: () => {
-              if (menuCard) {
-                void run(menuCard.messageId, onDelete, undefined, 'more')
-              }
-            }
+            onPress: () => void (menuCard && run(menuCard.messageId, onDelete, undefined, 'more'))
           },
           ...(clearable && !pause && onClearAll && clearIds.length > 1
             ? [

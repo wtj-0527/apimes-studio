@@ -9,7 +9,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
 }))
-vi.mock('lucide-react-native', () => {
+vi.mock('../../../../components/icons/app-icons', () => {
   const Icon = () => null
   return {
     ChevronDown: Icon,

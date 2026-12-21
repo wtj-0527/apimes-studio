@@ -1,8 +1,10 @@
-import { Alert, Pressable, Switch, Text, View } from 'react-native'
-import { useSyncExternalStore } from 'react'
-import { Wifi, Cloud, ArrowLeftRight, WifiOff } from 'lucide-react-native'
+import { Fragment, useSyncExternalStore } from 'react'
+import { Alert, Pressable, Text, View } from 'react-native'
+import { ROUTE_ICONS, routeStatusLabel } from '../components/host-connection/RouteBadge'
+import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { spacing, type } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   onRoutesChanged,
@@ -10,45 +12,32 @@ import {
   saveRoutes,
   type RouteSettings
 } from '../transport/connection/route-settings'
-import { networkSummary, type NetworkStatus } from './home-network'
+import { homeListStylesSheet } from './home-list-styles'
 
-export function routeIcon(status: NetworkStatus) {
-  return status === 'direct'
-    ? Wifi
-    : status === 'relay'
-      ? Cloud
-      : status === 'p2p'
-        ? ArrowLeftRight
-        : WifiOff
-}
-const routes = ['relay', 'p2p', 'direct'] as const
+// The order the sheet lists them in: nearest first.
+const ROUTES = [
+  { key: 'direct', status: 'direct' },
+  { key: 'p2p', status: 'p2p' },
+  { key: 'relay', status: 'relay' }
+] as const
+
+/** The routes this phone may use, each with what it is for; five taps on P2P reveal its test. */
 export function RouteControls({
-  rows,
-  selected,
-  labels,
-  empty,
   expanded,
   onPeerTap
 }: {
-  rows: readonly { id: string; status: NetworkStatus; lan: boolean }[]
-  selected: string | null
-  labels: Record<NetworkStatus, string>
   expanded: boolean
   onPeerTap: () => void
-  empty: NetworkStatus
 }) {
   const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const status = networkSummary(rows, selected, empty)
-  const active = rows.filter((row) => (!selected || selected === row.id) && row.status === status)
-  const names = {
-    direct: t('apimes.network.lan', 'Local network'),
-    relay: t('apimes.network.internet', 'Internet'),
-    p2p: labels.p2p
+  const list = useThemedStyles(homeListStylesSheet)
+  const hints: Record<(typeof ROUTES)[number]['key'], string> = {
+    direct: t('apimes.route.lanHint', 'Same Wi-Fi or Tailscale; the fastest'),
+    p2p: t('apimes.route.p2pHint', 'Direct across networks, without the relay'),
+    relay: t('apimes.route.relayHint', 'Reaches from any network; the fallback')
   }
-  const lan = status === 'direct' && active.length > 0 && active.every((row) => row.lan)
-  const selectedRoute = lan ? 'direct' : status === 'direct' ? null : status
   const save = (value: RouteSettings) => {
     void saveRoutes(value).catch(() =>
       Alert.alert(t('apimes.network.saveFailed', 'Could not save. Try again.'))
@@ -59,50 +48,53 @@ export function RouteControls({
   }
   return (
     <>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {(['direct', 'relay', 'p2p'] as const).map((route) => {
-          const Icon = routeIcon(route)
-          const color = selectedRoute === route ? colors.accentBlue : colors.textMuted
+      <View style={list.group}>
+        {ROUTES.map((route, index) => {
+          const Icon = ROUTE_ICONS[route.status]
+          const label = routeStatusLabel(route.status, t)
+          const icon = <Icon size={20} color={colors.textPrimary} />
           return (
-            <View
-              key={route}
-              accessibilityState={{ selected: selectedRoute === route }}
-              style={{ flex: 1, alignItems: 'center', gap: spacing.xs }}
-            >
-              {route === 'p2p' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={names.p2p}
-                  accessibilityState={{ expanded }}
-                  onPress={onPeerTap}
-                  hitSlop={spacing.sm}
-                >
-                  <Icon color={color} />
-                </Pressable>
-              ) : (
-                <Icon color={color} />
-              )}
-              <Text style={[type.footnote, { color }]}>{names[route]}</Text>
-            </View>
+            <Fragment key={route.key}>
+              {index > 0 ? <View style={list.separator} /> : null}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.md,
+                  paddingHorizontal: spacing.lg,
+                  paddingVertical: spacing.md
+                }}
+              >
+                {route.key === 'p2p' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ expanded }}
+                    onPress={onPeerTap}
+                    hitSlop={spacing.sm}
+                  >
+                    {icon}
+                  </Pressable>
+                ) : (
+                  icon
+                )}
+                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                  <Text style={list.title}>{label}</Text>
+                  <Text style={list.subtitle}>{hints[route.key]}</Text>
+                </View>
+                <MobileSwitch
+                  accessibilityLabel={label}
+                  value={prefs[route.key]}
+                  onValueChange={(value) => save({ ...prefs, [route.key]: value })}
+                />
+              </View>
+            </Fragment>
           )
         })}
       </View>
-      {!selectedRoute || !['relay', 'direct', 'p2p'].includes(selectedRoute) ? (
-        <Text style={[type.body, { color: colors.textPrimary }]}>{labels[status]}</Text>
-      ) : null}
-      {routes.map((route) => (
-        <View key={route} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text style={[type.body, { color: colors.textPrimary, flex: 1 }]}>{labels[route]}</Text>
-          <Switch
-            accessibilityLabel={labels[route]}
-            value={prefs[route]}
-            onValueChange={(value) => save({ ...prefs, [route]: value })}
-          />
-        </View>
-      ))}
       {expanded ? (
-        <>
-          {prefs.p2p && !prefs.direct && !prefs.relay && status !== 'p2p' ? (
+        <View style={{ gap: spacing.sm, paddingTop: spacing.md }}>
+          {prefs.p2p && !prefs.direct && !prefs.relay ? (
             <Text style={[type.footnote, { color: colors.textSecondary }]}>
               {t(
                 'apimes.network.signal',
@@ -116,7 +108,7 @@ export function RouteControls({
               'P2P tests use about 12 MiB of data and do not switch your connection.'
             )}
           </Text>
-        </>
+        </View>
       ) : null}
     </>
   )

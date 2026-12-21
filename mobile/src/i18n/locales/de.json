@@ -2742,7 +2742,6 @@
       "emptyTitle": "Agentenarbeit planen",
       "newAutomation": "Neue Automatisierung",
       "scheduled": "Geplant",
-      "showFor": "Automatisierungen anzeigen für",
       "toggleFailed": "{{name}} konnte nicht aktualisiert werden",
       "pairComputer": "Einen Desktop koppeln, um Automatisierungen anzuzeigen und auszuführen.",
       "needsNewerOrca": "Automatisierungen erfordern eine neuere Version.",
@@ -2780,20 +2779,16 @@
     "tabs": {
       "automations": "Automatisierungen",
       "feed": "Feed",
-      "usage": "Nutzung",
       "agents": "Agenten",
-      "bots": "Bots",
-      "chooseComputer": "{{desktop}}, anderen Desktop auswählen"
+      "bots": "Bots"
     },
     "usage": {
       "active": "Aktiv",
       "connectDesktop": "{{desktop}} verbinden, um die Nutzung der Agentenkonten zu sehen.",
       "emptyTitle": "Noch keine Nutzung",
       "refresh": "Nutzung aktualisieren",
-      "showUsageFor": "Nutzung anzeigen für",
       "updatedAgo": "Vor {{time}} aktualisiert",
       "updatedJustNow": "Gerade eben aktualisiert",
-      "pairComputer": "Einen Desktop koppeln, um die Nutzung der Agentenkonten zu sehen.",
       "addAccountsOnComputer": "Konten auf dem Desktop unter Einstellungen → Konten hinzufügen.",
       "openComputerAccountsHint": "Öffnet die Konten dieses Desktops"
     },
@@ -6813,8 +6808,6 @@
       "activeLabel": "Filter, {{count}} aktiv",
       "reset": "Leeren",
       "done": "Fertig",
-      "computer": "Computer",
-      "allComputers": "Alle Computer",
       "show": "Anzeigen",
       "workers": "Worker"
     }
@@ -9595,7 +9588,6 @@
   "apimes": {
     "network": {
       "saveFailed": "Speichern fehlgeschlagen. Erneut versuchen.",
-      "title": "APIMes-Verbindungen",
       "current": "Aktueller Pfad",
       "retry": "P2P erneut testen",
       "unavailable": "Nicht verfügbar",

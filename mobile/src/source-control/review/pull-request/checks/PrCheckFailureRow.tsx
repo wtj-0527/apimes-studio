@@ -7,7 +7,7 @@ import {
   MoreHorizontal,
   Sparkles,
   SquareTerminal
-} from 'lucide-react-native'
+} from '../../../../components/icons/app-icons'
 import { pressedStyle, radii, spacing, type } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'

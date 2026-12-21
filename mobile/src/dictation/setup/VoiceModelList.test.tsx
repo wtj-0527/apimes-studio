@@ -16,7 +16,7 @@ vi.mock('react-native', () => ({
   useColorScheme: () => 'dark',
   Appearance: { getColorScheme: () => 'dark', addChangeListener: () => ({ remove: () => {} }) }
 }))
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../components/icons/app-icons', () => ({
   Download: (props: Record<string, unknown>) => createElement('Download', props),
   Trash2: (props: Record<string, unknown>) => createElement('Trash2', props)
 }))

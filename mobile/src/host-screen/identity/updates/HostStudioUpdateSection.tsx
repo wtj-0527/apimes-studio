@@ -1,7 +1,7 @@
 import { updateHostStudio } from './host-studio-install'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import { CircleCheck } from 'lucide-react-native'
+import { CircleCheck } from '../../../components/icons/app-icons'
 import {
   apimesStudioReleaseNotesUrl,
   apimesUpdateChannel

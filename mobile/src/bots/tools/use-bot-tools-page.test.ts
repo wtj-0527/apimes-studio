@@ -71,7 +71,7 @@ vi.mock('../../components/bottom-drawer/BottomDrawer', () => ({
 }))
 vi.mock('../../host-update-notice/HostUpdateNotice', () => ({ HostUpdateNotice: () => null }))
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../components/icons/app-icons', () => ({
   Check: 'Check',
   ChevronLeft: 'ChevronLeft',
   ChevronRight: 'ChevronRight',

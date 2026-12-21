@@ -111,7 +111,7 @@ vi.mock('../../components/icons/MobileAgentIcon', () => ({
   MobileAgentIcon: () => null
 }))
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../components/icons/app-icons', () => ({
   Check: 'Check',
   ChevronDown: 'ChevronDown',
   ChevronLeft: 'ChevronLeft',

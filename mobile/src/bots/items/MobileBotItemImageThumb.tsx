@@ -2,7 +2,7 @@
 // Skips host reads and drops retained base64 URIs while hidden or offscreen.
 import { useMemo, useState } from 'react'
 import { Image, Platform, StyleSheet, Text, View, type HostInstance } from 'react-native'
-import { Image as ImageIcon } from 'lucide-react-native'
+import { Image as ImageIcon } from '../../components/icons/app-icons'
 import type { BotItemCommentImage } from '../../../../src/shared/bots/bot-items'
 import type { MobileNativeChatImageSource } from '../../session/native-chat/visual/mobile-native-chat-image-preview'
 import { radii, spacing } from '../../theme/mobile-theme'

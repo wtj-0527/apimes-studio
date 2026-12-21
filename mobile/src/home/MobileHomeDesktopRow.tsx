@@ -1,4 +1,4 @@
-import { ChevronRight, Laptop, Monitor, Server, type LucideIcon } from 'lucide-react-native'
+import { ChevronRight, Laptop, Monitor, Server, type AppIcon } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -17,8 +17,13 @@ import {
 } from '../worktree/catalog/home-worktree-info'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { currentPath } from '../transport/connection/connection-route-status'
 
-const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', LucideIcon> = {
+const routeLine = { flexDirection: 'row', alignItems: 'center', minWidth: 0 } as const
+const routeLineText = { flexShrink: 1 } as const
+
+const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', AppIcon> = {
   laptop: Laptop,
   desktop: Monitor,
   server: Server
@@ -170,11 +175,21 @@ export function MobileHomeDesktopRow(props: {
         <Text style={styles.title} numberOfLines={1}>
           {display.title}
         </Text>
-        {/* State then machine on one line keeps a desktop to two lines; a cut-off loses the machine. */}
-        <Text style={styles.subtitle} numberOfLines={connected ? 1 : 2}>
-          <Text style={{ color: statusColor }}>{statusLine}</Text>
-          {display.machineLine ? ` · ${display.machineLine}` : ''}
-        </Text>
+        {/* Route, then state and machine on one line keeps a desktop to two lines. */}
+        {connected ? (
+          <View style={routeLine}>
+            <RouteBadge status={currentPath('connected', props.path)} />
+            <Text style={[styles.subtitle, routeLineText]} numberOfLines={1}>
+              {` · ${statusLine}`}
+              {display.machineLine ? ` · ${display.machineLine}` : ''}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.subtitle} numberOfLines={2}>
+            <Text style={{ color: statusColor }}>{statusLine}</Text>
+            {display.machineLine ? ` · ${display.machineLine}` : ''}
+          </Text>
+        )}
         {details.map((line) => (
           <Text key={line.key} style={styles.detail} numberOfLines={3}>
             {line.text}

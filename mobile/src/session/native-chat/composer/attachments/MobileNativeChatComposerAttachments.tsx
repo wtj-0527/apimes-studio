@@ -11,7 +11,7 @@ import {
   Text,
   View
 } from 'react-native'
-import { AlertCircle, Image as ImageIcon, X } from 'lucide-react-native'
+import { AlertCircle, Image as ImageIcon, X } from '../../../../components/icons/app-icons'
 import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
 import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
 import { concentricRadius, radii, spacing, pressedStyle } from '../../../../theme/mobile-theme'

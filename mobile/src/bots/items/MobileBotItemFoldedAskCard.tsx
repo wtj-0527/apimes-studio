@@ -1,6 +1,6 @@
 // Resolved ask folded to a single tappable row in Activity; tap expands the full comment card.
 import { Pressable, Text, View } from 'react-native'
-import { Check, ChevronRight, Minus } from 'lucide-react-native'
+import { Check, ChevronRight, Minus } from '../../components/icons/app-icons'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileMessageTime } from '../../session/native-chat/transcript/messages/use-mobile-message-time'
 import { pressedStyle } from '../../theme/mobile-theme'

@@ -31,7 +31,7 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 })
 }))
 vi.mock(
-  'lucide-react-native',
+  '../../components/icons/app-icons',
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 vi.mock('../../i18n/use-mobile-translation', () => ({

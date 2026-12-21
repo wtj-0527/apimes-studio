@@ -2808,7 +2808,6 @@
       "emptyTitle": "Agende o trabalho dos agentes",
       "newAutomation": "Nova automação",
       "scheduled": "Agendadas",
-      "showFor": "Mostrar automações de",
       "toggleFailed": "Não foi possível atualizar {{name}}",
       "pairComputer": "Pareie um desktop para ver e executar automações.",
       "needsNewerOrca": "As automações precisam de uma versão mais recente.",
@@ -2840,20 +2839,16 @@
     "tabs": {
       "automations": "Automações",
       "feed": "Atividade",
-      "usage": "Uso",
       "agents": "Agentes",
-      "bots": "Bots",
-      "chooseComputer": "{{desktop}}, escolher outro desktop"
+      "bots": "Bots"
     },
     "usage": {
       "active": "Ativa",
       "connectDesktop": "Conecte {{desktop}} para ver o uso das contas de agentes.",
       "emptyTitle": "Ainda não há dados de uso",
       "refresh": "Atualizar uso",
-      "showUsageFor": "Mostrar uso de",
       "updatedAgo": "Atualizado há {{time}}",
       "updatedJustNow": "Atualizado agora mesmo",
-      "pairComputer": "Pareie um desktop para ver o uso das contas de agentes.",
       "addAccountsOnComputer": "Adicione contas em Configurações → Contas no desktop.",
       "openComputerAccountsHint": "Abre as contas deste desktop"
     },
@@ -6979,8 +6974,6 @@
       "activeLabel": "Filtro, ativos: {{count}}",
       "reset": "Redefinir",
       "done": "Concluído",
-      "computer": "Computador",
-      "allComputers": "Todos os computadores",
       "show": "Mostrar",
       "workers": "Workers"
     }
@@ -9793,7 +9786,6 @@
   "apimes": {
     "network": {
       "saveFailed": "Não foi possível salvar. Tente novamente.",
-      "title": "Conexões APIMes",
       "current": "Rota atual",
       "retry": "Testar P2P novamente",
       "unavailable": "Indisponível",

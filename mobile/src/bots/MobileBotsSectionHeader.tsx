@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react'
 import { ActivityIndicator, Pressable, Text, View, type HostInstance } from 'react-native'
-import { ChevronDown, Plus } from 'lucide-react-native'
+import { ChevronDown, Plus } from '../components/icons/app-icons'
 import { summarizeBotPreview } from '../../../src/shared/bots/bot-collapsed-preview'
 import type {
   BotsListEndLine,

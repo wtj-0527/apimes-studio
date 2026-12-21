@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { View, ScrollView, ActivityIndicator, type HostInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CheckCircle2, RefreshCw, XCircle, AlertTriangle } from 'lucide-react-native'
+import { CheckCircle2, RefreshCw, XCircle, AlertTriangle } from '../components/icons/app-icons'
 import { spacing } from '../theme/mobile-theme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
