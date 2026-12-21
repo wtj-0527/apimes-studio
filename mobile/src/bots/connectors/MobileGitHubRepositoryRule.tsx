@@ -1,6 +1,6 @@
 // An older per-repository rule on a bot's GitHub page: which bot answers there and who may ask.
 import { useState } from 'react'
-import { BookMarked } from 'lucide-react-native'
+import { BookMarked } from '../../components/icons/app-icons'
 import { createGitHubRepositoryRuleHook } from '../../../../src/shared/bots/use-github-repository-rule'
 import type { RepositoryRequest } from '../../../../src/shared/connector-bot-github-contract'
 import { TextField } from '../../components/composer-input/TextField'

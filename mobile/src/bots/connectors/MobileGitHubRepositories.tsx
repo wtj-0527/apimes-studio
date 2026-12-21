@@ -1,7 +1,7 @@
 // A bot's GitHub page › Repositories it works in: of those the account let the app see in this
 // organization, ticked as on the desktop (Bot.github.repos); all of them while none is unticked.
 import { useState } from 'react'
-import { BookMarked, Check } from 'lucide-react-native'
+import { BookMarked, Check } from '../../components/icons/app-icons'
 import type { ConnectorGitHubInstallation } from '../../../../src/shared/connector-bot-github-contract'
 import { gitHubReposAfter, gitHubReposWith } from '../../../../src/shared/bots/github-repo-scope'
 import { CONNECTOR_CLIENT_LIMITS } from '../../../../src/shared/connectors/connector-client-limits'
