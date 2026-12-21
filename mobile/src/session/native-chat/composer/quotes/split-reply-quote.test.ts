@@ -5,7 +5,7 @@ import { formatNativeChatQuote } from '../../../../../../src/shared/native-chat/
 import { splitReplyQuote } from './split-reply-quote'
 
 it('retains the same quoted text on a strict legacy host and links only a negotiated reply', () => {
-  const text = formatNativeChatQuote('one\n\ntwo') + 'answer'
+  const text = `${formatNativeChatQuote('one\n\ntwo')}answer`
   const prepare = (caps: string[]) =>
     prepareMobileStructuredSendBody(text, [], [], structuredAgentSessionHostSupport(caps), 'source')
   const old = prepare([])
