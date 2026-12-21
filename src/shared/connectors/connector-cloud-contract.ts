@@ -134,6 +134,8 @@ export type ConnectorBotWorkspace = {
   source: ConnectorConversation['source']
   workspaceId: string
   members: string[]
+  /** GitHub only: the repositories (numeric ids) the bot answers in; absent is every one. */
+  repos?: string[]
 }
 
 export type ConnectorDeliveryResult =

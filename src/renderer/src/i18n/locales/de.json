@@ -30275,7 +30275,6 @@
       "signInChanged": "Die Orca-Anmeldung dieses Computers hat sich geändert. Melde dich erneut an, um die Verbindung wiederherzustellen.",
       "addAnotherWorkspace": "Weiteren Arbeitsbereich hinzufügen",
       "addGitHubAccess": "Repositorys oder Organisationen hinzufügen",
-      "addAnotherOrg": "Weitere Organisation hinzufügen",
       "setUpInChat": "Im Chat einrichten",
       "manage": "Verwalten",
       "manageNamed": "{{name}} verwalten",
@@ -30288,7 +30287,6 @@
       "addBack": "Wieder hinzufügen",
       "addBackNamed": "{{name}} wieder hinzufügen",
       "google": "Lass den Bot in deinem Gmail, Kalender und Drive arbeiten und starte Automatisierungen bei neuen E-Mails.",
-      "addOrg": "Organisation hinzufügen",
       "addWorkspace": "Arbeitsbereich hinzufügen",
       "finishInBrowser": "In deinem Browser abschließen",
       "tab": "Konnektoren",
@@ -30507,15 +30505,8 @@
         "whoCanAsk": "Wer fragen darf"
       },
       "account": {
-        "defaultBot": "Standard-Bot für meine Anfragen",
-        "otherComputer": "Ein Bot auf einem anderen Computer",
-        "title": "GitHub-Ereignis-Weckrufe",
-        "description": "Dein GitHub-Konto, damit deine Bots wissen, welche Kommentare von dir stammen.",
         "linked": "Mit diesem Orca-Konto verknüpft",
         "unlink": "Verknüpfung aufheben",
-        "descriptionOnHost": "Der GitHub-Benutzer, als der die Bots von {{host}} arbeiten und dem sie gehören.",
-        "descriptionPlural": "Deine GitHub-Konten, damit deine Bots wissen, welche Kommentare von dir stammen.",
-        "descriptionOnHostPlural": "Die GitHub-Benutzer, als die die Bots von {{host}} arbeiten und denen sie gehören.",
         "linkedAs": "Verknüpft als {{login}}",
         "reconnect": "Erneut verbinden",
         "linkFromApp": "Verknüpfe GitHub über Orca auf einem Computer, der mit {{host}} gekoppelt ist.",
@@ -30531,7 +30522,6 @@
         "alreadyLinked": "Dieses Orca-Konto ist mit einem anderen GitHub-Benutzer verknüpft. Hebe die Verknüpfung zuerst unter Einstellungen › Bots › GitHub auf.",
         "replaced": "Der Verbindungsversuch mit GitHub wurde nicht abgeschlossen. Möglicherweise hat ihn ein neuerer Versuch mit Linear oder GitHub ersetzt. Starte die Einrichtung erneut."
       },
-      "howToAsk": "Erwähne <code>{{mention}} {{handle}} …</code> in einem Issue oder Pull Request.",
       "allRepositories": "Alle Repositorys von {{account}}",
       "connect": {
         "waiting": "Schließe die Anmeldung bei GitHub in deinem Browser ab…",

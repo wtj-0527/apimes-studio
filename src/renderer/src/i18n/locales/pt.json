@@ -30876,7 +30876,6 @@
       "signInChanged": "O login do Orca neste computador mudou. Entre novamente para reconectar.",
       "addAnotherWorkspace": "Adicionar outro workspace",
       "addGitHubAccess": "Adicionar repositórios ou organizações",
-      "addAnotherOrg": "Adicionar outra org",
       "setUpInChat": "Configurar no chat",
       "manage": "Gerenciar",
       "manageNamed": "Gerenciar {{name}}",
@@ -30889,7 +30888,6 @@
       "addBack": "Adicionar de volta",
       "addBackNamed": "Adicionar {{name}} de volta",
       "google": "Deixe o bot trabalhar no seu Gmail, Agenda e Drive, e inicie automações quando chegarem novos e-mails.",
-      "addOrg": "Adicionar org",
       "addWorkspace": "Adicionar workspace",
       "finishInBrowser": "Finalizar no navegador",
       "emptyNote": "Permita que as pessoas falem com {{name}} no Slack, GitHub e Linear, e deixe-o trabalhar no seu Google e em outros apps.",
@@ -30976,15 +30974,8 @@
         "tryIt": "Experimente em qualquer issue ou PR"
       },
       "account": {
-        "descriptionPlural": "Suas contas do GitHub, para que seus bots saibam quais comentários são seus.",
-        "descriptionOnHostPlural": "Os usuários do GitHub em nome dos quais os bots de {{host}} atuam e aos quais pertencem.",
-        "defaultBot": "Bot padrão para minhas solicitações",
-        "otherComputer": "Um bot em outro computador",
-        "title": "Ativações por eventos do GitHub",
-        "description": "Sua conta do GitHub, para que seus bots saibam quais comentários são seus.",
         "linked": "Vinculada a esta conta do Orca",
         "unlink": "Desvincular",
-        "descriptionOnHost": "O usuário do GitHub como o qual os bots de {{host}} trabalham e a quem eles pertencem.",
         "linkedAs": "Vinculada como {{login}}",
         "reconnect": "Reconectar",
         "linkFromApp": "Vincule o GitHub pelo Orca em um computador pareado a {{host}}.",
@@ -31006,7 +30997,6 @@
         "unreachable": "Não é possível acessar o Orca Cloud. Verifique sua conexão e tente novamente.",
         "wrongAccount": "Este login foi iniciado em outra conta do Orca. Entre com o GitHub novamente nesta conta."
       },
-      "howToAsk": "Mencione <code>{{mention}} {{handle}} …</code> em uma issue ou um pull request.",
       "pill": {
         "expand": "Expandir",
         "stopTip": "Parar",

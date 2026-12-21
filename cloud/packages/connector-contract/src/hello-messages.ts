@@ -46,7 +46,12 @@ export const ConnectorBotWorkspaceSchema = z
     workspaceId: z.string().min(1).max(CONNECTOR_LIMITS.maxBotIdLength),
     members: z
       .array(z.string().min(1).max(CONNECTOR_LIMITS.maxBotWorkspaceMemberIdLength))
-      .max(CONNECTOR_LIMITS.maxBotMembers)
+      .max(CONNECTOR_LIMITS.maxBotMembers),
+    // GitHub only: the repositories (numeric ids) the bot answers in; absent is all the row's.
+    repos: z
+      .array(z.string().regex(/^[1-9][0-9]{0,19}$/))
+      .max(CONNECTOR_LIMITS.maxBotWorkspaceRepos)
+      .optional()
   })
   // A Slack row splits the bot's Slack list by workspace, so it takes as many as that list.
   .refine(

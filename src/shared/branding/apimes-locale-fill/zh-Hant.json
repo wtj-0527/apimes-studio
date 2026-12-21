@@ -37,7 +37,12 @@
         "signIn": "使用 GitHub 登入",
         "signInOnce": "GitHub 只需在這裡登入一次。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
         "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
-        "unlinkTitle": "取消連結 {{login}}？"
+        "unlinkTitle": "取消連結 {{login}}？",
+        "titleAccount": "GitHub 帳號",
+        "descriptionV2": "你的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionPluralV2": "你的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。"
       },
       "connection": {
         "notInstalledGlobal": "已以 @{{login}} 身分登入。請先在{{place}}安裝 Orca 應用程式",
@@ -55,9 +60,40 @@
       "globalFirst": {
         "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
         "requested": "已以 @{{login}} 身分登入。已請組織擁有者核准 Orca 應用程式，請在{{place}}查看進度。",
-        "section": "設定 › 整合 › {{section}}",
-        "sectionOnHost": "{{host}} 的 設定 › 整合 › {{section}}",
-        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
+        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
+        "sectionBots": "設定 › Bots › {{section}}",
+        "sectionOnHostBots": "{{host}} 的 設定 › Bots › {{section}}"
+      },
+      "ask": {
+        "title": "在 GitHub 上怎麼叫它",
+        "copy": "複製",
+        "copied": "已複製。",
+        "where": "在議題或拉取請求的留言（或程式碼行留言）開頭這樣寫。",
+        "unnamed": "只寫 {{mention}} 時由它回答",
+        "unnamedNote": "{{others}} 也能在 GitHub 上回答。沒寫 Bot 名字的請求會交給它。"
+      },
+      "repos": {
+        "title": "它負責的儲存庫",
+        "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
+      },
+      "takeOver": {
+        "title": "自動接手",
+        "all": "自動化",
+        "paused": "已暫停",
+        "ci": "CI 失敗時",
+        "review": "有人審查拉取請求時",
+        "merged": "拉取請求合併後",
+        "issue": "有新議題時",
+        "comment": "有人留言時",
+        "closed": "拉取請求未合併就關閉時",
+        "note": "在它負責的儲存庫裡發生下面這些事時，它會自己開始工作。",
+        "name": "GitHub：{{event}}",
+        "ciPrompt": "這個拉取請求的 CI 失敗了。查明原因並修好。",
+        "reviewPrompt": "有人審查了這個拉取請求。逐條處理審查意見。",
+        "commentPrompt": "有人在這個議題或拉取請求下留言了。讀一讀，如果是找你的就幫忙處理。",
+        "mergedPrompt": "這個拉取請求已合併。清理它的分支和關聯的議題。",
+        "closedPrompt": "這個拉取請求未合併就關閉了。清理它留下的東西。",
+        "issuePrompt": "有人新開了一個議題。先調查，再回覆你的發現。"
       }
     },
     "linear": {
@@ -79,5 +115,11 @@
     "message": "Orca 執行期間，這台電腦上的 Orca 已被更新。",
     "restart": "重新啟動 Orca",
     "title": "Orca 已在磁碟上更新"
+  },
+  "settings": {
+    "integrations": {
+      "githubBotsPointer": "Bot 在 GitHub 上用的是另一個帳號授權。",
+      "githubBotsOpen": "在 設定 › Bots 中設定"
+    }
   }
 }

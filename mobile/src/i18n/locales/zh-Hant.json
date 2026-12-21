@@ -9242,7 +9242,6 @@
       "account": {
         "unlink": "取消連結 GitHub 帳戶"
       },
-      "howToAskPlain": "在議題或 PR 中提及 {{mention}} {{handle}} …。",
       "connect": {
         "ipAllowList": "你的組織的 IP 允許清單封鎖了 Orca。請在 GitHub 組織設定的「IP allow list」下，開啟「Enable IP allow list configuration for installed GitHub Apps」。"
       },

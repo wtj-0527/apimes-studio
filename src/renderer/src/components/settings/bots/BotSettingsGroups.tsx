@@ -9,6 +9,7 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccountSettings'
 import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
+import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate } from '@/i18n/use-translate'
@@ -84,7 +85,7 @@ function SettingsGroup({
   )
 }
 
-/** An Orca account's Slack workspaces, and Linear, answered by one computer on it. */
+/** An Orca account's Slack workspaces, Linear and GitHub, answered by one computer on it. */
 export function BotAccountGroup({ account }: { account: BotSettingsAccount }): React.JSX.Element {
   const t = useTranslate()
   const computers = account.computers.join(', ')
@@ -106,6 +107,11 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
         account={account.email}
       />
       <LinearAccountSettings hostId={account.hostId} hostName={account.hostName} />
+      <GitHubAccountSettings
+        hostId={account.hostId}
+        hostName={account.hostName}
+        botHostIds={account.hostIds}
+      />
       <DiscordAccountSettings
         hostId={account.hostId}
         botHostIds={account.hostIds}

@@ -30971,7 +30971,6 @@
       "signInChanged": "Cambió el inicio de sesión de Orca en este equipo. Inicia sesión de nuevo para reconectar.",
       "addAnotherWorkspace": "Agregar otro espacio de trabajo",
       "addGitHubAccess": "Agregar repositorios u organizaciones",
-      "addAnotherOrg": "Agregar otra organización",
       "setUpInChat": "Configurar en el chat",
       "manage": "Gestionar",
       "manageNamed": "Gestionar {{name}}",
@@ -30984,7 +30983,6 @@
       "addBack": "Volver a agregar",
       "addBackNamed": "Volver a agregar {{name}}",
       "google": "Deja que el bot trabaje en tu Gmail, Calendar y Drive, e inicia automatizaciones con correo nuevo.",
-      "addOrg": "Agregar organización",
       "addWorkspace": "Agregar espacio de trabajo",
       "finishInBrowser": "Termina en tu navegador",
       "tab": "Conectores",
@@ -31205,15 +31203,8 @@
         "whoCanAsk": "Quién puede preguntar"
       },
       "account": {
-        "defaultBot": "Bot predeterminado para mis solicitudes",
-        "otherComputer": "Un bot en otro equipo",
-        "title": "Activaciones por eventos de GitHub",
-        "description": "Tu cuenta de GitHub, para que tus bots sepan qué comentarios son tuyos.",
         "linked": "Vinculada a esta cuenta de Orca",
         "unlink": "Desvincular",
-        "descriptionOnHost": "El usuario de GitHub con el que trabajan los bots de {{host}} y al que pertenecen.",
-        "descriptionPlural": "Tus cuentas de GitHub, para que tus bots sepan qué comentarios son tuyos.",
-        "descriptionOnHostPlural": "Las cuentas de GitHub a las que pertenecen los bots de {{host}} y en cuyo nombre actúan.",
         "linkedAs": "Vinculada como {{login}}",
         "reconnect": "Reconectar",
         "linkFromApp": "Vincula GitHub desde Orca en un equipo emparejado con {{host}}.",
@@ -31229,7 +31220,6 @@
         "alreadyLinked": "Esta cuenta de Orca está vinculada a otro usuario de GitHub. Primero desvincúlala en Ajustes › Bots › GitHub.",
         "replaced": "No se completó la conexión con GitHub. Es posible que otro intento de conectar Linear o GitHub la haya sustituido. Vuelve a empezar."
       },
-      "howToAsk": "Menciona <code>{{mention}} {{handle}} …</code> en un issue o pull request.",
       "allRepositories": "Todos los repositorios de {{account}}",
       "connect": {
         "waiting": "Termina de iniciar sesión en GitHub en tu navegador…",

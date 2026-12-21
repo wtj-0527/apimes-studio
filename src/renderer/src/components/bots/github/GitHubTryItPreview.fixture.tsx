@@ -26,22 +26,29 @@ const longName: Bot = {
   folder: 'orchestration-builder'
 }
 const longLogin = 'dana-lee-from-the-platform-infrastructure-team'
+const ASK = { mentionCommand: '@apimes-bot' }
 
 // 464: the GitHub setup dialog's content at its desktop width. 327: a phone-width bottom sheet.
 // No user id: the asker shows as initials, never a real person's picture.
 export const desktop = defineFixture({
   width: 464,
-  render: () => <GitHubTryItPreview bot={triage} login="dana" userId={null} />
+  render: () => <GitHubTryItPreview bot={triage} login="dana" userId={null} github={ASK} alone />
 })
 export const desktopLongName = defineFixture({
   width: 464,
-  render: () => <GitHubTryItPreview bot={longName} login={longLogin} userId={null} />
+  render: () => (
+    <GitHubTryItPreview bot={longName} login={longLogin} userId={null} github={ASK} alone={false} />
+  )
 })
 export const phone = defineFixture({
   width: 327,
-  render: () => <GitHubTryItPreview bot={triage} login="dana" userId={null} />
+  render: () => (
+    <GitHubTryItPreview bot={triage} login="dana" userId={null} github={ASK} alone={false} />
+  )
 })
 export const phoneLongName = defineFixture({
   width: 327,
-  render: () => <GitHubTryItPreview bot={longName} login={longLogin} userId={null} />
+  render: () => (
+    <GitHubTryItPreview bot={longName} login={longLogin} userId={null} github={ASK} alone={false} />
+  )
 })

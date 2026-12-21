@@ -4,6 +4,9 @@
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
 import { saveRemovingMembers } from '../bot-sheet-operations'
+import { gitHubAskExample } from '../../../../src/shared/bots/github-ask'
+import { MobileGitHubRepositories, repositoryIds } from './MobileGitHubRepositories'
+import { RepositoryRow } from './MobileGitHubRepositoryRule'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
 import { BookMarked, Ellipsis, Unlink } from '../../components/icons/app-icons'
@@ -15,7 +18,6 @@ import {
 } from '../../../../src/shared/bot-types'
 import {
   gitHubLinkedAccounts,
-  type RepositoryRequest,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
@@ -30,8 +32,6 @@ import { SettingsNote, SettingsSection } from '../../settings/settings-screen-fr
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
 import type { BotAccessRequests } from '../use-bot-access-requests'
-import { TextField } from '../../components/composer-input/TextField'
-import { createGitHubRepositoryRuleHook } from '../../../../src/shared/bots/use-github-repository-rule'
 import {
   gitHubSetRepositoryRule,
   gitHubSetDefaultBot,
@@ -45,8 +45,6 @@ import {
 } from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-
-const useGitHubRepositoryRule = createGitHubRepositoryRuleHook(useState)
 
 export function MobileBotGitHubPage(props: {
   client: RpcClient | null
@@ -115,7 +113,12 @@ export function MobileBotGitHubPage(props: {
   if (people.overlay) {
     return people.overlay
   }
-  if (pickingDefault && account && state?.commentCommand) {
+  // Who answers a request that names no bot matters only once another bot here is on GitHub.
+  const othersOnGitHub = props.hostBots.filter(
+    (other) => other.id !== bot.id && other.github !== null && !other.paused
+  )
+  const askExample = state ? gitHubAskExample(state, bot, othersOnGitHub.length === 0) : null
+  if (pickingDefault && account && askExample) {
     return (
       <ConnectorDefaultBotPage
         noneLabel={t('bots.github.explicitOnly', 'Require a bot name')}
@@ -245,12 +248,12 @@ export function MobileBotGitHubPage(props: {
         }
       />
       {props.banner}
-      {state?.commentCommand && (
+      {askExample && (
         <SettingsNote>
           {t(
-            'bots.github.howToAskPlain',
-            'Mention {{mention}} {{handle}} … on an issue or pull request.',
-            { mention: state.commentCommand, handle: bot.folder }
+            'bots.github.ask.wherePlain',
+            'Start a comment or a line note on an issue or pull request with {{example}}',
+            { example: askExample }
           )}
         </SettingsNote>
       )}
@@ -266,9 +269,9 @@ export function MobileBotGitHubPage(props: {
       {account ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>
           <ListRow title={t('bots.connect.linkedAs', 'Linked as')} value={`@${account.login}`} />
-          {state?.commentCommand && (
+          {askExample && othersOnGitHub.length > 0 && (
             <ListRow
-              title={t('bots.connect.defaultBot', 'Default bot for my requests')}
+              title={t('bots.github.ask.unnamedRow', 'Answers when no bot is named')}
               value={defaultBot}
               navigates
               disabled={!props.online}
@@ -277,7 +280,15 @@ export function MobileBotGitHubPage(props: {
           )}
         </SettingsSection>
       ) : null}
-      {installation ? (
+      {state?.repoScopes && installation && repositoryIds(installation).length > 0 ? (
+        <MobileGitHubRepositories
+          bot={bot}
+          installation={installation}
+          online={props.online}
+          save={props.save}
+          showToast={props.showToast}
+        />
+      ) : installation ? (
         <SettingsSection
           title={t('bots.github.setup.repositories', 'Repositories')}
           separatorInset={LIST_LEADING_INSET}
@@ -343,65 +354,6 @@ export function MobileBotGitHubPage(props: {
         onClose={() => setMenuOpen(false)}
         groups={[accountMenu]}
       />
-    </>
-  )
-}
-
-function RepositoryRow(props: {
-  name: string
-  bots: readonly PhoneBot[]
-  scope: RepositoryRequest
-  online: boolean
-  save: (request: RepositoryRequest) => Promise<boolean>
-}) {
-  const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const editor = useGitHubRepositoryRule(props.bots, props.scope, props.save)
-  const inherit = t('bots.github.inherit', 'Use account rules')
-  const label = t('bots.github.repoBot', 'Repository bot')
-  return (
-    <>
-      <ListRow
-        title={props.name}
-        leading={<BookMarked size={18} color={colors.textSecondary} />}
-        value={
-          props.scope.rule
-            ? (props.bots.find((b) => b.id === props.scope.rule?.botId)?.name ?? label)
-            : inherit
-        }
-        onPress={() => editor.setOpen(!editor.open)}
-      />
-      {editor.open && (
-        <>
-          {[{ id: null, name: inherit }, ...editor.choices].map((choice) => (
-            <ListRow
-              key={choice.id ?? 'inherit'}
-              title={choice.name}
-              selected={editor.botId === choice.id}
-              accessibilityRole="radio"
-              onPress={() => editor.choose(choice.id)}
-            />
-          ))}
-          {editor.botId && (
-            <TextField
-              label={t(
-                'bots.github.repoUsers',
-                'Only me unless GitHub user IDs are added (comma-separated, up to 50)'
-              )}
-              value={editor.ids}
-              onChangeText={editor.setIds}
-              autoCorrect={false}
-              editable={!editor.busy}
-            />
-          )}
-          <ListRow
-            accent
-            title={t('common.save', 'Save')}
-            disabled={!props.online || editor.busy || !editor.valid}
-            onPress={() => void editor.submit()}
-          />
-        </>
-      )}
     </>
   )
 }

@@ -31,6 +31,7 @@ import {
 import { ConnectorSetupHeader, connectorSetupFor } from '../connector-connect-parts'
 import { botGitHubErrorMessage, gitHubGlobalFirstMessage, gitHubPushesAs } from './bot-github-copy'
 import { GitHubTryItPreview } from './GitHubTryItPreview'
+import { useOtherGitHubBots } from './GitHubAskSection'
 import { GitHubLinkedPeople } from './GitHubLinkedPeople'
 import { GitHubSetupCorner, GitHubSignedInLine } from './github-setup-header'
 import { botGitHubSetupStep } from './github-setup-step'
@@ -61,6 +62,7 @@ function BotGitHubSetupFlow({
   const on = record.turnedOn || bot.github !== null
   const step = botGitHubSetupStep(view, connect, on)
   const hostName = useBotHostLabel(bot.hostId)
+  const othersOnGitHub = useOtherGitHubBots(bot)
   const trip = useGitHubInstallTrip(record)
 
   const turnOn = async (): Promise<void> => {
@@ -205,7 +207,8 @@ function BotGitHubSetupFlow({
           <div className="space-y-4">
             <div className="space-y-2">
               <GitHubTryItPreview
-                prefix={view.status === 'ready' ? view.github.commentCommand : undefined}
+                github={view.status === 'ready' ? view.github : undefined}
+                alone={othersOnGitHub.length === 0}
                 bot={bot}
                 login={step.login}
                 userId={step.userId}

@@ -7215,7 +7215,6 @@
       "account": {
         "unlink": "GitHub hesabının bağlantısını kaldır"
       },
-      "howToAskPlain": "Bir sorunda veya pull request'te {{mention}} {{handle}} … yazarak bottan bahsedin.",
       "connect": {
         "ipAllowList": "Kuruluşunuzun IP izin listesi Orca'yı engelliyor. GitHub kuruluş ayarlarınızda IP allow list altında \"Enable IP allow list configuration for installed GitHub Apps\" seçeneğini açın."
       },

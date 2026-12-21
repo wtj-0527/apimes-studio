@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { openBotConnectorsTab } from './bot-settings-open'
+import { botConnectorRowKey, openBotConnectorPage } from './bot-connector-page'
 import type { BotConnector } from './bot-connectors'
 import type { Bot } from '../../../../shared/bot-types'
 
@@ -52,9 +53,12 @@ export function connectorDescription(id: BotConnectorId): string {
   }
 }
 
-/** The bot page's Connectors tab; from inside Settings, which lists them too, the dialog only closes. */
+/** The bot page's Connectors tab, on the row `entryKey` names; inside Settings, which lists them too,
+ *  that row's page opens there. */
 export function manageConnectors(bot: Bot, entryKey?: string): void {
   if (useAppStore.getState().activeView !== 'settings') {
     openBotConnectorsTab(bot, entryKey)
+  } else if (entryKey !== undefined) {
+    openBotConnectorPage(botConnectorRowKey(bot, entryKey))
   }
 }

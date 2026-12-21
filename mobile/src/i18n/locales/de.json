@@ -9195,7 +9195,6 @@
       "account": {
         "unlink": "Verknüpfung mit GitHub-Konto aufheben"
       },
-      "howToAskPlain": "Erwähne {{mention}} {{handle}} … in einem Issue oder Pull Request.",
       "connect": {
         "ipAllowList": "Die IP-Allowlist deiner Organisation blockiert Orca. Aktiviere in den Einstellungen deiner GitHub-Organisation unter IP allow list die Option „Enable IP allow list configuration for installed GitHub Apps“."
       },

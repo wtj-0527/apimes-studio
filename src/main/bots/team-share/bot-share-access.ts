@@ -157,9 +157,18 @@ function botShareConnectorFields(
     linear: bot.linear ? linearLink(bot.linear) : null,
     ...(bot.linearWorkspaces ? { linearWorkspaces: bot.linearWorkspaces.map(linearLink) } : {}),
     github: bot.github
-      ? bot.github.removedInstallationIds
-        ? { removedInstallationIds: [...bot.github.removedInstallationIds] }
-        : {}
+      ? {
+          ...(bot.github.removedInstallationIds
+            ? { removedInstallationIds: [...bot.github.removedInstallationIds] }
+            : {}),
+          ...(bot.github.repos
+            ? {
+                repos: Object.fromEntries(
+                  Object.entries(bot.github.repos).map(([id, repos]) => [id, [...repos]])
+                )
+              }
+            : {})
+        }
       : null,
     ...(bot.discordServers ? { discordServers: bot.discordServers.map(discordLink) } : {}),
     ...(bot.google !== undefined ? { google: bot.google } : {}),

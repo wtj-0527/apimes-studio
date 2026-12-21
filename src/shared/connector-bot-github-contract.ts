@@ -88,6 +88,15 @@ export const ConnectorGitHubState = lazyZodSchema(() =>
       .regex(/^\/[a-z0-9-]+$/)
       .optional()
       .catch(undefined),
+    /** What people @mention on GitHub to ask a bot (`@apimes-bot`), from a cloud set up for it;
+     *  absent, they ask with `commentCommand`. The one place the name comes from. */
+    mentionCommand: z
+      .string()
+      .regex(/^@[A-Za-z0-9][A-Za-z0-9-]{0,38}$/)
+      .optional()
+      .catch(undefined),
+    /** The cloud keeps a bot to the repositories its GitHub row lists (`Bot.github.repos`). */
+    repoScopes: z.boolean().optional().catch(undefined),
     /** The first linked user's default (see `accounts`). */
     defaultBotId: z.string().nullable(),
     /** gh's sign-in on the host that answered, which its bots act through; set by the host, never

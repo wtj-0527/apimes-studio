@@ -2900,7 +2900,9 @@
         "remoteHostUnsupported": "Update Orca on this host or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> to configure the Gitea server URL.",
         "loadFailed": "Could not load the saved Gitea server URL for this host.",
         "retryLoad": "Retry"
-      }
+      },
+      "githubBotsPointer": "Bots work on GitHub with an account of their own.",
+      "githubBotsOpen": "Set it up in Settings › Bots"
     },
     "deleteAccount": {
       "groupTitle": "Orca account",
@@ -30822,7 +30824,6 @@
       "signInChanged": "This computer’s Orca sign-in changed. Sign in again to reconnect.",
       "addAnotherWorkspace": "Add another workspace",
       "addGitHubAccess": "Add repositories or organizations",
-      "addAnotherOrg": "Add another org",
       "setUpInChat": "Set up in chat",
       "manage": "Manage",
       "manageNamed": "Manage {{name}}",
@@ -30835,7 +30836,6 @@
       "addBack": "Add back",
       "addBackNamed": "Add {{name}} back",
       "google": "Let the bot work in your Gmail, Calendar and Drive, and start automations on new mail.",
-      "addOrg": "Add org",
       "addWorkspace": "Add workspace",
       "finishInBrowser": "Finish in your browser",
       "tab": "Connectors",
@@ -31058,15 +31058,8 @@
         "whoCanAsk": "Who can ask"
       },
       "account": {
-        "defaultBot": "Default bot for my requests",
-        "otherComputer": "A bot on another computer",
-        "title": "GitHub event wakes",
-        "description": "Your GitHub account, so your bots know which comments are yours.",
         "linked": "Linked to this Orca account",
         "unlink": "Disconnect account",
-        "descriptionOnHost": "The GitHub user {{host}}’s bots work as and are owned by.",
-        "descriptionPlural": "Your GitHub accounts, so your bots know which comments are yours.",
-        "descriptionOnHostPlural": "The GitHub users {{host}}’s bots work as and are owned by.",
         "linkedAs": "Linked as {{login}}",
         "reconnect": "Reconnect",
         "linkFromApp": "Link GitHub from Orca on a computer paired to {{host}}.",
@@ -31075,7 +31068,12 @@
         "unlinkNote": "This disconnects the account from bots. If it is the last GitHub account, all bots here lose their GitHub people and event wakes.",
         "openSettings": "Open GitHub settings",
         "signInOnce": "Connect GitHub for bot events. In your browser, select repositories and authorize the GitHub App.",
-        "signIn": "Sign in with GitHub"
+        "signIn": "Sign in with GitHub",
+        "titleAccount": "GitHub account",
+        "descriptionV2": "The GitHub account your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
+        "descriptionPluralV2": "The GitHub accounts your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
+        "descriptionOnHostV2": "The GitHub user {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
+        "descriptionOnHostPluralV2": "The GitHub users {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors."
       },
       "errors": {
         "github_approval": "GitHub authorization was declined or needs approval.",
@@ -31094,7 +31092,6 @@
         "alreadyLinked": "This Orca account is linked to another GitHub user. Unlink it in Settings › Integrations › GitHub first.",
         "replaced": "GitHub didn’t finish. A newer Linear or GitHub connect may have replaced it. Start again."
       },
-      "howToAsk": "Mention <code>{{mention}} {{handle}} …</code> on an issue or pull request.",
       "allRepositories": "All repositories of {{account}}",
       "connect": {
         "waiting": "Finish signing in to GitHub in your browser…",
@@ -31129,20 +31126,49 @@
       "approveWrites": "Approve each GitHub reply",
       "approveWritesNote": "Its comments, labels and closes wait on a Needs you item and go exactly as written once you approve them.",
       "globalFirst": {
-        "sectionOnHost": "Settings › Integrations › {{section}} for {{host}}",
-        "section": "Settings › Integrations › {{section}}",
         "signIn": "Sign in to GitHub once in {{place}} first. Each bot then only picks who can ask it and which repositories and events wake it.",
         "requested": "Signed in as @{{login}}. An owner of the organization has been asked to approve the Orca app; follow it in {{place}}.",
-        "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first."
+        "install": "Signed in as @{{login}}. Install the Orca app on your repositories in {{place}} first.",
+        "sectionBots": "Settings › Bots › {{section}}",
+        "sectionOnHostBots": "Settings › Bots › {{section}} for {{host}}"
       },
       "inherit": "Use account rules",
       "repoBot": "Repository bot",
       "repoUsers": "Only me unless GitHub user IDs are added (comma-separated, up to 50)",
-      "explicitOnly": "Require a bot name",
       "emptyScope": "No repositories synced for this account.",
-      "dispatchNote": "Only GitHub bots on this host are listed. Start your own issue or PR comment with {{command}}: followed by a request for the default bot, or {{command}} bot-name followed by a request for a specific bot.",
       "refreshScope": "Refresh repositories",
-      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access."
+      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access.",
+      "ask": {
+        "title": "Ask it on GitHub",
+        "copy": "Copy",
+        "copied": "Copied.",
+        "where": "Start a comment or a line note on an issue or pull request with it.",
+        "unnamed": "Answer when only {{mention}} is written",
+        "unnamedNote": "{{others}} can answer on GitHub too. A request that names no bot comes here."
+      },
+      "repos": {
+        "title": "Repositories it works in",
+        "tooMany": "Pick at most {{max}} repositories, or all of them."
+      },
+      "takeOver": {
+        "title": "Take over on its own",
+        "all": "Automations",
+        "paused": "Paused",
+        "ci": "CI fails",
+        "review": "Someone reviews a pull request",
+        "merged": "A pull request is merged",
+        "issue": "A new issue is opened",
+        "comment": "Someone comments",
+        "closed": "A pull request is closed without merging",
+        "note": "It starts work by itself when one of these happens in a repository it works in.",
+        "name": "GitHub: {{event}}",
+        "ciPrompt": "CI failed on this pull request. Find out why and fix it.",
+        "reviewPrompt": "Someone reviewed this pull request. Work through their comments.",
+        "commentPrompt": "Someone commented on this issue or pull request. Read it and help if it is for you.",
+        "mergedPrompt": "This pull request was merged. Clean up its branch and linked issues.",
+        "closedPrompt": "This pull request was closed without merging. Tidy up anything it left behind.",
+        "issuePrompt": "A new issue was opened. Look into it and reply with what you find."
+      }
     },
     "automations": {
       "paused": "Paused",

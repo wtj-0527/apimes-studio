@@ -21,6 +21,8 @@ export const CONNECTOR_CLIENT_LIMITS = {
   maxBotMemberIdLength: 32,
   maxBotWorkspaceMemberIdLength: 64,
   maxBotWorkspaceMembers: 50,
+  // A GitHub row's repositories, by numeric id.
+  maxBotWorkspaceRepos: 50,
   maxBotHandleLength: 64,
   // A reply's inline review notes.
   maxReviewComments: 30,

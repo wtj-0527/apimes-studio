@@ -9,6 +9,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { COMPOSIO_PAGES } from '../../../../../shared/composio/composio-apps'
 import { composioAppName } from '../../../../../shared/composio/composio-curated-apps'
 import { type BotConnector, useBotConnectorState } from '../bot-connectors'
+import { useBotConnectorEntries } from '../bot-connector-entries'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotTools } from '../bot-tool-checks'
 import {
@@ -71,8 +72,8 @@ export function BotAppsCatalog({
   bot: Bot
   title: string
   onOpenChange: (open: boolean) => void
-  /** Closes the dialog for the bot's Connectors tab, where every app it has is a row. */
-  onManage: () => void
+  /** Closes the dialog for the bot's Connectors tab, opening the row `entryKey` names when given. */
+  onManage: (entryKey?: string) => void
   onAdd: (connector: BotConnector['id']) => void
   step: BotAppsStep | null
   setStep: (step: BotAppsStep | null) => void
@@ -91,10 +92,21 @@ export function BotAppsCatalog({
     setView(next)
   }
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
-  const manage = onManage
+  const manage = (): void => onManage()
   const webhooks = state.catalog.find((connector) => connector.id === 'webhooks')
   // Which apps the bot has, from its tools alone: no check starts its servers.
   const toolApps = botToolApps(useBotTools(bot, 'none').view)
+  const entries = useBotConnectorEntries(bot)
+  // A row's Manage opens that connector's own page, as its row in Connectors would.
+  const manageRow = (row: DirectRow): void => {
+    const { app } = row
+    const tool =
+      app.route === 'mcp' ? toolApps.find((entry) => entry.app?.id === app.id)?.tool : undefined
+    const kind = 'connector' in row ? row.connector.id : null
+    onManage(
+      tool ? `app:${tool.name}` : entries.find((entry) => kind !== null && entry.kind === kind)?.key
+    )
+  }
   // A connector shows once it can be added or when the bot already has it.
   const direct: DirectRow[] = DIRECT_APPS.flatMap((app): DirectRow[] => {
     if (app.route === 'mcp') {
@@ -263,7 +275,7 @@ export function BotAppsCatalog({
           : setStep({ kind: 'mcp', app: picked.app })
       }
       onAnother={onAdd}
-      onManage={manage}
+      onManage={manageRow}
     />
   )
   const added: BotAddedSources = {

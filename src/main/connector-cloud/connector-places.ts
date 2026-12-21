@@ -157,7 +157,8 @@ export function connectorBots(
   // GitHub ids are numbers, so they never grow a hello past the digits counted here.
   const gitHubWorkspaces = (
     members: readonly BotMember[],
-    installationIds: readonly string[]
+    installationIds: readonly string[],
+    repos: Readonly<Record<string, readonly string[]>> = {}
   ): ConnectorBotWorkspace[] => {
     const people = (installationId: string): string[] =>
       gitHubMembersOf(members, installationId)
@@ -166,11 +167,22 @@ export function connectorBots(
         .slice(0, maxBotWorkspaceMembers)
     return installationIds
       .filter((id) => GITHUB_ID_PATTERN.test(id))
-      .map((workspaceId) => ({
-        source: 'github' as const,
-        workspaceId,
-        members: people(workspaceId)
-      }))
+      .map((workspaceId) => {
+        const only = repos[workspaceId]
+        return {
+          source: 'github' as const,
+          workspaceId,
+          members: people(workspaceId),
+          // An older cloud drops it and answers in every repository, as before.
+          ...(only
+            ? {
+                repos: only
+                  .filter((id) => GITHUB_ID_PATTERN.test(id))
+                  .slice(0, CONNECTOR_CLIENT_LIMITS.maxBotWorkspaceRepos)
+              }
+            : {})
+        }
+      })
   }
   // Put the DM row first among Discord rows (after Linear and GitHub in the 8-row cap); roles (&<roleId>) bypass PLAIN_ID.
   const discordWorkspaces = (bot: Bot): ConnectorBotWorkspace[] => {
@@ -263,7 +275,8 @@ export function connectorBots(
               bot.members,
               gitHubInstallationIds.filter(
                 (id) => !bot.github?.removedInstallationIds?.includes(id)
-              )
+              ),
+              bot.github.repos
             )
           : []),
         ...discordWorkspaces(bot)

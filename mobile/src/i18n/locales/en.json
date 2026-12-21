@@ -8627,7 +8627,6 @@
         "unlink": "Unlink GitHub account",
         "title": "GitHub event wakes"
       },
-      "howToAskPlain": "Mention {{mention}} {{handle}} … on an issue or pull request.",
       "connect": {
         "ipAllowList": "Your organization's IP allow list blocks Orca. In your GitHub organization settings, under IP allow list, turn on \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
@@ -8645,7 +8644,15 @@
       "repoBot": "Repository bot",
       "repoUsers": "Only me unless GitHub user IDs are added (comma-separated, up to 50)",
       "explicitOnly": "Require a bot name",
-      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access."
+      "defaultUnavailable": "This host cannot use that default bot. Refresh GitHub and check bot access.",
+      "ask": {
+        "wherePlain": "Start a comment or a line note on an issue or pull request with {{example}}",
+        "unnamedRow": "Answers when no bot is named"
+      },
+      "repos": {
+        "title": "Repositories it works in",
+        "tooMany": "Pick at most {{max}} repositories, or all of them."
+      }
     },
     "connect": {
       "finishOnHost": "Finish connecting {{service}} in Orca on {{host}}.",

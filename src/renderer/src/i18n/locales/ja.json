@@ -30477,7 +30477,6 @@
       "signInChanged": "このコンピュータの Orca のサインインが変更されました。再接続するにはもう一度サインインしてください。",
       "addAnotherWorkspace": "別のワークスペースを追加",
       "addGitHubAccess": "リポジトリまたは組織を追加",
-      "addAnotherOrg": "別の組織を追加",
       "setUpInChat": "チャットで設定",
       "manage": "管理",
       "manageNamed": "{{name}} を管理",
@@ -30490,7 +30489,6 @@
       "addBack": "再追加",
       "addBackNamed": "{{name}} を再追加",
       "google": "Gmail、カレンダー、Drive でボットに作業させ、新着メールでオートメーションを開始します。",
-      "addOrg": "組織を追加",
       "addWorkspace": "ワークスペースを追加",
       "finishInBrowser": "ブラウザで完了してください",
       "tab": "コネクター",
@@ -30709,15 +30707,8 @@
         "repoCount_one": "{{count}} 個のリポジトリ"
       },
       "account": {
-        "defaultBot": "自分のリクエストに使うデフォルトのボット",
-        "otherComputer": "別のコンピュータ上のボット",
-        "title": "GitHub イベントによる起動",
-        "description": "あなたの GitHub アカウントです。ボットはどのコメントがあなたのものか識別できます。",
         "linked": "この Orca アカウントにリンク済み",
         "unlink": "リンクを解除",
-        "descriptionOnHost": "{{host}} のボットを所有する GitHub アカウントです。ボットはこのアカウントの名義で操作します。",
-        "descriptionPlural": "自分の GitHub アカウントです。ボットはこれらのアカウントからのコメントを、あなたのコメントとして認識します。",
-        "descriptionOnHostPlural": "{{host}} のボットは、ここに表示される GitHub ユーザーに所有され、そのユーザーとして操作します。",
         "linkedAs": "{{login}} としてリンク済み",
         "reconnect": "再接続",
         "linkFromApp": "{{host}} とペアリングしているコンピュータの Orca から GitHub をリンクしてください。",
@@ -30733,7 +30724,6 @@
         "alreadyLinked": "この Orca アカウントは別の GitHub ユーザーにリンクされています。先に設定 › Bots › GitHub でリンクを解除してください。",
         "replaced": "GitHub の接続が完了しませんでした。その後に開始された Linear または GitHub の接続に置き換えられた可能性があります。もう一度始めてください。"
       },
-      "howToAsk": "Issue または PR で <code>{{mention}} {{handle}} …</code> をメンションしてください。",
       "allRepositories": "{{account}} のすべてのリポジトリ",
       "connect": {
         "waiting": "ブラウザで GitHub へのサインインを完了してください…",

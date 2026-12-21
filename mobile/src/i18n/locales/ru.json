@@ -9453,7 +9453,6 @@
         "unavailable": "GitHub не ответил. Повторите попытку."
       },
       "allRepositories": "Все репозитории {{account}}",
-      "howToAskPlain": "Упомяните {{mention}} {{handle}} … в задаче или пул-реквесте.",
       "connect": {
         "ipAllowList": "Список разрешённых IP-адресов вашей организации блокирует Orca. В настройках организации GitHub в разделе IP allow list включите параметр «Enable IP allow list configuration for installed GitHub Apps»."
       },

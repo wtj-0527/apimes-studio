@@ -30183,7 +30183,6 @@
       "signInChanged": "Bu bilgisayardaki Orca oturumu değişti. Yeniden bağlanmak için oturum açın.",
       "addAnotherWorkspace": "Başka bir çalışma alanı ekle",
       "addGitHubAccess": "Repository veya kuruluş ekle",
-      "addAnotherOrg": "Başka bir kuruluş ekle",
       "setUpInChat": "Sohbette kur",
       "manage": "Yönet",
       "manageNamed": "{{name}} ayarlarını yönet",
@@ -30196,7 +30195,6 @@
       "addBack": "Geri ekle",
       "addBackNamed": "{{name}} öğesini geri ekle",
       "google": "Botun Gmail, Takvim ve Drive'ınızda çalışmasını sağlayın ve yeni e-postalarda otomasyon başlatın.",
-      "addOrg": "Kuruluş ekle",
       "addWorkspace": "Çalışma alanı ekle",
       "finishInBrowser": "İşlemi tarayıcınızda tamamlayın",
       "emptyNote": "Kullanıcıların Slack, GitHub ve Linear üzerinden {{name}} botuna ulaşmasına ve botun Google uygulamalarınızla diğer uygulamalarınızda çalışmasına izin verin.",
@@ -33127,15 +33125,8 @@
         "whoCanAsk": "Kimler sorabilir"
       },
       "account": {
-        "defaultBot": "İsteklerim için varsayılan bot",
-        "otherComputer": "Başka bir bilgisayardaki bot",
-        "title": "GitHub olay uyandırmaları",
-        "description": "Botlarınızın hangi yorumların size ait olduğunu anlamak için kullandığı GitHub hesabınız.",
         "linked": "Bu Orca hesabına bağlı",
         "unlink": "Bağlantıyı kaldır",
-        "descriptionOnHost": "{{host}} üzerindeki botların sahibi olan ve adına işlem yaptıkları GitHub kullanıcısı.",
-        "descriptionPlural": "Botlarınızın hangi yorumların size ait olduğunu anlamak için kullandığı GitHub hesaplarınız.",
-        "descriptionOnHostPlural": "{{host}} üzerindeki botların sahibi olan ve adına işlem yaptıkları GitHub kullanıcıları.",
         "linkedAs": "{{login}} olarak bağlandı",
         "reconnect": "Yeniden bağlan",
         "linkFromApp": "GitHub hesabınızı {{host}} ile eşleştirilmiş bir bilgisayarda Orca üzerinden bağlayın.",
@@ -33151,7 +33142,6 @@
         "alreadyLinked": "Bu Orca hesabı başka bir GitHub kullanıcısına bağlı. Önce Ayarlar › Botlar › GitHub bölümünden mevcut bağlantıyı kaldırın.",
         "replaced": "GitHub bağlantısı tamamlanmadı. Sonradan başlatılan bir Linear veya GitHub bağlantısı bu işlemin yerini almış olabilir. Baştan başlayın."
       },
-      "howToAsk": "Bir sorunda veya pull request'te <code>{{mention}} {{handle}} …</code> yazarak bottan bahsedin.",
       "allRepositories": "{{account}} hesabındaki tüm repository'ler",
       "connect": {
         "waiting": "GitHub oturumunu açma işlemini tarayıcınızda tamamlayın…",

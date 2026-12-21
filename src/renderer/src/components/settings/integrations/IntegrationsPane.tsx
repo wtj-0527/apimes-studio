@@ -14,8 +14,8 @@ import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/obse
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { useTranslate } from '@/i18n/use-translate'
-import { GitHubAccountSettings } from '../../bots/github/GitHubAccountSettings'
-import { useBotHostLabel } from '../../bots/use-bot-host-label'
+import { revealGitHubSettings } from '../../bots/github/github-settings-target'
+import { Button } from '@/components/ui/button'
 import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
@@ -50,7 +50,6 @@ export function IntegrationsPane({
     hostScope.target.kind === 'environment'
       ? toRuntimeExecutionHostId(hostScope.target.environmentId)
       : LOCAL_EXECUTION_HOST_ID
-  const hostName = useBotHostLabel(hostId)
 
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
@@ -66,13 +65,15 @@ export function IntegrationsPane({
             <GitHubIntegrationCard />
           </ProviderRow>
           {hostScope.available ? (
-            <div
-              id={INTEGRATION_SETTING_TARGET_IDS.githubEvents}
-              data-settings-row=""
-              className="scroll-mt-6 py-4"
-            >
-              <GitHubAccountSettings key={hostId} hostId={hostId} hostName={hostName} />
-            </div>
+            <p className="pb-3 text-xs text-muted-foreground">
+              {t(
+                'settings.integrations.githubBotsPointer',
+                'Bots work on GitHub with an account of their own.'
+              )}{' '}
+              <Button variant="link" size="inlineText" onClick={() => revealGitHubSettings(hostId)}>
+                {t('settings.integrations.githubBotsOpen', 'Set it up in Settings › Bots')}
+              </Button>
+            </p>
           ) : null}
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>
             <GitLabIntegrationCard />

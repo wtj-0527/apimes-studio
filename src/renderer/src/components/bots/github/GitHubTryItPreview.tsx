@@ -7,7 +7,8 @@ import { cn } from '@/lib/class-names'
 
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotAvatar } from '../BotAvatar'
-import { gitHubMention } from './bot-github-copy'
+import type { ConnectorGitHubState } from '../../../../../shared/connector-bot-github-contract'
+import { gitHubAskParts } from '../../../../../shared/bots/github-ask'
 
 // GitHub sets a mention bold in its link blue; the theme's accent is that blue in either scheme.
 const MENTION = 'font-semibold text-theme-accent'
@@ -15,10 +16,14 @@ const MENTION = 'font-semibold text-theme-accent'
 export function GitHubTryItPreview({
   bot,
   login,
-  prefix,
+  github,
+  alone,
   userId
 }: {
-  prefix?: string
+  /** The cloud's answer, which names how people ask; nothing shows without one. */
+  github?: Pick<ConnectorGitHubState, 'mentionCommand' | 'commentCommand'>
+  /** No other bot on its computer is on GitHub, so the sample names none. */
+  alone: boolean
   bot: Bot
   /** The signed-in GitHub user, who asks in the sample. */
   login: string
@@ -28,10 +33,11 @@ export function GitHubTryItPreview({
   const t = useTranslate()
   const headingId = useId()
   const now = t('bots.github.setup.preview.commented', 'commented now')
-  if (!prefix) {
+  const parts = github ? gitHubAskParts(github, bot, alone) : null
+  if (!parts) {
     return null
   }
-  const command = gitHubMention(bot, prefix)
+  const command = parts.name ? `${parts.mention} ${parts.name}` : parts.mention
   const ask = t('bots.github.setup.preview.ask', 'review this PR')
   const reply = t('bots.github.setup.preview.reply', 'On it.')
   return (
@@ -74,7 +80,8 @@ export function GitHubTryItPreview({
           {/* What to type keeps its room: the sample ask ends in "…" first, and only a handle
               wider than the whole row is cut. */}
           <span className="max-w-full shrink-0 truncate">
-            <span className={MENTION}>{prefix}</span> {bot.folder}
+            <span className={MENTION}>{parts.mention}</span>
+            {parts.name ? ` ${parts.name}` : null}
           </span>{' '}
           <span className="min-w-0 truncate">{ask}</span>
         </GitHubComment>

@@ -9191,7 +9191,6 @@
       "account": {
         "unlink": "GitHub アカウントのリンクを解除"
       },
-      "howToAskPlain": "Issue や PR で {{mention}} {{handle}} … とメンションしてください。",
       "connect": {
         "ipAllowList": "組織の IP 許可リストにより Orca がブロックされています。GitHub 組織設定の「IP allow list」で「Enable IP allow list configuration for installed GitHub Apps」をオンにしてください。"
       },
