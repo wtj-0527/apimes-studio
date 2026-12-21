@@ -31154,15 +31154,20 @@
         "title": "Take over on its own",
         "all": "Automations",
         "paused": "Paused",
-        "none": "It can start work by itself when something happens on GitHub. Pick one to set up in its chat.",
         "ci": "CI fails",
-        "ciDraft": "When CI fails on my pull requests on GitHub, find out why and fix it.",
-        "review": "Someone reviews my pull request",
-        "reviewDraft": "When someone reviews my pull requests on GitHub, work through their comments.",
+        "review": "Someone reviews a pull request",
         "merged": "A pull request is merged",
-        "mergedDraft": "After my pull requests on GitHub are merged, clean up their branches and linked issues.",
         "issue": "A new issue is opened",
-        "issueDraft": "When a new issue is opened on GitHub, look into it and reply with what you find."
+        "comment": "Someone comments",
+        "closed": "A pull request is closed without merging",
+        "note": "It starts work by itself when one of these happens in a repository it works in.",
+        "name": "GitHub: {{event}}",
+        "ciPrompt": "CI failed on this pull request. Find out why and fix it.",
+        "reviewPrompt": "Someone reviewed this pull request. Work through their comments.",
+        "commentPrompt": "Someone commented on this issue or pull request. Read it and help if it is for you.",
+        "mergedPrompt": "This pull request was merged. Clean up its branch and linked issues.",
+        "closedPrompt": "This pull request was closed without merging. Tidy up anything it left behind.",
+        "issuePrompt": "A new issue was opened. Look into it and reply with what you find."
       }
     },
     "automations": {

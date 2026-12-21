@@ -8639,6 +8639,10 @@
       "ask": {
         "wherePlain": "Start a comment or a line note on an issue or pull request with {{example}}",
         "unnamedRow": "Answers when no bot is named"
+      },
+      "repos": {
+        "title": "Repositories it works in",
+        "tooMany": "Pick at most {{max}} repositories, or all of them."
       }
     },
     "connect": {

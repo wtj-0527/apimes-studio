@@ -19,6 +19,10 @@
       "ask": {
         "wherePlain": "在议题或拉取请求的评论（或代码行评论）开头写 {{example}}",
         "unnamedRow": "没写名字时由谁回答"
+      },
+      "repos": {
+        "title": "它负责的仓库",
+        "tooMany": "最多选 {{max}} 个仓库，或者全部勾选。"
       }
     }
   },

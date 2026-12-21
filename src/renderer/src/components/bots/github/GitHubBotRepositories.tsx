@@ -10,22 +10,7 @@ import type { ConnectorGitHubInstallation } from '../../../../../shared/connecto
 import { CONNECTOR_CLIENT_LIMITS } from '../../../../../shared/connectors/connector-client-limits'
 import { botErrorMessage } from '../bot-presentation'
 import { BotConnectorSection } from '../bot-connector-people'
-
-/** The repositories `bot` keeps to once `repoId` is ticked or unticked; undefined is all of them. */
-export function gitHubReposAfter(
-  kept: readonly string[] | undefined,
-  all: readonly string[],
-  repoId: string,
-  on: boolean
-): string[] | undefined {
-  const now = new Set(kept ?? all)
-  if (on) {
-    now.add(repoId)
-  } else {
-    now.delete(repoId)
-  }
-  return all.every((id) => now.has(id)) ? undefined : all.filter((id) => now.has(id))
-}
+import { gitHubReposAfter, gitHubReposWith } from '../../../../../shared/bots/github-repo-scope'
 
 export function GitHubBotRepositories({
   bot,
@@ -55,17 +40,11 @@ export function GitHubBotRepositories({
       )
       return
     }
-    const repos = Object.fromEntries(
-      Object.entries(bot.github?.repos ?? {}).filter(([id]) => id !== installation.installationId)
-    )
-    if (next) {
-      repos[installation.installationId] = next
-    }
     setSaving(true)
     void updateBot(bot, {
       github: {
         ...bot.github,
-        repos: Object.keys(repos).length > 0 ? repos : undefined
+        repos: gitHubReposWith(bot.github?.repos, installation.installationId, next)
       }
     })
       .catch((error: unknown) => toast.error(botErrorMessage(error)))
