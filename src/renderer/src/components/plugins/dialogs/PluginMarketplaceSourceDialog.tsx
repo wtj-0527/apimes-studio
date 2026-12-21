@@ -16,6 +16,8 @@ import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { managedCatalogLabel } from '../presentation/plugin-author'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 type PluginMarketplaceSourceDialogProps = {
   open: boolean
@@ -224,7 +226,7 @@ export function PluginMarketplaceSourceDialog({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">
-                        {source.marketplace?.name ?? source.source.url}
+                        {pluginCatalogSourceDisplayName(source, t)}
                         {source.managed ? (
                           <Badge variant="outline" className="ml-2 align-middle">
                             {managedCatalogLabel(source.managedByTeams ?? [], t)}
@@ -278,7 +280,7 @@ export function PluginMarketplaceSourceDialog({
                       aria-label={t(
                         'auto.components.settings.PluginMarketplaceSourceDialog.refreshLabel',
                         'Refresh {{value0}}',
-                        { value0: source.marketplace?.name ?? source.source.url }
+                        { value0: verbatim(pluginCatalogSourceDisplayName(source, t)) }
                       )}
                       onClick={() => void refresh(source.id)}
                     >
@@ -292,7 +294,7 @@ export function PluginMarketplaceSourceDialog({
                         aria-label={t(
                           'auto.components.settings.PluginMarketplaceSourceDialog.removeLabel',
                           'Remove {{value0}}',
-                          { value0: source.marketplace?.name ?? source.source.url }
+                          { value0: verbatim(pluginCatalogSourceDisplayName(source, t)) }
                         )}
                         onClick={() => void remove(source.id)}
                       >

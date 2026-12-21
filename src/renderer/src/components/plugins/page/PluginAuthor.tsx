@@ -1,3 +1,4 @@
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 import { pluginDisplayText } from '../../../../../shared/plugins/plugin-display-text'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
@@ -18,16 +19,16 @@ export function PluginAuthorByline({ author }: { author: PluginAuthor }): React.
         ? t(
             'auto.components.settings.PluginAuthor.catalogByline',
             'Listed as {{publisher}} by {{catalog}}',
-            { publisher: author.publisher, catalog: author.catalog }
+            { publisher: verbatim(author.publisher), catalog: verbatim(author.catalog) }
           )
         : author.provenance === 'manifest'
           ? t(
               'auto.components.settings.PluginAuthor.declaredByline',
               'Declared publisher: {{publisher}}',
-              { publisher: author.publisher }
+              { publisher: verbatim(author.publisher) }
             )
           : t('auto.components.settings.PluginAuthor.publisherByline', 'Publisher: {{publisher}}', {
-              publisher: author.publisher
+              publisher: verbatim(author.publisher)
             })}
     </span>
   )
@@ -40,7 +41,7 @@ function pluginAuthorClaim(author: PluginAuthor, t: Translate = translate): stri
         ? t(
             'auto.components.settings.PluginAuthor.catalogClaim',
             'Publisher listed by {{catalog}}. Authorship is not verified.',
-            { catalog: author.catalog }
+            { catalog: verbatim(author.catalog) }
           )
         : t(
             'auto.components.settings.PluginAuthor.unnamedCatalogClaim',
@@ -132,7 +133,7 @@ export function PluginMoreFromAuthor({
   return (
     <DetailSection
       title={t('auto.components.settings.PluginAuthor.samePublisher', 'More listed as {{value0}}', {
-        value0: author.publisher
+        value0: verbatim(author.publisher)
       })}
       count={String(plugins.length)}
     >

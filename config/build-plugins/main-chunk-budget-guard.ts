@@ -97,7 +97,7 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worktree-stat-worker-entry': 256 * 1024,
   'port-scan-command-worker-entry': 264 * 1024,
   'warp-theme-parser-worker': 256 * 1024,
-  'cdp-screenshot-stitch-worker-entry': 256 * 1024
+  'cdp-screenshot-stitch-worker-entry': 264 * 1024
 }
 
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<

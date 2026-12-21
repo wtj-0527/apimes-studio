@@ -30,6 +30,7 @@ import { ApimesLoginStep } from './ApimesLoginStep'
 import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { OnboardingStepper } from './OnboardingStepper'
+import { BrandCasedText } from '../apimes-brand/BrandCasedText'
 
 type OnboardingFlowProps = {
   onboarding: OnboardingState
@@ -209,7 +210,12 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
             >
               {stepIndex === 0 && !showTreatment && (
                 <div className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  {t('auto.components.onboarding.OnboardingFlow.1b5e182e9f', 'Welcome to Orca')}
+                  <BrandCasedText
+                    text={t(
+                      'auto.components.onboarding.OnboardingFlow.1b5e182e9f',
+                      'Welcome to Orca'
+                    )}
+                  />
                 </div>
               )}
               <h1

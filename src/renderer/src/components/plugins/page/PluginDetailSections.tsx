@@ -8,6 +8,7 @@ import {
   shownPluginCapabilities
 } from '../presentation/plugin-capability-presentation'
 import type { PluginLogsState } from '../state/use-plugin-logs'
+import { BrandCasedText } from '../../apimes-brand/BrandCasedText'
 
 export function DetailSection({
   title,
@@ -21,7 +22,7 @@ export function DetailSection({
   return (
     <section className="mt-6">
       <h3 className="mb-2 flex items-baseline gap-2 px-0.5 text-2xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-        {title}
+        <BrandCasedText text={title} />
         {count ? <span className="font-normal tracking-normal normal-case">{count}</span> : null}
       </h3>
       <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50 shadow-xs">

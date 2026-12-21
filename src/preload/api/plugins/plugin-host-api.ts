@@ -131,6 +131,8 @@ export type PluginFileTypeHostSuggestion = {
 
 export type PluginMarketplaceHostInstallPreview = {
   marketplaceSourceId: string
+  /** The Git URL the catalog is read from. */
+  marketplaceUrl?: string
   marketplaceName: string
   marketplaceOwner: string
   marketplaceCommit: string

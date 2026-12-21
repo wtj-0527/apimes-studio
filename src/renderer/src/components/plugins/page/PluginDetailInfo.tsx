@@ -20,6 +20,9 @@ import {
   pluginSourceReadmeUrl
 } from '../presentation/plugin-source-links'
 import { PluginAuthorCard } from './PluginAuthor'
+import { needsNewerOrca } from '../list/plugin-list-entries'
+import { useOrcaVersion } from '../state/use-plugin-page-navigation'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 
 function InfoRow({
   label,
@@ -75,6 +78,7 @@ export function PluginDetailInfo({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
+  const hostVersion = useOrcaVersion()
   const plugin = entry.installed
   const listing = entry.listing
   const rollbackVersion = usePluginRollbackVersion(
@@ -134,11 +138,24 @@ export function PluginDetailInfo({
           {entry.minimumOrca ? (
             <InfoRow
               label={t('auto.components.settings.PluginDetailPage.requires', 'Requires')}
-              value={t(
-                'auto.components.settings.PluginDetailPage.requiresValue',
-                'Orca {{value0}} or later',
-                { value0: entry.minimumOrca }
-              )}
+              value={
+                // APIMes: the minimum names an Orca version, which Studio never shows; say whether it fits.
+                isApimesForkActive()
+                  ? needsNewerOrca(entry.minimumOrca, hostVersion)
+                    ? t(
+                        'auto.components.settings.PluginDetailPage.needsOrcaTitle',
+                        'Needs Orca {{value0}} or later',
+                        {
+                          value0: entry.minimumOrca
+                        }
+                      )
+                    : t('apimes.plugins.worksWithThisVersion', 'Works with this version')
+                  : t(
+                      'auto.components.settings.PluginDetailPage.requiresValue',
+                      'Orca {{value0}} or later',
+                      { value0: entry.minimumOrca }
+                    )
+              }
             />
           ) : null}
           {license ? (

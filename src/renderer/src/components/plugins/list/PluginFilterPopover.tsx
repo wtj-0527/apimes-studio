@@ -5,6 +5,7 @@ import { Button } from '../../ui/button'
 import { Checkbox } from '../../ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { NO_PLUGIN_LIST_FILTER, type PluginListFilter } from './plugin-list-filter'
+import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
 
 function toggled(set: ReadonlySet<string>, value: string, on: boolean): Set<string> {
   const next = new Set(set)
@@ -80,7 +81,7 @@ export function PluginFilterPopover({
               <FilterOption
                 key={source.id}
                 id={`plugin-filter-source-${source.id}`}
-                label={source.marketplace?.name ?? source.source.url}
+                label={pluginCatalogSourceDisplayName(source, t)}
                 checked={filter.sourceIds.has(source.id)}
                 onChange={(on) =>
                   onChange({ ...filter, sourceIds: toggled(filter.sourceIds, source.id, on) })

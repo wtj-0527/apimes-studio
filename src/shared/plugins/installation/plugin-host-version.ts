@@ -1,4 +1,6 @@
 import { satisfiesOrcaEngineRange } from '../manifest/plugin-manifest-engine-range'
+import { isApimesForkActive } from '../../branding/apimes-fork-mode'
+import { APIMES_UPSTREAM_BASELINE_VERSION } from '../../apimes/apimes-upstream-baseline'
 import {
   PLUGIN_COMPONENTS_CATALOG_2_SINCE,
   PLUGIN_COMPONENTS_CATALOG_4_SINCE,
@@ -63,6 +65,15 @@ export const PLUGIN_SCHEMA_NEWEST_SINCE = [
  * nothing for them.
  */
 export function pluginHostVersion(appVersion: string): string {
+  // APIMes: the app version is Studio's own, so gate on the upstream code it carries.
+  if (isApimesForkActive()) {
+    return satisfiesOrcaEngineRange(
+      APIMES_UPSTREAM_BASELINE_VERSION,
+      `>=${PLUGIN_SCHEMA_NEWEST_SINCE}`
+    )
+      ? APIMES_UPSTREAM_BASELINE_VERSION
+      : PLUGIN_SCHEMA_NEWEST_SINCE
+  }
   return satisfiesOrcaEngineRange(appVersion, `>=${PLUGIN_SCHEMA_NEWEST_SINCE}`)
     ? appVersion
     : PLUGIN_SCHEMA_NEWEST_SINCE

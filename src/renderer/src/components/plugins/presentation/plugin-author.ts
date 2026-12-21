@@ -4,6 +4,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { pluginEntryManagingTeams, type PluginListEntry } from '../list/plugin-list-entries'
 import { LOCAL_PLUGIN_PUBLISHER } from '../../../../../shared/plugins/installation/plugin-publisher-derivation'
 import { sanitizePluginDisplayText } from '../../../../../shared/plugins/manifest/plugin-display-text'
+import { isUpstreamDefaultCatalog } from './apimes-plugin-catalog-name'
 
 export type PluginAuthor = {
   publisher: string
@@ -39,13 +40,19 @@ export function pluginAuthor(
   if (!publisher || publisher === LOCAL_PLUGIN_PUBLISHER) {
     return null
   }
-  const catalog = entry.installed
-    ? pluginAuthorCatalogId(entry)
-      ? (entry.listing?.marketplaceName ?? null)
-      : entry.verifiedSource.kind === 'catalog'
-        ? (entry.verifiedSource.catalog ?? entry.verifiedSource.owner)
-        : null
-    : (entry.listing?.marketplaceName ?? null)
+  // APIMes: upstream's default catalogs are not APIMes's to vouch for, so the publisher stands alone.
+  const upstreamCatalog = isUpstreamDefaultCatalog(
+    entry.listing?.marketplaceUrl ?? entry.installed?.source?.marketplace?.reference
+  )
+  const catalog = upstreamCatalog
+    ? null
+    : entry.installed
+      ? pluginAuthorCatalogId(entry)
+        ? (entry.listing?.marketplaceName ?? null)
+        : entry.verifiedSource.kind === 'catalog'
+          ? (entry.verifiedSource.catalog ?? entry.verifiedSource.owner)
+          : null
+      : (entry.listing?.marketplaceName ?? null)
   const installed = entry.installed
   const sourceKind = installed?.source?.kind
   const provenance: PluginAuthor['provenance'] =

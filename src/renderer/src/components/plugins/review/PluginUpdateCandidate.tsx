@@ -16,6 +16,7 @@ import { Button } from '../../ui/button'
 import { Checkbox } from '../../ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import { PluginConsentProvenance } from './PluginConsentProvenance'
+import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
 import { pluginKeyOwner } from './PluginUpdateIdentity'
 import { pluginPointsFromManifest, pluginTrust } from '../presentation/plugin-access-profile'
 import { pluginTrustWarnings } from '../presentation/plugin-consent-copy'
@@ -247,7 +248,11 @@ export function AllAccess({
               }),
               resolvedCommit: preview.resolvedCommit,
               marketplace: {
-                reference: preview.marketplaceName,
+                reference: pluginCatalogDisplayName(
+                  preview.marketplaceName,
+                  preview.marketplaceUrl,
+                  t
+                ),
                 resolvedCommit: preview.marketplaceCommit
               }
             }}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BadgeCheck, Check } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { pluginOfficialLabel } from '../presentation/plugin-official-label'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { pluginDisplayPublisher } from '../presentation/plugin-author'
 import { pluginDisplayText } from '../../../../../shared/plugins/plugin-display-text'
 import { Badge } from '../../ui/badge'
@@ -105,7 +106,7 @@ export function PluginCard({
               {entry.name}
             </button>
           </h4>
-          {entry.official ? (
+          {entry.official && !isApimesForkActive() ? (
             <BadgeCheck
               className="plugin-security-chrome size-3.5 shrink-0 text-muted-foreground"
               role="img"

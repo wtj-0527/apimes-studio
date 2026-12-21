@@ -7,6 +7,8 @@ import type { PluginMarketplaceListing } from './plugin-marketplace-service'
 
 export type PluginMarketplaceInstallPreview = {
   marketplaceSourceId: string
+  /** The Git URL the catalog is read from. */
+  marketplaceUrl?: string
   marketplaceName: string
   marketplaceOwner: string
   marketplaceCommit: string

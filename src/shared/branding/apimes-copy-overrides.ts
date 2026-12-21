@@ -2,8 +2,8 @@
 // Tailscale keeps working for whoever sets it up, but the app never suggests it (王总 12-10).
 // Upstream copy that recommends Tailscale is swapped here, by i18n key, at display time, so the
 // locale catalogs and components stay identical to upstream. Strings that only label an address
-// the user already chose (a "Tailscale · 100.x" row) are left alone. None of these take
-// interpolation values.
+// the user already chose (a "Tailscale · 100.x" row) are left alone. Plugin version copy is swapped
+// the same way (PLUGIN_NEEDS_UPDATE). Overrides drop the upstream string's interpolation values.
 
 import { isApimesForkActive } from './apimes-fork-mode'
 
@@ -52,8 +52,43 @@ const NEARBY_ADDRESS_HINT: LocalizedCopy = {
   de: 'Optional. Wähle die WLAN-Adresse, die das Telefon im selben Netzwerk nutzt – meist schneller als Relay. Unterwegs funktioniert Relay weiterhin.'
 }
 
+// Plugins gate on the Orca code Studio carries (plugin-host-version.ts), whose version Studio never
+// shows: a plugin that needs newer code needs a newer APIMes, whatever version it names.
+const PLUGIN_NEEDS_UPDATE: LocalizedCopy = {
+  en: 'Needs an APIMes update',
+  zh: '需要更新 APIMes',
+  'zh-Hant': '需要更新 APIMes',
+  ja: 'APIMes のアップデートが必要です',
+  ko: 'APIMes 업데이트가 필요합니다',
+  es: 'Requiere actualizar APIMes',
+  fr: 'Nécessite une mise à jour d’APIMes',
+  pt: 'Requer atualizar o APIMes',
+  ru: 'Нужно обновить APIMes',
+  tr: 'APIMes güncellemesi gerekiyor',
+  de: 'Erfordert ein APIMes-Update'
+}
+
+const PLUGIN_NEEDS_NEWER_APP: LocalizedCopy = {
+  en: 'This plugin needs a newer version of APIMes.',
+  zh: '此插件需要更新版本的 APIMes',
+  'zh-Hant': '此外掛需要更新版本的 APIMes',
+  ja: 'このプラグインには新しいバージョンの APIMes が必要です。',
+  ko: '이 플러그인에는 최신 버전의 APIMes가 필요합니다.',
+  es: 'Este plugin necesita una versión más reciente de APIMes.',
+  fr: 'Ce plugin nécessite une version plus récente d’APIMes.',
+  pt: 'Este plugin precisa de uma versão mais recente do APIMes.',
+  ru: 'Этому плагину нужна более новая версия APIMes.',
+  tr: 'Bu eklenti APIMes’in daha yeni bir sürümünü gerektiriyor.',
+  de: 'Dieses Plugin braucht eine neuere Version von APIMes.'
+}
+
 /** Upstream i18n key → APIMes copy per UI locale. */
 export const APIMES_COPY_OVERRIDES: Readonly<Record<string, LocalizedCopy>> = {
+  'auto.components.settings.PluginDetailPage.needsOrcaTitle': PLUGIN_NEEDS_UPDATE,
+  'auto.components.settings.PluginDetailPage.needsOrcaBody': PLUGIN_NEEDS_NEWER_APP,
+  'auto.components.settings.PluginManagerRows.needsOrca': PLUGIN_NEEDS_UPDATE,
+  'auto.components.settings.PluginUpdateAllDialog.needsOrca': PLUGIN_NEEDS_UPDATE,
+  'auto.components.settings.pluginError.incompatible': PLUGIN_NEEDS_NEWER_APP,
   'auto.components.settings.MobilePairingConnectionOptions.localDescription': {
     en: 'Phone must be on the same Wi‑Fi as this computer. No account needed.',
     zh: '手机必须和这台电脑连接同一 Wi‑Fi，无需账号',
