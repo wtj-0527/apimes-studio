@@ -166,13 +166,16 @@ export function NativeChatImageAttachments({
   blocks,
   runtimeContext,
   enablePreview: enablePreviewProp,
-  className
+  className,
+  renderUnavailable
 }: {
   blocks: NativeChatBlock[]
   runtimeContext?: RuntimeFileOperationArgs | null
   /** Callers without an image owner get label-only chips. */
   enablePreview?: boolean
   className?: string
+  /** Stands in for an image that can't be shown, in place of its label chip. */
+  renderUnavailable?: (block: ImageRef) => React.ReactNode
 }): React.JSX.Element | null {
   const enablePreview = enablePreviewProp ?? runtimeContext !== undefined
   const t = useTranslate()
@@ -262,6 +265,13 @@ export function NativeChatImageAttachments({
       <div className={cn('mb-2 flex flex-wrap gap-1.5', className)}>
         {images.map((image) => {
           const { key, label } = nextImageKey(image)
+          if (renderUnavailable) {
+            return (
+              <div key={key} className="min-w-0 basis-full">
+                {renderUnavailable(image)}
+              </div>
+            )
+          }
           const name =
             image.path && isNativeChatPastedImagePath(image.path)
               ? t('components.native-chat.composer.pastedImageLabel', 'Pasted image')
@@ -293,6 +303,7 @@ export function NativeChatImageAttachments({
                 : false
             }
             onRemoteImageLoaded={markRemoteLoaded}
+            unavailable={renderUnavailable?.(image)}
             onOpen={() => {
               if (!(group.current && gallery?.tryOpen(group.current, image))) {
                 const viewableIndex = viewableImages.indexOf(image)

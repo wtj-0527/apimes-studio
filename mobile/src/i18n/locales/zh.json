@@ -1555,6 +1555,11 @@
       "responseNotSentDisconnected": "回复未发送（已断开连接）",
       "responseUnconfirmed": "回复未确认——重试前请先查看聊天"
     },
+    "botImage": {
+      "save": "保存",
+      "cancel": "取消",
+      "saving": "正在保存…"
+    },
     "botFile": {
       "download": "下载",
       "retry": "重试下载",
