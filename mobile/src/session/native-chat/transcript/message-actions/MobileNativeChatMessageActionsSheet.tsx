@@ -1,3 +1,4 @@
+import { commitBeforeFocus } from '../../../../platform/keyboard/commit-before-focus'
 import { useNativeChatReplyQuote } from '../../composer/quotes/native-chat-reply-quote'
 import { useContext, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -170,8 +171,13 @@ export function MobileNativeChatMessageActionsSheet({
                     id: 'replyWithQuote',
                     label: t('chat.messageActionsSheet.replyWithQuote', 'Reply with quote'),
                     icon: Reply,
-                    // In the tap itself: iOS opens the keyboard only for a focus a gesture made.
-                    onPress: () => void replyQuote.quote(text)
+                    skipAutoClose: true,
+                    // Gone in the tap, so neither its focus trap nor its keyboard dismissal undoes the
+                    // composer's focus, which iOS keeps only when the tap itself made it.
+                    onPress: () => {
+                      commitBeforeFocus(onClose)
+                      replyQuote.quote(text)
+                    }
                   }
                 ]
               : []),
