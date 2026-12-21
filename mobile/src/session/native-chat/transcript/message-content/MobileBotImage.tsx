@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Text } from 'react-native'
-import { Download } from 'lucide-react-native'
+import { Download } from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { ActionSheetModal } from '../../../../components/sheets/ActionSheetModal'
