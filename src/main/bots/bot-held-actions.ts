@@ -42,16 +42,19 @@ export class BotHeldActions {
     private readonly now: () => number = Date.now
   ) {}
 
-  /** Holds a bot's write: its exact request goes on a Needs you item, and nothing is sent. */
+  /** Holds a bot's write: its exact request goes on a Needs you item, and nothing is sent. An
+   *  answer to the issue that woke the bot is held even when the connector would refuse it now,
+   *  saying why (`answer.blocked`), so its owner sees it rather than nothing. */
   async hold(
     writer: HeldActionWriter,
     request: { verb: string; ref: string | undefined; args: ConnectorActionArgs },
-    why?: string
+    why?: string,
+    answer?: { blocked?: string }
   ): Promise<ConnectorActionResponse> {
     if (request.verb !== 'post' && request.verb !== 'set') {
       return refused(
         'approval_required',
-        'Your owner approves every GitHub write first. Comment with `apimes github comment <issue>`, or change labels and state with `apimes github label|close`; never `bot reply`.'
+        'Your owner approves every GitHub write first. Answer the issue that woke you in your final message or with `apimes bot reply --text`; comment elsewhere with `apimes github comment <issue>`, or change labels and state with `apimes github label|close`. GitHub takes no files, line notes or reactions from a bot.'
       )
     }
     const verb: 'post' | 'set' = request.verb
@@ -70,7 +73,7 @@ export class BotHeldActions {
     if ('ok' in read) {
       return read
     }
-    if (!read.canPost) {
+    if (!read.canPost && !answer) {
       return refused('connector_refused', `${read.url} takes no writes from this bot.`)
     }
     const args: ConnectorActionArgs =
@@ -132,7 +135,7 @@ export class BotHeldActions {
       ).uid
     await items.set(
       uid,
-      { status: 'needs_you', ask: ask(describe(draft, read, why), FIRST_ASK) },
+      { status: 'needs_you', ask: ask(describe(draft, read, why, answer?.blocked), FIRST_ASK) },
       writer.actor,
       now
     )

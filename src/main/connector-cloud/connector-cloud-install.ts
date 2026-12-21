@@ -14,6 +14,7 @@ import type { RuntimeStore } from '../runtime/construction/runtime-store-contrac
 import { ConnectorCloud } from './connector-cloud'
 import { connectorOriginOverridden, resolveConnectorOrigin } from './connector-origin'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { runtimeGitHubAnswer } from '../bots/bot-github-answer-runtime'
 import { refreshConnectorAccount } from './connector-account-refresh'
 import type { ConnectorGitHubInstallations } from './connector-github-installations'
 import type { ConnectorRuntimeKind } from './connector-machine'
@@ -154,6 +155,8 @@ export function createConnectorCloud({
     onAccountSwitched: cancelConnectorConnectsForAccountChange,
     replyJournal: () => getStructuredAgentSessionHost()?.deps.store.connectorReplies() ?? null,
     botItemNumbers: () => runtime.botItems.numbers.known(),
+    // APIMes' connector takes no /replies: a GitHub issue's answer goes as its comment, or for approval.
+    ...(isApimesForkActive() ? { githubAnswer: runtimeGitHubAnswer(runtime) } : {}),
     machine: {
       runtime: kind,
       orcaVersion: environment.getVersion(),

@@ -261,7 +261,7 @@ export class ConnectorCloud {
         // This account's own transport, fenced at the wire: never another account's.
         post: async (body) =>
           this.activeAccount() === account
-            ? await postConnectorOutboxReply(this.transportFor(account), body)
+            ? await postConnectorOutboxReply(this.transportFor(account), body, this.options)
             : SIGNED_OUT,
         hostName: () => this.options.machine.hostName()
       })
@@ -369,7 +369,7 @@ export class ConnectorCloud {
   reply(
     ...args: Parameters<ConnectorPollClient['reply']>
   ): ReturnType<ConnectorPollClient['reply']> | null {
-    return this.client?.reply(...args) ?? null
+    return this.options.githubAnswer?.(args[0]) ?? this.client?.reply(...args) ?? null
   }
 
   /** Null while no client runs: signed out, no bot the cloud can reach, or Orca quitting. */
