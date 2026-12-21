@@ -7,7 +7,7 @@ const FENCE_OPEN = /^<{3,}$/
 
 /** applyApimesAgentBrand outside fenceQuotedText fences; fenced text is left word for word. */
 export function applyApimesAgentBrandOutsideQuotes(text: string): string {
-  if (!isApimesForkActive() || !/orca/i.test(text)) {
+  if (!isApimesForkActive() || !/orca|[\uFDD0\uFDD1]/i.test(text)) {
     return text
   }
   const lines = text.split('\n')

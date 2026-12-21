@@ -19,7 +19,6 @@ import { withReceiptNext } from '../receipt-next-text'
 import { printOrchestrationResult } from '../agent-view'
 import { formatMessageViewText, toMessageView, type MessageView } from './message-agent-views'
 import { verbatim } from '../../../shared/branding/apimes-brand'
-import { mailTextAsWritten } from '../../../shared/orchestration/mailbox/mail-text-as-written'
 
 export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
   'orchestration reply': async (ctx) => {
@@ -98,16 +97,14 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
       }
       return value.messages
         .map((message) => {
-          // APIMes: what the sender wrote prints as written (mail-text-as-written.ts).
-          const theirs = <T extends string | undefined>(text: T): T | string =>
-            text !== undefined && mailTextAsWritten(message.from_handle) ? verbatim(text) : text
-          const head = `${message.id}${formatMessageReadOnlyTag(message)} ${message.from_handle} -> ${message.to_handle ?? '?'}: "${theirs(message.subject)}"`
+          // APIMes: mail prints as stored (mail-text-as-written.ts).
+          const head = `${message.id}${formatMessageReadOnlyTag(message)} ${message.from_handle} -> ${message.to_handle ?? '?'}: "${verbatim(message.subject ?? '')}"`
           if (!full) {
             return head
           }
           const parts = [head]
           if (message.body && message.body.length > 0) {
-            parts.push(theirs(message.body))
+            parts.push(verbatim(message.body))
           }
           if (message.payload) {
             parts.push(`[payload] ${message.payload}`)

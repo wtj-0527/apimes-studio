@@ -48,6 +48,21 @@ export function translation(key, value) {
   return result
 }
 
+// Calls that write their mail in the app's name (appMailInOwnName) before it is stored or relayed.
+const BRANDED_MAIL_SINKS = /^(appMailInOwnName|escalateWorkerFailure|relayWorkerMail|sendNotice)$/
+
+function inAppMail(node) {
+  for (let at = node.parent; at; at = at.parent) {
+    if (
+      ts.isCallExpression(at) &&
+      BRANDED_MAIL_SINKS.test(at.expression.getText().split('.').pop())
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
 export function outputs(file, source, check) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const scopes = [new Map()]
@@ -69,7 +84,7 @@ export function outputs(file, source, check) {
       }
       return '?'
     }
-    if (ts.isCallExpression(node) && node.expression.getText() === 'applyApimesBrand') {
+    if (ts.isCallExpression(node) && /^applyApimes(Agent)?Brand$/.test(node.expression.getText())) {
       return brand.process(read(node.arguments[0]))
     }
     if (ts.isParenthesizedExpression(node) || ts.isJsxExpression(node) || ts.isAsExpression(node)) {
@@ -133,6 +148,18 @@ export function outputs(file, source, check) {
       node.parent.parent.expression.getText().split('.').pop() === 'insertMessage'
     ) {
       emit(node.initializer, senderShown)
+    }
+    // Mail is shown as stored, so the app writes its own mail in its name (appMailInOwnName).
+    if (
+      ts.isPropertyAssignment(node) &&
+      /^(subject|body)$/.test(node.name.getText()) &&
+      ts.isObjectLiteralExpression(node.parent) &&
+      node.parent.properties.some(
+        (p) => p !== node && /^(subject|body)$/.test(p.name?.getText())
+      ) &&
+      !inAppMail(node)
+    ) {
+      emit(node.initializer)
     }
     if (
       ts.isBinaryExpression(node) &&

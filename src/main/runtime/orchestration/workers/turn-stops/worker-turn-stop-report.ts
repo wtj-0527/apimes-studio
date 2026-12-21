@@ -17,6 +17,7 @@ import type { AgentBackgroundWait } from '../../../../../shared/agent-status/lif
 import type { UnconfirmedStartEvidence } from './unconfirmed-start-evidence'
 import type { UsageLimitFacts } from './chat-worker-usage-limit-read'
 import type { UsageLimitStallTimers } from './chat-worker-usage-limit-stall'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 
 export type WorkerTurnStopReason =
   | 'finished'
@@ -290,6 +291,8 @@ export function relayWorkerMail(
   attachment: Pick<RemoteDispatchAttachmentRow, 'dispatch_id' | 'task_id'>,
   mail: WorkerReportMail & { from: string; body: string; notice?: true }
 ): true {
+  // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+  const text = appMailInOwnName({ subject: mail.subject, body: mail.body })
   db.enqueueFederationRelay({
     dispatchId: attachment.dispatch_id,
     direction: 'to_home',
@@ -297,8 +300,8 @@ export function relayWorkerMail(
     messageId: mail.id,
     payload: stringifyRedactedPayload({
       from: mail.from,
-      subject: mail.subject,
-      body: mail.body,
+      subject: text.subject,
+      body: text.body,
       type: mail.notice ? 'status' : 'escalation',
       priority: mail.notice ? 'normal' : 'high',
       threadId: null,

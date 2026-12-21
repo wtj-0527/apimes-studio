@@ -5,13 +5,16 @@ import {
   replaceWrappedDispatchCapabilities,
   stringifyRedactedPayload
 } from '../../terminal-authority/views/worker-terminal-redaction'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 
 export type WorkerFailureEscalation = {
   /** The worker's own handle: the escalation is from it. */
   from: string
   /** Resolve caller-specific routing inside the failure boundary. Defaults to the owning Run. */
   mailbox?: () => string
-  /** Builds the subject and body around the task's display name, `"<title>" (<task id>)`. */
+  /** Builds the subject and body around the task's display name, `"<title>" (<task id>)`; the app's
+   *  words are rebranded, so mark what agents and people wrote with verbatim(). */
   describe: (task: string) => { subject: string; body: string }
   payload: Record<string, unknown>
   /** Stable when one failure can be reported more than once; an existing id is not sent again. */
@@ -50,14 +53,19 @@ export function escalateWorkerFailure(
           }).taskTitle
         : ''
     const { subject, body } = escalation.describe(
-      title ? `"${title}" (${dispatch.task_id})` : dispatch.task_id
+      title ? `"${verbatim(title)}" (${dispatch.task_id})` : dispatch.task_id
     )
+    // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+    const mail = appMailInOwnName({
+      subject: replaceWrappedDispatchCapabilities(subject).value,
+      body: replaceWrappedDispatchCapabilities(body).value
+    })
     const message = db.insertMessage({
       ...(escalation.id ? { id: escalation.id } : {}),
       from: escalation.from,
       to,
-      subject: replaceWrappedDispatchCapabilities(subject).value,
-      body: replaceWrappedDispatchCapabilities(body).value,
+      subject: mail.subject,
+      body: mail.body,
       type: escalation.notice ? 'status' : 'escalation',
       priority: escalation.notice ? 'normal' : 'high',
       payload: stringifyRedactedPayload(escalation.payload),

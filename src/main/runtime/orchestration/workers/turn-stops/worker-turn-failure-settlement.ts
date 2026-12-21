@@ -29,6 +29,7 @@ import {
   type WorkerTurnStopDispatch,
   type WorkerTurnStopReportDeps
 } from './worker-turn-stop-report'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 
 export type WorkerTurnFailure = { from: string; turnKey: string; requestError: WorkerRequestError }
 export type TurnFailureSettlement = 'settled' | 'refused' | 'failed'
@@ -256,11 +257,15 @@ function relayRemoteAttempt(
     return false
   }
   const failedAt = new Date().toISOString()
-  const body = describeStop(stop, {
-    task: attachment.task_id,
-    taskId: attachment.task_id,
-    dispatchId,
-    taskReady: false
+  // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
+  const { subject, body } = appMailInOwnName({
+    subject: SUBJECT,
+    body: describeStop(stop, {
+      task: attachment.task_id,
+      taskId: attachment.task_id,
+      dispatchId,
+      taskReady: false
+    })
   })
   db.enqueueFederationRelay({
     dispatchId: attachment.dispatch_id,
@@ -269,7 +274,7 @@ function relayRemoteAttempt(
     messageId: id,
     payload: stringifyRedactedPayload({
       from: stop.from,
-      subject: SUBJECT,
+      subject,
       body,
       type: 'worker_done',
       priority: 'high',

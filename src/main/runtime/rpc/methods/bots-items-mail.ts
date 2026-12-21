@@ -6,6 +6,7 @@ import { botItemEventId, type BotItemActor } from '../../../../shared/bots/bot-i
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../shared/bots/bot-item-note-runs'
 import { nativeChatBotNoteAskedItems } from '../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../shared/bots/bot-item-mail-sender'
+import { applyApimesAgentBrand } from '../../../../shared/branding/apimes-brand'
 import { botMailSession, botMailSessionStillCurrent } from '../../../bots/bot-mail-chat'
 import { ownerCommentAttachmentBody } from '../../../bots/bot-item-comment-attachment-body'
 import { takeAdmittedCommentClaim } from '../../../bots/bot-item-comment-admitted-claims'
@@ -237,7 +238,7 @@ export async function sendBotItemMail(
       type: 'status',
       subject: mail.subject,
       body: expired.size
-        ? `${delivered.body}\n\n[Orca: Some of the owner's attachments expired before delivery.]`
+        ? `${delivered.body}\n\n${applyApimesAgentBrand("[Orca: Some of the owner's attachments expired before delivery.]")}`
         : delivered.body,
       payload,
       orcaAuthored: 'item-mail'

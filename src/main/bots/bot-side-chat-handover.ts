@@ -11,13 +11,13 @@ import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wi
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { canonicalOrcaSessionId } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { BOT_SIDE_CHAT_NOTICE_SENDER } from '../runtime/orchestration/db/messages/message-orca-provenance'
+import { sideChatHandoverMail } from './bot-side-chat-handover-mail'
 import { handOverCoordinatorChatRuns } from '../runtime/orchestration/db/runs/run-coordinator-handover'
 import { isBotBackgroundRun } from './bot-background-run-records'
 import { botHomeOfChat } from './bot-conversation-acts-for'
 import type { BotItemRecord } from './bot-items-schema'
 import { botOfSession } from './bot-session-tabs'
 import {
-  clipTitle,
   readSideChatRuns,
   sideChatBoundAutomations,
   sideChatOwesNoRunsOrAutomations,
@@ -233,32 +233,16 @@ export async function handOverBotChatToHome(
     ) {
       try {
         const runIds = [...runs.runIds].sort()
-        const title = clipTitle(chatTitle)
-        const label = title ? `"${title}" (chat:${chatId})` : `chat:${chatId}`
-        const extra = totalItems > items.length ? ` (+${totalItems - items.length} more)` : ''
-        const fmtItem = (x: BotItemRecord) => {
-          const itemTitle = clipTitle(x.title)
-          return `#${x.number}${itemTitle ? ` "${itemTitle}"` : ''} (${x.status === 'working' ? 'in progress' : x.status.replace('_', ' ')})`
-        }
-        const fmtWorker = (w: { id: string; title: string | null }) =>
-          w.title ? `dispatch:${w.id} ("${w.title}")` : `dispatch:${w.id}`
-        const wLine = runs.workers.length
-          ? `Active workers: ${runs.workers.map(fmtWorker).join(', ')}.`
-          : runs.runIds.length
-            ? `Handed over ${runIds.length} active ${runIds.length === 1 ? 'Run' : 'Runs'} with pending worker mail or questions.`
-            : ''
-        const lead = isRep
-          ? `Your previous Home Chat (${label}) was replaced. Its active orchestration Runs and chat-bound waits were handed over here.`
-          : `Side chat ${label} was ${reason}. Orca handed its custody over to Home Chat, so worker reports, item mail, and linked waits now route here.`
-        const aLine = activeAutos.length
-          ? `Active waits/automations routed here: ${activeAutos.map((a) => `"${clipTitle(a.name) ?? a.id}"`).join(', ')}.`
-          : ''
-        const iLine = items.length ? `Open items: ${items.map(fmtItem).join(', ')}${extra}.` : ''
-        const body = [lead, iLine, wLine, aLine].filter(Boolean).join('\n')
-        const subjectTitle = clipTitle(chatTitle, 50)
-        const subject = isRep
-          ? 'Inherited active work from replaced Home Chat'
-          : `Side chat ${subjectTitle ? `"${subjectTitle}"` : chatId.slice(0, 8)} ${reason === 'deleted' ? 'was deleted' : 'closed'}`
+        const mail = sideChatHandoverMail({
+          chatId,
+          chatTitle,
+          reason,
+          items,
+          totalItems,
+          runCount: runIds.length,
+          workers: runs.workers,
+          automations: activeAutos
+        })
         const payload = JSON.stringify({
           sideChatHandover: chatId,
           botId: bot.id,
@@ -275,8 +259,8 @@ export async function handOverBotChatToHome(
           type: 'status',
           priority: 'normal',
           threadId: dedupeThread,
-          subject,
-          body,
+          subject: mail.subject,
+          body: mail.body,
           payload,
           orcaAuthored: 'side-chat-notice'
         })
