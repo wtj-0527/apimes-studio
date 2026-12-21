@@ -38,6 +38,10 @@ const issueOpened = inRepo.extend({
   })
 })
 const reviewComment = inRepo.extend({ pull_request: number, comment })
+const requestReviewComment = inRepo.extend({
+  pull_request: number,
+  comment: comment.extend({ user: sender })
+})
 const review = inRepo.extend({
   pull_request: number,
   review: z.object({
@@ -74,11 +78,45 @@ const PASSED = new Set(['success', 'neutral', 'skipped'])
 const CI_EVENTS = ['ci_failed', 'ci_passed', 'ci_finished']
 const WHOLE_CI_EVENTS = ['ci_passed', 'ci_finished']
 
-type CommentCommand = { handle: string | undefined; prompt: string }
+// `/<slug> handle request` or `/<slug>: request`, as before; or `@<mention> [bot name] request` at the
+// start of a line that isn't quoted or in a code block.
+type CommentRequest =
+  | { via: 'slash'; handle: string | undefined; prompt: string }
+  | { via: 'mention'; before: string; rest: string }
+type Bot = NonNullable<ConnectorHelloRequest['bots']>[number]
+type Candidate = { owner: Owner; bot: Bot; role: 'owner' | 'member' }
+/** A request in the comment's place: its number, whether it is a pull request, and the comment. */
+type RequestPlace = z.infer<typeof inRepo> & {
+  number: number
+  pull: boolean
+  comment: z.infer<typeof comment> & { user: z.infer<typeof sender> }
+}
+/** A public answer to a request no single bot could take, posted after its transaction commits. */
+type Answer = { installation: string; repository: z.infer<typeof repo>; number: number; body: string }
+
+// Anything Orca or this app wrote carries it (github-issues.ts `marker`), so its own words never ask.
+const OWN_MARK = '<!-- apimes'
+const NAME_END = /[\s,，:：.。!！?？、]/
+const norm = (text: string) => text.normalize('NFKC').toLowerCase()
+/** How much of `text`'s start is `key` (normalized), ending at a word break; 0 when it isn't. */
+function prefixOf(text: string, key: string): number {
+  const want = norm(key)
+  if (!want) {
+    return 0
+  }
+  for (let n = 1; n <= Math.min(text.length, want.length * 2); n++) {
+    if (norm(text.slice(0, n)) === want && (n === text.length || NAME_END.test(text[n] ?? ''))) {
+      return n
+    }
+  }
+  return 0
+}
+// Shown in a public comment: no code span ends early and no one is pinged.
+const shown = (name: string) => name.replaceAll('`', "'").replaceAll('@', '@\u200b')
 
 /** One GitHub event as rules match it and deliveries quote it. */
 type GitHubEvent = {
-  command?: CommentCommand | undefined
+  request?: { ask: CommentRequest; place: RequestPlace } | undefined
   installation: string
   repository: z.infer<typeof repo>
   event: string
@@ -132,6 +170,28 @@ export class GitHubApp extends GitHubAuth {
     })
   }
   async receive(raw: Buffer, h: IncomingHttpHeaders): Promise<Reply> {
+    const answers: Answer[] = []
+    const reply = await this.take(raw, h, answers)
+    if (reply[0] === 202) {
+      for (const answer of answers) {
+        await this.postAnswer(answer)
+      }
+    }
+    return reply
+  }
+  /** Posts as this app, marked so it never asks; a failure leaves the request unanswered. */
+  private async postAnswer({ installation, repository, number, body }: Answer) {
+    try {
+      const token = await this.issueWriteToken(installation, repository.id)
+      await this.api(`/repos/${repository.full_name}/issues/${number}/comments`, token, {
+        method: 'POST',
+        json: { body }
+      })
+    } catch {
+      this.outbox.metrics?.inc('github_answer_failed_total')
+    }
+  }
+  private async take(raw: Buffer, h: IncomingHttpHeaders, answers: Answer[]): Promise<Reply> {
     const sig = h['x-hub-signature-256']
     if (
       typeof sig !== 'string' ||
@@ -196,7 +256,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       } else {
         const event = this.parse(kind, action, payload)
         if (event) {
-          const requests = event.command ? this.dispatchComment(payload, event.command) : 0
+          const requests = event.request ? this.dispatchRequest(event.request, answers) : 0
           return [202, { status: event.event, count: requests + this.route([event]) }]
         }
       }
@@ -219,22 +279,77 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       throw error
     }
   }
-  private parseCommand(body: string): CommentCommand | undefined {
-    if (!body.startsWith(this.command) || body.length > CONNECTOR_LIMITS.maxTriggerTextLength) {
+  private parseCommand(body: string): CommentRequest | undefined {
+    if (body.length > CONNECTOR_LIMITS.maxTriggerTextLength || body.includes(OWN_MARK)) {
       return
     }
-    const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
-      body.slice(this.command.length)
-    )
-    const prompt = match?.[2]?.trim()
-    return prompt ? { handle: match?.[1], prompt } : undefined
-  }
-  private dispatchComment(payload: unknown, { handle, prompt }: CommentCommand) {
-    const parsed = requestComment.safeParse(payload)
-    if (!parsed.success) {
-      return 0
+    if (body.startsWith(this.command)) {
+      const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
+        body.slice(this.command.length)
+      )
+      const prompt = match?.[2]?.trim()
+      return prompt ? { via: 'slash', handle: match?.[1], prompt } : undefined
     }
-    const { comment, issue, repository, sender, installation } = parsed.data
+    const mention = this.config.mention?.toLowerCase()
+    if (!mention) {
+      return
+    }
+    const lines = body.split('\n')
+    let fenced = false
+    for (const [i, line] of lines.entries()) {
+      const text = line.trimStart()
+      if (/^(```|~~~)/.test(text)) {
+        fenced = !fenced
+        continue
+      }
+      if (fenced || text.startsWith('>')) {
+        continue
+      }
+      const match = /^@([A-Za-z0-9-]+)(?=$|[\s,，:：.。!！?？])[,，:：]?/.exec(text)
+      if (match?.[1]?.toLowerCase() === mention) {
+        const before = lines.slice(0, i).join('\n')
+        const rest = [text.slice(match[0].length), ...lines.slice(i + 1)].join('\n')
+        return before.trim() || rest.trim() ? { via: 'mention', before, rest } : undefined
+      }
+    }
+  }
+  /** Who the request names, among the bots that may take it, and what it asks. */
+  private resolve(ask: CommentRequest, bots: Bot[]) {
+    if (ask.via === 'slash') {
+      const { handle } = ask
+      return {
+        prompt: ask.prompt,
+        named: handle ? (bot: Bot) => bot.handle === handle : null
+      }
+    }
+    const text = ask.rest.replace(/^\s+/, '')
+    let best = { length: 0, key: '' }
+    for (const bot of bots) {
+      for (const key of [bot.name, bot.handle ?? '']) {
+        const length = prefixOf(text, key)
+        if (length > best.length) {
+          best = { length, key: norm(key) }
+        }
+      }
+    }
+    const rest = best.length ? text.slice(best.length).replace(/^[\s,，:：、]+/, '') : text
+    return {
+      prompt: [ask.before, rest].join('\n').trim(),
+      named: best.length
+        ? (bot: Bot) => norm(bot.name) === best.key || norm(bot.handle ?? '') === best.key
+        : null
+    }
+  }
+  /**
+   * A request goes to the one bot it names; unnamed, to the repository's bot, else the asker's
+   * default, else the only bot that may take it. When several still may, the asker is told how to
+   * name one. A member asks only a bot whose Who can ask (or the repository's rule) lists them.
+   */
+  private dispatchRequest(
+    { ask, place }: NonNullable<GitHubEvent['request']>,
+    answers: Answer[]
+  ) {
+    const { comment, repository, sender, installation, number } = place
     if (sender.type !== 'User' || comment.user.type !== 'User' || comment.user.id !== sender.id) {
       return 0
     }
@@ -243,38 +358,78 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
       return 0
     }
-    const candidates = this.hosts(installation.id, repository).flatMap((row) => {
-      const role = row.user === sender.id ? ('owner' as const) : ('member' as const)
-      if (role === 'member' && (!row.bot || !JSON.parse(String(row.users)).includes(sender.id))) {
-        return []
-      }
+    const candidates = this.hosts(installation.id, repository).flatMap((row): Candidate[] => {
       const owner: Owner = [String(row.account), String(row.machine)]
       const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
       if (!hello.sources.includes('github')) {
         return []
       }
-      const id = row.bot ?? (handle ? null : this.defaultBot(owner, sender.id))
-      return (hello.bots ?? []).flatMap((bot) =>
-        (!handle || bot.handle === handle) &&
-        ((handle && !row.bot) || bot.id === id) &&
-        !bot.paused &&
-        bot.sharedAppWorkspaces?.some(
+      const ruled: string[] = row.bot ? JSON.parse(String(row.users)) : []
+      return (hello.bots ?? []).flatMap((bot): Candidate[] => {
+        const here = bot.sharedAppWorkspaces?.find(
           (w) => w.source === 'github' && w.workspaceId === installation.id
         )
-          ? [{ owner, bot, role }]
+        if (
+          bot.paused ||
+          !here ||
+          (here.repos && !here.repos.includes(repository.id)) ||
+          (row.bot && bot.id !== row.bot)
+        ) {
+          return []
+        }
+        if (row.user === sender.id) {
+          return [{ owner, bot, role: 'owner' }]
+        }
+        return ruled.includes(sender.id) || here.members.includes(sender.id)
+          ? [{ owner, bot, role: 'member' }]
           : []
-      )
+      })
     })
-    const target = candidates[0]
-    if (!target || candidates.length !== 1) {
+    const { prompt, named } = this.resolve(
+      ask,
+      candidates.map((c) => c.bot)
+    )
+    if (!prompt) {
+      return 0
+    }
+    let pool = named ? candidates.filter((c) => named(c.bot)) : candidates
+    if (!named && pool.length > 1) {
+      const preferred = pool.filter(
+        (c) => c.role === 'owner' && c.bot.id === this.defaultBot(c.owner, sender.id)
+      )
+      pool = preferred.length === 1 ? preferred : pool
+    }
+    const key = `ask:${repository.id}:${comment.id}`
+    if (pool.length > 1) {
+      const owner = pool[0]!.owner
+      if (
+        this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes &&
+        this.allow([[`answer:${owner[0]}`, 3600000, 30]], now)
+      ) {
+        const names = [...new Set(pool.map((c) => shown(c.bot.name)))]
+        const example = `${this.config.mention ? `@${this.config.mention}` : this.command} ${names[0]} …`
+        answers.push({
+          installation: installation.id,
+          repository,
+          number,
+          body: [
+            `这里有多个 Bot 可以回答：${names.join('、')}。请写 \`${example}\` 指定一个。`,
+            `Several bots can answer here: ${names.join(', ')}. Name one, as in \`${example}\`.`,
+            `${OWN_MARK}:ask -->`
+          ].join('\n\n')
+        })
+      }
+      return 0
+    }
+    const target = pool[0]
+    if (!target) {
       return 0
     }
     const { owner, bot, role } = target
-    const key = `ask:${repository.id}:${comment.id}`
     if (!this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(key, now).changes) {
       return 0
     }
-    const thread = `github:${installation.id}:${repository.id}:${issue.number}`
+    const thread = `github:${installation.id}:${repository.id}:${number}`
     const delivery = ConnectorDeliverySchema.safeParse({
       kind: 'start',
       deliveryId: `gh_${installation.id}_${repository.id}_ask_${comment.id}`,
@@ -296,8 +451,8 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         text: prompt,
         context: [],
         place: {
-          kind: issue.pull_request ? 'pull_request' : 'issue',
-          id: `${repository.full_name}#${issue.number}`
+          kind: place.pull ? 'pull_request' : 'issue',
+          id: `${repository.full_name}#${number}`
         },
         url: comment.html_url
       }
@@ -347,14 +502,35 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (kind === 'issue_comment' && action === 'created') {
       const p = issueComment.parse(payload)
       const body = p.comment.body ?? ''
+      const ask = this.parseCommand(body)
+      const asked = ask && requestComment.safeParse(payload)
       return {
         ...this.said(p, 'comment', p.issue.number, p.comment, body),
-        command: this.parseCommand(body)
+        request:
+          ask && asked?.success
+          ? {
+              ask,
+              place: {
+                ...asked.data,
+                number: asked.data.issue.number,
+                pull: asked.data.issue.pull_request !== undefined
+              }
+            }
+          : undefined
       }
     }
     if (kind === 'pull_request_review_comment' && action === 'created') {
       const p = reviewComment.parse(payload)
-      return this.said(p, 'review_comment', p.pull_request.number, p.comment, p.comment.body ?? '')
+      const body = p.comment.body ?? ''
+      const ask = this.parseCommand(body)
+      const asked = ask && requestReviewComment.safeParse(payload)
+      return {
+        ...this.said(p, 'review_comment', p.pull_request.number, p.comment, body),
+        request:
+          ask && asked?.success
+          ? { ask, place: { ...asked.data, number: asked.data.pull_request.number, pull: true } }
+          : undefined
+      }
     }
     if (kind === 'pull_request_review' && action === 'submitted') {
       const p = review.parse(payload)
@@ -538,7 +714,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           // CI is GitHub's own report, whoever started it.
           (!CI_EVENTS.includes(e.event) && e.sender.type !== 'User') ||
           // A repository command must never also run as an owner's automation.
-          (row.bot && e.command) ||
+          (row.bot && e.request) ||
           (e.personal && actorId === row.user)
         ) {
           continue
@@ -567,7 +743,10 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
           if (
             !bot?.sharedAppWorkspaces?.some(
-              (w) => w.source === 'github' && w.workspaceId === installation
+              (w) =>
+                w.source === 'github' &&
+                w.workspaceId === installation &&
+                (!w.repos || w.repos.includes(id))
             )
           ) {
             continue

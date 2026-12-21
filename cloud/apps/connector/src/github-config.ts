@@ -28,6 +28,11 @@ export function githubConfig(): GitHubConfig | undefined {
       CONNECTOR_RETURN_SCHEME: z.enum(['apimes-studio', 'orca']).optional(),
       CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com'),
       CONNECTOR_GITHUB_ACTIONS_ENABLED: z.enum(['0', '1']).optional(),
+      // The name people @mention to ask a bot (`@apimes-bot …`); unset, only `/<slug>` asks.
+      CONNECTOR_GITHUB_MENTION: z
+        .string()
+        .regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/)
+        .optional(),
       CONNECTOR_GITHUB_WRITE_REPOS: list(/^[1-9]\d*$/),
       CONNECTOR_GITHUB_WRITE_BOTS: list(/^[\w-]{1,128}$/)
     })
@@ -54,6 +59,7 @@ export function githubConfig(): GitHubConfig | undefined {
     pem: readFileSync(file, 'utf8'),
     returnScheme: env.CONNECTOR_RETURN_SCHEME,
     origin: env.CONNECTOR_PUBLIC_ORIGIN,
+    ...(env.CONNECTOR_GITHUB_MENTION ? { mention: env.CONNECTOR_GITHUB_MENTION } : {}),
     ...(env.CONNECTOR_GITHUB_ACTIONS_ENABLED === '1'
       ? {
           actions: {

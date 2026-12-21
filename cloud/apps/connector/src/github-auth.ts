@@ -61,6 +61,8 @@ export type GitHubConfig = {
   pem: string
   origin: string
   returnScheme?: 'apimes-studio' | 'orca'
+  /** The login people @mention to ask a bot, without its @; unset, only `/<slug>` asks. */
+  mention?: string
   /** `/actions`, when on: the only repositories and bots that may write, by numeric id and bot id. */
   actions?: { writeRepos: readonly string[]; writeBots: readonly string[] }
   request?: typeof fetch
@@ -594,6 +596,9 @@ AND json_extract(body,'$.asker.role')='member' AND (json_extract(body,'$.placeId
           account,
           installations,
           commentCommand: this.command,
+          ...(this.config.mention ? { mentionCommand: `@${this.config.mention}` } : {}),
+          // A bot's GitHub row may name the repositories it answers in (its hello's `repos`).
+          repoScopes: true,
           defaultBotId: saved && this.eligible(owner, saved) ? saved : null
         }
       ]

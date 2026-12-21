@@ -63,6 +63,8 @@ export const CONNECTOR_LIMITS = {
   // numbers. With these caps a hello of maxHelloBots bots still fits maxRequestBytes.
   maxBotWorkspaceMemberIdLength: 64,
   maxBotWorkspaceMembers: 50,
+  // A GitHub row's repositories the bot answers in, by numeric id; absent is every one it can see.
+  maxBotWorkspaceRepos: 50,
   maxBotHandleLength: 64,
   // A reply's inline review notes: with every one at its cap, all of them still fit in one GitHub
   // comment (where GitHub takes no review) beside the start of the text.

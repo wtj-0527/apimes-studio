@@ -124,6 +124,7 @@
     GITHUB_CLIENT_SECRET=<CLIENT_SECRET>
     GITHUB_WEBHOOK_SECRET=<WEBHOOK_SECRET>
     GITHUB_APP_PEM=/etc/apimes-connector/github-app.pem
+    CONNECTOR_GITHUB_MENTION=apimes-bot
 
     set +x
     set -euo pipefail
