@@ -39,6 +39,9 @@ import {
 import { PluginAuthorByline, PluginMoreFromAuthor } from './PluginAuthor'
 import { PluginPageIcon } from './PluginPageIcon'
 import { PluginAccessBadge } from './PluginAccessBadge'
+import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 type PluginDetailPageProps = {
   entry: PluginListEntry
@@ -77,7 +80,10 @@ function sourceLabel(entry: PluginListEntry, t: Translate = translate): string |
     return t('auto.components.settings.PluginDetailPage.gitUrl', 'Git URL')
   }
   // Why: the verified-source chip already names a community catalog.
-  return entry.verifiedSource.kind === 'catalog' ? null : (entry.listing?.marketplaceName ?? null)
+  const listing = entry.listing
+  return entry.verifiedSource.kind === 'catalog' || !listing
+    ? null
+    : pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl, t)
 }
 
 /** One plugin's page: what it adds, what it can reach, where it came from, and its logs. */
@@ -278,7 +284,8 @@ export function PluginDetailPage({
             >
               {name}
             </h3>
-            {entry.official ? (
+            {/* APIMes: upstream's Official mark is not APIMes's to give (PluginConsentProvenance). */}
+            {entry.official && !isApimesForkActive() ? (
               <BadgeCheck
                 className="plugin-security-chrome size-5 shrink-0 text-muted-foreground"
                 role="img"
@@ -316,7 +323,7 @@ export function PluginDetailPage({
               {t(
                 'auto.components.settings.PluginDetailPage.alsoListedBy',
                 'Also listed by {{value0}}. Updates come only from the catalog it was installed from; to switch, remove it and install it again.',
-                { value0: entry.alsoListedBy.join(', ') }
+                { value0: verbatim(entry.alsoListedBy.join(', ')) }
               )}
             </p>
           ) : null}

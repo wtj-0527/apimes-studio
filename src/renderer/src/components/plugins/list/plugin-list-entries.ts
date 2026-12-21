@@ -19,6 +19,7 @@ import { pluginDisplayNameFromKey } from './plugin-display-name'
 import { sanitizePluginDisplayText } from '../../../../../shared/plugins/manifest/plugin-display-text'
 import type { PluginAutoUpdateState } from '../../../../../shared/plugins/catalog/plugin-update-policy'
 import { withDisambiguatedPluginNames } from '../presentation/plugin-name-disambiguation'
+import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
 import type { Translate } from '../../../i18n/use-translate'
 
 /** One plugin as the list and detail page show it, whether installed, listed, or both. */
@@ -82,6 +83,10 @@ function installedVerifiedSource(
   return from
     ? { kind: 'catalog', catalog, owner: gitRepositoryOwnerLabel(from.reference) }
     : { kind: 'unverified' }
+}
+
+function listingCatalogName(listing: PluginMarketplaceHostListing): string {
+  return pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl)
 }
 
 // Why again here: hosts sanitize these too, but the list is where every name is read.
@@ -187,7 +192,7 @@ export function pluginListEntryFromInstalled(
     autoUpdate: entryAutoUpdate(plugin, updateVersion, autoUpdates),
     installed: plugin,
     listing,
-    verifiedSource: installedVerifiedSource(plugin, listing?.marketplaceName ?? null),
+    verifiedSource: installedVerifiedSource(plugin, listing ? listingCatalogName(listing) : null),
     alsoListedBy: []
   }
 }
@@ -222,7 +227,7 @@ export function pluginListEntryFromListing(
       ? { kind: 'official' }
       : {
           kind: 'catalog',
-          catalog: listing.marketplaceName || null,
+          catalog: listingCatalogName(listing) || null,
           owner: catalogUrl ? gitRepositoryOwnerLabel(catalogUrl) : null
         },
     alsoListedBy: []
@@ -279,10 +284,12 @@ export function buildPluginListEntries(
             (plugin.bundled && isPublicCatalogListing(listing, catalogById)))
         entry.alsoListedBy = pluginListings
           .filter((candidate) => candidate !== own)
-          .map((candidate) => candidate.marketplaceName)
+          .map(listingCatalogName)
         if (!own && entry.verifiedSource.kind === 'catalog') {
           // Why: another catalog's listing must never lend the install its name.
-          entry.verifiedSource.catalog = catalog?.marketplace?.name ?? null
+          entry.verifiedSource.catalog = catalog?.marketplace
+            ? pluginCatalogDisplayName(catalog.marketplace.name, catalog.source.url)
+            : null
         }
         return ownCatalog
           ? entry

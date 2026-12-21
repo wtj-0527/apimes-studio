@@ -73,8 +73,8 @@ const UPSTREAM_ACCOUNT_NAMES: readonly [RegExp, string][] = [
   [/\u767b\u5f55 ?Orca(?=$|[\s\uff0c\u3002,.\uff01!\u3001])/g, '\u767b\u5f55 APIMes']
 ]
 
-function rebrand(text: string, productName: string): string {
-  if (!isApimesForkActive() || !/orca/i.test(text)) {
+function rebrandCopy(text: string, productName: string): string {
+  if (!/orca/i.test(text)) {
     return text
   }
   return UPSTREAM_HOME_DIRS.reduce(
@@ -84,6 +84,43 @@ function rebrand(text: string, productName: string): string {
       text
     ).replace(UPSTREAM_BRAND, productName)
   )
+}
+
+// Noncharacters never occur in real text, so they can mark spans inside a string.
+const VERBATIM_OPEN = '\uFDD0'
+const VERBATIM_CLOSE = '\uFDD1'
+const VERBATIM_MARKS = /[\uFDD0\uFDD1\uFDD2]/g
+const VERBATIM_SPAN = /\uFDD0([^\uFDD0\uFDD1]*)\uFDD1/g
+// Why a word-like stand-in: rules that look at the next word (`orca <command>`) still see one.
+const VERBATIM_STAND_IN = /v(\d+)\uFDD2/g
+
+/** Marks text written by people, bots or catalogs so the brand rewrite leaves it as written. Only
+ *  for strings that then pass through a brand rewrite (t() values, CLI output), which drops the marks. */
+export function verbatim(text: string): string {
+  return isApimesForkActive()
+    ? `${VERBATIM_OPEN}${text.replace(VERBATIM_MARKS, '')}${VERBATIM_CLOSE}`
+    : text
+}
+
+/** Rewrites copy outside verbatim() spans with `rewrite`; the spans come back unchanged, unmarked. */
+export function rewriteOutsideVerbatim(text: string, rewrite: (copy: string) => string): string {
+  if (!text.includes(VERBATIM_OPEN)) {
+    return rewrite(text.includes(VERBATIM_CLOSE) ? text.replace(VERBATIM_MARKS, '') : text)
+  }
+  const kept: string[] = []
+  const masked = text
+    .replace(VERBATIM_SPAN, (_span, inner: string) => `v${kept.push(inner) - 1}\uFDD2`)
+    .replace(/[\uFDD0\uFDD1]/g, '')
+  return rewrite(masked)
+    .replace(VERBATIM_STAND_IN, (_standIn, index: string) => kept[Number(index)] ?? '')
+    .replace(VERBATIM_MARKS, '')
+}
+
+function rebrand(text: string, productName: string): string {
+  if (!isApimesForkActive()) {
+    return text
+  }
+  return rewriteOutsideVerbatim(text, (copy) => rebrandCopy(copy, productName))
 }
 
 export function applyApimesBrand(text: string): string {
@@ -115,10 +152,12 @@ export const APIMES_BRAND_POST_PROCESSOR = {
     if (typeof value !== 'string' || !isApimesForkActive()) {
       return value
     }
-    const output = applyApimesBrand(value)
     const lookup = Array.isArray(key) ? key[0] : key
-    return lookup && CLI_TRANSLATIONS.has(lookup)
-      ? output.replace(/(^|[^\w./-])orca(?![\w/-]|\.\w)/g, '$1apimes')
-      : output
+    return rewriteOutsideVerbatim(value, (copy) => {
+      const output = rebrandCopy(copy, APIMES_PRODUCT_NAME)
+      return lookup && CLI_TRANSLATIONS.has(lookup)
+        ? output.replace(/(^|[^\w./-])orca(?![\w/-]|\.\w)/g, '$1apimes')
+        : output
+    })
   }
 }

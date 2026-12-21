@@ -35015,6 +35015,11 @@
       "viewPlan": "查看 Studio 訂閱",
       "webhooksPaused": "暫停中不接收呼叫",
       "rowOff": "暫未開放"
+    },
+    "plugins": {
+      "upstreamCatalog": "上游官方目錄",
+      "communityCatalog": "社群目錄",
+      "worksWithThisVersion": "目前版本可用"
     }
   }
 }

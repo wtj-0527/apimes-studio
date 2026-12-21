@@ -34988,6 +34988,11 @@
       "cardUnreachable": "Can’t reach the connector service; try again shortly.",
       "webhooksPaused": "Not accepting calls while paused",
       "rowOff": "Not available yet"
+    },
+    "plugins": {
+      "upstreamCatalog": "Upstream official catalog",
+      "communityCatalog": "Community catalog",
+      "worksWithThisVersion": "Works with this version"
     }
   },
   "hosts": {

@@ -13,6 +13,7 @@ import { gitUrlPluginPublisher } from '../../../../../shared/plugins/installatio
 import { pluginPointsFromManifest, pluginTrust } from './plugin-access-profile'
 import { pluginTrustWarnings } from './plugin-consent-copy'
 import { pluginPublisherNotice } from './plugin-publisher-trust'
+import { pluginCatalogDisplayName } from './apimes-plugin-catalog-name'
 
 /** Which warning the install confirmation gives; content kinds get the softer copy. */
 export type PluginInstallTrustKind =
@@ -82,7 +83,7 @@ export function catalogInstallTrustPrompt(
       }) ?? listing.pluginKey,
     publisher,
     repository: origin?.repository ?? listing.source.url,
-    location: listing.marketplaceName || null,
+    location: pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl) || null,
     access:
       kind === 'code'
         ? pluginTrustWarnings(

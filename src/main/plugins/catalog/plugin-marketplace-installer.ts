@@ -115,6 +115,7 @@ export class PluginMarketplaceInstaller {
       const moved = marketplaceInstallMoved(await this.readLockEntry(pluginKey), listing.source)
       return {
         marketplaceSourceId,
+        marketplaceUrl: listing.marketplaceUrl,
         marketplaceName: listing.marketplaceName,
         marketplaceOwner: listing.marketplaceOwner,
         marketplaceCommit: listing.marketplaceCommit,

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createOrcaI18n } from '../i18n/orca-i18n-instance'
-import { applyApimesAgentBrand, applyApimesBrand } from './apimes-brand'
+import { applyApimesAgentBrand, applyApimesBrand, verbatim } from './apimes-brand'
 import { setApimesUpstreamTestMode } from './apimes-fork-mode'
 
 beforeEach(() => setApimesUpstreamTestMode(false))
@@ -158,6 +158,22 @@ describe('APIMes brand post-processor', () => {
     expect(translate('greeting', 'Welcome to Orca')).toBe('Welcome to APIMes')
     expect(translate('missing.key', 'Orca is ready')).toBe('APIMes is ready')
     expect(translate('count', '{{n}} Orca bots', { n: 2 })).toBe('2 APIMes bots')
+  })
+})
+
+describe('verbatim text', () => {
+  it('leaves what people, bots and catalogs wrote as written, with the copy around it rebranded', () => {
+    const { translate } = createOrcaI18n({ loadCatalog: () => undefined, englishResources: {} })
+    expect(
+      translate('listed', 'Listed by {{catalog}} in Orca', { catalog: verbatim('Orca Plugins') })
+    ).toBe('Listed by Orca Plugins in APIMes')
+    expect(applyApimesBrand(`Run orca ${verbatim('orca terminal list')} in Orca`)).toBe(
+      'Run apimes orca terminal list in APIMes'
+    )
+    expect(applyApimesAgentBrand(`Item ${verbatim('清理 Orca 残留')} for Orca`)).toBe(
+      'Item 清理 Orca 残留 for APIMes Studio'
+    )
+    expect(applyApimesBrand(verbatim('v0\uFDD2 Orca'))).toBe('v0 Orca')
   })
 })
 

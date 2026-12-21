@@ -18,6 +18,7 @@ import { installedPluginControls, type InstalledRowHandlers } from '../list/Plug
 import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
+import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
 
 function sourceDetail(source: PluginMarketplaceHostSourceState, t: Translate = translate): string {
   if (source.managed) {
@@ -313,7 +314,7 @@ export function PluginCatalogGroups({
           <PluginListGroup
             key={source.id}
             layout="grid"
-            title={source.marketplace?.name ?? source.source.url}
+            title={pluginCatalogSourceDisplayName(source, t)}
             detail={sourceDetail(source, t)}
             aside={
               listedTotal > shown.length && !narrowed

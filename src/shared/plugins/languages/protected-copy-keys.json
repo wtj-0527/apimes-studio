@@ -10,6 +10,8 @@
     "accounts.managedData.removeTitle",
     "accounts.managedData.system",
     "accounts.managedData.upgrade",
+    "apimes.plugins.communityCatalog",
+    "apimes.plugins.upstreamCatalog",
     "auto.components.ManagedSignInGate.invalidDescription",
     "auto.components.ManagedSignInGate.invalidTitle",
     "auto.components.ManagedSignInGate.managedBadge",

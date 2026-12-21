@@ -6,6 +6,8 @@
 
 - An i18next post-processor, registered in `src/shared/i18n/orca-i18n-instance.ts`, renames "Orca" to "APIMes Studio" (`APIMES_PRODUCT_NAME`) in every translated string, in main and renderer. Locale catalogs stay identical to upstream.
 - Only the capitalised word is replaced; machine names are handled in `apimes-machine-names.ts` (below).
+- Text that people, bots or catalogs wrote is not product copy. Pass it through `verbatim()` where it meets a brand rewrite (a `t()` value, CLI output): the rewrite leaves it as written and drops the marks. A remote catalog's name or a publisher interpolated into a sentence is the common case.
+- Uppercase headings keep the product name's casing (`BrandCasedText`), so they never show "APIMES".
 - Chinese copy for strings upstream has not translated yet lives in the fork's fill catalogs (`src/shared/branding/apimes-locale-fill/{zh,zh-Hant}.json`, phone: `mobile/src/i18n/apimes-locale-fill/`). `src/shared/branding/apimes-locale-fill.ts` merges them under the upstream catalog whenever it loads; upstream values win, so a key upstream translates later stops using the fill. Keep "Orca" in these strings like the upstream catalogs; the brand post-processor renames it. `verify:localization-catalogs` fails while a Chinese string is missing from both.
 - Main-process copy that never passes through i18n is rewritten where it leaves the process (`src/main/apimes/apimes-main-brand.ts`, loaded first by `src/main/index.ts`): dialog options, `showErrorBox`, menu templates, tray tooltips and titles, notifications at `show()`, and errors thrown by `ipcMain.handle` handlers. The sign-in tabs (`profile-cloud-callback-page.ts`) rebrand their title, heading and line, and runtime RPC errors are rebranded in `errorResponse` (`src/main/apimes/apimes-rpc-error-brand.ts`), so the phone, web and CLI clients never show "Orca". The two places that match an error's text (`plugin-dev-watch-shot.ts`, `native-chat-text-attachment-error.ts`) accept both names.
 - Icons and the logo are replaced in place: `resources/icon*.png`, `resources/build/icon.*`, `resources/app-icons/*`, `resources/logo.svg` and the two preview `.webp` files. HTML page titles are changed too.
@@ -125,6 +127,9 @@ Development env overrides (`APIMES_STUDIO_CLOUD_API_URL`, `APIMES_STUDIO_PUSH_GA
 Left for later:
 
 - The plugin catalog, kill list and stats on `orca.dev/plugins`.
+
+Plugins (`src/renderer/src/components/plugins/presentation/apimes-plugin-catalog-name.ts`): Orca's two default catalogs show as "Upstream official catalog" and "Community catalog" (matched by URL, never by the name the catalog claims), their plugins name the publisher alone, and the Official check mark is hidden, as on the consent page. Plugin ids (`stablyai.orca-*`), publishers and third-party plugins' own text stay as written. Compatibility is judged against the upstream release Studio carries (`APIMES_UPSTREAM_BASELINE_VERSION`, `pluginHostVersion`), never Studio's own 0.0.x, and the UI never shows an Orca version: a plugin either works with this version or needs an APIMes update (`apimes-copy-overrides.ts`). `node config/scripts/branding/audit-rendered-brand.mjs --port <cdp port>` reads what a running dev build renders on official plugins' pages, which the static audit cannot see.
+
 - Bundled skill guides that mention Orca's hosting.
 - The inherited `.github/workflows` that still run as checks. The Orca-only release, publish, docs, badge, runner and review workflows were deleted (12-10); after an upstream sync, keep them deleted (`git rm` on a modify/delete conflict).
 
@@ -234,6 +239,13 @@ Last, record the upstream commit the merge brought in. The APIMes admin page rea
 
 ```bash
 git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/apimes/upstream-sync/upstream.json
+```
+
+Then set `APIMES_UPSTREAM_BASELINE_VERSION` (`src/shared/apimes/apimes-upstream-baseline.ts`) to the newest Orca release published before that commit's date, which plugins are gated against:
+
+```bash
+d=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd MERGE_HEAD)
+gh api 'repos/stablyai/orca/releases?per_page=100' --jq "[.[] | select(.published_at < \"$d\")][0].tag_name"   # v1.4.308 → '1.4.308'
 ```
 
 R leaves alone what the fork keeps on purpose: `cloud/` (Orca's hosted services), `secrets.ORCA_*` / `vars.ORCA_*`, and tests that pin Orca's names (check with `git diff` after the last step). Regenerate generated files (`pnpm run generate:*`) rather than merging them.

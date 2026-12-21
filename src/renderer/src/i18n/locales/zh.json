@@ -35053,6 +35053,11 @@
       "viewPlan": "查看 Studio 订阅",
       "webhooksPaused": "暂停中不接收调用",
       "rowOff": "暂未开放"
+    },
+    "plugins": {
+      "upstreamCatalog": "上游官方目录",
+      "communityCatalog": "社区目录",
+      "worksWithThisVersion": "当前版本可用"
     }
   }
 }
