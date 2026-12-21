@@ -4,6 +4,7 @@
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
 import { saveRemovingMembers } from '../bot-sheet-operations'
+import { gitHubAskExample } from '../../../../src/shared/bots/github-ask'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
 import { BookMarked, Ellipsis, Unlink } from 'lucide-react-native'
@@ -115,7 +116,12 @@ export function MobileBotGitHubPage(props: {
   if (people.overlay) {
     return people.overlay
   }
-  if (pickingDefault && account && state?.commentCommand) {
+  // Who answers a request that names no bot matters only once another bot here is on GitHub.
+  const othersOnGitHub = props.hostBots.filter(
+    (other) => other.id !== bot.id && other.github !== null && !other.paused
+  )
+  const askExample = state ? gitHubAskExample(state, bot, othersOnGitHub.length === 0) : null
+  if (pickingDefault && account && askExample) {
     return (
       <ConnectorDefaultBotPage
         noneLabel={t('bots.github.explicitOnly', 'Require a bot name')}
@@ -245,12 +251,12 @@ export function MobileBotGitHubPage(props: {
         }
       />
       {props.banner}
-      {state?.commentCommand && (
+      {askExample && (
         <SettingsNote>
           {t(
-            'bots.github.howToAskPlain',
-            'Mention {{mention}} {{handle}} … on an issue or pull request.',
-            { mention: state.commentCommand, handle: bot.folder }
+            'bots.github.ask.wherePlain',
+            'Start a comment or a line note on an issue or pull request with {{example}}',
+            { example: askExample }
           )}
         </SettingsNote>
       )}
@@ -266,9 +272,9 @@ export function MobileBotGitHubPage(props: {
       {account ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>
           <ListRow title={t('bots.connect.linkedAs', 'Linked as')} value={`@${account.login}`} />
-          {state?.commentCommand && (
+          {askExample && othersOnGitHub.length > 0 && (
             <ListRow
-              title={t('bots.connect.defaultBot', 'Default bot for my requests')}
+              title={t('bots.github.ask.unnamedRow', 'Answers when no bot is named')}
               value={defaultBot}
               navigates
               disabled={!props.online}

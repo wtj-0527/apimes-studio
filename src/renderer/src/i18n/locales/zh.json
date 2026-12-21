@@ -30384,7 +30384,6 @@
       "signInChanged": "此电脑的 Orca 登录已更改。请重新登录以重新连接",
       "addAnotherWorkspace": "添加其他工作区",
       "addGitHubAccess": "添加仓库或组织",
-      "addAnotherOrg": "添加其他组织",
       "setUpInChat": "在聊天中设置",
       "manage": "管理",
       "manageNamed": "管理 {{name}}",
@@ -30397,7 +30396,6 @@
       "addBack": "重新添加",
       "addBackNamed": "重新添加 {{name}}",
       "google": "让 bot 在你的 Gmail、日历和云端硬盘中工作，并在收到新邮件时启动自动化",
-      "addOrg": "添加组织",
       "addWorkspace": "添加工作区",
       "finishInBrowser": "在浏览器中完成",
       "emptyNote": "让大家在 Slack、GitHub 和 Linear 中联系 {{name}}，并让它在你的 Google 及其他应用中工作",
@@ -32930,15 +32928,8 @@
         "repoCount_one": "{{count}} 个仓库"
       },
       "account": {
-        "defaultBot": "处理我的请求的默认 bot",
-        "otherComputer": "另一台电脑上的 bot",
-        "title": "GitHub 事件唤醒",
-        "description": "你的 GitHub 账户，让你的 bots 知道哪些评论是你发的",
         "linked": "已关联到此 Orca 账户",
         "unlink": "断开账号",
-        "descriptionOnHost": "{{host}} 上的 bots 以此 GitHub 用户的身份工作，并归其所有",
-        "descriptionPlural": "你的 GitHub 账户，让 bots 知道哪些评论是你发的",
-        "descriptionOnHostPlural": "{{host}} 上的 bots 以这些 GitHub 用户的身份工作，并归他们所有",
         "linkedAs": "已关联为 {{login}}",
         "reconnect": "重新连接",
         "linkFromApp": "请在与 {{host}} 配对的电脑上通过 Orca 关联 GitHub",
@@ -32966,7 +32957,6 @@
         "alreadyLinked": "此 Orca 账户已关联到另一个 GitHub 用户。请先在“设置 › 集成 › GitHub”中取消关联",
         "replaced": "GitHub 连接未完成，可能已被之后发起的 Linear 或 GitHub 连接取代。请重新开始"
       },
-      "howToAsk": "在议题或 PR 中提及 <code>{{mention}} {{handle}} …</code>",
       "allRepositories": "{{account}} 的所有仓库",
       "connect": {
         "waiting": "请在浏览器中完成 GitHub 登录…",
@@ -33003,10 +32993,8 @@
       "inherit": "沿用账号规则",
       "repoBot": "仓库 Bot",
       "repoUsers": "默认仅自己可提问。添加 GitHub 数字用户 ID 可允许其他人提问（逗号分隔，最多 50 人）",
-      "explicitOnly": "必须指定 Bot",
       "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。",
       "emptyScope": "此账号尚未同步任何仓库。",
-      "dispatchNote": "仅列出此主机上已启用 GitHub 的 Bot。在议题或 PR 评论开头输入「{{command}}: 请求」交给默认 Bot，或输入「{{command}} Bot代号 请求」指定 Bot。仅限您本人发出的评论。",
       "refreshScope": "刷新仓库"
     },
     "access": {

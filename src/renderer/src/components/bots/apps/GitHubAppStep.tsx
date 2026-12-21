@@ -14,6 +14,8 @@ import { useBotHostLabel } from '../use-bot-host-label'
 import { ConnectorPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import { botGitHubErrorMessage } from '../github/bot-github-copy'
 import { GitHubBrowserPicker } from '../github/PendingGitHubRow'
+import { useOtherGitHubBots } from '../github/GitHubAskSection'
+import { GitHubTryItPreview } from '../github/GitHubTryItPreview'
 import { BotAppBrandLogo } from './BotAppBrandLogo'
 import { BotAppBrowserWait, BotAppOutcome, BotAppStepHeader } from './BotAppStepParts'
 
@@ -31,6 +33,7 @@ export function GitHubAppStep({
   const allowed = !isApimesForkActive() || (access.state === 'ok' && access.github)
   const view = useBotGitHub(bot.hostId)
   const hostName = useBotHostLabel(bot.hostId)
+  const othersOnGitHub = useOtherGitHubBots(bot)
   const trip = useConnectorConnect(bot.hostId, 'github')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -139,6 +142,19 @@ export function GitHubAppStep({
             <Button size="sm" onClick={onClose}>
               {t('bots.apps.done', 'Done')}
             </Button>
+          }
+          footer={
+            view.status === 'ready' && view.github.account ? (
+              <div className="w-85 max-w-full text-left">
+                <GitHubTryItPreview
+                  bot={bot}
+                  github={view.github}
+                  alone={othersOnGitHub.length === 0}
+                  login={view.github.account.login}
+                  userId={view.github.account.userId}
+                />
+              </div>
+            ) : null
           }
         />
       ) : failure ? (

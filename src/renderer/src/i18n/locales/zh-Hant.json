@@ -30377,7 +30377,6 @@
       "signInChanged": "這台電腦的 Orca 登入狀態已變更。請重新登入以重新連線。",
       "addAnotherWorkspace": "新增其他工作區",
       "addGitHubAccess": "新增存放庫或組織",
-      "addAnotherOrg": "新增其他組織",
       "setUpInChat": "在聊天中設定",
       "manage": "管理",
       "manageNamed": "管理 {{name}}",
@@ -30390,7 +30389,6 @@
       "addBack": "重新新增",
       "addBackNamed": "重新新增 {{name}}",
       "google": "讓機器人使用你的 Gmail、日曆和雲端硬碟，並在收到新郵件時啟動自動化。",
-      "addOrg": "新增組織",
       "addWorkspace": "新增工作區",
       "finishInBrowser": "請在瀏覽器中完成",
       "tab": "連接器",
@@ -30609,15 +30607,8 @@
         "repoCount_one": "{{count}} 個存放庫"
       },
       "account": {
-        "defaultBot": "處理我的請求的預設機器人",
-        "otherComputer": "另一台電腦上的機器人",
-        "title": "GitHub 事件喚醒",
-        "description": "你的 GitHub 帳戶，讓你的機器人知道哪些留言是你的。",
         "linked": "已連結到此 Orca 帳戶",
         "unlink": "取消連結",
-        "descriptionOnHost": "{{host}} 上的機器人以這個 GitHub 帳戶的身分操作，也歸這個帳戶所有。",
-        "descriptionPlural": "你的 GitHub 帳戶，讓你的機器人知道哪些留言是你的。",
-        "descriptionOnHostPlural": "這些 GitHub 使用者擁有 {{host}} 上的機器人；機器人會以對應使用者的身分在 GitHub 上操作。",
         "linkedAs": "已連結為 {{login}}",
         "reconnect": "重新連線",
         "linkFromApp": "請在與 {{host}} 配對的電腦上，從 Orca 連結 GitHub。",
@@ -30633,7 +30624,6 @@
         "alreadyLinked": "此 Orca 帳戶已連結到另一個 GitHub 使用者。請先在「設定 › 整合 › GitHub」中取消連結。",
         "replaced": "GitHub 連線未完成，可能已被之後發起的 Linear 或 GitHub 連線取代。請重新開始。"
       },
-      "howToAsk": "在議題或 PR 中提及 <code>{{mention}} {{handle}} …</code>。",
       "allRepositories": "{{account}} 的所有存放庫",
       "connect": {
         "waiting": "請在瀏覽器中完成 GitHub 登入…",
@@ -30670,10 +30660,8 @@
       "inherit": "沿用帳號規則",
       "repoBot": "儲存庫 Bot",
       "repoUsers": "預設僅自己可提問。新增 GitHub 數字使用者 ID 可允許其他人提問（逗號分隔，最多 50 人）",
-      "explicitOnly": "必須指定 Bot",
       "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。",
       "emptyScope": "此帳號尚未同步任何儲存庫。",
-      "dispatchNote": "僅列出此主機上已啟用 GitHub 的 Bot。在議題或 PR 留言開頭輸入「{{command}}: 請求」交給預設 Bot，或輸入「{{command}} Bot代號 請求」指定 Bot。僅限您本人發出的留言。",
       "refreshScope": "重新整理儲存庫"
     },
     "upcoming": {

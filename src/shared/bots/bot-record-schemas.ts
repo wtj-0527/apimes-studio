@@ -91,7 +91,15 @@ export const BotLinearSchema = lazyZodSchema(() =>
 /** The bot answers on GitHub, in every installation of Orca's one shared GitHub app the owner's link can see but the removed ones. */
 export const BotGitHubSchema = lazyZodSchema(() =>
   z.object({
-    removedInstallationIds: z.array(z.string().min(1)).max(100).optional()
+    removedInstallationIds: z.array(z.string().min(1)).max(100).optional(),
+    /** By installation, the repositories (numeric ids) it answers and wakes in; an installation
+     *  missing here is all of its repositories. */
+    repos: z
+      .record(
+        z.string().regex(/^[1-9][0-9]{0,19}$/),
+        z.array(z.string().regex(/^[1-9][0-9]{0,19}$/)).max(50)
+      )
+      .optional()
   })
 )
 

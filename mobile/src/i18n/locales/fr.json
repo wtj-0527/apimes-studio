@@ -9393,7 +9393,6 @@
       "account": {
         "unlink": "Dissocier le compte GitHub"
       },
-      "howToAskPlain": "Mentionnez {{mention}} {{handle}} … sur une issue ou une pull request.",
       "connect": {
         "ipAllowList": "La liste d’adresses IP autorisées de votre organisation bloque Orca. Dans les paramètres de votre organisation GitHub, sous IP allow list, activez « Enable IP allow list configuration for installed GitHub Apps »."
       },

@@ -3,7 +3,12 @@
     "github": {
       "account": {
         "signIn": "使用 GitHub 登录",
-        "signInOnce": "GitHub 只需在这里登录一次。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
+        "signInOnce": "GitHub 只需在这里登录一次。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。",
+        "titleAccount": "GitHub 账号",
+        "descriptionV2": "你的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "descriptionPluralV2": "你的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。"
       },
       "connection": {
         "notInstalledGlobal": "已以 @{{login}} 身份登录。请先在{{place}}安装 Orca 应用",
@@ -12,9 +17,35 @@
       "globalFirst": {
         "install": "已以 @{{login}} 身份登录。请先在{{place}}把 Orca 应用安装到你的仓库。",
         "requested": "已以 @{{login}} 身份登录。已请组织所有者批准 Orca 应用，请在{{place}}查看进度。",
-        "section": "设置 › 集成 › {{section}}",
-        "sectionOnHost": "{{host}} 的 设置 › 集成 › {{section}}",
-        "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
+        "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。",
+        "sectionBots": "设置 › Bots › {{section}}",
+        "sectionOnHostBots": "{{host}} 的 设置 › Bots › {{section}}"
+      },
+      "ask": {
+        "title": "在 GitHub 上怎么叫它",
+        "copy": "复制",
+        "copied": "已复制。",
+        "where": "在议题或拉取请求的评论（或代码行评论）开头这样写。",
+        "unnamed": "只写 {{mention}} 时由它回答",
+        "unnamedNote": "{{others}} 也能在 GitHub 上回答。没写 Bot 名字的请求会交给它。"
+      },
+      "repos": {
+        "title": "它负责的仓库",
+        "tooMany": "最多选 {{max}} 个仓库，或者全部勾选。"
+      },
+      "takeOver": {
+        "title": "自动接手",
+        "all": "自动化",
+        "paused": "已暂停",
+        "none": "GitHub 上发生某件事时，它可以自己开始干活。选一个，在聊天里设置。",
+        "ci": "CI 失败时",
+        "ciDraft": "我在 GitHub 上的拉取请求 CI 失败时，查明原因并修好。",
+        "review": "有人评审我的拉取请求",
+        "reviewDraft": "有人在 GitHub 上评审我的拉取请求时，逐条处理评审意见。",
+        "merged": "拉取请求合并后",
+        "mergedDraft": "我在 GitHub 上的拉取请求合并后，清理分支和关联的议题。",
+        "issue": "有新议题时",
+        "issueDraft": "GitHub 上有新议题时，先调查，再回复你的发现。"
       }
     }
   },
@@ -25,5 +56,11 @@
     "message": "Orca 运行期间，这台电脑上的 Orca 已被更新。",
     "restart": "重启 Orca",
     "title": "Orca 已在磁盘上更新"
+  },
+  "settings": {
+    "integrations": {
+      "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。",
+      "githubBotsOpen": "在 设置 › Bots 中设置"
+    }
   }
 }

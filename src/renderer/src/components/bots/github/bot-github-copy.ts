@@ -4,7 +4,6 @@ import {
   type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
 import type { Bot } from '../../../../../shared/bot-types'
-import { HOW_TO_ASK_ESCAPED } from '../BotHowToAsk'
 import { hostSetupErrorMessage } from '../bot-host-copy'
 
 /** What to tell the owner for a GitHub error code, the cloud's or the host's; `hostName` names a server. */
@@ -88,18 +87,6 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
   }
 }
 
-/** "How to ask", the same wherever it shows; render it with BotHowToAsk. */
-export function gitHubHowToAsk(bot: Bot, command?: string): string {
-  if (!command) {
-    return ''
-  }
-  return translate(
-    'bots.github.howToAsk',
-    'Mention <code>{{mention}} {{handle}} …</code> on an issue or pull request.',
-    { mention: command, handle: bot.folder, ...HOW_TO_ASK_ESCAPED }
-  )
-}
-
 /** An installation as the owner picked it on GitHub: its repositories, or the whole account. */
 export function gitHubInstallationLabel(installation: ConnectorGitHubInstallation): string {
   return installation.repositories === null
@@ -127,29 +114,24 @@ export function gitHubPushesAs(bot: Pick<Bot, 'name'>, hostName: string | null):
       )
 }
 
-/** What to type on an issue or pull request to ask the bot. */
-export function gitHubMention(bot: Pick<Bot, 'folder'>, command: string): string {
-  return `${command} ${bot.folder}`
-}
-
-/** Settings › Integrations' GitHub section, where GitHub is signed in and the Orca app installed once. */
+/** Settings › Bots' GitHub account, where GitHub is signed in and the app installed once. */
 export function gitHubSettingsSection(hostName: string | null): string {
-  const section = translate('bots.github.account.title', 'GitHub event wakes')
+  const section = translate('bots.github.account.titleAccount', 'GitHub account')
   return hostName
     ? translate(
-        'bots.github.globalFirst.sectionOnHost',
-        'Settings › Integrations › {{section}} for {{host}}',
+        'bots.github.globalFirst.sectionOnHostBots',
+        'Settings › Bots › {{section}} for {{host}}',
         {
           section,
           host: hostName
         }
       )
-    : translate('bots.github.globalFirst.section', 'Settings › Integrations › {{section}}', {
+    : translate('bots.github.globalFirst.sectionBots', 'Settings › Bots › {{section}}', {
         section
       })
 }
 
-/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Integrations. */
+/** Why a bot can't use GitHub yet: signing in and installing happen once, in Settings › Bots. */
 export function gitHubGlobalFirstMessage(
   step:
     | { kind: 'connect' | 'waiting' }

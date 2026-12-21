@@ -6,13 +6,20 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
-import { type BotGitHubView, useBotGitHub } from '@/lib/bot-github-state'
+import { awaitGitHubChange, type BotGitHubView, useBotGitHub } from '@/lib/bot-github-state'
 import { botMemberSource, type Bot } from '../../../../../shared/bot-types'
 import { botErrorMessage } from '../bot-presentation'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { BotConnectorRow } from '../BotConnectorRow'
 import type { BotConnectorTitle } from '../bot-connector-titles'
-import { gitHubGlobalFirstMessage, gitHubHowToAsk } from './bot-github-copy'
+import { gitHubGlobalFirstMessage } from './bot-github-copy'
+import { BotWhoCanAskList } from '../BotWhoCanAskList'
+import { connectorAddAccessLabel } from '../bot-connectors'
+import { GitHubAskSection } from './GitHubAskSection'
+import { GitHubBotRepositories } from './GitHubBotRepositories'
+import { GitHubTakeOver } from './GitHubTakeOver'
+import { GITHUB_INSTALL_FOLLOW } from '@/lib/bot-github-install-record'
+import { openConnectorPageByDefault } from '@/lib/connector-page-browser-open'
 import {
   type ConnectorGitHubInstallation,
   gitHubLoginFor
@@ -98,7 +105,7 @@ export function BotGitHubCard({
       bot,
       installation && left.length > 0
         ? {
-            github: { removedInstallationIds: removed },
+            github: { ...bot.github, removedInstallationIds: removed },
             members: bot.members.filter(
               (member) =>
                 botMemberSource(member) !== 'github' ||
@@ -115,7 +122,7 @@ export function BotGitHubCard({
   // APIMes: paused or held back by the host's Studio subscription, with its one step in the open row.
   const access = useConnectorAccess(bot.hostId)
   const planStatus = isApimesForkActive() ? connectorPlanConnectedStatus(access) : null
-  // Signing in and installing happen once in Settings › Integrations › GitHub; until then this bot's
+  // Signing in and installing happen once in Settings › Bots › GitHub account; until then this bot's
   // GitHub settings wait there, grayed.
   const notReady = view.status === 'ready' && !face.ready
   const hostName = useBotHostLabel(bot.hostId)
@@ -140,29 +147,49 @@ export function BotGitHubCard({
     </p>
   ) : null
   const approval = isApimesForkActive() && face.ready ? <BotGitHubWriteApproval bot={bot} /> : null
+  const github = view.status === 'ready' ? view.github : null
+  // More repositories or organizations are picked on GitHub's own page for the app.
+  const addRepositories = (): void => {
+    if (github) {
+      void openConnectorPageByDefault('cloud', bot, github.installUrl).then((opened) => {
+        if (opened) {
+          awaitGitHubChange(bot.hostId, undefined, GITHUB_INSTALL_FOLLOW)
+        }
+      })
+    }
+  }
   return (
     <BotConnectorRow
       connector={{ id: 'github', Icon: GitHubIcon }}
       name={title ?? 'GitHub'}
       description={face.description}
       status={face.status ?? planStatus}
-      lead={
-        notice || approval ? (
-          <div className="space-y-2">
-            {notice}
-            {approval}
-          </div>
-        ) : null
-      }
+      lead={notice}
       checking={view.status === 'loading'}
-      disabled={notReady}
       bot={bot}
-      howToAsk={gitHubHowToAsk(
-        bot,
-        view.status === 'ready' ? view.github.commentCommand : undefined
-      )}
+      howToAsk=""
       people={people}
       defaultOpen={defaultOpen}
+      add={
+        github && face.ready
+          ? { label: connectorAddAccessLabel('github'), onClick: addRepositories }
+          : null
+      }
+      body={
+        <fieldset
+          disabled={notReady}
+          aria-disabled={notReady}
+          className="min-w-0 disabled:pointer-events-none disabled:opacity-50"
+        >
+          {github ? <GitHubAskSection bot={bot} github={github} /> : null}
+          {github?.repoScopes && installation ? (
+            <GitHubBotRepositories bot={bot} installation={installation} />
+          ) : null}
+          <GitHubTakeOver bot={bot} />
+          {approval ? <div className="mb-4">{approval}</div> : null}
+          <BotWhoCanAskList bot={bot} service={people} />
+        </fieldset>
+      }
       remove={{
         label: t('bots.connector.removeFrom', 'Remove from {{place}}…', {
           place: face.place

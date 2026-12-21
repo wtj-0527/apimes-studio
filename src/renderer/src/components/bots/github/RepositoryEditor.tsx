@@ -22,7 +22,8 @@ export function repositoryEditor(hostId: ExecutionHostId, userId: string) {
     installationId: string,
     repo: NonNullable<ConnectorGitHubInstallation['repositories']>[number]
   ) =>
-    repo.repoId && repo.rule !== undefined ? (
+    // Only an older rule shows, to clear it: which bot works in a repository is now set on the bot.
+    repo.repoId && repo.rule ? (
       <RepositoryEditor
         key={JSON.stringify([userId, repo.rule])}
         hostId={hostId}

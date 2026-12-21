@@ -30427,7 +30427,6 @@
       "signInChanged": "이 컴퓨터의 Orca 로그인이 변경되었습니다. 다시 연결하려면 다시 로그인하세요.",
       "addAnotherWorkspace": "다른 워크스페이스 추가",
       "addGitHubAccess": "저장소 또는 조직 추가",
-      "addAnotherOrg": "다른 조직 추가",
       "setUpInChat": "채팅에서 설정",
       "manage": "관리",
       "manageNamed": "{{name}} 관리",
@@ -30440,7 +30439,6 @@
       "addBack": "다시 추가",
       "addBackNamed": "{{name}} 다시 추가",
       "google": "봇이 Gmail, 캘린더, 드라이브에서 작업하게 하고, 새 메일로 자동화를 시작하세요.",
-      "addOrg": "조직 추가",
       "addWorkspace": "워크스페이스 추가",
       "finishInBrowser": "브라우저에서 완료하세요",
       "tab": "커넥터",
@@ -30659,15 +30657,8 @@
         "whoCanAsk": "요청할 수 있는 사람"
       },
       "account": {
-        "defaultBot": "내 요청을 맡을 기본 봇",
-        "otherComputer": "다른 컴퓨터의 봇",
-        "title": "GitHub 이벤트 깨우기",
-        "description": "내 GitHub 계정입니다. 봇이 어떤 댓글이 내 것인지 아는 데 사용됩니다.",
         "linked": "이 Orca 계정에 연결됨",
         "unlink": "연결 해제",
-        "descriptionOnHost": "{{host}}의 봇이 이 GitHub 사용자로 작업하며, 이 사용자가 봇을 소유합니다.",
-        "descriptionPlural": "내 GitHub 계정들입니다. bots가 어떤 댓글이 내 것인지 아는 데 사용됩니다.",
-        "descriptionOnHostPlural": "{{host}}의 bots가 이 GitHub 사용자로 작업하며, 이 사용자들이 bots를 소유합니다.",
         "linkedAs": "{{login}}(으)로 연결됨",
         "reconnect": "다시 연결",
         "linkFromApp": "{{host}}에 페어링된 컴퓨터의 Orca에서 GitHub를 연결하세요.",
@@ -30683,7 +30674,6 @@
         "alreadyLinked": "이 Orca 계정은 다른 GitHub 사용자와 연결되어 있습니다. 먼저 설정 › Bots › GitHub에서 연결을 해제하세요.",
         "replaced": "GitHub 연결이 완료되지 않았습니다. 더 최근에 시작한 Linear 또는 GitHub 연결 요청이 이 요청을 대체했을 수 있습니다. 다시 시작하세요."
       },
-      "howToAsk": "이슈나 PR에서 <code>{{mention}} {{handle}} …</code>을(를) 멘션하세요.",
       "allRepositories": "{{account}}의 모든 저장소",
       "connect": {
         "waiting": "브라우저에서 GitHub 로그인을 마무리하세요…",

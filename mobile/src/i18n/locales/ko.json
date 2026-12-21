@@ -7202,7 +7202,6 @@
       "account": {
         "unlink": "GitHub 계정 연결 해제"
       },
-      "howToAskPlain": "이슈나 PR에서 {{mention}} {{handle}} …처럼 멘션하세요.",
       "connect": {
         "ipAllowList": "조직의 IP 허용 목록이 Orca를 차단하고 있습니다. GitHub 조직 설정의 IP 허용 목록에서 \"Enable IP allow list configuration for installed GitHub Apps\"를 켜세요."
       },

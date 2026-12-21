@@ -1,4 +1,5 @@
 import React from 'react'
+import { RefreshCw } from 'lucide-react'
 import { repositoryEditor } from './RepositoryEditor'
 import { BotConnectorDetails } from '../BotConnectorRow'
 import { GitHubRepositoryGroups } from './github-repository-groups'
@@ -10,7 +11,6 @@ import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBotHostLabel } from '../use-bot-host-label'
 import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -31,59 +31,22 @@ import {
   gitHubLinkedAccounts
 } from '../../../../../shared/connector-bot-github-contract'
 import { STATUS_DOT_CLASSES } from '../bot-connector-row-parts'
-import { ConnectorDefaultBotPicker } from '../ConnectorDefaultBotPicker'
 import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
 import { GhSignedOutLine, useGhSignedOutHost } from './GhSignedOutLine'
 
 const noNewInstalls = new Set<string>()
-/** The default is one of the bots turned on for GitHub. */
-function DefaultBotPicker({
-  hostId,
-  defaultBotId,
-  userId
-}: {
-  hostId: ExecutionHostId
-  defaultBotId: string | null
-  /** The linked GitHub user whose default this is; none for an older cloud's one link. */
-  userId: string | undefined
-}): React.JSX.Element {
-  const t = useTranslate()
-  const hostName = useBotHostLabel(hostId)
-  // The host's account, so only its own bots.
-  const bots = useHostBots(hostId).filter((bot) => bot.github)
-  const choose = async (botId: string | null): Promise<void> => {
-    const result = await botGitHubCalls(hostId).setDefaultBot({ botId, userId })
-    if (!result.ok) {
-      toast.error(botGitHubErrorMessage(result.error, hostName))
-    }
-    await refreshAfterConnectorConnect('github', hostId)
-  }
 
-  return (
-    <ConnectorDefaultBotPicker
-      bots={bots}
-      defaultBotId={defaultBotId}
-      ariaLabel={t('bots.github.account.defaultBot', 'Default bot for my requests')}
-      askEachTimeLabel={t('bots.github.explicitOnly', 'Require a bot name')}
-      otherComputerLabel={t('bots.github.account.otherComputer', 'A bot on another computer')}
-      onChoose={choose}
-    />
-  )
-}
-
-/** One linked GitHub user: its default agent, or the install it lacks, and Reconnect and Disconnect. */
+/** One linked GitHub user: the repositories it let the app see, or the install it lacks, and Reconnect and Disconnect. */
 function GitHubLoginRow({
   hostId,
   hostName,
   login,
   userId,
-  command,
   installations,
   installUrl
 }: {
   installations: ConnectorGitHubInstallation[]
-  command?: string
   hostId: ExecutionHostId
   hostName: string | null
   login: ConnectorGitHubLinkedAccount
@@ -151,9 +114,6 @@ function GitHubLoginRow({
           </p>
         )}
       </div>
-      {command && installed && (
-        <DefaultBotPicker hostId={hostId} defaultBotId={login.defaultBotId} userId={login.userId} />
-      )}
       {!isPairedWebClientWindow() &&
         pagesOpen &&
         connect.status !== 'waiting' &&
@@ -199,6 +159,14 @@ function GitHubLoginRow({
       >
         {t('bots.github.account.unlink', 'Disconnect account')}
       </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('bots.github.refreshScope', 'Refresh repositories')}
+        onClick={() => void refreshAfterConnectorConnect('github', hostId)}
+      >
+        <RefreshCw />
+      </Button>
       <div className="w-full space-y-2">
         <BotConnectorDetails
           rows={[
@@ -216,45 +184,32 @@ function GitHubLoginRow({
             }
           ]}
         />
-        {command && installed && (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'bots.github.dispatchNote',
-              'Only GitHub bots on this host are listed. Start your own issue or PR comment with {{command}}: followed by a request for the default bot, or {{command}} bot-name followed by a request for a specific bot.',
-              { command }
-            )}
-          </p>
-        )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void refreshAfterConnectorConnect('github', hostId)}
-        >
-          {t('bots.github.refreshScope', 'Refresh repositories')}
-        </Button>
       </div>
     </div>
   )
 }
 
 /**
- * Settings › Integrations › GitHub: the one place GitHub is signed in and the Orca app installed, and the
- * GitHub users a host's Orca account is linked as, each with its default agent. `hostName` names a
+ * Settings › Bots › GitHub account: the one place GitHub is signed in and the app installed, the GitHub
+ * users a host's account is linked as and the repositories they let it see. Everything else is per bot. `hostName` names a
  * paired server; null is this computer.
  */
 export function GitHubAccountSettings({
   hostId,
-  hostName
+  hostName,
+  botHostIds
 }: {
   hostId: ExecutionHostId
   hostName: string | null
+  /** Every computer on this account whose bots it serves; a link from any of them lands here. */
+  botHostIds?: readonly ExecutionHostId[]
 }): React.JSX.Element | null {
   const t = useTranslate()
   const view = useBotGitHub(hostId)
   const connect = useConnectorConnect(hostId, 'github')
   const pagesOpen = useBotHostPagesOpen(hostId)
   const section = useGitHubSettingsTarget(
-    hostId,
+    botHostIds ?? [hostId],
     view.status !== 'loading' && view.status !== 'off'
   )
   const ghHost = useGhSignedOutHost(hostId, view)
@@ -267,28 +222,28 @@ export function GitHubAccountSettings({
   const several = logins.length > 1
   const header = (
     <SettingsSubsectionHeader
-      title={t('bots.github.account.title', 'GitHub event wakes')}
+      title={t('bots.github.account.titleAccount', 'GitHub account')}
       description={
         hostName
           ? several
             ? t(
-                'bots.github.account.descriptionOnHostPlural',
-                'The GitHub users {{host}}’s bots work as and are owned by.',
+                'bots.github.account.descriptionOnHostPluralV2',
+                'The GitHub users {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.',
                 { host: hostName }
               )
             : t(
-                'bots.github.account.descriptionOnHost',
-                'The GitHub user {{host}}’s bots work as and are owned by.',
+                'bots.github.account.descriptionOnHostV2',
+                'The GitHub user {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.',
                 { host: hostName }
               )
           : several
             ? t(
-                'bots.github.account.descriptionPlural',
-                'Your GitHub accounts, so your bots know which comments are yours.'
+                'bots.github.account.descriptionPluralV2',
+                'The GitHub accounts your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.'
               )
             : t(
-                'bots.github.account.description',
-                'Your GitHub account, so your bots know which comments are yours.'
+                'bots.github.account.descriptionV2',
+                'The GitHub account your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.'
               )
       }
     />
@@ -349,7 +304,6 @@ export function GitHubAccountSettings({
               )}
               userId={accounts ? login.userId : undefined}
               installUrl={installUrl}
-              command={view.github.commentCommand}
             />
           ))}
         </div>
