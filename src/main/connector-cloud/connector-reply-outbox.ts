@@ -303,7 +303,8 @@ export class ConnectorReplyOutbox {
             outcome === 'answered' && prose
               ? prose
               : outcomeSentence(outcome, client.hostName(), toolsRan),
-          answerDeliveryId
+          answerDeliveryId,
+          ...(outcome === 'answered' && prose ? {} : { unanswered: true as const })
         })
         if (this.retired) {
           return null

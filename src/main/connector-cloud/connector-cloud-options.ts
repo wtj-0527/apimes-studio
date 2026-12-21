@@ -1,6 +1,9 @@
 import type { ConnectorMachine } from './connector-machine'
 import type { ConnectorTokenMint } from './connector-transport'
 import type { ConnectorReplyJournal } from './connector-reply-outbox'
+import type { ConnectorReplyBody } from './connector-replies'
+import type { ConnectorResult } from './connector-cloud-request'
+import type { ConnectorReplyResponse } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorWakeSocketFactory } from './connector-wake-socket'
 import type { InviteWakeSignIn } from './connector-invite-wake'
 import type { OrcaCloudCapabilities } from '../../shared/orca-profiles/orca-cloud-capabilities'
@@ -46,4 +49,9 @@ export type ConnectorCloudOptions = {
   /** Whether an agent's link to an item names one on this computer, read for the profile in use;
    *  null when its numbers can't be read (connector-item-links.ts). */
   botItemNumbers?: () => Promise<((number: number) => boolean) | null>
+  /** APIMes: a GitHub conversation's answer, which its connector takes as an issue comment rather
+   *  than through /replies (bot-github-answer.ts); null for any other conversation. */
+  githubAnswer?: (
+    body: ConnectorReplyBody
+  ) => Promise<ConnectorResult<ConnectorReplyResponse>> | null
 }

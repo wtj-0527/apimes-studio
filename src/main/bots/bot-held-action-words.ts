@@ -26,6 +26,7 @@ export const APPROVE = '批准发送'
 export const REVISE = '不发，我来改'
 export const DECLINE = '不回复'
 export const REDRAFT = '让 Bot 重新起草'
+const NOT_ALLOWED = '这个 Bot 或这个仓库不在连接服务的 GitHub 写入名单里，需要运维加入'
 export const HELD_ACTION_FOOTER = '<sub>本回复由 APIMes 客服 Bot 起草，经人工审核后发出。</sub>'
 
 /** Sends one request to the cloud as the bot; a refusal comes back as its answer. */
@@ -126,11 +127,15 @@ export function readOf(answer: ConnectorActionResponse): Read | Refused {
 export function describe(
   action: Pick<HeldAction, 'verb' | 'args'>,
   read: Read,
-  why: string | undefined
+  why: string | undefined,
+  blocked?: string
 ) {
   const fields = action.args.fields
   const lines = [
     `**待批准**：批准后由 APIMes Studio 原样发出，Bot 不能再改。`,
+    ...(blocked || !read.canPost
+      ? ['', `**目前发不出**：${blocked ?? NOT_ALLOWED}。原因解决后再批准，会原样发出。`]
+      : []),
     '',
     `- Issue：[${read.title || read.url}](${read.url})，作者 @${read.author}，状态 ${read.state}`
   ]

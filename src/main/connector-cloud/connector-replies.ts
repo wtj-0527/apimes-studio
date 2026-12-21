@@ -16,6 +16,7 @@ import type { ConnectorReview } from '../../shared/connector-review-contract'
 import { connectorReviewText } from '../../shared/connector-review-text'
 import type { ConnectorResult } from './connector-cloud-request'
 import type { ConnectorTransport } from './connector-machine'
+import type { ConnectorCloudOptions } from './connector-cloud-options'
 import { connectorRetryDelayMs } from './connector-outbox'
 import { slackBotPostBody, slackReplyBody } from './connector-slack-text'
 
@@ -33,6 +34,9 @@ export type ConnectorReplyBody = {
   turnFor?: ConnectorTurnFor
   /** The delivery whose answer this is, sent only to a cloud that lists replies.outbox. */
   answerDeliveryId?: string
+  /** The outbox's own sentence for a turn with no answer, which names this computer; never sent to
+   *  a cloud, and never posted on a public GitHub issue. */
+  unanswered?: true
 }
 
 /** For a cloud that takes no review; Slack's notes are scrubbed before they join the text. */
@@ -93,12 +97,18 @@ export function postConnectorReply(
 }
 
 /** The reply outbox's drain while the cloud's hello leaves replies.outbox out: one /replies post,
- *  retried by the outbox itself. It carries v like every other replies body. */
+ *  retried by the outbox itself. It carries v like every other replies body. APIMes' GitHub
+ *  answers take `githubAnswer` instead. */
 export function postConnectorOutboxReply(
   transport: ConnectorTransport,
-  body: ConnectorReplyBody
+  body: ConnectorReplyBody,
+  options?: Pick<ConnectorCloudOptions, 'githubAnswer'>
 ): Promise<ConnectorResult<ConnectorReplyResponse>> {
-  return transport.call(CONNECTOR_PATHS.replies, { v: 1, ...body }, ConnectorReplyResponse)
+  const { unanswered: _unanswered, ...sent } = body
+  return (
+    options?.githubAnswer?.(body) ??
+    transport.call(CONNECTOR_PATHS.replies, { v: 1, ...sent }, ConnectorReplyResponse)
+  )
 }
 
 /** A message a bot posts on its own, in a Slack channel or as a Linear issue comment; one postId posts once. */
