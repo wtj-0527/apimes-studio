@@ -2742,7 +2742,6 @@
       "emptyTitle": "Ajan işlerini zamanlayın",
       "newAutomation": "Yeni otomasyon",
       "scheduled": "Zamanlanmış",
-      "showFor": "Otomasyonları gösterilecek masaüstü",
       "toggleFailed": "{{name}} güncellenemedi",
       "pairComputer": "Otomasyonları görüntülemek ve çalıştırmak için bir masaüstü bilgisayarla eşleştirin.",
       "needsNewerOrca": "Otomasyonlar için daha yeni bir sürüm gerekiyor.",
@@ -2774,20 +2773,16 @@
     "tabs": {
       "automations": "Otomasyonlar",
       "feed": "Akış",
-      "usage": "Kullanım",
       "agents": "Ajanlar",
-      "bots": "Botlar",
-      "chooseComputer": "{{desktop}}, başka bir masaüstü seçin"
+      "bots": "Botlar"
     },
     "usage": {
       "active": "Etkin",
       "connectDesktop": "Ajan hesabı kullanımını görmek için {{desktop}} ile bağlantı kurun.",
       "emptyTitle": "Henüz kullanım yok",
       "refresh": "Kullanımı yenile",
-      "showUsageFor": "Kullanımı gösterilecek masaüstü",
       "updatedAgo": "{{time}} önce güncellendi",
       "updatedJustNow": "Az önce güncellendi",
-      "pairComputer": "Ajan hesabı kullanımını görmek için bir masaüstü bilgisayarla eşleştirin.",
       "addAccountsOnComputer": "Masaüstünde Ayarlar → Hesaplar bölümünden hesap ekleyin.",
       "openComputerAccountsHint": "Bu masaüstünün hesaplarını açar"
     },
@@ -9385,8 +9380,6 @@
       "activeLabel": "Filtre, {{count}} etkin",
       "reset": "Sıfırla",
       "done": "Tamam",
-      "computer": "Bilgisayar",
-      "allComputers": "Tüm masaüstü cihazları",
       "show": "Göster",
       "workers": "Alt ajanlar"
     }
@@ -9595,7 +9588,6 @@
   "apimes": {
     "network": {
       "saveFailed": "Kaydedilemedi. Tekrar deneyin.",
-      "title": "APIMes bağlantıları",
       "current": "Geçerli yol",
       "retry": "P2P’yi yeniden test et",
       "unavailable": "Veri yok",

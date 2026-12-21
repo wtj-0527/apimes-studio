@@ -10,7 +10,7 @@ import { useThemedStyles } from '../theme/themed-styles'
 // As many as Active shows; the Bots tab has the rest.
 const BOT_ROWS_SHOWN = 3
 
-/** Feed's first section: the bots that need you, then the most recent; hidden when none can be listed. */
+/** Feed's bots section: the bots that need you, then the most recent; hidden when none can be listed. */
 export const MobileHomeBots = memo(function MobileHomeBots(props: {
   rows: readonly HomeBotRow[]
   onOpen: (row: HomeBotRow, paneKey?: string) => void
@@ -42,7 +42,7 @@ export const MobileHomeBots = memo(function MobileHomeBots(props: {
         count={props.rows.length}
         aside={more ? t('home.bots.seeAll', 'See all bots') : undefined}
         onAsidePress={more ? props.onSeeAll : undefined}
-        first
+        first={false}
       />
       <View style={homeListStyles.group}>
         <MobileHomeBotRows rows={shown} grouped nameComputer={named} onOpen={props.onOpen} />

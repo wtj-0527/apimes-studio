@@ -27,7 +27,7 @@ vi.mock('../message-content/MobileNativeChatReasoningRow', () => ({
   MobileNativeChatReasoningBody: 'MobileNativeChatReasoningBody'
 }))
 vi.mock(
-  'lucide-react-native',
+  '../../../../components/icons/app-icons',
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 

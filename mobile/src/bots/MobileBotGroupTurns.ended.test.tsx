@@ -19,7 +19,7 @@ vi.mock('react-native', () => ({
   Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) }
 }))
 vi.mock(
-  'lucide-react-native',
+  '../components/icons/app-icons',
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 vi.mock('../i18n/use-mobile-translation', () => ({

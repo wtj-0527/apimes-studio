@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Megaphone, X } from 'lucide-react-native'
+import { Megaphone, X } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import { MobileMarkdown } from '../components/markdown/MobileMarkdown'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'

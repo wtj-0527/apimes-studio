@@ -2738,7 +2738,6 @@
       "emptyTitle": "Agent の作業を予定",
       "newAutomation": "新しい自動化",
       "scheduled": "スケジュール実行",
-      "showFor": "自動化を表示するデスクトップ",
       "toggleFailed": "{{name}} を更新できませんでした",
       "pairComputer": "自動化を表示・実行するには、デスクトップとペアリングしてください。",
       "needsNewerOrca": "自動化を使うには、バージョンの更新が必要です。",
@@ -2776,20 +2775,16 @@
     "tabs": {
       "automations": "自動化",
       "feed": "フィード",
-      "usage": "使用状況",
       "agents": "Agent",
-      "bots": "Bots",
-      "chooseComputer": "{{desktop}}、別のデスクトップを選択"
+      "bots": "Bots"
     },
     "usage": {
       "active": "使用中",
       "connectDesktop": "Agent アカウントの使用状況を表示するには、{{desktop}} に接続してください。",
       "emptyTitle": "使用状況はまだありません",
       "refresh": "使用状況を更新",
-      "showUsageFor": "使用状況を表示するデスクトップ",
       "updatedAgo": "{{time}}前に更新",
       "updatedJustNow": "たった今更新",
-      "pairComputer": "Agent アカウントの使用状況を表示するには、デスクトップとペアリングしてください。",
       "addAccountsOnComputer": "デスクトップの「設定」→「アカウント」からアカウントを追加してください。",
       "openComputerAccountsHint": "このデスクトップのアカウントを開きます"
     },
@@ -6809,8 +6804,6 @@
       "activeLabel": "フィルター、{{count}} 件が有効",
       "reset": "リセット",
       "done": "完了",
-      "computer": "コンピュータ",
-      "allComputers": "すべてのコンピュータ",
       "show": "表示",
       "workers": "ワーカー"
     }
@@ -9591,7 +9584,6 @@
   "apimes": {
     "network": {
       "saveFailed": "保存できませんでした。もう一度お試しください。",
-      "title": "APIMes 接続",
       "current": "現在の経路",
       "retry": "P2P を再テスト",
       "unavailable": "データなし",

@@ -36,14 +36,13 @@ import { hostObserverOptions, type HostQuery } from '../query/host-query'
 import { hostScopeKey } from '../query/host-query-key'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { homeStatsQuery } from '../stats/home-stats-summary-read'
-import { totalHomeStats, type HomeStatsRow } from '../stats/home-stats-total'
+import type { HomeStatsRow } from '../stats/home-stats-total'
 import { useHomeBots } from './bots/use-home-bots'
 import { projectHomeHostConnections } from './home-host-connection-projection'
 import { useHomeStoredCountsRestore } from './use-home-stored-counts-restore'
 import { useHomeUnreachableHosts } from './use-home-unreachable-hosts'
 import { useMobileHomeHostConnections } from './use-mobile-home-host-connections'
 import { useHomeActiveAgents } from './use-home-active-agents'
-import { hydrateHomeTabHosts } from './tabs/home-tab-host'
 import { homeWslHostRowsQuery, homeWslHostsQuery } from './home-wsl-host-queries'
 import { useHomeWorktreeInfo } from './use-home-wsl-agents'
 
@@ -151,10 +150,6 @@ export function useMobileHomeData() {
   useEffect(() => {
     allClientsRef.current = allClients
   }, [allClients])
-
-  useEffect(() => {
-    void hydrateHomeTabHosts()
-  }, [])
 
   useFocusEffect(
     useCallback(() => {
@@ -267,8 +262,6 @@ export function useMobileHomeData() {
     () => sortedHosts.filter((host) => hostStates[host.id] === 'connected'),
     [sortedHosts, hostStates]
   )
-  const hostIds = useMemo(() => hosts.map((host) => host.id), [hosts])
-  const stats = useMemo(() => totalHomeStats(statsByHost, hostIds), [statsByHost, hostIds])
   const hostConnections = useMemo(() => projectHomeHostConnections(allClients), [allClients])
   const { autoConnectHostIds, hostAttempts } = connections
   const unreachableHosts = useHomeUnreachableHosts(
@@ -323,7 +316,7 @@ export function useMobileHomeData() {
     setHostCatalog: setLoadedHostCatalog,
     sortedHostCatalog,
     sortedHosts,
-    stats,
+    statsByHost,
     unreachableHosts,
     worktreeInfo
   }

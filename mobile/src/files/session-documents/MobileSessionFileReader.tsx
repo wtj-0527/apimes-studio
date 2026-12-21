@@ -2,7 +2,7 @@ import { MobileFileMediaPreview } from '../media/MobileFileMediaPreview'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { FlatList, View, Text, Pressable, Platform, type ListRenderItem } from 'react-native'
-import { Copy, MessageSquare, Send } from 'lucide-react-native'
+import { Copy, MessageSquare, Send } from '../../components/icons/app-icons'
 import {
   buildPlainMobileDiffSyntaxLines,
   highlightMobileDiffLines,

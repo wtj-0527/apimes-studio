@@ -56,7 +56,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   }
 }))
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../components/icons/app-icons', () => ({
   ChevronDown: 'ChevronDown',
   ChevronRight: 'ChevronRight',
   MessageSquare: 'MessageSquare',

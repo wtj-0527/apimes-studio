@@ -1,4 +1,4 @@
-import { Bot, Plus, Users } from 'lucide-react-native'
+import { Bot, Plus, Users } from '../../components/icons/app-icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Animated as ScrollAnimated, View } from 'react-native'
 import type { HostInstance } from 'react-native'
@@ -37,6 +37,7 @@ import {
   MobileHomeTabTitle,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
+import { useScopedRows } from '../scope/HomeComputerChrome'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 /** Every bot on every paired computer and the servers they relay, needs-you first. */
@@ -58,7 +59,6 @@ export function MobileHomeBotsTab(props: {
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
   const tabTitle = useMobileHomeTabTitle()
-  const title = t('home.tabs.bots', 'Bots')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(DEFAULT_HOME_BOTS_FILTER)
   const [barHeight, setBarHeight] = useState(0)
@@ -112,7 +112,6 @@ export function MobileHomeBotsTab(props: {
   // Home has no manual order, so Reorder… stays on the computer's page.
   const header = (
     <MobileHomeTabHeader
-      title={title}
       tabTitle={tabTitle}
       trailing={
         newActions.length > 0 ? (
@@ -141,12 +140,12 @@ export function MobileHomeBotsTab(props: {
       {newGroup.sheets}
     </>
   )
-  const pageTitle = <MobileHomeTabTitle title={title} tabTitle={tabTitle} />
+  const pageTitle = <MobileHomeTabTitle />
   const hostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
   const requests = useSharedAgentRequests(hostIds)
   const listed = requests.length > 0
   const notice = useMemo(() => homeBotsNotice(data.bots, t, listed), [data.bots, t, listed])
-  const { rows } = data.bots
+  const rows = useScopedRows(data.bots.rows)
   const listedRows = useWhileActive(rows, props.active)
   const shown = useMemo(
     () => filterHomeBotRows(listedRows, query, filter),

@@ -7,8 +7,8 @@ import {
   CircleX,
   LoaderCircle,
   MessageCircle,
-  type LucideIcon
-} from 'lucide-react-native'
+  type AppIcon
+} from '../../../../components/icons/app-icons'
 import type { PrGateRow, PrGateTone } from './pr-tab-gates'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import type { Translate } from '../../../../i18n/mobile-i18n'
@@ -61,7 +61,7 @@ export function prChangesSummary(data: PrSidebarData, t: Translate): PrChangesSu
   }
 }
 
-const GATE_ICON: Record<Exclude<PrGateTone, 'loading'>, LucideIcon> = {
+const GATE_ICON: Record<Exclude<PrGateTone, 'loading'>, AppIcon> = {
   passed: CircleCheck,
   blocking: CircleX,
   waiting: CircleDashed,

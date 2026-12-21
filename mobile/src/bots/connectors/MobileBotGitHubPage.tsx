@@ -6,7 +6,7 @@ import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
 import { saveRemovingMembers } from '../bot-sheet-operations'
 import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
-import { BookMarked, Ellipsis, Unlink } from 'lucide-react-native'
+import { BookMarked, Ellipsis, Unlink } from '../../components/icons/app-icons'
 import {
   botMemberSource,
   botMembersFrom,

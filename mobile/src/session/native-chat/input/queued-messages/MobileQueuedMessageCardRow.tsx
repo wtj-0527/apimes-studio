@@ -9,7 +9,7 @@ import {
   MoreHorizontal,
   Send,
   SquareTerminal
-} from 'lucide-react-native'
+} from '../../../../components/icons/app-icons'
 import { isTuiAgent } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-config'
 import { queuedMessageCardSendNowAction } from '../../../../../../src/shared/agent-session/view/queued-message-send-now-action'
 import { resolveBotItemOwnerName } from '../../../../../../src/shared/bots/bot-item-owner'

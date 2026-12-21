@@ -3,7 +3,7 @@ import {
   connectorAccessLine,
   connectorHeldLine
 } from '../../../bots/connectors/MobileConnectorAccessLine'
-import { Check } from 'lucide-react-native'
+import { Check } from '../../../components/icons/app-icons'
 import {
   CONNECTOR_OFFER_NAMES,
   type ConnectorOffer,

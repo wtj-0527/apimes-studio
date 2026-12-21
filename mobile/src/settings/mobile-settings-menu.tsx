@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react-native'
-import { ArrowUpRight } from 'lucide-react-native'
+import type { AppIcon } from '../components/icons/app-icons'
+import { ArrowUpRight } from '../components/icons/app-icons'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { SettingsSection } from './settings-screen-frame'
@@ -8,7 +8,7 @@ import { SettingsSection } from './settings-screen-frame'
 export type MobileSettingsMenuItem = {
   id: string
   label: string
-  icon: LucideIcon
+  icon: AppIcon
   onPress: () => void
   /** The page's current choice, e.g. Dark on Appearance. */
   value?: string

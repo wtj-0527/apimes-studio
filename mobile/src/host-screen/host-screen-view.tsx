@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
-import { CircleAlert } from 'lucide-react-native'
+import { CircleAlert } from '../components/icons/app-icons'
 import { MobileStateView } from '../components/feedback/MobileStateView'
 import { TransientToast } from '../components/feedback/TransientToast'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'

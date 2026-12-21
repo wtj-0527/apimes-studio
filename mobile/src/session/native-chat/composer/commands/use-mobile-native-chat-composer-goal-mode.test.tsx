@@ -12,7 +12,7 @@ import type { MobileNativeChatSendIntent } from '../delivery/mobile-native-chat-
 import { useMobileStructuredSendWithOutcome } from '../delivery/use-mobile-structured-send-with-outcome'
 import { useMobileNativeChatComposerGoalMode } from './use-mobile-native-chat-composer-goal-mode'
 
-vi.mock('lucide-react-native', () => ({ Goal: 'Goal' }))
+vi.mock('../../../../components/icons/app-icons', () => ({ Goal: 'Goal' }))
 vi.mock('../../input/tasks/MobileNativeChatThreadGoalStrip', () => ({
   MobileNativeChatThreadGoalStrip: 'GoalStrip'
 }))

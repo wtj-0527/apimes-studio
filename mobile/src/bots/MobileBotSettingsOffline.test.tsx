@@ -12,7 +12,7 @@ vi.mock('react-native', () => ({
   View: 'View',
   Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios }
 }))
-vi.mock('lucide-react-native', () => ({ CloudOff: 'CloudOff' }))
+vi.mock('../components/icons/app-icons', () => ({ CloudOff: 'CloudOff' }))
 vi.mock('../components/feedback/LoadingSpinner', () => ({ LoadingSpinner: 'LoadingSpinner' }))
 
 let tree: ReactTestRenderer | null = null

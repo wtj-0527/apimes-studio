@@ -75,7 +75,7 @@ vi.mock('expo-secure-store', () => ({
   deleteItemAsync: () => Promise.resolve()
 }))
 vi.mock(
-  'lucide-react-native',
+  '../components/icons/app-icons',
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 

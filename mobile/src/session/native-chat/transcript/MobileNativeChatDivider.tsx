@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { AlertCircle, ArrowLeftRight } from 'lucide-react-native'
+import { AlertCircle, ArrowLeftRight } from '../../../components/icons/app-icons'
 import { LoadingSpinner } from '../../../components/feedback/LoadingSpinner'
 import { spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'

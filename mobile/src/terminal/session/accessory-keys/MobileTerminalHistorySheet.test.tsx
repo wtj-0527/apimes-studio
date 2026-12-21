@@ -23,7 +23,7 @@ vi.mock('react-native', () => ({
   View: 'View'
 }))
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../../components/icons/app-icons', () => ({
   FileClock: 'FileClock',
   Trash2: 'Trash2'
 }))

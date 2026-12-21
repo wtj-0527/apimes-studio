@@ -1,6 +1,6 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { ChevronDown } from 'lucide-react-native'
+import { ChevronDown } from '../icons/app-icons'
 import { DisclosureChevron } from './DisclosureChevron'
 import { MiddleClippedText } from './MiddleClippedText'
 import { LIST_ROW_PADDING } from './ListRow'

@@ -926,32 +926,29 @@
     },
     "automationsTab": {
       "newAutomation": "New automation",
-      "showFor": "Show automations for",
       "emptyTitle": "Schedule agent work",
       "connectDesktop": "Connect {{desktop}} to view and run automations.",
       "scheduled": "Scheduled",
       "toggleFailed": "Couldn’t update {{name}}",
       "pairComputer": "Pair a computer to view and run automations.",
       "needsNewerOrca": "Automations need a newer version.",
-      "loading": "Loading automations…"
+      "loading": "Loading automations…",
+      "newOn": "New automation on"
     },
     "tabs": {
       "automations": "Automations",
       "feed": "Feed",
-      "usage": "Usage",
       "agents": "Agents",
       "bots": "Bots",
-      "chooseComputer": "{{desktop}}, choose another computer"
+      "computers": "Computers"
     },
     "usage": {
       "refresh": "Refresh usage",
-      "showUsageFor": "Show usage for",
       "connectDesktop": "Connect {{desktop}} to see agent account usage.",
       "updatedJustNow": "Updated just now",
       "updatedAgo": "Updated {{time}} ago",
       "active": "Active",
       "emptyTitle": "No usage yet",
-      "pairComputer": "Pair a computer to see agent account usage.",
       "addAccountsOnComputer": "Add accounts in Orca on your computer, in Settings → Accounts.",
       "openComputerAccountsHint": "Opens this computer’s accounts"
     },
@@ -987,13 +984,20 @@
       "new": "New bot or group"
     },
     "computers": {
-      "pairComputer": "Pair a computer"
+      "pairComputer": "Pair a computer",
+      "actions": "Computer actions"
     },
     "hostCard": {
       "activeCount": "{{count}} active",
       "workspaceCount_one": "{{count}} workspace",
       "workspaceCount_other": "{{count}} workspaces",
       "workspaceListUnavailable": "Workspace list unavailable"
+    },
+    "fleet": {
+      "summary": "{{online}} of {{count}} computers online",
+      "routes": "Routes",
+      "showAll": "All computers",
+      "all": "All"
     }
   },
   "hooks": {
@@ -9459,8 +9463,6 @@
       "activeLabel": "Filter, {{count}} active",
       "reset": "Reset",
       "done": "Done",
-      "computer": "Computer",
-      "allComputers": "All computers",
       "show": "Show",
       "workers": "Workers"
     }
@@ -9671,7 +9673,6 @@
   "apimes": {
     "network": {
       "saveFailed": "Could not save. Try again.",
-      "title": "APIMes connections",
       "current": "Current path",
       "retry": "Retest P2P",
       "unavailable": "Unavailable",
@@ -9681,10 +9682,9 @@
       "owner": "Only the owner’s paired phone can test",
       "failed": "Test failed",
       "note": "P2P tests use about 12 MiB of data and do not switch your connection.",
-      "lan": "Local network",
-      "internet": "Internet",
       "peer": "P2P direct",
-      "signal": "Enable Premium Relay or Direct to establish a P2P connection."
+      "signal": "Enable Premium Relay or Direct to establish a P2P connection.",
+      "routesTitle": "Connection routes"
     },
     "relayPlan": {
       "requiredLabel": "Relay isn’t available for {{host}}",
@@ -9748,8 +9748,7 @@
       "directBackToAuto": "Back to automatic"
     },
     "connection": {
-      "relay": "Premium Relay",
-      "direct": "Direct"
+      "relay": "Premium Relay"
     },
     "usage": {
       "signInOnComputer": "Sign in to APIMes on your computer to see your Token Plan usage here.",
@@ -9803,6 +9802,13 @@
       "blockManual": "This computer’s APIMes Studio has to be updated on the computer itself.",
       "blockPolicy": "Updates on this computer are turned off by its update policy.",
       "notBack": "The computer hasn’t come back yet. It may still be installing."
+    },
+    "route": {
+      "allowedTitle": "Routes this phone may use",
+      "lanHint": "Same Wi-Fi or Tailscale; the fastest",
+      "p2pHint": "Direct across networks, without the relay",
+      "relayHint": "Reaches from any network; the fallback",
+      "lan": "LAN direct"
     }
   }
 }

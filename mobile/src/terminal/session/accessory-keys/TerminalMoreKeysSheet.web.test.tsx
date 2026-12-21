@@ -9,7 +9,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'))
 vi.mock('../../../i18n/use-mobile-translation', () => ({
   useMobileTranslation: () => (_key: string, fallback: string) => fallback
 }))
-vi.mock('lucide-react-native', () => {
+vi.mock('../../../components/icons/app-icons', () => {
   const Icon = () => null
   return {
     Check: Icon,

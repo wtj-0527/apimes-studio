@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { View, Text } from 'react-native'
-import { Globe, Send } from 'lucide-react-native'
+import { Globe, Send } from '../components/icons/app-icons'
 import Svg, { Path } from 'react-native-svg'
 import { ApimesStudioLogo } from '../components/icons/ApimesStudioLogo'
 import {

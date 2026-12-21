@@ -17,7 +17,7 @@ import {
   useWindowDimensions,
   type HostInstance
 } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Check } from '../icons/app-icons'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { radii, spacing, type, typography } from '../../theme/mobile-theme'

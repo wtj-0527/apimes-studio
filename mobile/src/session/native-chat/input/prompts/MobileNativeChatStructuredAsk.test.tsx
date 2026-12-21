@@ -21,7 +21,7 @@ vi.mock('react-native', () => ({
   Linking: { openURL: () => Promise.resolve() },
   Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios }
 }))
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../../../components/icons/app-icons', () => ({
   Check: 'Check',
   ChevronDown: 'ChevronDown',
   MessageCircleQuestion: 'MessageCircleQuestion',

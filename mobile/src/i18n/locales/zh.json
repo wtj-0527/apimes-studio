@@ -2774,11 +2774,11 @@
       "emptyTitle": "安排智能体工作",
       "newAutomation": "新建自动化",
       "scheduled": "已计划",
-      "showFor": "选择要显示自动化的桌面",
       "toggleFailed": "无法更新 {{name}}",
       "pairComputer": "请先配对一台电脑，才能查看和运行自动化",
       "needsNewerOrca": "自动化需要较新的版本",
-      "loading": "正在加载自动化…"
+      "loading": "正在加载自动化…",
+      "newOn": "新建自动化到"
     },
     "listFooter": {
       "openTasksOn": "选择打开任务的主机"
@@ -2812,20 +2812,17 @@
     "tabs": {
       "automations": "自动化",
       "feed": "动态",
-      "usage": "使用情况",
       "agents": "智能体",
       "bots": "Bots",
-      "chooseComputer": "{{desktop}}，选择其他电脑"
+      "computers": "电脑"
     },
     "usage": {
       "active": "使用中",
       "connectDesktop": "请连接 {{desktop}}，才能查看智能体账户使用情况",
       "emptyTitle": "暂无使用情况",
       "refresh": "刷新使用情况",
-      "showUsageFor": "选择要显示使用情况的桌面",
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "刚刚更新",
-      "pairComputer": "请先配对一台电脑，才能查看智能体账户使用情况",
       "addAccountsOnComputer": "请在电脑上 Orca 的“设置 → 账户”中添加账户",
       "openComputerAccountsHint": "打开此电脑的账户"
     },
@@ -2861,13 +2858,20 @@
       "new": "新建 bot 或群组"
     },
     "computers": {
-      "pairComputer": "配对电脑"
+      "pairComputer": "配对电脑",
+      "actions": "电脑操作"
     },
     "hostCard": {
       "activeCount": "{{count}} 个活跃",
       "workspaceCount_one": "{{count}} 个工作区",
       "workspaceCount_other": "{{count}} 个工作区",
       "workspaceListUnavailable": "无法获取工作区列表"
+    },
+    "fleet": {
+      "summary": "{{count}} 台电脑 · {{online}} 台在线",
+      "routes": "线路",
+      "all": "全部",
+      "showAll": "全部电脑"
     }
   },
   "hooks": {
@@ -9426,8 +9430,6 @@
       "activeLabel": "筛选，已启用 {{count}} 项",
       "reset": "重置",
       "done": "完成",
-      "computer": "电脑",
-      "allComputers": "所有电脑",
       "show": "显示",
       "workers": "工作者"
     }
@@ -9652,7 +9654,6 @@
   "apimes": {
     "network": {
       "saveFailed": "保存失败，请重试。",
-      "title": "APIMes 网络连接",
       "current": "当前线路",
       "retry": "重新测试 P2P",
       "unavailable": "暂无数据",
@@ -9662,10 +9663,9 @@
       "owner": "仅限本人直接配对的手机测试",
       "failed": "测试失败",
       "note": "打洞测速约消耗 12 MiB 流量，不会切换当前线路。",
-      "lan": "局域网",
-      "internet": "互联网",
       "peer": "打洞直连",
-      "signal": "请开启优享中继或直连以建立打洞连接。"
+      "signal": "请开启优享中继或直连以建立打洞连接。",
+      "routesTitle": "网络线路"
     },
     "relayPlan": {
       "requiredLabel": "{{host}} 暂不能使用 Relay",
@@ -9729,8 +9729,7 @@
       "directBackToAuto": "改回自动"
     },
     "connection": {
-      "relay": "优享中继",
-      "direct": "直连"
+      "relay": "优享中继"
     },
     "usage": {
       "signInOnComputer": "在电脑上的 APIMes 中登录账号后，这里会显示你的 Token Plan 用量。",
@@ -9784,6 +9783,13 @@
       "blockManual": "这台电脑上的 APIMes Studio 需要在电脑上手动更新。",
       "blockPolicy": "这台电脑的更新策略已关闭更新。",
       "notBack": "电脑还没有重新连上，可能仍在安装。"
+    },
+    "route": {
+      "lan": "局域网直连",
+      "lanHint": "同一 Wi-Fi 或 Tailscale，最快",
+      "p2pHint": "不同网络也能直连，不走中继",
+      "relayHint": "任何网络都能连，作为兜底",
+      "allowedTitle": "允许使用的线路"
     }
   }
 }

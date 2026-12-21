@@ -1,7 +1,7 @@
 // Up and down through the list the item opened from, on their own row under the comment box, where a
 // thumb reaches them: [up] "4 of 6" [down].
 import { Pressable, Text, View } from 'react-native'
-import { ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, type AppIcon } from '../../components/icons/app-icons'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -48,7 +48,7 @@ function StepButton({
   disabled,
   onPress
 }: {
-  icon: LucideIcon
+  icon: AppIcon
   label: string
   disabled: boolean
   onPress: () => void

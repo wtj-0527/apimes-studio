@@ -22,7 +22,7 @@ vi.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }
 }))
 vi.mock(
-  'lucide-react-native',
+  '../components/icons/app-icons',
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 vi.mock('../platform/haptics/haptics', () => ({ triggerError: vi.fn() }))

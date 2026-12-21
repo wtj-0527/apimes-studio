@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { Server } from 'lucide-react-native'
+import { Server } from '../../../../components/icons/app-icons'
 import {
   botCreateOfferAgent,
   type BotCreateOfferAgent

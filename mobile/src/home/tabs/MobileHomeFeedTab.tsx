@@ -1,4 +1,4 @@
-import { Settings } from 'lucide-react-native'
+import { Settings } from '../../components/icons/app-icons'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Animated as ScrollAnimated, RefreshControl } from 'react-native'
 import Animated, {
@@ -31,6 +31,7 @@ import {
   MobileHomeTabTitle,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
+import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 /** Home's first tab: bots, agents that need you or are working, the computers, and Tasks. */
@@ -54,11 +55,11 @@ export function MobileHomeFeedTab(props: {
   const t = useMobileTranslation()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
+  const scopedId = useHomeScopeHostId()
   const [refreshing, setRefreshing] = useState(false)
   const animate = useFeedMotion(props.active)
   // Pull to refresh needs the fold settled after the scroll, not snapped.
   const tabTitle = useMobileHomeTabTitle({ refreshable: true })
-  const title = t('home.tabs.feed', 'Feed')
   // APIMes: announcements come from the first connected desktop (each asks with its own APIMes key).
   const announcementHostId = data.connectedHosts[0]?.id
   const announcementClient =
@@ -66,7 +67,6 @@ export function MobileHomeFeedTab(props: {
   // Settings lives here only, so it shows on every Feed state, pairing and loading included.
   const header = (
     <MobileHomeTabHeader
-      title={title}
       tabTitle={tabTitle}
       trailing={
         <NavBarButton
@@ -77,7 +77,7 @@ export function MobileHomeFeedTab(props: {
       }
     />
   )
-  const pageTitle = <MobileHomeTabTitle title={title} tabTitle={tabTitle} />
+  const pageTitle = <MobileHomeTabTitle />
   // Keychain reads can outlast the splash; show the title instead of a blank frame.
   if (!data.homeListsReady) {
     return (
@@ -106,8 +106,24 @@ export function MobileHomeFeedTab(props: {
     setRefreshing(true)
     void data.refreshAgents().finally(() => setRefreshing(false))
   }
-  const hasBots = data.bots.rows.length > 0
-  const hasActiveAgents = data.activeAgents.length > 0 || data.activeRowsExpected > 0
+  const botRows = scopedId
+    ? data.bots.rows.filter((row) => row.pairedHostId === scopedId)
+    : data.bots.rows
+  const activeRows = scopedId
+    ? data.activeAgents.filter((row) => row.hostId === scopedId)
+    : data.activeAgents
+  const activeExpected = scopedId ? 0 : data.activeRowsExpected
+  const hostEntries = scopedId
+    ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
+    : data.sortedHostCatalog
+  const hosts = scopedId
+    ? data.sortedHosts.filter((host) => host.id === scopedId)
+    : data.sortedHosts
+  const connectedHosts = scopedId
+    ? data.connectedHosts.filter((host) => host.id === scopedId)
+    : data.connectedHosts
+  const hasBots = botRows.length > 0
+  const hasActiveAgents = activeRows.length > 0 || activeExpected > 0
   return (
     <>
       {header}
@@ -132,24 +148,15 @@ export function MobileHomeFeedTab(props: {
             <MobileHomeAppMoveBanner />
             <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
           </FeedSection>
-          {hasBots ? (
-            <FeedSection>
-              <MobileHomeBots
-                rows={data.bots.rows}
-                onOpen={props.onOpenBot}
-                onSeeAll={props.onSeeAllBots}
-              />
-            </FeedSection>
-          ) : null}
           {hasActiveAgents ? (
             <FeedSection>
               <MobileHomeActiveAgents
-                rows={data.activeAgents}
-                expected={data.activeRowsExpected}
-                hosts={data.sortedHosts}
+                rows={activeRows}
+                expected={activeExpected}
+                hosts={hosts}
                 now={data.agentList.now}
                 handlers={props.agentHandlers}
-                first={!hasBots}
+                first
                 onSeeAll={props.onSeeAllAgents}
               />
             </FeedSection>
@@ -157,11 +164,11 @@ export function MobileHomeFeedTab(props: {
           <FeedSection>
             <MobileHomeHostList
               autoConnectHostIds={data.autoConnectHostIds}
-              first={!hasBots && !hasActiveAgents}
+              first={!hasActiveAgents}
               hostAttempts={data.hostAttempts}
               hostLastConnected={data.hostLastConnected}
               hostConnections={data.hostConnections}
-              hosts={data.sortedHostCatalog}
+              hosts={hostEntries}
               hostStates={data.hostStates}
               needsYouByHost={data.needsYouByHost}
               worktreeInfo={data.worktreeInfo}
@@ -169,10 +176,18 @@ export function MobileHomeFeedTab(props: {
               onOpenActions={props.onOpenHostActions}
               onPairDesktop={props.onPairDesktop}
             />
-            <MobileHomeTasksSection
-              connectedHosts={data.connectedHosts}
-              onOpen={props.onOpenTasks}
-            />
+          </FeedSection>
+          {hasBots ? (
+            <FeedSection>
+              <MobileHomeBots
+                rows={botRows}
+                onOpen={props.onOpenBot}
+                onSeeAll={props.onSeeAllBots}
+              />
+            </FeedSection>
+          ) : null}
+          <FeedSection>
+            <MobileHomeTasksSection connectedHosts={connectedHosts} onOpen={props.onOpenTasks} />
             <MobileHomeAppUpdateCard />
           </FeedSection>
         </FeedMotionContext>

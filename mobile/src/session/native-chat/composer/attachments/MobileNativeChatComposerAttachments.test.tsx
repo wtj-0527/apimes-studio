@@ -22,7 +22,7 @@ vi.mock('react-native', () => ({
   Text: 'Text',
   View: 'View'
 }))
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../../../components/icons/app-icons', () => ({
   AlertCircle: 'AlertCircle',
   File: 'File',
   FileArchive: 'FileArchive',

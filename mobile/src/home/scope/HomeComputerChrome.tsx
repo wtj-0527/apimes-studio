@@ -1,0 +1,280 @@
+import { createContext, memo, useContext, useMemo, type ReactNode } from 'react'
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ROUTE_ICONS } from '../../components/host-connection/RouteBadge'
+import { StatusDot } from '../../components/feedback/StatusDot'
+import type { HostCatalogEntry } from '../../host-catalog/host-profile'
+import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { triggerSelection } from '../../platform/haptics/haptics'
+import { layout, pressedStyle, radii, spacing, type } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import type { ConnectionState } from '../../transport/connection/connection-state'
+import type { NetworkStatus } from '../../transport/connection/connection-route-status'
+import { useOpenHomeNetwork } from '../MobileHomeNetwork'
+import type { HomeComputerScope } from './home-computer-scope'
+
+export type HomeComputerChromeValue = {
+  /** Every paired computer, in Home's order. */
+  hosts: readonly HostCatalogEntry[]
+  hostStates: Readonly<Record<string, ConnectionState>>
+  routes: Readonly<Record<string, NetworkStatus>>
+  needsYouByHost: Readonly<Record<string, number>>
+  scope: HomeComputerScope
+  onHostActions: (host: HostCatalogEntry) => void
+}
+
+const HomeComputerChromeContext = createContext<HomeComputerChromeValue | null>(null)
+export const HomeComputerChromeProvider = HomeComputerChromeContext
+
+export function useHomeComputerChrome(): HomeComputerChromeValue | null {
+  return useContext(HomeComputerChromeContext)
+}
+
+/** The computer every Home tab is scoped to, or null for all of them. */
+export function useHomeScopeHostId(): string | null {
+  return useContext(HomeComputerChromeContext)?.scope.hostId ?? null
+}
+
+/** Rows from every computer, narrowed to the one Home is scoped to. */
+export function useScopedRows<T extends { pairedHostId: string }>(
+  rows: readonly T[]
+): readonly T[] {
+  const hostId = useHomeScopeHostId()
+  return useMemo(
+    () => (hostId ? rows.filter((row) => row.pairedHostId === hostId) : rows),
+    [rows, hostId]
+  )
+}
+
+/** The bar's leading line: how many computers, how many online. */
+export function HomeFleetSummary() {
+  const chrome = useHomeComputerChrome()
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  if (!chrome || chrome.hosts.length === 0) {
+    return null
+  }
+  const online = chrome.hosts.filter((host) => chrome.hostStates[host.id] === 'connected').length
+  const text = t('home.fleet.summary', '{{online}} of {{count}} computers online', {
+    count: chrome.hosts.length,
+    online
+  })
+  return (
+    <View style={styles.summary} accessible accessibilityLabel={text}>
+      <StatusDot state={online > 0 ? 'connected' : 'auth-failed'} />
+      <Text style={styles.summaryText} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  )
+}
+
+/** Opens the routes sheet for the computer in scope, or for all of them. */
+export function HomeRouteButton() {
+  const chrome = useHomeComputerChrome()
+  const openNetwork = useOpenHomeNetwork()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  if (!chrome || !openNetwork || chrome.hosts.length === 0) {
+    return null
+  }
+  const scoped = chrome.scope.hostId
+  const Icon = ROUTE_ICONS[scoped ? (chrome.routes[scoped] ?? 'unknown') : 'direct']
+  const label = t('home.fleet.routes', 'Routes')
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('apimes.network.routesTitle', 'Connection routes')}
+      onPress={() => openNetwork(scoped)}
+      hitSlop={spacing.xs}
+      style={({ pressed }) => [styles.routeButton, pressed && pressedStyle]}
+    >
+      <Icon size={15} color={colors.textPrimary} />
+      <Text style={styles.routeButtonText}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** All computers, then one chip per computer: tap to scope every tab to it, hold for its actions. */
+export const HomeComputerStrip = memo(function HomeComputerStrip() {
+  const chrome = useHomeComputerChrome()
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  // One computer has nothing to choose between.
+  if (!chrome || chrome.hosts.length < 2) {
+    return null
+  }
+  const { scope } = chrome
+  const all = scope.hostId === null
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.strip}
+      accessibilityRole="tablist"
+    >
+      <Chip
+        selected={all}
+        accessibilityLabel={t('home.fleet.showAll', 'All computers')}
+        onPress={() => scope.pick(null)}
+      >
+        <Text style={[styles.chipText, all && styles.chipTextSelected]}>
+          {t('home.fleet.all', 'All')}
+        </Text>
+        <Text style={[styles.chipCount, all && styles.chipTextSelected]}>
+          {chrome.hosts.length}
+        </Text>
+      </Chip>
+      {chrome.hosts.map((host) => (
+        <ComputerChip
+          key={host.id}
+          host={host}
+          selected={scope.hostId === host.id}
+          state={chrome.hostStates[host.id] ?? 'disconnected'}
+          route={chrome.routes[host.id] ?? 'unknown'}
+          needsYou={chrome.needsYouByHost[host.id] ?? 0}
+          onPick={() => scope.pick(host.id)}
+          onActions={() => chrome.onHostActions(host)}
+        />
+      ))}
+    </ScrollView>
+  )
+})
+
+function ComputerChip(props: {
+  host: HostCatalogEntry
+  selected: boolean
+  state: ConnectionState
+  route: NetworkStatus
+  needsYou: number
+  onPick: () => void
+  onActions: () => void
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const title = useHostDisplay(props.host).title
+  const connected = props.state === 'connected'
+  const RouteIcon = ROUTE_ICONS[props.route]
+  return (
+    <Chip
+      selected={props.selected}
+      dimmed={!connected}
+      accessibilityLabel={[
+        title,
+        connected ? null : t('bots.list.offline', 'Offline'),
+        props.needsYou > 0
+          ? t('components.hostCard.needsYou_other', '{{count}} need you', {
+              count: props.needsYou
+            })
+          : null
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      onPress={props.onPick}
+      onLongPress={props.onActions}
+    >
+      <StatusDot state={props.state} />
+      <Text style={[styles.chipText, props.selected && styles.chipTextSelected]} numberOfLines={1}>
+        {title}
+      </Text>
+      {connected ? (
+        <RouteIcon size={13} color={props.selected ? colors.bgBase : colors.textSecondary} />
+      ) : null}
+      {props.needsYou > 0 ? (
+        <View style={styles.count}>
+          <Text style={styles.countText}>{props.needsYou}</Text>
+        </View>
+      ) : null}
+    </Chip>
+  )
+}
+
+function Chip(props: {
+  selected: boolean
+  dimmed?: boolean
+  accessibilityLabel: string
+  onPress: () => void
+  onLongPress?: () => void
+  children: ReactNode
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={{ selected: props.selected }}
+      onPress={() => {
+        triggerSelection()
+        props.onPress()
+      }}
+      onLongPress={props.onLongPress}
+      delayLongPress={400}
+      style={({ pressed }) => [
+        styles.chip,
+        props.selected && styles.chipSelected,
+        props.dimmed && !props.selected && styles.chipDimmed,
+        pressed && pressedStyle
+      ]}
+    >
+      {props.children}
+    </Pressable>
+  )
+}
+
+/** Home's scope line under the bar, at the top of a tab's scroll: the strip with its own spacing. */
+export function HomeScopeLine({ children }: { children?: ReactNode }) {
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <View style={styles.scopeLine}>
+      <HomeComputerStrip />
+      {children}
+    </View>
+  )
+}
+
+const stylesSheet = themedStyleSheet((colors) => ({
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  summaryText: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  routeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: 30,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.translucentFill
+  },
+  routeButtonText: { ...type.buttonCompact, fontWeight: '500', color: colors.textPrimary },
+  scopeLine: { paddingTop: spacing.xs, paddingBottom: spacing.md },
+  strip: { gap: spacing.sm, paddingHorizontal: layout.screenInset },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xsm,
+    height: 34,
+    maxWidth: 220,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.sheetGroup,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle
+  },
+  chipSelected: { backgroundColor: colors.surfaceBright, borderColor: colors.surfaceBright },
+  chipDimmed: { opacity: 0.6 },
+  chipText: { ...type.buttonCompact, fontWeight: '500', color: colors.textPrimary, flexShrink: 1 },
+  chipTextSelected: { color: colors.bgBase },
+  chipCount: { ...type.badge, color: colors.textMuted },
+  count: {
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.agentQuestion,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  countText: { ...type.badge, color: colors.onAgentQuestion }
+}))

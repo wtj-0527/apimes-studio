@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react-native'
+import { Plus } from '../components/icons/app-icons'
 import { Fragment, memo, useCallback } from 'react'
 import { View } from 'react-native'
 import { ListRow } from '../components/list/ListGroup'
@@ -72,7 +72,7 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
   )
 }
 
-type MobileHomeHostRowProps = Pick<
+export type MobileHomeHostRowProps = Pick<
   MobileHomeHostListProps,
   | 'autoConnectHostIds'
   | 'hostAttempts'
@@ -84,7 +84,8 @@ type MobileHomeHostRowProps = Pick<
   | 'onOpenActions'
 > & { item: HostCatalogEntry; needsYou: number }
 
-const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHomeHostRowProps) {
+/** One paired computer's row, opening it on tap and its actions on a long press. */
+export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHomeHostRowProps) {
   const { item, onOpen, onOpenActions } = props
   const t = useMobileTranslation()
   const { state, verdict } = classifyHomeHostConnection(item, props, t)

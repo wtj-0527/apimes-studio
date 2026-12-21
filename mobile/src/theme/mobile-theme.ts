@@ -267,6 +267,9 @@ export const spacing = {
   xxl: 32
 } as const
 
+/** The smallest touch target, in points (Apple's 44 pt). */
+export const hitTarget = 44
+
 // Pages and grouped lists share one left edge: text in a group sits at groupInset + the row's padding.
 export const layout = {
   screenInset: spacing.lg,

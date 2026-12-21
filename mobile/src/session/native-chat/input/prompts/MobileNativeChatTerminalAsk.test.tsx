@@ -8,7 +8,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
 }))
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../../../../components/icons/app-icons', () => ({
   AlertTriangle: 'AlertTriangle',
   Check: 'Check',
   ChevronLeft: 'ChevronLeft',

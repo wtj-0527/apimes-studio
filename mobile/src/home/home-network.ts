@@ -1,42 +1,9 @@
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex } from '@noble/hashes/utils'
-import type { ConnectionState } from '../transport/connection/connection-state'
-import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
 import type { P2pDiagnosticsRecord } from '../diagnostics/p2p/p2p-diagnostics-records'
 
-export type NetworkStatus =
-  | 'relay'
-  | 'direct'
-  | 'p2p'
-  | 'offline'
-  | 'connecting'
-  | 'reconnecting'
-  | 'auth'
-  | 'unknown'
-  | 'empty'
-  | 'loading'
-
-export function currentPath(
-  state: ConnectionState,
-  path: MobileConnectionPath | 'p2p' | undefined
-): NetworkStatus {
-  switch (state) {
-    case 'connected':
-      if (path === 'lan' || path === 'tailscale') {
-        return 'direct'
-      }
-      return path === 'relay' || path === 'p2p' ? path : 'unknown'
-    case 'auth-failed':
-      return 'auth'
-    case 'disconnected':
-      return 'offline'
-    case 'reconnecting':
-      return 'reconnecting'
-    case 'connecting':
-    case 'handshaking':
-      return 'connecting'
-  }
-}
+export { currentPath, type NetworkStatus } from '../transport/connection/connection-route-status'
+import type { NetworkStatus } from '../transport/connection/connection-route-status'
 
 const priority: NetworkStatus[] = [
   'p2p',

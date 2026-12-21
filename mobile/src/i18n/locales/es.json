@@ -2808,7 +2808,6 @@
       "emptyTitle": "Programa el trabajo de los agentes",
       "newAutomation": "Nueva automatización",
       "scheduled": "Programadas",
-      "showFor": "Mostrar automatizaciones de",
       "toggleFailed": "No se pudo actualizar {{name}}",
       "pairComputer": "Empareja un escritorio para ver y ejecutar automatizaciones.",
       "needsNewerOrca": "Las automatizaciones necesitan una versión más reciente.",
@@ -2846,20 +2845,16 @@
     "tabs": {
       "automations": "Automatizaciones",
       "feed": "Actividad",
-      "usage": "Uso",
       "agents": "Agentes",
-      "bots": "Bots",
-      "chooseComputer": "{{desktop}}, elegir otro escritorio"
+      "bots": "Bots"
     },
     "usage": {
       "active": "Activa",
       "connectDesktop": "Conecta {{desktop}} para ver el uso de las cuentas de agentes.",
       "emptyTitle": "Aún no hay datos de uso",
       "refresh": "Actualizar uso",
-      "showUsageFor": "Mostrar uso de",
       "updatedAgo": "Actualizado hace {{time}}",
       "updatedJustNow": "Actualizado ahora mismo",
-      "pairComputer": "Empareja un escritorio para ver el uso de las cuentas de agentes.",
       "addAccountsOnComputer": "Añade cuentas desde Ajustes → Cuentas en el escritorio.",
       "openComputerAccountsHint": "Abre las cuentas de este escritorio"
     },
@@ -6979,8 +6974,6 @@
       "activeLabel": "Filtrar, filtros activos: {{count}}",
       "reset": "Restablecer",
       "done": "Listo",
-      "computer": "Equipo",
-      "allComputers": "Todos los equipos",
       "show": "Mostrar",
       "workers": "Workers"
     }
@@ -9793,7 +9786,6 @@
   "apimes": {
     "network": {
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
-      "title": "Conexiones de APIMes",
       "current": "Ruta actual",
       "retry": "Volver a probar P2P",
       "unavailable": "No disponible",

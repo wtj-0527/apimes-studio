@@ -1,4 +1,10 @@
-import { CheckCheck, Ellipsis, SquareTerminal, Trash2, WifiOff } from 'lucide-react-native'
+import {
+  CheckCheck,
+  Ellipsis,
+  SquareTerminal,
+  Trash2,
+  WifiOff
+} from '../../components/icons/app-icons'
 import {
   useCallback,
   useDeferredValue,
@@ -32,7 +38,6 @@ import {
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
-import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { recomputeOn } from '../../hooks/recompute-on'
@@ -53,7 +58,7 @@ import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeAgentsBottomBar } from './MobileHomeAgentsBottomBar'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
-import { useHomeTabComputer } from './MobileHomeTabComputer'
+import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import {
   MobileHomeTabHeader,
   MobileHomeTabTitle,
@@ -88,7 +93,6 @@ export function MobileHomeAgentsTab(props: {
   const view = stored.value
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
-  const [pickedHost, setPickedHost] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
@@ -113,8 +117,7 @@ export function MobileHomeAgentsTab(props: {
     toggleDisclosure(key)
     setDisclosureRevision((revision) => revision + 1)
   }, [])
-  // An unpaired computer's filter falls back to every computer.
-  const hostFilter = hosts.some((host) => host.id === pickedHost) ? pickedHost : null
+  const hostFilter = useHomeScopeHostId()
   const activeAgentList = useWhileActive(data.agentList, props.active)
   const { now } = activeAgentList
   const list = useMemo(
@@ -249,35 +252,10 @@ export function MobileHomeAgentsTab(props: {
 
   // Pull to refresh needs the fold settled after the scroll, not snapped.
   const tabTitle = useMobileHomeTabTitle({ refreshable: true })
-  const title = t('home.tabs.agents', 'Agents')
-  const allComputers = t('agents.filterSheet.allComputers', 'All computers')
-  const filteredTitle = useHostDisplay(hosts.find((host) => host.id === hostFilter) ?? null).title
-  const label = hostFilter === null ? allComputers : filteredTitle
-  const computerOptions = useMemo(
-    () => [{ value: ALL_COMPUTERS, label: allComputers }, ...hostPickerOptions(t, [...hosts])],
-    [allComputers, hosts, t]
-  )
-  const { computer, picker } = useHomeTabComputer({
-    label,
-    state: hostFilter === null ? null : (data.hostStates[hostFilter] ?? 'disconnected'),
-    pickerTitle: t('agents.filterSheet.computer', 'Computer'),
-    options: computerOptions,
-    selected: hostFilter ?? ALL_COMPUTERS,
-    onPick: (value) => setPickedHost(value === ALL_COMPUTERS ? null : value),
-    chooseLabel: t('home.tabs.chooseComputer', '{{desktop}}, choose another computer', {
-      desktop: label
-    })
-  })
-  // One computer has nothing to choose between, and its agents need no name.
-  const shownComputer = hosts.length > 1 ? computer : null
-
   return (
     <>
       <MobileHomeTabHeader
-        hostId={hostFilter}
-        title={title}
         tabTitle={tabTitle}
-        computer={shownComputer}
         trailing={
           <NavBarButton
             ref={moreRef}
@@ -296,9 +274,7 @@ export function MobileHomeAgentsTab(props: {
           extraData={colorScheme}
           keyExtractor={itemKey}
           renderItem={renderItem}
-          ListHeaderComponent={
-            <MobileHomeTabTitle title={title} tabTitle={tabTitle} computer={shownComputer} />
-          }
+          ListHeaderComponent={<MobileHomeTabTitle />}
           ListEmptyComponent={
             data.hostCatalogLoaded && items.length === 0 ? (
               <View style={styles.content}>{emptyState()}</View>
@@ -343,13 +319,10 @@ export function MobileHomeAgentsTab(props: {
         groups={menuGroups}
         onClose={() => setMenuOpen(false)}
       />
-      {picker}
     </>
   )
 }
 
-// The picker's value for every computer at once; host ids are never empty.
-const ALL_COMPUTERS = ''
 const itemKey = (item: AgentListFlatItem) => item.key
 
 /** `value` while `active`; hidden, the last shown one, so a hidden tab's list stays idle. */

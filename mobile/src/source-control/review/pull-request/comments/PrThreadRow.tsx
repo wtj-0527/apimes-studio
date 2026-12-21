@@ -7,7 +7,12 @@ import {
   View,
   type HostInstance
 } from 'react-native'
-import { ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react-native'
+import {
+  ExternalLink,
+  MoreHorizontal,
+  Pencil,
+  Trash2
+} from '../../../../components/icons/app-icons'
 import type { PRComment } from '../../../../../../src/shared/github/comments/comment-types'
 import {
   getPRCommentGroupRoot,
@@ -213,9 +218,8 @@ export function PrThreadRow({
               initialBody={root.body}
               onSubmit={async (body) => {
                 const ok = await actions.editComment(root.id, body)
-                if (ok) {
-                  setEditing(false)
-                }
+                // A failed save keeps the editor open.
+                setEditing(!ok)
                 return ok
               }}
               onCancel={() => setEditing(false)}

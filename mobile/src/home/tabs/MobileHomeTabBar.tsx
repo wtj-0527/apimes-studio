@@ -34,8 +34,8 @@ export function MobileHomeTabBar(props: {
     feed: t('home.tabs.feed', 'Feed'),
     bots: t('home.tabs.bots', 'Bots'),
     agents: t('home.tabs.agents', 'Agents'),
-    usage: t('home.tabs.usage', 'Usage'),
-    automations: t('home.tabs.automations', 'Automations')
+    automations: t('home.tabs.automations', 'Automations'),
+    computers: t('home.tabs.computers', 'Computers')
   }
   const badges: Partial<Record<HomeTabId, number>> = {
     agents: props.agentsBadge,

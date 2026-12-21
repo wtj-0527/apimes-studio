@@ -3,7 +3,12 @@
 // command, any coordinator reason and Open worker open under it.
 import { createContext, memo, useContext, useMemo } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { ShieldCheck, ShieldMinus, ShieldQuestion, ShieldX } from 'lucide-react-native'
+import {
+  ShieldCheck,
+  ShieldMinus,
+  ShieldQuestion,
+  ShieldX
+} from '../../../../components/icons/app-icons'
 import { anchorNativeChatTimedRows } from '../../../../../../src/shared/native-chat/transcript/native-chat-timed-row-anchors'
 import {
   workerApprovalRecord,
