@@ -25,6 +25,7 @@ import { BOT_ITEM_ROW_ACTION_OVERLAY } from './bot-item-row-hover-actions'
 import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { botItemWaitingAutomation, botItemWaitingCard } from './bot-item-waiting-card'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 type BotItemRowProps = {
   item: BotItem
@@ -177,7 +178,9 @@ function BotItemRowView({
         </span>
         <Checkbox
           tabIndex={tabbable ? undefined : -1}
-          aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
+          aria-label={t('bots.items.row.select', 'Select {{title}}', {
+            title: verbatim(item.title)
+          })}
           checked={selected}
           className={cn('size-3.5', !checkbox && 'hidden group-hover/check:flex')}
           onClick={(event) => {

@@ -18,7 +18,7 @@ import {
 } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { statusOf } from './bot-items-rows'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
-import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
 import { BOT_ITEM_WAITING_CHECK_BACK_WHY } from './bot-item-waiting-check-back'
 
 const STATUS_WORDS: Record<BotItemStatus, string> = {
@@ -31,7 +31,17 @@ const STATUS_WORDS: Record<BotItemStatus, string> = {
 }
 
 function itemName(item: Pick<BotItemRecord, 'number' | 'title'>): string {
-  return `item ${item.number} "${inlineUntrusted(item.title)}"`
+  return `item ${item.number} "${theirs(item.title)}"`
+}
+
+// APIMes: item mail is in the app's name where it is written, so readers pass it on as is
+// (mail-text-as-written.ts); what people and bots wrote in it stays as they wrote it.
+function theirs(text: string, max?: number): string {
+  return verbatim(inlineUntrusted(text, max))
+}
+
+function branded(mail: { subject: string; body: string }): { subject: string; body: string } {
+  return { subject: applyApimesAgentBrand(mail.subject), body: applyApimesAgentBrand(mail.body) }
 }
 
 function isClosed(status: BotItemStatus): boolean {
@@ -66,7 +76,8 @@ export function botItemChangeMail(
   const who =
     actor?.kind === 'owner'
       ? actor.person
-        ? inlineUntrusted(actor.person.name, 120) || 'Your owner'
+        ? (inlineUntrusted(actor.person.name, 120) && theirs(actor.person.name, 120)) ||
+          'Your owner'
         : 'Your owner'
       : actor?.kind === 'bot'
         ? actor.botId === lead?.item.ownerBotId
@@ -91,7 +102,7 @@ export function botItemChangeMail(
     if (isWaitingCheckBack(event)) {
       const note = str(event.data.note)
       const waited = note
-        ? `Item ${item.number} has waited 3 days on '${inlineUntrusted(note, 400)}' with nothing set to wake you.`
+        ? `Item ${item.number} has waited 3 days on '${theirs(note, 400)}' with nothing set to wake you.`
         : `Item ${item.number} has waited 3 days with nothing set to wake you.`
       return `- ${waited} Check it, then set a wait, move it, or close it. (event ${botItemEventId(event.id)})`
     }
@@ -147,18 +158,16 @@ export function botItemChangeMail(
     tos.some((to) => !isClosed(to) && to !== 'waiting') ? 'Pick a moved item up from there.' : null
   ].filter((line) => line !== null)
   const subjectWhat = lines.length === 1 ? first.what : items.size === 1 ? 'updated' : 'changed'
-  return {
+  return branded({
     subject: `${who} ${subjectWhat} (${named})`,
     body: [
       `${who} changed ${named}:`,
       ...body,
       '',
       ...(next.length > 0 ? [next.join(' '), ''] : []),
-      applyApimesAgentBrand(
-        `Check with \`orca bot item show <n>\` before acting: items may have changed since, and mail can repeat after a crash. If nothing needs doing, stay silent with ${BOT_QUIET_MARKER}.`
-      )
+      `Check with \`orca bot item show <n>\` before acting: items may have changed since, and mail can repeat after a crash. If nothing needs doing, stay silent with ${BOT_QUIET_MARKER}.`
     ].join('\n')
-  }
+  })
 }
 
 /** The comment fenced, then its images by number and host path: the chat shows them with this mail,
@@ -166,7 +175,7 @@ export function botItemChangeMail(
 function commentWords(event: BotItemEventRecord, imagesBefore: number): string {
   const images = botItemCommentImages(event.data)
   const text = offsetSentImagePromptMarkers(str(event.data.text) ?? '', images.length, imagesBefore)
-  const said = text.trim() ? `:\n${fenceQuotedText(text)}` : ''
+  const said = text.trim() ? `:\n${verbatim(fenceQuotedText(text))}` : ''
   return `${said}${skippedNote(event.data.skipped)}${imagesNote(images, imagesBefore)}${skillsNote(botItemCommentSkills(event.data))}`
 }
 
@@ -178,7 +187,9 @@ function skippedNote(skipped: unknown): string {
   if (questions.length === 0) {
     return ''
   }
-  const named = questions.map((question) => `"${quoted(inlineUntrusted(question))}"`).join(', ')
+  const named = questions
+    .map((question) => `"${verbatim(quoted(inlineUntrusted(question)))}"`)
+    .join(', ')
   const closed =
     questions.length === 1
       ? `this question is closed unanswered: ${named}. If it still matters`
@@ -195,7 +206,7 @@ function skillsNote(skills: readonly BotItemCommentSkill[]): string {
   }
   const named = skills
     // By name alone: the comment's token is `/name` or `$name` by the bot's agent.
-    .map(({ name, path }) => `${inlineUntrusted(name)} "${quoted(inlineUntrusted(path, 4096))}"`)
+    .map(({ name, path }) => `${theirs(name)} "${verbatim(quoted(inlineUntrusted(path, 4096)))}"`)
     .join(', ')
   const which = skills.length === 1 ? 'a skill' : `${skills.length} skills`
   return `\n  [Orca: they picked ${which} for this; load each from its file and follow it: ${named}]`
@@ -207,9 +218,7 @@ function imagesNote(images: readonly BotItemCommentImage[], imagesBefore = 0, se
     return ''
   }
   const paths = images
-    .map(
-      ({ path }, index) => `[Image #${imagesBefore + index + 1}] "${inlineUntrusted(path, 4096)}"`
-    )
+    .map(({ path }, index) => `[Image #${imagesBefore + index + 1}] "${theirs(path, 4096)}"`)
     .join(', ')
   const count = images.length === 1 ? 'an image' : `${images.length} images`
   const them = images.length === 1 ? 'it' : 'them'
@@ -260,7 +269,7 @@ function changeWords(event: BotItemEventRecord): string | null {
     case 'status': {
       const note = str(event.data.note)
       const words = statusWords(statusOf(event.data.from), statusOf(event.data.to))
-      return `${words}${note ? `: "${inlineUntrusted(note, 400)}"` : ''}`
+      return `${words}${note ? `: "${theirs(note, 400)}"` : ''}`
     }
     case 'edited':
       return 'edited it'
@@ -268,11 +277,10 @@ function changeWords(event: BotItemEventRecord): string | null {
       return 'linked to it'
     case 'reassigned': {
       const a = botItemEventAssignee(event.data.from)
-      const who =
-        a?.kind === 'owner' ? 'your owner' : a?.name ? inlineUntrusted(a.name, 120) : 'another bot'
+      const who = a?.kind === 'owner' ? 'your owner' : a?.name ? theirs(a.name, 120) : 'another bot'
       const from = !a || isSameBotItemActorAssignee(event.actor, a) ? null : who
       const note = str(event.data.note)
-      return `${from ? `reassigned it to you from ${from}` : 'reassigned it to you'}${note ? `: "${inlineUntrusted(note, 400)}"` : ''}`
+      return `${from ? `reassigned it to you from ${from}` : 'reassigned it to you'}${note ? `: "${theirs(note, 400)}"` : ''}`
     }
     default:
       return null
@@ -281,7 +289,7 @@ function changeWords(event: BotItemEventRecord): string | null {
 
 function reassignedFromName(e: BotItemEventRecord | undefined, botId: string) {
   const f = e?.kind === 'reassigned' ? botItemEventAssignee(e.data.from) : null
-  return f?.kind === 'bot' && f.botId === botId && f.name ? inlineUntrusted(f.name, 120) : null
+  return f?.kind === 'bot' && f.botId === botId && f.name ? theirs(f.name, 120) : null
 }
 
 /** The request mail an item made for another bot, or another chat, carries; the item is made once
@@ -291,13 +299,11 @@ export function botItemRequestMail(item: {
   title: string
   doneMeans: string | null
 }): { subject: string; body: string } {
-  const doneMeans = item.doneMeans ? `\nDone means: ${inlineUntrusted(item.doneMeans, 400)}` : ''
-  return {
-    subject: `New item: ${inlineUntrusted(item.title)}`,
-    body: applyApimesAgentBrand(
-      `An item was added for you: "${inlineUntrusted(item.title)}".${doneMeans}\nRead it with \`orca bot item show ${item.uid}\`, then do it and keep the item current. If show says it was never made, add it yourself if it is still wanted.`
-    )
-  }
+  const doneMeans = item.doneMeans ? `\nDone means: ${theirs(item.doneMeans, 400)}` : ''
+  return branded({
+    subject: `New item: ${theirs(item.title)}`,
+    body: `An item was added for you: "${theirs(item.title)}".${doneMeans}\nRead it with \`orca bot item show ${item.uid}\`, then do it and keep the item current. If show says it was never made, add it yourself if it is still wanted.`
+  })
 }
 
 /** The owner's comment naming the question it replies to: written while the bot asked. */
@@ -326,10 +332,8 @@ export function botItemMakerCommentMail(
   commentText: string,
   images: readonly BotItemCommentImage[] = []
 ): { subject: string; body: string } {
-  return {
-    subject: `${makerName} commented (${itemName(item)})`,
-    body: applyApimesAgentBrand(
-      `${makerName}, which added ${itemName(item)} for you, commented on it:\n${fenceQuotedText(commentText)}${imagesNote(images, 0, false)}\n\nCheck with \`orca bot item show ${item.number}\` before acting. If nothing needs doing, stay silent with ${BOT_QUIET_MARKER}.`
-    )
-  }
+  return branded({
+    subject: `${verbatim(makerName)} commented (${itemName(item)})`,
+    body: `${verbatim(makerName)}, which added ${itemName(item)} for you, commented on it:\n${verbatim(fenceQuotedText(commentText))}${imagesNote(images, 0, false)}\n\nCheck with \`orca bot item show ${item.number}\` before acting. If nothing needs doing, stay silent with ${BOT_QUIET_MARKER}.`
+  })
 }

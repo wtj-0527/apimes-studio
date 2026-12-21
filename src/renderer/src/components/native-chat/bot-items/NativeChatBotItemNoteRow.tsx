@@ -39,6 +39,7 @@ import type { AgentMessageSender } from '../../../../../shared/agent-session/jou
 import { SenderChip } from '../messages/agent-senders/NativeChatAgentMessageSenders'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../native-chat-workers-context'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 function ChipPreview({ item }: { item: BotItemNoteItem }): React.JSX.Element {
   const t = useTranslate()
@@ -74,7 +75,7 @@ export function ItemChip({
           type="button"
           // The glyph alone shows the status, so the chip says it.
           aria-label={t('bots.items.chat.chipLabel', '{{title}}, {{status}}', {
-            title: item.title,
+            title: verbatim(item.title),
             status: botItemStatusName(item.status, t)
           })}
           className={cn(NATIVE_CHAT_INLINE_CHIP, className)}

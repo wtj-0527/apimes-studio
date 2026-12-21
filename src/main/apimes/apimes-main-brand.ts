@@ -34,8 +34,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
+// Also verbatim() marks, which only a brand rewrite removes.
 function hasUpstreamName(value: unknown): value is string {
-  return typeof value === 'string' && /Orca|orca/.test(value)
+  return typeof value === 'string' && /Orca|orca|[\uFDD0\uFDD1]/.test(value)
+}
+
+// Notifications whose copy came translated (so already in the app's name) around what an agent or
+// person wrote: show() leaves them as built.
+const builtInAppName = new WeakSet<Notification>()
+
+/** Exempts a notification built from translated copy and others' words from the show() rewrite. */
+export function keepNotificationAsBuilt(notification: Notification): void {
+  builtInAppName.add(notification)
 }
 
 /** Dialog options with their visible copy rebranded; a window or any other argument passes as is. */
@@ -149,6 +159,9 @@ export function installApimesMainBrand(): void {
 
   const show = Notification.prototype.show
   Notification.prototype.show = function () {
+    if (builtInAppName.has(this)) {
+      return show.call(this)
+    }
     if (hasUpstreamName(this.title)) {
       this.title = applyApimesBrand(this.title)
     }
