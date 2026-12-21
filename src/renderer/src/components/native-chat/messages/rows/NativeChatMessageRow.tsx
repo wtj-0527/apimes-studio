@@ -174,7 +174,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
       <NativeChatBotFileMessageRow
         message={message}
         blocks={blocks}
-        target={runtimeContext?.target ?? null}
+        runtimeContext={runtimeContext}
         rowRef={rowRef}
       />
     )

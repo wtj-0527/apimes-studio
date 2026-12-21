@@ -1555,6 +1555,11 @@
       "responseNotSentDisconnected": "回應未傳送（已中斷連線）",
       "responseUnconfirmed": "無法確認回應是否送達 — 重試前請先檢查聊天內容"
     },
+    "botImage": {
+      "save": "儲存",
+      "cancel": "取消",
+      "saving": "正在儲存…"
+    },
     "botFile": {
       "download": "下載",
       "retry": "重試下載",

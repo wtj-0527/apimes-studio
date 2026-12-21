@@ -6,6 +6,9 @@ import { Image, Pressable, Text, View } from 'react-native'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import { MobileNativeChatMarkdown } from './MobileNativeChatMarkdown'
 import { MobileBotFileCard } from './MobileBotFileCard'
+import { MobileBotImage } from './MobileBotImage'
+import { isAgentInlineImagePath } from '../../../../../../src/shared/native-chat/input/composer/agent-inline-image-types'
+import { chatFileBaseName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
 import { MobileMarkdownRemoteImageGate } from '../../../../components/markdown/blocks/MobileMarkdownRemoteImageGate'
 import {
   classifyRemoteChatImageUrl,
@@ -120,7 +123,23 @@ export function Prose({
   if (isTextBlock(block)) {
     const path = botChatFilePath(block)
     if (path) {
-      return <MobileBotFileCard key={path} path={path} />
+      return isAgentInlineImagePath(path) ? (
+        <MobileBotImage
+          key={path}
+          path={path}
+          renderImage={(onSave) => (
+            <ImageAttachmentContent
+              block={{ type: 'image-ref', path, alt: chatFileBaseName(path) }}
+              fontScale={fontScale}
+              onLongPress={onLongPress}
+              onLongPressImage={onSave}
+              unavailable={<MobileBotFileCard path={path} />}
+            />
+          )}
+        />
+      ) : (
+        <MobileBotFileCard key={path} path={path} />
+      )
     }
     if (isAgentSessionHostStatusPresentation(block.presentation)) {
       return (
@@ -212,11 +231,17 @@ function ImageAttachment({
 function ImageAttachmentContent({
   block,
   fontScale,
-  onLongPress
+  onLongPress,
+  onLongPressImage,
+  unavailable
 }: {
   block: NativeChatImageRefBlock
   fontScale: number
   onLongPress?: () => void
+  /** Takes the long press on a shown image in place of `onLongPress`. */
+  onLongPressImage?: (uri: string) => void
+  /** Stands in for an image that can't be shown, in place of its label. */
+  unavailable?: React.ReactNode
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -248,6 +273,9 @@ function ImageAttachmentContent({
   if (hostPath && !read) {
     return <View style={styles.imageThumb} accessibilityLabel={label} />
   }
+  if (!uri && unavailable) {
+    return <>{unavailable}</>
+  }
   if (!uri) {
     // Never the host's path (another person's folders on a shared agent): the desktop's label.
     return (
@@ -260,7 +288,7 @@ function ImageAttachmentContent({
     <Pressable
       style={({ pressed }) => pressed && pressedStyle}
       onPress={() => openImage?.({ uri, label })}
-      onLongPress={onLongPress}
+      onLongPress={onLongPressImage ? () => onLongPressImage(uri) : onLongPress}
       accessibilityRole="imagebutton"
       accessibilityLabel={label}
       accessibilityHint={t('chat.nativeChatProse.openImageHint', 'Opens the image full size')}

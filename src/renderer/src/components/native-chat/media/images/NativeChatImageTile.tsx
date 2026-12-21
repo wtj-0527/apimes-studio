@@ -24,7 +24,8 @@ import {
 } from '../../drafts/native-chat-staged-uploads'
 
 /** A thumbnail that asks to open the viewer; it reads its image only near the viewport. `className`
- *  sizes the tile (80 px squares by default) and `imageClassName` fits the image in it. */
+ *  sizes the tile (80 px squares by default) and `imageClassName` fits the image in it. With
+ *  `unavailable`, an image that can't be shown is replaced by it for as long as the tile lives. */
 export function NativeChatImageTile({
   block,
   runtimeContext,
@@ -32,7 +33,8 @@ export function NativeChatImageTile({
   onRemoteImageLoaded,
   remoteLoaded = false,
   className = 'size-20',
-  imageClassName = 'size-full object-cover'
+  imageClassName = 'size-full object-cover',
+  unavailable
 }: {
   block: ImageRef
   runtimeContext: RuntimeFileOperationArgs | null | undefined
@@ -41,6 +43,7 @@ export function NativeChatImageTile({
   remoteLoaded?: boolean
   className?: string
   imageClassName?: string
+  unavailable?: React.ReactNode
 }): React.JSX.Element {
   const remote = classifyRemoteImageRefBlock(block)
   const [localApprovedUrl, setLocalApprovedUrl] = useState<string | null>(null)
@@ -67,6 +70,7 @@ export function NativeChatImageTile({
             onOpen={onOpen}
             className={className}
             imageClassName={imageClassName}
+            unavailable={unavailable}
           />
         )}
       />
@@ -79,6 +83,7 @@ export function NativeChatImageTile({
       onOpen={onOpen}
       className={className}
       imageClassName={imageClassName}
+      unavailable={unavailable}
     />
   )
 }
@@ -88,18 +93,22 @@ function NativeChatImageTileContent({
   runtimeContext,
   onOpen,
   className = 'size-20',
-  imageClassName = 'size-full object-cover'
+  imageClassName = 'size-full object-cover',
+  unavailable
 }: {
   block: ImageRef
   runtimeContext: RuntimeFileOperationArgs | null | undefined
   onOpen: () => void
   className?: string
   imageClassName?: string
+  unavailable?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const paneVisible = useNativeChatPaneVisible()
   const [near, setNear] = useState(false)
   const [thumbnailErrorSrc, setThumbnailErrorSrc] = useState<string | null>(null)
+  // Latched so a failed image does not swap back to a tile and reflow the row on every scroll.
+  const [gaveUp, setGaveUp] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   if (!paneVisible && near) {
     setNear(false)
@@ -115,7 +124,11 @@ function NativeChatImageTileContent({
     block.path && (uploadState !== undefined || isNativeChatStagedUploadPath(block.path))
       ? ({ target: { kind: 'local' }, worktreeId: null, worktreePath: null } as const)
       : runtimeContext
-  const { source, displaySrc, external } = useTranscriptImageSrc(block, effectiveContext, active)
+  const { source, displaySrc, external, failed } = useTranscriptImageSrc(
+    block,
+    effectiveContext,
+    active
+  )
   const label = nativeChatImageLabel(block)
   const viewImageLabel = t('components.native-chat.composer.viewAttachment', 'View image')
   const tooltip = uploadFailed
@@ -133,6 +146,17 @@ function NativeChatImageTileContent({
   const showPreview =
     previewable && active && Boolean(displaySrc) && displaySrc !== thumbnailErrorSrc
 
+  const thumbnailFailed = displaySrc !== undefined && displaySrc === thumbnailErrorSrc
+  if (unavailable && !gaveUp && (failed || thumbnailFailed)) {
+    setGaveUp(true)
+  }
+  if (unavailable && (gaveUp || !previewable)) {
+    return (
+      <div ref={ref} className="min-w-0 basis-full">
+        {unavailable}
+      </div>
+    )
+  }
   if (!previewable) {
     return (
       <div ref={ref} className="min-w-0">
