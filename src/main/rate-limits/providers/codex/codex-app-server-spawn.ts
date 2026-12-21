@@ -1,3 +1,6 @@
+import { deleteEnvKeys } from '../../../../shared/runtime/install-sibling-require'
+import { CODEX_ORIGINATOR_OVERRIDE_ENV } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+import { codexAppServerVersion } from '../../../codex-cli/codex-app-server-version'
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
@@ -89,6 +92,7 @@ export function buildWslCodexCommand(
   }
   const setupCommands = [
     ...getHiddenProbeWslCwdSetupCommands(),
+    `unset ${CODEX_ORIGINATOR_OVERRIDE_ENV}`,
     `export CODEX_HOME=${quotePosixShell(wslInfo.linuxPath)}`
   ].join(' && ')
   const execSuffix = `${args.map(quotePosixShell).join(' ')} <&3 >&4 3<&- 4>&-`
@@ -129,6 +133,7 @@ export async function runCodexAppServerProbe<T>(
   run: (ctx: {
     child: CodexRpcRateLimitChild
     codexCommand: string
+    codexVersion: string | null
     initTimeoutMs: number
     rpcTimeoutMs: number
     onSpawnError: (error: Error) => void
@@ -142,17 +147,25 @@ export async function runCodexAppServerProbe<T>(
     : [...CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS]
   const wslCodex = codexHomePath ? buildWslCodexCommand(codexHomePath, codexArgs) : null
   const codexCommand = wslCodex ? 'codex' : await resolveCodexCommandAsync()
-  const env = withCliRuntimeOnPath(
-    codexCommand,
-    options.envOverride ?? {
-      ...(wslCodex ? processEnvWithoutCodexHome() : process.env),
-      // WSL probes keep the guest's own proxy env; a Windows proxy address may not resolve there.
-      ...(wslCodex ? {} : buildConfiguredProxyEnv(options.networkProxySettings)),
-      ...(codexHomePath && !wslCodex ? { CODEX_HOME: codexHomePath } : {})
-    }
-  )
+  const env = {
+    ...withCliRuntimeOnPath(
+      codexCommand,
+      options.envOverride ?? {
+        ...(wslCodex ? processEnvWithoutCodexHome() : process.env),
+        // WSL probes keep the guest's own proxy env; a Windows proxy address may not resolve there.
+        ...(wslCodex ? {} : buildConfiguredProxyEnv(options.networkProxySettings)),
+        ...(codexHomePath && !wslCodex ? { CODEX_HOME: codexHomePath } : {})
+      }
+    )
+  }
+  deleteEnvKeys(env, [CODEX_ORIGINATOR_OVERRIDE_ENV])
   const runOnce = async (cwd: string | undefined) => {
     let spawnError: Error | null = null
+    const codexVersion = await codexAppServerVersion(
+      { program: codexCommand, cwd, env },
+      wslCodex && codexHomePath ? parseWslUncPath(codexHomePath)?.distro : undefined
+    )
+    options.signal?.throwIfAborted()
     const child = spawnProcessOnWorkerThread({
       program: wslCodex ? wslCodex.command : codexCommand,
       args: wslCodex ? wslCodex.args : codexArgs,
@@ -163,6 +176,7 @@ export async function runCodexAppServerProbe<T>(
       const result = await run({
         child,
         codexCommand,
+        codexVersion,
         initTimeoutMs: wslCodex ? WSL_RPC_INIT_TIMEOUT_MS : RPC_INIT_TIMEOUT_MS,
         rpcTimeoutMs: wslCodex ? WSL_RPC_TIMEOUT_MS : options.rpcTimeoutMs,
         onSpawnError: (error) => (spawnError ??= error),

@@ -74,9 +74,6 @@ describe('Unselected System default Codex usage', () => {
     expect(result.extraUsage).toMatchObject({ balance: 23, unit: 'credits', enabled: true })
     expect(spawn).not.toHaveBeenCalled()
     expect(httpFetch).toHaveBeenCalledTimes(1)
-    const headers = new Headers(httpFetch.mock.calls[0]?.[1]?.headers)
-    expect(headers.get('user-agent')).toBe('Orca')
-    expect(headers.get('originator')).toBe('orca')
   })
 
   it.each([

@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { isPerfPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
 import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import {
@@ -9,7 +10,10 @@ import { resolveOrcadReleaseBaseUrl } from './orcad-release-source'
 
 const RELEASE_AGE_FETCH_TIMEOUT_MS = 8_000
 const RELEASE_LIST_PAGE_SIZE = 50
-const GITHUB_API_HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'Orca' }
+const GITHUB_API_HEADERS = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': APIMES_PRODUCT_NAME
+}
 
 export type OrcadUpdatePolicyFetch = (input: string, init?: RequestInit) => Promise<Response>
 

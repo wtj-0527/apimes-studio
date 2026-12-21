@@ -1,3 +1,4 @@
+import { codexAppServerClientInfo } from '../../../codex/app-server/codex-app-server-handshake'
 import type {
   CodexRateLimitResetOutcome,
   ProviderRateLimits
@@ -53,6 +54,7 @@ export type CodexRpcRateLimitChild = {
 type CodexAppServerBaseOptions = {
   child: CodexRpcRateLimitChild
   codexCommand: string
+  codexVersion?: string | null
   initTimeoutMs: number
   rpcTimeoutMs: number
   signal?: AbortSignal
@@ -211,7 +213,7 @@ function runCodexAppServerRequest(
     child.on('close', onClose)
 
     try {
-      initId = sendRpc('initialize', { clientInfo: { name: 'orca', version: '1.0.0' } })
+      initId = sendRpc('initialize', { clientInfo: codexAppServerClientInfo(options.codexVersion) })
     } catch (error) {
       onStdinError(error instanceof Error ? error : new Error(String(error)))
     }
@@ -317,9 +319,8 @@ function describeCodexRpcExit(
   }
   const reason =
     code !== null ? `exit code ${code}` : signal ? `signal ${signal}` : 'no exit status'
-  const detail = sanitizeAgentFailureDetail(
-    redactString(excerptAgentFailureOutput('', stderr) ?? '')
-  )
+  const excerpt = excerptAgentFailureOutput('', stderr) ?? ''
+  const detail = sanitizeAgentFailureDetail(redactString(excerpt))
   return detail
     ? `Codex RPC process exited (${reason}): ${detail}`
     : `Codex RPC process exited (${reason})`

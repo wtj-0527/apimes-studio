@@ -1,3 +1,7 @@
+import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../../codex-cli/codex-read-only-app-server-args'
+import { codexAppServerVersion } from '../../codex-cli/codex-app-server-version'
+import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
+import { codexAppServerClientInfo } from '../../codex/app-server/codex-app-server-handshake'
 import { StringDecoder } from 'node:string_decoder'
 import type { Writable } from 'node:stream'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
@@ -33,7 +37,10 @@ function listedDefaultEffort(model: AgentSessionModelOption): string {
 }
 
 /** `model/list` over an app-server child the caller spawned, owns and stops. */
-export function startCodexModelListDiscovery(stdin: Writable): CodexModelListDiscovery {
+export function startCodexModelListDiscovery(
+  stdin: Writable,
+  version: string | null
+): CodexModelListDiscovery {
   let nextRequestId = 1
   let failure: Error | null = null
   const write = (payload: Record<string, unknown>): void => {
@@ -84,7 +91,7 @@ export function startCodexModelListDiscovery(stdin: Writable): CodexModelListDis
 
   const models = (async (): Promise<CommitMessageModel[] | null> => {
     await request('initialize', {
-      clientInfo: { name: 'orca_desktop', title: 'Orca', version: '0.0.0' }
+      clientInfo: codexAppServerClientInfo(version)
     })
     write({ method: 'initialized' })
     const listing = await listCodexModelPages((params) => request('model/list', params))
@@ -172,4 +179,14 @@ export function settleCodexModelListing(input: {
       })
     }
   )
+}
+
+export function modelListVersion(
+  program: string,
+  plan: CommitMessagePlan,
+  env: NodeJS.ProcessEnv | undefined,
+  wslDistro?: string
+) {
+  const prefixArgs = plan.args.slice(0, -CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS.length)
+  return codexAppServerVersion({ program, prefixArgs, env }, wslDistro)
 }

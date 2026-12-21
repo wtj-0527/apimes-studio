@@ -94,7 +94,7 @@ export async function openCodexStructuredSession(
   }
   current()
   await waitForPromiseWithSignal(
-    initializeCodexAppServerConnection(connection, null),
+    initializeCodexAppServerConnection(connection, null, launch.codexVersion),
     openInput.signal
   )
   current()

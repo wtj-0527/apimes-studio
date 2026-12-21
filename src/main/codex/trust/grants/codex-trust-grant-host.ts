@@ -1,10 +1,5 @@
-import { runProcess } from '@orca/process-host'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
-import {
-  buildWslCodexAppServerArgs,
-  buildWslCodexIdentityProbe,
-  WSL_CODEX_AVAILABILITY_TIMEOUT_MS
-} from '../../../codex-cli/wsl-codex-command'
+import { buildWslCodexAppServerArgs } from '../../../codex-cli/wsl-codex-command'
 import type { CodexHookTrustGrantRequest } from '../../app-server/codex-app-server-client'
 import {
   binaryStampsMatch,
@@ -12,7 +7,7 @@ import {
   type CodexTrustGrantBinaryStamp,
   type CodexTrustGrantLedgerHome
 } from './codex-trust-grant-ledger'
-import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-interop-spawn-directory'
+import { buildWslCodexBinaryStamp } from '../../../codex-cli/wsl-codex-binary-stamp'
 
 // Allow cold-distro and login-shell startup while bounding launch preparation.
 const WSL_GRANT_TIMEOUT_MS = 30_000
@@ -34,13 +29,15 @@ export type ResolvedCodexTrustGrantHost = {
 export async function resolveCodexTrustGrantHost(
   host: CodexTrustGrantHost
 ): Promise<ResolvedCodexTrustGrantHost> {
+  const binaryStamp = await buildWslCodexBinaryStamp(host.distro)
   return {
-    binaryStamp: await buildWslCodexBinaryStamp(host.distro),
+    binaryStamp,
     buildRequest: (input) => ({
       invocation: {
         command: windowsSystem32Binary('wsl.exe'),
         // The guest resolves codex; a host CLI path cannot identify it.
         cliPath: null,
+        codexVersion: binaryStamp?.version ?? null,
         args: buildWslCodexAppServerArgs(host.distro, host.linuxRuntimeHome),
         timeoutMs: WSL_GRANT_TIMEOUT_MS
       },
@@ -48,35 +45,6 @@ export async function resolveCodexTrustGrantHost(
       expectedTrustKeys: input.expectedTrustKeys,
       managedCommand: input.managedCommand
     })
-  }
-}
-
-async function buildWslCodexBinaryStamp(
-  distro: string
-): Promise<CodexTrustGrantBinaryStamp | null> {
-  try {
-    // Resolve the guest CLI path and version without requiring UNC access.
-    const probe = buildWslCodexIdentityProbe(distro)
-    const result = await runProcess({
-      program: windowsSystem32Binary('wsl.exe'),
-      args: probe.args,
-      cwd: resolveWslInteropSpawnCwd(),
-      timeoutMs: WSL_CODEX_AVAILABILITY_TIMEOUT_MS
-    })
-    if (result.code !== 0 || result.timedOut) {
-      return null
-    }
-    // Strip login-shell banners before parsing positional identity fields.
-    const output = probe.readStdout(result.stdout)
-    if (output === null) {
-      return null
-    }
-    const lineBreak = output.indexOf('\n')
-    const path = lineBreak === -1 ? '' : output.slice(0, lineBreak).trim()
-    const version = lineBreak === -1 ? '' : output.slice(lineBreak + 1).trim()
-    return path && version ? { kind: 'wsl', distro, path, version } : null
-  } catch {
-    return null
   }
 }
 

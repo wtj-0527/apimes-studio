@@ -177,8 +177,7 @@ describe('shared Antigravity orca mcp connect boundary', () => {
           id: 1,
           result: {
             protocolVersion: '2025-11-25',
-            capabilities: { tools: {} },
-            serverInfo: { name: 'orca' }
+            capabilities: { tools: {} }
           }
         })
         expect(replies[1]).toEqual({ jsonrpc: '2.0', id: 2, result: { tools: [] } })

@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { conversationNameTaskPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
@@ -27,7 +28,7 @@ import { grokTextTaskPreservesAccount, runGrokTextTask } from '../../grok/grok-t
 
 type TextInput = Parameters<NonNullable<StructuredAgentSessionAdapter['generateText']>>[0]
 
-const NAMING_CLIENT_INFO = { name: 'orca-chat-naming', version: '1' }
+const NAMING_CLIENT_INFO = { name: `${APIMES_PRODUCT_NAME}-chat-naming`, version: '1' }
 
 /** Disposable native tasks belong to the adapter so shutdown also owns uncertain closes. */
 export class AcpTextTasks {

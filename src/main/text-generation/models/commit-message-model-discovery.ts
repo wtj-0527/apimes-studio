@@ -29,6 +29,7 @@ import {
   formatAgentCliFailureMessage
 } from '../failures/source-control-agent-failure'
 import {
+  modelListVersion,
   settleCodexModelListing,
   startCodexModelListDiscovery,
   type CodexModelListDiscovery
@@ -137,6 +138,9 @@ async function discoverModelsOnce(
   })
   // The app-server answers `model/list` over the stdin it must keep open.
   const appServer = spec.modelDiscovery !== undefined && 'listing' in spec.modelDiscovery
+  const version = appServer
+    ? await modelListVersion(binary, plan, env, input.options.wslDistro)
+    : null
   const startDiscovery = (): LocalProcessExecution<DiscoverCommitMessageModelsResult> => {
     let markProcessClosed!: () => void
     const processClosed = new Promise<void>((resolve) => {
@@ -158,7 +162,7 @@ async function discoverModelsOnce(
         })
         if (appServer && child.stdin) {
           const stdin = child.stdin
-          listing = startCodexModelListDiscovery(stdin)
+          listing = startCodexModelListDiscovery(stdin, version)
           stdin.on('error', (error) => listing?.fail(error))
         } else if (plan.stdinPayload !== null) {
           child.stdin?.on?.('error', () => {})

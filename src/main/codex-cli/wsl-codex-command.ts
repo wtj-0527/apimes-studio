@@ -1,3 +1,4 @@
+import { CODEX_ORIGINATOR_OVERRIDE_ENV } from '../../shared/agent-launch/startup/parent-agent-session-env'
 import { buildPosixCommandPathLookupScript } from '../../shared/shell/command-resolution/posix-command-path-lookup'
 import {
   buildWslCapturedLoginShellCommand,
@@ -50,6 +51,7 @@ export function buildWslCodexAppServerArgs(
     '  exit 127',
     'fi',
     `export CODEX_HOME=${quotePosixShell(linuxHomePath)}`,
+    `unset ${CODEX_ORIGINATOR_OVERRIDE_ENV}`,
     `exec "$resolved" ${appServerArgs.map(quotePosixShell).join(' ')}`
   ].join('\n')
   return buildWslCodexShellArgs(distro, command)

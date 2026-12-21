@@ -3,7 +3,7 @@ import { spawnProcess } from '@orca/process-host'
 import { spawnManagedProviderProcess } from '../../provider-process/managed-provider-process'
 import { awaitProviderChildSpawn } from '../../provider-process/provider-child'
 import { createClaudeChildTreeReaper } from '../../claude/child-process/claude-agent-sdk-exit-proof'
-import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
+import { prepareCodexConnection, type CodexAppServerLaunch } from './codex-app-server-launch'
 import {
   buildCodexAppServerExitError,
   codexAppServerExitFacts
@@ -35,18 +35,19 @@ import {
 } from './codex-app-server-relay'
 
 // Structured chat needs a persistent transport for approvals and streamed turns.
-export type CodexAppServerLaunch = ProviderProcessLaunch
+export type { CodexAppServerLaunch } from './codex-app-server-launch'
 
 export const DEFAULT_CODEX_REQUEST_TIMEOUT_MS = 30_000
 
 /** Builds the transport so an owner can record its process before initialization. */
 async function connectCodexAppServer(
-  launch: CodexAppServerLaunch,
+  input: CodexAppServerLaunch,
   handlers: CodexAppServerConnectionHandlers = {},
   spawnImpl: ProviderProcessSpawner,
   initialize: boolean,
   relayAs?: CodexAppServerRelayAs
 ): Promise<CodexAppServerConnection> {
+  const { launch, version } = await prepareCodexConnection(input, initialize)
   // Answers to this app's own requests pass a reattach's hold; everything else waits for the chat.
   let requestFloor = Number.POSITIVE_INFINITY
   const relayed = relayAs
@@ -293,7 +294,7 @@ async function connectCodexAppServer(
     if (initialize) {
       handshaking = true
       // Direct opens cannot expose the connection for cancellation until initialization finishes.
-      await initializeCodexAppServerConnection(connection, 15_000)
+      await initializeCodexAppServerConnection(connection, 15_000, version)
     }
   } catch (error) {
     if ((await close()) !== true) {

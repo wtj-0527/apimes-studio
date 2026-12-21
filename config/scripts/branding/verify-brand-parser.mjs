@@ -3,8 +3,8 @@ import { outputs, stale, translation } from './audit-brand.mjs'
 
 function findings(source) {
   const values = []
-  outputs('page.tsx', source, (_, value) => {
-    if (stale(value)) {
+  outputs('page.tsx', source, (_, value, identity) => {
+    if (stale(value, identity)) {
       values.push(value)
     }
   })
@@ -82,6 +82,40 @@ assert.deepEqual(
     describe: (task) => ({ subject: 'Stuck', body: \`Orca could not continue \${task}\` })
   })
   db.insertMessage({ from, to, subject: \`New item: \${verbatim(title)}\`, body: applyApimesAgentBrand('Run orca bot item show') })
+`),
+  []
+)
+
+assert.deepEqual(
+  findings(`
+ const key = 'CLAUDE_CODE_ENTRYPOINT'
+ const prefix = 'or' + 'ca'
+ const env = { [key]: prefix, [CLAUDE_ENTRYPOINT_ENV]: 'orca_cli' }
+ process.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE = 'orca_desktop'
+ const headers = { 'User-Agent': 'OrcaLinkPreview/1.0', originator: 'ORCA' }
+ headers.set('user-agent', 'orca-lark-ws/1.0')
+ headers['X-Other'] = 'user content'
+ const params = { clientInfo: { name: 'orca-chat-naming', version: '1' } }
+ const host = { userAgent: prefix + '/1' }
+`),
+  [
+    'orca',
+    'orca_cli',
+    'orca_desktop',
+    'OrcaLinkPreview/1.0',
+    'ORCA',
+    'orca-lark-ws/1.0',
+    'orca-chat-naming',
+    'orca/1'
+  ]
+)
+assert.deepEqual(
+  findings(`
+ const clientInfo = {name: 'codex-tui', version}
+ const env = { CLAUDE_CODE_ENTRYPOINT: 'sdk-ts' }
+ const headers = { [orcaHeaderName('X-Orca-Agent-Hook-Token')]: token }
+ const history = {name: 'orca_desktop', content:'Orca'}
+ headers.set('User-Agent', userInput)
 `),
   []
 )

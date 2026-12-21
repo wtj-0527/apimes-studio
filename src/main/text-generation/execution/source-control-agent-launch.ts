@@ -9,7 +9,10 @@ import { APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV } from '../../../shared/agent-ho
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { wslAwareSpawn } from '../../git/command-runner/host-routing/wsl-aware-spawn'
 import { AGENT_PANE_HOOK_ENV_KEYS } from '../../ipc/pty/host-env/spawn-env-keys'
-import { processEnvWithoutAgentSession } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import {
+  CODEX_ORIGINATOR_OVERRIDE_ENV,
+  processEnvWithoutAgentSession
+} from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import {
   nativeAgentLookupOptions,
   spawnSupervisedAgent
@@ -35,6 +38,7 @@ const WSL_LAUNCHER_ENV_KEYS = [
 
 const BACKGROUND_HOOK_ENV_KEYS = new Set<string>([
   ...AGENT_PANE_HOOK_ENV_KEYS,
+  CODEX_ORIGINATOR_OVERRIDE_ENV,
   APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV
 ])
 
@@ -111,7 +115,7 @@ export const spawnSourceControlAgent: SpawnSourceControlAgent = (input) => {
         ),
         // Profiles may restore pane identity; clear it in the guest before invoking the agent.
         wslShellCommand: [
-          `command unset ${AGENT_PANE_HOOK_ENV_KEYS.join(' ')}`,
+          `command unset ${CODEX_ORIGINATOR_OVERRIDE_ENV} ${AGENT_PANE_HOOK_ENV_KEYS.join(' ')}`,
           `command export ${APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV}=1`,
           ...exportStatements,
           quotePosixShell(assignments.length ? '/usr/bin/env' : input.binary)

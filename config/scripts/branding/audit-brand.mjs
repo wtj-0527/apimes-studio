@@ -23,7 +23,10 @@ const { senderAddressName } =
   await import('../../../src/shared/orchestration/mailbox/sender-address-name.ts')
 const senderShown = (value) => senderAddressName(value) ?? ''
 
-export function stale(text) {
+export function stale(text, identity = false) {
+  if (identity && /orca/i.test(text)) {
+    return true
+  }
   return /(?<![\w./-])orca(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
     text.replace('export default function activate(orca)', '')
   )
@@ -109,22 +112,79 @@ export function outputs(file, source, check) {
     }
     return '?'
   }
+  function key(node) {
+    if (!node) {
+      return ''
+    }
+    if (ts.isComputedPropertyName(node)) {
+      return string(node.expression) === '?' ? node.expression.getText() : string(node.expression)
+    }
+    if (ts.isIdentifier(node)) {
+      return node.text
+    }
+    return string(node)
+  }
+  const identityKey =
+    /^(?:user[-_]?agent|originator|CLAUDE_CODE_ENTRYPOINT(?:_ON_REQUESTS)?|CLAUDE_ENTRYPOINT_ENV|CODEX_ORIGINATOR_OVERRIDE_ENV|CLAUDE_AGENT_SDK_CLIENT_APP|CODEX_INTERNAL_ORIGINATOR_OVERRIDE|ANTHROPIC_CUSTOM_HEADERS|OPENAI_CUSTOM_HEADERS)$/i
+  // x-orca-since and x-orca-enum-since are plugin schema keywords.
+  const legacyHeader = /^x-orca-(?!(?:enum-)?since$)/i
   function visit(node) {
     const scoped = ts.isBlock(node) || ts.isFunctionLike(node)
     if (scoped) {
       scopes.push(new Map())
     }
-    const emit = (child, transform = (value) => value) => {
+    const emit = (child, transform = (value) => value, identity = false) => {
       if (!child) {
         return
       }
       if (ts.isConditionalExpression(child)) {
-        emit(child.whenTrue, transform)
-        emit(child.whenFalse, transform)
+        emit(child.whenTrue, transform, identity)
+        emit(child.whenFalse, transform, identity)
         return
       }
       const raw = string(child)
-      check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw))
+      check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw), identity)
+    }
+    const identity = (value) => emit(value, undefined, true)
+    if (ts.isPropertyAssignment(node)) {
+      const field = key(node.name)
+      if (identityKey.test(field) || legacyHeader.test(field)) {
+        identity(node.initializer)
+        if (legacyHeader.test(field)) {
+          identity(ts.isComputedPropertyName(node.name) ? node.name.expression : node.name)
+        }
+      }
+      if (/^(?:name|title|version)$/.test(field) && ts.isObjectLiteralExpression(node.parent)) {
+        const owner = node.parent.parent
+        if (
+          /(?:client|server)_?info$/i.test(key(owner.name)) ||
+          (ts.isReturnStatement(owner) &&
+            /clientInfo$/i.test(owner.parent.parent.name?.getText() ?? ''))
+        ) {
+          identity(node.initializer)
+        }
+      }
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      const lhs = node.left
+      const field = ts.isElementAccessExpression(lhs)
+        ? string(lhs.argumentExpression)
+        : key(lhs.name)
+      if (identityKey.test(field)) {
+        identity(node.right)
+      }
+    }
+    if (
+      ts.isCallExpression(node) &&
+      /\.(set|append|setHeader|appendHeader)$/i.test(node.expression.getText())
+    ) {
+      const [header, value] = node.arguments
+      if (identityKey.test(string(header))) {
+        identity(value)
+      }
+      if (legacyHeader.test(string(header))) {
+        identity(header)
+      }
     }
     if (
       ts.isVariableDeclaration(node) &&
@@ -133,6 +193,9 @@ export function outputs(file, source, check) {
       node.parent.flags & ts.NodeFlags.Const
     ) {
       scopes.at(-1).set(node.name.text, node.initializer)
+      if (/(?:USER_AGENT|CLAUDE_CHAT_ENTRYPOINT|ORIGINATOR)$/i.test(node.name.text)) {
+        identity(node.initializer)
+      }
       if (/^APIMES_(FEEDBACK_REPO|TICKETS)_URL$/.test(node.name.text)) {
         emit(node.initializer)
       }
@@ -241,8 +304,8 @@ function audit() {
       continue
     }
     const source = data.toString()
-    const check = (line, value) => {
-      if (!stale(value)) {
+    const check = (line, value, identity) => {
+      if (!stale(value, identity)) {
         return
       }
       findings++
@@ -270,7 +333,7 @@ function audit() {
       candidates++
     }
     if (
-      /(?:\.(?:test|fixture|spec)\.|-test-fixture\.|__fixtures__\/|^tests\/|\/[^/]+-eval\/)/.test(
+      /(?:\.(?:test|test-fixtures|fixture|spec)\.|-test-fixture\.|__fixtures__\/|^tests\/|\/[^/]+-eval\/)/.test(
         file
       )
     ) {
@@ -283,7 +346,10 @@ function audit() {
         check(source.slice(0, match.index).split('\n').length, match[1])
       }
     }
-    const product = /^(?:src\/|mobile\/src\/|resources\/|config\/scripts\/build\/)/.test(file)
+    const product =
+      /^(?:src\/|mobile\/src\/|resources\/|config\/scripts\/(?:build|bot-apps|workflow\/pr-admission)\/)/.test(
+        file
+      )
     if (product && /\.[cm]?[jt]sx?$/.test(file)) {
       outputs(file, source, check)
     }

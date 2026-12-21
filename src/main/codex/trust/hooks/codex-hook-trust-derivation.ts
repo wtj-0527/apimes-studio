@@ -3,7 +3,10 @@ import { mkdir, mkdtemp, readdir, realpath, stat, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { runProcess } from '@orca/process-host'
+import {
+  CODEX_VERSION_SCRATCH_PREFIX,
+  codexAppServerVersion
+} from '../../../codex-cli/codex-app-server-version'
 import { removeTree } from '../../../../shared/file-write/windows-transient-lock-removal'
 import '../../../codex-cli/command'
 import { withCliRuntimeOnPathAsync } from '../../../../shared/shell/command-resolution/node-cli-command-async-resolution'
@@ -43,7 +46,7 @@ const SCRATCH_ORCA_GROUP_INDEXES = [0, 2] as const
 const SCRATCH_DUMMY_GROUP_INDEX = 1
 const SCRATCH_PREFIXES = [
   orcaFileName('orca-codex-hook-trust-'),
-  orcaFileName('orca-codex-version-')
+  CODEX_VERSION_SCRATCH_PREFIX
 ] as const
 // An hour exceeds any probe's lifetime; older scratch homes were abandoned.
 const STALE_SCRATCH_MS = 60 * 60_000
@@ -255,21 +258,7 @@ function formatFingerprint(
 }
 
 export async function probeCodexVersion(codexCommand: string): Promise<string | null> {
-  // Even --version creates tmp/arg0 in CODEX_HOME; isolate it from real homes.
-  const scratchHome = await mkdtemp(join(tmpdir(), SCRATCH_PREFIXES[1]))
-  try {
-    const result = await runProcess({
-      program: codexCommand,
-      args: ['--version'],
-      env: await pairProbeRuntime(codexCommand, { ...process.env, CODEX_HOME: scratchHome }),
-      timeoutMs: VERSION_TIMEOUT_MS,
-      // A hung Windows wrapper's Codex child would survive a root-only kill.
-      terminationBarrier: true
-    })
-    return (result.code === 0 && result.stdout.trim()) || null
-  } finally {
-    await removeTree(scratchHome).catch(() => {})
-  }
+  return codexAppServerVersion({ program: codexCommand, timeoutMs: VERSION_TIMEOUT_MS })
 }
 
 function pairProbeRuntime(codexPath: string, env: NodeJS.ProcessEnv): Promise<NodeJS.ProcessEnv> {

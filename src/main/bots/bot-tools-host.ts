@@ -66,6 +66,7 @@ export function codexSession<T>(
   return runCodexAppServerSession(
     {
       command: cli.command,
+      prefixArgs: cli.prefixArgs,
       args: [...cli.prefixArgs, 'app-server'],
       cwd: cli.folder,
       cliPath: cli.command,
