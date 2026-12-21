@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Link,
   List,
+  Monitor,
   MoreHorizontal,
   PanelLeftClose,
   Server,
@@ -15,6 +16,9 @@ import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { hostDiagnosticsAction, hostEditAction } from '../host-list-action-sheet-actions'
 import { NavBar, NavBarSubtitleText } from '../components/nav-bar/NavBar'
 import type { CollapsingTitle } from '../components/nav-bar/PageTitle'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
+import { useSwitchComputer } from '../components/host-connection/use-switch-computer'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { StatusDot } from '../components/feedback/StatusDot'
@@ -91,6 +95,13 @@ export function HostConnectionStatus({
               hostDisplay.descriptorLine ??
               t('connection.connectionHealth.connected', 'Connected'))
             : connectionVerdict.label
+  // Connected, the line leads with the route the phone takes to this computer.
+  const route = useHostRouteStatus(client)
+  const machine = hostDisplay.machineLine ?? hostDisplay.descriptorLine
+  const showRoute =
+    offlineSince === null &&
+    !isErrorVerdict(connectionVerdict) &&
+    presentedConnState === 'connected'
   // A list with nothing to show offers Reconnect in its own body instead.
   const shownRows = controller.feed
     ? controller.sectionsResult.sections.length
@@ -103,7 +114,10 @@ export function HostConnectionStatus({
       ) : (
         <StatusDot state={connState} verdict={connectionVerdict} />
       )}
-      <NavBarSubtitleText>{statusText}</NavBarSubtitleText>
+      {showRoute ? <RouteBadge status={route} variant="nav" /> : null}
+      {showRoute && !machine ? null : (
+        <NavBarSubtitleText>{showRoute ? `· ${machine}` : statusText}</NavBarSubtitleText>
+      )}
       {reconnect ? (
         <Pressable
           style={({ pressed }) => [styles.reconnect, pressed && pressedStyle]}
@@ -162,6 +176,7 @@ export function HostScreenHeader({
   // Only on a host that serves MCP servers; a host that hasn't answered yet lists nothing.
   const mcpServers = useRouteCapability(MCP_SERVERS_RUNTIME_CAPABILITY)
   const hostPath = `/h/${encodeURIComponent(hostId)}`
+  const switchComputer = useSwitchComputer(controller.client)
 
   const navigationGroup: ActionSheetAction[] = [
     {
@@ -227,6 +242,17 @@ export function HostScreenHeader({
   ]
   // Unlike the screens above, these work on the saved host, so they stay offered while disconnected.
   const hostGroup: ActionSheetAction[] = [
+    ...(switchComputer
+      ? [
+          {
+            id: 'switch-computer',
+            label: t('hostScreen.switchComputer', 'Switch computer'),
+            icon: Monitor,
+            closeBeforePress: true,
+            onPress: switchComputer
+          }
+        ]
+      : []),
     hostEditAction(() => actions.navigateFromHostList(`${hostPath}/edit`), t),
     hostDiagnosticsAction(() => router.push({ pathname: '/connection-log', params: { hostId } }), t)
   ]

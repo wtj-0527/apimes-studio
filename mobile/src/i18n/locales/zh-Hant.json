@@ -2748,6 +2748,10 @@
     "mediaPreview": {
       "noPlayableMedia": "此檔案不含可播放的媒體",
       "tooLarge": "大於 {{max}} MB 的檔案無法在行動版預覽"
+    },
+    "download": {
+      "cancel": "停止下載 {{name}}",
+      "file": "下載 {{name}}"
     }
   },
   "home": {
@@ -2806,7 +2810,8 @@
       "feed": "動態",
       "agents": "代理程式",
       "bots": "機器人",
-      "computers": "電腦"
+      "computers": "電腦",
+      "chooseComputer": "{{desktop}}，選擇其他電腦"
     },
     "usage": {
       "active": "使用中",
@@ -3140,7 +3145,8 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "無法將封存指令碼設為信任。"
-    }
+    },
+    "switchComputer": "切換電腦"
   },
   "navigation": {
     "hostStackScreens": {

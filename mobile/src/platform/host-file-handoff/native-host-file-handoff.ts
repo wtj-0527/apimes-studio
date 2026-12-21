@@ -34,7 +34,13 @@ import {
 } from './native-host-file-handoff-cache'
 
 export type HostFileRequest =
-  | { worktreeId: string; relativePath: string; executionHost?: `runtime:${string}` }
+  | {
+      worktreeId: string
+      relativePath: string
+      executionHost?: `runtime:${string}`
+      /** Keep the file, as a chat attachment's save does, rather than share it. */
+      save?: true
+    }
   | { attachmentPath: string; executionHost?: `runtime:${string}` }
 
 /** The host-side name of the requested file: its workspace path or its attachment store path. */
@@ -196,7 +202,7 @@ export function createNativeHostFileHandoff(options: {
           return cacheFileSink(stagedFile)
         },
         controller.signal,
-        () => {},
+        (bytes, total) => options.onProgress?.(bytes, total),
         {
           allowEmpty: options.allowEmpty,
           reuseCached: async (stat) => {
@@ -262,7 +268,9 @@ export function createNativeHostFileHandoff(options: {
           file: stagedFile
         })
       }
-      await options.present(uri, stagedFile)
+      await (request.save && options.saveAttachment
+        ? options.saveAttachment(uri, stagedFile, request)
+        : options.present(uri, stagedFile))
     },
     cancel: () => current?.abort()
   }

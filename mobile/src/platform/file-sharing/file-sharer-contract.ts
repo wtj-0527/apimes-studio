@@ -3,7 +3,7 @@ export type FileProgress = { bytes: number; total: number }
 export type FileSharer = {
   progress: () => Promise<FileProgress | undefined>
   share: (
-    file: { worktreeId: string; relativePath: string } | { attachmentPath: string }
+    file: { worktreeId: string; relativePath: string; save?: true } | { attachmentPath: string }
   ) => Promise<void>
   cancel: () => void
   /** Android: opens a saved chat attachment in an app the user picks. Throws FileShareRefusedError with copy to show. */

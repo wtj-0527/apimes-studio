@@ -22,13 +22,8 @@ import { playPageHaptic } from './native-capabilities/page-haptics'
 import { useMobileWebShellBridge } from './page-document/use-mobile-web-shell-bridge'
 import type { MobileWebShellRuntime } from './session/mobile-web-shell-runtime'
 import { useKeyboardOcclusion } from '../platform/keyboard/keyboard-occlusion'
-import { useNativeDeviceVerbs } from '../platform/use-native-device-verbs'
-import { useNativeHostFileVerbs } from '../platform/host-file-handoff/use-native-host-file-verbs'
-import { useNativeImageActions } from '../platform/image-actions/native-image-actions'
-import { processDeviceStore } from '../device-store/device-store'
-import { serveDeviceStoreVerb } from './native-capabilities/device-store-verb-server'
+import { useShellNativeVerbs } from './native-capabilities/use-shell-native-verbs'
 import { keepPairConfirmServerName } from '../pairing/pair-confirm-server-name'
-import { BRIDGE_STORE_VERB } from './bridge/native-capabilities/bridge-store-verb'
 import { useShellPageBack } from './routing/use-shell-page-back'
 import { useShellConnectorReturnOwner } from './session/shell-connector-returns'
 import { useShellStackPop } from './routing/use-shell-stack-pop'
@@ -43,11 +38,6 @@ import { isHostRouteOf } from './routing/page-route-policy'
 import { isStandaloneSessionHref } from '../navigation/host-stack-navigation'
 import { nativeSessionReturn, nativeStackReturn } from './routing/native-stack-return'
 import { useResponsiveLayout } from '../layout/responsive-layout'
-import {
-  isBridgeHostFileVerb,
-  storageReadParamsSchema,
-  type BridgeNativeVerb
-} from './bridge/native-capabilities/bridge-native-verbs'
 import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
 import {
@@ -163,25 +153,13 @@ export function MobileWebShellScreen({
     writeStorage,
     readWorkspaceKey
   } = usePageHostSnapshot(hostId, route.pathname, ownsHostArea)
-  // Create the media registry before the bridge; staged files belong to this page session.
-  const serveDeviceVerb = useNativeDeviceVerbs(
-    readySessionId,
+  const nativeVerbs = useShellNativeVerbs({
     hostId,
-    routeGrants.includes('native.media.skipped')
-  )
-  const serveHostFile = useNativeHostFileVerbs(hostId, readySessionId)
-  const serveImageAction = useNativeImageActions(readySessionId)
-  // Read the shell's storage for this host.
-  const serveNativeVerb = (verb: BridgeNativeVerb, params: unknown): Promise<unknown> =>
-    verb === 'native.storage.read'
-      ? readWorkspaceKey(storageReadParamsSchema.parse(params).key).then((value) => ({ value }))
-      : isBridgeHostFileVerb(verb)
-        ? serveHostFile(verb, params)
-        : verb === 'native.image.act'
-          ? serveImageAction(params)
-          : verb === BRIDGE_STORE_VERB
-            ? serveDeviceStoreVerb(processDeviceStore(), hostId, params)
-            : serveDeviceVerb(verb, params)
+    pathname: route.pathname,
+    sessionId: readySessionId,
+    reportsSkippedMedia: routeGrants.includes('native.media.skipped'),
+    readWorkspaceKey
+  })
   // Both externalLink and cancelled navigation use this filtered opener. Report device-handler failure without throwing from a native frame callback; neither path has a reply.
   const openUrlForPage = (url: string) => {
     void Linking.openURL(url).catch((error: unknown) => {
@@ -312,7 +290,7 @@ export function MobileWebShellScreen({
       })
     },
     onNavigate: (href, replace) => openPageRoute(keepPairConfirmServerName(href), replace),
-    serveNativeVerb,
+    serveNativeVerb: nativeVerbs.serve,
     onExternalLink: openUrlForPage,
     // Reuse the app’s platform haptics mapping; device failures are already swallowed there.
     onHaptic: playPageHaptic,
@@ -432,6 +410,7 @@ export function MobileWebShellScreen({
       />
       {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />
+      {nativeVerbs.sheet}
     </View>
   )
 }

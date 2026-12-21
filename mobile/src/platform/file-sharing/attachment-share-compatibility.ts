@@ -5,5 +5,6 @@ export function needsAttachmentSaveUpdate(reason: string, params: unknown): bool
     return false
   }
   const parsed = fileShareParamsSchema.safeParse(params)
-  return parsed.success && 'attachmentPath' in parsed.data
+  // An older shell knows neither attachment saves nor a workspace file's save.
+  return parsed.success && ('attachmentPath' in parsed.data || 'save' in parsed.data)
 }

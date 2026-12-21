@@ -2756,6 +2756,10 @@
     "mediaPreview": {
       "noPlayableMedia": "此文件没有可播放的媒体内容",
       "tooLarge": "移动端无法预览大于 {{max}} MB 的文件"
+    },
+    "download": {
+      "cancel": "停止下载 {{name}}",
+      "file": "下载 {{name}}"
     }
   },
   "home": {
@@ -2814,7 +2818,8 @@
       "feed": "动态",
       "agents": "智能体",
       "bots": "Bots",
-      "computers": "电脑"
+      "computers": "电脑",
+      "chooseComputer": "{{desktop}}，选择其他电脑"
     },
     "usage": {
       "active": "使用中",
@@ -3148,7 +3153,8 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "信任归档脚本失败。"
-    }
+    },
+    "switchComputer": "切换电脑"
   },
   "navigation": {
     "hostStackScreens": {

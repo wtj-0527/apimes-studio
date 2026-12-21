@@ -40,6 +40,7 @@ import {
   MobileFileExplorerContentHitRow,
   MobileFileExplorerContentSection
 } from './mobile-file-explorer-content-hit-row'
+import { WorkspaceFileDownloadButton } from './WorkspaceFileDownload'
 
 type Props = {
   item: FileExplorerRow
@@ -387,15 +388,17 @@ function TreeRow(props: {
           accessibilityLabel={t('files.fileExplorerRow.ignored', 'Ignored by .gitignore')}
         />
       ) : null}
-      {/* Files keep the disclosure's slot empty, so every letter sits on one edge. */}
-      {result ? null : (
-        <View style={styles.disclosureSlot}>
-          {isDirectory ? (
+      {/* A file's download sits where a folder's disclosure does, so every letter keeps one edge. */}
+      {isDirectory ? (
+        result ? null : (
+          <View style={styles.disclosureSlot}>
             <DisclosureChevron expanded={isExpanded} collapsedDeg={0} expandedDeg={90}>
               <ChevronRight size={16} color={colors.textMuted} strokeWidth={2.2} />
             </DisclosureChevron>
-          ) : null}
-        </View>
+          </View>
+        )
+      ) : (
+        <WorkspaceFileDownloadButton relativePath={item.relativePath} name={item.name} />
       )}
     </Pressable>
   )

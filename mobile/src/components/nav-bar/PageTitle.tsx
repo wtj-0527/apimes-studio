@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   Animated,
   Platform,
+  Pressable,
   Text,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from 'react-native'
-import { layout, spacing, type } from '../../theme/mobile-theme'
+import { ChevronDown } from '../icons/app-icons'
+import { layout, pressedStyle, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 // Title plus one subtitle line before the first layout reports the real height.
 const FALLBACK_TITLE_HEIGHT = 62
 // Native lists snap the fold themselves; a page only sees scroll events, so this many quiet frames
@@ -22,19 +25,48 @@ type PageTitleProps = {
   /** One line under the title, e.g. a status dot and "Connected". */
   subtitle?: ReactNode
   onLayout?: (event: LayoutChangeEvent) => void
+  /** Makes the title a button with a chevron, e.g. to pick another computer. */
+  onTitlePress?: () => void
+  titleAccessibilityLabel?: string
 }
 
 // A list's title at the top of its content; it scrolls away and the bar's own title fades in.
-export function PageTitle({ title, subtitle, onLayout }: PageTitleProps) {
+export function PageTitle({
+  title,
+  subtitle,
+  onLayout,
+  onTitlePress,
+  titleAccessibilityLabel
+}: PageTitleProps) {
   const styles = useThemedStyles(stylesSheet)
+  const text = (
+    <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+      {title}
+    </Text>
+  )
   return (
     <View style={styles.block} onLayout={onLayout}>
-      <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-        {title}
-      </Text>
+      {onTitlePress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={titleAccessibilityLabel ?? title}
+          onPress={onTitlePress}
+          style={({ pressed }) => [styles.titleButton, pressed && pressedStyle]}
+        >
+          {text}
+          <TitleChevron />
+        </Pressable>
+      ) : (
+        text
+      )}
       {subtitle !== undefined ? <View style={styles.subtitleRow}>{subtitle}</View> : null}
     </View>
   )
+}
+
+function TitleChevron() {
+  const colors = useMobileColors()
+  return <ChevronDown size={18} color={colors.textSecondary} strokeWidth={2.4} />
 }
 
 export type CollapsingTitle = ReturnType<typeof useCollapsingTitle>
@@ -170,7 +202,15 @@ const stylesSheet = themedStyleSheet((colors) => ({
   // Home's "Welcome back" size: room for the name, well short of iOS's 34 pt large title.
   title: {
     ...type.pageTitle,
-    color: colors.textPrimary
+    color: colors.textPrimary,
+    flexShrink: 1
+  },
+  titleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    maxWidth: '100%'
   },
   subtitleRow: {
     flexDirection: 'row',

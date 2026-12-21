@@ -33,9 +33,12 @@ export type DownloadState =
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' | 'done' }
 
+/** A chat attachment by its store path, or a workspace file to keep on the phone. */
+export type DownloadTarget = string | { worktreeId: string; relativePath: string }
+
 export function attachmentDownload(
   sharer: FileSharer,
-  path: string,
+  target: DownloadTarget,
   update: (state: DownloadState) => void
 ) {
   let active: AbortController | null = null
@@ -81,7 +84,9 @@ export function attachmentDownload(
     schedule()
     controller.signal.addEventListener('abort', () => clearTimeout(timer))
     try {
-      await sharer.share({ attachmentPath: path })
+      await sharer.share(
+        typeof target === 'string' ? { attachmentPath: target } : { ...target, save: true }
+      )
       if (!controller.signal.aborted) {
         update({ status: 'done' })
       }
