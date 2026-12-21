@@ -158,7 +158,7 @@ export async function shootPluginEditor(
       }
       const drawn = reply.panel
       if (!drawn) {
-        throw new Error('Orca did not report where the editor is drawn.')
+        throw new Error('APIMes did not report where the editor is drawn.')
       }
       // The guest isolates its own page, so its painting is kept awake here too.
       const guest = drawn.guestUrl

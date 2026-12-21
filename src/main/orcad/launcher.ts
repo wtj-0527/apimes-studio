@@ -23,7 +23,7 @@ try {
       createHash('sha256').update(readFileSync(server)).digest('hex') !==
       APIMES_DAEMON_SERVER_SHA256
     ) {
-      throw new Error('The Orca server does not match its launcher')
+      throw new Error('The APIMes server does not match its launcher')
     }
     loadServer = () => {
       enableManagedOrcadCompileCache(dirname(entry))

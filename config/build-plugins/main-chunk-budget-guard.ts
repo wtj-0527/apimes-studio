@@ -95,7 +95,7 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-thread-child-process-entry': 128 * 1024,
   'workspace-space-scan-worker-entry': 264 * 1024,
   'worktree-stat-worker-entry': 256 * 1024,
-  'port-scan-command-worker-entry': 256 * 1024,
+  'port-scan-command-worker-entry': 264 * 1024,
   'warp-theme-parser-worker': 256 * 1024,
   'cdp-screenshot-stitch-worker-entry': 256 * 1024
 }

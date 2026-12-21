@@ -51,16 +51,18 @@ async function refusal(ready: typeof launch): Promise<unknown> {
 }
 
 // QA repro: a pinned host whose user's key was reset came back as an unsealed `foreign` refusal, so
-// liveness retried for ~80 s and ended on the "another Orca may be using that port" text.
+// liveness retried for ~80 s and ended on the "another APIMes may be using that port" text.
 describe("a pinned WSL host's foreign answer after its key file changed", () => {
   it('is sealed with the WSL wording only when the key had already changed', async () => {
     const sealed = await refusal({ ...launch, pairedKeyChanged: true })
     expect(sealed).toBeInstanceOf(OrcadManagedIdentityError)
-    expect(sealed).toMatchObject({ sealed: true })
-    expect(sealed).toHaveProperty(
-      'message',
-      expect.stringMatching(/^(?!.*another Orca may be using).*Remove the WSL host and add it/s)
-    )
+    expect(sealed).toMatchObject({
+      kind: 'foreign-port',
+      sealed: true,
+      wslHostKeyChanged: true,
+      message:
+        'orcad_identity_mismatch: the APIMes server in Ubuntu is not the one this desktop paired with (it was reinstalled or its identity was reset), so reconnecting won’t restore access. Remove the WSL host and add it again: socket closed (1006)'
+    })
     // Without the key fact it may be a restart: unsealed, so liveness still backs off.
     expect(await refusal(launch)).toMatchObject({ sealed: false })
     // A server whose own startup offer names the paired key was not reset, whatever the file says.

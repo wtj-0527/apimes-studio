@@ -28,7 +28,7 @@ const PERSON_ID: Record<AutomationConnectorEventTrigger['source'], RegExp> = {
 }
 
 export const OWN_TRIGGERS_UNSUPPORTED =
-  "This computer's Orca Cloud doesn't take from=me yet: leave it out, or try again after it updates."
+  "This computer's APIMes doesn't take from=me yet: leave it out, or try again after it updates."
 
 /**
  * A new rule that your own pull requests start is refused where Orca Cloud can't take it: an older
@@ -124,7 +124,7 @@ export function assertCloudTakesTriggers(
 }
 
 export const TRIGGER_PEOPLE_UNSUPPORTED =
-  "This computer's Orca Cloud doesn't take from= or on=mine yet: leave them out, or try again after it updates."
+  "This computer's APIMes doesn't take from= or on=mine yet: leave them out, or try again after it updates."
 
 /**
  * Each rule's `from` and `exceptFrom` as ids, with the names they were found by, keeping what was
@@ -214,7 +214,7 @@ async function person(
   const query = written.replace(/^@/, '').trim()
   const found = await search(source, query)
   if (found === null) {
-    throw new Error(`Orca Cloud couldn't look up "${written}" right now. Try again in a moment.`)
+    throw new Error(`APIMes couldn't look up "${written}" right now. Try again in a moment.`)
   }
   // One id is one person, however many of the bot's workspaces list them (a Slack Enterprise Grid user).
   const exact = found.filter((person) => person.name.toLowerCase() === query.toLowerCase())

@@ -139,7 +139,7 @@ export const CLIENT_UI_METHODS = [
           params.pausedAccounts !== undefined) &&
         (clientKind === 'mobile' || plugin || isAgentRpcCaller(caller))
       ) {
-        throw new Error('Change automatic account switching from Orca Settings on desktop.')
+        throw new Error('Change automatic account switching from APIMes Settings on desktop.')
       }
       // The URL names the server that receives APIMES_STUDIO_GITEA_TOKEN, so only a person may repoint it.
       if (params.giteaApiBaseUrl !== undefined && (plugin || isAgentRpcCaller(caller))) {

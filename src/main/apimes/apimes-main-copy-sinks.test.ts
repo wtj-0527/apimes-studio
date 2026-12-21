@@ -28,6 +28,22 @@ describe('APIMes Studio copy that skips i18n', () => {
     )
   })
 
+  it('brands assembled error text without rewriting RPC identifiers or recovery data', () => {
+    const data = { plugin: 'orca/worker', path: '/usr/bin/orca' }
+    const result = errorResponse(
+      'probe',
+      { runtimeId: 'r' },
+      'runtime_error',
+      ['Update Or', 'ca on this host.'].join(''),
+      data
+    )
+    expect(result.error).toEqual({
+      code: 'runtime_error',
+      message: 'Update APIMes on this host.',
+      data: { plugin: 'orca/worker', path: '/usr/bin/orca' }
+    })
+  })
+
   it('runtime RPC errors reach the phone, web and CLI rebranded', () => {
     const meta = { runtimeId: 'r' }
     expect(

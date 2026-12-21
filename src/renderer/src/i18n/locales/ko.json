@@ -30557,7 +30557,7 @@
         "titleOn": "Linear의 {{name}}",
         "isOn": "{{name}}이(가) Linear에 연결되었습니다",
         "connectTitle": "Linear 연결",
-        "tryIt": "아무 Linear 이슈에서 사용해 보세요",
+        "tryIt": "Linear 이슈에서 @를 입력하고 설치된 앱을 선택한 다음 봇 핸들을 입력하세요",
         "orLabel": "또는 라벨 추가",
         "actsOnHost": "Orca는 {{host}}에서 해당 Linear 사용자로 작업합니다.",
         "actsAsYou": "Orca는 이 컴퓨터에서 내 Linear 계정으로 작업합니다."
@@ -30592,7 +30592,7 @@
         "wrongAccount": "이 로그인은 다른 Orca 계정에서 시작되었습니다. 이 계정에서 Linear를 다시 연결하세요.",
         "replaced": "Linear 연결이 완료되지 않았습니다. 더 최근에 시작한 Linear 또는 GitHub 연결 요청이 이 요청을 대체했을 수 있습니다. 다시 시작하세요."
       },
-      "howToAsk": "이슈에서 <code>@Orca {{handle}}</code>을(를) 멘션하거나 <code>bot:{{handle}}</code> 라벨을 추가하세요.",
+      "howToAsk": "Linear 이슈에서 @를 입력하고 설치된 앱을 선택한 다음 봇 핸들을 입력하세요 <code>{{handle}}</code>, 또는 다음 라벨을 추가하세요 <code>bot:{{handle}}</code>.",
       "connect": {
         "who": "{{workspace}}의 {{name}}",
         "button": "Linear 연결",

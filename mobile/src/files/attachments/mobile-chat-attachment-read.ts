@@ -26,7 +26,7 @@ type AttachmentReaderClient = UnvalidatedRpcRequestPort &
 
 /** The host predates text attachment reads from a phone; the preview shows the shared update notice. */
 export const TEXT_ATTACHMENT_HOST_UPDATE_ERROR =
-  'This host cannot open text attachments yet. Update Orca on that host, then retry.'
+  'This host cannot open text attachments yet. Update APIMes on that host, then retry.'
 
 export function createMobileChatAttachmentReader(
   client: AttachmentReaderClient | null

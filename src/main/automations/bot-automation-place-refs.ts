@@ -29,7 +29,7 @@ import {
 export type BotPlaces = { on?: AutomationEventTrigger[]; resultsTo?: AutomationBotResultsTo }
 type ResultPlace = Extract<AutomationBotResultsTo, object>
 
-const NO_LOOKUP = "this computer's Orca Cloud can't look up names and links yet"
+const NO_LOOKUP = "this computer's APIMes account can't look up names and links yet"
 const RUN_REPO_LOOKUP =
   "github.workflow_finished needs this computer's Orca Cloud to look up the run's repo, and it can't now: try again once it's connected."
 

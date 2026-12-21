@@ -3,25 +3,26 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { Blocks, ChevronRight, Download, Menu, X } from 'lucide-react'
-import { DiscordIcon, GithubIcon, XIcon } from '@/components/icons/BrandIcons'
+import { LifeBuoy, Blocks, ChevronRight, Download, Menu, X } from 'lucide-react'
+import { GithubIcon, XIcon } from '@/components/icons/BrandIcons'
 import { cn } from '@/lib/class-names'
 import pluginsLinkStyles from './plugins-link.module.css'
 
-const SITE_ORIGIN = 'https://orca.dev'
-const GITHUB_URL = 'https://github.com/stablyai/orca'
+import siteChrome from './site-chrome.json'
+
+const SITE_ORIGIN = siteChrome.brand.siteOrigin
+const GITHUB_URL = siteChrome.header.social.github
 
 const primaryLinks = [
-  { href: `${SITE_ORIGIN}/bots`, label: 'Bots', internal: false },
+  { href: '/docs/bots', label: 'Bots', internal: true },
   { href: '/docs', label: 'Docs', internal: true },
-  { href: `${SITE_ORIGIN}/changelog`, label: 'Changelog', internal: false },
-  { href: `${SITE_ORIGIN}/enterprise`, label: 'Enterprise', internal: false }
+  { href: `${SITE_ORIGIN}/studio/changelog`, label: 'Changelog', internal: false }
 ] as const
 
 const socials = [
-  { href: 'https://discord.gg/fzjDKHxv8Q', label: 'Discord', Icon: DiscordIcon },
-  { href: 'https://x.com/orca_build', label: 'Follow on X', Icon: XIcon },
-  { href: GITHUB_URL, label: 'Star on GitHub', Icon: GithubIcon }
+  { href: siteChrome.header.social.support, label: 'Support', Icon: LifeBuoy },
+  { href: siteChrome.header.social.x, label: 'Follow on X', Icon: XIcon },
+  { href: GITHUB_URL, label: 'Upstream GitHub', Icon: GithubIcon }
 ] as const
 
 export function DocsMobileSiteMenu({ formattedStars }: { formattedStars?: string }) {
@@ -93,8 +94,8 @@ export function DocsMobileSiteMenu({ formattedStars }: { formattedStars?: string
 
                 <div className="flex-1 overflow-y-auto px-3 py-4">
                   <div className="grid grid-cols-2 gap-2 px-1">
-                    <a
-                      href={`${SITE_ORIGIN}/plugins`}
+                    <Link
+                      href="/docs/settings#plugins"
                       onClick={close}
                       className={cn(
                         pluginsLinkStyles.link,
@@ -103,9 +104,9 @@ export function DocsMobileSiteMenu({ formattedStars }: { formattedStars?: string
                     >
                       <Blocks className="size-3.5 shrink-0" aria-hidden="true" />
                       Plugins
-                    </a>
+                    </Link>
                     <a
-                      href={`${SITE_ORIGIN}/download`}
+                      href={`${SITE_ORIGIN}/#download`}
                       onClick={close}
                       className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-[14px] font-medium tracking-[-0.005em] text-primary-foreground transition-colors hover:bg-white/90"
                     >

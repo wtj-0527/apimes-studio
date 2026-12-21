@@ -9133,7 +9133,7 @@
         "removeConfirm": "削除",
         "finishSetup": "セットアップを完了"
       },
-      "howToAskPlain": "Issue で @Orca {{handle}} をメンションするか、ラベル bot:{{handle}} を追加してください。",
+      "howToAskPlain": "Linear の課題で @ を入力し、インストール済みのアプリを選択してから、ボットのハンドルを入力してください {{handle}}、または次のラベルを追加してください bot:{{handle}}。",
       "setup": {
         "isOn": "{{name}} は Linear に参加しています",
         "checking": "Linear を確認中…",
@@ -9144,7 +9144,7 @@
         "copied": "リンクをコピーしました。",
         "connectTitle": "Linear に接続",
         "close": "閉じる",
-        "tryIt": "任意の Linear の Issue で試してください",
+        "tryIt": "Linear の課題で @ を入力し、インストール済みのアプリを選択してから、ボットのハンドルを入力してください",
         "orLabelLine": "または、ラベル {{label}} を追加してください。"
       },
       "connect": {

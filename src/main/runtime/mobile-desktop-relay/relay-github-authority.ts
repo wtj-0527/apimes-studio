@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -52,7 +53,7 @@ export function verifyRelayedGitHubAuthority(args: {
       }
       const status = exactGitHubStatus.safeParse(reply)
       if (!status.success) {
-        throw new Error('Unable to confirm the executing Orca server. Try again.')
+        throw new Error(applyApimesBrand('Unable to confirm the executing Orca server. Try again.'))
       }
       if (
         !status.data.result.capabilities?.includes(
@@ -69,7 +70,7 @@ export function verifyRelayedGitHubAuthority(args: {
         status.data.result.runtimeId !== bound.expectedRuntimeSource.runtimeId ||
         status.data.result.hostDescriptor?.installationId !== bound.expectedRuntimeSource.sourceId
       ) {
-        throw new Error('The executing Orca server changed. Try again.')
+        throw new Error('The executing APIMes server changed. Try again.')
       }
     })
 }

@@ -93,6 +93,13 @@ describe('Connect on a distro the registry shows replaced', () => {
   const record = () => core.findWslHostDeployment(userDataPath, ENVIRONMENT_ID)
   const triedKeys = (deploys: { pairedOffer?: { publicKeyB64: string } | null }[]) =>
     deploys.map((options) => options.pairedOffer?.publicKeyB64 ?? null)
+  const foreignPortRefusal = {
+    code: 'orcad_identity_mismatch',
+    kind: 'foreign-port',
+    message: expect.stringContaining(
+      'is not this host’s APIMes server (another APIMes may be using that port)'
+    )
+  }
   const unchanged = () =>
     expect(record()).toMatchObject({ distroId: OLD_GUID, pairingPublicKeyB64: OLD_KEY })
 
@@ -117,7 +124,7 @@ describe('Connect on a distro the registry shows replaced', () => {
 
   it('never pairs afresh for a connect the user did not ask for', async () => {
     const { connected, deploys } = connectWith(fresh, { automatic: true })
-    await expect(connected).rejects.toThrow(/another Orca/)
+    await expect(connected).rejects.toMatchObject(foreignPortRefusal)
     expect(triedKeys(deploys)).toEqual([OLD_KEY])
     unchanged()
   })
@@ -128,14 +135,14 @@ describe('Connect on a distro the registry shows replaced', () => {
     ['the registry read failed', { registry: new Error('reg.exe failed') }]
   ])('keeps the pinned check when %s', async (_case, registry) => {
     const { connected, deploys } = connectWith({ ...fresh, ...registry })
-    await expect(connected).rejects.toThrow(/another Orca/)
+    await expect(connected).rejects.toMatchObject(foreignPortRefusal)
     expect(triedKeys(deploys)).toEqual([OLD_KEY])
     unchanged()
   })
 
   it('keeps the pinned check for a host added before GUIDs were recorded', async () => {
     const { connected, deploys } = connectWith(fresh, { seed: { distroId: false } })
-    await expect(connected).rejects.toThrow(/another Orca/)
+    await expect(connected).rejects.toMatchObject(foreignPortRefusal)
     expect(triedKeys(deploys)).toEqual([OLD_KEY])
     expect(record()?.distroId).toBeUndefined()
   })
