@@ -80,8 +80,10 @@ export function useHomeComputerScope(options: {
   useEffect(() => {
     void hydrate()
   }, [])
-  const known = current.hostId !== null && options.pairedHostIds.includes(current.hostId)
-  const unpaired = current.hostId !== null && options.catalogAuthoritative && !known
+  const paired = current.hostId !== null && options.pairedHostIds.includes(current.hostId)
+  // Until the catalog is read, the saved computer stands, so Home never flashes every computer first.
+  const known = current.hostId !== null && (paired || !options.catalogAuthoritative)
+  const unpaired = current.hostId !== null && options.catalogAuthoritative && !paired
   useEffect(() => {
     if (unpaired) {
       pick(null)
