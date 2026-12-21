@@ -1,6 +1,8 @@
+import { WorkspaceFileDownloadCard } from '../explorer/WorkspaceFileDownload'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileFileMediaPreview } from '../media/MobileFileMediaPreview'
 import type { MobileFilePreviewRpcSender } from './mobile-file-preview-operations'
-import { Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { FileText } from '../../components/icons/app-icons'
 import type { MobileFilePreviewResult } from './mobile-file-preview-response'
 import { MobileFileMarkdownPreview } from '../markdown/MobileFileMarkdownPreview'
@@ -50,12 +52,20 @@ type Props = {
   onTerminalArtifactSourceRefreshed?: (source: MobileTerminalArtifactPreviewSource) => void
 }
 
-export function MobileFilePreviewBody({
-  preview,
-  linkParams,
-  onOpenFileFailed,
-  ...options
-}: Props) {
+/** The preview, with the card of a workspace file the phone is keeping floating over it. */
+export function MobileFilePreviewBody(props: Props) {
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={bodyStyles.fill}>
+      <MobileFilePreviewContent {...props} />
+      <WorkspaceFileDownloadCard bottomInset={insets.bottom} />
+    </View>
+  )
+}
+
+const bodyStyles = StyleSheet.create({ fill: { flex: 1 } })
+
+function MobileFilePreviewContent({ preview, linkParams, onOpenFileFailed, ...options }: Props) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const t = useMobileTranslation()
   const router = useWorkspaceRouteHandoff()

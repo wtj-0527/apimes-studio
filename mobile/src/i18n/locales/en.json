@@ -940,7 +940,8 @@
       "feed": "Feed",
       "agents": "Agents",
       "bots": "Bots",
-      "computers": "Computers"
+      "computers": "Computers",
+      "chooseComputer": "{{desktop}}, choose another computer"
     },
     "usage": {
       "refresh": "Refresh usage",
@@ -1186,7 +1187,8 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Failed to trust archive script."
-    }
+    },
+    "switchComputer": "Switch computer"
   },
   "webShell": {
     "shellStateScreen": {
@@ -2773,6 +2775,10 @@
     "mediaPreview": {
       "noPlayableMedia": "This file has no playable media",
       "tooLarge": "Files larger than {{max}} MB cannot be previewed on mobile"
+    },
+    "download": {
+      "cancel": "Stop downloading {{name}}",
+      "file": "Download {{name}}"
     }
   },
   "session": {

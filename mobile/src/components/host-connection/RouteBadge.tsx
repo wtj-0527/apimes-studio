@@ -70,11 +70,14 @@ export function routeTone(status: NetworkStatus, colors: MobilePalette): string 
 export function RouteBadge({
   status,
   iconOnly = false,
-  size = 12
+  size = 12,
+  variant = 'row'
 }: {
   status: NetworkStatus
   iconOnly?: boolean
   size?: number
+  /** `nav` matches a bar's subtitle line; `row` a list row's. */
+  variant?: 'row' | 'nav'
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -85,7 +88,10 @@ export function RouteBadge({
     <View style={styles.badge} accessible accessibilityLabel={label}>
       <Icon size={size} color={color} />
       {iconOnly ? null : (
-        <Text style={[styles.label, { color }]} numberOfLines={1}>
+        <Text
+          style={[variant === 'nav' ? styles.navLabel : styles.label, { color }]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
       )}
@@ -95,5 +101,6 @@ export function RouteBadge({
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs + 1, flexShrink: 1 },
-  label: { ...type.rowSubtitle, flexShrink: 1 }
+  label: { ...type.rowSubtitle, flexShrink: 1 },
+  navLabel: { ...type.navSubtitle, flexShrink: 1 }
 })

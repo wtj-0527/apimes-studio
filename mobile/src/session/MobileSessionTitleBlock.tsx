@@ -24,6 +24,7 @@ export function MobileSessionTitleBlock({
   forked = false,
   leading,
   subtitle,
+  subtitleLeading,
   status,
   accessibilityLabel,
   onPress,
@@ -38,6 +39,8 @@ export function MobileSessionTitleBlock({
   /** Before the title: the tab's mark, or a bot's avatar. */
   leading?: ReactNode
   subtitle: string
+  /** Before the subtitle while the connection is fine: the route this computer is reached by. */
+  subtitleLeading?: ReactNode
   /** The connection's dot, shown only while something is wrong with it. */
   status: { state: ConnectionState; verdict?: ConnectionVerdict } | null
   accessibilityLabel: string
@@ -51,7 +54,7 @@ export function MobileSessionTitleBlock({
   const t = useMobileTranslation()
   const subtitleRow = (
     <>
-      {status ? <StatusDot state={status.state} verdict={status.verdict} /> : null}
+      {status ? <StatusDot state={status.state} verdict={status.verdict} /> : subtitleLeading}
       <Text style={styles.subtitle} numberOfLines={1}>
         {subtitle}
       </Text>

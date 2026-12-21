@@ -1,3 +1,4 @@
+import { useComputerPlace, WorkspaceFileDownloads } from './WorkspaceFileDownload'
 import {
   useCallback,
   useMemo,
@@ -177,7 +178,7 @@ export function MobileFileExplorerPanel(props: {
   const [panelWidth, setPanelWidth] = useState(0)
   const [filterBarHeight, setFilterBarHeight] = useState(0)
   const insets = useSafeAreaInsets()
-  const worktreeLabel = getWorktreeLabel(name, worktreeId, t)
+  const worktreeLabel = useComputerPlace(hostId, getWorktreeLabel(name, worktreeId, t))
 
   const host = { hostId, client }
   const rootQuery = useHostQuery(fileDirectoryQuery, host, target, ROOT)
@@ -405,7 +406,9 @@ export function MobileFileExplorerPanel(props: {
 
   // The embedded dock owns insets and layout; only the full-screen variant needs SafeAreaView and header chrome.
   return (
-    <View
+    <WorkspaceFileDownloads
+      worktreeId={worktreeId}
+      bottomInset={treeReady ? filterBarHeight : insets.bottom}
       style={[styles.container, headerless && styles.onSheet]}
       onLayout={({ nativeEvent }) => setPanelWidth(nativeEvent.layout.width)}
     >
@@ -430,6 +433,6 @@ export function MobileFileExplorerPanel(props: {
         />
       ) : null}
       {overlays(treeReady ? filterBarHeight : insets.bottom)}
-    </View>
+    </WorkspaceFileDownloads>
   )
 }

@@ -9,3 +9,9 @@ export const directPairingsParamsSchema = z.strictObject({})
 export const directPairingsResultSchema = z.strictObject({
   installationIds: z.array(z.string().min(1).max(256)).max(256)
 })
+
+/** The verb table's row for native.pairings.installations. */
+export const DIRECT_PAIRINGS_VERB_ROW = {
+  params: directPairingsParamsSchema,
+  result: directPairingsResultSchema
+}

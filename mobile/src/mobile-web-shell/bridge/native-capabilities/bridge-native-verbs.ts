@@ -30,9 +30,12 @@ import {
 } from './bridge-shared-agents-verb'
 import {
   BRIDGE_DIRECT_PAIRINGS_VERB,
-  directPairingsParamsSchema,
-  directPairingsResultSchema
+  DIRECT_PAIRINGS_VERB_ROW
 } from './bridge-direct-pairings-verb'
+import {
+  BRIDGE_CHOOSE_COMPUTER_VERB,
+  CHOOSE_COMPUTER_VERB_ROW
+} from './bridge-choose-computer-verb'
 import { PAGE_STORAGE_MAX_KEY_CHARS } from '../../page-storage/page-storage-keys'
 import {
   isOfficeDocumentMime,
@@ -67,7 +70,8 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   'native.a11y.announce',
   'native.link.open',
   BRIDGE_SHARED_AGENTS_VERB,
-  BRIDGE_DIRECT_PAIRINGS_VERB
+  BRIDGE_DIRECT_PAIRINGS_VERB,
+  BRIDGE_CHOOSE_COMPUTER_VERB
 ] as const
 
 export type BridgeNativeVerb = (typeof BRIDGE_NATIVE_VERB_NAMES)[number]
@@ -184,7 +188,8 @@ export const fileShareParamsSchema = z.union([
     action: z.literal('open'),
     worktreeId: z.string().min(1),
     relativePath: z.string().min(1),
-    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
+    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+    save: z.literal(true).optional()
   }),
   z.strictObject({ action: z.literal('cancel') }),
   fileOpenSavedParamsSchema
@@ -287,10 +292,8 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
     params: sharedAgentsParamsSchema,
     result: sharedAgentsResultSchema
   },
-  [BRIDGE_DIRECT_PAIRINGS_VERB]: {
-    params: directPairingsParamsSchema,
-    result: directPairingsResultSchema
-  }
+  [BRIDGE_DIRECT_PAIRINGS_VERB]: DIRECT_PAIRINGS_VERB_ROW,
+  [BRIDGE_CHOOSE_COMPUTER_VERB]: CHOOSE_COMPUTER_VERB_ROW
 }
 
 export function isBridgeNativeMethod(method: string): boolean {

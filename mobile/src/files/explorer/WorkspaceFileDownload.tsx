@@ -1,0 +1,233 @@
+import { createContext, useContext } from 'react'
+import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native'
+import Svg, { Circle } from 'react-native-svg'
+import { Check, Download, X } from '../../components/icons/app-icons'
+import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
+import { useFileSharer } from '../../platform/file-sharing/file-sharer'
+import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
+import { triggerSelection } from '../../platform/haptics/haptics'
+import { pressedStyle, radii, spacing, type } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
+import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import { useHostProfile } from '../../host-catalog/use-host-profile'
+import {
+  cancelWorkspaceFileDownload,
+  dismissWorkspaceFileDownload,
+  startWorkspaceFileDownload,
+  useWorkspaceFileDownload,
+  workspaceFileKey
+} from './workspace-file-downloads'
+
+const RING_SIZE = 24
+const RING_RADIUS = 10
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS
+const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 } as const
+
+/** The workspace whose files the download buttons under it keep. */
+export const WorkspaceFileDownloadScope = createContext<string | null>(null)
+
+/** A file's download control: the icon, its progress ring while downloading (tap to stop), then a tick. */
+export function WorkspaceFileDownloadButton(props: {
+  relativePath: string
+  name: string
+  /** Outside a files view, the workspace the file is in. */
+  worktreeId?: string
+}) {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  const sharer = useFileSharer()
+  const download = useWorkspaceFileDownload()
+  const scoped = useContext(WorkspaceFileDownloadScope)
+  const worktreeId = props.worktreeId ?? scoped
+  // An older phone app can't keep files, so the row offers nothing.
+  if (!sharer || !worktreeId) {
+    return null
+  }
+  const mine = download?.key === workspaceFileKey(worktreeId, props.relativePath)
+  const running = download?.state.status === 'running'
+  if (mine && download?.state.status === 'running') {
+    const percent = download.state.progress?.percent ?? 0
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('files.download.cancel', 'Stop downloading {{name}}', {
+          name: props.name
+        })}
+        hitSlop={HIT_SLOP}
+        onPress={cancelWorkspaceFileDownload}
+        style={({ pressed }) => [styles.ring, pressed && pressedStyle]}
+      >
+        <Svg width={RING_SIZE} height={RING_SIZE} style={styles.ringTrack}>
+          <Circle
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            stroke={colors.translucentFill}
+            strokeWidth={2.5}
+            fill="none"
+          />
+          <Circle
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            stroke={colors.textPrimary}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeDasharray={`${(RING_LENGTH * percent) / 100} ${RING_LENGTH}`}
+            fill="none"
+          />
+        </Svg>
+        <X size={11} color={colors.textPrimary} strokeWidth={2.6} />
+      </Pressable>
+    )
+  }
+  const done = mine && download?.state.status === 'done'
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('files.download.file', 'Download {{name}}', { name: props.name })}
+      accessibilityState={{ disabled: running }}
+      disabled={running}
+      hitSlop={HIT_SLOP}
+      onPress={() => {
+        triggerSelection()
+        startWorkspaceFileDownload(sharer, {
+          worktreeId,
+          relativePath: props.relativePath,
+          name: props.name
+        })
+      }}
+      style={({ pressed }) => [styles.ring, pressed && pressedStyle, running && styles.idle]}
+    >
+      {done ? (
+        <Check size={18} color={colors.statusGreen} />
+      ) : (
+        <Download size={18} color={colors.textPrimary} />
+      )}
+    </Pressable>
+  )
+}
+
+/** The download in progress, floating over Files or a preview: percent, bar, size and speed, then the outcome. */
+export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
+  const t = useMobileTranslation()
+  const locale = useMobileUiLocale()
+  const card = useThemedStyles(cardStylesSheet)
+  const download = useWorkspaceFileDownload()
+  if (!download) {
+    return null
+  }
+  const { state } = download
+  const size = (bytes: number) => formatPreviewByteLength(bytes, t, locale)
+  const progress = state.status === 'running' ? state.progress : undefined
+  const percent = progress?.percent ?? 0
+  const failure = state.status === 'failed' ? state.error : null
+  const headline =
+    state.status === 'running'
+      ? `${t('chat.attachmentPreview.downloading', 'Downloading')} ${percent}%`
+      : state.status === 'done'
+        ? t('chat.attachmentPreview.downloaded', 'Download complete')
+        : state.status === 'cancelled'
+          ? t('chat.attachmentPreview.cancelled', 'Download cancelled')
+          : failure instanceof FileShareRefusedError
+            ? failure.message
+            : t(
+                'chat.attachmentPreview.saveFailed',
+                'File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.'
+              )
+  const running = state.status === 'running'
+  return (
+    <View
+      style={[card.card, { bottom: props.bottomInset + spacing.md }]}
+      accessibilityLiveRegion="polite"
+    >
+      <View style={card.head}>
+        <Text style={card.name} numberOfLines={1}>
+          {download.name}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={HIT_SLOP}
+          onPress={running ? cancelWorkspaceFileDownload : dismissWorkspaceFileDownload}
+          style={({ pressed }) => pressed && pressedStyle}
+        >
+          <Text style={card.action}>
+            {running ? t('common.cancel', 'Cancel') : t('common.done', 'Done')}
+          </Text>
+        </Pressable>
+      </View>
+      <Text style={card.headline}>{headline}</Text>
+      {running ? (
+        <>
+          <View style={card.track}>
+            <View style={[card.fill, { width: `${percent}%` }]} />
+          </View>
+          {progress ? (
+            <Text style={card.meta}>
+              {size(progress.bytes)} / {size(progress.total)} ·{' '}
+              {t('chat.attachmentPreview.speed', '{{size}}/s', { size: size(progress.speed) })}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  )
+}
+
+/** A workspace's files view: its download buttons, and the card for the file being downloaded. */
+export function WorkspaceFileDownloads({
+  worktreeId,
+  bottomInset,
+  children,
+  ...view
+}: ViewProps & { worktreeId: string; bottomInset: number }) {
+  return (
+    <WorkspaceFileDownloadScope value={worktreeId}>
+      <View {...view}>
+        {children}
+        <WorkspaceFileDownloadCard bottomInset={bottomInset} />
+      </View>
+    </WorkspaceFileDownloadScope>
+  )
+}
+
+/** "Computer › workspace": the path starts at the computer, so it is plain which one the files are on. */
+export function useComputerPlace(hostId: string, place: string): string {
+  const computer = useHostDisplay(useHostProfile(hostId)).title
+  return computer ? `${computer} › ${place}` : place
+}
+
+const styles = StyleSheet.create({
+  ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
+  ringTrack: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
+  idle: { opacity: 0.4 }
+})
+
+const cardStylesSheet = themedStyleSheet((colors) => ({
+  card: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    padding: spacing.lg,
+    gap: spacing.xs,
+    borderRadius: radii.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.floatingCardBorder,
+    backgroundColor: colors.sheetGroup
+  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  name: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flex: 1 },
+  action: { ...type.buttonCompact, color: colors.accentBlue },
+  headline: { ...type.rowSubtitle, color: colors.textSecondary },
+  track: {
+    height: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.translucentFill,
+    overflow: 'hidden',
+    marginTop: spacing.xs
+  },
+  fill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.textSecondary },
+  meta: { ...type.meta, color: colors.textMuted }
+}))

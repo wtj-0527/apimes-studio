@@ -14,6 +14,7 @@ import { HostWorkspaceList } from './workspace-list/host-workspace-list'
 import type { HostScreenController } from './use-host-screen-controller'
 import { useMobileBotGroupEditor } from '../bots/use-mobile-bot-group-editor'
 import { useThemedStyles } from '../theme/themed-styles'
+import { useSwitchComputer } from '../components/host-connection/use-switch-computer'
 
 // As long as the app's other transient toasts stay up.
 const NOTICE_TOAST_MS = 3_000
@@ -82,6 +83,7 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
   )
   const collapsingTitle = useCollapsingTitle(scrollTo)
   const botGroupEditor = useMobileBotGroupEditor(controller)
+  const switchComputer = useSwitchComputer(controller.client)
   if (controller.state.error) {
     return (
       <View style={styles.container}>
@@ -110,6 +112,14 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
               title={controller.hostDisplay.title}
               subtitle={<HostConnectionStatus controller={controller} withReconnect />}
               onLayout={collapsingTitle.onTitleLayout}
+              onTitlePress={switchComputer ?? undefined}
+              titleAccessibilityLabel={t(
+                'home.tabs.chooseComputer',
+                '{{desktop}}, choose another computer',
+                {
+                  desktop: controller.hostDisplay.title
+                }
+              )}
             />
           ),
           collapsing: collapsingTitle

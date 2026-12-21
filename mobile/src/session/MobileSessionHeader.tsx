@@ -8,6 +8,11 @@ import {
   MoreHorizontal,
   PanelLeftOpen
 } from '../components/icons/app-icons'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
+import { useHostDisplay } from '../host-descriptors/use-host-display'
+import { useHostProfile } from '../host-catalog/use-host-profile'
+import { useHostClient } from '../transport/connection/host-client-hooks'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
@@ -113,7 +118,11 @@ export function MobileSessionHeader({
     ? routeBot.bot.name
     : worktreeName || t('session.header.terminalTitle', 'Terminal')
   // A bot's place line says how it's doing (Paused, Working…), as its header always has.
-  const place = routeBot && botStatus ? `${routeBot.bot.name} · ${botStatus.line}` : workspace
+  const shownPlace = routeBot && botStatus ? `${routeBot.bot.name} · ${botStatus.line}` : workspace
+  // Which computer this chat runs on, and the route the phone reaches it by, lead the line.
+  const computer = useHostDisplay(useHostProfile(hostId)).title
+  const route = useHostRouteStatus(useHostClient(hostId).client)
+  const place = computer ? `${computer} · ${shownPlace}` : shownPlace
   const leading = (
     <>
       {revealSidebar ? (
@@ -138,6 +147,7 @@ export function MobileSessionHeader({
       forked={isForkedChatTab(active.tab)}
       leading={<MobileSessionTabMark row={active} size={16} />}
       subtitle={connectionIssue ? terminalSummary : place}
+      subtitleLeading={<RouteBadge status={route} iconOnly />}
       status={connectionIssue ? statusDot : null}
       accessibilityLabel={
         isForkedChatTab(active.tab) ? mobileForkAccessibleName(active.title, t) : active.title

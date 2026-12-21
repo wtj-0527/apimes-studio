@@ -1,9 +1,10 @@
+import { WorkspaceFileDownloadButton } from '../explorer/WorkspaceFileDownload'
 import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
-import type { HostInstance } from 'react-native'
+import { StyleSheet, View, type HostInstance } from 'react-native'
 import { Copy, FileText, Link, MoreHorizontal, Share } from '../../components/icons/app-icons'
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
-import { NavBarButton } from '../../components/nav-bar/NavBarButton'
+import { NAV_BAR_BUTTON_SIZE, NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import type { MobileFilePreviewRouteParams } from './mobile-file-preview-route'
@@ -54,8 +55,20 @@ export function MobileFilePreviewMoreButton({ source, preview, draft, ...props }
     text: draft ?? loaded?.content ?? null,
     truncated: draft === null && loaded?.truncated === true
   })
+  // A workspace file can be kept on the phone; not while editing, when the disk copy is stale.
+  const download =
+    source?.source === 'worktree' && draft === null ? (
+      <View style={styles.download}>
+        <WorkspaceFileDownloadButton
+          worktreeId={source.worktreeId}
+          relativePath={props.path}
+          name={props.name}
+        />
+      </View>
+    ) : null
   return (
     <>
+      {download}
       <NavBarButton
         ref={moreRef}
         icon={MoreHorizontal}
@@ -72,6 +85,16 @@ export function MobileFilePreviewMoreButton({ source, preview, draft, ...props }
     </>
   )
 }
+
+// A NavBarButton's square, so the download control lines up with its neighbours.
+const styles = StyleSheet.create({
+  download: {
+    width: NAV_BAR_BUTTON_SIZE,
+    height: NAV_BAR_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center'
+  }
+})
 
 function useMobileFilePreviewActions(options: Options): ActionSheetAction[] {
   const t = useMobileTranslation()
