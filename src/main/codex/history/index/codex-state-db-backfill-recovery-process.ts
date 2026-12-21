@@ -1,3 +1,4 @@
+import { processEnvWithoutAgentSession } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
 import type { ChildProcess } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
@@ -47,7 +48,7 @@ export function spawnCodexBackfillRecoveryProcess(
       {
         stdio: ['pipe', 'ignore', 'ignore'],
         windowsHide: true,
-        env: process.env,
+        env: processEnvWithoutAgentSession(),
         cwd: resolveWslInteropSpawnCwd()
       }
     )
@@ -58,7 +59,7 @@ export function spawnCodexBackfillRecoveryProcess(
   const spawnSpec = createProviderSpawnSpec(
     { command, args: [...CODEX_READ_ONLY_APP_SERVER_ARGS], cwd: codexHomePath },
     withCliRuntimeOnPath(command, {
-      ...process.env,
+      ...processEnvWithoutAgentSession(),
       CODEX_HOME: codexHomePath
     }),
     process.platform,

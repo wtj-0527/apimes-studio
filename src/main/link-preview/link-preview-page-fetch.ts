@@ -1,3 +1,5 @@
+import { APIMES_FEEDBACK_REPO_URL } from '../../shared/apimes/apimes-studio-downloads'
+import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
 import http from 'node:http'
 import https from 'node:https'
 import type { LookupFunction } from 'node:net'
@@ -5,8 +7,7 @@ import { guardedLookup, linkPreviewTarget } from './link-preview-address-guard'
 
 const MAX_REDIRECTS = 4
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
-const USER_AGENT =
-  'Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/stablyai/orca)'
+const USER_AGENT = `Mozilla/5.0 (compatible; ${APIMES_PRODUCT_NAME}LinkPreview/1.0; +${APIMES_FEEDBACK_REPO_URL})`
 
 export type LinkPreviewResource = {
   /** The URL that answered, after redirects. */

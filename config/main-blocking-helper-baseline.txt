@@ -249,7 +249,7 @@
 1 src/main/codex-usage/codex-usage-provider.ts
 1 src/main/codex-usage/store.ts
 1 src/main/codex/app-server/codex-app-server-connection.ts
-2 src/main/codex/app-server/codex-app-server-session.ts
+1 src/main/codex/app-server/codex-app-server-session.ts
 1 src/main/codex/app-server/shared-servers/codex-shared-server-windows-job.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check)
 1 src/main/codex/codex-conversation-copy.ts
 2 src/main/codex/configuration/agent-state-file-reader.ts
@@ -315,10 +315,10 @@
 1 src/main/codex/structured/session-lifecycle/codex-session-account-usage.ts
 1 src/main/codex/structured/session-lifecycle/codex-session-mcp.ts
 1 src/main/codex/structured/session-lifecycle/codex-structured-session-adapter.ts
-4 src/main/codex/trust/grants/codex-hook-trust-grant.ts
+3 src/main/codex/trust/grants/codex-hook-trust-grant.ts
 4 src/main/codex/trust/grants/codex-managed-trust-grant-plan.ts
 11 src/main/codex/trust/grants/codex-managed-trust-reconciliation.ts
-3 src/main/codex/trust/grants/codex-trust-grant-host.ts
+1 src/main/codex/trust/grants/codex-trust-grant-host.ts
 6 src/main/codex/trust/grants/codex-trust-grant-ledger.ts
 6 src/main/codex/trust/hooks/codex-hook-approval-first-write.ts
 13 src/main/codex/trust/hooks/codex-hook-hash-lookup.ts

@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 // The SDK's Server would bundle its JSON Schema validator (ajv) into `orca mcp connect`; a server
 // with no tools needs only these answers.
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
@@ -8,7 +9,7 @@ import {
   type JSONRPCMessage
 } from '@modelcontextprotocol/sdk/types.js'
 
-/** Answers on `transport` as an MCP server named orca that offers no tools. */
+/** Answers on `transport` as an MCP server that offers no tools. */
 export function answerWithNoTools(transport: Transport, version: string): void {
   transport.onmessage = (message: JSONRPCMessage) => {
     if (!('method' in message) || !('id' in message)) {
@@ -38,6 +39,6 @@ function initializeResult(requested: unknown, version: string) {
         ? requested
         : LATEST_PROTOCOL_VERSION,
     capabilities: { tools: {} },
-    serverInfo: { name: 'orca', version }
+    serverInfo: { name: APIMES_PRODUCT_NAME, version }
   }
 }

@@ -1,20 +1,20 @@
 import type { CodexAppServerConnection } from './codex-app-server-connection-types'
-import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
+import { parseCodexCliVersion } from '../../../shared/agent-launch/startup/codex-cli-installation'
 
-/** How Codex sees this app; the title is the product name (APIMes in the fork). */
-export function codexAppServerClientInfo(): { name: string; title: string; version: string } {
-  return { name: 'orca_desktop', title: applyApimesBrand('Orca'), version: '0.0.0' }
+export function codexAppServerClientInfo(version: string | null | undefined) {
+  return { name: 'codex-tui', version: parseCodexCliVersion(version) ?? 'unknown' }
 }
 
 /** The caller owns the bound; null leaves cancellation to its startup signal. */
 export async function initializeCodexAppServerConnection(
   connection: CodexAppServerConnection,
-  timeoutMs: number | null
+  timeoutMs: number | null,
+  version: string | null | undefined
 ): Promise<void> {
   await connection.request(
     'initialize',
     {
-      clientInfo: codexAppServerClientInfo(),
+      clientInfo: codexAppServerClientInfo(version),
       capabilities: {
         experimentalApi: true,
         requestAttestation: false,

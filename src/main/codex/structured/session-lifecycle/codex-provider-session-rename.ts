@@ -148,6 +148,7 @@ export async function runCodexProviderAppServer<T>(
   return runCodexAppServerSession(
     {
       command,
+      prefixArgs,
       args: [...prefixArgs, ...args, ...CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS],
       cwd,
       cliPath: command,

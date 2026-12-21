@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 // Both ends of a shared server as bare MCP protocol peers. The SDK's Client and Server build its JSON
 // Schema validator (ajv), which the packaged app doesn't ship; Orca only passes messages on, so it
 // needs the protocol's ids, progress, cancel and timeouts, and the few answers below.
@@ -39,7 +40,7 @@ export async function initializeChild(
       params: {
         protocolVersion: LATEST_PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: 'orca', version: '1.0.0' }
+        clientInfo: { name: APIMES_PRODUCT_NAME, version: '1.0.0' }
       }
     },
     InitializeResultSchema,

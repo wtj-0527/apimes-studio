@@ -1,4 +1,3 @@
-import { withOrcaClaudeChatEntrypoint } from '../../../../shared/agent-launch/startup/claude-chat-entrypoint'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import {
   assertStructuredAgentResolutionCurrent,
@@ -126,13 +125,10 @@ export async function claudeChildEnvAsync(
 
 // Version probes need the launch runtime and PATH, without auth credentials.
 export function claudeProbeEnv(sources: ClaudeChildEnvSources): Record<string, string> {
-  return withOrcaClaudeChatEntrypoint(
-    applyClaudeEnvPatch(
-      claudeChildEnv(sources),
-      {},
-      { stripAuthEnv: true, platform: process.platform }
-    ),
-    process.platform
+  return applyClaudeEnvPatch(
+    claudeChildEnv(sources),
+    {},
+    { stripAuthEnv: true, platform: process.platform }
   )
 }
 
@@ -140,12 +136,9 @@ export function claudeProbeEnv(sources: ClaudeChildEnvSources): Record<string, s
 export async function claudeProbeEnvAsync(
   sources: ClaudeChildEnvSources
 ): Promise<Record<string, string>> {
-  return withOrcaClaudeChatEntrypoint(
-    applyClaudeEnvPatch(
-      await claudeChildEnvAsync(sources),
-      {},
-      { stripAuthEnv: true, platform: process.platform }
-    ),
-    process.platform
+  return applyClaudeEnvPatch(
+    await claudeChildEnvAsync(sources),
+    {},
+    { stripAuthEnv: true, platform: process.platform }
   )
 }

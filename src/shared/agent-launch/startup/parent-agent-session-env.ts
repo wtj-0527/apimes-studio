@@ -1,6 +1,8 @@
 import { CLAUDE_ENTRYPOINT_ENV } from './claude-chat-entrypoint'
 import { stripAutoAppliedWindowsCompatLayers } from './windows-compat-layer-env'
 
+export const CODEX_ORIGINATOR_OVERRIDE_ENV = 'CODEX_INTERNAL_ORIGINATOR_OVERRIDE'
+
 // A launching Claude or Codex task's identity, messaging access and runtime selection do not belong to independent processes.
 export const PARENT_AGENT_SESSION_STAMP_ENV_KEYS = [
   'CLAUDECODE',
@@ -13,6 +15,9 @@ export const PARENT_AGENT_SESSION_STAMP_ENV_KEYS = [
   'CLAUDE_CODE_MESSAGING_TOKEN',
   'CLAUDE_CODE_EXECPATH',
   CLAUDE_ENTRYPOINT_ENV,
+  'CLAUDE_CODE_ENTRYPOINT_ON_REQUESTS',
+  'CLAUDE_AGENT_SDK_CLIENT_APP',
+  CODEX_ORIGINATOR_OVERRIDE_ENV,
   'CLAUDE_CODE_DESKTOP_APP_VERSION',
   'CLAUDE_EFFORT',
   'CLAUDE_PID',

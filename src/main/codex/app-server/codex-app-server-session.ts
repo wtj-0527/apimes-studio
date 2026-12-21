@@ -1,8 +1,6 @@
 import { spawnManagedProviderProcess } from '../../provider-process/managed-provider-process'
 import { withLostProviderOutcome } from '../../provider-process/provider-process-exit-status'
-import { resolveProviderChildEnv } from '../../provider-process/provider-process-launch'
 import { providerStderrDetail } from '../../provider-process/provider-stderr-tail'
-import { processEnvWithoutAgentSession } from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import { stderrIndicatesMissingAppServer } from './codex-app-server-capability-signal'
 import {
   CodexAppServerUnsupportedError,
@@ -15,7 +13,6 @@ export {
   isCodexAppServerUnsupportedError,
   isCodexMethodNotFoundError
 } from './codex-app-server-request-error'
-import { withCliRuntimeOnPath } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
 import {
   killCodexAppServerProcessTree,
   spawnCodexAppServerProcess,
@@ -26,23 +23,8 @@ import { oversizedLineError } from './codex-app-server-frame-size-error'
 import { codexAppServerClientInfo } from './codex-app-server-handshake'
 import { withHiddenProbeCwdRecovery } from '../../lib/hidden-probe-cwd'
 
-export type CodexAppServerInvocation = {
-  command: string
-  args: string[]
-  cwd?: string
-  /** Pair the CLI with its Node runtime. Read-only probes can supply asynchronous pairing. */
-  cliPath: string | null | ((env: NodeJS.ProcessEnv) => Promise<NodeJS.ProcessEnv>)
-  /** Overlay applied on top of the inherited environment (e.g. CODEX_HOME). */
-  env?: Record<string, string>
-  /** Keys stripped after the overlay, e.g. CODEX_HOME when targeting the real ~/.codex. */
-  envToDelete?: readonly string[]
-  timeoutMs: number | null
-  signal?: AbortSignal
-  experimentalApi?: boolean
-  /** Kill unsupervised plugin trees before stdin EOF; root exit leaves children behind and blocks tree killing. */
-  treeKillOnFinish?: boolean
-  allowHost?: boolean
-}
+import { prepareCodexSession, type CodexAppServerInvocation } from './codex-app-server-launch'
+export type { CodexAppServerInvocation } from './codex-app-server-launch'
 
 type JsonRpcResponse = {
   id?: number
@@ -89,13 +71,7 @@ async function runCodexAppServerSessionOnce<T>(
   spawnImpl: CodexAppServerSpawn
 ): Promise<T> {
   invocation.signal?.throwIfAborted()
-  // Strip CODEX_HOME after the overlay so default-home grants target the real ~/.codex.
-  const childEnv = resolveProviderChildEnv(invocation, processEnvWithoutAgentSession())
-  const pairedEnv =
-    typeof invocation.cliPath === 'function'
-      ? await invocation.cliPath(childEnv)
-      : (invocation.cliPath && withCliRuntimeOnPath(invocation.cliPath, childEnv)) || childEnv
-  invocation.signal?.throwIfAborted()
+  const { pairedEnv, version } = await prepareCodexSession(invocation)
   const managed = spawnManagedProviderProcess(
     { command: invocation.command, args: invocation.args, cwd: invocation.cwd },
     {
@@ -291,7 +267,7 @@ async function runCodexAppServerSessionOnce<T>(
   try {
     const session = async (): Promise<T> => {
       await requestRpc('initialize', {
-        clientInfo: codexAppServerClientInfo(),
+        clientInfo: codexAppServerClientInfo(version),
         ...(invocation.experimentalApi ? { capabilities: { experimentalApi: true } } : {})
       })
       notify('initialized')

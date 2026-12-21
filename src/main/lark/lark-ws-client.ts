@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
 /**
  * Minimal Feishu/Lark WebSocket Long Connection client over `ws` + Orca's proxy-aware network stack.
  * Replaces `@larksuiteoapi/node-sdk` WSClient + EventDispatcher for Orca's Lark connector.
@@ -42,7 +43,7 @@ const noopErrorSink = (): void => undefined
 const ENDPOINT_HEADERS = {
   'Content-Type': 'application/json',
   locale: 'zh',
-  'User-Agent': 'orca-lark-ws/1.0'
+  'User-Agent': `${APIMES_PRODUCT_NAME}-lark-ws/1.0`
 }
 // Attach an 'error' sink before terminate() so closing a connecting socket never throws uncaught.
 function terminateSafe(ws: WebSocket): void {

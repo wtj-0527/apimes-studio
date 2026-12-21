@@ -1,5 +1,4 @@
 import { claudeModelCatalogInputStamp } from './claude-model-catalog-inputs'
-import { withOrcaClaudeChatEntrypoint } from '../../../shared/agent-launch/startup/claude-chat-entrypoint'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type { ClaudeCliLaunch } from '../cli-capabilities/claude-cli-flag-support'
 import {
@@ -107,7 +106,7 @@ export async function runClaudeListing(
       },
       {
         site: request.site,
-        inheritedEnv: withOrcaClaudeChatEntrypoint(env, process.platform),
+        inheritedEnv: env,
         signal: request.signal
       }
     )
@@ -237,10 +236,7 @@ export function createClaudeModelCatalogProbe(
               {
                 site: 'claude-model-catalog-probe',
                 // The listing runs from the account folder; relative PATH entries still mean the chat's.
-                inheritedEnv: withOrcaClaudeChatEntrypoint(
-                  launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
-                  process.platform
-                ),
+                inheritedEnv: launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
                 signal,
                 timeoutMs: null,
                 onOutput: (chunk) => {

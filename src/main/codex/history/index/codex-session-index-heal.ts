@@ -324,6 +324,7 @@ export function buildWslHealInvocation(
     ]),
     // Why null: the guest resolves `codex` inside the distro, so a host path pairs nothing.
     cliPath: null,
+    wslDistro: distro,
     timeoutMs
   }
 }

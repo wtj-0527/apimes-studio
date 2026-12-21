@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../../../shared/branding/apimes-brand'
 import {
   useCallback,
   useContext,
@@ -181,7 +182,7 @@ export function NativeChatMcpAppFrame({
         platform: isWebClientLocation() ? 'web' : 'desktop',
         locale: navigator.language,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        userAgent: `orca/${appVersion}`,
+        userAgent: `${APIMES_PRODUCT_NAME}/${appVersion}`,
         deviceCapabilities: {
           touch: window.matchMedia('(pointer: coarse)').matches,
           hover: window.matchMedia('(hover: hover)').matches
