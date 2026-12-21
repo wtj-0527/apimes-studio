@@ -27,6 +27,7 @@ import {
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+import { keepNotificationAsBuilt } from '../../apimes/apimes-main-brand'
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
@@ -40,6 +41,8 @@ export function deliverNativeNotification(
     ...notificationOptions,
     ...macosNotificationIdentity(args)
   })
+  // APIMes: its copy is translated; the agent's words in it stay as written.
+  keepNotificationAsBuilt(notification)
   if (args.notificationId) {
     const previous = activeNotificationsById.get(args.notificationId)
     if (previous) {

@@ -58,10 +58,10 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   [/(^|[^\w-])orca_session_id:/g, '$1apimes_session_id:'],
   [/(^|[^\w-])APIMES_STUDIO_SESSION_ID:/g, '$1APIMES_SESSION_ID:'],
   // Share-link examples (skill-share-link.ts): APIMes hosts the share pages.
-  [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/'],
-  // The stats share card's footer link names the product's site, not Orca's repo.
-  [/\bgithub\.com\/stablyai\/orca\b/g, 'www.apimes.com']
+  [/\bhttps:\/\/app\.orca\.dev\/(skills|bots)\/share\//g, 'https://share.apimes.com/$1/share/']
 ]
+// The stats share card's footer link names the product's site, not Orca's repo.
+const UPSTREAM_SITE = /\bgithub\.com\/stablyai\/orca\b/g
 
 // The cloud account is the APIMes account (apimes-cloud.ts): "Orca account", "Orca Cloud", "Sign in to
 // Orca" and their Chinese forms name APIMes, not the app. Applied before the product name.
@@ -77,20 +77,24 @@ function rebrandCopy(text: string, productName: string): string {
   if (!/orca/i.test(text)) {
     return text
   }
-  return UPSTREAM_HOME_DIRS.reduce(
-    (copy, [pattern, name]) => copy.replace(pattern, name),
-    UPSTREAM_ACCOUNT_NAMES.reduce(
-      (copy, [pattern, name]) => copy.replace(pattern, name),
-      text
-    ).replace(UPSTREAM_BRAND, productName)
+  return machineNames(
+    UPSTREAM_ACCOUNT_NAMES.reduce((copy, [pattern, name]) => copy.replace(pattern, name), text)
+      .replace(UPSTREAM_BRAND, productName)
+      .replace(UPSTREAM_SITE, 'www.apimes.com')
   )
+}
+
+function machineNames(text: string): string {
+  return UPSTREAM_HOME_DIRS.reduce((copy, [pattern, name]) => copy.replace(pattern, name), text)
 }
 
 // Noncharacters never occur in real text, so they can mark spans inside a string.
 const VERBATIM_OPEN = '\uFDD0'
 const VERBATIM_CLOSE = '\uFDD1'
 const VERBATIM_MARKS = /[\uFDD0\uFDD1\uFDD2]/g
-const VERBATIM_SPAN = /\uFDD0([^\uFDD0\uFDD1]*)\uFDD1/g
+// A cut-off span (a line or length limit) still keeps its text: an open mark runs to the end, a
+// lone close mark from the start.
+const VERBATIM_SPAN = /\uFDD0([^\uFDD0\uFDD1]*)(?:\uFDD1|$)|^([^\uFDD0\uFDD1]*)\uFDD1/g
 // Why a word-like stand-in: rules that look at the next word (`orca <command>`) still see one.
 const VERBATIM_STAND_IN = /v(\d+)\uFDD2/g
 
@@ -104,12 +108,16 @@ export function verbatim(text: string): string {
 
 /** Rewrites copy outside verbatim() spans with `rewrite`; the spans come back unchanged, unmarked. */
 export function rewriteOutsideVerbatim(text: string, rewrite: (copy: string) => string): string {
-  if (!text.includes(VERBATIM_OPEN)) {
-    return rewrite(text.includes(VERBATIM_CLOSE) ? text.replace(VERBATIM_MARKS, '') : text)
+  if (!text.includes(VERBATIM_OPEN) && !text.includes(VERBATIM_CLOSE)) {
+    return rewrite(text)
   }
   const kept: string[] = []
   const masked = text
-    .replace(VERBATIM_SPAN, (_span, inner: string) => `v${kept.push(inner) - 1}\uFDD2`)
+    .replace(
+      VERBATIM_SPAN,
+      (_span, inner: string | undefined, head: string | undefined) =>
+        `v${kept.push(inner ?? head ?? '') - 1}\uFDD2`
+    )
     .replace(/[\uFDD0\uFDD1]/g, '')
   return rewrite(masked)
     .replace(VERBATIM_STAND_IN, (_standIn, index: string) => kept[Number(index)] ?? '')
@@ -121,6 +129,15 @@ function rebrand(text: string, productName: string): string {
     return text
   }
   return rewriteOutsideVerbatim(text, (copy) => rebrandCopy(copy, productName))
+}
+
+/** Only the CLI command, folders, links and session addresses, never the product name: for machine
+ *  output (CLI JSON), whose words people and bots wrote. */
+export function applyApimesMachineNames(text: string): string {
+  if (!isApimesForkActive()) {
+    return text
+  }
+  return rewriteOutsideVerbatim(text, (copy) => (/orca/i.test(copy) ? machineNames(copy) : copy))
 }
 
 export function applyApimesBrand(text: string): string {

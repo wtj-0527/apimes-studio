@@ -28,6 +28,7 @@ import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-sur
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../../../shared/notifications/mobile-notification-identity'
+import { verbatim } from '../../../../shared/branding/apimes-brand'
 
 export type MobileNotificationDispatchEvent = {
   type: 'notification'
@@ -283,7 +284,11 @@ export class RuntimeMobileNotificationController {
     const body = input.body ?? ''
     let delivered = false
     try {
-      delivered = getRuntimeDesktopSurface().showNotification({ title, body })
+      // APIMes: a plugin's words show as written; the banner's rewrite only drops the marks.
+      delivered = getRuntimeDesktopSurface().showNotification({
+        title: `${input.pluginId}: ${verbatim(input.title)}`,
+        body: verbatim(body)
+      })
     } catch {
       // Headless runtimes still relay the notification to mobile clients.
     }

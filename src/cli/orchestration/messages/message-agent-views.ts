@@ -10,6 +10,8 @@ import { formatReportFollowUpLine } from '../../../shared/orchestration/mailbox/
 import { escapeTerminalControlCharacters } from '../../../shared/terminal/output/terminal-control-character-escape'
 import { formatFieldPairs, orchestrationCliName, type OrchestrationAgentView } from '../agent-view'
 import { withReceiptNext } from '../receipt-next-text'
+import { verbatim } from '../../../shared/branding/apimes-brand'
+import { mailTextAsWritten } from '../../../shared/orchestration/mailbox/mail-text-as-written'
 
 /** A message as the agent acts on it: storage columns dropped, the payload parsed but kept apart. */
 export type MessageView = {
@@ -35,6 +37,9 @@ export function toMessageView(
   options: { legacyCompatibilityActive?: boolean; recipient?: boolean } = {}
 ): MessageView {
   const type = message.type ?? 'status'
+  // APIMes: what the sender wrote prints as written (mail-text-as-written.ts).
+  const theirs = (text: string): string =>
+    mailTextAsWritten(message.from_handle) ? verbatim(text) : text
   return {
     id: message.id,
     type,
@@ -42,9 +47,9 @@ export function toMessageView(
     ...(options.recipient && message.to_handle ? { to: message.to_handle } : {}),
     // ask stores a fixed subject; the body is the question.
     ...(message.subject && !(type === 'question' && message.subject === 'Question')
-      ? { subject: message.subject }
+      ? { subject: theirs(message.subject) }
       : {}),
-    ...(message.body ? { body: message.body } : {}),
+    ...(message.body ? { body: theirs(message.body) } : {}),
     ...(message.priority && message.priority !== 'normal' ? { priority: message.priority } : {}),
     ...(isLegacyReadOnlyMessage(message, options.legacyCompatibilityActive)
       ? { readOnly: true as const }

@@ -16,6 +16,7 @@ import {
 } from '../arguments/flags'
 import { readTextOrFileFlag } from '../arguments/command-body-input'
 import { printResult } from '../output/command-result-output'
+import { botItemsViewAsWritten } from './apimes-bot-item-verbatim'
 import {
   botItemJsonView,
   type BotItemsView,
@@ -59,7 +60,7 @@ function print<T extends BotItemsView>(
     printResult({ ...response, result: botItemJsonView(response.result) }, true, () => '')
     return
   }
-  printResult(response, false, format)
+  printResult({ ...response, result: botItemsViewAsWritten(response.result) }, false, format)
 }
 
 async function write(

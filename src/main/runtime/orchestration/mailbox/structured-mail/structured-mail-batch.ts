@@ -1,5 +1,7 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import { applyApimesAgentBrandOutsideQuotes } from '../../../../../shared/branding/apimes-agent-text-brand'
+import { mailTextAsWritten } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
+import { brandMailCardText } from './apimes-mail-card-brand'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -206,7 +208,8 @@ function unbrandedMailCardBody(
   }
 }
 
-/** structuredMailCardBody's text in this app's name; quoted mail stays as written. */
+/** structuredMailCardBody's text in this app's name; quoted mail, and mail people and agents wrote
+ *  (mailTextAsWritten), stay as written. */
 export function structuredMailCardBody(
   input: Parameters<typeof unbrandedMailCardBody>[0]
 ): ReturnType<typeof unbrandedMailCardBody> {
@@ -214,10 +217,19 @@ export function structuredMailCardBody(
   if (!card.body) {
     return card
   }
-  const blocks = card.body.blocks.map((block) =>
-    block.type === 'text'
-      ? { ...block, text: applyApimesAgentBrandOutsideQuotes(block.text) }
-      : block
+  const asWritten = new Set(
+    input.members.flatMap(({ message }) =>
+      mailTextAsWritten(message.from_handle) ? [message.id] : []
+    )
   )
-  return { ...card, body: { ...card.body, blocks } }
+  const first = card.body.blocks.findIndex((block) => block.type === 'text')
+  const branded = brandMailCardText(card.body, first, asWritten)
+  const blocks = card.body.blocks.map((block, index) =>
+    index === first
+      ? { ...block, text: branded.text }
+      : block.type === 'text'
+        ? { ...block, text: applyApimesAgentBrandOutsideQuotes(block.text) }
+        : block
+  )
+  return { ...card, body: { ...card.body, blocks, from: branded.from } }
 }
