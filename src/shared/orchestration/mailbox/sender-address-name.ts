@@ -2,6 +2,7 @@ import { agentMessageSenderName } from '../../agent-session/journal/agent-sessio
 import { parseOrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
 import { SESSION_ADDRESS_PREFIX } from '../../agent-session/identity/orca-session-address-prefix'
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
+import { isReservedSystemMailSender, systemMailSenderName } from './system-mail-senders'
 
 const SHOWN_SESSION_ID_LENGTH = 8
 const APIMES_STUDIO_ADDRESS = new RegExp(`^(dispatch:|run:|${SESSION_ADDRESS_PREFIX})`)
@@ -19,12 +20,15 @@ export function pairedLabelParts(address: string): { own: string; suffix: string
 }
 
 /** What a sender's mail address calls it when nothing else names it: a script's `--from qa-gate`
- *  reads "qa-gate", a Dispatch or run its id, a chat its short session id. */
+ *  reads "qa-gate", a Dispatch or run its id, a chat its short session id, the app's own mail the app. */
 export function senderAddressName(address: string): string | null {
   if (address === UNNAMED_SENDER) {
     return null
   }
   const { own, suffix } = pairedLabelParts(address)
+  if (isReservedSystemMailSender(own)) {
+    return `${systemMailSenderName()}${suffix}`
+  }
   const sessionId = parseOrcaSessionAddress(own)
   const name = sessionId
     ? sessionId.slice(0, SHOWN_SESSION_ID_LENGTH)
@@ -33,10 +37,10 @@ export function senderAddressName(address: string): string | null {
 }
 
 /** The name a sender gave itself with `--from` (a script, a CLI tool); null for an address Orca
- *  gave one of its own agents, whose id names no one to a reader. */
+ *  gave one of its own agents, whose id names no one to a reader, or for the app's own mail. */
 export function selfNamedSenderName(address: string): string | null {
   const { own } = pairedLabelParts(address)
-  return APIMES_STUDIO_ADDRESS.test(own) || isTerminalHandle(own)
+  return APIMES_STUDIO_ADDRESS.test(own) || isTerminalHandle(own) || isReservedSystemMailSender(own)
     ? null
     : senderAddressName(address)
 }

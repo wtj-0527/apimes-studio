@@ -41,6 +41,22 @@ assert.deepEqual(
 `),
   []
 )
+// A mail sender shows as the name the chat gives it: only the app's reserved senders become its name.
+assert.deepEqual(
+  findings(`
+  const NOTICE_SENDER = 'orca:notices'
+  db.insertMessage({ from: 'orca:jobs', to, subject })
+`),
+  ['orca:notices', 'orca:jobs']
+)
+assert.deepEqual(
+  findings(`
+  const BOT_SIDE_CHAT_NOTICE_SENDER = 'orca:side-chat'
+  db.insertMessage({ from: 'orca:automations', to, subject })
+  const payload = { from: 'orca:unsent' }
+`),
+  []
+)
 assert.equal(
   translation('settings.uninstall.searchDescription', 'orca コマンド'),
   'apimes コマンド'

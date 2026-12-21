@@ -15,9 +15,10 @@ import {
   replaceWrappedDispatchCapabilities,
   stringifyRedactedPayload
 } from '../../runtime/orchestration/terminal-authority/views/worker-terminal-redaction'
+import { AUTOMATION_RUN_OWNER_NOTICE_SENDER } from '../../../shared/orchestration/mailbox/system-mail-senders'
 import { WORKER_MODEL_WAIT_MS } from '../../runtime/orchestration/workers/turn-stops/worker-model-wait-report'
 
-export const AUTOMATION_RUN_OWNER_NOTICE_SENDER = 'orca:automations'
+export { AUTOMATION_RUN_OWNER_NOTICE_SENDER } from '../../../shared/orchestration/mailbox/system-mail-senders'
 export const AUTOMATION_RUN_QUIET_MS = WORKER_MODEL_WAIT_MS
 
 const NOTICE_WHAT_MAX_CHARS = 160
@@ -133,7 +134,8 @@ function sendNotice(
       body: replaceWrappedDispatchCapabilities(notice.body).value,
       type: 'escalation',
       priority: 'high',
-      payload: stringifyRedactedPayload(notice.payload)
+      payload: stringifyRedactedPayload(notice.payload),
+      orcaAuthored: 'automation-notice'
     })
     deps.notify(message.to_handle, message.type)
     return 'sent'
