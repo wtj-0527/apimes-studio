@@ -1,3 +1,4 @@
+import { isReplyTarget } from '../../native-chat/reply-target'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isAgentSessionOptions } from '../../agent-session/lifecycle/agent-session-record'
@@ -58,6 +59,7 @@ export const SendBodyStructure = lazyZodSchema(() =>
       kind: z.literal('message'),
       role: z.literal('user'),
       blocks: z.array(SendBlock).min(1).max(MAX_BLOCKS),
+      replyToMessageId: z.string().refine(isReplyTarget).optional(),
       skills: z.array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional()
     })
     .strict()

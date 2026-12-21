@@ -7,6 +7,7 @@ import {
   useMobileComposerFocus
 } from './drafts/mobile-native-chat-draft-inputs'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
+import { useComposerReply } from './quotes/use-composer-reply'
 import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -123,6 +124,7 @@ export function MobileNativeChatComposer({
   })
   // Only a structured chat's sends reach the host's mention context, as on the desktop.
   const mentionBots = useMobileNativeChatMentionBots(!roomMentions && structured !== null)
+  const reply = useComposerReply(sendSurfaceId, draftScopeKey, editSession, hidden, fieldRef)
   const goal = useMobileNativeChatComposerGoalMode(structured, !!editSession, sendSurfaceId)
   const orca = useMobileNativeChatOrcaCommands({
     structured,
@@ -209,15 +211,13 @@ export function MobileNativeChatComposer({
       !canSend ||
       delivery.inFlight() ||
       // Before goal mode too, so an Orca command never becomes an objective.
-      orca.consume(value) ||
-      goal.consumeBareGoal(value, () => onChangeText(''))
+      (!reply && (orca.consume(value) || goal.consumeBareGoal(value, () => onChangeText(''))))
     ) {
       return
     }
-    // Raw, not trimmed: the send seam owns the wire trim, and a rejection has
-    // to hand the user back exactly what they typed (#14819).
+    // Keep the exact draft for rejected sends (#14819).
     await delivery.send(
-      () => goal.send(onSend, value, intent),
+      () => (reply ? reply.send(onSend, value, intent) : goal.send(onSend, value, intent)),
       () => {
         menu.resetCursor()
         // Why: the turn is now the agent's — the keyboard would cover the reply.
@@ -288,7 +288,9 @@ export function MobileNativeChatComposer({
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
         {goal.strip}
-        <MobileNativeChatEdgeTabs {...{ value, onChangeText, fieldRef, hidden, editSession }} />
+        <MobileNativeChatEdgeTabs
+          {...{ reply, value, onChangeText, fieldRef, hidden, editSession }}
+        />
         <Animated.View style={[styles.bar, collapse.frame]} testID="native-chat-composer">
           <View
             style={[styles.barContent, collapsed && styles.barContentPill]}
@@ -342,26 +344,21 @@ export function MobileNativeChatComposer({
                 {...{ micActive, micStarting, micProcessing, cancelRef }}
               >
                 <MobileNativeChatComposerAttachButton
-                  onAttachImage={onAttachImage}
+                  {...{ onAttachImage, isAttaching, menu }}
                   onAttachFiles={structured?.onAttachFiles}
                   structured={structured !== null}
-                  isAttaching={isAttaching}
                   disabled={disabled || offline}
-                  menu={menu}
                   plan={modes.plan}
                   onGoal={modes.onGoal}
                 />
                 {collapsed ? null : (
                   <MobileNativeChatComposerModeRow
                     fade={collapse.fade}
-                    roomReplies={roomReplies}
-                    sessionOptions={sessionOptions}
+                    {...{ roomReplies, sessionOptions, focused, fieldRef }}
                     agent={agent ?? undefined}
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}
-                    focused={focused}
-                    fieldRef={fieldRef}
                     goalChip={goal.chip}
                   />
                 )}

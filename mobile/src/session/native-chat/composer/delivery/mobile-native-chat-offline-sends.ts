@@ -20,6 +20,7 @@ export type MobileNativeChatOfflineSend = {
   /** Send order, kept so messages that come back late line up as they were sent. */
   readonly seq: number
   readonly text: string
+  readonly replyToMessageId?: string
   readonly alternate?: true
   readonly goal?: true
   readonly images: readonly PendingNativeChatImage[]
@@ -108,6 +109,7 @@ export function savedMobileNativeChatOfflineSends(
       : [
           {
             text: send.text,
+            ...(send.replyToMessageId ? { replyToMessageId: send.replyToMessageId } : {}),
             ...(send.alternate ? { alternate: true as const } : {}),
             ...(send.goal ? { goal: true as const } : {}),
             skills: send.skills,

@@ -1,3 +1,4 @@
+import { useReplyContent } from './use-reply-content'
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { MobileNativeChatUnsentNoticeUpdate } from './MobileNativeChatUnsentNoticeUpdate'
 import { Text, View } from 'react-native'
@@ -48,7 +49,6 @@ import { stylesSheet } from './mobile-native-chat-message-styles'
 import { MobileNativeChatAgentMessageCard } from '../agent-messages/MobileNativeChatAgentMessageCard'
 import { mobileAutomationRow } from '../MobileAutomationSavedRow'
 import { MobileNativeChatVisualContext } from '../../visual/mobile-native-chat-visual-context'
-import { useMobileNativeChatFullMessage } from '../message-content/MobileNativeChatFullContent'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
@@ -92,12 +92,12 @@ function MobileNativeChatMessageImpl({
 }: MobileNativeChatMessageProps): React.JSX.Element {
   const styles = Terminal.useApimesMessageStyles(stylesSheet)
   const t = useMobileTranslation()
-  const { shown: message, showFull, recovery } = useMobileNativeChatFullMessage(rowMessage)
+  const { message, showFull, recovery, displayBlocks, quote } = useReplyContent(rowMessage)
   const agentFrom = message.role === 'user' || message.agentStart ? message.from : undefined
   const foldedIntoRequest = useMobileFoldedIntoBotRequest(agentFrom)
   const isUser = message.role === 'user' && !agentFrom
   const isReasoning = message.role === 'reasoning'
-  const { prose, tools: blocksOfTools } = splitNativeChatBlocks(message.blocks)
+  const { prose, tools: blocksOfTools } = splitNativeChatBlocks(displayBlocks)
   const { asks, unansweredAsks, work: ownTools } = nativeChatAskRunBlocks(blocksOfTools)
   const { openActions: openSheet } = useContext(MobileNativeChatRowOverlaysContext)
   const run = useMemo(() => (workRun ? nativeChatWorkRunEntries(workRun) : null), [workRun])
@@ -294,6 +294,7 @@ function MobileNativeChatMessageImpl({
       <View style={[styles.row, isUser && styles.rowUser]} testID={mobileNativeChatRowId(rowId)}>
         <Marks.MobileNativeChatConnectorMarks message={message} tagged={!agentFrom} end={isUser} />
         <Content onLongPress={onLongPress} style={[styles.content, isUser && styles.userBubble]}>
+          {quote}
           {isUser ? <Terminal.ApimesTerminalPrompt fontScale={fontScale} /> : null}
           {agentFrom ? (
             <MobileNativeChatAgentMessageCard
@@ -334,7 +335,7 @@ function MobileNativeChatMessageImpl({
                 <>
                   {proseRows(drawnProse.filter(Chat.isImageRefBlock))}
                   <MobileNativeChatUserMessageFold
-                    text={deriveNativeChatRowContent(message.blocks).markdown}
+                    text={deriveNativeChatRowContent(displayBlocks).markdown}
                     fontScale={fontScale}
                     open={userMessageOpen === true}
                     onToggle={() => onToggleUserMessage?.(message.id)}

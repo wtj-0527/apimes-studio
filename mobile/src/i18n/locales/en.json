@@ -4065,7 +4065,9 @@
       "selectText": "Select text",
       "rewind": "Rewind to here",
       "editAndResend": "Edit & resend",
-      "copyAndStartNewChat": "Copy & start new chat"
+      "copyAndStartNewChat": "Copy & start new chat",
+      "assistant": "Assistant",
+      "replyWithQuote": "Reply with quote"
     },
     "notice": {
       "stoppedManually": "Stopped manually",

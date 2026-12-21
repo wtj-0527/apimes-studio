@@ -1,3 +1,8 @@
+import type { StructuredAgentSessionHostSupport } from '../../agent-session/mobile-structured-agent-session-host-support'
+export type SendHost = Pick<
+  StructuredAgentSessionHostSupport,
+  'sendReply' | 'sendSkills' | 'sendsWithoutFence'
+>
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { AGENT_SESSION_MESSAGE_TOO_LARGE_PARTS } from '../../../../../../src/shared/agent-session/failures/agent-session-refusal-notice'
 import {
@@ -34,7 +39,9 @@ export type PreparedMobileStructuredSendBody =
 export function prepareMobileStructuredSendBody(
   text: string,
   sendAttachments: readonly StructuredMobileSendAttachment[],
-  skills: readonly AgentJournalSkillRef[]
+  skills: readonly AgentJournalSkillRef[],
+  host?: SendHost | null,
+  replyToMessageId?: string
 ): PreparedMobileStructuredSendBody {
   const imageAttachments: StructuredAgentSessionAttachment[] = []
   const files: { path: string }[] = []
@@ -54,6 +61,9 @@ export function prepareMobileStructuredSendBody(
       throw error
     }
     return { ok: false, reason: 'skill-limit' }
+  }
+  if (host?.sendReply && replyToMessageId) {
+    body.replyToMessageId = replyToMessageId
   }
   if (body.blocks.length === 0) {
     return { ok: false, reason: 'empty' }

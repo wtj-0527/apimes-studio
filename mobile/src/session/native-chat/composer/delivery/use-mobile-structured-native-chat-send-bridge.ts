@@ -91,7 +91,7 @@ export function useMobileStructuredNativeChatSendBridge(args: {
               ? [...queued.skills]
               : readMobileNativeChatPickedSkills(origin.draftKey)
             if (!queued) {
-              clearDraftForSend(origin, text)
+              clearDraftForSend(origin, intent?.replyDraft ?? text)
             }
             // Saved, journal id included, in the same write as the clear, so a kill mid-send can be checked against the journal.
             const clientMessageId = structuredSessionOperationId()
@@ -113,7 +113,10 @@ export function useMobileStructuredNativeChatSendBridge(args: {
               if (queued) {
                 return
               }
-              restoreRejectedDraft(origin, text)
+              restoreRejectedDraft(
+                origin,
+                outcome === 'rejected' ? (intent?.replyDraft ?? text) : text
+              )
               restoreMobileNativeChatPickedSkills(origin.draftDestination, skills)
             }
             if (outcome === 'unknown' && created.clientMessageId) {

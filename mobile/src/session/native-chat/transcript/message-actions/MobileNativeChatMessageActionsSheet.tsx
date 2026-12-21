@@ -1,3 +1,5 @@
+import { commitBeforeFocus } from '../../../../platform/keyboard/commit-before-focus'
+import { useNativeChatReplyQuote } from '../../composer/quotes/native-chat-reply-quote'
 import { useContext, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -5,6 +7,7 @@ import {
   GitFork,
   MessageSquarePlus,
   Pencil,
+  Reply,
   TextSelect,
   Trash2,
   X
@@ -56,6 +59,7 @@ export function MobileNativeChatMessageActionsSheet({
   // Streaming updates must not reset an active native text selection.
   const [text] = useState(() => mobileNativeChatDisplayCopyText(message))
   const closeSheet = () => setSheetVisible(false)
+  const replyQuote = useNativeChatReplyQuote()
   const mirror = useMobileSlackMirrorContext()
   const posted = mirror?.link.mirrorPosts?.[message.id]?.state === 'posted'
   const fork = useContext(MobileNativeChatForkContext)
@@ -161,6 +165,31 @@ export function MobileNativeChatMessageActionsSheet({
           actions={[
             ...(showEditAndResend ? [editAction] : []),
             ...(fallbackAction ? [fallbackAction] : []),
+            ...(replyQuote && text.trim().length > 0
+              ? [
+                  {
+                    id: 'replyWithQuote',
+                    label: t('chat.messageActionsSheet.replyWithQuote', 'Reply with quote'),
+                    icon: Reply,
+                    skipAutoClose: true,
+                    // Gone in the tap, so neither its focus trap nor its keyboard dismissal undoes the
+                    // composer's focus, which iOS keeps only when the tap itself made it.
+                    onPress: () => {
+                      commitBeforeFocus(onClose)
+                      replyQuote.quote({
+                        id: message.id,
+                        text,
+                        author:
+                          message.from?.senders[0]?.name ??
+                          message.typist?.name ??
+                          (isOwnUserMessage
+                            ? t('session.queuedMessageCardRow.you', 'You')
+                            : t('chat.messageActionsSheet.assistant', 'Assistant'))
+                      })
+                    }
+                  }
+                ]
+              : []),
             {
               id: 'copyMessage',
               label: t('chat.messageActionsSheet.copyMessage', 'Copy message'),
