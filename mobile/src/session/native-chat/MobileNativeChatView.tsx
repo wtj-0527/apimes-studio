@@ -7,6 +7,7 @@ import type { NativeChatDirectiveBotCard } from '../../../../src/shared/native-c
 import type { MobileNativeChatViewProps } from './mobile-native-chat-view-props'
 import { useMobileNativeChatItemNavigation } from './transcript/viewport/use-mobile-native-chat-item-navigation'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
+import { useReplyNavigation } from './use-reply-navigation'
 import { useCallback, useContext, useMemo } from 'react'
 import { MobileNativeChatBotIdentityContext } from './mobile-native-chat-bot-identity'
 import { nativeChatTaskListPredecessors } from '../../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
@@ -21,7 +22,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileNativeChatInputLockStatus } from './composer/field/MobileNativeChatInputLockStatus'
 import { stylesSheet } from './mobile-native-chat-view-styles'
-import { MobileNativeChatComposerMenuHost } from './composer/menus/MobileNativeChatComposerMenuHost'
+import { MobileNativeChatComposerMenuHost as MenuHost } from './composer/menus/MobileNativeChatComposerMenuHost'
 import { MobileNativeChatEmptyStateView } from './transcript/viewport/MobileNativeChatEmptyStateView'
 import { mobileNativeChatListFooter } from './transcript/viewport/mobile-native-chat-list-footer'
 import { mobileNativeChatListHeader } from './transcript/viewport/mobile-native-chat-list-header'
@@ -62,7 +63,7 @@ export type { MobileNativeChatInputLockReason } from './mobile-native-chat-view-
 type Props = ComposerTrayProps & MobileNativeChatMicProps & MobileNativeChatViewProps
 
 export function MobileNativeChatView({
-  itemNavigation,
+  itemNavigation: routeNavigation,
   messages,
   folded,
   status,
@@ -151,9 +152,8 @@ export function MobileNativeChatView({
 }: Props): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const insets = useSafeAreaInsets()
-  const bottomPad = keyboardInset > 0 ? keyboardInset + insets.bottom : insets.bottom
-  const rootStyle = [styles.root, { paddingBottom: bottomPad }]
+  const paddingBottom = useSafeAreaInsets().bottom + Math.max(0, keyboardInset)
+  const rootStyle = [styles.root, { paddingBottom }]
   const { fontScale, pinchGesture } = useMobileNativeChatPinchGesture()
   const { font, lineSpacing } = useNativeChatTextSettings()
 
@@ -273,6 +273,7 @@ export function MobileNativeChatView({
     actionablePromptIds
   })
 
+  const { itemNavigation, wrap } = useReplyNavigation(sendSurfaceId, sessionId, routeNavigation)
   const { list } = useMobileBotUpdateList(turns, renderItem, disclosures, {
     workerReceipts,
     workerDock,
@@ -341,13 +342,11 @@ export function MobileNativeChatView({
         <MobileNativeChatDraftComposer
           draftScopeKey={composerScopeKey}
           structured={structuredActivityUi ? structured : null}
-          draftKey={draftKey}
+          {...{ draftKey, sendSurfaceId, agent, sessionOptions, contextUsage }}
           onChangeText={onComposerTextChange}
           onSend={handleSend}
-          sendSurfaceId={sendSurfaceId}
           {...{ getSendCompletionGeneration, getComposerEditGeneration, inputRef, sendFollowUp }}
           steerHead={tray.steerHead}
-          {...{ agent, sessionOptions, contextUsage }}
           {...{ onAttachImage, onPasteImages, attachments, onRemoveAttachment }}
           {...{ isAttaching, onMicPress, micActive, micStarting, micProcessing }}
           {...{ dictationMode, onMicPressIn, onMicPressOut }}
@@ -410,12 +409,12 @@ export function MobileNativeChatView({
   return (
     <MobileNativeChatOpenFileContext value={onOpenFile}>
       <GestureHandlerRootView style={styles.gestureRoot}>
-        <MobileNativeChatComposerMenuHost testID="native-chat-view" style={rootStyle}>
-          {body}
+        <MenuHost sessionId={sessionId} testID="native-chat-view" style={rootStyle}>
+          {wrap(body)}
           <MobileNativeChatLowerRegion scopeKey={sendSurfaceId} composerPresent={!promptOwnsInput}>
             {lowerContent}
           </MobileNativeChatLowerRegion>
-        </MobileNativeChatComposerMenuHost>
+        </MenuHost>
       </GestureHandlerRootView>
     </MobileNativeChatOpenFileContext>
   )

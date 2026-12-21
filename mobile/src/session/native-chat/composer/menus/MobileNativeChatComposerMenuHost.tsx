@@ -2,7 +2,7 @@ import {
   createNativeChatReplyQuoteChannel,
   NativeChatReplyQuoteContext
 } from '../quotes/native-chat-reply-quote'
-import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, useContext, useRef, useMemo, type ReactNode, type RefObject } from 'react'
 import { View, type HostInstance, type StyleProp, type ViewStyle } from 'react-native'
 
 const ComposerMenuHostContext = createContext<RefObject<HostInstance | null> | null>(null)
@@ -11,15 +11,17 @@ const ComposerMenuHostContext = createContext<RefObject<HostInstance | null> | n
 export function MobileNativeChatComposerMenuHost({
   style,
   testID,
+  sessionId = null,
   children
 }: {
   style?: StyleProp<ViewStyle>
   testID?: string
+  sessionId?: string | null
   children: ReactNode
 }): React.JSX.Element {
   const ref = useRef<HostInstance>(null)
   // One chat's transcript and composer share it, so a message's Reply reaches this chat's composer.
-  const [replyQuote] = useState(createNativeChatReplyQuoteChannel)
+  const replyQuote = useMemo(() => createNativeChatReplyQuoteChannel(sessionId), [sessionId])
   return (
     <ComposerMenuHostContext value={ref}>
       <NativeChatReplyQuoteContext value={replyQuote}>

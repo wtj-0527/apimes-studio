@@ -71,6 +71,43 @@ export function MobileNativeChatRowList(props: Props): ReactElement {
 function MobileNativeChatRows(props: Props): ReactElement {
   const { tail, rowKeys, rows, renderItem, contentContainerStyle, onScroll, footer } = props
   const { header, emptyStateView } = props
+  const nativeList = useRef<FlatList<ChatRow> | null>(null)
+  const attach = tail.listProps.ref
+  const attachNative = useCallback(
+    (list: FlatList<ChatRow> | null) => {
+      nativeList.current = list
+      attach(list)
+    },
+    [attach]
+  )
+  const jump = props.itemJump
+  const missed = useRef(false)
+  useLayoutEffect(() => {
+    if (!jump || Platform.OS === 'web') {
+      return
+    }
+    const index = rows.findIndex((row) => rowKeys.keyOf(row) === jump.rowKey)
+    if (index === -1) {
+      return
+    }
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let attempts = 0
+    const scroll = () => {
+      if (!nativeList.current) {
+        return
+      }
+      missed.current = false
+      jump.beforeScroll()
+      nativeList.current.scrollToIndex({ index, animated: false, viewPosition: 0.25 })
+      if (!missed.current) {
+        jump.complete()
+      } else if (++attempts < 8) {
+        retry = setTimeout(scroll, 150)
+      }
+    }
+    scroll()
+    return () => clearTimeout(retry)
+  }, [jump, rows, rowKeys])
   const [visibility] = useState(createMobileNativeChatRowVisibilityStore)
   const listRef = useRef({ rows, keyOf: rowKeys.keyOf })
   useLayoutEffect(() => {
@@ -140,7 +177,14 @@ function MobileNativeChatRows(props: Props): ReactElement {
     <MobileNativeChatRowVisibilityContext value={visibility}>
       <MobileNativeChatPinchZoom gesture={props.pinchGesture}>
         <FlatList
-          {...tail.listProps}
+          ref={attachNative}
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+            missed.current = true
+            nativeList.current?.scrollToOffset({
+              animated: false,
+              offset: index * averageItemLength
+            })
+          }}
           data={rows}
           keyExtractor={rowKeys.keyOf}
           renderItem={renderItem}

@@ -91,6 +91,7 @@ export function useMobileNativeChatOfflineQueue(args: {
       let sent = false
       try {
         sent = await sendRef.current(queued.text, {
+          ...(queued.replyToMessageId ? { replyToMessageId: queued.replyToMessageId } : {}),
           ...(queued.alternate ? { alternate: true } : {}),
           ...(queued.goal ? { goal: true } : {}),
           queued,
@@ -130,6 +131,7 @@ export function useMobileNativeChatOfflineQueue(args: {
       const { images, files } = own ?? readMobileNativeChatDraftInputs(scope)
       queueMobileNativeChatOfflineSend(scope, {
         text,
+        ...(intent?.replyToMessageId ? { replyToMessageId: intent.replyToMessageId } : {}),
         ...(intent?.alternate ? { alternate: true } : {}),
         ...(intent?.goal ? { goal: true } : {}),
         images: [...images],
@@ -143,7 +145,9 @@ export function useMobileNativeChatOfflineQueue(args: {
           images: [],
           files: []
         }))
-        setMobileNativeChatDraftText(scope, (current) => (current === text ? '' : current))
+        setMobileNativeChatDraftText(scope, (current) =>
+          current === (intent?.replyDraft ?? text) ? '' : current
+        )
       }
       // A queued message is a sent one to the user, so the terminal's History offers it too.
       recordTerminalInputHistory(text, 'chat')

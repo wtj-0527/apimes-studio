@@ -1,3 +1,4 @@
+import { isReplyTarget } from '../../native-chat/reply-target'
 import {
   CHAT_PANE_ADDRESS_PREFIX,
   chatPaneAddressTabId,
@@ -116,6 +117,12 @@ export function projectStructuredItemToNativeChat(
         // A send mode this build cannot name renders as an ordinary message.
         ...(sentAs !== undefined && isAgentJournalMessageSendMode(sentAs) ? { sentAs } : {}),
         ...lifecycle,
+        ...(item.body.kind === 'message' &&
+        item.body.role === 'user' &&
+        isReplyTarget(item.body.replyToMessageId) &&
+        item.body.replyToMessageId !== item.itemId
+          ? { replyToMessageId: item.body.replyToMessageId }
+          : {}),
         ...(command ? { command } : {}),
         ...nativeChatMessageSenderFields(item.body, projected.role),
         ...(projected.drawnMarkdown !== undefined

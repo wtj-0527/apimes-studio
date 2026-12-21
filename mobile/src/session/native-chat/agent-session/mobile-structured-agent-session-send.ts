@@ -23,6 +23,7 @@ export async function sendMobileStructuredAgentSessionMessage(input: {
   sessionId: string
   /** Null only for a host that takes no fence (`sendsWithoutFence`). */
   expectedRuntimeFence: number | null
+  replyToMessageId?: string
   text: string
   attachments: readonly StructuredAgentSessionAttachment[]
   /** Sent only when the host advertises `agent-session.send-skills.v1`. */
@@ -48,6 +49,9 @@ export async function sendMobileStructuredAgentSessionMessage(input: {
     return 'rejected'
   }
   const body = structuredAgentSessionSendBody(input.text, input.attachments, input.skills)
+  if (input.replyToMessageId) {
+    body.replyToMessageId = input.replyToMessageId
+  }
   // The host refuses it unexplained, so say why here and keep the draft.
   if (structuredAgentSessionBlocksTooLarge(body.blocks)) {
     input.onError(

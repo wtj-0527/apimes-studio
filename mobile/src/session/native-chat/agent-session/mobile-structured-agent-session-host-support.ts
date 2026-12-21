@@ -34,6 +34,7 @@ import { AGENT_SESSION_STATUS_FEED_RUNTIME_CAPABILITY } from '../../../../../src
 import {
   AGENT_SESSION_SEND_SELECTION_RUNTIME_CAPABILITY,
   AGENT_SESSION_SEND_OPTIONS_RUNTIME_CAPABILITY,
+  AGENT_SESSION_REPLY_RUNTIME_CAPABILITY,
   AGENT_SESSION_SEND_SKILLS_RUNTIME_CAPABILITY,
   AGENT_SESSION_SEND_USAGE_LIMIT_CONTINUATION_RUNTIME_CAPABILITY,
   AGENT_SESSION_USAGE_LIMIT_AUTO_CONTINUE_RUNTIME_CAPABILITY
@@ -77,6 +78,7 @@ export type StructuredAgentSessionHostSupport = {
   sendSelection?: boolean
   sendOptions: boolean
   /** Older hosts refuse a send body carrying picked skill paths. */
+  sendReply?: boolean
   sendSkills?: boolean
   /** Older hosts need the workspace folder to scan skills, which the phone does not know. */
   discoverWorkspaceSkills?: boolean
@@ -145,6 +147,7 @@ export function structuredAgentSessionHostSupport(
     quietRepeatedStop: capabilities.includes(AGENT_SESSION_REPEATED_STOP_RUNTIME_CAPABILITY),
     sendSelection: capabilities.includes(AGENT_SESSION_SEND_SELECTION_RUNTIME_CAPABILITY),
     sendOptions: capabilities.includes(AGENT_SESSION_SEND_OPTIONS_RUNTIME_CAPABILITY),
+    sendReply: capabilities.includes(AGENT_SESSION_REPLY_RUNTIME_CAPABILITY),
     sendSkills: capabilities.includes(AGENT_SESSION_SEND_SKILLS_RUNTIME_CAPABILITY),
     discoverWorkspaceSkills: capabilities.includes(SKILL_DISCOVER_WORKSPACE_CAPABILITY),
     discoverCompactSkills: capabilities.includes(SKILL_DISCOVER_COMPACT_CAPABILITY),

@@ -1,20 +1,27 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 
+export type ReplyQuote = { id: string; author: string; text: string }
+export const ReplyJumpContext = createContext<((id: string) => void) | null>(null)
+
 /** Carries "Reply with quote" from a message's actions to the chat's composer. */
 export type NativeChatReplyQuoteChannel = {
+  sessionId: string | null
   /** Quotes the text in the composer and focuses it; false when no composer takes it. */
-  quote: (text: string) => boolean
-  register: (handler: (text: string) => void) => () => void
+  quote: (quote: ReplyQuote) => boolean
+  register: (handler: (quote: ReplyQuote) => void) => () => void
 }
 
-export function createNativeChatReplyQuoteChannel(): NativeChatReplyQuoteChannel {
-  let current: ((text: string) => void) | null = null
+export function createNativeChatReplyQuoteChannel(
+  sessionId: string | null = null
+): NativeChatReplyQuoteChannel {
+  let current: ((quote: ReplyQuote) => void) | null = null
   return {
-    quote: (text) => {
-      if (!current || text.trim() === '') {
+    sessionId,
+    quote: (quote) => {
+      if (!current || quote.text.trim() === '') {
         return false
       }
-      current(text)
+      current(quote)
       return true
     },
     register: (handler) => {
@@ -37,7 +44,7 @@ export function useNativeChatReplyQuote(): NativeChatReplyQuoteChannel | null {
 /** The chat's composer takes quoted replies while `active`; the latest handler always runs. */
 export function useNativeChatReplyQuoteTarget(
   active: boolean,
-  handler: (text: string) => void
+  handler: (quote: ReplyQuote) => void
 ): void {
   const channel = useNativeChatReplyQuote()
   const latest = useRef(handler)
@@ -45,7 +52,7 @@ export function useNativeChatReplyQuoteTarget(
     latest.current = handler
   })
   useEffect(
-    () => (channel && active ? channel.register((text) => latest.current(text)) : undefined),
+    () => (channel && active ? channel.register((quote) => latest.current(quote)) : undefined),
     [channel, active]
   )
 }

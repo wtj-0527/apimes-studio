@@ -1,5 +1,4 @@
 import { parseAgentSessionInteractionCommand } from '../../../../../../src/shared/agent-session/options/permissions/agent-session-interaction-mode'
-import type { StructuredAgentSessionHostSupport } from '../../agent-session/mobile-structured-agent-session-host-support'
 import { useHostUpdateToast } from '../../../../host-update-notice/HostUpdateNotice'
 import { useCallback } from 'react'
 import { mobileStructuredAgentSessionWorking } from '../../agent-session/mobile-structured-agent-session-working'
@@ -34,6 +33,7 @@ import * as sendCopy from './use-mobile-native-chat-unconfirmed-sends'
 import { timeoutForDeadline } from '../../agent-session/mobile-structured-agent-session-rpc'
 import {
   prepareMobileStructuredSendBody,
+  type SendHost,
   type StructuredMobileSendAttachment
 } from './mobile-structured-send-body'
 
@@ -77,7 +77,7 @@ export function useMobileStructuredSendWithOutcome(args: {
   sendSelection?: () => Pick<StructuredAgentSessionSendControl, 'options' | 'selection'>
   sendOptions?: () => Readonly<Record<string, string>> | undefined
   // An older host refuses a send body carrying `skills`; there the `$name` text stands alone.
-  hostSupport?: Pick<StructuredAgentSessionHostSupport, 'sendSkills' | 'sendsWithoutFence'> | null
+  hostSupport?: SendHost | null
 }): (
   text: string,
   images?: string[],
@@ -111,8 +111,6 @@ export function useMobileStructuredSendWithOutcome(args: {
     stopping,
     hostSupport
   } = args
-  const takesSkills = hostSupport?.sendSkills === true
-  const fenceless = hostSupport?.sendsWithoutFence === true
   // A refusal only a newer Orca fixes names the chat's computer.
   const hostUpdate = useHostUpdateToast().message
   return useCallback(
@@ -124,6 +122,7 @@ export function useMobileStructuredSendWithOutcome(args: {
       pickedSkills?: readonly AgentJournalSkillRef[],
       intent?: MobileNativeChatSendIntent
     ): Promise<MobileNativeChatSendOutcome> => {
+      const fenceless = hostSupport?.sendsWithoutFence === true
       const currentFence = stateRef.current.fence
       if (!client || !sessionId || !enabled || (currentFence === null && !fenceless)) {
         onSendError(sendCopy.messageNotSentDisconnectedText())
@@ -207,11 +206,13 @@ export function useMobileStructuredSendWithOutcome(args: {
       if (interactionModePrefix && commandPending.current) {
         return 'rejected'
       }
-      const skills = takesSkills ? (pickedSkills ?? []) : []
+      const skills = hostSupport?.sendSkills ? (pickedSkills ?? []) : []
       const prepared = prepareMobileStructuredSendBody(
         interactionModePrefix ? interactionModePrefix.prompt : messageText,
         sendAttachments,
-        skills
+        skills,
+        hostSupport,
+        intent?.replyToMessageId
       )
       if (!prepared.ok) {
         if (prepared.reason === 'skill-limit') {
@@ -254,6 +255,7 @@ export function useMobileStructuredSendWithOutcome(args: {
         // As the desktop's: a shared agent's host takes every send with no fence.
         expectedRuntimeFence: fenceless ? null : currentFence,
         text: wireText,
+        replyToMessageId: body.replyToMessageId,
         attachments: imageAttachments,
         skills,
         // Resolved from the chat as it is now: a hold-menu choice made mid-turn may land after it.
@@ -306,8 +308,7 @@ export function useMobileStructuredSendWithOutcome(args: {
       sessionId,
       stateRef,
       stopping,
-      takesSkills,
-      fenceless
+      hostSupport
     ]
   )
 }

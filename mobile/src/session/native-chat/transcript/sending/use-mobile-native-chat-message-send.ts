@@ -125,7 +125,7 @@ export function useMobileNativeChatMessageSend(args: {
       const skillOrigin = owner.skillOrigin ?? readMobileNativeChatSkillOrigin(origin.draftKey)
       // Clear optimistically before slow/lost acknowledgements; only definite rejection restores the draft.
       if (syncComposer) {
-        clearDraftForSend(origin, draftText)
+        clearDraftForSend(origin, intent?.replyDraft ?? draftText)
       }
       const seededLaunchDraft = readSeededLaunchDraftSeed()
       const classification = classifyMobileNativeChatSend(agent, text, skillOrigin)
@@ -159,7 +159,7 @@ export function useMobileNativeChatMessageSend(args: {
         })
         if (!cleared) {
           if (syncComposer) {
-            restoreRejectedDraft(origin, draftText)
+            restoreRejectedDraft(origin, intent?.replyDraft ?? draftText)
           }
           settleMobileNativeChatInFlightSend(inFlightId)
           onSendError(sendCopy.messageNotSentText())
@@ -217,7 +217,7 @@ export function useMobileNativeChatMessageSend(args: {
       settleMobileNativeChatInFlightSend(inFlightId, outcome === 'rejected' ? 'kept' : 'sent')
       if (outcome === 'rejected') {
         if (syncComposer) {
-          restoreRejectedDraft(origin, draftText)
+          restoreRejectedDraft(origin, intent?.replyDraft ?? draftText)
         }
         onSendError(sendCopy.messageNotSentText())
         return 'rejected'

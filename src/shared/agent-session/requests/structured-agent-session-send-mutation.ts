@@ -90,10 +90,15 @@ export function agentSessionSendBodyFingerprint(
   sessionId: string,
   body: AgentJournalItemBody
 ): string {
+  const payload = body.kind === 'message' ? agentSessionMessagePayload(body) : body
+  // Providers echo the words only. Operation fingerprints still bind the reply target.
+  if (payload.kind === 'message') {
+    delete payload.replyToMessageId
+  }
   return structuredAgentSessionPayloadFingerprint({
     method: 'agentSession.send',
     sessionId,
-    fields: { body: body.kind === 'message' ? agentSessionMessagePayload(body) : body }
+    fields: { body: payload }
   })
 }
 

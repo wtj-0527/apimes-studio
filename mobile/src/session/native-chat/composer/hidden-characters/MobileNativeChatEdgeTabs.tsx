@@ -1,11 +1,7 @@
-import { useNativeChatReplyQuoteTarget } from '../quotes/native-chat-reply-quote'
-import {
-  appendNativeChatQuote,
-  formatNativeChatQuote
-} from '../../../../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
+import type { ReplyQuote } from '../quotes/native-chat-reply-quote'
 import type { RefObject } from 'react'
 import { Pressable, Text, View, type TextInputInstance } from 'react-native'
-import { EyeOff, X } from '../../../../components/icons/app-icons'
+import { EyeOff, Reply, X } from '../../../../components/icons/app-icons'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
@@ -23,8 +19,10 @@ export function MobileNativeChatEdgeTabs({
   onChangeText,
   fieldRef,
   hidden,
+  reply,
   editSession
 }: {
+  reply: (ReplyQuote & { cancel: () => void }) | null
   value: string
   onChangeText: (text: string) => void
   fieldRef: RefObject<TextInputInstance | null>
@@ -36,11 +34,6 @@ export function MobileNativeChatEdgeTabs({
   const queuedMessageStyles = useThemedStyles(queuedMessageStylesSheet)
   const styles = useThemedStyles(quoteTabStylesSheet)
   const t = useMobileTranslation()
-  // A message's Reply quotes it after the draft, as the selection quote does; an edit takes none.
-  useNativeChatReplyQuoteTarget(!editSession, (text) => {
-    onChangeText(hidden.stripEdit(value, appendNativeChatQuote(value, formatNativeChatQuote(text))))
-    fieldRef.current?.focus()
-  })
   return (
     <>
       {editSession ? null : (
@@ -50,6 +43,24 @@ export function MobileNativeChatEdgeTabs({
           onChangeText={(next) => onChangeText(hidden.stripEdit(value, next))}
         />
       )}
+      {reply ? (
+        <View style={[queuedMessageStyles.box, queuedMessageStyles.composerTab]}>
+          <View style={styles.line}>
+            <Reply size={14} color={colors.textMuted} />
+            <Text style={styles.text} numberOfLines={1}>
+              {reply.author} · {reply.text.trim().split(/[\r\n\u2028\u2029]/, 1)[0]}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.sendError.dismiss', 'Dismiss')}
+              onPress={reply.cancel}
+              style={({ pressed }) => [paddedIconButton, pressed && pressedStyle]}
+            >
+              <X size={16} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
       {hidden.removal ? (
         <View
           style={[queuedMessageStyles.box, queuedMessageStyles.composerTab]}

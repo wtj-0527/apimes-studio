@@ -1,3 +1,4 @@
+import { isReplyTarget } from '../../../../../../src/shared/native-chat/reply-target'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 
 // The saved shape of a workspace's chat drafts, `{chatDrafts: {[tabId]: draft}}`, in either store.
@@ -30,6 +31,7 @@ export type MobileNativeChatInFlightSend = {
 // A message queued while the desktop was out; it comes back paused, never sent by itself.
 export type MobileNativeChatSavedQueuedSend = {
   text: string
+  replyToMessageId?: string
   alternate?: true
   goal?: true
   skills: readonly AgentJournalSkillRef[]
@@ -109,6 +111,7 @@ function parseQueued(send: Record<string, unknown>): MobileNativeChatSavedQueued
   }
   return {
     text: send.text,
+    ...(isReplyTarget(send.replyToMessageId) ? { replyToMessageId: send.replyToMessageId } : {}),
     ...(send.alternate === true ? { alternate: true } : {}),
     ...(send.goal === true ? { goal: true } : {}),
     skills: parseList(send.skills, parseSkill),

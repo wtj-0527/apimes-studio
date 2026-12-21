@@ -176,7 +176,16 @@ export function MobileNativeChatMessageActionsSheet({
                     // composer's focus, which iOS keeps only when the tap itself made it.
                     onPress: () => {
                       commitBeforeFocus(onClose)
-                      replyQuote.quote(text)
+                      replyQuote.quote({
+                        id: message.id,
+                        text,
+                        author:
+                          message.from?.senders[0]?.name ??
+                          message.typist?.name ??
+                          (isOwnUserMessage
+                            ? t('session.queuedMessageCardRow.you', 'You')
+                            : t('chat.messageActionsSheet.assistant', 'Assistant'))
+                      })
                     }
                   }
                 ]
