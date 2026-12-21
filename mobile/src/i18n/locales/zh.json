@@ -486,7 +486,8 @@
       "copyMessage": "复制消息",
       "selectText": "选择文本",
       "rewind": "回溯到此处",
-      "title": "消息"
+      "title": "消息",
+      "replyWithQuote": "引用回复"
     },
     "nativeChatImageViewer": {
       "closeImage": "关闭图片",

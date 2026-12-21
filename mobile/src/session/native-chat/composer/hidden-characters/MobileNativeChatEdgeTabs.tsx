@@ -1,3 +1,8 @@
+import { useNativeChatReplyQuoteTarget } from '../quotes/native-chat-reply-quote'
+import {
+  appendNativeChatQuote,
+  formatNativeChatQuote
+} from '../../../../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
 import type { RefObject } from 'react'
 import { Pressable, Text, View, type TextInputInstance } from 'react-native'
 import { EyeOff, X } from '../../../../components/icons/app-icons'
@@ -31,6 +36,11 @@ export function MobileNativeChatEdgeTabs({
   const queuedMessageStyles = useThemedStyles(queuedMessageStylesSheet)
   const styles = useThemedStyles(quoteTabStylesSheet)
   const t = useMobileTranslation()
+  // A message's Reply quotes it after the draft, as the selection quote does; an edit takes none.
+  useNativeChatReplyQuoteTarget(!editSession, (text) => {
+    onChangeText(hidden.stripEdit(value, appendNativeChatQuote(value, formatNativeChatQuote(text))))
+    fieldRef.current?.focus()
+  })
   return (
     <>
       {editSession ? null : (

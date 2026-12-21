@@ -1,3 +1,4 @@
+import { useNativeChatReplyQuote } from '../../composer/quotes/native-chat-reply-quote'
 import { useContext, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -5,6 +6,7 @@ import {
   GitFork,
   MessageSquarePlus,
   Pencil,
+  Reply,
   TextSelect,
   Trash2,
   X
@@ -56,6 +58,7 @@ export function MobileNativeChatMessageActionsSheet({
   // Streaming updates must not reset an active native text selection.
   const [text] = useState(() => mobileNativeChatDisplayCopyText(message))
   const closeSheet = () => setSheetVisible(false)
+  const replyQuote = useNativeChatReplyQuote()
   const mirror = useMobileSlackMirrorContext()
   const posted = mirror?.link.mirrorPosts?.[message.id]?.state === 'posted'
   const fork = useContext(MobileNativeChatForkContext)
@@ -161,6 +164,17 @@ export function MobileNativeChatMessageActionsSheet({
           actions={[
             ...(showEditAndResend ? [editAction] : []),
             ...(fallbackAction ? [fallbackAction] : []),
+            ...(replyQuote && text.trim().length > 0
+              ? [
+                  {
+                    id: 'replyWithQuote',
+                    label: t('chat.messageActionsSheet.replyWithQuote', 'Reply with quote'),
+                    icon: Reply,
+                    // In the tap itself: iOS opens the keyboard only for a focus a gesture made.
+                    onPress: () => void replyQuote.quote(text)
+                  }
+                ]
+              : []),
             {
               id: 'copyMessage',
               label: t('chat.messageActionsSheet.copyMessage', 'Copy message'),
