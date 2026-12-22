@@ -1,7 +1,5 @@
-import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
-import { feedbackOptions } from './feedback-options'
-import { Shield, Globe, MessagesSquare } from '../components/icons/app-icons'
-import { useState, type ReactNode } from 'react'
+import { MessagesSquare } from '../components/icons/app-icons'
+import type { ReactNode } from 'react'
 import { useRouter } from 'expo-router'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { ListRow } from '../components/list/ListGroup'
@@ -27,14 +25,12 @@ export default function SettingsMenuScreen({
   children?: ReactNode
 }) {
   const t = useMobileTranslation()
-  const [feedbackVisible, setFeedbackVisible] = useState(false)
   const router = useRouter()
   const preference = useMobileAppearancePreference()
   const [looks, surfaces, help] = mobileSettingsMenuGroups({
     push,
     openExternal: (url) => void openExternal(url),
     appearanceValue: appearanceOptions(t).find((option) => option.value === preference)?.label,
-    showFeedback: () => setFeedbackVisible(true),
     t
   })
   return (
@@ -48,20 +44,6 @@ export default function SettingsMenuScreen({
       </MobileSettingsSection>
       {children}
       <MobileSettingsSection items={help} />
-      <ActionSheetModal
-        visible={feedbackVisible}
-        onClose={() => setFeedbackVisible(false)}
-        title={t('settings.feedback.title', 'Send feedback')}
-        actions={feedbackOptions(t).map(({ id, label, hint, url }) => ({
-          id,
-          label,
-          hint,
-          hintLines: 0,
-          icon: id === 'ticket' ? Shield : Globe,
-          closeBeforePress: true,
-          onPress: () => void openExternal(url)
-        }))}
-      />
     </SettingsScreen>
   )
 }

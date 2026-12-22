@@ -4623,11 +4623,7 @@
       "title": "Orca について"
     },
     "feedback": {
-      "title": "フィードバックを送信",
-      "ticket": "チケットを送信（非公開）",
-      "privateHint": "apimes.com にログインして送信し、返信を確認します。あなたと APIMes チームのみ閲覧できます。請求、アカウント、ログを含む問題に適しています。",
-      "public": "GitHub で公開フィードバック",
-      "publicHint": "誰でも閲覧できます。機能の提案や公開可能な問題向けです。GitHub アカウントが必要です。鍵やアカウント情報などの機密情報は投稿しないでください。"
+      "title": "フィードバックを送信"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "TestFlight を開く",
@@ -9607,10 +9603,6 @@
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",
       "x": "APIMes の X アカウント"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "コピーして APIMes チケットを開く",
-      "ticketHint": "apimes.com にサインインし、レポートをチケットに貼り付けてください。"
     }
   }
 }
