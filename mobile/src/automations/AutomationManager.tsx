@@ -87,7 +87,7 @@ export function AutomationManager(props: {
   const toast = useTransientToast()
   const missingAutomation = useStartOnAutomation(
     catalog,
-    props.startOnRun ? undefined : props.startOnAutomation,
+    props.startOnRun || opened ? undefined : props.startOnAutomation,
     (row) => openDetail(row, false)
   )
   const linked = useLinkedAutomationRun(
@@ -118,10 +118,12 @@ export function AutomationManager(props: {
     props.client,
     props.executionHost === undefined
   )
-  const disabled = !catalog.connected || catalog.busy || missingAutomation
-  const row = opened
-    ? (catalog.rows.find((entry) => entry.automation.id === opened.automation.id) ?? opened)
-    : null
+  const currentRow =
+    opened && catalog.rows.find((entry) => entry.automation.id === opened.automation.id)
+  // One-time automations can disappear while their history is still open.
+  const row = currentRow ?? opened
+  const removed = !!opened && !currentRow
+  const disabled = !catalog.connected || catalog.busy
   const rowScope = row ? scopeOf(row) : null
   const history = useAutomationRuns(
     props.client,
@@ -129,7 +131,7 @@ export function AutomationManager(props: {
     catalog.revision,
     catalog.connected,
     openedRun?.run,
-    row !== null || openedRun !== null || tab === 'runs'
+    !removed && (row !== null || openedRun !== null || tab === 'runs')
   )
   function allRuns(automationId = '') {
     runFilters.selectAutomation(automationId)
@@ -320,7 +322,7 @@ export function AutomationManager(props: {
           row,
           props.onExit ?? closeDetail,
           {
-            disabled,
+            disabled: disabled || removed,
             onEdit: () => edit(row),
             onRuns: () => allRuns(row.automation.id),
             onDelete: () => remove(row)
@@ -338,7 +340,7 @@ export function AutomationManager(props: {
         <AutomationDetail
           row={row}
           client={props.client}
-          disabled={disabled}
+          disabled={disabled || removed}
           projectName={projectName(row.automation)}
           onToggle={(enabled) => toggle(row, enabled)}
           onEdit={(section) => edit(row, section)}
@@ -351,16 +353,14 @@ export function AutomationManager(props: {
         />
       </ScrollView>
       <AutomationRunNowBar
-        disabled={disabled || row.item.selector.kind === 'orphan'}
+        disabled={disabled || removed || row.item.selector.kind === 'orphan'}
         onRun={() => runNow(row)}
       />
     </View>
   ) : null
   return (
     <>
-      {missingAutomation && !openedRun && tab !== 'runs' ? (
-        listPage
-      ) : linked?.run ? (
+      {linked?.run ? (
         runPage
       ) : (
         <AutomationPages stack={stack} list={listPage} detail={detailPage} run={runPage} />
