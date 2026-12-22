@@ -1,6 +1,8 @@
 import Constants from 'expo-constants'
 import { installedVersion } from '../installed-version'
-import * as Linking from 'expo-linking'
+import { requireOptionalNativeModule } from 'expo-modules-core'
+import { resolveUpdateChannel } from './update-channel'
+export { openLinkWithAlert as openAppUpdate } from '../platform/external-links/open-link-with-alert'
 import { useSyncExternalStore } from 'react'
 import { AppState, Platform } from 'react-native'
 import { ApimesPlayStorePresence } from '../../modules/apimes-play-store-presence/src'
@@ -22,20 +24,21 @@ export const installedAppVersion: string | null = installedVersion()
 export const isRetiredGithubAndroidApp =
   Platform.OS === 'android' && Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'
 
-/** Play delivers this install's updates and forbids other update channels. */
-export const isGooglePlayInstall =
-  Platform.OS === 'android' && (ApimesPlayStorePresence?.isInstalledByPlayStore() ?? false)
+export const updateChannel = resolveUpdateChannel(
+  Platform.OS,
+  Platform.OS === 'android' && (ApimesPlayStorePresence?.isInstalledByPlayStore() ?? false),
+  () =>
+    requireOptionalNativeModule<{ isTestFlight(): boolean }>(
+      'ApimesInstallSource'
+    )?.isTestFlight() ?? false
+)
 
-/** The channel that installed this binary. */
 function resolveAppUpdateSource(): AppUpdateSource | null {
-  if (Platform.OS === 'android') {
-    if (isGooglePlayInstall) {
-      return null
-    }
+  if (updateChannel === 'apk') {
     // APIMes fork layer: APIMes Studio's APKs come from its download site, not GitHub Releases.
     return createApimesDownloadUpdateSource((input, init) => fetch(input, init))
   }
-  if (Platform.OS === 'ios') {
+  if (updateChannel === 'app-store') {
     return appStoreUpdateSource
   }
   return null
@@ -67,11 +70,6 @@ export const appUpdateChecker = createAppUpdateChecker({
 
 export function useAppUpdateState(): AppUpdateState {
   return useSyncExternalStore(appUpdateChecker.subscribe, appUpdateChecker.getSnapshot)
-}
-
-/** Opens the update the check found: the APK on the download site (Android) or App Store (iOS). */
-export function openAppUpdate(url: string): void {
-  void Linking.openURL(url).catch(() => {})
 }
 
 /** APIMes fork layer: blocks the app while APIMes requires a newer version (apimes-version-policy.ts). */

@@ -1,8 +1,8 @@
-import { isGooglePlayInstall, useWallAppUpdate } from '../../app-update/use-wall-app-update'
-import { openExternalLink } from '../../platform/external-links/external-link'
+import { updateChannel, useWallAppUpdate } from '../../app-update/use-wall-app-update'
+import { openLinkWithAlert } from '../../platform/external-links/open-link-with-alert'
 import { leaveHostRoute } from '../../host-route-exit'
 import { useRouteHandoff } from '../../navigation/route-handoff'
-import { Platform, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -11,12 +11,7 @@ import type { CompatVerdict } from '../../transport/connection/protocol-compat'
 import type { MobileWebBundleCompatVerdict } from '../../transport/web-bundle/mobile-web-bundle-compat'
 import type { PageRouteRefusalVerdict } from '../../mobile-web-shell/routing/page-route-policy'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../src/shared/apimes/apimes-studio-downloads'
-
-// APIMes fork layer: APIMes Studio's own channels. Until its App Store listing exists, iOS falls back to the download page.
-const RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL
-const IOS_APP_STORE_URL = RELEASES_URL
-const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apimes.studio'
+import { updateTarget } from '../../app-update/update-channel'
 
 // Protocol/bundle/page-route walls are terminal: no native workspace fallback; update the relevant app or bundle.
 export type BlockedVerdict =
@@ -46,34 +41,6 @@ function blockRemedy(verdict: BlockedVerdict): BlockRemedy {
   }
 }
 
-// Play installs may only update through Play; other Android installs came from the download site.
-function mobileUpdateChannel(): 'app-store' | 'google-play' | 'github-releases' {
-  if (Platform.OS === 'ios') {
-    return 'app-store'
-  }
-  return isGooglePlayInstall ? 'google-play' : 'github-releases'
-}
-
-function mobileUpdateChannelTarget(t: Translate): { label: string; url: string } {
-  switch (mobileUpdateChannel()) {
-    case 'app-store':
-      return {
-        label: t('components.protocolBlockScreen.openAppStore', 'Open App Store'),
-        url: IOS_APP_STORE_URL
-      }
-    case 'google-play':
-      return {
-        label: t('components.protocolBlockScreen.openGooglePlay', 'Open Google Play'),
-        url: GOOGLE_PLAY_URL
-      }
-    case 'github-releases':
-      return {
-        label: t('apimes.download.openDownloadPage', 'Open the download page'),
-        url: RELEASES_URL
-      }
-  }
-}
-
 function blockTitle(remedy: Exclude<BlockRemedy, 'update-desktop'>, t: Translate): string {
   switch (remedy) {
     case 'update-mobile':
@@ -98,7 +65,7 @@ function blockBody(
     )
   }
   if (verdict.reason === 'mobile-too-old') {
-    switch (mobileUpdateChannel()) {
+    switch (updateChannel) {
       case 'app-store':
         return t(
           'components.protocolBlockScreen.mobileTooOldAppStore',
@@ -109,14 +76,16 @@ function blockBody(
           'components.protocolBlockScreen.mobileTooOldGooglePlay',
           'This host needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again.'
         )
-      case 'github-releases':
+      case 'apk':
+      case 'web':
+      case 'testflight':
         return t(
-          'components.protocolBlockScreen.mobileTooOldGitHubReleases',
-          'This host needs a newer Orca Mobile app. Update Orca Mobile from GitHub Releases, then try this host again.'
+          'settings.appUpdateSettingsRows.reconnect',
+          'Update APIMes on this phone, then try connecting again.'
         )
     }
   }
-  switch (mobileUpdateChannel()) {
+  switch (updateChannel) {
     case 'app-store':
       return t(
         'components.protocolBlockScreen.workspaceNeedsUpdateAppStore',
@@ -127,10 +96,12 @@ function blockBody(
         'components.protocolBlockScreen.workspaceNeedsUpdateGooglePlay',
         "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again."
       )
-    case 'github-releases':
+    case 'apk':
+    case 'web':
+    case 'testflight':
       return t(
-        'components.protocolBlockScreen.workspaceNeedsUpdateGitHubReleases',
-        "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from GitHub Releases, then try this host again."
+        'settings.appUpdateSettingsRows.reconnect',
+        'Update APIMes on this phone, then try connecting again.'
       )
   }
 }
@@ -146,7 +117,7 @@ export function useMobileUpdateLink(): { label: string; url: string } {
         }),
         url: mobileUpdate.url
       }
-    : mobileUpdateChannelTarget(t)
+    : updateTarget(updateChannel, t)
 }
 
 export function ProtocolBlockScreen({ verdict }: Props) {
@@ -221,7 +192,7 @@ function PhoneSideWall({
             style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
             onPress={() => {
               // Use external-link seam: page’s RN openURL calls window.open, which both shells refuse despite resolving.
-              openExternalLink(primaryAction.url)
+              openLinkWithAlert(primaryAction.url)
             }}
           >
             <Text style={styles.primaryButtonText}>{primaryAction.label}</Text>

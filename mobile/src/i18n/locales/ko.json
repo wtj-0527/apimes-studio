@@ -1898,7 +1898,6 @@
       "getVersion": "Orca {{version}} 받기",
       "mobileTooOldAppStore": "이 호스트에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. App Store에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요.",
       "mobileTooOldGooglePlay": "이 호스트에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. Google Play에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요.",
-      "mobileTooOldGitHubReleases": "이 호스트에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. GitHub Releases에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요.",
       "openAppStore": "App Store 열기",
       "openGooglePlay": "Google Play 열기",
       "refreshRecoveryNote": "이 메시지가 계속 표시되면 이 호스트를 제거한 후 다시 페어링하세요.",
@@ -1908,8 +1907,7 @@
       "updateMobileTitle": "Orca 모바일 업데이트",
       "updateRecoveryNote": "이미 업데이트하셨습니까? 호스트 화면으로 돌아가 연결을 새로고침하세요. 이 메시지가 계속 표시되면 이 호스트를 제거한 후 다시 페어링하세요.",
       "workspaceNeedsUpdateAppStore": "이 호스트의 모바일 워크스페이스에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. App Store에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요.",
-      "workspaceNeedsUpdateGooglePlay": "이 호스트의 모바일 워크스페이스에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. Google Play에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요.",
-      "workspaceNeedsUpdateGitHubReleases": "이 호스트의 모바일 워크스페이스에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. GitHub Releases에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요."
+      "workspaceNeedsUpdateGooglePlay": "이 호스트의 모바일 워크스페이스에는 더 최신 버전의 Orca 모바일 앱이 필요합니다. Google Play에서 Orca 모바일을 업데이트한 후 이 호스트에 다시 연결하세요."
     },
     "richMarkdownEditor": {
       "imageUrl": "이미지 URL",
@@ -4630,7 +4628,16 @@
       "openLinkFailed": "링크를 열지 못했습니다. 다시 시도하세요.",
       "title": "정보"
     },
+    "feedback": {
+      "title": "의견 보내기",
+      "ticket": "비공개 티켓 제출",
+      "privateHint": "apimes.com에 로그인해 티켓을 제출하고 답변을 확인하세요. 본인과 APIMes 팀만 볼 수 있습니다. 결제, 계정, 로그 관련 문제에 적합합니다.",
+      "public": "GitHub에 공개 의견 보내기",
+      "publicHint": "누구나 볼 수 있습니다. 기능 제안과 공개 문제에 적합하며 GitHub 계정이 필요합니다. 키, 계정 정보 등 민감한 정보는 게시하지 마세요."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "TestFlight 열기",
+      "reconnect": "이 기기에서 APIMes를 업데이트하고 다시 연결하세요.",
       "checkFailed": "확인 실패",
       "checkUpdates": "업데이트 확인",
       "checkUpdatesStatus": "업데이트 확인, {{status}}",
@@ -4682,7 +4689,6 @@
     "menuItems": {
       "about": "정보",
       "chat": "채팅",
-      "updateAvailable": "업데이트 가능",
       "appearance": "모양",
       "browser": "브라우저",
       "notifications": "알림",

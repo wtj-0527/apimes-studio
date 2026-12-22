@@ -1,22 +1,26 @@
 import { Download } from '../components/icons/app-icons'
 import { useEffect, useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApimesStudioLogo } from '../components/icons/ApimesStudioLogo'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../layout/responsive-layout'
 import { useBackClaim } from '../navigation/use-back-claim'
-import { openExternalLink } from '../platform/external-links/external-link'
+import { updateTarget } from './update-channel'
 import { openNewAppDownload } from '../app-move/new-app-download'
 import { feedback, radii, spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
-import { apimesVersionPolicy, installedAppVersion } from './app-update-runtime'
+import {
+  apimesVersionPolicy,
+  installedAppVersion,
+  updateChannel,
+  openAppUpdate
+} from './app-update-runtime'
 import { useRequiredMinimum } from './apimes-version-policy'
 
 /** APIMes fork layer: full-screen and blocking while APIMes requires a newer app; Back never
- *  dismisses it. Android downloads the newest APK; iOS opens the download page. */
+ *  dismisses it. Only standalone Android installs download an APK. */
 export function AppUpdateRequiredScreen() {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -31,9 +35,10 @@ export function AppUpdateRequiredScreen() {
     return null
   }
 
+  const store = updateChannel === 'apk' ? null : updateTarget(updateChannel, t)
   const download = () => {
-    if (Platform.OS !== 'android') {
-      openExternalLink(APIMES_STUDIO_MOBILE_DOWNLOAD_URL)
+    if (store) {
+      void openAppUpdate(store.url)
       return
     }
     setDownloading(true)
@@ -94,7 +99,7 @@ export function AppUpdateRequiredScreen() {
         >
           <Download size={18} color={colors.onAccent} strokeWidth={2.2} />
           <Text style={styles.ctaLabel}>
-            {t('apimes.updateRequired.download', 'Download the new version')}
+            {store?.label ?? t('apimes.updateRequired.download', 'Download the new version')}
           </Text>
         </Pressable>
         <Pressable

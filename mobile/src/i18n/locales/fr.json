@@ -1960,7 +1960,6 @@
       "getVersion": "Obtenir Orca {{version}}",
       "mobileTooOldAppStore": "Cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet hôte.",
       "mobileTooOldGooglePlay": "Cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet hôte.",
-      "mobileTooOldGitHubReleases": "Cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis GitHub Releases, puis réessayez de vous connecter à cet hôte.",
       "openAppStore": "Ouvrir l'App Store",
       "openGooglePlay": "Ouvrir Google Play",
       "refreshRecoveryNote": "Si ce message persiste, supprimez cet hôte et appairez-le à nouveau.",
@@ -1970,8 +1969,7 @@
       "updateMobileTitle": "Mettre à jour Orca Mobile",
       "updateRecoveryNote": "Déjà à jour ? Revenez à l'écran Hôtes et actualisez la connexion. Si ce message persiste, supprimez cet hôte et appairez-le à nouveau.",
       "workspaceNeedsUpdateAppStore": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet hôte.",
-      "workspaceNeedsUpdateGooglePlay": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet hôte.",
-      "workspaceNeedsUpdateGitHubReleases": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis GitHub Releases, puis réessayez de vous connecter à cet hôte."
+      "workspaceNeedsUpdateGooglePlay": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'Orca Mobile. Mettez Orca Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet hôte."
     },
     "richMarkdownEditor": {
       "imageUrl": "URL de l'image",
@@ -4752,7 +4750,16 @@
       "openLinkFailed": "Impossible d'ouvrir le lien. Réessayez.",
       "title": "À propos"
     },
+    "feedback": {
+      "title": "Envoyer un avis",
+      "ticket": "Créer un ticket privé",
+      "privateHint": "Connectez-vous à apimes.com pour créer un ticket et lire les réponses. Seuls vous et l’équipe APIMes y avez accès. Pour la facturation, le compte ou les journaux.",
+      "public": "Avis public sur GitHub",
+      "publicHint": "Visible par tous. Pour les idées et problèmes publics. Compte GitHub requis. Ne publiez ni clés, ni données de compte, ni informations sensibles."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "Ouvrir TestFlight",
+      "reconnect": "Mettez à jour APIMes sur ce téléphone et reconnectez-vous.",
       "checkFailed": "Échec de la vérification",
       "checkUpdates": "Rechercher des mises à jour",
       "checkUpdatesStatus": "Rechercher des mises à jour, {{status}}",
@@ -4807,7 +4814,6 @@
     "menuItems": {
       "about": "À propos",
       "chat": "Chat",
-      "updateAvailable": "Mise à jour disponible",
       "appearance": "Apparence",
       "browser": "Navigateur",
       "notifications": "Notifications",

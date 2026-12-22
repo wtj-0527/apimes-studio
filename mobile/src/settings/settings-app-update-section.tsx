@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
+  installedAppVersion,
+  updateChannel,
   appUpdateChecker,
   canCheckForAppUpdates,
   openAppUpdate,
@@ -39,6 +41,12 @@ export function SettingsAppUpdateSection() {
   const checkStatus: AppUpdateCheckRowStatus = state.checking ? 'checking' : (result ?? 'idle')
   return (
     <AppUpdateSettingsRows
+      installedVersion={installedAppVersion}
+      storeChannel={
+        updateChannel === 'google-play' || updateChannel === 'testflight'
+          ? updateChannel
+          : undefined
+      }
       available={state.available}
       lastCheckedAt={state.lastCheckedAt}
       now={now}
