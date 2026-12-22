@@ -1,6 +1,6 @@
 // APIMes fork layer: the development-only P2P diagnostic's desktop methods. Only the owner's own
 // phone may open one: a delegated or shared phone would learn this machine's public address.
-import { openPeer } from '../mobile/peer-session'
+import { openPeer, peerAccessSignal } from '../mobile/peer-session'
 import { randomBytes } from 'node:crypto'
 import { defineMethod, type RpcContext } from '../core'
 import {
@@ -48,9 +48,16 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
       if (!deviceId || (download && !ctx.connectionId)) {
         return { ok: false, reason: 'not-owner-device' }
       }
+      const signal = download ? peerAccessSignal() : undefined
+      if (signal?.aborted) {
+        return { ok: false, reason: 'failed' }
+      }
       const port = await loadP2pDiagnosticsPort()
+      if (signal?.aborted) {
+        return { ok: false, reason: 'failed' }
+      }
       return port
-        ? port.open(deviceId, sessionId, offerSdp, download ? ctx.connectionId : undefined)
+        ? port.open(deviceId, sessionId, offerSdp, download ? ctx.connectionId : undefined, signal)
         : { ok: false, reason: 'desktop-unsupported' }
     }
   }),

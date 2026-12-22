@@ -54,25 +54,25 @@ export const BridgeGrantsSchema = z.object({
 
 export type BridgeGrants = z.infer<typeof BridgeGrantsSchema>
 
+const hostField = z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)
+
 // Forward only nonsecret host profile fields: web SecureStore is empty, but the bridge already owns credentials/RPC and the page needs host labels to render.
 export const BridgeInitHostSchema = z.object({
-  id: z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS),
-  name: z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS),
+  id: hostField,
+  name: hostField,
   // Optional name metadata distinguishes phone overrides from desktop names; salvage unknown platform values so newer shells cannot invalidate the whole init.
   // The outer optional keeps the key optional, rather than requiring a T|undefined property.
-  personalName: salvagedOptional(
-    'personalName',
-    z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)
+  personalName: salvagedOptional('personalName', hostField).optional(),
+  relayTrialEndsAt: salvagedOptional(
+    'relayTrialEndsAt',
+    z.number().int().positive().max(8640000000000000)
   ).optional(),
-  lastKnownMachineName: salvagedOptional(
-    'lastKnownMachineName',
-    z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)
-  ).optional(),
+  lastKnownMachineName: salvagedOptional('lastKnownMachineName', hostField).optional(),
   lastKnownHostPlatform: salvagedOptional(
     'lastKnownHostPlatform',
     z.enum(NODE_PLATFORM_NAMES)
   ).optional(),
-  endpoint: z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS),
+  endpoint: hostField,
   lastConnected: z.number().finite()
 })
 

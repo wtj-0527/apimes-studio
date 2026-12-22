@@ -30,6 +30,7 @@ export class BridgeConnectionCache {
     return {
       getActivePath: () => this.require().activePath ?? 'relay',
       getPendingPath: () => this.require().pendingPath ?? null,
+      getRelayTrialEndsAt: () => this.require().relayTrialEndsAt,
       getRelayHostReachability: () => this.require().relayHostReachability ?? 'connecting',
       onConnectionPathChange: (listener) => this.onPathChange(listener)
     }
@@ -38,9 +39,14 @@ export class BridgeConnectionCache {
   // Repriming identical state is not a transition and must notify nobody.
   prime(snapshot: BridgeConnectionSnapshot): void {
     const changed = this.held?.state !== snapshot.state
+    const trialChanged = this.held?.relayTrialEndsAt !== snapshot.relayTrialEndsAt
     this.held = snapshot
     if (changed) {
       this.fanOut(snapshot.state)
+    } else if (trialChanged) {
+      for (const listener of this.pathListeners) {
+        listener()
+      }
     }
   }
 

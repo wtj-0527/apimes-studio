@@ -35,7 +35,7 @@ export class RelayRecoveryEvidence {
   // answers keep the latch from reaching on its own.
   failureDelayMs(hostOffline: boolean, failures: number, redial: boolean, floorMs: number): number {
     if (this.hostReachability.current() === 'plan-required') {
-      return Math.max(floorMs, Math.min(900000, 60000 * 2 ** Math.min(4, failures - 1)))
+      return Math.max(floorMs, failures <= 1 ? 60000 : 120000)
     }
     const slow = this.directorRefusals.slowDelayMs(this.delays, failures, floorMs)
     if (slow === null) {

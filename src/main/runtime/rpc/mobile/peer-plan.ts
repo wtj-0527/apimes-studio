@@ -14,6 +14,8 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
   let busy = false
   let stopped = false
   let previousPlan = ''
+  let knownEnd: number | undefined
+  let overdueChecks = 0
   function schedule(delay: number) {
     clearTimeout(timer)
     timer = setTimeout(() => void check(), delay)
@@ -22,9 +24,7 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
   function sync() {
     const next = getActiveOrcaSessionAccount()
     const caps = getActiveCloudCapabilities()
-    const end = caps?.studioPlan?.expiresAt
     const use = caps?.flags['relay.use']
-    const plan = JSON.stringify([end, use])
     if (next !== owner) {
       generation++
       busy = false
@@ -35,6 +35,8 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
       if (next && use === undefined) {
         setPeerAccess(true)
       }
+      knownEnd = undefined
+      overdueChecks = 0
       owner = next
       previousPlan = ''
     }
@@ -45,13 +47,17 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
     if (use === true) {
       setPeerAccess(true)
     }
+    // A partial capability reply cannot cancel this account's pending expiry check.
+    knownEnd = caps?.studioPlan?.expiresAt ?? knownEnd
+    const plan = JSON.stringify([knownEnd, use])
     if (previousPlan === plan) {
       return
     }
     previousPlan = plan
+    overdueChecks = 0
     failures = 0
     clearTimeout(timer)
-    if (!end && use !== false) {
+    if (!knownEnd && use !== false) {
       return
     }
     if (!busy) {
@@ -85,25 +91,31 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
     }
     failures = 0
     setPeerAccess(allowed)
-    const end = caps.studioPlan?.expiresAt
+    knownEnd = caps.studioPlan?.expiresAt ?? knownEnd
     if (!allowed) {
-      if (end) {
+      if (knownEnd) {
         schedule(60000)
       }
       return
     }
-    if (!end) {
+    if (!knownEnd) {
       return
     }
     // Use the service's clock after a refresh, even when the local clock is behind.
-    schedule(Math.max(15000, Math.min(2_147_000_000, end - caps.refreshedAt)))
+    const remaining = knownEnd - caps.refreshedAt
+    if (remaining <= 0) {
+      schedule(Math.min(900000, 60000 * 2 ** Math.min(4, overdueChecks++)))
+      return
+    }
+    overdueChecks = 0
+    schedule(Math.max(1000, Math.min(2_147_000_000, remaining)))
   }
   const unsubscribe = onTeamCapabilitiesInvalidated(sync)
   sync()
 
   return {
     resume: () => {
-      if (getActiveCloudCapabilities()?.studioPlan?.expiresAt || failures) {
+      if (knownEnd || failures) {
         void check()
       }
     },

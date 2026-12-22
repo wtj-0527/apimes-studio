@@ -9,7 +9,8 @@ export type P2pDiagnosticsPort = {
     deviceId: string,
     sessionId: string,
     offerSdp: string,
-    connection?: string
+    connection?: string,
+    signal?: AbortSignal
   ): Promise<P2pDiagnosticsOpenResult>
   send?(
     device: string,

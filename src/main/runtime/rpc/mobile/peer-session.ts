@@ -7,12 +7,18 @@ import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port
 export const signalingOwners = new Map<string, Pick<MobileSocketWiring, 'attachTransport'>>()
 const peers = new Map<string, PeerSocket>()
 
-let allowed = true
-let epoch = 0
+let access = new AbortController()
+
+export function peerAccessSignal(): AbortSignal {
+  return access.signal
+}
+
 export function setPeerAccess(next: boolean) {
-  allowed = next
+  if (next && access.signal.aborted) {
+    access = new AbortController()
+  }
   if (!next) {
-    epoch++
+    access.abort()
     for (const socket of peers.values()) {
       socket.close()
     }
@@ -20,14 +26,14 @@ export function setPeerAccess(next: boolean) {
 }
 
 export async function openPeer(device: string, connection: string, offer: string) {
-  if (!allowed) {
+  const signal = peerAccessSignal()
+  if (signal.aborted) {
     return null
   }
-  const current = epoch
   const owner = signalingOwners.get(connection)
   const port = await loadP2pDiagnosticsPort()
   if (
-    epoch !== current ||
+    signal.aborted ||
     !owner ||
     !port?.session ||
     signalingOwners.get(connection) !== owner ||
@@ -36,7 +42,7 @@ export async function openPeer(device: string, connection: string, offer: string
     return null
   }
   return port.session(offer, (socket) => {
-    if (epoch !== current || signalingOwners.get(connection) !== owner || peers.size >= 8) {
+    if (signal.aborted || signalingOwners.get(connection) !== owner || peers.size >= 8) {
       throw new Error('Session expired')
     }
     peers.get(device)?.close()

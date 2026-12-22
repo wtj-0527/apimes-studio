@@ -1,3 +1,4 @@
+import { peekHosts } from '../../host-catalog/host-store'
 import { useHostDescriptor } from '../../host-descriptors/host-descriptor-store'
 import { useEffect, useState } from 'react'
 import { useRpcClientContext } from './client-context'
@@ -35,18 +36,29 @@ export function useRelayRecoveryStatus(hostId: string | undefined): {
   relayHostReachability: RelayHostReachability
 } {
   const descriptor = useHostDescriptor(hostId)
-  return {
-    relayTrialEndsAt: descriptor?.relayTrialEndsAt,
-    ...useHostMetric(
-      hostId,
-      (context, id) => ({
+  return useHostMetric(
+    hostId,
+    (context, id) => {
+      const fromShell = context.getRelayTrialEndsAt?.(id)
+      return {
+        relayTrialEndsAt:
+          fromShell !== undefined
+            ? fromShell
+            : descriptor
+              ? descriptor.relayTrialEndsAt
+              : peekHosts()?.find((host) => host.id === id)?.relayTrialEndsAt,
         pendingPath: context.getPendingPath(id),
         pairingRejected: context.isPairingRejected(id),
         relayHostReachability: context.getRelayHostReachability(id)
-      }),
-      { pendingPath: null, pairingRejected: false, relayHostReachability: 'connecting' as const }
-    )
-  }
+      }
+    },
+    {
+      pendingPath: null,
+      pairingRejected: false,
+      relayHostReachability: 'connecting' as const,
+      relayTrialEndsAt: undefined
+    }
+  )
 }
 
 function useHostMetric<T>(

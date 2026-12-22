@@ -43,7 +43,12 @@ export function forgetHostDescriptor(hostId: string): void {
   }
 }
 
-function subscribe(hostId: string, listener: () => void): () => void {
+export function hostRelayTrialEnd(host: { id: string; relayTrialEndsAt?: number }): number | null {
+  const descriptor = descriptorByHostId.get(host.id)
+  return (descriptor ? descriptor.relayTrialEndsAt : host.relayTrialEndsAt) ?? null
+}
+
+export function subscribeHostDescriptor(hostId: string, listener: () => void): () => void {
   const listeners = listenersByHostId.get(hostId) ?? new Set<() => void>()
   listeners.add(listener)
   listenersByHostId.set(hostId, listeners)
@@ -61,7 +66,7 @@ export function useHostDescriptor(hostId: string | undefined): HostMachineDescri
     [hostId]
   )
   const subscribeToHost = useCallback(
-    (listener: () => void) => (hostId ? subscribe(hostId, listener) : () => {}),
+    (listener: () => void) => (hostId ? subscribeHostDescriptor(hostId, listener) : () => {}),
     [hostId]
   )
   return useSyncExternalStore(subscribeToHost, read, read)

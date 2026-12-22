@@ -182,11 +182,8 @@ export function classifyConnection(
   // Revoked pairing outranks sign-in advice; explicit relay verdicts must survive a cleared pending path.
   const reachability = args.relayHostReachability ?? 'connecting'
   if (reachability !== 'connecting') {
-    const trialEnded =
-      args.relayTrialEndsAt &&
-      (reachability === 'plan-required' ||
-        (reachability === 'host-offline' && args.relayTrialEndsAt <= now))
-    const copy = relayHostCopy(t)[trialEnded ? 'plan-required' : reachability]
+    const trialEnded = args.relayTrialEndsAt && reachability === 'plan-required'
+    const copy = relayHostCopy(t)[reachability]
     return copy.kind === 'warning'
       ? { kind: 'warning', label: copy.label(host), detail: copy.detail, relay: reachability }
       : {

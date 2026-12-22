@@ -73,6 +73,7 @@ export function usePageHostSnapshot(
             ? {
                 host: {
                   id: found.id,
+                  relayTrialEndsAt: found.relayTrialEndsAt,
                   name: found.name,
                   ...(found.personalName !== undefined ? { personalName: found.personalName } : {}),
                   ...(found.lastKnownMachineName !== undefined

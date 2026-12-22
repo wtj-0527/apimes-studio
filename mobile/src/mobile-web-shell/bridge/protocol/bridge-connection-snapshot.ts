@@ -42,6 +42,10 @@ export const BridgeConnectionSnapshotSchema = z.object({
   // Older shells omit these; the page then reads relay with nothing pending, as it did before.
   activePath: salvagedOptional('activePath', z.enum(BRIDGE_CONNECTION_PATHS)),
   pendingPath: salvagedOptional('pendingPath', z.enum(BRIDGE_CONNECTION_PATHS).nullable()),
+  relayTrialEndsAt: salvagedOptional(
+    'relayTrialEndsAt',
+    z.number().int().positive().max(8640000000000000).nullable()
+  ).optional(),
   relayHostReachability: salvagedOptional(
     'relayHostReachability',
     z.enum(BRIDGE_RELAY_HOST_REACHABILITIES)
@@ -70,6 +74,7 @@ export function readBridgeConnectionSnapshot(
 export type BridgeConnectionPathSource = {
   getActivePath: () => MobileConnectionPath
   getPendingPath: () => MobileConnectionPath | null
+  getRelayTrialEndsAt?: () => number | null | undefined
   getRelayHostReachability: () => RelayHostReachability
   onConnectionPathChange: (listener: () => void) => () => void
 }

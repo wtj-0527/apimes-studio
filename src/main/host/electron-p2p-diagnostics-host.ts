@@ -19,6 +19,7 @@ import type { P2pDiagnosticsPort } from '../apimes/p2p/p2p-diagnostics-port'
 const MAX_SESSIONS = 4
 
 type ActiveSession = {
+  unsubscribe: () => void
   key: string
   connection?: string
   sessionId: string
@@ -39,7 +40,8 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     deviceId: string,
     sessionId: string,
     offerSdp: string,
-    connection?: string
+    connection?: string,
+    signal?: AbortSignal
   ): Promise<P2pDiagnosticsOpenResult> {
     const previous = this.byDevice.get(deviceId)
     if (previous) {
@@ -54,6 +56,12 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     } catch {
       return { ok: false, reason: 'desktop-unsupported' }
     }
+    if (signal?.aborted) {
+      if (window === this.window && this.byDevice.size === 0) {
+        this.dispose()
+      }
+      return { ok: false, reason: 'failed' }
+    }
     if (
       this.byDevice.has(deviceId) ||
       this.byDevice.size >= MAX_SESSIONS ||
@@ -66,7 +74,15 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
       () => this.close(deviceId, sessionId),
       P2P_DIAGNOSTICS_SESSION_TTL_MS
     )
-    this.byDevice.set(deviceId, { key, connection, sessionId, expires })
+    const close = () => this.close(deviceId, sessionId)
+    signal?.addEventListener('abort', close, { once: true })
+    this.byDevice.set(deviceId, {
+      key,
+      connection,
+      sessionId,
+      expires,
+      unsubscribe: () => signal?.removeEventListener('abort', close)
+    })
     try {
       const args = {
         sessionId: key,
@@ -90,6 +106,9 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         typeof answer === 'object' && answer !== null && 'answerSdp' in answer
           ? String(answer.answerSdp)
           : ''
+      if (this.byDevice.get(deviceId)?.key !== key) {
+        return { ok: false, reason: 'failed' }
+      }
       if (!answerSdp) {
         this.close(deviceId, sessionId)
         return { ok: false, reason: 'failed' }
@@ -135,6 +154,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     if (!active || active.sessionId !== sessionId) {
       return
     }
+    active.unsubscribe()
     clearTimeout(active.expires)
     this.byDevice.delete(deviceId)
     const window = this.window
