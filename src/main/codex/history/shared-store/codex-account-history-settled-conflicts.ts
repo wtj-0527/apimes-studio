@@ -64,13 +64,8 @@ async function readSettledConflicts(accountHome: string): Promise<SettledConflic
           return null
         })
       const [latest, old] = await Promise.all([timestamps(current), timestamps(previous)])
-      if (!latest || (old && old.mtimeNs >= latest.mtimeNs)) {
+      if (!latest || (old && old.mtimeNs > latest.mtimeNs)) {
         selected = previous
-      } else if (!old) {
-        // An interrupted downgrade only unlinks the old record. Don't trust an older cache after directory changes.
-        if ((await stat(accountHome, { bigint: true })).mtimeNs > latest.ctimeNs) {
-          return null
-        }
       }
     }
     const parsed: unknown = JSON.parse(await readFile(selected, 'utf8'))

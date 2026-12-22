@@ -57,7 +57,7 @@ const POSIX_HOOK_JSON_STDIN_PYTHON = [
 ].join('\n')
 
 // Embed the script once to avoid oversized command lines flagged by EDR.
-const POSIX_HOOK_JSON_STDIN_PYTHON_VAR = 'orca_hook_json_stdin_py'
+const POSIX_HOOK_JSON_STDIN_PYTHON_VAR = 'apimes_studio_hook_json_stdin_py'
 export const POSIX_HOOK_JSON_STDIN_PRELUDE: readonly string[] = [
   `${POSIX_HOOK_JSON_STDIN_PYTHON_VAR}='${POSIX_HOOK_JSON_STDIN_PYTHON}'`
 ]
@@ -91,19 +91,19 @@ export const POSIX_HOOK_STDIN_EXEC: PosixHookStdinReader = {
 /** Fast cat with a POSIX watchdog killed on normal EOF; bounds stdin if a host leaves it open. */
 const POSIX_HOOK_BOUNDED_STDIN_READER = [
   'exec 2>/dev/null 3<&0',
-  'orca_cat_bin=/bin/cat',
-  '[ -x "$orca_cat_bin" ] || orca_cat_bin=$(command -p -v cat || command -v cat || printf cat)',
-  'if [ -x /bin/sleep ]; then orca_sleep_bin=/bin/sleep; elif [ -x /usr/bin/sleep ]; then orca_sleep_bin=/usr/bin/sleep; else orca_sleep_bin=$(command -p -v sleep || command -v sleep || printf sleep); fi',
-  '"$orca_cat_bin" <&3 3<&- &',
-  'orca_cat_pid=$!',
+  'apimes_studio_cat_bin=/bin/cat',
+  '[ -x "$apimes_studio_cat_bin" ] || apimes_studio_cat_bin=$(command -p -v cat || command -v cat || printf cat)',
+  'if [ -x /bin/sleep ]; then apimes_studio_sleep_bin=/bin/sleep; elif [ -x /usr/bin/sleep ]; then apimes_studio_sleep_bin=/usr/bin/sleep; else apimes_studio_sleep_bin=$(command -p -v sleep || command -v sleep || printf sleep); fi',
+  '"$apimes_studio_cat_bin" <&3 3<&- &',
+  'apimes_studio_cat_pid=$!',
   '(',
-  '  trap \'orca_sleep_pid=$!; [ -z "$orca_sleep_pid" ] || [ "$orca_sleep_pid" = "$orca_cat_pid" ] || kill "$orca_sleep_pid"; exit 0\' TERM INT',
-  `  "$orca_sleep_bin" ${POSIX_HOOK_BOUNDED_STDIN_TIMEOUT_SECONDS} </dev/null >/dev/null 3<&- &`,
-  '  wait "$!" && kill "$orca_cat_pid"',
+  '  trap \'apimes_studio_sleep_pid=$!; [ -z "$apimes_studio_sleep_pid" ] || [ "$apimes_studio_sleep_pid" = "$apimes_studio_cat_pid" ] || kill "$apimes_studio_sleep_pid"; exit 0\' TERM INT',
+  `  "$apimes_studio_sleep_bin" ${POSIX_HOOK_BOUNDED_STDIN_TIMEOUT_SECONDS} </dev/null >/dev/null 3<&- &`,
+  '  wait "$!" && kill "$apimes_studio_cat_pid"',
   ') </dev/null >/dev/null 3<&- &',
-  'orca_wd_pid=$!',
-  'wait "$orca_cat_pid"',
-  'kill "$orca_wd_pid"',
+  'apimes_studio_wd_pid=$!',
+  'wait "$apimes_studio_cat_pid"',
+  'kill "$apimes_studio_wd_pid"',
   'exec 3<&-'
 ].join('\n  ')
 
@@ -139,7 +139,7 @@ export function buildPosixHookSpoolLines(source: string, eventNameVar?: string):
     eventArg,
     ' "$(spool_json_escape "${APIMES_STUDIO_PANE_KEY:-}")" "$(spool_json_escape "${APIMES_STUDIO_TAB_ID:-}")" "$(spool_json_escape "${APIMES_STUDIO_WORKTREE_ID:-}")" "$(spool_json_escape "${APIMES_STUDIO_AGENT_HOOK_ENV:-}")" "$(spool_json_escape "${APIMES_STUDIO_AGENT_HOOK_VERSION:-}")" "$(spool_json_escape "${APIMES_STUDIO_AGENT_LAUNCH_TOKEN:-}")" "$(spool_json_escape "',
     source,
-    '")" "$spool_now" "$(spool_json_escape "${orca_agent_process:-}")" "$(spool_json_escape "${orca_tmux_pane:-}")" "$spool_payload"; } >> "$spool_file" 2>/dev/null || :'
+    '")" "$spool_now" "$(spool_json_escape "${apimes_studio_agent_process:-}")" "$(spool_json_escape "${apimes_studio_tmux_pane:-}")" "$spool_payload"; } >> "$spool_file" 2>/dev/null || :'
   )
   return [
     'spool_hook_event() {',

@@ -67,8 +67,8 @@ export function getManagedScript(
     'esac',
     // Events without stdin still need a status post.
     ...buildPosixHookPayloadCapture('empty-object', POSIX_HOOK_BOUNDED_STDIN),
-    'orca_hook_tool_event=',
-    'case "${APIMES_STUDIO_ANTIGRAVITY_EVENT:-}" in PreToolUse|PostToolUse|PostToolUseFailure|PostToolBatch) orca_hook_tool_event=1 ;; esac',
+    'apimes_studio_hook_tool_event=',
+    'case "${APIMES_STUDIO_ANTIGRAVITY_EVENT:-}" in PreToolUse|PostToolUse|PostToolUseFailure|PostToolBatch) apimes_studio_hook_tool_event=1 ;; esac',
     ...buildPosixHookMetadataCacheLines(),
     ...buildHookProcessCapture({ reuseOnToolEvents: true, createCacheFile: true }),
     ...buildPosixHookSpoolLines('antigravity', 'APIMES_STUDIO_ANTIGRAVITY_EVENT'),
@@ -90,8 +90,8 @@ export function getManagedScript(
         'env=${APIMES_STUDIO_AGENT_HOOK_ENV}',
         'version=${APIMES_STUDIO_AGENT_HOOK_VERSION}',
         'hook_event_name=${APIMES_STUDIO_ANTIGRAVITY_EVENT}',
-        'agentProcess=${orca_agent_process}',
-        'tmuxPane=${orca_tmux_pane}'
+        'agentProcess=${apimes_studio_agent_process}',
+        'tmuxPane=${apimes_studio_tmux_pane}'
       ],
       suffix: ' >/dev/null 2>&1 || spool_hook_event'
     }),

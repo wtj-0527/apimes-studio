@@ -195,3 +195,10 @@ assert.ok(
     .length
 )
 assert.deepEqual(findings("const trailer = 'APIMes-Studio-Checkpoint-Lfs-Filters: '", metadata), [])
+
+assert.ok(findings("export * from './apimes-legacy-machine'").length)
+assert.ok(findings("export * as names from './apimes-legacy-machine.ts'").length)
+assert.deepEqual(findings("export * from './apimes-machine-names'"), [])
+assert.ok(findings("const script = 'echo $orca_foo'").length)
+assert.ok(findings("const script = 'echo ${orca_foo}'").length)
+assert.deepEqual(findings("const script = 'echo $apimes_studio_foo'"), [])
