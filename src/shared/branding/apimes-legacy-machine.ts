@@ -1,0 +1,28 @@
+// Read existing profiles, scripts and in-flight protocols. Keep coordination aliases until all peers upgrade.
+export const legacyMachine = {
+  dispatcher: '# orca-serve-bare-orca-dispatcher',
+  terminalCrate: 'orca-terminal-host',
+  linuxCli: 'orca-ide',
+  windowsCli: 'orca.exe',
+  windowsLauncher: 'orca-launcher.cfg',
+  terminalSlice: 'orca_ptys_',
+  checkoutIdentity: 'orca-checkout-identity',
+  slug: 'orca',
+  display: 'Orca',
+  home: '.orca',
+  port: 'orca-port-scan-',
+  dev: 'orca-dev',
+  cleanup: '.orca-history-cleanup-stamp.json',
+  conflicts: '.orca-history-settled-conflicts.json',
+  ready: '\x1b]777;orca-shell-ready',
+  start: '\x1b]777;orca-shell-start:',
+  exit: '\x1b]777;orca-shell-exit:',
+  ssh: 'ORCA-SYSTEM-SSH-OK',
+  launcher: '# orca-appimage-stable-launcher',
+  wsl: '# Orca managed WSL CLI launcher',
+  bridge: '# Orca managed WSL CLI PowerShell bridge',
+  manifest: 'orca-plugin.json',
+  runtime: 'orca-runtime',
+  subject: 'orca checkpoint ref=',
+  filters: 'Orca-Checkpoint-Lfs-Filters: '
+} as const

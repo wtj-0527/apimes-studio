@@ -22,17 +22,17 @@ export function buildWslExecArgs(
 export function buildWslLoginShellCommand(command: string): string {
   const quotedCommand = quotePosixShell(command)
   return [
-    '_orca_wsl_shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)',
-    'if [ -z "$_orca_wsl_shell" ] || [ ! -x "$_orca_wsl_shell" ]; then',
-    '  _orca_wsl_shell="${SHELL:-/bin/bash}"',
+    '_apimes_studio_wsl_shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)',
+    'if [ -z "$_apimes_studio_wsl_shell" ] || [ ! -x "$_apimes_studio_wsl_shell" ]; then',
+    '  _apimes_studio_wsl_shell="${SHELL:-/bin/bash}"',
     'fi',
-    'if [ -z "$_orca_wsl_shell" ] || [ ! -x "$_orca_wsl_shell" ]; then',
-    '  _orca_wsl_shell=/bin/sh',
+    'if [ -z "$_apimes_studio_wsl_shell" ] || [ ! -x "$_apimes_studio_wsl_shell" ]; then',
+    '  _apimes_studio_wsl_shell=/bin/sh',
     'fi',
-    '_orca_wsl_shell_name=$(basename "$_orca_wsl_shell" | tr "[:upper:]" "[:lower:]")',
-    'case "$_orca_wsl_shell_name" in',
-    `  sh|dash) exec "$_orca_wsl_shell" -lc ${quotedCommand} ;;`,
-    `  bash|zsh|ksh|mksh|ash) exec "$_orca_wsl_shell" -ilc ${quotedCommand} ;;`,
+    '_apimes_studio_wsl_shell_name=$(basename "$_apimes_studio_wsl_shell" | tr "[:upper:]" "[:lower:]")',
+    'case "$_apimes_studio_wsl_shell_name" in',
+    `  sh|dash) exec "$_apimes_studio_wsl_shell" -lc ${quotedCommand} ;;`,
+    `  bash|zsh|ksh|mksh|ash) exec "$_apimes_studio_wsl_shell" -ilc ${quotedCommand} ;;`,
     `  *) exec /bin/sh -lc ${quotedCommand} ;;`,
     'esac'
   ].join('\n')
@@ -61,27 +61,27 @@ export function getWslFishInitCommand(): string {
 // is a function `functions --handlers` lists: a user's HUP handler that exits is a hangup.
 const WSL_FISH_SHELL_EXIT_MARKER = `if set -q fish_pid; and not functions -q exit
     function exit
-        set -l __orca_status $status
+        set -l __apimes_studio_status $status
         if test (count $argv) -gt 1
             builtin exit $argv
             return
         end
-        set -q argv[1]; and set __orca_status $argv[1]
-        set -l __orca_handlers (functions --handlers 2>/dev/null | string replace -rf '^\\S+ (\\S+)$' '$1')
-        set -l __orca_in_handler
-        for __orca_frame in (status stack-trace | string replace -rf "^in function '([^']*)'.*" '$1')[2..-1]
-            contains -- $__orca_frame $__orca_handlers; and set __orca_in_handler 1
+        set -q argv[1]; and set __apimes_studio_status $argv[1]
+        set -l __apimes_studio_handlers (functions --handlers 2>/dev/null | string replace -rf '^\\S+ (\\S+)$' '$1')
+        set -l __apimes_studio_in_handler
+        for __apimes_studio_frame in (status stack-trace | string replace -rf "^in function '([^']*)'.*" '$1')[2..-1]
+            contains -- $__apimes_studio_frame $__apimes_studio_handlers; and set __apimes_studio_in_handler 1
         end
-        if not status is-command-substitution; and not jobs -q; and not set -q __orca_in_handler[1]
-            and string match -qr '^[0-9]+$' -- $__orca_status
-            ${wslShellExitMarkerPrintf('$__orca_status')}
+        if not status is-command-substitution; and not jobs -q; and not set -q __apimes_studio_in_handler[1]
+            and string match -qr '^[0-9]+$' -- $__apimes_studio_status
+            ${wslShellExitMarkerPrintf('$__apimes_studio_status')}
         end
-        builtin exit $__orca_status
+        builtin exit $__apimes_studio_status
     end
 end`
 
 // Mirrors the host scanner's OSC 777 ready marker; shared code cannot import the main-process constant.
-const WSL_SHELL_READY_MARKER_PRINTF = 'printf "\\033]777;orca-shell-ready\\007"'
+const WSL_SHELL_READY_MARKER_PRINTF = 'printf "\\033]777;apimes-studio-shell-ready\\007"'
 
 /**
  * When the host asks for readiness (APIMES_STUDIO_SHELL_FEATURES has `ready`), the bash/zsh wrapper emits the
@@ -91,74 +91,74 @@ const WSL_SHELL_READY_MARKER_PRINTF = 'printf "\\033]777;orca-shell-ready\\007"'
  */
 export function buildWslInteractiveLoginShellCommand(): string {
   return [
-    '_orca_wsl_shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)',
-    'if [ -z "$_orca_wsl_shell" ] || [ ! -x "$_orca_wsl_shell" ]; then',
-    '  _orca_wsl_shell="${SHELL:-/bin/bash}"',
+    '_apimes_studio_wsl_shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)',
+    'if [ -z "$_apimes_studio_wsl_shell" ] || [ ! -x "$_apimes_studio_wsl_shell" ]; then',
+    '  _apimes_studio_wsl_shell="${SHELL:-/bin/bash}"',
     'fi',
-    'if [ -z "$_orca_wsl_shell" ] || [ ! -x "$_orca_wsl_shell" ]; then',
-    '  _orca_wsl_shell=/bin/sh',
+    'if [ -z "$_apimes_studio_wsl_shell" ] || [ ! -x "$_apimes_studio_wsl_shell" ]; then',
+    '  _apimes_studio_wsl_shell=/bin/sh',
     'fi',
-    '_orca_shell_ready_root=""',
+    '_apimes_studio_shell_ready_root=""',
     // Use the host-published content-addressed wrapper root, /p-translated by WSLENV. Retain userData fallback for older hosts.
     'if [ -n "${APIMES_STUDIO_SHELL_READY_ROOT:-}" ]; then',
-    '  _orca_shell_ready_root="${APIMES_STUDIO_SHELL_READY_ROOT%/}"',
+    '  _apimes_studio_shell_ready_root="${APIMES_STUDIO_SHELL_READY_ROOT%/}"',
     'elif [ -n "${APIMES_STUDIO_USER_DATA_PATH:-}" ]; then',
-    '  _orca_shell_ready_root="${APIMES_STUDIO_USER_DATA_PATH%/}/shell-ready"',
+    '  _apimes_studio_shell_ready_root="${APIMES_STUDIO_USER_DATA_PATH%/}/shell-ready"',
     'fi',
-    '_orca_ready_pending=""',
+    '_apimes_studio_ready_pending=""',
     'case ",${APIMES_STUDIO_SHELL_FEATURES:-}," in',
-    '  *,ready,*) _orca_ready_pending=1 ;;',
+    '  *,ready,*) _apimes_studio_ready_pending=1 ;;',
     'esac',
-    '_orca_wsl_shell_name=$(basename "$_orca_wsl_shell" | tr "[:upper:]" "[:lower:]")',
-    'case "$_orca_wsl_shell_name" in',
+    '_apimes_studio_wsl_shell_name=$(basename "$_apimes_studio_wsl_shell" | tr "[:upper:]" "[:lower:]")',
+    'case "$_apimes_studio_wsl_shell_name" in',
     '  bash)',
-    '    if [ -n "${_orca_shell_ready_root:-}" ] && [ -f "${_orca_shell_ready_root}/bash/rcfile" ]; then',
-    '      exec "$_orca_wsl_shell" --rcfile "${_orca_shell_ready_root}/bash/rcfile"',
+    '    if [ -n "${_apimes_studio_shell_ready_root:-}" ] && [ -f "${_apimes_studio_shell_ready_root}/bash/rcfile" ]; then',
+    '      exec "$_apimes_studio_wsl_shell" --rcfile "${_apimes_studio_shell_ready_root}/bash/rcfile"',
     '    fi',
     '    ;;',
     // A WSL fish pane gets its agent wrappers and cwd hook here, without a shell-ready wrapper.
     // fish before 2.7 rejects -C and would fail the pane; it starts plain.
     // fish 2.x prints --version to stderr, so both streams are read.
     '  fish)',
-    '    _orca_fish_version=$("$_orca_wsl_shell" --version 2>&1)',
-    '    case "${_orca_fish_version##*version }" in',
+    '    _apimes_studio_fish_version=$("$_apimes_studio_wsl_shell" --version 2>&1)',
+    '    case "${_apimes_studio_fish_version##*version }" in',
     '      [01].*|2.[0-6]|2.[0-6].*) ;;',
     '      *)',
-    '        _orca_fish_ready=""',
-    '        if [ -n "$_orca_ready_pending" ]; then',
-    `          _orca_fish_ready=${quotePosixShell(`\n${WSL_SHELL_READY_MARKER_PRINTF}\n`)}`,
+    '        _apimes_studio_fish_ready=""',
+    '        if [ -n "$_apimes_studio_ready_pending" ]; then',
+    `          _apimes_studio_fish_ready=${quotePosixShell(`\n${WSL_SHELL_READY_MARKER_PRINTF}\n`)}`,
     '          unset APIMES_STUDIO_SHELL_FEATURES',
     '        fi',
-    `        exec "$_orca_wsl_shell" -l -C ${quotePosixShell(getWslFishInitCommand())}"$_orca_fish_ready"`,
+    `        exec "$_apimes_studio_wsl_shell" -l -C ${quotePosixShell(getWslFishInitCommand())}"$_apimes_studio_fish_ready"`,
     '        ;;',
     '    esac',
     '    ;;',
     '  zsh)',
-    '    if [ -n "${_orca_shell_ready_root:-}" ] && [ -d "${_orca_shell_ready_root}/zsh" ]; then',
-    '      export ZDOTDIR="${_orca_shell_ready_root}/zsh"',
-    '      _orca_ready_pending=""',
+    '    if [ -n "${_apimes_studio_shell_ready_root:-}" ] && [ -d "${_apimes_studio_shell_ready_root}/zsh" ]; then',
+    '      export ZDOTDIR="${_apimes_studio_shell_ready_root}/zsh"',
+    '      _apimes_studio_ready_pending=""',
     '    fi',
     '    ;;',
     // Why ENV: dash has no rcfile flag or prompt hook; an interactive sh reads $ENV after ~/.profile.
     // The shell expands ENV's value, so a root containing $, ` or \ is skipped, never mangled.
     '  sh|dash|ash)',
-    '    if [ -n "${_orca_shell_ready_root:-}" ] && [ -f "${_orca_shell_ready_root}/sh/env" ]; then',
-    '      case "$_orca_shell_ready_root" in',
+    '    if [ -n "${_apimes_studio_shell_ready_root:-}" ] && [ -f "${_apimes_studio_shell_ready_root}/sh/env" ]; then',
+    '      case "$_apimes_studio_shell_ready_root" in',
     "        *'$'*|*'`'*|*'\\'*) ;;",
     '        *)',
     // If ~/.profile replaces ENV, nothing of ours runs after it to unset this; it then holds only the
     // user's own former ENV value.
     '          if [ -n "${ENV+x}" ]; then export APIMES_STUDIO_WSL_USER_ENV="$ENV"; fi',
-    '          export ENV="${_orca_shell_ready_root}/sh/env"',
+    '          export ENV="${_apimes_studio_shell_ready_root}/sh/env"',
     '          ;;',
     '      esac',
     '    fi',
     '    ;;',
     'esac',
-    'if [ -n "$_orca_ready_pending" ]; then',
+    'if [ -n "$_apimes_studio_ready_pending" ]; then',
     '  unset APIMES_STUDIO_SHELL_FEATURES',
     `  ${WSL_SHELL_READY_MARKER_PRINTF}`,
     'fi',
-    'exec "$_orca_wsl_shell" -l'
+    'exec "$_apimes_studio_wsl_shell" -l'
   ].join('\n')
 }

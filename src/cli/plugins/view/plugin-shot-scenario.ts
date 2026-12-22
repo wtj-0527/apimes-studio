@@ -1,3 +1,4 @@
+import { pluginManifestPath } from '../../../shared/plugins/manifest/plugin-manifest-path'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
@@ -55,11 +56,11 @@ function requireLocal(ctx: HandlerContext): void {
 async function readManifest(dir: string): Promise<PluginManifest> {
   let raw: unknown
   try {
-    raw = parseJsonWithoutByteOrderMark(await readFile(join(dir, 'orca-plugin.json'), 'utf8'))
+    raw = parseJsonWithoutByteOrderMark(await readFile(await pluginManifestPath(dir), 'utf8'))
   } catch (error) {
     throw refuse(
       'invalid_argument',
-      `${dir} has no readable orca-plugin.json: ${error instanceof Error ? error.message : String(error)}`
+      `${dir} has no readable apimes-studio-plugin.json or orca-plugin.json: ${error instanceof Error ? error.message : String(error)}`
     )
   }
   const parsed = parsePluginManifest(raw)

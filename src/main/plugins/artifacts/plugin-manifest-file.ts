@@ -1,5 +1,5 @@
+import { pluginManifestPath } from '../../../shared/plugins/manifest/plugin-manifest-path'
 import { createReadStream } from 'node:fs'
-import { join } from 'node:path'
 import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
 import { withoutByteOrderMark } from '../../../shared/text/byte-order-mark'
 
@@ -10,7 +10,7 @@ export const PLUGIN_MANIFEST_MAX_BYTES = 1024 * 1024
 export async function readPluginManifestFileText(rootDir: string): Promise<string> {
   const chunks: Buffer[] = []
   let totalBytes = 0
-  const stream = createReadStream(join(rootDir, PLUGIN_MANIFEST_FILENAME))
+  const stream = createReadStream(await pluginManifestPath(rootDir))
   for await (const chunk of stream) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     totalBytes += bytes.byteLength

@@ -7,7 +7,7 @@ import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 export const APIMES_DAEMON_FENCE_OWNER_FILENAME = `${APIMES_STUDIO_DOT}-fence-owner`
-export const APIMES_DAEMON_FENCE_LOST_MARKER = '__ORCAD_FENCE_LOST__'
+export const APIMES_DAEMON_FENCE_LOST_MARKER = '__APIMES_DAEMON_FENCE_LOST__'
 /** EX_TEMPFAIL: this superseded generation cannot retry its step. */
 export const APIMES_DAEMON_FENCE_LOST_EXIT = 75
 

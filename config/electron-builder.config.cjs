@@ -228,7 +228,7 @@ const emojiShortcodeDatasetResource = {
 // The native dependency rebuild runs after beforePack and replaces node-pty/build.
 const journalFileLockBuildDir = 'native/journal-file-lock/.build'
 const orcaSidecarBuildDir = 'native/orca-sidecar/.build'
-const orcaTerminalHostBuildDir = 'native/orca-terminal-host/.build'
+const orcaTerminalHostBuildDir = 'native/apimes-studio-terminal-host/.build'
 function createPlatformRustHelperResources(platform) {
   const exe = platform === 'win32' ? '.exe' : ''
   return [

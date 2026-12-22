@@ -1,3 +1,4 @@
+import { devProfilePaths } from '../../shared/branding/apimes-dev-profile'
 import { app } from 'electron'
 import { installBestEffortSocketTypeOfService } from '../network/best-effort-socket-type-of-service'
 import { guardExternalOpensInE2E } from './testing/e2e-external-open-guard'
@@ -226,7 +227,8 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
   // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the orca CLI.
-  app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
+  const candidates = devProfilePaths(app.getPath('appData'))
+  app.setPath('userData', candidates.find(existsSync) ?? candidates[0])
 }
 
 /** APIMes fork layer: APIMes Studio keeps its own data folder so it runs next to an installed Orca

@@ -104,13 +104,13 @@ export function serializedStateMutationCommand(
     // Superseded holders must refuse before acquiring the mutation lock.
     ...(owned ? [posixOrcadFenceGuard(owned)] : []),
     // Own the workload process group so teardown can account for every spawned mutation process.
-    'orca_state_group() { if command -v setsid >/dev/null 2>&1; then APIMES_STUDIO_STATE_MUTATION_GROUP=1 setsid "$@";',
+    'apimes_studio_state_group() { if command -v setsid >/dev/null 2>&1; then APIMES_STUDIO_STATE_MUTATION_GROUP=1 setsid "$@";',
     `elif command -v perl >/dev/null 2>&1; then APIMES_STUDIO_STATE_MUTATION_GROUP=1 perl -e ${quotePosixShell('setpgrp(0, 0); exec { $ARGV[0] } @ARGV or exit 127')} "$@";`,
     'else "$@"; fi; };',
     // Run timeout inside the group so KILL reaches tar/rm; use word lists once and retain old BusyBox -t support.
-    `orca_deadline=; if timeout 1 true 2>/dev/null; then orca_deadline="timeout -s KILL ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS}";`,
-    `elif timeout -t 1 true 2>/dev/null; then orca_deadline="timeout -t ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS} -s KILL"; fi;`,
-    `orca_state_group $orca_deadline ${run};`,
+    `apimes_studio_deadline=; if timeout 1 true 2>/dev/null; then apimes_studio_deadline="timeout -s KILL ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS}";`,
+    `elif timeout -t 1 true 2>/dev/null; then apimes_studio_deadline="timeout -t ${APIMES_DAEMON_STATE_MUTATION_DEADLINE_SECONDS} -s KILL"; fi;`,
+    `apimes_studio_state_group $apimes_studio_deadline ${run};`,
     `status=$?; ${owned ? `[ "$status" -eq ${APIMES_DAEMON_FENCE_LOST_EXIT} ] && exit ${APIMES_DAEMON_FENCE_LOST_EXIT}; ` : ''}if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then echo ${APIMES_DAEMON_STATE_MUTATION_DEADLINE}; fi`
   ].join(' ')
 }

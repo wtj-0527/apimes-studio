@@ -26,13 +26,13 @@ export type SetupRunnerCommandResolution = {
 
 /** Batch prelude that restores caller MSYS path-conversion vars overridden for Git Bash cmd.exe launch (#14233). */
 export const WINDOWS_RUNNER_MSYS_PATHCONV_RESTORE =
-  'if not defined APIMES_STUDIO_MSYS_RESTORE goto :orca_msys_restored\r\n' +
+  'if not defined APIMES_STUDIO_MSYS_RESTORE goto :apimes_studio_msys_restored\r\n' +
   'set "MSYS_NO_PATHCONV=%APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV%"\r\n' +
   'set "MSYS2_ARG_CONV_EXCL=%APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL%"\r\n' +
   'set "APIMES_STUDIO_MSYS_RESTORE="\r\n' +
   'set "APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV="\r\n' +
   'set "APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL="\r\n' +
-  ':orca_msys_restored\r\n'
+  ':apimes_studio_msys_restored\r\n'
 
 export function buildSetupRunnerCommand(
   runnerScriptPath: string,

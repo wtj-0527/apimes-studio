@@ -54,7 +54,7 @@ export function startDaemonScopeDeathWatch(options: ScopeDeathWatchOptions): Chi
       args: [
         '-c',
         SCOPE_DEATH_WATCH_SCRIPT,
-        'orca-daemon-scope-watch',
+        'apimes-studio-daemon-scope-watch',
         String(process.pid),
         unit,
         ownerFilePath ?? ''

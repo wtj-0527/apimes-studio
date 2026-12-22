@@ -21,9 +21,9 @@ import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 
-const SECTION_END = '__ORCA_WSL_ACTIVE_PROBE_END__'
-const WSL_HOST_LAUNCH = '__ORCA_WSL_HOST_LAUNCH__'
-const OTHER_LAUNCH = '__ORCA_OTHER_LAUNCH__'
+const SECTION_END = '__APIMES_STUDIO_WSL_ACTIVE_PROBE_END__'
+const WSL_HOST_LAUNCH = '__APIMES_STUDIO_WSL_HOST_LAUNCH__'
+const OTHER_LAUNCH = '__APIMES_STUDIO_OTHER_LAUNCH__'
 
 /**
  * How the serving orcad was started: by a WSL host (it carries the marker), some other way
@@ -53,9 +53,9 @@ function pidCommand(context: WslContext, fullVersion: string): string {
  */
 function launchModeCommand(context: WslContext, fullVersion: string): string {
   return (
-    `orcad_lp=$(cat ${pidFile(context, fullVersion)} 2>/dev/null); case "$orcad_lp" in "" | *[!0-9]*) ;; ` +
-    `*) orcad_le=$(tr '\\0' '\\n' 2>/dev/null < "/proc/$orcad_lp/environ"); ` +
-    `if [ -n "$orcad_le" ]; then if printf '%s\\n' "$orcad_le" | ` +
+    `apimes_studio_lp=$(cat ${pidFile(context, fullVersion)} 2>/dev/null); case "$apimes_studio_lp" in "" | *[!0-9]*) ;; ` +
+    `*) apimes_studio_le=$(tr '\\0' '\\n' 2>/dev/null < "/proc/$apimes_studio_lp/environ"); ` +
+    `if [ -n "$apimes_studio_le" ]; then if printf '%s\\n' "$apimes_studio_le" | ` +
     `grep -qx ${quotePosixShell(`${APIMES_DAEMON_WSL_HOST_ENV}=1`)}; then echo ${WSL_HOST_LAUNCH}; ` +
     `else echo ${OTHER_LAUNCH}; fi; fi;; esac`
   )

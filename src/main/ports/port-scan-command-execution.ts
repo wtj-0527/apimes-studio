@@ -147,7 +147,7 @@ async function runDarwinPortScanCommand(
   command: string,
   args: string[],
   operation: DarwinPortScanOperation,
-  fd: number
+  fds: number[]
 ): Promise<{ stdout: string; spawnMs: number }> {
   let child: ChildProcess
   const startedAt = Date.now()
@@ -156,10 +156,10 @@ async function runDarwinPortScanCommand(
       program: command,
       args,
       env: psLocaleEnvironment(),
-      stdio: [fd, 'pipe', 'pipe']
+      stdio: [fds[0]!, 'pipe', 'pipe', ...fds.slice(1)]
     })
   } finally {
-    closeSync(fd)
+    fds.forEach(closeSync)
   }
   const spawnMs = Date.now() - startedAt
   activeChildren.add(child)

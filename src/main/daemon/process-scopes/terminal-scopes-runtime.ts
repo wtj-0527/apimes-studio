@@ -1,3 +1,4 @@
+import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
@@ -245,7 +246,7 @@ export function wrapPtySpawnInTerminalScope(
       managerRuntimeDir: scopes.managerEnv.XDG_RUNTIME_DIR ?? null
     },
     [
-      `--unit=orca_pty_${scopes.launchId}_${scopeCounter}.scope`,
+      `--unit=${systemdProductName()}_pty_${scopes.launchId}_${scopeCounter}.scope`,
       ...scopes.properties.map((property) => `--property=${property}`)
     ],
     file,
@@ -302,7 +303,9 @@ export function wrapProviderOwnerInTerminalScope(
   scopeCounter += 1
   return launchInTerminalSlice(
     scopes,
-    [`--unit=orca_provider_${scopes.launchId}_${process.pid}_${scopeCounter}.scope`],
+    [
+      `--unit=${systemdProductName()}_provider_${scopes.launchId}_${process.pid}_${scopeCounter}.scope`
+    ],
     file,
     args,
     env

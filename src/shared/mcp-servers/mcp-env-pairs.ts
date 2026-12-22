@@ -25,13 +25,13 @@ export const MCP_ENV_WRAPPER_SCRIPT = [
   // no stdin: that is the agent's request pipe, which belongs to the server it execs.
   // An inherited SHELLOPTS=xtrace would trace the saved values onto stderr.
   'set +x',
-  '__orca_l=$1 __orca_i=$2 __orca_a=$3 __orca_w=$4',
+  '__apimes_studio_l=$1 __apimes_studio_i=$2 __apimes_studio_a=$3 __apimes_studio_w=$4',
   'shift 4',
-  '__orca_e=0 __orca_pairs=() __orca_ws=(--outside-workspace)',
-  '[ -z "$__orca_w" ] || __orca_ws=(--workspace "$__orca_w")',
-  `while IFS= read -r -d "" __orca_p; do if [ "$__orca_p" = ${MCP_ENV_END} ]; then __orca_e=1; else __orca_pairs+=("$__orca_p"); fi; done < <("$__orca_l" mcp env "$__orca_i" --agent "$__orca_a" "\${__orca_ws[@]}" </dev/null)`,
-  `[ "$__orca_e" = 1 ] || { echo "${orcaMarkerText('Orca')} could not read this MCP server environment." >&2; exit 1; }`,
-  '[ "${#__orca_pairs[@]}" = 0 ] || export "${__orca_pairs[@]}"',
+  '__apimes_studio_e=0 __apimes_studio_pairs=() __apimes_studio_ws=(--outside-workspace)',
+  '[ -z "$__apimes_studio_w" ] || __apimes_studio_ws=(--workspace "$__apimes_studio_w")',
+  `while IFS= read -r -d "" __apimes_studio_p; do if [ "$__apimes_studio_p" = ${MCP_ENV_END} ]; then __apimes_studio_e=1; else __apimes_studio_pairs+=("$__apimes_studio_p"); fi; done < <("$__apimes_studio_l" mcp env "$__apimes_studio_i" --agent "$__apimes_studio_a" "\${__apimes_studio_ws[@]}" </dev/null)`,
+  `[ "$__apimes_studio_e" = 1 ] || { echo "${orcaMarkerText('Orca')} could not read this MCP server environment." >&2; exit 1; }`,
+  '[ "${#__apimes_studio_pairs[@]}" = 0 ] || export "${__apimes_studio_pairs[@]}"',
   'exec "$@"'
 ].join('; ')
 

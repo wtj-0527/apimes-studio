@@ -82,7 +82,7 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
     expect(runtimeDir).toBe(join(root, 'runtimes', `node-${sha}`))
     mkdirSync(join(runtimeDir, 'bin'), { recursive: true })
     writeFileSync(join(runtimeDir, 'bin', 'node'), '#!/bin/sh\n', { mode: 0o755 })
-    expect(sh(`${orcadNodeSlotRuntimeCommand(host, slotDir)}echo "$orcad_runtime"`)).toBe(
+    expect(sh(`${orcadNodeSlotRuntimeCommand(host, slotDir)}echo "$apimes_studio_runtime"`)).toBe(
       join(runtimeDir, 'bin', 'node')
     )
   })

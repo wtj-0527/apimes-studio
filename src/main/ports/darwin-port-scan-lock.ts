@@ -1,3 +1,5 @@
+import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import {
   constants,
   closeSync,
@@ -11,7 +13,30 @@ import { filesystemTypeIsLocalDisk } from '../orcad/instance-lock/orcad-data-roo
 import type { DarwinPortScanOperation } from './port-scan-command-protocol'
 
 /** The child inherits this open-file description; closing a duplicate never unlocks it. */
-export function openDarwinPortScanLock(operation: DarwinPortScanOperation): number | null {
+export function openDarwinPortScanLock(operation: DarwinPortScanOperation): number[] | null {
+  // Always legacy first until every desktop and CLI sharing this host uses the new lock.
+  const first = openLock(operation, legacyMachine.port)
+  if (first === null) {
+    return null
+  }
+  const prefix = `${orcaNamePrefix()}port-scan-`
+  if (prefix === legacyMachine.port) {
+    return [first]
+  }
+  try {
+    const second = openLock(operation, prefix)
+    if (second !== null) {
+      return [first, second]
+    }
+    closeSync(first)
+    return null
+  } catch (error) {
+    closeSync(first)
+    throw error
+  }
+}
+
+function openLock(operation: DarwinPortScanOperation, prefix: string): number | null {
   const uid = process.getuid?.()
   const root = '/private/var/tmp'
   const parent = lstatSync(root)
@@ -27,7 +52,7 @@ export function openDarwinPortScanLock(operation: DarwinPortScanOperation): numb
   if (!filesystemTypeIsLocalDisk('darwin', filesystem.type, () => statfsSync('/').type)) {
     return null
   }
-  const directory = `${root}/orca-port-scan-${uid}`
+  const directory = `${root}/${prefix}${uid}`
   mkdirSync(directory, { mode: 0o700, recursive: true })
   const dir = lstatSync(directory)
   if (

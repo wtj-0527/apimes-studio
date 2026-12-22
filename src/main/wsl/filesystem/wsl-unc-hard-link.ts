@@ -7,8 +7,8 @@ import { parseWslPath } from './unc-path-access'
 import { runAsWslUserAct } from './wsl-unc-access-gate'
 
 // wsl.exe exit codes mix host failures with guest results; only these markers prove the guest answered.
-const LINKED_MARKER = '__ORCA_LINKED__'
-const NAME_TAKEN_MARKER = '__ORCA_NAME_TAKEN__'
+const LINKED_MARKER = '__APIMES_STUDIO_LINKED__'
+const NAME_TAKEN_MARKER = '__APIMES_STUDIO_NAME_TAKEN__'
 // Covers a cold wsl.exe start without letting a wedged one hold the commit open.
 const WSL_LINK_TIMEOUT_MS = 30_000
 // link() refuses any taken name atomically; -T refuses a folder there instead of linking into it.

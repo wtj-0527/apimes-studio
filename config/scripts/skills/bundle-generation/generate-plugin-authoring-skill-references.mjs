@@ -384,7 +384,7 @@ function renderManifest({ schema, fieldDocs }) {
     reserved(contributes.properties[key])
   )
   return document(
-    'orca-plugin.json fields',
+    'apimes-studio-plugin.json fields',
     [
       `\`Since\` is the first Orca release that reads a field: raise \`engines.orca\` to the newest one you use. Orca refuses unknown keys at every level. File paths are ${pathRules.replace(/^Relative/u, 'relative')}`,
       ''

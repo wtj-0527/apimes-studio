@@ -14072,7 +14072,7 @@
           "gitTab": "Git URL",
           "localLabel": "Ruta de la carpeta del plugin",
           "localPlaceholder": "Ruta a una carpeta de plugin",
-          "localHelp": "La carpeta con orca-plugin.json",
+          "localHelp": "La carpeta con apimes-studio-plugin.json / orca-plugin.json",
           "gitLabel": "URL del repositorio",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "Pega un enlace de repositorio, versión o etiqueta. Sin #tag ni #commit, Orca usa la etiqueta de versión más reciente.",
@@ -14253,19 +14253,19 @@
           "switchBack": "Volver"
         },
         "pluginError": {
-          "installManifestMissing": "No se encontró un orca-plugin.json legible. Elige la carpeta raíz del plugin.",
-          "installManifestInvalid": "orca-plugin.json no es válido. Pide al autor del plugin que corrija el manifiesto.",
+          "installManifestMissing": "No se encontró un apimes-studio-plugin.json / orca-plugin.json legible. Elige la carpeta raíz del plugin.",
+          "installManifestInvalid": "apimes-studio-plugin.json / orca-plugin.json no es válido. Pide al autor del plugin que corrija el manifiesto.",
           "incompatible": "Este plugin requiere otra versión de Orca.",
           "installUnsafePath": "El plugin contiene una ruta de archivo o un enlace simbólico no seguros y no se instaló.",
           "installLimit": "El plugin supera los límites de tamaño o cantidad de archivos de Orca.",
           "installGit": "No se pudo obtener esta revisión de Git. Revisa la URL, el #ref y el acceso.",
-          "invalidManifestMissing": "A la raíz del plugin le falta orca-plugin.json. Añádelo y actualiza los plugins.",
-          "invalidManifest": "orca-plugin.json no es válido. Corrígelo y actualiza los plugins.",
+          "invalidManifestMissing": "A la raíz del plugin le falta apimes-studio-plugin.json / orca-plugin.json. Añádelo y actualiza los plugins.",
+          "invalidManifest": "apimes-studio-plugin.json / orca-plugin.json no es válido. Corrígelo y actualiza los plugins.",
           "installedManifestUnloadable": "Esta versión no se puede cargar en este Orca. Actualízala o reinstálala.",
           "invalidArtifact": "Falta un archivo de proceso o de panel, o no es seguro. Corrígelo y actualiza.",
           "consentChanged": "Este plugin cambió mientras lo revisabas. Revísalo de nuevo.",
           "installGitMoved": "El repositorio cambió después de que Orca lo comprobara. Inténtalo de nuevo.",
-          "installReservedIdentity": "Este plugin usa un nombre reservado para los plugins oficiales de Orca, que solo se instalan desde el catálogo de Orca. Para tu propia copia o fork, cambia \"id\" en orca-plugin.json para que no empiece por \"orca-\" y pon tu propio nombre en \"publisher\"."
+          "installReservedIdentity": "Este plugin usa un nombre reservado para los plugins oficiales de Orca, que solo se instalan desde el catálogo de Orca. Para tu propia copia o fork, cambia \"id\" en apimes-studio-plugin.json / orca-plugin.json para que no empiece por \"orca-\" y pon tu propio nombre en \"publisher\"."
         },
         "plugins": {
           "search": {

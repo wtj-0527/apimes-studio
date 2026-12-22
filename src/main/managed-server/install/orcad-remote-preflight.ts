@@ -56,14 +56,14 @@ export function orcadProfilePreflightCommand(
   const launch = [
     'APIMES_STUDIO_BACKGROUND_LAUNCH=1',
     ...(recordStartupQualification ? [`${APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV}=1`] : []),
-    '"$orcad_runtime"',
-    '${orcad_entry:+"$orcad_entry"}',
+    '"$apimes_studio_runtime"',
+    '${apimes_studio_entry:+"$apimes_studio_entry"}',
     APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
     quotePosixShell(nonce),
     ...(probeDaemonsUnder === undefined ? [] : [quotePosixShell(probeDaemonsUnder)])
   ].join(' ')
   return (
-    `if [ -x ${standalone} ]; then orcad_runtime=${standalone}; orcad_entry=; ` +
+    `if [ -x ${standalone} ]; then apimes_studio_runtime=${standalone}; apimes_studio_entry=; ` +
     `elif [ -e ${marker} ]; then ${orcadNodeSlotRuntimeCommand(host, directory)}${selectOrcadSlotEntryCommand(host, directory)}; ` +
     `else exit 78; fi; unset BUN_BE_BUN BUN_OPTIONS; ${launch}`
   )

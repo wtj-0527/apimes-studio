@@ -158,13 +158,13 @@ describe('wsl login shell command helpers', () => {
 describe('in-guest wrapper root resolution', () => {
   it('resolves the published root ahead of the legacy path under a real shell', () => {
     const script = buildWslInteractiveLoginShellCommand()
-    const prologue = script.split('_orca_wsl_shell_name=')[0] as string
+    const prologue = script.split('_apimes_studio_wsl_shell_name=')[0] ?? ''
     const probe = [
       'APIMES_STUDIO_SHELL_READY_ROOT=/mnt/c/ud/shell-wrappers/deadbeefdeadbeef/shell-ready',
       'APIMES_STUDIO_USER_DATA_PATH=/mnt/c/ud',
       'export APIMES_STUDIO_SHELL_READY_ROOT APIMES_STUDIO_USER_DATA_PATH',
       prologue,
-      'printf "%s" "$_orca_shell_ready_root"'
+      'printf "%s" "$_apimes_studio_shell_ready_root"'
     ].join('\n')
     const result = spawnSync('sh', ['-c', probe], { encoding: 'utf8' })
     expect(result.status).toBe(0)
@@ -173,7 +173,7 @@ describe('in-guest wrapper root resolution', () => {
 })
 
 describe('guest ready marker for a held startup command', () => {
-  const MARKER = '\x1b]777;orca-shell-ready\x07'
+  const MARKER = '\x1b]777;apimes-studio-shell-ready\x07'
 
   /** Runs the guest script with a stub login shell that reports how it was exec'd. */
   function runGuestScript(opts: {
@@ -263,7 +263,7 @@ describe('guest ready marker for a held startup command', () => {
       const fish = runGuestScript({ shellName: 'fish', features: 'ready', wrapperRoot: 'zsh' })
       expect(fish.stdout.startsWith(MARKER)).toBe(false)
       expect(fish.stdout).toContain('EXEC features=unset args=-l -C')
-      expect(fish.stdout).toMatch(/printf "\\033\]777;orca-shell-ready\\007"\n+$/)
+      expect(fish.stdout).toMatch(/printf "\\033\]777;apimes-studio-shell-ready\\007"\n+$/)
     }
   )
 
@@ -272,7 +272,7 @@ describe('guest ready marker for a held startup command', () => {
     () => {
       for (const shellName of ['dash', 'zsh', 'fish']) {
         const run = runGuestScript({ shellName, wrapperRoot: 'none' })
-        expect(run.stdout).not.toContain('orca-shell-ready')
+        expect(run.stdout).not.toContain('apimes-studio-shell-ready')
       }
     }
   )

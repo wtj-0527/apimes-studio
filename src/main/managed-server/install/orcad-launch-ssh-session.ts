@@ -16,16 +16,16 @@ export function recordsOrcadLaunchSshSession(host: RemoteHostPlatform): boolean 
 /** Choose the nearest sshd ancestor, which exits with this session; a listener farther up would remain alive. */
 export function orcadSshSessionAncestorShellFunction(): string {
   return (
-    'orcad_ssh_session() { orcad_sp=$1; orcad_si=0; ' +
-    `while [ "$orcad_si" -lt ${MAX_ANCESTOR_DEPTH} ]; do ` +
-    'case "$orcad_sp" in "" | *[!0-9]* | 0 | 1) return 1;; esac; ' +
-    'orcad_sc=$(ps -o comm= -p "$orcad_sp" 2>/dev/null) || return 1; ' +
-    'case "${orcad_sc##*/}" in sshd*) ' +
-    'orcad_ss=$(ps -o lstart= -p "$orcad_sp" 2>/dev/null) || return 1; ' +
+    'apimes_studio_ssh_session() { apimes_studio_sp=$1; apimes_studio_si=0; ' +
+    `while [ "$apimes_studio_si" -lt ${MAX_ANCESTOR_DEPTH} ]; do ` +
+    'case "$apimes_studio_sp" in "" | *[!0-9]* | 0 | 1) return 1;; esac; ' +
+    'apimes_studio_sc=$(ps -o comm= -p "$apimes_studio_sp" 2>/dev/null) || return 1; ' +
+    'case "${apimes_studio_sc##*/}" in sshd*) ' +
+    'apimes_studio_ss=$(ps -o lstart= -p "$apimes_studio_sp" 2>/dev/null) || return 1; ' +
     // Why unquoted: normalizes lstart's padding so a later read compares equal.
-    'echo "$orcad_sp" $orcad_ss; return 0;; esac; ' +
-    'orcad_sp=$(ps -o ppid= -p "$orcad_sp" 2>/dev/null | tr -d " "); ' +
-    'orcad_si=$((orcad_si + 1)); done; return 1; };'
+    'echo "$apimes_studio_sp" $apimes_studio_ss; return 0;; esac; ' +
+    'apimes_studio_sp=$(ps -o ppid= -p "$apimes_studio_sp" 2>/dev/null | tr -d " "); ' +
+    'apimes_studio_si=$((apimes_studio_si + 1)); done; return 1; };'
   )
 }
 
@@ -33,7 +33,7 @@ export function orcadSshSessionAncestorShellFunction(): string {
 export function captureOrcadLaunchSshSessionCommand(): string {
   return (
     `${orcadSshSessionAncestorShellFunction()} ` +
-    'orcad_session=$(orcad_ssh_session "$$" 2>/dev/null) || orcad_session=;'
+    'apimes_studio_session=$(apimes_studio_ssh_session "$$" 2>/dev/null) || apimes_studio_session=;'
   )
 }
 
@@ -47,13 +47,13 @@ function recordPath(host: RemoteHostPlatform, userDataDir: string): string {
 function liveDaemonShellFunction(host: RemoteHostPlatform, userDataDir: string): string {
   const daemonDir = quotePosixShell(joinRemotePath(host, userDataDir, 'daemon'))
   return (
-    `orcad_daemon_live() { orcad_ddir=${daemonDir}; for orcad_df in "$orcad_ddir"/daemon-v*.pid; do ` +
-    '[ -f "$orcad_df" ] || continue; ' +
-    'orcad_dp=$(sed -n \'s/.*"pid":\\([0-9][0-9]*\\).*/\\1/p\' "$orcad_df" | head -n 1); ' +
-    '[ -n "$orcad_dp" ] || continue; ' +
-    'kill -0 "$orcad_dp" 2>/dev/null || continue; ' +
-    'orcad_da=$(ps -o args= -p "$orcad_dp" 2>/dev/null); [ -n "$orcad_da" ] || return 2; ' +
-    'case "$orcad_da" in *daemon-entry*"$orcad_ddir"* | *"$orcad_ddir"*daemon-entry*) return 0;; esac; ' +
+    `apimes_studio_daemon_live() { apimes_studio_ddir=${daemonDir}; for apimes_studio_df in "$apimes_studio_ddir"/daemon-v*.pid; do ` +
+    '[ -f "$apimes_studio_df" ] || continue; ' +
+    'apimes_studio_dp=$(sed -n \'s/.*"pid":\\([0-9][0-9]*\\).*/\\1/p\' "$apimes_studio_df" | head -n 1); ' +
+    '[ -n "$apimes_studio_dp" ] || continue; ' +
+    'kill -0 "$apimes_studio_dp" 2>/dev/null || continue; ' +
+    'apimes_studio_da=$(ps -o args= -p "$apimes_studio_dp" 2>/dev/null); [ -n "$apimes_studio_da" ] || return 2; ' +
+    'case "$apimes_studio_da" in *daemon-entry*"$apimes_studio_ddir"* | *"$apimes_studio_ddir"*daemon-entry*) return 0;; esac; ' +
     'done; return 1; };'
   )
 }
@@ -66,16 +66,16 @@ export function writeOrcadLaunchSshSessionCommand(
   const file = recordPath(host, userDataDir)
   return (
     // First-deploy detach may run before orcad creates its data root.
-    `{ orcad_bg=$!; ( umask 077; mkdir -p ${quotePosixShell(userDataDir)} ); ` +
+    `{ apimes_studio_bg=$!; ( umask 077; mkdir -p ${quotePosixShell(userDataDir)} ); ` +
     `${liveDaemonShellFunction(host, userDataDir)} ` +
-    'orcad_daemon_live; orcad_dl=$?; ' +
-    'if [ "$orcad_dl" = 0 ]; then ' +
-    `orcad_prev=$(cat ${file}); rm -f ${file}; set -- $orcad_prev; ` +
-    `[ "$#" -lt 3 ] || { shift; ( umask 077; echo "$orcad_bg" "$@" > ${file} ); }; ` +
+    'apimes_studio_daemon_live; apimes_studio_dl=$?; ' +
+    'if [ "$apimes_studio_dl" = 0 ]; then ' +
+    `apimes_studio_prev=$(cat ${file}); rm -f ${file}; set -- $apimes_studio_prev; ` +
+    `[ "$#" -lt 3 ] || { shift; ( umask 077; echo "$apimes_studio_bg" "$@" > ${file} ); }; ` +
     // Unreadable daemon identity leaves attribution unknown, never assigned to this launch.
-    `elif [ "$orcad_dl" = 2 ]; then rm -f ${file}; ` +
-    `else rm -f ${file}; [ -z "$orcad_session" ] || ` +
-    `( umask 077; echo "$orcad_bg" $orcad_session > ${file} ); fi; :; } 2>/dev/null`
+    `elif [ "$apimes_studio_dl" = 2 ]; then rm -f ${file}; ` +
+    `else rm -f ${file}; [ -z "$apimes_studio_session" ] || ` +
+    `( umask 077; echo "$apimes_studio_bg" $apimes_studio_session > ${file} ); fi; :; } 2>/dev/null`
   )
 }
 
@@ -89,21 +89,21 @@ export function orcadLaunchSshSessionProbeCommand(
     joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
   )
   return [
-    'orcad_mac=$(sw_vers -productVersion 2>/dev/null) || { echo NOT_APPLICABLE; exit 0; };',
-    'orcad_major=${orcad_mac%%.*};',
-    'case "$orcad_major" in "" | *[!0-9]*) echo UNVERIFIABLE; exit 0;; esac;',
-    `[ "$orcad_major" -ge ${LOCAL_NETWORK_PRIVACY_MAJOR} ] || { echo NOT_APPLICABLE; exit 0; };`,
-    `orcad_rec=$(cat ${file} 2>/dev/null) || { echo NOT_RECORDED; exit 0; };`,
-    `orcad_pid=$(cat ${pidFile} 2>/dev/null);`,
-    'set -- $orcad_rec;',
+    'apimes_studio_mac=$(sw_vers -productVersion 2>/dev/null) || { echo NOT_APPLICABLE; exit 0; };',
+    'apimes_studio_major=${apimes_studio_mac%%.*};',
+    'case "$apimes_studio_major" in "" | *[!0-9]*) echo UNVERIFIABLE; exit 0;; esac;',
+    `[ "$apimes_studio_major" -ge ${LOCAL_NETWORK_PRIVACY_MAJOR} ] || { echo NOT_APPLICABLE; exit 0; };`,
+    `apimes_studio_rec=$(cat ${file} 2>/dev/null) || { echo NOT_RECORDED; exit 0; };`,
+    `apimes_studio_pid=$(cat ${pidFile} 2>/dev/null);`,
+    'set -- $apimes_studio_rec;',
     'case "$1:$2" in *[!0-9:]* | :* | *:) echo NOT_RECORDED; exit 0;; esac;',
-    '[ "$1" = "$orcad_pid" ] || { echo NOT_RECORDED; exit 0; };',
-    'orcad_sshd=$2; shift 2; orcad_want=$*;',
+    '[ "$1" = "$apimes_studio_pid" ] || { echo NOT_RECORDED; exit 0; };',
+    'apimes_studio_sshd=$2; shift 2; apimes_studio_want=$*;',
     // A ps that can't list this shell can't prove another process absent.
     'ps -o pid= -p "$$" >/dev/null 2>&1 || { echo UNVERIFIABLE; exit 0; };',
-    'orcad_now=$(ps -o lstart= -p "$orcad_sshd" 2>/dev/null); orcad_now=$(echo $orcad_now);',
+    'apimes_studio_now=$(ps -o lstart= -p "$apimes_studio_sshd" 2>/dev/null); apimes_studio_now=$(echo $apimes_studio_now);',
     // A reused PID with another start time is a different process: the session is gone.
-    'if [ -z "$orcad_now" ] || [ "$orcad_now" != "$orcad_want" ]; then echo EXITED; else echo LIVE; fi'
+    'if [ -z "$apimes_studio_now" ] || [ "$apimes_studio_now" != "$apimes_studio_want" ]; then echo EXITED; else echo LIVE; fi'
   ].join(' ')
 }
 

@@ -79,10 +79,10 @@ export function readVerifiedShebangInterpreter(filePath: string): string | null 
   return isExecutable(interpreter) ? interpreter : null
 }
 
-const POSIX_TOMBSTONE = String.raw`#!__ORCA_INTERPRETER__
+const POSIX_TOMBSTONE = String.raw`#!__APIMES_STUDIO_INTERPRETER__
 set -u
 
-command_name="__ORCA_COMMAND__"
+command_name="__APIMES_STUDIO_COMMAND__"
 # Why this shape, rather than dirname: an unresolvable external would leave the substitution empty
 # and cd into it succeeds, silently making wrapper_dir the cwd. With no slash the %/* strip yields the
 # file name rather than a directory, so that case takes $PWD. CDPATH is cleared because cd searches
@@ -170,8 +170,8 @@ export function renderLegacyTerminalPosixTombstone(
   command: 'git' | 'gh',
   interpreter: string = resolvePosixTombstoneInterpreter() ?? WINDOWS_POSIX_INTERPRETER
 ): string {
-  return POSIX_TOMBSTONE.replaceAll('__ORCA_INTERPRETER__', interpreter).replaceAll(
-    '__ORCA_COMMAND__',
+  return POSIX_TOMBSTONE.replaceAll('__APIMES_STUDIO_INTERPRETER__', interpreter).replaceAll(
+    '__APIMES_STUDIO_COMMAND__',
     command
   )
 }

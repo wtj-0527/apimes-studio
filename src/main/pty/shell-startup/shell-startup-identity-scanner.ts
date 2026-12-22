@@ -1,4 +1,5 @@
-export const SHELL_STARTUP_IDENTITY_PREFIX = '\x1b]777;orca-shell-start:'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+export const SHELL_STARTUP_IDENTITY_PREFIX = '\x1b]777;apimes-studio-shell-start:'
 const POSSIBLE_PID_SUFFIX = /^\d{0,20}$/
 
 export type ShellStartupIdentityScanState = {
@@ -20,14 +21,15 @@ export function drainShellStartupIdentityHeldBytes(state: ShellStartupIdentitySc
   return heldBytes
 }
 
-function isPossibleMarker(candidate: string): boolean {
-  if (candidate.length <= SHELL_STARTUP_IDENTITY_PREFIX.length) {
-    return SHELL_STARTUP_IDENTITY_PREFIX.startsWith(candidate)
+const prefixes = [SHELL_STARTUP_IDENTITY_PREFIX, legacyMachine.start]
+function isPossibleMarker(candidate: string, prefix: string): boolean {
+  if (candidate.length <= prefix.length) {
+    return prefix.startsWith(candidate)
   }
-  if (!candidate.startsWith(SHELL_STARTUP_IDENTITY_PREFIX)) {
+  if (!candidate.startsWith(prefix)) {
     return false
   }
-  const suffix = candidate.slice(SHELL_STARTUP_IDENTITY_PREFIX.length)
+  const suffix = candidate.slice(prefix.length)
   return POSSIBLE_PID_SUFFIX.test(suffix)
 }
 
@@ -47,17 +49,18 @@ export function scanForShellStartupIdentity(
     }
     output += pending.slice(0, start)
     const candidate = pending.slice(start)
-    if (isPossibleMarker(candidate)) {
+    if (prefixes.some((prefix) => isPossibleMarker(candidate, prefix))) {
       state.heldBytes = candidate
       break
     }
-    if (candidate.startsWith(SHELL_STARTUP_IDENTITY_PREFIX)) {
-      const suffix = candidate.slice(SHELL_STARTUP_IDENTITY_PREFIX.length)
+    const prefix = prefixes.find((value) => candidate.startsWith(value))
+    if (prefix) {
+      const suffix = candidate.slice(prefix.length)
       const terminator = suffix.indexOf('\x07')
       const pidText = terminator === -1 ? '' : suffix.slice(0, terminator)
       if (/^\d+$/.test(pidText)) {
         const shellPid = Number(pidText)
-        const markerLength = SHELL_STARTUP_IDENTITY_PREFIX.length + terminator + 1
+        const markerLength = prefix.length + terminator + 1
         return {
           output: output + candidate.slice(markerLength),
           shellPid: Number.isSafeInteger(shellPid) && shellPid > 0 ? shellPid : null

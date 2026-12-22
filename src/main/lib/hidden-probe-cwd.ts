@@ -207,8 +207,8 @@ export async function withHiddenProbeCwdRecovery<T>(
 
 export function getHiddenProbeWslCwdSetupCommands(): string[] {
   return [
-    `orca_rate_limit_cwd="\${TMPDIR:-/tmp}/${WSL_HIDDEN_PROBE_CWD_DIR}"`,
-    'mkdir -p "$orca_rate_limit_cwd"',
-    'cd "$orca_rate_limit_cwd"'
+    `apimes_studio_rate_limit_cwd="\${TMPDIR:-/tmp}/${WSL_HIDDEN_PROBE_CWD_DIR}"`,
+    'mkdir -p "$apimes_studio_rate_limit_cwd"',
+    'cd "$apimes_studio_rate_limit_cwd"'
   ]
 }

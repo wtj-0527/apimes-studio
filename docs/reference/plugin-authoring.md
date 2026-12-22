@@ -8,7 +8,7 @@ live in the generated references: [manifest](plugin-manifest.md), [catalog](plug
 
 ## 1. Write
 
-A plugin is a folder (in practice its own Git repository) with `orca-plugin.json` at the root.
+A plugin is a folder (in practice its own Git repository) with `apimes-studio-plugin.json` at the root. The app also reads `orca-plugin.json` when the new file is absent. Older releases only recognize the legacy name.
 Start from one of these, or scaffold one with `orca plugin create` (see [Validate](#3-validate)).
 Add the `$schema` line from `orca-gleam-syntax` to your manifest for editor completion.
 
@@ -489,7 +489,7 @@ From the plugin folder, run:
 orca plugin dev watch .
 ```
 
-It writes the TypeScript typings (`.orca/types`), loads the folder into Orca as a development
+It writes the TypeScript typings (`.apimes-studio/types`), loads the folder into Orca as a development
 plugin, and stays running: it prints every line your panels, editors and worker log (console
 errors arrive as `[frame] <file>:<line> <message>`, at the line in your source file), a
 `↻ reloaded` line each time a save reloads the plugin, and status changes such as `errored` or
@@ -514,7 +514,7 @@ Ctrl-C unloads it.
 
 `orca plugin shot <plugin-key>` saves a PNG of a panel exactly as Orca draws it, cropped to the
 panel, to `.orca/shots/<plugin-key>-<panel>.png` (or `--out <file>`): in the plugin folder when
-you run it inside one (the nearest `orca-plugin.json`, up to the repository root), else in the
+you run it inside one (the nearest `apimes-studio-plugin.json`, up to the repository root), else in the
 current folder. It opens the panel in the
 right sidebar, waits until the current code has drawn (a components panel's first tree, an HTML
 panel's page loaded; up to 15 seconds) and, for a components panel, until its host calls such as
@@ -644,7 +644,7 @@ A running worker restarts on the new code; what it keeps in `storage` is on disk
 the restart, while its in-memory state does not.
 
 For TypeScript, run `orca plugin types <dir>` once (or let `orca plugin dev load` do it): it
-writes Orca's typings and a tsconfig to extend into `.orca/types/`, which ignores itself in Git.
+writes Orca's typings and a tsconfig to extend into `.apimes-studio/types/`, which ignores itself in Git.
 They cover every surface: the components `orca` module, the global `orca` (`window.orca`) of
 panels and custom editors, and `import type { OrcaWorkerApi } from 'orca/worker'` for a worker's
 `activate(orca)` (in JavaScript, `/** @param {import('orca/worker').OrcaWorkerApi} orca */`).
@@ -712,7 +712,7 @@ invalid (`plugin_invalid`), and `3` approval is needed.
 
 1. `orca plugin validate .` passes, and the plugin is committed and pushed to the GitHub
    repository whose owner matches `publisher`.
-2. Commit the new `version` in `orca-plugin.json`, then tag that commit and push the tag:
+2. Commit the new `version` in `apimes-studio-plugin.json`, then tag that commit and push the tag:
    `git tag -a v1.2.0 -m v1.2.0 && git push origin v1.2.0`.
 3. Add the `orca-plugin` topic to the repository: `gh repo edit <owner>/<repo> --add-topic orca-plugin`.
 4. Check its listing at `https://orca.dev/plugins/<owner>/<repo>`.
@@ -754,7 +754,7 @@ for. Plugins in Orca's official and community catalogs must follow the
    Orca still has something to install.
 
    **One repository can hold many plugins.** Put each in its own directory, such as
-   `plugins/gleam-syntax/orca-plugin.json`, and add `"path": "plugins/gleam-syntax"` to its
+   `plugins/gleam-syntax/apimes-studio-plugin.json`, and add `"path": "plugins/gleam-syntax"` to its
    `source`; validating that directory prints the `path` to use. Orca installs only that
    directory, and its `contentHash` covers only its files, so commits to sibling plugins never
    change it. Moving a plugin to another directory counts as a different repository.

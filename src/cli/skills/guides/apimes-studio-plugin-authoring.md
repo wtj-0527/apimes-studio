@@ -5,7 +5,7 @@ description: >-
   syntaxes, language packs, custom editors, HTML or TSX components sidebar panels, palette
   commands and shortcuts, and Node worker commands that react to workspace and agent events.
   Use when the user asks to make, change, fix, or ship an APIMes Studio plugin, to add a panel,
-  command, theme, editor, or language to APIMes Studio, or works in a folder with an orca-plugin.json.
+  command, theme, editor, or language to APIMes Studio, or works in a folder with an apimes-studio-plugin.json.
   Use `apimes-studio-cli` only to list, enable, or disable plugins that are already installed.
 ---
 
@@ -16,11 +16,11 @@ Pass `--json` to every `STUDIO plugin` command and branch on `error.code`, not o
 
 ## Where things live
 
-- **Your files:** a new folder, ideally its own Git repository, with `orca-plugin.json` at its
+- **Your files:** a new folder, ideally its own Git repository, with `apimes-studio-plugin.json` at its
   root, made by `STUDIO plugin create` (never overwrites). Paths are on the machine that runs APIMes Studio;
   with `--environment` pass an absolute path on that server.
 - **Types:** `STUDIO plugin types <dir>` (also run by `dev watch`) writes `.apimes-studio/types/` for every
-  surface; the plugin's `tsconfig.json` extends `./.orca/types/tsconfig.json`. Never edit `.apimes-studio/`.
+  surface; the plugin's `tsconfig.json` extends `./.apimes-studio/types/tsconfig.json`. Never edit `.apimes-studio/`.
 - **Ground truth:** the references below match this APIMes Studio. Read them instead of guessing.
 
 ## Pick the shape
@@ -132,5 +132,5 @@ need (`--references` lists them; `--full` if `--reference` is rejected).
 | Writing a components panel: components, props, atoms, `host`                         | `references/components.md` |
 | Calling the host from a worker, frame or panel; capabilities                         | `references/host-api.md`   |
 | Subscribing to worker, frame or panel events and their payloads                      | `references/events.md`     |
-| Writing or fixing `orca-plugin.json`, choosing `engines.orca`                        | `references/manifest.md`   |
+| Writing or fixing `apimes-studio-plugin.json`, choosing `engines.orca`               | `references/manifest.md`   |
 | Running any `STUDIO plugin` command you have not used in this task                   | `references/cli.md`        |

@@ -1,3 +1,4 @@
+import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
 import {
   COMMON_FILES,
   json,
@@ -170,23 +171,27 @@ export function workerPanel(input: PluginTemplateInput): PluginTemplate {
     description:
       'Components panel backed by its own TypeScript worker: requests, posts and storage, no build step (needs --approve to load)',
     files: {
-      'orca-plugin.json': manifest(input, 'A sidebar panel and the worker that answers it.', {
-        execution: 'trusted-worker',
-        pluginApi: 1,
-        main: 'src/worker.ts',
-        contributes: {
-          panels: [
-            {
-              id: input.id,
-              title: input.name,
-              icon: 'blocks',
-              entry: 'src/panel.tsx',
-              ui: 'components'
-            }
-          ]
-        },
-        capabilities: [{ kind: 'storage:own' }]
-      }),
+      [PLUGIN_MANIFEST_FILENAME]: manifest(
+        input,
+        'A sidebar panel and the worker that answers it.',
+        {
+          execution: 'trusted-worker',
+          pluginApi: 1,
+          main: 'src/worker.ts',
+          contributes: {
+            panels: [
+              {
+                id: input.id,
+                title: input.name,
+                icon: 'blocks',
+                entry: 'src/panel.tsx',
+                ui: 'components'
+              }
+            ]
+          },
+          capabilities: [{ kind: 'storage:own' }]
+        }
+      ),
       'src/protocol.ts': PROTOCOL_TS,
       'src/worker.ts': WORKER_TS,
       'src/panel.tsx': PANEL_TSX,

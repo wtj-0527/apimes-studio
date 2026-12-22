@@ -23,9 +23,9 @@ import {
   type WslAccountFacts
 } from './wsl-orcad-account-facts'
 
-const KERNEL_MARKER = '__ORCA_WSL_KERNEL__ '
-const HOME_MARKER = '__ORCA_WSL_HOME__ '
-const LIBC_MARKER = '__ORCA_WSL_LIBC__'
+const KERNEL_MARKER = '__APIMES_STUDIO_WSL_KERNEL__ '
+const HOME_MARKER = '__APIMES_STUDIO_WSL_HOME__ '
+const LIBC_MARKER = '__APIMES_STUDIO_WSL_LIBC__'
 // The libc probe goes last: its output may span lines, so it takes everything after its marker.
 export const WSL_HOST_FACTS_COMMAND = `printf '${KERNEL_MARKER}%s\\n${HOME_MARKER}%s\\n' "$(uname -r)" "$HOME"; ${WSL_ACCOUNT_FACTS_COMMAND}; ${UNAME_PLATFORM_PROBE_COMMAND}; printf '\\n%s\\n' '${LIBC_MARKER}'; ${LINUX_LIBC_FIRST_PROBE}`
 

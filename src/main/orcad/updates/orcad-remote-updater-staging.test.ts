@@ -589,7 +589,7 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
     // The slot listing hangs the way a stuck filesystem would; only the transport can cancel it.
     const conn = observedTransport(createLocalOrcadHostTransport(), {
       rewrite: (command) =>
-        command.includes('__ORCA_RELAY_GC_FIND_STATUS__')
+        command.includes('__APIMES_STUDIO_RELAY_GC_FIND_STATUS__')
           ? `echo $$ > '${pidFile}'; sleep 600; ${command}`
           : command
     })

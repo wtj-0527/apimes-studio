@@ -11,7 +11,7 @@ import { startupProgramTokenIndex } from './powershell-call-operator'
 const QUERY_ENV_LIMIT = 24_000
 const QUERY_PLACEHOLDER = '__ORCA_HERMES_STARTUP_QUERY__'
 const QUERY_ARG_PLACEHOLDER = `--query=${QUERY_PLACEHOLDER}`
-const POSIX_QUERY_VARIABLE = '__orca_hermes_startup_query'
+const POSIX_QUERY_VARIABLE = '__apimes_studio_hermes_startup_query'
 const POWERSHELL_QUERY_VARIABLE = 'orcaHermesStartupQuery'
 const POWERSHELL_NATIVE_QUERY_VARIABLE = 'orcaHermesNativeQuery'
 

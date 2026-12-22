@@ -1,6 +1,8 @@
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { chmod, mkdir, rename, rm } from 'node:fs/promises'
+import { chmod, link, mkdir, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import {
@@ -74,7 +76,31 @@ export function bunAotRuntimeInstallPath(
   platform: NodeJS.Platform = process.platform
 ): string {
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return join(userDataPath, 'runtime', 'bun-aot', appVersion, `orca-runtime${exeSuffix}`)
+  return join(
+    userDataPath,
+    'runtime',
+    'bun-aot',
+    appVersion,
+    `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`
+  )
+}
+
+export async function removeBunRuntime(installPath: string): Promise<void> {
+  await Promise.all(
+    [...new Set([installPath, legacyRuntimePath(installPath)])].map((path) =>
+      rm(path, { force: true }).catch(() => {})
+    )
+  )
+}
+
+function legacyRuntimePath(path: string): string {
+  return join(dirname(path), legacyMachine.runtime + (process.platform === 'win32' ? '.exe' : ''))
+}
+export async function migrateBunRuntime(path: string): Promise<void> {
+  const previous = legacyRuntimePath(path)
+  if (previous !== path) {
+    await link(previous, path).catch(() => {})
+  }
 }
 
 export function bunAotRuntimeDownloadUrl(
@@ -94,7 +120,7 @@ export function bunAotRuntimeDownloadUrl(
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   const normalizedVersion = normalizeTagToVersion(appVersion)
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return `https://github.com/${repo}/releases/download/v${normalizedVersion}/orca-runtime-${platform}-${arch}${exeSuffix}`
+  return `https://github.com/${repo}/releases/download/v${normalizedVersion}/${legacyMachine.runtime}-${platform}-${arch}${exeSuffix}`
 }
 
 function throwIfAborted(signal: AbortSignal): void {

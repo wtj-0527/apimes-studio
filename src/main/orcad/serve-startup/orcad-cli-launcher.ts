@@ -1,3 +1,8 @@
+import {
+  cliInstallCommandName,
+  cliCommandName
+} from '../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -17,7 +22,7 @@ import {
 } from '../host-runtime/orcad-app-paths'
 
 // The native Windows launcher selects server mode when this sibling config exists.
-export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = 'orca-launcher.cfg'
+export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = legacyMachine.windowsLauncher
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
 
 let launcherPath: string | null = null
@@ -49,7 +54,10 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
   )
   await mkdir(binDir, { recursive: true })
   // Older clients type the Linux desktop `orca-ide claude-teams` into server terminals.
-  const names = process.platform === 'linux' ? ['orca', 'orca-ide'] : ['orca']
+  const names = new Set([cliInstallCommandName(process.platform), legacyMachine.slug])
+  if (process.platform === 'linux') {
+    names.add(legacyMachine.linuxCli)
+  }
   for (const name of names) {
     const path = join(binDir, name)
     const current = await readFile(path, 'utf8').catch(() => null)
@@ -58,7 +66,7 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
     }
     await chmod(path, 0o700)
   }
-  launcherPath = join(binDir, 'orca')
+  launcherPath = join(binDir, cliInstallCommandName(process.platform))
 }
 
 export function buildWindowsCliLauncherConfig(
@@ -87,17 +95,19 @@ async function prepareWindowsLauncher(
   if (!existsSync(source)) {
     return null
   }
-  const path = join(binDir, 'orca.exe')
+  const path = join(binDir, cliCommandName(legacyMachine.windowsCli))
   await mkdir(binDir, { recursive: true })
   await removeRetiredLaunchers(binDir)
   const binary = await readFile(source)
-  if (!(await nodeFileContentsEqual(path, binary).catch(() => false))) {
-    try {
-      writeFileAtomically(path, binary)
-    } catch {
-      // Windows locks running images against overwrite but allows retirement by rename.
-      await rename(path, `${path}.${randomUUID()}${RETIRED_LAUNCHER_SUFFIX}`)
-      writeFileAtomically(path, binary)
+  for (const target of new Set([path, join(binDir, legacyMachine.windowsCli)])) {
+    if (!(await nodeFileContentsEqual(target, binary).catch(() => false))) {
+      try {
+        writeFileAtomically(target, binary)
+      } catch {
+        // Windows locks running images against overwrite but allows retirement by rename.
+        await rename(target, `${target}.${randomUUID()}${RETIRED_LAUNCHER_SUFFIX}`)
+        writeFileAtomically(target, binary)
+      }
     }
   }
   const configPath = join(binDir, APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME)
@@ -117,7 +127,12 @@ async function removeRetiredLaunchers(binDir: string): Promise<void> {
   const names = await readdir(binDir).catch(() => [])
   await Promise.all(
     names
-      .filter((name) => name.startsWith('orca.exe.') && name.endsWith(RETIRED_LAUNCHER_SUFFIX))
+      .filter(
+        (name) =>
+          [legacyMachine.windowsCli, cliCommandName(legacyMachine.windowsCli)].some((file) =>
+            name.startsWith(`${file}.`)
+          ) && name.endsWith(RETIRED_LAUNCHER_SUFFIX)
+      )
       // Running retired images remain until a later cleanup.
       .map((name) => rm(join(binDir, name), { force: true }).catch(() => {}))
   )

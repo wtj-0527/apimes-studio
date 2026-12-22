@@ -1,3 +1,4 @@
+import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 /** Keep terminal cgroups beside the daemon to isolate resource-limit failures; bind their slice to its lifetime. */
 import { accessSync, constants, existsSync } from 'node:fs'
 import { access } from 'node:fs/promises'
@@ -93,7 +94,7 @@ export const terminalLaunchId = (daemonScope: string): string =>
 
 /** No dashes: systemd reads `a-b.slice` as a child of `a.slice`, and this one must be top-level. */
 export function terminalSliceName(launchId: string): string {
-  return `orca_ptys_${launchId}.slice`
+  return `${systemdProductName()}_ptys_${launchId}.slice`
 }
 
 export function findSystemFirstExecutable(name: string, path: string | undefined): string | null {

@@ -14872,7 +14872,7 @@
           "gitTab": "Git URL",
           "localLabel": "外掛資料夾路徑",
           "localPlaceholder": "外掛資料夾的路徑",
-          "localHelp": "包含 orca-plugin.json 的資料夾",
+          "localHelp": "包含 apimes-studio-plugin.json / orca-plugin.json 的資料夾",
           "gitLabel": "存放庫 URL",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "貼上存放庫、發行版本或標籤連結。未指定 #tag 或 #commit 時，Orca 會使用最新的版本標籤。",
@@ -14994,19 +14994,19 @@
           "commandLabel": "{{value0}} · {{value1}} 命令"
         },
         "pluginError": {
-          "installManifestMissing": "未找到可讀的 orca-plugin.json。請選擇外掛的根資料夾。",
-          "installManifestInvalid": "orca-plugin.json 無效。請要求外掛作者修復清單。",
+          "installManifestMissing": "未找到可讀的 apimes-studio-plugin.json / orca-plugin.json。請選擇外掛的根資料夾。",
+          "installManifestInvalid": "apimes-studio-plugin.json / orca-plugin.json 無效。請要求外掛作者修復清單。",
           "incompatible": "此外掛需要不同版本的 Orca。",
           "installUnsafePath": "外掛包含不安全的檔案路徑或符號連結，未安裝。",
           "installLimit": "外掛超過 Orca 的安裝大小或檔案數量限制。",
           "installGit": "無法取得此 Git 版本。請檢查 URL、#ref 和存取權限。",
-          "invalidManifestMissing": "外掛根目錄缺少 orca-plugin.json。請新增它，然後重新整理外掛。",
-          "invalidManifest": "orca-plugin.json 無效。請修復它，然後重新整理外掛。",
+          "invalidManifestMissing": "外掛根目錄缺少 apimes-studio-plugin.json / orca-plugin.json。請新增它，然後重新整理外掛。",
+          "invalidManifest": "apimes-studio-plugin.json / orca-plugin.json 無效。請修復它，然後重新整理外掛。",
           "installedManifestUnloadable": "此版本無法在這個 Orca 中載入。請更新或重新安裝。",
           "invalidArtifact": "工作行程或面板檔案缺失或不安全。請修正後重新整理。",
           "consentChanged": "此外掛在你審查期間已變更。請重新審查。",
           "installGitMoved": "Orca 檢查後存放庫已變更。請再試一次。",
-          "installReservedIdentity": "此外掛使用了保留給 Orca 官方外掛的名稱，官方外掛只能從 Orca 外掛目錄安裝。若是你自己的副本或 fork，請將 orca-plugin.json 中的「id」改成不以「orca-」開頭，並將「publisher」設為你自己的名稱。"
+          "installReservedIdentity": "此外掛使用了保留給 Orca 官方外掛的名稱，官方外掛只能從 Orca 外掛目錄安裝。若是你自己的副本或 fork，請將 apimes-studio-plugin.json / orca-plugin.json 中的「id」改成不以「orca-」開頭，並將「publisher」設為你自己的名稱。"
         },
         "plugins": {
           "search": {

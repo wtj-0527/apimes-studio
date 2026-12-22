@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
@@ -78,7 +79,7 @@ function resolveTargetFile(target: string): string {
   if (!statSync(target).isDirectory()) {
     return target
   }
-  const found = [PLUGIN_MANIFEST_FILENAME, PLUGIN_CATALOG_FILENAME]
+  const found = [PLUGIN_MANIFEST_FILENAME, legacyMachine.manifest, PLUGIN_CATALOG_FILENAME]
     .map((name) => join(target, name))
     .find((file) => existsSync(file))
   if (!found) {

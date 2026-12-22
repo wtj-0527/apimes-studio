@@ -153,11 +153,11 @@ source and no `dist/` folder: edit, save, and the panel [hot reloads](#hot-reloa
 - TypeScript features that need type information to compile, such as `const enum` across files and
   `export =`, are not supported; `isolatedModules` in the generated tsconfig flags them.
 
-Types: `orca plugin types .` writes Orca's typings and a tsconfig to `.orca/types/` (`orca plugin
+Types: `orca plugin types .` writes Orca's typings and a tsconfig to `.apimes-studio/types/` (`orca plugin
 dev load` refreshes them), and `.orca/` ignores itself in Git. Extend it:
 
 ```json
-{ "extends": "./.orca/types/tsconfig.json", "include": ["src"] }
+{ "extends": "./.apimes-studio/types/tsconfig.json", "include": ["src"] }
 ```
 
 Then `npx tsc -p .` type-checks. `orca plugin create <dir> --template components` scaffolds all of

@@ -1,4 +1,5 @@
-import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+import { orcaFileName, orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import {
   closeSync,
@@ -25,7 +26,7 @@ const APIMES_STUDIO_DOT = '.apimes-studio'
 const LAUNCHER_DIRECTORY_NAME = 'launcher'
 const LIVE_ENDPOINT_NAME = 'live'
 const INSTALLED_ENDPOINT_NAME = 'installed'
-const LAUNCHER_MARKER = '# orca-appimage-stable-launcher'
+const LAUNCHER_MARKER = orcaFileName(legacyMachine.launcher)
 const LAUNCHER_WAIT_SECONDS = 5
 const LAUNCHER_MAX_BYTES = 16 * 1024
 
@@ -185,7 +186,8 @@ function isExactExecutableLauncher(launcherPath: string, content: string): boole
 }
 
 function isOwnedLauncher(launcherPath: string): boolean {
-  return readLauncherFile(launcherPath)?.content.split('\n')[1] === LAUNCHER_MARKER
+  const marker = readLauncherFile(launcherPath)?.content.split('\n')[1]
+  return marker === LAUNCHER_MARKER || marker === legacyMachine.launcher
 }
 
 function readLauncherFile(launcherPath: string): { content: string; executable: boolean } | null {

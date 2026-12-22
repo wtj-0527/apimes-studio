@@ -1,3 +1,5 @@
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 import {
   formatPreparationCheckoutIdentity,
   parsePreparationCheckoutIdentity,
@@ -83,7 +85,7 @@ async function readPreparationLockPath(
   )
 }
 
-const CHECKOUT_IDENTITY_FILE = 'orca-checkout-identity'
+const CHECKOUT_IDENTITY_FILE = `${orcaNamePrefix()}checkout-identity`
 
 type CheckoutIdentity = PreparationCheckoutIdentity
 
@@ -110,7 +112,15 @@ export async function matchesRecordedPreparationCheckoutIdentity(
   signal?: AbortSignal
 ): Promise<boolean> {
   try {
-    const raw = await readFile(toHostFilesystemPath(join(gitDir, CHECKOUT_IDENTITY_FILE)), 'utf8')
+    const raw = await readFile(
+      toHostFilesystemPath(join(gitDir, CHECKOUT_IDENTITY_FILE)),
+      'utf8'
+    ).catch((error: unknown) => {
+      if (getErrorCode(error) !== 'ENOENT') {
+        throw error
+      }
+      return readFile(toHostFilesystemPath(join(gitDir, legacyMachine.checkoutIdentity)), 'utf8')
+    })
     signal?.throwIfAborted()
     const recorded = parsePreparationCheckoutIdentity(raw)
     if (!recorded) {

@@ -13,7 +13,7 @@ const LAUNCH_WINDOW_BYTES = 64 * 1024
 /** `sh -c` keeps its PID across `exec`, so the marker names the login shell that follows. The
  *  start identity matches the hook capture's Linux form (`<boot_id>:<starttime>`). */
 export const WSL_GUEST_ROOT_MARKER_COMMAND =
-  '{ _orca_root=$(awk \'NR==1{b=$0;next}{print b":"$22}\' /proc/sys/kernel/random/boot_id /proc/$$/stat 2>/dev/null) && printf \'\\033]777;orca-wsl-root:%s:%s\\007\' "$$" "$_orca_root"; true; }'
+  '{ _apimes_studio_root=$(awk \'NR==1{b=$0;next}{print b":"$22}\' /proc/sys/kernel/random/boot_id /proc/$$/stat 2>/dev/null) && printf \'\\033]777;orca-wsl-root:%s:%s\\007\' "$$" "$_apimes_studio_root"; true; }'
 
 /** Watch a WSL pane's first output for its root marker; never rewrites the stream. */
 export function createWslGuestRootObserver(

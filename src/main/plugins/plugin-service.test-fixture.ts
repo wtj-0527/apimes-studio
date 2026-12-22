@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fingerprintPluginConsent } from '../../shared/plugins/approval/plugin-consent-fingerprint'
 import {
+  PLUGIN_MANIFEST_FILENAME,
   pluginManifestSchema,
   type PluginManifest
 } from '../../shared/plugins/manifest/plugin-manifest'
@@ -40,7 +41,7 @@ export async function installTestPlugin(
   const pluginDir = join(userDataPath, 'plugins', pluginKey)
   await mkdir(pluginDir, { recursive: true })
   const stagingDir = await mkdtemp(join(pluginDir, 'staging-'))
-  await writeFile(join(stagingDir, 'orca-plugin.json'), JSON.stringify(manifest))
+  await writeFile(join(stagingDir, PLUGIN_MANIFEST_FILENAME), JSON.stringify(manifest))
   for (const [name, content] of Object.entries(files)) {
     await writeFile(join(stagingDir, name), content)
   }

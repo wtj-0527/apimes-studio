@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import { existsSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
@@ -73,7 +74,10 @@ export function classifyPluginInstallSource(ctx: HandlerContext, value: string):
   const ref = getPresentNonBlankStringFlag(ctx.flags, 'ref')
   const catalog = getPresentNonBlankStringFlag(ctx.flags, 'catalog')
   const localFolder =
-    !ctx.client.isRemote && existsSync(join(resolve(ctx.cwd, value), PLUGIN_MANIFEST_FILENAME))
+    !ctx.client.isRemote &&
+    [PLUGIN_MANIFEST_FILENAME, legacyMachine.manifest].some((name) =>
+      existsSync(join(resolve(ctx.cwd, value), name))
+    )
   if (looksLikePath(value) || localFolder) {
     const path = resolveHostPluginPath(ctx, value)
     if (ref || catalog) {

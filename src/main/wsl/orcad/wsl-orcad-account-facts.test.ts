@@ -57,13 +57,17 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
 describe('WSL account facts parsing', () => {
   it("refuses output that isn't the probe's, and reads a missing key as none", () => {
     expect(
-      readWslAccountFacts('Welcome to Ubuntu', '__ORCA_WSL_KEY__ ', '__ORCA_WSL_PEER__  ')
+      readWslAccountFacts(
+        'Welcome to Ubuntu',
+        '__APIMES_STUDIO_WSL_KEY__ ',
+        '__APIMES_STUDIO_WSL_PEER__  '
+      )
     ).toBeNull()
     expect(
       readWslAccountFacts(
-        '__ORCA_WSL_USER__ 1001 qauser',
-        '__ORCA_WSL_KEY__ ',
-        '__ORCA_WSL_PEER__  '
+        '__APIMES_STUDIO_WSL_USER__ 1001 qauser',
+        '__APIMES_STUDIO_WSL_KEY__ ',
+        '__APIMES_STUDIO_WSL_PEER__  '
       )
     ).toEqual({ account: { uid: '1001', name: 'qauser' }, ownKey: null })
   })

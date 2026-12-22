@@ -92,7 +92,7 @@ export function orcadLaunchCommand(
   const readiness = quotePosixShell(APIMES_DAEMON_READINESS_FILENAME)
   const log = quotePosixShell(APIMES_DAEMON_LOG_FILENAME)
   // PID writes run outside nohup’s backgrounded cd; reuse one absolute path to stay within command budgets.
-  const pidFile = '"$orcad_pid"'
+  const pidFile = '"$apimes_studio_pid"'
   // Liveness matches runtime argv against the absolute entry or standalone binary path.
   const entry = quotePosixShell(
     joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
@@ -114,12 +114,12 @@ export function orcadLaunchCommand(
     ...orcadManagedLaunchEnv(spec).map(([name, value]) => `${name}=${quotePosixShell(value)}`)
   ]
   return [
-    `orcad_pid=${quotePosixShell(joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_PID_FILENAME))};`,
+    `apimes_studio_pid=${quotePosixShell(joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_PID_FILENAME))};`,
     // Record the launching machine before detaching; absent boot identity leaves it unverified.
-    `{ ${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND};}>"$orcad_pid${APIMES_DAEMON_PID_MACHINE_FILENAME.slice(APIMES_DAEMON_PID_FILENAME.length)}" 2>/dev/null;`,
+    `{ ${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND};}>"$apimes_studio_pid${APIMES_DAEMON_PID_MACHINE_FILENAME.slice(APIMES_DAEMON_PID_FILENAME.length)}" 2>/dev/null;`,
     ...(recordSession ? [captureOrcadLaunchSshSessionCommand()] : []),
     // Preserve login umask for daemon children creating user files.
-    'orcad_login_umask=$(umask);',
+    'apimes_studio_login_umask=$(umask);',
     // Pairing-token artifacts need umask 077 from creation; semicolon also covers the external PID write.
     'umask 077;',
     // A failed write must not leave the previous run's PID to be judged instead (#51014). Not in the
@@ -129,7 +129,7 @@ export function orcadLaunchCommand(
     `{ chmod 700 ${privateDirs.map(quotePosixShell).join(' ')} 2>/dev/null || :; } &&`,
     `cd ${dir} &&`,
     `${selectOrcadSlotRuntimeCommand(host, spec.remoteInstallDir, spec.nodePath)} &&`,
-    `if [ -x ${standalone} ]; then orcad_launch_entry=; orcad_launch_v8_flags=; else orcad_launch_entry=${entry}; orcad_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
+    `if [ -x ${standalone} ]; then apimes_studio_launch_entry=; apimes_studio_launch_v8_flags=; else apimes_studio_launch_entry=${entry}; apimes_studio_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
     // Truncate so relaunch cannot activate on the previous process’s readiness.
     `: > ${readiness} &&`,
     // Required: truncating redirects retain old file modes.
@@ -140,13 +140,13 @@ export function orcadLaunchCommand(
       ? setsidLaunchTail(spec, readiness, log, pidFile, launchEnv, hostEnv)
       : [
           // Open redirects under 077 before restoring daemon login umask.
-          '{ umask "$orcad_login_umask" && unset BUN_BE_BUN BUN_OPTIONS &&',
+          '{ umask "$apimes_studio_login_umask" && unset BUN_BE_BUN BUN_OPTIONS &&',
           ...launchEnv,
           // exec keeps $! equal to runtime PID; in-place launcher loading also preserves older clients’ argv checks.
-          'exec nohup "$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
+          'exec nohup "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
           `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
           `} > ${readiness} 2>> ${log} < /dev/null &`,
-          `${writeOrcadPidAtomicallyCommand('$!', '$orcad_pid')} &&`,
+          `${writeOrcadPidAtomicallyCommand('$!', '$apimes_studio_pid')} &&`,
           ...(recordSession
             ? [`${writeOrcadLaunchSshSessionCommand(host, spec.userDataDir)} &&`]
             : []),
@@ -169,15 +169,15 @@ function setsidLaunchTail(
     // Only WSL setsid launches receive this marker.
     `${APIMES_DAEMON_WSL_HOST_ENV}=1`,
     ...hostEnv.map(launchEnvAssignment),
-    'sh -c \'orcad_detach() { if setsid -f true >/dev/null 2>&1; then setsid -f "$@"; ' +
-      'else setsid "$@" & fi; }; orcad_detach "$@"\' orcad-detach',
+    'sh -c \'apimes_studio_detach() { if setsid -f true >/dev/null 2>&1; then setsid -f "$@"; ' +
+      'else setsid "$@" & fi; }; apimes_studio_detach "$@"\' orcad-detach',
     `sh -c '${writeOrcadPidAtomicallyCommand('$$', '$1')} && umask "$2" && shift 2 && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' orcad-launch ${pidFile}`,
-    '"$orcad_login_umask"',
-    '"$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
+    '"$apimes_studio_login_umask"',
+    '"$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
     `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)}`,
     `> ${readiness} 2>> ${log} < /dev/null &&`,
-    `orcad_wait=0; while [ ! -s ${pidFile} ] && [ "$orcad_wait" -lt ${APIMES_DAEMON_SETSID_PID_WAIT_TRIES} ];`,
-    'do sleep 0.05; orcad_wait=$((orcad_wait + 1)); done;',
+    `apimes_studio_wait=0; while [ ! -s ${pidFile} ] && [ "$apimes_studio_wait" -lt ${APIMES_DAEMON_SETSID_PID_WAIT_TRIES} ];`,
+    'do sleep 0.05; apimes_studio_wait=$((apimes_studio_wait + 1)); done;',
     `cat ${pidFile}`
   ]
 }
@@ -239,19 +239,19 @@ export function orcadLivenessProbeCommand(
     posixProcessAliveShellFunction({ refuseUnverifiable: true }),
     posixProcessArgsShellFunction(),
     // PID reuse needs argv identity; absent ps leaves conservative liveness checks to decide.
-    `orcad_launcher=${launcher}; orcad_server=${server}; orcad_standalone=${standalone};`,
+    `apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone};`,
     // The probe's own shell, or the shell wrapping it, carries the slot paths in its argv; after a
     // restart either can hold the old PID. A shell elsewhere may be an older launcher's live parent.
     // Match standalone server flag `--json` so BUN_BE_BUN child workers (detached daemon/CLI) never mimic server liveness.
-    'orcad_reused() { { [ "$1" = "$$" ] || [ "$1" = "$PPID" ]; } && return 0; ' +
-      'args=$(orcad_args "$1") && [ -n "$args" ] && ' +
-      'case "$args" in *"$orcad_launcher"* | *"$orcad_server"* | *"$orcad_standalone --json"*) return 1;; *) return 0;; esac; };',
+    'apimes_studio_reused() { { [ "$1" = "$$" ] || [ "$1" = "$PPID" ]; } && return 0; ' +
+      'args=$(apimes_studio_args "$1") && [ -n "$args" ] && ' +
+      'case "$args" in *"$apimes_studio_launcher"* | *"$apimes_studio_server"* | *"$apimes_studio_standalone --json"*) return 1;; *) return 0;; esac; };',
     posixSlotProcessScanShellFunction(),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
     'case "$pid" in',
-    `"" ) if [ -e ${pidFile} ] || [ -e ${readiness} ]; then orcad_unnamed; else echo ${APIMES_DAEMON_NEVER_LAUNCHED}; fi;;`,
-    '*[!0-9]* ) orcad_unnamed;;',
-    '* ) if orcad_reused "$pid"; then echo DEAD; elif orcad_alive "$pid"; then echo LIVE; else echo DEAD; fi;;',
+    `"" ) if [ -e ${pidFile} ] || [ -e ${readiness} ]; then apimes_studio_unnamed; else echo ${APIMES_DAEMON_NEVER_LAUNCHED}; fi;;`,
+    '*[!0-9]* ) apimes_studio_unnamed;;',
+    '* ) if apimes_studio_reused "$pid"; then echo DEAD; elif apimes_studio_alive "$pid"; then echo LIVE; else echo DEAD; fi;;',
     'esac'
   ].join(' ')
 }

@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 // Shared profile state root: standard setups share `~/.orca`, isolated profiles stay under `<userData>`.
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -6,6 +7,7 @@ import { normalizeRuntimePathForComparison } from '../../shared/file-access/cros
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import {
   escapeForRegExp,
+  orcaFileName,
   orcaHomeDirName,
   orcaXdgDataDirName
 } from '../../shared/branding/apimes-machine-names'
@@ -52,7 +54,8 @@ export function profileStateRoot(paths: ProfileStatePaths = resolveProfileStateP
   const userData = comparable(paths.userData)
   const standardProfiles = [
     join(paths.appData, 'orca'),
-    join(paths.appData, 'orca-dev'),
+    join(paths.appData, legacyMachine.dev),
+    join(paths.appData, orcaFileName(legacyMachine.dev)),
     join(paths.home, orcaHomeDirName()),
     ...(paths.xdgDataHome ? [join(paths.xdgDataHome, orcaXdgDataDirName())] : [])
   ].map(comparable)

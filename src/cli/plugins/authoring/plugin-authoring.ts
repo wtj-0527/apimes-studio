@@ -13,7 +13,7 @@ import {
   requirePluginPathArg,
   resolveLocalPluginPath
 } from '../plugin-cli-output'
-import { writePluginTypeFiles } from './plugin-type-files'
+import { PLUGIN_TYPES_DIR, writePluginTypeFiles } from './plugin-type-files'
 import { findPluginTestFiles, runPluginTests } from './plugin-test-runner'
 import { checkPluginPanels, formatPluginPanelCheck } from './plugin-panel-check'
 import { checkPluginEditors, formatPluginEditorCheck } from './plugin-editor-check'
@@ -137,7 +137,7 @@ export const PLUGIN_AUTHORING_HANDLERS: Record<string, CommandHandler> = {
       [
         `Wrote Orca plugin typings into ${dir}:`,
         ...files.map((file) => `  ${file}`),
-        'Extend them from tsconfig.json: { "extends": "./.orca/types/tsconfig.json" }'
+        `Extend them from tsconfig.json: { "extends": "./${PLUGIN_TYPES_DIR}/tsconfig.json" }`
       ].join('\n')
     )
   },

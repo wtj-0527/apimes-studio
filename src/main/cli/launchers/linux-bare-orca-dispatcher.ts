@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { orcaMarkerText, orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
@@ -23,7 +24,7 @@ import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/lau
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
 // Only marked dispatchers may be replaced; user-owned commands must survive repeat starts.
-const DISPATCHER_MARKER = '# orca-serve-bare-orca-dispatcher'
+const DISPATCHER_MARKER = orcaMarkerText(legacyMachine.dispatcher)
 
 export type LinuxBareOrcaDispatcherOptions = {
   /** Packaged app resources root; the bundled `orca-ide` launcher lives under it. */
@@ -55,7 +56,7 @@ export type LinuxBareOrcaDispatcherResult = {
 export async function installLinuxBareOrcaDispatcher(
   options: LinuxBareOrcaDispatcherOptions
 ): Promise<LinuxBareOrcaDispatcherResult> {
-  const dispatcherPath = join(options.homePath ?? homedir(), '.local', 'bin', 'orca')
+  const dispatcherPath = join(options.homePath ?? homedir(), '.local', 'bin', legacyMachine.slug)
   if (existsSync(dispatcherPath) && !(await isOwnedDispatcher(dispatcherPath))) {
     return { state: 'skipped-foreign', dispatcherPath, target: null }
   }
@@ -105,7 +106,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
     '  if [ -f "$candidate" ] && [ -x "$candidate" ] && ! [ "$candidate" -ef "${BASH_SOURCE[0]}" ]; then',
     '    marker=""',
     '    { IFS= read -r _ && IFS= read -r marker; } < "$candidate" 2>/dev/null',
-    `    if [ "$marker" != ${quotePosixShellDoubleQuotedApostrophe(DISPATCHER_MARKER)} ]; then`,
+    `    if [ "$marker" != ${quotePosixShellDoubleQuotedApostrophe(DISPATCHER_MARKER)} ] && [ "$marker" != ${quotePosixShellDoubleQuotedApostrophe(legacyMachine.dispatcher)} ]; then`,
     '      exec "$candidate" "$@"',
     '    fi',
     '  fi',
@@ -118,7 +119,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
 
 /** Removes only Orca's own dispatcher; a user's `orca` at that path is left alone. */
 export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promise<boolean> {
-  const dispatcherPath = join(homePath, '.local', 'bin', 'orca')
+  const dispatcherPath = join(homePath, '.local', 'bin', legacyMachine.slug)
   if (!(await isOwnedDispatcher(dispatcherPath))) {
     return false
   }
@@ -204,7 +205,9 @@ async function isOwnedDispatcher(dispatcherPath: string): Promise<boolean> {
   try {
     return (
       (await lstat(dispatcherPath)).isFile() &&
-      (await readFile(dispatcherPath, 'utf8')).split('\n')[1] === DISPATCHER_MARKER
+      [DISPATCHER_MARKER, legacyMachine.dispatcher].includes(
+        (await readFile(dispatcherPath, 'utf8')).split('\n')[1] ?? ''
+      )
     )
   } catch {
     return false

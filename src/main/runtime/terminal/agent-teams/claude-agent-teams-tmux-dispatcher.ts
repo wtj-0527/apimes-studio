@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import {
   parseTmuxArgs,
   renderTmuxFormat,
@@ -298,7 +299,8 @@ export class ClaudeAgentTeamsTmuxDispatcher {
   }
 
   private resolvePaneOrWindow(team: AgentTeam, target: string): ResolvedTarget {
-    if (target.includes(':') || target === team.sessionName || target.startsWith('@')) {
+    const session = [team.sessionName, legacyMachine.slug].includes(target)
+    if (target.includes(':') || session || target.startsWith('@')) {
       return { type: 'window' }
     }
     return { type: 'pane', pane: this.resolvePane(team, target) }

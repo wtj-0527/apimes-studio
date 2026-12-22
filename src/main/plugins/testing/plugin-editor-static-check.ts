@@ -4,7 +4,8 @@
  * transpiled and resolved exactly as the frame loader does. Shipped in orca-test-hooks.mjs.
  */
 import { realpathSync } from 'node:fs'
-import { posix } from 'node:path'
+import { pluginManifestPath } from '../../../shared/plugins/manifest/plugin-manifest-path'
+import { basename, posix } from 'node:path'
 import { resolvePluginModuleSpecifier } from '../panels/frame-serving/plugin-frame-module-resolution'
 import { parsePluginTranspileFailure } from '../panels/source-transpilation/plugin-source-transpile-failure'
 import { transpilePluginSource } from '../panels/source-transpilation/plugin-source-transpiler'
@@ -287,6 +288,6 @@ export async function checkPluginEditorEntry(
     }
   }
 
-  await visit(entryPath, 'orca-plugin.json')
+  await visit(entryPath, basename(await pluginManifestPath(root)))
   return { files: [...seen].sort(), issues, warnings }
 }

@@ -1,3 +1,5 @@
+import { orcaXdgDataDirName } from '../../branding/apimes-machine-names'
+import { legacyMachine } from '../../branding/apimes-legacy-machine'
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
 import { createHash } from 'node:crypto'
 import { dirname, join, win32 } from 'node:path'
@@ -47,7 +49,7 @@ export function macAppBundleOf(executable: string): string | null {
 
 /** Electron's default macOS userData base, shared by every profile of one user. */
 export function macCoordinationRoot(homeDir: string): string {
-  return join(homeDir, 'Library', 'Application Support', 'orca')
+  return join(homeDir, 'Library', 'Application Support', legacyMachine.slug)
 }
 
 export function bundleCoordinationDir(realBundlePath: string, macUserDataRoot: string): string {
@@ -195,7 +197,7 @@ export function windowsLocalAppDataRoot(
 }
 
 export function windowsInstallLockPath(localAppDataRoot: string): string {
-  return join(localAppDataRoot, 'Orca', 'install.lock')
+  return join(localAppDataRoot, orcaXdgDataDirName(), 'install.lock')
 }
 
 /** Pure ASCII PID written by NSIS; reject empty or malformed contents so stale bytes never hold. */

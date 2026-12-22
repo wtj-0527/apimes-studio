@@ -1,3 +1,5 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -10,7 +12,7 @@ export function enclosingPluginFolder(
   exists: (path: string) => boolean = existsSync
 ): string | null {
   for (let dir = cwd; ; dir = dirname(dir)) {
-    if (exists(join(dir, 'orca-plugin.json'))) {
+    if (exists(join(dir, PLUGIN_MANIFEST_FILENAME)) || exists(join(dir, legacyMachine.manifest))) {
       return dir
     }
     if (exists(join(dir, '.git')) || dirname(dir) === dir) {

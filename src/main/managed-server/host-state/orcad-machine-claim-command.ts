@@ -63,9 +63,9 @@ export function orcadMachineClaimCommand(
     })
   )
   const fail = (step: OrcadMachineClaimStep, detail = ''): string =>
-    `orca_claim_fail ${step} ${detail || "''"}`
+    `apimes_studio_claim_fail ${step} ${detail || "''"}`
   return [
-    `orca_claim_fail() { printf '${APIMES_DAEMON_MACHINE_CLAIM_FAILED} %s %s\\n' "$1" "$(printf %s "$2" | tr '\\n' ' ' | cut -c 1-300)";`,
+    `apimes_studio_claim_fail() { printf '${APIMES_DAEMON_MACHINE_CLAIM_FAILED} %s %s\\n' "$1" "$(printf %s "$2" | tr '\\n' ' ' | cut -c 1-300)";`,
     `rm -f ${partial}; df -Pk ${base} 2>/dev/null | tail -n 1 | sed 's/^/${APIMES_DAEMON_MACHINE_CLAIM_SPACE} /'; exit 0; };`,
     `umask 077; err=$(mkdir -p ${base} 2>&1) || ${fail('mkdir', '"$err"')};`,
     // Network filesystems may defer write errors until close; require a nonempty published file too.

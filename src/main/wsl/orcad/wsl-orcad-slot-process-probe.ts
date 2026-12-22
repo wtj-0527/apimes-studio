@@ -10,7 +10,7 @@ import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/s
 import type { OrcadSlotOptions } from '../../managed-server/activation/orcad-recovery-slot'
 
 // Every shell running this probe carries it in argv, so the probe never counts itself.
-const PROBE_MARKER = '__ORCA_SLOT_PROCESS_PROBE__'
+const PROBE_MARKER = '__APIMES_STUDIO_SLOT_PROCESS_PROBE__'
 
 /** Prints LIVE, DEAD or UNKNOWN; anything unreadable is UNKNOWN. */
 export function wslOrcadSlotProcessProbeCommand(
@@ -21,25 +21,26 @@ export function wslOrcadSlotProcessProbeCommand(
   const slot = quotePosixShell(`${slotDir.replace(/\/+$/u, '')}/`)
   const daemonDir = quotePosixShell(joinRemotePath(host, userDataDir, 'daemon'))
   const inSlot =
-    'grep -F -e "$orcad_slot" -e "$orcad_real/" | ' + `grep -vF -- ${PROBE_MARKER} | grep -q .`
+    'grep -F -e "$apimes_studio_slot" -e "$apimes_studio_real/" | ' +
+    `grep -vF -- ${PROBE_MARKER} | grep -q .`
   return [
-    `orcad_slot=${slot}; orcad_ddir=${daemonDir}; : ${PROBE_MARKER};`,
+    `apimes_studio_slot=${slot}; apimes_studio_ddir=${daemonDir}; : ${PROBE_MARKER};`,
     // Node realpaths its entry, so a daemon behind a symlinked home names the resolved slot.
-    'orcad_real=$(cd "$orcad_slot" 2>/dev/null && pwd -P) && [ -n "$orcad_real" ] || { echo UNKNOWN; exit 0; };',
+    'apimes_studio_real=$(cd "$apimes_studio_slot" 2>/dev/null && pwd -P) && [ -n "$apimes_studio_real" ] || { echo UNKNOWN; exit 0; };',
     posixProcessArgsShellFunction(),
     // A live daemon whose pid file names it must be identified, not skipped.
-    'for orcad_df in "$orcad_ddir"/daemon-v*.pid; do [ -f "$orcad_df" ] || continue;',
-    'orcad_dp=$(sed -n \'s/.*"pid":\\([0-9][0-9]*\\).*/\\1/p\' "$orcad_df" | head -n 1);',
-    '[ -n "$orcad_dp" ] || continue; kill -0 "$orcad_dp" 2>/dev/null || continue;',
-    'orcad_da=$(orcad_args "$orcad_dp") || { echo UNKNOWN; exit 0; };',
-    `printf '%s\\n' "$orcad_da" | ${inSlot} && { echo LIVE; exit 0; };`,
+    'for apimes_studio_df in "$apimes_studio_ddir"/daemon-v*.pid; do [ -f "$apimes_studio_df" ] || continue;',
+    'apimes_studio_dp=$(sed -n \'s/.*"pid":\\([0-9][0-9]*\\).*/\\1/p\' "$apimes_studio_df" | head -n 1);',
+    '[ -n "$apimes_studio_dp" ] || continue; kill -0 "$apimes_studio_dp" 2>/dev/null || continue;',
+    'apimes_studio_da=$(apimes_studio_args "$apimes_studio_dp") || { echo UNKNOWN; exit 0; };',
+    `printf '%s\\n' "$apimes_studio_da" | ${inSlot} && { echo LIVE; exit 0; };`,
     'done;',
     // Capture first so the filters below never list themselves.
-    'if orcad_all=$(ps -ww -eo args= 2>/dev/null) && [ -n "$orcad_all" ]; then :;',
+    'if apimes_studio_all=$(ps -ww -eo args= 2>/dev/null) && [ -n "$apimes_studio_all" ]; then :;',
     'elif [ -r /proc/self/cmdline ]; then',
-    'orcad_all=$(for orcad_p in /proc/[0-9]*; do tr "\\000" " " < "$orcad_p/cmdline" 2>/dev/null; echo; done);',
+    'apimes_studio_all=$(for apimes_studio_p in /proc/[0-9]*; do tr "\\000" " " < "$apimes_studio_p/cmdline" 2>/dev/null; echo; done);',
     'else echo UNKNOWN; exit 0; fi;',
-    `if printf '%s\\n' "$orcad_all" | ${inSlot}; then echo LIVE; else echo DEAD; fi`
+    `if printf '%s\\n' "$apimes_studio_all" | ${inSlot}; then echo LIVE; else echo DEAD; fi`
   ].join(' ')
 }
 

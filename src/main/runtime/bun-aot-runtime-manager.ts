@@ -1,4 +1,5 @@
-import { access, rm } from 'node:fs/promises'
+import * as runtimeFiles from './bun-aot-runtime-download'
+import { access } from 'node:fs/promises'
 import process from 'node:process'
 import {
   getInstalledBunAotRuntimePath,
@@ -68,6 +69,7 @@ export async function initializeInstalledBunAotRuntime(options: {
     return false
   }
   const installPath = bunAotRuntimeInstallPath(options.userDataPath, options.appVersion)
+  await runtimeFiles.migrateBunRuntime(installPath)
   if (await fileExists(installPath)) {
     setInstalledBunAotRuntimePath(installPath)
     trackLifecycle('boot_active')
@@ -300,7 +302,7 @@ export class BunAotRuntimeManager {
   async remove(): Promise<BunAotRuntimeStatus> {
     this.cancel()
     const installPath = bunAotRuntimeInstallPath(this.userDataPath, this.appVersion)
-    await rm(installPath, { force: true }).catch(() => {})
+    await runtimeFiles.removeBunRuntime(installPath)
     setInstalledBunAotRuntimePath(null)
     trackLifecycle('removed')
     return this.publish({

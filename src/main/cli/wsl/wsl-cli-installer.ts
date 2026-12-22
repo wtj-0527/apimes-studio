@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
 import { getDefaultWslDistro } from '../../wsl/discovery/distro-catalog'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
@@ -28,7 +29,7 @@ import {
 
 const MANAGED_MARKER = getWslLauncherMarker()
 const BRIDGE_MANAGED_MARKER = getWslBridgeMarker()
-const LEGACY_WSL_COMMAND_NAME = 'orca'
+const LEGACY_WSL_COMMAND_NAME = legacyMachine.slug
 const WSL_COMMAND_TIMEOUT_MS = 10_000
 
 function normalizeManagedScriptContent(content: string): string {
@@ -102,13 +103,15 @@ export class WslCliInstaller {
     }
 
     const expected = buildWslLauncher(ready.launcherPath, ready.bridgePath)
-    const managed = content.includes(MANAGED_MARKER)
+    const managed = content.includes(MANAGED_MARKER) || content.includes(legacyMachine.wsl)
     const currentTarget = managed ? parseManagedLauncherTarget(content) : null
     if (managedScriptMatches(content, expected, managed)) {
       const bridgeContent = await this.readCommandFile(ready.distro, ready.bridgePath)
       const expectedBridge = buildWslBridgeScript()
       const bridgeManaged =
-        typeof bridgeContent === 'string' && bridgeContent.includes(BRIDGE_MANAGED_MARKER)
+        typeof bridgeContent === 'string' &&
+        (bridgeContent.includes(BRIDGE_MANAGED_MARKER) ||
+          bridgeContent.includes(legacyMachine.bridge))
       if (
         typeof bridgeContent === 'string' &&
         managedScriptMatches(bridgeContent, expectedBridge, bridgeManaged)
@@ -160,7 +163,13 @@ export class WslCliInstaller {
     if (bridgeContent === null) {
       return false
     }
-    return bridgeContent === 'not_file' || !bridgeContent.includes(BRIDGE_MANAGED_MARKER)
+    return (
+      bridgeContent === 'not_file' ||
+      !(
+        bridgeContent.includes(BRIDGE_MANAGED_MARKER) ||
+        bridgeContent.includes(legacyMachine.bridge)
+      )
+    )
   }
 
   async repairManagedRegistration(): Promise<ManagedWslCliRepairResult> {
@@ -186,7 +195,8 @@ export class WslCliInstaller {
 
     const legacyContent = await this.readCommandFile(this.distro, legacyCommandPath)
     const legacyManaged =
-      typeof legacyContent === 'string' && legacyContent.includes(MANAGED_MARKER)
+      typeof legacyContent === 'string' &&
+      (legacyContent.includes(MANAGED_MARKER) || legacyContent.includes(legacyMachine.wsl))
     if (!legacyManaged) {
       return { changed: false, managed: status.state === 'installed', status }
     }

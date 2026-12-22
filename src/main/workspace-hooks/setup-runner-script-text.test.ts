@@ -3,14 +3,14 @@ import { buildWindowsRunnerScript } from './setup-runner-script-text'
 
 const HEADER =
   '@echo off\r\nsetlocal EnableExtensions DisableDelayedExpansion\r\n' +
-  'if not defined APIMES_STUDIO_MSYS_RESTORE goto :orca_msys_restored\r\n' +
+  'if not defined APIMES_STUDIO_MSYS_RESTORE goto :apimes_studio_msys_restored\r\n' +
   'set "MSYS_NO_PATHCONV=%APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV%"\r\n' +
   'set "MSYS2_ARG_CONV_EXCL=%APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL%"\r\n' +
   'set "APIMES_STUDIO_MSYS_RESTORE="\r\n' +
   'set "APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV="\r\n' +
   'set "APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL="\r\n' +
-  ':orca_msys_restored\r\n' +
-  'call :orca_setup_script\r\nexit /b %errorlevel%\r\n:orca_setup_script\r\n'
+  ':apimes_studio_msys_restored\r\n' +
+  'call :apimes_studio_setup_script\r\nexit /b %errorlevel%\r\n:apimes_studio_setup_script\r\n'
 const CHECK = 'if errorlevel 1 (exit /b) else if not errorlevel 0 exit /b'
 
 function runnerBody(script: string): string[] {
@@ -371,17 +371,17 @@ describe('buildWindowsRunnerScript', () => {
   it('reads a non-ASCII script as UTF-8 and restores the caller code page', () => {
     expect(buildWindowsRunnerScript('cd "C:\\Users\\J\u00f6rg"')).toBe(
       '@echo off\r\nsetlocal EnableExtensions DisableDelayedExpansion\r\n' +
-        'if not defined APIMES_STUDIO_MSYS_RESTORE goto :orca_msys_restored\r\n' +
+        'if not defined APIMES_STUDIO_MSYS_RESTORE goto :apimes_studio_msys_restored\r\n' +
         'set "MSYS_NO_PATHCONV=%APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV%"\r\n' +
         'set "MSYS2_ARG_CONV_EXCL=%APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL%"\r\n' +
         'set "APIMES_STUDIO_MSYS_RESTORE="\r\n' +
         'set "APIMES_STUDIO_ORIG_MSYS_NO_PATHCONV="\r\n' +
         'set "APIMES_STUDIO_ORIG_MSYS2_ARG_CONV_EXCL="\r\n' +
-        ':orca_msys_restored\r\n' +
-        'for /f "tokens=2 delims=:." %%c in (\'chcp\') do set /a orca_code_page=%%c\r\n' +
-        'if defined orca_code_page chcp 65001 >nul\r\n' +
-        'call :orca_setup_script\r\nchcp %orca_code_page% >nul & exit /b %errorlevel%\r\n' +
-        ':orca_setup_script\r\ncall cd "C:\\Users\\J\u00f6rg"\r\n' +
+        ':apimes_studio_msys_restored\r\n' +
+        'for /f "tokens=2 delims=:." %%c in (\'chcp\') do set /a apimes_studio_code_page=%%c\r\n' +
+        'if defined apimes_studio_code_page chcp 65001 >nul\r\n' +
+        'call :apimes_studio_setup_script\r\nchcp %apimes_studio_code_page% >nul & exit /b %errorlevel%\r\n' +
+        ':apimes_studio_setup_script\r\ncall cd "C:\\Users\\J\u00f6rg"\r\n' +
         'if errorlevel 1 (exit /b) else if not errorlevel 0 exit /b\r\n'
     )
   })

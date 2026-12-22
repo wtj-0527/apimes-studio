@@ -39,7 +39,7 @@ Where the plugin source lives.
 | `kind` | `"git"` | yes | 1.4.245 | Source kind. Only `git` is supported. |
 | `url` | string | yes | 1.4.245 | HTTPS or SSH URL of the plugin repository. Example: `"https://github.com/acme/orca-gleam-syntax.git"` |
 | `ref` | string | yes | 1.4.245 | Branch or tag the author publishes from. Each release pins an exact commit. Example: `"main"` |
-| `path` | string | no | 1.4.245 | Directory inside the repository that holds `orca-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root. Example: `"plugins/gleam-syntax"` |
+| `path` | string | no | 1.4.245 | Directory inside the repository that holds `apimes-studio-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root. Example: `"plugins/gleam-syntax"` |
 
 ## CatalogRelease
 
@@ -148,12 +148,12 @@ Run `pnpm validate:plugin plugins/gleam-syntax` in that repository to print the 
 An install link opens Orca at a plugin's page in Settings → Plugins. It never installs: the user reads the page and presses Install, and the usual review applies. If plugins are off, the page waits behind **Turn on plugins**.
 
 ```text
-orca://plugins/<publisher>.<id>?catalog=<official | community | catalog Git URL>
+apimes-studio://plugins/<publisher>.<id>?catalog=<official | community | catalog Git URL>
 ```
 
 - `catalog` defaults to `official`. `community` is Orca's community catalog. Any other value must be an HTTPS or SSH Git URL of at most 512 characters, read at its `main` branch, without a password or token. Orca asks **Add catalog …?** before fetching a catalog the user hasn't added, and that includes `community`.
 - Reserved publishers (above) are accepted only with the official catalog. A link longer than 2048 characters, with another query parameter, or with an id that isn't `<publisher>.<id>` shows a short error and does nothing else. Repeats of the same link within a few seconds are ignored.
-- Browsers and README viewers often block custom schemes, so link to the directory page instead. It opens the `orca://` link and shows install steps when Orca is missing: `https://orca.dev/plugins/<publisher>.<id>?catalog=<same value>`.
+- Browsers and README viewers often block custom schemes, so link to the directory page instead. It opens the `apimes-studio://` link and shows install steps when Orca is missing: `https://orca.dev/plugins/<publisher>.<id>?catalog=<same value>`.
 
 For a README:
 

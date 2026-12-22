@@ -10,10 +10,10 @@ import {
 import net from 'node:net'
 import path from 'node:path'
 
-export const SHARED_DEV_PROFILE_DIR_NAME = 'orca-dev'
+export const SHARED_DEV_PROFILE_DIR_NAME = 'apimes-studio-dev'
 // Why the "orca-dev" prefix: CLI/orchestration dev-mode checks match "orca-dev" in APIMES_STUDIO_USER_DATA_PATH.
 // Why short: runtime sockets live in userData and macOS caps socket paths at 104 bytes.
-export const WORKTREE_DEV_PROFILES_DIR_NAME = 'orca-dev-wt'
+export const WORKTREE_DEV_PROFILES_DIR_NAME = 'apimes-studio-dev-wt'
 export const WORKTREE_PROFILE_MARKER_FILE = 'apimes-studio-dev-worktree.json'
 export const WORKTREE_PROFILE_NAME_PATTERN = /^[\da-f]{10}$/
 export const DEV_PROFILE_MODES = ['shared', 'worktree']
@@ -46,11 +46,21 @@ export function getAppDataDir(env = process.env, platform = process.platform) {
 }
 
 export function getSharedDevUserDataPath(env = process.env, platform = process.platform) {
-  return path.join(getAppDataDir(env, platform), SHARED_DEV_PROFILE_DIR_NAME)
+  const current = path.join(getAppDataDir(env, platform), SHARED_DEV_PROFILE_DIR_NAME)
+  const previous = path.join(
+    getAppDataDir(env, platform),
+    SHARED_DEV_PROFILE_DIR_NAME.replace('apimes-studio', 'orca')
+  )
+  return !existsSync(current) && existsSync(previous) ? previous : current
 }
 
 export function getWorktreeDevProfilesRoot(env = process.env, platform = process.platform) {
-  return path.join(getAppDataDir(env, platform), WORKTREE_DEV_PROFILES_DIR_NAME)
+  const current = path.join(getAppDataDir(env, platform), WORKTREE_DEV_PROFILES_DIR_NAME)
+  const previous = path.join(
+    getAppDataDir(env, platform),
+    WORKTREE_DEV_PROFILES_DIR_NAME.replace('apimes-studio', 'orca')
+  )
+  return !existsSync(current) && existsSync(previous) ? previous : current
 }
 
 export function getWorktreeDevUserDataPath(
@@ -264,7 +274,7 @@ async function resolveEnvOrPickedPort(env, envName, seedKey, range) {
       return port
     }
     console.error(
-      `[orca-dev] Ignoring invalid ${envName}=${JSON.stringify(raw)}; falling back to probe.`
+      `[apimes-studio-dev] Ignoring invalid ${envName}=${JSON.stringify(raw)}; falling back to probe.`
     )
   }
   return pickInstancePort(seedKey, range)
@@ -306,7 +316,7 @@ export async function resolveDevInstancePorts({ forwardedArgs, instanceKey, env 
       forwardedExtras = [`--remote-debugging-port=${cdpPort}`]
     } else {
       console.error(
-        '[orca-dev] No free debug port found in sweep; starting without --remote-debugging-port.'
+        '[apimes-studio-dev] No free debug port found in sweep; starting without --remote-debugging-port.'
       )
     }
   }
@@ -338,9 +348,9 @@ export function announceDevInstance({ repoRoot, profile, cdpPort, rendererPort }
     runnerPid: process.pid
   }
   if (cdpPort !== null) {
-    console.error(`[orca-dev] Remote debugging on ${instance.cdpUrl}`)
+    console.error(`[apimes-studio-dev] Remote debugging on ${instance.cdpUrl}`)
   }
-  console.error(`[orca-dev] Profile (${profile.kind}): ${profile.userDataPath}`)
+  console.error(`[apimes-studio-dev] Profile (${profile.kind}): ${profile.userDataPath}`)
   writeDevInstanceRecord(repoRoot, instance)
   // Why stdout: agents grep `APIMES_STUDIO_DEV_INSTANCE ` to find the profile and CDP endpoint.
   console.log(`APIMES_STUDIO_DEV_INSTANCE ${JSON.stringify(instance)}`)

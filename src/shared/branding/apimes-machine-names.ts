@@ -121,3 +121,8 @@ export function orcaHeaderName(name: string): string {
 export function sharingDirName(kind: 'skill' | 'bot'): string {
   return isApimesForkActive() ? `com.apimes.studio.${kind}-sharing` : `dev.orca.${kind}-sharing`
 }
+
+/** Dashes in systemd slice names introduce parent slices. */
+export function systemdProductName(): string {
+  return orcaRefNamespace().replaceAll('-', '_')
+}
