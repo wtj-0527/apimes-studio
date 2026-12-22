@@ -107,21 +107,21 @@ const APIMES_PROVIDER_IDS: ReadonlySet<string> = new Set(Object.values(APIMES_PR
 
 /** The provider a picker id names: DSH's `["<provider>","<id>"]`, Hermes's
  *  `custom:<provider>:<id>`, else `<provider>/<id>`; null when it names none. */
-function pickerIdProvider(id: string): string | null {
+function pickerParts(id: string): [string, unknown] | null {
   if (id.startsWith('[')) {
     try {
       const tuple: unknown = JSON.parse(id)
-      return Array.isArray(tuple) && typeof tuple[0] === 'string' ? tuple[0] : null
+      return Array.isArray(tuple) && typeof tuple[0] === 'string' ? [tuple[0], tuple[1]] : null
     } catch {
       return null
     }
   }
   const custom = /^custom:([^:]+):/.exec(id)
   if (custom) {
-    return custom[1] ?? null
+    return [custom[1] ?? '', id.slice(custom[0].length)]
   }
   const slash = id.indexOf('/')
-  return slash > 0 ? id.slice(0, slash) : null
+  return slash > 0 ? [id.slice(0, slash), id.slice(slash + 1)] : null
 }
 
 /** Whether a row of the agent's own listing is one of APIMes's entries (its config names them). */
@@ -129,8 +129,28 @@ export function isApimesPickerId(agent: string, id: string): boolean {
   if (agent === 'grok' && id.startsWith(GROK_APIMES_PREFIX)) {
     return true
   }
-  const provider = pickerIdProvider(id)
+  const provider = pickerParts(id)?.[0] ?? null
   return provider !== null && APIMES_PROVIDER_IDS.has(provider)
+}
+
+export function apimesFavoriteModelId(agent: string, id: string): string {
+  const picker = apimesAgentWiring(agent)?.pickerModelId
+  if (!picker || picker === asIs) {
+    return id
+  }
+  if (agent === 'qwen-code') {
+    return id.replace(/\((anthropic|openai)\)$/, '') || id
+  }
+  if (agent === 'grok' && id.startsWith(GROK_APIMES_PREFIX)) {
+    return id.slice(GROK_APIMES_PREFIX.length) || id
+  }
+  const parts = pickerParts(id)
+  return parts &&
+    APIMES_PROVIDER_IDS.has(parts[0]) &&
+    typeof parts[1] === 'string' &&
+    /^.+$/.test(parts[1])
+    ? parts[1]
+    : id
 }
 
 export function apimesAgentWiring(agent: string): ApimesAgentWiring | null {

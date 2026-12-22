@@ -1,3 +1,4 @@
+import { apimesFavoriteModelId } from './apimes-agent-wiring'
 import { apimesModelSection } from './apimes-model-sections'
 import { providerModelId, routesModelPerChat } from './apimes-model-route'
 
@@ -18,9 +19,15 @@ export function favoriteKey(agent: string, model: Model): string {
   return `${source}:${id}`
 }
 
+// RPC edits keep the picker id so older hosts can still apply them.
+export function canonicalFavoriteKey(agent: string, key: string): string {
+  return key.startsWith('apimes:') ? `apimes:${apimesFavoriteModelId(agent, key.slice(7))}` : key
+}
+
 export function updateFavorites(
   state: ModelFavoriteState,
-  { action, key }: FavoriteEdit
+  { action, key }: FavoriteEdit,
+  trimHistory: (keys: string[]) => string[] = (keys) => keys.slice(0, HISTORY_SIZE)
 ): ModelFavoriteState {
   const pins = state.pins.filter((item) => item !== key)
   return {
@@ -28,7 +35,7 @@ export function updateFavorites(
     pins: action === 'pin' ? [key, ...pins] : action === 'record' ? state.pins : pins,
     recent:
       action === 'record'
-        ? [key, ...state.recent].slice(0, HISTORY_SIZE)
+        ? trimHistory([key, ...state.recent])
         : action === 'remove'
           ? state.recent.filter((item) => item !== key)
           : state.recent
@@ -46,7 +53,7 @@ export function frequentModels<T extends Model>(
   if (state) {
     for (const item of models) {
       if (!item.hidden) {
-        available.set(favoriteKey(agent, item), item)
+        available.set(canonicalFavoriteKey(agent, favoriteKey(agent, item)), item)
       }
     }
     for (const key of state.recent) {
@@ -61,11 +68,12 @@ export function frequentModels<T extends Model>(
     .slice(0, 5)
     .map(([key]) => key)
   const rows = [...pins, ...ranked].flatMap((key) => available.get(key) ?? [])
-  const unavailable = [...pins].filter((key) => !available.has(key))
-  return { rows, pins, unavailable, keys: new Set([...pins, ...ranked]) }
+  const unavailable = [...pins].filter((key) => key.startsWith('own:') && !available.has(key))
+  return { rows, pins, unavailable, keys: new Set(rows.map((row) => favoriteKey(agent, row))) }
 }
 
 export type FavoriteClient = {
+  pinned: (key: string) => boolean
   failed: boolean
   state: ModelFavoriteState
   edit: (action: FavoriteAction, key: string) => void
