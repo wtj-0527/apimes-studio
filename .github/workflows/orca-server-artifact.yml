@@ -189,6 +189,7 @@ jobs:
           retention-days: 7
 
   verify:
+    timeout-minutes: 10
     needs: package
     if: needs.package.outputs.packed == 'true' && !inputs.ref
     runs-on: ubuntu-24.04

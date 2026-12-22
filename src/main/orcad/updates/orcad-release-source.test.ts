@@ -59,6 +59,20 @@ async function startServer(handler: RequestListener): Promise<string> {
   return `http://127.0.0.1:${address.port}`
 }
 
+async function fileHandlePrototype() {
+  const probe = await open(join(await makeTempDir(), 'probe'), 'wx')
+  const prototype: {
+    write(
+      bytes: Uint8Array,
+      offset?: number,
+      length?: number,
+      position?: number | null
+    ): Promise<{ bytesWritten: number }>
+  } = Object.getPrototypeOf(probe)
+  await probe.close()
+  return prototype
+}
+
 async function buildSampleTarball(
   arch: 'x64' | 'arm64',
   options: { runtimeLine?: string; payload?: Buffer } = {}
@@ -155,21 +169,11 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
         await expect(downloadAndExtractOrcadRelease(options)).resolves.toMatchObject({
           appVersion: '1.4.300'
         })
-        await expect(
-          downloadAndExtractOrcadRelease({
-            ...options,
-            release: {
-              ...release,
-              tarballUrl: release.tarballUrl.replace('wtj-0527/apimes-studio', 'stablyai/orca')
-            }
-          })
-        ).rejects.toThrow('source')
-        await expect(
-          downloadAndExtractOrcadRelease({
-            ...options,
-            fetcher: async () => new Response('replaced')
-          })
-        ).rejects.toThrow('SHA-256 mismatch')
+        const tarballUrl = release.tarballUrl.replace('wtj-0527/apimes-studio', 'stablyai/orca')
+        const wrongSource = { ...options, release: { ...release, tarballUrl } }
+        const replaced = { ...options, fetcher: async () => new Response('replaced') }
+        await expect(downloadAndExtractOrcadRelease(wrongSource)).rejects.toThrow('source')
+        await expect(downloadAndExtractOrcadRelease(replaced)).rejects.toThrow('SHA-256 mismatch')
       } finally {
         setApimesUpstreamTestMode(true)
       }
@@ -202,17 +206,8 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
   it('preserves the full staged artifact when the filesystem accepts a short write', async () => {
     const payload = Buffer.alloc(1024 * 1024, 0xa5)
     const fixture = await stageFixture(await buildSampleTarball('x64', { payload }))
-    const probe = await open(join(await makeTempDir(), 'probe'), 'wx')
-    const prototype: {
-      write(
-        bytes: Uint8Array,
-        offset?: number,
-        length?: number,
-        position?: number | null
-      ): Promise<{ bytesWritten: number }>
-    } = Object.getPrototypeOf(probe)
+    const prototype = await fileHandlePrototype()
     const write = prototype.write
-    await probe.close()
     const shortWrites = vi.spyOn(prototype, 'write').mockImplementation(function (
       this: FileHandle,
       bytes,
@@ -339,7 +334,7 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
     'joins archive work and removes partial scratch when stopped during %s',
     async (filename) => {
       const fixture = await stageFixture(
-        await buildSampleTarball('x64', { payload: Buffer.alloc(32 * 1024 * 1024) })
+        await buildSampleTarball('x64', { payload: Buffer.alloc(32 * 1024 * 1024, 0xa5) })
       )
       const host = new AbortController()
       const stop = new Error('Host stopped during archive work.')
@@ -353,6 +348,19 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
           }
         }
       })()
+      // Keep extraction in flight until the OS delivers the large.bin creation event.
+      const prototype = await fileHandlePrototype()
+      const write = prototype.write
+      const writes = vi.spyOn(prototype, 'write').mockImplementation(async function (
+        this: FileHandle,
+        ...args
+      ) {
+        const result = await write.apply(this, args)
+        if (filename === 'large.bin' && args[0][0] === 0xa5 && !host.signal.aborted) {
+          await observed
+        }
+        return result
+      })
       const staging = fixture.stage({ signal: host.signal })
       try {
         await expect(staging).rejects.toBe(stop)
@@ -360,6 +368,7 @@ describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
         expect(await readdir(fixture.remoteRoot)).toEqual([])
         expect((await fixture.stage()).appVersion).toBe('1.4.300')
       } finally {
+        writes.mockRestore()
         observer.abort()
         await observed.catch(() => undefined)
       }
