@@ -164,6 +164,26 @@ const openDropdown = async () => {
   await settle()
 }
 
+const openAgent = async (label: string) => {
+  await openDropdown()
+  click(`[role="tab"][aria-label="${label}"]`)
+  await settle()
+}
+
+export const botSwitcher = defineFixture({
+  width: 300,
+  render: () => (
+    <AgentLaunchPicker
+      model={MODEL}
+      entries={ENTRIES}
+      agent="claude"
+      variant="switcher"
+      selectAgentOnTab
+      onPick={() => {}}
+    />
+  )
+})
+
 export const dropdownClaude = defineFixture({
   width: 460,
   render: () => <HandOffField />,
@@ -174,9 +194,7 @@ export const dropdownCodexMoreModels = defineFixture({
   width: 460,
   render: () => <HandOffField />,
   interact: async () => {
-    await openDropdown()
-    click('[role="tab"][aria-label="Codex"]')
-    await settle()
+    await openAgent('Codex')
     click('[cmdk-item][data-value="__legacy__"]')
     await settle()
   }
@@ -185,21 +203,13 @@ export const dropdownCodexMoreModels = defineFixture({
 export const dropdownNotInstalled = defineFixture({
   width: 460,
   render: () => <HandOffField />,
-  interact: async () => {
-    await openDropdown()
-    click('[role="tab"][aria-label="OpenCode"]')
-    await settle()
-  }
+  interact: () => openAgent('OpenCode')
 })
 
 export const dropdownModelsFailed = defineFixture({
   width: 460,
   render: () => <HandOffField entries={FAILED_ENTRIES} />,
-  interact: async () => {
-    await openDropdown()
-    click('[role="tab"][aria-label="Antigravity"]')
-    await settle()
-  }
+  interact: () => openAgent('Antigravity')
 })
 
 const AGY_LEVELS = [level('low', 'low'), level('medium', 'medium'), level('high', 'high')]
@@ -228,11 +238,7 @@ const AGY_ENTRIES: AgentPickerEntry[] = [
 export const dropdownAntigravityRefresh = defineFixture({
   width: 460,
   render: () => <HandOffField entries={AGY_ENTRIES} />,
-  interact: async () => {
-    await openDropdown()
-    click('[role="tab"][aria-label="Antigravity"]')
-    await settle()
-  }
+  interact: () => openAgent('Antigravity')
 })
 
 // Hand off from a conversation saved in a workspace sub-folder: no agent starts a chat there.
@@ -432,7 +438,5 @@ export const dropdownSettingsRecipeCodex = defineFixture({
       </div>
     </div>
   ),
-  interact: async () => {
-    await openDropdown()
-  }
+  interact: openDropdown
 })
