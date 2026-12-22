@@ -1,11 +1,7 @@
-import { setTimeout as delay } from 'node:timers/promises'
 import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
 import { setMacInstallPreflightInProgress } from './updater-mac-install'
-import {
-  macCoordinationRoots,
-  SERVE_SUPERVISOR_HEARTBEAT_MS
-} from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
   recoverMacBrowserSidecars,
@@ -42,29 +38,13 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     }
     // The desktop parks even with no blockers so its commit also holds helpers started later.
     // A supervised serve is itself its supervisor's child, which a blocker-free park would stop.
-    const parkServices = () =>
-      parkServeSupervisorsForInstall(process.execPath, blockers, {
-        roots: macCoordinationRoots(homedir()),
-        listBlockers: () => getMacUpdateRunningInstances()
-      })
-    let park =
-      blockers.length > 0 || this.updateInstallMode === 'interactive' ? await parkServices() : null
-    // After wake or a bundle swap, let a restarting service refresh its heartbeat or finish exiting.
-    if (
-      park?.kind === 'refused' &&
-      park.reason === 'unregistered' &&
-      park.pids.length &&
-      (await describeMacUpdateBlockers(process.execPath, park.pids)).some(
-        ({ kind }) => kind === 'server' || kind === 'browser'
-      )
-    ) {
-      await delay(SERVE_SUPERVISOR_HEARTBEAT_MS + 500)
-      blockers = await recoverMacBrowserSidecars(
-        process.execPath,
-        await getMacUpdateRunningInstances()
-      )
-      park = await parkServices()
-    }
+    const park =
+      blockers.length > 0 || this.updateInstallMode === 'interactive'
+        ? await parkServeSupervisorsForInstall(process.execPath, blockers, {
+            roots: macCoordinationRoots(homedir()),
+            listBlockers: () => getMacUpdateRunningInstances()
+          })
+        : null
     // Registered serve supervisors can park their servers; other blockers remain refused.
     // Only a bundle that cannot be resolved refuses with no pids, and then nothing can block it.
     if (park?.kind === 'refused' && park.pids.length > 0) {

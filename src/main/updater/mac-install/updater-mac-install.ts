@@ -1,11 +1,8 @@
-import { recoverCompatibilityPark } from '../mac-install/compatibility-park-recovery'
+import { recoverCompatibilityPark } from './compatibility-park-recovery'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { homedir } from 'node:os'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
-import {
-  macCoordinationRoot,
-  macCoordinationRoots
-} from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { commitServeSupervisorParkOnQuit } from '../lifecycle/serve-supervisor-install-park'
 
@@ -28,7 +25,7 @@ export function registerMacUpdaterEvents({
   hasInstallableDownloadedVersion: () => boolean
   getPendingInstallVersion: () => string
   getKnownReleaseUrl: () => string | undefined
-  performQuitAndInstall: (onQuit?: boolean) => void | Promise<void>
+  performQuitAndInstall: () => void | Promise<void>
   commitStagedMacInstall: () => void
   finishMacStaging: () => string | null
   failMacStaging: (error: unknown) => void
@@ -65,7 +62,7 @@ export function registerMacUpdaterEvents({
     // Squirrel installs whatever it staged once this process exits.
     app.prependListener('will-quit', () => {
       if (shouldDeferMacQuitForInstall() && isMacInstallerReady()) {
-        void commitServeSupervisorParkOnQuit(process.execPath, macCoordinationRoot(homedir()))
+        void commitServeSupervisorParkOnQuit(process.execPath, macCoordinationRoots(homedir()))
       }
     })
   }
@@ -85,38 +82,6 @@ export function registerMacUpdaterEvents({
       return
     }
     if (isMacQuitAndInstallInFlight()) {
-      if (isAwaitingMacStaging()) {
-        event.preventDefault()
-      }
-      return
-    }
-    const status = getCurrentStatus()
-    if (
-      process.platform === 'darwin' &&
-      status.state === 'downloaded' &&
-      status.installOnQuit &&
-      !status.installing &&
-      !isMacInstallerReady() &&
-      hasInstallableDownloadedVersion()
-    ) {
-      event.preventDefault()
-      setMacInstallPreflightInProgress(true)
-      void Promise.resolve()
-        .then(() => performQuitAndInstall(true))
-        .catch(() => {
-          sendStatus({
-            state: 'error',
-            version: status.version,
-            retryAction: 'install',
-            failurePhase: 'install',
-            message: 'Could not prepare the session for restart.'
-          })
-        })
-        .finally(() => {
-          if (!isMacQuitAndInstallInFlight()) {
-            setMacInstallPreflightInProgress(false)
-          }
-        })
       return
     }
     if (

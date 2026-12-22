@@ -84,8 +84,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     const required = status.state === 'available' && this.isRequiredTeamUpdate(status.version)
     if (status.state === 'available' && this.autoUpdater && this.implicitInstallOnQuit) {
       this.macTeamDownloadDeferred = this.shouldDeferTeamMacStaging()
-      this.autoUpdater.autoInstallOnAppQuit =
-        !required && !this.macTeamDownloadDeferred && !this.isMacStagingDeferredToInstall()
+      this.autoUpdater.autoInstallOnAppQuit = !required && !this.macTeamDownloadDeferred
     }
     this.automaticDownloadOfferVersion =
       eligible && backgroundCheck && status.state === 'available' && !status.externallyManaged

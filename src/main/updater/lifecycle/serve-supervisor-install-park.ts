@@ -84,6 +84,45 @@ async function liveRegistrations(dir: string, now: number): Promise<ServeSupervi
   )
 }
 
+async function selectParkDirectory(
+  bundle: string,
+  roots: ParkDeps['roots'],
+  now: () => number,
+  byChild?: Map<number, ServeSupervisorRegistration>
+) {
+  const { primary, alternate } = roots
+  const current = bundleCoordinationDir(bundle, primary)
+  const dirs = alternate ? [current, bundleCoordinationDir(bundle, alternate)] : [current]
+  let dir = current
+  for (const source of dirs) {
+    if (source === current && !byChild) {
+      continue
+    }
+    if (
+      source !== current &&
+      (!(await isOwnedCoordinationDir(source)) ||
+        !(await isOwnedCoordinationDir(supervisorsDir(source))))
+    ) {
+      continue
+    }
+    for (const registration of await liveRegistrations(source, now())) {
+      // Remove this one-directory fallback when no legacy supervisor can still run for this bundle.
+      if (source !== current) {
+        dir = source
+      }
+      const pid = registration.childPid
+      if (
+        byChild &&
+        pid !== null &&
+        registration.heartbeatAt > (byChild.get(pid)?.heartbeatAt ?? -Infinity)
+      ) {
+        byChild.set(pid, registration)
+      }
+    }
+  }
+  return { dir, dirs, marker: dir !== current ? { apimesCompatibilityPark: true } : {} }
+}
+
 /** Park registered serve supervisors before desktop install; refuse other blockers. */
 export async function parkServeSupervisorsForInstall(
   executable: string,
@@ -105,11 +144,12 @@ export async function parkServeSupervisorsForInstall(
   } catch {
     return { kind: 'refused', reason: 'unregistered', pids: blockers }
   }
-  const { primary, alternate } = deps.roots
-  const current = bundleCoordinationDir(bundle, primary)
-  const dirs = alternate ? [current, bundleCoordinationDir(bundle, alternate)] : [current]
-  let dir = current
   const byChild = new Map<number, ServeSupervisorRegistration>()
+  const { dir, dirs, marker } = await selectParkDirectory(bundle, deps.roots, now, byChild)
+  const unregistered = blockers.filter((pid) => !byChild.has(pid))
+  if (unregistered.length > 0) {
+    return { kind: 'refused', reason: 'unregistered', pids: unregistered }
+  }
   for (const source of dirs) {
     const existing = parseServeParkRecord(await readJson(parkRecordPath(source)))
     if (
@@ -120,32 +160,11 @@ export async function parkServeSupervisorsForInstall(
     ) {
       return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
     }
-    if (
-      source !== current &&
-      (!(await isOwnedCoordinationDir(source)) ||
-        !(await isOwnedCoordinationDir(supervisorsDir(source))))
-    ) {
-      continue
-    }
-    for (const registration of await liveRegistrations(source, now())) {
-      // Remove this one-directory fallback when no legacy supervisor can still run for this bundle.
-      if (source !== current) {
-        dir = source
-      }
-      const pid = registration.childPid
-      if (pid !== null && registration.heartbeatAt > (byChild.get(pid)?.heartbeatAt ?? -Infinity)) {
-        byChild.set(pid, registration)
-      }
-    }
-  }
-  const unregistered = blockers.filter((pid) => !byChild.has(pid))
-  if (unregistered.length > 0) {
-    return { kind: 'refused', reason: 'unregistered', pids: unregistered }
   }
   const supervisorPids = [...new Set(blockers.flatMap((pid) => byChild.get(pid)?.pid ?? []))]
   const createdAt = now()
   const record: ServeParkRecord = {
-    ...(dir !== current ? { apimesCompatibilityPark: true } : {}),
+    ...marker,
     schemaVersion: 1,
     attemptId: randomUUID(),
     installerPid: process.pid,
@@ -184,8 +203,7 @@ export async function parkServeSupervisorsForInstall(
     await sleep(ACK_POLL_MS)
   }
   await releaseServeSupervisorPark()
-  const remaining = await deps.listBlockers().catch(() => [])
-  return { kind: 'refused', reason: 'unresponsive', pids: remaining.length ? remaining : missing }
+  return { kind: 'refused', reason: 'unresponsive', pids: missing }
 }
 
 /** Margin so a supervisor polling at the park deadline cannot resume while commit is written. */
@@ -230,10 +248,10 @@ let quitCommit: Promise<void> | null = null
 /** Install-on-quit has no park handshake: commit so running supervisors stop and new ones wait for the new bundle. */
 export function commitServeSupervisorParkOnQuit(
   executable: string,
-  macUserDataRoot: string,
+  roots: ParkDeps['roots'],
   now: () => number = Date.now
 ): Promise<void> {
-  quitCommit ??= writeQuitCommit(executable, macUserDataRoot, now)
+  quitCommit ??= writeQuitCommit(executable, roots, now)
   return quitCommit
 }
 
@@ -244,7 +262,7 @@ export function pendingServeSupervisorQuitCommit(): Promise<void> {
 
 async function writeQuitCommit(
   executable: string,
-  macUserDataRoot: string,
+  roots: ParkDeps['roots'],
   now: () => number
 ): Promise<void> {
   const appBundle = macAppBundleOf(executable)
@@ -253,8 +271,10 @@ async function writeQuitCommit(
   }
   try {
     const bundle = await realpath(appBundle)
+    const { dir, marker } = await selectParkDirectory(bundle, roots, now)
     const createdAt = now()
     const record: ServeParkRecord = {
+      ...marker,
       schemaVersion: 1,
       attemptId: randomUUID(),
       installerPid: process.pid,
@@ -265,7 +285,6 @@ async function writeQuitCommit(
       bundleBefore: await readBundleIdentity(bundle),
       supervisorPids: []
     }
-    const dir = bundleCoordinationDir(bundle, macUserDataRoot)
     await writeRecordDurably(dir, record)
     activePark = { dir, record }
   } catch {

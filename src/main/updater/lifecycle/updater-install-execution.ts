@@ -162,9 +162,6 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         // Invoke before destroying PTYs/close guards so synchronous failure leaves the app usable.
         const supervisorOwnsRelaunch = this.updateInstallMode === 'supervised-headless-serve'
         const silent = (trigger !== 'manual' && trigger !== 'card') || supervisorOwnsRelaunch
-        if (process.platform === 'darwin' && !supervisorOwnsRelaunch) {
-          this.getAutoUpdater().autoRunAppAfterInstall = trigger !== 'quit'
-        }
         runWithLaunchPath(() =>
           this.getAutoUpdater().quitAndInstall(silent, !supervisorOwnsRelaunch)
         )
@@ -251,10 +248,17 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         // A synchronous throw carries the same installer text the 'error' event would have.
         message: quitAndInstallNativeInvokedBeforeReset
           ? this.withInstallFailureCause(this.getPreCommitInstallFailureMessage(), error)
-          : 'Could not restart to install the update. Quit and reopen Orca, then try again.',
-        ...(pendingVersion ? { version: pendingVersion, retryAction: 'install' as const } : {})
+          : 'Could not restart to install the update. Quit and reopen Orca, then try again.'
       })
     }
+  }
+
+  // These downloads reach Squirrel inside quitAndInstall, after the final policy check.
+  protected isMacStagingDeferredToInstall(): boolean {
+    return (
+      process.platform === 'darwin' &&
+      (this.macTeamDownloadDeferred || this.updateInstallMode === 'supervised-headless-serve')
+    )
   }
 
   protected isAwaitingMacStaging(): boolean {
@@ -326,10 +330,8 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         message: 'Update install could not start; recovered app state'
       }
     )
-    const version = this.getPendingInstallVersion()
     this.sendInstallFailureStatus({
       state: 'error',
-      ...(version ? { version, retryAction: 'install' as const } : {}),
       message: this.withInstallFailureCause(this.getPreCommitInstallFailureMessage(), error)
     })
     return true

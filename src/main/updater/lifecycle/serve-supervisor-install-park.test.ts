@@ -113,6 +113,36 @@ it('does not acknowledge a replaced attempt or let a crashed installer release t
   expect(service.holds()).toBe(false)
 })
 
+it('commits quit in the legacy directory only while the old service is live', async () => {
+  const { old, product, service, executable, deps } = fixture()
+  const supervisors = join(old, 'supervisors')
+  mkdirSync(supervisors, { recursive: true })
+  writeFileSync(
+    join(supervisors, `${process.ppid}.json`),
+    JSON.stringify({
+      protocol: 1,
+      pid: process.ppid,
+      childPid: 124,
+      heartbeatAt: now(),
+      label: SERVE_LAUNCHD_LABEL_PREFIX
+    })
+  )
+  await commitServeSupervisorParkOnQuit(executable, deps.roots, now)
+  const legacy = join(old, 'park.json')
+  expect(JSON.parse(readFileSync(legacy, 'utf8')).phase).toBe('commit')
+  expect(existsSync(join(product, 'park.json'))).toBe(false)
+  expect(service.holds()).toBe(true)
+  await releaseServeSupervisorPark()
+  expect(existsSync(legacy)).toBe(false)
+  await commitServeSupervisorParkOnQuit(
+    executable,
+    deps.roots,
+    () => now() + SERVE_SUPERVISOR_HEARTBEAT_STALE_MS
+  )
+  expect(existsSync(legacy)).toBe(false)
+  expect(existsSync(join(product, 'park.json'))).toBe(true)
+})
+
 it.each(['cancel', 'swap', 'crash'])(
   'binds both generations to one legacy attempt and cleans up on %s',
   async (end) => {
@@ -178,7 +208,7 @@ it('refuses stale registrations and keeps install-on-quit committed after instal
     ackWaitMs: 0
   })
   expect(result).toEqual({ kind: 'refused', reason: 'unregistered', pids: [123] })
-  await commitServeSupervisorParkOnQuit(executable, deps.roots.primary, now)
+  await commitServeSupervisorParkOnQuit(executable, deps.roots, now)
   const path = join(product, 'park.json')
   const record = JSON.parse(readFileSync(path, 'utf8'))
   writeFileSync(path, JSON.stringify({ ...record, installerPid: deadPid }))
@@ -212,7 +242,7 @@ it('uses only the product directory for heartbeat, manual and quit installs', as
   expect(existsSync(join(dir, 'park.json'))).toBe(true)
   await releaseServeSupervisorPark()
   expect(service.holds()).toBe(false)
-  await commitServeSupervisorParkOnQuit(executable, deps.roots.primary, now)
+  await commitServeSupervisorParkOnQuit(executable, deps.roots, now)
   expect(service.holds()).toBe(true)
   expect(existsSync(old)).toBe(false)
   mkdirSync(join(home, 'Studio.app', 'Contents'))

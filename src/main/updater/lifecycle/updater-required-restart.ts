@@ -62,24 +62,6 @@ export abstract class UpdaterRequiredRestart extends UpdaterRemoteStatus {
     return false
   }
 
-  protected override canInstallOnNormalQuit(version: string): boolean {
-    if (
-      process.platform === 'darwin' &&
-      this.implicitInstallOnQuit &&
-      this.isMacStagingDeferredToInstall()
-    ) {
-      return (
-        this.availableVersion === version &&
-        !this.macTeamDownloadDeferred &&
-        !this.shouldDeferTeamMacStaging() &&
-        this.lastTeamDownload !== version &&
-        !this.isRequiredTeamUpdate(version) &&
-        this.allowsCurrentTeamUpdate(version)
-      )
-    }
-    return super.canInstallOnNormalQuit(version)
-  }
-
   applyTeamPolicyBeforeQuit(): void {
     if (this.autoUpdater && this.implicitInstallOnQuit) {
       const version = this.getPendingInstallVersion()
