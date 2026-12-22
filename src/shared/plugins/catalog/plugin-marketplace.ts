@@ -90,7 +90,7 @@ const catalogGitSourceFields = {
     .optional()
     .meta(
       pluginFieldDoc(
-        'Directory inside the repository that holds `orca-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root.',
+        'Directory inside the repository that holds `apimes-studio-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root.',
         NEXT,
         ['plugins/gleam-syntax']
       )

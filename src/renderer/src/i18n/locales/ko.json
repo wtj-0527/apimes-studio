@@ -13860,7 +13860,7 @@
           "gitTab": "Git URL",
           "localLabel": "플러그인 폴더 경로",
           "localPlaceholder": "플러그인 폴더 경로",
-          "localHelp": "orca-plugin.json이 있는 폴더",
+          "localHelp": "apimes-studio-plugin.json / orca-plugin.json이 있는 폴더",
           "gitLabel": "저장소 URL",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "저장소, 릴리스 또는 태그 링크를 붙여넣으세요. #tag나 #commit이 없으면 최신 버전 태그를 사용합니다.",
@@ -14041,19 +14041,19 @@
           "switchBack": "되돌리기"
         },
         "pluginError": {
-          "installManifestMissing": "읽을 수 있는 orca-plugin.json이 없습니다. 플러그인 루트 폴더를 선택하세요.",
-          "installManifestInvalid": "orca-plugin.json이 유효하지 않습니다. 플러그인 작성자에게 매니페스트 수정을 요청하세요.",
+          "installManifestMissing": "읽을 수 있는 apimes-studio-plugin.json / orca-plugin.json이 없습니다. 플러그인 루트 폴더를 선택하세요.",
+          "installManifestInvalid": "apimes-studio-plugin.json / orca-plugin.json이 유효하지 않습니다. 플러그인 작성자에게 매니페스트 수정을 요청하세요.",
           "incompatible": "이 플러그인은 다른 Orca 버전이 필요합니다.",
           "installUnsafePath": "플러그인에 안전하지 않은 파일 경로 또는 심볼릭 링크가 있어 설치되지 않았습니다.",
           "installLimit": "플러그인의 설치 크기 또는 파일 수 제한을 초과합니다.",
           "installGit": "이 Git 리비전을 가져올 수 없습니다. URL, #ref, 접근 권한을 확인하세요.",
-          "invalidManifestMissing": "플러그인 루트에 orca-plugin.json이 없습니다. 추가한 후 플러그인을 새로고침하세요.",
-          "invalidManifest": "orca-plugin.json이 유효하지 않습니다. 수정한 후 플러그인을 새로고침하세요.",
+          "invalidManifestMissing": "플러그인 루트에 apimes-studio-plugin.json / orca-plugin.json이 없습니다. 추가한 후 플러그인을 새로고침하세요.",
+          "invalidManifest": "apimes-studio-plugin.json / orca-plugin.json이 유효하지 않습니다. 수정한 후 플러그인을 새로고침하세요.",
           "installedManifestUnloadable": "이 버전은 이 Orca에서 불러올 수 없습니다. 업데이트하거나 다시 설치하세요.",
           "invalidArtifact": "워커 또는 패널 파일이 없거나 안전하지 않습니다. 수정한 후 새로고침하세요.",
           "consentChanged": "검토하는 동안 이 플러그인이 변경되었습니다. 다시 검토하세요.",
           "installGitMoved": "Orca가 확인한 후 저장소가 변경되었습니다. 다시 시도하세요.",
-          "installReservedIdentity": "이 플러그인은 공식 Orca 플러그인 전용으로 예약된 이름을 사용하며, 공식 플러그인은 Orca 카탈로그에서만 설치할 수 있습니다. 직접 만든 사본이나 포크라면 orca-plugin.json의 \"id\"가 \"orca-\"로 시작하지 않도록 바꾸고 \"publisher\"를 본인 이름으로 설정하세요."
+          "installReservedIdentity": "이 플러그인은 공식 Orca 플러그인 전용으로 예약된 이름을 사용하며, 공식 플러그인은 Orca 카탈로그에서만 설치할 수 있습니다. 직접 만든 사본이나 포크라면 apimes-studio-plugin.json / orca-plugin.json의 \"id\"가 \"orca-\"로 시작하지 않도록 바꾸고 \"publisher\"를 본인 이름으로 설정하세요."
         },
         "plugins": {
           "search": {

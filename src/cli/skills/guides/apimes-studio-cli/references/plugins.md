@@ -7,7 +7,7 @@ themes, syntaxes, language packs, custom editors, panels, TSX component panels).
 ```text
 STUDIO plugin create <dir> --template <theme|terminal-theme|icon-theme|syntax|language-pack|editor|panel|components|worker-panel> [--id <id>] [--name <name>] --json
 STUDIO plugin types <dir> --json
-STUDIO plugin validate <dir|orca-plugin.json|orca-catalog.json> --json
+STUDIO plugin validate <dir|apimes-studio-plugin.json|orca-catalog.json> --json
 STUDIO plugin inspect <dir> --json
 STUDIO plugin release-entry <dir> --json
 STUDIO plugin test [dir] --json
@@ -185,7 +185,7 @@ There is no publish command. Use Git and `gh` with the user's own credentials:
 
 1. `plugin validate .` must pass, and the work must be committed and pushed to the GitHub
    repository that will own it (its owner becomes the publisher).
-2. Set `version` in `orca-plugin.json`, commit, then tag that commit `v<version>` and push the
+2. Set `version` in `apimes-studio-plugin.json`, commit, then tag that commit `v<version>` and push the
    tag: `git tag -a v1.2.0 -m v1.2.0 && git push origin v1.2.0`.
 3. Add the `orca-plugin` topic to the repository: `gh repo edit <owner>/<repo> --add-topic orca-plugin`.
 4. Check the listing status at `https://www.onorca.dev/plugins/<owner>/<repo>`.

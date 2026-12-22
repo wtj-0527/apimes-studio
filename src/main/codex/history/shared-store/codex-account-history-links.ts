@@ -201,10 +201,10 @@ export async function shareCodexAccountHistory(
   }
   await writeSharedSqliteHome(args.accountHome, args.sqliteHome)
   const result = failed ? 'incomplete' : 'shared'
+  await recordSharedPass(args, result)
   if (result === 'shared') {
     await recordSettledConflicts(args.accountHome, args.storeHome).catch(args.onWarning)
   }
-  await recordSharedPass(args, result)
   return result
 }
 

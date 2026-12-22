@@ -3,7 +3,7 @@
 // through apimesSkillText so a regenerated page stays renamed. Rerun after an upstream sync:
 //   node config/scripts/skills/bundle-generation/apimes-skill-text.mjs text <markdown...>
 //   node config/scripts/skills/bundle-generation/apimes-skill-text.mjs names <code...>
-// Plugin API names (`orca/testing`, `engines.orca`, `--orca-*` theme tokens, `orca-plugin.json`,
+// Plugin API names (`orca/testing`, `engines.orca`, `--orca-*` theme tokens,
 // `orca.panels`) stay: the runtime still uses them. So does `orca-dev`, the dev-checkout CLI.
 import { readFileSync, writeFileSync } from 'node:fs'
 

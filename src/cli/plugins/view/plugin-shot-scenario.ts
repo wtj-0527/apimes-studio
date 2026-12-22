@@ -60,7 +60,7 @@ async function readManifest(dir: string): Promise<PluginManifest> {
   } catch (error) {
     throw refuse(
       'invalid_argument',
-      `${dir} has no readable orca-plugin.json: ${error instanceof Error ? error.message : String(error)}`
+      `${dir} has no readable apimes-studio-plugin.json or orca-plugin.json: ${error instanceof Error ? error.message : String(error)}`
     )
   }
   const parsed = parsePluginManifest(raw)

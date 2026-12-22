@@ -5,6 +5,8 @@ export const legacyMachine = {
   linuxCli: 'orca-ide',
   windowsCli: 'orca.exe',
   windowsLauncher: 'orca-launcher.cfg',
+  terminalSlice: 'orca_ptys_',
+  checkoutIdentity: 'orca-checkout-identity',
   slug: 'orca',
   display: 'Orca',
   home: '.orca',

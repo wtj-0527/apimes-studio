@@ -1,7 +1,7 @@
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import type { Dirent } from 'node:fs'
-import { readFile, unlink } from 'node:fs/promises'
+import { readFile, unlink, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { MERGE_PENDING_SUFFIX } from '../../../filesystem/merged-directory-link'
@@ -52,14 +52,28 @@ function isSettledConflicts(value: unknown): value is SettledConflicts {
 
 async function readSettledConflicts(accountHome: string): Promise<SettledConflicts | null> {
   try {
-    const parsed: unknown = JSON.parse(
-      await readFile(join(accountHome, SETTLED_CONFLICTS_FILE), 'utf8').catch((error: unknown) => {
-        if (!isDefinitiveAbsence(error)) {
-          throw error
+    const current = join(accountHome, SETTLED_CONFLICTS_FILE)
+    const previous = join(accountHome, legacyMachine.conflicts)
+    let selected = current
+    if (current !== previous) {
+      const timestamps = async (path: string) =>
+        stat(path, { bigint: true }).catch((error: unknown) => {
+          if (!isDefinitiveAbsence(error)) {
+            throw error
+          }
+          return null
+        })
+      const [latest, old] = await Promise.all([timestamps(current), timestamps(previous)])
+      if (!latest || (old && old.mtimeNs >= latest.mtimeNs)) {
+        selected = previous
+      } else if (!old) {
+        // An interrupted downgrade only unlinks the old record. Don't trust an older cache after directory changes.
+        if ((await stat(accountHome, { bigint: true })).mtimeNs > latest.ctimeNs) {
+          return null
         }
-        return readFile(join(accountHome, legacyMachine.conflicts), 'utf8')
-      })
-    )
+      }
+    }
+    const parsed: unknown = JSON.parse(await readFile(selected, 'utf8'))
     return isSettledConflicts(parsed) ? parsed : null
   } catch (error) {
     if (error instanceof SyntaxError || isDefinitiveAbsence(error)) {

@@ -14857,7 +14857,7 @@
           "gitTab": "Git URL'si",
           "localLabel": "Eklenti klasör yolu",
           "localPlaceholder": "/Users/you/plugins/my-plugin veya C:\\Users\\you\\plugins\\my-plugin",
-          "localHelp": "Bu bilgisayarda orca-plugin.json içeren bir klasörün tam yolu. Yol girildiği gibi kullanılır.",
+          "localHelp": "Bu bilgisayarda apimes-studio-plugin.json / orca-plugin.json içeren bir klasörün tam yolu. Yol girildiği gibi kullanılır.",
           "gitLabel": "#ref içeren repository URL'si",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "Bir depo, sürüm veya etiket bağlantısı yapıştırın. #tag veya #commit olmadan Orca en son sürüm etiketini kullanır.",
@@ -14979,19 +14979,19 @@
           "commandLabel": "{{value0}} · {{value1}} komutu"
         },
         "pluginError": {
-          "installManifestMissing": "Okunabilir bir orca-plugin.json bulunamadı. Eklentinin kök klasörünü seçin.",
-          "installManifestInvalid": "orca-plugin.json geçersiz. Eklenti yazarından manifest'i düzeltmesini isteyin.",
+          "installManifestMissing": "Okunabilir bir apimes-studio-plugin.json / orca-plugin.json bulunamadı. Eklentinin kök klasörünü seçin.",
+          "installManifestInvalid": "apimes-studio-plugin.json / orca-plugin.json geçersiz. Eklenti yazarından manifest'i düzeltmesini isteyin.",
           "incompatible": "Bu eklenti farklı bir Orca sürümü gerektiriyor.",
           "installUnsafePath": "Eklenti güvenli olmayan bir dosya yolu veya sembolik bağlantı içeriyor ve yüklenmedi.",
           "installLimit": "Eklenti, Orca'nın yükleme boyutu veya dosya sayısı sınırlarını aşıyor.",
           "installGit": "Orca, sabitlenmiş Git revizyonunu getiremedi. URL'yi, #ref'i, erişimi ve sistem Git kurulumunu kontrol edin.",
-          "invalidManifestMissing": "Eklenti kökünde orca-plugin.json eksik. Ekleyip eklentileri yenileyin.",
-          "invalidManifest": "orca-plugin.json geçersiz. Düzeltip eklentileri yenileyin.",
+          "invalidManifestMissing": "Eklenti kökünde apimes-studio-plugin.json / orca-plugin.json eksik. Ekleyip eklentileri yenileyin.",
+          "invalidManifest": "apimes-studio-plugin.json / orca-plugin.json geçersiz. Düzeltip eklentileri yenileyin.",
           "installedManifestUnloadable": "Bu sürüm bu Orca'da yüklenemiyor. Güncelleyin veya yeniden yükleyin.",
           "invalidArtifact": "Bildirilen bir worker veya panel dosyası eksik ya da güvenli değil. Eklenti dosyalarını düzeltip yenileyin.",
           "consentChanged": "Eklenti, siz incelerken değişti. Bu iletişim kutusunu kapatıp güncellenmiş izinleri inceleyin.",
           "installGitMoved": "Orca denetledikten sonra depo değişti. Yeniden deneyin.",
-          "installReservedIdentity": "Bu eklenti, yalnızca Orca kataloğundan kurulabilen resmî eklentilere ayrılmış bir ad kullanıyor. Kendi kopyanız veya çatalınız için orca-plugin.json dosyasındaki \"id\" değerini \"orca-\" ile başlamayacak şekilde değiştirin ve \"publisher\" alanına kendi adınızı yazın."
+          "installReservedIdentity": "Bu eklenti, yalnızca Orca kataloğundan kurulabilen resmî eklentilere ayrılmış bir ad kullanıyor. Kendi kopyanız veya çatalınız için apimes-studio-plugin.json / orca-plugin.json dosyasındaki \"id\" değerini \"orca-\" ile başlamayacak şekilde değiştirin ve \"publisher\" alanına kendi adınızı yazın."
         },
         "plugins": {
           "search": {

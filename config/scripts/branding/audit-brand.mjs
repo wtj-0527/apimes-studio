@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
+import { legacyConstant, allowedLegacyReference } from './legacy-machine-uses.mjs'
 
 // The product's TS sources import each other without extensions.
 registerHooks({
@@ -43,7 +44,7 @@ export function translation(key, value) {
       key
     )
   ) {
-    result = result.replace('orca-plugin.json', '')
+    result = result.replace('apimes-studio-plugin.json / orca-plugin.json', '')
   }
   if (key === 'auto.components.settings.PluginMarketplaceSourceDialog.urlDescription') {
     result = result.replace('orca-catalog.json', '')
@@ -129,6 +130,30 @@ export function outputs(file, source, check) {
   // x-orca-since and x-orca-enum-since are plugin schema keywords.
   const legacyHeader = /^x-orca-(?!(?:enum-)?since$)/i
   function visit(node) {
+    if (
+      ts.isIdentifier(node) &&
+      node.text === 'legacyMachine' &&
+      !allowedLegacyReference(file, node)
+    ) {
+      check(
+        tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        `orca legacyMachine: ${node.parent.getText()}`,
+        true
+      )
+    }
+    if (
+      ts.isImportDeclaration(node) &&
+      node.moduleSpecifier.text.endsWith('/apimes-legacy-machine') &&
+      !node.importClause?.namedBindings?.elements?.every(
+        (item) => item.name.text === 'legacyMachine' && !item.propertyName
+      )
+    ) {
+      check(
+        tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        `orca legacy import: ${node.getText()}`,
+        true
+      )
+    }
     const scoped = ts.isBlock(node) || ts.isFunctionLike(node)
     if (scoped) {
       scopes.push(new Map())
@@ -160,10 +185,21 @@ export function outputs(file, source, check) {
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const value = string(node)
       if (
-        file !== 'src/shared/branding/apimes-legacy-machine.ts' &&
+        !legacyConstant(file, node) &&
         (/(?:orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$[_]*orca_(?:wsl|shell|bin|git|lock|status)\b|native\/orca-terminal-host\/(?:\.build|target))/.test(
           value
         ) ||
+          /orca_(?:ptys_|agents\.slice|pty_|provider_)/.test(value) ||
+          (/\\pipe\\orca-/.test(value) &&
+            !(
+              file === 'src/main/pty/rust-pty-host/rust-pty-host-endpoint.ts' &&
+              value.endsWith('\\orca-pty-host-v1-?')
+            ) &&
+            !(
+              file === 'src/main/windows/windows-job-suspended-child.ts' &&
+              value.endsWith('\\orca-agent-?-?')
+            )) ||
+          (value === 'orca-plugin.json' && file.includes('/plugins/')) ||
           (file.endsWith('/claude-agent-teams-service.ts') && value === 'orca') ||
           (/\/(?:plugin-type-files|plugin-.*template[s]?|plugin-manifest|bun-aot-runtime-download|claude-agent-teams-service|configure-process)\.ts$/.test(
             file
@@ -312,6 +348,14 @@ export function outputs(file, source, check) {
         )
       ) {
         machineOutput(args[0])
+      }
+      if (name === 'join') {
+        const oldRoot = args.find(
+          (arg, i) => string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock'
+        )
+        if (oldRoot) {
+          emit(oldRoot, undefined, true)
+        }
       }
       if (name === 'joinWorktreeRelativePath') {
         machineOutput(args[1])

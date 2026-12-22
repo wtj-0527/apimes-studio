@@ -13878,7 +13878,7 @@
           "gitTab": "Git URL",
           "localLabel": "插件文件夹路径",
           "localPlaceholder": "插件文件夹路径",
-          "localHelp": "包含 orca-plugin.json 的文件夹",
+          "localHelp": "包含 apimes-studio-plugin.json / orca-plugin.json 的文件夹",
           "gitLabel": "仓库 URL",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "粘贴仓库、发行版或标签链接。未指定 #tag 或 #commit 时，Orca 使用最新的版本标签",
@@ -14059,19 +14059,19 @@
           "switchBack": "切换回去"
         },
         "pluginError": {
-          "installManifestMissing": "未找到可读的 orca-plugin.json，请选择插件的根文件夹",
-          "installManifestInvalid": "orca-plugin.json 无效，请要求插件作者修复清单",
+          "installManifestMissing": "未找到可读的 apimes-studio-plugin.json / orca-plugin.json，请选择插件的根文件夹",
+          "installManifestInvalid": "apimes-studio-plugin.json / orca-plugin.json 无效，请要求插件作者修复清单",
           "incompatible": "此插件需要不同版本的 Orca",
           "installUnsafePath": "插件包含不安全的文件路径或符号链接，未安装",
           "installLimit": "插件超过 Orca 的安装大小或文件数量限制",
           "installGit": "无法获取此 Git 版本。请检查 URL、#ref 和访问权限",
-          "invalidManifestMissing": "插件根目录缺少 orca-plugin.json，请添加它，然后刷新插件",
-          "invalidManifest": "orca-plugin.json 无效，请修复它，然后刷新插件",
+          "invalidManifestMissing": "插件根目录缺少 apimes-studio-plugin.json / orca-plugin.json，请添加它，然后刷新插件",
+          "invalidManifest": "apimes-studio-plugin.json / orca-plugin.json 无效，请修复它，然后刷新插件",
           "installedManifestUnloadable": "此版本无法在当前 Orca 中加载。请更新或重新安装",
           "invalidArtifact": "工作进程或面板文件缺失或不安全。修复后请刷新",
           "consentChanged": "你审查期间此插件发生了变化。请重新审查",
           "installGitMoved": "Orca 检查后仓库发生了变化。请重试",
-          "installReservedIdentity": "此插件使用了为 Orca 官方插件保留的名称，而官方插件只能从 Orca 的目录安装；如果这是你自己的副本或复刻版本，请修改 orca-plugin.json 中的“id”，使其不以“orca-”开头，并将“publisher”设为你自己的名字"
+          "installReservedIdentity": "此插件使用了为 Orca 官方插件保留的名称，而官方插件只能从 Orca 的目录安装；如果这是你自己的副本或复刻版本，请修改 apimes-studio-plugin.json / orca-plugin.json 中的“id”，使其不以“orca-”开头，并将“publisher”设为你自己的名字"
         },
         "plugins": {
           "search": {

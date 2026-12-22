@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { outputs, stale, translation } from './audit-brand.mjs'
 
-function findings(source) {
+function findings(source, file = 'page.tsx') {
   const values = []
-  outputs('page.tsx', source, (_, value, identity) => {
+  outputs(file, source, (_, value, identity) => {
     if (stale(value, identity)) {
       values.push(value)
     }
@@ -62,7 +62,12 @@ assert.equal(
   'apimes コマンド'
 )
 assert.equal(
-  stale(translation('auto.components.settings.PluginInstallDialog.localHelp', 'orca-plugin.json')),
+  stale(
+    translation(
+      'auto.components.settings.PluginInstallDialog.localHelp',
+      'apimes-studio-plugin.json / orca-plugin.json'
+    )
+  ),
   false
 )
 assert.equal(stale(translation('heading', 'orca-plugin.json')), true)
@@ -161,3 +166,24 @@ for (const suffix of [
   assert.deepEqual(findings(`const marker = 'orca${suffix}'`), [`orca${suffix}`])
   assert.deepEqual(findings(`const marker = 'apimes-studio${suffix}'`), [])
 }
+
+for (const source of [
+  'const scope = `orca_ptys_${id}.slice`',
+  "const slice = 'orca_agents.slice'",
+  'const endpoint = `\\\\\\\\.\\\\pipe\\\\orca-${pid}`',
+  "join(root, 'Orca', 'install.lock')",
+  "readFileSync(join(dir,'orca-plugin.json'))",
+  'writeFile(join(root,legacyMachine.manifest),data)',
+  "writeFile(legacyMachine['manifest'],data)",
+  'const {manifest} = legacyMachine'
+]) {
+  assert.ok(
+    findings(source, 'src/shared/plugins/declarative/testing/orca-testing.ts').length,
+    source
+  )
+}
+const profile = 'src/shared/branding/apimes-dev-profile.ts'
+assert.deepEqual(findings('const previous=join(root,legacyMachine.dev)', profile), [])
+assert.ok(findings('const previous=writeFile(join(root,legacyMachine.dev),data)', profile).length)
+assert.deepEqual(findings("join(root,'APIMes Studio','install.lock')"), [])
+assert.deepEqual(findings("const slice='apimes_studio_agents.slice'"), [])

@@ -15328,7 +15328,7 @@
           "gitTab": "URL Git",
           "localLabel": "Путь папки плагина",
           "localPlaceholder": "/Users/you/plugins/my-plugin или C:\\Users\\you\\plugins\\my-plugin",
-          "localHelp": "Полный путь папки с orca-plugin.json на этом компьютере. Путь используется точно как введён.",
+          "localHelp": "Полный путь папки с apimes-studio-plugin.json / orca-plugin.json на этом компьютере. Путь используется точно как введён.",
           "gitLabel": "URL репозитория с #ref",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
           "gitHelp": "Вставьте ссылку на репозиторий, релиз или тег. Без #tag или #commit Orca использует последний тег версии.",
@@ -15450,19 +15450,19 @@
           "commandLabel": "{{value0}} · команда {{value1}}"
         },
         "pluginError": {
-          "installManifestMissing": "Не найден доступный для чтения orca-plugin.json. Выберите корневую папку плагина.",
-          "installManifestInvalid": "Некорректный orca-plugin.json. Попросите автора плагина исправить манифест.",
+          "installManifestMissing": "Не найден доступный для чтения apimes-studio-plugin.json / orca-plugin.json. Выберите корневую папку плагина.",
+          "installManifestInvalid": "Некорректный apimes-studio-plugin.json / orca-plugin.json. Попросите автора плагина исправить манифест.",
           "incompatible": "Для этого плагина нужна другая версия Orca.",
           "installUnsafePath": "Плагин содержит небезопасный путь или символическую ссылку и не был установлен.",
           "installLimit": "Плагин превышает ограничения Orca по размеру установки или числу файлов.",
           "installGit": "Orca не удалось загрузить закреплённую ревизию Git. Проверьте URL, #ref, доступ и системную настройку Git.",
-          "invalidManifestMissing": "В корне плагина нет orca-plugin.json. Добавьте его и обновите плагины.",
-          "invalidManifest": "Некорректный orca-plugin.json. Исправьте его и обновите плагины.",
+          "invalidManifestMissing": "В корне плагина нет apimes-studio-plugin.json / orca-plugin.json. Добавьте его и обновите плагины.",
+          "invalidManifest": "Некорректный apimes-studio-plugin.json / orca-plugin.json. Исправьте его и обновите плагины.",
           "installedManifestUnloadable": "Эта версия не загружается в этой версии Orca. Обновите или переустановите её.",
           "invalidArtifact": "Заявленный файл фонового процесса или панели отсутствует либо небезопасен. Исправьте файлы плагина и обновите список.",
           "consentChanged": "Плагин изменился во время проверки. Закройте диалог и проверьте обновлённые разрешения.",
           "installGitMoved": "Репозиторий изменился после проверки Orca. Попробуйте ещё раз.",
-          "installReservedIdentity": "Этот плагин использует имя, зарезервированное для официальных плагинов Orca, которые устанавливаются только из каталога Orca. Для своей копии или форка измените \"id\" в orca-plugin.json, чтобы он не начинался с \"orca-\", и укажите своё имя в \"publisher\"."
+          "installReservedIdentity": "Этот плагин использует имя, зарезервированное для официальных плагинов Orca, которые устанавливаются только из каталога Orca. Для своей копии или форка измените \"id\" в apimes-studio-plugin.json / orca-plugin.json, чтобы он не начинался с \"orca-\", и укажите своё имя в \"publisher\"."
         },
         "plugins": {
           "search": {

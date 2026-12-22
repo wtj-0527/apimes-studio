@@ -4,8 +4,9 @@
  * resources/plugins/declarative/orca-testing.mjs, which imports the runtime from its own folder so
  * the panel and the kit share one `orca` module.
  */
+import { pluginManifestPaths } from '../../manifest/plugin-manifest-path'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import { parseJsonWithoutByteOrderMark } from '../../../text/byte-order-mark'
 import { createMockHost, type MockHost, type MockHostOptions } from './testing-host'
 import { mountPanel, type MountOptions } from './testing-panel'
@@ -33,18 +34,21 @@ export type { HookDecision, TestWorker, WorkerModule } from './testing-worker'
 export type { TestPanel, PanelIssue, PersistedState } from './testing-panel'
 export type { TestElement, TestQuery, TreeSnapshot } from './testing-tree'
 
-/** The nearest orca-plugin.json, from the working directory up; null when there is none. */
+/** The nearest plugin manifest, from the working directory up; null when there is none. */
 function nearestManifest(): Record<string, unknown> | null {
   for (let dir = process.cwd(); ; dir = dirname(dir)) {
-    try {
-      const manifest = parseJsonWithoutByteOrderMark(
-        readFileSync(join(dir, 'orca-plugin.json'), 'utf8')
-      )
-      return isRecord(manifest) ? manifest : null
-    } catch {
-      if (dirname(dir) === dir) {
-        return null
+    for (const path of new Set(pluginManifestPaths(dir))) {
+      try {
+        const manifest = parseJsonWithoutByteOrderMark(readFileSync(path, 'utf8'))
+        return isRecord(manifest) ? manifest : null
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          return null
+        }
       }
+    }
+    if (dirname(dir) === dir) {
+      return null
     }
   }
 }

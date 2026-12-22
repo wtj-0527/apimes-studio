@@ -64,7 +64,13 @@ export function createLayoutOwnerBanner(buildEnabled = layoutOwnerBuildRequested
       }
       // The userData configureDevUserDataPath picks later, before Electron's own default.
       let dir = env.APIMES_STUDIO_E2E_USER_DATA_DIR
-      if (!dir && !app.isPackaged) dir = env.APIMES_STUDIO_DEV_USER_DATA_PATH || path.join(appData(), 'orca-dev')
+      if (!dir && !app.isPackaged) {
+        dir = env.APIMES_STUDIO_DEV_USER_DATA_PATH
+        if (!dir) {
+          const dirs = ['apimes-studio-dev', 'orca-dev'].map(name => path.join(appData(), name))
+          dir = dirs.find(require('node:fs').existsSync) || dirs[0]
+        }
+      }
       if (!dir) dir = process.platform === 'win32' ? path.win32.join(appData(), app.getName()) : app.getPath('userData')
       globalThis[${JSON.stringify(LAYOUT_OWNER_FLAG_DIR_KEY)}] = dir
       raw = require('node:fs').readFileSync(path.join(dir, source), 'utf8')

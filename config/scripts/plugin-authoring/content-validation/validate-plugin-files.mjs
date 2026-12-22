@@ -1,5 +1,5 @@
 // Strict check of plugin manifests and catalogs, for authors and catalog CI.
-// Usage: node config/scripts/validate-plugin-files.mjs <plugin dir | orca-plugin.json | orca-catalog.json>...
+// Usage: node config/scripts/validate-plugin-files.mjs <plugin dir | apimes-studio-plugin.json | orca-plugin.json | orca-catalog.json>...
 // For a plugin directory in a Git repository it also prints the catalog release entry for the
 // committed HEAD, with the `source.path` to list when the plugin is not the repository root.
 import { createHash } from 'node:crypto'
@@ -14,7 +14,9 @@ import {
 const { validatePluginFile, pluginManifestWarnings, parsePluginFileText } = loadPluginSchemaModule(
   'installation/plugin-file-validation.ts'
 )
-const { parsePluginManifest } = loadPluginSchemaModule('manifest/plugin-manifest.ts')
+const { PLUGIN_MANIFEST_FILENAME, parsePluginManifest } = loadPluginSchemaModule(
+  'manifest/plugin-manifest.ts'
+)
 // Why the CLI's main entry: `orca plugin validate` and `release-entry` run these same checks, and
 // the printed contentHash must be what Orca computes at install.
 const { pluginCatalogReleaseForHead } = loadPluginSchemaModule(
@@ -32,6 +34,7 @@ const { strictPluginArtifactErrors, strictPluginArtifactWarnings } = loadPluginS
   'authoring/plugin-strict-artifact-checks.ts'
 )
 
+const manifests = [PLUGIN_MANIFEST_FILENAME, 'orca-plugin.json']
 const { englishSourceLookup } = loadPluginSchemaModule(
   'languages/plugin-translation-string-policy.ts'
 )
@@ -71,7 +74,7 @@ async function installContentErrors(root, manifest) {
 const targets = process.argv.slice(2)
 if (targets.length === 0) {
   console.error(
-    'usage: validate-plugin-files <plugin dir | orca-plugin.json | orca-catalog.json>...'
+    'usage: validate-plugin-files <plugin dir | apimes-studio-plugin.json | orca-plugin.json | orca-catalog.json>...'
   )
   process.exit(2)
 }
@@ -83,12 +86,13 @@ for (const target of targets) {
     continue
   }
   const files = statSync(target).isDirectory()
-    ? ['orca-plugin.json', 'orca-catalog.json']
+    ? [manifests.find((name) => existsSync(path.join(target, name))), 'orca-catalog.json']
+        .filter(Boolean)
         .map((name) => path.join(target, name))
         .filter((file) => existsSync(file))
     : [target]
   if (files.length === 0) {
-    console.error(`${target}: no orca-plugin.json or orca-catalog.json`)
+    console.error(`${target}: no apimes-studio-plugin.json, orca-plugin.json or orca-catalog.json`)
     failed = true
   }
   let manifestOk = false
@@ -114,7 +118,7 @@ for (const target of targets) {
     }
     const errors = validatePluginFile(path.basename(file), raw, readCatalogFile)
     let hostCallWarnings = []
-    if (errors.length === 0 && path.basename(file) === 'orca-plugin.json') {
+    if (errors.length === 0 && manifests.includes(path.basename(file))) {
       const { manifest } = parsePluginManifest(raw)
       errors.push(...strictPluginArtifactErrors(manifest, readPluginText(root), englishLookup()))
       errors.push(...(await installContentErrors(root, manifest)))
@@ -126,7 +130,7 @@ for (const target of targets) {
     for (const error of errors) {
       console.error(`${file}: ${error}`)
     }
-    if (errors.length === 0 && path.basename(file) === 'orca-plugin.json') {
+    if (errors.length === 0 && manifests.includes(path.basename(file))) {
       const { manifest } = parsePluginManifest(raw)
       for (const warning of [
         ...pluginManifestWarnings(raw),
@@ -139,7 +143,7 @@ for (const target of targets) {
     failed ||= errors.length > 0
     if (errors.length === 0) {
       console.log(`${file}: ok`)
-      manifestOk ||= path.basename(file) === 'orca-plugin.json'
+      manifestOk ||= manifests.includes(path.basename(file))
     }
   }
   if (manifestOk && statSync(target).isDirectory()) {

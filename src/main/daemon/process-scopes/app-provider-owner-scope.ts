@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 import { access, stat } from 'node:fs/promises'
 import { join, posix } from 'node:path'
@@ -88,7 +89,12 @@ export async function resolveAppProviderOwnerScope(
   const launchId = terminalLaunchId(unit)
   const managerRoot = `/sys/fs/cgroup/user.slice/user-${uid}.slice/user@${uid}.service`
   const sliceExists = deps.sliceExists ?? pathExistsAsync
-  if (!(await sliceExists(posix.join(managerRoot, terminalSliceName(launchId))))) {
+  const slice = terminalSliceName(launchId)
+  const previous = `${legacyMachine.terminalSlice}${launchId}.slice`
+  if (
+    !(await sliceExists(posix.join(managerRoot, slice))) &&
+    (slice === previous || !(await sliceExists(posix.join(managerRoot, previous))))
+  ) {
     return null
   }
   const env = deps.env ?? process.env

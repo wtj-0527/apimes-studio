@@ -148,7 +148,7 @@
           ]
         },
         "path": {
-          "description": "Directory inside the repository that holds `orca-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root.",
+          "description": "Directory inside the repository that holds `apimes-studio-plugin.json`, so one repository can publish many plugins. Use `/` separators, with no leading `/`, `.` or `..`. Omit when the plugin is the repository root.",
           "x-orca-since": "1.4.245",
           "examples": [
             "plugins/gleam-syntax"

@@ -116,16 +116,16 @@
     {
       "name": "apimes-studio-plugin-authoring",
       "sourcePath": "skills/apimes-studio-plugin-authoring",
-      "packageDigest": "c2355dd0ad691ba3c26f7e6efd5c306c5bd4735d056a4cb716f062fcab04b5ba",
+      "packageDigest": "004c9156edb279ea90b7a25f8edb3f5c61a042c9c28183dc8ce295f839b1b099",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3475,
+          "size": 3484,
           "executable": false,
           "classification": "text",
-          "exactSha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73",
-          "textNormalizedSha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73",
-          "identitySha256": "876c837e2aa9cb7cfed38c7349edfd0cd3e88ee53865c7cdbeace98899f1fd73"
+          "exactSha256": "2d59019227f868ba3464e32fdca1b235460581f436ec9d613145860bfe0c6a33",
+          "textNormalizedSha256": "2d59019227f868ba3464e32fdca1b235460581f436ec9d613145860bfe0c6a33",
+          "identitySha256": "2d59019227f868ba3464e32fdca1b235460581f436ec9d613145860bfe0c6a33"
         }
       ]
     },
