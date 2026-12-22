@@ -7,6 +7,15 @@ export class OrcadHostUnsupportedError extends Error {
   }
 }
 
+export class AppleSiliconServerUnavailableError extends OrcadHostUnsupportedError {
+  constructor() {
+    super(
+      'This build lacks the verified Apple Silicon SSH server. Update to a build with Apple Silicon server support and reconnect.'
+    )
+    this.name = 'AppleSiliconServerUnavailableError'
+  }
+}
+
 export class OrcadArtifactsUnavailableError extends Error {
   constructor(message: string) {
     super(message)
@@ -27,6 +36,7 @@ export const APIMES_DAEMON_WINDOWS_COMMAND_LINE_UNSAFE_CODE = 'orcad_windows_com
 
 export type OrcadHostUnavailableReason =
   | 'unsupported_host'
+  | 'apple_silicon_server_unavailable'
   | 'artifacts_unavailable'
   | 'libc_unidentified'
   | 'runtime_self_test'
@@ -39,6 +49,7 @@ export type OrcadHostUnavailableReason =
 
 const UNAVAILABLE_BY_ERROR_NAME: Record<string, OrcadHostUnavailableReason> = {
   OrcadHostUnsupportedError: 'unsupported_host',
+  AppleSiliconServerUnavailableError: 'apple_silicon_server_unavailable',
   OrcadArtifactsUnavailableError: 'artifacts_unavailable',
   OrcadRemoteLaunchUnsupportedError: 'unsupported_host',
   UnidentifiedHostLibcError: 'libc_unidentified',

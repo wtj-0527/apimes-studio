@@ -1,0 +1,30 @@
+name: Retry unassigned APIMes Mac builds
+on:
+  workflow_run:
+    workflows: [APIMes Studio Release]
+    types: [completed]
+permissions:
+  contents: read
+  checks: read
+  actions: write
+concurrency:
+  group: mac-retry-${{ github.event.workflow_run.id }}
+jobs:
+  retry:
+    if: >-
+      github.repository == 'wtj-0527/apimes-studio' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/apimes-release.yml' &&
+      contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event) &&
+      contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only execute the default branch's policy, never the triggering checkout.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: config/scripts/release/apimes
+      - run: node config/scripts/release/apimes/mac-queue.mjs --retry
+        env:
+          GH_TOKEN: ${{ github.token }}
