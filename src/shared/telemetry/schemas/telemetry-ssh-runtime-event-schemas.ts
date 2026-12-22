@@ -66,6 +66,7 @@ export const SSH_RUNTIME_REFUSAL_VALUES = [
   'security_software',
   'windows_host_unsupported',
   'target_unresolved',
+  'apple_silicon_server_unavailable',
   'artifacts_unavailable',
   'runtime_unavailable',
   'host_node_missing',
