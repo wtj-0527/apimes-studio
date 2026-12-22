@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { captureGitCheckpoint } from './git-checkpoint-capture'
 import {
   extractCommitMessageFromCatFile,
@@ -21,6 +22,7 @@ const execFileAsync = promisify(execFile)
 const cleanupDirs: string[] = []
 
 afterEach(async () => {
+  setApimesUpstreamTestMode(true)
   vi.unstubAllEnvs()
   await Promise.all(
     cleanupDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true }).catch(() => {}))
@@ -281,62 +283,74 @@ describe('git-checkpoint capture-time LFS filter metadata (STA-23556)', () => {
     }
   )
 
-  it('protects custom LFS filters when uninstalled alone or while filter.lfs.* remains configured, with no .git/lfs', async () => {
-    isolateProcessGitConfig()
+  it.each([true, false])(
+    'restores custom LFS files after filter removal (legacy capture: %s)',
+    async (legacy) => {
+      isolateProcessGitConfig()
 
-    for (const keepStandardLfs of [false, true]) {
-      const repo = await createTempRepo()
-      await installMockLfsFilter(repo, { filterName: 'custom-lfs' })
-      if (keepStandardLfs) {
-        await installMockLfsFilter(repo, { filterName: 'lfs' })
+      for (const keepStandardLfs of [false, true]) {
+        const repo = await createTempRepo()
+        await installMockLfsFilter(repo, { filterName: 'custom-lfs' })
+        if (keepStandardLfs) {
+          await installMockLfsFilter(repo, { filterName: 'lfs' })
+        }
+        await writeFile(
+          path.join(repo, '.gitattributes'),
+          '*.cbin filter=custom-lfs\n*.bin filter=lfs\n',
+          'utf8'
+        )
+        await writeFile(path.join(repo, 'code.ts'), 'v1\n', 'utf8')
+        await writeFile(path.join(repo, 'collide'), 'orig\n', 'utf8')
+        await git(repo, ['add', '.'])
+        await git(repo, ['commit', '-m', 'init'])
+        await writeFile(path.join(repo, 'precious.cbin'), 'custom-keep\n', 'utf8')
+
+        const ref = `refs/orca/checkpoints/sta23556/custom-${keepStandardLfs ? 'mixed' : 'solo'}`
+        setApimesUpstreamTestMode(legacy)
+        await captureGitCheckpoint({ cwd: repo }, ref)
+        setApimesUpstreamTestMode(false)
+        const message = await git(repo, ['log', '-1', '--format=%B', ref])
+        const filters = keepStandardLfs ? '["custom-lfs","lfs"]' : '["custom-lfs"]'
+        expect(message.trim()).toBe(
+          legacy
+            ? `orca checkpoint ref=${ref}\n\nOrca-Checkpoint-Lfs-Filters: ${filters}`
+            : `apimes-studio checkpoint ref=${ref}\n\nAPIMes-Studio-Checkpoint-Lfs-Filters: ${filters}`
+        )
+
+        await unsetFilterConfig(repo, 'custom-lfs')
+        expect(await readLfsFilterNames({ cwd: repo })).toEqual(keepStandardLfs ? ['lfs'] : [])
+        expect(await pathExists(path.join(repo, '.git', 'lfs'))).toBe(false)
+
+        await writeFile(path.join(repo, 'code.ts'), 'v2\n', 'utf8')
+        await writeFile(path.join(repo, 'drop.txt'), 'remove\n', 'utf8')
+        await rm(path.join(repo, 'collide'))
+        await mkdir(path.join(repo, 'collide'))
+        await writeFile(path.join(repo, 'collide', 'inside.cbin'), 'custom-collide\n', 'utf8')
+
+        const b1 = await RawWorkspaceBackup.create(
+          path.join(repo, '.git'),
+          `cust1-${keepStandardLfs}`
+        )
+        await expect(restoreGitCheckpoint({ cwd: repo }, ref, { backup: b1 })).rejects.toThrow(
+          /Git LFS files/
+        )
+        await b1.cleanup()
+
+        await rm(path.join(repo, 'collide'), { recursive: true })
+        await writeFile(path.join(repo, 'collide'), 'changed\n', 'utf8')
+        const b2 = await RawWorkspaceBackup.create(
+          path.join(repo, '.git'),
+          `cust2-${keepStandardLfs}`
+        )
+        expect(await restoreGitCheckpoint({ cwd: repo }, ref, { backup: b2 })).toBe(true)
+        await b2.cleanup()
+
+        expect(await readFile(path.join(repo, 'precious.cbin'), 'utf8')).toBe('custom-keep\n')
+        expect(await pathExists(path.join(repo, 'drop.txt'))).toBe(false)
+        expect(await readFile(path.join(repo, 'code.ts'), 'utf8')).toBe('v1\n')
       }
-      await writeFile(
-        path.join(repo, '.gitattributes'),
-        '*.cbin filter=custom-lfs\n*.bin filter=lfs\n',
-        'utf8'
-      )
-      await writeFile(path.join(repo, 'code.ts'), 'v1\n', 'utf8')
-      await writeFile(path.join(repo, 'collide'), 'orig\n', 'utf8')
-      await git(repo, ['add', '.'])
-      await git(repo, ['commit', '-m', 'init'])
-      await writeFile(path.join(repo, 'precious.cbin'), 'custom-keep\n', 'utf8')
-
-      const ref = `refs/orca/checkpoints/sta23556/custom-${keepStandardLfs ? 'mixed' : 'solo'}`
-      await captureGitCheckpoint({ cwd: repo }, ref)
-
-      await unsetFilterConfig(repo, 'custom-lfs')
-      expect(await readLfsFilterNames({ cwd: repo })).toEqual(keepStandardLfs ? ['lfs'] : [])
-      expect(await pathExists(path.join(repo, '.git', 'lfs'))).toBe(false)
-
-      await writeFile(path.join(repo, 'code.ts'), 'v2\n', 'utf8')
-      await writeFile(path.join(repo, 'drop.txt'), 'remove\n', 'utf8')
-      await rm(path.join(repo, 'collide'))
-      await mkdir(path.join(repo, 'collide'))
-      await writeFile(path.join(repo, 'collide', 'inside.cbin'), 'custom-collide\n', 'utf8')
-
-      const b1 = await RawWorkspaceBackup.create(
-        path.join(repo, '.git'),
-        `cust1-${keepStandardLfs}`
-      )
-      await expect(restoreGitCheckpoint({ cwd: repo }, ref, { backup: b1 })).rejects.toThrow(
-        /Git LFS files/
-      )
-      await b1.cleanup()
-
-      await rm(path.join(repo, 'collide'), { recursive: true })
-      await writeFile(path.join(repo, 'collide'), 'changed\n', 'utf8')
-      const b2 = await RawWorkspaceBackup.create(
-        path.join(repo, '.git'),
-        `cust2-${keepStandardLfs}`
-      )
-      expect(await restoreGitCheckpoint({ cwd: repo }, ref, { backup: b2 })).toBe(true)
-      await b2.cleanup()
-
-      expect(await readFile(path.join(repo, 'precious.cbin'), 'utf8')).toBe('custom-keep\n')
-      expect(await pathExists(path.join(repo, 'drop.txt'))).toBe(false)
-      expect(await readFile(path.join(repo, 'code.ts'), 'utf8')).toBe('v1\n')
     }
-  })
+  )
 
   it('protects submodule untracked LFS files independently when the submodule filter is removed and .git/lfs is absent', async () => {
     isolateProcessGitConfig()

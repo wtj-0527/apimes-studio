@@ -187,3 +187,11 @@ assert.deepEqual(findings('const previous=join(root,legacyMachine.dev)', profile
 assert.ok(findings('const previous=writeFile(join(root,legacyMachine.dev),data)', profile).length)
 assert.deepEqual(findings("join(root,'APIMes Studio','install.lock')"), [])
 assert.deepEqual(findings("const slice='apimes_studio_agents.slice'"), [])
+
+const metadata = 'src/main/native-chat/checkpoints/git-checkpoint-commit-metadata.ts'
+assert.ok(findings("const trailer = 'Orca-Checkpoint-Lfs-Filters: '", metadata).length)
+assert.ok(
+  findings('function formatCheckpointCommitMessage(){return legacyMachine.filters}', metadata)
+    .length
+)
+assert.deepEqual(findings("const trailer = 'APIMes-Studio-Checkpoint-Lfs-Filters: '", metadata), [])
