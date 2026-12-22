@@ -618,7 +618,11 @@ fail_mac() {
 
 publish_android() {
   local version="$1" code="$2" cert="$3" apk="$4" name prefix manifest sha bytes sidecar
-  name="apimes-studio-android-$version.apk"
+  # Keep one directory per marketing version for prune_versions.
+  local suffix=''
+  [[ "$code" =~ ^[1-9][0-9]*$ ]] || return 1
+  if (( code % 100 != 0 )); then suffix="-$code"; fi
+  name="apimes-studio-android-$version$suffix.apk"
   prefix="android/$version"
   sha="$(sha256sum "$apk" | cut -d ' ' -f 1)"
   bytes="$(file_bytes "$apk")"

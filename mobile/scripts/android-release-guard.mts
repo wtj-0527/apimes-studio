@@ -5,8 +5,7 @@
 // Play listing needs no renumbering, and because Android itself refuses an update whose
 // versionCode is not higher than the installed one:
 // - versionCode strictly increases across published releases, max 2100000000.
-// - versionName (marketing version) never goes backwards and is never re-published from
-//   a different commit.
+// - versionName (marketing version) never goes backwards. Each rebuild has its own tag.
 // iOS has its own rules (CFBundleVersion per marketing version, closed App Store trains);
 // the iOS workflow resolves those from App Store Connect in Fastlane.
 
@@ -20,13 +19,18 @@ export function versionCodeBase(version: string): number {
   return major * 1000000 + minor * 10000 + patch * 100
 }
 
+export function androidReleaseTag(version: string, versionCode: number): string {
+  const suffix = versionCode === versionCodeBase(version) ? '' : `-${versionCode}`
+  return `android-v${version}${suffix}`
+}
+
 export type PublishedAndroidRelease = { version: string; versionCode: number }
 
 export type AndroidReleaseCheck = {
   version: string
   versionCode: number
   published: PublishedAndroidRelease | null
-  // Commit the android-v<version> tag points to, or null when the tag does not exist.
+  // Commit the exact build tag points to, or null when the tag does not exist.
   tagCommit: string | null
   commit: string
 }
@@ -67,26 +71,29 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
       `versionCode ${versionCode} exceeds Google Play's maximum ${PLAY_MAX_VERSION_CODE}.`
     )
   }
-  // Re-running the release of the same commit (e.g. a failed upload) is allowed.
+  // A failed publish can leave a tag before latest.json advances.
   const rerun = tagCommit !== null && tagCommit === commit
   const codeBase = versionCodeBase(version)
-  if (!rerun && (versionCode < codeBase || versionCode > codeBase + 99)) {
+  if (versionCode < codeBase || versionCode > codeBase + 99) {
     problems.push(
       `versionCode ${versionCode} does not match version ${version}; it must be ${codeBase} (up to ${codeBase + 99} for re-uploads). ${bumpHint}`
     )
   }
   if (tagCommit !== null && !rerun) {
     problems.push(
-      `android-v${version} is already released from commit ${tagCommit.slice(0, 10)}. ${bumpHint}`
+      `${androidReleaseTag(version, versionCode)} is already released from commit ${tagCommit.slice(0, 10)}. ${bumpHint}`
     )
   }
-  if (published && !rerun) {
+  if (versionCode > codeBase && published?.version !== version) {
+    problems.push(`A rebuild requires ${version} to be the current published version.`)
+  }
+  if (published) {
     const order = compareSemver(version, published.version)
     if (order < 0 && !isNumberingReset(version, published)) {
       problems.push(
         `Version ${version} is lower than the published ${published.version}. ${bumpHint}`
       )
-    } else if (order === 0 && tagCommit === null) {
+    } else if (order === 0 && versionCode === codeBase) {
       problems.push(`Version ${version} is already published. ${bumpHint}`)
     }
     if (versionCode <= published.versionCode) {

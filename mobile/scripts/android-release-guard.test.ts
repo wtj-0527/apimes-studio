@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { androidReleaseProblems, compareSemver, versionCodeBase } from './android-release-guard.mjs'
+import {
+  androidReleaseProblems,
+  androidReleaseTag,
+  compareSemver,
+  versionCodeBase
+} from './android-release-guard.mjs'
 
 const published = { version: '0.0.75', versionCode: 7500 }
 const base = {
@@ -23,7 +28,9 @@ describe('androidReleaseProblems', () => {
     expect(androidReleaseProblems({ ...base, versionCode: 45 }).join('\n')).toMatch(
       /versionCode 45 does not match version 0\.0\.76; it must be 7600/
     )
-    expect(androidReleaseProblems({ ...base, versionCode: 7699 })).toEqual([])
+    expect(androidReleaseProblems({ ...base, versionCode: 7699 }).join(' ')).toContain(
+      'current published version'
+    )
     expect(androidReleaseProblems({ ...base, versionCode: 7700 }).join('\n')).toMatch(
       /does not match/
     )
@@ -45,15 +52,25 @@ describe('androidReleaseProblems', () => {
     expect(problems.join('\n')).toMatch(/release_version left empty/)
   })
 
-  it('allows re-running the release of the same commit', () => {
-    expect(
-      androidReleaseProblems({
-        ...base,
-        version: '0.0.75',
-        versionCode: 7500,
-        tagCommit: base.commit
-      })
-    ).toEqual([])
+  it('reserves a separate tag per rebuild and only retries unfinished uploads', () => {
+    const rebuild = { ...base, version: '0.0.75', versionCode: 7501 }
+    expect(androidReleaseTag('0.0.75', 7500)).toBe('android-v0.0.75')
+    expect(androidReleaseTag('0.0.75', 7501)).toBe('android-v0.0.75-7501')
+    expect(androidReleaseProblems(rebuild)).toEqual([])
+    expect(androidReleaseProblems({ ...rebuild, versionCode: 7599 })).toEqual([])
+    expect(androidReleaseProblems({ ...rebuild, tagCommit: base.commit })).toEqual([])
+    expect(androidReleaseProblems({ ...rebuild, tagCommit: 'other' }).join(' ')).toContain(
+      'android-v0.0.75-7501 is already released'
+    )
+    for (const versionCode of [7501, 7502]) {
+      expect(
+        androidReleaseProblems({
+          ...rebuild,
+          tagCommit: base.commit,
+          published: { ...published, versionCode }
+        }).join(' ')
+      ).toContain('must be higher')
+    }
   })
 
   it('rejects a version bump without a versionCode bump', () => {
@@ -73,7 +90,7 @@ describe('androidReleaseProblems', () => {
       androidReleaseProblems({ ...base, version: '0.0.74', versionCode: 7601 }).join('\n')
     ).toMatch(/lower than the published 0\.0\.75/)
     expect(
-      androidReleaseProblems({ ...base, version: '0.0.75', versionCode: 7601 }).join('\n')
+      androidReleaseProblems({ ...base, version: '0.0.75', versionCode: 7500 }).join('\n')
     ).toMatch(/0\.0\.75 is already published/)
   })
 

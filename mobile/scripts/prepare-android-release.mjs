@@ -4,7 +4,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { execFileSync } from 'node:child_process'
-import { androidReleaseProblems, nextMobileVersion } from './android-release-guard.mts'
+import {
+  androidReleaseProblems,
+  androidReleaseTag,
+  nextMobileVersion
+} from './android-release-guard.mts'
 
 const mobileRoot = path.resolve(import.meta.dirname, '..')
 const appConfigPath = process.env.MOBILE_APP_CONFIG_PATH || path.join(mobileRoot, 'app.json')
@@ -51,9 +55,10 @@ if (!Number.isSafeInteger(currentVersionCode) || currentVersionCode <= 0) {
 }
 
 const githubRef = input('GITHUB_REF')
-const tagVersion = githubRef.startsWith(androidTagRefPrefix)
+const tagBuild = githubRef.startsWith(androidTagRefPrefix)
   ? githubRef.slice(androidTagRefPrefix.length)
   : ''
+const tagVersion = tagBuild.split('-')[0]
 const requestedVersion = input('MOBILE_ANDROID_RELEASE_VERSION')
 const bumpPatch = truthy(input('MOBILE_ANDROID_BUMP_PATCH_VERSION'))
 
@@ -92,7 +97,10 @@ if (requestedVersionCode || bumpVersionCode) {
   fail('Android versionCode changes must be committed in mobile/app.json before release')
 }
 
-const tag = `android-v${currentVersion}`
+const tag = androidReleaseTag(currentVersion, currentVersionCode)
+if (githubRef.startsWith(androidTagRefPrefix) && githubRef !== `refs/tags/${tag}`) {
+  fail(`Android release tag must match the selected build: ${tag}`)
+}
 const publishRelease =
   githubRef.startsWith(androidTagRefPrefix) || truthy(input('MOBILE_ANDROID_PUBLISH_RELEASE'))
 
