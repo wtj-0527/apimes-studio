@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
+import { TRIAL_WARNING_MS } from '../../../src/shared/bots/connector-access'
+import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import { ChevronRight, Laptop, Monitor, Server, type AppIcon } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import type { Translate } from '../i18n/mobile-i18n'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { statusDotColor } from '../components/feedback/StatusDot'
 import type { ConnectionVerdict } from '../transport/connection/connection-health'
 import { verdictDisplayLabel } from '../transport/connection/connection-health'
@@ -81,6 +84,31 @@ export function MobileHomeDesktopRow(props: {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const locale = useMobileUiLocale()
+  const descriptor = useHostDescriptor(props.host.id)
+  const end = descriptor ? descriptor.relayTrialEndsAt : props.host.relayTrialEndsAt
+  const [now, tick] = useState(Date.now)
+  useEffect(() => {
+    if (!end || end <= Date.now()) {
+      return
+    }
+    const timer = setInterval(() => tick(Date.now()), 60000)
+    return () => clearInterval(timer)
+  }, [end])
+  const remaining = end ? end - now : Infinity
+  const trial =
+    end &&
+    remaining <= TRIAL_WARNING_MS &&
+    remaining > 0 &&
+    !('relay' in props.verdict && props.verdict.relay === 'plan-required')
+      ? t('apimes.relayPlan.trialEnding', 'Your Relay free trial ends on {{date}}.', {
+          date: new Date(end).toLocaleDateString(locale, {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          })
+        })
+      : null
   const credentialUnavailable = props.credentialStatus === 'temporarily-unavailable'
   const credentialMissing = props.credentialStatus === 'missing'
   // No Relay is no evidence of an old desktop: current desktops make LAN-only pairings that never gain it.
@@ -127,7 +155,9 @@ export function MobileHomeDesktopRow(props: {
   }))
   // Keyed by what each line is about, so two servers sharing a label never collide.
   const details = [
-    ...[credentialHint, verdictDetail].flatMap((text) => (text ? [{ key: text, text }] : [])),
+    ...[credentialHint, verdictDetail, trial].flatMap((text) =>
+      text ? [{ key: text, text }] : []
+    ),
     ...tooLarge
   ]
   const statusLine = connected && worktreeSummary.visual ? worktreeSummary.visual : statusLabel

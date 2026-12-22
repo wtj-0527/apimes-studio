@@ -34792,6 +34792,13 @@
     }
   },
   "apimes": {
+    "connectorPlan": {
+      "trialUntil": "Kostenlose Testphase bis {{date}}.",
+      "trialEnding": "Deine kostenlose Testphase endet am {{date}}.",
+      "trialEnded": "Deine kostenlose Testphase ist beendet.",
+      "trialPaused": "Deine kostenlose Testphase ist beendet. GitHub-Ereignisse und Webhooks sind pausiert. Abonniere vor dem {{purgeDate}}, um deine GitHub-Verbindung und Webhook-URLs zu behalten. Verpasste Ereignisse werden nicht nachgeliefert.",
+      "subscribe": "Abonnieren"
+    },
     "feedback": {
       "appVersion": "App-Version",
       "osVersion": "Systemversion",

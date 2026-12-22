@@ -5,6 +5,7 @@ import {
 } from '../../../src/shared/execution-host/host-machine-line'
 
 export type HostMachineDescriptor = {
+  relayTrialEndsAt?: number | null
   machineName: string | null
   platform: NodeJS.Platform | null
   /** Absent reads as null: the desktop predates machine info. */
@@ -19,6 +20,7 @@ const listenersByHostId = new Map<string, Set<() => void>>()
 export function recordHostDescriptor(hostId: string, descriptor: HostMachineDescriptor): void {
   const previous = descriptorByHostId.get(hostId)
   if (
+    previous?.relayTrialEndsAt === descriptor.relayTrialEndsAt &&
     previous?.machineName === descriptor.machineName &&
     previous.platform === descriptor.platform &&
     sameHostMachine(previous.machine ?? null, descriptor.machine ?? null)
@@ -41,7 +43,12 @@ export function forgetHostDescriptor(hostId: string): void {
   }
 }
 
-function subscribe(hostId: string, listener: () => void): () => void {
+export function hostRelayTrialEnd(host: { id: string; relayTrialEndsAt?: number }): number | null {
+  const descriptor = descriptorByHostId.get(host.id)
+  return (descriptor ? descriptor.relayTrialEndsAt : host.relayTrialEndsAt) ?? null
+}
+
+export function subscribeHostDescriptor(hostId: string, listener: () => void): () => void {
   const listeners = listenersByHostId.get(hostId) ?? new Set<() => void>()
   listeners.add(listener)
   listenersByHostId.set(hostId, listeners)
@@ -59,7 +66,7 @@ export function useHostDescriptor(hostId: string | undefined): HostMachineDescri
     [hostId]
   )
   const subscribeToHost = useCallback(
-    (listener: () => void) => (hostId ? subscribe(hostId, listener) : () => {}),
+    (listener: () => void) => (hostId ? subscribeHostDescriptor(hostId, listener) : () => {}),
     [hostId]
   )
   return useSyncExternalStore(subscribeToHost, read, read)

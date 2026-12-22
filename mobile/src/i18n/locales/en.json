@@ -9746,6 +9746,8 @@
       "routesTitle": "Connection routes"
     },
     "relayPlan": {
+      "trialEnding": "Your Relay free trial ends on {{date}}.",
+      "trialEnded": "Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.",
       "requiredLabel": "Relay isn’t available for {{host}}",
       "requiredDetail": "On the same network you can still connect directly.",
       "dailyLimitLabel": "Today’s Relay traffic is used up",

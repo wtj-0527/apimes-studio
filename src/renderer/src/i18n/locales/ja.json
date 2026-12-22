@@ -34795,6 +34795,13 @@
     }
   },
   "apimes": {
+    "connectorPlan": {
+      "trialUntil": "無料トライアル中です。期限は{{date}}です。",
+      "trialEnding": "無料トライアルは{{date}}に終了します。",
+      "trialEnded": "無料トライアルは終了しました。",
+      "trialPaused": "無料トライアルは終了しました。 GitHub イベントと Webhook による起動は停止中です。{{purgeDate}}までに登録すると GitHub 接続と Webhook URL を維持できます。停止中のイベントは再送されません。",
+      "subscribe": "登録する"
+    },
     "feedback": {
       "appVersion": "アプリのバージョン",
       "osVersion": "OS バージョン",

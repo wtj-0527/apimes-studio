@@ -41,7 +41,7 @@ export type HomeHostConnectionInputs = {
 
 /** A paired desktop's connection as its Home row shows it. */
 export function classifyHomeHostConnection(
-  host: { id: string; name: string; endpoint: string },
+  host: { relayTrialEndsAt?: number | null; id: string; name: string; endpoint: string },
   inputs: HomeHostConnectionInputs,
   t: Translate,
   nowMs?: number,
@@ -62,6 +62,7 @@ export function classifyHomeHostConnection(
       pendingPath: connection?.pendingPath ?? null,
       pairingRejected: connection?.pairingRejected ?? false,
       relayHostReachability: connection?.relayHostReachability ?? 'connecting',
+      relayTrialEndsAt: host.relayTrialEndsAt,
       hostName: host.name,
       nowMs,
       omitAdvice

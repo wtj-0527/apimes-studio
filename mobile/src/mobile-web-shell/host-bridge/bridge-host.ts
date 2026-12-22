@@ -1,4 +1,3 @@
-import type { ConnectionState } from '../../transport/connection/connection-state'
 import { BridgePageReaders } from './bridge-page-readers'
 
 import { BridgeCapExceededError } from './bridge-host-errors'
@@ -21,6 +20,7 @@ import { createBridgeHostFrames } from './bridge-host-frames'
 import { createBridgeHostBack } from './bridge-host-back'
 import { createBridgeHostConnectorReturn } from './bridge-host-connector-return'
 import { createBridgeHostTerminalKeyRail } from './bridge-host-terminal-key-rail'
+import { bridgeHostConnection } from './bridge-host-connection'
 import { createBridgeNotifyForwarder } from '../host-streams/bridge-host-notify'
 import { createBridgeHostRoute } from './bridge-host-route'
 import { pageStorageForReader } from '../page-storage/page-storage-keys'
@@ -91,9 +91,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     terminalTimers: options.terminalTimers
   })
 
-  // Use the event’s state; listeners can run before the mirrored getter updates.
-  const snapshot = (state?: ConnectionState) => verdict.snapshot(client, state)
-
+  const { snapshot, subscribe } = bridgeHostConnection(client, host, verdict)
   /**
    * Posts `init`, and answers nothing (ruling 34).
    *
@@ -218,8 +216,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     }
     settleAll(true)
     closed = true
-    unsubscribeState()
-    unsubscribeConnectionPath()
+    unsubscribeConnection()
   }
 
   function dispatch(message: BridgeClientMessage): void {
@@ -283,19 +280,11 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     }
   }
 
-  const unsubscribeState = client.onStateChange((state) => {
-    if (deliverable()) {
-      send({ v: BRIDGE_PROTOCOL_VERSION, type: 'state', connection: snapshot(state) })
+  const unsubscribeConnection = subscribe((type, connection) => {
+    if (deliverable() && (type === 'state' || pageReaders.connectionPathFrames)) {
+      send({ v: BRIDGE_PROTOCOL_VERSION, type, connection })
     }
   })
-  // A relay dial can start or fail without a state change; the page labels the dial from these.
-  const unsubscribeConnectionPath =
-    client.onConnectionPathChange?.(() => {
-      if (pageReaders.connectionPathFrames && deliverable()) {
-        send({ v: BRIDGE_PROTOCOL_VERSION, type: 'connectionPath', connection: snapshot() })
-      }
-    }) ?? (() => {})
-
   if (routes.current() === null) {
     // Report invalid routes at construction so recovery does not depend on a blank page producing a frame.
     const issue = routeGrantsIssue ? `pageRouteGrants: ${routeGrantsIssue}` : routes.openIssue()

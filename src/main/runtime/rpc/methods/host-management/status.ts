@@ -1,3 +1,4 @@
+import { getActiveCloudCapabilities } from '../../../../orca-profiles/cloud-auth/active-team-capabilities'
 import { SHARE_SCOPED } from '../../../../../shared/bots/bot-share-rpc-methods'
 import { defineMethod } from '../../core'
 import { getRemoteServerUpdaterSnapshot } from '../../../hosts/management/remote-server-updater'
@@ -40,11 +41,18 @@ export const STATUS_METHODS = [
         warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS)
       ])
       const snapshot = await getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())
+      const plan = getActiveCloudCapabilities()?.studioPlan
       const hostDescriptor = getPublishedHostDescriptor(runtime.getRuntimeId())
       return {
         ...runtime.getStatus(),
         ...(hostDescriptor ? { hostDescriptor } : {}),
         ...(hostMachine ? { hostMachine } : {}),
+        ...(clientKind === 'mobile' &&
+        pairedDeviceId &&
+        context.pairedDeviceParentId === undefined &&
+        !teammate
+          ? { relayTrialEndsAt: plan?.trial ? plan.expiresAt : null }
+          : {}),
         ...(pairedDeviceId ? { pairedDeviceId } : {}),
         // A phone holding a desktop pairing link sees no chats; this tells it why.
         ...(sessionTabsHideAllAgentSessions(clientKind, clientCapabilities)

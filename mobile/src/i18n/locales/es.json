@@ -9789,6 +9789,10 @@
     }
   },
   "apimes": {
+    "relayPlan": {
+      "trialEnding": "Tu prueba gratuita de Relay finaliza el {{date}}.",
+      "trialEnded": "Tu prueba gratuita de Relay ha finalizado. Puedes seguir conectándote directamente en la misma red. Consulta los detalles en tu ordenador."
+    },
     "network": {
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "current": "Ruta actual",

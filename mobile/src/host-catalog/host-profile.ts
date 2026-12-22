@@ -15,6 +15,7 @@ export type HostProfile = {
   // This phone’s rename overrides the desktop’s machine name.
   personalName?: string
   // Last desktop-reported name, retained offline and across restarts.
+  relayTrialEndsAt?: number
   lastKnownMachineName?: string
   lastKnownHostPlatform?: NodeJS.Platform
   lastKnownHostMachine?: HostMachine
@@ -45,6 +46,10 @@ export type HostCatalogEntry = Omit<HostProfile, 'deviceToken'> & {
 // Keep outer optional() so the inferred key remains optional.
 const hostNameIdentityFields = {
   personalName: salvagedOptional('personalName', z.string().min(1)).optional(),
+  relayTrialEndsAt: salvagedOptional(
+    'relayTrialEndsAt',
+    z.number().int().positive().max(8640000000000000)
+  ).optional(),
   lastKnownMachineName: salvagedOptional('lastKnownMachineName', z.string().min(1)).optional(),
   lastKnownHostPlatform: salvagedOptional(
     'lastKnownHostPlatform',

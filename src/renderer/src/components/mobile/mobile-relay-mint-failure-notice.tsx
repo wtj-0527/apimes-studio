@@ -81,10 +81,12 @@ export function MobileRelayMintFailureNotice({
   const planTitle =
     failure.code === 'relay_daily_limit'
       ? t('apimes.relayPlan.dailyLimitTitle', 'Today’s relay traffic is used up.')
-      : t(
-          'apimes.relayPlan.requiredTitle',
-          'Pairing a phone over the relay needs a Studio subscription.'
-        )
+      : authStatus?.capabilities?.studioPlan?.trial
+        ? t('apimes.connectorPlan.trialEnded', 'Your free trial has ended.')
+        : t(
+            'apimes.relayPlan.requiredTitle',
+            'Pairing a phone over the relay needs a Studio subscription.'
+          )
   const planBody =
     failure.code === 'relay_daily_limit'
       ? t(

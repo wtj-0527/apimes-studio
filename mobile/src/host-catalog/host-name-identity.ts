@@ -17,6 +17,7 @@ type HostNameIdentity = Pick<
 >
 
 export type ReportedHostDescriptor = {
+  relayTrialEndsAt?: number | null
   machineName: string | null
   platform: NodeJS.Platform | null
   machine?: HostMachine | null
@@ -94,6 +95,7 @@ export function withReportedDescriptor(
   const lastKnownHostMachine = descriptor.machine ?? undefined
   const name = current.personalName ?? lastKnownMachineName ?? current.name
   if (
+    (descriptor.relayTrialEndsAt ?? undefined) === current.relayTrialEndsAt &&
     name === current.name &&
     lastKnownMachineName === current.lastKnownMachineName &&
     lastKnownHostPlatform === current.lastKnownHostPlatform &&
@@ -103,6 +105,7 @@ export function withReportedDescriptor(
   }
   return {
     ...rest,
+    relayTrialEndsAt: descriptor.relayTrialEndsAt ?? undefined,
     name,
     ...(lastKnownMachineName !== undefined ? { lastKnownMachineName } : {}),
     ...(lastKnownHostPlatform !== undefined ? { lastKnownHostPlatform } : {}),

@@ -9591,6 +9591,10 @@
     }
   },
   "apimes": {
+    "relayPlan": {
+      "trialEnding": "Relay ücretsiz denemeniz {{date}} tarihinde sona erecek.",
+      "trialEnded": "Relay ücretsiz denemeniz sona erdi. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz. Ayrıntılar için bilgisayarınıza bakın."
+    },
     "network": {
       "saveFailed": "Kaydedilemedi. Tekrar deneyin.",
       "current": "Geçerli yol",

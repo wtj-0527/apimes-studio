@@ -34795,6 +34795,13 @@
     }
   },
   "apimes": {
+    "connectorPlan": {
+      "trialUntil": "Ücretsiz deneme {{date}} tarihine kadar etkin.",
+      "trialEnding": "Ücretsiz denemeniz {{date}} tarihinde sona erecek.",
+      "trialEnded": "Ücretsiz denemeniz sona erdi.",
+      "trialPaused": "Ücretsiz denemeniz sona erdi. GitHub olayları ve webhook tetikleyicileri duraklatıldı. GitHub bağlantınızı ve webhook URL’lerinizi korumak için {{purgeDate}} tarihinden önce abone olun. Kaçırılan olaylar tekrar gönderilmez.",
+      "subscribe": "Abone ol"
+    },
     "feedback": {
       "appVersion": "Uygulama sürümü",
       "osVersion": "Sistem sürümü",

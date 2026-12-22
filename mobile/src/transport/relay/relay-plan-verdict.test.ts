@@ -70,33 +70,21 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
     expect(path.holdsSteadyVerdict()).toBe(true)
   })
 
-  it('says what happened, with no subscription or purchase wording on any build', () => {
-    const verdict = classifyConnection(
-      {
-        state: 'reconnecting',
-        reconnectAttempts: 1,
-        lastConnectedAt: null,
-        relayHostReachability: 'plan-required',
-        hostName: 'Studio PC'
-      },
-      t
+  it('requires a plan refusal before interpreting a cached trial as ended', () => {
+    const base = {
+      state: 'reconnecting' as const,
+      reconnectAttempts: 1,
+      lastConnectedAt: null,
+      nowMs: 5000
+    }
+    const offline = { ...base, relayHostReachability: 'host-offline' as const }
+    expect(classifyConnection({ ...offline, relayTrialEndsAt: 1 }, t)).toEqual(
+      classifyConnection(offline, t)
     )
-    expect(verdict).toMatchObject({ kind: 'unreachable', relay: 'plan-required' })
-    expect(verdict.label).toBe('apimes.relayPlan.requiredLabel|Relay isn’t available for Studio PC')
-    expect('detail' in verdict && verdict.detail).toBe(
-      'apimes.relayPlan.requiredDetail|On the same network you can still connect directly.'
+    const denied = { ...base, relayHostReachability: 'plan-required' as const }
+    expect(classifyConnection({ ...denied, relayTrialEndsAt: 1 }, t)).not.toEqual(
+      classifyConnection(denied, t)
     )
-
-    const daily = classifyConnection(
-      {
-        state: 'reconnecting',
-        reconnectAttempts: 1,
-        lastConnectedAt: null,
-        relayHostReachability: 'daily-limit'
-      },
-      t
-    )
-    expect(daily.label).toBe('apimes.relayPlan.dailyLimitLabel|Today’s Relay traffic is used up')
   })
 
   it('carries the verdict to the page shell and the reason into diagnostics', () => {

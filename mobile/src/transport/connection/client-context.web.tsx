@@ -62,6 +62,7 @@ export function RpcClientProvider({
       getPendingPath: () => client.getPendingPath(),
       // A pairing verdict, and pairing happened natively before this document existed.
       isPairingRejected: () => false,
+      getRelayTrialEndsAt: () => client.getRelayTrialEndsAt?.(),
       getRelayHostReachability: () => client.getRelayHostReachability(),
       subscribeHostState: (_hostId: string, listener: (next: ConnectionState) => void) =>
         subscribeHostState(listener),

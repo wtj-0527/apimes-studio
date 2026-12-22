@@ -9691,6 +9691,10 @@
     }
   },
   "apimes": {
+    "relayPlan": {
+      "trialEnding": "Relay 免費試用將於 {{date}} 結束。",
+      "trialEnded": "Relay 免費試用已結束，在同一網路下仍可直連。詳情請在電腦上查看。"
+    },
     "network": {
       "saveFailed": "儲存失敗，請重試。",
       "current": "目前線路",

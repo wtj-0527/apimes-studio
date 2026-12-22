@@ -80,6 +80,18 @@ export function connectorPlanBanner(access: ConnectorAccess): ConnectorPlanBanne
         )
       }
     case 'lapsed':
+      if (access.trial) {
+        return {
+          tone: 'warning',
+          plan: 'subscribe',
+          recheck: 'subscribed',
+          text: translate(
+            'apimes.connectorPlan.trialPaused',
+            'Your free trial has ended. GitHub event wakes and webhook triggers are paused. Subscribe before {{purgeDate}} to keep your GitHub connection and webhook URLs. Events missed during the pause won’t be delivered.',
+            { purgeDate: connectorPlanDate(access.purgeAt ?? 0) }
+          )
+        }
+      }
       return {
         tone: 'warning',
         plan: 'renew',
@@ -94,6 +106,15 @@ export function connectorPlanBanner(access: ConnectorAccess): ConnectorPlanBanne
         )
       }
     case 'ok':
+      if (access.trial && access.expiringSoon && access.expiresAt !== undefined) {
+        return {
+          tone: 'warning',
+          plan: 'subscribe',
+          text: translate('apimes.connectorPlan.trialEnding', 'Your free trial ends on {{date}}.', {
+            date: connectorPlanDate(access.expiresAt)
+          })
+        }
+      }
       return access.expiringSoon && access.expiresAt !== undefined
         ? {
             tone: 'warning',
@@ -158,6 +179,9 @@ export function connectorPlanRowLabel(access: ConnectorAccess): string | null {
     case 'plan-required':
       return translate('apimes.connectorPlan.rowRequired', 'Needs a Studio subscription')
     case 'lapsed':
+      if (access.trial) {
+        return translate('apimes.connectorPlan.trialEnded', 'Your free trial has ended.')
+      }
       return translate('apimes.connectorPlan.rowLapsed', 'Paused · Studio subscription ended')
     case 'device-not-allowed':
       return translate('apimes.connectorPlan.rowDevice', 'This computer isn’t in the beta')
@@ -200,6 +224,9 @@ export function connectorPlanCardLine(access: ConnectorAccess): string | null {
         'This comes with a Studio subscription.'
       )
     case 'lapsed':
+      if (access.trial) {
+        return translate('apimes.connectorPlan.trialEnded', 'Your free trial has ended.')
+      }
       return translate(
         'apimes.connectorPlan.cardLapsed',
         'Your Studio subscription ended on {{date}}; renew to connect.',
