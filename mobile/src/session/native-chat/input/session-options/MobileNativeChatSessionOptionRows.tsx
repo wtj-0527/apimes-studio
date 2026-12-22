@@ -156,6 +156,7 @@ export function SessionOptionSummaryRow({
 type MoreChoices = { shown: boolean; onToggle: () => void }
 
 type SelectRowProps = {
+  source?: string
   disabled: boolean
   onSetOption: (value: SessionOptionValue) => void
   /** A leading mark per choice, as each permission mode has its icon. */
@@ -284,7 +285,7 @@ export function browsedSelectItems(
 export function selectItemRow(
   descriptor: SessionOptionDescriptor,
   item: SelectListItem,
-  { disabled, onSetOption, choiceLeading, moreChoices, showLegacyTag }: SelectRowProps,
+  { disabled, onSetOption, choiceLeading, moreChoices, showLegacyTag, source }: SelectRowProps,
   t: Translate
 ): ReactElement {
   if (item === MORE_CHOICES) {
@@ -327,7 +328,13 @@ export function selectItemRow(
     <ListRow
       key={item.value}
       title={copy.label}
-      subtitle={copy.description}
+      subtitle={
+        source
+          ? [source, copy.description !== source ? copy.description : null]
+              .filter(Boolean)
+              .join(' · ')
+          : copy.description
+      }
       leading={choiceLeading ? (choiceLeading(item.value) ?? null) : undefined}
       value={
         showLegacyTag && item.legacy ? t('chat.sessionOptionRows.legacyTag', 'Legacy') : undefined

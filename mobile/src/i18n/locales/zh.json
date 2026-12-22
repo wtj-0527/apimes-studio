@@ -9750,6 +9750,14 @@
       "sameNetworkOnly": "仅在同一网络下可连接。要随时随地连接，请在电脑上的 APIMes 中登录账号后重新配对。"
     },
     "modelPicker": {
+      "frequent": "常用",
+      "pin": "固定到常用",
+      "unpin": "取消固定",
+      "remove": "从常用移除",
+      "unavailable": "暂不可用",
+      "failed": "无法保存更改，请重试",
+      "frequentEmpty": "选过的模型会显示在这里，也可以点图钉固定。",
+      "searchAll": "搜索全部模型…",
       "ownSignedOut": "在电脑上登录 {{agent}} 后可使用它自己的模型。",
       "apimesSignedOut": "在电脑上登录 APIMes 并订阅 Token Plan 后可使用 APIMes 的模型。",
       "apimesGroup": "APIMes"

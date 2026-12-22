@@ -1,4 +1,17 @@
-import { useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
+import {
+  ChatFavorites,
+  FavoriteRow,
+  MissingFavorites,
+  modelSource
+} from '@/components/agent/ModelFavorites'
+import {
+  favoriteKey,
+  frequentModels,
+  modelSearchPriority,
+  type ModelTab
+} from '../../../../../../../shared/apimes/apimes/apimes-model-favorites'
+
 import {
   Command,
   CommandEmpty,
@@ -68,15 +81,24 @@ export function NativeChatModelCombobox({
   agent
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
-  const searchLabel =
-    placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…')
+  const favorites = useContext(ChatFavorites)
+  const group = frequentModels(agent ?? '', choices, favorites?.state)
+  const searchLabel = favorites
+    ? t('apimes.modelPicker.searchAll', 'Search all models…')
+    : (placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…'))
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   // APIMes: APIMes's models and the agent's own account's, each on its own tab.
   // APIMes: an agent APIMes routes always shows both tabs; an empty one offers its sign-in.
   const tabbed = isApimesForkActive() && apimesModelTabbed(choices, agent)
-  const [tab, setTab] = useState(() => apimesModelInitialSection(choices, currentValue, agent))
+  const [selected, setTab] = useState<ModelTab>()
+  const tab =
+    selected ??
+    (group.rows.length ? 'frequent' : apimesModelInitialSection(choices, currentValue, agent))
+  if (!selected && favorites && choices.length) {
+    setTab(tab)
+  }
   const inTab = (choice: SessionOptionSelectChoice) =>
     !tabbed || apimesModelSection(choice, agent) === tab
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
@@ -98,8 +120,19 @@ export function NativeChatModelCombobox({
     const text = searchTexts?.get(value) ?? nativeChatModelSearchText([value, ...(keywords ?? [])])
     return matches(text) ? 1 : 0
   }
+  const all = !!favorites && searching
+  const showGroup = !!favorites && !searching && (!tabbed || tab === 'frequent')
+  const onlyGroup = showGroup && tabbed
+  const priority = new Set(group.rows.map((item) => item.value))
   const sections = modelPickerSections({
-    models: choices.filter(inTab),
+    models: onlyGroup
+      ? []
+      : all
+        ? [...choices].sort(
+            (a, b) =>
+              modelSearchPriority(b, query, priority) - modelSearchPriority(a, query, priority)
+          )
+        : choices.filter((choice) => inTab(choice) && (!showGroup || !group.rows.includes(choice))),
     current: currentValue,
     query: searching ? query : '',
     expanded: legacyExpanded
@@ -109,32 +142,44 @@ export function NativeChatModelCombobox({
     ? cliUpdate.models.filter((model) => !choices.some((choice) => choice.value === model.id))
     : []
   const duplicateDetails = nativeChatModelDuplicateNameDetails(
-    [...sections.rows, ...(sections.legacy?.rows ?? [])],
+    [...(showGroup ? group.rows : []), ...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)
   )
-  const renderChoice = (choice: SessionOptionSelectChoice) => {
+  const renderChoice = (choice: SessionOptionSelectChoice, frequent = false) => {
+    const key = favoriteKey(agent ?? '', choice)
+    const detail = duplicateDetails.get(choice.value)
+    const source = favorites && agent ? modelSource(agent, key) : undefined
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
     return (
-      <AgentPickerModelRow
+      <FavoriteRow
         key={choice.value}
-        value={choice.value}
-        label={label}
-        detail={duplicateDetails.get(choice.value)}
-        legacy={Boolean(searching && choice.legacy)}
-        current={current}
-        disabled={readOnly}
-        onSelect={() => {
-          if (!current) {
-            onSelect(choice.value)
+        modelKey={key}
+        client={choice.hidden ? undefined : favorites}
+        frequent={frequent}
+      >
+        <AgentPickerModelRow
+          value={choice.value}
+          label={label}
+          detail={
+            [source, detail !== source ? detail : null].filter(Boolean).join(' · ') || undefined
           }
-        }}
-      />
+          legacy={Boolean(searching && choice.legacy)}
+          current={current}
+          disabled={readOnly}
+          onSelect={() => {
+            if (!current && !busy && !readOnly) {
+              onSelect(choice.value)
+            }
+          }}
+        />
+      </FavoriteRow>
     )
   }
   const start =
     currentValue !== undefined &&
-    (sections.rows.some((choice) => choice.value === currentValue) ||
+    ((showGroup && group.rows.some((choice) => choice.value === currentValue)) ||
+      sections.rows.some((choice) => choice.value === currentValue) ||
       sections.legacy?.rows.some((choice) => choice.value === currentValue))
       ? currentValue
       : undefined
@@ -161,7 +206,11 @@ export function NativeChatModelCombobox({
         {tabbed ? (
           <ApimesModelSectionTabs
             active={tab}
-            onChange={setTab}
+            frequentLabel={favorites ? t('apimes.modelPicker.frequent', 'Frequent') : undefined}
+            onChange={(next) => {
+              setQuery('')
+              setTab(next)
+            }}
             agent={agent}
             apimesLabel={t('apimes.modelPicker.apimesGroup', 'APIMes')}
             ownLabel={t('apimes.modelPicker.ownAccount', 'Official account')}
@@ -182,11 +231,14 @@ export function NativeChatModelCombobox({
           }}
         >
           <CommandEmpty>
-            {tabbed &&
-            agent &&
-            !searching &&
-            sections.rows.length === 0 &&
-            !sections.legacy?.rows.length ? (
+            {onlyGroup && group.unavailable.length ? null : onlyGroup ? (
+              t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')
+            ) : tabbed &&
+              tab !== 'frequent' &&
+              agent &&
+              !searching &&
+              sections.rows.length === 0 &&
+              !sections.legacy?.rows.length ? (
               <ApimesModelSectionEmpty section={tab} agent={agent} />
             ) : empty && choices.length === 0 ? (
               empty
@@ -194,11 +246,21 @@ export function NativeChatModelCombobox({
               t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
             )}
           </CommandEmpty>
+          <MissingFavorites
+            agent={agent ?? ''}
+            client={favorites}
+            keys={showGroup ? group.unavailable : []}
+          />
           <NativeChatSessionOptionWriteGroup busy={busy}>
+            {showGroup && group.rows.length ? (
+              <CommandGroup heading={t('apimes.modelPicker.frequent', 'Frequent')}>
+                {group.rows.map((choice) => renderChoice(choice, true))}
+              </CommandGroup>
+            ) : null}
             <CommandGroup>
               {/* One keyed array, so a row moving between sections keeps its highlight. */}
               {[
-                ...(cliUpdate
+                ...(cliUpdate && !onlyGroup
                   ? needsUpdate.map((model) => (
                       <NativeChatModelNeedsCliUpdateRow
                         key={`cli-update:${model.id}`}
@@ -207,8 +269,8 @@ export function NativeChatModelCombobox({
                       />
                     ))
                   : []),
-                ...sections.rows.map(renderChoice),
-                ...(sections.legacy?.rows ?? []).map(renderChoice),
+                ...sections.rows.map((choice) => renderChoice(choice)),
+                ...(sections.legacy?.rows ?? []).map((choice) => renderChoice(choice)),
                 <AgentPickerLegacyModelsToggle
                   key="legacy-toggle"
                   total={sections.legacy?.count ?? 0}

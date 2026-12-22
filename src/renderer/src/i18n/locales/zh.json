@@ -34943,6 +34943,14 @@
       "buyPlanOrSignInAgent": "使用 APIMes 模型需要 Token Plan。可以购买，或登录 {{agent}} 使用自己的账号。"
     },
     "modelPicker": {
+      "frequent": "常用",
+      "pin": "固定到常用",
+      "unpin": "取消固定",
+      "remove": "从常用移除",
+      "unavailable": "暂不可用",
+      "failed": "无法保存更改，请重试",
+      "frequentEmpty": "选过的模型会显示在这里，也可以点图钉固定。",
+      "searchAll": "搜索全部模型…",
       "empty": "没有可用模型",
       "signInAgent": "登录 {{agent}}",
       "ownAccount": "官方账号",

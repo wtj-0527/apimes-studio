@@ -19,7 +19,9 @@ export const EXECUTION_HOST_METHODS = [
   'ui.getJiraQuickFilters',
   'ui.setJiraQuickFilters',
   'ui.getJiraSavedFilters',
+  'ui.getModelFavorites',
   'ui.mutateJiraSavedFilters',
+  'ui.mutateModelFavorites',
   // Saved agy accounts belong to the host whose chats run agy.
   'accounts.antigravityList',
   'accounts.antigravitySelect',

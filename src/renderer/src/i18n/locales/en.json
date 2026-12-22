@@ -34916,6 +34916,14 @@
       "buyPlanOrSignInAgent": "APIMes models need a Token Plan. Buy one, or sign in to {{agent}} to use your own account."
     },
     "modelPicker": {
+      "frequent": "Frequent",
+      "pin": "Pin to Frequent",
+      "unpin": "Unpin",
+      "remove": "Remove from Frequent",
+      "unavailable": "Temporarily unavailable",
+      "failed": "Could not save changes. Try again.",
+      "frequentEmpty": "Select a model or pin one to see it here.",
+      "searchAll": "Search all models…",
       "empty": "No models available",
       "signInAgent": "Sign in to {{agent}}",
       "ownAccount": "Official account",

@@ -1,3 +1,13 @@
+import {
+  MobileFavoriteRow,
+  MissingFavorites,
+  modelSource,
+  useMobileFavorites
+} from '../components/ModelFavorites'
+import {
+  favoriteKey,
+  frequentModels
+} from '../../../src/shared/apimes/apimes/apimes-model-favorites'
 // Agent and model: the agents this bot's computer can run; switching asks first, as the desktop does,
 // because the Home Chat starts over on the new agent.
 import { useState, type ReactNode } from 'react'
@@ -38,7 +48,7 @@ export function MobileBotAgentPage(props: {
   /** Saves the new agent; its old launch belongs to the old agent, so it goes too. */
   onSwitch: (agent: BotAgent) => Promise<void>
   /** Saves its model and options; null goes back to the chat defaults. */
-  onLaunch: (launch: BotLaunch | null) => void
+  onLaunch: (launch: BotLaunch | null) => Promise<boolean>
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -48,6 +58,7 @@ export function MobileBotAgentPage(props: {
   const [picking, setPicking] = useState<'model' | 'effort' | null>(null)
   const [legacyToggled, setLegacyToggled] = useState<boolean | null>(null)
   const modelChoices = useBotModelChoices(props.client, props.online, bot)
+  const favorites = useMobileFavorites(props.client, bot.agent, picking === 'model')
   const closePicking = () => {
     setPicking(null)
     setLegacyToggled(null)
@@ -75,7 +86,13 @@ export function MobileBotAgentPage(props: {
       ? botLaunchWithPicks(bot.agent, bot.launch, [{ modelId: pickedModel, optionId, value }])
       : botLaunchFromChoices({ options: { ...bot.launch?.options, [optionId]: value } })
     if (launch && JSON.stringify(launch) !== JSON.stringify(bot.launch)) {
-      props.onLaunch(launch)
+      const choice =
+        optionId === 'model' ? modelChoices?.models.find((item) => item.id === value) : undefined
+      void props.onLaunch(launch).then((saved) => {
+        if (saved && choice) {
+          favorites?.edit('record', favoriteKey(bot.agent, choice))
+        }
+      })
     }
   }
   // A model or effort list slides in over the agent's page.
@@ -97,24 +114,42 @@ export function MobileBotAgentPage(props: {
           {props.banner}
           {picking === 'model' ? (
             (() => {
+              const group = frequentModels(bot.agent, modelChoices.models, favorites?.state)
               const sections = modelPickerSections({
-                models: modelChoices.models,
+                models: modelChoices.models.filter(
+                  (item) => !group.keys.has(favoriteKey(bot.agent, item))
+                ),
                 current: selectedModelId || undefined,
                 expanded: legacyExpanded
               })
-              const renderModel = (choice: (typeof sections.rows)[number]) => (
-                <CheckRow
-                  key={choice.id}
-                  label={choice.label}
-                  detail={choice.description}
-                  radio
-                  checked={choice.id === selectedModelId}
-                  disabled={props.disabled}
-                  onPress={() => pick('model', choice.id)}
-                />
-              )
+              const renderModel = (choice: (typeof modelChoices.models)[number]) => {
+                const key = favoriteKey(bot.agent, choice)
+                return (
+                  <MobileFavoriteRow
+                    key={choice.id}
+                    modelKey={key}
+                    client={favorites}
+                    frequent={group.keys.has(key)}
+                  >
+                    <CheckRow
+                      key={choice.id}
+                      label={choice.label}
+                      detail={favorites ? modelSource(bot.agent, key) : choice.description}
+                      radio
+                      checked={choice.id === selectedModelId}
+                      disabled={props.disabled}
+                      onPress={() => pick('model', choice.id)}
+                    />
+                  </MobileFavoriteRow>
+                )
+              }
               return (
                 <ListGroup>
+                  {group.rows.length ? (
+                    <ListRow title={t('apimes.modelPicker.frequent', 'Frequent')} />
+                  ) : null}
+                  {group.rows.map(renderModel)}
+                  <MissingFavorites agent={bot.agent} keys={group.unavailable} client={favorites} />
                   {sections.rows.map(renderModel)}
                   {(sections.legacy?.rows ?? []).map(renderModel)}
                   {sections.legacy ? (

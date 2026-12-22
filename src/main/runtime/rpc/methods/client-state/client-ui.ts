@@ -1,3 +1,12 @@
+import {
+  ModelFavoritesRead,
+  ModelFavoritesWrite,
+  ModelFavoritesReply
+} from '../../../../../shared/rpc-contract/client-ui/model-favorites-params'
+import {
+  updateFavorites,
+  MAX_PINS
+} from '../../../../../shared/apimes/apimes/apimes-model-favorites'
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
@@ -49,7 +58,34 @@ function uiForCaller(
     : ui
 }
 
+function modelFavorites(input: unknown) {
+  return ModelFavoritesReply.safeParse(input).data ?? { revision: 0, pins: [], recent: [] }
+}
+
 export const CLIENT_UI_METHODS = [
+  defineMethod({
+    name: 'ui.getModelFavorites',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ModelFavoritesRead,
+    handler: ({ agent }, { runtime }) =>
+      modelFavorites(runtime.getUIState().modelFavoritesV1?.[agent])
+  }),
+  defineMethod({
+    name: 'ui.mutateModelFavorites',
+    permission: 'settings-write',
+    share: 'not-shared',
+    params: ModelFavoritesWrite,
+    handler: (params, { runtime }) => {
+      const all = runtime.getUIState().modelFavoritesV1
+      const state = updateFavorites(modelFavorites(all?.[params.agent]), params)
+      if (state.pins.length > MAX_PINS) {
+        throw new InvalidArgumentError('Too many pinned models')
+      }
+      runtime.updateUIState({ modelFavoritesV1: { ...all, [params.agent]: state } })
+      return state
+    }
+  }),
   defineMethod({
     name: 'ui.getJiraQuickFilters',
     permission: 'workspace',

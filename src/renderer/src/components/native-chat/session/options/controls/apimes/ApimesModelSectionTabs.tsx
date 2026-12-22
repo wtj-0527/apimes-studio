@@ -7,17 +7,19 @@ import { cn } from '@/lib/class-names'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import logo from '../../../../../../../../../resources/logo.svg'
 import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent-config'
-import type { ApimesModelSection } from './apimes-model-sections'
+import type { ModelTab as ApimesModelSection } from '../../../../../../../../shared/apimes/apimes/apimes-model-favorites'
 
 const SECTIONS: readonly ApimesModelSection[] = ['apimes', 'own']
 
 export function ApimesModelSectionTabs({
+  frequentLabel,
   active,
   onChange,
   agent,
   apimesLabel,
   ownLabel
 }: {
+  frequentLabel?: string
   active: ApimesModelSection
   onChange: (section: ApimesModelSection) => void
   /** The chat's agent; without one, the own account's tab keeps the generic label. */
@@ -27,6 +29,9 @@ export function ApimesModelSectionTabs({
 }): React.JSX.Element {
   const ownAgent = agent !== undefined && isTuiAgent(agent) ? agent : undefined
   const content = (section: ApimesModelSection): React.ReactNode => {
+    if (section === 'frequent') {
+      return frequentLabel
+    }
     if (section === 'apimes') {
       return (
         <>
@@ -44,9 +49,12 @@ export function ApimesModelSectionTabs({
       <span>{ownLabel}</span>
     )
   }
+  const sections: readonly ApimesModelSection[] = frequentLabel
+    ? ['frequent', ...SECTIONS]
+    : SECTIONS
   return (
     <div role="tablist" className="flex gap-1 border-b border-border/60 p-1">
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <button
           key={section}
           type="button"

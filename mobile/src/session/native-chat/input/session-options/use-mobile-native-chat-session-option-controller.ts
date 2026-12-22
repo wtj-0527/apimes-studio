@@ -137,12 +137,12 @@ export function useMobileNativeChatSessionOptionController(args: {
     () =>
       activeChatStructured
         ? structuredController
-          ? { controller: structuredController, isWorking }
+          ? { client: args.client, controller: structuredController, isWorking }
           : null
         : sessionOptions.snapshot.length > 0
-          ? { controller: sessionOptions, isWorking }
+          ? { client: args.client, controller: sessionOptions, isWorking }
           : null,
-    [activeChatStructured, isWorking, sessionOptions, structuredController]
+    [args.client, activeChatStructured, isWorking, sessionOptions, structuredController]
   )
 
   return { nativeChatSessionOptions, recordCommand: sessionOptions.recordCommand }

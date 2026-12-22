@@ -1,3 +1,8 @@
+import { FavoriteRow, modelSource } from './ModelFavorites'
+import {
+  favoriteKey,
+  type FavoriteClient
+} from '../../../../shared/apimes/apimes/apimes-model-favorites'
 import { useEffect, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
@@ -40,7 +45,7 @@ export type AgentLaunchSetupSearch = {
   /** The agent and model the form holds now, checked among the results. */
   current?: { agent: AgentPickerEntry['agent']; model?: string }
   /** `close` when Enter picked it. */
-  onPick: (setup: AgentPickerSetup, close: boolean) => void
+  onPick: (setup: AgentPickerSetup, close: boolean) => boolean | void
   /** An agent named by the search; `close` when Enter picked it. */
   onPickAgent: (entry: AgentPickerEntry, close: boolean) => void
   /** Lists only models; a typed agent name finds that agent's models. */
@@ -106,6 +111,8 @@ export const setupRowKey = (setup: AgentPickerSetup) =>
 
 /** A search over every agent: named agents, then models and levels, then matching choices. */
 export function AgentPickerSearchResults({
+  favorites,
+  activeAgent,
   agents,
   results,
   choices,
@@ -116,6 +123,8 @@ export function AgentPickerSearchResults({
   onPick,
   onPickAgent
 }: {
+  favorites?: FavoriteClient
+  activeAgent?: string
   agents: readonly AgentPickerEntry[]
   results: readonly AgentPickerSetup[]
   choices: readonly AgentPickerChoice[]
@@ -159,36 +168,49 @@ export function AgentPickerSearchResults({
         const effort = setup.model.efforts.find(
           (choice) => choice.value === setup.choices.options?.effort
         )
+        const key = favoriteKey(setup.entry.agent, setup.model)
         return (
-          <CommandItem
+          <FavoriteRow
             key={setupRowKey(setup)}
-            value={setupRowKey(setup)}
-            selection="palette"
-            disabled={disabled}
-            data-current={checked}
-            // Why: a click keeps focus in the search field when the pick leaves the picker open.
-            onMouseDown={(event) => event.preventDefault()}
-            onSelect={() => onPick(setup)}
+            client={
+              setup.entry.agent === activeAgent && !setup.model.hidden ? favorites : undefined
+            }
+            modelKey={key}
           >
-            <AgentVariantIcon agent={setup.entry.agent} size={14} className="size-3.5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">
-              {highlight([setup.model.label, effort?.label].filter(Boolean).join(' · '))}
-              {details.has(setup) ? (
-                <span className="ml-2 text-xs text-muted-foreground">{details.get(setup)}</span>
-              ) : null}
-            </span>
-            {showLegacyTag && setup.model.isLegacy ? (
-              <span
-                data-legacy-tag=""
-                className="shrink-0 rounded-[4px] bg-foreground/7 px-[5px] py-px text-[10.5px] leading-[14px] text-muted-foreground"
-              >
-                {t('agentPicker.legacyTag', 'Legacy')}
+            <CommandItem
+              value={setupRowKey(setup)}
+              selection="palette"
+              disabled={disabled}
+              data-current={checked}
+              // Why: a click keeps focus in the search field when the pick leaves the picker open.
+              onMouseDown={(event) => event.preventDefault()}
+              onSelect={() => onPick(setup)}
+            >
+              <AgentVariantIcon agent={setup.entry.agent} size={14} className="size-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                {highlight([setup.model.label, effort?.label].filter(Boolean).join(' · '))}
+                {details.has(setup) ? (
+                  <span className="ml-2 text-xs text-muted-foreground">{details.get(setup)}</span>
+                ) : null}
               </span>
-            ) : null}
-            <span className="flex size-3.5 shrink-0 items-center justify-center">
-              {checked ? <Check className="size-3.5 text-muted-foreground" /> : null}
-            </span>
-          </CommandItem>
+              {favorites ? (
+                <span className="truncate text-xs text-muted-foreground">
+                  {modelSource(setup.entry.agent, key)}
+                </span>
+              ) : null}
+              {showLegacyTag && setup.model.isLegacy ? (
+                <span
+                  data-legacy-tag=""
+                  className="shrink-0 rounded-[4px] bg-foreground/7 px-[5px] py-px text-[10.5px] leading-[14px] text-muted-foreground"
+                >
+                  {t('agentPicker.legacyTag', 'Legacy')}
+                </span>
+              ) : null}
+              <span className="flex size-3.5 shrink-0 items-center justify-center">
+                {checked ? <Check className="size-3.5 text-muted-foreground" /> : null}
+              </span>
+            </CommandItem>
+          </FavoriteRow>
         )
       })}
       {choices.map((choice) => (
