@@ -33,8 +33,7 @@ export type ServeBundlePark = {
   heartbeat: (childPid: number | null) => void
   unregister: () => void
   /** A park the installer is asking for now, or null. */
-  pendingPark: () => { attemptId: string } | null
-  ack: (attemptId: string) => void
+  pendingPark: () => { ack: () => void } | null
   /** True while the shared record says this bundle must stay stopped. */
   holds: () => boolean
 }
@@ -69,7 +68,7 @@ export function openServeBundlePark(input: {
   label?: string
   env?: NodeJS.ProcessEnv
   platform?: NodeJS.Platform
-  userDataRoot?: string
+  homeDir?: string
   now?: () => number
 }): ServeBundlePark | null {
   const env = input.env ?? process.env
@@ -88,10 +87,25 @@ export function openServeBundlePark(input: {
     return null
   }
   const now = input.now ?? Date.now
-  const dir = bundleCoordinationDir(
-    realBundle,
-    input.userDataRoot ?? macCoordinationRoot(homedir())
-  )
+  const home = input.homeDir ?? homedir()
+  const dir = bundleCoordinationDir(realBundle, macCoordinationRoot(home))
+  const dirs = [
+    ...new Set([macCoordinationRoot(home, 'legacy'), macCoordinationRoot(home, 'product')])
+  ].map((root) => bundleCoordinationDir(realBundle, root))
+  const acknowledged = new Map<string, string>()
+  const activeRecord = (source: string): ServeParkRecord | null => {
+    const record = readParkRecord(source)
+    if (!record || record.phase === 'unpark') {
+      return null
+    }
+    return decideServeParkHold(record, {
+      now: now(),
+      installerAlive: record.phase === 'park' && isProcessAlive(record.installerPid),
+      bundleNow: record.phase === 'commit' ? readBundleIdentity(realBundle) : record.bundleBefore
+    }) === 'hold'
+      ? record
+      : null
+  }
   const registrationPath = join(supervisorsDir(dir), `${process.pid}.json`)
   return {
     heartbeat: (childPid) => {
@@ -116,36 +130,45 @@ export function openServeBundlePark(input: {
       }
     },
     pendingPark: () => {
-      const record = readParkRecord(dir)
-      return record?.phase === 'park' &&
-        record.supervisorPids.includes(process.pid) &&
-        decideServeParkHold(record, {
-          now: now(),
-          installerAlive: isProcessAlive(record.installerPid),
-          bundleNow: record.bundleBefore
-        }) === 'hold'
-        ? { attemptId: record.attemptId }
-        : null
-    },
-    ack: (attemptId) => {
-      try {
-        writeJsonAtomic(join(acksDir(dir), ackFileName(attemptId, process.pid)), {
-          pid: process.pid,
-          at: now()
-        })
-      } catch {
-        // No ack means the installer gives up and the park ends; never a stuck service.
+      const pending = new Map<string, string>()
+      for (const source of dirs) {
+        const record = activeRecord(source)
+        if (
+          record?.phase === 'park' &&
+          record.supervisorPids.includes(process.pid) &&
+          /^[a-zA-Z0-9_-]+$/.test(record.attemptId) &&
+          acknowledged.get(source) !== record.attemptId
+        ) {
+          pending.set(source, record.attemptId)
+        }
+      }
+      if (!pending.size) {
+        return null
+      }
+      return {
+        ack: () => {
+          for (const [source, attemptId] of pending) {
+            const record = activeRecord(source)
+            if (
+              record?.phase !== 'park' ||
+              record.attemptId !== attemptId ||
+              !record.supervisorPids.includes(process.pid)
+            ) {
+              continue
+            }
+            try {
+              writeJsonAtomic(join(acksDir(source), ackFileName(attemptId, process.pid)), {
+                pid: process.pid,
+                at: now()
+              })
+              acknowledged.set(source, attemptId)
+            } catch {
+              // Retry on a later poll without losing the other directory's acknowledgement.
+            }
+          }
+        }
       }
     },
-    holds: () => {
-      const record = readParkRecord(dir)
-      return (
-        decideServeParkHold(record, {
-          now: now(),
-          installerAlive: record ? isProcessAlive(record.installerPid) : false,
-          bundleNow: readBundleIdentity(realBundle)
-        }) === 'hold'
-      )
-    }
+    holds: () => dirs.some((source) => activeRecord(source) !== null)
   }
 }

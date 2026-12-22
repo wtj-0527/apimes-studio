@@ -47,7 +47,6 @@ export function openWindowsBrowserInstallPark(input: {
     heartbeat: () => {},
     unregister: () => {},
     pendingPark: () => null,
-    ack: () => {},
     holds: async () => {
       return (
         await Promise.all(
@@ -93,7 +92,6 @@ export function watchOrcadBrowserInstallPark(
   const now = deps.now ?? Date.now
   const log = deps.log ?? ((message, error) => console.warn(message, error))
   const setRepeating = deps.setRepeating ?? setRepeatingTimer
-  const acked = new Set<string>()
   // Retain parked state until restart succeeds so failures retry.
   let parked = deps.parked ?? false
   let restartAt = 0
@@ -190,9 +188,8 @@ export function watchOrcadBrowserInstallPark(
       return
     }
     const pending = park.pendingPark()
-    const attemptId = pending && !acked.has(pending.attemptId) ? pending.attemptId : null
     // Unacknowledged committed installs still require the helper to stop.
-    if (attemptId !== null || (!parked && (await park.holds()))) {
+    if (pending !== null || (!parked && (await park.holds()))) {
       if (closed) {
         return
       }
@@ -204,9 +201,8 @@ export function watchOrcadBrowserInstallPark(
       run(async () => {
         await helper.stop()
         beat(null)
-        if (attemptId !== null && !closed) {
-          acked.add(attemptId)
-          park.ack(attemptId)
+        if (pending !== null && !closed) {
+          pending.ack()
         }
       })
       return

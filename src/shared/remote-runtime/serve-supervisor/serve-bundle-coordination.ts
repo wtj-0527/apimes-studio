@@ -1,4 +1,4 @@
-import { orcaXdgDataDirName } from '../../branding/apimes-machine-names'
+import { orcaUserDirName, orcaXdgDataDirName } from '../../branding/apimes-machine-names'
 import { legacyMachine } from '../../branding/apimes-legacy-machine'
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
 import { createHash } from 'node:crypto'
@@ -47,9 +47,19 @@ export function macAppBundleOf(executable: string): string | null {
   return bundle.endsWith('.app') ? bundle : null
 }
 
-/** Electron's default macOS userData base, shared by every profile of one user. */
-export function macCoordinationRoot(homeDir: string): string {
-  return join(homeDir, 'Library', 'Application Support', legacyMachine.slug)
+// Switch only once every version runnable for this bundle (including launchd restarts and downgrades) reads both roots.
+const MAC_COORDINATION_WRITE_ROOT = 'legacy'
+
+export function macCoordinationRoot(
+  homeDir: string,
+  root: 'legacy' | 'product' = MAC_COORDINATION_WRITE_ROOT
+): string {
+  return join(
+    homeDir,
+    'Library',
+    'Application Support',
+    root === 'legacy' ? legacyMachine.slug : orcaUserDirName()
+  )
 }
 
 export function bundleCoordinationDir(realBundlePath: string, macUserDataRoot: string): string {
