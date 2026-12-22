@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
+import { PartErrorBoundary } from '../components/feedback/PartErrorBoundary'
 import { mobilePrSidebarStylesSheet } from '../source-control/review/pull-request/mobile-pr-sidebar-styles'
 import { useMobileDockResize } from './use-mobile-dock-resize'
 import type { SessionDockPanelContentProps } from './SessionDockPanelContent'
@@ -40,17 +41,19 @@ export function SessionDockColumn({
         </GestureDetector>
       </GestureHandlerRootView>
       {/* The column frame paints at once; its panel fills in from local disk with no spinner. */}
-      <Suspense fallback={null}>
-        <SessionDockPanelContent
-          activePanel={activePanel}
-          hostId={hostId}
-          worktreeId={worktreeId}
-          name={name}
-          itemsOpen={itemsOpen}
-          itemsSlot={itemsSlot}
-          onRequestClose={onRequestClose}
-        />
-      </Suspense>
+      <PartErrorBoundary canRetry={false}>
+        <Suspense fallback={null}>
+          <SessionDockPanelContent
+            activePanel={activePanel}
+            hostId={hostId}
+            worktreeId={worktreeId}
+            name={name}
+            itemsOpen={itemsOpen}
+            itemsSlot={itemsSlot}
+            onRequestClose={onRequestClose}
+          />
+        </Suspense>
+      </PartErrorBoundary>
     </Animated.View>
   )
 }

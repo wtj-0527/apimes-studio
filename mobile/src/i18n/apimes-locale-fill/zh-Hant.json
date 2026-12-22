@@ -13,6 +13,10 @@
       "unavailable": "暫不可用",
       "unpin": "取消固定"
     },
+    "partError": {
+      "message": "這則訊息無法顯示",
+      "part": "這部分內容無法顯示"
+    },
     "relayPlan": {
       "dailyLimitDetail": "Relay 將於明天恢復。在同一個網路中，你仍可直接連線。",
       "dailyLimitLabel": "今日的 Relay 流量已用完",

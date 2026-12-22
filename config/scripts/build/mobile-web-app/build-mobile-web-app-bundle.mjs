@@ -44,6 +44,7 @@ import {
   MOBILE_WEB_APP_ROOT_RESET,
   readMobileWebScrollbarStyle
 } from './mobile-web-app-page-styles.mjs'
+import { assertNoZodLocaleTables, assertOneReact } from './mobile-web-bundled-package-checks.mjs'
 import { PAGE_GLOBALS_BANNER, bannerOnlyWhereScriptsRunFirst } from './page-globals-banner.mjs'
 import {
   ROUTE_ENTRY_NAMESPACE,
@@ -99,6 +100,11 @@ export const MOBILE_WEB_APP_SHIMS = [
     appliesTo: (options) => options.alias?.zod === MOBILE_ZOD_PACKAGE
   },
   {
+    // src/shared resolves the desktop's React, whose hooks have no renderer on the page and throw (#273).
+    name: 'one-react',
+    appliesTo: (options) => options.alias?.react === MOBILE_REACT_PACKAGE
+  },
+  {
     // Shell has no durable localStorage (Android disabled, iOS session origin changes); bridge init/storage grant persists page-owned values.
     name: 'async-storage-over-the-bridge',
     appliesTo: (options) =>
@@ -135,6 +141,8 @@ const PAGE_ASYNC_STORAGE_MODULE = join(
 
 // nodePaths cannot override shared modules’ root Zod resolution. Alias mobile’s package to match tsconfig and salvage/container instances; esbuild picks its ESM module entry.
 const MOBILE_ZOD_PACKAGE = join(mobileDir, 'node_modules', 'zod')
+
+const MOBILE_REACT_PACKAGE = join(mobileDir, 'node_modules', 'react')
 
 const ROUTE_MANIFEST_PLUGIN_NAME = 'orca-route-manifest'
 const HAIRLINE_PLUGIN_NAME = 'orca-hairline-device-pixel'
@@ -291,11 +299,12 @@ export function mobileWebAppBuildOptions(
     metafile: true,
     logLevel: 'silent',
     jsx: 'automatic',
-    // Fallback mobile nodePaths shares React but cannot override already-resolved shared imports; Zod needs its own alias.
+    // Fallback mobile nodePaths cannot override shared imports the desktop's node_modules already resolves; React and Zod need an alias.
     nodePaths: [join(mobileDir, 'node_modules')],
     alias: {
       'react-native': 'react-native-web',
       '@react-native-async-storage/async-storage': PAGE_ASYNC_STORAGE_MODULE,
+      react: MOBILE_REACT_PACKAGE,
       zod: MOBILE_ZOD_PACKAGE
     },
     plugins: [
@@ -479,25 +488,6 @@ export function pageScriptCount(metafile) {
   ).length
 }
 
-// esbuild keeps a whole namespace used as a value: `import { z }` or `z.core` ships ~200 KB of zod locale tables.
-const ZOD_LOCALE_TABLE_INPUT = /\/zod\/v4\/locales\/(?!en\.js$)[^/]+$/
-
-function assertNoZodLocaleTables(metafile) {
-  const leaked = Object.values(metafile.outputs).flatMap(({ inputs }) =>
-    Object.entries(inputs)
-      .filter(
-        ([input, { bytesInOutput }]) => bytesInOutput > 0 && ZOD_LOCALE_TABLE_INPUT.test(input)
-      )
-      .map(([input]) => input)
-  )
-  if (leaked.length > 0) {
-    throw new Error(
-      `[build-mobile-web-app-bundle] ${String(leaked.length)} zod locale tables reached the page (${leaked[0]}, …); ` +
-        "use `import * as z from 'zod'`, and import nested namespaces like `z.core` directly"
-    )
-  }
-}
-
 function entryOutput(metafile) {
   const path = Object.keys(metafile.outputs).find(
     (output) => basename(output) === `${ENTRY_CHUNK_NAME}.js`
@@ -528,6 +518,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   await assertRoutesCarryNoSynchronousExports(routes)
   const result = await buildMobileWebAppScripts(routes)
   assertNoZodLocaleTables(result.metafile)
+  assertOneReact(result.metafile)
   const entryOutputPath = entryOutput(result.metafile)
   const outputFiles = bannerOnlyWhereScriptsRunFirst(result.metafile, result.outputFiles)
   const renamed = renameOutputsByContent(result.metafile, outputFiles)

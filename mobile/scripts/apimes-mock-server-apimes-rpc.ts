@@ -68,6 +68,10 @@ export function handleApimesMockApimesRequest(
     respond(success(request.id, seeded ? SIGNED_IN : SIGNED_OUT))
     return true
   }
+  if (request.method === 'ui.getModelFavorites') {
+    respond(success(request.id, { revision: 1, pins: ['own:mock-retired-model'], recent: [] }))
+    return true
+  }
   if (request.method === APIMES_ACCOUNT_USAGE_METHOD) {
     respond(success(request.id, seeded ? seededUsage() : null))
     return true

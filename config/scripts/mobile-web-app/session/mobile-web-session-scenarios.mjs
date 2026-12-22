@@ -124,6 +124,50 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     }
   },
   {
+    // The composer mounts its model picker only once open: on focus, with a draft, or near the context limit.
+    id: 'session-composer-model-picker',
+    routes: ['/h/[hostId]/session/[worktreeId]'],
+    initialRoute: {
+      pathname: `/h/mock-host/session/${encodedDefaultWorktree}`,
+      params: { name: 'manta-1' }
+    },
+    initialStorage: { 'apimes:defaultSessionView': 'chat' },
+    mockOptions: { nativeChat: { enabled: true, chatAgent: 'claude' } },
+    async run(ctx) {
+      const composer = ctx.page.getByTestId('native-chat-composer')
+      await composer.locator('textarea').first().click()
+      await composer.getByRole('button', { name: /^Model/ }).click()
+      await ctx.page
+        .getByRole('button', { name: /^Model,/ })
+        .last()
+        .click()
+      // The tab shows only once the favorites hook has rendered with the host's answer.
+      await ctx.page.getByText('Frequent', { exact: true }).click()
+      await ctx.page.getByText('mock-retired-model').waitFor()
+    }
+  },
+  {
+    // Chunks a route loads on demand (diagrams, formulas, docks) otherwise first run on someone's phone.
+    id: 'every-chunk-runs',
+    routes: ['/h/[hostId]'],
+    initialRoute: { pathname: '/h/mock-host' },
+    async run(ctx) {
+      await ctx.page.getByText('manta-1', { exact: true }).waitFor()
+      if (ctx.scripts.length === 0) {
+        throw new Error('the bundle lists no scripts')
+      }
+      const failures = await ctx.page.evaluate(async (scripts) => {
+        const results = await Promise.allSettled(scripts.map((script) => import(script)))
+        return results.flatMap((result, index) =>
+          result.status === 'rejected' ? [`${scripts[index]}: ${String(result.reason)}`] : []
+        )
+      }, ctx.scripts)
+      if (failures.length > 0) {
+        throw new Error(`chunk(s) failed to run:\n${failures.join('\n')}`)
+      }
+    }
+  },
+  {
     id: 'tasks',
     routes: ['/h/[hostId]/tasks'],
     initialRoute: { pathname: '/h/mock-host/tasks' },

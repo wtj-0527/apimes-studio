@@ -9693,6 +9693,10 @@
     }
   },
   "apimes": {
+    "partError": {
+      "message": "这条消息无法显示",
+      "part": "这部分内容无法显示"
+    },
     "network": {
       "saveFailed": "保存失败，请重试。",
       "current": "当前线路",

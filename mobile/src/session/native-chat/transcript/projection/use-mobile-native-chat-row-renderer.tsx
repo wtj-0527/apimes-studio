@@ -5,6 +5,8 @@ import type { NativeChatMessage } from '../../../../../../src/shared/native-chat
 import type { NativeChatTurnJournal } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import type { NativeChatTaskListPredecessors } from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
 import type { NativeChatResolvedPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-resolution-receipt'
+import { PartErrorBoundary } from '../../../../components/feedback/PartErrorBoundary'
+import { mobileNativeChatRowId } from '../viewport/mobile-native-chat-reading-place'
 import { MobileNativeChatRow } from './MobileNativeChatRowItemSource'
 import { mobileNativeChatUnsentNotices } from '../../status/mobile-native-chat-unsent-notices'
 import type { useMobileNativeChatTurnDisclosure } from '../turn-state/use-mobile-native-chat-turn-disclosure'
@@ -66,13 +68,18 @@ export function useMobileNativeChatRowRenderer({
   )
   return useCallback(
     ({ item, index }) => (
-      <MobileNativeChatRow
+      <PartErrorBoundary
         key={`${scope}\0${rowKeyOf(item)}`}
-        message={item}
-        index={index}
-        lookups={lookups}
-        {...{ scope, fontScale, structuredActivityUi, onToggleTurn }}
-      />
+        part="message"
+        testID={mobileNativeChatRowId(rowKeyOf(item))}
+      >
+        <MobileNativeChatRow
+          message={item}
+          index={index}
+          lookups={lookups}
+          {...{ scope, fontScale, structuredActivityUi, onToggleTurn }}
+        />
+      </PartErrorBoundary>
     ),
     [scope, rowKeyOf, lookups, fontScale, structuredActivityUi, onToggleTurn]
   )

@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { View, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { PartErrorBoundary } from '../../../../components/feedback/PartErrorBoundary'
 import { useKeyboardPersistingTaps } from '../../../../platform/keyboard/keyboard-persisting-taps'
 import {
   MobileNativeChatSessionOptionPickers,
@@ -51,31 +52,33 @@ export function MobileNativeChatComposerModeRow({
       <View ref={keepsFocus} style={styles.leadingExtrasRow}>
         {roomReplies}
         {sessionOptions ? (
-          <MobileNativeChatSessionOptionPickers
-            {...sessionOptions}
-            title={tuiAgentDisplayName(agent ?? '') ?? undefined}
-            {...(agent ? { agent } : {})}
-            context={context}
-            sendInFlight={sendInFlight}
-            presentation={picker}
-            // A pick that lands after Done must not reopen the closing sheet.
-            onNavigate={(page) =>
-              setPicker((current) =>
-                page === null && !hasControls
-                  ? null
-                  : current?.page == null
-                    ? current
-                    : { ...current, page }
-              )
-            }
-            onDrawerOpen={(page) => setPicker({ page, refocus: focused })}
-            onDrawerAfterClose={() => {
-              if (picker?.refocus) {
-                fieldRef.current?.focus()
+          <PartErrorBoundary>
+            <MobileNativeChatSessionOptionPickers
+              {...sessionOptions}
+              title={tuiAgentDisplayName(agent ?? '') ?? undefined}
+              {...(agent ? { agent } : {})}
+              context={context}
+              sendInFlight={sendInFlight}
+              presentation={picker}
+              // A pick that lands after Done must not reopen the closing sheet.
+              onNavigate={(page) =>
+                setPicker((current) =>
+                  page === null && !hasControls
+                    ? null
+                    : current?.page == null
+                      ? current
+                      : { ...current, page }
+                )
               }
-              setPicker(null)
-            }}
-          />
+              onDrawerOpen={(page) => setPicker({ page, refocus: focused })}
+              onDrawerAfterClose={() => {
+                if (picker?.refocus) {
+                  fieldRef.current?.focus()
+                }
+                setPicker(null)
+              }}
+            />
+          </PartErrorBoundary>
         ) : null}
         <MobileNativeChatComposerPlanChip options={sessionOptions} inputRef={fieldRef} />
         {goalChip}
