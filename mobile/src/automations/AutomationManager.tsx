@@ -1,3 +1,4 @@
+import { useLinkedAutomationRun } from './use-full-automation-run'
 import { useAutomationSetupConsent } from './use-automation-setup-consent'
 import { OrcaHookTrustDrawer } from '../components/hook-trust/OrcaHookTrustDrawer'
 import { useAutomationRuns, type AutomationRunScope } from './use-automation-runs'
@@ -8,26 +9,18 @@ import type { ExecutionHostId } from '../../../src/shared/execution-host/executi
 import { toAutomationOwnerPrecondition } from '../../../src/shared/automations/ownership/automation-owner-precondition'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { useAutomationPageStack } from './use-automation-page-stack'
-import { AutomationPages } from './AutomationPages'
+import { AutomationPages, AutomationListPage } from './AutomationPages'
 import {
   AutomationCatalogNotes,
-  AutomationNewButton,
   AutomationTabs,
   type AutomationHeaderBar
 } from './AutomationControls'
-import { AutomationList } from './AutomationList'
 import { AutomationDetail, AutomationRunNowBar, automationDetailBar } from './AutomationDetail'
 import type { AutomationEditorSection } from './AutomationEditor'
 import { AutomationEditorSheet, type AutomationEditorRequest } from './AutomationEditorSheet'
 import { leaveThrough, type AutomationLeaveSlot } from './AutomationEditorNavigation'
-import {
-  AutomationRecentRuns,
-  AutomationRunsBar,
-  AutomationRunsView,
-  useAutomationRunFilters
-} from './AutomationRunList'
+import { AutomationRecentRuns, useAutomationRunFilters } from './AutomationRunList'
 import { useTransientToast } from '../components/feedback/TransientToast'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AutomationRunDetails, automationRunBar } from './AutomationRunDetails'
 import type { MobileAutomationRow } from './automation-reply-schema'
 import {
@@ -60,37 +53,26 @@ export function AutomationManager(props: {
   client: RpcClient | null
   hostId: string
   executionHost?: ExecutionHostId
-  /** Opens on a new automation's editor, shown once the catalog loads; read on mount only. */
   startInEditor?: boolean
-  /** Opens on this automation and its runs once the catalog lists it; read on mount only. */
   startOnAutomation?: string
-  /** Each page's bar; the list's carries the Automations / Runs switch as its accessory. */
+  startOnRun?: string
+  startOnRuns?: boolean
+  /** A targeted route owns its root. Back leaves the route instead of revealing the catalog. */
+  onExit?: () => void
   renderHeader?: (tabs: ReactNode, bar: AutomationHeaderBar) => ReactNode
-  /** Filled while the editor is open, so tab and host switches ask before dropping its edits. */
   leaveGuard?: AutomationLeaveSlot
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const catalog = useAutomationCatalog(props.hostId, props.client, props.executionHost)
-  const [tab, setTab] = useState<'automations' | 'runs'>('automations')
-  const stack = useAutomationPageStack(() => setTab('automations'))
-  const {
-    opened,
-    openedRun,
-    detailVisit,
-    openDetail,
-    closeDetail,
-    openRun,
-    openDetailRun,
-    closeRun
-  } = stack
-  // Kept while the sheet slides away, so it leaves with what it showed.
+  const [tab, setTab] = useState<'automations' | 'runs'>(props.startOnRuns ? 'runs' : 'automations')
+  const stack = useAutomationPageStack(() => setTab('automations'), !!props.onExit)
+  const { opened, openedRun, openDetail, closeDetail } = stack
   const [editor, setEditor] = useState<AutomationEditorRequest | null>(
     props.startInEditor ? { key: 0 } : null
   )
   const [editorOpen, setEditorOpen] = useState(props.startInEditor === true)
-  // A saved edit closes the sheet onto the automation it saved.
   function closeOn(saved: MobileAutomationRow) {
     setEditorOpen(false)
     openDetail(saved)
@@ -103,15 +85,24 @@ export function AutomationManager(props: {
   }
   const runFilters = useAutomationRunFilters(catalog.rows)
   const toast = useTransientToast()
-  const insets = useSafeAreaInsets()
-  // A link lands on the automation itself, so it shows without the push.
-  useStartOnAutomation(catalog, props.startOnAutomation, (row) => openDetail(row, false))
+  const missingAutomation = useStartOnAutomation(
+    catalog,
+    props.startOnRun || opened ? undefined : props.startOnAutomation,
+    (row) => openDetail(row, false)
+  )
+  const linked = useLinkedAutomationRun(
+    props.client,
+    catalog.connected,
+    props.startOnAutomation,
+    props.startOnRun,
+    catalog.revision
+  )
   const createAttempt = useAutomationCreateAttempt(
     catalog.rows,
     editorOpen && editor !== null && !editor.row,
     (saved, initialDraft) => {
       catalog.setError(null)
-      openDetail(saved)
+      openDetail(saved, !props.onExit)
       if (initialDraft) {
         openEditor({ row: saved, initialDraft })
       } else {
@@ -127,10 +118,12 @@ export function AutomationManager(props: {
     props.client,
     props.executionHost === undefined
   )
+  const currentRow =
+    opened && catalog.rows.find((entry) => entry.automation.id === opened.automation.id)
+  // One-time automations can disappear while their history is still open.
+  const row = currentRow ?? opened
+  const removed = !!opened && !currentRow
   const disabled = !catalog.connected || catalog.busy
-  const row = opened
-    ? (catalog.rows.find((entry) => entry.automation.id === opened.automation.id) ?? opened)
-    : null
   const rowScope = row ? scopeOf(row) : null
   const history = useAutomationRuns(
     props.client,
@@ -138,7 +131,7 @@ export function AutomationManager(props: {
     catalog.revision,
     catalog.connected,
     openedRun?.run,
-    row !== null || openedRun !== null || tab === 'runs'
+    !removed && (row !== null || openedRun !== null || tab === 'runs')
   )
   function allRuns(automationId = '') {
     runFilters.selectAutomation(automationId)
@@ -182,7 +175,7 @@ export function AutomationManager(props: {
   }
   async function runNow(selected: MobileAutomationRow): Promise<boolean> {
     let accepted = false
-    const visit = detailVisit()
+    const visit = stack.detailVisit()
     await catalog.perform(
       async (client) =>
         automationRunWrite.interpret(
@@ -190,7 +183,7 @@ export function AutomationManager(props: {
         ),
       ({ run }) => {
         accepted = true
-        openDetailRun(visit, run, scopeOf(selected))
+        stack.openDetailRun(visit, run, scopeOf(selected))
       }
     )
     return accepted
@@ -205,8 +198,11 @@ export function AutomationManager(props: {
         catalog.setRows((previous) =>
           previous.filter((entry) => entry.automation.id !== selected.automation.id)
         )
-        setTab('automations')
-        closeDetail()
+        if (props.onExit) {
+          props.onExit()
+        } else {
+          closeDetail()
+        }
       }
     )
   }
@@ -253,7 +249,7 @@ export function AutomationManager(props: {
       }
     )
   }
-  const tabs = (
+  const tabs = props.onExit ? null : (
     <AutomationTabs
       selected={tab}
       onSelect={(next) => leaveThrough(props.leaveGuard, () => setTab(next))}
@@ -266,7 +262,6 @@ export function AutomationManager(props: {
   }
   const header = (bar: AutomationHeaderBar) =>
     props.renderHeader ? props.renderHeader(tabs, bar) : bar.page ? null : tabs
-  const runsTab = tab === 'runs'
   const loadFailed = !catalog.loaded && catalog.error !== null
   const notes = (failedLoad: boolean) => (
     <AutomationCatalogNotes
@@ -278,51 +273,38 @@ export function AutomationManager(props: {
     />
   )
   const listPage = (
-    <View style={styles.screen}>
-      {header({
-        trailing: <AutomationNewButton disabled={disabled || !catalog.loaded} onPress={create} />
-      })}
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.grouped,
-          // The bar's height counts the bottom inset the screen already pads.
-          runsTab && { paddingBottom: Math.max(runFilters.barHeight - insets.bottom, 0) }
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {notes(loadFailed)}
-        {loadFailed ? null : runsTab ? (
-          <AutomationRunsView
-            query={runFilters.query}
-            outcome={runFilters.outcome}
-            history={history}
-            connected={catalog.connected}
-            live={!stack.listCovered}
-            onSelect={(run) => openRun(run, runFilters.scope)}
-          />
-        ) : (
-          <AutomationList
-            rows={catalog.rows}
-            loaded={catalog.loaded}
-            disabled={disabled}
-            projectName={projectName}
-            onCreate={create}
-            onOpen={(selected) => openDetail(selected)}
-            onToggle={toggle}
-          />
-        )}
-      </ScrollView>
-      {runsTab && !loadFailed ? (
-        <AutomationRunsBar filters={runFilters} rows={catalog.rows} />
-      ) : null}
-    </View>
+    <AutomationListPage
+      catalog={catalog}
+      header={header}
+      notes={notes(loadFailed)}
+      direct={!!props.onExit}
+      runsTab={tab === 'runs'}
+      runFilters={runFilters}
+      history={history}
+      live={!stack.listCovered}
+      onRun={(run) => stack.openRun(run, runFilters.scope)}
+      linked={linked}
+      missingAutomation={missingAutomation}
+      disabled={disabled}
+      projectName={projectName}
+      onCreate={create}
+      onOpen={openDetail}
+      onToggle={toggle}
+    />
   )
-  const runPage = openedRun ? (
+  const run = openedRun?.run ?? linked?.run
+  const runPage = run ? (
     <View style={styles.screen}>
-      {header(automationRunBar(history.selected ?? openedRun.run, closeRun, toast.showToast, t))}
+      {header(
+        automationRunBar(
+          history.selected ?? run,
+          linked?.run && props.onExit ? props.onExit : stack.closeRun,
+          toast.showToast,
+          t
+        )
+      )}
       <AutomationRunDetails
-        run={openedRun.run}
+        run={run}
         client={props.client}
         hostId={props.hostId}
         executionHost={props.executionHost}
@@ -338,9 +320,9 @@ export function AutomationManager(props: {
       {header(
         automationDetailBar(
           row,
-          closeDetail,
+          props.onExit ?? closeDetail,
           {
-            disabled,
+            disabled: disabled || removed,
             onEdit: () => edit(row),
             onRuns: () => allRuns(row.automation.id),
             onDelete: () => remove(row)
@@ -358,7 +340,7 @@ export function AutomationManager(props: {
         <AutomationDetail
           row={row}
           client={props.client}
-          disabled={disabled}
+          disabled={disabled || removed}
           projectName={projectName(row.automation)}
           onToggle={(enabled) => toggle(row, enabled)}
           onEdit={(section) => edit(row, section)}
@@ -367,18 +349,22 @@ export function AutomationManager(props: {
           history={history}
           connected={catalog.connected}
           live={!stack.detailCovered}
-          onSelect={(run) => openDetailRun(detailVisit(), run, rowScope)}
+          onSelect={(run) => stack.openDetailRun(stack.detailVisit(), run, rowScope)}
         />
       </ScrollView>
       <AutomationRunNowBar
-        disabled={disabled || row.item.selector.kind === 'orphan'}
+        disabled={disabled || removed || row.item.selector.kind === 'orphan'}
         onRun={() => runNow(row)}
       />
     </View>
   ) : null
   return (
     <>
-      <AutomationPages stack={stack} list={listPage} detail={detailPage} run={runPage} />
+      {linked?.run ? (
+        runPage
+      ) : (
+        <AutomationPages stack={stack} list={listPage} detail={detailPage} run={runPage} />
+      )}
       <AutomationEditorSheet
         request={editor}
         open={editorOpen}
@@ -388,7 +374,12 @@ export function AutomationManager(props: {
         catalog={catalog}
         leaveGuard={props.leaveGuard}
         onDraftChange={createAttempt.observeDraft}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => {
+          setEditorOpen(false)
+          if (props.startInEditor && !opened) {
+            props.onExit?.()
+          }
+        }}
         onAfterClose={(key) => setEditor((current) => (current?.key === key ? null : current))}
         onSave={save}
         onBotSaved={(saved) => {

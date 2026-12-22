@@ -1,4 +1,22 @@
-import { memo, type ReactNode } from 'react'
+import { AutomationList } from './AutomationList'
+import { MobileStateView } from '../components/feedback/MobileStateView'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useThemedStyles } from '../theme/themed-styles'
+import { automationStylesSheet } from './automation-styles'
+import { automationUpdateRefusal } from './automation-error'
+import { HostUpdateNotice } from '../host-update-notice/HostUpdateNotice'
+import { AutomationNewButton, type AutomationHeaderBar } from './AutomationControls'
+import {
+  AutomationRunsBar,
+  AutomationRunsView,
+  type useAutomationRunFilters
+} from './AutomationRunList'
+import type { AutomationRunObservation } from './use-automation-runs'
+import type { useAutomationCatalog } from './use-automation-catalog'
+import type { useLinkedAutomationRun } from './use-full-automation-run'
+import { memo, type ReactNode, type ComponentProps } from 'react'
 import { OptionPager } from '../components/bottom-drawer/BottomDrawer'
 import type { useAutomationPageStack } from './use-automation-page-stack'
 
@@ -42,3 +60,103 @@ const CoveredPage = memo(
   },
   (previous, next) => previous.covered && next.covered
 )
+
+export function AutomationListPage(
+  props: Omit<ComponentProps<typeof AutomationList>, 'rows' | 'loaded'> & {
+    catalog: ReturnType<typeof useAutomationCatalog>
+    header: (bar: AutomationHeaderBar) => ReactNode
+    notes: ReactNode
+    direct: boolean
+    runsTab: boolean
+    runFilters: ReturnType<typeof useAutomationRunFilters>
+    history: AutomationRunObservation
+    live: boolean
+    onRun: (run: AutomationRunObservation['runs'][number]) => void
+    linked: ReturnType<typeof useLinkedAutomationRun>
+    missingAutomation: boolean
+  }
+) {
+  const { catalog, disabled, runsTab, runFilters, history, linked } = props
+  const styles = useThemedStyles(automationStylesSheet)
+  const insets = useSafeAreaInsets()
+  const t = useMobileTranslation()
+  if (props.direct && !runsTab) {
+    const unavailable = linked !== undefined || props.missingAutomation
+    const title =
+      linked && !linked.failure
+        ? t(
+            'automations.mobile.runNoLongerRetained',
+            'This run is no longer in the host’s history.'
+          )
+        : t('automations.mobile.unavailable', 'Unavailable')
+    return (
+      <View style={styles.screen}>
+        {props.header({})}
+        <View style={styles.grouped}>
+          {props.notes}
+          {catalog.connected && !catalog.error ? (
+            automationUpdateRefusal(linked?.failure) === 'host' ? (
+              <HostUpdateNotice
+                variant="screen"
+                feature={t('automations.mobile.needsNewerOrca', 'Needed to run automations here')}
+              />
+            ) : (
+              <MobileStateView
+                loading={!unavailable}
+                title={
+                  unavailable
+                    ? title
+                    : t('automations.mobile.loadingAutomations', 'Loading automations…')
+                }
+              />
+            )
+          ) : null}
+        </View>
+      </View>
+    )
+  }
+  const loadFailed = !catalog.loaded && catalog.error !== null
+  return (
+    <View style={styles.screen}>
+      {props.header({
+        trailing: props.direct ? null : (
+          <AutomationNewButton disabled={disabled || !catalog.loaded} onPress={props.onCreate} />
+        )
+      })}
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.grouped,
+          // The bar's height counts the bottom inset the screen already pads.
+          runsTab && { paddingBottom: Math.max(runFilters.barHeight - insets.bottom, 0) }
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {props.notes}
+        {loadFailed ? null : runsTab ? (
+          <AutomationRunsView
+            query={runFilters.query}
+            outcome={runFilters.outcome}
+            history={history}
+            connected={catalog.connected}
+            live={props.live}
+            onSelect={props.onRun}
+          />
+        ) : (
+          <AutomationList
+            rows={catalog.rows}
+            loaded={catalog.loaded}
+            disabled={disabled}
+            projectName={props.projectName}
+            onCreate={props.onCreate}
+            onOpen={props.onOpen}
+            onToggle={props.onToggle}
+          />
+        )}
+      </ScrollView>
+      {runsTab && !loadFailed ? (
+        <AutomationRunsBar filters={runFilters} rows={catalog.rows} />
+      ) : null}
+    </View>
+  )
+}

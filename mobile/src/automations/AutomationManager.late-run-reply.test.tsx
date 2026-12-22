@@ -4,7 +4,16 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeRpcClient } from '../mobile-web-shell/test-support/bridge-host-test-fakes'
 import type { MobileAutomation, MobileAutomationRun } from './automation-reply-schema'
+import { MobileHomeAutomationsTab } from '../home/tabs/MobileHomeAutomationsTab'
+import { AutomationRunNowBar } from './AutomationDetail'
+import { MobileStateView } from '../components/feedback/MobileStateView'
+import type { AutomationsPageOptions } from './use-open-mobile-automations'
 import { AutomationManager } from './AutomationManager'
+
+const backHandlers = new Set<() => boolean>()
+function systemBack() {
+  return [...backHandlers].toReversed().some((handler) => handler())
+}
 
 const pendingTimings: ((finished: boolean) => void)[] = []
 let deferCloseTimings = false
@@ -21,6 +30,13 @@ vi.mock('react-native', () => {
     AccessibilityInfo: {
       isReduceMotionEnabled: () => Promise.resolve(false),
       addEventListener: () => ({ remove: () => {} })
+    },
+    Animated: { ScrollView: 'ScrollView' },
+    BackHandler: {
+      addEventListener: (_event: string, handler: () => boolean) => {
+        backHandlers.add(handler)
+        return { remove: () => backHandlers.delete(handler) }
+      }
     },
     ActivityIndicator: 'ActivityIndicator',
     AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) },
@@ -46,6 +62,7 @@ vi.mock('react-native-gesture-handler', () => ({
 }))
 
 vi.mock('react-native-reanimated', () => ({
+  FadeIn: { duration: () => undefined },
   default: { View: 'AnimatedView' },
   Easing: { bezier: () => (t: number) => t },
   runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
@@ -79,7 +96,19 @@ vi.mock(
   () => new Proxy({}, { get: (_, name) => String(name), has: () => true })
 )
 
-vi.mock('../navigation/use-back-claim', () => ({ useBackClaim: () => {} }))
+let homeClient: ReturnType<typeof createFakeRpcClient>
+vi.mock('../transport/connection/host-client-hooks', () => ({
+  useHostClient: () => ({ client: homeClient })
+}))
+vi.mock('../home/scope/HomeComputerChrome', () => ({ useHomeScopeHostId: () => null }))
+vi.mock('../home/tabs/MobileHomeTabHeader', () => ({
+  MobileHomeTabHeader: () => null,
+  MobileHomeTabTitle: () => null,
+  useMobileHomeTabTitle: () => ({})
+}))
+vi.mock('../layout/responsive-layout', () => ({
+  useResponsiveLayout: () => ({ isWideLayout: false })
+}))
 vi.mock('./AutomationEditorSheet', () => ({ AutomationEditorSheet: () => null }))
 
 function makeAutomation(id: string, name: string): MobileAutomation {
@@ -144,7 +173,7 @@ async function flushMicrotasks() {
   }
 }
 
-describe('AutomationManager late Run now reply', () => {
+describe('Automation navigation', () => {
   let renderer: ReactTestRenderer | null = null
   let queryClient: QueryClient | null = null
 
@@ -159,7 +188,16 @@ describe('AutomationManager late Run now reply', () => {
     queryClient = null
   })
 
-  async function mountManager() {
+  async function mountManager(
+    options: {
+      startOnAutomation?: string
+      startOnRun?: string
+      onExit?: () => void
+      home?: (hostId: string, options: AutomationsPageOptions) => void
+    } = {}
+  ) {
+    const { home, ...target } = options
+    let automations = [AUTO_A, AUTO_B]
     const client = createFakeRpcClient({ getLastConnectedAt: () => 1, getGeneration: () => 1 })
     const runsScopes: (string | undefined)[] = []
     let pendingRunNow: { resolve: (run: MobileAutomationRun) => void } | null = null
@@ -169,7 +207,7 @@ describe('AutomationManager late Run now reply', () => {
       if (method === 'automation.list') {
         return Promise.resolve(
           reply('list', {
-            automations: [AUTO_A, AUTO_B],
+            automations,
             items: [
               { automationId: 'auto-a', selector: { kind: 'self' }, usageSummary: null },
               { automationId: 'auto-b', selector: { kind: 'self' }, usageSummary: null }
@@ -207,6 +245,7 @@ describe('AutomationManager late Run now reply', () => {
       return originalSend(method, params, options)
     }
 
+    homeClient = client
     queryClient = new QueryClient({
       defaultOptions: { queries: { networkMode: 'always', retry: false } }
     })
@@ -216,21 +255,39 @@ describe('AutomationManager late Run now reply', () => {
         createElement(
           QueryClientProvider,
           { client: queryClient! },
-          createElement(AutomationManager, {
-            client,
-            hostId: 'host-1',
-            renderHeader: (tabs, bar) =>
-              createElement(
-                'Header',
-                { testID: 'automation-header', pageTitle: bar.page?.title ?? null },
-                bar.page
-                  ? createElement('Pressable', {
-                      testID: `back:${bar.page.title}`,
-                      onPress: bar.page.onBack
-                    })
-                  : tabs
-              )
-          })
+          home
+            ? createElement(MobileHomeAutomationsTab, {
+                hosts: [
+                  {
+                    id: 'host-1',
+                    name: 'Desktop',
+                    endpoint: '',
+                    deviceToken: '',
+                    publicKeyB64: '',
+                    lastConnected: 1
+                  }
+                ],
+                hostStates: { 'host-1': 'connected' },
+                hostCatalogLoaded: true,
+                bottomInset: 0,
+                onOpenAutomations: home
+              })
+            : createElement(AutomationManager, {
+                ...target,
+                client,
+                hostId: 'host-1',
+                renderHeader: (tabs, bar) =>
+                  createElement(
+                    'Header',
+                    { testID: 'automation-header', pageTitle: bar.page?.title ?? null },
+                    bar.page
+                      ? createElement('Pressable', {
+                          testID: `back:${bar.page.title}`,
+                          onPress: bar.page.onBack
+                        })
+                      : tabs
+                  )
+              })
         )
       )
     })
@@ -277,6 +334,15 @@ describe('AutomationManager late Run now reply', () => {
         .flatMap((node) => (typeof node.props.pageTitle === 'string' ? [node.props.pageTitle] : []))
 
     return {
+      async removeAlpha() {
+        automations = [AUTO_B]
+        await act(async () => {
+          await queryClient!.refetchQueries({
+            predicate: (query) => query.queryKey.includes('automation.list')
+          })
+          await flushMicrotasks()
+        })
+      },
       runsScopes,
       getPendingRunNow: () => pendingRunNow,
       pressByLabel,
@@ -284,6 +350,55 @@ describe('AutomationManager late Run now reply', () => {
       visiblePageTitles
     }
   }
+
+  it('routes Home selections to the chosen automation, run and full history', async () => {
+    const targets: [string, AutomationsPageOptions][] = []
+    const h = await mountManager({ home: (host, options) => targets.push([host, options]) })
+    await h.pressByLabel('Beta')
+    await h.pressByLabel('Alpha run 1')
+    await h.pressButtonWithText('All runs')
+    expect(targets).toEqual([
+      ['host-1', { automation: 'auto-b' }],
+      ['host-1', { automation: 'auto-a', run: 'run-a-1' }],
+      ['host-1', { runs: true }]
+    ])
+  })
+
+  it('keeps an opened automation and its history after removal, with writes disabled', async () => {
+    const h = await mountManager({ startOnAutomation: 'auto-a', onExit: () => {} })
+    expect(h.visiblePageTitles()).toEqual(['Alpha'])
+    expect(systemBack()).toBe(false)
+    h.runsScopes.length = 0
+    await h.removeAlpha()
+    expect(h.visiblePageTitles()).toEqual(['Alpha'])
+    expect(renderer!.root.findByType(AutomationRunNowBar).props.disabled).toBe(true)
+    await h.pressByLabel('Alpha run 1')
+    expect(h.visiblePageTitles()).toContain('Alpha run 1')
+    await act(async () => {
+      expect(systemBack()).toBe(true)
+      await flushMicrotasks()
+    })
+    expect(h.visiblePageTitles()).toEqual(['Alpha'])
+    expect(h.runsScopes).not.toContain('auto-a')
+    expect(systemBack()).toBe(false)
+  })
+
+  it('settles a missing target without opening the automation list', async () => {
+    const h = await mountManager({ startOnAutomation: 'gone', onExit: () => {} })
+    expect(h.visiblePageTitles()).toEqual([])
+    expect(renderer!.root.findByType(MobileStateView).props.loading).toBe(false)
+    expect(systemBack()).toBe(false)
+  })
+
+  it('leaves system Back to the route for a directly opened run', async () => {
+    const h = await mountManager({
+      startOnAutomation: 'auto-b',
+      startOnRun: 'run-b-1',
+      onExit: () => {}
+    })
+    expect(h.visiblePageTitles()).toEqual(['Beta run 1'])
+    expect(systemBack()).toBe(false)
+  })
 
   it('does not strand openedRun or pollute subsequent automation/Runs history when Run now replies after backing out', async () => {
     const harness = await mountManager()

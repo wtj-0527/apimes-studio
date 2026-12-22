@@ -150,10 +150,6 @@ export function MobileHomeScreen() {
   }, [])
 
   const openTasks = useCallback((hostId: string) => openMobileTasks(hostId), [openMobileTasks])
-  const openAutomations = useCallback(
-    (hostId: string) => openMobileAutomations(hostId),
-    [openMobileAutomations]
-  )
 
   async function handleRemove(): Promise<void> {
     if (!confirmRemove) {
@@ -291,7 +287,7 @@ export function MobileHomeScreen() {
                         hostStates={data.hostStates}
                         hostCatalogLoaded={data.hostCatalogLoaded}
                         bottomInset={automationsBottomInset}
-                        onOpenAutomations={openAutomations}
+                        onOpenAutomations={openMobileAutomations}
                       />
                     ) : (
                       <MobileHomeComputersTab

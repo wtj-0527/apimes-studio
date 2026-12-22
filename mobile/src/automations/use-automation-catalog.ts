@@ -230,6 +230,7 @@ export function useAutomationCatalog(
     setRows,
     capabilities: catalog.data?.capabilities ?? NO_CAPABILITIES,
     loaded: catalog.data !== undefined,
+    refreshed: catalog.isFetchedAfterMount,
     error: actionError ?? readError,
     /** The shown error is a computer too old for phone automations. */
     hostOutdated: automationUpdateRefusal(shownFailure) === 'host',
@@ -254,25 +255,25 @@ export function useAutomationCatalog(
 const NO_ROWS: MobileAutomationRow[] = []
 const NO_CAPABILITIES: readonly string[] = []
 
-/** Opens the automation a link asked for once a list holds it; a fresh read without it drops the ask. */
+// Wait for a fresh list so a cached, deleted automation cannot open.
 export function useStartOnAutomation(
-  catalog: Pick<ReturnType<typeof useAutomationCatalog>, 'loaded' | 'rows' | 'revision'>,
+  catalog: Pick<ReturnType<typeof useAutomationCatalog>, 'refreshed' | 'rows' | 'error'>,
   automationId: string | undefined,
   open: (row: MobileAutomationRow) => void
-): void {
-  // A cached list from an earlier visit may predate the automation, so only a newer read settles it.
-  const ask = useRef(automationId ? { id: automationId, after: catalog.revision } : null)
+) {
+  const pending = useRef(automationId)
+  const found =
+    automationId && catalog.refreshed
+      ? catalog.rows.find((entry) => entry.automation.id === automationId)
+      : undefined
   useEffect(() => {
-    const pending = ask.current
-    if (!pending || !catalog.loaded) {
+    if (!pending.current || !catalog.refreshed || catalog.error) {
       return
     }
-    const found = catalog.rows.find((entry) => entry.automation.id === pending.id)
-    if (found || catalog.revision > pending.after) {
-      ask.current = null
-      if (found) {
-        open(found)
-      }
+    if (found) {
+      pending.current = undefined
+      open(found)
     }
   })
+  return !!automationId && catalog.refreshed && !found
 }

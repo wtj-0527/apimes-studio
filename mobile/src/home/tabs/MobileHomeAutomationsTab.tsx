@@ -1,3 +1,4 @@
+import type { AutomationsPageOptions } from '../../automations/use-open-mobile-automations'
 import { CalendarClock } from '../../components/icons/app-icons'
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Animated as ScrollAnimated, Text, View } from 'react-native'
@@ -47,7 +48,7 @@ export function MobileHomeAutomationsTab(props: {
   hostStates: Record<string, ConnectionState>
   hostCatalogLoaded: boolean
   bottomInset: number
-  onOpenAutomations: (hostId: string) => void
+  onOpenAutomations: (hostId: string, options: AutomationsPageOptions) => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
@@ -88,7 +89,7 @@ export function MobileHomeAutomationsTab(props: {
               active={active}
               host={shown[0]}
               state={props.hostStates[shown[0].id]}
-              onOpen={() => props.onOpenAutomations(shown[0]!.id)}
+              onOpen={(options) => props.onOpenAutomations(shown[0]!.id, options)}
             />
           ) : (
             shown.map((host) => (
@@ -97,7 +98,7 @@ export function MobileHomeAutomationsTab(props: {
                 active={active}
                 host={host}
                 state={props.hostStates[host.id]}
-                onOpen={() => props.onOpenAutomations(host.id)}
+                onOpen={(options) => props.onOpenAutomations(host.id, options)}
               />
             ))
           )}
@@ -112,7 +113,7 @@ function HostAutomationsSection(props: {
   active: boolean
   host: HostProfile
   state: ConnectionState | undefined
-  onOpen: () => void
+  onOpen: (options: AutomationsPageOptions) => void
 }) {
   const desktop = useHostDisplay(props.host).title
   return (
@@ -127,7 +128,7 @@ function HostAutomations(props: {
   active: boolean
   host: HostProfile
   state: ConnectionState | undefined
-  onOpen: () => void
+  onOpen: (options: AutomationsPageOptions) => void
   /** Among other computers: a short line instead of a whole-screen state, and no recent runs. */
   compact?: boolean
 }) {
@@ -189,7 +190,8 @@ function HostAutomations(props: {
       <MobileStateView loading title={t('home.automationsTab.loading', 'Loading automations…')} />
     )
   }
-  if (catalog.rows.length === 0) {
+  const runs = props.compact ? [] : history.runs.slice(0, RECENT_RUN_LIMIT)
+  if (catalog.rows.length === 0 && runs.length === 0) {
     return (
       <AutomationsEmpty
         compact={props.compact}
@@ -198,42 +200,49 @@ function HostAutomations(props: {
       />
     )
   }
-  const runs = props.compact ? [] : history.runs.slice(0, RECENT_RUN_LIMIT)
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)}>
-      {props.compact ? null : (
+      {props.compact || !catalog.rows.length ? null : (
         <MobileHomeSectionHeading
           title={t('home.automationsTab.scheduled', 'Scheduled')}
           count={catalog.rows.length}
           first={false}
         />
       )}
-      <View style={list.group}>
-        {catalog.rows.map((row, index) => (
-          <Fragment key={row.automation.id}>
-            {index > 0 ? <View style={[list.separator, list.fullSeparator]} /> : null}
-            <MobileHomeAutomationRow
-              row={row}
-              project={projectName(row.automation)}
-              enabled={enabled.valueOf(row)}
-              disabled={!catalog.connected}
-              onToggle={enabled.toggle}
-              onOpen={props.onOpen}
-            />
-          </Fragment>
-        ))}
-      </View>
+      {catalog.rows.length > 0 ? (
+        <View style={list.group}>
+          {catalog.rows.map((row, index) => (
+            <Fragment key={row.automation.id}>
+              {index > 0 ? <View style={[list.separator, list.fullSeparator]} /> : null}
+              <MobileHomeAutomationRow
+                row={row}
+                project={projectName(row.automation)}
+                enabled={enabled.valueOf(row)}
+                disabled={!catalog.connected}
+                onToggle={enabled.toggle}
+                onOpen={() => props.onOpen({ automation: row.automation.id })}
+              />
+            </Fragment>
+          ))}
+        </View>
+      ) : null}
       {runs.length > 0 ? (
         <>
           <MobileHomeSectionHeading
             title={t('automations.mobile.recentRuns', 'Recent runs')}
+            aside={t('automations.mobile.allRuns', 'All runs')}
+            onAsidePress={() => props.onOpen({ runs: true })}
             first={false}
           />
           <View style={list.group}>
             {runs.map((run, index) => (
               <Fragment key={run.id}>
                 {index > 0 ? <View style={list.separator} /> : null}
-                <MobileHomeAutomationRunRow run={run} now={now} onOpen={props.onOpen} />
+                <MobileHomeAutomationRunRow
+                  run={run}
+                  now={now}
+                  onOpen={() => props.onOpen({ automation: run.automationId, run: run.id })}
+                />
               </Fragment>
             ))}
           </View>
