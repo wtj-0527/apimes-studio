@@ -34945,14 +34945,27 @@
       "dailyLimitBody": "It resets tomorrow. LAN pairing on the same Wi‑Fi still works."
     },
     "feedback": {
-      "accountNote": "Sent as a private APIMes support ticket of the account you signed in with, the place for billing, account and log-bearing issues; replies appear under Tickets on apimes.com. Signed out, your feedback is copied and the ticket page opens. Feature ideas and public bugs can also go to the public GitHub feedback.",
+      "appVersion": "App version",
+      "osVersion": "OS version",
+      "privateEnvironment": "Private environment details",
+      "issueType": "Issue type",
+      "accountNote": "Signed out? We’ll copy your feedback and open the ticket page.",
       "followX": "Follow on X",
       "reachUs": "Other ways to reach us",
       "screenshotsHint": "You can paste screenshots (Ctrl/⌘+V). Up to {{count}}, {{maxSize}} each; PNG / JPEG / WebP / GIF.",
       "signInRequired": "Sign in to APIMes to send feedback from the app. Your feedback was copied and the ticket page opened; paste it there.",
       "telegram": "Telegram group",
-      "tickets": "Billing & account (tickets)",
-      "publicGitHub": "Public feedback (GitHub)"
+      "tickets": "Private ticket",
+      "publicGitHub": "Public on GitHub",
+      "privateHint": "Only you and the APIMes team can see it. Use it for billing, account issues or logs. Find replies in Tickets on apimes.com.",
+      "publicHint": "Visible to everyone. For feature ideas and public issues. Requires a GitHub account.",
+      "submitTicket": "Submit ticket",
+      "submitPublic": "Continue to GitHub",
+      "warning": "This will be public. Remove sensitive details before opening GitHub. Copy screenshots here and add them again on GitHub.",
+      "longText": "Too long for a link. We’ll copy the full text for you to paste on GitHub.",
+      "feature": "Feature request",
+      "bug": "Bug report",
+      "question": "Question"
     },
     "update": {
       "manualBody": "This copy of APIMes cannot install the update by itself. Download the new version and install it over this one; your settings and sessions are kept.",

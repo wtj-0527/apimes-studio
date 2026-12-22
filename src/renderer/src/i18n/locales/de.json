@@ -34798,9 +34798,22 @@
   },
   "apimes": {
     "feedback": {
-      "publicGitHub": "Öffentliches Feedback (GitHub)",
-      "tickets": "Abrechnung & Konto (Tickets)",
-      "accountNote": "Wird als privates APIMes-Supportticket des angemeldeten Kontos gesendet, gedacht für Abrechnungs-, Konto- und Probleme mit Logs; Antworten erscheinen unter Tickets auf apimes.com. Abgemeldet wird dein Feedback kopiert und die Ticketseite geöffnet. Funktionsideen und öffentliche Fehler kannst du auch im öffentlichen GitHub-Feedback melden."
+      "appVersion": "App-Version",
+      "osVersion": "Systemversion",
+      "privateEnvironment": "Private Umgebungsdaten",
+      "issueType": "Art der Meldung",
+      "publicGitHub": "Öffentlich auf GitHub",
+      "tickets": "Privates Ticket",
+      "accountNote": "Ohne Anmeldung wird dein Text kopiert und die Ticketseite geöffnet.",
+      "privateHint": "Nur du und das APIMes-Team sehen es. Für Zahlungen, Konten und Protokolle. Antworten unter Tickets auf apimes.com.",
+      "publicHint": "Für alle sichtbar. Für Ideen und öffentliche Probleme. GitHub-Konto erforderlich.",
+      "submitTicket": "Ticket senden",
+      "submitPublic": "Weiter zu GitHub",
+      "warning": "Der Inhalt wird öffentlich. Entferne sensible Daten. Kopiere Screenshots hier und füge sie auf GitHub erneut hinzu.",
+      "longText": "Zu lang für einen Link. Der gesamte Text wird zum Einfügen auf GitHub kopiert.",
+      "feature": "Funktionswunsch",
+      "bug": "Fehlerbericht",
+      "question": "Frage"
     }
   }
 }

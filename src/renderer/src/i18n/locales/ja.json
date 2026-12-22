@@ -34801,9 +34801,22 @@
   },
   "apimes": {
     "feedback": {
-      "publicGitHub": "公開フィードバック（GitHub）",
-      "tickets": "料金・アカウント（チケット）",
-      "accountNote": "サインイン中のアカウントの非公開 APIMes サポートチケットとして送信されます。料金、アカウント、ログを含む問題向けです。返信は apimes.com のチケットに届きます。サインアウト中はフィードバックをコピーしてチケットページを開きます。機能の提案や公開できるバグは GitHub の公開フィードバックにも送れます。"
+      "appVersion": "アプリのバージョン",
+      "osVersion": "OS バージョン",
+      "privateEnvironment": "非公開の環境情報",
+      "issueType": "課題の種類",
+      "publicGitHub": "GitHub で公開",
+      "tickets": "非公開チケット",
+      "accountNote": "未ログイン時は内容をコピーしてチケットページを開きます。",
+      "privateHint": "閲覧できるのはご本人と APIMes チームのみです。支払い、アカウント、ログ付きの問題に適しています。返信は apimes.com のチケットで確認できます。",
+      "publicHint": "誰でも閲覧できます。機能提案や公開できる問題向けです。GitHub アカウントが必要です。",
+      "submitTicket": "チケットを送信",
+      "submitPublic": "GitHub に進む",
+      "warning": "内容は公開されます。機密情報を削除してください。画像はここでコピーし、GitHub で再度追加してください。",
+      "longText": "リンクに収まらないため全文をコピーします。GitHub で貼り付けてください。",
+      "feature": "機能提案",
+      "bug": "不具合報告",
+      "question": "質問"
     }
   }
 }
