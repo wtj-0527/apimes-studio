@@ -4751,11 +4751,7 @@
       "title": "Sobre"
     },
     "feedback": {
-      "title": "Enviar feedback",
-      "ticket": "Enviar chamado privado",
-      "privateHint": "Entre em apimes.com para enviar chamados e ler respostas. Só você e a equipe APIMes têm acesso. Para cobrança, conta ou registros.",
-      "public": "Feedback público no GitHub",
-      "publicHint": "Visível para todos. Para sugestões e problemas públicos. Exige conta no GitHub. Não publique chaves, dados da conta ou informações confidenciais."
+      "title": "Enviar feedback"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "Abrir TestFlight",
@@ -9809,10 +9805,6 @@
       "website": "Site da APIMes",
       "telegram": "Grupo do Telegram da APIMes",
       "x": "APIMes no X"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "Copiar e abrir ticket da APIMes",
-      "ticketHint": "Entre no apimes.com e cole o relatório em um ticket."
     }
   }
 }

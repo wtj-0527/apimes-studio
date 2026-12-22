@@ -4627,11 +4627,7 @@
       "title": "Über Orca"
     },
     "feedback": {
-      "title": "Feedback senden",
-      "ticket": "Privates Ticket erstellen",
-      "privateHint": "Melde dich auf apimes.com an, um Tickets zu erstellen und Antworten zu lesen. Nur du und das APIMes-Team sehen sie. Für Zahlungen, Kontofragen und Protokolle.",
-      "public": "Öffentlich auf GitHub",
-      "publicHint": "Für alle sichtbar. Für Ideen und öffentliche Probleme. GitHub-Konto erforderlich. Keine Schlüssel, Kontodaten oder vertraulichen Informationen posten."
+      "title": "Feedback senden"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "TestFlight öffnen",
@@ -9611,10 +9607,6 @@
       "website": "APIMes-Website",
       "telegram": "APIMes-Telegram-Gruppe",
       "x": "APIMes auf X"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "Kopieren und APIMes-Ticket öffnen",
-      "ticketHint": "Melde dich auf apimes.com an und füge den Bericht in ein Ticket ein."
     }
   }
 }

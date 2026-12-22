@@ -74,11 +74,7 @@
       "openLinkFailed": "Could not open the link. Try again."
     },
     "feedback": {
-      "title": "Send feedback",
-      "ticket": "Submit ticket (private)",
-      "privateHint": "Sign in to apimes.com to submit a ticket and read replies. Only you and the APIMes team can see it. Use it for billing, account issues or logs.",
-      "public": "Public feedback on GitHub",
-      "publicHint": "Visible to everyone. For feature ideas and public issues. Requires a GitHub account. Never post keys, account details or other sensitive information."
+      "title": "Send feedback"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "Open TestFlight",
@@ -9762,10 +9758,6 @@
       "website": "APIMes website",
       "telegram": "APIMes Telegram group",
       "x": "APIMes on X"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "Copy and open APIMes ticket",
-      "ticketHint": "Sign in on apimes.com and paste the report into a ticket."
     },
     "troubleshoot": {
       "limitIssue": "Relay stopped working",
