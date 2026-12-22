@@ -150,11 +150,10 @@ export function MissingFavorites({
           <ListRow
             title={key.slice(key.indexOf(':') + 1)}
             disabled
-            subtitle={
-              modelSource(agent, key) +
-              ' · ' +
+            subtitle={[
+              modelSource(agent, key),
               t('apimes.modelPicker.unavailable', 'Temporarily unavailable')
-            }
+            ].join(' · ')}
           />
         </MobileFavoriteRow>
       ))}
