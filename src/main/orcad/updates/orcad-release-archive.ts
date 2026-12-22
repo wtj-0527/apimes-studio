@@ -1,10 +1,13 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import { serverReleaseTag } from './server-release-identity'
 import { join } from 'node:path'
 import {
   compareAppVersions,
   isValidAppVersion
 } from '../../../shared/app-lifecycle/identity/app-version'
 import {
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
   APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
   APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE,
@@ -90,8 +93,19 @@ export async function downloadAndExtractOrcadRelease(options: {
   inactivityTimeoutMs?: number
   fetcher?: typeof fetch
 }): Promise<ExtractedOrcadRelease> {
-  const { fixtureOrigin } = resolveOrcadReleaseBaseUrl(options.baseUrlOverride)
+  const { fixtureOrigin, baseUrl } = resolveOrcadReleaseBaseUrl(options.baseUrlOverride)
   const { release, signal } = options
+  if (
+    isApimesForkActive() &&
+    (release.tag !== serverReleaseTag(release.version) ||
+      release.tarballUrl !==
+        `${baseUrl}/download/${encodeURIComponent(release.tag)}/${release.assetName}` ||
+      ![orcadLinuxServerAssetName('x64'), orcadLinuxServerAssetName('arm64')].includes(
+        release.assetName
+      ))
+  ) {
+    throw new Error('Unexpected server archive source')
+  }
   signal?.throwIfAborted()
   const remoteRoot = join(options.userDataPath, APIMES_DAEMON_REMOTE_DIRNAME)
   await mkdir(remoteRoot, { recursive: true, mode: 0o700 })
@@ -161,6 +175,20 @@ export async function downloadAndExtractOrcadRelease(options: {
       throw new Error(`Release archive ${release.assetName} has incompatible target metadata.`)
     }
     const orcadDir = join(topDir, 'apimes-studiod')
+    if (isApimesForkActive()) {
+      const metadata: unknown = JSON.parse(
+        await readReleaseMarker(join(orcadDir, APIMES_DAEMON_CLI_PACKAGE_FILENAME), signal)
+      )
+      if (
+        versionInfo.appVersion !== release.version ||
+        !metadata ||
+        typeof metadata !== 'object' ||
+        !('version' in metadata) ||
+        metadata.version !== release.version
+      ) {
+        throw new Error('Server bundle version mismatch')
+      }
+    }
     const fullVersion = (
       await readReleaseMarker(join(orcadDir, APIMES_DAEMON_VERSION_FILENAME), signal)
     ).trim()

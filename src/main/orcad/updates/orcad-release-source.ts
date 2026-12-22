@@ -1,21 +1,22 @@
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import {
-  isPrereleaseAppVersion,
-  isValidAppVersion
-} from '../../../shared/app-lifecycle/identity/app-version'
+import { isPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
-import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import {
+  releaseTagVersion,
+  serverReleaseRepo,
+  serverReleaseTag,
+  serverReleaseVersion
+} from './server-release-identity'
 
 export const APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV =
   'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
 
-const DEFAULT_RELEASES_BASE_URL = `https://github.com/${MAIN_RELEASE_REPO}/releases`
-const CHECKSUMS_FILENAME = orcaFileName('orca-server-sha256sums.txt')
+const checksumsFilename = () => orcaFileName('orca-server-sha256sums.txt')
 const MAX_CHECKSUMS_BYTES = 64 * 1024
 const MAX_REDIRECT_HOPS = 10
 const FETCH_TIMEOUT_MS = 60_000
 
-const SAFE_TAG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/
 const GITHUB_RELEASE_HOSTS = new Set([
   'github.com',
   'release-assets.githubusercontent.com',
@@ -101,7 +102,7 @@ export function resolveOrcadReleaseBaseUrl(override?: string): {
       fixtureOrigin: parsed.origin
     }
   }
-  return { baseUrl: DEFAULT_RELEASES_BASE_URL }
+  return { baseUrl: `https://github.com/${serverReleaseRepo()}/releases` }
 }
 
 export async function fetchWithVerifiedRedirects(
@@ -122,6 +123,14 @@ export async function fetchWithVerifiedRedirects(
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
     assertVerifiedReleaseUrl(current, options.fixtureOrigin)
+    if (
+      !options.fixtureOrigin &&
+      isApimesForkActive() &&
+      (hop === 0 || current.hostname === 'github.com') &&
+      !current.href.startsWith(`https://github.com/${serverReleaseRepo()}/releases/`)
+    ) {
+      throw new Error('Refusing unexpected server release repository')
+    }
     const hopController = options.headersTimeoutOnly ? new AbortController() : null
     const timeoutSignal = hopController?.signal ?? AbortSignal.timeout(timeoutMs)
     const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal
@@ -184,20 +193,10 @@ export function parseOrcadSha256Sums(text: string, assetName: string): string | 
   }
   if (matches.size > 1) {
     throw new Error(
-      `Conflicting SHA-256 checksums found for ${assetName} in ${CHECKSUMS_FILENAME}.`
+      `Conflicting SHA-256 checksums found for ${assetName} in ${checksumsFilename()}.`
     )
   }
   return [...matches][0]
-}
-
-function releaseTagVersion(tag: string): string {
-  if (!SAFE_TAG_PATTERN.test(tag) || tag.includes('..')) {
-    throw new Error(`Invalid release tag: ${JSON.stringify(tag)}`)
-  }
-  if (!isValidAppVersion(tag)) {
-    throw new Error(`Release tag ${JSON.stringify(tag)} is not a valid app version.`)
-  }
-  return normalizeTagToVersion(tag)
 }
 
 async function resolveLatestStableTag(
@@ -232,7 +231,11 @@ async function resolveLatestStableTag(
     throw new Error(`Latest release redirect did not name a tag (${finalUrl}).`)
   }
   const tag = decodeURIComponent(encodedTag)
-  return { tag, version: releaseTagVersion(tag) }
+  const version = serverReleaseVersion(tag)
+  if (!version) {
+    throw new Error('Unexpected latest server release tag')
+  }
+  return { tag, version: releaseTagVersion(version) }
 }
 
 export async function resolveOrcadReleaseTarget(options: {
@@ -249,6 +252,7 @@ export async function resolveOrcadReleaseTarget(options: {
   if (options.targetTag) {
     tag = options.targetTag.trim()
     version = releaseTagVersion(tag)
+    tag = serverReleaseTag(tag)
   } else {
     const latest = await resolveLatestStableTag(
       baseUrl,
@@ -268,7 +272,7 @@ export async function resolveOrcadReleaseTarget(options: {
 
   const assetName = orcadLinuxServerAssetName(options.arch)
   const downloadBase = `${baseUrl}/download/${encodeURIComponent(tag)}`
-  const checksumsUrl = `${downloadBase}/${CHECKSUMS_FILENAME}`
+  const checksumsUrl = `${downloadBase}/${checksumsFilename()}`
   const { response } = await fetchWithVerifiedRedirects(checksumsUrl, {
     method: 'GET',
     fixtureOrigin,
@@ -282,12 +286,22 @@ export async function resolveOrcadReleaseTarget(options: {
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    throw new Error(`Failed to fetch ${CHECKSUMS_FILENAME} (HTTP ${response.status}).`)
+    throw new Error(`Failed to fetch ${checksumsFilename()} (HTTP ${response.status}).`)
   }
   const text = new TextDecoder().decode(
     await readFetchResponseBytesWithinLimit(response, MAX_CHECKSUMS_BYTES)
   )
   options.signal?.throwIfAborted()
+  if (isApimesForkActive() && !text.startsWith(`# version ${version}\n`)) {
+    throw new Error('Server checksum manifest version mismatch')
+  }
+  if (
+    isApimesForkActive() &&
+    (!parseOrcadSha256Sums(text, orcadLinuxServerAssetName('arm64')) ||
+      !parseOrcadSha256Sums(text, orcadLinuxServerAssetName('x64')))
+  ) {
+    return { available: false, reason: 'asset-missing' }
+  }
   const expectedSha256 = parseOrcadSha256Sums(text, assetName)
   if (!expectedSha256) {
     return { available: false, reason: 'asset-missing' }

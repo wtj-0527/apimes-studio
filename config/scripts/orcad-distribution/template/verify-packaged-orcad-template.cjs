@@ -2,6 +2,7 @@ const { createHash } = require('node:crypto')
 const { existsSync, lstatSync, readFileSync, readdirSync } = require('node:fs')
 const { basename, join, relative, sep } = require('node:path')
 const {
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_MOBILE_WEB_MANIFEST,
   APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
@@ -342,7 +343,21 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = APIMES_DAEMON_TEMPL
   const compatTargets = COMPAT_SERVER_TARGETS.filter((target) =>
     Object.hasOwn(manifestTargets, target)
   )
-  const expectedTargets = [...targets, ...compatTargets]
+  const required = process.env.APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE === '1'
+  if (required) {
+    const metadata = JSON.parse(
+      readFileSync(resolveCommonPath(APIMES_DAEMON_CLI_PACKAGE_FILENAME), 'utf8')
+    )
+    if (!process.env.APIMES_VERSION || metadata.version !== process.env.APIMES_VERSION) {
+      throw new Error(
+        `SSH template version ${metadata.version} differs from APIMES_VERSION ${process.env.APIMES_VERSION}`
+      )
+    }
+  }
+  const expectedTargets = [
+    ...targets,
+    ...(required && !standalone ? COMPAT_SERVER_TARGETS : compatTargets)
+  ]
   requireExactNames(Object.keys(manifestTargets), expectedTargets, 'target manifest inventory')
   requireExactNames(
     readdirSync(join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR)),

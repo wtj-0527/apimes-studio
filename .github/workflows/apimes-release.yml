@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # No workflow-wide concurrency: a newer main push supersedes an unfinished nightly's Windows, Linux
 # and publish jobs (each has its own group below), but never a macOS build that is signing or
@@ -71,6 +72,10 @@ jobs:
             fi
             version="$base-nightly.$RUN_NUMBER"; tag=apimes-nightly; nightly=true
           fi
+          if [[ "$nightly" = false && "$version" =~ -nightly\.[0-9]+$ ]]; then
+            echo '::error::Use an empty version for the rolling nightly.'
+            exit 1
+          fi
           if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::'$version' is not a semantic version (expected e.g. 0.1.0)."
             exit 1
@@ -82,8 +87,24 @@ jobs:
           } >>"$GITHUB_OUTPUT"
           echo "Building APIMes Studio $version -> $tag"
 
-  linux:
+  template:
     needs: meta
+    uses: ./.github/workflows/node-server-tests.yml
+    with:
+      ref: ${{ github.sha }}
+      build_template: true
+      apimes_version: ${{ needs.meta.outputs.version }}
+
+  server:
+    needs: [meta, template]
+    uses: ./.github/workflows/orca-server-artifact.yml
+    with:
+      ref: ${{ github.sha }}
+      template_artifact: apimes-studiod-template
+      apimes_version: ${{ needs.meta.outputs.version }}
+
+  linux:
+    needs: [meta, template]
     concurrency:
       group: apimes-release-linux-${{ github.ref }}-${{ inputs.version || 'auto' }}
       cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -116,8 +137,13 @@ jobs:
           node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs
           pnpm run build:web-from-renderer
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: apimes-studiod-template
+          path: out/apimes-studiod-template
       - name: Package AppImage and deb
         env:
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
@@ -167,7 +193,7 @@ jobs:
           compression-level: 0
 
   windows:
-    needs: meta
+    needs: [meta, template]
     concurrency:
       group: apimes-release-windows-${{ github.ref }}-${{ inputs.version || 'auto' }}
       cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -218,8 +244,13 @@ jobs:
           native-runtime: electron
           node-version: ${{ steps.deps.outputs.node-version }}
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: apimes-studiod-template
+          path: out/apimes-studiod-template
       - name: Package installer
         env:
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
@@ -254,7 +285,7 @@ jobs:
           compression-level: 0
 
   macos:
-    needs: meta
+    needs: [meta, template]
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
@@ -347,8 +378,13 @@ jobs:
           done
           exit "$missing"
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: apimes-studiod-template
+          path: out/apimes-studiod-template
       - name: Package dmg (arm64 + x64)
         env:
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           SIGNED: ${{ steps.signing.outputs.signed }}
           CSC_LINK: ${{ secrets.MAC_CERTS }}
@@ -438,10 +474,11 @@ jobs:
 
   # Windows and Linux. macOS joins later through macos-stage and apimes-mac-notarize.yml.
   publish:
-    needs: [meta, linux, windows]
+    needs: [meta, linux, windows, server]
     # A skipped (Linux-only nightly) system is fine; a failed or cancelled one is not.
     if: >-
       !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
+      needs.server.result == 'success' && needs.server.outputs.packed == 'true' &&
       contains(fromJSON('["success","skipped"]'), needs.windows.result)
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 15
@@ -462,6 +499,14 @@ jobs:
           pattern: apimes-studio-{linux,windows}
           path: dist
           merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: apimes-studio-server-linux-*
+          path: server
+          merge-multiple: true
+      - name: Verify both Linux server archives
+        run: bash config/scripts/release/apimes/verify-server-release.sh server "${{ needs.meta.outputs.version }}"
 
       - name: Publish GitHub release
         env:
@@ -486,7 +531,7 @@ jobs:
           sha256sum apimes-studio-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           if [ "$NIGHTLY" = true ]; then
-            title="APIMes Studio nightly (${SHA:0:7})"
+            title="APIMes Studio $VERSION (${SHA:0:7})"
             # The rolling nightly always points at the newest main build.
             gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
           else
@@ -503,6 +548,8 @@ jobs:
           | Linux (any distro) | \`apimes-studio-$VERSION-linux-x86_64.AppImage\` |
           | Debian / Ubuntu | \`apimes-studio-$VERSION-linux-amd64.deb\` |
 
+          Linux headless servers (glibc 2.28+): \`apimes-studio-server-linux-x64.tar.gz\` and \`apimes-studio-server-linux-arm64.tar.gz\`. Verify against \`apimes-studio-server-sha256sums.txt\`.
+
           $signing
           - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
           $mac_note
@@ -512,6 +559,7 @@ jobs:
           prerelease=()
           if [ "$NIGHTLY" = true ]; then prerelease=(--prerelease); fi
           gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
+            ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt \
             --target "$SHA" "${prerelease[@]}" --title "$title" --notes-file notes.md
 
       # Users download from download.apimes.com (R2), not GitHub Releases.

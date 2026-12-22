@@ -1,4 +1,7 @@
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { orcadLinuxServerAssetName } from '../../orcad/updates/orcad-release-source'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import { serverReleaseTag, serverReleaseRepo } from '../../orcad/updates/server-release-identity'
 import { net } from 'electron'
 import { parse } from 'yaml'
 import {
@@ -190,6 +193,25 @@ export async function probeRemoteServerTagReadiness(
   target: { hostPlatform?: NodeJS.Platform; installMode?: RemoteServerUpdateInstallMode },
   signal?: AbortSignal
 ): Promise<PlatformManifestStatus> {
+  if (isLinuxHeadlessServerTarget(target) && isApimesForkActive()) {
+    const base = `https://github.com/${serverReleaseRepo()}/releases/download/${encodeURIComponent(serverReleaseTag(tag))}`
+    const assets = [
+      orcaFileName('orca-server-sha256sums.txt'),
+      orcadLinuxServerAssetName('x64'),
+      orcadLinuxServerAssetName('arm64')
+    ]
+    const results = await Promise.all(
+      assets.map((asset) => getReleaseAssetReadiness(tag, `${base}/${asset}`, true, signal))
+    )
+    return {
+      readiness: results.includes('unavailable')
+        ? 'unavailable'
+        : results.includes('not-ready')
+          ? 'not-ready'
+          : 'ready',
+      daemonProtocolVersion: null
+    }
+  }
   const assetNames = isLinuxHeadlessServerTarget(target)
     ? [APIMES_STUDIO_SERVER_SHA256SUMS_ASSET]
     : target.hostPlatform

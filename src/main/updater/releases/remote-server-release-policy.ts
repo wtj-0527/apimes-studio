@@ -12,6 +12,7 @@ import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runt
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { getActiveTeamCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import { getEmergencyUpdateFloor } from './updater-emergency-policy'
 import { compareVersions, isValidVersion } from './updater-fallback'
 import { fetchLatestStableReleaseTag } from './updater-latest-stable-release'
@@ -231,8 +232,10 @@ export async function resolveRemoteServerReleaseTarget(
   const probeReadiness = deps.probeTagReadiness ?? probeRemoteServerTagReadiness
   const probeManifestStatus = (tag: string, signal?: AbortSignal) =>
     probeReadiness(tag, target, signal)
+  const headless = isLinuxHeadlessServerTarget(target) && isApimesForkActive()
   const fetchTags = deps.fetchReleaseTags ?? fetchNewerReleaseTagsWithReadiness
   const result = await fetchTags(currentVersion, 1, {
+    ...(headless ? { headlessServer: true } : {}),
     includePrerelease: selection.includePrerelease,
     ...(selection.isPerfCheck ? { releaseFilter: 'perf' as const } : {}),
     ...(selection.minimumVersion ? { minimumVersion: selection.minimumVersion } : {}),
@@ -280,6 +283,9 @@ export async function resolveRemoteServerReleaseTarget(
     (result.state === 'no-newer' && (selection.includePrerelease || result.hadChannelCandidates))
   ) {
     return { kind: 'not-available', delayedUpdate }
+  }
+  if (headless) {
+    return unavailable()
   }
   // Atom feed timeout/outage with zero delay still falls back to /releases/latest for stable releases.
   const fetchLatest = deps.fetchLatestStableTag ?? fetchLatestStableReleaseTag

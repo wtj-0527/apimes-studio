@@ -1,3 +1,4 @@
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import { normalizeTagToVersion, type ReleaseChannel } from '../../../shared/updater/release-channel'
 import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
 import type { DelayedUpdate } from '../../../shared/updater/update-status-types'
@@ -64,8 +65,10 @@ export async function isPinnedInstallAllowedByDelay(options: {
   const requiredAsset = isLinuxHeadlessServerTarget(options)
     ? APIMES_STUDIO_SERVER_SHA256SUMS_ASSET
     : undefined
+  const headless = isLinuxHeadlessServerTarget(options) && isApimesForkActive()
   const fetchTags = options.fetchReleaseTags ?? fetchNewerReleaseTagsWithReadiness
   const result = await fetchTags(options.currentVersion, 1, {
+    ...(headless ? { headlessServer: true } : {}),
     includePrerelease: selection.includePrerelease,
     ...(selection.minimumVersion ? { minimumVersion: selection.minimumVersion } : {}),
     minReleaseAgeMs,
@@ -87,6 +90,9 @@ export async function isPinnedInstallAllowedByDelay(options: {
   }
   // If the feed already contains this tag (e.g. a recent Atom update) and rejected it, never override with an older REST published_at.
   if (result.releaseDelay.heldRelease?.tag === tag || result.releaseDelay.hasTag?.(tag)) {
+    return false
+  }
+  if (headless) {
     return false
   }
   // A staged update evicted from Atom by newer aged-out releases still clears the delay once found in REST history.

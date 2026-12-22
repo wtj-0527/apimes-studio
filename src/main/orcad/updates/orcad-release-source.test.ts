@@ -31,6 +31,7 @@ import {
   resolveOrcadReleaseBaseUrl,
   resolveOrcadReleaseTarget
 } from './orcad-release-source'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { streamAndHashDownload } from './orcad-release-stream'
 
 const digest = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
@@ -66,7 +67,8 @@ async function buildSampleTarball(
   const topName = `orca-server-1.4.300-linux-${arch}`
   const topDir = join(dir, topName)
   const nodeDir = join(topDir, 'runtimes', `node-${digest}`, 'bin')
-  await mkdir(join(topDir, 'apimes-studiod'), { recursive: true })
+  await mkdir(join(topDir, 'apimes-studiod', 'out'), { recursive: true })
+  await writeFile(join(topDir, 'apimes-studiod', 'out', 'package.json'), '{"version":"1.4.300"}')
   await mkdir(nodeDir, { recursive: true })
   await writeFile(
     join(topDir, 'VERSION'),
@@ -123,6 +125,57 @@ async function appendTarEntry(header: Header, pax?: Pax): Promise<Buffer> {
 }
 
 describe.skipIf(process.platform === 'win32')('orcad release archive', () => {
+  it.each(['x64', 'arm64'] as const)(
+    'binds the APIMes %s archive to the checked repository, version and digest',
+    async (arch) => {
+      setApimesUpstreamTestMode(false)
+      try {
+        const bytes = await buildSampleTarball(arch)
+        const hash = createHash('sha256').update(bytes).digest('hex')
+        const sums = `# version 1.4.300\n${hash}  apimes-studio-server-linux-x64.tar.gz\n${hash}  apimes-studio-server-linux-arm64.tar.gz\n`
+        const base = 'https://github.com/wtj-0527/apimes-studio/releases/download/apimes-v1.4.300'
+        const resolved = await resolveOrcadReleaseTarget({
+          arch,
+          targetTag: 'v1.4.300',
+          fetcher: async (url) =>
+            String(url) === `${base}/apimes-studio-server-sha256sums.txt`
+              ? new Response(sums)
+              : new Response(null, { status: 404 })
+        })
+        if (!resolved.available) {
+          throw new Error('missing release')
+        }
+        const release = resolved.release
+        expect(release.tarballUrl).toBe(`${base}/apimes-studio-server-linux-${arch}.tar.gz`)
+        const options = {
+          release,
+          userDataPath: await makeTempDir(),
+          fetcher: async () => new Response(new Uint8Array(bytes))
+        }
+        await expect(downloadAndExtractOrcadRelease(options)).resolves.toMatchObject({
+          appVersion: '1.4.300'
+        })
+        await expect(
+          downloadAndExtractOrcadRelease({
+            ...options,
+            release: {
+              ...release,
+              tarballUrl: release.tarballUrl.replace('wtj-0527/apimes-studio', 'stablyai/orca')
+            }
+          })
+        ).rejects.toThrow('source')
+        await expect(
+          downloadAndExtractOrcadRelease({
+            ...options,
+            fetcher: async () => new Response('replaced')
+          })
+        ).rejects.toThrow('SHA-256 mismatch')
+      } finally {
+        setApimesUpstreamTestMode(true)
+      }
+    }
+  )
+
   it.each(['x64', 'arm64'] as const)(
     'extracts the %s Node bundle with PAX names and executable modes intact',
     async (arch) => {

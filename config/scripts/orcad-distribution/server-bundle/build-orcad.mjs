@@ -293,7 +293,7 @@ const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json
 const cliPackage = {
   type: 'commonjs',
   private: true,
-  version: cliVersion,
+  version: process.env.APIMES_VERSION || cliVersion,
   commit: resolveBuildSourceCommit()
 }
 writeFileSync(join(OUT_DIR, APIMES_DAEMON_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)

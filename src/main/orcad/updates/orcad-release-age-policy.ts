@@ -1,6 +1,11 @@
 import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { isPerfPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
-import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import {
+  serverReleaseRepo,
+  serverReleaseTag,
+  serverReleaseVersion
+} from './server-release-identity'
 import {
   compareVersions,
   isPrereleaseVersion,
@@ -43,6 +48,7 @@ async function fetchGithubJson(
     const timeout = AbortSignal.timeout(RELEASE_AGE_FETCH_TIMEOUT_MS)
     const response = await fetchFn(`${base}${path}`, {
       headers: GITHUB_API_HEADERS,
+      redirect: 'error',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout
     })
     if (!response.ok) {
@@ -60,13 +66,23 @@ export async function fetchOrcadReleasePublishedAtMs(
   fetchFn: OrcadUpdatePolicyFetch,
   signal?: AbortSignal
 ): Promise<number | null> {
-  return parsePublishedAtMs(
-    await fetchGithubJson(
-      `/repos/${MAIN_RELEASE_REPO}/releases/tags/${encodeURIComponent(tag)}`,
-      fetchFn,
-      signal
-    )
+  const release = await fetchGithubJson(
+    `/repos/${serverReleaseRepo()}/releases/tags/${encodeURIComponent(serverReleaseTag(tag))}`,
+    fetchFn,
+    signal
   )
+  if (
+    isApimesForkActive() &&
+    (!release ||
+      typeof release !== 'object' ||
+      !('tag_name' in release) ||
+      typeof release.tag_name !== 'string' ||
+      serverReleaseVersion(release.tag_name, 'name' in release ? release.name : null) !==
+        tag.replace(/^v/, ''))
+  ) {
+    return null
+  }
+  return parsePublishedAtMs(release)
 }
 
 export async function fetchQualifyingOrcadReleases(
@@ -74,31 +90,37 @@ export async function fetchQualifyingOrcadReleases(
   fetchFn: OrcadUpdatePolicyFetch,
   signal?: AbortSignal
 ): Promise<DatedOrcadRelease[] | null> {
-  const body = await fetchGithubJson(
-    `/repos/${MAIN_RELEASE_REPO}/releases?per_page=${RELEASE_LIST_PAGE_SIZE}`,
-    fetchFn,
-    signal
-  )
-  if (!Array.isArray(body)) {
-    return null
-  }
   const releases: DatedOrcadRelease[] = []
-  for (const item of body) {
-    const publishedAtMs = parsePublishedAtMs(item)
-    if (publishedAtMs === null || typeof item.tag_name !== 'string') {
-      continue
+  for (let page = 1; page <= 10; page++) {
+    const body = await fetchGithubJson(
+      `/repos/${serverReleaseRepo()}/releases?per_page=${RELEASE_LIST_PAGE_SIZE}${page > 1 ? `&page=${page}` : ''}`,
+      fetchFn,
+      signal
+    )
+    if (!Array.isArray(body)) {
+      return null
     }
-    const version = normalizeTagToVersion(item.tag_name.trim())
-    if (
-      !isValidVersion(version) ||
-      isPerfPrereleaseAppVersion(version) ||
-      (!includePrerelease && isPrereleaseVersion(version))
-    ) {
-      continue
+    for (const item of body) {
+      const publishedAtMs = parsePublishedAtMs(item)
+      if (publishedAtMs === null || typeof item.tag_name !== 'string') {
+        continue
+      }
+      const version = serverReleaseVersion(item.tag_name.trim(), item.name)
+      if (
+        !version ||
+        !isValidVersion(version) ||
+        isPerfPrereleaseAppVersion(version) ||
+        (!includePrerelease && isPrereleaseVersion(version))
+      ) {
+        continue
+      }
+      releases.push({ version, publishedAtMs })
     }
-    releases.push({ version, publishedAtMs })
+    if (body.length < RELEASE_LIST_PAGE_SIZE) {
+      return releases
+    }
   }
-  return releases
+  return null
 }
 
 /** Matches desktop's minimumVersion delay bypass: allow the lowest release >= minimum when none has aged out. */
