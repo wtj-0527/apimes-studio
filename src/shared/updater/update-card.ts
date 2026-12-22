@@ -6,6 +6,7 @@ export type CardAction = (typeof cardActions)[number]
 export type CardRequest = { action: CardAction; revision: string; runtimeId: string }
 export type UpdateCardSnapshot = {
   revision: string
+  restartVersion?: string
   impact: { chats: number; terminals: number } | null
   mode: AutomaticUpdateMode
   delayDays: number

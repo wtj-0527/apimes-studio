@@ -9,7 +9,10 @@ import {
 /** The version a restart the phone asked for is heading to, while the computer is away. */
 export function useHostOrcaRestartingTo(key: string): string | null {
   const restartingTo = (): string | null => {
-    const entry = readHostOrcaUpdateState(key).entry
+    const { snapshot, entry } = readHostOrcaUpdateState(key)
+    if (snapshot?.card) {
+      return snapshot.card.restartVersion ?? null
+    }
     return entry?.phase === 'restarting' ? entry.targetVersion : null
   }
   return useSyncExternalStore(useKeySubscription(key), restartingTo, restartingTo)

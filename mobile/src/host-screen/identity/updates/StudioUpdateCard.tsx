@@ -15,7 +15,6 @@ import {
   type UpdateCardSnapshot,
   type CardAction
 } from '../../../../../src/shared/updater/update-card'
-import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/identity/app-version'
 
 import { ListRow } from '../../../components/list/ListGroup'
 import { ConfirmModal } from '../../../components/sheets/ConfirmModal'
@@ -27,11 +26,12 @@ import { openExternalLink } from '../../../platform/external-links/external-link
 import { DownloadProgressBar } from '../../../mobile-web-shell/presentation/DownloadProgressBar'
 import { createDownloadProgressFeed } from '../../../mobile-web-shell/presentation/download-progress-feed'
 
-import { connectedClient } from './host-orca-update-transport'
+import { useNow } from '../../../hooks/use-now'
 
 export function studioStatus(
   { status: s, support }: RemoteServerUpdaterSnapshot,
-  t: Translate
+  t: Translate,
+  now = Date.now()
 ): string {
   if (
     !support.automatic ||
@@ -64,7 +64,7 @@ export function studioStatus(
       const r = s.teamRestart
       if (r?.phase === 'countdown') {
         return t('studioUpdate.countdown', 'Restarting in {{seconds}} seconds', {
-          seconds: Math.max(0, Math.ceil((r.countdownEndsAt - Date.now()) / 1000))
+          seconds: Math.max(0, Math.ceil((r.countdownEndsAt - now) / 1000))
         })
       }
       if (r?.phase === 'waiting-for-agents') {
@@ -97,7 +97,8 @@ export function StudioUpdateCard({
   busy,
   snapshot,
   card,
-  checkOnOpen
+  checkOnOpen,
+  updated
 }: {
   hostId: string
   hostName: string
@@ -106,6 +107,7 @@ export function StudioUpdateCard({
   snapshot: RemoteServerUpdaterSnapshot
   card: UpdateCardSnapshot
   checkOnOpen: boolean
+  updated: boolean
 }) {
   const t = useMobileTranslation()
   const connections = useRpcClientContext()
@@ -116,32 +118,16 @@ export function StudioUpdateCard({
     message: string
   } | null>(null)
   const [failed, setFailed] = useState(false)
-  const [target, setTarget] = useState<{ runtimeId: string; version: string } | null>(null)
+  const target = card.restartVersion
   const [feed] = useState(createDownloadProgressFeed)
   const percent = s.state === 'downloading' ? Math.round(s.percent) : 0
   useEffect(() => feed.publish(percent / 100), [feed, percent])
   const countdown = s.state === 'downloaded' && s.teamRestart?.phase === 'countdown'
-  const [, tick] = useState(0)
-  useEffect(() => {
-    if (!countdown) {
-      return
-    }
-    const timer = setInterval(() => tick((n) => n + 1), 1000)
-    return () => clearInterval(timer)
-  }, [countdown])
+  const now = useNow(1000, countdown)
   const send = useCallback(
     async (current: RemoteServerUpdaterSnapshot, action: CardAction | 'check') => {
       setPending(null)
       setFailed(false)
-      if (
-        cardRestarts(current.status, action) &&
-        'version' in current.status &&
-        current.status.version
-      ) {
-        setTarget({ runtimeId: current.runtimeId, version: current.status.version })
-      } else {
-        setTarget(null)
-      }
       try {
         await sendStudioAction(connections, hostId, current, action)
       } catch {
@@ -159,20 +145,6 @@ export function StudioUpdateCard({
       }
     }
   }, [checkOnOpen, online, s.state, snapshot, send])
-  useEffect(() => {
-    if (!target || online) {
-      return
-    }
-    try {
-      connectedClient(connections, hostId).notifyForeground('focus')
-    } catch {
-      return
-    }
-  }, [online, connections, target, hostId])
-  const updated =
-    target &&
-    snapshot.runtimeId !== target.runtimeId &&
-    hasReachedAppVersion(snapshot.appVersion, target.version)
   const labels = {
     update: updateRestartLabel(t),
     retry: t('studioUpdate.retry', 'Retry'),
@@ -213,7 +185,7 @@ export function StudioUpdateCard({
       : t('studioUpdate.offline', 'Offline')
     : updated && s.state === 'idle'
       ? t('apimes.hostUpdate.updated', 'Updated to {{version}}', { version: snapshot.appVersion })
-      : studioStatus(snapshot, t)
+      : studioStatus(snapshot, t, now)
   return (
     <>
       <SettingsSection
@@ -255,7 +227,7 @@ export function StudioUpdateCard({
             {...(notes ? { subtitle: notes.description, subtitleLines: 6 } : {})}
             {...(s.state === 'downloading'
               ? {
-                  value: percent + '%',
+                  value: `${percent}%`,
                   detail: (
                     <DownloadProgressBar
                       feed={feed}

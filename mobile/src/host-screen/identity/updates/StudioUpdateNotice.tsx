@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAppActive, useNow } from '../../../hooks/use-now'
+import { useCallback, useEffect, useRef } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouteHandoff } from '../../../navigation/route-handoff'
 import { useHostClient } from '../../../transport/connection/host-client-hooks'
 import { TransientToast, useTransientToast } from '../../../components/feedback/TransientToast'
 import { useFocusEffect } from 'expo-router'
-import { AppState } from 'react-native'
 import {
   REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY,
   type RemoteServerUpdaterSnapshot
@@ -23,6 +23,7 @@ function useStudioSync(
   snapshot: RemoteServerUpdaterSnapshot | null
 ) {
   const connections = useRpcClientContext()
+  const active = useAppActive()
   const state = snapshot?.status.state
   const delay = !snapshot?.card
     ? 15000
@@ -33,7 +34,7 @@ function useStudioSync(
         : 1000
   useFocusEffect(
     useCallback(() => {
-      if (!enabled) {
+      if (!enabled || !active) {
         return
       }
       let stopped = false
@@ -43,7 +44,7 @@ function useStudioSync(
           return
         }
         const client = connections.getAllClients().find((entry) => entry.hostId === hostId)?.client
-        if (client && AppState.currentState !== 'background') {
+        if (client) {
           await readHostOrcaUpdate(client, hostId)
         }
         if (!stopped) {
@@ -55,7 +56,7 @@ function useStudioSync(
         stopped = true
         clearTimeout(timer)
       }
-    }, [enabled, connections, hostId, delay])
+    }, [enabled, active, connections, hostId, delay])
   )
 }
 
@@ -67,14 +68,7 @@ export function StudioUpdateNotice({ hostId, open }: { hostId: string; open: () 
 
   const countdown =
     snapshot?.status.state === 'downloaded' && snapshot.status.teamRestart?.phase === 'countdown'
-  const [, tick] = useState(0)
-  useEffect(() => {
-    if (!countdown) {
-      return
-    }
-    const timer = setInterval(() => tick((n) => n + 1), 1000)
-    return () => clearInterval(timer)
-  }, [countdown])
+  const now = useNow(1000, countdown)
   if (!enabled || !snapshot?.card || snapshot.card.dismissed) {
     return null
   }
@@ -91,7 +85,7 @@ export function StudioUpdateNotice({ hostId, open }: { hostId: string; open: () 
   }
   return (
     <ListRow
-      title={studioStatus(snapshot, t)}
+      title={studioStatus(snapshot, t, now)}
       subtitle={t('apimes.hostUpdate.title', 'APIMes Studio')}
       navigates
       onPress={open}
@@ -100,13 +94,19 @@ export function StudioUpdateNotice({ hostId, open }: { hostId: string; open: () 
 }
 
 export function StudioUpdateDiscovery({ hostId, notify }: { hostId: string; notify: boolean }) {
-  const { state } = useHostClient(hostId)
+  const { state, client } = useHostClient(hostId)
   const { snapshot } = useHostOrcaUpdate(hostId)
   const gates = useOptionalHostProtocolGates()
   const enabled =
     state === 'connected' &&
     !!gates?.hostCapabilities.includes(REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY)
   useStudioSync(hostId, enabled, snapshot)
+  const target = snapshot?.card?.restartVersion
+  useEffect(() => {
+    if (target && (state === 'disconnected' || state === 'reconnecting')) {
+      client?.notifyForeground('focus')
+    }
+  }, [target, client, state])
   const { message, action, showActionToast } = useTransientToast()
   const { bottom } = useSafeAreaInsets()
   const router = useRouteHandoff()
@@ -123,19 +123,16 @@ export function StudioUpdateDiscovery({ hostId, notify }: { hostId: string; noti
     if (s.state === 'downloaded' && (s.installing || s.teamRestart?.phase === 'snoozed')) {
       return
     }
-    const key =
-      snapshot.runtimeId +
-      '-' +
-      s.version +
-      (s.state === 'downloaded' && s.automaticInstallHeld ? '-held' : '')
+    const held = s.state === 'downloaded' && s.automaticInstallHeld
+    const key = `${snapshot.runtimeId}-${s.version}${held ? '-held' : ''}`
     if (seen.current === key) {
       return
     }
     seen.current = key
     if (notify) {
-      showActionToast('APIMes Studio · ' + studioStatus(snapshot, t), {
+      showActionToast(`APIMes Studio · ${studioStatus(snapshot, t)}`, {
         label: t('host.updateNotice.update', 'Update'),
-        onPress: () => router.push('/h/' + encodeURIComponent(hostId) + '/edit?update=orca')
+        onPress: () => router.push(`/h/${encodeURIComponent(hostId)}/edit?update=orca`)
       })
     }
   }, [enabled, hostId, notify, router, showActionToast, snapshot, t])

@@ -18,11 +18,12 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
     const status = this.currentStatus
     const version = 'version' in status ? status.version : undefined
     const policy = this.getTeamUpdatePolicy?.()
-    const actions =
-      status.state === 'downloading' &&
-      (!this.downloadCancel || this.downloadCancel.token.cancelled)
-        ? []
-        : updateCardActions(status, policy?.updateDelayDays === undefined)
+    const restartVersion = this.consent.pending() ? version : undefined
+    const blocked =
+      status.state === 'downloading'
+        ? !this.downloadCancel || this.downloadCancel.token.cancelled
+        : !!restartVersion
+    const actions = blocked ? [] : updateCardActions(status, policy?.updateDelayDays === undefined)
     const key = JSON.stringify([
       status.state,
       version,
@@ -32,7 +33,12 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
       actions
     ])
     return {
-      ...this.consent.describe(key),
+      // A new terminal must not invalidate Cancel while the download is running.
+      ...this.consent.describe(
+        key,
+        actions.some((action) => cardRestarts(status, action))
+      ),
+      ...(restartVersion ? { restartVersion } : {}),
       actions,
       mode: this.getEffectiveAutomaticUpdateMode(),
       delayDays: policy?.updateDelayDays ?? this.getUpdateDelayDays?.() ?? 0,

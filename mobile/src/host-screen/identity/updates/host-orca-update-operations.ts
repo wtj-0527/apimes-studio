@@ -164,6 +164,7 @@ const SnapshotSchema = z
     card: z
       .object({
         revision: z.string().uuid(),
+        restartVersion: z.string().min(1).optional(),
         actions: z.array(z.enum(cardActions)),
         mode: z.enum(['auto', 'notify', 'off']),
         delayDays: z.number(),

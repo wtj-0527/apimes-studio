@@ -156,6 +156,7 @@ export function HostUpdatesSection(props: {
       hostName={props.hostName}
       snapshot={orca.snapshot}
       card={orca.snapshot.card}
+      updated={!!orca.cardUpdated}
       online={online}
       busy={orca.busy}
       checkOnOpen={!!props.openUpdate}

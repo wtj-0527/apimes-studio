@@ -28,15 +28,16 @@ export class UpdateConsent {
     }
   }
   // The opaque revision binds a click to this process, offer and exact set of interrupted tasks.
-  describe(key: string): Pick<UpdateCardSnapshot, 'revision' | 'impact'> {
+  describe(key: string, bindImpact: boolean): Pick<UpdateCardSnapshot, 'revision' | 'impact'> {
     const targets = this.targets()
     const old = this.preview
     if (
       !old ||
       old.key !== key ||
-      !coversTargets(old.targets, targets) ||
-      !coversTargets(targets, old.targets) ||
-      Boolean(targets) !== Boolean(old.targets)
+      (bindImpact &&
+        (!coversTargets(old.targets, targets) ||
+          !coversTargets(targets, old.targets) ||
+          Boolean(targets) !== Boolean(old.targets)))
     ) {
       this.preview = { revision: randomUUID(), key, targets }
     }

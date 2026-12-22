@@ -98,14 +98,23 @@ describe('cancelling an update download', () => {
     })
     updater.checkForUpdatesFromMenu()
     await vi.advanceTimersByTimeAsync(0)
-    const run = (action: 'update' | 'cancel') =>
-      updater.runCard('desktop', {
-        runtimeId: 'desktop',
-        action,
-        revision: updater.getCard().revision
-      })
-    await run('update')
-    await run('cancel')
+    let terminals: string[] = []
+    updater.setRestartReader(() => ({ chats: [], terminals }))
+    const downloading = await updater.runCard('desktop', {
+      runtimeId: 'desktop',
+      action: 'update',
+      revision: updater.getCard().revision
+    })
+    if (!downloading.card) {
+      throw new Error('missing download card')
+    }
+    terminals = ['late']
+    const cancelled = await updater.runCard('desktop', {
+      runtimeId: 'desktop',
+      action: 'cancel',
+      revision: downloading.card.revision
+    })
+    expect(cancelled.card?.restartVersion).toBeUndefined()
     await vi.advanceTimersByTimeAsync(0)
     expect(updater.getUpdateStatus().state).toBe('available')
     updater.downloadRemoteServerUpdate('desktop')

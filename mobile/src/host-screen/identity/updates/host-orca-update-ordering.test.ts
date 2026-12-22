@@ -1,3 +1,4 @@
+import { UpdaterCheckParams } from '../../../../../src/shared/rpc-contract/updater/updater-params'
 import { sendStudioAction } from './studio-update-action'
 import { updateHostStudio } from './host-studio-install'
 import { describe, expect, it, vi } from 'vitest'
@@ -22,7 +23,7 @@ type FakeHost = {
     message?: string
   }
   ssh: string[]
-  card?: unknown
+  card?: Record<string, unknown>
   lastInstallParams?: unknown
   /** Keeps one method's reply back until released; `reached` once it was asked. */
   hold: { method: string; release: Promise<void>; reached: boolean } | null
@@ -67,6 +68,22 @@ function computer(hostId: string) {
       }
     },
     sendRequest: async (method: string, params?: unknown) => {
+      if (method === 'updater.check' && host.card) {
+        const { card } = UpdaterCheckParams.parse(params)
+        if (
+          card?.action === 'update' &&
+          card.runtimeId === host.runtimeId &&
+          card.revision === host.card.revision
+        ) {
+          host.card = {
+            ...host.card,
+            revision: 'db809e02-5e87-40aa-969b-db55a2485794',
+            actions: ['cancel'],
+            restartVersion: '2.0.0'
+          }
+          host.status = { state: 'downloading', version: '2.0.0' }
+        }
+      }
       if (method === 'updater.install') {
         host.lastInstallParams = params
       }
@@ -124,45 +141,64 @@ const sshShown = (hostId: string) => {
 }
 
 describe('Orca update store: the newest answer wins', () => {
-  it('keeps a late card reply on its own computer and behind a replacement runtime', async () => {
-    const first = computer('card-a')
-    const second = computer('card-b')
-    first.host.card = {
-      revision: '517d061a-739e-4a50-a5d6-73d6584ec39f',
-      mode: 'notify',
-      delayDays: 0,
-      actions: ['update'],
-      dismissed: false,
-      impact: { chats: 0, terminals: 0 }
+  it.each([
+    ['r1', '2.0.0', false],
+    ['new', '1.0.0', false],
+    ['new', '2.0.0', true]
+  ] as const)(
+    'retains the accepted target across page exit and disconnect, checking runtime %s and version %s',
+    async (runtimeId, appVersion, updated) => {
+      const first = computer('card-a')
+      const second = computer('card-b')
+      first.host.card = {
+        revision: '517d061a-739e-4a50-a5d6-73d6584ec39f',
+        mode: 'notify',
+        delayDays: 0,
+        actions: ['update'],
+        dismissed: false,
+        impact: { chats: 0, terminals: 0 }
+      }
+      await readHostOrcaUpdate(first.rpc, 'card-a')
+      await readHostOrcaUpdate(second.rpc, 'card-b')
+      const before = readHostOrcaUpdateState('card-a').snapshot
+      if (!before?.card) {
+        throw new Error('missing card')
+      }
+      expect(readHostOrcaUpdateState('card-b').snapshot?.card).toBeUndefined()
+      await expect(
+        sendStudioAction(second.connections, 'card-b', before, 'update')
+      ).rejects.toThrow('update_changed')
+      const { hold, release } = held(first.host, 'updater.check')
+      const action = sendStudioAction(first.connections, 'card-a', before, 'update')
+      await vi.waitFor(() => expect(hold.reached).toBe(true))
+      settleHostOrcaUpdate('card-a')
+      await readHostOrcaUpdate(first.rpc, 'card-a')
+      expect(readHostOrcaUpdateState('card-a').snapshot?.card?.restartVersion).toBe('2.0.0')
+      expect(readHostOrcaUpdateState('card-a').cardUpdated).toBe(false)
+      await readHostOrcaUpdate(second.rpc, 'card-b')
+      first.goOffline()
+      expect(await readHostOrcaUpdate(first.rpc, 'card-a')).toBe(false)
+      expect(readHostOrcaUpdateState('card-a').snapshot?.appVersion).toBe('1.0.0')
+      first.rpc.notifyForeground('focus')
+      Object.assign(first.host, {
+        runtimeId,
+        appVersion,
+        status: { state: 'idle' },
+        card: { ...first.host.card, restartVersion: undefined, actions: [] }
+      })
+      await readHostOrcaUpdate(first.rpc, 'card-a')
+      release()
+      await action
+      expect(readHostOrcaUpdateState('card-a').cardUpdated).toBe(updated)
+      expect(readHostOrcaUpdateState('card-b').cardUpdated).toBe(false)
+      expect(readHostOrcaUpdateState('card-a').snapshot).toMatchObject({
+        runtimeId,
+        appVersion,
+        status: { state: 'idle' }
+      })
+      expect(readHostOrcaUpdateState('card-b').snapshot?.appVersion).toBe('1.0.0')
     }
-    await readHostOrcaUpdate(first.rpc, 'card-a')
-    await readHostOrcaUpdate(second.rpc, 'card-b')
-    const before = readHostOrcaUpdateState('card-a').snapshot
-    if (!before?.card) {
-      throw new Error('missing card')
-    }
-    expect(readHostOrcaUpdateState('card-b').snapshot?.card).toBeUndefined()
-    await expect(sendStudioAction(second.connections, 'card-b', before, 'update')).rejects.toThrow(
-      'update_changed'
-    )
-    const { hold, release } = held(first.host, 'updater.check')
-    const action = sendStudioAction(first.connections, 'card-a', before, 'update')
-    await vi.waitFor(() => expect(hold.reached).toBe(true))
-    first.goOffline()
-    expect(await readHostOrcaUpdate(first.rpc, 'card-a')).toBe(false)
-    expect(readHostOrcaUpdateState('card-a').snapshot?.appVersion).toBe('1.0.0')
-    first.rpc.notifyForeground('focus')
-    Object.assign(first.host, { runtimeId: 'new', appVersion: '2.0.0', status: { state: 'idle' } })
-    await readHostOrcaUpdate(first.rpc, 'card-a')
-    release()
-    await action
-    expect(readHostOrcaUpdateState('card-a').snapshot).toMatchObject({
-      runtimeId: 'new',
-      appVersion: '2.0.0',
-      status: { state: 'idle' }
-    })
-    expect(readHostOrcaUpdateState('card-b').snapshot?.appVersion).toBe('1.0.0')
-  })
+  )
 
   it('closing a finished sheet keeps a newer version a later read showed', async () => {
     const { host, rpc, connections } = computer('h-close')
@@ -211,7 +247,7 @@ describe('Orca update store: the newest answer wins', () => {
   })
 })
 
-describe('One tap Studio update', () => {
+describe('Legacy Studio host without card support', () => {
   async function ready(id: string) {
     const device = computer(id)
     await readHostOrcaUpdate(device.rpc, id)
