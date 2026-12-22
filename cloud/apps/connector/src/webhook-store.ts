@@ -166,13 +166,13 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
         this.outbox.metrics?.inc('invalid_signature_total')
         return [401]
       }
-      nonce = 'signed:' + createHash('sha256').update(id).digest('hex')
+      nonce = `signed:${createHash('sha256').update(id).digest('hex')}`
     } else {
       const id = headers['webhook-id']
       nonce =
         typeof id === 'string' && id.trim()
-          ? 'id:' + createHash('sha256').update(id).digest('hex')
-          : 'body:' + createHash('sha256').update(body).digest('hex')
+          ? `id:${createHash('sha256').update(id).digest('hex')}`
+          : `body:${createHash('sha256').update(body).digest('hex')}`
     }
     if (!allow(hook.account)) {
       this.outbox.metrics?.limit(hook.account)

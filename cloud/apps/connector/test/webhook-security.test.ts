@@ -158,14 +158,14 @@ it('accepts key-only Apple pings once and filters other event types', async () =
     }
     const post = (credential: string, body = JSON.stringify(ping), bearer = false) =>
       fetch(
-        `http://127.0.0.1:${(service.address() as AddressInfo).port}/hooks/${hookId}${bearer ? '' : '/' + credential}`,
+        `http://127.0.0.1:${(service.address() as AddressInfo).port}/hooks/${hookId}${bearer ? '' : `/${credential}`}`,
         {
           method: 'POST',
           body,
           headers: {
             'content-type': 'application/json',
-            'x-apple-signature': 'hmacsha256=' + '0'.repeat(64),
-            ...(bearer ? { authorization: 'Bearer ' + credential } : {})
+            'x-apple-signature': `hmacsha256=${'0'.repeat(64)}`,
+            ...(bearer ? { authorization: `Bearer ${credential}` } : {})
           }
         }
       )
@@ -206,7 +206,7 @@ it('accepts key-only Apple pings once and filters other event types', async () =
     expect(identified('a')).toMatchObject({ status: 'queued' })
     expect(identified('a')).toMatchObject({ status: 'duplicate' })
     expect(identified('b')).toMatchObject({ status: 'queued' })
-    const legacy = 'orcawh_' + 'k'.repeat(43)
+    const legacy = `orcawh_${'k'.repeat(43)}`
     box.db
       .prepare('UPDATE hooks SET credentials=? WHERE id=?')
       .run(seal(config.key, hookId, JSON.stringify({ key: legacy })), hookId)
