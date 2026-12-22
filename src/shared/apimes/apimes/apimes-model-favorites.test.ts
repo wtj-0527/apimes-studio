@@ -1,3 +1,4 @@
+import { APIMES_AGENT_WIRING } from './apimes-agent-wiring'
 import { expect, it } from 'vitest'
 import {
   favoriteKey,
@@ -41,4 +42,27 @@ it('ranks five available unpinned ids in the last twenty selections with newest 
     'd',
     'c'
   ])
+})
+
+it('matches a shared pin to each agent’s actual picker id without stripping model namespaces', () => {
+  for (const [agent, wiring] of Object.entries(APIMES_AGENT_WIRING)) {
+    if (!wiring) {
+      continue
+    }
+    for (const protocol of ['messages', 'responses', 'chat'] as const) {
+      const value = wiring.pickerModelId('apimes-org/model:v2', protocol)
+      const choice = { value, description: 'APIMes' }
+      const group = frequentModels(agent, [choice], {
+        pins: ['apimes:apimes-org/model:v2', 'apimes:absent'],
+        recent: [],
+        revision: 1
+      })
+      expect(group.rows, agent).toEqual([choice])
+      expect(group.unavailable).toEqual([])
+    }
+  }
+  const tuple = { value: '["apimes-messages","org/opus"]' }
+  expect(
+    frequentModels('dsh', [tuple], { pins: ['apimes:org/opus'], recent: [], revision: 1 }).rows
+  ).toEqual([tuple])
 })

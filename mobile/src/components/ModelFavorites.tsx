@@ -1,3 +1,4 @@
+import { useAppActive } from '../hooks/use-now'
 import { isTuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent-config'
 import {
   useState,
@@ -62,7 +63,7 @@ export function useMobileFavorites(
     },
     [client]
   )
-  return useModelFavorites(agent, request, open && !!client)
+  return useModelFavorites(agent, request, open && !!client, useAppActive())
 }
 
 export function modelSource(agent: string, key: string) {
@@ -87,7 +88,7 @@ export function MobileFavoriteRow({
   if (!client) {
     return children
   }
-  const pinned = client.state.pins.includes(modelKey)
+  const pinned = client.pinned(modelKey)
   const Icon = pinned ? PinOff : Pin
   const pinLabel = pinned
     ? t('apimes.modelPicker.unpin', 'Unpin')

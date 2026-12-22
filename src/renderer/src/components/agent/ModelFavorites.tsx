@@ -1,3 +1,4 @@
+import { useWindowStreamVisible } from '@/lib/window-activity/use-window-stream-visibility'
 import {
   createContext,
   useCallback,
@@ -43,7 +44,7 @@ export function useDesktopFavorites(
     },
     [environmentId]
   )
-  return useModelFavorites(agent, request, open)
+  return useModelFavorites(agent, request, open, useWindowStreamVisible())
 }
 
 export function modelSource(agent: string, key: string) {
@@ -65,7 +66,7 @@ export function FavoriteRow({
   if (!client) {
     return children
   }
-  const pinned = client.state.pins.includes(modelKey)
+  const pinned = client.pinned(modelKey)
   const pin = pinned
     ? t('apimes.modelPicker.unpin', 'Unpin')
     : t('apimes.modelPicker.pin', 'Pin to Frequent')

@@ -22,6 +22,7 @@ export const ModelFavoritesReply = lazyZodSchema(() =>
   z.object({
     revision: z.number().int().nonnegative(),
     pins: z.array(key).max(MAX_PINS),
-    recent: z.array(key).max(HISTORY_SIZE)
+    recent: z.array(key).max(HISTORY_SIZE),
+    merged: z.object({ pins: z.array(key), recent: z.array(key).max(HISTORY_SIZE) }).optional()
   })
 )
