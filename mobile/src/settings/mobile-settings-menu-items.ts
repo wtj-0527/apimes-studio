@@ -12,20 +12,21 @@ import {
 } from '../components/icons/app-icons'
 import type { MobileSettingsMenuItem } from './mobile-settings-menu'
 import type { Translate } from '../i18n/mobile-i18n'
-import { APIMES_STUDIO_PRIVACY_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
+import {
+  APIMES_FEEDBACK_REPO_URL,
+  APIMES_STUDIO_PRIVACY_URL
+} from '../../../src/shared/apimes/apimes-studio-downloads'
 
 /** Settings' rows in three groups: how the app looks and sounds, its surfaces, then help. */
 export function mobileSettingsMenuGroups({
   push,
   openExternal,
   appearanceValue,
-  showFeedback,
   t
 }: {
   push: (route: string) => void
   openExternal: (url: string) => void
   appearanceValue?: string
-  showFeedback: () => void
   t: Translate
 }): [MobileSettingsMenuItem[], MobileSettingsMenuItem[], MobileSettingsMenuItem[]] {
   return [
@@ -75,7 +76,8 @@ export function mobileSettingsMenuGroups({
         id: 'feedback',
         label: t('settings.feedback.title', 'Send feedback'),
         icon: MessageCircle,
-        onPress: showFeedback
+        external: true,
+        onPress: () => openExternal(APIMES_FEEDBACK_REPO_URL)
       },
       {
         id: 'troubleshoot',

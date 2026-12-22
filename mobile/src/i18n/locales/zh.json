@@ -4712,11 +4712,7 @@
       "title": "关于"
     },
     "feedback": {
-      "title": "发送反馈",
-      "ticket": "提交工单（私密）",
-      "privateHint": "需登录 apimes.com 提交工单和查看回复。只有您和 APIMes 团队能看到，适合付费、账号和带日志的问题。",
-      "public": "公开反馈到 GitHub",
-      "publicHint": "所有人可见，适合功能建议和公开的问题，需要 GitHub 账号。请勿粘贴密钥、账号等敏感信息。"
+      "title": "发送反馈"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "打开 TestFlight",
@@ -9735,10 +9731,6 @@
       "website": "APIMes 官网",
       "telegram": "APIMes Telegram 群组",
       "x": "APIMes 的 X 账号"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "复制并打开 APIMes 工单",
-      "ticketHint": "在 apimes.com 登录后，把报告粘贴到工单里。"
     },
     "troubleshoot": {
       "limitIssue": "Relay 突然用不了",

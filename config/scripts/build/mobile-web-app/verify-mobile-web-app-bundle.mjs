@@ -3,8 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
+import { build } from 'esbuild'
 import { reportBuildMismatch } from './mobile-web-build-diagnostics.mjs'
-import { buildMobileWebAppBundle } from './build-mobile-web-app-bundle.mjs'
+import {
+  buildMobileWebAppBundle,
+  mobileWebAppBuildOptions
+} from './build-mobile-web-app-bundle.mjs'
 import { isDirectInvocation } from '../../tool-invocation/script-entry-detection.mjs'
 import { assertNoCarriageReturnsInSource } from './mobile-web-source-line-endings.mjs'
 import {
@@ -259,6 +263,28 @@ async function assertWithinIosMinimum(bundleDir, manifest, entryStaticAssets) {
   }
 }
 
+// Isolate each resolution path so neither can win the scan race and mask different CJS interop.
+async function assertAnimatedComponentInterop() {
+  async function compile(specifier) {
+    const result = await build({
+      ...mobileWebAppBuildOptions([]),
+      entryPoints: { component: specifier },
+      splitting: false
+    })
+    return result.outputFiles.find((file) => file.path.endsWith('.js')).text
+  }
+
+  const probe = await compile(
+    'react-native-reanimated/src/createAnimatedComponent/AnimatedComponent'
+  )
+  const direct = await compile(
+    'react-native-reanimated/lib/module/createAnimatedComponent/AnimatedComponent.js'
+  )
+  if (probe !== direct) {
+    fail('gesture-handler and Reanimated produce different AnimatedComponent bundles')
+  }
+}
+
 async function checkReproducibility(bundleDir, manifest) {
   const scratch = await mkdtemp(join(tmpdir(), 'apimes-mobile-web-app-verify-'))
   try {
@@ -292,6 +318,7 @@ export async function verifyMobileWebAppBundle({ bundleDir = defaultBundleDir } 
 
   const manifest = assertMobileWebBundleBuilt(bundleDir)
 
+  await assertAnimatedComponentInterop()
   const { first, second } = await checkReproducibility(bundleDir, manifest)
   // After the buildId check, so the fresh build's entry closure names these very bytes.
   await assertWithinIosMinimum(bundleDir, manifest, first.entryStaticAssets)

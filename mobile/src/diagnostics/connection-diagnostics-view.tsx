@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { View, Text, type HostInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, Copy, Ellipsis, LifeBuoy, Send } from '../components/icons/app-icons'
+import { Check, Copy, Ellipsis, Send } from '../components/icons/app-icons'
 import { spacing } from '../theme/mobile-theme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { ConnectionLog } from '../components/host-connection/ConnectionLog'
@@ -17,8 +17,6 @@ import type { ConnectionDiagnosis } from './connection-diagnostics-analysis'
 import type { DiagnosticsSubmissionState } from './connection-diagnostics-screen-data'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { openExternalLink } from '../platform/external-links/external-link'
-import { APIMES_TICKETS_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 import {
   SettingsNavBar,
   SettingsSection,
@@ -109,14 +107,7 @@ export function ConnectionDiagnosticsView({
           { state: stateLabel(t, state), attempts: reconnectAttempts }
         )
       : stateLabel(t, state)
-  // APIMes fork layer: reports went to Orca's feedback service (orca.dev/v1/feedback). APIMes takes
-  // them as support tickets of a signed-in account, and the phone has no APIMes sign-in, so the
-  // report is copied and the APIMes ticket page opens for the user to sign in and paste it.
   const canSend = APIMES_SENDS_CONNECTION_DIAGNOSTICS && diagnosis?.reportability === 'apimes-relay'
-  const copyToTicket = async (): Promise<void> => {
-    await copyDiagnostics()
-    await openExternalLink(APIMES_TICKETS_URL)
-  }
   return (
     <View style={[settingsScreenStyles.container, { paddingTop: insets.top }]}>
       <SettingsNavBar
@@ -213,16 +204,6 @@ export function ConnectionDiagnosticsView({
                 : t('diagnostics.connectionDiagnosticsView.copyReport', 'Copy report'),
               icon: copied ? Check : Copy,
               onPress: () => void copyDiagnostics()
-            },
-            {
-              id: 'ticket',
-              label: t('apimes.connectionDiagnostics.copyToTicket', 'Copy and open APIMes ticket'),
-              icon: LifeBuoy,
-              hint: t(
-                'apimes.connectionDiagnostics.ticketHint',
-                'Sign in on apimes.com and paste the report into a ticket.'
-              ),
-              onPress: () => void copyToTicket()
             },
             ...(canSend
               ? [

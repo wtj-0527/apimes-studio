@@ -4627,11 +4627,7 @@
       "title": "Hakkında"
     },
     "feedback": {
-      "title": "Geri bildirim gönder",
-      "ticket": "Özel talep gönder",
-      "privateHint": "Talep göndermek ve yanıtları okumak için apimes.com’a giriş yapın. Yalnızca siz ve APIMes ekibi görebilir. Ödeme, hesap ve günlüklerle ilgili sorunlar içindir.",
-      "public": "GitHub’da herkese açık geri bildirim",
-      "publicHint": "Herkese açıktır. Öneriler ve açık sorunlar içindir. GitHub hesabı gerekir. Anahtarları, hesap bilgilerini veya hassas verileri paylaşmayın."
+      "title": "Geri bildirim gönder"
     },
     "appUpdateSettingsRows": {
       "openTestFlight": "TestFlight’ı aç",
@@ -9611,10 +9607,6 @@
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",
       "x": "X'te APIMes"
-    },
-    "connectionDiagnostics": {
-      "copyToTicket": "Kopyala ve APIMes talebini aç",
-      "ticketHint": "apimes.com'da oturum aç ve raporu bir talebe yapıştır."
     }
   }
 }

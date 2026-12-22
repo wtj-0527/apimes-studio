@@ -44,7 +44,6 @@ import Heading01Icon from '@hugeicons/core-free-icons/Heading01Icon'
 import Heading02Icon from '@hugeicons/core-free-icons/Heading02Icon'
 import Heading03Icon from '@hugeicons/core-free-icons/Heading03Icon'
 import HeadingIcon from '@hugeicons/core-free-icons/HeadingIcon'
-import HelpSquareIcon from '@hugeicons/core-free-icons/HelpSquareIcon'
 import HierarchyIcon from '@hugeicons/core-free-icons/HierarchyIcon'
 import Hold04Icon from '@hugeicons/core-free-icons/Hold04Icon'
 import Home01Icon from '@hugeicons/core-free-icons/Home01Icon'
@@ -166,7 +165,6 @@ export const KeyboardOff = /* @__PURE__ */ appIcon(KeyboardIcon, 'KeyboardOff')
 export const Laptop = /* @__PURE__ */ appIcon(LaptopIcon, 'Laptop')
 export const Layers = /* @__PURE__ */ appIcon(Layers01Icon, 'Layers')
 export const LayoutGrid = /* @__PURE__ */ appIcon(GridViewIcon, 'LayoutGrid')
-export const LifeBuoy = /* @__PURE__ */ appIcon(HelpSquareIcon, 'LifeBuoy')
 export const Lightbulb = /* @__PURE__ */ appIcon(BulbIcon, 'Lightbulb')
 export const Link = /* @__PURE__ */ appIcon(Link01Icon, 'Link')
 export const Link2 = /* @__PURE__ */ appIcon(Link01Icon, 'Link2')
