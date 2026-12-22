@@ -1,3 +1,4 @@
+import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
 import { runCheckpointGit, type CheckpointGitTarget } from './git-checkpoint-env'
 import { isValidLfsFilterName } from './git-checkpoint-lfs-filters'
 
@@ -20,7 +21,8 @@ export function formatCheckpointCommitMessage(
     a < b ? -1 : a > b ? 1 : 0
   )
   if (uniqueFilters.length === 0) {
-    return subject
+    // Older builds need the original subject and trailer together to restore LFS files.
+    return `${orcaRefNamespace()} checkpoint ref=${checkpointRef}`
   }
   return `${subject}\n\n${CHECKPOINT_LFS_FILTERS_TRAILER}${JSON.stringify(uniqueFilters)}`
 }

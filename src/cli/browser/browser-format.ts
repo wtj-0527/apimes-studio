@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { readBrowserActionEffects } from '../../shared/browser/automation/browser-action-effects'
 import { formatBrowserPasskeyRequest } from '../../shared/browser/prompts/browser-passkey-request'
 import { writeCliScreenshotTempFile } from '../screenshots/cli-screenshot-temp-file'
@@ -68,7 +69,7 @@ export type SavedBrowserScreenshot = Omit<BrowserScreenshotResult, 'data'> & {
 
 const BROWSER_SCREENSHOT_TEMP_DIR = {
   envVar: 'APIMES_STUDIO_BROWSER_SCREENSHOT_TMPDIR',
-  dirName: 'orca-browser-screenshots'
+  dirName: orcaFileName('orca-browser-screenshots')
 }
 
 // Base64 is unreadable to an agent and the host's disk may be another machine, so save it here.

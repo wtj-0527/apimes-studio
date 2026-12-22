@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { lstat, rename } from 'node:fs/promises'
@@ -45,7 +46,10 @@ export async function cloneTargetExists(clonePath: string): Promise<boolean> {
 
 export async function claimStagedCloneTarget(destination: string): Promise<StagedCloneTarget> {
   for (let attempt = 0; attempt < MAX_STAGING_DIR_ATTEMPTS; attempt += 1) {
-    const stagingPath = join(destination, `.orca-clone-${randomBytes(6).toString('hex')}`)
+    const stagingPath = join(
+      destination,
+      `${orcaFileName('.orca-clone-')}${randomBytes(6).toString('hex')}`
+    )
     const claimedTarget = await claimCloneTarget(stagingPath)
     if (!claimedTarget.canCleanup) {
       continue

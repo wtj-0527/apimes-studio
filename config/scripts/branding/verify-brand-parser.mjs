@@ -119,3 +119,33 @@ assert.deepEqual(
 `),
   []
 )
+
+assert.deepEqual(
+  findings(`
+  const SETUP_COMPLETION_PREFIX = '__ORCA_SETUP_COMPLETE__:'
+  const gitRelPath = 'orca/' + runner
+  const screenshots = { dirName: 'orca-browser-screenshots' }
+  writeToPty("orca status")
+  mkdir(join(tmpdir(), '.orca-staging'))
+  const warning = 'echo Orca setup failed'
+`),
+  [
+    '__ORCA_SETUP_COMPLETE__:',
+    'orca/?',
+    'orca-browser-screenshots',
+    'orca status',
+    '.orca-staging',
+    'echo Orca setup failed'
+  ]
+)
+assert.deepEqual(
+  findings(`
+  const legacy = '__ORCA_SETUP_COMPLETE__:'
+  scan(data.indexOf(legacy))
+  const gitRelPath = orcaFileName('orca/') + runner
+  writeToPty("apimes status")
+  mkdir(join(tmpdir(), orcaFileName('orca-staging')))
+  const screenshots = { dirName: 'apimes-studio-browser-screenshots' }
+`),
+  []
+)

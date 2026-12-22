@@ -1,3 +1,8 @@
+import {
+  orcaMarkerText,
+  cliCommandName,
+  orcaFileName
+} from '../../../shared/branding/apimes-machine-names'
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, type Stats } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import {
@@ -19,7 +24,6 @@ import {
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { buildBareOrcaCliScript } from './linux-bare-orca-dispatcher'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { cliCommandName, orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const SHIM_DIR_NAME = orcaFileName('linux-orca-cli-shim')
 
@@ -154,7 +158,7 @@ launcher=${quotedLauncherPath}
 expected_runtime_identity=${expectedRuntimeIdentity}
 expected_launcher_identity=${expectedLauncherIdentity}
 fail() {
-  printf 'Orca CLI is unavailable; reopen Orca or register the CLI again.\\n' >&2
+  printf '${orcaMarkerText('Orca')} CLI is unavailable; reopen ${orcaMarkerText('Orca')} or register the CLI again.\\n' >&2
   exit 1
 }
 runtime_identity="$(stat -Lc '%d:%i:%s:%Y:%Z' -- "$runtime_root" 2>/dev/null)" || fail

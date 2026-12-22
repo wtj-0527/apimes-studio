@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../../shared/branding/apimes-machine-names'
 import { toLinuxPath } from '../../../../shared/file-access/wsl-paths'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
 
@@ -26,6 +27,6 @@ export function buildWslPaneCdCommand(cwd: string | null): string {
     `{ orca_drive=$(wslpath -u '${letter.toUpperCase()}:\\' 2>/dev/null) && ` +
     `case "$orca_drive" in /*) ;; *) false ;; esac && cd "\${orca_drive%/}"${quotePosixShell(tail)} 2>/dev/null || ` +
     `cd ${quotePosixShell(defaultPath)} 2>/dev/null || ` +
-    `{ echo "Orca could not open the project folder in this WSL distro; starting in your home folder." >&2; ${HOME_FALLBACK}; }; }`
+    `{ echo "${orcaMarkerText('Orca')} could not open the project folder in this WSL distro; starting in your home folder." >&2; ${HOME_FALLBACK}; }; }`
   )
 }

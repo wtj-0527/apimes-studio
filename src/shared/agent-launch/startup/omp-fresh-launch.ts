@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../branding/apimes-machine-names'
 import { OMP_DRAFT_LAUNCH_PREFIX } from './omp-draft-launch'
 import { tokenizeStartupCommand, type AgentStartupShell } from './tui-agent-startup-shell'
 import { startupProgramTokenIndex, withPowerShellCallOperator } from './powershell-call-operator'
@@ -58,8 +59,7 @@ export function withFreshOmpLaunch(command: string, shell: AgentStartupShell, su
         : `"$${APIMES_STUDIO_OMP_FRESH_CONFIG_ENV}"`
   // The PowerShell guard below runs this inside a block, where the planner's line-start `&` cannot reach.
   const launch = `${withPowerShellCallOperator(command, shell)} --config ${path}${suffix}`
-  const error =
-    'Orca: fresh OMP settings are unavailable on this host. Restart the terminal after updating Orca.'
+  const error = `${orcaMarkerText('Orca')}: fresh OMP settings are unavailable on this host. Restart the terminal after updating ${orcaMarkerText('Orca')}.`
   if (shell === 'powershell') {
     return `if (${path} -and (Test-Path -LiteralPath ${path} -PathType Leaf)) { ${launch} } else { $global:LASTEXITCODE = 1; Write-Error '${error}' }`
   }

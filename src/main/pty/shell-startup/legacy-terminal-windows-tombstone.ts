@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 // Emitted rem lines must contain no percent signs: cmd expands them, even in comments inside blocks.
 // Keep templates ASCII-only: multibyte comments broke cmd's byte-position tracking on Windows 11.
 
@@ -63,7 +64,7 @@ for %%P in ("%orca_clean_path:;=" "%") do (
 )
 :orca_candidates_walked
 if not defined orca_real (
-  echo Orca compatibility wrapper could not locate __ORCA_COMMAND__ on PATH. 1>&2
+  echo ${orcaMarkerText('Orca')} compatibility wrapper could not locate __ORCA_COMMAND__ on PATH. 1>&2
   exit /b 127
 )
 :run
@@ -190,7 +191,7 @@ if (-not $realCommand -or -not (Test-Path -LiteralPath $realCommand)) {
   }
 }
 if (-not $realCommand) {
-  [Console]::Error.WriteLine("Orca compatibility wrapper could not locate $commandName on PATH.")
+  [Console]::Error.WriteLine("${orcaMarkerText('Orca')} compatibility wrapper could not locate $commandName on PATH.")
   exit 127
 }
 & $realCommand @args

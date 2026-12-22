@@ -2,7 +2,7 @@ import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-contr
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { PATHSPEC_MODE_RESET_GIT_ENV } from '../../git/command-runner/git-environment/git-process-env'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
-import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
+import { orcaRefNamespace, orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 
 export const CHECKPOINT_REFS_PREFIX = `refs/${orcaRefNamespace()}/checkpoints`
 export const GIT_INDEX_LOCKED_DETAIL =
@@ -22,10 +22,10 @@ export const CHECKPOINT_INDEX_CONFIG = [
 ] as const
 
 export const CHECKPOINT_IDENTITY_ENV: NodeJS.ProcessEnv = {
-  GIT_AUTHOR_NAME: 'Orca',
-  GIT_AUTHOR_EMAIL: 'orca@users.noreply.github.com',
-  GIT_COMMITTER_NAME: 'Orca',
-  GIT_COMMITTER_EMAIL: 'orca@users.noreply.github.com'
+  GIT_AUTHOR_NAME: orcaMarkerText('Orca'),
+  GIT_AUTHOR_EMAIL: `${orcaRefNamespace()}@users.noreply.github.com`,
+  GIT_COMMITTER_NAME: orcaMarkerText('Orca'),
+  GIT_COMMITTER_EMAIL: `${orcaRefNamespace()}@users.noreply.github.com`
 }
 
 export type CheckpointGitTarget = {

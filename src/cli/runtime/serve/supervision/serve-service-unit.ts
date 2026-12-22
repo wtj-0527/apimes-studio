@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
-import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
+import {
+  orcaNamePrefix,
+  cliCommandName,
+  orcaMarkerText
+} from '../../../../shared/branding/apimes-machine-names'
 
 export type ServeServiceManager = 'launchd' | 'systemd'
 
@@ -74,7 +78,7 @@ export function renderServeService(input: ServeServiceInput): ServeServiceSpec {
   const argv = [input.command, ...serveServiceArgs(input)]
   if (manager === 'launchd') {
     const name = suffix ? `${SERVE_LAUNCHD_LABEL_PREFIX}.${suffix}` : SERVE_LAUNCHD_LABEL_PREFIX
-    const logPath = join(input.homeDir, 'Library', 'Logs', 'Orca', `${name}.log`)
+    const logPath = join(input.homeDir, 'Library', 'Logs', orcaMarkerText('Orca'), `${name}.log`)
     return {
       manager,
       name,
@@ -163,7 +167,7 @@ function renderSystemdUnit(argv: string[], env: Record<string, string>): string 
     .join('\n')
   // Kill only the supervisor: it stops its server while the terminal daemon survives.
   return `[Unit]
-Description=Orca server (orca serve --supervise)
+Description=${orcaMarkerText('Orca')} server (${cliCommandName('orca')} serve --supervise)
 StartLimitIntervalSec=900
 StartLimitBurst=5
 

@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../branding/apimes-machine-names'
 import { claudeResumeFolderLaunch, isClaudeLaunchWord } from './claude-resume-folder'
 import { isPlainShellWord } from '../../shell/launch/shell-argument-quoting'
 import { quoteStartupArg } from './tui-agent-startup-shell'
@@ -5,7 +6,7 @@ import { quoteStartupArg } from './tui-agent-startup-shell'
 export type ClaudeAgentTeamsMode = 'off' | 'in-process' | 'native-panes-shim'
 
 /** Where Orca's agent-teams launch points its synthetic TMUX; no tmux server listens there. */
-export const CLAUDE_AGENT_TEAMS_TMUX_DIR = '/tmp/orca-claude-agent-teams/'
+export const CLAUDE_AGENT_TEAMS_TMUX_DIR = orcaFileName('/tmp/orca-claude-agent-teams/')
 
 export type ParsedTmuxCommand = {
   command: string

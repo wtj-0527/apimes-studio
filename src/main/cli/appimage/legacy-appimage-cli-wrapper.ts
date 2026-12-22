@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 
 const APPIMAGE_CLI_SCRIPT = [
@@ -5,7 +6,7 @@ const APPIMAGE_CLI_SCRIPT = [
   'try{',
   'const path=require("path");',
   'const appDir=process.env.APPDIR;',
-  'if(!appDir){console.error("Orca AppImage runtime did not set APPDIR.");process.exit(1);}',
+  `if(!appDir){console.error("${orcaMarkerText('Orca')} AppImage runtime did not set APPDIR.");process.exit(1);}`,
   'const cli=path.join(appDir,"resources","app.asar.unpacked","out","cli","index.js");',
   'await Promise.resolve(require(cli).main(process.argv.slice(1)));',
   '}catch(error){',
@@ -27,8 +28,8 @@ export function buildLegacyAppImageCliWrapper(appImagePath: string): string {
 set -euo pipefail
 APPIMAGE=${quotePosixShellDoubleQuotedApostrophe(appImagePath)}
 if [ ! -f "$APPIMAGE" ]; then
-  echo "Orca AppImage not found at $APPIMAGE" >&2
-  echo "If you moved the AppImage, re-run CLI registration from Orca Settings." >&2
+  echo "${orcaMarkerText('Orca')} AppImage not found at $APPIMAGE" >&2
+  echo "If you moved the AppImage, re-run CLI registration from ${orcaMarkerText('Orca')} Settings." >&2
   exit 1
 fi
 export APIMES_STUDIO_NODE_OPTIONS="\${NODE_OPTIONS-}"

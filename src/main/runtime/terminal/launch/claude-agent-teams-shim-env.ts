@@ -1,3 +1,4 @@
+import { orcaMarkerText, orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { accessSync, constants, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -15,7 +16,6 @@ import {
 import { getOrcaCliCommandNameForPlatform } from '../../../../shared/cli/orca-cli-command-name'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 import { resolvePathEnvKey } from '../../../pty/environment/windows-path-segment-merge'
-import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 
 export type ClaudeAgentTeamsLaunchPlan = {
   command: string
@@ -141,7 +141,7 @@ function unixShimScript(): string {
     'case $orca_bin in',
     '  /*|[A-Za-z]:[\\\\/]*) ;;',
     '  *)',
-    '    echo "orca agent-teams tmux shim: APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN must be an absolute path" >&2',
+    `    echo "${orcaMarkerText('Orca')} agent-teams tmux shim: APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN must be an absolute path" >&2`,
     '    exit 127',
     '    ;;',
     'esac',
@@ -164,7 +164,7 @@ export function windowsClaudeAgentTeamsShimScript(): string {
     '"%APIMES_STUDIO_SHIM_BIN%" agent-teams-tmux %*',
     'exit /b %ERRORLEVEL%',
     ':unqualified',
-    'echo orca agent-teams tmux shim: APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN must be an absolute path 1>&2',
+    `echo ${orcaMarkerText('Orca')} agent-teams tmux shim: APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN must be an absolute path 1>&2`,
     'exit /b 127',
     ''
   ].join('\r\n')
