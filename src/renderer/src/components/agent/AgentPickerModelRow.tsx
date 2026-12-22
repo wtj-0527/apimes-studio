@@ -38,10 +38,7 @@ export function AgentPickerModelRow({
       // Keep focus in search; a pick that leaves the picker open keeps typing and Shift+Tab working.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <span
-        className="flex min-w-0 flex-1 items-baseline gap-2"
-        title={detail ? `${label} ${detail}` : undefined}
-      >
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="min-w-0 truncate">{label}</span>
         {/* The name gives way first, so long shared names keep their providers apart. */}
         {detail ? (

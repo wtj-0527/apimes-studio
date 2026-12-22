@@ -18,10 +18,12 @@ type ApimesAgentPickerRailProps = AgentPickerAgentRailProps & {
   paneRef: (node: HTMLElement | null) => void
   searchRef?: (node: HTMLElement | null) => void
   searching?: boolean
+  listPx?: number
 }
 
 export function ApimesAgentPickerRail({
   paneRef,
+  listPx,
   searchRef,
   entries,
   pane,
@@ -33,7 +35,7 @@ export function ApimesAgentPickerRail({
   const current = entries.find((entry) => entry.agent === pane)
   const notInstalled = t('apimes.agentPicker.notInstalled', 'Not installed')
   return (
-    <div className="flex min-h-28 flex-1 flex-col">
+    <>
       <div className="flex shrink-0 items-center gap-2 px-2 pt-2">
         <span className="text-xs text-muted-foreground">
           {t('apimes.agentPicker.agent', 'Agent')}
@@ -87,14 +89,14 @@ export function ApimesAgentPickerRail({
         </div>
       </div>
       {searchRef ? <div ref={searchRef} className="shrink-0 px-2 pt-2 pb-1.5" /> : null}
-      <div className="relative mx-2 mb-1.5 min-h-0 flex-1 overflow-hidden rounded-lg bg-muted/55">
-        <div
-          ref={paneRef}
-          // The setup panel's surface marker, so portaled model rows keep its flat highlight.
-          data-agent-launch-setup=""
-          className="absolute inset-0 flex flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&_[cmdk-list]]:flex-1 [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
-        />
-      </div>
-    </div>
+      {/* Keep the portaled list in flow so its rows size the switcher up to the shared cap. */}
+      <div
+        ref={paneRef}
+        style={{ maxHeight: listPx }}
+        // The setup panel's surface marker, so portaled model rows keep its flat highlight.
+        data-agent-launch-setup=""
+        className="mx-2 mb-1.5 flex min-h-18 flex-auto flex-col overflow-hidden rounded-lg bg-muted/55 [&_[cmdk-list]]:max-h-none [&>[cmdk-root]]:h-auto [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:flex-auto [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
+      />
+    </>
   )
 }
