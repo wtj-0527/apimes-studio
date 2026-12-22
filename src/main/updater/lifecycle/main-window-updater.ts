@@ -128,6 +128,13 @@ function buildUpdaterSetupOptions(
       },
       hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)
     },
+    getDismissedVersion: () => nativeSettings.getUI().dismissedUpdateVersion ?? null,
+    dismissVersion: async (version) => {
+      await nativeSettings.requestCoreWrite({
+        kind: 'ui',
+        updates: { dismissedUpdateVersion: version }
+      })
+    },
     getUpdateDelayDays: () =>
       normalizeUpdateDelayDays(nativeSettings.getSettings().updateDelayDays),
     getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),

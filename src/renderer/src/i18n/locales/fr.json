@@ -2510,7 +2510,6 @@
         "update": "Mettre à jour",
         "retry": "Réessayer",
         "skipDelay": "Ignorer le délai",
-        "restart": "Redémarrer",
         "checkForUpdates": "Rechercher des mises à jour"
       },
       "channel": {
@@ -5441,7 +5440,6 @@
         "318d3b4bc7": "Ignorer la mise à jour",
         "9abc59f814": "Mise à jour disponible",
         "aad383aecc": "Notes de version",
-        "b1d867f4fb": "Vos sessions de terminal ne seront pas interrompues pendant la mise à jour.",
         "09a55c39b5": "Installation...",
         "ea2a41adbe": "Vous utilisez déjà la dernière version.",
         "ba5ffc949c": "Recherche de mises à jour...",
@@ -5451,7 +5449,6 @@
         "48565a32bc": "Réessayer le téléchargement",
         "933c6fdf5b": "Activer et redémarrer",
         "1339b82cee": "Téléchargement HTTP/2 bloqué",
-        "7274ef6e59": "Ignorer l'astuce",
         "a726967bd3": "Ignorer",
         "e944c2de43": "Vérification de la mise à jour bloquée",
         "5b309b19f3": "La mise à jour n'a pas été installée",
@@ -5483,8 +5480,7 @@
           "statusDownloading": "Téléchargement de la mise à jour",
           "statusDownloaded": "Mise à jour prête à être installée",
           "statusError": "Erreur de mise à jour"
-        },
-        "2d6c3703a9": "Vos sessions de terminal et la plupart des chats ne seront pas interrompus pendant la mise à jour."
+        }
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Déplacer",
@@ -10701,7 +10697,6 @@
           "964acc6bb4": "Ajouter une étoile"
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "Impossible de démarrer le téléchargement de la mise à jour.",
           "ceb579abaf": "Recherche les mises à jour de l'application et installe une version plus récente d'Orca.",
           "6d27bd46e3": "Rechercher des mises à jour",
           "externallyManagedVersionAvailable": "La version {{version}} est disponible. Mettez Orca à jour avec le gestionnaire de paquets de votre système. Orca ne peut pas installer cette version lui-même."

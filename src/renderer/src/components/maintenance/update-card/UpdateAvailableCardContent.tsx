@@ -1,7 +1,7 @@
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
-import { useAppStore } from '../../../store/index'
+import { updateRestartLabel } from '../../../../../shared/updater/update-card'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
@@ -110,7 +110,7 @@ export function UpdateAvailableRichContent({
         <ExternallyManagedNote />
       ) : (
         <Button variant="default" size="sm" onClick={onUpdate} className="w-full cursor-pointer">
-          {t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
+          {updateRestartLabel(t)}
         </Button>
       )}
     </div>
@@ -131,8 +131,6 @@ export function UpdateAvailableSimpleContent({
   externallyManaged?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  // The one-time tip carries the continuity note until seen; don't repeat it here.
-  const reassuranceSeen = useAppStore((state) => state.updateReassuranceSeen)
   return (
     <div className="flex flex-col gap-2.5 p-3.5">
       <NoticeCloseButton
@@ -147,18 +145,7 @@ export function UpdateAvailableSimpleContent({
           value0: version
         })}
       </p>
-      {externallyManaged ? (
-        <ExternallyManagedNote />
-      ) : (
-        reassuranceSeen && (
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t(
-              'auto.components.UpdateCard.b1d867f4fb',
-              "Your terminal sessions won't be interrupted during the update."
-            )}
-          </p>
-        )
-      )}
+      {externallyManaged && <ExternallyManagedNote />}
       {releaseUrl && (
         <button
           type="button"
@@ -175,7 +162,7 @@ export function UpdateAvailableSimpleContent({
           onClick={onUpdate}
           className="mt-0.5 w-full cursor-pointer"
         >
-          {t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
+          {updateRestartLabel(t)}
         </Button>
       )}
     </div>

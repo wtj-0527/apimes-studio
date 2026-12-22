@@ -1,7 +1,10 @@
 import type { RemoteServerUpdateRestartImpact } from '../../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { inProcessTerminalPtyIds } from '../../../ipc/pty/provider/kill-all'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import { plainSshTerminalTargetIds } from '../../../ssh/plain-ssh-terminal/plain-ssh-terminal-sessions'
+import {
+  plainSshTerminalTargetIds,
+  plainSshTerminalTokens
+} from '../../../ssh/plain-ssh-terminal/plain-ssh-terminal-sessions'
 import { getSshTargetRegistryStore } from '../../../ssh/targets/ssh-target-registry'
 
 /** Names what an update restart would stop, using quit's own keep-or-stop rule. Reads memory only. */
@@ -15,5 +18,15 @@ export function readUpdateRestartImpact(): RemoteServerUpdateRestartImpact {
       targetId,
       label: getSshTargetRegistryStore()?.getTarget(targetId)?.label ?? null
     }))
+  }
+}
+
+export function readRestartTargets() {
+  return {
+    chats:
+      getStructuredAgentSessionHost()
+        ?.reads.agentsStoppedByQuit()
+        .map((chat) => chat.sessionId) ?? [],
+    terminals: [...inProcessTerminalPtyIds(), ...plainSshTerminalTokens()]
   }
 }

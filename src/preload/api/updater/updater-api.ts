@@ -1,3 +1,5 @@
+import type { CardRequest } from '../../../shared/updater/update-card'
+import type { RemoteServerUpdaterSnapshot } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import type {
   LinuxPackageInstallInstructions,
   ReleaseBuildListResult,
@@ -7,6 +9,8 @@ import type {
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 
 export type UpdaterApi = {
+  card?: (request?: CardRequest) => Promise<RemoteServerUpdaterSnapshot>
+  onCardDismissed?: (callback: (version: string) => void) => () => void
   getVersion: () => Promise<string>
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>

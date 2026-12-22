@@ -1,4 +1,33 @@
 {
+  "studioUpdate": {
+    "impact": "重启预计会中断 {{chats}} 个会话和 {{terminals}} 个终端。",
+    "unknown": "无法确认重启会中断哪些会话和终端。",
+    "restart": "更新并重启",
+    "manual": "请在电脑上完成此更新。",
+    "checking": "正在检查更新…",
+    "unsupported": "需要 macOS {{version}} 或更高版本。",
+    "delayed": "{{version}} 将于 {{date}} 可用",
+    "installing": "正在安装…",
+    "countdown": "将在 {{seconds}} 秒后重启",
+    "waiting": "正在等待运行中的智能体结束后重启。",
+    "next": "下次启动时将重试安装。",
+    "deadline": "请在 {{date}} 前重启。",
+    "held": "重启已暂停，请核对受影响的会话和终端。",
+    "failed": "更新失败",
+    "retry": "重试",
+    "cancel": "取消下载",
+    "dismiss": "忽略此版本",
+    "later": "稍后提醒",
+    "skip": "跳过延迟",
+    "auto": "自动",
+    "notify": "仅通知",
+    "off": "关闭",
+    "offline": "离线",
+    "changed": "更新信息已变化，请核对后重试。",
+    "quit": "也可以在电脑上退出应用时安装。",
+    "mode": "自动更新",
+    "delay": "延迟 {{days}} 天后提供更新"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",

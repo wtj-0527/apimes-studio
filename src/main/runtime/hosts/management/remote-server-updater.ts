@@ -1,3 +1,4 @@
+import type { CardRequest } from '../../../../shared/updater/update-card'
 import type {
   RemoteServerUpdateInstallMode,
   RemoteServerUpdateInstallOptions,
@@ -9,6 +10,7 @@ import type { UpdateCheckOptions } from '../../../../shared/updater/update-statu
 type MaybePromise<T> = T | Promise<T>
 
 type RemoteServerUpdaterAdapter = {
+  card?: (runtimeId: string, request: CardRequest) => Promise<RemoteServerUpdaterSnapshot>
   getSnapshot: (runtimeId: string) => MaybePromise<RemoteServerUpdaterSnapshot>
   check: (
     runtimeId: string,
@@ -85,6 +87,13 @@ export async function getRemoteServerUpdaterSnapshot(
     }
     return unavailableSnapshot(runtimeId)
   }
+}
+
+export async function runRemoteUpdateCard(runtimeId: string, request: CardRequest) {
+  if (!adapter.card || runtimeId !== request.runtimeId) {
+    throw new Error('update_changed')
+  }
+  return adapter.card(runtimeId, request)
 }
 
 export async function checkRemoteServerUpdater(

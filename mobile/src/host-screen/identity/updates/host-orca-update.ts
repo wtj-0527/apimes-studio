@@ -14,7 +14,11 @@ import {
   restartImpactShown,
   startImpactRead
 } from './host-orca-restart-impact'
-import { claimSnapshotRead, sameSnapshot, startSnapshotRead } from './host-orca-update-snapshot'
+import {
+  claimSnapshotRead,
+  withStudioSnapshot,
+  startSnapshotRead
+} from './host-orca-update-snapshot'
 import {
   connectedClient,
   hostOrcaUpdateKeyOwnedBy,
@@ -44,11 +48,7 @@ function showSnapshot(
     return
   }
   // Reopening Edit computer on an unchanged computer publishes nothing.
-  write(
-    hostId,
-    (update) => (sameSnapshot(update.snapshot, snapshot) ? update : { ...update, snapshot }),
-    owner
-  )
+  write(hostId, (update) => withStudioSnapshot(update, snapshot), owner)
 }
 
 function ownerOf(hostId: string): HostOrcaUpdateOwner {
@@ -101,9 +101,10 @@ export async function runHostOrcaUpdaterStage(
   ) => Promise<RemoteServerUpdaterSnapshot | null>
 ): Promise<void> {
   const owner = ownerOf(hostId)
+  const number = startSnapshotRead(owner)
   const snapshot = await runStage(connections, hostId, stage)
   if (snapshot) {
-    showSnapshot(hostId, owner, startSnapshotRead(owner), snapshot)
+    showSnapshot(hostId, owner, number, snapshot)
   }
 }
 

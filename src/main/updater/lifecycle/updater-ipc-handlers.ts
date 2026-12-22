@@ -1,3 +1,4 @@
+import type { CardRequest } from '../../../shared/updater/update-card'
 import { app, ipcMain } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
 import type {
@@ -12,6 +13,7 @@ import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-sl
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
 
 const UPDATER_IPC_CHANNELS = [
+  'updater:card',
   'updater:getStatus',
   'updater:getVersion',
   'updater:check',
@@ -31,6 +33,14 @@ export function registerUpdaterHandlers(): void {
     ipcMain.removeHandler(channel)
   }
 
+  ipcMain.handle('updater:card', async (event, request?: CardRequest) => {
+    assertTrustedUpdaterRecoverySender(event)
+    const service = await loadUpdaterService()
+    if (request) {
+      return service.runUpdateCard('', request)
+    }
+    return service.getRemoteServerUpdaterSnapshot('')
+  })
   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
   ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {

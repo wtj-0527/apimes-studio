@@ -24,7 +24,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
   // APIMes: the in-flight download's cancel token, the 'available' status it started from, and
   // whether a cancel should start the download again (Retry).
-  private downloadCancel: DownloadCancel | null = null
+  protected downloadCancel: DownloadCancel | null = null
   // APIMes Studio: the version whose removed files already triggered one fresh check.
   private prunedDownloadRecheckVersion: string | null = null
 
@@ -87,7 +87,9 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
       this.autoUpdater.autoInstallOnAppQuit = !required && !this.macTeamDownloadDeferred
     }
     this.automaticDownloadOfferVersion =
-      eligible && backgroundCheck && status.state === 'available' ? status.version : null
+      eligible && backgroundCheck && status.state === 'available' && !status.externallyManaged
+        ? status.version
+        : null
     const autoDownload =
       backgroundCheck &&
       this.pendingUserInitiatedCheckAfterInFlight === null &&
@@ -137,35 +139,6 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     return version
   }
 
-  protected publishDownloadStatus(status: UpdateStatus): void {
-    if (status.state === 'downloading' && this.isRequiredTeamUpdate(status.version)) {
-      this.sendStatus({ ...status, ...this.requiredUpdateStatusFields() })
-      return
-    }
-    if (status.state === 'downloaded') {
-      this.finishMacStaging()
-      if (this.holdUpdateForTeamPolicy(status.version)) {
-        return
-      }
-      if (this.isRequiredTeamUpdate(status.version)) {
-        this.publishRequiredDownload(status)
-        return
-      }
-    }
-    if (status.state !== 'downloaded' || status.version !== this.automaticDownloadVersion) {
-      this.sendStatus(status)
-      return
-    }
-    if (this.pendingQuitAndInstallTimer || this.quitAndInstallInProgress) {
-      return
-    }
-    const automatic = this.isAutomaticDownloadAndInstallEnabled()
-    this.sendStatus(automatic ? { ...status, installing: true } : status, { force: true })
-    if (automatic) {
-      this.quitAndInstall('automatic')
-    }
-  }
-
   protected downloadAvailableUpdateAutomatically(): void {
     if (
       !this.backgroundCheckLaunchPending &&
@@ -200,6 +173,9 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
       return
     }
     // Retain availableVersion after errors so Retry Download still works.
+    if (this.currentStatus.state === 'available' && this.currentStatus.externallyManaged) {
+      return
+    }
     const canStart =
       this.currentStatus.state === 'available' ||
       (this.currentStatus.state === 'error' && this.hasInstallableDownloadedVersion())
@@ -247,13 +223,18 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
       version,
       ...(required ? this.requiredUpdateStatusFields() : {})
     })
+    const cancel = newDownloadCancel(from)
+    this.downloadCancel = cancel
     const startDownload = (): void => {
+      if (cancel?.token.cancelled) {
+        this.downloadCancel = null
+        this.finishCancelledDownload(cancel)
+        return
+      }
       if (this.holdUpdateForTeamPolicy(version)) {
         this.downloadInFlight = false
         return
       }
-      const cancel = newDownloadCancel(from)
-      this.downloadCancel = cancel
       this.getAutoUpdater()
         .downloadUpdate(cancel?.token)
         .then(() => {
@@ -299,6 +280,9 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
 
   /** APIMes: stops the update download; with retry it starts over (a stalled download). */
   cancelDownload(retry = false): void {
+    if (this.currentStatus.state === 'downloading' && !retry && !isMacInstallRequested()) {
+      this.consent.cancel()
+    }
     const cancel = this.downloadCancel
     if (!cancel || cancel.token.cancelled || this.currentStatus.state !== 'downloading') {
       return
@@ -311,8 +295,10 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   // The card goes back to offering the update; Retry downloads it again straight away.
   private finishCancelledDownload(cancel: DownloadCancel): void {
     this.automaticDownloadVersion = null
-    this.sendStatus(cancel.from, { force: true })
-    if (cancel.retry) {
+    if (!cancel.retry) {
+      this.sendStatus(cancel.from, { force: true })
+    } else {
+      this.currentStatus = cancel.from
       this.downloadUpdate()
     }
   }

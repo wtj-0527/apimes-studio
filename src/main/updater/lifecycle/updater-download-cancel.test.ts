@@ -90,6 +90,40 @@ describe('cancelling an update download', () => {
     return updater
   }
 
+  it('cancelling a card clears the intent even if the next download targets the same version', async () => {
+    const updater = new UpdaterSetup()
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdateMode: () => 'notify',
+      getLastUpdateCheckAt: Date.now
+    })
+    updater.checkForUpdatesFromMenu()
+    await vi.advanceTimersByTimeAsync(0)
+    let terminals: string[] = []
+    updater.setRestartReader(() => ({ chats: [], terminals }))
+    const downloading = await updater.runCard('desktop', {
+      runtimeId: 'desktop',
+      action: 'update',
+      revision: updater.getCard().revision
+    })
+    if (!downloading.card) {
+      throw new Error('missing download card')
+    }
+    terminals = ['late']
+    const cancelled = await updater.runCard('desktop', {
+      runtimeId: 'desktop',
+      action: 'cancel',
+      revision: downloading.card.revision
+    })
+    expect(cancelled.card?.restartVersion).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.getUpdateStatus().state).toBe('available')
+    updater.downloadRemoteServerUpdate('desktop')
+    autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(updater.getUpdateStatus().state).toBe('downloaded')
+    expect(updater.isQuittingForUpdate()).toBe(false)
+  })
+
   it('Cancel stops the download and offers the update again, without an error', async () => {
     const updater = await startDownload()
     updater.cancelDownload(false)

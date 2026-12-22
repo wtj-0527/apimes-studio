@@ -3845,7 +3845,6 @@
         "update": "Atualizar",
         "retry": "Repetir",
         "skipDelay": "Pular atraso",
-        "restart": "Reiniciar",
         "checkForUpdates": "Verificar atualizações"
       },
       "channel": {
@@ -10040,7 +10039,6 @@
           "mdmManaged": "Sua organização exige login neste dispositivo."
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "Não foi possível iniciar o download da atualização.",
           "ceb579abaf": "Verifica atualizações do app e instala uma versão mais recente do Orca.",
           "6d27bd46e3": "Verificar Atualizações",
           "externallyManagedVersionAvailable": "A versão {{version}} está disponível. Atualize o Orca pelo gerenciador de pacotes do sistema. O Orca não pode instalar essa versão por conta própria."
@@ -22094,8 +22092,6 @@
         "318d3b4bc7": "Descartar atualização",
         "9abc59f814": "Atualização Disponível",
         "aad383aecc": "Notas da versão",
-        "b1d867f4fb": "Suas sessões de terminal não serão interrompidas durante a atualização.",
-        "2d6c3703a9": "Suas sessões de terminal e a maioria dos chats não serão interrompidas durante a atualização.",
         "09a55c39b5": "Instalando...",
         "ea2a41adbe": "Você está na versão mais recente.",
         "ba5ffc949c": "Verificando atualizações...",
@@ -22105,7 +22101,6 @@
         "48565a32bc": "Tentar Download Novamente",
         "933c6fdf5b": "Ativar e Reiniciar",
         "1339b82cee": "Download HTTP/2 Bloqueado",
-        "7274ef6e59": "Descartar dica",
         "a726967bd3": "Descartar",
         "e944c2de43": "Verificação de Atualização Bloqueada",
         "5b309b19f3": "A Atualização Não Foi Instalada",

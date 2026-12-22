@@ -1,4 +1,33 @@
 {
+  "studioUpdate": {
+    "impact": "重新啟動預計會中斷 {{chats}} 個工作階段和 {{terminals}} 個終端機。",
+    "unknown": "無法確認重新啟動會中斷哪些工作階段和終端機。",
+    "restart": "更新並重新啟動",
+    "manual": "請在電腦上完成此更新。",
+    "checking": "正在檢查更新…",
+    "unsupported": "需要 macOS {{version}} 或更新版本。",
+    "delayed": "{{version}} 將於 {{date}} 可用",
+    "installing": "正在安裝…",
+    "countdown": "將在 {{seconds}} 秒後重新啟動",
+    "waiting": "正在等待執行中的代理程式結束後重新啟動。",
+    "next": "下次啟動時將重試安裝。",
+    "deadline": "請在 {{date}} 前重新啟動。",
+    "held": "重新啟動已暫停，請確認受影響的工作階段和終端機。",
+    "failed": "更新失敗",
+    "retry": "重試",
+    "cancel": "取消下載",
+    "dismiss": "忽略此版本",
+    "later": "稍後提醒",
+    "skip": "略過延遲",
+    "auto": "自動",
+    "notify": "僅通知",
+    "off": "關閉",
+    "offline": "離線",
+    "changed": "更新資訊已變更，請確認後重試。",
+    "quit": "也可以在電腦上結束應用程式時安裝。",
+    "mode": "自動更新",
+    "delay": "延遲 {{days}} 天後提供更新"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",

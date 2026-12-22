@@ -1,4 +1,12 @@
 {
+  "studioUpdate": {
+    "held": "Restart paused. Review the affected sessions and terminals.",
+    "delayed": "{{version}} available on {{date}}",
+    "impact": "Restarting is expected to interrupt {{chats}} sessions and {{terminals}} terminals.",
+    "unknown": "Could not determine which sessions and terminals will be interrupted.",
+    "restart": "Update and restart",
+    "changed": "Update details changed. Review and try again."
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",
@@ -2830,7 +2838,6 @@
         "retry": "Retry",
         "skipDelay": "Skip delay",
         "checkHeldNow": "Check for {{version}} now. Your delay setting stays the same.",
-        "restart": "Restart",
         "checkForUpdates": "Check for updates"
       },
       "channel": {
@@ -5762,7 +5769,6 @@
         "318d3b4bc7": "Dismiss update",
         "9abc59f814": "Update Available",
         "aad383aecc": "Release notes",
-        "b1d867f4fb": "Your terminal sessions won't be interrupted during the update.",
         "09a55c39b5": "Installing...",
         "ea2a41adbe": "You're on the latest version.",
         "ba5ffc949c": "Checking for updates...",
@@ -5772,7 +5778,6 @@
         "48565a32bc": "Retry Download",
         "933c6fdf5b": "Enable & Restart",
         "1339b82cee": "HTTP/2 Download Blocked",
-        "7274ef6e59": "Dismiss tip",
         "a726967bd3": "Dismiss",
         "e944c2de43": "Update Verification Blocked",
         "5b309b19f3": "Update Wasn't Installed",
@@ -5804,8 +5809,7 @@
           "statusDownloading": "Downloading update",
           "statusDownloaded": "Update ready to install",
           "statusError": "Update error"
-        },
-        "2d6c3703a9": "Your terminal sessions and most chats won't be interrupted during the update."
+        }
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Move",
@@ -10901,7 +10905,6 @@
           "964acc6bb4": "Star"
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "Could not start the update download.",
           "ceb579abaf": "Check for app updates and install a newer Orca version.",
           "6d27bd46e3": "Check for updates",
           "externallyManagedVersionAvailable": "Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself."

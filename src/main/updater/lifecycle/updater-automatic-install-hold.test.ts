@@ -1,4 +1,6 @@
+import { needsRestartConfirmation } from '../../../shared/updater/update-card'
 import { EventEmitter } from 'node:events'
+import { app, powerMonitor } from 'electron'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type * as PrereleaseFeed from '../releases/updater-prerelease-feed'
 import { UpdaterSetup } from './updater-setup'
@@ -68,9 +70,144 @@ describe('update restart preparation', () => {
   })
 
   afterEach(() => {
+    app.removeAllListeners()
+    powerMonitor.removeAllListeners()
     vi.restoreAllMocks()
     vi.useRealTimers()
   })
+
+  it('pauses for new work during download and accepts exactly one fresh restart decision', async () => {
+    const updater = new UpdaterSetup()
+    let work: { chats: string[]; terminals: string[] } = { chats: [], terminals: [] }
+    updater.setRestartReader(() => work)
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdateMode: () => 'notify',
+      getLastUpdateCheckAt: Date.now
+    })
+    updater.checkForUpdatesFromMenu()
+    await vi.advanceTimersByTimeAsync(0)
+    const preview = updater.getCard()
+    expect(needsRestartConfirmation(preview.impact)).toBe(false)
+    const run = (revision: string) =>
+      updater.runCard('desktop', { runtimeId: 'desktop', action: 'update', revision })
+    const started = await run(preview.revision)
+    expect(started.card?.restartVersion).toBe('1.1.0')
+    work = { chats: ['new'], terminals: ['p1'] }
+    autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'downloaded',
+      automaticInstallHeld: true
+    })
+    const paused = updater.getCard()
+    expect(paused.restartVersion).toBeUndefined()
+    expect(paused.impact).toEqual({ chats: 1, terminals: 1 })
+    expect(needsRestartConfirmation(paused.impact)).toBe(true)
+    await expect(run(preview.revision)).rejects.toThrow('update_changed')
+    work = { chats: ['replacement'], terminals: ['p1'] }
+    await expect(run(paused.revision)).rejects.toThrow('update_changed')
+    const fresh = updater.getCard()
+    autoUpdater.quitAndInstall.mockImplementationOnce(() => {
+      throw new Error('installer reached')
+    })
+    const attempts = await Promise.allSettled([
+      run(fresh.revision),
+      updater.runCard('', { runtimeId: '', action: 'update', revision: fresh.revision })
+    ])
+    expect(attempts.map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'error',
+      failurePhase: 'install',
+      message: expect.stringContaining('installer reached')
+    })
+  })
+
+  it('requires confirmation for an unreadable impact and leaves old clients on staged install', async () => {
+    const updater = new UpdaterSetup()
+    updater.setRestartReader(() => {
+      throw new Error('unknown impact')
+    })
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdateMode: () => 'notify',
+      getLastUpdateCheckAt: Date.now
+    })
+    updater.checkForRemoteServerUpdate('old-client', {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(needsRestartConfirmation(updater.getCard().impact)).toBe(true)
+    updater.downloadRemoteServerUpdate('old-client')
+    autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version: '1.1.0' })
+    expect(updater.getCard().restartVersion).toBeUndefined()
+    autoUpdater.quitAndInstall.mockImplementationOnce(() => {
+      throw new Error('legacy install')
+    })
+    expect(
+      updater.installRemoteServerUpdate('old-client', { expectedVersion: '1.1.0' })
+    ).toMatchObject({ accepted: true, targetVersion: '1.1.0' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'error',
+      failurePhase: 'install',
+      message: expect.stringContaining('legacy install')
+    })
+  })
+
+  it.each(['unchanged', 'replaced', 'terminal', 'ssh', 'unknown', 'finished'] as const)(
+    'rechecks the accepted targets after cleanup with the phone gone (%s)',
+    async (change) => {
+      let work: { chats: string[]; terminals: (string | symbol)[] } | null = {
+        chats: ['a'],
+        terminals: change === 'ssh' ? [Symbol('host')] : ['p1']
+      }
+      const updater = new UpdaterSetup()
+      updater.setRestartReader(() => work)
+      updater.setupAutoUpdater(null, {
+        getAutomaticUpdateMode: () => 'notify',
+        getLastUpdateCheckAt: Date.now,
+        onBeforeQuit: () => {
+          if (change === 'replaced') {
+            work = { chats: ['b'], terminals: ['p1'] }
+          }
+          if (change === 'terminal') {
+            work = { chats: ['a'], terminals: ['p2'] }
+          }
+          if (change === 'ssh') {
+            work = { chats: ['a'], terminals: [Symbol('host')] }
+          }
+          if (change === 'finished') {
+            work = { chats: [], terminals: [] }
+          }
+          if (change === 'unknown') {
+            work = null
+          }
+        }
+      })
+      updater.checkForUpdatesFromMenu()
+      await vi.advanceTimersByTimeAsync(0)
+      const request = {
+        runtimeId: 'desktop',
+        action: 'update' as const,
+        revision: updater.getCard().revision
+      }
+      await expect(updater.runCard('other', request)).rejects.toThrow('update_changed')
+      await updater.runCard('desktop', request)
+      await expect(updater.runCard('desktop', request)).rejects.toThrow('update_changed')
+      autoUpdater.quitAndInstall.mockImplementationOnce(() => {
+        throw new Error('simulated installer')
+      })
+      autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(updater.isQuittingForUpdate()).toBe(false)
+      expect(updater.getUpdateStatus()).toMatchObject(
+        change === 'unchanged' || change === 'finished'
+          ? { state: 'error', message: expect.stringContaining('simulated installer') }
+          : { state: 'downloaded', automaticInstallHeld: true }
+      )
+      autoUpdater.quitAndInstall.mockReset()
+    }
+  )
 
   it.each([
     ['manual', 'cleanup'],

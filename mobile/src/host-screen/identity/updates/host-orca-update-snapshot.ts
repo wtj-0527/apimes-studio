@@ -1,3 +1,5 @@
+import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/identity/app-version'
+import type { HostOrcaUpdate } from './host-orca-update-entry'
 import type { RemoteServerUpdaterSnapshot } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 
 /** The version the computer's updater offers, has downloading or has ready, if any. */
@@ -15,23 +17,25 @@ export function sameSnapshot(
   a: RemoteServerUpdaterSnapshot | null,
   b: RemoteServerUpdaterSnapshot
 ): boolean {
-  return (
-    a !== null &&
-    a.appVersion === b.appVersion &&
-    a.runtimeId === b.runtimeId &&
-    a.support.automatic === b.support.automatic &&
-    a.support.installMode === b.support.installMode &&
-    a.support.reason === b.support.reason &&
-    a.pinnedVersionSupported === b.pinnedVersionSupported &&
-    a.pinnedVersion === b.pinnedVersion &&
-    a.status.automaticDownload === b.status.automaticDownload &&
-    a.status.requiredByTeam === b.status.requiredByTeam &&
-    a.status.state === b.status.state &&
-    (a.status.state !== 'available' ||
-      b.status.state !== 'available' ||
-      a.status.externallyManaged === b.status.externallyManaged) &&
-    offeredOrcaVersion(a) === offeredOrcaVersion(b)
-  )
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+export function withStudioSnapshot(
+  update: HostOrcaUpdate,
+  snapshot: RemoteServerUpdaterSnapshot
+): HostOrcaUpdate {
+  const previous = update.snapshot
+  if (sameSnapshot(previous, snapshot)) {
+    return update
+  }
+  const expected = previous?.card?.restartVersion
+  const cardUpdated =
+    snapshot.status.state === 'idle' &&
+    !!previous &&
+    (previous.runtimeId === snapshot.runtimeId
+      ? !!update.cardUpdated
+      : !!expected && hasReachedAppVersion(snapshot.appVersion, expected))
+  return { ...update, snapshot, cardUpdated }
 }
 
 /** Identity of one followed update: compared by reference, never read. */

@@ -1,4 +1,12 @@
 {
+  "studioUpdate": {
+    "held": "重新啟動已暫停，請確認受影響的工作階段和終端機。",
+    "delayed": "{{version}} 將於 {{date}} 可用",
+    "impact": "重新啟動預計會中斷 {{chats}} 個工作階段和 {{terminals}} 個終端機。",
+    "unknown": "無法確認重新啟動會中斷哪些工作階段和終端機。",
+    "restart": "更新並重新啟動",
+    "changed": "更新資訊已變更，請確認後重試。"
+  },
   "agentLaunch": {
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",
     "sshUnavailable": "此 SSH 主機無法啟動終端工作階段。請在工作區中開啟終端，並在該處啟動代理程式。",
@@ -2839,7 +2847,6 @@
         "update": "更新",
         "retry": "重試",
         "skipDelay": "略過延遲",
-        "restart": "重新啟動",
         "checkForUpdates": "檢查更新"
       },
       "channel": {
@@ -5746,7 +5753,6 @@
         "318d3b4bc7": "關閉更新",
         "9abc59f814": "可用更新",
         "aad383aecc": "發版日誌",
-        "b1d867f4fb": "更新期間你的終端機工作階段不會中斷。",
         "09a55c39b5": "正在安裝...",
         "ea2a41adbe": "你使用的是最新版本。",
         "ba5ffc949c": "正在檢查更新...",
@@ -5756,7 +5762,6 @@
         "48565a32bc": "重試下載",
         "933c6fdf5b": "啟用並重新啟動",
         "1339b82cee": "HTTP/2 下載被阻止",
-        "7274ef6e59": "關閉提示",
         "a726967bd3": "關閉",
         "e944c2de43": "更新驗證被阻止",
         "5b309b19f3": "更新未安裝",
@@ -5788,8 +5793,7 @@
           "statusDownloading": "正在下載更新",
           "statusDownloaded": "更新已準備就緒，可安裝",
           "statusError": "更新錯誤"
-        },
-        "2d6c3703a9": "更新期間，你的終端機工作階段和大多數聊天不會中斷。"
+        }
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移動",
@@ -10885,7 +10889,6 @@
           "964acc6bb4": "加上星號"
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "無法開始更新下載。",
           "ceb579abaf": "檢查應用程式更新並安裝較新的 Orca 版本。",
           "6d27bd46e3": "檢查更新",
           "externallyManagedVersionAvailable": "版本 {{version}} 已可使用。Orca 無法自行安裝此版本，請透過系統的套件管理程式更新。"

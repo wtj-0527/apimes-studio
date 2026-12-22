@@ -1,3 +1,4 @@
+import { delayedUpdateText } from '../../../../../shared/updater/update-card'
 import { Loader2 } from 'lucide-react'
 import type {
   ChangelogData,
@@ -17,12 +18,12 @@ import { UpdateDownloadingContent, UpdateReadyToInstallContent } from './UpdateD
 import { RequiredUpdateRestartContent } from './RequiredUpdateRestartContent'
 
 export function UpdateCardStateContent({
+  impact,
   status,
   changelog,
   errorCard,
   linuxPackageRecovery,
   isLocalBuild,
-  hasStartedDownload,
   prefersReducedMotion,
   mediaFailed,
   mediaLoaded,
@@ -33,6 +34,7 @@ export function UpdateCardStateContent({
   onDismiss,
   onCollapse
 }: {
+  impact: string | null
   status: UpdateStatus
   changelog: ChangelogData | null
   errorCard: UpdateErrorCardModel | null
@@ -41,7 +43,6 @@ export function UpdateCardStateContent({
     diagnostic: string
   } | null
   isLocalBuild: boolean
-  hasStartedDownload: boolean
   prefersReducedMotion: boolean
   mediaFailed: boolean
   mediaLoaded: boolean
@@ -67,13 +68,15 @@ export function UpdateCardStateContent({
       <UpdateCheckFeedback
         icon="check"
         text={
-          unsupported
-            ? t(
-                'macosUpdateRequirement.settingsStatus',
-                'Orca {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac.',
-                { version: unsupported.version, macos: unsupported.minimumMacosVersion }
-              )
-            : t('auto.components.UpdateCard.ea2a41adbe', "You're on the latest version.")
+          status.delayedUpdate
+            ? delayedUpdateText(status.delayedUpdate.version, status.delayedUpdate.availableAt, t)
+            : unsupported
+              ? t(
+                  'macosUpdateRequirement.settingsStatus',
+                  'Orca {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac.',
+                  { version: unsupported.version, macos: unsupported.minimumMacosVersion }
+                )
+              : t('auto.components.UpdateCard.ea2a41adbe', "You're on the latest version.")
         }
       />
     )
@@ -119,17 +122,14 @@ export function UpdateCardStateContent({
       return (
         <RequiredUpdateRestartContent
           version={status.version}
+          impact={impact}
           restart={status.teamRestart}
           requiredByOrca={status.requiredByOrca}
           onRestart={onInstallRetry}
         />
       )
     }
-    return hasStartedDownload && !status.automaticDownload && !status.requiredByTeam ? (
-      <div className="p-4">
-        <p className="text-sm">{t('auto.components.UpdateCard.09a55c39b5', 'Installing...')}</p>
-      </div>
-    ) : (
+    return (
       <UpdateReadyToInstallContent
         version={status.version}
         requiredByTeam={status.requiredByTeam}

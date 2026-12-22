@@ -1,3 +1,4 @@
+import { StudioUpdateNotice } from './identity/updates/StudioUpdateNotice'
 import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
@@ -290,6 +291,13 @@ export function HostScreenHeader({
           />
         }
       />
+      {!hidden && !disconnected ? (
+        <StudioUpdateNotice
+          key={hostId}
+          hostId={hostId}
+          open={() => actions.navigateFromHostList(`${hostPath}/edit?update=orca`)}
+        />
+      ) : null}
       {!hidden ? (
         <PullDownMenu
           visible={menuOpen}

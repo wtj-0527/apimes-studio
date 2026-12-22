@@ -1,3 +1,4 @@
+import type { UpdateCardSnapshot } from '../../updater/update-card'
 import type { UpdateStatus } from '../../updater/update-status-types'
 
 export const REMOTE_SERVER_UPDATE_CAPABILITY = 'updater.remote-control.v1' as const
@@ -52,6 +53,7 @@ export type RemoteServerUpdaterSnapshot = {
   pinnedVersion?: string
   /** Advertised by hosts that honor targetTag + expectedVersion so updater.getStatus can be policy-gated statelessly. */
   pinnedVersionSupported?: true
+  card?: UpdateCardSnapshot
 }
 
 export type RemoteServerUpdateInstallResult = {
