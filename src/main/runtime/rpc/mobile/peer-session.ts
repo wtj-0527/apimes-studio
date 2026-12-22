@@ -4,7 +4,7 @@ import type { PeerSocket } from '../../../../shared/apimes/p2p/peer-socket'
 import type { MobileSocketWiring } from './mobile-socket-wiring'
 import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
 
-export const signalingOwners = new Map<string, MobileSocketWiring>()
+export const signalingOwners = new Map<string, Pick<MobileSocketWiring, 'attachTransport'>>()
 const peers = new Map<string, PeerSocket>()
 
 let allowed = true

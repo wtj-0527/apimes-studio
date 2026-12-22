@@ -182,7 +182,11 @@ export function classifyConnection(
   // Revoked pairing outranks sign-in advice; explicit relay verdicts must survive a cleared pending path.
   const reachability = args.relayHostReachability ?? 'connecting'
   if (reachability !== 'connecting') {
-    const copy = relayHostCopy(t)[reachability]
+    const trialEnded =
+      args.relayTrialEndsAt &&
+      (reachability === 'plan-required' ||
+        (reachability === 'host-offline' && args.relayTrialEndsAt <= now))
+    const copy = relayHostCopy(t)[trialEnded ? 'plan-required' : reachability]
     return copy.kind === 'warning'
       ? { kind: 'warning', label: copy.label(host), detail: copy.detail, relay: reachability }
       : {
@@ -192,7 +196,7 @@ export function classifyConnection(
           detail:
             reachability === 'credential-refused' && !args.omitAdvice
               ? refusedCredentialDetail(host, args.endpoint, t)
-              : reachability === 'plan-required' && args.relayTrialEndsAt
+              : trialEnded
                 ? t(
                     'apimes.relayPlan.trialEnded',
                     'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'

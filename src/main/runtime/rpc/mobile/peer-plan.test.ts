@@ -4,7 +4,6 @@ import { PeerSocket } from '../../../../shared/apimes/p2p/peer-socket'
 import { setP2pDiagnosticsPortLoader } from '../../../apimes/p2p/p2p-diagnostics-port'
 import { initializeActiveTeamProfile } from '../../../orca-profiles/cloud-auth/active-team-capabilities'
 import { openPeer, signalingOwners, setPeerAccess } from './peer-session'
-import type { MobileSocketWiring } from './mobile-socket-wiring'
 import { watchPeerPlan } from './peer-plan'
 
 it('keeps peers through unknown or entitled refreshes, closes only peers on confirmed denial and admits again after renewal', async () => {
@@ -66,7 +65,7 @@ it('keeps peers through unknown or entitled refreshes, closes only peers on conf
       transport.setClientId(peer, 'phone')
       return () => {}
     }
-  } as MobileSocketWiring)
+  })
   const dial = () => openPeer('phone', 'link', 'offer')
   try {
     await vi.advanceTimersByTimeAsync(0)

@@ -13,7 +13,6 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
   let failures = 0
   let busy = false
   let stopped = false
-
   let previousPlan = ''
   function schedule(delay: number) {
     clearTimeout(timer)
@@ -88,7 +87,9 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
     setPeerAccess(allowed)
     const end = caps.studioPlan?.expiresAt
     if (!allowed) {
-      schedule(60000)
+      if (end) {
+        schedule(60000)
+      }
       return
     }
     if (!end) {
@@ -101,7 +102,11 @@ export function watchPeerPlan(account: Pick<OrcaAccountService, 'refreshAuth'>) 
   sync()
 
   return {
-    resume: () => void check(),
+    resume: () => {
+      if (getActiveCloudCapabilities()?.studioPlan?.expiresAt || failures) {
+        void check()
+      }
+    },
     stop: () => {
       stopped = true
       clearTimeout(timer)
