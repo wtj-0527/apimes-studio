@@ -1903,7 +1903,6 @@
       "getVersion": "Orca {{version}} を入手",
       "mobileTooOldAppStore": "このホストには、より新しいバージョンの Orca Mobile が必要です。App Store から Orca Mobile を更新して、このホストへの接続を再試行してください。",
       "mobileTooOldGooglePlay": "このホストには、より新しいバージョンの Orca Mobile が必要です。Google Play から Orca Mobile を更新して、このホストへの接続を再試行してください。",
-      "mobileTooOldGitHubReleases": "このホストには、より新しいバージョンの Orca Mobile が必要です。GitHub Releases から Orca Mobile を更新して、このホストへの接続を再試行してください。",
       "openAppStore": "App Store を開く",
       "openGooglePlay": "Google Play を開く",
       "refreshRecoveryNote": "このメッセージが表示され続ける場合は、このホストを削除して、再度ペアリングしてください。",
@@ -1913,8 +1912,7 @@
       "updateMobileTitle": "Orca Mobile を更新",
       "updateRecoveryNote": "すでに更新済みですか？「ホスト」に戻り、接続を更新してください。このメッセージが表示され続ける場合は、このホストを削除して、再度ペアリングしてください。",
       "workspaceNeedsUpdateAppStore": "このホストのモバイルワークスペースには、より新しいバージョンの Orca Mobile が必要です。App Store から Orca Mobile を更新して、このホストへの接続を再試行してください。",
-      "workspaceNeedsUpdateGooglePlay": "このホストのモバイルワークスペースには、より新しいバージョンの Orca Mobile が必要です。Google Play から Orca Mobile を更新して、このホストへの接続を再試行してください。",
-      "workspaceNeedsUpdateGitHubReleases": "このホストのモバイルワークスペースには、より新しいバージョンの Orca Mobile が必要です。GitHub Releases から Orca Mobile を更新して、このホストへの接続を再試行してください。"
+      "workspaceNeedsUpdateGooglePlay": "このホストのモバイルワークスペースには、より新しいバージョンの Orca Mobile が必要です。Google Play から Orca Mobile を更新して、このホストへの接続を再試行してください。"
     },
     "richMarkdownEditor": {
       "imageUrl": "画像 URL",
@@ -4624,7 +4622,16 @@
       "openLinkFailed": "リンクを開けませんでした。再試行してください。",
       "title": "Orca について"
     },
+    "feedback": {
+      "title": "フィードバックを送信",
+      "ticket": "チケットを送信（非公開）",
+      "privateHint": "apimes.com にログインして送信し、返信を確認します。あなたと APIMes チームのみ閲覧できます。請求、アカウント、ログを含む問題に適しています。",
+      "public": "GitHub で公開フィードバック",
+      "publicHint": "誰でも閲覧できます。機能の提案や公開可能な問題向けです。GitHub アカウントが必要です。鍵やアカウント情報などの機密情報は投稿しないでください。"
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "TestFlight を開く",
+      "reconnect": "この端末の APIMes を更新して再接続してください。",
       "checkFailed": "確認できませんでした",
       "checkUpdates": "アップデートを確認",
       "checkUpdatesStatus": "アップデートを確認、{{status}}",
@@ -4676,7 +4683,6 @@
     "menuItems": {
       "about": "Orca について",
       "chat": "チャット",
-      "updateAvailable": "更新があります",
       "appearance": "外観",
       "browser": "ブラウザ",
       "notifications": "通知",

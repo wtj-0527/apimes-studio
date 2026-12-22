@@ -73,7 +73,16 @@
       "title": "About",
       "openLinkFailed": "Could not open the link. Try again."
     },
+    "feedback": {
+      "title": "Send feedback",
+      "ticket": "Submit ticket (private)",
+      "privateHint": "Sign in to apimes.com to submit a ticket and read replies. Only you and the APIMes team can see it. Use it for billing, account issues or logs.",
+      "public": "Public feedback on GitHub",
+      "publicHint": "Visible to everyone. For feature ideas and public issues. Requires a GitHub account. Never post keys, account details or other sensitive information."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "Open TestFlight",
+      "reconnect": "Update APIMes on this phone, then try connecting again.",
       "checking": "Checking…",
       "upToDate": "Up to date",
       "checkFailed": "Couldn't check",
@@ -109,8 +118,7 @@
       "notifications": "Notifications",
       "troubleshooting": "Troubleshooting",
       "about": "About",
-      "chat": "Chat",
-      "updateAvailable": "Update available"
+      "chat": "Chat"
     },
     "nativeChatSettingsScreen": {
       "openInChat": "Open agent sessions in chat"
@@ -1729,10 +1737,8 @@
       "desktopUpdateFeature": "This phone needs a newer Orca there. On the computer, open Orca and check for updates.",
       "mobileTooOldAppStore": "This host needs a newer Orca Mobile app. Update Orca Mobile from the App Store, then try this host again.",
       "mobileTooOldGooglePlay": "This host needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again.",
-      "mobileTooOldGitHubReleases": "This host needs a newer Orca Mobile app. Update Orca Mobile from GitHub Releases, then try this host again.",
       "workspaceNeedsUpdateAppStore": "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from the App Store, then try this host again.",
       "workspaceNeedsUpdateGooglePlay": "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again.",
-      "workspaceNeedsUpdateGitHubReleases": "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from GitHub Releases, then try this host again.",
       "openAppStore": "Open App Store",
       "openGooglePlay": "Open Google Play",
       "getVersion": "Get Orca {{version}}",

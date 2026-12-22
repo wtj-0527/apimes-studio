@@ -1964,7 +1964,6 @@
       "getVersion": "取得 Orca {{version}}",
       "mobileTooOldAppStore": "此主機需要較新版本的 Orca Mobile。請從 App Store 更新 Orca Mobile，再重新連線至此主機。",
       "mobileTooOldGooglePlay": "此主機需要較新版本的 Orca Mobile。請從 Google Play 更新 Orca Mobile，再重新連線至此主機。",
-      "mobileTooOldGitHubReleases": "此主機需要較新版本的 Orca Mobile。請從 GitHub Releases 更新 Orca Mobile，再重新連線至此主機。",
       "openAppStore": "開啟 App Store",
       "openGooglePlay": "開啟 Google Play",
       "refreshRecoveryNote": "如果仍顯示此訊息，請移除此主機並重新配對。",
@@ -1974,8 +1973,7 @@
       "updateMobileTitle": "更新 Orca Mobile",
       "updateRecoveryNote": "已經更新了嗎？請返回「主機」並重新整理連線。如果仍顯示此訊息，請移除此主機並重新配對。",
       "workspaceNeedsUpdateAppStore": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 App Store 更新 Orca Mobile，再重新連線至此主機。",
-      "workspaceNeedsUpdateGooglePlay": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 Google Play 更新 Orca Mobile，再重新連線至此主機。",
-      "workspaceNeedsUpdateGitHubReleases": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 GitHub Releases 更新 Orca Mobile，再重新連線至此主機。"
+      "workspaceNeedsUpdateGooglePlay": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 Google Play 更新 Orca Mobile，再重新連線至此主機。"
     },
     "richMarkdownEditor": {
       "imageUrl": "圖片網址",
@@ -4705,7 +4703,16 @@
       "openLinkFailed": "無法開啟連結，請再試一次。",
       "title": "關於"
     },
+    "feedback": {
+      "title": "傳送意見回饋",
+      "ticket": "提交工單（私密）",
+      "privateHint": "請登入 apimes.com 提交工單及查看回覆。只有您和 APIMes 團隊能看到，適合付款、帳號和含記錄檔的問題。",
+      "public": "在 GitHub 公開回饋",
+      "publicHint": "所有人可見，適合功能建議和公開問題，需要 GitHub 帳號。請勿貼上金鑰、帳號等敏感資訊。"
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "開啟 TestFlight",
+      "reconnect": "請更新手機上的 APIMes，然後重新連線。",
       "checkFailed": "無法檢查",
       "checkUpdates": "檢查更新",
       "checkUpdatesStatus": "檢查更新，{{status}}",
@@ -4757,7 +4764,6 @@
     "menuItems": {
       "about": "關於",
       "chat": "聊天",
-      "updateAvailable": "有可用更新",
       "appearance": "外觀",
       "browser": "瀏覽器",
       "notifications": "通知",

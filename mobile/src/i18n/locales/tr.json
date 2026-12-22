@@ -1907,7 +1907,6 @@
       "getVersion": "Orca {{version}} Sürümünü İndir",
       "mobileTooOldAppStore": "Bu sunucu, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı App Store üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
       "mobileTooOldGooglePlay": "Bu sunucu, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı Google Play üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
-      "mobileTooOldGitHubReleases": "Bu sunucu, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı GitHub Releases üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
       "openAppStore": "App Store'u Aç",
       "openGooglePlay": "Google Play'i Aç",
       "refreshRecoveryNote": "Bu mesaj görünmeye devam ederse bu sunucuyu kaldırıp yeniden eşleştirin.",
@@ -1917,8 +1916,7 @@
       "updateMobileTitle": "Orca Mobile'ı güncelleyin",
       "updateRecoveryNote": "Zaten güncellediniz mi? Sunucular bölümüne dönüp bağlantıyı yenileyin. Bu mesaj görünmeye devam ederse bu sunucuyu kaldırıp yeniden eşleştirin.",
       "workspaceNeedsUpdateAppStore": "Bu sunucunun mobil çalışma alanı, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı App Store üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
-      "workspaceNeedsUpdateGooglePlay": "Bu sunucunun mobil çalışma alanı, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı Google Play üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
-      "workspaceNeedsUpdateGitHubReleases": "Bu sunucunun mobil çalışma alanı, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı GitHub Releases üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin."
+      "workspaceNeedsUpdateGooglePlay": "Bu sunucunun mobil çalışma alanı, Orca Mobile'ın daha yeni bir sürümünü gerektiriyor. Orca Mobile'ı Google Play üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin."
     },
     "richMarkdownEditor": {
       "imageUrl": "Görsel URL'si",
@@ -4628,7 +4626,16 @@
       "openLinkFailed": "Bağlantı açılamadı. Yeniden deneyin.",
       "title": "Hakkında"
     },
+    "feedback": {
+      "title": "Geri bildirim gönder",
+      "ticket": "Özel talep gönder",
+      "privateHint": "Talep göndermek ve yanıtları okumak için apimes.com’a giriş yapın. Yalnızca siz ve APIMes ekibi görebilir. Ödeme, hesap ve günlüklerle ilgili sorunlar içindir.",
+      "public": "GitHub’da herkese açık geri bildirim",
+      "publicHint": "Herkese açıktır. Öneriler ve açık sorunlar içindir. GitHub hesabı gerekir. Anahtarları, hesap bilgilerini veya hassas verileri paylaşmayın."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "TestFlight’ı aç",
+      "reconnect": "Telefonda APIMes’i güncelleyip yeniden bağlanın.",
       "checkFailed": "Kontrol edilemedi",
       "checkUpdates": "Güncellemeleri denetle",
       "checkUpdatesStatus": "Güncellemeleri denetle, {{status}}",
@@ -4685,8 +4692,7 @@
       "terminal": "Terminal",
       "troubleshooting": "Sorun Giderme",
       "voice": "Ses",
-      "chat": "Sohbet",
-      "updateAvailable": "Güncelleme mevcut"
+      "chat": "Sohbet"
     },
     "nativeChatSettingsScreen": {
       "openInChat": "Ajan oturumlarını sohbette aç"

@@ -1960,7 +1960,6 @@
       "getVersion": "Baixar o Orca {{version}}",
       "mobileTooOldAppStore": "Este host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pela App Store e tente se conectar a este host novamente.",
       "mobileTooOldGooglePlay": "Este host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pelo Google Play e tente se conectar a este host novamente.",
-      "mobileTooOldGitHubReleases": "Este host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pelo GitHub Releases e tente se conectar a este host novamente.",
       "openAppStore": "Abrir a App Store",
       "openGooglePlay": "Abrir o Google Play",
       "refreshRecoveryNote": "Se esta mensagem persistir, remova este host e faça o pareamento novamente.",
@@ -1970,8 +1969,7 @@
       "updateMobileTitle": "Atualizar o Orca Mobile",
       "updateRecoveryNote": "Já atualizou? Volte para Hosts e atualize a conexão. Se esta mensagem persistir, remova este host e faça o pareamento novamente.",
       "workspaceNeedsUpdateAppStore": "O espaço de trabalho mobile deste host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pela App Store e tente se conectar a este host novamente.",
-      "workspaceNeedsUpdateGooglePlay": "O espaço de trabalho mobile deste host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pelo Google Play e tente se conectar a este host novamente.",
-      "workspaceNeedsUpdateGitHubReleases": "O espaço de trabalho mobile deste host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pelo GitHub Releases e tente se conectar a este host novamente."
+      "workspaceNeedsUpdateGooglePlay": "O espaço de trabalho mobile deste host precisa de uma versão mais recente do Orca Mobile. Atualize o Orca Mobile pelo Google Play e tente se conectar a este host novamente."
     },
     "richMarkdownEditor": {
       "imageUrl": "URL da imagem",
@@ -4752,7 +4750,16 @@
       "openLinkFailed": "Não foi possível abrir o link. Tente novamente.",
       "title": "Sobre"
     },
+    "feedback": {
+      "title": "Enviar feedback",
+      "ticket": "Enviar chamado privado",
+      "privateHint": "Entre em apimes.com para enviar chamados e ler respostas. Só você e a equipe APIMes têm acesso. Para cobrança, conta ou registros.",
+      "public": "Feedback público no GitHub",
+      "publicHint": "Visível para todos. Para sugestões e problemas públicos. Exige conta no GitHub. Não publique chaves, dados da conta ou informações confidenciais."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "Abrir TestFlight",
+      "reconnect": "Atualize o APIMes neste celular e conecte-se novamente.",
       "checkFailed": "Falha ao verificar",
       "checkUpdates": "Verificar atualizações",
       "checkUpdatesStatus": "Verificar atualizações, {{status}}",
@@ -4807,7 +4814,6 @@
     "menuItems": {
       "about": "Sobre",
       "chat": "Chat",
-      "updateAvailable": "Atualização disponível",
       "appearance": "Aparência",
       "browser": "Navegador",
       "notifications": "Notificações",

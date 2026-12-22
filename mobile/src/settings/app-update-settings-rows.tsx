@@ -1,4 +1,5 @@
-import { ArrowUpRight } from '../components/icons/app-icons'
+import { updateTarget } from '../app-update/update-channel'
+import { ArrowUpRight, RefreshCw, Download } from '../components/icons/app-icons'
 import { ListRow } from '../components/list/ListGroup'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -67,19 +68,21 @@ function checkRowValue(
 }
 
 export function AppUpdateSettingsRows(props: {
+  installedVersion: string | null
+  storeChannel?: 'google-play' | 'testflight'
   available: KnownAppUpdate | null
   lastCheckedAt: number | null
   now: number
   checkStatus: AppUpdateCheckRowStatus
   onUpdate: (url: string) => void
-  /** Omitted when the install has no update channel to ask; hides the check row. */
   onCheck?: () => void
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const checkValue = checkRowValue(t, props.checkStatus, props.lastCheckedAt, props.now)
   const { available, onUpdate } = props
-  if (!available && !props.onCheck) {
+  const store = props.storeChannel && updateTarget(props.storeChannel, t)
+  if (!available && !props.onCheck && !store) {
     return null
   }
   return (
@@ -87,6 +90,7 @@ export function AppUpdateSettingsRows(props: {
       {available ? (
         <ListRow
           key="update"
+          leading={<Download size={18} color={colors.textSecondary} />}
           title={t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
             version: available.version
           })}
@@ -95,20 +99,25 @@ export function AppUpdateSettingsRows(props: {
           onPress={() => onUpdate(available.url)}
         />
       ) : null}
-      {props.onCheck ? (
+      {props.onCheck || store ? (
         <ListRow
           key="check"
+          leading={<RefreshCw size={18} color={colors.textSecondary} />}
+          wrapTitle
+          subtitle={props.installedVersion ?? undefined}
           title={t('settings.appUpdateSettingsRows.checkUpdates', 'Check for updates')}
-          value={checkValue}
+          value={store?.label ?? checkValue}
           accessibilityLabel={t(
             'settings.appUpdateSettingsRows.checkUpdatesStatus',
             'Check for updates, {{status}}',
             {
-              status: checkValue
+              status: [props.installedVersion, store?.label ?? checkValue]
+                .filter(Boolean)
+                .join(', ')
             }
           )}
           busy={props.checkStatus === 'checking'}
-          onPress={props.onCheck}
+          onPress={store ? () => onUpdate(store.url) : props.onCheck}
         />
       ) : null}
     </SettingsSection>

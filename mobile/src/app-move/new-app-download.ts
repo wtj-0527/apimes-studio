@@ -1,8 +1,8 @@
-import { Linking } from 'react-native'
+import { openLinkWithAlert } from '../platform/external-links/open-link-with-alert'
 import { fetchAndroidLatestRelease } from '../app-update/apimes-download-update-source'
 import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../src/shared/apimes/apimes-studio-downloads'
 
-export const NEW_APP_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apimes.studio'
+export { NEW_APP_PLAY_URL } from '../app-update/update-channel'
 const LOOKUP_TIMEOUT_MS = 10_000
 
 async function newAppDownloadUrl(): Promise<string> {
@@ -23,5 +23,5 @@ async function newAppDownloadUrl(): Promise<string> {
 
 /** Opens the newest new-app APK so the browser downloads it, or the download page when it cannot be read. */
 export async function openNewAppDownload(): Promise<void> {
-  await Linking.openURL(await newAppDownloadUrl()).catch(() => {})
+  await openLinkWithAlert(await newAppDownloadUrl())
 }

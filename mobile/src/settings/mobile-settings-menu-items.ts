@@ -2,6 +2,7 @@ import {
   Bell,
   Globe,
   Info,
+  MessageCircle,
   MessageSquare,
   Mic,
   Shield,
@@ -18,13 +19,13 @@ export function mobileSettingsMenuGroups({
   push,
   openExternal,
   appearanceValue,
-  aboutValue,
+  showFeedback,
   t
 }: {
   push: (route: string) => void
   openExternal: (url: string) => void
   appearanceValue?: string
-  aboutValue?: string
+  showFeedback: () => void
   t: Translate
 }): [MobileSettingsMenuItem[], MobileSettingsMenuItem[], MobileSettingsMenuItem[]] {
   return [
@@ -71,6 +72,12 @@ export function mobileSettingsMenuGroups({
     ],
     [
       {
+        id: 'feedback',
+        label: t('settings.feedback.title', 'Send feedback'),
+        icon: MessageCircle,
+        onPress: showFeedback
+      },
+      {
         id: 'troubleshoot',
         label: t('settings.menuItems.troubleshooting', 'Troubleshooting'),
         icon: Wrench,
@@ -80,7 +87,6 @@ export function mobileSettingsMenuGroups({
         id: 'about',
         label: t('settings.menuItems.about', 'About'),
         icon: Info,
-        value: aboutValue,
         onPress: () => push('/about')
       },
       {

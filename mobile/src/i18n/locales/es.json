@@ -1960,7 +1960,6 @@
       "getVersion": "Obtener Orca {{version}}",
       "mobileTooOldAppStore": "Este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde la App Store y vuelve a intentarlo con este host.",
       "mobileTooOldGooglePlay": "Este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde Google Play y vuelve a intentarlo con este host.",
-      "mobileTooOldGitHubReleases": "Este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde GitHub Releases y vuelve a intentarlo con este host.",
       "openAppStore": "Abrir App Store",
       "openGooglePlay": "Abrir Google Play",
       "refreshRecoveryNote": "Si este mensaje persiste, elimina este host y vuelve a emparejarlo.",
@@ -1970,8 +1969,7 @@
       "updateMobileTitle": "Actualiza Orca Mobile",
       "updateRecoveryNote": "¿Ya has actualizado? Vuelve a Hosts y actualiza la conexión. Si este mensaje persiste, elimina este host y vuelve a emparejarlo.",
       "workspaceNeedsUpdateAppStore": "El espacio de trabajo móvil de este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde la App Store y vuelve a intentarlo con este host.",
-      "workspaceNeedsUpdateGooglePlay": "El espacio de trabajo móvil de este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde Google Play y vuelve a intentarlo con este host.",
-      "workspaceNeedsUpdateGitHubReleases": "El espacio de trabajo móvil de este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde GitHub Releases y vuelve a intentarlo con este host."
+      "workspaceNeedsUpdateGooglePlay": "El espacio de trabajo móvil de este host necesita una versión más reciente de Orca Mobile. Actualiza Orca Mobile desde Google Play y vuelve a intentarlo con este host."
     },
     "richMarkdownEditor": {
       "imageUrl": "URL de la imagen",
@@ -4752,7 +4750,16 @@
       "openLinkFailed": "No se pudo abrir el enlace. Vuelve a intentarlo.",
       "title": "Acerca de"
     },
+    "feedback": {
+      "title": "Enviar comentarios",
+      "ticket": "Enviar ticket privado",
+      "privateHint": "Inicia sesión en apimes.com para enviar un ticket y leer respuestas. Solo tú y el equipo de APIMes podéis verlo. Para pagos, cuentas o registros.",
+      "public": "Comentarios públicos en GitHub",
+      "publicHint": "Visible para todos. Para sugerencias y problemas públicos. Requiere una cuenta de GitHub. No publiques claves, datos de cuenta ni información confidencial."
+    },
     "appUpdateSettingsRows": {
+      "openTestFlight": "Abrir TestFlight",
+      "reconnect": "Actualiza APIMes en el teléfono y vuelve a conectarte.",
       "checkFailed": "No se pudo comprobar",
       "checkUpdates": "Buscar actualizaciones",
       "checkUpdatesStatus": "Buscar actualizaciones, {{status}}",
@@ -4807,7 +4814,6 @@
     "menuItems": {
       "about": "Acerca de",
       "chat": "Chat",
-      "updateAvailable": "Actualización disponible",
       "appearance": "Apariencia",
       "browser": "Navegador",
       "notifications": "Notificaciones",
