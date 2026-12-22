@@ -15,7 +15,7 @@ on:
         required: false
         type: string
       publish_github_release:
-        description: '勾选：发布到 GitHub（android-v<版本号> 预发布）和下载站；不勾：只打包 APK，作为本次运行的附件供内部测试'
+        description: '勾选：发布到 GitHub（Android 预发布）和下载站；不勾：只打包 APK，作为本次运行的附件供内部测试'
         required: false
         default: true
         type: boolean
@@ -25,7 +25,8 @@ permissions:
 
 # Why queue max: the default single pending slot lets a third request cancel a waiting publish.
 concurrency:
-  group: mobile-android-release-${{ github.ref }}
+  # Tags and manual runs share one latest.json.
+  group: mobile-android-release
   cancel-in-progress: false
   queue: max
 
@@ -241,6 +242,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # Retrying only this job skips the build guard and may reuse an older APK.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Recheck published version and build tag
+        env:
+          MOBILE_ANDROID_RELEASE_VERSION: ${{ needs.android-build.outputs.version }}
+          MOBILE_ANDROID_PUBLISH_RELEASE: 'true'
+        run: node scripts/prepare-android-release.mjs
+
       - name: Download APK artifact
         uses: actions/download-artifact@v8
         with:
@@ -265,29 +277,17 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "APK is $bytes bytes, sha256 $sha256"
 
-      # Phones update from download.apimes.com/android/latest.json, not GitHub.
-      - name: Publish to download.apimes.com
-        working-directory: .
-        env:
-          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
-          VERSION: ${{ needs.android-build.outputs.version }}
-          VERSION_CODE: ${{ needs.android-build.outputs.version_code }}
-          CERT_SHA256: ${{ needs.android-build.outputs.cert_sha256 }}
-        run: |
-          set -euo pipefail
-          config/scripts/release/apimes/publish-download-site.sh android "$VERSION" "$VERSION_CODE" "$CERT_SHA256" "mobile/$APK"
-
       - name: Ensure GitHub release tag
-        if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
         run: |
           set -euo pipefail
           tag="${{ needs.android-build.outputs.tag }}"
 
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
-            echo "Tag $tag already exists"
+            git fetch --no-tags origin "refs/tags/$tag"
+            if [ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag $tag belongs to another commit"
+              exit 1
+            fi
             exit 0
           fi
 
@@ -348,9 +348,10 @@ jobs:
           else
             # Side-branch release tags make automatic previous-tag detection span multiple releases and exceed
             # the 125000-character API cap; pin the comparison base and truncate.
+            # Newest first, including rebuilds and releases after the numbering reset.
             previous_tag="$(
               gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' \
-                | grep '^android-v' | grep -Fxv "$tag" | sort -V | tail -1 || true
+                | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$' | grep -Fxv "$tag" | head -1 || true
             )"
 
             if [ -n "$previous_tag" ]; then
@@ -368,7 +369,7 @@ jobs:
             fi
             write_notes_with_verification
 
-            gh release create "$tag" \
+            gh release create "$tag" --verify-tag \
               --repo "$GITHUB_REPOSITORY" \
               --title "APIMes Studio Android $tag" \
               --prerelease \
@@ -377,6 +378,21 @@ jobs:
               "$APK" \
               "${{ steps.apk.outputs.checksum }}"
           fi
+
+      # Phones update from download.apimes.com/android/latest.json, not GitHub.
+      - name: Publish to download.apimes.com
+        working-directory: .
+        env:
+          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
+          VERSION: ${{ needs.android-build.outputs.version }}
+          VERSION_CODE: ${{ needs.android-build.outputs.version_code }}
+          CERT_SHA256: ${{ needs.android-build.outputs.cert_sha256 }}
+        run: |
+          set -euo pipefail
+          config/scripts/release/apimes/publish-download-site.sh android "$VERSION" "$VERSION_CODE" "$CERT_SHA256" "mobile/$APK"
 
   advance-android:
     needs: [android-build, github-release]

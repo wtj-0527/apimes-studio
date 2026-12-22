@@ -228,7 +228,7 @@ reinstall, so keep an offline backup. The workflow fails before building if any 
 ## Android Release
 
 APIMes Studio ships Android as `com.apimes.studio`, an APK on GitHub Releases and the download
-site; the Google Play listing gets the AAB from the same run, uploaded by hand in Play Console. Pushing an `android-v<version>` tag, or running `.github/workflows/mobile-android-release.yml`
+site; the Google Play listing gets the AAB from the same run, uploaded by hand in Play Console. Pushing an Android release tag (see below), or running `.github/workflows/mobile-android-release.yml`
 by hand, does this:
 
 - builds the release APK (`gradlew assembleRelease`) signed with the release key, and fails unless
@@ -238,7 +238,7 @@ by hand, does this:
   release key is the Play upload key ("Use my own key" at the first upload), so the AAB is never
   published to the download site or the GitHub release
 - publishes that APK and its `.sha256` to `https://download.apimes.com/android/<version>/` and
-  replaces `android/latest.json`, then as the `android-v<version>` GitHub pre-release
+  replaces `android/latest.json`, after creating the GitHub pre-release
 
 A manual run with `publish_github_release` off only builds the APK and keeps it as a workflow artifact.
 
@@ -253,10 +253,18 @@ A manual run with `publish_github_release` off only builds the APK and keeps it 
   TestFlight uploads only advance build numbers. A separate workflow checks the public App Store
   version every six hours and advances iOS independently.
 
+For a normal release use `android-v<version>` and the base code above. To rebuild the current
+published version, commit that version and a strictly higher code (base + 1 through base + 99),
+then leave `release_version` empty. For example, 0.0.3 with code 301 gets its own pre-release
+`android-v0.0.3-301` and `android/0.0.3/apimes-studio-android-0.0.3-301.apk` plus checksum.
+The original tag and APK stay intact. Both builds advance main to 0.0.4 (400).
+Installed clients that compare only version names need a manual download for same-version updates.
+
 Before publishing, `scripts/prepare-android-release.mjs` checks the published `android/latest.json`
-and the `android-v<version>` tag, and stops when the version is already released from another
-commit, goes backwards, the versionCode is not higher than the published one, or the versionCode
-does not follow the version. Re-running the release of the same commit is allowed. iOS has
+and the exact build tag. A tag can only be retried from its original commit while the published
+code is still lower. Once the manifest advances, use a new code for any further upload.
+
+iOS has
 different rules (build number per marketing version, closed App Store trains); the iOS workflow
 resolves the build number from App Store Connect.
 
