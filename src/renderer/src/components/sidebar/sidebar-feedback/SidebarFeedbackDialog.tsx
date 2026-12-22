@@ -34,7 +34,13 @@ import {
 import { runWithFinally } from '@/lib/run-with-finally'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { APIMES_FEEDBACK_SIGN_IN_REQUIRED_STATUS } from '../../../../../shared/apimes/apimes-feedback-status'
-import { ApimesFeedbackAccountNote, ApimesFeedbackChannels } from './apimes-feedback-parts'
+import {
+  FeedbackDestination,
+  FeedbackTemplate,
+  FeedbackEnvironment,
+  FeedbackNotice,
+  useApimesFeedback
+} from './apimes-feedback-parts'
 import { FeedbackContactLinks } from './feedback-contact-links'
 import { appStoreActions } from '@/store/actions'
 
@@ -76,6 +82,9 @@ export function SidebarFeedbackDialog({
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   const [viewer, setViewer] = useState<GitHubViewer | null>(null)
   const [isViewerLoading, setIsViewerLoading] = useState(false)
+  const apimes = isApimesForkActive()
+  const draft = useApimesFeedback(apimes && open, feedback)
+  const { github, setGithub, template, setTemplate, footer, issue } = draft
   const mountedRef = useMountedRef()
   const feedbackTextareaRef = useRef<HTMLTextAreaElement>(null)
   const {
@@ -102,7 +111,7 @@ export function SidebarFeedbackDialog({
   useRestoreFeedbackTextAfterUpdate(open)
 
   useSidebarFeedbackEnvironmentPrefill({
-    open,
+    open: open && !apimes,
     feedback,
     setFeedback,
     textareaRef: feedbackTextareaRef,
@@ -110,7 +119,7 @@ export function SidebarFeedbackDialog({
   })
 
   React.useEffect(() => {
-    if (!open) {
+    if (!open || apimes) {
       return
     }
 
@@ -138,7 +147,7 @@ export function SidebarFeedbackDialog({
     return () => {
       cancelled = true
     }
-  }, [open])
+  }, [open, apimes])
 
   const handleSubmit = async (options?: { skipUpdatePrompt?: boolean }): Promise<void> => {
     setUpdatePromptOpen(false)
@@ -146,7 +155,13 @@ export function SidebarFeedbackDialog({
     if (isSubmitting || hasPendingImageReads()) {
       return
     }
-    const trimmed = feedback.trim()
+    if (issue) {
+      await draft.openIssue()
+      return
+    }
+    const trimmed = apimes
+      ? [feedback.trim(), footer.trim()].filter(Boolean).join('\n\n')
+      : feedback.trim()
     const userText = stripClientEnvironmentFooter(feedback).trim()
     if (!trimmed || !userText) {
       toast.warning(
@@ -295,9 +310,18 @@ export function SidebarFeedbackDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {isApimesForkActive() ? <ApimesFeedbackChannels /> : <FeedbackContactLinks />}
+        {isApimesForkActive() ? (
+          <FeedbackDestination github={github} disabled={isSubmitting} onChange={setGithub} />
+        ) : (
+          <FeedbackContactLinks />
+        )}
 
+        {github && <FeedbackTemplate value={template} onChange={setTemplate} />}
         <textarea
+          aria-label={t(
+            'auto.components.sidebar.SidebarFeedbackDialog.0eb643f07f',
+            'Send Feedback'
+          )}
           ref={feedbackTextareaRef}
           value={feedback}
           onChange={(event) => setFeedbackDraft({ feedback: event.target.value })}
@@ -305,11 +329,13 @@ export function SidebarFeedbackDialog({
             'auto.components.sidebar.SidebarFeedbackDialog.d46ddd66fc',
             'What could we improve?'
           )}
-          rows={7}
+          rows={apimes ? 4 : 7}
           className="min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
 
+        {apimes && <FeedbackEnvironment {...draft} />}
         <SidebarFeedbackImageAttachments
+          allowCopy={github}
           images={images}
           pendingCount={pendingImageReadCount}
           disabled={isSubmitting}
@@ -319,7 +345,7 @@ export function SidebarFeedbackDialog({
         />
 
         {isApimesForkActive() ? (
-          <ApimesFeedbackAccountNote />
+          <FeedbackNotice {...draft} />
         ) : (
           <div className="min-h-9 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
             {viewer ? (
@@ -371,6 +397,7 @@ export function SidebarFeedbackDialog({
             {t('auto.components.sidebar.SidebarFeedbackDialog.8bf619e4cf', 'Cancel')}
           </Button>
           <Button
+            aria-describedby={apimes ? 'feedback-notice' : undefined}
             onClick={() => void handleSubmit()}
             disabled={
               isSubmitting ||
@@ -380,7 +407,11 @@ export function SidebarFeedbackDialog({
           >
             {isSubmitting
               ? t('auto.components.sidebar.SidebarFeedbackDialog.69969ba364', 'Sending…')
-              : t('auto.components.sidebar.SidebarFeedbackDialog.f2e42e1307', 'Send')}
+              : github
+                ? t('apimes.feedback.submitPublic', 'Continue to GitHub')
+                : apimes
+                  ? t('apimes.feedback.submitTicket', 'Submit ticket')
+                  : t('auto.components.sidebar.SidebarFeedbackDialog.f2e42e1307', 'Send')}
           </Button>
         </DialogFooter>
       </DialogContent>

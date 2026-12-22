@@ -34972,14 +34972,27 @@
       "dailyLimitBody": "明天自动恢复；同一 Wi‑Fi 下的局域网配对不受影响。"
     },
     "feedback": {
-      "accountNote": "这里提交的是登录账号的私密工单，适合付费、账号和带日志的问题；回复会出现在 apimes.com 的工单里。未登录时会复制反馈内容并打开工单页。功能建议和公开 bug 也可以去 GitHub 公开反馈。",
+      "appVersion": "应用版本",
+      "osVersion": "系统版本",
+      "privateEnvironment": "私密环境信息",
+      "issueType": "议题类型",
+      "accountNote": "未登录时会复制反馈内容并打开工单页。",
       "followX": "关注 X",
       "reachUs": "其他联系方式",
       "screenshotsHint": "可直接粘贴截图（Ctrl/⌘+V）。最多 {{count}} 张，单张不超过 {{maxSize}}，支持 PNG / JPEG / WebP / GIF。",
       "signInRequired": "请先登录 APIMes 再在应用内发送反馈。反馈内容已复制，工单页已打开，粘贴提交即可。",
       "telegram": "Telegram 群组",
-      "tickets": "付费 / 账号问题（工单）",
-      "publicGitHub": "公开反馈（GitHub）"
+      "tickets": "私密工单",
+      "publicGitHub": "公开到 GitHub",
+      "privateHint": "只有您和 APIMes 团队能看到，适合付费、账号和带日志的问题，回复在 apimes.com 工单里。",
+      "publicHint": "所有人可见，适合功能建议和公开的问题，需要 GitHub 账号。",
+      "submitTicket": "提交工单",
+      "submitPublic": "去 GitHub 提交",
+      "warning": "内容将公开，请先移除敏感信息。截图无法随文字带过去，请在这里复制后到 GitHub 重新添加。",
+      "longText": "内容过长，无法放入链接。将复制全文，请到 GitHub 粘贴。",
+      "feature": "功能建议",
+      "bug": "报告错误",
+      "question": "提问"
     },
     "update": {
       "manualBody": "这台电脑上的 APIMes 不能自动安装更新。请下载新版本，直接覆盖安装；设置和会话都会保留。",

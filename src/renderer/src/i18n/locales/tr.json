@@ -34801,9 +34801,22 @@
   },
   "apimes": {
     "feedback": {
-      "publicGitHub": "Herkese açık geri bildirim (GitHub)",
-      "tickets": "Faturalama ve hesap (talepler)",
-      "accountNote": "Oturum açtığın hesabın özel APIMes destek talebi olarak gönderilir; faturalama, hesap ve günlük içeren sorunlar içindir. Yanıtlar apimes.com'da Tickets altında görünür. Oturum kapalıyken geri bildirimin kopyalanır ve talep sayfası açılır. Özellik fikirleri ve herkese açık hatalar GitHub'daki açık geri bildirime de gönderilebilir."
+      "appVersion": "Uygulama sürümü",
+      "osVersion": "Sistem sürümü",
+      "privateEnvironment": "Özel ortam bilgileri",
+      "issueType": "Konu türü",
+      "publicGitHub": "GitHub’da herkese açık",
+      "tickets": "Özel talep",
+      "accountNote": "Oturum açmadıysanız metin kopyalanır ve talep sayfası açılır.",
+      "privateHint": "Yalnızca siz ve APIMes ekibi görebilir. Ödeme, hesap ve günlük içeren sorunlar içindir. Yanıtlar apimes.com üzerindeki taleplerdedir.",
+      "publicHint": "Herkes görebilir. Özellik önerileri ve açık sorunlar içindir. GitHub hesabı gerekir.",
+      "submitTicket": "Talebi gönder",
+      "submitPublic": "GitHub’a git",
+      "warning": "İçerik herkese açık olacak. Hassas bilgileri kaldırın. Ekran görüntülerini buradan kopyalayıp GitHub’da yeniden ekleyin.",
+      "longText": "Metin bağlantı için çok uzun. GitHub’a yapıştırmanız için tamamı kopyalanacak.",
+      "feature": "Özellik önerisi",
+      "bug": "Hata bildirimi",
+      "question": "Soru"
     }
   }
 }

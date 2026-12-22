@@ -35,6 +35,7 @@ export type FeedbackImageDraft = {
   bytes: number
   data: Uint8Array
   /** Object URL for the thumbnail; revoke with releaseFeedbackImageDraft. */
+  original?: File
   previewUrl: string
 }
 
@@ -278,6 +279,7 @@ export async function readFeedbackImageFiles(
         contentType: image.type,
         bytes: image.size,
         data,
+        original: file,
         previewUrl: URL.createObjectURL(image)
       })
     }

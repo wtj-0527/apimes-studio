@@ -35401,9 +35401,22 @@
   },
   "apimes": {
     "feedback": {
-      "publicGitHub": "Feedback público (GitHub)",
-      "tickets": "Cobrança e conta (tickets)",
-      "accountNote": "Enviado como um ticket de suporte privado da APIMes da conta conectada, para cobrança, conta e problemas com logs; as respostas aparecem em Tickets no apimes.com. Sem sessão, seu feedback é copiado e a página de tickets abre. Ideias e bugs públicos também podem ir para o feedback público no GitHub."
+      "appVersion": "Versão do aplicativo",
+      "osVersion": "Versão do sistema",
+      "privateEnvironment": "Dados privados do ambiente",
+      "issueType": "Tipo de problema",
+      "publicGitHub": "Público no GitHub",
+      "tickets": "Ticket privado",
+      "accountNote": "Sem login, o texto será copiado e a página de tickets será aberta.",
+      "privateHint": "Só você e a equipe APIMes podem ver. Para pagamentos, contas e problemas com logs. Respostas em Tickets no apimes.com.",
+      "publicHint": "Visível para todos. Para sugestões e problemas públicos. Requer conta do GitHub.",
+      "submitTicket": "Enviar ticket",
+      "submitPublic": "Ir para o GitHub",
+      "warning": "O conteúdo será público. Remova dados confidenciais. Copie as capturas aqui e adicione-as novamente no GitHub.",
+      "longText": "Texto longo demais para um link. Todo o texto será copiado para colar no GitHub.",
+      "feature": "Sugestão",
+      "bug": "Relatar erro",
+      "question": "Pergunta"
     }
   }
 }

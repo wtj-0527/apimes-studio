@@ -34809,9 +34809,22 @@
   },
   "apimes": {
     "feedback": {
-      "publicGitHub": "공개 피드백 (GitHub)",
-      "tickets": "결제 및 계정 (티켓)",
-      "accountNote": "로그인한 계정의 비공개 APIMes 지원 티켓으로 전송되며, 결제·계정·로그가 포함된 문제에 적합합니다. 답변은 apimes.com의 티켓에 표시됩니다. 로그아웃 상태에서는 피드백을 복사하고 티켓 페이지를 엽니다. 기능 제안과 공개 버그는 GitHub 공개 피드백으로도 보낼 수 있습니다."
+      "appVersion": "앱 버전",
+      "osVersion": "운영 체제 버전",
+      "privateEnvironment": "비공개 환경 정보",
+      "issueType": "이슈 유형",
+      "publicGitHub": "GitHub에 공개",
+      "tickets": "비공개 티켓",
+      "accountNote": "로그인하지 않으면 내용을 복사하고 티켓 페이지를 엽니다.",
+      "privateHint": "본인과 APIMes 팀만 볼 수 있습니다. 결제, 계정 및 로그가 포함된 문제에 적합합니다. 답변은 apimes.com 티켓에서 확인하세요.",
+      "publicHint": "누구나 볼 수 있습니다. 기능 제안과 공개 가능한 문제에 적합하며 GitHub 계정이 필요합니다.",
+      "submitTicket": "티켓 제출",
+      "submitPublic": "GitHub로 이동",
+      "warning": "내용이 공개됩니다. 민감한 정보를 삭제하세요. 이미지는 여기에서 복사한 뒤 GitHub에서 다시 추가하세요.",
+      "longText": "링크에 담기에는 너무 길어 전체 내용을 복사합니다. GitHub에 붙여 넣으세요.",
+      "feature": "기능 제안",
+      "bug": "버그 신고",
+      "question": "질문"
     }
   }
 }
