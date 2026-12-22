@@ -1,3 +1,4 @@
+import type { ModelTab } from '../../../../../../src/shared/apimes/apimes/apimes-model-favorites'
 // APIMes fork layer (docs/apimes/FORK.md): the phone's model page splits an APIMes-routed agent's models
 // into the desktop's two tabs, APIMes and the agent's own (apimes-model-sections.ts). Both tabs show
 // whether or not either account is signed in; an empty tab says which sign-in brings its models,
@@ -12,12 +13,12 @@ import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/c
 import {
   apimesModelInitialSection,
   apimesModelSection,
-  apimesModelTabbed,
-  type ApimesModelSection
+  apimesModelTabbed
 } from '../../../../../../src/shared/apimes/apimes/apimes-model-sections'
 
 export type MobileApimesModelTabs = {
   /** The tab strip, or null where the page keeps one list. */
+  frequent?: boolean
   tabs: React.ReactNode
   /** The model option with only the open tab's models. */
   descriptor: SessionOptionDescriptor | undefined
@@ -28,26 +29,43 @@ export type MobileApimesModelTabs = {
 export function useMobileApimesModelTabs(
   model: SessionOptionDescriptor | undefined,
   agent: string | undefined,
-  t: Translate
+  t: Translate,
+  enabled: boolean,
+  hasRows: boolean,
+  searching: boolean,
+  clear: () => void
 ): MobileApimesModelTabs {
   const choices = model?.kind.type === 'select' ? model.kind.choices : []
   const current = model?.kind.type === 'select' ? model.kind.currentValue : undefined
-  const [tab, setTab] = useState<ApimesModelSection>(() =>
-    apimesModelInitialSection(choices, current, agent)
-  )
+  const [selected, setTab] = useState<ModelTab>()
+  const tab =
+    selected ?? (hasRows ? 'frequent' : apimesModelInitialSection(choices, current, agent))
+  if (!selected && enabled && choices.length) {
+    setTab(tab)
+  }
   if (!model || model.kind.type !== 'select' || !apimesModelTabbed(choices, agent)) {
     return { tabs: null, descriptor: model, empty: null }
   }
-  const shown = choices.filter((choice) => apimesModelSection(choice, agent) === tab)
+  const frequent = tab === 'frequent' && !searching
+  const shown =
+    enabled && (searching || frequent)
+      ? choices
+      : choices.filter((choice) => apimesModelSection(choice, agent) === tab)
   const name = (agent && tuiAgentDisplayName(agent)) || agent || ''
   const tabs = (
-    <MobileSegmentedControl<ApimesModelSection>
+    <MobileSegmentedControl<ModelTab>
       segments={[
+        ...(enabled
+          ? [{ value: 'frequent' as const, label: t('apimes.modelPicker.frequent', 'Frequent') }]
+          : []),
         { value: 'apimes', label: t('apimes.modelPicker.apimesGroup', 'APIMes') },
         { value: 'own', label: name }
       ]}
       selected={tab}
-      onSelect={setTab}
+      onSelect={(next) => {
+        clear()
+        setTab(next)
+      }}
       fill
       onSheet
       tabs
@@ -56,7 +74,7 @@ export function useMobileApimesModelTabs(
     />
   )
   const empty =
-    shown.length > 0
+    frequent || (searching && enabled) || shown.length > 0
       ? null
       : tab === 'own'
         ? t(
@@ -69,6 +87,7 @@ export function useMobileApimesModelTabs(
             "Sign in to APIMes on the computer, with a Token Plan, to use APIMes's models."
           )
   return {
+    frequent,
     tabs,
     descriptor: { ...model, kind: { ...model.kind, choices: shown } },
     empty

@@ -1,3 +1,4 @@
+import type { ModelFavoriteState } from '../apimes/apimes/apimes-model-favorites'
 import type { GitHistoryRefs } from '../git/history/git-history-types'
 import type { BotChatFold } from '../bots/bot-chat-tree'
 import type { BotItemActivityMark } from '../bots/bot-item-activity-marks'
@@ -44,6 +45,7 @@ export type PersistedUIState = {
   gitGraphFiltersByWorktree?: Record<string, GitHistoryRefs>
   /** Paired-server project removals still owed to their server; optional so older builds ignore it. */
   pendingRuntimeRepoRemovals?: PendingRuntimeRepoRemoval[]
+  modelFavoritesV1?: Record<string, ModelFavoriteState>
   jiraSavedFilterState?: JiraSavedFilterState
   jiraQuickFilterState?: JiraQuickFilterState
   lastActiveRepoId: string | null

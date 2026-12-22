@@ -1,3 +1,14 @@
+import {
+  MobileFavoriteRow,
+  MissingFavorites,
+  modelSource
+} from '../../../../components/ModelFavorites'
+import {
+  favoriteKey,
+  frequentModels,
+  modelSearchPriority,
+  type FavoriteClient
+} from '../../../../../../src/shared/apimes/apimes/apimes-model-favorites'
 import { useMemo, useState } from 'react'
 import { FlatList, Keyboard, StyleSheet, View } from 'react-native'
 import { MobileSearchField } from '../../../../components/controls/MobileSearchField'
@@ -54,11 +65,13 @@ export function modelListNeedsSearch(
 /** The model page of a long catalog (an OpenRouter key lists hundreds): a pinned search over a virtualised list. */
 export function MobileNativeChatModelSearchList({
   model: listed,
+  favorites,
   agent,
   disabled,
   moreChoices,
   onSetOption
 }: {
+  favorites?: FavoriteClient
   model: SessionOptionDescriptor
   /** APIMes: the chat's agent, whose models split into APIMes's and its own tabs. */
   agent?: string
@@ -71,13 +84,28 @@ export function MobileNativeChatModelSearchList({
   const t = useMobileTranslation()
   const say = mobileNativeChatSessionOptionSay(t)
   // APIMes: the open tab's models; an empty tab says which sign-in brings them.
-  const modelTabs = useMobileApimesModelTabs(listed, agent, t)
-  const model = modelTabs.descriptor ?? listed
   const [query, setQuery] = useState('')
-  // Decided on arrival, so a listing that grows mid-visit never raises the keyboard.
-  const [autoFocus] = useState(() => browsableCount(model) >= FOCUS_FROM)
-  const choices = model.kind.type === 'select' ? model.kind.choices : []
   const matches = useMemo(() => nativeChatModelSearchMatcher(query), [query])
+  const group = frequentModels(
+    agent ?? '',
+    listed.kind.type === 'select' ? listed.kind.choices : [],
+    favorites?.state
+  )
+  const modelTabs = useMobileApimesModelTabs(
+    listed,
+    agent,
+    t,
+    !!favorites,
+    !!group.rows.length,
+    !!matches,
+    () => setQuery('')
+  )
+  const model = modelTabs.descriptor ?? listed
+  const grouped = !!favorites && !matches && (!modelTabs.tabs || modelTabs.frequent)
+  const missing = grouped ? group.unavailable : []
+  // Decided on arrival, so a listing that grows mid-visit never raises the keyboard.
+  const [autoFocus] = useState(() => !modelTabs.frequent && browsableCount(model) >= FOCUS_FROM)
+  const choices = model.kind.type === 'select' ? model.kind.choices : []
   // A search lists every match, search-only and folded models included, as desktop does.
   let items: SelectListItem[]
   if (matches) {
@@ -85,6 +113,7 @@ export function MobileNativeChatModelSearchList({
     const texts = nativeChatModelSearchIndex(choices, (choice) =>
       nativeChatSessionChoiceLabel(choice, say, model.id)
     )
+    const priority = new Set(group.rows.map((item) => item.value))
     items = modelPickerSections({
       models: choices.filter((choice) => matches(texts.get(choice.value) ?? '')),
       current: [
@@ -93,15 +122,30 @@ export function MobileNativeChatModelSearchList({
       ],
       query
     }).rows
+    if (favorites) {
+      items.sort((a, b) =>
+        typeof a === 'string' || typeof b === 'string'
+          ? 0
+          : modelSearchPriority(b, query, priority) - modelSearchPriority(a, query, priority)
+      )
+    }
   } else {
-    items = browsedSelectItems(model, moreChoices)
+    items = modelTabs.frequent ? group.rows : browsedSelectItems(model, moreChoices)
+    if (grouped && !modelTabs.tabs) {
+      items = [
+        ...group.rows,
+        ...items.filter(
+          (item) => typeof item === 'string' || !group.keys.has(favoriteKey(agent ?? '', item))
+        )
+      ]
+    }
   }
   const pick = (value: SessionOptionValue): void => {
     Keyboard.dismiss()
     onSetOption(value)
   }
   const only = matches && items.length === 1 ? items[0] : undefined
-  if (modelTabs.empty) {
+  if (modelTabs.empty && !favorites) {
     return (
       <>
         {modelTabs.tabs}
@@ -115,7 +159,11 @@ export function MobileNativeChatModelSearchList({
       <MobileSearchField
         value={query}
         onChangeText={setQuery}
-        placeholder={t('chat.sessionOptionPickers.searchModels', 'Search models')}
+        placeholder={
+          favorites
+            ? t('apimes.modelPicker.searchAll', 'Search all models…')
+            : t('chat.sessionOptionPickers.searchModels', 'Search models')
+        }
         autoFocus={autoFocus}
         returnKeyType="done"
         onSubmitEditing={() => {
@@ -125,27 +173,58 @@ export function MobileNativeChatModelSearchList({
         }}
         style={styles.search}
       />
-      {items.length === 0 ? (
-        <MobileNoMatchState
-          message={t('chat.sessionOptionPickers.noModelsMatch', 'No models match “{{query}}”', {
-            query: query.trim()
-          })}
-          onClear={() => setQuery('')}
-        />
+      {items.length === 0 && !missing.length ? (
+        modelTabs.empty ? (
+          <SessionOptionCaption>{modelTabs.empty}</SessionOptionCaption>
+        ) : modelTabs.frequent ? (
+          <SessionOptionCaption>
+            {t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')}
+          </SessionOptionCaption>
+        ) : (
+          <MobileNoMatchState
+            message={t('chat.sessionOptionPickers.noModelsMatch', 'No models match “{{query}}”', {
+              query: query.trim()
+            })}
+            onClear={() => setQuery('')}
+          />
+        )
       ) : (
         <FlatList
           data={items}
           extraData={`${colorScheme}:${Boolean(matches)}`}
           keyExtractor={selectListItemKey}
           // Rows are built as they scroll in, so a broad search over hundreds of models stays cheap.
-          renderItem={({ item }) =>
-            selectItemRow(
+          ListHeaderComponent={
+            grouped && !modelTabs.tabs && group.rows.length ? (
+              <SessionOptionCaption>
+                {t('apimes.modelPicker.frequent', 'Frequent')}
+              </SessionOptionCaption>
+            ) : undefined
+          }
+          ListFooterComponent={
+            <MissingFavorites agent={agent ?? ''} client={favorites} keys={missing} />
+          }
+          renderItem={({ item }) => {
+            const key = typeof item === 'string' ? '' : favoriteKey(agent ?? '', item)
+            const source = favorites && key && agent ? modelSource(agent, key) : undefined
+            const row = selectItemRow(
               model,
               item,
-              { disabled, onSetOption: pick, moreChoices, showLegacyTag: Boolean(matches) },
+              { disabled, onSetOption: pick, moreChoices, showLegacyTag: Boolean(matches), source },
               t
             )
-          }
+            return favorites && typeof item !== 'string' && !item.hidden ? (
+              <MobileFavoriteRow
+                client={favorites}
+                modelKey={key}
+                frequent={grouped && group.keys.has(key)}
+              >
+                {row}
+              </MobileFavoriteRow>
+            ) : (
+              row
+            )
+          }}
           ItemSeparatorComponent={RowSeparator}
           style={styles.group}
           initialNumToRender={16}

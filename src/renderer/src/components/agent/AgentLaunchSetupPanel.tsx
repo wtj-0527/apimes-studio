@@ -1,3 +1,4 @@
+import { useLaunchModelFavorites } from './use-launch-model-favorites'
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { AgentLaunchTextModelDefault } from './AgentLaunchTextModelDefault'
@@ -55,7 +56,7 @@ export type AgentLaunchSetupPanelProps = {
   onDraftChange: (draft: AgentPickerDraft, edit: AgentPickerEdit['kind']) => void
   onUse: (draft: AgentPickerDraft) => boolean | void | Promise<boolean>
   /** Select mode: a model pick, which takes the setup instead of only editing it. `close` when Enter picked it. */
-  onPickModel?: (draft: AgentPickerDraft, close: boolean) => void
+  onPickModel?: (draft: AgentPickerDraft, close: boolean) => void | boolean
   /** The owning popup takes initial focus through this ref. */
   searchInputRef?: Ref<HTMLInputElement>
   initialQuery?: string
@@ -104,11 +105,16 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   }
   const pickModel = (edit: AgentPickerEdit) => {
     const current = getDraft()
-    if (current && props.onPickModel) {
-      props.onPickModel(applyAgentPickerEdit(entry, current, edit), takeEnterPick())
-    } else {
-      editDraft(edit)
+    if (!current) {
+      return false
     }
+    if (props.onPickModel) {
+      return (
+        props.onPickModel(applyAgentPickerEdit(entry, current, edit), takeEnterPick()) !== false
+      )
+    }
+    editDraft(edit)
+    return true
   }
   const [modelQuery, setModelQuery] = useState(props.initialQuery ?? '')
   const updateModelQuery = (query: string) => {
@@ -150,24 +156,18 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
     mode === 'select' ? handleUse(surface) : footer.current?.launch(surface)
   // Enter opens the surface switched on under Open in; the launch card's filled button is its default.
   const enterSurface = offeredSurface(entry, mode === 'select' ? draft.surface : undefined)
-  const renderModelRow = (model: (typeof modelRows.rows)[number]) => {
-    const current =
-      !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
-    return (
-      <AgentPickerModelRow
-        key={model.id}
-        value={model.id}
-        label={model.label}
-        detail={modelRows.details.get(model.id)}
-        legacy={Boolean(modelQuery.trim() && model.legacy)}
-        current={current}
-        disabled={state.modelDisabled}
-        onSelect={() =>
-          (!browsing && model.unlisted) || pickModel({ kind: 'choice', patch: { model: model.id } })
-        }
-      />
-    )
-  }
+  const { pickSearch, favorites, renderModelRow, header, normal, launch } = useLaunchModelFavorites(
+    entry,
+    state,
+    modelRows,
+    modelQuery,
+    browsing,
+    pickModel,
+    !!props.onPickModel,
+    search,
+    takeEnterPick,
+    updateModelQuery
+  )
   // Hidden while searching in the launch picker; the switcher keeps its effort footer fixed.
   const optionRows = installed && (isSwitcher || !searching) ? state.optionRows : []
   const searchInput = (
@@ -296,9 +296,12 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                   {t('agentPicker.noModels', 'No models match your search.')}
                 </CommandEmpty>
               ) : null}
+              {header}
               <CommandGroup>
                 {searching ? (
                   <AgentPickerSearchResults
+                    favorites={favorites}
+                    activeAgent={entry.agent}
                     agents={agentResults}
                     results={results}
                     choices={choiceResults}
@@ -306,13 +309,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                     disabled={disabled}
                     query={modelQuery}
                     showLegacyTag
-                    onPick={(setup) => {
-                      const close = takeEnterPick()
-                      if (!close) {
-                        updateModelQuery('')
-                      }
-                      search?.onPick(setup, close)
-                    }}
+                    onPick={pickSearch}
                     onPickAgent={(candidate) => {
                       const close = takeEnterPick()
                       if (!close || props.browseOnTab) {
@@ -345,8 +342,8 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                       />
                     ) : null}
                     {[
-                      ...modelRows.rows.map(renderModelRow),
-                      ...modelRows.legacyRows.map(renderModelRow),
+                      ...modelRows.rows.filter(normal).map(renderModelRow),
+                      ...modelRows.legacyRows.filter(normal).map(renderModelRow),
                       <AgentPickerLegacyModelsToggle
                         key="legacy-toggle"
                         total={modelRows.legacyCount}
@@ -401,11 +398,14 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
             onLaunch={(surface, prompt) => {
               const current = getDraft()
               return current
-                ? props.onUse({
-                    ...acceptAgentPickerArguments(entry, current),
-                    surface,
-                    ...(prompt ? { prompt } : {})
-                  })
+                ? launch(
+                    {
+                      ...acceptAgentPickerArguments(entry, current),
+                      surface,
+                      ...(prompt ? { prompt } : {})
+                    },
+                    props.onUse
+                  )
                 : false
             }}
           />

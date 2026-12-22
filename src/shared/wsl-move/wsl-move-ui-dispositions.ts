@@ -71,6 +71,7 @@ export const UI_STATE_DISPOSITIONS = {
     note: 'Single-select: a filter on this desktop widens to All hosts once, if the move carried automations.'
   },
   jiraQuickFilterState: notApplicableDisposition(38, 'Filters belong to the Jira host.'),
+  modelFavoritesV1: notApplicableDisposition(38, 'Model preferences stay on the host.'),
   jiraSavedFilterState: notApplicableDisposition(
     38,
     'Filters belong to the Jira host, not a moved workspace.'

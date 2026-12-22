@@ -3,6 +3,16 @@
     "download": {
       "openDownloadPage": "開啟下載頁面"
     },
+    "modelPicker": {
+      "failed": "無法儲存變更，請重試",
+      "frequent": "常用",
+      "frequentEmpty": "選過的模型會顯示在這裡，也可以點圖釘固定。",
+      "pin": "固定到常用",
+      "remove": "從常用移除",
+      "searchAll": "搜尋全部模型…",
+      "unavailable": "暫不可用",
+      "unpin": "取消固定"
+    },
     "relayPlan": {
       "dailyLimitDetail": "Relay 將於明天恢復。在同一個網路中，你仍可直接連線。",
       "dailyLimitLabel": "今日的 Relay 流量已用完",

@@ -444,6 +444,7 @@ import {
 import { UiSetWorkspaceNotificationMuted } from './client-ui/client-ui-notification-mute-params'
 import { FeatureInteractionIdParam, UiUpdate } from './client-ui/client-ui-params'
 import { ClientWorkspaceViewParams } from './client-ui/client-workspace-view-params'
+import { ModelFavoritesRead, ModelFavoritesWrite } from './client-ui/model-favorites-params'
 import { SidebarSessionBeginParams } from './client-ui/sidebar-session-params'
 import {
   AbortImageUpload,
@@ -2554,7 +2555,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'ui.get': null,
   'ui.getJiraQuickFilters': null,
   'ui.getJiraSavedFilters': null,
+  'ui.getModelFavorites': ModelFavoritesRead,
   'ui.mutateJiraSavedFilters': JiraSavedFilterMutationParam,
+  'ui.mutateModelFavorites': ModelFavoritesWrite,
   'ui.recordFeatureInteraction': FeatureInteractionIdParam,
   'ui.set': UiUpdate,
   'ui.setCollapsed': SetCollapsedParams,

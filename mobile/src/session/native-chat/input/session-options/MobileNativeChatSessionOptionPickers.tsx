@@ -1,10 +1,14 @@
+import { optionRow } from './MobileNativeChatOptionSummary'
+import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
+import { useMobileFavorites } from '../../../../components/ModelFavorites'
+import { favoriteKey } from '../../../../../../src/shared/apimes/apimes/apimes-model-favorites'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Keyboard, Platform, View } from 'react-native'
 import { Clock } from '../../../../components/icons/app-icons'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
 import { ListGroup, LIST_LEADING_INSET, SectionHeader } from '../../../../components/list/ListGroup'
 import { SheetHeader } from '../../../../components/nav-bar/SheetHeader'
-import { translate, type Translate } from '../../../../i18n/mobile-i18n'
+import { translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { useMoreModelsShown } from './use-more-models-shown'
 import {
@@ -12,7 +16,6 @@ import {
   modelListNeedsSearch
 } from './MobileNativeChatModelSearchList'
 import {
-  isReadOnlySessionOptionValue,
   sessionOptionDispatchUnconfirmed,
   type SessionOptionDescriptor,
   type SessionOptionValue
@@ -34,9 +37,7 @@ import {
   descriptorRowElements,
   ModelPill,
   SessionOptionCaption,
-  SessionOptionLockCaption,
-  SessionOptionSummaryRow,
-  showsSessionOptionAsSwitch
+  SessionOptionLockCaption
 } from './MobileNativeChatSessionOptionRows'
 import { sortNativeChatSessionOptions } from '../../../../../../src/shared/native-chat/input/session-options/native-chat-session-option-snapshot'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../src/shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
@@ -60,6 +61,7 @@ export type MobileNativeChatPickerPresentation = { page: string | null; refocus:
 const SESSION_OPTIONS_HOME = '\u0000options'
 
 export type MobileNativeChatSessionOptionPickersProps = {
+  client?: RpcClient | null
   controller: MobileNativeChatSessionOptionsController
   // Mid-turn terminal model commands would interleave with agent output.
   isWorking: boolean
@@ -81,6 +83,7 @@ type PresentationProps = {
 
 export function MobileNativeChatSessionOptionPickers({
   controller,
+  client,
   isWorking,
   sendInFlight = false,
   agent,
@@ -96,6 +99,7 @@ export function MobileNativeChatSessionOptionPickers({
   const t = useMobileTranslation()
   const say = mobileNativeChatSessionOptionSay(t)
   const open = presentation?.page != null
+  const favorites = useMobileFavorites(client, agent, open)
   const wasOpen = useRef(false)
   useEffect(() => {
     if (open && !wasOpen.current) {
@@ -131,7 +135,10 @@ export function MobileNativeChatSessionOptionPickers({
   if (page !== null && page !== searchLayout.page && (homeView || activeDescriptor !== undefined)) {
     setSearchLayout({
       page,
-      search: activeDescriptor === model && modelListNeedsSearch(model, agent)
+      search:
+        activeDescriptor === model &&
+        (modelListNeedsSearch(model, agent) ||
+          !!(favorites && model?.kind.type === 'select' && !model.action))
     })
   }
   const searchSheet = searchLayout.search
@@ -204,6 +211,12 @@ export function MobileNativeChatSessionOptionPickers({
       goHome()
     }
     void controller.setOption(descriptor.id, value).then((applied) => {
+      if (applied && descriptor === model && agent && descriptor.kind.type === 'select') {
+        const choice = descriptor.kind.choices.find((item) => item.value === value)
+        if (choice) {
+          favorites?.edit('record', favoriteKey(agent, choice))
+        }
+      }
       if (applied && descriptor !== permission) {
         goHome()
       }
@@ -290,6 +303,7 @@ export function MobileNativeChatSessionOptionPickers({
               <>
                 {modelSearchView ? (
                   <MobileNativeChatModelSearchList
+                    favorites={favorites}
                     model={activeDescriptor}
                     agent={agent}
                     disabled={locked(activeDescriptor)}
@@ -380,47 +394,4 @@ export function MobileNativeChatSessionOptionPickers({
       </BottomDrawer>
     </View>
   )
-}
-
-/** A home row: a switch in place, or the current value with a chevron to its own list. */
-function optionRow(
-  descriptor: SessionOptionDescriptor,
-  locked: (descriptor: SessionOptionDescriptor) => boolean,
-  onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void,
-  onNavigate: (page: string) => void,
-  t: Translate
-): React.JSX.Element[] {
-  const say = mobileNativeChatSessionOptionSay(t)
-  const disabled = locked(descriptor) || !descriptor.settable
-  if (showsSessionOptionAsSwitch(descriptor)) {
-    return descriptorRowElements(
-      {
-        descriptor,
-        disabled,
-        onSetOption: (value) => onSetOption(descriptor, value),
-        onInvokeAction: () => onNavigate(descriptor.id)
-      },
-      t
-    )
-  }
-  return [
-    <SessionOptionSummaryRow
-      key={descriptor.id}
-      label={nativeChatSessionOptionLabel(descriptor, say)}
-      value={
-        descriptor.category === 'model'
-          ? nativeChatModelPillLabel(descriptor, say)
-          : mobileSessionOptionSummaryValue(descriptor, t)
-      }
-      subtitle={
-        sessionOptionDispatchUnconfirmed(descriptor)
-          ? t('chat.sessionOptionPickers.dispatchUnconfirmed', 'Sent to the agent — not confirmed')
-          : undefined
-      }
-      disabled={disabled}
-      onPress={
-        isReadOnlySessionOptionValue(descriptor) ? undefined : () => onNavigate(descriptor.id)
-      }
-    />
-  ]
 }

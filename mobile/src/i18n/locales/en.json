@@ -9777,6 +9777,14 @@
       "sameNetworkOnly": "Connects on the same network only. To connect from anywhere, sign in to APIMes on your computer and pair again."
     },
     "modelPicker": {
+      "frequent": "Frequent",
+      "pin": "Pin to Frequent",
+      "unpin": "Unpin",
+      "remove": "Remove from Frequent",
+      "unavailable": "Temporarily unavailable",
+      "failed": "Could not save changes. Try again.",
+      "frequentEmpty": "Select a model or pin one to see it here.",
+      "searchAll": "Search all models…",
       "ownSignedOut": "Sign in to {{agent}} on the computer to use its own models.",
       "apimesSignedOut": "Sign in to APIMes on the computer, with a Token Plan, to use APIMes's models.",
       "apimesGroup": "APIMes"

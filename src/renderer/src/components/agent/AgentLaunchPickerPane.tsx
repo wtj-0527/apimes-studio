@@ -58,28 +58,26 @@ export function AgentLaunchPickerPane(
     const accepted = draft && acceptAgentPickerArguments(entry, draft)
     const picked = accepted && (surface ? { ...accepted, surface } : accepted)
     if (!picked || !setup.accept(picked, !close)) {
-      return
+      return false
     }
     onPick(entry.agent, picked, entry, surface, permissionPicked.current)
     if (close) {
       onClose()
     }
+    return true
   }
   // The surface Enter and a model pick open with: the one switched on under Open in, if offered here.
   const openSurface = offeredSurface(entry, selected?.surface ?? setup.draft.surface)
   /** A model pick applies at once; `close` (Enter) also opens it the default way, as the filled button does. */
   const pickModel = (draft: AgentPickerDraft, close: boolean) => {
     setup.change(draft)
-    commit(close, close ? openSurface : undefined)
+    return commit(close, close ? openSurface : undefined)
   }
   const pickSearchResult = (result: AgentPickerSetup, close: boolean) => {
     const edit = { kind: 'choice' as const, patch: result.choices }
     if (result.entry.agent === entry.agent) {
       const draft = setup.getDraft()
-      if (draft) {
-        pickModel(applyAgentPickerEdit(entry, draft, edit), close)
-      }
-      return
+      return !!draft && pickModel(applyAgentPickerEdit(entry, draft, edit), close)
     }
     const other = result.entry
     const base =
@@ -95,6 +93,7 @@ export function AgentLaunchPickerPane(
       onPick(other.agent, edited, other)
       onShowAgent(other.agent, edited)
     }
+    return true
   }
   // As the agent rows did: the form's setup for the agent in use, else only the agent and how it opens.
   const pickAgent = (picked: AgentPickerEntry, close: boolean) => {
