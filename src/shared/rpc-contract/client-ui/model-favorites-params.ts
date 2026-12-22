@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { HISTORY_SIZE, MAX_KEY, MAX_PINS } from '../../apimes/apimes/apimes-model-favorites'
