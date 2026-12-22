@@ -4,7 +4,8 @@ import {
   WEBHOOK_ADAPTERS,
   WEBHOOK_CALL_ID_PATTERN,
   WEBHOOK_CALL_STATES,
-  WEBHOOK_HOOK_ID_PATTERN
+  WEBHOOK_HOOK_ID_PATTERN,
+  WEBHOOK_KEY_PATTERN
 } from './webhook-names.js'
 
 // The machine's webhook routes, all under machine auth and scoped to the calling machine's account
@@ -154,7 +155,7 @@ export const WebhookCallRowSchema = z.discriminatedUnion('kind', [
   })
 ])
 export const WebhookCallsSchema = z.object({ calls: z.array(WebhookCallRowSchema) })
-export const WebhookRevealedSchema = z.object({ key: z.string().min(1) })
+export const WebhookRevealedSchema = z.object({ key: z.string().regex(WEBHOOK_KEY_PATTERN) })
 export const WebhookRotatedSchema = z.object({ cancelledCalls: z.number().int().nonnegative() })
 // Only a secret Orca generates comes back, for the owner to paste into the sender.
 export const WebhookSecretSetSchema = z.object({ secret: z.string().min(1).optional() })

@@ -130,7 +130,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    runs-on: macos-15
+    # codesign, lipo and stapler inspect both images without executing either app.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     strategy:
       fail-fast: false

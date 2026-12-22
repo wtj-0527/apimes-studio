@@ -354,8 +354,13 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = APIMES_DAEMON_TEMPL
       )
     }
   }
+  const cold =
+    required &&
+    !standalone &&
+    process.platform !== 'darwin' &&
+    process.env.APIMES_APPLE_SLOT === 'missing'
   const expectedTargets = [
-    ...targets,
+    ...(cold ? targets.filter((target) => target !== 'darwin-arm64') : targets),
     ...(required && !standalone ? COMPAT_SERVER_TARGETS : compatTargets)
   ]
   requireExactNames(Object.keys(manifestTargets), expectedTargets, 'target manifest inventory')

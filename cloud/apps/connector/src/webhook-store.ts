@@ -115,7 +115,7 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
   }
   protected view(h: Hook): WebhookView {
     const last = this.db
-      .prepare('SELECT at,state FROM calls WHERE hook=? ORDER BY at DESC LIMIT 1')
+      .prepare('SELECT at,state,nonce FROM calls WHERE hook=? ORDER BY at DESC LIMIT 1')
       .get(h.id)
     return {
       hookId: h.id,
@@ -132,7 +132,7 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
         ? {
             at: Number(last.at),
             state: last.state as NonNullable<WebhookView['lastCall']>['state'],
-            signatureValid: true
+            signatureValid: String(last.nonce).startsWith('signed:')
           }
         : null,
       pendingCalls: Number(
@@ -153,32 +153,42 @@ CREATE INDEX IF NOT EXISTS operation_expiry ON operations(at);
     }
     const creds = this.credentials(hook)
     if (
-      !creds.secret ||
       Buffer.byteLength(key) !== creds.key.length ||
       !timingSafeEqual(Buffer.from(key), Buffer.from(creds.key))
     ) {
       return [401]
     }
     const now = Date.now()
-    const nonce = verifyStandardWebhook(body, headers, creds.secret, now)
-    if (!nonce) {
-      this.outbox.metrics?.inc('invalid_signature_total')
-      return [401]
+    let nonce: string
+    if (creds.secret !== undefined) {
+      const id = verifyStandardWebhook(body, headers, creds.secret, now)
+      if (!id) {
+        this.outbox.metrics?.inc('invalid_signature_total')
+        return [401]
+      }
+      nonce = `signed:${createHash('sha256').update(id).digest('hex')}`
+    } else {
+      const id = headers['webhook-id']
+      nonce =
+        typeof id === 'string' && id.trim()
+          ? `id:${createHash('sha256').update(id).digest('hex')}`
+          : `body:${createHash('sha256').update(body).digest('hex')}`
     }
     if (!allow(hook.account)) {
       this.outbox.metrics?.limit(hook.account)
       return [429]
     }
-    return this.admit(
-      hook,
-      `signed:${createHash('sha256').update(nonce).digest('hex')}`,
-      envelope(body, headers, creds.secret, now),
-      false
-    )
+    return this.admit(hook, nonce, envelope(body, headers, creds.secret, now), false)
   }
   protected admit(h: Hook, nonce: string, e: WebhookEnvelope, sample: boolean): Reply {
     if (h.state !== 'live' || !h.rule || this.outbox.refuse(h.account, e.receivedAt)) {
       return [409, { error: 'not_live' }]
+    }
+    // Release only the fingerprint after the retry window, keeping the call and its run budget.
+    if (nonce.startsWith('body:')) {
+      this.db
+        .prepare('UPDATE calls SET nonce=NULL WHERE hook=? AND nonce=? AND at<=?')
+        .run(h.id, nonce, e.receivedAt - 60_000)
     }
     const prior = this.db.prepare('SELECT id FROM calls WHERE hook=? AND nonce=?').get(h.id, nonce)
     if (prior) {

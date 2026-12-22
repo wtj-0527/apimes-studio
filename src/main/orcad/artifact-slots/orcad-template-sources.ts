@@ -19,7 +19,10 @@ import {
   resolveManifestTarget,
   type OrcadTemplateManifest
 } from './orcad-template-manifest'
-import { OrcadHostUnsupportedError } from '../diagnostics/orcad-host-unavailable'
+import {
+  AppleSiliconServerUnavailableError,
+  OrcadHostUnsupportedError
+} from '../diagnostics/orcad-host-unavailable'
 
 export function resolveTemplateArtifactSources(
   templateDir: string,
@@ -35,6 +38,9 @@ export function resolveTemplateArtifactSources(
       throw new OrcadHostUnsupportedError(
         'This host has Linux glibc below 2.28, which the standalone Orca server does not support (minimum glibc 2.28 required).'
       )
+    }
+    if (target === 'darwin-arm64') {
+      throw new AppleSiliconServerUnavailableError()
     }
     throw new OrcadHostUnsupportedError(`Packaged orcad template does not support ${target}`)
   }
@@ -95,6 +101,9 @@ export function resolveExpectedTemplateSha256(
       throw new OrcadHostUnsupportedError(
         'This host has Linux glibc below 2.28, which the standalone Orca server does not support (minimum glibc 2.28 required).'
       )
+    }
+    if (target === 'darwin-arm64') {
+      throw new AppleSiliconServerUnavailableError()
     }
     throw new OrcadHostUnsupportedError(`Packaged orcad template does not support ${target}`)
   }

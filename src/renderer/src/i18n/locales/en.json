@@ -15572,6 +15572,7 @@
           "failureDetails": "Details",
           "cause": {
             "unsupportedHost": "Orca has no server build for this system",
+            "appleSiliconServer": "This build cannot install or update the SSH server on an Apple Silicon Mac. Update to a build with a verified Apple Silicon server and reconnect.",
             "artifactsUnavailable": "this Orca build doesn’t include the server",
             "libcUnidentified": "Orca couldn’t identify the host’s system libraries",
             "runtimeSelfTest": "the server’s runtime failed its self-test",

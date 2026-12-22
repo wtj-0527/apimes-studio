@@ -89,6 +89,9 @@ jobs:
 
   template:
     needs: meta
+    concurrency:
+      group: apimes-template-${{ needs.meta.outputs.nightly == 'true' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ needs.meta.outputs.nightly == 'true' }}
     uses: ./.github/workflows/node-server-tests.yml
     with:
       ref: ${{ github.sha }}
@@ -140,9 +143,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: apimes-studiod-template
+          digest-mismatch: error
           path: out/apimes-studiod-template
       - name: Package AppImage and deb
         env:
+          APIMES_APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
@@ -247,9 +252,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: apimes-studiod-template
+          digest-mismatch: error
           path: out/apimes-studiod-template
       - name: Package installer
         env:
+          APIMES_APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
@@ -285,7 +292,7 @@ jobs:
           compression-level: 0
 
   macos:
-    needs: [meta, template]
+    needs: [meta, template, publish]
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
@@ -334,6 +341,44 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --cpu=current,x64,arm64
 
+      - name: Identify Apple Silicon native inputs
+        id: identity
+        run: echo "key=$(bash config/scripts/release/apimes/mac-slot-key.sh)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/prepare-orcad-prebuilds
+      - uses: actions/download-artifact@v8
+        with:
+          name: orcad-mobile-web-bundle
+          path: out/mobile-web
+          digest-mismatch: error
+      - name: Qualify the native SSH server before sharing it
+        run: |
+          test "$(node -p process.arch)" = arm64
+          pnpm build:orcad
+          pnpm test:node-server --artifact
+          mv out/orcad-prebuilds out/qualified-darwin-arm64
+      - uses: actions/cache/save@v5
+        if: needs.template.outputs.apple_slot == 'missing'
+        with:
+          path: out/qualified-darwin-arm64
+          key: qualified-darwin-arm64-${{ steps.identity.outputs.key }}
+      - uses: actions/download-artifact@v8
+        if: needs.template.outputs.apple_slot == 'missing'
+        with:
+          name: mac-template-inputs
+          digest-mismatch: error
+      - name: Complete the cold template with this runner's qualified slot
+        if: needs.template.outputs.apple_slot == 'missing'
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
+        run: |
+          mv out/orcad-prebuilds "$RUNNER_TEMP/other-slots"
+          node config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs "$RUNNER_TEMP/other-slots" out/qualified-darwin-arm64
+          pnpm build:orcad-prebuilds --require-slots
+          pnpm build:orcad-prebuilds --require-slots linux-x64-glibc217
+          pnpm build:orcad-template
+          mv out/apimes-studiod-template "$RUNNER_TEMP/full-template"
+
       - uses: ./.github/actions/install-mobile-dependencies
 
       - name: Add the x64 Rust target
@@ -378,9 +423,14 @@ jobs:
           done
           exit "$missing"
 
+      - name: Restore the completed template
+        if: needs.template.outputs.apple_slot == 'missing'
+        run: mv "$RUNNER_TEMP/full-template" out/apimes-studiod-template
       - uses: actions/download-artifact@v8
+        if: needs.template.outputs.apple_slot == 'verified'
         with:
           name: apimes-studiod-template
+          digest-mismatch: error
           path: out/apimes-studiod-template
       - name: Package dmg (arm64 + x64)
         env:
@@ -408,6 +458,7 @@ jobs:
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg zip --arm64 --x64 --publish never
           mkdir -p dist/updater
           mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
+          node config/scripts/release/apimes/mac-updater.mjs --prepare
           ls -l dist/apimes-studio-*-macos-* dist/updater
 
       # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
@@ -462,6 +513,7 @@ jobs:
         id: images
         with:
           name: apimes-studio-macos
+          overwrite: true
           path: |
             dist/apimes-studio-*-macos-*.dmg
             dist/updater/
@@ -474,7 +526,7 @@ jobs:
 
   # Windows and Linux. macOS joins later through macos-stage and apimes-mac-notarize.yml.
   publish:
-    needs: [meta, linux, windows, server]
+    needs: [meta, linux, windows, server, template]
     # A skipped (Linux-only nightly) system is fine; a failed or cancelled one is not.
     if: >-
       !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
@@ -510,6 +562,7 @@ jobs:
 
       - name: Publish GitHub release
         env:
+          APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.meta.outputs.tag }}
@@ -527,6 +580,11 @@ jobs:
             signing='These builds are not code-signed yet:'
             mac_note='- macOS: after dragging APIMes Studio to Applications, run `xattr -cr "/Applications/APIMes Studio.app"` once, then open it. The dmgs are on https://download.apimes.com.'
           fi
+          case "$APPLE_SLOT" in
+            verified) ssh_note='SSH server templates include Apple Silicon Macs.' ;;
+            missing) ssh_note='**Windows/Linux SSH limitation:** This build cannot install or update the server on Apple Silicon Macs. Use a newer desktop build with a verified Apple Silicon slot. Intel Macs are supported.' ;;
+            *) exit 1 ;;
+          esac
           cd dist
           sha256sum apimes-studio-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -549,6 +607,8 @@ jobs:
           | Debian / Ubuntu | \`apimes-studio-$VERSION-linux-amd64.deb\` |
 
           Linux headless servers (glibc 2.28+): \`apimes-studio-server-linux-x64.tar.gz\` and \`apimes-studio-server-linux-arm64.tar.gz\`. Verify against \`apimes-studio-server-sha256sums.txt\`.
+
+          $ssh_note
 
           $signing
           - Windows: SmartScreen shows "Windows protected your PC"; choose More info, then Run anyway.
@@ -588,14 +648,14 @@ jobs:
   # submissions it waits for in desktop/<channel>/mac-pending.json. An unsigned build is listed at
   # once. Runs on Linux: publish-download-site.sh needs GNU tools.
   macos-stage:
-    needs: [meta, macos]
+    needs: [meta, macos, publish]
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
       contents: read
       actions: write
     concurrency:
-      group: apimes-release-macos-stage-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      group: apimes-release-macos-stage-${{ needs.meta.outputs.nightly }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6

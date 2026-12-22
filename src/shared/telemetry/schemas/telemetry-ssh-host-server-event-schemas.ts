@@ -11,6 +11,7 @@ const UNAVAILABLE_REASONS = [
   // The host refuses port forwarding and can't run the stdio bridge either.
   'ssh_tunnel_unavailable',
   'unsupported_host',
+  'apple_silicon_server_unavailable',
   'artifacts_unavailable',
   'libc_unidentified',
   'runtime_self_test',
