@@ -96,10 +96,7 @@ export function createModelFavoritesHook({
     open: boolean,
     visible: boolean
   ) {
-    const scope = useMemo(
-      () => favoritesFor(open ? (agent ?? '') : '', request),
-      [agent, request, open]
-    )
+    const scope = useMemo(() => favoritesFor(agent ?? '', request), [agent, request])
     const enabled = open && !!agent && isApimesForkActive()
     useEffect(() => {
       if (!enabled || !visible) {
