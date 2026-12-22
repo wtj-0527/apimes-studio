@@ -28560,7 +28560,7 @@
       "browserSummary": "A background Orca server's browser is still using this app.",
       "browserGuidance": "End the process below, then retry: its server keeps running without a browser. If another computer uses this Mac as an SSH host, updating Orca there lets the browser pause for updates on its own.",
       "instanceSummary": "Another Orca instance is still using this app.",
-      "serverGuidance": "Stop the server from the terminal or service that started it, then retry. Connected devices will disconnect.",
+      "serverGuidance": "For manual apimes serve, press Ctrl+C in its terminal. For launchd, run apimes serve service uninstall for the affected profile. Devices will disconnect. Retry, then reinstall the service if needed.",
       "mixedGuidance": "Close any other Orca windows and stop the server from the terminal or service that started it. Connected devices will disconnect. Then retry.",
       "instanceGuidance": "Quit other Orca instances, then retry. Your downloaded update will be kept ready.",
       "preparingLabel": "Preparing update"
@@ -28569,7 +28569,6 @@
     "wslMoveUndoInstallHeld": "A project is coming back from its WSL host. Install the update once that finishes.",
     "failure": {
       "automaticInstallTerminalBusy": "Some terminals would end on restart. Orca will try again on a later update check.",
-      "macServiceRestart": "Quit and reopen APIMes Studio (or restart the background service) before updating.",
       "macStagingTimeout": "macOS is still preparing the update. If this persists, quit and reopen Orca.",
       "automaticInstallCheckpointFailed": "Orca could not save the current window before restarting. Try installing the update again.",
       "releaseNotReady": "A newer release isn't available for this device yet. Check again later.",

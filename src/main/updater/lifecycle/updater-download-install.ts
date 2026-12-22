@@ -84,7 +84,8 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     const required = status.state === 'available' && this.isRequiredTeamUpdate(status.version)
     if (status.state === 'available' && this.autoUpdater && this.implicitInstallOnQuit) {
       this.macTeamDownloadDeferred = this.shouldDeferTeamMacStaging()
-      this.autoUpdater.autoInstallOnAppQuit = !required && !this.macTeamDownloadDeferred
+      this.autoUpdater.autoInstallOnAppQuit =
+        !required && !this.macTeamDownloadDeferred && !this.isMacStagingDeferredToInstall()
     }
     this.automaticDownloadOfferVersion =
       eligible && backgroundCheck && status.state === 'available' && !status.externallyManaged
@@ -268,28 +269,14 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
         })
     }
     // Prepare before download because Squirrel stages on completion unless staging is deferred to install.
-    if (
-      process.platform === 'darwin' &&
-      process.execPath.includes('.app/Contents/MacOS/') &&
-      !this.isMacStagingDeferredToInstall()
-    ) {
-      void this.macServiceBlocksUpdate()
-        .catch(() => true)
-        .then(async (blocked) => {
-          if (blocked && !cancel?.token.cancelled) {
-            this.downloadInFlight = false
-            this.downloadCancel = null
-            this.sendErrorStatus(updaterCodedMessage('macServiceRestart'), true)
-            return
-          }
-          if (!cancel?.token.cancelled) {
-            await prepareThisProcessShipItStaging()
-          }
-          startDownload()
-        })
-      return
+    const preparingStaging = this.isMacStagingDeferredToInstall()
+      ? null
+      : prepareThisProcessShipItStaging()
+    if (preparingStaging) {
+      void preparingStaging.then(startDownload)
+    } else {
+      startDownload()
     }
-    startDownload()
   }
 
   /** APIMes: stops the update download; with retry it starts over (a stalled download). */

@@ -28628,7 +28628,7 @@
       "readyTitle": "你的更新已就绪",
       "serverSummary": "某个后台 Orca 服务器仍在使用此应用",
       "instanceSummary": "另一个 Orca 实例仍在使用此应用",
-      "serverGuidance": "请从启动服务器的终端或服务中停止它，然后重试，已连接的设备将断开连接",
+      "serverGuidance": "请在电脑上运行 apimes serve 的终端按 Ctrl+C。若由 launchd 管理，请在对应配置下运行 apimes serve service uninstall。设备会断开连接。重试安装，更新后按需重新安装服务。",
       "mixedGuidance": "关闭所有其他 Orca 窗口，并从启动服务器的终端或服务中停止服务器，已连接的设备将断开连接，然后重试",
       "instanceGuidance": "退出其他 Orca 实例，然后重试，你下载的更新将保持就绪",
       "preparingLabel": "正在准备更新",
@@ -28669,7 +28669,6 @@
       "teamUpdatePolicy": "你的团队管理着 Orca 更新",
       "automaticInstallCheckpointFailed": "Orca 无法在重启前保存当前窗口。请重试安装更新",
       "automaticInstallTerminalBusy": "重启会结束部分终端会话。Orca 会在之后检查更新时重试",
-      "macServiceRestart": "请退出并重新打开 APIMes Studio（或重启后台服务）后再更新。",
       "macStagingTimeout": "macOS 仍在准备更新。如果长时间停留在此状态，请退出并重新打开 Orca",
       "rateLimitedInMinutes_one": "已达到 GitHub 速率限制。请在约 {{count}} 分钟后重试。",
       "rateLimitedInMinutesSignedOut_one": "已达到 GitHub 速率限制。请在约 {{count}} 分钟后重试，或运行 `gh auth login` 以使用你账户的更高限额。"

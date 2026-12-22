@@ -129,7 +129,45 @@ export function outputs(file, source, check) {
     /^(?:user[-_]?agent|originator|CLAUDE_CODE_ENTRYPOINT(?:_ON_REQUESTS)?|CLAUDE_ENTRYPOINT_ENV|CODEX_ORIGINATOR_OVERRIDE_ENV|CLAUDE_AGENT_SDK_CLIENT_APP|CODEX_INTERNAL_ORIGINATOR_OVERRIDE|ANTHROPIC_CUSTOM_HEADERS|OPENAI_CUSTOM_HEADERS)$/i
   // x-orca-since and x-orca-enum-since are plugin schema keywords.
   const legacyHeader = /^x-orca-(?!(?:enum-)?since$)/i
+  function insideLiveRegistration(node) {
+    const guard = node.parent?.parent?.parent
+    const loop = guard?.parent?.parent
+    return (
+      node.right.getText() === 'source' &&
+      guard &&
+      ts.isIfStatement(guard) &&
+      guard.expression.getText() === 'source !== current' &&
+      loop &&
+      ts.isForOfStatement(loop) &&
+      loop.expression.getText() === 'await liveRegistrations(source, now())'
+    )
+  }
   function visit(node) {
+    if (
+      (file === 'src/main/updater/lifecycle/serve-supervisor-install-park.ts' &&
+        ts.isBinaryExpression(node) &&
+        node.left.getText() === 'dir' &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        !insideLiveRegistration(node)) ||
+      (ts.isPropertyAssignment(node) &&
+        key(node.name) === 'apimesCompatibilityPark' &&
+        !(
+          file === 'src/main/updater/lifecycle/serve-supervisor-install-park.ts' &&
+          ts.isConditionalExpression(node.parent.parent) &&
+          node.parent.parent.condition.getText() === 'dir !== current'
+        )) ||
+      (ts.isCallExpression(node) &&
+        /^(?:writeRecordDurably|writeFile(?:Sync)?|mkdir(?:Sync)?)$/.test(
+          node.expression.getText()
+        ) &&
+        /\balternate\b/.test(node.arguments[0]?.getText() ?? ''))
+    ) {
+      check(
+        tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        'orca legacy coordination write',
+        true
+      )
+    }
     if (
       ts.isIdentifier(node) &&
       node.text === 'legacyMachine' &&

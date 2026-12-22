@@ -1,3 +1,4 @@
+import { recoverCompatibilityPark } from '../mac-install/compatibility-park-recovery'
 import {
   existsSync,
   mkdirSync,
@@ -19,7 +20,6 @@ import {
 } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import {
-  incompatibleMacService,
   commitServeSupervisorPark,
   commitServeSupervisorParkOnQuit,
   parkServeSupervisorsForInstall,
@@ -113,29 +113,61 @@ it('does not acknowledge a replaced attempt or let a crashed installer release t
   expect(service.holds()).toBe(false)
 })
 
-it('refuses a live legacy supervisor even between children and detects an unregistered server', async () => {
-  const { old, product, executable, deps, service } = fixture()
-  service.heartbeat(123)
-  expect(await incompatibleMacService(executable, deps.roots, [123], now())).toBe(false)
-  expect(await incompatibleMacService(executable, deps.roots, [456], now())).toBe(true)
-  mkdirSync(join(old, 'supervisors'), { recursive: true })
-  writeFileSync(
-    join(old, 'supervisors', `${process.pid}.json`),
-    JSON.stringify({
-      protocol: 1,
-      pid: process.pid,
-      childPid: null,
-      heartbeatAt: now(),
-      label: SERVE_LAUNCHD_LABEL_PREFIX
+it.each(['cancel', 'swap', 'crash'])(
+  'binds both generations to one legacy attempt and cleans up on %s',
+  async (end) => {
+    const { old, product, executable, deps, service, ack } = fixture()
+    service.heartbeat(123)
+    mkdirSync(join(old, 'supervisors'), { recursive: true })
+    writeFileSync(
+      join(old, 'supervisors', `${process.ppid}.json`),
+      JSON.stringify({
+        protocol: 1,
+        pid: process.ppid,
+        childPid: 124,
+        heartbeatAt: now(),
+        label: SERVE_LAUNCHD_LABEL_PREFIX
+      })
+    )
+    const path = join(old, 'park.json')
+    let id = ''
+    const result = await parkServeSupervisorsForInstall(executable, [123, 124], {
+      ...deps,
+      sleep: async () => {
+        if (id) {
+          throw new Error('missing stop acknowledgement')
+        }
+        expect(existsSync(join(product, 'park.json'))).toBe(false)
+        id = JSON.parse(readFileSync(path, 'utf8')).attemptId
+        expect(service.holds()).toBe(true)
+        service.pendingPark()!.ack()
+        const legacyAck = join(old, 'acks', `${id}.${process.ppid}.json`)
+        writeFileSync(legacyAck, JSON.stringify({ pid: process.ppid, at: now() }))
+      }
     })
-  )
-  expect(await incompatibleMacService(executable, deps.roots, [], now())).toBe(true)
-  expect(await parkServeSupervisorsForInstall(executable, [], deps)).toMatchObject({
-    kind: 'refused',
-    reason: 'legacy-service'
-  })
-  expect(existsSync(join(product, 'park.json'))).toBe(false)
-})
+    expect(result.kind).toBe('parked')
+    expect(existsSync(ack(old, id))).toBe(true)
+    if (end === 'swap') {
+      await commitServeSupervisorPark(deps.listBlockers, now)
+      await recoverCompatibilityPark(executable, deps.roots, now())
+      expect(service.holds()).toBe(true)
+      mkdirSync(join(home, 'Studio.app', 'Contents'))
+      writeFileSync(join(home, 'Studio.app', 'Contents', 'Info.plist'), 'updated')
+    } else if (end === 'crash') {
+      writeFileSync(
+        path,
+        JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), installerPid: deadPid })
+      )
+    } else {
+      await releaseServeSupervisorPark()
+    }
+    await recoverCompatibilityPark(executable, deps.roots, now())
+    expect(existsSync(join(old, 'acks', `${id}.${process.ppid}.json`))).toBe(false)
+    expect(existsSync(path)).toBe(false)
+    expect(existsSync(ack(old, id))).toBe(false)
+    expect(existsSync(join(product, 'park.json'))).toBe(false)
+  }
+)
 
 it('refuses stale registrations and keeps install-on-quit committed after installer exit', async () => {
   const { old, product, service, executable, deps } = fixture()

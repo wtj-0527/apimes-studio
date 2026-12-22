@@ -2,8 +2,6 @@
 export const UPDATER_FAILURE_COPY = {
   automaticInstallTerminalBusy:
     'Some terminals would end on restart. Orca will try again on a later update check.',
-  macServiceRestart:
-    'Quit and reopen APIMes Studio (or restart the background service) before updating.',
   macStagingTimeout: 'macOS is still preparing the update. If this persists, quit and reopen Orca.',
   automaticInstallCheckpointFailed:
     'Orca could not save the current window before restarting. Try installing the update again.',

@@ -49,6 +49,18 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
       version: z.string().optional().catch(undefined),
       percent: z.number().optional().catch(undefined),
       message: z.string().optional().catch(undefined),
+      installBlock: z
+        .object({
+          reason: z.enum(['running-instances', 'busy', 'unresponsive']),
+          instances: z.array(
+            z.object({
+              pid: z.number().int().positive(),
+              kind: z.enum(['window', 'server', 'browser', 'unknown'])
+            })
+          )
+        })
+        .optional()
+        .catch(undefined),
       teamRestart: z
         .union([
           z.object({
@@ -124,6 +136,7 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
       return {
         state: 'error',
         message: message ?? '',
+        ...(fields.data.installBlock ? { installBlock: fields.data.installBlock } : {}),
         ...(raw.installOnQuit ? { installOnQuit: true } : {}),
         ...(raw.retryAction === 'install' ? { retryAction: 'install' } : {}),
         ...(raw.retryable === false ? { retryable: false } : {}),

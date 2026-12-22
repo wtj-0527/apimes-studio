@@ -261,8 +261,8 @@ export class UpdaterSetup extends UpdaterCard {
         this.markUpdateAvailableEventPending(attemptId),
       markMissingManifestPrereleaseFallbackChecking: () =>
         this.markMissingManifestPrereleaseFallbackChecking(),
-      performQuitAndInstall: () =>
-        this.performRecordedInstall(this.consent.pending() ? 'card' : 'manual'),
+      performQuitAndInstall: (onQuit) =>
+        this.performRecordedInstall(onQuit ? 'quit' : this.consent.pending() ? 'card' : 'manual'),
       commitStagedMacInstall: () => this.commitStagedMacInstall(),
       finishMacStaging: () => this.finishMacStaging(),
       failMacStaging: (error) => {

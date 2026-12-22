@@ -39,7 +39,13 @@ export type UpdateInstallMode =
   | 'unsupported-headless-serve'
 export type PreQuitCleanupFailureMode = 'continue' | 'abort'
 /** 'manual' is the local window's preload, which checkpoints the renderer before invoking; every other trigger needs main to. */
-export type UpdateInstallTrigger = 'manual' | 'card' | 'remote' | 'automatic' | 'team-policy'
+export type UpdateInstallTrigger =
+  | 'manual'
+  | 'card'
+  | 'remote'
+  | 'quit'
+  | 'automatic'
+  | 'team-policy'
 
 export function isPendingTeamRestart(status: UpdateStatus): boolean {
   return (
@@ -63,6 +69,16 @@ export class ReleaseFeedPreflightError extends Error {
 }
 
 export abstract class UpdaterState {
+  // These downloads reach Squirrel inside quitAndInstall, after the final policy check.
+  protected isMacStagingDeferredToInstall(): boolean {
+    return (
+      process.platform === 'darwin' &&
+      (process.execPath.includes('.app/Contents/MacOS/') ||
+        this.macTeamDownloadDeferred ||
+        this.updateInstallMode === 'supervised-headless-serve')
+    )
+  }
+
   protected consent = new UpdateConsent(() => null)
   protected getDismissedVersion?: () => string | null
   protected dismissVersion?: (version: string) => Promise<void>

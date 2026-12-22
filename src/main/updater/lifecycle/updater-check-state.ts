@@ -277,16 +277,15 @@ export abstract class UpdaterCheckState extends UpdaterStatus {
 
   protected sendErrorStatus(failure: string | UpdaterCodedMessage, userInitiated?: boolean): void {
     const coded = typeof failure === 'string' ? { message: failure } : failure
-    const { message } = coded
     if (
       this.currentStatus.state === 'error' &&
-      this.currentStatus.message === message &&
+      this.currentStatus.message === coded.message &&
       this.currentStatus.userInitiated === userInitiated
     ) {
       return
     }
     // Measure AV/EDR-blocked signature checks before changing updater policy.
-    if (isWindowsSignatureCheckUnavailableFailure(message)) {
+    if (isWindowsSignatureCheckUnavailableFailure(coded.message)) {
       recordUpdaterLifecycle('windows_signature_check_blocked', undefined, {
         level: 'warn',
         message: 'Windows update signature check could not run'
@@ -296,7 +295,9 @@ export abstract class UpdaterCheckState extends UpdaterStatus {
       state: 'error',
       ...coded,
       userInitiated,
-      ...(this.currentStatus.state === 'downloading' ? { failurePhase: 'download' } : {})
+      ...(this.currentStatus.state === 'downloading'
+        ? { failurePhase: 'download', version: this.currentStatus.version }
+        : {})
     })
   }
 

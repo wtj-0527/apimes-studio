@@ -28485,7 +28485,7 @@
       "browserSummary": "Arka plandaki bir Orca sunucusunun tarayıcısı bu uygulamayı hâlâ kullanıyor.",
       "browserGuidance": "Aşağıdaki süreci sonlandırıp yeniden deneyin; sunucusu tarayıcı olmadan çalışmaya devam eder. Başka bir bilgisayar bu Mac'i SSH sunucusu olarak kullanıyorsa o bilgisayardaki Orca'yı güncellemek, tarayıcının güncellemeler için kendiliğinden duraklamasını sağlar.",
       "instanceSummary": "Başka bir Orca örneği bu uygulamayı hâlâ kullanıyor.",
-      "serverGuidance": "Sunucuyu başlatıldığı terminalden veya hizmetten durdurup yeniden deneyin. Bağlı cihazların bağlantısı kesilecek.",
+      "serverGuidance": "Terminalde Ctrl+C ile apimes serve komutunu durdurun. launchd için ilgili profilde apimes serve service uninstall çalıştırın. Cihazların bağlantısı kesilir. Yeniden deneyin ve gerekirse hizmeti yeniden yükleyin.",
       "mixedGuidance": "Diğer Orca pencerelerini kapatın ve sunucuyu başlatıldığı terminalden veya hizmetten durdurun. Bağlı cihazların bağlantısı kesilecek. Ardından yeniden deneyin.",
       "instanceGuidance": "Diğer Orca örneklerini kapatıp yeniden deneyin. İndirdiğiniz güncelleme hazır tutulacak.",
       "preparingLabel": "Güncelleme hazırlanıyor"
@@ -28526,7 +28526,6 @@
       "teamUpdatePolicy": "Orca güncellemelerini ekibiniz yönetiyor.",
       "automaticInstallCheckpointFailed": "Orca, yeniden başlamadan önce geçerli pencereyi kaydedemedi. Güncellemeyi yeniden yüklemeyi deneyin.",
       "automaticInstallTerminalBusy": "Yeniden başlatma bazı terminalleri kapatır. Orca daha sonraki bir güncelleme denetiminde yeniden dener.",
-      "macServiceRestart": "Güncellemeden önce APIMes Studio uygulamasını kapatıp yeniden açın veya arka plan hizmetini yeniden başlatın.",
       "macStagingTimeout": "macOS hâlâ güncellemeyi hazırlıyor. Bu durum sürerse Orca’dan çıkıp uygulamayı yeniden açın."
     },
     "automatic": {

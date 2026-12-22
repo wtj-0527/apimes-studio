@@ -206,3 +206,22 @@ assert.deepEqual(findings("const script = 'echo $apimes_studio_foo'"), [])
 assert.ok(findings("join(home, 'Application Support', 'orca')").length)
 assert.ok(findings("const root = 'orca/bundle-coordination'").length)
 assert.deepEqual(findings("join(home, 'Application Support', 'apimes-studio')"), [])
+
+const installer = 'src/main/updater/lifecycle/serve-supervisor-install-park.ts'
+const exception = 'const record={...(dir !== current ? {apimesCompatibilityPark:true} : {})}'
+assert.deepEqual(findings(exception, installer), [])
+assert.ok(findings(exception, profile).length)
+assert.ok(findings('const record={apimesCompatibilityPark:true}', installer).length)
+assert.ok(
+  findings('writeRecordDurably(bundleCoordinationDir(bundle,roots.alternate),record)', installer)
+    .length
+)
+
+assert.ok(findings('dir = source', installer).length)
+assert.deepEqual(
+  findings(
+    'for(const registration of await liveRegistrations(source, now())) {if(source !== current){dir = source}}',
+    installer
+  ),
+  []
+)
