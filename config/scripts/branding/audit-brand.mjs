@@ -187,7 +187,7 @@ export function outputs(file, source, check) {
       const value = string(node)
       if (
         !legacyConstant(file, node) &&
-        (/(?:orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$\{?_*orca_\w+|native\/orca-terminal-host\/(?:\.build|target))/.test(
+        (/(?:orca[/\\]bundle-coordination|orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$\{?_*orca_\w+|native\/orca-terminal-host\/(?:\.build|target))/.test(
           value
         ) ||
           /orca_(?:ptys_|agents\.slice|pty_|provider_)/.test(value) ||
@@ -352,7 +352,9 @@ export function outputs(file, source, check) {
       }
       if (name === 'join') {
         const oldRoot = args.find(
-          (arg, i) => string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock'
+          (arg, i) =>
+            (string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock') ||
+            (string(arg) === 'orca' && i > 0 && string(args[i - 1]) === 'Application Support')
         )
         if (oldRoot) {
           emit(oldRoot, undefined, true)

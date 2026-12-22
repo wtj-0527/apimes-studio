@@ -1,3 +1,4 @@
+import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
 import { setMacInstallPreflightInProgress } from './updater-mac-install'
@@ -8,12 +9,41 @@ import {
   describeMacUpdateBlockers
 } from './mac-browser-sidecar-recovery'
 import {
+  incompatibleMacService,
   parkServeSupervisorsForInstall,
   serveInstallRefusalMessage
 } from '../lifecycle/serve-supervisor-install-park'
 import { UpdaterPackageRecovery } from '../linux-package/updater-package-recovery'
 
 export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery {
+  protected async macServiceBlocksUpdate(blockers?: number[]): Promise<boolean> {
+    if (process.platform !== 'darwin' || !process.execPath.includes('.app/Contents/MacOS/')) {
+      return false
+    }
+    const instances = await describeMacUpdateBlockers(
+      process.execPath,
+      blockers ?? (await getMacUpdateRunningInstances())
+    )
+    const services = instances.filter(({ kind }) => kind === 'server' || kind === 'browser')
+    return incompatibleMacService(
+      process.execPath,
+      macCoordinationRoots(homedir()),
+      services.map(({ pid }) => pid)
+    )
+  }
+
+  private refuseIncompatibleService(version: string): false {
+    this.resetQuitForUpdateState()
+    this.sendToMainWindow('updater:quitAndInstallAborted')
+    this.sendInstallFailureStatus({
+      state: 'error',
+      version,
+      retryAction: 'install',
+      ...updaterCodedMessage('macServiceRestart')
+    })
+    return false
+  }
+
   protected async preflightMacInstall(pendingVersion: string): Promise<boolean> {
     if (process.platform !== 'darwin') {
       return true
@@ -23,6 +53,9 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     try {
       blockers = await getMacUpdateRunningInstances()
       blockers = await recoverMacBrowserSidecars(process.execPath, blockers)
+      if (await this.macServiceBlocksUpdate(blockers)) {
+        return this.refuseIncompatibleService(pendingVersion)
+      }
     } catch {
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
@@ -48,6 +81,9 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     // Registered serve supervisors can park their servers; other blockers remain refused.
     // Only a bundle that cannot be resolved refuses with no pids, and then nothing can block it.
     if (park?.kind === 'refused' && park.pids.length > 0) {
+      if (park.reason === 'legacy-service') {
+        return this.refuseIncompatibleService(pendingVersion)
+      }
       const instances = await describeMacUpdateBlockers(process.execPath, park.pids)
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')

@@ -29147,6 +29147,7 @@
       "teamUpdatePolicy": "Tu equipo gestiona las actualizaciones de Orca.",
       "automaticInstallCheckpointFailed": "Orca no pudo guardar la ventana actual antes de reiniciarse. Intenta instalar la actualización de nuevo.",
       "automaticInstallTerminalBusy": "Algunos terminales se cerrarían al reiniciar. Orca lo volverá a intentar en una comprobación posterior.",
+      "macServiceRestart": "Cierra y vuelve a abrir APIMes Studio (o reinicia el servicio en segundo plano) antes de actualizar.",
       "macStagingTimeout": "macOS sigue preparando la actualización. Si el problema continúa, cierra Orca y vuelve a abrirlo."
     },
     "automatic": {

@@ -28523,6 +28523,7 @@
       "teamUpdatePolicy": "Das Team verwaltet Orca-Updates.",
       "automaticInstallCheckpointFailed": "Orca konnte das aktuelle Fenster vor dem Neustart nicht sichern. Versuche erneut, das Update zu installieren.",
       "automaticInstallTerminalBusy": "Einige Terminals würden beim Neustart beendet. Orca versucht es bei einer späteren Update-Prüfung erneut.",
+      "macServiceRestart": "Beende und öffne APIMes Studio erneut oder starte den Hintergrunddienst neu, bevor du das Update installierst.",
       "macStagingTimeout": "macOS bereitet das Update noch vor. Falls es dabei bleibt, beende Orca und öffne es erneut."
     },
     "automatic": {

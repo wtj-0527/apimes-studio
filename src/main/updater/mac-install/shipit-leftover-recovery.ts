@@ -1,8 +1,9 @@
 /** Cancelled ShipIt requests block later staging (#14732). Clear shared bundle-cache leftovers only under the install lock, with no other live staging owner or running ShipIt. */
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
+import { cleanLegacyCoordination } from './legacy-coordination-cleanup'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { mkdir, open, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, readdir, rm, lstat, unlink, writeFile } from 'node:fs/promises'
 import {
   isProcessAlive,
   macCoordinationRoots
@@ -47,6 +48,30 @@ async function leftoverNames(cacheDir: string): Promise<string[]> {
   return names.filter((name) => name === SHIPIT_STATE_FILE || STAGED_UPDATE_PATTERN.test(name))
 }
 
+// Leave a newly created lock alone while its writer publishes the PID.
+async function installLockState(path: string, deps: ShipItStagingDeps) {
+  try {
+    const info = await lstat(path)
+    if (!info.isFile()) {
+      return { busy: true }
+    }
+    const raw = await readFile(path, 'utf8')
+    let pid: unknown
+    try {
+      pid = JSON.parse(raw)?.pid
+    } catch {
+      // A crashed writer may leave an empty or truncated file.
+    }
+    const busy =
+      typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0
+        ? deps.isProcessAlive(pid)
+        : Date.now() - info.mtimeMs < 60_000
+    return { busy, info }
+  } catch (error) {
+    return { busy: !isDefinitiveAbsence(error) }
+  }
+}
+
 /** O_EXCL lock; a holder that died is reclaimed once. Returns null while a live holder has it. */
 async function acquireInstallLock(deps: ShipItStagingDeps): Promise<(() => Promise<void>) | null> {
   const path = shipItInstallLockPath(join(deps.roots.primary, 'bundle-coordination'))
@@ -67,20 +92,20 @@ async function acquireInstallLock(deps: ShipItStagingDeps): Promise<(() => Promi
         throw error
       }
     }
-    let holder: unknown = null
-    try {
-      holder = JSON.parse(await readFile(path, 'utf8'))
-    } catch {
-      // Unreadable or half-written: its pid cannot be proven alive, so it is stale.
-    }
-    const holderPid =
-      typeof holder === 'object' && holder !== null && 'pid' in holder
-        ? Number(holder.pid)
-        : Number.NaN
-    if (Number.isSafeInteger(holderPid) && holderPid > 0 && deps.isProcessAlive(holderPid)) {
+    const { busy, info } = await installLockState(path, deps)
+    if (busy) {
       return null
     }
-    await unlink(path).catch(() => undefined)
+    if (info) {
+      const current = await lstat(path).catch(() => null)
+      if (
+        current?.ino === info.ino &&
+        current.dev === info.dev &&
+        current.ctimeMs === info.ctimeMs
+      ) {
+        await unlink(path).catch(() => undefined)
+      }
+    }
   }
   return null
 }
@@ -98,15 +123,8 @@ async function peerLocked(deps: ShipItStagingDeps): Promise<boolean> {
     return false
   }
   const path = shipItInstallLockPath(join(root, 'bundle-coordination'))
-  try {
-    if (!(await stat(path)).isFile()) {
-      return true
-    }
-    const { pid } = JSON.parse(await readFile(path, 'utf8'))
-    return !Number.isSafeInteger(pid) || pid <= 0 || deps.isProcessAlive(pid)
-  } catch (error) {
-    return !isDefinitiveAbsence(error)
-  }
+  // Unattributed files in the legacy root may belong to another app. Ignore stale locks there.
+  return (await installLockState(path, deps)).busy
 }
 
 async function otherLiveOwners(deps: ShipItStagingDeps): Promise<boolean> {
@@ -196,15 +214,19 @@ export function prepareThisProcessShipItStaging(): Promise<void> | null {
   }
   const home = homedir()
   const bundleId = LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId
+  const roots = macCoordinationRoots(home)
   return prepareShipItStaging({
     bundleId,
     cacheDir: join(home, 'Library', 'Caches', `${bundleId}.ShipIt`),
-    roots: macCoordinationRoots(home),
+    roots,
     pid: process.pid,
     isProcessAlive,
     listProcesses: listProcessCommands
   }).then(
-    (result) => {
+    async (result) => {
+      if (result.kind !== 'skipped') {
+        await cleanLegacyCoordination(process.execPath, roots.alternate).catch(() => undefined)
+      }
       if (result.kind !== 'clean') {
         recordUpdaterLifecycle('macos_shipit_leftovers', {
           outcome: result.kind,

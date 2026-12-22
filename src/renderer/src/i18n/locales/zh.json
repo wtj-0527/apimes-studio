@@ -28669,6 +28669,7 @@
       "teamUpdatePolicy": "你的团队管理着 Orca 更新",
       "automaticInstallCheckpointFailed": "Orca 无法在重启前保存当前窗口。请重试安装更新",
       "automaticInstallTerminalBusy": "重启会结束部分终端会话。Orca 会在之后检查更新时重试",
+      "macServiceRestart": "请退出并重新打开 APIMes Studio（或重启后台服务）后再更新。",
       "macStagingTimeout": "macOS 仍在准备更新。如果长时间停留在此状态，请退出并重新打开 Orca",
       "rateLimitedInMinutes_one": "已达到 GitHub 速率限制。请在约 {{count}} 分钟后重试。",
       "rateLimitedInMinutesSignedOut_one": "已达到 GitHub 速率限制。请在约 {{count}} 分钟后重试，或运行 `gh auth login` 以使用你账户的更高限额。"

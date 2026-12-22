@@ -28526,6 +28526,7 @@
       "teamUpdatePolicy": "Orca güncellemelerini ekibiniz yönetiyor.",
       "automaticInstallCheckpointFailed": "Orca, yeniden başlamadan önce geçerli pencereyi kaydedemedi. Güncellemeyi yeniden yüklemeyi deneyin.",
       "automaticInstallTerminalBusy": "Yeniden başlatma bazı terminalleri kapatır. Orca daha sonraki bir güncelleme denetiminde yeniden dener.",
+      "macServiceRestart": "Güncellemeden önce APIMes Studio uygulamasını kapatıp yeniden açın veya arka plan hizmetini yeniden başlatın.",
       "macStagingTimeout": "macOS hâlâ güncellemeyi hazırlıyor. Bu durum sürerse Orca’dan çıkıp uygulamayı yeniden açın."
     },
     "automatic": {

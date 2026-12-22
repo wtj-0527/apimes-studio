@@ -47,28 +47,13 @@ export function macAppBundleOf(executable: string): string | null {
   return bundle.endsWith('.app') ? bundle : null
 }
 
-// Switch between installs only after every runnable version (including launchd restarts and downgrades)
-// reads parks, heartbeats, staging owners and install locks in both roots.
-const MAC_COORDINATION_WRITE_ROOT = 'legacy'
-
-export function macCoordinationRoot(
-  homeDir: string,
-  root: 'legacy' | 'product' = MAC_COORDINATION_WRITE_ROOT
-): string {
-  return join(
-    homeDir,
-    'Library',
-    'Application Support',
-    root === 'legacy' ? legacyMachine.slug : orcaUserDirName()
-  )
+export function macCoordinationRoot(homeDir: string): string {
+  return join(homeDir, 'Library', 'Application Support', orcaUserDirName())
 }
 
-export function macCoordinationRoots(
-  homeDir: string,
-  write: 'legacy' | 'product' = MAC_COORDINATION_WRITE_ROOT
-) {
-  const primary = macCoordinationRoot(homeDir, write)
-  const alternate = macCoordinationRoot(homeDir, write === 'legacy' ? 'product' : 'legacy')
+export function macCoordinationRoots(homeDir: string) {
+  const primary = macCoordinationRoot(homeDir)
+  const alternate = join(dirname(primary), legacyMachine.slug)
   return { primary, alternate: primary === alternate ? null : alternate }
 }
 

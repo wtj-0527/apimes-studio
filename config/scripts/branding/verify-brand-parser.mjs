@@ -202,3 +202,7 @@ assert.deepEqual(findings("export * from './apimes-machine-names'"), [])
 assert.ok(findings("const script = 'echo $orca_foo'").length)
 assert.ok(findings("const script = 'echo ${orca_foo}'").length)
 assert.deepEqual(findings("const script = 'echo $apimes_studio_foo'"), [])
+
+assert.ok(findings("join(home, 'Application Support', 'orca')").length)
+assert.ok(findings("const root = 'orca/bundle-coordination'").length)
+assert.deepEqual(findings("join(home, 'Application Support', 'apimes-studio')"), [])

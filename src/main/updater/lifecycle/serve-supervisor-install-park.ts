@@ -26,7 +26,11 @@ import {
 export type ServeInstallParkResult =
   | { kind: 'parked' }
   /** Unregistered blockers retain the existing refusal; other reasons identify uncooperative supervisors. */
-  | { kind: 'refused'; reason: 'unregistered' | 'unresponsive' | 'busy'; pids: number[] }
+  | {
+      kind: 'refused'
+      reason: 'unregistered' | 'unresponsive' | 'busy' | 'legacy-service'
+      pids: number[]
+    }
 
 type ParkDeps = {
   roots: ReturnType<typeof macCoordinationRoots>
@@ -87,6 +91,28 @@ async function liveRegistrations(dir: string, now: number): Promise<ServeSupervi
   )
 }
 
+// Old supervisors cannot see product-directory parks. A PID and launchd label alone cannot authorize a restart.
+export async function incompatibleMacService(
+  executable: string,
+  roots: ParkDeps['roots'],
+  servicePids: number[],
+  now = Date.now()
+): Promise<boolean> {
+  const app = macAppBundleOf(executable)
+  if (!app || !roots.alternate) {
+    return false
+  }
+  const bundle = await realpath(app)
+  if ((await liveRegistrations(bundleCoordinationDir(bundle, roots.alternate), now)).length) {
+    return true
+  }
+  if (!servicePids.length) {
+    return false
+  }
+  const current = await liveRegistrations(bundleCoordinationDir(bundle, roots.primary), now)
+  return servicePids.some((pid) => !current.some((entry) => entry.childPid === pid))
+}
+
 async function readBundleIdentity(bundle: string): Promise<string> {
   try {
     return formatBundleIdentity(await stat(bundleInfoPlistPath(bundle)))
@@ -131,6 +157,9 @@ export async function parkServeSupervisorsForInstall(
       return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
     }
     for (const registration of await liveRegistrations(source, now())) {
+      if (source !== dir) {
+        return { kind: 'refused', reason: 'legacy-service', pids: [registration.pid] }
+      }
       const pid = registration.childPid
       if (pid !== null && registration.heartbeatAt > (byChild.get(pid)?.heartbeatAt ?? -Infinity)) {
         byChild.set(pid, registration)

@@ -31,6 +31,8 @@ const COPY: Record<UpdaterFailureCode, (param: Param, count: CountParam) => stri
       'updates.failure.automaticInstallTerminalBusy',
       UPDATER_FAILURE_COPY.automaticInstallTerminalBusy
     ),
+  macServiceRestart: () =>
+    translate('updates.failure.macServiceRestart', UPDATER_FAILURE_COPY.macServiceRestart),
   macStagingTimeout: () =>
     translate('updates.failure.macStagingTimeout', UPDATER_FAILURE_COPY.macStagingTimeout),
   automaticInstallCheckpointFailed: () =>
