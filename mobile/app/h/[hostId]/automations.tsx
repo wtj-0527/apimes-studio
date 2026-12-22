@@ -8,14 +8,19 @@ import { PageRouteUnavailableScreen } from '../../../src/mobile-web-shell/presen
 import { firstParam } from '../../../src/navigation/route-param-reader'
 
 export default function MobileAutomationsRoute() {
-  const params = useLocalSearchParams<{ hostId?: string | string[]; new?: string | string[] }>()
+  const params = useLocalSearchParams()
   const hostId = firstParam(params.hostId)
-  // new=1 opens the page on a new automation's editor.
-  const create = firstParam(params.new)
+  const search: Record<string, string> = {}
+  for (const key of ['new', 'automation', 'server', 'run', 'runs']) {
+    const value = firstParam(params[key])
+    if (value) {
+      search[key] = value
+    }
+  }
   const route = hostId
     ? shellScreenRoute({
         pathname: `/h/${encodeURIComponent(hostId)}/automations`,
-        ...(create === '' ? {} : { params: { new: create } })
+        ...(Object.keys(search).length ? { params: search } : {})
       })
     : null
   if (!route) {

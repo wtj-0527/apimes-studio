@@ -30,12 +30,16 @@ export function MobileAutomationsScreen() {
     hostId?: string | string[]
     new?: string | string[]
     automation?: string | string[]
+    run?: string | string[]
+    runs?: string | string[]
     server?: string | string[]
   }>()
   const hostId = firstParam(params.hostId)
-  // Spent once the user picks another host, so switching back doesn't reopen the editor.
-  const [creating, setCreating] = useState(firstParam(params.new) === '1')
-  const [opening, setOpening] = useState(firstParam(params.automation) || undefined)
+  const creating = firstParam(params.new) === '1'
+  const opening = creating ? undefined : firstParam(params.automation) || undefined
+  const run = opening ? firstParam(params.run) || undefined : undefined
+  const runs = !creating && !opening && firstParam(params.runs) === '1'
+  const direct = creating || !!opening || runs
   const { client } = useHostClient(hostId)
   const { hostCapabilities } = useHostProtocolGates()
   const { servers, serverClients } = useReachableServerClients(client, hostCapabilities)
@@ -99,11 +103,14 @@ export function MobileAutomationsScreen() {
         value={authority === 'paired' ? undefined : selected?.label}
       >
         <AutomationManager
-          key={`${hostId}:${authority}`}
+          key={JSON.stringify([hostId, authority, creating, opening, run, runs])}
           hostId={hostId}
           client={selectedClient}
           startInEditor={creating}
           startOnAutomation={opening}
+          startOnRun={run}
+          startOnRuns={runs}
+          onExit={direct ? () => router.back() : undefined}
           leaveGuard={leaveGuard}
           executionHost={
             authority === 'paired' ? undefined : (normalizeExecutionHostId(authority) ?? undefined)
@@ -133,10 +140,10 @@ export function MobileAutomationsScreen() {
                     onPress={() => router.back()}
                   />
                 }
-                title={title}
+                title={runs ? t('automations.mobile.runs', 'Runs') : title}
                 subtitle={hostLabel}
                 center={
-                  hostOptions.length > 1 ? (
+                  !direct && hostOptions.length > 1 ? (
                     <NavBarTitleButton
                       title={title}
                       subtitle={hostLabel}
@@ -163,13 +170,7 @@ export function MobileAutomationsScreen() {
         selected={authority}
         onSelect={(next) => {
           if (next !== authority) {
-            hostPicker.closeThen(() =>
-              leaveThrough(leaveGuard, () => {
-                setCreating(false)
-                setOpening(undefined)
-                setAuthority(next)
-              })
-            )
+            hostPicker.closeThen(() => leaveThrough(leaveGuard, () => setAuthority(next)))
           }
         }}
         {...hostPicker.drawerProps}

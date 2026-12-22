@@ -71,3 +71,41 @@ export function useFullAutomationRun(
     }
   }
 }
+
+// A run can outlive its automation. Read it directly, even after it leaves Recent runs.
+export function useLinkedAutomationRun(
+  client: RpcClient | null,
+  connected: boolean,
+  automationId: string | undefined,
+  runId: string | undefined,
+  revision: number
+) {
+  const [result, setResult] = useState<{ run?: MobileAutomationRun; failure?: unknown }>()
+  useEffect(() => {
+    if (!client || !connected || !automationId || !runId || !revision) {
+      return
+    }
+    let current = true
+    const generation = client.getGeneration?.()
+    const valid = () => current && generation === client.getGeneration?.()
+    automationRunRead
+      .request(client, { automationId, runId, limit: 1 })
+      .then((reply) => {
+        const { run } = automationRunRead.interpret(reply)
+        if (valid()) {
+          setResult({
+            run: run?.id === runId && run.automationId === automationId ? run : undefined
+          })
+        }
+      })
+      .catch((failure: unknown) => {
+        if (valid()) {
+          setResult({ failure })
+        }
+      })
+    return () => {
+      current = false
+    }
+  }, [client, connected, automationId, runId, revision])
+  return result
+}

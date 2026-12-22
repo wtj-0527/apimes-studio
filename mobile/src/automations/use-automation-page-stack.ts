@@ -9,7 +9,7 @@ export type OpenedAutomationRun = { run: MobileAutomationRun; scope: AutomationR
 type StackView = 'list' | 'detail' | 'run-over-list' | 'run-over-detail'
 
 /** Automations' pages pushed like MCP's: list → automation → run, each keeping its own scroll. */
-export function useAutomationPageStack(onDetailOpen: () => void) {
+export function useAutomationPageStack(onDetailOpen: () => void, directDetail = false) {
   const pager = useOptionPager<'detail' | 'run'>()
   const runPager = useOptionPager<'run'>()
   // Kept while a page slides away, so it leaves with what it showed.
@@ -109,7 +109,7 @@ export function useAutomationPageStack(onDetailOpen: () => void) {
   const runVisible = runOverList || (pager.page === 'detail' && runPager.page !== null)
   // Back closes the top page; with none open, the screen's own Back leaves.
   useBackClaim(
-    pager.page
+    runVisible || (pager.page === 'detail' && !directDetail)
       ? () => {
           if (runOverList || runPager.page) {
             closeRun()
