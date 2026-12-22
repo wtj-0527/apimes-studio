@@ -20,6 +20,7 @@ import {
   APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
   APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_VERSION_FILENAME,
   APIMES_DAEMON_CLI_ENTRY_FILENAME,
   isOrcadExecutableArtifact,
@@ -262,7 +263,12 @@ export async function packOrcaServerArtifact({
   // A dark build's template must never ship as a server either.
   assertNotDarkBuild([templateDir])
   const name = orcaServerArtifactName(target)
-  const { version: appVersion } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const appVersion =
+    process.env.APIMES_VERSION ||
+    JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
+  if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(appVersion)) {
+    throw new Error('Invalid server version')
+  }
   const topDir = `${ARTIFACT_PREFIX}${appVersion}-${name.slice(ARTIFACT_PREFIX.length)}`
   const stagingRoot = join(outDir, '.staging')
   const staging = join(stagingRoot, topDir)
@@ -275,6 +281,12 @@ export async function packOrcaServerArtifact({
     join(staging, SLOT_DIR),
     expectedRuntime
   )
+  const metadata = JSON.parse(
+    readFileSync(join(staging, SLOT_DIR, APIMES_DAEMON_CLI_PACKAGE_FILENAME), 'utf8')
+  )
+  if (metadata.version !== appVersion) {
+    throw new Error(`Server template version mismatch: ${metadata.version} vs ${appVersion}`)
+  }
   const launcher = join(staging, ...LAUNCHER.split('/'))
   mkdirSync(dirname(launcher), { recursive: true })
   if (standalone) {

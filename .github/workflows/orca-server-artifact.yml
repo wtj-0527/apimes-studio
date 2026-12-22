@@ -4,7 +4,10 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'config/scripts/orcad-distribution/server-artifact/**'
+      - 'config/scripts/orcad-distribution/**'
+      - 'config/scripts/release/apimes/verify-server-release.sh'
+      - '.github/workflows/apimes-release.yml'
+      - 'src/main/orcad/updates/**'
       - '.github/workflows/orca-server-artifact.yml'
       # The launcher relies on how the CLI picks and starts its serve runtime.
       - 'src/cli/runtime/launch.ts'
@@ -24,6 +27,9 @@ on:
   # Releases pass the qualified template this run already built, so the tarball ships its exact bytes.
   workflow_call:
     inputs:
+      apimes_version:
+        type: string
+        default: ''
       ref:
         description: Git ref to check out, e.g. the release tag
         type: string
@@ -47,6 +53,9 @@ permissions:
 concurrency:
   group: orca-server-artifact-${{ inputs.ref && format('run-{0}', github.run_id) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ !inputs.ref }}
+
+env:
+  APIMES_VERSION: ${{ inputs.apimes_version || (github.event_name == 'pull_request' && '0.0.0-nightly.1') || '' }}
 
 jobs:
   package:
@@ -161,8 +170,8 @@ jobs:
               "$image" sh -ec '
                 mkdir -p /tmp/runtime
                 tar -xzf /artifacts/apimes-studio-server-linux-${{ matrix.arch }}.tar.gz -C /tmp/runtime --strip-components=1
-                if [ -x /tmp/runtime/orcad/orcad ] && [ ! -d /tmp/runtime/runtimes ]; then
-                  BUN_BE_BUN=1 /tmp/runtime/orcad/orcad /smoke/smoke-orcad-server-artifact.mjs --archive /artifacts/apimes-studio-server-linux-${{ matrix.arch }}.tar.gz
+                if [ -x /tmp/runtime/apimes-studiod/apimes-studiod ] && [ ! -d /tmp/runtime/runtimes ]; then
+                  BUN_BE_BUN=1 /tmp/runtime/apimes-studiod/apimes-studiod /smoke/smoke-orcad-server-artifact.mjs --archive /artifacts/apimes-studio-server-linux-${{ matrix.arch }}.tar.gz
                 else
                   /tmp/runtime/runtimes/node-*/bin/node /smoke/smoke-orcad-server-artifact.mjs --archive /artifacts/apimes-studio-server-linux-${{ matrix.arch }}.tar.gz
                 fi
@@ -178,3 +187,31 @@ jobs:
             out/apimes-studio-server/apimes-studio-server-linux-${{ matrix.arch }}.tar.gz.sha256
           if-no-files-found: error
           retention-days: 7
+
+  verify:
+    timeout-minutes: 10
+    needs: package
+    if: needs.package.outputs.packed == 'true' && !inputs.ref
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: apimes-studio-server-linux-*
+          path: server
+          merge-multiple: true
+      - run: |
+          version=${APIMES_VERSION:-$(node -p "require('./package.json').version")}
+          bash config/scripts/release/apimes/verify-server-release.sh server "$version"
+          if bash config/scripts/release/apimes/verify-server-release.sh server "$version-wrong"; then exit 1; fi
+          arm=server/apimes-studio-server-linux-arm64.tar.gz
+          mv "$arm" "$arm.missing"
+          if bash config/scripts/release/apimes/verify-server-release.sh server "$version"; then exit 1; fi
+          mv "$arm.missing" "$arm"
+          echo corrupt >> "$arm"
+          if bash config/scripts/release/apimes/verify-server-release.sh server "$version"; then exit 1; fi

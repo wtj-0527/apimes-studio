@@ -1,3 +1,4 @@
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -303,6 +304,59 @@ describe('resolveRemoteServerReleaseTarget', () => {
       fetchReleaseTags: async () => ({ tags: [], state: 'not-ready', lastGoodTag: 'v2.1.0' })
     })
     expect(newer).toEqual({ kind: 'target', targetTag: 'v2.1.0', delayedUpdate: null })
+  })
+
+  it('falls back only to a complete APIMes server release when a rolling build is incomplete', async () => {
+    setApimesUpstreamTestMode(false)
+    try {
+      const target = {
+        currentVersion: '0.0.1',
+        hostPlatform: 'linux' as const,
+        installMode: 'supervised-headless-serve' as const
+      }
+      const policy = { emergencyFloor: null, memberChannel: null, getUpdateDelayDays: () => 0 }
+      const published_at = '2026-12-01T00:00:00Z'
+      const feed = [
+        {
+          tag_name: 'apimes-nightly',
+          name: 'APIMes Studio 0.0.3-nightly.265 (abc1234)',
+          published_at
+        },
+        { tag_name: 'apimes-v0.0.2', published_at },
+        { tag_name: 'android-v3.0.0', published_at },
+        { tag_name: 'v4.0.0', published_at }
+      ]
+      mainHttpFetchMock.mockImplementation(async (url: string) =>
+        url === 'https://api.github.com/repos/wtj-0527/apimes-studio/releases?per_page=50'
+          ? Response.json(feed)
+          : new Response(null, { status: 503 })
+      )
+      let incomplete = false
+      netRequestMock.mockImplementation(({ url }: { url: string }) => {
+        const present =
+          url.startsWith('https://github.com/wtj-0527/apimes-studio/releases/download/') &&
+          !(incomplete && url.endsWith('/apimes-nightly/apimes-studio-server-linux-arm64.tar.gz'))
+        const req = Object.assign(new EventEmitter(), {
+          abort: () => {},
+          end: () => queueMicrotask(() => req.emit('response', { statusCode: present ? 200 : 404 }))
+        })
+        return req
+      })
+      const resolve = () =>
+        resolveRemoteServerReleaseTarget(target, { includePrerelease: true }, policy)
+      await expect(resolve()).resolves.toMatchObject({
+        kind: 'target',
+        targetTag: 'v0.0.3-nightly.265'
+      })
+      incomplete = true
+      await expect(resolve()).resolves.toMatchObject({ kind: 'target', targetTag: 'v0.0.2' })
+      mainHttpFetchMock.mockImplementation(async () => new Response(null, { status: 503 }))
+      await expect(resolve()).resolves.toEqual({ kind: 'unavailable' })
+    } finally {
+      mainHttpFetchMock.mockReset()
+      netRequestMock.mockReset()
+      setApimesUpstreamTestMode(true)
+    }
   })
 
   it('surfaces not-ready from /releases/latest fallback only for a strictly newer missing asset', async () => {

@@ -203,21 +203,40 @@ Use only one host mode at a time. If the Orca desktop app is already sharing tha
 
 ### Install only the server on Linux
 
-Each release also publishes the server alone for Linux x64 and arm64: orcad, the Node runtime it runs on, and the `orca-ide` CLI. It needs no desktop packages (GTK, X11, Xvfb), so it suits your own headless Linux servers, VMs and containers. It is about 60 MB to download, against 190 MB for the `.deb`. Download it, check it, and unpack it:
+APIMes Studio server packages include the CLI and Node for x64 and arm64 Linux with glibc 2.28 or newer. Choose a published version that lists both server archives and the dedicated checksum file. Set `VERSION` to the version without a prefix and `HOST` to the address your paired devices can reach.
 
 ```bash
-arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
-base=https://github.com/stablyai/orca/releases/latest/download
-curl -fsSLO "$base/orca-server-linux-$arch.tar.gz" -O "$base/orca-server-sha256sums.txt"
-sha256sum --check --ignore-missing orca-server-sha256sums.txt
-sudo mkdir -p /opt/orca-server
-sudo tar -xzf "orca-server-linux-$arch.tar.gz" -C /opt/orca-server --strip-components=1
-/opt/orca-server/bin/orca-ide serve --pairing-address <server-tailscale-ip-or-hostname>
+(
+  set -euo pipefail
+  : "${VERSION:?Set VERSION first}" "${HOST:?Set HOST first}"
+  case "$(uname -m)" in
+    x86_64) arch=x64 ;;
+    aarch64) arch=arm64 ;;
+    *) exit 1 ;;
+  esac
+  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  tag=apimes-v$VERSION
+  base=https://github.com/wtj-0527/apimes-studio/releases/download/$tag
+  archive=apimes-studio-server-linux-$arch.tar.gz
+  sums=apimes-studio-server-sha256sums.txt
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cd "$work"
+  curl --proto '=https' -fsSLO "$base/$sums"
+  grep -Fxq "# version $VERSION" "$sums"
+  curl --proto '=https' -fsSLO "$base/$archive"
+  grep -Fxq "$(sha256sum "$archive")" "$sums"
+  root=apimes-studio-server-$VERSION-linux-$arch
+  tar -xOzf "$archive" "$root/VERSION" | grep -Fx "orca $VERSION"
+  sudo mkdir "/opt/$root"
+  sudo tar -xzf "$archive" -C "/opt/$root" --strip-components=1
+  "/opt/$root/bin/apimes" serve --pairing-address "$HOST"
+)
 ```
 
-To pin a release, replace `latest/download` with `download/v<version>`, and keep that release's checksum in your script rather than downloading it next to the archive. The server needs glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later).
+For a nightly, use its full version (for example `0.0.3-nightly.265`), change the version check to `[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]+$ ]]`, and set `tag=apimes-nightly`. The tag moves. If verification fails, check the current release and restart the download. For automated installs, pin a trusted checksum separately.
 
-`orca-ide serve` takes the same flags as above, including `--supervise` under a service manager and `--recipe-json`. To update, stop the server, replace `/opt/orca-server` with a newer release, and start it again; paired clients cannot update it for you. For `orca-ide serve service install`, pass `--command /opt/orca-server/bin/orca-ide` or put `/opt/orca-server/bin` on `PATH`. A server-only install has no browser panes, dictation or paired web client, because those come with the desktop app.
+Older standalone installations need a one-time manual upgrade. Stop the previous service before starting the new one and keep its directory for recovery. Use `bin/apimes serve --supervise` for supervised updates through a paired desktop. SSH-managed hosts use the desktop's bundled template and can reconnect without a manual reinstall.
 
 ### `orca serve` as a service
 

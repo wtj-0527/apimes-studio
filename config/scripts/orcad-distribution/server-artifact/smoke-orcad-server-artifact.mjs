@@ -43,15 +43,18 @@ try {
   })
   const version = run([orca, '--version'], serverProfile)
   assert(version.status === 0, `orca --version failed:\n${version.stderr}`)
+  const installedVersion = readFileSync(join(install, 'VERSION'), 'utf8').split('\n')[0]
+  assert(installedVersion === `orca ${version.stdout.trim()}`, 'CLI and archive versions differ')
   console.log(`installed ${version.stdout.trim()}`)
 
-  const serverTargetPath = join(install, 'orcad', '.server-target')
+  const serverTargetPath = join(install, 'apimes-studiod', '.server-target')
   const serverTarget = existsSync(serverTargetPath)
     ? readFileSync(serverTargetPath, 'utf8').trim()
     : ''
   const expectsTerminalHost =
-    /^linux-.*-glibc$/.test(serverTarget) || existsSync(join(install, 'orcad', '.build-hash'))
-  const terminalHost = join(install, 'orcad', 'bin', 'apimes-studio-terminal-host')
+    /^linux-.*-glibc$/.test(serverTarget) ||
+    existsSync(join(install, 'apimes-studiod', '.build-hash'))
+  const terminalHost = join(install, 'apimes-studiod', 'bin', 'apimes-studio-terminal-host')
   if (expectsTerminalHost) {
     const hostVersion = spawnSync(terminalHost, ['--version'], {
       encoding: 'utf8',

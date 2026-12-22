@@ -1,3 +1,6 @@
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import { getMainHttpClient } from '../../network/http-client'
+import { fetchQualifyingOrcadReleases } from '../../orcad/updates/orcad-release-age-policy'
 import { compareVersions, isPrereleaseVersion } from './updater-fallback'
 import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
 import { getPlatformManifestStatus, type PlatformManifestStatus } from './updater-release-readiness'
@@ -36,6 +39,7 @@ export function isPerfPrereleaseTag(tag: string): boolean {
 
 // Concrete tags keep manifests and downloaded assets on the same release.
 export type FetchNewerReleaseTagOptions = {
+  headlessServer?: boolean
   includePrerelease?: boolean
   releaseFilter?: 'perf'
   /** User update delay: only releases public at least this long are offered. */
@@ -105,7 +109,22 @@ export async function fetchNewerReleaseTagsWithReadiness(
   if (maxTags <= 0) {
     return { tags: [], state: 'no-newer' }
   }
-  const tags = await fetchReleaseFeedTags(signal)
+  const serverHistory = options.headlessServer && isApimesForkActive()
+  const tags = serverHistory
+    ? (
+        await fetchQualifyingOrcadReleases(
+          true,
+          (url, init) => getMainHttpClient().fetch(url, init),
+          signal
+        )
+      )
+        ?.map(({ version, publishedAtMs }) => ({
+          version,
+          tag: `v${version}`,
+          releasedAt: publishedAtMs
+        }))
+        .sort((a, b) => compareVersions(b.version, a.version))
+    : await fetchReleaseFeedTags(signal)
   if (!tags || signal?.aborted) {
     return { tags: [], state: 'unavailable', unavailableReason: 'feed' }
   }
@@ -125,7 +144,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
   }
   const channelCandidates = candidates(tags)
   if (!options.minReleaseAgeMs || options.minReleaseAgeMs <= 0) {
-    if (channelCandidates.length || !minimum) {
+    if (serverHistory || channelCandidates.length || !minimum) {
       return resolveNewerReleaseTags(channelCandidates, currentVersion, maxTags, resolveOptions)
     }
     const older = await fetchOlderReleaseTagsWithStatus(
@@ -162,7 +181,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
       candidates(list).some(({ version }) => compareVersions(version, minimum) === 0))
   // Atom keeps only ~10 entries, so an aged-out release may predate it.
   // Judge REST pages through the merge so Atom's later `updated` time wins, as it does below.
-  const needsOlderTags = !settlesDelay(tags)
+  const needsOlderTags = !serverHistory && !settlesDelay(tags)
   const olderResult = needsOlderTags
     ? await fetchOlderReleaseTagsWithStatus(
         (older) => settlesDelay(mergeDatedReleaseTags(tags, older)),

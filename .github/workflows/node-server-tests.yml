@@ -61,6 +61,9 @@ on:
   # Release and dev builds qualify every platform for the template they ship.
   workflow_call:
     inputs:
+      apimes_version:
+        type: string
+        default: ''
       ref:
         description: Git ref every lane checks out, e.g. the release tag
         type: string
@@ -97,8 +100,8 @@ concurrency:
 jobs:
   changes:
     if: >-
-      github.event_name == 'push' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
+      !inputs.build_template && (github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft != true))
     runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
@@ -973,6 +976,8 @@ jobs:
           path: ${{ runner.temp }}/orcad-rust-bins
       - name: Build desktop orcad template
         env:
+          APIMES_VERSION: ${{ inputs.apimes_version }}
+          APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.apimes_version && '1' || '0' }}
           APIMES_STUDIO_DAEMON_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
           APIMES_DAEMON_RUST_BIN_DIR: ${{ inputs.standalone_bun && format('{0}/orcad-rust-bins', runner.temp) || '' }}
         run: pnpm build:orcad-template

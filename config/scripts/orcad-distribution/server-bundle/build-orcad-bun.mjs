@@ -217,7 +217,8 @@ mkdirSync(join(outDir, 'bin'), { recursive: true })
 const APIMES_DAEMON_BUN_ENTRY_POINT =
   'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
 const bunExternalModules = [...APIMES_DAEMON_EXTERNAL_MODULES, 'cpu-features']
-const rootPackageVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
+const rootPackageVersion =
+  process.env.APIMES_VERSION || JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 const bunArgs = [
   'build',
   join(ROOT, APIMES_DAEMON_BUN_ENTRY_POINT),
@@ -313,12 +314,11 @@ await Promise.all([
   ),
   buildOrcadCli(join(outDir, APIMES_DAEMON_CLI_ENTRY_FILENAME))
 ])
-const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const cliPackagePath = join(outDir, APIMES_DAEMON_CLI_PACKAGE_FILENAME)
 mkdirSync(dirname(cliPackagePath), { recursive: true })
 writeFileSync(
   cliPackagePath,
-  `${JSON.stringify({ type: 'commonjs', private: true, version: cliVersion, commit: resolveBuildSourceCommit() })}\n`
+  `${JSON.stringify({ type: 'commonjs', private: true, version: rootPackageVersion, commit: resolveBuildSourceCommit() })}\n`
 )
 writeFileSync(join(outDir, APIMES_DAEMON_SERVER_TARGET_FILENAME), `${serverTarget}\n`)
 
