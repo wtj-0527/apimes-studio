@@ -306,15 +306,14 @@ upload_build() {
   # next to the installers they name.
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do
-      case "$file" in
-        *.yml)
-          counted="$(mktemp)"
-          counted_manifest "$file" "$prefix" "$counted"
-          put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
-          rm -f "$counted"
-          ;;
-        *) put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE" ;;
-      esac
+      [[ "$file" = *.yml ]] || put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
+    done
+    for file in "$dir"/updater/*.yml; do
+      [ -f "$file" ] || continue
+      counted="$(mktemp)"
+      counted_manifest "$file" "$prefix" "$counted"
+      put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
+      rm -f "$counted"
     done
   fi
   # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
@@ -461,6 +460,12 @@ publish_desktop_mac() {
   local channel="$1" version="$2" commit="$3" dir="$4" prefix files pending submissions='[]' signed=false
   check_channel "$channel"
   prefix="desktop/$channel/$version"
+  local current
+  current="$(read_json "desktop/$channel/latest.json")"
+  if ! jq -e --arg v "$version" --arg sha "$commit" '.version == $v and .commit == $sha' <<<"$current" >/dev/null || [ -z "$current" ]; then
+    log "::error::Refusing to stage macOS for a superseded or unpublished build"
+    return 1
+  fi
   if [ "${MAC_SIGNED:-}" = true ]; then
     signed=true
     [ -s "$dir/notary.json" ] || { log "::error::a signed build needs $dir/notary.json"; return 1; }

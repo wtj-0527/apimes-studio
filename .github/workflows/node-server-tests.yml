@@ -60,6 +60,9 @@ on:
         default: false
   # Release and dev builds qualify every platform for the template they ship.
   workflow_call:
+    outputs:
+      apple_slot:
+        value: ${{ jobs.desktop_template.outputs.apple_slot }}
     inputs:
       apimes_version:
         type: string
@@ -186,7 +189,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.changes.outputs.runners || '["ubuntu-22.04","ubuntu-24.04-arm","macos-15","macos-15-intel","windows-2022","windows-11-arm"]') }}
+        os: ${{ fromJSON(inputs.apimes_version && !inputs.standalone_bun && '["ubuntu-22.04","ubuntu-24.04-arm","macos-15-intel","windows-2022","windows-11-arm"]' || needs.changes.outputs.runners || '["ubuntu-22.04","ubuntu-24.04-arm","macos-15","macos-15-intel","windows-2022","windows-11-arm"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -899,6 +902,8 @@ jobs:
   # Depend directly on every qualification lane via needs: instead of polling the GitHub API for ~8m
   # (which burned idle runner minutes and hit installation rate limits during busy hours).
   desktop_template:
+    outputs:
+      apple_slot: ${{ steps.targets.outputs.state }}
     needs:
       - changes
       - persistence
@@ -951,12 +956,56 @@ jobs:
         with:
           name: orcad-windows-registry
           path: .build/windows-registry
-      - name: Merge the lanes and gate the full slot matrix
+      - id: identity
+        if: inputs.apimes_version && !inputs.standalone_bun
+        run: echo "key=$(bash config/scripts/release/apimes/mac-slot-key.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: apple
+        if: steps.identity.outputs.key && !inputs.disable_cache
+        with:
+          path: out/qualified-darwin-arm64
+          key: qualified-darwin-arm64-${{ steps.identity.outputs.key }}
+      - name: Merge and verify every required slot
+        id: targets
         shell: bash
+        env:
+          SPLIT: ${{ steps.identity.outputs.key }}
+          EXACT: ${{ steps.apple.outputs.cache-hit }}
         run: |
-          node "$(if [ -f config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs ]; then printf %s config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs; else printf %s config/scripts/merge-orcad-prebuilds.mjs; fi)" "$RUNNER_TEMP"/orcad-prebuild-lanes/*
-          pnpm build:orcad-prebuilds --require-slots
+          state=verified
+          if [[ -n "$SPLIT" ]]; then
+            if [[ "$EXACT" == true ]]; then
+              jq -e '.slots | keys == ["darwin-arm64"]' out/qualified-darwin-arm64/manifest.json
+              mv out/qualified-darwin-arm64 "$RUNNER_TEMP/orcad-prebuild-lanes/apple"
+            else
+              state=missing
+              echo "::warning::No qualified Apple Silicon slot. Windows/Linux cannot deploy to Apple Silicon Macs over SSH in this build."
+            fi
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          node config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs "$RUNNER_TEMP"/orcad-prebuild-lanes/*
+          if [[ "$state" == missing ]]; then
+            targets=$(node config/scripts/release/apimes/mac-slot.mjs --targets "$state")
+            echo "targets=$targets" >> "$GITHUB_OUTPUT"
+            pnpm build:orcad-prebuilds --require-slots "$targets"
+          else
+            pnpm build:orcad-prebuilds --require-slots
+          fi
           pnpm build:orcad-prebuilds --require-slots linux-x64-glibc217
+      - uses: actions/upload-artifact@v7
+        if: steps.targets.outputs.state == 'missing'
+        with:
+          name: mac-template-inputs
+          path: |
+            out/orcad-prebuilds/
+            .build/windows-process-tree/
+            .build/windows-cli-launcher/
+            .build/windows-security/
+            .build/windows-registry/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       # The page the qualification lanes tested, not a rebuild.
       - uses: actions/download-artifact@v8
         with:
@@ -980,7 +1029,11 @@ jobs:
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: ${{ inputs.apimes_version && '1' || '0' }}
           APIMES_STUDIO_DAEMON_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
           APIMES_DAEMON_RUST_BIN_DIR: ${{ inputs.standalone_bun && format('{0}/orcad-rust-bins', runner.temp) || '' }}
-        run: pnpm build:orcad-template
+          TARGETS: ${{ steps.targets.outputs.targets }}
+        run: |
+          if [[ -n "$TARGETS" ]]; then pnpm build:orcad-template --targets "$TARGETS"
+          else pnpm build:orcad-template
+          fi
       - name: Report the template size
         shell: bash
         run: |

@@ -32,6 +32,9 @@ fi
 file="${1#https://offline.invalid/test/}"
 if [ -n "$upload" ]; then
   mkdir -p "$(dirname "$file")"
+  if [[ "$file" == */latest-mac.yml ]]; then
+    test -s "$(dirname "$file")/update-macos-arm64.zip"
+  fi
   cp "$upload" "$file"
   echo 200
 elif [ -f "$file" ]; then
@@ -58,6 +61,12 @@ jq -n --arg a "$arm" --arg b "$intel" '[
   {name:$b,id:"12345678-1234-1234-1234-123456789abd"}]' >dist/notary.json
 export GITHUB_RUN_ID=50006190250 GITHUB_SHA=9e1e4049102c9bc026ab28c9217fa1d6978e5982
 export MAC_ARTIFACT_ID=17095826474 MAC_ARTIFACT_DIGEST=52dbbf2d3384bdf9748d2c90ecee2292f7cca0359a1e02d1c22fb82bbd0fe6dc
+mkdir -p desktop/nightly dist/updater
+printf '{"version":"%s","commit":"9e1e4049102c"}' "$v" >desktop/nightly/latest.json
+printf abc >dist/updater/update-macos-arm64.zip
+printf 'version: %s\nfiles:\n  - url: update-macos-arm64.zip\n' "$v" >dist/updater/latest-mac.yml
+reject "$site" desktop-mac nightly "$v" 000000000000 dist
+reject "$site" desktop-mac nightly 0.0.3-nightly.231 9e1e4049102c dist
 MAC_SIGNED=true "$site" desktop-mac nightly "$v" 9e1e4049102c dist
 pending=desktop/nightly/mac-pending.json
 snapshot() { "$site" mac-plan nightly "$(cat "$pending")" | jq -er .snapshot; }

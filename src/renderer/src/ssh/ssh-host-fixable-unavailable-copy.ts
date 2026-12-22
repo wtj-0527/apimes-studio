@@ -1,4 +1,4 @@
-// Mirror main's host-fixable OrcadHostUnavailableReason values; each names what to change on the host.
+// Give actionable remedies before the generic unsupported-host message.
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -7,6 +7,11 @@ export function hostFixableUnavailableText(
   t: Translate = translate
 ): string | null {
   switch (reason) {
+    case 'apple_silicon_server_unavailable':
+      return t(
+        'auto.components.settings.sshHostServer.cause.appleSiliconServer',
+        'This build cannot install or update the SSH server on an Apple Silicon Mac. Update to a build with a verified Apple Silicon server and reconnect.'
+      )
     case 'runtime_noexec':
       return t(
         'auto.components.settings.sshHostServer.runtimeNoexec',
