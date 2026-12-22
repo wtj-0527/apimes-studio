@@ -9719,6 +9719,8 @@
       "routesTitle": "网络线路"
     },
     "relayPlan": {
+      "trialEnding": "Relay 免费试用将于 {{date}} 结束。",
+      "trialEnded": "Relay 免费试用已结束，在同一网络下仍可直连。详情请在电脑上查看。",
       "requiredLabel": "{{host}} 暂不能使用 Relay",
       "requiredDetail": "在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",

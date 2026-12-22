@@ -7,14 +7,36 @@ import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port
 export const signalingOwners = new Map<string, MobileSocketWiring>()
 const peers = new Map<string, PeerSocket>()
 
+let allowed = true
+let epoch = 0
+export function setPeerAccess(next: boolean) {
+  allowed = next
+  if (!next) {
+    epoch++
+    for (const socket of peers.values()) {
+      socket.close()
+    }
+  }
+}
+
 export async function openPeer(device: string, connection: string, offer: string) {
+  if (!allowed) {
+    return null
+  }
+  const current = epoch
   const owner = signalingOwners.get(connection)
   const port = await loadP2pDiagnosticsPort()
-  if (!owner || !port?.session || signalingOwners.get(connection) !== owner || peers.size >= 8) {
+  if (
+    epoch !== current ||
+    !owner ||
+    !port?.session ||
+    signalingOwners.get(connection) !== owner ||
+    peers.size >= 8
+  ) {
     return null
   }
   return port.session(offer, (socket) => {
-    if (signalingOwners.get(connection) !== owner || peers.size >= 8) {
+    if (epoch !== current || signalingOwners.get(connection) !== owner || peers.size >= 8) {
       throw new Error('Session expired')
     }
     peers.get(device)?.close()
@@ -29,7 +51,9 @@ export async function openPeer(device: string, connection: string, offer: string
         onConnectionClose(handler) {
           socket.onclose = () => {
             clearTimeout(deadline)
-            peers.delete(device)
+            if (peers.get(device) === socket) {
+              peers.delete(device)
+            }
             detach()
             handler(device, ws, false)
           }

@@ -204,7 +204,7 @@ export function ConnectorPlanCardActions({
   return (
     <>
       <Button type="button" size="sm" onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}>
-        {access.state === 'lapsed'
+        {access.state === 'lapsed' && !access.trial
           ? t('apimes.connectorPlan.renew', 'Renew')
           : t('apimes.connectorPlan.subscribe', 'Subscribe')}
       </Button>
@@ -217,7 +217,7 @@ export function ConnectorPlanCardActions({
           disabled={recheck.checking}
         >
           {recheck.checking ? <Loader2 className="animate-spin" /> : null}
-          {access.state === 'lapsed'
+          {access.state === 'lapsed' && !access.trial
             ? t('apimes.connectorPlan.recheckRenewed', 'I’ve renewed — check again')
             : t('apimes.relayPlan.recheck', 'I’ve subscribed — check again')}
         </Button>

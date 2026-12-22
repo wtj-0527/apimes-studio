@@ -35395,6 +35395,13 @@
     }
   },
   "apimes": {
+    "connectorPlan": {
+      "trialUntil": "Teste grátis em andamento até {{date}}.",
+      "trialEnding": "Seu teste grátis termina em {{date}}.",
+      "trialEnded": "Seu teste grátis terminou.",
+      "trialPaused": "Seu teste grátis terminou. Os eventos do GitHub e webhooks estão pausados. Assine antes de {{purgeDate}} para manter a conexão com o GitHub e as URLs dos webhooks. Eventos perdidos não serão reenviados.",
+      "subscribe": "Assinar"
+    },
     "feedback": {
       "appVersion": "Versão do aplicativo",
       "osVersion": "Versão do sistema",

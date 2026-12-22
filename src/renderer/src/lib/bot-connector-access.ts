@@ -1,7 +1,8 @@
 // APIMes fork layer: a host's `connectorAccess` from its last bots.list (connector-access.ts).
 import { useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
-import type { ConnectorAccess } from '../../../shared/bots/connector-access'
+import { useNow } from './window-activity/use-now'
+import { TRIAL_WARNING_MS, type ConnectorAccess } from '../../../shared/bots/connector-access'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -31,5 +32,10 @@ function followAccountChanges(): void {
 export function useConnectorAccess(hostId: ExecutionHostId): ConnectorAccess {
   followAccountChanges()
   const read = (): ConnectorAccess => readBotHostConnectorAccess(hostId)
-  return useSyncExternalStore(subscribeToBotCatalog, read, read)
+  const access = useSyncExternalStore(subscribeToBotCatalog, read, read)
+  const now = useNow(60000, access.state === 'ok' && !!access.trial)
+  if (access.state === 'ok' && access.trial && access.expiresAt) {
+    return { ...access, expiringSoon: access.expiresAt - now <= TRIAL_WARNING_MS }
+  }
+  return access
 }

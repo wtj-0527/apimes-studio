@@ -34803,6 +34803,13 @@
     }
   },
   "apimes": {
+    "connectorPlan": {
+      "trialUntil": "무료 체험 중이며 {{date}}까지 이용할 수 있습니다.",
+      "trialEnding": "무료 체험이 {{date}}에 종료됩니다.",
+      "trialEnded": "무료 체험이 종료되었습니다.",
+      "trialPaused": "무료 체험이 종료되었습니다. GitHub 이벤트와 웹훅을 통한 실행이 일시 중지되었습니다. {{purgeDate}} 전에 구독하면 GitHub 연결과 웹훅 URL이 유지됩니다. 누락된 이벤트는 다시 전송되지 않습니다.",
+      "subscribe": "구독"
+    },
     "feedback": {
       "appVersion": "앱 버전",
       "osVersion": "운영 체제 버전",

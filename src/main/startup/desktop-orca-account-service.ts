@@ -1,3 +1,5 @@
+import { powerMonitor } from 'electron'
+import { watchPeerPlan } from '../runtime/rpc/mobile/peer-plan'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
 import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
 import { mainProcessConnectorCloud, refreshSharedBotHosts } from './cloud-startup/cloud-lifecycle'
@@ -45,6 +47,13 @@ export function createDesktopOrcaAccountService(
   })
   setConnectorAccountRefresh(() => account.refreshAuth())
   state.core.stopTeamPolicyRefresh?.()
-  state.core.stopTeamPolicyRefresh = scheduleTeamPolicyRefresh(account)
+  const stopTeam = scheduleTeamPolicyRefresh(account)
+  const peers = watchPeerPlan(account)
+  powerMonitor.on('resume', peers.resume)
+  state.core.stopTeamPolicyRefresh = () => {
+    stopTeam()
+    peers.stop()
+    powerMonitor.off('resume', peers.resume)
+  }
   return account
 }

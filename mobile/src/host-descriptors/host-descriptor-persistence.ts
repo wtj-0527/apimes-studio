@@ -10,6 +10,7 @@ export async function updateHostDescriptor(
   descriptor: ReportedHostDescriptor
 ): Promise<void> {
   if (
+    descriptor.relayTrialEndsAt === undefined &&
     descriptor.machineName === null &&
     descriptor.platform === null &&
     (descriptor.machine ?? null) === null

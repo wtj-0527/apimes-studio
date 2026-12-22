@@ -5,6 +5,7 @@ import {
 } from '../../../src/shared/execution-host/host-machine-line'
 
 export type HostMachineDescriptor = {
+  relayTrialEndsAt?: number | null
   machineName: string | null
   platform: NodeJS.Platform | null
   /** Absent reads as null: the desktop predates machine info. */
@@ -19,6 +20,7 @@ const listenersByHostId = new Map<string, Set<() => void>>()
 export function recordHostDescriptor(hostId: string, descriptor: HostMachineDescriptor): void {
   const previous = descriptorByHostId.get(hostId)
   if (
+    previous?.relayTrialEndsAt === descriptor.relayTrialEndsAt &&
     previous?.machineName === descriptor.machineName &&
     previous.platform === descriptor.platform &&
     sameHostMachine(previous.machine ?? null, descriptor.machine ?? null)

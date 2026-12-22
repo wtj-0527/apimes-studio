@@ -9591,6 +9591,10 @@
     }
   },
   "apimes": {
+    "relayPlan": {
+      "trialEnding": "Deine kostenlose Relay-Testphase endet am {{date}}.",
+      "trialEnded": "Deine kostenlose Relay-Testphase ist beendet. Im selben Netzwerk kannst du dich weiterhin direkt verbinden. Details findest du auf deinem Computer."
+    },
     "network": {
       "saveFailed": "Speichern fehlgeschlagen. Erneut versuchen.",
       "current": "Aktueller Pfad",

@@ -40,6 +40,7 @@ export const CONNECTOR_ACCESS_OFF: ConnectorAccess = Object.freeze({
 
 /** The connector keeps a lapsed account's GitHub links and webhook URLs this long. */
 export const CONNECTOR_PLAN_KEEP_DAYS = 30
+export const TRIAL_WARNING_MS = 3 * 86400000
 export const CONNECTOR_PLAN_EXPIRING_SOON_DAYS = 7
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -105,6 +106,7 @@ export function connectorAccessOf(input: ConnectorAccessInput): ConnectorAccess 
     if (expiresAt !== null && expiresAt <= input.now) {
       return {
         state: 'lapsed',
+        ...(input.plan?.trial ? { trial: true } : {}),
         expiresAt,
         purgeAt: expiresAt + CONNECTOR_PLAN_KEEP_DAYS * DAY_MS,
         ...offers
@@ -121,7 +123,8 @@ export function connectorAccessOf(input: ConnectorAccessInput): ConnectorAccess 
       ? {
           expiresAt,
           ...(input.plan?.trial ? { trial: true } : {}),
-          ...(expiresAt - input.now <= CONNECTOR_PLAN_EXPIRING_SOON_DAYS * DAY_MS
+          ...(expiresAt - input.now <=
+          (input.plan?.trial ? TRIAL_WARNING_MS : CONNECTOR_PLAN_EXPIRING_SOON_DAYS * DAY_MS)
             ? { expiringSoon: true }
             : {})
         }

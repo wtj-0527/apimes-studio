@@ -143,6 +143,7 @@ export function classifyConnection(
     // Credential refusal needs re-pairing and outranks connecting state.
     pairingRejected?: boolean
     // Explicit relay evidence outranks retry-count inference; connecting means no verdict yet.
+    relayTrialEndsAt?: number | null
     relayHostReachability?: RelayHostReachability
     // Include host identity because header labels can appear without a row title.
     hostName?: string
@@ -191,7 +192,12 @@ export function classifyConnection(
           detail:
             reachability === 'credential-refused' && !args.omitAdvice
               ? refusedCredentialDetail(host, args.endpoint, t)
-              : copy.detail,
+              : reachability === 'plan-required' && args.relayTrialEndsAt
+                ? t(
+                    'apimes.relayPlan.trialEnded',
+                    'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
+                  )
+                : copy.detail,
           relay: reachability
         }
   }

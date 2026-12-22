@@ -7,6 +7,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
+import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import {
   classifyHomeHostConnection,
   type HomeHostConnections
@@ -88,7 +89,12 @@ export type MobileHomeHostRowProps = Pick<
 export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHomeHostRowProps) {
   const { item, onOpen, onOpenActions } = props
   const t = useMobileTranslation()
-  const { state, verdict } = classifyHomeHostConnection(item, props, t)
+  const descriptor = useHostDescriptor(item.id)
+  const { state, verdict } = classifyHomeHostConnection(
+    descriptor ? { ...item, relayTrialEndsAt: descriptor.relayTrialEndsAt } : item,
+    props,
+    t
+  )
   const connection = props.hostConnections[item.id]
   const open = useCallback(() => onOpen(item), [item, onOpen])
   const openActions = useCallback(() => onOpenActions(item), [item, onOpenActions])

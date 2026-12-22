@@ -1,3 +1,4 @@
+import { useHostDescriptor } from '../../host-descriptors/host-descriptor-store'
 import { useEffect, useState } from 'react'
 import { useRpcClientContext } from './client-context'
 import type { RpcClientContextValue } from './rpc-client-context-contract'
@@ -30,17 +31,22 @@ export function useConnectionPathStatus(hostId: string | undefined): {
 export function useRelayRecoveryStatus(hostId: string | undefined): {
   pendingPath: MobileConnectionPath | null
   pairingRejected: boolean
+  relayTrialEndsAt?: number | null
   relayHostReachability: RelayHostReachability
 } {
-  return useHostMetric(
-    hostId,
-    (context, id) => ({
-      pendingPath: context.getPendingPath(id),
-      pairingRejected: context.isPairingRejected(id),
-      relayHostReachability: context.getRelayHostReachability(id)
-    }),
-    { pendingPath: null, pairingRejected: false, relayHostReachability: 'connecting' }
-  )
+  const descriptor = useHostDescriptor(hostId)
+  return {
+    relayTrialEndsAt: descriptor?.relayTrialEndsAt,
+    ...useHostMetric(
+      hostId,
+      (context, id) => ({
+        pendingPath: context.getPendingPath(id),
+        pairingRejected: context.isPairingRejected(id),
+        relayHostReachability: context.getRelayHostReachability(id)
+      }),
+      { pendingPath: null, pairingRejected: false, relayHostReachability: 'connecting' as const }
+    )
+  }
 }
 
 function useHostMetric<T>(

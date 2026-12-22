@@ -6,6 +6,7 @@ import type { HostStatusReply } from '../transport/hosts/host-status-reply-schem
 // Update live rows and persisted last-known descriptors together; best-effort bookkeeping must never gate connection.
 export function recordHostDescriptorFromStatus(hostId: string, status: HostStatusReply): void {
   const descriptor = {
+    relayTrialEndsAt: status.relayTrialEndsAt ?? null,
     machineName: status.machineName?.trim() || null,
     platform: status.hostPlatform ?? null,
     machine: status.hostMachine ?? null

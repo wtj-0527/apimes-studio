@@ -96,3 +96,19 @@ it('reads an older host without connectorAccess as off', () => {
     webhooks: false
   })
 })
+
+it('keeps trial identity after expiry and reserves the shorter warning for explicit trials', () => {
+  const plan = { expiresAt: NOW + 7 * DAY, trialDays: 7, trial: true }
+  const active = { flags: { 'connector.use': true }, plan }
+  expect(access(active).expiringSoon).toBeUndefined()
+  expect(access({ ...active, now: NOW + 4 * DAY })).toMatchObject({
+    trial: true,
+    expiringSoon: true
+  })
+  expect(
+    readConnectorAccess(access({ plan, flags: { 'connector.use': false }, now: plan.expiresAt }))
+  ).toMatchObject({ state: 'lapsed', trial: true })
+  const legacy = access({ ...active, plan: { expiresAt: plan.expiresAt, trialDays: 7 } })
+  expect(legacy.expiringSoon).toBe(true)
+  expect(legacy.trial).toBeUndefined()
+})

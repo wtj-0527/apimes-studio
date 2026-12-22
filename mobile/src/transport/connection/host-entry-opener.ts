@@ -1,3 +1,4 @@
+import { decodeHostStatusReply, sendHostStatusRead } from '../../query/host-status-query'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
 import { startRuntimeStatusProbe } from './runtime-status-probe'
@@ -140,11 +141,41 @@ export async function openHostClientEntry(
     let stopDescriptorProbe: (() => void) | null = null
     const syncDescriptorProbe = (next: ConnectionState): void => {
       if (next === 'connected') {
-        stopDescriptorProbe ??= startRuntimeStatusProbe(client, (status) => {
+        if (stopDescriptorProbe) {
+          return
+        }
+        let stopped = false
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const schedule = () => {
+          clearTimeout(timer)
+          timer = setTimeout(() => void refresh(), 300000)
+        }
+        async function refresh() {
+          const reply = await sendHostStatusRead(client).catch(() => null)
+          if (stopped) {
+            return
+          }
+          const status = reply && decodeHostStatusReply(reply)?.status
           if (status) {
             recordHostDescriptorFromStatus(hostId, status)
           }
+          if (!status || status.relayTrialEndsAt) {
+            schedule()
+          }
+        }
+        const stop = startRuntimeStatusProbe(client, (status) => {
+          if (status) {
+            recordHostDescriptorFromStatus(hostId, status)
+            if (status.relayTrialEndsAt) {
+              schedule()
+            }
+          }
         })
+        stopDescriptorProbe = () => {
+          stopped = true
+          clearTimeout(timer)
+          stop()
+        }
       } else {
         stopDescriptorProbe?.()
         stopDescriptorProbe = null
