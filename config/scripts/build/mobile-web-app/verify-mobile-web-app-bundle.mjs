@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
+import { reportBuildMismatch } from './mobile-web-build-diagnostics.mjs'
 import { buildMobileWebAppBundle } from './build-mobile-web-app-bundle.mjs'
 import { isDirectInvocation } from '../../tool-invocation/script-entry-detection.mjs'
 import { assertNoCarriageReturnsInSource } from './mobile-web-source-line-endings.mjs'
@@ -258,10 +259,26 @@ async function assertWithinIosMinimum(bundleDir, manifest, entryStaticAssets) {
   }
 }
 
-async function buildIntoScratch() {
+async function checkReproducibility(bundleDir, manifest) {
   const scratch = await mkdtemp(join(tmpdir(), 'apimes-mobile-web-app-verify-'))
   try {
-    return await buildMobileWebAppBundle({ outDir: join(scratch, 'mobile-web') })
+    const first = await buildMobileWebAppBundle({ outDir: join(scratch, 'B') })
+    const second = await buildMobileWebAppBundle({ outDir: join(scratch, 'C') })
+    if (
+      first.manifest.buildId === second.manifest.buildId &&
+      first.manifest.buildId === manifest.buildId
+    ) {
+      return { first, second }
+    }
+    await reportBuildMismatch({ manifest, outDir: bundleDir }, first, second).catch(() => {
+      console.error('[mobile-web] Could not collect all mismatch diagnostics')
+    })
+    if (first.manifest.buildId !== second.manifest.buildId) {
+      fail(`buildId is not reproducible: ${first.manifest.buildId} then ${second.manifest.buildId}`)
+    }
+    fail(
+      `${bundleDir} is stale: it carries buildId ${manifest.buildId}, a fresh build produces ${first.manifest.buildId}`
+    )
   } finally {
     await rm(scratch, { recursive: true, force: true })
   }
@@ -275,16 +292,7 @@ export async function verifyMobileWebAppBundle({ bundleDir = defaultBundleDir } 
 
   const manifest = assertMobileWebBundleBuilt(bundleDir)
 
-  const first = await buildIntoScratch()
-  const second = await buildIntoScratch()
-  if (first.manifest.buildId !== second.manifest.buildId) {
-    fail(`buildId is not reproducible: ${first.manifest.buildId} then ${second.manifest.buildId}`)
-  }
-  if (first.manifest.buildId !== manifest.buildId) {
-    fail(
-      `${bundleDir} is stale: it carries buildId ${manifest.buildId}, a fresh build produces ${first.manifest.buildId}`
-    )
-  }
+  const { first, second } = await checkReproducibility(bundleDir, manifest)
   // After the buildId check, so the fresh build's entry closure names these very bytes.
   await assertWithinIosMinimum(bundleDir, manifest, first.entryStaticAssets)
   if (

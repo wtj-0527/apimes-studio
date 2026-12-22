@@ -316,7 +316,19 @@ jobs:
         run: node config/scripts/release/apimes-helper-rebrand.mjs
 
       - name: Build app
+        env:
+          APIMES_STUDIO_MOBILE_WEB_DIAGNOSTICS: ${{ runner.temp }}/mobile-web-diagnostics
         run: pnpm run build:release
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: mobile-web-mismatch-macos
+          path: |
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].json
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].js
+          if-no-files-found: ignore
+          retention-days: 3
 
       # Upstream's verify-macos-release-env.mjs insists on an Apple ID; APIMes notarizes with the API key.
       - name: Verify macOS signing environment

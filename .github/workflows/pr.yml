@@ -790,7 +790,19 @@ jobs:
       - uses: ./.github/actions/install-mobile-dependencies
 
       - name: Build and verify the app bundle
+        env:
+          APIMES_STUDIO_MOBILE_WEB_DIAGNOSTICS: ${{ runner.temp }}/mobile-web-diagnostics
         run: pnpm run build:mobile-web
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: mobile-web-mismatch-pr
+          path: |
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].json
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].js
+          if-no-files-found: ignore
+          retention-days: 3
 
       - wait: webkit-install
 
