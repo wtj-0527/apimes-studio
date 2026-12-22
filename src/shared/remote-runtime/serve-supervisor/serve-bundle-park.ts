@@ -1,4 +1,5 @@
 import {
+  constants,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -18,7 +19,7 @@ import {
   isProcessAlive,
   isServeSupervisorLabel,
   macAppBundleOf,
-  macCoordinationRoot,
+  macCoordinationRoots,
   parkRecordPath,
   parseServeParkRecord,
   supervisorsDir,
@@ -47,7 +48,12 @@ function writeJsonAtomic(path: string, value: unknown): void {
 
 function readParkRecord(dir: string): ServeParkRecord | null {
   try {
-    return parseServeParkRecord(JSON.parse(readFileSync(parkRecordPath(dir), 'utf8')))
+    // A leftover FIFO must never block the supervisor.
+    const raw = readFileSync(parkRecordPath(dir), {
+      encoding: 'utf8',
+      flag: constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW
+    })
+    return parseServeParkRecord(JSON.parse(raw))
   } catch {
     return null
   }
@@ -68,7 +74,7 @@ export function openServeBundlePark(input: {
   label?: string
   env?: NodeJS.ProcessEnv
   platform?: NodeJS.Platform
-  homeDir?: string
+  roots?: ReturnType<typeof macCoordinationRoots>
   now?: () => number
 }): ServeBundlePark | null {
   const env = input.env ?? process.env
@@ -87,11 +93,9 @@ export function openServeBundlePark(input: {
     return null
   }
   const now = input.now ?? Date.now
-  const home = input.homeDir ?? homedir()
-  const dir = bundleCoordinationDir(realBundle, macCoordinationRoot(home))
-  const dirs = [
-    ...new Set([macCoordinationRoot(home, 'legacy'), macCoordinationRoot(home, 'product')])
-  ].map((root) => bundleCoordinationDir(realBundle, root))
+  const { primary, alternate } = input.roots ?? macCoordinationRoots(homedir())
+  const dir = bundleCoordinationDir(realBundle, primary)
+  const dirs = alternate ? [dir, bundleCoordinationDir(realBundle, alternate)] : [dir]
   const acknowledged = new Map<string, string>()
   const activeRecord = (source: string): ServeParkRecord | null => {
     const record = readParkRecord(source)

@@ -1,10 +1,11 @@
 /** Cancelled ShipIt requests block later staging (#14732). Clear shared bundle-cache leftovers only under the install lock, with no other live staging owner or running ShipIt. */
+import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { mkdir, open, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import {
   isProcessAlive,
-  macCoordinationRoot
+  macCoordinationRoots
 } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import {
   isShipItRunningForBundleId,
@@ -16,7 +17,7 @@ import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 export type ShipItStagingDeps = {
   bundleId: string
   cacheDir: string
-  coordinationDir: string
+  roots: ReturnType<typeof macCoordinationRoots>
   pid: number
   isProcessAlive: (pid: number) => boolean
   listProcesses: () => Promise<string | null>
@@ -48,8 +49,8 @@ async function leftoverNames(cacheDir: string): Promise<string[]> {
 
 /** O_EXCL lock; a holder that died is reclaimed once. Returns null while a live holder has it. */
 async function acquireInstallLock(deps: ShipItStagingDeps): Promise<(() => Promise<void>) | null> {
-  const path = shipItInstallLockPath(deps.coordinationDir)
-  await mkdir(deps.coordinationDir, { recursive: true, mode: 0o700 })
+  const path = shipItInstallLockPath(join(deps.roots.primary, 'bundle-coordination'))
+  await mkdir(join(deps.roots.primary, 'bundle-coordination'), { recursive: true, mode: 0o700 })
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const handle = await open(path, 'wx', 0o600)
@@ -85,27 +86,58 @@ async function acquireInstallLock(deps: ShipItStagingDeps): Promise<(() => Promi
 }
 
 async function registerOwner(deps: ShipItStagingDeps): Promise<void> {
-  const dir = shipItStagingOwnersDir(deps.coordinationDir)
+  const dir = shipItStagingOwnersDir(join(deps.roots.primary, 'bundle-coordination'))
   await mkdir(dir, { recursive: true, mode: 0o700 })
   await writeFile(join(dir, String(deps.pid)), '')
 }
 
-/** Live owners other than this process; records of dead ones are removed on the way. */
-async function otherLiveOwners(deps: ShipItStagingDeps): Promise<number[]> {
-  const dir = shipItStagingOwnersDir(deps.coordinationDir)
-  const live: number[] = []
-  for (const name of await readdir(dir).catch(() => [])) {
-    const pid = Number(name)
-    if (!isPidName(name) || pid === deps.pid) {
+// Inspect the peer only after claiming our lock, so two writers cannot both start cleanup.
+async function peerLocked(deps: ShipItStagingDeps): Promise<boolean> {
+  const root = deps.roots.alternate
+  if (!root) {
+    return false
+  }
+  const path = shipItInstallLockPath(join(root, 'bundle-coordination'))
+  try {
+    if (!(await stat(path)).isFile()) {
+      return true
+    }
+    const { pid } = JSON.parse(await readFile(path, 'utf8'))
+    return !Number.isSafeInteger(pid) || pid <= 0 || deps.isProcessAlive(pid)
+  } catch (error) {
+    return !isDefinitiveAbsence(error)
+  }
+}
+
+async function otherLiveOwners(deps: ShipItStagingDeps): Promise<boolean> {
+  for (const root of [deps.roots.primary, deps.roots.alternate]) {
+    if (!root) {
       continue
     }
-    if (deps.isProcessAlive(pid)) {
-      live.push(pid)
-    } else {
-      await rm(join(dir, name), { force: true })
+    const dir = shipItStagingOwnersDir(join(root, 'bundle-coordination'))
+    let names: string[]
+    try {
+      names = await readdir(dir)
+    } catch (error) {
+      if (isDefinitiveAbsence(error)) {
+        continue
+      }
+      return true
+    }
+    for (const name of names) {
+      const pid = Number(name)
+      if (!isPidName(name) || pid === deps.pid) {
+        continue
+      }
+      if (deps.isProcessAlive(pid)) {
+        return true
+      }
+      if (root === deps.roots.primary) {
+        await rm(join(dir, name), { force: true })
+      }
     }
   }
-  return live
+  return false
 }
 
 /** Register this staging owner even when cleanup is skipped, so other Orca processes cannot clear its update. */
@@ -129,7 +161,10 @@ export async function prepareShipItStaging(deps: ShipItStagingDeps): Promise<Shi
 }
 
 async function recoverUnderLock(deps: ShipItStagingDeps): Promise<ShipItStagingResult> {
-  if ((await otherLiveOwners(deps)).length > 0) {
+  if (await peerLocked(deps)) {
+    return { kind: 'skipped', reason: 'locked' }
+  }
+  if (await otherLiveOwners(deps)) {
     return { kind: 'skipped', reason: 'owner-live' }
   }
   const listing = await deps.listProcesses()
@@ -141,7 +176,10 @@ async function recoverUnderLock(deps: ShipItStagingDeps): Promise<ShipItStagingR
     return { kind: 'skipped', reason: 'installer-running' }
   }
   // An owner may have registered during the process-list read; recheck.
-  if ((await otherLiveOwners(deps)).length > 0) {
+  if (await peerLocked(deps)) {
+    return { kind: 'skipped', reason: 'locked' }
+  }
+  if (await otherLiveOwners(deps)) {
     return { kind: 'skipped', reason: 'owner-live' }
   }
   const removed = (await leftoverNames(deps.cacheDir)).sort()
@@ -161,7 +199,7 @@ export function prepareThisProcessShipItStaging(): Promise<void> | null {
   return prepareShipItStaging({
     bundleId,
     cacheDir: join(home, 'Library', 'Caches', `${bundleId}.ShipIt`),
-    coordinationDir: join(macCoordinationRoot(home), 'bundle-coordination'),
+    roots: macCoordinationRoots(home),
     pid: process.pid,
     isProcessAlive,
     listProcesses: listProcessCommands

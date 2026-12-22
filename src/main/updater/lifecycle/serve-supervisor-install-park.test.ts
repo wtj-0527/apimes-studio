@@ -13,7 +13,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import {
   bundleCoordinationDir,
-  macCoordinationRoot,
+  macCoordinationRoots,
   SERVE_LAUNCHD_LABEL_PREFIX,
   SERVE_SUPERVISOR_HEARTBEAT_STALE_MS
 } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
@@ -38,7 +38,7 @@ afterEach(async () => {
   rmSync(home, { recursive: true, force: true })
 })
 
-function fixture() {
+function fixture(serviceRoot?: 'legacy' | 'product', installerRoot?: 'legacy' | 'product') {
   const bundle = join(home, 'Studio.app')
   mkdirSync(bundle)
   const executable = join(bundle, 'Contents', 'MacOS', 'Studio')
@@ -47,12 +47,16 @@ function fixture() {
   const product = bundleCoordinationDir(bundle, join(root, 'apimes-studio'))
   const service = openServeBundlePark({
     executable,
-    homeDir: home,
+    roots: macCoordinationRoots(home, serviceRoot),
     platform: 'darwin',
     label: SERVE_LAUNCHD_LABEL_PREFIX,
     now
   })!
-  const deps = { macUserDataRoot: macCoordinationRoot(home), now, listBlockers: async () => [] }
+  const deps = {
+    roots: macCoordinationRoots(home, installerRoot),
+    now,
+    listBlockers: async () => []
+  }
   const request = (dir: string, attemptId: string, installerPid = process.pid) => {
     mkdirSync(dir, { recursive: true })
     writeFileSync(
@@ -163,10 +167,72 @@ it('refuses stale registrations and keeps install-on-quit committed after instal
     ackWaitMs: 0
   })
   expect(result).toEqual({ kind: 'refused', reason: 'unregistered', pids: [123] })
-  await commitServeSupervisorParkOnQuit(executable, deps.macUserDataRoot, now)
+  await commitServeSupervisorParkOnQuit(executable, deps.roots.primary, now)
   const path = join(old, 'park.json')
   const record = JSON.parse(readFileSync(path, 'utf8'))
   writeFileSync(path, JSON.stringify({ ...record, installerPid: deadPid }))
   expect(service.holds()).toBe(true)
   expect(existsSync(product)).toBe(false)
+})
+
+it.each([
+  ['legacy', 'product'],
+  ['product', 'legacy'],
+  ['product', 'product']
+] as const)(
+  'allows manual and quit installs with %s heartbeat and %s installer',
+  async (serviceRoot, installerRoot) => {
+    const { old, product, service, executable, deps } = fixture(serviceRoot, installerRoot)
+    const dir = installerRoot === 'product' ? product : old
+    service.heartbeat(123)
+    let polled = false
+    const result = await parkServeSupervisorsForInstall(executable, [123], {
+      ...deps,
+      sleep: async () => {
+        if (polled) {
+          throw new Error('missing acknowledgement')
+        }
+        polled = true
+        expect(service.holds()).toBe(true)
+        service.heartbeat(null)
+        service.pendingPark()!.ack()
+      }
+    })
+    expect(result.kind).toBe('parked')
+    await commitServeSupervisorPark(deps.listBlockers, now)
+    expect(service.holds()).toBe(true)
+    expect(existsSync(join(dir, 'park.json'))).toBe(true)
+    await releaseServeSupervisorPark()
+    expect(service.holds()).toBe(false)
+    await commitServeSupervisorParkOnQuit(executable, deps.roots.primary, now)
+    expect(service.holds()).toBe(true)
+    mkdirSync(join(home, 'Studio.app', 'Contents'))
+    writeFileSync(join(home, 'Studio.app', 'Contents', 'Info.plist'), 'new build')
+    expect(service.holds()).toBe(false)
+  }
+)
+
+it('bounds park and commit deadlines in either root even for overflowing JSON numbers', () => {
+  const { old, product, service, request } = fixture()
+  for (const dir of [old, product]) {
+    request(dir, 'bounded')
+    const path = join(dir, 'park.json')
+    const record = JSON.parse(readFileSync(path, 'utf8'))
+    for (const phase of ['park', 'commit']) {
+      const write = (remaining: number) => {
+        const deadline = now() + remaining
+        writeFileSync(
+          path,
+          JSON.stringify({ ...record, phase, parkDeadlineAt: deadline, commitDeadlineAt: deadline })
+        )
+      }
+      const limit = phase === 'park' ? 180000 : 660000
+      write(limit)
+      expect(service.holds()).toBe(true)
+      write(limit + 1)
+      expect(service.holds()).toBe(false)
+      writeFileSync(path, readFileSync(path, 'utf8').replaceAll(String(now() + limit + 1), '1e999'))
+      expect(service.holds()).toBe(false)
+    }
+  }
 })

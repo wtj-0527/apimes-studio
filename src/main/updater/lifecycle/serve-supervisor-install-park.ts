@@ -9,6 +9,8 @@ import {
   formatBundleIdentity,
   isLiveRegistration,
   macAppBundleOf,
+  type macCoordinationRoots,
+  validServeDeadline,
   isProcessAlive,
   parkRecordPath,
   parseServeParkRecord,
@@ -27,7 +29,7 @@ export type ServeInstallParkResult =
   | { kind: 'refused'; reason: 'unregistered' | 'unresponsive' | 'busy'; pids: number[] }
 
 type ParkDeps = {
-  macUserDataRoot: string
+  roots: ReturnType<typeof macCoordinationRoots>
   listBlockers: () => Promise<number[]>
   now?: () => number
   sleep?: (ms: number) => Promise<void>
@@ -56,6 +58,9 @@ async function writeRecordDurably(dir: string, record: ServeParkRecord): Promise
 
 async function readJson(path: string): Promise<unknown> {
   try {
+    if (!(await stat(path)).isFile()) {
+      return null
+    }
     return JSON.parse(await readFile(path, 'utf8'))
   } catch {
     return null
@@ -111,26 +116,30 @@ export async function parkServeSupervisorsForInstall(
   } catch {
     return { kind: 'refused', reason: 'unregistered', pids: blockers }
   }
-  const dir = bundleCoordinationDir(bundle, deps.macUserDataRoot)
+  const { primary, alternate } = deps.roots
+  const dir = bundleCoordinationDir(bundle, primary)
+  const dirs = alternate ? [dir, bundleCoordinationDir(bundle, alternate)] : [dir]
   const byChild = new Map<number, ServeSupervisorRegistration>()
-  for (const registration of await liveRegistrations(dir, now())) {
-    if (registration.childPid !== null) {
-      byChild.set(registration.childPid, registration)
+  for (const source of dirs) {
+    const existing = parseServeParkRecord(await readJson(parkRecordPath(source)))
+    if (
+      existing?.phase === 'park' &&
+      existing.installerPid !== process.pid &&
+      validServeDeadline(existing, now()) &&
+      isProcessAlive(existing.installerPid)
+    ) {
+      return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
+    }
+    for (const registration of await liveRegistrations(source, now())) {
+      const pid = registration.childPid
+      if (pid !== null && registration.heartbeatAt > (byChild.get(pid)?.heartbeatAt ?? -Infinity)) {
+        byChild.set(pid, registration)
+      }
     }
   }
   const unregistered = blockers.filter((pid) => !byChild.has(pid))
   if (unregistered.length > 0) {
     return { kind: 'refused', reason: 'unregistered', pids: unregistered }
-  }
-  const existing = parseServeParkRecord(await readJson(parkRecordPath(dir)))
-  if (
-    existing &&
-    existing.phase === 'park' &&
-    existing.installerPid !== process.pid &&
-    isProcessAlive(existing.installerPid) &&
-    now() < existing.parkDeadlineAt
-  ) {
-    return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
   }
   const supervisorPids = [...new Set(blockers.flatMap((pid) => byChild.get(pid)?.pid ?? []))]
   const createdAt = now()
