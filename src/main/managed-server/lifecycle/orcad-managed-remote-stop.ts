@@ -155,7 +155,7 @@ async function runSlotCommand(
         `${selectOrcadSlotRuntimeCommand(options.host, slotDir, options.nodePath)} && ` +
           `${selectOrcadSlotEntryCommand(options.host, slotDir)}; ` +
           `unset BUN_BE_BUN BUN_OPTIONS; ` +
-          `"$orcad_runtime" \${orcad_entry:+"$orcad_entry"} ${flag} ${quotePosixShell(JSON.stringify(request))}`,
+          `"$apimes_studio_runtime" \${apimes_studio_entry:+"$apimes_studio_entry"} ${flag} ${quotePosixShell(JSON.stringify(request))}`,
         options.signal,
         beforeDispatch
       )

@@ -44,14 +44,14 @@ export type ZshStartupHookSpec = {
   restores: ZshWrapperRestoreSpec
 }
 
-const AGENT_TEAMS_PATH_RESTORE_BLOCK = `__orca_restore_agent_teams_path() {
+const AGENT_TEAMS_PATH_RESTORE_BLOCK = `__apimes_studio_restore_agent_teams_path() {
   [[ -n "\${APIMES_STUDIO_AGENT_TEAMS_SHIM_DIR:-}" ]] || return 0
   case "$PATH" in
     "\${APIMES_STUDIO_AGENT_TEAMS_SHIM_DIR}"|"\${APIMES_STUDIO_AGENT_TEAMS_SHIM_DIR}:"*) return 0 ;;
   esac
   export PATH="\${APIMES_STUDIO_AGENT_TEAMS_SHIM_DIR}:$PATH"
 }
-__orca_restore_agent_teams_path`
+__apimes_studio_restore_agent_teams_path`
 
 const OPENCODE_CONFIG_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_OPENCODE_CONFIG_DIR:-}" ]] && export OPENCODE_CONFIG_DIR="\${APIMES_STUDIO_OPENCODE_CONFIG_DIR}"`
 const MIMOCODE_CONFIG_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_MIMOCODE_CONFIG_DIR:-}" ]] && export MIMOCODE_CONFIG_DIR="\${APIMES_STUDIO_MIMOCODE_CONFIG_DIR}"`
@@ -59,19 +59,19 @@ const REMOTE_CLI_BIN_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_REMOTE_CLI_BIN_DIR:-
 const CODEX_HOME_RESTORE = `# Restore the runtime CODEX_HOME after user rc files.
 [[ -n "\${APIMES_STUDIO_CODEX_HOME:-}" ]] && export CODEX_HOME="\${APIMES_STUDIO_CODEX_HOME}"`
 
-const ZSH_OSC133_FUNCTION_BLOCK = `__orca_osc133_precmd() {
+const ZSH_OSC133_FUNCTION_BLOCK = `__apimes_studio_osc133_precmd() {
   local exit_code=$?
-  __orca_cwd_report
-  if [[ -n "\${__orca_in_command:-}" ]]; then
+  __apimes_studio_cwd_report
+  if [[ -n "\${__apimes_studio_in_command:-}" ]]; then
     builtin printf "\\033]133;D;%s\\007" "$exit_code"
-    builtin unset __orca_in_command
+    builtin unset __apimes_studio_in_command
   fi
   builtin printf "\\033]133;A\\007"
 }
-__orca_osc133_preexec() {
+__apimes_studio_osc133_preexec() {
   builtin printf "\\033]133;C\\007"
   # Declare explicitly to avoid warn_create_global output above every command.
-  builtin typeset -g __orca_in_command=1
+  builtin typeset -g __apimes_studio_in_command=1
 }`
 
 function joinBlocks(blocks: (string | null)[]): string {
@@ -90,7 +90,7 @@ function featureGuard(name: string, body: (string | null)[]): string | null {
   if (blocks.length === 0) {
     return null
   }
-  return `  if __orca_has_feature ${name}; then\n${indentBlock(joinBlocks(blocks).replace(/\n$/, ''), '    ')}\n  fi`
+  return `  if __apimes_studio_has_feature ${name}; then\n${indentBlock(joinBlocks(blocks).replace(/\n$/, ''), '    ')}\n  fi`
 }
 
 function getOverlayRestoreBlocks(spec: ZshStartupHookSpec): (string | null)[] {
@@ -109,37 +109,37 @@ function getOverlayRestoreBlocks(spec: ZshStartupHookSpec): (string | null)[] {
 function buildDeferredInit(spec: ZshStartupHookSpec): string {
   // Keep the existing hook position for OSC 133; otherwise remove the one-shot hook without leaving a name behind.
   const permanentPrecmd = spec.osc133CommandMarkers
-    ? `  if __orca_has_feature markers; then
-    precmd_functions=(\${precmd_functions:/__orca_deferred_init/__orca_osc133_precmd})
-    (( \${precmd_functions[(Ie)__orca_osc133_precmd]} )) || precmd_functions+=(__orca_osc133_precmd)
-    preexec_functions=(__orca_osc133_preexec \${preexec_functions[@]})
+    ? `  if __apimes_studio_has_feature markers; then
+    precmd_functions=(\${precmd_functions:/__apimes_studio_deferred_init/__apimes_studio_osc133_precmd})
+    (( \${precmd_functions[(Ie)__apimes_studio_osc133_precmd]} )) || precmd_functions+=(__apimes_studio_osc133_precmd)
+    preexec_functions=(__apimes_studio_osc133_preexec \${preexec_functions[@]})
   else
-    precmd_functions=(\${precmd_functions:#__orca_deferred_init})
+    precmd_functions=(\${precmd_functions:#__apimes_studio_deferred_init})
   fi`
-    : `  precmd_functions=(\${precmd_functions:#__orca_deferred_init})`
+    : `  precmd_functions=(\${precmd_functions:#__apimes_studio_deferred_init})`
   const lineInitRegistration = spec.startupCommandDelivery
-    ? `  if __orca_has_feature ready || __orca_has_feature startup; then
-    __orca_emit_ready_marker=""
-    __orca_has_feature ready && __orca_emit_ready_marker=1
+    ? `  if __apimes_studio_has_feature ready || __apimes_studio_has_feature startup; then
+    __apimes_studio_emit_ready_marker=""
+    __apimes_studio_has_feature ready && __apimes_studio_emit_ready_marker=1
 ${indentBlock(getZshShellReadyMarkerRegistrationBlock(spec.readyMarkerEscaped, true), '    ')}
   fi`
     : featureGuard('ready', [
         indentBlock(getZshShellReadyMarkerRegistrationBlock(spec.readyMarkerEscaped), '')
       ])
 
-  return `__orca_deferred_init() {
+  return `__apimes_studio_deferred_init() {
   # Reset user options: NO_UNSET can abort hooks and KSH_ARRAYS breaks the feature lookup.
   builtin emulate -L zsh
   # Startup files can invoke prompt hooks or nested editors before initialization ends.
   [[ ":$ZSH_EVAL_CONTEXT:" == *:file:* ]] && return 0
-  (( $+_orca_deferred_init_done )) && return 0
-  builtin typeset -g _orca_deferred_init_done=1
+  (( $+_apimes_studio_deferred_init_done )) && return 0
+  builtin typeset -g _apimes_studio_deferred_init_done=1
   builtin typeset -g precmd_functions
 ${ZSH_DEFERRED_LINE_INIT_RETIRE_BLOCK}
 ${permanentPrecmd}
-  if ! __orca_has_feature markers; then
-    precmd_functions=(__orca_cwd_report \${precmd_functions:#__orca_cwd_report})
-    __orca_cwd_report
+  if ! __apimes_studio_has_feature markers; then
+    precmd_functions=(__apimes_studio_cwd_report \${precmd_functions:#__apimes_studio_cwd_report})
+    __apimes_studio_cwd_report
   fi
 ${joinBlocks([
   spec.restores.managedWslCli ? indentBlock(WSL_MANAGED_CLI_PATH_RESTORE, '  ') : null,
@@ -150,8 +150,8 @@ ${joinBlocks([
     /\n$/,
     ''
   ),
-  `  if [[ -n "\${_orca_histfile:-}" ]]; then
-    HISTFILE="$_orca_histfile"
+  `  if [[ -n "\${_apimes_studio_histfile:-}" ]]; then
+    HISTFILE="$_apimes_studio_histfile"
   fi`,
   lineInitRegistration,
   ZSH_WSL_SHELL_EXIT_MARKER_REGISTRATION
@@ -159,11 +159,11 @@ ${joinBlocks([
 ${
   spec.osc133CommandMarkers
     ? `  # The permanent hook was added during this sweep; run it now so the first prompt gets its mark.
-  __orca_has_feature markers && __orca_osc133_precmd\n`
+  __apimes_studio_has_feature markers && __apimes_studio_osc133_precmd\n`
     : ''
-}  builtin unset _orca_shell_features _orca_histfile
+}  builtin unset _apimes_studio_shell_features _apimes_studio_histfile
 ${ZSH_DEFERRED_LINE_INIT_CLEANUP_BLOCK}
-  builtin unfunction __orca_deferred_init __orca_has_feature __orca_arm_deferred_line_init
+  builtin unfunction __apimes_studio_deferred_init __apimes_studio_has_feature __apimes_studio_arm_deferred_line_init
 }`
 }
 

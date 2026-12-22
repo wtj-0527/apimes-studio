@@ -24,8 +24,8 @@ export function buildWslPaneCdCommand(cwd: string | null): string {
   const defaultPath = toLinuxPath(cwd)
   const tail = defaultPath.slice(`/mnt/${letter}`.length) || '/'
   return (
-    `{ orca_drive=$(wslpath -u '${letter.toUpperCase()}:\\' 2>/dev/null) && ` +
-    `case "$orca_drive" in /*) ;; *) false ;; esac && cd "\${orca_drive%/}"${quotePosixShell(tail)} 2>/dev/null || ` +
+    `{ apimes_studio_drive=$(wslpath -u '${letter.toUpperCase()}:\\' 2>/dev/null) && ` +
+    `case "$apimes_studio_drive" in /*) ;; *) false ;; esac && cd "\${apimes_studio_drive%/}"${quotePosixShell(tail)} 2>/dev/null || ` +
     `cd ${quotePosixShell(defaultPath)} 2>/dev/null || ` +
     `{ echo "${orcaMarkerText('Orca')} could not open the project folder in this WSL distro; starting in your home folder." >&2; ${HOME_FALLBACK}; }; }`
   )

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compile the shared Desktop multi-dispatch `orca-runtime` Bun AOT binary covering:
+// Compile the shared Desktop multi-dispatch `apimes-studio-runtime` Bun AOT binary covering:
 // - `orca` CLI (default mode + `--orca-internal-child cli`)
 // - `daemon-entry` & `daemon-relay-entry`
 // - `session-scanner-service-entry`
@@ -39,8 +39,8 @@ const keepFunctionSource = argv.includes('--keep-function-source')
 const isReleaseAsset = argv.includes('--release-asset')
 const exeSuffix = process.platform === 'win32' ? '.exe' : ''
 const binaryFileName = isReleaseAsset
-  ? `orca-runtime-${process.platform}-${process.arch}${exeSuffix}`
-  : `orca-runtime${exeSuffix}`
+  ? `apimes-studio-runtime-${process.platform}-${process.arch}${exeSuffix}`
+  : `apimes-studio-runtime${exeSuffix}`
 const runtimeBinPath = join(outDir, binaryFileName)
 const entryPoint = join(ROOT, 'config/scripts/desktop-build/orca-runtime-bun-entry.ts')
 
@@ -121,13 +121,13 @@ if (shouldSmoke) {
       return { res, ms }
     }
 
-    const directVer = runProbe('orca-runtime --version', ['--version'])
+    const directVer = runProbe('apimes-studio-runtime --version', ['--version'])
     if (directVer.res.stdout.trim() !== cliVersion) {
       throw new Error(
-        `orca-runtime --version mismatch: expected ${cliVersion}, got ${directVer.res.stdout.trim()}`
+        `apimes-studio-runtime --version mismatch: expected ${cliVersion}, got ${directVer.res.stdout.trim()}`
       )
     }
-    const cliVer = runProbe('orca-runtime --orca-internal-child cli --version', [
+    const cliVer = runProbe('apimes-studio-runtime --orca-internal-child cli --version', [
       '--orca-internal-child',
       'cli',
       '--version'
@@ -138,12 +138,12 @@ if (shouldSmoke) {
       )
     }
     const daemonCheck = runProbe(
-      'orca-runtime --orca-internal-child daemon-entry (load-check)',
+      'apimes-studio-runtime --orca-internal-child daemon-entry (load-check)',
       ['--orca-internal-child', 'daemon-entry'],
       { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
     )
     const relayCheck = runProbe(
-      'orca-runtime --orca-internal-child daemon-relay-entry (load-check)',
+      'apimes-studio-runtime --orca-internal-child daemon-relay-entry (load-check)',
       ['--orca-internal-child', 'daemon-relay-entry'],
       { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
     )

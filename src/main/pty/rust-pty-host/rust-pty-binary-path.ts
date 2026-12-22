@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { constants as fsConstants } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
@@ -36,9 +37,13 @@ export function rustPtyHostCandidates(
   const devCandidates = checkoutRoot
     ? [
         ...platformArchVariants().map((variant) =>
-          join(checkoutRoot, 'native/orca-terminal-host/.build', variant, binName)
+          join(checkoutRoot, 'native/apimes-studio-terminal-host/.build', variant, binName)
         ),
-        join(checkoutRoot, 'native/orca-terminal-host/target/release', binName)
+        join(checkoutRoot, 'native/apimes-studio-terminal-host/target/release', binName),
+        ...platformArchVariants().map((variant) =>
+          join(checkoutRoot, 'native', legacyMachine.terminalCrate, '.build', variant, binName)
+        ),
+        join(checkoutRoot, 'native', legacyMachine.terminalCrate, 'target/release', binName)
       ]
     : []
 

@@ -1,5 +1,5 @@
 // APIMes fork layer: copies the optional Bun AOT runtime that .github/actions/build-bun-aot-runtime-asset
-// built (orca-runtime-<platform>-<arch>[.exe]) into the release artifact as
+// built (apimes-studio-runtime-<platform>-<arch>[.exe]) into the release artifact as
 // runtime/apimes-studio-runtime-<platform>-<arch>[.exe] plus its .sha256, the names the client asks
 // the download site for (src/main/apimes/updates/apimes-bun-aot-runtime.ts). The runtime is
 // optional: when Bun could not build it, this stages nothing and the release goes on without it.
@@ -24,7 +24,9 @@ if (!buildDir || !outDir) {
 }
 
 const binaries = existsSync(buildDir)
-  ? readdirSync(buildDir).filter((name) => /^orca-runtime-[a-z0-9]+-[a-z0-9]+(\.exe)?$/.test(name))
+  ? readdirSync(buildDir).filter((name) =>
+      /^(?:apimes-studio|orca)-runtime-[a-z0-9]+-[a-z0-9]+(\.exe)?$/.test(name)
+    )
   : []
 if (binaries.length === 0) {
   console.log(`::warning::No Bun AOT runtime in ${buildDir}; this release ships without it.`)

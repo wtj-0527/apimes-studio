@@ -1,9 +1,10 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { orcaRefNamespace } from '../../../shared/branding/apimes-machine-names'
 import { runCheckpointGit, type CheckpointGitTarget } from './git-checkpoint-env'
 import { isValidLfsFilterName } from './git-checkpoint-lfs-filters'
 
-const CHECKPOINT_MESSAGE_PREFIX = 'orca checkpoint ref='
-const CHECKPOINT_LFS_FILTERS_TRAILER = 'Orca-Checkpoint-Lfs-Filters: '
+const CHECKPOINT_MESSAGE_PREFIX = legacyMachine.subject
+const CHECKPOINT_LFS_FILTERS_TRAILER = legacyMachine.filters
 const COMMIT_OID_RE = /^[0-9a-f]{40,64}$/
 const CHECK_ATTR_SENTINELS = new Set(['unspecified', 'unset', 'set'])
 
@@ -39,7 +40,13 @@ export function extractCommitMessageFromCatFile(rawCommit: string): string {
 /** Parse capture-time LFS filter names from an Orca checkpoint commit message, returning `[]` if absent or malformed. */
 export function parseCheckpointLfsFilters(commitMessage: string): string[] {
   const lines = commitMessage.split(/\r?\n/)
-  if (!lines[0]?.startsWith(CHECKPOINT_MESSAGE_PREFIX)) {
+  const trailer = lines[0]?.startsWith('apimes-studio checkpoint ref=')
+    ? 'APIMes-Studio-Checkpoint-Lfs-Filters: '
+    : CHECKPOINT_LFS_FILTERS_TRAILER
+  if (
+    trailer === CHECKPOINT_LFS_FILTERS_TRAILER &&
+    !lines[0]?.startsWith(CHECKPOINT_MESSAGE_PREFIX)
+  ) {
     return []
   }
   let sawBlankLine = false
@@ -52,8 +59,8 @@ export function parseCheckpointLfsFilters(commitMessage: string): string[] {
       }
       continue
     }
-    if (line.startsWith(CHECKPOINT_LFS_FILTERS_TRAILER)) {
-      rawPayload = line.slice(CHECKPOINT_LFS_FILTERS_TRAILER.length)
+    if (line.startsWith(trailer)) {
+      rawPayload = line.slice(trailer.length)
     }
   }
   if (rawPayload === null) {

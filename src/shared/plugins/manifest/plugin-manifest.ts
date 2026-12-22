@@ -1,3 +1,5 @@
+import { orcaFileName } from '../../branding/apimes-machine-names'
+import { legacyMachine } from '../../branding/apimes-legacy-machine'
 import { z } from 'zod'
 import {
   safePluginDisplayText,
@@ -253,7 +255,7 @@ export {
   pluginCommandIdSchema
 } from './plugin-manifest-fields'
 
-export const PLUGIN_MANIFEST_FILENAME = 'orca-plugin.json'
+export const PLUGIN_MANIFEST_FILENAME = orcaFileName(legacyMachine.manifest)
 
 /** Canonical install identity: `<publisher>.<id>` (also the install dir name). The publisher
  *  must be the derived one, never the file's own. */

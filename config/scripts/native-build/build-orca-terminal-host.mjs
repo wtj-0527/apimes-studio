@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { buildRustBinary, parseGlibcFloorArg, rustBinaryFingerprint } from './rust-binary-build.mjs'
 
 const TERMINAL_HOST_SPEC = {
+  buildDirName: 'apimes-studio-terminal-host',
   crateName: 'orca-terminal-host',
   binName: 'apimes-studio-terminal-host',
   wrapperScript: 'config/scripts/native-build/build-orca-terminal-host.mjs',
@@ -31,7 +32,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const binName =
     process.platform === 'win32' ? 'apimes-studio-terminal-host.exe' : 'apimes-studio-terminal-host'
   buildOrcaTerminalHost(
-    resolve('native/orca-terminal-host/.build', `${process.platform}-${process.arch}`, binName),
+    resolve(
+      'native/apimes-studio-terminal-host/.build',
+      `${process.platform}-${process.arch}`,
+      binName
+    ),
     process.arch,
     { glibcFloor: parseGlibcFloorArg() }
   )

@@ -1,3 +1,4 @@
+import { pluginManifestPaths } from '../../../shared/plugins/manifest/plugin-manifest-path'
 /**
  * Node module hooks for running a plugin's own tests in plain Node: `orca` and `orca/testing`
  * resolve to the files Orca ships beside this one, and plugin sources (.ts, .tsx, .mts, .jsx) are
@@ -61,8 +62,9 @@ const isFile = (path: string): boolean => existsSync(path) && statSync(path).isF
 /** The manifest's worker `main`, as a file URL; null when the plugin has none. */
 function workerEntryUrl(): string | null {
   try {
+    const paths = pluginManifestPaths(pluginRoot)
     const manifest = parseJsonWithoutByteOrderMark(
-      readFileSync(`${pluginRoot}${sep}orca-plugin.json`, 'utf8')
+      readFileSync(paths.find(existsSync) ?? paths[0], 'utf8')
     )
     const main =
       typeof manifest === 'object' && manifest !== null && 'main' in manifest ? manifest.main : null

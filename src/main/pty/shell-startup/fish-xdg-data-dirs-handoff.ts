@@ -56,9 +56,9 @@ function indentBlock(text: string, prefix: string): string {
 // Scope temporary variables to the function; only the restored env and hooks should survive.
 // Wait for fish_prompt so user-defined functions and PATH changes take precedence.
 export function getFishVendorConfSnippet(): string {
-  return `# Orca-generated. Loaded only because Orca put this directory on
+  return `# APIMes Studio-generated. Loaded only because APIMes Studio put this directory on
 # XDG_DATA_DIRS for one fish launch; the first thing it does is take it off.
-function __orca_fish_xdg_handoff
+function __apimes_studio_fish_xdg_handoff
     set -q ${FISH_XDG_DATA_DIRS_PREFIX_ENV}; or return 0
     set -l prefix "$${FISH_XDG_DATA_DIRS_PREFIX_ENV}"
     set -e -g ${FISH_XDG_DATA_DIRS_PREFIX_ENV}
@@ -73,15 +73,15 @@ function __orca_fish_xdg_handoff
 
     status is-interactive; or return 0
 ${FISH_CWD_REPORT_BLOCK}
-    function __orca_define_codex --on-event fish_prompt
-        functions -e __orca_define_codex
+    function __apimes_studio_define_codex --on-event fish_prompt
+        functions -e __apimes_studio_define_codex
 ${indentBlock(APIMES_STUDIO_CLI_FISH_PATH_RESTORE, '        ')}
 ${MANAGED_DATA_ACCOUNT_FISH_RESTORE}
 ${getFishCodexShellLaunchPreflight()}${getFishClaudeShellFunction()}
     end
 end
-__orca_fish_xdg_handoff
-functions -e __orca_fish_xdg_handoff
+__apimes_studio_fish_xdg_handoff
+functions -e __apimes_studio_fish_xdg_handoff
 `
 }
 

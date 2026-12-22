@@ -1,3 +1,4 @@
+import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
 import {
   COMMON_FILES,
   json,
@@ -59,7 +60,7 @@ export function components(input: PluginTemplateInput): PluginTemplate {
     description:
       'Right-sidebar panel written in TSX with Orca components, no build step (needs --approve to load)',
     files: {
-      'orca-plugin.json': manifest(input, 'A sidebar panel built from Orca components.', {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, 'A sidebar panel built from Orca components.', {
         execution: 'sandboxed-ui',
         pluginApi: 1,
         contributes: {

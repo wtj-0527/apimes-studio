@@ -72,9 +72,9 @@ export function createExecProbedStageCommand(host: RemoteHostPlatform, stageDir:
   return (
     // Upload diagnoses full disks if this probe cannot be written.
     `mkdir -p ${stage} && { if printf '#!/bin/sh\\necho ok\\n' > ${probe} 2>/dev/null && chmod 700 ${probe}; then ` +
-    `orca_x=$(${probe} 2>&1); orca_x_status=$?; rm -f ${probe}; ` +
-    `[ "$orca_x_status" = 0 ] || { echo ${REMOTE_NODE_RUNTIME_NOEXEC}; ` +
-    `echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$orca_x_status"; printf '%s\\n' "$orca_x" | head -c 2000; }; ` +
+    `apimes_studio_x=$(${probe} 2>&1); apimes_studio_x_status=$?; rm -f ${probe}; ` +
+    `[ "$apimes_studio_x_status" = 0 ] || { echo ${REMOTE_NODE_RUNTIME_NOEXEC}; ` +
+    `echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$apimes_studio_x_status"; printf '%s\\n' "$apimes_studio_x" | head -c 2000; }; ` +
     `else rm -f ${probe}; fi; }`
   )
 }
@@ -118,10 +118,10 @@ export function remoteNodeRuntimePresentCommand(
   )
   const verified = quotePosixShell(joinRemotePath(host, runtimeDir, VERIFIED_MARKER))
   const ready = run
-    ? `{ orca_rt_out=$(${executable} --version 2>&1); orca_rt_status=$?; ` +
-      `if [ "$orca_rt_status" -eq 0 ] && [ "$orca_rt_out" = ${quotePosixShell(`v${expectedNodeVersion}`)} ]; then echo ${REMOTE_NODE_RUNTIME_READY}; ` +
-      `else echo ${REMOTE_NODE_RUNTIME_SELFTEST_FAILED}; echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$orca_rt_status"; ` +
-      `printf '%s\\n' "$orca_rt_out" | head -c 4000; fi; }`
+    ? `{ apimes_studio_rt_out=$(${executable} --version 2>&1); apimes_studio_rt_status=$?; ` +
+      `if [ "$apimes_studio_rt_status" -eq 0 ] && [ "$apimes_studio_rt_out" = ${quotePosixShell(`v${expectedNodeVersion}`)} ]; then echo ${REMOTE_NODE_RUNTIME_READY}; ` +
+      `else echo ${REMOTE_NODE_RUNTIME_SELFTEST_FAILED}; echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$apimes_studio_rt_status"; ` +
+      `printf '%s\\n' "$apimes_studio_rt_out" | head -c 4000; fi; }`
     : `echo ${REMOTE_NODE_RUNTIME_READY}`
   return (
     `if [ -f ${verified} ] && [ -x ${executable} ]; ` +
@@ -168,10 +168,10 @@ export function promoteRemoteNodeRuntimeCommand(
     `[ "$(${remoteSha256Command(stagedBinary)})" = ${quotePosixShell(expectedSha256)} ] || { echo APIMES_STUDIO_NODE_RUNTIME_HASH_MISMATCH; exit 1; }`,
     `chmod 755 ${stagedBinary}`,
     // Execution detects noexec/libc failures; exit 0 preserves loader diagnostics for classification.
-    `{ orca_rt_out=$(${stagedBinary} --version 2>&1); orca_rt_status=$?; ` +
-      `[ "$orca_rt_status" -eq 0 ] && [ "$orca_rt_out" = ${quotePosixShell(`v${expectedVersion}`)} ] || ` +
-      `{ echo ${REMOTE_NODE_RUNTIME_SELFTEST_FAILED}; echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$orca_rt_status"; ` +
-      `printf '%s\\n' "$orca_rt_out" | head -c 4000; exit 0; }; }`,
+    `{ apimes_studio_rt_out=$(${stagedBinary} --version 2>&1); apimes_studio_rt_status=$?; ` +
+      `[ "$apimes_studio_rt_status" -eq 0 ] && [ "$apimes_studio_rt_out" = ${quotePosixShell(`v${expectedVersion}`)} ] || ` +
+      `{ echo ${REMOTE_NODE_RUNTIME_SELFTEST_FAILED}; echo "${REMOTE_NODE_RUNTIME_EXIT_PREFIX}$apimes_studio_rt_status"; ` +
+      `printf '%s\\n' "$apimes_studio_rt_out" | head -c 4000; exit 0; }; }`,
     `mkdir -p ${binDir}`,
     `mv -f ${stagedBinary} ${temporary}`,
     `mv -f ${temporary} ${executable}`,

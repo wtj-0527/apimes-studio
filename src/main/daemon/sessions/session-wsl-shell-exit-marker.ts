@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import {
   WSL_SHELL_EXIT_MARKER_PREFIX as PREFIX,
   WSL_SHELL_EXIT_MARKER_TERMINATOR as TERMINATOR
@@ -44,9 +45,16 @@ export class WslShellExitMarkerScanner {
 /** The last complete marker in `text` with a 0-255 status, and the index just past it. */
 function findMarker(text: string): { status: number; end: number } | undefined {
   // A later malformed or unfinished candidate must not hide a valid one, or chunking would decide.
-  for (let at = text.lastIndexOf(PREFIX); at !== -1; at = text.lastIndexOf(PREFIX, at - 1)) {
+  for (let at = text.lastIndexOf('\x1b'); at !== -1; at = text.lastIndexOf('\x1b', at - 1)) {
     // The terminator follows at most 3 digits; looking further would make bare prefixes quadratic.
-    const start = at + PREFIX.length
+    const prefix = text.startsWith(PREFIX, at) ? PREFIX : legacyMachine.exit
+    if (!text.startsWith(prefix, at)) {
+      if (at === 0) {
+        break
+      }
+      continue
+    }
+    const start = at + prefix.length
     const terminator = text.slice(start, start + 4).indexOf(TERMINATOR)
     const digits = terminator === -1 ? '' : text.slice(start, start + terminator)
     if (/^\d{1,3}$/.test(digits) && Number(digits) <= 255) {

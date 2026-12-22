@@ -1,3 +1,4 @@
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 /** File helpers shared by the `orca plugin create` templates. */
 
 import { localPluginPublisher } from '../../../shared/plugins/installation/plugin-publisher-derivation'
@@ -64,5 +65,5 @@ https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md.
 // `.orca/` holds the typings `orca plugin types` writes; they are regenerated, never committed.
 export const COMMON_FILES = {
   '.gitattributes': '* -text\n',
-  '.gitignore': 'node_modules/\n.orca/\n'
+  '.gitignore': `node_modules/\n${orcaHomeDirName()}/\n`
 }

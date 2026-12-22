@@ -46,11 +46,11 @@ export function remoteOrcadBuildHashCommand(
   // fall back to sha256sum/shasum on the launcher or standalone executable.
   return [
     `if [ -f ${standalonePath} ] && [ -r ${buildHashPath} ]; then`,
-    `orca_hash=$(tr -d '\\r\\n' < ${buildHashPath});`,
-    `case "$orca_hash" in [0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]) printf '%s %s\\n' ${quotePosixShell(BUILD_HASH_MARKER)} "$orca_hash"; exit 0;; esac; fi;`,
-    `if [ -f ${standalonePath} ] && [ -r ${standalonePath} ]; then orca_target=${standalonePath};`,
-    `elif [ -f ${path} ] && [ -r ${path} ]; then orca_target=${path}; else exit 1; fi;`,
-    `orca_hash=$(${remoteSha256Command('"$orca_target"')});`,
-    `case "$orca_hash" in [0-9a-fA-F][0-9a-fA-F]*) printf '%s %.16s\\n' ${quotePosixShell(BUILD_HASH_MARKER)} "$orca_hash";; esac`
+    `apimes_studio_hash=$(tr -d '\\r\\n' < ${buildHashPath});`,
+    `case "$apimes_studio_hash" in [0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]) printf '%s %s\\n' ${quotePosixShell(BUILD_HASH_MARKER)} "$apimes_studio_hash"; exit 0;; esac; fi;`,
+    `if [ -f ${standalonePath} ] && [ -r ${standalonePath} ]; then apimes_studio_target=${standalonePath};`,
+    `elif [ -f ${path} ] && [ -r ${path} ]; then apimes_studio_target=${path}; else exit 1; fi;`,
+    `apimes_studio_hash=$(${remoteSha256Command('"$apimes_studio_target"')});`,
+    `case "$apimes_studio_hash" in [0-9a-fA-F][0-9a-fA-F]*) printf '%s %.16s\\n' ${quotePosixShell(BUILD_HASH_MARKER)} "$apimes_studio_hash";; esac`
   ].join(' ')
 }

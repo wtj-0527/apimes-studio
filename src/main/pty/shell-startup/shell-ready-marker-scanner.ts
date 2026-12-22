@@ -1,4 +1,5 @@
-export const SHELL_READY_MARKER_PREFIX = '\x1b]777;orca-shell-ready'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+export const SHELL_READY_MARKER_PREFIX = '\x1b]777;apimes-studio-shell-ready'
 
 export type ShellReadyScanState = {
   matchPos: number
@@ -34,22 +35,21 @@ export function scanForShellReadyBoundary(
 
   for (let i = 0; i < data.length; i += 1) {
     const ch = data[i] as string
-    if (state.matchPos < SHELL_READY_MARKER_PREFIX.length) {
-      if (ch === SHELL_READY_MARKER_PREFIX[state.matchPos]) {
-        state.heldBytes += ch
-        state.matchPos += 1
-      } else {
-        output += state.heldBytes
-        state.heldBytes = ''
-        state.matchPos = 0
-        if (ch === SHELL_READY_MARKER_PREFIX[0]) {
-          state.heldBytes = ch
-          state.matchPos = 1
-        } else {
-          output += ch
-        }
-      }
-    } else if (ch === '\x07') {
+    if (!state.heldBytes && ch !== '\x1b') {
+      output += ch
+      continue
+    }
+    const candidate = state.heldBytes + ch
+    if (
+      SHELL_READY_MARKER_PREFIX.startsWith(candidate) ||
+      legacyMachine.ready.startsWith(candidate)
+    ) {
+      state.heldBytes = candidate
+      state.matchPos = candidate.length
+    } else if (
+      ch === '\x07' &&
+      (state.heldBytes === SHELL_READY_MARKER_PREFIX || state.heldBytes === legacyMachine.ready)
+    ) {
       const remaining = data.slice(i + 1)
       state.heldBytes = ''
       state.matchPos = 0

@@ -22,51 +22,51 @@ import {
  * - `mkdir -p -m 700`: matches Orca's private credentials folder mode.
  */
 export function getPosixClaudeShellFunction(): string {
-  return `__orca_claude_binary="$(unalias claude 2>/dev/null || :; command -v claude 2>/dev/null || :)"
-if ! typeset -f claude >/dev/null 2>&1 && [[ -n "\${__orca_claude_binary:-}" && -x "\${__orca_claude_binary}" ]] &&
+  return `__apimes_studio_claude_binary="$(unalias claude 2>/dev/null || :; command -v claude 2>/dev/null || :)"
+if ! typeset -f claude >/dev/null 2>&1 && [[ -n "\${__apimes_studio_claude_binary:-}" && -x "\${__apimes_studio_claude_binary}" ]] &&
    [[ -n "\${APIMES_STUDIO_CLAUDE_PROFILE_POINTER:-}" || -n "\${${CLAUDE_HOOK_PLUGIN_DIR_ENV}:-}" || "\${${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}:-}" == '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}' ]]; then
-  function __orca_claude_hook_plugin {
-    local __orca_plugin="\${${CLAUDE_HOOK_PLUGIN_DIR_ENV}:-}" __orca_sep=':'
-    __orca_claude_plugins=
-    [ -n "$1" ] && [ "$1" != "\${APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR:-}" ] && [ -n "$__orca_plugin" ] || return 0
-    case "$__orca_plugin" in [A-Za-z]:*) __orca_sep=';' ;; esac
-    case "$__orca_sep\${CLAUDE_CODE_PLUGIN_DIRS:-}$__orca_sep" in *"$__orca_sep$__orca_plugin$__orca_sep"*) return 0 ;; esac
-    [ -f "$__orca_plugin/hooks/hooks.json" ] || return 0
+  function __apimes_studio_claude_hook_plugin {
+    local __apimes_studio_plugin="\${${CLAUDE_HOOK_PLUGIN_DIR_ENV}:-}" __apimes_studio_sep=':'
+    __apimes_studio_claude_plugins=
+    [ -n "$1" ] && [ "$1" != "\${APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR:-}" ] && [ -n "$__apimes_studio_plugin" ] || return 0
+    case "$__apimes_studio_plugin" in [A-Za-z]:*) __apimes_studio_sep=';' ;; esac
+    case "$__apimes_studio_sep\${CLAUDE_CODE_PLUGIN_DIRS:-}$__apimes_studio_sep" in *"$__apimes_studio_sep$__apimes_studio_plugin$__apimes_studio_sep"*) return 0 ;; esac
+    [ -f "$__apimes_studio_plugin/hooks/hooks.json" ] || return 0
     ! grep -qsE '${CLAUDE_MANAGED_HOOK_COMMAND_PATTERN}' "$1/settings.json" || return 0
-    __orca_claude_plugins="\${CLAUDE_CODE_PLUGIN_DIRS:+$CLAUDE_CODE_PLUGIN_DIRS$__orca_sep}$__orca_plugin"
+    __apimes_studio_claude_plugins="\${CLAUDE_CODE_PLUGIN_DIRS:+$CLAUDE_CODE_PLUGIN_DIRS$__apimes_studio_sep}$__apimes_studio_plugin"
   }
   function claude {
-    local __orca_claude_home __orca_claude_pointer="\${APIMES_STUDIO_CLAUDE_PROFILE_POINTER:-}" __orca_claude_plugins
+    local __apimes_studio_claude_home __apimes_studio_claude_pointer="\${APIMES_STUDIO_CLAUDE_PROFILE_POINTER:-}" __apimes_studio_claude_plugins
     if [[ "\${${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}:-}" == '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}' && -z "\${CLAUDE_CODE_FORCE_TERMINAL_IMAGES+x}" ]]; then
       local -x CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
     fi
-    if [ -z "$__orca_claude_pointer" ]; then
-      __orca_claude_hook_plugin "\${CLAUDE_CONFIG_DIR:-}"
-      if [ -n "$__orca_claude_plugins" ]; then local -x CLAUDE_CODE_PLUGIN_DIRS="$__orca_claude_plugins"; fi
+    if [ -z "$__apimes_studio_claude_pointer" ]; then
+      __apimes_studio_claude_hook_plugin "\${CLAUDE_CONFIG_DIR:-}"
+      if [ -n "$__apimes_studio_claude_plugins" ]; then local -x CLAUDE_CODE_PLUGIN_DIRS="$__apimes_studio_claude_plugins"; fi
       command claude "$@"; return
     fi
-    case "$__orca_claude_pointer" in '~/'*) __orca_claude_pointer="\${HOME:-}/\${__orca_claude_pointer#??}" ;; esac
-    __orca_claude_home="$(cat "$__orca_claude_pointer" 2>/dev/null || :)"
+    case "$__apimes_studio_claude_pointer" in '~/'*) __apimes_studio_claude_pointer="\${HOME:-}/\${__apimes_studio_claude_pointer#??}" ;; esac
+    __apimes_studio_claude_home="$(cat "$__apimes_studio_claude_pointer" 2>/dev/null || :)"
     if [ -n "\${CLAUDE_CONFIG_DIR:-}" ] && [ "$CLAUDE_CONFIG_DIR" != "\${APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR:-}" ] &&
       { [ -z "\${APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR:-}" ] || [ "\${CLAUDE_CONFIG_DIR%/}" != "\${APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR%/}" ]; }; then
-      __orca_claude_hook_plugin "$CLAUDE_CONFIG_DIR"
-      if [ -n "$__orca_claude_plugins" ]; then local -x CLAUDE_CODE_PLUGIN_DIRS="$__orca_claude_plugins"; fi
+      __apimes_studio_claude_hook_plugin "$CLAUDE_CONFIG_DIR"
+      if [ -n "$__apimes_studio_claude_plugins" ]; then local -x CLAUDE_CODE_PLUGIN_DIRS="$__apimes_studio_claude_plugins"; fi
       command claude "$@"; return
     fi
-    if [ -z "$__orca_claude_home" ] && [ -n "\${CLAUDE_CONFIG_DIR:-}" ] && [ -n "\${APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR:-}" ]; then
-      __orca_claude_hook_plugin "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR"
+    if [ -z "$__apimes_studio_claude_home" ] && [ -n "\${CLAUDE_CONFIG_DIR:-}" ] && [ -n "\${APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR:-}" ]; then
+      __apimes_studio_claude_hook_plugin "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR"
       ( unset APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR; export CLAUDE_CONFIG_DIR="$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR"
-        [ -z "$__orca_claude_plugins" ] || export CLAUDE_CODE_PLUGIN_DIRS="$__orca_claude_plugins"; unset -f claude; exec claude "$@" ); return
+        [ -z "$__apimes_studio_claude_plugins" ] || export CLAUDE_CODE_PLUGIN_DIRS="$__apimes_studio_claude_plugins"; unset -f claude; exec claude "$@" ); return
     fi
-    if [ -z "$__orca_claude_home" ]; then
+    if [ -z "$__apimes_studio_claude_home" ]; then
       ( unset CLAUDE_CONFIG_DIR APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR; unset -f claude; exec claude "$@" ); return
     fi
-    case "$__orca_claude_home" in /*|[A-Za-z]:*) ;; *) return 1 ;; esac
-    [ -d "$__orca_claude_home" ] || mkdir -p -m 700 -- "$__orca_claude_home" 2>/dev/null
-    ( unset -f env 2>/dev/null || :; exec env -u CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR="$__orca_claude_home" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$__orca_claude_home" claude "$@" )
+    case "$__apimes_studio_claude_home" in /*|[A-Za-z]:*) ;; *) return 1 ;; esac
+    [ -d "$__apimes_studio_claude_home" ] || mkdir -p -m 700 -- "$__apimes_studio_claude_home" 2>/dev/null
+    ( unset -f env 2>/dev/null || :; exec env -u CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR="$__apimes_studio_claude_home" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$__apimes_studio_claude_home" claude "$@" )
   }
 fi
-unset __orca_claude_binary
+unset __apimes_studio_claude_binary
 `
 }
 
@@ -76,9 +76,9 @@ unset __orca_claude_binary
  */
 export function getFishClaudeShellFunction(): string {
   return `
-set -l __orca_claude_type (type -t claude 2>/dev/null)
-if test "$__orca_claude_type" = file; and begin; test -n "$APIMES_STUDIO_CLAUDE_PROFILE_POINTER"; or test -n "$${CLAUDE_HOOK_PLUGIN_DIR_ENV}"; or test "$${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}" = '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}'; end
-  function __orca_claude_hook_plugin
+set -l __apimes_studio_claude_type (type -t claude 2>/dev/null)
+if test "$__apimes_studio_claude_type" = file; and begin; test -n "$APIMES_STUDIO_CLAUDE_PROFILE_POINTER"; or test -n "$${CLAUDE_HOOK_PLUGIN_DIR_ENV}"; or test "$${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}" = '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}'; end
+  function __apimes_studio_claude_hook_plugin
     set -l plugin "$${CLAUDE_HOOK_PLUGIN_DIR_ENV}"
     test -n "$argv[1]"; and test "$argv[1]" != "$APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR"; and test -n "$plugin"; or return 0
     set -l sep ':'
@@ -91,7 +91,7 @@ if test "$__orca_claude_type" = file; and begin; test -n "$APIMES_STUDIO_CLAUDE_
   function claude
     test "$${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}" = '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}'; and not set -q CLAUDE_CODE_FORCE_TERMINAL_IMAGES; and set -lx CLAUDE_CODE_FORCE_TERMINAL_IMAGES 1
     if test -z "$APIMES_STUDIO_CLAUDE_PROFILE_POINTER"
-      set -l plugins (__orca_claude_hook_plugin "$CLAUDE_CONFIG_DIR")
+      set -l plugins (__apimes_studio_claude_hook_plugin "$CLAUDE_CONFIG_DIR")
       test -n "$plugins"; and set -lx CLAUDE_CODE_PLUGIN_DIRS "$plugins"
       command claude $argv
       return $status
@@ -101,13 +101,13 @@ if test "$__orca_claude_type" = file; and begin; test -n "$APIMES_STUDIO_CLAUDE_
     set -l own (string trim -r -c / -- "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR")
     set -l current (string trim -r -c / -- "$CLAUDE_CONFIG_DIR")
     if test -n "$CLAUDE_CONFIG_DIR"; and test "$CLAUDE_CONFIG_DIR" != "$APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR"; and begin; test -z "$own"; or test "$current" != "$own"; end
-      set -l plugins (__orca_claude_hook_plugin "$CLAUDE_CONFIG_DIR")
+      set -l plugins (__apimes_studio_claude_hook_plugin "$CLAUDE_CONFIG_DIR")
       test -n "$plugins"; and set -lx CLAUDE_CODE_PLUGIN_DIRS "$plugins"
       command claude $argv
       return $status
     end
     if test -z "$profile"; and test -n "$CLAUDE_CONFIG_DIR"; and test -n "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR"
-      set -l plugins (__orca_claude_hook_plugin "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR")
+      set -l plugins (__apimes_studio_claude_hook_plugin "$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR")
       test -n "$plugins"; and set -lx CLAUDE_CODE_PLUGIN_DIRS "$plugins"
       command env -u APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR CLAUDE_CONFIG_DIR="$APIMES_STUDIO_CLAUDE_USER_CONFIG_DIR" claude $argv
       return $status
@@ -123,7 +123,7 @@ if test "$__orca_claude_type" = file; and begin; test -n "$APIMES_STUDIO_CLAUDE_
     command env -u CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR="$profile" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$profile" claude $argv
   end
 end
-set -e __orca_claude_type
+set -e __apimes_studio_claude_type
 `
 }
 

@@ -146,7 +146,7 @@ export function outputs(file, source, check) {
       check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw), identity)
     }
     const machineOutput = (child) => {
-      if (file.endsWith('/darwin-port-scan-lock.ts') || file.endsWith('/general-search.ts')) {
+      if (file.endsWith('/general-search.ts')) {
         return
       }
       if (!child || /(?:fixtures?|test-harness|test-support|\/testing\/)/.test(file)) {
@@ -159,6 +159,21 @@ export function outputs(file, source, check) {
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const value = string(node)
+      if (
+        file !== 'src/shared/branding/apimes-legacy-machine.ts' &&
+        (/(?:orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$[_]*orca_(?:wsl|shell|bin|git|lock|status)\b|native\/orca-terminal-host\/(?:\.build|target))/.test(
+          value
+        ) ||
+          (file.endsWith('/claude-agent-teams-service.ts') && value === 'orca') ||
+          (/\/(?:plugin-type-files|plugin-.*template[s]?|plugin-manifest|bun-aot-runtime-download|claude-agent-teams-service|configure-process)\.ts$/.test(
+            file
+          ) &&
+            /^(?:orca-plugin\.json|\.orca(?:\/types)?|orca-runtime(?:\.exe)?|orca-dev)$/.test(
+              value
+            )))
+      ) {
+        emit(node, undefined, true)
+      }
       if (
         /\b(?:echo|printf|Write-Output|Write-Host|Write-Error|WriteLine)\s*[(\s][^\n]*(?:\bOrca\b|\borca |__ORCA_\w+_COMPLETE__)/.test(
           value
@@ -311,14 +326,7 @@ export function outputs(file, source, check) {
           args[0].getText()
         )
       ) {
-        // Cross-version coordination, pending Codex data and GNOME's bare executable keep their names.
-        if (
-          !/(?:worktree-preparation-lock|serve-bundle-coordination|codex-account-history-wsl-entry|linux-bare-orca-dispatcher)\.ts$/.test(
-            file
-          )
-        ) {
-          args.slice(1).forEach(machineOutput)
-        }
+        args.slice(1).forEach(machineOutput)
       }
       if (/^toast\.(error|info|success|warning|message)$/.test(target)) {
         emit(args[0])

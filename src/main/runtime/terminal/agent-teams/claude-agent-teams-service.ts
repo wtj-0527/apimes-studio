@@ -1,3 +1,4 @@
+import { orcaRefNamespace } from '../../../../shared/branding/apimes-machine-names'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   CLAUDE_AGENT_TEAMS_TMUX_DIR,
@@ -76,7 +77,7 @@ export class ClaudeAgentTeamsService {
       token,
       leaderPane,
       leaderHandle: args.leaderHandle,
-      sessionName: 'orca',
+      sessionName: orcaRefNamespace(),
       windowIndex: '0',
       tmuxValue,
       baseEnv: env,

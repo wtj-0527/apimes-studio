@@ -1,3 +1,5 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import type { Dirent } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,7 +10,7 @@ import { readEntries } from './codex-account-history-folder-listing'
 import { WRITER_LOCKS } from './codex-thread-writer-locks'
 
 /** Merge folders a shared pass left holding only kept conflicts, so repeat passes skip their walk. */
-export const SETTLED_CONFLICTS_FILE = '.orca-history-settled-conflicts.json'
+export const SETTLED_CONFLICTS_FILE = orcaFileName(legacyMachine.conflicts)
 // The store may drop a conflicting name later (a deleted thread), so look again now and then; the
 // jitter keeps homes settled in one launch from all walking again in one later launch.
 const RECHECK_MS = 7 * 24 * 60 * 60_000
@@ -51,7 +53,12 @@ function isSettledConflicts(value: unknown): value is SettledConflicts {
 async function readSettledConflicts(accountHome: string): Promise<SettledConflicts | null> {
   try {
     const parsed: unknown = JSON.parse(
-      await readFile(join(accountHome, SETTLED_CONFLICTS_FILE), 'utf8')
+      await readFile(join(accountHome, SETTLED_CONFLICTS_FILE), 'utf8').catch((error: unknown) => {
+        if (!isDefinitiveAbsence(error)) {
+          throw error
+        }
+        return readFile(join(accountHome, legacyMachine.conflicts), 'utf8')
+      })
     )
     return isSettledConflicts(parsed) ? parsed : null
   } catch (error) {
@@ -87,11 +94,13 @@ export async function areMergeFoldersSettled(
 
 /** Before a pass touches the home: one cut short must not leave movable entries looking settled. */
 export async function forgetSettledConflicts(accountHome: string): Promise<void> {
-  try {
-    await unlink(join(accountHome, SETTLED_CONFLICTS_FILE))
-  } catch (error) {
-    if (!isDefinitiveAbsence(error)) {
-      throw error
+  for (const file of new Set([SETTLED_CONFLICTS_FILE, legacyMachine.conflicts])) {
+    try {
+      await unlink(join(accountHome, file))
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
     }
   }
 }

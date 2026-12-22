@@ -137,15 +137,15 @@ function unixShimScript(): string {
   return [
     '#!/usr/bin/env sh',
     'set -eu',
-    'orca_bin=${APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN:-}',
-    'case $orca_bin in',
+    'apimes_studio_bin=${APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN:-}',
+    'case $apimes_studio_bin in',
     '  /*|[A-Za-z]:[\\\\/]*) ;;',
     '  *)',
     `    echo "${orcaMarkerText('Orca')} agent-teams tmux shim: APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN must be an absolute path" >&2`,
     '    exit 127',
     '    ;;',
     'esac',
-    'exec "$orca_bin" agent-teams-tmux "$@"',
+    'exec "$apimes_studio_bin" agent-teams-tmux "$@"',
     ''
   ].join('\n')
 }

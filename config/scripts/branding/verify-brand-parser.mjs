@@ -149,3 +149,15 @@ assert.deepEqual(
 `),
   []
 )
+
+for (const suffix of [
+  '-checkout-identity',
+  '-port-scan-',
+  '-history-cleanup-stamp.json',
+  '-shell-ready',
+  '-shell-exit:',
+  ' checkpoint ref='
+]) {
+  assert.deepEqual(findings(`const marker = 'orca${suffix}'`), [`orca${suffix}`])
+  assert.deepEqual(findings(`const marker = 'apimes-studio${suffix}'`), [])
+}

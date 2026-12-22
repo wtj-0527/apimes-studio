@@ -1,3 +1,5 @@
+import { orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import type { Dirent } from 'node:fs'
 import { mkdir, realpath, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -58,7 +60,8 @@ export const UNSHARE_PENDING = '.apimes-studio-unshare-pending'
 export function isSharedDirectoryName(name: string): boolean {
   return (
     !PRIVATE_DIRECTORIES.has(name) &&
-    !name.startsWith('.orca') &&
+    !name.startsWith(legacyMachine.home) &&
+    !name.startsWith(orcaHomeDirName()) &&
     !name.endsWith(MERGE_PENDING_SUFFIX)
   )
 }

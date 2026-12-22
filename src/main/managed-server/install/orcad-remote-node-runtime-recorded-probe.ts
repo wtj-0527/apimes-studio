@@ -35,13 +35,13 @@ export function recordedNodeRuntimeProbeCommand(
     `{ stat -L -c '%d:%i:%s:%y:%z' ${executable} || ` +
     `stat -L -f '%d:%i:%z:%Fm:%Fc' ${executable}; } 2>/dev/null`
   const remember =
-    `if [ -n "$orca_rt_sig" ]; then ` +
-    `{ printf '%s\\n' ${pin}:"$orca_rt_sig" > ${record}.$$ && mv -f ${record}.$$ ${record}; } 2>/dev/null || ` +
+    `if [ -n "$apimes_studio_rt_sig" ]; then ` +
+    `{ printf '%s\\n' ${pin}:"$apimes_studio_rt_sig" > ${record}.$$ && mv -f ${record}.$$ ${record}; } 2>/dev/null || ` +
     `rm -f ${record}.$$; fi`
   return (
     `if [ -f ${verified} ] && [ -x ${executable} ]; then ` +
-    `orca_rt_sig=$(${signature}); ` +
-    `if [ -n "$orca_rt_sig" ] && [ ${pin}:"$orca_rt_sig" = "$(cat ${record} 2>/dev/null)" ]; ` +
+    `apimes_studio_rt_sig=$(${signature}); ` +
+    `if [ -n "$apimes_studio_rt_sig" ] && [ ${pin}:"$apimes_studio_rt_sig" = "$(cat ${record} 2>/dev/null)" ]; ` +
     `then echo ${REMOTE_NODE_RUNTIME_READY}; ` +
     `elif [ "$(${remoteSha256Command(executable)})" = ${pin} ]; ` +
     `then ${remember}; echo ${REMOTE_NODE_RUNTIME_READY}; ` +

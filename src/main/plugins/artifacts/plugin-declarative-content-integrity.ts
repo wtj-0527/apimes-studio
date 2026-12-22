@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { hasDeclarativePluginContributions } from '../../../shared/plugins/approval/plugin-consent-fingerprint'
 import {
   PLUGIN_MANIFEST_FILENAME,
@@ -19,6 +20,7 @@ export function hashDeclarativePluginContent(
     return hashPluginTree(rootDir)
   }
   const bound = [
+    legacyMachine.manifest,
     PLUGIN_MANIFEST_FILENAME,
     ...manifest.contributes.vmRecipes.map(({ path }) => path)
   ]

@@ -1,3 +1,6 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
+import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import type { BigIntStats } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -5,7 +8,7 @@ import type { FileFacts } from './codex-account-history-cleanup-manifest'
 import { isFileFacts } from './codex-account-history-cleanup-manifest-shape'
 
 /** What the last shared pass wrote into the manifest, so a repeat pass needn't parse it to skip. */
-export const HISTORY_CLEANUP_STAMP = '.orca-history-cleanup-stamp.json'
+export const HISTORY_CLEANUP_STAMP = orcaFileName(legacyMachine.cleanup)
 
 type ManifestIdentity = { ino: string; size: string; mtimeNs: string }
 
@@ -63,7 +66,12 @@ function isCleanupStamp(value: unknown): value is CleanupStamp {
 export async function readCleanupStamp(accountHome: string): Promise<CleanupStamp | null> {
   try {
     const parsed: unknown = JSON.parse(
-      await readFile(join(accountHome, HISTORY_CLEANUP_STAMP), 'utf8')
+      await readFile(join(accountHome, HISTORY_CLEANUP_STAMP), 'utf8').catch((error: unknown) => {
+        if (!isDefinitiveAbsence(error)) {
+          throw error
+        }
+        return readFile(join(accountHome, legacyMachine.cleanup), 'utf8')
+      })
     )
     return isCleanupStamp(parsed) ? parsed : null
   } catch {

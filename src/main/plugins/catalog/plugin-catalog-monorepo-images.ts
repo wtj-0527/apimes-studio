@@ -1,3 +1,5 @@
+import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import {
   isSameGitRepository,
   type PluginMarketplaceEntry
@@ -36,9 +38,9 @@ export async function fillMonorepoReleaseImages(
   ) {
     return { entry, readBlob }
   }
-  const manifestBytes = await readBlob(`${prefix}/orca-plugin.json`, MANIFEST_MAX_BYTES).catch(
-    () => null
-  )
+  const manifestBytes = await readBlob(`${prefix}/${PLUGIN_MANIFEST_FILENAME}`, MANIFEST_MAX_BYTES)
+    .catch(() => readBlob(`${prefix}/${legacyMachine.manifest}`, MANIFEST_MAX_BYTES))
+    .catch(() => null)
   const manifest = manifestBytes ? parseManifest(manifestBytes, memo?.manifests) : null
   const read = new Map<string, Buffer>()
   const images = await catalogImagesFromManifest({

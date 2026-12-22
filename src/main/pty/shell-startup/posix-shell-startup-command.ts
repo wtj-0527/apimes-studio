@@ -9,38 +9,38 @@ export function supportsPosixShellStartupCommand(shellPath: string): boolean {
 
 export function getBashStartupCommandPromptBlock(): string {
   return `if [[ \${${POSIX_SHELL_STARTUP_COMMAND_ENV}+present} == present ]]; then
-  __orca_remove_startup_command_prompt_hook() {
-    local __orca_item
-    local -a __orca_remaining=()
+  __apimes_studio_remove_startup_command_prompt_hook() {
+    local __apimes_studio_item
+    local -a __apimes_studio_remaining=()
     if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then
-      for __orca_item in "\${PROMPT_COMMAND[@]+"\${PROMPT_COMMAND[@]}"}"; do
-        [[ "$__orca_item" == "__orca_run_startup_command" ]] || __orca_remaining+=("$__orca_item")
+      for __apimes_studio_item in "\${PROMPT_COMMAND[@]+"\${PROMPT_COMMAND[@]}"}"; do
+        [[ "$__apimes_studio_item" == "__apimes_studio_run_startup_command" ]] || __apimes_studio_remaining+=("$__apimes_studio_item")
       done
-      PROMPT_COMMAND=("\${__orca_remaining[@]+"\${__orca_remaining[@]}"}")
+      PROMPT_COMMAND=("\${__apimes_studio_remaining[@]+"\${__apimes_studio_remaining[@]}"}")
     else
-      for __orca_item in "\${__orca_prompt_command_suffix[@]+"\${__orca_prompt_command_suffix[@]}"}"; do
-        [[ "$__orca_item" == "__orca_run_startup_command" ]] || __orca_remaining+=("$__orca_item")
+      for __apimes_studio_item in "\${__apimes_studio_prompt_command_suffix[@]+"\${__apimes_studio_prompt_command_suffix[@]}"}"; do
+        [[ "$__apimes_studio_item" == "__apimes_studio_run_startup_command" ]] || __apimes_studio_remaining+=("$__apimes_studio_item")
       done
-      __orca_prompt_command_suffix=("\${__orca_remaining[@]+"\${__orca_remaining[@]}"}")
+      __apimes_studio_prompt_command_suffix=("\${__apimes_studio_remaining[@]+"\${__apimes_studio_remaining[@]}"}")
     fi
   }
-  __orca_run_startup_command() {
-    __orca_in_startup_command=1
-    local __orca_command="$${POSIX_SHELL_STARTUP_COMMAND_ENV}" __orca_status
+  __apimes_studio_run_startup_command() {
+    __apimes_studio_in_startup_command=1
+    local __apimes_studio_command="$${POSIX_SHELL_STARTUP_COMMAND_ENV}" __apimes_studio_status
     unset ${POSIX_SHELL_STARTUP_COMMAND_ENV}
-    __orca_remove_startup_command_prompt_hook
-    unset -f __orca_remove_startup_command_prompt_hook
-    builtin history -s "$__orca_command" 2>/dev/null || true
-    builtin printf '%s\n' "$__orca_command"
-    __orca_in_command=1
+    __apimes_studio_remove_startup_command_prompt_hook
+    unset -f __apimes_studio_remove_startup_command_prompt_hook
+    builtin history -s "$__apimes_studio_command" 2>/dev/null || true
+    builtin printf '%s\n' "$__apimes_studio_command"
+    __apimes_studio_in_command=1
     builtin printf "\\033]133;C\\007"
-    eval "$__orca_command"
-    __orca_status=$?
-    builtin printf "\\033]133;D;%s\\007" "$__orca_status"
-    unset -f __orca_run_startup_command
+    eval "$__apimes_studio_command"
+    __apimes_studio_status=$?
+    builtin printf "\\033]133;D;%s\\007" "$__apimes_studio_status"
+    unset -f __apimes_studio_run_startup_command
     # Why last: functrace runs DEBUG before every statement here, and only the flag keeps it from emitting C.
-    unset __orca_in_command __orca_in_startup_command
+    unset __apimes_studio_in_command __apimes_studio_in_startup_command
   }
-  __orca_append_prompt_command "__orca_run_startup_command"
+  __apimes_studio_append_prompt_command "__apimes_studio_run_startup_command"
 fi`
 }

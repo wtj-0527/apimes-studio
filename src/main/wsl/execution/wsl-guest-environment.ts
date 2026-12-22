@@ -57,9 +57,9 @@ async function probeGuestEnvironment(
 ): Promise<ProbeOutcome> {
   // Resolve env instead of assuming /usr/bin/env so relocated installs remain usable.
   const script = [
-    '_orca_env=$(command -v env 2>/dev/null || true)',
-    'case "$_orca_env" in /*) [ -x "$_orca_env" ] || exit 127 ;; *) exit 127 ;; esac',
-    `printf '%s\\0%s\\0%s' "$PATH" "$HOME" "$_orca_env"`
+    '_apimes_studio_env=$(command -v env 2>/dev/null || true)',
+    'case "$_apimes_studio_env" in /*) [ -x "$_apimes_studio_env" ] || exit 127 ;; *) exit 127 ;; esac',
+    `printf '%s\\0%s\\0%s' "$PATH" "$HOME" "$_apimes_studio_env"`
   ].join('\n')
   const captured = buildWslCapturedLoginShellCommand(script)
   const result = await runProcess({

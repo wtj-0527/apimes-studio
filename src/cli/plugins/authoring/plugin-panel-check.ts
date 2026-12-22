@@ -1,3 +1,4 @@
+import { pluginManifestPath } from '../../../shared/plugins/manifest/plugin-manifest-path'
 import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, sep } from 'node:path'
@@ -128,7 +129,7 @@ async function checkTargets(
   panelId?: string
 ): Promise<{ panels: CheckTarget[]; main: { path: string; url: string } | null }> {
   const parsed = parsePluginManifest(
-    parseJsonWithoutByteOrderMark(await readFile(join(dir, 'orca-plugin.json'), 'utf8'))
+    parseJsonWithoutByteOrderMark(await readFile(await pluginManifestPath(dir), 'utf8'))
   )
   if (!parsed.ok) {
     return { panels: [], main: null }

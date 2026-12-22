@@ -1,3 +1,4 @@
+import { pluginManifestPath } from '../../../shared/plugins/manifest/plugin-manifest-path'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
@@ -55,7 +56,7 @@ function requireLocal(ctx: HandlerContext): void {
 async function readManifest(dir: string): Promise<PluginManifest> {
   let raw: unknown
   try {
-    raw = parseJsonWithoutByteOrderMark(await readFile(join(dir, 'orca-plugin.json'), 'utf8'))
+    raw = parseJsonWithoutByteOrderMark(await readFile(await pluginManifestPath(dir), 'utf8'))
   } catch (error) {
     throw refuse(
       'invalid_argument',

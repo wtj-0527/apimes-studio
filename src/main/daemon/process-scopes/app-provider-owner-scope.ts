@@ -1,3 +1,4 @@
+import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 import { access, stat } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import { DAEMON_SCOPE_UNIT_PREFIX } from './daemon-cgroup-scope'
@@ -10,7 +11,7 @@ import {
 } from './terminal-scopes'
 
 /** Top-level and unbound: an agent the app launched must not stop when the daemon does. */
-export const APP_PROVIDER_SLICE = 'orca_agents.slice'
+export const APP_PROVIDER_SLICE = `${systemdProductName()}_agents.slice`
 
 export type ProviderOwnerScopeRuntime = Pick<
   TerminalScopeRuntime,

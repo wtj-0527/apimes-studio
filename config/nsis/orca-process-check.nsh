@@ -28,16 +28,10 @@
 
 ; Sync %LOCALAPPDATA%\Orca\install.lock with windowsInstallLockPath() in
 ; src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts.
-!macro APIMES_STUDIO_WRITE_INSTALL_LOCK PID_REG
-  Push $R4
-  Push $R5
-  Push $R6
-  ${If} $installMode == "all"
-    SetShellVarContext current
-  ${EndIf}
-  CreateDirectory "$LOCALAPPDATA\Orca"
-  StrCpy $R5 "$LOCALAPPDATA\Orca\install.lock.${PID_REG}.tmp"
-  StrCpy $R6 "$LOCALAPPDATA\Orca\install.lock"
+!macro APIMES_WRITE_PID_FILE PID_REG DIR
+  CreateDirectory "$LOCALAPPDATA\${DIR}"
+  StrCpy $R5 "$LOCALAPPDATA\${DIR}\install.lock.${PID_REG}.tmp"
+  StrCpy $R6 "$LOCALAPPDATA\${DIR}\install.lock"
   ClearErrors
   FileOpen $R4 "$R5" w
   ${IfNot} ${Errors}
@@ -53,6 +47,18 @@
       ${EndIf}
     ${EndIf}
   ${EndIf}
+!macroend
+
+!macro APIMES_STUDIO_WRITE_INSTALL_LOCK PID_REG
+  Push $R4
+  Push $R5
+  Push $R6
+  ${If} $installMode == "all"
+    SetShellVarContext current
+  ${EndIf}
+  ; Old browser helpers only poll the first path. Retire it after the last legacy installer/helper.
+  !insertmacro APIMES_WRITE_PID_FILE ${PID_REG} "Orca"
+  !insertmacro APIMES_WRITE_PID_FILE ${PID_REG} "APIMes Studio"
   ClearErrors
   ${If} $installMode == "all"
     SetShellVarContext all
@@ -66,6 +72,7 @@
   ${If} $installMode == "all"
     SetShellVarContext current
   ${EndIf}
+  Delete "$LOCALAPPDATA\APIMes Studio\install.lock"
   Delete "$LOCALAPPDATA\Orca\install.lock"
   ClearErrors
   ${If} $installMode == "all"

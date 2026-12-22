@@ -238,7 +238,7 @@ export async function readWslCheckoutMarkerState(
     guestCommand(
       targetPath,
       (target) =>
-        `orca_git=${target}/.git; orca_meta=$(LC_ALL=C stat -c '%F#%d:%i#%i' -- "$orca_git") && case "$orca_meta" in 'regular file#'*|'regular empty file#'*) orca_rest=\${orca_meta#*#}; orca_id=\${orca_rest%#*}; orca_ino=\${orca_rest#*#}; orca_line=$(LC_ALL=C head -n 1 "$orca_git") && orca_after=$(LC_ALL=C stat -c '%F#%d:%i' -- "$orca_git") && case "$orca_after" in 'regular file#'*|'regular empty file#'*) [ "\${orca_after#*#}" = "$orca_id" ] && printf 'file:%s\\n%s\\n' "$orca_ino" "$orca_line" || printf 'other\\n' ;; *) printf 'other\\n' ;; esac ;; *) printf 'other\\n' ;; esac`
+        `apimes_studio_git=${target}/.git; apimes_studio_meta=$(LC_ALL=C stat -c '%F#%d:%i#%i' -- "$apimes_studio_git") && case "$apimes_studio_meta" in 'regular file#'*|'regular empty file#'*) apimes_studio_rest=\${apimes_studio_meta#*#}; apimes_studio_id=\${apimes_studio_rest%#*}; apimes_studio_ino=\${apimes_studio_rest#*#}; apimes_studio_line=$(LC_ALL=C head -n 1 "$apimes_studio_git") && apimes_studio_after=$(LC_ALL=C stat -c '%F#%d:%i' -- "$apimes_studio_git") && case "$apimes_studio_after" in 'regular file#'*|'regular empty file#'*) [ "\${apimes_studio_after#*#}" = "$apimes_studio_id" ] && printf 'file:%s\\n%s\\n' "$apimes_studio_ino" "$apimes_studio_line" || printf 'other\\n' ;; *) printf 'other\\n' ;; esac ;; *) printf 'other\\n' ;; esac`
     )
   ).catch((error: unknown) => {
     if (isWslMissingPathError(error)) {

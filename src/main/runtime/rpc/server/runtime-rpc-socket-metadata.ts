@@ -1,3 +1,4 @@
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 import { readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
@@ -66,7 +67,7 @@ export function createRuntimeTransportMetadata(
     return {
       kind: 'named-pipe',
       // Named pipes lack Unix chmod; use per-runtime suffixes to avoid stable, guessable endpoints.
-      endpoint: `\\\\.\\pipe\\orca-${pid}-${endpointSuffix}`
+      endpoint: `\\\\.\\pipe\\${orcaNamePrefix()}${pid}-${endpointSuffix}`
     }
   }
   return {

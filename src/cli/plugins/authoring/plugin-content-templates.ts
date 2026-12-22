@@ -1,3 +1,4 @@
+import { PLUGIN_MANIFEST_FILENAME } from '../../../shared/plugins/manifest/plugin-manifest'
 import {
   COMMON_FILES,
   json,
@@ -14,7 +15,7 @@ export function theme(input: PluginTemplateInput): PluginTemplate {
   return {
     description: 'App color theme (data only, no approval needed)',
     files: {
-      'orca-plugin.json': manifest(input, description, {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, description, {
         execution: 'data',
         contributes: {
           themes: [{ id: `${input.id}-dark`, title: input.name, path: 'themes/dark.json' }]
@@ -48,7 +49,7 @@ export function terminalTheme(input: PluginTemplateInput): PluginTemplate {
   return {
     description: 'Terminal ANSI palette (data only, no approval needed)',
     files: {
-      'orca-plugin.json': manifest(input, 'A dark terminal palette.', {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, 'A dark terminal palette.', {
         execution: 'data',
         contributes: {
           terminalThemes: [{ id: input.id, title: input.name, path: 'terminal/dark.json' }]
@@ -84,7 +85,7 @@ export function iconTheme(input: PluginTemplateInput): PluginTemplate {
   return {
     description: 'File and folder icon theme (data only, no approval needed)',
     files: {
-      'orca-plugin.json': manifest(input, 'File and folder icons.', {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, 'File and folder icons.', {
         execution: 'data',
         contributes: {
           iconThemes: [{ id: input.id, title: input.name, path: 'icons/theme.json' }]
@@ -118,7 +119,7 @@ export function syntax(input: PluginTemplateInput): PluginTemplate {
   return {
     description: 'TextMate syntax highlighting for a file type (data only, no approval needed)',
     files: {
-      'orca-plugin.json': manifest(input, `Syntax highlighting for ${extension} files.`, {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, `Syntax highlighting for ${extension} files.`, {
         execution: 'data',
         contributes: {
           syntaxes: [
@@ -169,7 +170,7 @@ export function languagePack(input: PluginTemplateInput): PluginTemplate {
   return {
     description: 'Interface translation (data only, no approval needed)',
     files: {
-      'orca-plugin.json': manifest(input, 'Translates Orca into Brazilian Portuguese.', {
+      [PLUGIN_MANIFEST_FILENAME]: manifest(input, 'Translates Orca into Brazilian Portuguese.', {
         execution: 'data',
         contributes: {
           languagePacks: [
@@ -180,7 +181,7 @@ export function languagePack(input: PluginTemplateInput): PluginTemplate {
       'locales/pt-BR.json': json({ common: { cancel: 'Cancelar', retry: 'Tentar novamente' } }),
       'README.md': readme(
         input,
-        'An Orca language pack. Keys mirror the English catalog of Orca; add translated strings to `locales/pt-BR.json`, or change the locale in `orca-plugin.json`.'
+        'An Orca language pack. Keys mirror the English catalog of Orca; add translated strings to `locales/pt-BR.json`, or change the locale in `${PLUGIN_MANIFEST_FILENAME}`.'
       ),
       ...COMMON_FILES
     }

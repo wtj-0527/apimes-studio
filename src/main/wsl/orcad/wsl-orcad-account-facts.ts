@@ -6,9 +6,9 @@ import { pinnedWslHostLinuxUser } from './wsl-orcad-host-user'
 import { orcadPublicKeyCommand } from '../host-lifecycle/wsl-host-ssh-orcad-conflict'
 import type { WslOrcadHostTarget } from './wsl-orcad-host-target'
 
-const USER_MARKER = '__ORCA_WSL_USER__ '
-const KEY_MARKER = '__ORCA_WSL_KEY__ '
-const PEER_MARKER = '__ORCA_WSL_PEER__ '
+const USER_MARKER = '__APIMES_STUDIO_WSL_USER__ '
+const KEY_MARKER = '__APIMES_STUDIO_WSL_KEY__ '
+const PEER_MARKER = '__APIMES_STUDIO_WSL_PEER__ '
 // Every managed orcad's argv names its entry this way; the probe's own argv runs as this account.
 const APIMES_DAEMON_ARGV = '/apimes-studiod.js --json --bind '
 
@@ -20,10 +20,10 @@ export function wslAccountFactsCommand(
   sources: FactsSources = { processes: 'ps -eo uid=,args= 2>/dev/null' }
 ): string {
   return [
-    `_orca_me=$(id -u); printf '${USER_MARKER}%s %s\\n' "$_orca_me" "$(id -un 2>/dev/null)";`,
+    `_apimes_studio_me=$(id -u); printf '${USER_MARKER}%s %s\\n' "$_apimes_studio_me" "$(id -un 2>/dev/null)";`,
     `printf '${KEY_MARKER}%s\\n' "$(${orcadPublicKeyCommand('$HOME')})";`,
-    `_orca_peer=$(${sources.processes} | awk -v me="$_orca_me" '$1 != me && index($0, "${APIMES_DAEMON_ARGV}") { print $1; exit }');`,
-    `printf '${PEER_MARKER}%s %s\\n' "$_orca_peer" "$([ -n "$_orca_peer" ] && getent passwd "$_orca_peer" | cut -d: -f1)"`
+    `_apimes_studio_peer=$(${sources.processes} | awk -v me="$_apimes_studio_me" '$1 != me && index($0, "${APIMES_DAEMON_ARGV}") { print $1; exit }');`,
+    `printf '${PEER_MARKER}%s %s\\n' "$_apimes_studio_peer" "$([ -n "$_apimes_studio_peer" ] && getent passwd "$_apimes_studio_peer" | cut -d: -f1)"`
   ].join(' ')
 }
 

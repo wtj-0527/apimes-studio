@@ -46,22 +46,22 @@ function posixReadinessWaitCommand(
   )
   return [
     // Fail early only on proven exit from the launching machine; shared homes and unverified PIDs must keep waiting.
-    `orcad_launch_here() { orcad_recorded=$(cat ${pidMachine} 2>/dev/null) && [ -n "$orcad_recorded" ] && [ "$orcad_recorded" = "$(${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND} 2>/dev/null)" ]; };`,
-    `orcad_launch_exited() { orcad_launch_here || return 1; pid=$(cat ${pidFile} 2>/dev/null); case "$pid" in "" | *[!0-9]*) return 1;; esac;`,
+    `apimes_studio_launch_here() { apimes_studio_recorded=$(cat ${pidMachine} 2>/dev/null) && [ -n "$apimes_studio_recorded" ] && [ "$apimes_studio_recorded" = "$(${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND} 2>/dev/null)" ]; };`,
+    `apimes_studio_launch_exited() { apimes_studio_launch_here || return 1; pid=$(cat ${pidFile} 2>/dev/null); case "$pid" in "" | *[!0-9]*) return 1;; esac;`,
     `probe_error=$(LC_ALL=C kill -0 "$pid" 2>&1) || { case "$probe_error" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 0;; esac; return 1; };`,
     'case "$(ps -o stat= -p "$pid" 2>/dev/null)" in Z*) return 0;; esac; return 1; };',
     // Probe fractional sleep once; POSIX hosts may support only integer seconds.
-    'if sleep 0.05 2>/dev/null; then orcad_readiness_wait_step=0.05; orcad_readiness_full_every=5;',
-    'else orcad_readiness_wait_step=1; orcad_readiness_full_every=1; fi;',
+    'if sleep 0.05 2>/dev/null; then apimes_studio_readiness_wait_step=0.05; apimes_studio_readiness_full_every=5;',
+    'else apimes_studio_readiness_wait_step=1; apimes_studio_readiness_full_every=1; fi;',
     // Bound elapsed time, not iterations: slow filesystem reads otherwise overrun the client exec deadline.
-    `orcad_readiness_wait_end=$(($(date +%s) + ${waitSeconds})); orcad_readiness_polls=0;`,
+    `apimes_studio_readiness_wait_end=$(($(date +%s) + ${waitSeconds})); apimes_studio_readiness_polls=0;`,
     // Between full checks (every 0.25 s) only a builtin test watches for the file, so polling spawns nothing.
-    `while :; do if [ -s ${file} ] || [ $((orcad_readiness_polls % orcad_readiness_full_every)) -eq 0 ]; then`,
-    '[ "$(date +%s)" -lt "$orcad_readiness_wait_end" ] || break;',
+    `while :; do if [ -s ${file} ] || [ $((apimes_studio_readiness_polls % apimes_studio_readiness_full_every)) -eq 0 ]; then`,
+    '[ "$(date +%s)" -lt "$apimes_studio_readiness_wait_end" ] || break;',
     `[ "$(${read} | wc -l)" -gt 0 ] && break;`,
     `[ "$(${read} | wc -c)" -gt ${APIMES_DAEMON_READINESS_MAX_BYTES} ] && break;`,
-    `orcad_launch_exited && { echo ${APIMES_DAEMON_LAUNCH_EXITED_MARKER}; break; };`,
-    'fi; orcad_readiness_polls=$((orcad_readiness_polls + 1)); sleep "$orcad_readiness_wait_step"; done;',
+    `apimes_studio_launch_exited && { echo ${APIMES_DAEMON_LAUNCH_EXITED_MARKER}; break; };`,
+    'fi; apimes_studio_readiness_polls=$((apimes_studio_readiness_polls + 1)); sleep "$apimes_studio_readiness_wait_step"; done;',
     `${read} || true`
   ].join(' ')
 }

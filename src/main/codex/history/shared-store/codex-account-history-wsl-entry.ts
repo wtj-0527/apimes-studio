@@ -1,3 +1,7 @@
+import { parseCodexRolloutThreadId } from '../rollouts/codex-rollout-thread-id'
+import { orcaShareDirName } from '../../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
+import { mkdir, lstat, writeFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -21,7 +25,35 @@ async function main(): Promise<void> {
     console.error(error instanceof Error ? error.message : String(error))
   }
   // Beside the guest's account homes, so it is per store and never inside the user's ~/.codex.
-  const pendingDir = join(homedir(), '.local', 'share', 'orca', 'codex-index-pending')
+  const pendingDir = join(homedir(), '.local', 'share', orcaShareDirName(), 'codex-index-pending')
+  const oldDir = join(homedir(), '.local', 'share', legacyMachine.slug, 'codex-index-pending')
+  if (oldDir !== pendingDir) {
+    for (const name of await listCodexIndexPendingRollouts(oldDir)) {
+      if (!parseCodexRolloutThreadId(name)) {
+        continue
+      }
+      const previous = join(oldDir, name)
+      const stats = await lstat(previous).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') {
+          return null
+        }
+        throw error
+      })
+      if (!stats?.isFile() || stats.size !== 0) {
+        continue
+      }
+      await mkdir(pendingDir, { recursive: true })
+      // Pending markers are empty. Publish before retiring the old name so a crash only repeats work.
+      await writeFile(join(pendingDir, name), '', { flag: 'wx' }).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== 'EEXIST') {
+            throw error
+          }
+        }
+      )
+      await rm(previous, { force: true })
+    }
+  }
   let result: string
   if (mode === 'unshare') {
     const complete = await unshareCodexAccountHistory({ accountHome, storeHome, onWarning })

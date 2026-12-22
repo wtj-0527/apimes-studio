@@ -52,7 +52,7 @@ export async function flushOrchestrationStdout(): Promise<void> {
 export function isDevCliInvocation(): boolean {
   return (
     process.env.APIMES_STUDIO_DEV_CLI_INVOCATION === '1' ||
-    (process.env.APIMES_STUDIO_USER_DATA_PATH?.includes('orca-dev') ?? false)
+    process.env.APIMES_STUDIO_USER_DATA_PATH?.match(/(?:apimes-studio|orca)-dev/) != null
   )
 }
 

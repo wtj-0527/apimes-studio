@@ -181,7 +181,7 @@ async function runOnActiveSlot(
     `${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
     `elif grep -qF -- ${quotePosixShell(APIMES_DAEMON_STALE_LOCK_EXPECT_NONCE_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
     `${selectOrcadSlotRuntimeCommand(slot.host, slotDir, '')} && ` +
-    `"$orcad_runtime" ${quotePosixShell(entry)} ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ` +
+    `"$apimes_studio_runtime" ${quotePosixShell(entry)} ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ` +
     `${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} ${quotePosixShell(slot.userDataDir)} --json${confirm}; ` +
     `elif grep -qF -- ${quotePosixShell(APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG)} ${quotePosixShell(bundle)} 2>/dev/null; then ` +
     `echo ${RECLAIM_UNPINNED_SENTINEL}; else echo ${RECLAIM_UNSUPPORTED_SENTINEL}; fi`

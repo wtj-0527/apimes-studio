@@ -343,7 +343,7 @@ export function buildRustBinary(
     throw new Error(`cargo is required to build native/${crateName}`)
   }
 
-  const targetDir = join(crateRoot, 'target')
+  const targetDir = join(root, 'native', spec.buildDirName ?? crateName, 'target')
   // On Alpine (host-musl without rustup), pass explicit --target <host triple> so RUSTFLAGS
   // +crt-static applies only to target binaries and never breaks host proc-macros (serde_derive).
   const isHostMuslFallback = !target && hostLibc === 'host-musl'

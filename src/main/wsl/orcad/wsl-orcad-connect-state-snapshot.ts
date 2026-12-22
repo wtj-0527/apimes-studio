@@ -37,7 +37,7 @@ import {
 
 // The record stores' own caps; a larger file reads as unreadable, as theirs does.
 const RECORD_MAX_BYTES = 64 * 1024
-const SECTION_END = '__ORCA_WSL_CONNECT_STATE_END__'
+const SECTION_END = '__APIMES_STUDIO_WSL_CONNECT_STATE_END__'
 
 /** The guest's identity read for the pid the lock named, so liveness needs no second exec. */
 export type WslOrcadLockHolderIdentity = { pid: number; guest: WslGuestIdentity }
@@ -88,9 +88,9 @@ export function wslOrcadConnectStateCommand(
   const lock = quotePosixShell(paths.instanceLock)
   // The pid as digits only; the parser drops the identity unless it matches the parsed lock.
   const holderIdentity =
-    `orca_lock_pid=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' ${lock} 2>/dev/null | head -n 1); ` +
-    `if [ -n "$orca_lock_pid" ]; then printf 'PID %s\\n' "$orca_lock_pid"; ` +
-    `${wslGuestIdentityShellCommand('"$orca_lock_pid"')}; else printf '%s' NONE; fi; ` +
+    `apimes_studio_lock_pid=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' ${lock} 2>/dev/null | head -n 1); ` +
+    `if [ -n "$apimes_studio_lock_pid" ]; then printf 'PID %s\\n' "$apimes_studio_lock_pid"; ` +
+    `${wslGuestIdentityShellCommand('"$apimes_studio_lock_pid"')}; else printf '%s' NONE; fi; ` +
     `printf '\\n%s\\n' ${SECTION_END}`
   return [
     read(paths.activation),

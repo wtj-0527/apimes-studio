@@ -114,9 +114,9 @@ export function orcadBashStdioBridgeCommand(port: number): string {
   ].join(' ')
   // Carry the Node bridge once, as data both shells can run.
   return [
-    `orca_node_bridge=${quotePosixShell(orcadPosixStdioBridgeCommand(port))};`,
+    `apimes_studio_node_bridge=${quotePosixShell(orcadPosixStdioBridgeCommand(port))};`,
     'if command -v bash >/dev/null 2>&1; then unset BASH_ENV;',
-    `exec bash -c ${quotePosixShell(relay)} orca-stdio-bridge "$orca_node_bridge"; fi;`,
-    'eval "$orca_node_bridge"'
+    `exec bash -c ${quotePosixShell(relay)} orca-stdio-bridge "$apimes_studio_node_bridge"; fi;`,
+    'eval "$apimes_studio_node_bridge"'
   ].join(' ')
 }

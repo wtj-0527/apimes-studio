@@ -146,7 +146,7 @@ posixOnly('gcRemoteNodeRuntimeStore (real shell)', () => {
     runtime('e')
     let inventories = 0
     mockExec.mockImplementation(async (_conn, command) => {
-      if (command.includes('__ORCA_RUNTIME_STORE__OK') && ++inventories === 2) {
+      if (command.includes('__APIMES_STUDIO_RUNTIME_STORE__OK') && ++inventories === 2) {
         writeFileSync(
           join(versionDir('apimes-studiod-0.3.0+ddd'), '.runtime-node'),
           `${sha('e')}\n`
@@ -169,7 +169,7 @@ posixOnly('gcRemoteNodeRuntimeStore (real shell)', () => {
     const lost = Object.assign(new Error('lost'), { sshChannelCloseConfirmed: false })
     let unconfirmed = true
     mockExec.mockImplementation(async (_conn, command) => {
-      if (unconfirmed && command.includes('__ORCA_RUNTIME_STORE__OK')) {
+      if (unconfirmed && command.includes('__APIMES_STUDIO_RUNTIME_STORE__OK')) {
         throw lost
       }
       return execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8' })

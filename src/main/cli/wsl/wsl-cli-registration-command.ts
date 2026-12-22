@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
 import {
   buildManagedLegacyRemoveCommand,
@@ -14,7 +15,7 @@ import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/lau
 
 const MANAGED_MARKER = getWslLauncherMarker()
 const BRIDGE_MANAGED_MARKER = getWslBridgeMarker()
-const LEGACY_WSL_COMMAND_NAME = 'orca'
+const LEGACY_WSL_COMMAND_NAME = legacyMachine.slug
 
 export function buildWslCliInstallCommand(
   status: CliInstallStatus & { commandPath: string; launcherPath: string }

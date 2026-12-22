@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { StringDecoder } from 'node:string_decoder'
 import type { ClientChannel } from 'ssh2'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
@@ -40,7 +41,10 @@ function isGitHubRestrictedShellProbeSuccess(
 
   // GitHub appends git:// advisory lines after the invalid-command line (issue #6988), so match the first line only.
   const firstLine = stderr.split('\n', 1)[0]?.trim()
-  if (firstLine !== 'Invalid command: echo ORCA-SYSTEM-SSH-OK') {
+  if (
+    firstLine !== 'Invalid command: echo APIMES-STUDIO-SYSTEM-SSH-OK' &&
+    firstLine !== `Invalid command: echo ${legacyMachine.ssh}`
+  ) {
     return false
   }
 
@@ -106,7 +110,9 @@ export function waitForSystemSshProbe(
           return
         }
         if (
-          (code === 0 && stdout.includes('ORCA-SYSTEM-SSH-OK')) ||
+          (code === 0 &&
+            (stdout.includes('APIMES-STUDIO-SYSTEM-SSH-OK') ||
+              stdout.includes(legacyMachine.ssh))) ||
           isGitHubRestrictedShellProbeSuccess(host.target, host.resolvedConfig(), code, stderr)
         ) {
           host.onConnected()

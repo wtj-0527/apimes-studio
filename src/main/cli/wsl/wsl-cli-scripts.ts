@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import {
   orcaMarkerText,
   orcaFileName,
@@ -6,8 +7,8 @@ import {
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 import { quotePowerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
 
-const MANAGED_MARKER = '# Orca managed WSL CLI launcher'
-const BRIDGE_MANAGED_MARKER = '# Orca managed WSL CLI PowerShell bridge'
+const MANAGED_MARKER = orcaMarkerText(legacyMachine.wsl)
+const BRIDGE_MANAGED_MARKER = orcaMarkerText(legacyMachine.bridge)
 
 const FIND_INTEROP_POWERSHELL = `if command -v powershell.exe >/dev/null 2>&1; then
   APIMES_STUDIO_POWERSHELL=powershell.exe
@@ -136,7 +137,7 @@ try {
   if ($args.Count -lt 1) {
     throw 'Invalid ${orcaMarkerText('Orca')} WSL CLI bridge invocation.'
   }
-  [string]$OrcaLauncher = $args[0]
+  [string]$ApimesLauncher = $args[0]
   [string]$WslCwd = ''
   [string]$WslDistro = ''
   [int]$ForwardArgStart = 1
@@ -169,11 +170,11 @@ try {
   } else {
     $env:APIMES_STUDIO_CLI_WSL_DISTRO = $WslDistro
   }
-  $LauncherDirectory = Split-Path -Parent $OrcaLauncher
+  $LauncherDirectory = Split-Path -Parent $ApimesLauncher
   Push-Location -LiteralPath $LauncherDirectory
   # Why: Windows PowerShell 5.1 cannot losslessly splat strings to native argv.
   $StartInfo = [System.Diagnostics.ProcessStartInfo]::new()
-  $StartInfo.FileName = $OrcaLauncher
+  $StartInfo.FileName = $ApimesLauncher
 ${bridgeLines(setAppEnv)}  $StartInfo.Arguments = (($ForwardArgs | ForEach-Object {
     ConvertTo-NativeCommandLineArgument $_
   }) -join ' ')
@@ -204,7 +205,7 @@ exit $exitCode
 function buildDevCliEnv(cliEntryPath: string): string[] {
   return [
     "$env:ELECTRON_RUN_AS_NODE = '1'",
-    "if (-not $env:APIMES_STUDIO_APP_EXECUTABLE) { $env:APIMES_STUDIO_APP_EXECUTABLE = $OrcaLauncher; $env:APIMES_STUDIO_APP_EXECUTABLE_NEEDS_APP_ROOT = '1' }",
+    "if (-not $env:APIMES_STUDIO_APP_EXECUTABLE) { $env:APIMES_STUDIO_APP_EXECUTABLE = $ApimesLauncher; $env:APIMES_STUDIO_APP_EXECUTABLE_NEEDS_APP_ROOT = '1' }",
     '$env:APIMES_STUDIO_NODE_OPTIONS = $env:NODE_OPTIONS',
     '$env:APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE = $env:NODE_REPL_EXTERNAL_MODULE',
     'Remove-Item Env:NODE_OPTIONS, Env:NODE_REPL_EXTERNAL_MODULE -ErrorAction SilentlyContinue',
@@ -221,15 +222,26 @@ export function getBridgePathFromCommandPath(commandPath: string): string {
   return `${commandPath.replace(/\/\.local\/bin\/(?:orca|orca-ide|apimes)$/, `/.local/share/${orcaShareDirName()}`)}/${orcaFileName('orca-wsl-bridge.ps1')}`
 }
 
+function markerPatterns(marker: string): string {
+  const old =
+    marker === MANAGED_MARKER
+      ? legacyMachine.wsl
+      : marker === BRIDGE_MANAGED_MARKER
+        ? legacyMachine.bridge
+        : marker
+  return [...new Set([marker, old])]
+    .map((value) => `-e ${quotePosixShellDoubleQuotedApostrophe(value)}`)
+    .join(' ')
+}
 export function buildSafeReplaceGuard(path: string, managedMarker: string): string {
   const quotedPath = quotePosixShellDoubleQuotedApostrophe(path)
-  const quotedMarker = quotePosixShellDoubleQuotedApostrophe(managedMarker)
+  const quotedMarker = markerPatterns(managedMarker)
   return [
     `if [ -L ${quotedPath} ]; then`,
-    '  echo "__ORCA_CONFLICT__"',
+    '  echo "__APIMES_STUDIO_CONFLICT__"',
     '  exit 23',
     `elif [ -e ${quotedPath} ] && { [ ! -f ${quotedPath} ] || ! grep -Fq ${quotedMarker} ${quotedPath}; }; then`,
-    '  echo "__ORCA_CONFLICT__"',
+    '  echo "__APIMES_STUDIO_CONFLICT__"',
     '  exit 23',
     'fi'
   ].join('\n')
@@ -248,7 +260,7 @@ export function buildRegistrationLockPrelude(commandPath: string): string {
 
 export function buildManagedLegacyRemoveCommand(quotedLegacyCommandPath: string): string {
   // Preserve user-owned commands and symlinks when removing the managed legacy wrapper.
-  return `if [ ! -L ${quotedLegacyCommandPath} ] && [ -f ${quotedLegacyCommandPath} ] && grep -Fq ${quotePosixShellDoubleQuotedApostrophe(MANAGED_MARKER)} ${quotedLegacyCommandPath}; then rm -f ${quotedLegacyCommandPath}; fi`
+  return `if [ ! -L ${quotedLegacyCommandPath} ] && [ -f ${quotedLegacyCommandPath} ] && grep -Fq ${markerPatterns(MANAGED_MARKER)} ${quotedLegacyCommandPath}; then rm -f ${quotedLegacyCommandPath}; fi`
 }
 
 export function buildSafeRemoveCommand(commandPath: string, legacyCommandPath?: string): string {

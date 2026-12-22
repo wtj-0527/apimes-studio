@@ -17,12 +17,14 @@ const MIGRATION = '|migrated-by-new'
 export type CrashMode = 'before' | 'after'
 
 export function isReadinessRead(command: string): boolean {
-  return command.startsWith('head -c ') || command.includes('orcad_readiness_wait')
+  return command.startsWith('head -c ') || command.includes('apimes_studio_readiness_wait')
 }
 
+const ABSENT = '__APIMES_DAEMON_RECORD_ABSENT__\n'
+const PRESENT = '__APIMES_DAEMON_RECORD_PRESENT__\n'
 const WAKE_OWNER = '.apimes-studio-fence-owner'
 const FENCE_GUARD =
-  /^\[ "\$\(cat '[^']*' 2>\/dev\/null\)" = '([^']*)' \] \|\| \{ echo (__ORCAD_FENCE_LOST__; exit 75|SUPERSEDED; exit 0); \};\s*/u
+  /^\[ "\$\(cat '[^']*' 2>\/dev\/null\)" = '([^']*)' \] \|\| \{ echo (__APIMES_DAEMON_FENCE_LOST__; exit 75|SUPERSEDED; exit 0); \};\s*/u
 
 export class FakeOrcadHost {
   record: string | null = null
@@ -145,7 +147,7 @@ export class FakeOrcadHost {
           : 'SUPERSEDED'
       }
       if (!owned) {
-        throw sshCommandExitError(command, 75, '__ORCAD_FENCE_LOST__\n')
+        throw sshCommandExitError(command, 75, '__APIMES_DAEMON_FENCE_LOST__\n')
       }
       return this.execInner(command.slice(guard[0].length))
     }
@@ -155,24 +157,20 @@ export class FakeOrcadHost {
     }
     // Fence release removes its owner token; mutation heartbeats only inspect it.
     if (command.includes(WAKE_OWNER) && !command.includes('apimes-studiod-state-mutation.lock')) {
-      return this.wakeOwner === null || !this.fence
-        ? '__ORCAD_RECORD_ABSENT__\n'
-        : `__ORCAD_RECORD_PRESENT__\n${this.wakeOwner}`
+      return this.wakeOwner === null || !this.fence ? ABSENT : `${PRESENT}${this.wakeOwner}`
     }
     const version = /\/apimes-studiod-(\d+\.\d+\.\d+\+[0-9a-f]+)/u.exec(command)?.[1] ?? null
     const snapshot = /-state-snapshots\/([A-Za-z0-9][A-Za-z0-9.+-]*)/u.exec(command)?.[1]
-    if (command.includes('__ORCAD_RECORD_PRESENT__') && command.includes('orcad.lock')) {
+    if (command.includes('__APIMES_DAEMON_RECORD_PRESENT__') && command.includes('orcad.lock')) {
       const owner = [...this.alive][0]
-      return owner
-        ? `__ORCAD_RECORD_PRESENT__\n${JSON.stringify(lockRecord(owner))}`
-        : '__ORCAD_RECORD_ABSENT__\n'
+      return owner ? `${PRESENT}${JSON.stringify(lockRecord(owner))}` : ABSENT
     }
     if (command.includes('-managed-stop ') && version) {
       return this.runManagedStopCommand(command, version)
     }
-    if (command.includes('__ORCAD_RECORD_PRESENT__')) {
+    if (command.includes('__APIMES_DAEMON_RECORD_PRESENT__')) {
       const value = command.includes('transaction.json') ? this.journal : this.record
-      return value === null ? '__ORCAD_RECORD_ABSENT__\n' : `__ORCAD_RECORD_PRESENT__\n${value}`
+      return value === null ? ABSENT : PRESENT + value
     }
     if (command.includes('echo LOCKED || echo OPEN')) {
       return this.fence ? 'LOCKED' : 'OPEN'
@@ -184,8 +182,8 @@ export class FakeOrcadHost {
         return ''
       })
     }
-    if (command.includes('__ORCAD_BUILD_HASH__')) {
-      return `__ORCAD_BUILD_HASH__ ${BUILD_HASH}\n`
+    if (command.includes('__APIMES_DAEMON_BUILD_HASH__')) {
+      return `__APIMES_DAEMON_BUILD_HASH__ ${BUILD_HASH}\n`
     }
     if (command.includes('apimes-studio-runtime.json')) {
       return this.alive.size > 0 ? 'LIVE orcad.lock 1' : 'CLEAR'

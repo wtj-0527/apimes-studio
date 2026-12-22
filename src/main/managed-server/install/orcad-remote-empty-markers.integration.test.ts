@@ -114,10 +114,13 @@ describeOnPosix('liveness of a slot whose markers name no PID', () => {
 describeOnPosix('PID marker writes', () => {
   it('leaves no PID file, not an empty one, when the write fails', () => {
     const pidFile = join(versionDir, APIMES_DAEMON_PID_FILENAME)
-    const write = writeOrcadPidAtomicallyCommand('4242', '$orcad_pid')
-    execFileSync('/bin/sh', ['-c', `orcad_pid='${pidFile}'; echo() { return 1; }; ${write} || :`])
+    const write = writeOrcadPidAtomicallyCommand('4242', '$apimes_studio_pid')
+    execFileSync('/bin/sh', [
+      '-c',
+      `apimes_studio_pid='${pidFile}'; echo() { return 1; }; ${write} || :`
+    ])
     expect(existsSync(pidFile)).toBe(false)
-    execFileSync('/bin/sh', ['-c', `orcad_pid='${pidFile}'; ${write}`])
+    execFileSync('/bin/sh', ['-c', `apimes_studio_pid='${pidFile}'; ${write}`])
     expect(readFileSync(pidFile, 'utf8')).toBe('4242\n')
   })
 

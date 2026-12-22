@@ -15,38 +15,38 @@ import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/s
 
 // Assign the long slot path once to reduce command size on the wire.
 function assignOrcadSlot(directory: string): string {
-  return `orcad_slot=${quotePosixShell(directory.replace(/\/+$/, ''))}; `
+  return `apimes_studio_slot=${quotePosixShell(directory.replace(/\/+$/, ''))}; `
 }
 
 // Rollback must still accept legacy single-entry slots; standalone binaries need no script entry.
 export function selectOrcadSlotEntryCommand(host: RemoteHostPlatform, directory: string): string {
   assertPosixOrcadHost(host)
-  const standalone = `"$orcad_slot"/${quotePosixShell(APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)}`
-  const server = `"$orcad_slot"/${quotePosixShell(APIMES_DAEMON_SERVER_ENTRY_FILENAME)}`
-  const launcher = `"$orcad_slot"/${quotePosixShell(APIMES_DAEMON_LAUNCHER_FILENAME)}`
+  const standalone = `"$apimes_studio_slot"/${quotePosixShell(APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)}`
+  const server = `"$apimes_studio_slot"/${quotePosixShell(APIMES_DAEMON_SERVER_ENTRY_FILENAME)}`
+  const launcher = `"$apimes_studio_slot"/${quotePosixShell(APIMES_DAEMON_LAUNCHER_FILENAME)}`
   return (
     `${assignOrcadSlot(directory)}` +
-    `if [ -x ${standalone} ]; then orcad_entry=; ` +
-    `elif [ -f ${server} ]; then orcad_entry=${server}; else orcad_entry=${launcher}; fi`
+    `if [ -x ${standalone} ]; then apimes_studio_entry=; ` +
+    `elif [ -f ${server} ]; then apimes_studio_entry=${server}; else apimes_studio_entry=${launcher}; fi`
   )
 }
 
-/** Set $orcad_runtime or exit 78; callers decide what an absent marker means. */
+/** Set $apimes_studio_runtime or exit 78; callers decide what an absent marker means. */
 export function orcadNodeSlotRuntimeCommand(host: RemoteHostPlatform, directory: string): string {
   assertPosixOrcadHost(host)
-  const nodeMarker = `"$orcad_slot"/${quotePosixShell(APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)}`
-  const nodeRuntimePrefix = `"\${orcad_slot%/*}"/${quotePosixShell(
+  const nodeMarker = `"$apimes_studio_slot"/${quotePosixShell(APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)}`
+  const nodeRuntimePrefix = `"\${apimes_studio_slot%/*}"/${quotePosixShell(
     `${APIMES_DAEMON_RUNTIMES_DIRNAME}/${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}`
   )}`
   const nodeExecutable = quotePosixShell(`/${APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE}`)
   return (
-    `${assignOrcadSlot(directory)}orcad_node_sha=$(cat ${nodeMarker}) || exit 78; ` +
+    `${assignOrcadSlot(directory)}apimes_studio_node_sha=$(cat ${nodeMarker}) || exit 78; ` +
     // The digest becomes a path segment; reject non-SHA256 values.
     // Leading ( keeps the case pattern parseable inside command substitution.
-    'case "$orcad_node_sha" in ("" | *[!0-9a-f]*) exit 78;; esac; ' +
-    '[ "${#orcad_node_sha}" -eq 64 ] || exit 78; ' +
-    `orcad_runtime=${nodeRuntimePrefix}"$orcad_node_sha"${nodeExecutable}; ` +
-    '[ -x "$orcad_runtime" ] || exit 78; '
+    'case "$apimes_studio_node_sha" in ("" | *[!0-9a-f]*) exit 78;; esac; ' +
+    '[ "${#apimes_studio_node_sha}" -eq 64 ] || exit 78; ' +
+    `apimes_studio_runtime=${nodeRuntimePrefix}"$apimes_studio_node_sha"${nodeExecutable}; ` +
+    '[ -x "$apimes_studio_runtime" ] || exit 78; '
   )
 }
 
@@ -54,7 +54,7 @@ export function orcadNodeSlotRuntimeCommand(host: RemoteHostPlatform, directory:
  * Caps any WASM memory in orcad at 64 MiB. Pinned Node only: older host Node rejects the flag. */
 const APIMES_DAEMON_PINNED_NODE_FLAGS = '--disable-wasm-trap-handler --wasm-max-mem-pages=1024'
 
-/** Also sets $orcad_runtime_flags. Legacy host Node fallback must never hide an incomplete Node or Bun slot. */
+/** Also sets $apimes_studio_runtime_flags. Legacy host Node fallback must never hide an incomplete Node or Bun slot. */
 export function selectOrcadSlotRuntimeCommand(
   host: RemoteHostPlatform,
   directory: string,
@@ -73,11 +73,11 @@ export function selectOrcadSlotRuntimeCommand(
   )
   return (
     // One compound command: launch chains it with && after cd.
-    `if [ -x ${standalone} ]; then orcad_runtime=${standalone}; orcad_runtime_flags=; ` +
+    `if [ -x ${standalone} ]; then apimes_studio_runtime=${standalone}; apimes_studio_runtime_flags=; ` +
     `elif [ -e ${nodeMarker} ]; then ${orcadNodeSlotRuntimeCommand(host, directory)}` +
-    `orcad_runtime_flags=${quotePosixShell(APIMES_DAEMON_PINNED_NODE_FLAGS)}; ` +
+    `apimes_studio_runtime_flags=${quotePosixShell(APIMES_DAEMON_PINNED_NODE_FLAGS)}; ` +
     `elif [ -e ${target} ] || [ -e ${runtime} ]; then ` +
-    `[ -x ${runtime} ] || exit 78; orcad_runtime=${runtime}; orcad_runtime_flags=; ` +
-    `else orcad_runtime=${quotePosixShell(legacyNodePath)}; orcad_runtime_flags=; fi`
+    `[ -x ${runtime} ] || exit 78; apimes_studio_runtime=${runtime}; apimes_studio_runtime_flags=; ` +
+    `else apimes_studio_runtime=${quotePosixShell(legacyNodePath)}; apimes_studio_runtime_flags=; fi`
   )
 }

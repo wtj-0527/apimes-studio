@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../branding/apimes-legacy-machine'
 import {
   PLUGIN_CATALOG_FILENAME,
   PLUGIN_CATALOG_RELEASE_LIMIT,
@@ -40,7 +41,7 @@ export function validatePluginFile(
   raw: unknown,
   readCatalogFile?: PluginCatalogFileReader
 ): string[] {
-  if (fileName === PLUGIN_MANIFEST_FILENAME) {
+  if (fileName === PLUGIN_MANIFEST_FILENAME || fileName === legacyMachine.manifest) {
     const parsed = parsePluginManifest(raw)
     if (!parsed.ok) {
       return [parsed.error]

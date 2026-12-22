@@ -57,9 +57,9 @@ function heldLock(
       }
       // Ignore hangups and capture output so release precedes writes to a potentially closed channel.
       return (
-        `trap '' HUP PIPE; orca_store_out=$(${command}); orca_store_status=$?; ` +
+        `trap '' HUP PIPE; apimes_studio_store_out=$(${command}); apimes_studio_store_status=$?; ` +
         `${posixReleaseOwnedLockCommand(host, lockDir(host, storeDir), owner)}; ` +
-        `printf '%s\\n' "$orca_store_out"; exit $orca_store_status`
+        `printf '%s\\n' "$apimes_studio_store_out"; exit $apimes_studio_store_status`
       )
     }
   }
