@@ -1,5 +1,13 @@
 import { isTuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent-config'
-import { useState, useRef, useCallback, type ReactNode } from 'react'
+import {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react'
 import { View, Pressable, StyleSheet, type HostInstance } from 'react-native'
 import { Pin, PinOff, MoreHorizontal, CircleMinus } from './icons/app-icons'
 import { PullDownMenu } from './nav-bar/PullDownMenu'
@@ -10,12 +18,14 @@ import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/r
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { ModelFavoritesReply } from '../../../src/shared/rpc-contract/client-ui/model-favorites-params'
-import { useModelFavorites } from '../../../src/shared/apimes/apimes/use-model-favorites'
+import { createModelFavoritesHook } from '../../../src/shared/apimes/apimes/use-model-favorites'
 import type {
   FavoriteClient,
   FavoriteEdit
 } from '../../../src/shared/apimes/apimes/apimes-model-favorites'
 import { tuiAgentDisplayName } from '../../../src/shared/agent-launch/catalog/tui-agent-display-names'
+
+const useModelFavorites = createModelFavoritesHook({ useEffect, useMemo, useSyncExternalStore })
 
 const read = bindDeferredRpcOperation(
   defineRpcOperation({

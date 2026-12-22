@@ -1,8 +1,15 @@
-import { createContext, useCallback, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react'
 import { Pin, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { useModelFavorites } from '../../../../shared/apimes/apimes/use-model-favorites'
+import { createModelFavoritesHook } from '../../../../shared/apimes/apimes/use-model-favorites'
 import { ModelFavoritesReply } from '../../../../shared/rpc-contract/client-ui/model-favorites-params'
 import type {
   FavoriteClient,
@@ -10,6 +17,8 @@ import type {
 } from '../../../../shared/apimes/apimes/apimes-model-favorites'
 import { tuiAgentDisplayName } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+
+const useModelFavorites = createModelFavoritesHook({ useEffect, useMemo, useSyncExternalStore })
 
 export const ChatFavorites = createContext<FavoriteClient | undefined>(undefined)
 

@@ -104,6 +104,7 @@ async function servePage(bundleDir) {
   await once(server.listen(0, '127.0.0.1'), 'listening')
   return {
     server,
+    scripts: manifest.assets.map(({ path }) => `/${path}`).filter((path) => path.endsWith('.js')),
     origin: `http://127.0.0.1:${String(server.address().port)}`
   }
 }
@@ -152,7 +153,7 @@ async function saveFailureArtifacts(artifactsDir, scenarioId, page, pageLog, rpc
     .catch(() => undefined)
 }
 
-async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }) {
+async function runScenario({ scenario, browser, origin, scripts, mockHost, artifactsDir }) {
   const { BRIDGE_NATIVE_GRANTS, createBridgeInitFrame, handleRequest, resetMockHostState } =
     mockHost
   resetMockHostState()
@@ -166,8 +167,14 @@ async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }
 
   const pageLog = []
   const rpcLog = []
-  page.on('console', (message) => pageLog.push(`[${message.type()}] ${message.text()}`))
   const fault = Promise.withResolvers()
+  page.on('console', (message) => {
+    pageLog.push(`[${message.type()}] ${message.text()}`)
+    // PartErrorBoundary kept the page up, but the part it replaced is still broken.
+    if (message.text().startsWith('[apimes-part-fault]')) {
+      fault.reject(new Error(message.text()))
+    }
+  })
   page.on('pageerror', (error) => fault.reject(error))
 
   let generation = 0
@@ -377,6 +384,7 @@ async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }
           calls,
           subscriptions,
           connection,
+          scripts,
           settle,
           nextGeneration: () => {
             generation += 1
@@ -438,7 +446,7 @@ if (options.scenarios) {
 
 const scenariosToRun = MOBILE_WEB_SESSION_SCENARIOS.filter((s) => selectedIds.includes(s.id))
 const mockHost = await loadMockHost()
-const { origin } = await servePage(options.bundleDir)
+const { origin, scripts } = await servePage(options.bundleDir)
 const browser = await launchBrowser(options.browser, options.executablePath)
 
 const suiteStartedAt = Date.now()
@@ -448,6 +456,7 @@ try {
       scenario,
       browser,
       origin,
+      scripts,
       mockHost,
       artifactsDir: options.artifactsDir
     })

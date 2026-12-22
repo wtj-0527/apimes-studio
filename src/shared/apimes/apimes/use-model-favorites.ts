@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import type * as React from 'react'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 import type { FavoriteClient, FavoriteEdit, ModelFavoriteState } from './apimes-model-favorites'
 
@@ -43,14 +43,21 @@ function favoritesFor(agent: string, request: Request) {
   }
 }
 
-export function useModelFavorites(agent: string | undefined, request: Request, open = true) {
-  const scope = useMemo(() => favoritesFor(agent ?? '', request), [agent, request])
-  const enabled = open && !!agent && isApimesForkActive()
-  useEffect(() => {
-    if (enabled) {
-      void scope.refresh()
-    }
-  }, [scope, enabled])
-  const client = useSyncExternalStore(scope.subscribe, scope.read)
-  return enabled ? client : undefined
+/** Built with the caller's own React: desktop and the phone bundle each resolve a different copy. */
+export function createModelFavoritesHook({
+  useEffect,
+  useMemo,
+  useSyncExternalStore
+}: Pick<typeof React, 'useEffect' | 'useMemo' | 'useSyncExternalStore'>) {
+  return function useModelFavorites(agent: string | undefined, request: Request, open = true) {
+    const scope = useMemo(() => favoritesFor(agent ?? '', request), [agent, request])
+    const enabled = open && !!agent && isApimesForkActive()
+    useEffect(() => {
+      if (enabled) {
+        void scope.refresh()
+      }
+    }, [scope, enabled])
+    const client = useSyncExternalStore(scope.subscribe, scope.read)
+    return enabled ? client : undefined
+  }
 }

@@ -5,6 +5,7 @@ import { useCallback, useMemo, useContext, useLayoutEffect } from 'react'
 import { mobileNativeChatRowId } from '../viewport/mobile-native-chat-reading-place'
 import { useMobileFoldedRequestMail } from '../bot-cards/mobile-bot-request-folded-mail'
 import { View } from 'react-native'
+import { PartErrorBoundary } from '../../../../components/feedback/PartErrorBoundary'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 import type { MobileNativeChatDisclosureStore } from '../viewport/mobile-native-chat-disclosure-store'
@@ -117,23 +118,25 @@ export function useMobileBotUpdateList(
       return (
         <View testID={mobileNativeChatRowId(keyOf(item))}>
           {group.updates[0] === item ? (
-            <MobileBotUpdateGroupRow
-              group={group}
-              fontScale={fontScale}
-              open={open}
-              onToggle={() => {
-                if (open && group === targetGroup) {
-                  itemNavigation?.complete('aborted')
-                }
-                if (!open) {
-                  releaseFollow()
-                  disclosures.write(group.key, true)
-                }
-                for (const key of group.openKeys) {
-                  disclosures.write(key, false)
-                }
-              }}
-            />
+            <PartErrorBoundary part="message">
+              <MobileBotUpdateGroupRow
+                group={group}
+                fontScale={fontScale}
+                open={open}
+                onToggle={() => {
+                  if (open && group === targetGroup) {
+                    itemNavigation?.complete('aborted')
+                  }
+                  if (!open) {
+                    releaseFollow()
+                    disclosures.write(group.key, true)
+                  }
+                  for (const key of group.openKeys) {
+                    disclosures.write(key, false)
+                  }
+                }}
+              />
+            </PartErrorBoundary>
           ) : null}
           {open ? (
             <View>

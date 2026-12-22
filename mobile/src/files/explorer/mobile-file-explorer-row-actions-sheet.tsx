@@ -9,6 +9,7 @@ import {
   Trash2,
   Upload
 } from '../../components/icons/app-icons'
+import { PartErrorBoundary } from '../../components/feedback/PartErrorBoundary'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import {
   ActionSheetContent,
@@ -190,16 +191,18 @@ export function useMobileFileExplorerRowActions(writes: ExplorerWrites) {
     )
   } else if (view?.kind === 'create' || view?.kind === 'rename') {
     content = (
-      <Suspense fallback={null}>
-        <NameSheet
-          view={view}
-          writes={writes}
-          create={create}
-          rename={rename}
-          pin={pin}
-          onClose={close}
-        />
-      </Suspense>
+      <PartErrorBoundary canRetry={false}>
+        <Suspense fallback={null}>
+          <NameSheet
+            view={view}
+            writes={writes}
+            create={create}
+            rename={rename}
+            pin={pin}
+            onClose={close}
+          />
+        </Suspense>
+      </PartErrorBoundary>
     )
   } else if (view?.kind === 'new') {
     // The Files tab inside a panel has no header for the ⋯ menu, so its + opens these here.

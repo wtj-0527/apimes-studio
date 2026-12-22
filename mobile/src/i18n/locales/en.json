@@ -9720,6 +9720,10 @@
     }
   },
   "apimes": {
+    "partError": {
+      "message": "This message couldn't be shown",
+      "part": "This part couldn't be shown"
+    },
     "network": {
       "saveFailed": "Could not save. Try again.",
       "current": "Current path",

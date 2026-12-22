@@ -22,6 +22,7 @@ import {
 import { mobileChatQuestionKey, type MobileChatQuestion } from './mobile-native-chat-question'
 import type { MobileNativeChatAskAttachTo } from './use-mobile-native-chat-ask-attachments'
 import { activeMobileNativeChatPrompt } from './use-mobile-prompt-typing-deferral'
+import { PartErrorBoundary } from '../../../../components/feedback/PartErrorBoundary'
 import { MobileNativeChatPromptCardSlot } from './MobileNativeChatPromptCardSlot'
 
 // Keep dismissal in the controller across chat/terminal toggles; the shared resolver already chose the terminal card.
@@ -147,7 +148,7 @@ export function MobileNativeChatPromptCard({
         style={[styles.arrivalLayer, arrival.style]}
       >
         <MobileNativeChatPromptCardHeaderContext value={asker || queue ? { asker, queue } : null}>
-          {card}
+          <PartErrorBoundary resetKey={arrivalKey}>{card}</PartErrorBoundary>
         </MobileNativeChatPromptCardHeaderContext>
       </Animated.View>
     </MobileNativeChatPromptCardSlot>
