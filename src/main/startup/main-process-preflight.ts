@@ -165,6 +165,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   process.env.APIMES_STUDIO_APP_VERSION = app.getVersion()
   configureRemoteServerUpdater(
     {
+      card: async (id, req) => (await loadUpdaterService()).runUpdateCard(id, req),
       getSnapshot: async (runtimeId) =>
         (await loadUpdaterService()).getRemoteServerUpdaterSnapshot(runtimeId),
       check: async (runtimeId, options) =>

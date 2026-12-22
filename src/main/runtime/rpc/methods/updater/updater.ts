@@ -1,5 +1,6 @@
 import { defineMethod } from '../../core'
 import {
+  runRemoteUpdateCard,
   checkRemoteServerUpdater,
   downloadRemoteServerUpdater,
   getRemoteServerUpdaterSnapshot,
@@ -24,7 +25,10 @@ export const UPDATER_METHODS = [
     permission: 'host-admin',
     share: 'not-shared',
     params: UpdaterCheckParams,
-    handler: (params, { runtime }) => checkRemoteServerUpdater(runtime.getRuntimeId(), params)
+    handler: (params, { runtime }) =>
+      params.card
+        ? runRemoteUpdateCard(runtime.getRuntimeId(), params.card)
+        : checkRemoteServerUpdater(runtime.getRuntimeId(), params)
   }),
   defineMethod({
     name: 'updater.download',

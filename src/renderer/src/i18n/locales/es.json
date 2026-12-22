@@ -1891,7 +1891,6 @@
         "update": "Actualizar",
         "retry": "Reintentar",
         "skipDelay": "Omitir retraso",
-        "restart": "Reiniciar",
         "checkForUpdates": "Buscar actualizaciones"
       },
       "channel": {
@@ -4822,7 +4821,6 @@
         "318d3b4bc7": "Descartar actualización",
         "9abc59f814": "Actualización disponible",
         "aad383aecc": "Notas de la versión",
-        "b1d867f4fb": "Tus sesiones de terminal no se interrumpirán durante la actualización.",
         "09a55c39b5": "Instalando...",
         "ea2a41adbe": "Estás en la última versión.",
         "ba5ffc949c": "Buscando actualizaciones...",
@@ -4832,7 +4830,6 @@
         "48565a32bc": "Reintentar descargar",
         "933c6fdf5b": "Habilitar y reiniciar",
         "1339b82cee": "Descarga HTTP/2 bloqueada",
-        "7274ef6e59": "Descartar consejo",
         "a726967bd3": "Descartar",
         "e944c2de43": "Verificación de actualización bloqueada",
         "5b309b19f3": "La actualización no se instaló",
@@ -4864,8 +4861,7 @@
           "statusDownloading": "Descargando actualización",
           "statusDownloaded": "Actualización lista para instalar",
           "statusError": "Error de actualización"
-        },
-        "2d6c3703a9": "Tus sesiones de terminal y la mayoría de los chats no se interrumpirán durante la actualización."
+        }
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Mover",
@@ -10082,7 +10078,6 @@
           "964acc6bb4": "Dar una estrella"
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "No se pudo iniciar la descarga de la actualización.",
           "ceb579abaf": "Busca actualizaciones de la app e instala una versión más reciente de Orca.",
           "6d27bd46e3": "Buscar actualizaciones",
           "externallyManagedVersionAvailable": "La versión {{version}} está disponible. Actualiza Orca con el gestor de paquetes del sistema. Orca no puede instalar esta versión por su cuenta."

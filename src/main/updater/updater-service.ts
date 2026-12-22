@@ -1,3 +1,5 @@
+import { readRestartTargets } from '../runtime/hosts/management/update-restart-impact'
+import type { CardRequest } from '../../shared/updater/update-card'
 import type { BrowserWindow } from 'electron'
 import type {
   LinuxPackageInstallInstructions,
@@ -18,6 +20,10 @@ import { setDesktopReportUpdateStatus } from '../orca-profiles/cloud-auth/deskto
 import { registerUpdaterService } from './updater-service-slot'
 
 const updater = new UpdaterSetup()
+updater.setRestartReader(readRestartTargets)
+export function runUpdateCard(runtimeId: string, request: CardRequest) {
+  return updater.runCard(runtimeId, request)
+}
 setDesktopReportUpdateStatus(() => updater.getUpdateStatus())
 registerUpdaterService({
   getUpdateStatus: () => updater.getUpdateStatus(),

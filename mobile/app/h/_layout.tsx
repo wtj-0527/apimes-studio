@@ -1,3 +1,4 @@
+import { StudioUpdateDiscovery } from '../../src/host-screen/identity/updates/StudioUpdateNotice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, PanResponder, Platform, type HostInstance } from 'react-native'
 import { useGlobalSearchParams, usePathname } from 'expo-router'
@@ -185,6 +186,15 @@ export default function HostGroupLayout() {
             </HostAreaServingContext.Provider>
           </View>
         </View>
+        {hostId && !overlayRoute ? (
+          <StudioUpdateDiscovery
+            key={hostId}
+            hostId={hostId}
+            notify={
+              !sidebarVisible && pathname !== `/h/${hostId}` && pathname !== `/h/${hostId}/edit`
+            }
+          />
+        ) : null}
         <MobileDictationPillLayer />
       </MobileDictationHostProvider>
     </HostProtocolGate>

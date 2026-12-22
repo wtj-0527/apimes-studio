@@ -1,3 +1,4 @@
+import { UpdateConsent } from './update-consent'
 import type { BrowserWindow } from 'electron'
 import type { ElectronAutoUpdater } from '../electron-updater-loader'
 import type { LocalBuildFeed } from '../../local-builds/local-build-feed-server'
@@ -38,7 +39,7 @@ export type UpdateInstallMode =
   | 'unsupported-headless-serve'
 export type PreQuitCleanupFailureMode = 'continue' | 'abort'
 /** 'manual' is the local window's preload, which checkpoints the renderer before invoking; every other trigger needs main to. */
-export type UpdateInstallTrigger = 'manual' | 'remote' | 'automatic' | 'team-policy'
+export type UpdateInstallTrigger = 'manual' | 'card' | 'remote' | 'automatic' | 'team-policy'
 
 export function isPendingTeamRestart(status: UpdateStatus): boolean {
   return (
@@ -62,6 +63,9 @@ export class ReleaseFeedPreflightError extends Error {
 }
 
 export abstract class UpdaterState {
+  protected consent = new UpdateConsent(() => null)
+  protected getDismissedVersion?: () => string | null
+  protected dismissVersion?: (version: string) => Promise<void>
   protected getMainWindow: () => BrowserWindow | null = () => null
   protected currentStatus: UpdateStatus = { state: 'idle' }
   protected userInitiatedCheck = false

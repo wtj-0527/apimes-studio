@@ -24,11 +24,13 @@ function RestartCountdown({ until }: { until: number }): React.JSX.Element {
 }
 
 export function RequiredUpdateRestartContent({
+  impact,
   version,
   restart,
   requiredByOrca,
   onRestart
 }: {
+  impact: string | null
   version: string
   restart: TeamUpdateRestart
   requiredByOrca?: boolean
@@ -57,6 +59,7 @@ export function RequiredUpdateRestartContent({
                 'Orca will save your sessions and restart after the countdown. Active agents may delay the restart.'
               )}
             </DialogDescription>
+            {impact && <p className="text-sm text-muted-foreground">{impact}</p>}
           </DialogHeader>
           <p className="text-lg font-semibold">
             <RestartCountdown key={restart.countdownEndsAt} until={restart.countdownEndsAt} />

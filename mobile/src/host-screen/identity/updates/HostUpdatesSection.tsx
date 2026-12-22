@@ -1,3 +1,4 @@
+import { StudioUpdateCard } from './StudioUpdateCard'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
@@ -12,7 +13,7 @@ import {
   agentCliUpdateStartable,
   type AgentCliUpdateHostRow
 } from '../../../../../src/shared/agent-launch/installation/agent-cli-update-runs'
-import { REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
+
 import { useHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
 import { LIST_LEADING_INSET } from '../../../components/list/ListGroup'
 import { MobileBotTextButton } from '../../../bots/MobileBotTextButton'
@@ -27,7 +28,6 @@ import {
 } from './HostAgentCliUpdateFailureSheet'
 import { useHostServerUpdates } from './HostServerUpdateRows'
 import { offeredOrcaVersion } from './host-orca-update-snapshot'
-import { readHostOrcaUpdate } from './host-orca-update'
 import { HostStudioUpdateSection } from './HostStudioUpdateSection'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import {
@@ -61,7 +61,6 @@ export function HostUpdatesSection(props: {
   const { hostId, client, online } = props
   const state = useHostAgentCliUpdates(hostId)
   const [failureAgent, setFailureAgent] = useState<AgentCliUpdateAgent | null>(null)
-  const orcaUpdates = hostCapabilities.includes(REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY)
   const orca = useHostOrcaUpdate(hostId)
   const installed = orca.snapshot?.appVersion ?? desktopAppVersion
   const offered = offeredOrcaVersion(orca.snapshot)
@@ -85,11 +84,7 @@ export function HostUpdatesSection(props: {
       if (cliUpdates && online && client) {
         void checkHostAgentCliUpdates(hostId, client)
       }
-      // Reads the computer's own updater only: a check there would also start one on its screen.
-      if (orcaUpdates && online && client) {
-        void readHostOrcaUpdate(client, hostId)
-      }
-    }, [cliUpdates, orcaUpdates, online, client, hostId])
+    }, [cliUpdates, online, client, hostId])
   )
   // Runs outlive this screen (up to minutes); a failure buzzes only while Edit computer is shown.
   const shownRef = useRef(true)
@@ -154,7 +149,18 @@ export function HostUpdatesSection(props: {
       : null
 
   // APIMes fork: the computer's own update lives in its own section, with its version and channel.
-  const studio = (
+  const studio = orca.snapshot?.card ? (
+    <StudioUpdateCard
+      key={hostId}
+      hostId={hostId}
+      hostName={props.hostName}
+      snapshot={orca.snapshot}
+      card={orca.snapshot.card}
+      online={online}
+      busy={orca.busy}
+      checkOnOpen={!!props.openUpdate}
+    />
+  ) : (
     <HostStudioUpdateSection
       hostId={hostId}
       hostName={props.hostName}

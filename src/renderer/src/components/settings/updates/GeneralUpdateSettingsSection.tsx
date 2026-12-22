@@ -1,3 +1,4 @@
+import { useUpdateRestart } from '../../maintenance/update-card/use-update-restart'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -89,8 +90,9 @@ export function GeneralUpdateSettingsSection({
     }
   }, [])
 
+  const { request, impact } = useUpdateRestart(updateStatus)
   const handleRestartToUpdate = (): void => {
-    void window.api.updater.quitAndInstall().catch((error: unknown) => {
+    void request(showManualRestart).catch((error: unknown) => {
       setFailedRestartTarget(installTarget)
       // Read the status now, not when the click happened: macOS may have staged it meanwhile.
       if (!useAppStore.getState().updateStatus.installOnQuit) {
@@ -105,18 +107,7 @@ export function GeneralUpdateSettingsSection({
     })
   }
 
-  const handleDownload = (): void => {
-    void window.api.updater.download().catch((error) => {
-      toast.error(
-        t(
-          'auto.components.settings.GeneralUpdateSettingsSection.02dc082e70',
-          'Could not start the update download.'
-        ),
-        { description: String((error as Error)?.message ?? error) }
-      )
-    })
-  }
-
+  const handleDownload = handleRestartToUpdate
   const model = getUpdateStatusRowModel(updateStatus, {
     showManualRestart,
     retainedVersion: nextRetainedVersion,
@@ -161,6 +152,7 @@ export function GeneralUpdateSettingsSection({
           onDownload={handleDownload}
           onRestart={handleRestartToUpdate}
         />
+        {impact && <p className="text-xs text-muted-foreground">{impact}</p>}
       </SearchableSetting>
       {isWebClientLocation() ? null : (
         <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />

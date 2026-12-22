@@ -1,4 +1,12 @@
 {
+  "studioUpdate": {
+    "held": "重启已暂停，请核对受影响的会话和终端。",
+    "delayed": "{{version}} 将于 {{date}} 可用",
+    "impact": "重启预计会中断 {{chats}} 个会话和 {{terminals}} 个终端。",
+    "unknown": "无法确认重启会中断哪些会话和终端。",
+    "restart": "更新并重启",
+    "changed": "更新信息已变化，请核对后重试。"
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",
@@ -1853,7 +1861,6 @@
         "update": "更新",
         "retry": "重试",
         "skipDelay": "跳过延迟",
-        "restart": "重启",
         "checkForUpdates": "检查更新"
       },
       "channel": {
@@ -4748,7 +4755,6 @@
         "318d3b4bc7": "关闭更新",
         "9abc59f814": "可用更新",
         "aad383aecc": "发版日志",
-        "b1d867f4fb": "更新期间你的终端会话不会中断",
         "09a55c39b5": "正在安装...",
         "ea2a41adbe": "你使用的是最新版本",
         "ba5ffc949c": "正在检查更新...",
@@ -4758,7 +4764,6 @@
         "48565a32bc": "重试下载",
         "933c6fdf5b": "启用并重新启动",
         "1339b82cee": "HTTP/2 下载被阻止",
-        "7274ef6e59": "关闭提示",
         "a726967bd3": "关闭",
         "e944c2de43": "更新验证被阻止",
         "5b309b19f3": "更新未安装",
@@ -4790,8 +4795,7 @@
           "statusDownloading": "正在下载更新",
           "statusDownloaded": "更新已准备就绪，可安装",
           "statusError": "更新错误"
-        },
-        "2d6c3703a9": "更新期间，你的终端会话和大多数聊天不会中断。"
+        }
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移动",
@@ -9872,7 +9876,6 @@
           "964acc6bb4": "加星标"
         },
         "GeneralUpdateSettingsSection": {
-          "02dc082e70": "无法开始更新下载",
           "ceb579abaf": "检查应用程序更新并安装较新的 Orca 版本",
           "6d27bd46e3": "检查更新",
           "externallyManagedVersionAvailable": "版本 {{version}} 已可用。Orca 无法自行安装此版本，请通过系统软件包管理器更新"

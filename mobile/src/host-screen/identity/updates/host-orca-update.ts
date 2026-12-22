@@ -101,9 +101,10 @@ export async function runHostOrcaUpdaterStage(
   ) => Promise<RemoteServerUpdaterSnapshot | null>
 ): Promise<void> {
   const owner = ownerOf(hostId)
+  const number = startSnapshotRead(owner)
   const snapshot = await runStage(connections, hostId, stage)
   if (snapshot) {
-    showSnapshot(hostId, owner, startSnapshotRead(owner), snapshot)
+    showSnapshot(hostId, owner, number, snapshot)
   }
 }
 

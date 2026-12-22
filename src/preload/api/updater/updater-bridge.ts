@@ -5,6 +5,12 @@ import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../render
 import type { PreloadApi } from '../../api-types'
 
 export const updaterApi = {
+  card: (request) => ipcRenderer.invoke('updater:card', request),
+  onCardDismissed: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, version: string) => callback(version)
+    ipcRenderer.on('updater:cardDismissed', listener)
+    return () => ipcRenderer.removeListener('updater:cardDismissed', listener)
+  },
   getStatus: () => ipcRenderer.invoke('updater:getStatus'),
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   check: (options) => ipcRenderer.invoke('updater:check', options),

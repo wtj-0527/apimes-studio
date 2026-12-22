@@ -25,7 +25,7 @@ import { createUpdaterDiagnosticLogger } from '../linux-package/linux-package-in
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-import { UpdaterDownloadInstall } from './updater-download-install'
+import { UpdaterCard } from './updater-card'
 import type { TeamRestartOptions } from './updater-required-restart'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
@@ -40,6 +40,8 @@ import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 import { apimesUpdatesAvailable, apimesUpdateFeedUrl } from '../apimes-update-feed'
 
 export type UpdaterSetupOptions = {
+  getDismissedVersion?: () => string | null
+  dismissVersion?: (version: string) => Promise<void>
   getMainWindow?: () => BrowserWindow | null
   getLastUpdateCheckAt?: () => number | null
   onBeforeQuit?: () => void | Promise<void>
@@ -59,19 +61,7 @@ export type UpdaterSetupOptions = {
   onBeforeQuitFailure?: PreQuitCleanupFailureMode
 }
 
-export class UpdaterSetup extends UpdaterDownloadInstall {
-  checkForUpdates(): void {
-    this.checkForUpdatesInBackground()
-  }
-
-  checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-    super.checkForUpdatesFromMenu(options)
-  }
-
-  downloadUpdate(automatic = false): void {
-    super.downloadUpdate(automatic)
-  }
-
+export class UpdaterSetup extends UpdaterCard {
   applyAutomaticUpdatesSetting(): void {
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
@@ -108,10 +98,6 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
   getRemoteServerUpdateSupport(): RemoteServerUpdateSupport {
     return super.getRemoteServerUpdateSupport()
-  }
-
-  getRemoteServerUpdaterSnapshot(runtimeId: string): RemoteServerUpdaterSnapshot {
-    return super.getRemoteServerUpdaterSnapshot(runtimeId)
   }
 
   checkForRemoteServerUpdate(
@@ -151,14 +137,6 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     return super.listAvailableReleaseBuilds(channel, options)
   }
 
-  dismissNudge(): void {
-    super.dismissNudge()
-  }
-
-  dismissAvailableUpdate(): void {
-    super.dismissAvailableUpdate()
-  }
-
   setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
     // Keep direct-window callers compatible; desktop composition supplies the lifecycle getter.
     this.getMainWindow = opts?.getMainWindow ?? (mainWindow ? () => mainWindow : this.getMainWindow)
@@ -173,6 +151,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     this.getReleaseChannelOverride = opts?.getReleaseChannelOverride ?? null
     this.getTeamUpdatePolicy = opts?.getTeamUpdatePolicy ?? null
     this.teamRestartOptions = opts?.teamRestart
+    this.getDismissedVersion = opts?.getDismissedVersion
+    this.dismissVersion = opts?.dismissVersion
     this.getUpdateDelayDays = opts?.getUpdateDelayDays ?? null
     this.getAutomaticUpdateMode = opts?.getAutomaticUpdateMode ?? null
     this.getAutomaticUpdates = opts?.getAutomaticUpdates ?? null
@@ -281,7 +261,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
         this.markUpdateAvailableEventPending(attemptId),
       markMissingManifestPrereleaseFallbackChecking: () =>
         this.markMissingManifestPrereleaseFallbackChecking(),
-      performQuitAndInstall: () => this.performRecordedInstall('manual'),
+      performQuitAndInstall: () =>
+        this.performRecordedInstall(this.consent.pending() ? 'card' : 'manual'),
       commitStagedMacInstall: () => this.commitStagedMacInstall(),
       finishMacStaging: () => this.finishMacStaging(),
       failMacStaging: (error) => {

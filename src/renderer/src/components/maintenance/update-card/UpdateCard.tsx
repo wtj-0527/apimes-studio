@@ -1,12 +1,12 @@
+import { toast } from 'sonner'
+import { useUpdateRestart } from './use-update-restart'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import type { RetainedUpdateTarget } from '../../../store/slices/ui/retained-update-target'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useAppStore } from '../../../store/index'
 import { Card } from '../../ui/card'
-import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { useTranslate } from '@/i18n/use-translate'
-import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { updaterMessageText } from '@/app-shell/updates/updater-message-copy'
 import { UpdateCardStateContent } from './UpdateCardStateContent'
 import { buildUpdateCardErrorModel } from './update-card-error-model'
@@ -22,9 +22,7 @@ export function UpdateCard(): React.JSX.Element | null {
   const dismissUpdate = appStoreActions.dismissUpdate
   const collapsed = useAppStore((state) => state.updateCardCollapsed)
   const setCollapsed = appStoreActions.setUpdateCardCollapsed
-  const reassuranceSeen = useAppStore((state) => state.updateReassuranceSeen)
-  const markReassuranceSeen = appStoreActions.markUpdateReassuranceSeen
-  const hasStartedDownload = useRef(false)
+  const { request, impact } = useUpdateRestart(status)
   const dismissAnimationTimerRef = useRef<number | null>(null)
   const collapseAnimationTimerRef = useRef<number | null>(null)
   const [mediaFailed, setMediaFailed] = useState(false)
@@ -53,7 +51,6 @@ export function UpdateCard(): React.JSX.Element | null {
   const prevVersionRef = useRef<string | null>(null)
   if (status.state === 'available' && status.version !== prevVersionRef.current) {
     prevVersionRef.current = status.version
-    hasStartedDownload.current = false
     setMediaFailed(false)
     setMediaLoaded(false)
   }
@@ -78,36 +75,31 @@ export function UpdateCard(): React.JSX.Element | null {
     return () => window.clearTimeout(timer)
   }, [shouldAutoDismissLatest])
   const installRequestPending = useRef(false)
-  const requestInstall = useCallback((target: RetainedUpdateTarget | null): void => {
-    if (installRequestPending.current) {
-      return
-    }
-    installRequestPending.current = true
-    setInstallFailure(null)
-    void window.api.updater
-      .quitAndInstall()
-      .catch((error: unknown) => {
-        if (target) {
-          setInstallFailure({
-            target,
-            message: error instanceof Error ? error.message : String(error)
-          })
-        }
-      })
-      .finally(() => {
-        installRequestPending.current = false
-      })
-  }, [])
-  useEffect(() => {
-    if (status.state !== 'downloaded' || !hasStartedDownload.current) {
-      return
-    }
-    hasStartedDownload.current = false
-    if (!status.installing && !status.automaticDownload && !status.requiredByTeam) {
-      requestInstall(installTarget)
-    }
-  }, [status, installTarget, requestInstall])
-
+  const requestInstall = useCallback(
+    (target: RetainedUpdateTarget | null): void => {
+      if (installRequestPending.current) {
+        return
+      }
+      installRequestPending.current = true
+      setInstallFailure(null)
+      void request()
+        .catch((error: unknown) => {
+          if (!target) {
+            toast.error(t('studioUpdate.changed', 'Update details changed. Review and try again.'))
+          }
+          if (target) {
+            setInstallFailure({
+              target,
+              message: error instanceof Error ? error.message : String(error)
+            })
+          }
+        })
+        .finally(() => {
+          installRequestPending.current = false
+        })
+    },
+    [request, t]
+  )
   const prefersReducedMotion = usePrefersReducedMotion()
   const clearAnimationTimers = useCallback(() => {
     if (dismissAnimationTimerRef.current !== null) {
@@ -141,13 +133,7 @@ export function UpdateCard(): React.JSX.Element | null {
     return null
   }
 
-  const handleUpdate = (): void => {
-    hasStartedDownload.current = true
-    if (!reassuranceSeen) {
-      markReassuranceSeen()
-    }
-    void window.api.updater.download()
-  }
+  const handleUpdate = (): void => requestInstall(installTarget)
   const handleClose = (): void => {
     dismissUpdate()
   }
@@ -188,7 +174,7 @@ export function UpdateCard(): React.JSX.Element | null {
       onRecheck: () => void window.api.updater.check({ includePrerelease: false }),
       onInstallRetry: handleInstallRetry,
       // Resolves once quit is requested; a cancelled quit leaves this recovery in place.
-      onQuitToInstall: () => void window.api.app.quit().catch(console.error)
+      onQuitToInstall: () => void request(true).catch(console.error)
     },
     t
   )
@@ -243,12 +229,12 @@ export function UpdateCard(): React.JSX.Element | null {
 
   const cardContent = (
     <UpdateCardStateContent
+      impact={impact}
       status={status}
       changelog={changelog}
       errorCard={errorCard}
       linuxPackageRecovery={linuxPackageRecovery}
       isLocalBuild={isLocalBuild}
-      hasStartedDownload={hasStartedDownload.current}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
       mediaLoaded={mediaLoaded}
@@ -270,33 +256,8 @@ export function UpdateCard(): React.JSX.Element | null {
     : exiting
       ? 'animate-update-card-exit'
       : 'animate-update-card-enter'
-  const showReassurance =
-    !reassuranceSeen &&
-    ((status.state === 'available' && !status.externallyManaged) || status.state === 'downloading')
   return (
     <div ref={cardRootRef} className="flex flex-col gap-3">
-      {showReassurance && (
-        <Card size="notice" className={`relative ${animationClass}`}>
-          <NoticeCloseButton
-            label={t('auto.components.UpdateCard.7274ef6e59', 'Dismiss tip')}
-            onClick={markReassuranceSeen}
-          />
-          <div className="p-3">
-            <p className="text-xs text-muted-foreground">
-              {/* Chats are kept through an update only where the terminal host keeps their agents. */}
-              {isWindowsUserAgent()
-                ? t(
-                    'auto.components.UpdateCard.b1d867f4fb',
-                    "Your terminal sessions won't be interrupted during the update."
-                  )
-                : t(
-                    'auto.components.UpdateCard.2d6c3703a9',
-                    "Your terminal sessions and most chats won't be interrupted during the update."
-                  )}
-            </p>
-          </div>
-        </Card>
-      )}
       <Card
         size="notice"
         role="complementary"
@@ -307,6 +268,7 @@ export function UpdateCard(): React.JSX.Element | null {
         className={`relative ${animationClass}`}
       >
         {cardContent}
+        {impact && <p className="px-3.5 pb-3 text-xs text-muted-foreground">{impact}</p>}
       </Card>
     </div>
   )

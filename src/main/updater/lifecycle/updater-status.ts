@@ -198,6 +198,9 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
 
   /** `force` re-delivers a status the renderer must not miss even when it repeats the current one. */
   protected sendStatus(status: UpdateStatus, options?: { force?: boolean }): void {
+    if (status.state !== 'downloading' && status.state !== 'downloaded') {
+      this.consent.cancel()
+    }
     const pendingUserInitiatedCheckOptions = this.pendingUserInitiatedCheckAfterInFlight
     const shouldLaunchPendingUserInitiatedCheck =
       pendingUserInitiatedCheckOptions !== null &&

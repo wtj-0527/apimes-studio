@@ -163,7 +163,8 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     }
 
     const wslHold = wslMoveInstallHold()
-    if (!wslHold && !(automatic && hasAutomaticInstallBlockingWork())) {
+    const changed = trigger === 'card' && !this.consent.permits(version)
+    if (!wslHold && !changed && !(automatic && hasAutomaticInstallBlockingWork())) {
       return true
     }
 
@@ -211,6 +212,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected resetQuitForUpdateState(): void {
+    this.consent.cancel()
     this.cancelRendererInstallPreparation?.()
     this.cancelRendererInstallPreparation = null
     this.quitAndInstallInProgress = false

@@ -1,3 +1,4 @@
+import { cardActions } from '../../../../../src/shared/updater/update-card'
 // The updater RPCs Edit computer's Orca row and update sheet use; all run on the computer itself.
 import * as z from 'zod'
 import type {
@@ -48,6 +49,24 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
       version: z.string().optional().catch(undefined),
       percent: z.number().optional().catch(undefined),
       message: z.string().optional().catch(undefined),
+      teamRestart: z
+        .union([
+          z.object({
+            deadlineAt: z.number(),
+            phase: z.literal('countdown'),
+            countdownEndsAt: z.number()
+          }),
+          z.object({
+            deadlineAt: z.number(),
+            phase: z.enum(['ready', 'snoozed', 'waiting-for-agents', 'retry-next-launch', 'manual'])
+          })
+        ])
+        .optional()
+        .catch(undefined),
+      unsupportedSystemUpdate: z
+        .object({ version: z.string(), minimumMacosVersion: z.string() })
+        .optional()
+        .catch(undefined),
       installing: z.boolean().optional().catch(undefined),
       failurePhase: z.enum(['download', 'install']).optional().catch(undefined),
       delayedUpdate: DelayedUpdateSchema.optional().catch(undefined),
@@ -61,16 +80,21 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
   const { version, percent, message, installing, failurePhase, delayedUpdate, changelog } =
     fields.data
   const policy = {
-    automaticDownload: Boolean(
-      raw.automaticDownload || raw.automaticInstallHeld || raw.teamRestart
-    ),
+    ...(raw.installOnQuit === true ? { installOnQuit: true as const } : {}),
+    automaticDownload: Boolean(raw.automaticDownload),
     requiredByTeam: Boolean(raw.requiredByTeam || raw.requiredByOrca)
   }
   switch (raw.state) {
     case 'checking':
       return { state: 'checking' }
     case 'not-available':
-      return { state: 'not-available', ...(delayedUpdate ? { delayedUpdate } : {}) }
+      return {
+        state: 'not-available',
+        ...(fields.data.unsupportedSystemUpdate
+          ? { unsupportedSystemUpdate: fields.data.unsupportedSystemUpdate }
+          : {}),
+        ...(delayedUpdate ? { delayedUpdate } : {})
+      }
     case 'available':
       return version
         ? {
@@ -87,12 +111,22 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
         : { state: 'idle' }
     case 'downloaded':
       return version
-        ? { ...policy, state: 'downloaded', version, ...(installing ? { installing } : {}) }
+        ? {
+            ...policy,
+            state: 'downloaded',
+            version,
+            ...(raw.automaticInstallHeld ? { automaticInstallHeld: true } : {}),
+            ...(fields.data.teamRestart ? { teamRestart: fields.data.teamRestart } : {}),
+            ...(installing ? { installing } : {})
+          }
         : { state: 'idle' }
     case 'error':
       return {
         state: 'error',
         message: message ?? '',
+        ...(raw.installOnQuit ? { installOnQuit: true } : {}),
+        ...(raw.retryAction === 'install' ? { retryAction: 'install' } : {}),
+        ...(raw.retryable === false ? { retryable: false } : {}),
         ...(failurePhase ? { failurePhase } : {}),
         ...(version ? { version } : {})
       }
@@ -127,10 +161,32 @@ const SnapshotSchema = z
     runtimeId: z.string(),
     support: SupportSchema,
     status: StatusSchema,
+    card: z
+      .object({
+        revision: z.string().uuid(),
+        actions: z.array(z.enum(cardActions)),
+        mode: z.enum(['auto', 'notify', 'off']),
+        delayDays: z.number(),
+        dismissed: z.boolean(),
+        impact: z
+          .object({
+            chats: z.number().int().nonnegative(),
+            terminals: z.number().int().nonnegative()
+          })
+          .nullable()
+      })
+      .optional()
+      .catch(undefined),
     pinnedVersion: z.string().optional().catch(undefined),
     pinnedVersionSupported: z.literal(true).optional().catch(undefined)
   })
-  .transform((snapshot): RemoteServerUpdaterSnapshot => snapshot)
+  .transform((snapshot): RemoteServerUpdaterSnapshot => {
+    const s = snapshot.status
+    if (!snapshot.card && s.state === 'downloaded' && (s.automaticInstallHeld || s.teamRestart)) {
+      return { ...snapshot, status: { ...s, automaticDownload: true } }
+    }
+    return snapshot
+  })
 
 const InstallSchema = z
   .looseObject({

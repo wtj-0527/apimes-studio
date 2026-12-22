@@ -39,6 +39,13 @@ export function registerUpdaterStatusIpcBridge(unsubs: (() => void)[]): void {
   // Current behavior intentionally permits the initial snapshot to overwrite an earlier push.
   window.api.updater.getStatus().then(applyUpdaterStatus)
 
+  if (window.api.updater.onCardDismissed) {
+    unsubs.push(
+      window.api.updater.onCardDismissed((version) =>
+        useAppStore.setState({ dismissedUpdateVersion: version, updateUserInitiatedCycle: false })
+      )
+    )
+  }
   unsubs.push(window.api.updater.onStatus(applyUpdaterStatus))
   unsubs.push(
     window.api.updater.onClearDismissal(() => {

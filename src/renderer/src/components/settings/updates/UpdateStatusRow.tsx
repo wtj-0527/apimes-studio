@@ -1,3 +1,4 @@
+import { updateRestartLabel } from '../../../../../shared/updater/update-card'
 import type React from 'react'
 import { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -367,14 +368,14 @@ function UpdateStatusAction({
     case 'download':
       return (
         <Button type="button" size="sm" onClick={onDownload}>
-          {t('settings.about.action.update', 'Update')}
+          {updateRestartLabel(t)}
         </Button>
       )
     case 'restart':
       return (
         <Button type="button" size="sm" disabled={disabled} onClick={onRestart}>
           {spinner}
-          {t('settings.about.action.restart', 'Restart')}
+          {updateRestartLabel(t)}
         </Button>
       )
     case 'retry-install':
@@ -385,11 +386,7 @@ function UpdateStatusAction({
       )
     case 'quit':
       return (
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => void window.api.app.quit().catch(console.error)}
-        >
+        <Button type="button" size="sm" onClick={onRestart}>
           {t('updates.installOnQuit.quit', 'Quit Orca')}
         </Button>
       )

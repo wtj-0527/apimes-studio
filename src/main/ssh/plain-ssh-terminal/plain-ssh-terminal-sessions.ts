@@ -292,3 +292,8 @@ export async function closeAllPlainSshTerminals(): Promise<void> {
   }
   await Promise.all(pending.map((session) => session.exited))
 }
+
+// Opening another shell on the same target creates a new slot.
+export function plainSshTerminalTokens(): symbol[] {
+  return Array.from(slots.values(), (slot) => slot.token)
+}
