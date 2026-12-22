@@ -6,7 +6,8 @@ import {
   WEBHOOK_ADAPTERS,
   WEBHOOK_CALL_ID_PATTERN,
   WEBHOOK_CALL_STATES,
-  WEBHOOK_HOOK_ID_PATTERN
+  WEBHOOK_HOOK_ID_PATTERN,
+  WEBHOOK_KEY_PATTERN
 } from './connector-webhook-contract'
 import { lazyZodSchema } from './schema/lazy-zod-schema'
 
@@ -56,7 +57,9 @@ export const WebhookCallRow = lazyZodSchema(() =>
   ])
 )
 export const WebhookCalls = lazyZodSchema(() => z.object({ calls: z.array(WebhookCallRow) }))
-export const WebhookRevealed = lazyZodSchema(() => z.object({ key: z.string().min(1) }))
+export const WebhookRevealed = lazyZodSchema(() =>
+  z.object({ key: z.string().regex(WEBHOOK_KEY_PATTERN) })
+)
 export const WebhookRotated = lazyZodSchema(() =>
   z.object({ cancelledCalls: z.number().int().nonnegative() })
 )

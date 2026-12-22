@@ -191,6 +191,12 @@ const contractCorpus = z
   )
 
 describe('webhook contract corpus', () => {
+  it.each(['apimeswh_', 'orcawh_'])('accepts a revealed %s key of exactly 256 bits', (prefix) => {
+    const key = prefix + 'k'.repeat(43)
+    expect(routes.WebhookRevealed.safeParse({ key }).success).toBe(true)
+    expect(routes.WebhookRevealed.safeParse({ key: key.slice(0, -1) }).success).toBe(false)
+  })
+
   it('pins every mirrored constant', () => {
     expect({
       WEBHOOK_HOOK_ID_PATTERN: mirror.WEBHOOK_HOOK_ID_PATTERN.source,
