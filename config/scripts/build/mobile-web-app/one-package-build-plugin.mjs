@@ -10,11 +10,6 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // Same module, one copy: each import would otherwise bundle a second build the page already ships.
 const PACKAGE_BUILD_REDIRECTS = [
   {
-    // gesture-handler probes reanimated's TS source by subpath, adding 140 KB of reanimated/src beside lib/module.
-    from: 'react-native-reanimated/src/createAnimatedComponent/AnimatedComponent',
-    to: 'react-native-reanimated/lib/module/createAnimatedComponent/AnimatedComponent.js'
-  },
-  {
     // reanimated's web style helpers reach react-native-web's cjs build beside its esm one.
     from: 'react-native-web/dist/cjs/exports/StyleSheet/compiler/createReactDOMStyle.js',
     to: 'react-native-web/dist/exports/StyleSheet/compiler/createReactDOMStyle.js'

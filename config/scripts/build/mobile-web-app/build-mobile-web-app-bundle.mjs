@@ -302,6 +302,9 @@ export function mobileWebAppBuildOptions(
     // Fallback mobile nodePaths cannot override shared imports the desktop's node_modules already resolves; React and Zod need an alias.
     nodePaths: [join(mobileDir, 'node_modules')],
     alias: {
+      // Native resolution preserves type:module whichever import reaches AnimatedComponent first.
+      'react-native-reanimated/src/createAnimatedComponent/AnimatedComponent':
+        'react-native-reanimated/lib/module/createAnimatedComponent/AnimatedComponent.js',
       'react-native': 'react-native-web',
       '@react-native-async-storage/async-storage': PAGE_ASYNC_STORAGE_MODULE,
       react: MOBILE_REACT_PACKAGE,
