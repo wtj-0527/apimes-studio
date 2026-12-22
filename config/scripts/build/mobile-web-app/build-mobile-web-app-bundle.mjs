@@ -6,6 +6,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
+import { saveBuiltIndex, computeScriptDigests } from './mobile-web-build-diagnostics.mjs'
 import {
   MOBILE_WEB_BUNDLE_ENTRYPOINT,
   contentAssetName,
@@ -542,6 +543,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   const closure = entryStaticClosure(result.metafile, entryOutputPath)
   const catalogOutputs = localeCatalogOutputs(result.metafile)
   return {
+    scriptDigests: computeScriptDigests(result.metafile, outputFiles, renamed),
     script: entry.bytes,
     chunks,
     images,
@@ -663,8 +665,11 @@ if (isDirectInvocation(import.meta.url, process.argv[1])) {
     process.exit(1)
   }
   try {
-    const { manifest, outDir, routeKeys, entryStaticBytes, chunkCount } =
+    const { manifest, outDir, routeKeys, entryStaticBytes, chunkCount, scriptDigests } =
       await buildMobileWebAppBundle({ brotli: true })
+    await saveBuiltIndex(manifest.buildId, scriptDigests).catch(() => {
+      console.warn('[build-mobile-web-app-bundle] Could not save the diagnostic index')
+    })
     console.log(
       `[build-mobile-web-app-bundle] OK — ${String(routeKeys.length)} route(s), ` +
         `${String(chunkCount)} chunk(s), ${String(entryStaticBytes)} bytes before the first route, ` +

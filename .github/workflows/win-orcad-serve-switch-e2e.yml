@@ -69,6 +69,7 @@ jobs:
       - name: Build Windows installer (unsigned)
         shell: bash
         env:
+          APIMES_STUDIO_MOBILE_WEB_DIAGNOSTICS: ${{ runner.temp }}/mobile-web-diagnostics
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
           APIMES_STUDIO_CI_MAIN_SOURCEMAPS: '0'
         run: |
@@ -79,6 +80,16 @@ jobs:
           pnpm run build:web-from-renderer
           pnpm run build:mobile-web
           pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: mobile-web-mismatch-windows
+          path: |
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].json
+            ${{ runner.temp }}/mobile-web-diagnostics/failure/[ABC].js
+          if-no-files-found: ignore
+          retention-days: 3
 
       # The win32-x64 template the harness drops into the install, which is where serve looks.
       - uses: ./.github/actions/prepare-orcad-prebuilds
