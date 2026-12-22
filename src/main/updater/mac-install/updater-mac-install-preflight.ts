@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
 import { setMacInstallPreflightInProgress } from './updater-mac-install'
-import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
   recoverMacBrowserSidecars,
@@ -41,7 +41,7 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     const park =
       blockers.length > 0 || this.updateInstallMode === 'interactive'
         ? await parkServeSupervisorsForInstall(process.execPath, blockers, {
-            macUserDataRoot: macCoordinationRoot(homedir()),
+            roots: macCoordinationRoots(homedir()),
             listBlockers: () => getMacUpdateRunningInstances()
           })
         : null

@@ -29197,7 +29197,7 @@
       "readyTitle": "Votre mise à jour est prête",
       "serverSummary": "Un serveur Orca en arrière-plan utilise encore cette app.",
       "instanceSummary": "Une autre instance Orca utilise encore cette app.",
-      "serverGuidance": "Arrêtez le serveur depuis le terminal ou le service qui l'a démarré, puis réessayez. Les appareils connectés seront déconnectés.",
+      "serverGuidance": "Arrêtez apimes serve avec Ctrl+C dans son terminal. Pour launchd, exécutez apimes serve service uninstall dans le profil concerné. Les appareils seront déconnectés. Réessayez, puis réinstallez le service si nécessaire.",
       "mixedGuidance": "Fermez les autres fenêtres Orca et arrêtez le serveur depuis le terminal ou le service qui l'a démarré. Les appareils connectés seront déconnectés. Réessayez ensuite.",
       "instanceGuidance": "Quittez les autres instances Orca, puis réessayez. Votre mise à jour téléchargée restera prête.",
       "preparingLabel": "Préparation de la mise à jour",

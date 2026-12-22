@@ -84,6 +84,43 @@ export function studioStatus(
       return t('apimes.hostUpdate.downloaded', '{{version}} downloaded', { version: s.version })
     }
     case 'error':
+      if (s.installBlock) {
+        const { reason, instances } = s.installBlock
+        if (reason === 'busy') {
+          return t(
+            'studioUpdate.installBusy',
+            'Wait for the other update on the computer to finish, then retry here.'
+          )
+        }
+        const pids = instances.map(({ pid }) => pid).join(', ')
+        const browser = instances.some(({ kind }) => kind === 'browser')
+        const server = instances.some(({ kind }) => kind === 'server')
+        return [
+          instances.some(({ kind }) => kind === 'unknown' || kind === 'window')
+            ? t(
+                'studioUpdate.installBlocked',
+                'On the computer, close the other app instances (PID {{pids}}), then retry here.',
+                { pids }
+              )
+            : t('studioUpdate.installPids', 'On the computer, check these process IDs: {{pids}}.', {
+                pids
+              }),
+          browser
+            ? t(
+                'studioUpdate.installBrowser',
+                'On the computer, end the listed browser helper in Activity Monitor. If another computer uses this Mac over SSH, update APIMes Studio there too. Then retry here.'
+              )
+            : '',
+          server
+            ? t(
+                'studioUpdate.installServer',
+                'On the computer, stop apimes serve with Ctrl+C in its terminal. For launchd, run apimes serve service uninstall for the affected profile. This disconnects devices. Retry here, then reinstall the service if needed.'
+              )
+            : ''
+        ]
+          .filter(Boolean)
+          .join(' ')
+      }
       return s.message || t('studioUpdate.failed', 'Update failed')
     case 'idle':
       return t('apimes.hostUpdate.check', 'Check for updates')

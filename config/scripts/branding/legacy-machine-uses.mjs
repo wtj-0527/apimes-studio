@@ -74,7 +74,7 @@ const legacySites = new Set([
   'src/shared/plugins/manifest/plugin-manifest-path.ts pluginManifestPaths manifest join',
   'src/shared/plugins/manifest/plugin-manifest-path.ts pluginManifestPaths manifest orcaFileName join',
   'src/shared/plugins/manifest/plugin-manifest.ts PLUGIN_MANIFEST_FILENAME manifest orcaFileName',
-  'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts macCoordinationRoot slug join'
+  'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts alternate slug join'
 ])
 
 function legacySite(file, node) {

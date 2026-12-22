@@ -129,7 +129,45 @@ export function outputs(file, source, check) {
     /^(?:user[-_]?agent|originator|CLAUDE_CODE_ENTRYPOINT(?:_ON_REQUESTS)?|CLAUDE_ENTRYPOINT_ENV|CODEX_ORIGINATOR_OVERRIDE_ENV|CLAUDE_AGENT_SDK_CLIENT_APP|CODEX_INTERNAL_ORIGINATOR_OVERRIDE|ANTHROPIC_CUSTOM_HEADERS|OPENAI_CUSTOM_HEADERS)$/i
   // x-orca-since and x-orca-enum-since are plugin schema keywords.
   const legacyHeader = /^x-orca-(?!(?:enum-)?since$)/i
+  function insideLiveRegistration(node) {
+    const guard = node.parent?.parent?.parent
+    const loop = guard?.parent?.parent
+    return (
+      node.right.getText() === 'source' &&
+      guard &&
+      ts.isIfStatement(guard) &&
+      guard.expression.getText() === 'source !== current' &&
+      loop &&
+      ts.isForOfStatement(loop) &&
+      loop.expression.getText() === 'await liveRegistrations(source, now())'
+    )
+  }
   function visit(node) {
+    if (
+      (file === 'src/main/updater/lifecycle/serve-supervisor-install-park.ts' &&
+        ts.isBinaryExpression(node) &&
+        node.left.getText() === 'dir' &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        !insideLiveRegistration(node)) ||
+      (ts.isPropertyAssignment(node) &&
+        key(node.name) === 'apimesCompatibilityPark' &&
+        !(
+          file === 'src/main/updater/lifecycle/serve-supervisor-install-park.ts' &&
+          ts.isConditionalExpression(node.parent.parent) &&
+          node.parent.parent.condition.getText() === 'dir !== current'
+        )) ||
+      (ts.isCallExpression(node) &&
+        /^(?:writeRecordDurably|writeFile(?:Sync)?|mkdir(?:Sync)?)$/.test(
+          node.expression.getText()
+        ) &&
+        /\balternate\b/.test(node.arguments[0]?.getText() ?? ''))
+    ) {
+      check(
+        tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        'orca legacy coordination write',
+        true
+      )
+    }
     if (
       ts.isIdentifier(node) &&
       node.text === 'legacyMachine' &&
@@ -187,7 +225,7 @@ export function outputs(file, source, check) {
       const value = string(node)
       if (
         !legacyConstant(file, node) &&
-        (/(?:orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$\{?_*orca_\w+|native\/orca-terminal-host\/(?:\.build|target))/.test(
+        (/(?:orca[/\\]bundle-coordination|orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$\{?_*orca_\w+|native\/orca-terminal-host\/(?:\.build|target))/.test(
           value
         ) ||
           /orca_(?:ptys_|agents\.slice|pty_|provider_)/.test(value) ||
@@ -352,7 +390,9 @@ export function outputs(file, source, check) {
       }
       if (name === 'join') {
         const oldRoot = args.find(
-          (arg, i) => string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock'
+          (arg, i) =>
+            (string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock') ||
+            (string(arg) === 'orca' && i > 0 && string(args[i - 1]) === 'Application Support')
         )
         if (oldRoot) {
           emit(oldRoot, undefined, true)

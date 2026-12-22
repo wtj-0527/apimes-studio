@@ -1,14 +1,20 @@
+import {
+  clearCompatibilityAttempt,
+  isOwnedCoordinationDir,
+  readBundleIdentity,
+  readJson
+} from '../mac-install/compatibility-park-recovery'
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, readdir, readFile, realpath, rename, stat } from 'node:fs/promises'
+import { mkdir, open, readdir, realpath, rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   ackFileName,
   acksDir,
   bundleCoordinationDir,
-  bundleInfoPlistPath,
-  formatBundleIdentity,
   isLiveRegistration,
   macAppBundleOf,
+  type macCoordinationRoots,
+  validServeDeadline,
   isProcessAlive,
   parkRecordPath,
   parseServeParkRecord,
@@ -24,10 +30,14 @@ import {
 export type ServeInstallParkResult =
   | { kind: 'parked' }
   /** Unregistered blockers retain the existing refusal; other reasons identify uncooperative supervisors. */
-  | { kind: 'refused'; reason: 'unregistered' | 'unresponsive' | 'busy'; pids: number[] }
+  | {
+      kind: 'refused'
+      reason: 'unregistered' | 'unresponsive' | 'busy'
+      pids: number[]
+    }
 
 type ParkDeps = {
-  macUserDataRoot: string
+  roots: ReturnType<typeof macCoordinationRoots>
   listBlockers: () => Promise<number[]>
   now?: () => number
   sleep?: (ms: number) => Promise<void>
@@ -42,8 +52,8 @@ let activePark: { dir: string; record: ServeParkRecord } | null = null
 async function writeRecordDurably(dir: string, record: ServeParkRecord): Promise<void> {
   const target = parkRecordPath(dir)
   await mkdir(dirname(target), { recursive: true, mode: 0o700 })
-  const temporary = `${target}.${process.pid}.tmp`
-  const handle = await open(temporary, 'w', 0o600)
+  const temporary = `${target}.${randomUUID()}.tmp`
+  const handle = await open(temporary, 'wx', 0o600)
   try {
     await handle.writeFile(JSON.stringify(record))
     // Supervisors trust this record after installer exit and across system crashes; fsync before acknowledgement.
@@ -52,14 +62,6 @@ async function writeRecordDurably(dir: string, record: ServeParkRecord): Promise
     await handle.close()
   }
   await rename(temporary, target)
-}
-
-async function readJson(path: string): Promise<unknown> {
-  try {
-    return JSON.parse(await readFile(path, 'utf8'))
-  } catch {
-    return null
-  }
 }
 
 async function liveRegistrations(dir: string, now: number): Promise<ServeSupervisorRegistration[]> {
@@ -82,12 +84,43 @@ async function liveRegistrations(dir: string, now: number): Promise<ServeSupervi
   )
 }
 
-async function readBundleIdentity(bundle: string): Promise<string> {
-  try {
-    return formatBundleIdentity(await stat(bundleInfoPlistPath(bundle)))
-  } catch {
-    return formatBundleIdentity(null)
+async function selectParkDirectory(
+  bundle: string,
+  roots: ParkDeps['roots'],
+  now: () => number,
+  byChild?: Map<number, ServeSupervisorRegistration>
+) {
+  const { primary, alternate } = roots
+  const current = bundleCoordinationDir(bundle, primary)
+  const dirs = alternate ? [current, bundleCoordinationDir(bundle, alternate)] : [current]
+  let dir = current
+  for (const source of dirs) {
+    if (source === current && !byChild) {
+      continue
+    }
+    if (
+      source !== current &&
+      (!(await isOwnedCoordinationDir(source)) ||
+        !(await isOwnedCoordinationDir(supervisorsDir(source))))
+    ) {
+      continue
+    }
+    for (const registration of await liveRegistrations(source, now())) {
+      // Remove this one-directory fallback when no legacy supervisor can still run for this bundle.
+      if (source !== current) {
+        dir = source
+      }
+      const pid = registration.childPid
+      if (
+        byChild &&
+        pid !== null &&
+        registration.heartbeatAt > (byChild.get(pid)?.heartbeatAt ?? -Infinity)
+      ) {
+        byChild.set(pid, registration)
+      }
+    }
   }
+  return { dir, dirs, marker: dir !== current ? { apimesCompatibilityPark: true } : {} }
 }
 
 /** Park registered serve supervisors before desktop install; refuse other blockers. */
@@ -111,30 +144,27 @@ export async function parkServeSupervisorsForInstall(
   } catch {
     return { kind: 'refused', reason: 'unregistered', pids: blockers }
   }
-  const dir = bundleCoordinationDir(bundle, deps.macUserDataRoot)
   const byChild = new Map<number, ServeSupervisorRegistration>()
-  for (const registration of await liveRegistrations(dir, now())) {
-    if (registration.childPid !== null) {
-      byChild.set(registration.childPid, registration)
-    }
-  }
+  const { dir, dirs, marker } = await selectParkDirectory(bundle, deps.roots, now, byChild)
   const unregistered = blockers.filter((pid) => !byChild.has(pid))
   if (unregistered.length > 0) {
     return { kind: 'refused', reason: 'unregistered', pids: unregistered }
   }
-  const existing = parseServeParkRecord(await readJson(parkRecordPath(dir)))
-  if (
-    existing &&
-    existing.phase === 'park' &&
-    existing.installerPid !== process.pid &&
-    isProcessAlive(existing.installerPid) &&
-    now() < existing.parkDeadlineAt
-  ) {
-    return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
+  for (const source of dirs) {
+    const existing = parseServeParkRecord(await readJson(parkRecordPath(source)))
+    if (
+      existing?.phase === 'park' &&
+      existing.installerPid !== process.pid &&
+      validServeDeadline(existing, now()) &&
+      isProcessAlive(existing.installerPid)
+    ) {
+      return { kind: 'refused', reason: 'busy', pids: [existing.installerPid] }
+    }
   }
   const supervisorPids = [...new Set(blockers.flatMap((pid) => byChild.get(pid)?.pid ?? []))]
   const createdAt = now()
   const record: ServeParkRecord = {
+    ...marker,
     schemaVersion: 1,
     attemptId: randomUUID(),
     installerPid: process.pid,
@@ -198,6 +228,11 @@ export async function commitServeSupervisorPark(
     await releaseServeSupervisorPark()
     throw new Error('Paused APIMes serve services resumed before the install began.')
   }
+  const held = parseServeParkRecord(await readJson(parkRecordPath(activePark.dir)))
+  if (held?.attemptId !== activePark.record.attemptId || held.phase !== 'park') {
+    await releaseServeSupervisorPark()
+    throw new Error('The update pause was replaced before installation.')
+  }
   const record: ServeParkRecord = {
     ...activePark.record,
     phase: 'commit',
@@ -213,10 +248,10 @@ let quitCommit: Promise<void> | null = null
 /** Install-on-quit has no park handshake: commit so running supervisors stop and new ones wait for the new bundle. */
 export function commitServeSupervisorParkOnQuit(
   executable: string,
-  macUserDataRoot: string,
+  roots: ParkDeps['roots'],
   now: () => number = Date.now
 ): Promise<void> {
-  quitCommit ??= writeQuitCommit(executable, macUserDataRoot, now)
+  quitCommit ??= writeQuitCommit(executable, roots, now)
   return quitCommit
 }
 
@@ -227,7 +262,7 @@ export function pendingServeSupervisorQuitCommit(): Promise<void> {
 
 async function writeQuitCommit(
   executable: string,
-  macUserDataRoot: string,
+  roots: ParkDeps['roots'],
   now: () => number
 ): Promise<void> {
   const appBundle = macAppBundleOf(executable)
@@ -236,8 +271,10 @@ async function writeQuitCommit(
   }
   try {
     const bundle = await realpath(appBundle)
+    const { dir, marker } = await selectParkDirectory(bundle, roots, now)
     const createdAt = now()
     const record: ServeParkRecord = {
+      ...marker,
       schemaVersion: 1,
       attemptId: randomUUID(),
       installerPid: process.pid,
@@ -248,7 +285,6 @@ async function writeQuitCommit(
       bundleBefore: await readBundleIdentity(bundle),
       supervisorPids: []
     }
-    const dir = bundleCoordinationDir(bundle, macUserDataRoot)
     await writeRecordDurably(dir, record)
     activePark = { dir, record }
   } catch {
@@ -265,7 +301,14 @@ export async function releaseServeSupervisorPark(): Promise<void> {
     return
   }
   try {
+    if (
+      parseServeParkRecord(await readJson(parkRecordPath(park.dir)))?.attemptId !==
+      park.record.attemptId
+    ) {
+      return
+    }
     await writeRecordDurably(park.dir, { ...park.record, phase: 'unpark' })
+    await clearCompatibilityAttempt(park.dir, park.record.attemptId)
   } catch {
     // The park and commit deadlines still end the hold on their own.
   }

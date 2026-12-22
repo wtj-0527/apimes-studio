@@ -24,6 +24,24 @@ export function getUpdateInstallBlockGuidance(
       )
     }
   }
+  const hasBrowser = block.instances.some(({ kind }) => kind === 'browser')
+  const hasServer = block.instances.some(({ kind }) => kind === 'server')
+  const guidance = [
+    hasBrowser
+      ? t(
+          'updates.installBlock.browserGuidance',
+          'End the process below, then retry: its server keeps running without a browser. If another computer uses this Mac as an SSH host, updating Orca there lets the browser pause for updates on its own.'
+        )
+      : '',
+    hasServer
+      ? t(
+          'updates.installBlock.serverGuidance',
+          'For manual apimes serve, press Ctrl+C in its terminal. For launchd, run apimes serve service uninstall for the affected profile. Devices will disconnect. Retry, then reinstall the service if needed.'
+        )
+      : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
   if (block.reason === 'unresponsive') {
     return {
       title: t('updates.installBlock.unresponsiveTitle', 'Waiting for background servers'),
@@ -31,10 +49,12 @@ export function getUpdateInstallBlockGuidance(
         'updates.installBlock.unresponsiveSummary',
         'Orca could not finish pausing its background servers for the update.'
       ),
-      explainer: t(
-        'updates.installBlock.unresponsiveGuidance',
-        'Stop it from the terminal or service that started it, then retry. Connected devices will disconnect.'
-      )
+      explainer:
+        guidance ||
+        t(
+          'updates.installBlock.unresponsiveGuidance',
+          'Stop it from the terminal or service that started it, then retry. Connected devices will disconnect.'
+        )
     }
   }
   if (block.instances.length > 0 && block.instances.every(({ kind }) => kind === 'browser')) {
@@ -45,13 +65,9 @@ export function getUpdateInstallBlockGuidance(
         'updates.installBlock.browserSummary',
         "A background Orca server's browser is still using this app."
       ),
-      explainer: t(
-        'updates.installBlock.browserGuidance',
-        'End the process below, then retry: its server keeps running without a browser. If another computer uses this Mac as an SSH host, updating Orca there lets the browser pause for updates on its own.'
-      )
+      explainer: guidance
     }
   }
-  const hasServers = block.instances.some(({ kind }) => kind === 'server' || kind === 'browser')
   const onlyServers =
     block.instances.length > 0 &&
     block.instances.every(({ kind }) => kind === 'server' || kind === 'browser')
@@ -61,15 +77,15 @@ export function getUpdateInstallBlockGuidance(
       ? t('updates.installBlock.serverSummary', 'A background Orca server is still using this app.')
       : t('updates.installBlock.instanceSummary', 'Another Orca instance is still using this app.'),
     explainer: onlyServers
-      ? t(
-          'updates.installBlock.serverGuidance',
-          'Stop the server from the terminal or service that started it, then retry. Connected devices will disconnect.'
-        )
-      : hasServers
-        ? t(
-            'updates.installBlock.mixedGuidance',
-            'Close any other Orca windows and stop the server from the terminal or service that started it. Connected devices will disconnect. Then retry.'
-          )
+      ? guidance
+      : guidance
+        ? [
+            guidance,
+            t(
+              'updates.installBlock.mixedGuidance',
+              'Close any other Orca windows and stop the server from the terminal or service that started it. Connected devices will disconnect. Then retry.'
+            )
+          ].join(' ')
         : t(
             'updates.installBlock.instanceGuidance',
             'Quit other Orca instances, then retry. Your downloaded update will be kept ready.'

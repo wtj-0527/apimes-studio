@@ -1,4 +1,4 @@
-import { orcaXdgDataDirName } from '../../branding/apimes-machine-names'
+import { orcaUserDirName, orcaXdgDataDirName } from '../../branding/apimes-machine-names'
 import { legacyMachine } from '../../branding/apimes-legacy-machine'
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
 import { createHash } from 'node:crypto'
@@ -47,9 +47,14 @@ export function macAppBundleOf(executable: string): string | null {
   return bundle.endsWith('.app') ? bundle : null
 }
 
-/** Electron's default macOS userData base, shared by every profile of one user. */
 export function macCoordinationRoot(homeDir: string): string {
-  return join(homeDir, 'Library', 'Application Support', legacyMachine.slug)
+  return join(homeDir, 'Library', 'Application Support', orcaUserDirName())
+}
+
+export function macCoordinationRoots(homeDir: string) {
+  const primary = macCoordinationRoot(homeDir)
+  const alternate = join(dirname(primary), legacyMachine.slug)
+  return { primary, alternate: primary === alternate ? null : alternate }
 }
 
 export function bundleCoordinationDir(realBundlePath: string, macUserDataRoot: string): string {
@@ -148,25 +153,31 @@ export function isLiveRegistration(
   return now - registration.heartbeatAt < SERVE_SUPERVISOR_HEARTBEAT_STALE_MS
 }
 
+// Allow a minute of clock rollback without trusting unbounded deadlines.
+export function validServeDeadline(record: ServeParkRecord, now: number): boolean {
+  const commit = record.phase === 'commit'
+  const deadline = commit ? record.commitDeadlineAt : record.parkDeadlineAt
+  const limit = commit ? SERVE_COMMIT_DEADLINE_MS : SERVE_PARK_DEADLINE_MS
+  return deadline !== null && deadline > now && deadline - now <= limit + 60_000
+}
+
 /** Release only on evidence or deadline so crashed installers/supervisors cannot park services forever. */
 export function decideServeParkHold(
   record: ServeParkRecord | null,
   facts: { now: number; installerAlive: boolean; bundleNow: string }
 ): 'hold' | 'release' {
-  if (!record || record.phase === 'unpark') {
+  if (!record || record.phase === 'unpark' || !validServeDeadline(record, facts.now)) {
     return 'release'
   }
   if (record.phase === 'park') {
-    return facts.installerAlive && facts.now < record.parkDeadlineAt ? 'hold' : 'release'
+    return facts.installerAlive ? 'hold' : 'release'
   }
   // Committed: the installer quits into ShipIt by design, so its death proves nothing.
   // A missing bundle is mid-swap, not installed: restarting from it now would fail.
   if (facts.bundleNow !== record.bundleBefore && facts.bundleNow !== formatBundleIdentity(null)) {
     return 'release'
   }
-  return record.commitDeadlineAt !== null && facts.now < record.commitDeadlineAt
-    ? 'hold'
-    : 'release'
+  return 'hold'
 }
 
 /** Same-user liveness; EPERM still means the process exists. */

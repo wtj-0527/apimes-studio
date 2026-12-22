@@ -1,7 +1,8 @@
+import { recoverCompatibilityPark } from './compatibility-park-recovery'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { homedir } from 'node:os'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
-import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { commitServeSupervisorParkOnQuit } from '../lifecycle/serve-supervisor-install-park'
 
@@ -33,6 +34,11 @@ export function registerMacUpdaterEvents({
   sendStatus: (status: UpdateStatus) => void
 }): void {
   if (process.platform === 'darwin') {
+    if (process.execPath.includes('.app/Contents/MacOS/')) {
+      void recoverCompatibilityPark(process.execPath, macCoordinationRoots(homedir())).catch(
+        () => undefined
+      )
+    }
     nativeUpdater.on('error', failMacStaging)
     nativeUpdater.on('update-downloaded', () => {
       // Interactive staging owns the feed until a native result, even after the UI times out.
@@ -56,7 +62,7 @@ export function registerMacUpdaterEvents({
     // Squirrel installs whatever it staged once this process exits.
     app.prependListener('will-quit', () => {
       if (shouldDeferMacQuitForInstall() && isMacInstallerReady()) {
-        void commitServeSupervisorParkOnQuit(process.execPath, macCoordinationRoot(homedir()))
+        void commitServeSupervisorParkOnQuit(process.execPath, macCoordinationRoots(homedir()))
       }
     })
   }
