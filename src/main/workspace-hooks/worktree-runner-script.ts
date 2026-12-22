@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { shouldWaitForSetupBeforeAgentStartup } from '../../shared/agent-launch/startup/setup-agent-startup-policy'
@@ -177,7 +178,7 @@ async function resolveGitRunnerScriptPath(
 ): Promise<string> {
   const wslWorktree = isWslPath(worktreePath) || Boolean(runtimeTarget?.wslDistro)
   // Linked worktrees have .git files; resolve the per-worktree gitdir through Git.
-  const gitRelPath = `orca/${runnerBaseName}.${runnerExtension}`
+  const gitRelPath = `${orcaFileName('orca/')}${runnerBaseName}.${runnerExtension}`
   // Read the link with the D1c Git router (if WSL Git made the worktree, host Git can't). A worktree
   // inside a distro never runs synchronous Git: that would be a synchronous wsl.exe on the main thread.
   const fromLink = isWslPath(worktreePath)

@@ -1,3 +1,4 @@
+import { orcaXdgDataDirName } from '../../shared/branding/apimes-machine-names'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { homedir, platform } from 'node:os'
 import { join } from 'node:path'
@@ -10,12 +11,12 @@ function getUserDataDir(): string {
   }
   const home = homedir()
   if (platform() === 'darwin') {
-    return join(home, 'Library', 'Application Support', 'Orca')
+    return join(home, 'Library', 'Application Support', orcaXdgDataDirName())
   }
   if (platform() === 'win32') {
-    return join(process.env.APPDATA?.trim() || home, 'Orca')
+    return join(process.env.APPDATA?.trim() || home, orcaXdgDataDirName())
   }
-  return join(home, '.config', 'Orca')
+  return join(home, '.config', orcaXdgDataDirName())
 }
 
 export function getLogsDirectory(): string {

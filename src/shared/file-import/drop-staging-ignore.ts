@@ -1,5 +1,6 @@
+import { orcaFileName } from '../branding/apimes-machine-names'
 /** Worktree-relative folder that client files dropped onto a remote workspace are uploaded into. */
-export const DROP_STAGING_RELATIVE_DIR = '.orca/drops'
+export const DROP_STAGING_RELATIVE_DIR = orcaFileName('.orca/drops')
 
 // Why: `*` also matches the ignore file itself. Un-ignoring it (`!.gitignore`) left
 // `?? .orca/.gitignore` behind, which still blocked a plain workspace delete.

@@ -30,7 +30,9 @@ export function readTmuxHookPane(value: unknown): TmuxHookPane | null {
  *  launch sets a synthetic TMUX for its own Claudes, which run in no tmux server. */
 export function readTmuxHookPaneHint(value: unknown): TmuxHookPane | null {
   const match = typeof value === 'string' ? /^(%\d{1,12}) (\/.+)$/.exec(value) : null
-  return match && !match[2].startsWith(CLAUDE_AGENT_TEAMS_TMUX_DIR)
+  return match &&
+    !match[2].startsWith(CLAUDE_AGENT_TEAMS_TMUX_DIR) &&
+    !match[2].startsWith('/tmp/orca-claude-agent-teams/')
     ? readTmuxHookPane({ socket: match[2], pane: match[1] })
     : null
 }

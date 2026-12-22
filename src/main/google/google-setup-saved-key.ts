@@ -100,9 +100,22 @@ export async function importGoogleSetupKeySavedHere(
   if (!run || !googleSetupAwaitsKey(run) || !connect) {
     return { found: false, candidates: [] }
   }
-  const folder = join(botHomeFolder(bot), BROWSER_CLIENT_DOWNLOAD_WORKSPACE_DIRECTORY)
-  await recoverStrandedClaims(folder)
+  const folders = [
+    ...new Set([BROWSER_CLIENT_DOWNLOAD_WORKSPACE_DIRECTORY, '.orca/browser-downloads'])
+  ].map((dir) => join(botHomeFolder(bot), dir))
+  for (const dir of folders) {
+    await recoverStrandedClaims(dir)
+  }
+  let folder = folders[0]
   let name = pick ? basename(pick.name) : null
+  if (pick && name) {
+    for (const dir of folders) {
+      if ((await fileId(join(dir, name)))?.id === pick.id) {
+        folder = dir
+        break
+      }
+    }
+  }
   if (!pick && run.browserPageId) {
     const recorded = recordedKey(bot, run.browserPageId, run.startedAt)
     const file = recorded && (await fileId(join(folder, recorded.name)))
@@ -112,7 +125,13 @@ export async function importGoogleSetupKeySavedHere(
     }
   }
   if (!name) {
-    return { found: false, candidates: await candidates(folder) }
+    return {
+      found: false,
+      candidates: (await Promise.all(folders.map(candidates)))
+        .flat()
+        .sort((a, b) => b.savedAt - a.savedAt)
+        .slice(0, MAX_CANDIDATES)
+    }
   }
   const path = join(folder, name)
   const before = await fileId(path)

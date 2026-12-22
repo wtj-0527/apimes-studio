@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../branding/apimes-machine-names'
 import {
   CODEX_KITTY_WINDOW_ID,
   APIMES_STUDIO_IMAGE_PROTOCOL_ENV,
@@ -16,11 +17,11 @@ export const CODEX_EXECUTABLE = /^codex(\.(exe|cmd|bat|ps1))?$/i
 const POSIX_PREFIX = `/bin/sh -c ${quoteStartupArg(
   `if [ "$${APIMES_STUDIO_IMAGE_PROTOCOL_ENV}" = ${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE} ] && [ -z "\${KITTY_WINDOW_ID+x}" ]; then export KITTY_WINDOW_ID=${CODEX_KITTY_WINDOW_ID}; fi; exec "$@"`,
   'posix'
-)} orca-codex `
+)} ${orcaFileName('orca-codex')} `
 const POWERSHELL_PREFIX =
-  `& { $orcaKitty = $env:${APIMES_STUDIO_IMAGE_PROTOCOL_ENV} -ceq '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}' -and -not (Test-Path Env:KITTY_WINDOW_ID); ` +
-  `if ($orcaKitty) { $env:KITTY_WINDOW_ID = '${CODEX_KITTY_WINDOW_ID}' }; try { `
-const POWERSHELL_SUFFIX = ' } finally { if ($orcaKitty) { Remove-Item Env:KITTY_WINDOW_ID } } }'
+  `& { $setKittyHint = $env:${APIMES_STUDIO_IMAGE_PROTOCOL_ENV} -ceq '${APIMES_STUDIO_IMAGE_PROTOCOL_VALUE}' -and -not (Test-Path Env:KITTY_WINDOW_ID); ` +
+  `if ($setKittyHint) { $env:KITTY_WINDOW_ID = '${CODEX_KITTY_WINDOW_ID}' }; try { `
+const POWERSHELL_SUFFIX = ' } finally { if ($setKittyHint) { Remove-Item Env:KITTY_WINDOW_ID } } }'
 
 /** Bare Codex uses the interactive shell function. Scope the hint for literal targets that bypass it. */
 export function withCodexStartupImageCommand(command: string, shell: AgentStartupShell): string {

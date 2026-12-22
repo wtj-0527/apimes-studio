@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 /** A mux forward remains on its master after the client exits; only the master can release it. */
 import { runProcess } from '@orca/process-host'
 import { buildSshArgs, type SystemSshBuildArgsOptions } from '../system-ssh-args'
@@ -37,7 +38,7 @@ export function buildMuxedLocalForwardCancelArgs(
     '-L',
     `127.0.0.1:${localPort}:${remoteHost}:${remotePort}`,
     '--',
-    'orca-muxed-forward-cancel'
+    orcaFileName('orca-muxed-forward-cancel')
   ]
 }
 

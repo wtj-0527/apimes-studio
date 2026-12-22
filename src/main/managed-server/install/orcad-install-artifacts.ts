@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
@@ -76,7 +77,7 @@ function localUploadsPath(host: RemoteHostPlatform, slot: string): string {
 // The publication gate has drained commands from retired stages and excludes lease reservation.
 function sweepLocalInstallStagesCommand(host: RemoteHostPlatform, slot: string): string {
   const uploads = localUploadsPath(host, slot)
-  const lockError = `printf 'Could not lock local Orca upload owner %s.\\n' "$owner" >&2; exit 1`
+  const lockError = `printf 'Could not lock local ${orcaMarkerText('Orca')} upload owner %s.\\n' "$owner" >&2; exit 1`
   return [
     `for retired in ${quotePosixShell(slot)}/.local-upload-*.retired; do`,
     '[ -f "$retired" ] || continue;',

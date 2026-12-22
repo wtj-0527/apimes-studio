@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 import { accessSync, constants, readFileSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -159,7 +160,7 @@ if [[ -n "$real_command" && "$real_command" -ef "${SHELL_DOLLAR}{BASH_SOURCE[0]}
   real_command=""
 fi
 if [[ -z "$real_command" ]]; then
-  printf 'Orca compatibility wrapper could not locate %s on PATH.\n' "$command_name" >&2
+  printf '${orcaMarkerText('Orca')} compatibility wrapper could not locate %s on PATH.\n' "$command_name" >&2
   exit 127
 fi
 PATH="$cleaned_path" exec "$real_command" "$@"

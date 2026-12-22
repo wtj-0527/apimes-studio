@@ -54,7 +54,10 @@ export function createSetupCompletionScanner(
 ): {
   scan: (data: string) => void
 } {
-  const expectedPrefix = setupCompletionMarkerPrefix(completionToken)
+  const prefixes = [
+    setupCompletionMarkerPrefix(completionToken),
+    `__ORCA_SETUP_COMPLETE__:${completionToken}:`
+  ]
   let carry = ''
   let completed = false
   return {
@@ -63,8 +66,11 @@ export function createSetupCompletionScanner(
         return
       }
       const combined = `${carry}${data}`
-      const markerIndex = combined.lastIndexOf(expectedPrefix)
-      if (markerIndex !== -1) {
+      for (const expectedPrefix of prefixes) {
+        const markerIndex = combined.lastIndexOf(expectedPrefix)
+        if (markerIndex === -1) {
+          continue
+        }
         const suffix = combined.slice(markerIndex + expectedPrefix.length)
         const match = suffix.match(/^(-?\d+)\r?\n/)
         if (match) {

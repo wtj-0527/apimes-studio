@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import {
@@ -43,7 +44,7 @@ export function registerWorktreeHookFileHandlers(
           localContent: null,
           sharedContent: null,
           effectiveContent: null,
-          localFilePath: joinWorktreeRelativePath(repo.path, '.orca/issue-command'),
+          localFilePath: joinWorktreeRelativePath(repo.path, orcaFileName('.orca/issue-command')),
           source: 'none' as const
         }
       }

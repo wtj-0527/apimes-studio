@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import {
   BROWSER_CLIENT_FILE_CHANNEL_MAX_ACTIVE_DOWNLOADS,
@@ -9,7 +10,7 @@ import type { RuntimeFileMutationExpectation } from '../../files/file-mutation-e
 import { workspaceDownloadCandidateNamer } from './workspace-download-filename'
 
 // Remote downloads need an in-workspace home reachable through containment-checked transfers.
-export const BROWSER_CLIENT_DOWNLOAD_WORKSPACE_DIRECTORY = '.orca/browser-downloads'
+export const BROWSER_CLIENT_DOWNLOAD_WORKSPACE_DIRECTORY = orcaFileName('.orca/browser-downloads')
 
 type TransferMutation = { workspaceId: string; expectation: RuntimeFileMutationExpectation }
 export type BrowserClientDownloadTransferDependencies = {

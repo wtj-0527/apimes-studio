@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 /**
  * Windows drive paths as a WSL distro spells them. Each distro picks its own `[automount] root`
  * (`/mnt/` by default) and applies `wsl.conf` changes on its next start, so the guest resolves the
@@ -55,7 +56,7 @@ export function wslGuestShellPaths(
       const name = `orca_drive_${letter}`
       return (
         `${name}=$(wslpath -u '${letter.toUpperCase()}:\\' 2>/dev/null) && case "$${name}" in /*) ;; *) false ;; esac || ` +
-        `{ echo "Orca could not find drive ${letter.toUpperCase()}: in this WSL distro" >&2; exit ${Math.trunc(failureExitCode)}; }; `
+        `{ echo "${orcaMarkerText('Orca')} could not find drive ${letter.toUpperCase()}: in this WSL distro" >&2; exit ${Math.trunc(failureExitCode)}; }; `
       )
     })
     .join('')

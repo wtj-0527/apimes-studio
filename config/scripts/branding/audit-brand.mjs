@@ -145,6 +145,37 @@ export function outputs(file, source, check) {
       const raw = string(child)
       check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw), identity)
     }
+    const machineOutput = (child) => {
+      if (file.endsWith('/darwin-port-scan-lock.ts') || file.endsWith('/general-search.ts')) {
+        return
+      }
+      if (!child || /(?:fixtures?|test-harness|test-support|\/testing\/)/.test(file)) {
+        return
+      }
+      const value = string(child)
+      if (/__ORCA_|(?:^|[./\\\s-])orca(?=$|[@./\\\s-])/i.test(value)) {
+        emit(child, undefined, true)
+      }
+    }
+    if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
+      const value = string(node)
+      if (
+        /\b(?:echo|printf|Write-Output|Write-Host|Write-Error|WriteLine)\s*[(\s][^\n]*(?:\bOrca\b|\borca |__ORCA_\w+_COMPLETE__)/.test(
+          value
+        ) &&
+        !cli
+      ) {
+        emit(node, undefined, true)
+      }
+    }
+    if (
+      ts.isPropertyAssignment(node) &&
+      /^(dirName|command|startupCommand|terminalTitle|GIT_(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL))$/.test(
+        key(node.name)
+      )
+    ) {
+      machineOutput(node.initializer)
+    }
     const identity = (value) => emit(value, undefined, true)
     if (ts.isPropertyAssignment(node)) {
       const field = key(node.name)
@@ -192,6 +223,13 @@ export function outputs(file, source, check) {
       node.initializer &&
       node.parent.flags & ts.NodeFlags.Const
     ) {
+      if (
+        /(?:COMPLETION_PREFIX|COMPLETION_MARKER|gitRelPath|STAGING_RELATIVE_DIR|WORKSPACE_DIRECTORY|PROMPT_DIR_NAME|QUARANTINE_DIR_PREFIX|TMUX_DIR)$/.test(
+          node.name.text
+        )
+      ) {
+        machineOutput(node.initializer)
+      }
       scopes.at(-1).set(node.name.text, node.initializer)
       if (/(?:USER_AGENT|CLAUDE_CHAT_ENTRYPOINT|ORIGINATOR)$/i.test(node.name.text)) {
         identity(node.initializer)
@@ -253,6 +291,35 @@ export function outputs(file, source, check) {
       const target = node.expression.getText()
       const name = target.split('.').pop()
       const args = node.arguments ?? []
+      if (
+        /^(?:mkdir|mkdirSync|mkdtemp|mkdtempSync|writeFile|writeFileSync|setTerminalTitle|makePath)$/.test(
+          name
+        )
+      ) {
+        machineOutput(args[0])
+      }
+      if (name === 'joinWorktreeRelativePath') {
+        machineOutput(args[1])
+      }
+      if (/^(?:writeToTerminal|writeToPty|sendCommand|writePty)$/.test(name)) {
+        args.forEach(machineOutput)
+      }
+      if (
+        name === 'join' &&
+        args.length > 1 &&
+        /(?:tmpdir|tempDir|gitDir|worktree|workspace|homedir|destination|objects|staging)/i.test(
+          args[0].getText()
+        )
+      ) {
+        // Cross-version coordination, pending Codex data and GNOME's bare executable keep their names.
+        if (
+          !/(?:worktree-preparation-lock|serve-bundle-coordination|codex-account-history-wsl-entry|linux-bare-orca-dispatcher)\.ts$/.test(
+            file
+          )
+        ) {
+          args.slice(1).forEach(machineOutput)
+        }
+      }
       if (/^toast\.(error|info|success|warning|message)$/.test(target)) {
         emit(args[0])
       }

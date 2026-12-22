@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../branding/apimes-machine-names'
 import { mkdtemp, stat } from 'node:fs/promises'
 import { posix, win32 } from 'node:path'
 import { isWindowsAbsolutePathLike } from '../../file-access/cross-platform-path'
@@ -46,7 +47,7 @@ export function exitedWithStatus(error: unknown): boolean {
 }
 
 // Put tmp_objdir scratch stores inside objects on native/WSL/SSH hosts, matching Git quarantine layout and 2.35+ gc expiry.
-export const GIT_OBJECT_QUARANTINE_DIR_PREFIX = 'tmp_objdir-orca-merge-tree-'
+export const GIT_OBJECT_QUARANTINE_DIR_PREFIX = orcaFileName('tmp_objdir-orca-merge-tree-')
 
 /** Decided by path syntax, not by platform: a Windows main process drives WSL Git. */
 export function pathApiForGitPath(value: string): typeof posix {

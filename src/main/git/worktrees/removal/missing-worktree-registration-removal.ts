@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import { lstat, rename, rmdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -140,7 +141,10 @@ export async function stageAndDisposeLinkedWorktreeAdminDir(args: {
 
   const worktreesAdminParent = dirname(adminDir)
   // Stage outside `worktrees/` so Git no longer lists it while we re-verify and dispose the private copy.
-  const stagedDir = join(dirname(worktreesAdminParent), `.orca-pruning-worktree-${randomUUID()}`)
+  const stagedDir = join(
+    dirname(worktreesAdminParent),
+    `${orcaFileName('.orca-pruning-worktree-')}${randomUUID()}`
+  )
   try {
     await rename(adminDir, stagedDir)
   } catch (error) {

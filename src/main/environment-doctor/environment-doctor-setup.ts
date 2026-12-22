@@ -12,7 +12,8 @@ import type { GitCheckoutProbe } from './environment-doctor-git'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 // Orca writes .cmd or .sh on Windows depending on the script's shell, so look for both.
-const SETUP_RUNNER_NAMES = ['orca/setup-runner.sh', 'orca/setup-runner.cmd'] as const
+const legacyRunnerNames = ['orca/setup-runner.sh', 'orca/setup-runner.cmd']
+const SETUP_RUNNER_NAMES = new Set([...legacyRunnerNames.map(orcaFileName), ...legacyRunnerNames])
 
 export async function checkSetup(
   deps: EnvironmentDoctorDeps,
@@ -86,7 +87,7 @@ async function setupRunnerExists(root: string, deps: EnvironmentDoctorDeps): Pro
     [
       'rev-parse',
       '--path-format=absolute',
-      ...SETUP_RUNNER_NAMES.flatMap((name) => ['--git-path', name])
+      ...Array.from(SETUP_RUNNER_NAMES).flatMap((name) => ['--git-path', name])
     ],
     { cwd: root, timeoutMs: PROBE_TIMEOUT_MS }
   )

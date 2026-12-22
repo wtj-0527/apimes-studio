@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { getRepoDialableSshTargetId } from '../../../shared/execution-host/execution-host'
 import type { GitRuntimeOptions } from '../../git/command-runner/git-runtime-options'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -43,7 +44,7 @@ export class RuntimeRepositoryIssueCommand {
       localContent: null,
       sharedContent: null,
       effectiveContent: null,
-      localFilePath: joinWorktreeRelativePath(repo.path, '.orca/issue-command'),
+      localFilePath: joinWorktreeRelativePath(repo.path, orcaFileName('.orca/issue-command')),
       source: 'none' as const
     }
   }

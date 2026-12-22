@@ -1,3 +1,4 @@
+import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import { open, readFile, rm, writeFile, type FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -115,7 +116,7 @@ export async function referenceLocalNodeRuntime(options: {
           `if [ "$stored" != ${digest} ]; then`,
           'case "$stored" in ""|*[!0-9a-f]*) stored=unreadable-or-invalid;; esac;',
           '[ "${#stored}" -eq 64 ] || stored=unreadable-or-invalid;',
-          `printf 'Complete Orca slot %s pins Node digest %s rather than candidate %s.\\n' ${quotePosixShell(slot)} "$stored" ${digest} >&2; exit 1;`,
+          `printf 'Complete ${orcaMarkerText('Orca')} slot %s pins Node digest %s rather than candidate %s.\\n' ${quotePosixShell(slot)} "$stored" ${digest} >&2; exit 1;`,
           `fi; else rm -f -- ${complete} || exit 1; fi;`,
           `umask 077; printf '%s\\n' ${digest} > ${temporary} && mv -fT -- ${temporary} ${reference}`
         ].join(' '),
