@@ -61,14 +61,15 @@ export function verifyStandardWebhook(
 export function envelope(
   raw: Buffer,
   h: IncomingHttpHeaders,
-  secret: string,
+  secret: string | undefined,
   receivedAt: number
 ): WebhookEnvelope {
-  const clean = (s: string) =>
-    redactWebhookKeys(s)
-      .replaceAll(secret, '[redacted]')
-      .replaceAll(secret.slice(6), '[redacted]')
-      .replace(/v1,[a-zA-Z0-9+/]{43}=/g, '[redacted]')
+  const clean = (s: string) => {
+    const text = redactWebhookKeys(s).replace(/v1,[a-zA-Z0-9+/]{43}=/g, '[redacted]')
+    return secret
+      ? text.replaceAll(secret, '[redacted]').replaceAll(secret.slice(6), '[redacted]')
+      : text
+  }
   const headers = Object.fromEntries(
     Object.entries(h)
       .filter(([k]) => /^(content-type|user-agent|accept|x-event-type)$/.test(k))

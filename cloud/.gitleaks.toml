@@ -1,6 +1,11 @@
 [extend]
 useDefault = true
 
+[[rules]]
+id = "apimes-webhook-key"
+description = "APIMes webhook URL or Bearer key"
+regex = '''(?:apimes|orca)wh_[A-Za-z0-9_-]{43}'''
+
 [[allowlists]]
 description = "Explicit Relay test signing key"
 regexTarget = "secret"
@@ -47,3 +52,10 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^cloud/apps/connector/src/webhook-call-envelope\.test\.ts$''']
 regexes = ['''^(orcawh_Ab3-_xYz)(0123456789abcdefghijklmnopqrstuvwxy)$''']
+
+[[allowlists]]
+description = "Repeated placeholder in rejected webhook delivery fixtures"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^cloud/packages/connector-contract/src/test-fixtures/webhook-trigger-deliveries\.json$''']
+regexes = ['''^orcawh_k{43}$''']

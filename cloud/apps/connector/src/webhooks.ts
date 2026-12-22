@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import {
   WEBHOOK_OPERATIONS as ops,
   WEBHOOK_ROUTE_ROOTS as roots,
+  WEBHOOK_KEY_PREFIX,
   WEBHOOK_RUN_CAPS
 } from '@apimes-cloud/connector-contract'
 import { open, seal } from './webhook-security.js'
@@ -10,7 +11,7 @@ import { WebhookStore, type Hook, type Reply } from './webhook-store.js'
 const missing: Reply = [404, { error: 'not_found' }]
 const bad: Reply = [400, { error: 'invalid_request' }]
 const day = 86400000
-const newKey = () => `orcawh_${randomBytes(32).toString('base64url')}`
+const newKey = () => `${WEBHOOK_KEY_PREFIX}${randomBytes(32).toString('base64url')}`
 export class Webhooks extends WebhookStore {
   manage(owner: Owner, method: string, path: string, input: unknown): Reply {
     const url = new URL(path, 'http://localhost')

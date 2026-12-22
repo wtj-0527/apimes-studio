@@ -14,13 +14,13 @@ const KEY_CHAR = /[\w%\\-]/
 const ESCAPED_KEY_CHAR = /%([0-9A-Fa-f]{2})|\\u00([0-9A-Fa-f]{2})|\\([_-])/g
 
 const isWebhookKey = (run: string): boolean =>
-  run
-    .replace(ESCAPED_KEY_CHAR, (_, percent, json, markdown) =>
+  /(?:apimes|orca)wh_/.test(
+    run.replace(ESCAPED_KEY_CHAR, (_, percent, json, markdown) =>
       typeof markdown === 'string'
         ? markdown
         : String.fromCharCode(Number.parseInt(percent ?? json, 16))
     )
-    .includes('orcawh_')
+  )
 
 const RUN_AFTER = /[\w%\\-]*/y
 

@@ -7,6 +7,8 @@ import { WEBHOOK_CALL_ID_PATTERN, WEBHOOK_HOOK_ID_PATTERN } from './connector-we
 
 export { WEBHOOK_CALL_ID_PATTERN, WEBHOOK_HOOK_ID_PATTERN }
 
+export const WEBHOOK_KEY_PATTERN = /^(?:apimes|orca)wh_[A-Za-z0-9_-]{43}$/
+
 const RULE_ID_PREFIX = 'wh-'
 const ACTOR_ID_PREFIX = 'webhook:'
 
