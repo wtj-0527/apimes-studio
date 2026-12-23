@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { publishSystemResume, publishSystemSuspend } from '../power/system-power-lifecycle'
 import { getMainHttpClient } from './http-client'
-import { ensureServerClock, serverNow } from './server-clock'
+import { ensureServerClock, resetServerClockForTests, serverNow } from './server-clock'
 
 it('uses only fresh independent time across wall clock changes and wake', async () => {
   const wall = vi.spyOn(Date, 'now').mockReturnValue(1700086400000)
@@ -50,6 +50,7 @@ it('uses only fresh independent time across wall clock changes and wake', async 
     await sync()
     expect(serverNow()).toBe(1700003600500)
   } finally {
+    resetServerClockForTests()
     vi.restoreAllMocks()
   }
 })

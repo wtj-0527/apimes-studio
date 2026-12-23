@@ -1,4 +1,4 @@
-import { serverNow } from '../../network/server-clock'
+import { onServerClockChange, serverNow } from '../../network/server-clock'
 import { BrowserWindow } from 'electron'
 import {
   APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL,
@@ -69,14 +69,16 @@ export function broadcastTeamPolicyChanges(): void {
     graceTimer.unref?.()
   }
 
-  onTeamCapabilitiesInvalidated(() => {
+  const refreshPolicy = (): void => {
     const next = snapshot()
     if (next !== previous) {
       previous = next
       broadcastOrcaProfileAuthStatusChanged()
     }
     scheduleGraceExpiryCheck()
-  })
+  }
+  onTeamCapabilitiesInvalidated(refreshPolicy)
+  onServerClockChange(refreshPolicy)
   scheduleGraceExpiryCheck()
 }
 

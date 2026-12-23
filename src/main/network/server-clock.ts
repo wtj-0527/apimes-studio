@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { systemPowerGeneration, onSystemResume } from '../power/system-power-lifecycle'
+import {
+  systemPowerGeneration,
+  onSystemResume,
+  isBackgroundRefreshSuspended
+} from '../power/system-power-lifecycle'
 import { mainSessionFetch } from './main-session-fetch'
 
 const account = 'https://cloud.apimes.com'
@@ -11,18 +15,50 @@ const services = new Set([
 ])
 const maxRtt = 3000
 const refreshAfter = 15 * 60_000
-type Sample = { time: number; tick: number; generation: number }
+type Sample = { time: number; tick: number; generation: number; offset: number }
 let sample: Sample | undefined
 let pending: Promise<void> | undefined
 let retryAt = 0
 let enabled = false
+let retryDelay = 10_000
+let timer: ReturnType<typeof setTimeout> | undefined
+const listeners = new Set<() => void>()
+
+export function onServerClockChange(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function notifyClockChange(): void {
+  const snapshot = Array.from(listeners)
+  for (const listener of snapshot) {
+    try {
+      listener()
+    } catch (error) {
+      console.error('[clock] Failed to reschedule deadline', error)
+    }
+  }
+}
+
+function scheduleProbe(delay: number): void {
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    if (!isBackgroundRefreshSuspended()) {
+      void ensureServerClock(account)
+    }
+  }, delay)
+  timer.unref?.()
+}
 
 export function serverNow(): number {
-  if (!sample || sample.generation !== systemPowerGeneration()) {
+  if (!sample) {
     return Date.now()
   }
   const elapsed = performance.now() - sample.tick
-  return elapsed >= 0 && elapsed < 2 * refreshAfter ? Math.round(sample.time + elapsed) : Date.now()
+  // Monotonic time may stop during sleep. Bridge the gap until the wake probe succeeds.
+  return sample.generation === systemPowerGeneration() && elapsed >= 0
+    ? Math.round(sample.time + elapsed)
+    : Date.now() + sample.offset
 }
 
 // A separate request keeps challenge timestamps outside the trust boundary.
@@ -63,7 +99,8 @@ async function measure(generation: number): Promise<void> {
     return
   }
   // HTTP dates truncate to seconds. Estimate the midpoint of that second and of the trip.
-  sample = { time: time + 500 + rtt / 2, tick, generation }
+  const estimate = Math.round(time + 500 + rtt / 2)
+  sample = { time: estimate, tick, generation, offset: estimate - Date.now() }
 }
 
 export async function ensureServerClock(origin: string): Promise<void> {
@@ -74,20 +111,40 @@ export async function ensureServerClock(origin: string): Promise<void> {
   const generation = systemPowerGeneration()
   const tick = performance.now()
   if (sample?.generation === generation && tick - sample.tick < refreshAfter) {
+    scheduleProbe(Math.ceil(refreshAfter - (tick - sample.tick)))
     return
   }
   if (pending) {
     return pending
   }
   if (tick < retryAt) {
+    scheduleProbe(Math.ceil(retryAt - tick))
     return
   }
-  retryAt = tick + 10_000
+  const previous = sample
+  clearTimeout(timer)
   const request = measure(generation)
     .catch(() => undefined)
     .finally(() => {
-      if (pending === request) {
-        pending = undefined
+      if (pending !== request) {
+        return
+      }
+      pending = undefined
+      if (generation !== systemPowerGeneration()) {
+        return
+      }
+      if (previous !== sample) {
+        retryAt = 0
+        retryDelay = 10_000
+        scheduleProbe(refreshAfter)
+        notifyClockChange()
+      } else {
+        retryAt = performance.now() + 10_000
+        scheduleProbe(retryDelay)
+        retryDelay = Math.min(retryDelay * 2, 5 * 60_000)
+        if (previous?.generation !== generation) {
+          notifyClockChange()
+        }
       }
     })
   pending = request
@@ -100,10 +157,24 @@ export async function refreshServerClock(): Promise<void> {
   }
 }
 
-onSystemResume(() => {
+export function resetServerClockForTests(): void {
+  enabled = false
+  sample = undefined
+  resetProbe()
+}
+
+function resetProbe(): void {
+  clearTimeout(timer)
+  retryDelay = 10_000
   retryAt = 0
   pending = undefined
+}
+
+onSystemResume(() => {
+  resetProbe()
   if (enabled) {
     void ensureServerClock(account)
+  } else {
+    notifyClockChange()
   }
 })
