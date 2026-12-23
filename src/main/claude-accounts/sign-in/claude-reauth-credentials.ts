@@ -85,7 +85,7 @@ const readFileIfPresent = (filePath: string) =>
   })
 
 export async function writeSecretFileAtomically(filePath: string, contents: Buffer): Promise<void> {
-  const tmpPath = `${filePath}.orca-reauth-${randomUUID()}.tmp`
+  const tmpPath = `${filePath}.apimes-studio-reauth-${randomUUID()}.tmp`
   try {
     await writeFile(tmpPath, contents, { flag: 'wx', mode: 0o600 })
     if (process.platform !== 'win32') {

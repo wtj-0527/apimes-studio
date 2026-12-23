@@ -79,7 +79,7 @@ export function resolveDetachedRustPtyHostEndpoint(runtimeDir: string): RustPtyH
   if (process.platform === 'win32') {
     const suffix = createHash('sha256').update(runtimeDir).digest('hex').slice(0, 12)
     return {
-      socketPath: `\\\\.\\pipe\\orca-pty-host-v2-${suffix}`,
+      socketPath: `\\\\.\\pipe\\apimes-studio-pty-host-v2-${suffix}`,
       tokenPath: join(runtimeDir, 'pty-host-v2.token'),
       pidPath: join(runtimeDir, 'pty-host-v2.pid')
     }

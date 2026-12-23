@@ -1,14 +1,80 @@
 {
+  "accounts": {
+    "mistralVibe": {
+      "description": "使用与 vibe CLI 相同的登录账号显示每月 Vibe Code 预算。",
+      "disabled": "用量跟踪已关闭。请启用 Mistral Vibe 及其状态栏项目以查看用量。",
+      "docs": "Vibe CLI 文档",
+      "loading": "正在加载…",
+      "monthlyTitle": "本月已用预算",
+      "notSignedIn": "尚未登录 Mistral Vibe",
+      "refresh": "刷新用量",
+      "resets": "{{when}} 重置",
+      "searchDescription": "通过 vibe CLI 登录或 MISTRAL_API_KEY 获取的 Vibe Code 每月预算。",
+      "searchTitle": "Mistral Vibe 用量",
+      "signInHint": "在主机上运行 vibe 并登录，或设置 MISTRAL_API_KEY，然后刷新用量。",
+      "signedIn": "已登录",
+      "source": {
+        "dotenv": "来自 Vibe .env 文件的 API 密钥",
+        "env": "来自 MISTRAL_API_KEY 的 API 密钥",
+        "keyring": "Vibe 保存在系统密钥环中的 API 密钥",
+        "oidc": "通过浏览器登录 Vibe"
+      },
+      "title": "Mistral Vibe"
+    }
+  },
+  "auto": {
+    "components": {
+      "settings": {
+        "appearance": {
+          "search": {
+            "mistral": "mistral",
+            "mistralVibeUsage": "Mistral Vibe 用量",
+            "mistralVibeUsageDescription": "在状态栏显示 Mistral Vibe 的每月预算。",
+            "vibe": "vibe"
+          }
+        }
+      },
+      "status": {
+        "bar": {
+          "StatusBar": {
+            "mistralVibeUsageMenu": "Mistral Vibe 用量"
+          },
+          "tooltip": {
+            "mistralVibe": {
+              "refresh": {
+                "label": "运行 Vibe 以刷新",
+                "message": "在运行 APIMes Studio 的电脑上打开终端，运行 vibe，等它启动后再刷新用量。"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "bots": {
+    "avatar": {
+      "generate": {
+        "discard": "放弃",
+        "readyFor": "{{name}} 的新图片已就绪",
+        "tryAgain": "重试",
+        "unsaved": "新图片尚未保存：{{description}}"
+      }
+    },
     "github": {
       "account": {
-        "signIn": "使用 GitHub 登录",
-        "signInOnce": "GitHub 只需在这里登录一次。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。",
-        "titleAccount": "GitHub 账号",
-        "descriptionV2": "你的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
-        "descriptionPluralV2": "你的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
         "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
-        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。"
+        "descriptionPluralV2": "你的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "descriptionV2": "你的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "titleAccount": "GitHub 账号"
+      },
+      "ask": {
+        "copied": "已复制。",
+        "copy": "复制",
+        "title": "在 GitHub 上怎么叫它",
+        "unnamed": "只写 {{mention}} 时由它回答",
+        "unnamedNote": "{{others}} 也能在 GitHub 上回答。没写 Bot 名字的请求会交给它。",
+        "where": "在议题或拉取请求的评论（或代码行评论）开头这样写。"
       },
       "connection": {
         "notInstalledGlobal": "已以 @{{login}} 身份登录。请先在{{place}}安装 Orca 应用",
@@ -17,55 +83,68 @@
       "globalFirst": {
         "install": "已以 @{{login}} 身份登录。请先在{{place}}把 Orca 应用安装到你的仓库。",
         "requested": "已以 @{{login}} 身份登录。已请组织所有者批准 Orca 应用，请在{{place}}查看进度。",
-        "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。",
         "sectionBots": "设置 › Bots › {{section}}",
-        "sectionOnHostBots": "{{host}} 的 设置 › Bots › {{section}}"
-      },
-      "ask": {
-        "title": "在 GitHub 上怎么叫它",
-        "copy": "复制",
-        "copied": "已复制。",
-        "where": "在议题或拉取请求的评论（或代码行评论）开头这样写。",
-        "unnamed": "只写 {{mention}} 时由它回答",
-        "unnamedNote": "{{others}} 也能在 GitHub 上回答。没写 Bot 名字的请求会交给它。"
+        "sectionOnHostBots": "{{host}} 的 设置 › Bots › {{section}}",
+        "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
       },
       "repos": {
         "title": "它负责的仓库",
         "tooMany": "最多选 {{max}} 个仓库，或者全部勾选。"
       },
       "takeOver": {
-        "title": "自动接手",
         "all": "自动化",
-        "paused": "已暂停",
         "ci": "CI 失败时",
-        "review": "有人评审拉取请求时",
-        "merged": "拉取请求合并后",
-        "issue": "有新议题时",
-        "comment": "有人评论时",
-        "closed": "拉取请求未合并就关闭时",
-        "note": "在它负责的仓库里发生下面这些事时，它会自己开始干活。",
-        "name": "GitHub：{{event}}",
         "ciPrompt": "这个拉取请求的 CI 失败了。查明原因并修好。",
-        "reviewPrompt": "有人评审了这个拉取请求。逐条处理评审意见。",
-        "commentPrompt": "有人在这个议题或拉取请求下评论了。读一读，如果是找你的就帮忙处理。",
-        "mergedPrompt": "这个拉取请求已合并。清理它的分支和关联的议题。",
+        "closed": "拉取请求未合并就关闭时",
         "closedPrompt": "这个拉取请求未合并就关闭了。清理它留下的东西。",
-        "issuePrompt": "有人新开了一个议题。先调查，再回复你的发现。"
+        "comment": "有人评论时",
+        "commentPrompt": "有人在这个议题或拉取请求下评论了。读一读，如果是找你的就帮忙处理。",
+        "issue": "有新议题时",
+        "issuePrompt": "有人新开了一个议题。先调查，再回复你的发现。",
+        "merged": "拉取请求合并后",
+        "mergedPrompt": "这个拉取请求已合并。清理它的分支和关联的议题。",
+        "name": "GitHub：{{event}}",
+        "note": "在它负责的仓库里发生下面这些事时，它会自己开始干活。",
+        "paused": "已暂停",
+        "review": "有人评审拉取请求时",
+        "reviewPrompt": "有人评审了这个拉取请求。逐条处理评审意见。",
+        "title": "自动接手"
+      }
+    },
+    "options": {
+      "manualSortSwitchDescription": "手动排序会将机器人留在拖放的位置。"
+    }
+  },
+  "checksPanel": {
+    "summaryOnly": {
+      "viewOnProvider": "在 {{provider}} 上查看详细检查结果和评论。"
+    }
+  },
+  "components": {
+    "native-chat": {
+      "groupMember": {
+        "sendInRoom": "在群聊中发送消息。"
+      },
+      "notes": {
+        "copyToRecover": "复制笔记并粘贴到安全的位置，然后选择“放弃”以关闭。"
+      },
+      "notices": {
+        "dshSandboxKept": "保存此聊天时已启用 DeepSeek Harness 沙箱，命令和文件更改会先在沙箱中执行。开启完全访问权限后，APIMes Studio 会自动批准在沙箱外运行的请求。如需停用沙箱，请新建聊天。"
+      },
+      "resumeInNewChat": {
+        "workerTaskOpen": "此终端仍有未完成的工作智能体任务。请在任务结束后重试。"
       }
     }
   },
-  "installedBundleReplaced": {
-    "detail": "已安装的文件与此窗口运行的版本不再一致。重启 Orca 之前，部分面板和文件可能无法打开。",
-    "detailWithVersions": "现已安装版本 {{installedVersion}}，但此窗口仍在运行 {{runningVersion}}。重启 Orca 之前，部分面板和文件可能无法打开。",
-    "later": "稍后",
-    "message": "Orca 运行期间，这台电脑上的 Orca 已被更新。",
-    "restart": "重启 Orca",
-    "title": "Orca 已在磁盘上更新"
-  },
   "settings": {
+    "appearance": {
+      "statusBar": {
+        "mistralVibeToggleDescription": "Vibe CLI 的每月预算。"
+      }
+    },
     "integrations": {
-      "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。",
-      "githubBotsOpen": "在 设置 › Bots 中设置"
+      "githubBotsOpen": "在 设置 › Bots 中设置",
+      "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。"
     }
   }
 }

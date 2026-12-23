@@ -1,3 +1,4 @@
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
@@ -196,7 +197,7 @@ export function NativeChatUsageLimitCard({
 
   const shownClockAuto =
     phase === 'waiting' ? clockAuto : phase === 'unknown' && scheduled ? scheduled : null
-  const canAutoSwitch = Boolean(actions?.canAutoSwitch && localSetting && shownClockAuto !== null)
+  const canAutoSwitch = !isApimesForkActive() && Boolean(actions?.canAutoSwitch && localSetting && shownClockAuto !== null)
   // Codex gets one plain Auto-switch toggle in place of the clock and its switch-or-reset menu.
   const autoSwitchButton = canAutoSwitch && actions?.showAutoSwitchLabel === true
   const showResumeMenu = canAutoSwitch && !autoSwitchButton

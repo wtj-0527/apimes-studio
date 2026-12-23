@@ -63,6 +63,7 @@ const legacySites = new Set([
   'src/main/pty/shell-startup/shell-ready-marker-scanner.ts scanForShellReadyBoundary ready startsWith',
   'src/main/pty/shell-startup/shell-startup-identity-scanner.ts prefixes start',
   'src/main/runtime/bun-aot-runtime-download.ts bunAotRuntimeDownloadUrl runtime',
+  'src/main/runtime/bun-aot-runtime-download.ts bunAotRuntimeBundledPath runtime orcaFileName join',
   'src/main/runtime/bun-aot-runtime-download.ts bunAotRuntimeInstallPath runtime orcaFileName join',
   'src/main/runtime/bun-aot-runtime-download.ts legacyRuntimePath runtime join',
   'src/main/runtime/terminal/agent-teams/claude-agent-teams-tmux-dispatcher.ts session slug includes',

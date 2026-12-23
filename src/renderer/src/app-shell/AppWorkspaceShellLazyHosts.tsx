@@ -40,7 +40,6 @@ import {
   RightSidebarPanelLoadingState
 } from '@/components/right-sidebar/RightSidebarPanelLoadingState'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
-import { useGitHubInstallMountWanted } from '@/lib/bot-github-install-presence'
 
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
@@ -51,11 +50,6 @@ const BotTemplatesDialog = lazy(() => import('../components/bots/templates/BotTe
 const BotShareReceiveFlow = lazy(() =>
   import('../components/bots/sharing/BotShareReceiveFlow').then((module) => ({
     default: module.BotShareReceiveFlow
-  }))
-)
-const GitHubInstallMount = lazy(() =>
-  import('../components/bots/github/GitHubInstallMount').then((module) => ({
-    default: module.GitHubInstallMount
   }))
 )
 
@@ -300,15 +294,7 @@ export const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Elemen
       <SlackSetupMount />
       <DiscordSetupMount />
       <TelegramSetupMount />
-      <GitHubInstallMountGate />
     </>
   )
 })
 
-function GitHubInstallMountGate(): React.JSX.Element | null {
-  return useGitHubInstallMountWanted() ? (
-    <Suspense fallback={null}>
-      <GitHubInstallMount />
-    </Suspense>
-  ) : null
-}

@@ -66,7 +66,7 @@ if ! typeset -f claude >/dev/null 2>&1 && [[ -n "\${__apimes_studio_claude_binar
     [ -d "$__apimes_studio_claude_home" ] || mkdir -p -m 700 -- "$__apimes_studio_claude_home" 2>/dev/null
     ( case "\${OSTYPE:-}" in msys*|cygwin*) [ -z "\${ZSH_VERSION:-}" ] || setopt posix_builtins
         command unset CLAUDE_CODE_OAUTH_TOKEN 2>/dev/null &&
-          command export CLAUDE_CONFIG_DIR="$__orca_claude_home" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$__orca_claude_home" 2>/dev/null &&
+          command export CLAUDE_CONFIG_DIR="$__apimes_studio_claude_home" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$__apimes_studio_claude_home" 2>/dev/null &&
           { unset -f claude; exec claude "$@"; } ;; esac
       unset -f env 2>/dev/null || :; exec env -u CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR="$__apimes_studio_claude_home" APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR="$__apimes_studio_claude_home" claude "$@" )
   }

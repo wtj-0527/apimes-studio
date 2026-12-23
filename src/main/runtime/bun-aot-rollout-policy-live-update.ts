@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { MAIN_RELEASE_REPO } from '../../shared/updater/release-channel'
+import { serverReleaseRepo } from '../orcad/updates/server-release-identity'
 import {
   BUN_AOT_POLICY_MAX_BYTES,
   parseBunAotRolloutPolicy,
@@ -20,7 +20,7 @@ import {
 const BUN_AOT_ROLLOUT_POLICY_SPEC: ReleaseAssetPolicySpec<BunAotRolloutPolicy> = {
   name: 'bun-aot-policy',
   assetUrl: (channel) =>
-    `https://raw.githubusercontent.com/${MAIN_RELEASE_REPO}/main/config/bun-aot-policy/${channel}.json`,
+    `https://raw.githubusercontent.com/${serverReleaseRepo()}/main/config/bun-aot-policy/${channel}.json`,
   maxBytes: BUN_AOT_POLICY_MAX_BYTES,
   parse: parseBunAotRolloutPolicy
 }

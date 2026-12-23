@@ -1,3 +1,4 @@
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useState } from 'react'
 import { useSettingsTargetReveal } from '../section-layout/settings-target-highlight'
 import { getCodexAccountDisplayDetail } from '../../../../../shared/agent-accounts/codex-account-display-label'
@@ -44,7 +45,7 @@ export function AccountSwitchingBehavior({
 }) {
   const t = useTranslate()
   const title = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
-  if (!automaticSwitching || !matchesSettingsSearch(model.searchQuery, { title })) {
+  if (isApimesForkActive() || !automaticSwitching || !matchesSettingsSearch(model.searchQuery, { title })) {
     return null
   }
   return (

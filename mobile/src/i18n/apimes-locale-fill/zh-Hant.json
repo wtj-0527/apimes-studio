@@ -32,24 +32,49 @@
       "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
     }
   },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "mistralVibe": {
+              "refresh": {
+                "label": "執行 Vibe 以重新整理",
+                "message": "在執行 APIMes Studio 的電腦上開啟終端機，執行 vibe，等候啟動後再重新整理用量。"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "bots": {
     "github": {
       "account": {
         "title": "GitHub 事件喚醒"
+      },
+      "ask": {
+        "unnamedRow": "沒寫名字時由誰回答",
+        "wherePlain": "在議題或拉取請求的留言（或程式碼行留言）開頭寫 {{example}}"
       },
       "globalFirst": {
         "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
         "sectionOnHost": "{{host}} 的 設定 › Bots › {{section}}",
         "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
       },
-      "ask": {
-        "wherePlain": "在議題或拉取請求的留言（或程式碼行留言）開頭寫 {{example}}",
-        "unnamedRow": "沒寫名字時由誰回答"
-      },
       "repos": {
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
       }
+    }
+  },
+  "chat": {
+    "hostStatus": {
+      "dshSandboxKept": "儲存此聊天時已啟用 DeepSeek Harness 沙箱，指令和檔案變更會先在沙箱中執行。開啟完整存取權後，APIMes Studio 會自動核准在沙箱外執行的要求。如需停用沙箱，請建立新聊天。"
+    },
+    "offlineQueue": {
+      "member": "將這則訊息傳送到群組聊天。",
+      "unsent": "未傳送"
     }
   },
   "diagnostics": {
@@ -72,6 +97,20 @@
       "sampleTests": "✓ 12 項測試通過",
       "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
       "terminalTitle": "終端機"
+    }
+  },
+  "session": {
+    "nativeChatView": {
+      "sendInRoom": "在群組聊天中傳送訊息。"
+    },
+    "terminalChatContinuation": {
+      "workerTaskOpen": "此終端機仍有未完成的工作代理程式任務。請在任務結束後重試。"
+    }
+  },
+  "worktree": {
+    "serverHostHealth": {
+      "openOnComputer": "在電腦上開啟",
+      "startOnComputer": "在電腦上啟動"
     }
   }
 }

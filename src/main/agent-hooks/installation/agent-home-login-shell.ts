@@ -101,7 +101,7 @@ export async function adoptLoginShellAgentHomes(
   )
 }
 
-export const AGENT_HOME_PROBE_DONE_MARKER = '__ORCA_AGENT_HOME_DONE__'
+export const AGENT_HOME_PROBE_DONE_MARKER = '__APIMES_STUDIO_AGENT_HOME_DONE__'
 
 export type LoginShellAgentHomeProbe =
   | { status: 'set'; value: string }
@@ -154,8 +154,8 @@ async function probeLoginShellAgentHomeForBirthProof(
     // Print a completion marker after printenv so failed shell startup is never misread as unset.
     const command =
       shellName === 'fish'
-        ? `printenv ${envName}; set -l _orca_s $status; printf '${AGENT_HOME_PROBE_DONE_MARKER}'; exit $_orca_s`
-        : `_orca_s=0; printenv ${envName} || _orca_s=$?; printf '${AGENT_HOME_PROBE_DONE_MARKER}'; exit $_orca_s`
+        ? `printenv ${envName}; set -l _apimes_studio_s $status; printf '${AGENT_HOME_PROBE_DONE_MARKER}'; exit $_apimes_studio_s`
+        : `_apimes_studio_s=0; printenv ${envName} || _apimes_studio_s=$?; printf '${AGENT_HOME_PROBE_DONE_MARKER}'; exit $_apimes_studio_s`
     const result = await runProcess({
       program: shell,
       args: [mode, command],

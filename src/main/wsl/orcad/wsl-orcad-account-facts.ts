@@ -27,15 +27,15 @@ type FactsSources = { processes: string; procRoot: string }
  */
 function procProcessesFunction(procRoot: string): string {
   return (
-    `_orca_proc_processes() { for _orca_p in ${quotePosixShell(procRoot)}/[0-9]*; do _orca_u=; ` +
-    'while read -r _orca_k _orca_r _orca_e _orca_rest; do ' +
-    'if [ "$_orca_k" = Uid: ]; then _orca_u=$_orca_e; break; fi; ' +
-    'done 2>/dev/null < "$_orca_p/status"; [ -n "$_orca_u" ] || continue; ' +
-    'printf \'%s %s\\n\' "$_orca_u" "$(tr \'\\000\' \' \' 2>/dev/null < "$_orca_p/cmdline")"; done; };'
+    `_apimes_studio_proc_processes() { for _apimes_studio_p in ${quotePosixShell(procRoot)}/[0-9]*; do _apimes_studio_u=; ` +
+    'while read -r _apimes_studio_k _apimes_studio_r _apimes_studio_e _apimes_studio_rest; do ' +
+    'if [ "$_apimes_studio_k" = Uid: ]; then _apimes_studio_u=$_apimes_studio_e; break; fi; ' +
+    'done 2>/dev/null < "$_apimes_studio_p/status"; [ -n "$_apimes_studio_u" ] || continue; ' +
+    'printf \'%s %s\\n\' "$_apimes_studio_u" "$(tr \'\\000\' \' \' 2>/dev/null < "$_apimes_studio_p/cmdline")"; done; };'
   )
 }
 
-const PROCESSES = '{ ps -eo uid=,args= 2>/dev/null || _orca_proc_processes; }'
+const PROCESSES = '{ ps -eo uid=,args= 2>/dev/null || _apimes_studio_proc_processes; }'
 
 /** Account and key lines, then the first other account running a managed orcad here, if any. */
 export function wslAccountFactsCommand(sources: Partial<FactsSources> = {}): string {
@@ -44,22 +44,22 @@ export function wslAccountFactsCommand(sources: Partial<FactsSources> = {}): str
     `_apimes_studio_me=$(id -u); printf '${USER_MARKER}%s %s\\n' "$_apimes_studio_me" "$(id -un 2>/dev/null)";`,
     `printf '${KEY_MARKER}%s\\n' "$(${orcadPublicKeyCommand('$HOME')})";`,
     // Builtins only: minimal distros ship no awk (#65477).
-    `_apimes_studio_peer=$(${sources.processes ?? PROCESSES} | while read -r _orca_uid _orca_args; do`,
-    `[ "$_orca_uid" != "$_apimes_studio_me" ] || continue;`,
-    `case "$_orca_args" in (*${quotePosixShell(APIMES_DAEMON_ARGV)}*) ;; (*) continue;; esac;`,
+    `_apimes_studio_peer=$(${sources.processes ?? PROCESSES} | while read -r _apimes_studio_uid _apimes_studio_args; do`,
+    `[ "$_apimes_studio_uid" != "$_apimes_studio_me" ] || continue;`,
+    `case "$_apimes_studio_args" in (*${quotePosixShell(APIMES_DAEMON_ARGV)}*) ;; (*) continue;; esac;`,
     // As the slot guard reads a server's argv: the runtime is everything before the entry's
     // absolute path, less trailing runtime --flags. A wrapper (`su … -c`, `sh -c`) is no runtime.
-    `_orca_rt=\${_orca_args%%${quotePosixShell(APIMES_DAEMON_ARGV)}*}; _orca_rt=\${_orca_rt% /*};`,
-    'while :; do case "$_orca_rt" in (*" --"*) _orca_t=${_orca_rt##* };',
-    'case "$_orca_t" in (--*/*) break;; (--*) _orca_rt=${_orca_rt%" $_orca_t"};; (*) break;; esac;; (*) break;; esac; done;',
+    `_apimes_studio_rt=\${_apimes_studio_args%%${quotePosixShell(APIMES_DAEMON_ARGV)}*}; _apimes_studio_rt=\${_apimes_studio_rt% /*};`,
+    'while :; do case "$_apimes_studio_rt" in (*" --"*) _apimes_studio_t=${_apimes_studio_rt##* };',
+    'case "$_apimes_studio_t" in (--*/*) break;; (--*) _apimes_studio_rt=${_apimes_studio_rt%" $_apimes_studio_t"};; (*) break;; esac;; (*) break;; esac; done;',
     // As the guard does: an absolute path that is an executable file is a runtime even with ' -' or
     // ' /' in it (say /home/dev -- work/…/node). Otherwise those mark a wrapper's arguments, and a
     // runtime must carry one of the guard's names. The guard's other acceptance, its own exact
     // runtime path, is unknown for a peer; the executable file stands in for it (node-22, say).
-    '_orca_ex=; case "$_orca_rt" in ("") continue;; (/*) if [ -f "$_orca_rt" ] && [ -x "$_orca_rt" ]; then _orca_ex=1;',
-    'else case "$_orca_rt" in (*" -"* | *" /"*) continue;; esac; fi;; (*" "*) continue;; esac;',
-    `[ -n "$_orca_ex" ] || case "\${_orca_rt##*/}" in (${APIMES_DAEMON_RUNTIMES}) ;; (*) continue;; esac;`,
-    'printf %s "$_orca_uid"; break; done);',
+    '_apimes_studio_ex=; case "$_apimes_studio_rt" in ("") continue;; (/*) if [ -f "$_apimes_studio_rt" ] && [ -x "$_apimes_studio_rt" ]; then _apimes_studio_ex=1;',
+    'else case "$_apimes_studio_rt" in (*" -"* | *" /"*) continue;; esac; fi;; (*" "*) continue;; esac;',
+    `[ -n "$_apimes_studio_ex" ] || case "\${_apimes_studio_rt##*/}" in (${APIMES_DAEMON_RUNTIMES}) ;; (*) continue;; esac;`,
+    'printf %s "$_apimes_studio_uid"; break; done);',
     `printf '${PEER_MARKER}%s %s\\n' "$_apimes_studio_peer" "$([ -n "$_apimes_studio_peer" ] && getent passwd "$_apimes_studio_peer" | cut -d: -f1)"`
   ].join(' ')
 }

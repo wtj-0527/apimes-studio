@@ -464,7 +464,7 @@ function audit() {
       continue
     }
     const source = data.toString()
-    if (/^(?:src|mobile|native|config)\//.test(file) && !file.endsWith('apimes-hook-script-names.ts')) {
+    if (/^(?:src|mobile|native|config)\//.test(file) && !['src/main/apimes/apimes-hook-script-names.ts', 'src/main/apimes/apimes-hook-script-names.test.ts'].includes(file)) {
       const machineName = /[o]rca-worktree-cow-clone|\.orca-(memories-migration|pending-commit\.json|outbound|owned|empty|cow-stage|hook-curl)\b|\.orcad-(probe|launch\.lock|launch-boot-)|orca:(homeTabOrder|activityItemClears|homeWorkspaceView|feedPreviewLayout|fileExplorerCompactFolders|nativeChat:recentMentions)/.exec(source)
       if (machineName) {
         findings++

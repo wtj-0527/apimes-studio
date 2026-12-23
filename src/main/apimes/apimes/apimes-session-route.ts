@@ -1,6 +1,7 @@
 // APIMes fork layer (docs/apimes/FORK.md): a chat on Claude Code or Codex reaches the agent with its
 // model as the CLI knows it, and its running child names the account route it launched on
 // (apimes-model-route.ts). The adapter router applies these at its one door to the agents.
+import type { AgentSessionLaunchAccountProof } from '../../runtime/agent-session/ownership/agent-session-owner-proof'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import {
   acquireSessionRoute,
@@ -54,18 +55,23 @@ export function withApimesProviderOptionValue<T extends { key: string; value: st
 }
 
 /** The acquisition with the route it launched on as its account key, where the agent names none.
- *  The empty `launchedAccountId` keeps that key out of the record's launched account. */
+ *  A reattached process without route proof must recycle when idle before another send. */
 export function withApimesRouteAccount<
-  A extends { readonly accountKey?: string; readonly launchedAccountId?: string }
+  A extends { readonly accountKey?: string; readonly launchAccount?: AgentSessionLaunchAccountProof }
 >(agent: string, model: string | undefined, acquired: A): A {
   if (!routed(agent) || acquired.accountKey !== undefined) {
     return acquired
   }
-  return {
-    ...acquired,
-    accountKey: apimesRouteAccountKey(model),
-    launchedAccountId: acquired.launchedAccountId ?? ''
+  const proof = acquired.launchAccount
+  if (proof?.kind === 'kept') {
+    const keptAccountKey = proof.keptAccountKey ?? 'apimes-route:unverified'
+    return {
+      ...acquired,
+      accountKey: keptAccountKey,
+      launchAccount: { ...proof, keptAccountKey }
+    }
   }
+  return { ...acquired, accountKey: apimesRouteAccountKey(model) }
 }
 
 /** The account key a start of this chat would record now: its saved model's route. */
@@ -99,7 +105,7 @@ export async function routedAcquisition<
     readonly identity: { readonly agent: string }
     readonly options?: { readonly model?: string }
   },
-  A extends { readonly accountKey?: string; readonly launchedAccountId?: string }
+  A extends { readonly accountKey?: string; readonly launchAccount?: AgentSessionLaunchAccountProof }
 >(input: I, acquire: (input: I) => Promise<A>): Promise<A> {
   return withApimesRouteAccount(
     input.identity.agent,

@@ -121,7 +121,7 @@ async function coldProbe(binaryPath: string, signal: AbortSignal): Promise<AgyIs
     return { status: 'unsupported-wrapper' }
   }
   signal.throwIfAborted()
-  const dir = await mkdtemp(join(tmpdir(), 'orca-agy-cap-'))
+  const dir = await mkdtemp(join(tmpdir(), 'apimes-studio-agy-cap-'))
   try {
     await assertOutsideGemini(dir)
     return await probe(binaryPath, dir, signal)
@@ -180,7 +180,7 @@ export async function probeAgyIsolationCapability({
       }
       cache.delete(generation)
     }
-    await assertOutsideGemini(join(tmpdir(), 'orca-agy-cap-'), userHome)
+    await assertOutsideGemini(join(tmpdir(), 'apimes-studio-agy-cap-'), userHome)
     const entry = acquireProbe(binaryPath, generation)
     const { controller, waiters } = entry
     try {

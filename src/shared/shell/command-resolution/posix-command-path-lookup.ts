@@ -24,7 +24,7 @@ export function buildPosixCommandPathLookupScript(
   // Builtins only: minimal distros ship no awk (#65477).
   const mountPrelude = options.skipWindowsMountDirs
     ? [
-        `[ "\${_orca_win_mounts+set}" = set ] || { _orca_win_mounts=; while read -r _orca_mount_source _orca_mount_dir _orca_mount_type _orca_mount_rest; do case "$_orca_mount_type" in drvfs | 9p | virtiofs) _orca_win_mounts="$_orca_win_mounts $_orca_mount_dir" ;; esac; done < ${quotePosixShell(options.mountTable ?? '/proc/mounts')}; } 2>/dev/null || :`
+        `[ "\${_apimes_studio_win_mounts+set}" = set ] || { _apimes_studio_win_mounts=; while read -r _apimes_studio_mount_source _apimes_studio_mount_dir _apimes_studio_mount_type _apimes_studio_mount_rest; do case "$_apimes_studio_mount_type" in drvfs | 9p | virtiofs) _apimes_studio_win_mounts="$_apimes_studio_win_mounts $_apimes_studio_mount_dir" ;; esac; done < ${quotePosixShell(options.mountTable ?? '/proc/mounts')}; } 2>/dev/null || :`
       ]
     : []
   const skipMountComponent = options.skipWindowsMountDirs

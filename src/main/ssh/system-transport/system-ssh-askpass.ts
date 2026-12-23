@@ -82,7 +82,7 @@ export async function createSystemSshAskpassBridge(
     return null
   }
   const execPath = options.execPath ?? process.execPath
-  const tempDir = await mkdtemp(join(tmpdir(), 'orca-ssh-askpass-'))
+  const tempDir = await mkdtemp(join(tmpdir(), 'apimes-studio-ssh-askpass-'))
   const cleanupFiles = (): Promise<void> =>
     rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
 

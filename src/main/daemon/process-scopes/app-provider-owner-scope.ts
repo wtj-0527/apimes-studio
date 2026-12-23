@@ -227,7 +227,7 @@ export async function resolveStandaloneAppProviderOwnerScope(
     '--collect',
     ...(noExpandEnvironment ? ['--expand-environment=no'] : []),
     `--slice=${APP_PROVIDER_SLICE}`,
-    `--unit=orca_provider_probe_${pid}_${++probeSequence}.scope`,
+    `--unit=apimes_studio_provider_probe_${pid}_${++probeSequence}.scope`,
     '--',
     trueBinary
   ]
