@@ -10,7 +10,7 @@ import {
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { DaemonClient } from '../../../transport/client/daemon-client'
 import { checkDaemonHealthWithCoverage } from '../../../health/daemon-health'
@@ -19,6 +19,10 @@ import { createOutOfProcessLauncher } from '../../../launch/daemon-out-of-proces
 import { getDaemonSocketBindPath } from '../daemon-endpoint-ownership'
 import { getDaemonSocketPath, getDaemonTokenPath } from '../../../launch/daemon-spawner'
 import { ensureDaemonSocketDir, shortDaemonSocketDir } from '../daemon-socket-endpoint-path'
+
+vi.mock('../short-socket-prefix', () => ({
+  SHORT_DAEMON_SOCKET_DIR_PREFIX: `/tmp/.apimes-test-${process.pid}-`
+}))
 
 describe.skipIf(process.platform === 'win32')('relocated endpoint binds (#17840)', () => {
   // Skipped describes still run their body during collection, and win32 has no getuid.

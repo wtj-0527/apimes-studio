@@ -36,7 +36,14 @@ it('shares pending channel-file reads across cancelled release lookups', async (
     const successor = CLAUDE_MANAGED_RUNTIME.refreshPin?.()
     settings.resolve('{"autoUpdatesChannel":"stable"}')
     await expect(successor).rejects.toThrow('Claude release lookup failed (503)')
-    expect(fetchRelease).toHaveBeenCalledExactlyOnceWith(
+    expect(fetchRelease).toHaveBeenCalledTimes(2)
+    expect(fetchRelease).toHaveBeenNthCalledWith(
+      1,
+      'https://registry.npmmirror.com/@anthropic-ai%2fclaude-code/stable',
+      { headers: { Accept: 'application/json' }, signal: expect.any(AbortSignal) }
+    )
+    expect(fetchRelease).toHaveBeenNthCalledWith(
+      2,
       'https://downloads.claude.ai/claude-code-releases/stable',
       { signal: expect.any(AbortSignal) }
     )

@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import { resolve } from 'node:path'
 import { getSystemCodexHomePath } from './codex-home-paths'
 import {
@@ -83,11 +84,16 @@ function findOwnEnvKey(
   if (Object.hasOwn(launchEnv, key)) {
     return key
   }
-  if (platform !== 'win32') {
-    return undefined
+  const keys = Object.keys(launchEnv)
+  const match =
+    platform === 'win32' ? keys.find((candidate) => candidate.toUpperCase() === key) : undefined
+  if (match || key !== 'APIMES_STUDIO_CODEX_HOME') {
+    return match
   }
-  const upper = key.toUpperCase()
-  return Object.keys(launchEnv).find((candidate) => candidate.toUpperCase() === upper)
+  const legacy = legacyMachine.codexHome
+  return keys.find(
+    (candidate) => (platform === 'win32' ? candidate.toUpperCase() : candidate) === legacy
+  )
 }
 
 // An own key explicitly set to undefined is a clear, so it wins over any alias.
@@ -111,7 +117,7 @@ function getLaunchEnvValue(
       return launchEnv[matchedKey]
     }
   }
-  return process.env[key]
+  return readOwnEnvValue(process.env, key, platform)
 }
 
 function normalizePathForComparison(value: string, platform: NodeJS.Platform): string {

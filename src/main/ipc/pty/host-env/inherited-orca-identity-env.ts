@@ -66,17 +66,12 @@ function inheritedIdentityKeys(
   env: Readonly<NodeJS.ProcessEnv>,
   platform: NodeJS.Platform
 ): readonly string[] {
-  if (platform !== 'win32') {
-    return env[AGENT_TEAMS_TEAM_ID_ENV]
-      ? [...INHERITED_ORCA_IDENTITY_ENV_KEYS, ...INHERITED_ORCA_TEAM_ENV_KEYS]
-      : INHERITED_ORCA_IDENTITY_ENV_KEYS
-  }
-
-  // A spread of Windows process.env loses case-insensitive lookup.
+  const normalize = (key: string) =>
+    (platform === 'win32' ? key.toUpperCase() : key).replace(/^ORCA_/, 'APIMES_STUDIO_')
   const keys = Object.keys(env)
-  const inTeam = keys.some((key) => key.toUpperCase() === AGENT_TEAMS_TEAM_ID_ENV && env[key])
+  const inTeam = keys.some((key) => normalize(key) === AGENT_TEAMS_TEAM_ID_ENV && env[key])
   return keys.filter((key) => {
-    const name = key.toUpperCase()
+    const name = normalize(key)
     return (
       INHERITED_ORCA_IDENTITY_ENV_KEYS.includes(name) ||
       (inTeam && INHERITED_ORCA_TEAM_ENV_KEYS.includes(name))

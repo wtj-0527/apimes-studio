@@ -41,8 +41,11 @@ export class WslShellExitMarkerScanner {
     const candidate = escape === -1 ? '' : tail.slice(escape)
     this.tail =
       candidate &&
+      !candidate.includes(TERMINATOR) &&
       (PREFIX.startsWith(candidate) ||
-        (candidate.startsWith(PREFIX) && !candidate.includes(TERMINATOR)))
+        candidate.startsWith(PREFIX) ||
+        legacyMachine.exit.startsWith(candidate) ||
+        candidate.startsWith(legacyMachine.exit))
         ? ownRetainedString(candidate)
         : ''
   }

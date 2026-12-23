@@ -69,6 +69,7 @@ export function isMacLaunchdIncumbentIdentity(
     ? posix.join(userDataPath, 'daemon-host', 'macos', 'terminal-host-').toLowerCase()
     : null
   return (
+    normalizedPath.endsWith('/apimes studio agents.app/contents/macos/apimes studio agents') ||
     normalizedPath.endsWith(MAC_STABLE_BUNDLE_EXEC_SUFFIX) ||
     normalizedPath.includes(MAC_STABLE_BUNDLE_DIR_MARKER) ||
     Boolean(stableCopyPrefix && normalizedPath.startsWith(stableCopyPrefix))

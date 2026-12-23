@@ -1,3 +1,4 @@
+import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import { readFileSync } from 'node:fs'
 import { getDaemonPidPath } from '../../launch/daemon-spawner'
 import { parseDaemonPidFile, type ParsedDaemonPid } from './daemon-pid-file-parse'
@@ -76,7 +77,10 @@ function isRustTerminalHostExecutable(commandLine: string): boolean {
     Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\')) + 1
   )
   return (
-    basename === 'apimes-studio-terminal-host' || basename === 'apimes-studio-terminal-host.exe'
+    basename === legacyMachine.terminalCrate ||
+    basename === `${legacyMachine.terminalCrate}.exe` ||
+    basename === 'apimes-studio-terminal-host' ||
+    basename === 'apimes-studio-terminal-host.exe'
   )
 }
 

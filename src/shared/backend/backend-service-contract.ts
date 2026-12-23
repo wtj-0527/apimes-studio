@@ -35,6 +35,8 @@ export {
 } from './backend-service-constants'
 
 // IPC forwarding and secret recovery match this transport error before display branding.
+export const LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE =
+  'Orca disconnected. Try again after it reconnects.'
 export const BACKEND_PORT_DISCONNECTED_MESSAGE =
   'APIMes Studio disconnected. Try again after it reconnects.'
 /** Main reports the renderer page a port serves; the document never names itself. */

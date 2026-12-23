@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { chmod, lstat, mkdir, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   isMacLaunchdIncumbentIdentity,
   macDaemonForkDowngradesLaunchd,
@@ -11,6 +11,10 @@ import { parseMacDaemonJobState } from './macos-daemon-job-state'
 import { classifyHandoverFailureDetail } from '../../launch/daemon-live-handover-gate'
 import { stagingEndpointsFor } from '../../launch/daemon-live-handover-rebind'
 import { SHORT_DAEMON_SOCKET_DIR_PREFIX } from '../../endpoint/publication/daemon-socket-endpoint-path'
+
+vi.mock('../../endpoint/publication/short-socket-prefix', () => ({
+  SHORT_DAEMON_SOCKET_DIR_PREFIX: `/tmp/.apimes-test-${process.pid}-`
+}))
 
 describe('macOS staged handover guards', () => {
   it('identifies launchd incumbents fail-closed while allowing Electron-fork incumbents to hand over via fork', () => {

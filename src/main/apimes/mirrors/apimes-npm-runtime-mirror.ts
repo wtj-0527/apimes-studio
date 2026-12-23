@@ -1,3 +1,4 @@
+import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 // APIMes fork layer: Studio's own agent CLIs (managed runtimes) download from GitHub releases or
 // the vendors' CDNs, which crawl, break off or rate-limit (GitHub: 60 anonymous lookups an hour
 // per IP) from China. While Settings → General → Domestic mirrors is on (the default), they come
@@ -90,7 +91,11 @@ export async function npmNativeBuildPin(
   spec: NpmNativeBuild,
   signal?: AbortSignal
 ): Promise<ManagedRuntimePin> {
-  const tag = typeof spec.tag === 'function' ? await spec.tag() : (spec.tag ?? 'latest')
+  const tag =
+    typeof spec.tag === 'function'
+      ? await waitForPromiseWithSignal(spec.tag(), signal)
+      : (spec.tag ?? 'latest')
+  signal?.throwIfAborted()
   const version = await npmPackageVersion(registry, spec.pkg, tag, spec.label, signal)
   const target = spec.build(version)
   const build = buildSchema.parse(

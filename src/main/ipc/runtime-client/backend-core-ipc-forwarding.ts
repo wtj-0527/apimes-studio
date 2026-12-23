@@ -1,4 +1,7 @@
-import { BACKEND_PORT_DISCONNECTED_MESSAGE } from '../../../shared/backend/backend-service-contract'
+import {
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
+} from '../../../shared/backend/backend-service-contract'
 import { ipcMain, type IpcMainInvokeEvent, type WebContents, type IpcMainEvent } from 'electron'
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import {
@@ -63,7 +66,8 @@ export function createBackendCoreIpcForwarder(
     disconnected,
     startFailed,
     unavailableTimeout,
-    BACKEND_PORT_DISCONNECTED_MESSAGE
+    BACKEND_PORT_DISCONNECTED_MESSAGE,
+    LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
   ])
   const activeControllers = new Set<AbortController>()
 
