@@ -99,10 +99,8 @@ export async function initializeMainProcessPlugins(
     const getPluginBlock = (key: string) => killListService.find(key) ?? findTeamPluginBlock(key)
     const installStatsService = new PluginInstallStatsService({
       pluginsDataDir,
-      // Why packaged only (like the safety list): dev and e2e runs must not reach the network unasked.
-      isFetchAllowed: () =>
-        isPluginSystemEffectivelyEnabled(store.getSettings()) &&
-        (app.isPackaged || process.env.APIMES_STUDIO_PLUGIN_INSTALL_STATS === '1')
+      // Keep cached counts local. Safety list refresh is independent.
+      isFetchAllowed: () => false
     })
     core.pluginInstallStatsService = installStatsService
     const unsubscribeInstallStats = installStatsService.onChanged(() => {
