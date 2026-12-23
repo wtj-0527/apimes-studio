@@ -99,7 +99,7 @@ vi.mock('./app-shell/chrome/use-app-chrome-layout', () => ({
   })
 }))
 vi.mock('./app-shell/storage/use-app-session-persistence', () => ({
-  useAppSessionPersistence: () => {}
+  useAppSessionPersistence: () => null
 }))
 vi.mock('./app-shell/use-app-shell-services', () => ({
   useAppShellServices: () => {}
