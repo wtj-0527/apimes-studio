@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import { isBackgroundRefreshSuspended } from '../../../power/system-power-lifecycle'
 import { mainSessionFetch } from '../../../network/main-session-fetch'
 import { OrcaCloudRequestError } from '../../../orca-profiles/cloud-auth/profile-cloud-client'
@@ -113,7 +114,7 @@ export function relayRenewalRetryDelayMs(
   if (isBackgroundRefreshSuspended()) {
     return retryAfterMs
   }
-  const now = (options.now ?? Date.now)()
+  const now = (options.now ?? serverNow)()
   const random = options.random ?? Math.random
   return now <= expiry + 60_000
     ? Math.max(5_000 + Math.floor(random() * 10_001), retryAfterMs)

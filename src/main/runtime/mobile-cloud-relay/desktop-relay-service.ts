@@ -1,3 +1,5 @@
+import { RelayWallClockTimer } from './session-lifecycle/relay-wall-clock-timer'
+import { serverNow } from '../../network/server-clock'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { MobilePairingConnectionContext } from '../rpc/server/runtime-rpc-pairing-types'
 import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
@@ -46,7 +48,7 @@ export class DesktopRelayService {
   private readonly revokeOutbox: RelayRevokeOutbox
   private readonly runtimeRpc: OrcaRuntimeRpcServer
   private readonly demandLedger: RelayDemandLedger
-  private demandExpiryTimer: ReturnType<typeof setTimeout> | null = null
+  private readonly demandExpiryTimer = new RelayWallClockTimer()
   private livenessTimer: ReturnType<typeof setInterval> | null = null
   private stopped = false
 
@@ -238,8 +240,7 @@ export class DesktopRelayService {
 
   stop(): void {
     this.stopped = true
-    clearTimeout(this.demandExpiryTimer ?? undefined)
-    this.demandExpiryTimer = null
+    this.demandExpiryTimer.cancel()
     clearInterval(this.livenessTimer ?? undefined)
     this.livenessTimer = null
     this.coordinator.stop()
@@ -312,14 +313,13 @@ export class DesktopRelayService {
         this.ensureLive()
       }
     }, RELAY_LIVENESS_INTERVAL_MS)
-    clearTimeout(this.demandExpiryTimer ?? undefined)
-    this.demandExpiryTimer = null
+    this.demandExpiryTimer.cancel()
     this.coordinator.reconcile(background)
     const expiresAt = this.demandLedger.nextPendingExpiry()
     if (expiresAt !== null) {
       // Expired unscanned invites must release standing control even without a surviving renderer.
-      const delay = Math.max(1, expiresAt - Date.now() + 1)
-      this.demandExpiryTimer = setTimeout(() => this.refreshDemand(true), delay)
+      const delay = Math.max(1, expiresAt - serverNow() + 1)
+      this.demandExpiryTimer.schedule(delay, () => this.refreshDemand(true))
     }
   }
 }

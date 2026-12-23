@@ -1,10 +1,8 @@
+import { refreshServerClock } from '../../../network/server-clock'
 import type { RelayControlOriginOptions } from './relay-control-origin-options'
 import { CloudRelayTransport } from '../../rpc/transports/relay-transport'
 import { RelayControlClient } from '../control-channel/relay-control-client'
-import type {
-  RelayConnectionOpenMessage,
-  RelayHostHelloAckMessage
-} from '../control-channel/relay-control-protocol'
+import type * as Protocol from '../control-channel/relay-control-protocol'
 import type { RelayHostCloseReason } from '../../../../shared/remote-runtime/relay/relay-host-close-reason'
 import type { RelayAssignment } from '../director/relay-http-client'
 import { RelayDataAttachHealth } from './relay-data-attach-health'
@@ -27,10 +25,7 @@ export class RelayControlOrigin {
   readonly transport: CloudRelayTransport
   private readonly options: RelayControlOriginOptions
   private readonly controls = new Set<RelayControlClient>()
-  private readonly retiredControlTimers = new Map<
-    RelayControlClient,
-    ReturnType<typeof setTimeout>
-  >()
+  private readonly retiredControlTimers = new Map<RelayControlClient, NodeJS.Timeout>()
   private activeControl: RelayControlClient | null = null
   private readonly preActivationOpens = new RelayPreActivationOpens<RelayControlClient>()
   private generation = 0
@@ -220,6 +215,10 @@ export class RelayControlOrigin {
     dialUrl = this.cellUrl,
     raceLeg?: ControlRaceLeg
   ): Promise<OpenedControl> {
+    await refreshServerClock()
+    if (this.closed) {
+      throw new Error('relay_control_closed')
+    }
     // Only a primary-path control watches for a stall; the alternate is kept until rotation.
     const watchStall = dialUrl === this.cellUrl && this.alternateCellUrls.length > 0
     const control: RelayControlClient = new RelayControlClient({
@@ -291,7 +290,7 @@ export class RelayControlOrigin {
 
   private activate(
     control: RelayControlClient,
-    ack: RelayHostHelloAckMessage,
+    ack: Protocol.RelayHostHelloAckMessage,
     dialUrl = this.cellUrl
   ): void {
     // hello-ack and close can share one parser turn; never promote already-closed control.
@@ -316,7 +315,10 @@ export class RelayControlOrigin {
     dials.forEach((message) => this.dialConnection(message))
   }
 
-  private openConnection(control: RelayControlClient, message: RelayConnectionOpenMessage): void {
+  private openConnection(
+    control: RelayControlClient,
+    message: Protocol.RelayConnectionOpenMessage
+  ): void {
     if (this.closed) {
       return
     }
@@ -326,7 +328,7 @@ export class RelayControlOrigin {
     }
   }
 
-  private dialConnection(message: RelayConnectionOpenMessage): void {
+  private dialConnection(message: Protocol.RelayConnectionOpenMessage): void {
     this.options.onConnectionOwned(message.connId, this)
     void this.transport.openConnection(message).catch(() => {
       this.options.onConnectionReleased(message.connId, this)

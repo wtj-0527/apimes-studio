@@ -34,12 +34,12 @@ import { StructuredQuestionRecovery as Recovery } from './structured-question-re
 import type {
   MobileNotificationEvent,
   MobileNotificationDispatchEvent
-} from './mobile-notification-events'
+} from '../../../../shared/notifications/mobile-notification-events'
 export {
   type MobileNotificationEvent,
   type MobileNotificationDismissEvent,
   type MobileNotificationDispatchEvent
-} from './mobile-notification-events'
+} from '../../../../shared/notifications/mobile-notification-events'
 
 /** The desktop push service, once it exists; absent on hosts that never started one. */
 export type MobilePushRegistrar = {

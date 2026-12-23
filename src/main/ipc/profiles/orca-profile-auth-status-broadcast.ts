@@ -1,3 +1,4 @@
+import { onServerClockChange, serverNow } from '../../network/server-clock'
 import { BrowserWindow } from 'electron'
 import {
   APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL,
@@ -55,7 +56,7 @@ export function broadcastTeamPolicyChanges(): void {
     if (expiryAt === undefined) {
       return
     }
-    const delayMs = Math.min(Math.max(expiryAt - Date.now() + 1_000, 1_000), MAX_TIMEOUT_MS)
+    const delayMs = Math.min(Math.max(expiryAt - serverNow() + 1_000, 1_000), MAX_TIMEOUT_MS)
     graceTimer = setTimeout(() => {
       graceTimer = undefined
       const next = snapshot()
@@ -68,14 +69,16 @@ export function broadcastTeamPolicyChanges(): void {
     graceTimer.unref?.()
   }
 
-  onTeamCapabilitiesInvalidated(() => {
+  const refreshPolicy = (): void => {
     const next = snapshot()
     if (next !== previous) {
       previous = next
       broadcastOrcaProfileAuthStatusChanged()
     }
     scheduleGraceExpiryCheck()
-  })
+  }
+  onTeamCapabilitiesInvalidated(refreshPolicy)
+  onServerClockChange(refreshPolicy)
   scheduleGraceExpiryCheck()
 }
 

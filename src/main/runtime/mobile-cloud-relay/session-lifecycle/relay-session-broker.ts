@@ -1,3 +1,4 @@
+import { serverNow, ensureServerClock } from '../../../network/server-clock'
 import { StaleRelayBrokerError } from './relay-session-broker-contract'
 import type { RelaySessionBrokerOptions } from './relay-session-broker-contract'
 import {
@@ -8,13 +9,7 @@ import type { PairingRelay } from '../../../../shared/remote-runtime/pairing/mob
 import type * as RelayCredentials from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { RelayHostCloseReason } from '../../../../shared/remote-runtime/relay/relay-host-close-reason'
 import type { DeviceCredentialInstallAuthorization } from '../control-channel/relay-control-requests'
-import {
-  deriveRelayHostId,
-  exchangeRelayAuthorization,
-  requestRelayAssignment,
-  type RelayAuthorization,
-  type RelayAssignment
-} from '../director/relay-http-client'
+import * as director from '../director/relay-http-client'
 import { relayIdentityKey } from '../authentication/relay-auth-identity'
 import type { RelayControlRecovery } from '../authentication/relay-coordinated-broker'
 import { RelayOriginPool } from '../origin-lifecycle/relay-origin-pool'
@@ -28,7 +23,7 @@ export class RelaySessionBroker {
   private readonly relayHostId: string
   private readonly originPool: RelayOriginPool
   private readonly regionRefresh: RelayRegionRefresh | null
-  private authorization: RelayAuthorization | null = null
+  private authorization: director.RelayAuthorization | null = null
   private readonly refreshTimer: RelayWallClockTimer
   private readonly renewalOrigin = new renewalOrigin.RelayRenewalOrigin()
   // A 4401 recovery forcing a refresh shares the renewal timer's exchange.
@@ -37,7 +32,7 @@ export class RelaySessionBroker {
 
   private constructor(private readonly options: RelaySessionBrokerOptions) {
     this.refreshTimer = new RelayWallClockTimer(options.now)
-    this.relayHostId = deriveRelayHostId(options.keypair.publicKey)
+    this.relayHostId = director.deriveRelayHostId(options.keypair.publicKey)
     this.originPool = new RelayOriginPool({
       directorUrl: options.authConfig.relayDirectorUrl,
       relayHostId: this.relayHostId,
@@ -73,6 +68,7 @@ export class RelaySessionBroker {
   }
 
   static async connect(options: RelaySessionBrokerOptions): Promise<RelaySessionBroker> {
+    await ensureServerClock(options.authConfig.relayDirectorUrl)
     const broker = new RelaySessionBroker(options)
     try {
       await broker.open(options.accessToken)
@@ -87,7 +83,7 @@ export class RelaySessionBroker {
     return this.relayHostId
   }
 
-  get currentAssignment(): RelayAssignment | null {
+  get currentAssignment(): director.RelayAssignment | null {
     return this.originPool.activeAssignment
   }
 
@@ -124,6 +120,7 @@ export class RelaySessionBroker {
   }
 
   async createPairingRelay(relayDeviceId: string): Promise<PairingRelay> {
+    await ensureServerClock(this.options.authConfig.relayDirectorUrl)
     const assignment = this.originPool.activeAssignment
     const control = this.originPool.activeControl
     if (!assignment || !control) {
@@ -218,7 +215,7 @@ export class RelaySessionBroker {
   private async open(accessToken: string): Promise<void> {
     this.publishStatus('connecting')
     const [authorization, preferredRegion] = await Promise.all([
-      exchangeRelayAuthorization({
+      director.exchangeRelayAuthorization({
         endpoint: this.options.authConfig.relayTokenEndpoint,
         accessToken,
         keypair: this.options.keypair,
@@ -227,7 +224,7 @@ export class RelaySessionBroker {
       this.options.resolvePreferredRegion?.().catch(() => undefined) ?? Promise.resolve(undefined)
     ])
     this.assertCurrent()
-    const assignment = await requestRelayAssignment({
+    const assignment = await director.requestRelayAssignment({
       directorUrl: this.options.authConfig.relayDirectorUrl,
       relayToken: authorization.relayToken,
       relayHostId: this.relayHostId,
@@ -261,7 +258,7 @@ export class RelaySessionBroker {
     if (!auth || this.closed) {
       return
     }
-    const now = (this.options.now ?? Date.now)()
+    const now = (this.options.now ?? serverNow)()
     const delay = relayRenewalDelayMs(auth.expiresAt, now, this.options.random ?? Math.random)
     this.refreshTimer.schedule(delay, () => void this.refreshAuthorization())
   }

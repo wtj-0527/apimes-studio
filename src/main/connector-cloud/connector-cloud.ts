@@ -1,3 +1,4 @@
+import { serverNow } from '../network/server-clock'
 // This host's link to the Orca Cloud connector, as whichever Orca account it is signed in to.
 import { connectorOutboundBody } from './connector-item-links'
 import { previewTriggerOmissions } from './connector-trigger-preview'
@@ -235,7 +236,7 @@ export class ConnectorCloud {
           this.options.origin,
           this.plan.mint(this.options.mintFor)(account),
           this.options.fetchImpl,
-          Date.now,
+          serverNow,
           (path, body) => this.outbound(path, body)
         )
       }

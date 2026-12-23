@@ -20882,7 +20882,7 @@
           "89c7713645": "Tela inicial do Orca Mobile"
         },
         "relayClockSkewMessage": {
-          "message": "O relógio do seu computador está com uma diferença de cerca de {{seconds}} segundos. Ative a hora automática e tente novamente."
+          "message": "O relógio do seu computador está com uma diferença de cerca de {{duration}}. Ative a hora automática e tente novamente."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "Dispensar",

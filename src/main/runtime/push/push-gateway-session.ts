@@ -1,3 +1,4 @@
+import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
@@ -80,6 +81,9 @@ export class PushGatewaySession {
 
   /** Invalidate only the token that received 401; concurrent requests may already have installed its replacement. */
   async ensure(staleToken: string | null): Promise<PushSessionOutcome> {
+    if (this.now === serverNow) {
+      await ensureServerClock(this.origin)
+    }
     if (staleToken !== null && this.session?.token === staleToken) {
       this.session = null
     }

@@ -1,8 +1,8 @@
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { AgentStatusState } from '../../../../shared/agent-status/contracts/agent-status-types'
-import type { StructuredAttentionOrigin } from '../../../../shared/agent-session/view/agent-session-attention'
+import type { ExecutionHostId } from '../execution-host/execution-host'
+import type { AgentStatusState } from '../agent-status/contracts/agent-status-types'
+import type { StructuredAttentionOrigin } from '../agent-session/view/agent-session-attention'
 
-import type { DeliveredNotificationIdentity } from '../../../../shared/notifications/mobile-notification-identity'
+import type { DeliveredNotificationIdentity } from './mobile-notification-identity'
 
 export type MobileNotificationDispatchEvent = {
   type: 'notification'
