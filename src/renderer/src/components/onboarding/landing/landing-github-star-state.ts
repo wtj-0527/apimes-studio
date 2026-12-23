@@ -1,3 +1,4 @@
+import { apimesShowsUpstreamCommunity } from '../../../../../shared/branding/apimes-links'
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 
 export type LandingStarState = 'loading' | 'starred' | 'not-starred' | 'web-fallback' | 'hidden'
@@ -10,6 +11,9 @@ export function useLandingOrcaStarState(): [
   const [state, setState] = useState<LandingStarState>('loading')
 
   useEffect(() => {
+    if (!apimesShowsUpstreamCommunity()) {
+      return
+    }
     let cancelled = false
     void window.api.gh.checkOrcaStarred().then((result) => {
       if (cancelled) {

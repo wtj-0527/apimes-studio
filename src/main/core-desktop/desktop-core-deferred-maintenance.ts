@@ -1,3 +1,4 @@
+import { apimesShowsUpstreamCommunity } from '../../shared/branding/apimes-links'
 import type { DesktopCore } from './desktop-core'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
@@ -44,17 +45,31 @@ export function registerDeferredDesktopCoreServices(
   })
   registerWorkspaceCleanupRunnerLoader(runtime, cleanupRunner.ensure)
 
-  const ensureStarNag = memoizeSuccessfulLoad(() =>
-    import('../star-nag/service').then(({ StarNagService }) => {
+  const ensureStarNag = memoizeSuccessfulLoad(async () => {
+    if (!apimesShowsUpstreamCommunity()) {
+      return null
+    }
+    return import('../star-nag/service').then(({ StarNagService }) => {
       const starNag = new StarNagService(store, core.stats!)
       core.starNag = starNag
       starNag.start()
       return starNag
     })
-  )
+  })
   registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
     const starNag = await ensureStarNag()
-    starNag.registerIpcHandlers(ipc)
+    if (starNag) {
+      starNag.registerIpcHandlers(ipc)
+      return
+    }
+    for (const channel of STAR_NAG_IPC_CHANNELS) {
+      ipc.handle(channel, () => {
+        if (channel === 'star-nag:agentValueMoment') {
+          return { status: 'skipped' }
+        }
+        return channel === 'star-nag:starOrca' ? false : undefined
+      })
+    }
   })
 
   void providerMaintenanceReady.then(async () => {
