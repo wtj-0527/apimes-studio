@@ -65,10 +65,7 @@ function getOrCreateBootState(store: Store): BootState {
     return bootState
   }
   const userDataPath = app.getPath('userData')
-  // A re-release must neither download nor reuse the runtime of the build it replaced.
-  const appVersion =
-    (typeof APIMES_STUDIO_RUNTIME_FOLDER === 'string' ? APIMES_STUDIO_RUNTIME_FOLDER : null) ??
-    app.getVersion()
+  const appVersion = app.getVersion()
   const resourcesPath = app.isPackaged ? process.resourcesPath : undefined
   const checkedAtBoot = shouldReadBunAotAtBoot({
     store,

@@ -1,11 +1,18 @@
 import { createHash } from 'node:crypto'
-import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
+import { createReadStream, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse, stringify } from 'yaml'
 
 // The DMGs remain sealed until Apple approves them. Only the ZIPs are updater payloads.
 export async function prepareUpdater(dir, version) {
-  const file = join(dir, version.includes('-') ? 'nightly-mac.yml' : 'latest-mac.yml')
+  // electron-builder's github provider names it latest-mac.yml for prereleases too.
+  const manifests = readdirSync(dir).filter((name) => name.endsWith('-mac.yml'))
+  if (manifests.length !== 1 || manifests[0] !== 'latest-mac.yml') {
+    throw new Error(
+      `Expected only latest-mac.yml in ${dir}, found: ${manifests.join(', ') || 'none'}`
+    )
+  }
+  const file = join(dir, manifests[0])
   const manifest = parse(readFileSync(file, 'utf8'))
   if (!version || manifest.version !== version) {
     throw new Error('Wrong Mac updater version')

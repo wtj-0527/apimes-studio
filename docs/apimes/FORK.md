@@ -110,7 +110,7 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
 - `apimes-mac-notarize.yml` asks Apple. `macos-stage` starts it; while Apple is still working, each run waits 10 minutes and dispatches the next (`hop` input, at most 72 hops, about 12 hours). Its 15-minute cron is only a backup: GitHub skips scheduled runs at will (none fired 12-10 08:01Z–16:00Z). It asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
   - Accepted → Linux fetches both DMGs via SigV4 and checks their sizes and SHA-256 against the authenticated pending manifest. It verifies the original release workflow, repository, commit, run and unexpired artifact against the IDs and archive digest recorded at staging. The two pre-migration nightlies 232 and 234 have explicit bindings in `mac-source.sh`. An unknown source or expired artifact requires a fresh release.
   - The Mac uses `contents: read` for checkout and `actions: read` to fetch the original seven-day build artifact by run and artifact ID. That existing artifact remains accessible to repository readers. No extra unstapled copy is uploaded. The Mac receives no bucket credentials or decryption keys. It verifies both images against the independent Linux job output, checks the signed app, team, version and CPU, then staples and validates the ticket. Linux publishes each result under `<version>/stapled/<sha256>/<name>`, conditionally updates the pending record and verifies both R2 objects again before promotion and GitHub attachment. Legacy pending DMGs are read from the original version folder and published under fresh URLs. Old cached copies can survive at the original URLs.
-  - Rollback requires draining sealed pending builds with the compatible reader first. If verification fails, keep the last listed version and supersede the failed build with a fresh version. Revert the staging writer and reader together only when no sealed build is pending. Never repoint a manifest to a pre-staple URL. Run `bash config/scripts/release/apimes/mac-staging.test.sh` offline to check both layouts and same-version re-releases.
+  - Rollback requires draining sealed pending builds with the compatible reader first. If verification fails, keep the last listed version and supersede the failed build with a fresh version. Revert the staging writer and reader together only when no sealed build is pending. Never repoint a manifest to a pre-staple URL. Run `bash config/scripts/release/apimes/mac-staging.test.sh` offline to check both layouts.
   - Refused → that run fails with Apple's log and the build stays unlisted.
   - Either way, each run re-merges the listed macOS build into `latest.json`.
 - `latest.json` holds Windows/Linux from the newest release plus the macOS files at `macVersion`:
@@ -118,21 +118,6 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
   - Clients from before `macVersion` pin `latest.json`'s folder, so it also gets a copy of the macOS build's `latest-mac.yml`. Its urls are absolute and name the macOS build's folder.
 - The release side and the notarization side both write `latest.json` and `<version>/integrity.json` with conditional writes (`If-Match`), so neither drops the other's part.
 - Pruning keeps every version these manifests name.
-
-#### Same-version re-release
-
-Normally a published stable version is final: a second run stops at the existing GitHub release, and `publish-download-site.sh` refuses another commit under the live version. To replace the live build without a new number, dispatch `apimes-release.yml` on `main` with `version` set to the live stable version and `respin` ticked (off by default): `gh workflow run apimes-release.yml --ref main -f version=0.0.3 -f respin=true`.
-
-- Checked before building and again before publishing (`respin-check`): the version must be the live one and the commit a later `main` commit than the live build's (GitHub compare). The same commit passes, so a run can be repeated. If GitHub cannot answer, it stops.
-- Files get their own immutable folder, `desktop/stable/<version>-respin.<run id>.<attempt>/`. An upload never replaces different bytes. The original files stay at their URLs. Stapled dmgs go to `<folder>-stapled.<sha256>/<name>`, because the counted download link accepts one folder level only.
-- Windows and Linux switch once their files are up: `<version>/latest.yml`, `stable.yml` and `latest-linux.yml` start naming the new folder, then `latest.json`. macOS keeps the old build until Apple accepts the new one, then switches `<version>/latest-mac.yml`, `latest-mac.json` and `latest.json`. Each manifest carries the hashes of the files it names, so either side of a switch is consistent.
-- `<version>/integrity.json` keeps the old hashes and gains the new ones.
-- The macOS side compares commits, not only versions. A pending build older than the listed one is dropped.
-- The GitHub release keeps its tag name: the tag moves to the new commit, notes and files are replaced. The old dmgs stay there until the new ones are stapled.
-- The optional Bun AOT runtime is downloaded from the re-release's folder and installed under that name (`APIMES_STUDIO_RUNTIME_FOLDER`), so a runtime of the old build is not reused.
-- Installed copies of that version see no update, since the number is the same. Users reinstall by hand, or get the changes with the next version.
-
-Recovery: use "Re-run failed jobs" first; it keeps the folder and skips what is already there. If it reports that a file "already holds another build", or the seven-day artifacts expired, use "Re-run all jobs", or dispatch again. Before Windows and Linux switch, a failure leaves the old build live. If Apple refuses the macOS build, or its job fails, Windows and Linux stay on the new build and macOS on the old one; fix it on `main` and re-release again. If promotion fails, the next run of `apimes-mac-notarize.yml` (every 15 minutes, or by hand) finishes it. There is no way back to an older commit: revert on `main` and re-release that.
 
 Restarting onto a new version:
 

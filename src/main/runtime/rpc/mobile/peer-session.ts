@@ -1,10 +1,24 @@
+import { phoneStats, type Attempt } from '../../../apimes/p2p/phone-stats'
 import type { DirectSocketSource } from '../transports/websocket/ws-transport'
 import type { WebSocket } from 'ws'
 import type { PeerSocket } from '../../../../shared/apimes/p2p/peer-socket'
-import type { MobileSocketWiring } from './mobile-socket-wiring'
+import type { DeviceRegistry } from '../server/pairing/device-registry'
+import type { AuthenticatedMobileSocket, MobileSocketWiring } from './mobile-socket-wiring'
 import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
 
 export const signalingOwners = new Map<string, Pick<MobileSocketWiring, 'attachTransport'>>()
+export function registerSignaling(
+  socket: AuthenticatedMobileSocket,
+  owner: MobileSocketWiring,
+  registry: DeviceRegistry
+) {
+  signalingOwners.set(socket.connectionId, owner)
+  phoneStats.authenticated(socket, () => registry.getDevice(socket.device.deviceId))
+}
+export function unregisterSignaling(connection: string) {
+  signalingOwners.delete(connection)
+  phoneStats.closed(connection)
+}
 const peers = new Map<string, PeerSocket>()
 
 let access = new AbortController()
@@ -26,8 +40,18 @@ export function setPeerAccess(next: boolean) {
 }
 
 export async function openPeer(device: string, connection: string, offer: string) {
+  const attempt = phoneStats.start('session', connection)
+  try {
+    return await negotiate(device, connection, offer, attempt)
+  } catch (error) {
+    attempt.end('other')
+    throw error
+  }
+}
+async function negotiate(device: string, connection: string, offer: string, attempt: Attempt) {
   const signal = peerAccessSignal()
   if (signal.aborted) {
+    attempt.end()
     return null
   }
   const owner = signalingOwners.get(connection)
@@ -39,16 +63,21 @@ export async function openPeer(device: string, connection: string, offer: string
     signalingOwners.get(connection) !== owner ||
     peers.size >= 8
   ) {
+    attempt.end(!port?.session ? 'unsupported' : peers.size >= 8 ? 'busy' : 'other')
     return null
   }
-  return port.session(offer, (socket) => {
+  const attach = (socket: PeerSocket) => {
     if (signal.aborted || signalingOwners.get(connection) !== owner || peers.size >= 8) {
+      attempt.end(peers.size >= 8 ? 'busy' : 'other')
       throw new Error('Session expired')
     }
     peers.get(device)?.close()
     peers.set(device, socket)
     const ws = socket
-    const deadline = setTimeout(() => socket.close(), 30000)
+    const deadline = setTimeout(() => {
+      attempt.end('timeout')
+      socket.close()
+    }, 30000)
     const detach = owner.attachTransport(
       {
         onMessage(handler) {
@@ -77,7 +106,8 @@ export async function openPeer(device: string, connection: string, offer: string
       },
       () => ({ transport: 'direct', offComputer: true, peerDeviceId: device })
     )
-  })
+  }
+  return port.session(offer, attach, attempt)
 }
 
 export type MobileSocketTransportMetadata =

@@ -10,6 +10,3 @@ declare const APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const APIMES_STUDIO_BUILD_COMMIT: string
-
-// Download folder of a same-version re-release (`0.0.3-respin.<run>.<attempt>`); null in every other build.
-declare const APIMES_STUDIO_RUNTIME_FOLDER: string | null

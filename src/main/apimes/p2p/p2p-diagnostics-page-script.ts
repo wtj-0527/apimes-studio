@@ -8,6 +8,7 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     const session = sessions.get(id)
     if (session) {
       clearTimeout(session.timer)
+      session.stats?.close()
       session.pc.close()
       sessions.delete(id)
     }
@@ -55,12 +56,14 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     closeSession(args.sessionId)
     const pc = new RTCPeerConnection({ iceServers: args.stunUrls.length ? [{ urls: args.stunUrls }] : [] })
     const timer = setTimeout(() => closeSession(args.sessionId), args.ttlMs)
-    sessions.set(args.sessionId, { pc, timer })
+    const stats = args.download ? globalThis.observeChannel?.(args.sessionId,pc) : undefined
+    sessions.set(args.sessionId, { pc, timer, stats })
     pc.ondatachannel = ({channel}) => {
       if (!args.download) return serveChannel(channel)
       const session = sessions.get(args.sessionId)
       if (!session || session.channel || channel.label !== 'ranges') return channel.close()
       session.channel = channel
+      stats?.attach(channel)
     }
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeSession(args.sessionId)
@@ -99,9 +102,14 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     const channel = sessions.get(key)?.channel
     if (!channel || channel.readyState !== 'open' || channel.bufferedAmount > 2097152) return false
     const bytes = atob(data)
-    channel.send(JSON.stringify({id,size:bytes.length}))
+    const stats = sessions.get(key)?.stats
+    const header = JSON.stringify({id,size:bytes.length})
+    channel.send(header)
+    stats?.sent(header)
     for (let i=0;i<bytes.length;i+=16384) {
-      channel.send(Uint8Array.from(bytes.slice(i,i+16384), c => c.charCodeAt(0)))
+      const chunk = Uint8Array.from(bytes.slice(i,i+16384), c => c.charCodeAt(0))
+      channel.send(chunk)
+      stats?.sent(chunk)
     }
     return true
   }

@@ -5,8 +5,6 @@ name: APIMes Studio Release
 # secrets, so it never runs here. macOS builds are signed with APIMes' Developer ID and notarized once
 # the MAC_CERTS secrets exist (see the macos job); until then, and on Windows, they are unsigned.
 # - push to main: rebuilds the rolling "apimes-nightly" prerelease.
-# - dispatch on main with the live version and "respin": re-releases that version from a newer commit
-#   (docs/apimes/FORK.md, "Same-version re-release").
 # - dispatch with a version, or push an apimes-v<version> tag: publishes "APIMes Studio <version>".
 # Both also go to https://download.apimes.com (desktop/nightly or desktop/stable), the public channel.
 # Windows and Linux publish as soon as they are built. Apple's notarization can take hours, so the
@@ -24,11 +22,6 @@ on:
         required: false
         default: ''
         type: string
-      respin:
-        description: '同版本重发：用更新的 main 提交替换线上同一个正式版（须在 main 上触发并填写该版本号）。默认关闭'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -51,23 +44,11 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
       nightly: ${{ steps.version.outputs.nightly }}
-      # Only for a re-release: its own folder on the download site. "Re-run failed jobs" keeps it.
-      folder: ${{ steps.version.outputs.folder }}
     steps:
-      - uses: actions/checkout@v6
-        if: inputs.respin
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            config/scripts/release/apimes
-
       - name: Resolve version and release tag
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          RESPIN: ${{ inputs.respin }}
-          FOLDER_SUFFIX: respin.${{ github.run_id }}.${{ github.run_attempt }}
-          REF: ${{ github.ref }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -99,34 +80,12 @@ jobs:
             echo "::error::'$version' is not a semantic version (expected e.g. 0.1.0)."
             exit 1
           fi
-          folder=''
-          if [ "$RESPIN" = true ]; then
-            if [ -z "$INPUT_VERSION" ] || [ "$REF" != refs/heads/main ] || ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo '::error::A same-version re-release runs on main and needs the live stable version, e.g. 0.0.3.'
-              exit 1
-            fi
-            folder="$version-$FOLDER_SUFFIX"
-          fi
           {
-            echo "folder=$folder"
             echo "version=$version"
             echo "tag=$tag"
             echo "nightly=$nightly"
           } >>"$GITHUB_OUTPUT"
           echo "Building APIMes Studio $version -> $tag"
-
-      - name: Require a newer main commit than the live build
-        if: inputs.respin
-        env:
-          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: bash config/scripts/release/apimes/publish-download-site.sh respin-check stable "$VERSION" "${SHA:0:12}"
 
   template:
     needs: meta
@@ -171,8 +130,6 @@ jobs:
       - uses: ./.github/actions/install-mobile-dependencies
 
       - name: Build app
-        env:
-          APIMES_STUDIO_RUNTIME_FOLDER: ${{ needs.meta.outputs.folder }}
         run: |
           set -euo pipefail
           pnpm run build:packages
@@ -280,8 +237,6 @@ jobs:
         run: pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli
 
       - name: Build app
-        env:
-          APIMES_STUDIO_RUNTIME_FOLDER: ${{ needs.meta.outputs.folder }}
         run: |
           set -euo pipefail
           pnpm run build:electron-vite:parallel
@@ -439,7 +394,6 @@ jobs:
       - name: Build app
         env:
           APIMES_STUDIO_MOBILE_WEB_DIAGNOSTICS: ${{ runner.temp }}/mobile-web-diagnostics
-          APIMES_STUDIO_RUNTIME_FOLDER: ${{ needs.meta.outputs.folder }}
         run: pnpm run build:release
 
       - uses: actions/upload-artifact@v7
@@ -606,19 +560,6 @@ jobs:
       - name: Verify both Linux server archives
         run: bash config/scripts/release/apimes/verify-server-release.sh server "${{ needs.meta.outputs.version }}"
 
-      - name: Require a newer main commit than the live build
-        if: inputs.respin
-        env:
-          R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          VERSION: ${{ needs.meta.outputs.version }}
-        run: bash config/scripts/release/apimes/publish-download-site.sh respin-check stable "$VERSION" "${SHA:0:12}"
-
       - name: Publish GitHub release
         env:
           APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
@@ -628,7 +569,6 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
           MAC_CERTS: ${{ secrets.MAC_CERTS }}
-          RESPIN: ${{ inputs.respin }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -639,9 +579,6 @@ jobs:
           else
             signing='These builds are not code-signed yet:'
             mac_note='- macOS: after dragging APIMes Studio to Applications, run `xattr -cr "/Applications/APIMes Studio.app"` once, then open it. The dmgs are on https://download.apimes.com.'
-          fi
-          if [ "$RESPIN" = true ] && [ -n "$MAC_CERTS" ]; then
-            mac_note='- macOS: open the dmg and drag APIMes Studio to Applications. The dmgs of this re-release replace the previous ones here once Apple has notarized them.'
           fi
           case "$APPLE_SLOT" in
             verified) ssh_note='SSH server templates include Apple Silicon Macs.' ;;
@@ -681,20 +618,8 @@ jobs:
           # Only the rolling nightly is a prerelease; a versioned build is the stable release.
           prerelease=()
           if [ "$NIGHTLY" = true ]; then prerelease=(--prerelease); fi
-          assets=(apimes-studio-* SHA256SUMS.txt
-            ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt)
-          if [ "$RESPIN" = true ]; then
-            # Every step can run again after a partial failure. The tag is moved, never deleted:
-            # nightlies are numbered above the newest apimes-v* tag.
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$SHA" -F force=true >/dev/null ||
-              gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" >/dev/null
-            if gh release view "$TAG" >/dev/null; then
-              gh release edit "$TAG" --target "$SHA" --title "$title" --notes-file notes.md
-              gh release upload "$TAG" "${assets[@]}" --clobber
-              exit 0
-            fi
-          fi
-          gh release create "$TAG" "${assets[@]}" \
+          gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
+            ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt \
             --target "$SHA" "${prerelease[@]}" --title "$title" --notes-file notes.md
 
       # Users download from download.apimes.com (R2), not GitHub Releases.
@@ -706,9 +631,6 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
           VERSION: ${{ needs.meta.outputs.version }}
           NIGHTLY: ${{ needs.meta.outputs.nightly }}
-          RESPIN_FOLDER: ${{ needs.meta.outputs.folder }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -766,16 +688,10 @@ jobs:
           MAC_ARTIFACT_ID: ${{ needs.macos.outputs.artifact }}
           MAC_ARTIFACT_DIGEST: ${{ needs.macos.outputs.digest }}
           TAG: ${{ needs.meta.outputs.tag }}
-          RESPIN_FOLDER: ${{ needs.meta.outputs.folder }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [ "$NIGHTLY" = true ]; then channel=nightly; else channel=stable; fi
-          for f in dist/updater/nightly*.yml; do
-            [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
-          done
           config/scripts/release/apimes/publish-download-site.sh desktop-mac "$channel" "$VERSION" "${SHA:0:12}" dist
 
       # The finisher then re-dispatches itself every 10 minutes while Apple is still working
