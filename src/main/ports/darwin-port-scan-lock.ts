@@ -2,6 +2,7 @@ import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import {
   constants,
+  existsSync,
   closeSync,
   fstatSync,
   lstatSync,
@@ -14,12 +15,18 @@ import type { DarwinPortScanOperation } from './port-scan-command-protocol'
 
 /** The child inherits this open-file description; closing a duplicate never unlocks it. */
 export function openDarwinPortScanLock(operation: DarwinPortScanOperation): number[] | null {
-  // Always legacy first until every desktop and CLI sharing this host uses the new lock.
-  const first = openLock(operation, legacyMachine.port)
+  const prefix = `${orcaNamePrefix()}port-scan-`
+  if (
+    prefix !== legacyMachine.port &&
+    !existsSync(`/private/var/tmp/${legacyMachine.port}${process.getuid?.()}/${operation}`)
+  ) {
+    const current = openLock(operation, prefix)
+    return current === null ? null : [current]
+  }
+  const first = openLock(operation, legacyMachine.port, prefix === legacyMachine.port)
   if (first === null) {
     return null
   }
-  const prefix = `${orcaNamePrefix()}port-scan-`
   if (prefix === legacyMachine.port) {
     return [first]
   }
@@ -36,7 +43,11 @@ export function openDarwinPortScanLock(operation: DarwinPortScanOperation): numb
   }
 }
 
-function openLock(operation: DarwinPortScanOperation, prefix: string): number | null {
+function openLock(
+  operation: DarwinPortScanOperation,
+  prefix: string,
+  create = true
+): number | null {
   const uid = process.getuid?.()
   const root = '/private/var/tmp'
   const parent = lstatSync(root)
@@ -53,7 +64,9 @@ function openLock(operation: DarwinPortScanOperation, prefix: string): number | 
     return null
   }
   const directory = `${root}/${prefix}${uid}`
-  mkdirSync(directory, { mode: 0o700, recursive: true })
+  if (create) {
+    mkdirSync(directory, { mode: 0o700, recursive: true })
+  }
   const dir = lstatSync(directory)
   if (
     !dir.isDirectory() ||
@@ -67,7 +80,11 @@ function openLock(operation: DarwinPortScanOperation, prefix: string): number | 
   // Darwin O_EXLOCK is an ABI constant absent from Node's fs.constants.
   const fd = openSync(
     path,
-    constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK | 0x20,
+    (create ? constants.O_CREAT : 0) |
+      constants.O_RDWR |
+      constants.O_NOFOLLOW |
+      constants.O_NONBLOCK |
+      0x20,
     0o600
   )
   try {

@@ -190,6 +190,10 @@ jobs:
           set -euo pipefail
           deb="$(ls dist/apimes-studio-*-linux-*.deb)"
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
+          test "$(dpkg-deb -f "$deb" Homepage)" = https://apimes.com
+          test "$(dpkg-deb -f "$deb" Maintainer)" = "APIMes Studio"
+          [[ "$(dpkg-deb -f "$deb" Description)" == "APIMes Studio desktop IDE"* ]]
+          node config/scripts/release/apimes/verify-package-brand.cjs dist/linux-unpacked
           if [ "$TEST_PACKAGE" = true ]; then
             version="$(dpkg-deb -f "$deb" Version)"
             dpkg --compare-versions 0.0.3 lt "$version"

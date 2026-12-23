@@ -20,10 +20,13 @@ const WINDOWS_PROBE_SCRIPT_MAX_CHARS = 2_400
 
 function windowsProbeScript(remoteInstallDir: string, filenames: readonly string[]): string {
   const required = filenames.map((filename) => powerShellLiteral(filename)).join(',')
+  const oldLauncher = filenames.includes('bin/apimes.exe')
+    ? "if ($f -eq 'bin/apimes.exe' -and (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, 'bin/orca.exe')) -PathType Leaf)) { continue }; "
+    : ''
   return [
     `$d = ${powerShellLiteral(remoteInstallDir)}`,
     '$ok = Test-Path -LiteralPath $d -PathType Container',
-    `if ($ok) { foreach ($f in @(${required})) { if (-not (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $f)) -PathType Leaf)) { $ok = $false; break } } }`,
+    `if ($ok) { foreach ($f in @(${required})) { if (-not (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $f)) -PathType Leaf)) { ${oldLauncher}$ok = $false; break } } }`,
     "if ($ok) { 'OK' } else { 'MISSING' }"
   ].join('; ')
 }

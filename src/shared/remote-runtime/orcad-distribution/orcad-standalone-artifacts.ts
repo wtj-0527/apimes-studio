@@ -83,7 +83,7 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
       'windows-process-tree.node',
       'windows-security.node',
       'windows-registry.node',
-      'bin/orca.exe',
+      'bin/apimes.exe',
       'bin/conpty/conpty.dll',
       'bin/conpty/OpenConsole.exe'
     )

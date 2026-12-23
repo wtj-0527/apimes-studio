@@ -1,3 +1,4 @@
+import { agentStartupCommand } from '../../startup/legacy-agent-teams-command'
 import { selectsInList } from '../../../../bots/team-share/teammate-rules'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -25,7 +26,7 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
         .catch(() => null)
       await (workspace && runtime.checkFreshTerminalStart
         ? runtime.checkFreshTerminalStart(workspace, params.cwd || workspace.path, undefined, {
-            command: params.command,
+            command: agentStartupCommand(params),
             shellOverride: params.shell
           })
         : assertLegacyAiVaultResumeCommandAllowed(params.command, () =>
@@ -37,7 +38,7 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
       terminalImageViewerSupported: terminalImageViewerSupported(context),
       afterTabId: params.afterTabId,
       targetGroupId: params.targetGroupId,
-      command: params.command,
+      command: agentStartupCommand(params),
       ...(params.shell ? { shellOverride: params.shell } : {}),
       cwd: params.cwd,
       ...(params.env ? { env: params.env } : {}),

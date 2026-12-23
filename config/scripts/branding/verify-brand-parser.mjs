@@ -225,3 +225,13 @@ assert.deepEqual(
   ),
   []
 )
+
+const serverLauncher = 'src/main/orcad/serve-startup/orcad-cli-launcher.ts'
+for (const source of [
+  'const names = new Set([cliInstallCommandName(process.platform), legacyMachine.slug])',
+  'function prepareOrcadCliLauncher(){names.add(legacyMachine.linuxCli)}',
+  'function prepareWindowsLauncher(){writeFile(join(binDir,legacyMachine.windowsCli),binary)}',
+  'const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = legacyMachine.windowsLauncher'
+]) {
+  assert.ok(findings(source, serverLauncher).length)
+}

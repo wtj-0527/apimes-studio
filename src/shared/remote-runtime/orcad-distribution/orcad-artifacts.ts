@@ -10,7 +10,7 @@ export const APIMES_DAEMON_WINDOWS_SECURITY_FILENAME = 'windows-security.node'
 /** native/windows-registry: the raw binding, since a slot ships no node_modules/@orca package. */
 export const APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME = 'windows-registry.node'
 /** native/windows-cli-launcher: cmd.exe and .ps1 shims cannot carry every argv intact. */
-export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME = 'bin/orca.exe'
+export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME = 'bin/apimes.exe'
 /** native/provider-exec: POSIX provider CLIs launch through it; there is no fallback launcher. */
 export const APIMES_DAEMON_PROVIDER_EXEC_FILENAME = 'bin/apimes-studio-provider-exec'
 /** Its path in a POSIX prebuild slot, compiled by the slot's own toolchain at its libc floor. */

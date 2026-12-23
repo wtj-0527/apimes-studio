@@ -344,7 +344,7 @@ async function main() {
         '--terminal',
         terminal.handle,
         '--text',
-        `orca status && orca worktree ps --json && printf 'APIMES_STUDIO_CLI_%s\\n' '${cliNonce}'`,
+        `apimes status && apimes worktree ps --json && printf 'APIMES_STUDIO_CLI_%s\\n' '${cliNonce}'`,
         '--enter'
       ])
       if (!(await waitForNonce(pairingCode, terminal.handle, `APIMES_STUDIO_CLI_${cliNonce}`))) {

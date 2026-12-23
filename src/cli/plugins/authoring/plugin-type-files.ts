@@ -95,21 +95,11 @@ export async function writePluginTypeFiles(pluginDir: string): Promise<string[]>
   for (const [file, content] of Object.entries(files)) {
     await writeFile(join(pluginDir, ...file.split('/')), content)
   }
-  // Existing projects may extend the old generated config even after a fresh checkout.
+  // Never generate a second typings tree or silently rewrite the project's config.
   if (orcaHomeDirName() !== legacyMachine.home) {
     const source = await readFile(join(pluginDir, 'tsconfig.json'), 'utf8').catch(() => '')
     if (source.includes(`${legacyMachine.home}/types/tsconfig.json`)) {
-      const dir = join(pluginDir, legacyMachine.home, 'types')
-      await mkdir(dir, { recursive: true })
-      await writeFile(
-        join(dir, 'tsconfig.json'),
-        JSON.stringify({ extends: `../../${PLUGIN_TYPES_DIR}/tsconfig.json` }),
-        { flag: 'wx' }
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== 'EEXIST') {
-          throw error
-        }
-      })
+      console.warn(`Update tsconfig.json to extend ./${PLUGIN_TYPES_DIR}/tsconfig.json`)
     }
   }
   return Object.keys(files)

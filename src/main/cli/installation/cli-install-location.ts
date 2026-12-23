@@ -31,7 +31,10 @@ import {
   readWindowsUserPathRegistry,
   type WindowsUserPathReadResult
 } from '../command-paths/windows-user-path-registry'
-import { cliInstallCommandName } from '../../../shared/branding/apimes-machine-names'
+import {
+  cliInstallCommandName,
+  orcaMarkerText
+} from '../../../shared/branding/apimes-machine-names'
 
 export abstract class CliInstallLocation {
   protected abstract inspectSymlink(
@@ -69,7 +72,7 @@ export abstract class CliInstallLocation {
       // Why: development builds must not claim the production shell command.
       return DEV_COMMAND_NAME
     }
-    return this.platform === 'win32' ? 'orca' : cliInstallCommandName(this.platform)
+    return cliInstallCommandName(this.platform)
   }
 
   constructor(options: CliInstallerOptions = {}) {
@@ -222,7 +225,13 @@ export abstract class CliInstallLocation {
         return join(this.homePath, '.local', 'bin', DEV_COMMAND_NAME)
       }
       if (this.platform === 'win32') {
-        return join(this.localAppDataPath, 'Programs', 'Orca Dev', 'bin', `${DEV_COMMAND_NAME}.cmd`)
+        return join(
+          this.localAppDataPath,
+          'Programs',
+          orcaMarkerText('Orca Dev'),
+          'bin',
+          `${DEV_COMMAND_NAME}.cmd`
+        )
       }
     }
 

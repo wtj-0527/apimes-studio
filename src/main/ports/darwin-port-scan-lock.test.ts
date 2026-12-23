@@ -6,6 +6,8 @@ import { openDarwinPortScanLock } from './darwin-port-scan-lock'
 it.skipIf(process.platform !== 'darwin')(
   'excludes a legacy port scanner in both acquisition orders',
   () => {
+    setApimesUpstreamTestMode(true)
+    openDarwinPortScanLock('listeners')!.forEach(closeSync)
     setApimesUpstreamTestMode(false)
     const openLegacy = () =>
       openSync(

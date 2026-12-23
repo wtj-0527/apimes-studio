@@ -1,3 +1,4 @@
+import { agentStartupCommand } from '../../startup/legacy-agent-teams-command'
 import { TERMINAL_AGENT_TEAMS_METHODS } from './terminal-agent-teams-methods'
 import { splitFocuses } from '../../../../bots/team-share/teammate-rules'
 import {
@@ -67,7 +68,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
           params.worktree.slice('id:'.length),
           { tabId: params.tabId, leafId: params.leafId },
           {
-            command: params.command,
+            command: agentStartupCommand(params),
             checkResume: 'command',
             ...(params.cwd ? { cwd: params.cwd } : {}),
             ...(params.shell ? { shellOverride: params.shell } : {}),
@@ -101,7 +102,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
               clientKind === 'runtime' && params.resumeOrigin === 'saved' ? 'saved' : 'command',
             // A CLI command (typed or an agent's) or a window's create is the user's act.
             wslUserAct: true,
-            command: params.command,
+            command: agentStartupCommand(params),
             terminalImageViewerSupported: terminalImageViewerSupported(context),
             ...(params.shell ? { shellOverride: params.shell } : {}),
             startupCommandDelivery: params.startupCommandDelivery,

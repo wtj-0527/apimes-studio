@@ -33,7 +33,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       buildEnv: (version) => ({
         APIMES_STUDIO_LAUNCHER_VERSION: version,
         APIMES_STUDIO_LAUNCHER_ICON: iconPath,
-        APIMES_STUDIO_LAUNCHER_FILENAME: `${binName}.exe`
+        APIMES_STUDIO_LAUNCHER_FILENAME: binName === 'orca' ? 'apimes.exe' : `${binName}.exe`
       })
     })
   }

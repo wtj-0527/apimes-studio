@@ -16,14 +16,15 @@ import {
 import { defaultWslOrcadEnvironmentId } from '../orcad/wsl-orcad-deploy'
 import { createWslOrcadHostTransport } from '../orcad/wsl-orcad-host-transport'
 import type { WslOrcadHostTarget } from '../orcad/wsl-orcad-host-target'
-import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
+import { cliCommandName, orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 /** Per distro; the uninstaller waits on the whole preflight. The guest steps below are a fixed
  * handful of wsl.exe calls whatever the terminal count, leaving most of this for decommission. */
 export const WSL_HOST_UNINSTALL_STOP_TIMEOUT_MS = 30_000
 
 /** orcad writes this launcher into its data root; older slots without a CLI have none. */
-const GUEST_CLI = `"$HOME/${orcaHomeDirName()}/cli/bin/orca"`
+const GUEST_BIN = `$HOME/${orcaHomeDirName()}/cli/bin`
+const GUEST_CLI = `cli="${GUEST_BIN}/${cliCommandName('orca')}"; [ -x "$cli" ] || cli="${GUEST_BIN}/orca"`
 
 const TerminalListSchema = lazyZodSchema(() =>
   z.object({
@@ -49,7 +50,7 @@ function parseCliJson(stdout: string): unknown {
 
 // Each guest CLI call is bounded so one that hangs can't spend the whole budget.
 function guestPrelude(callSeconds: number): string {
-  return `cli=${GUEST_CLI}; t=; command -v timeout >/dev/null 2>&1 && t='timeout ${callSeconds}';`
+  return `${GUEST_CLI}; t=; command -v timeout >/dev/null 2>&1 && t='timeout ${callSeconds}';`
 }
 // The census waits at most this long overall, plus one bounded call: about 12 s of the 30.
 const CENSUS_DEADLINE_SECONDS = 8
@@ -116,7 +117,7 @@ export async function stopWslHostServerFromGuest(
   const transport = createWslOrcadHostTransport({ target, commandLoops: false, signal })
   const run = (command: string): Promise<string> => execCommand(transport, command, { signal })
   const cli = async (args: string): Promise<unknown> =>
-    parseCliJson(await run(`${GUEST_CLI} ${args} --json`))
+    parseCliJson(await run(`${GUEST_CLI}; "$cli" ${args} --json`))
   try {
     return await stopWslHostServer({
       // Peers can't be asked without a paired connection; uninstall ends this host for everyone.
