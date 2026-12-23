@@ -8,6 +8,7 @@
 // updates. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
 // and in development builds.
 
+import { phoneStats, type PhoneStats } from '../p2p/phone-stats'
 import {
   parseUpdateRequired,
   type ApimesUpdateRequired
@@ -36,6 +37,7 @@ export type HeartbeatInfo = {
 export type HeartbeatAnswer = { status: number; body: unknown }
 
 export type HeartbeatDeps = {
+  stats?: PhoneStats
   installId: () => string | null | undefined
   apimesKey: () => string | null
   baseUrl: () => string
@@ -89,7 +91,21 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       return
     }
     try {
-      const body = JSON.stringify({ install_id: installId, ...(await deps.info()) })
+      const base = { install_id: installId, ...(await deps.info()) }
+      const stats = deps.stats ?? phoneStats
+      let body = JSON.stringify(base)
+      let batch: string | undefined
+      try {
+        const snapshot = stats.snapshot()
+        const full = JSON.stringify({ ...base, ...snapshot })
+        // Older servers reject the entire beat above 2 KiB.
+        if (Buffer.byteLength(full) <= 2048) {
+          body = full
+          batch = snapshot.p2p?.batch_id
+        }
+      } catch {
+        /* Keep sending the base heartbeat. */
+      }
       const headers: Record<string, string> = { 'content-type': 'application/json' }
       const key = deps.apimesKey()
       if (key) {
@@ -97,6 +113,9 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       }
       const answer = await deps.post(`${deps.baseUrl()}${HEARTBEAT_PATH}`, body, headers)
       if (answer.status >= 200 && answer.status < 300) {
+        if (batch) {
+          stats.acknowledge(batch)
+        }
         interval = nextBeatMs(answer.body)
         backoff = 0
         deps.onUpdateRequired?.(parseUpdateRequired(answer.body))

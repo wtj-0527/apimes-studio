@@ -1,3 +1,5 @@
+import { CHANNEL_STATS, watchChannel } from '../apimes/p2p/channel-stats'
+import type { Attempt } from '../apimes/p2p/phone-stats'
 import type { PeerSocket } from '../../shared/apimes/p2p/peer-socket'
 // APIMes fork layer: the desktop end of the development-only P2P diagnostic (see
 // shared/apimes/p2p/p2p-diagnostics-contract), Electron's side of apimes/p2p/p2p-diagnostics-port.. WebRTC runs in one hidden helper window so main
@@ -19,6 +21,7 @@ import type { P2pDiagnosticsPort } from '../apimes/p2p/p2p-diagnostics-port'
 const MAX_SESSIONS = 4
 
 type ActiveSession = {
+  attempt?: Attempt
   unsubscribe: () => void
   key: string
   connection?: string
@@ -29,9 +32,9 @@ type ActiveSession = {
 export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
   private window: BrowserWindow | null = null
   private ready: Promise<BrowserWindow> | null = null
-  async session(offer: string, attach: (socket: PeerSocket) => void) {
+  async session(offer: string, attach: (socket: PeerSocket) => void, attempt?: Attempt) {
     const { answerPeer } = await import('./electron-peer-session')
-    return answerPeer(offer, attach)
+    return answerPeer(offer, attach, attempt)
   }
   // One test per phone: a new one from the same phone replaces its last.
   private readonly byDevice = new Map<string, ActiveSession>()
@@ -41,7 +44,8 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     sessionId: string,
     offerSdp: string,
     connection?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    attempt?: Attempt
   ): Promise<P2pDiagnosticsOpenResult> {
     const previous = this.byDevice.get(deviceId)
     if (previous) {
@@ -70,14 +74,15 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
       return { ok: false, reason: 'busy' }
     }
     const key = randomUUID()
-    const expires = setTimeout(
-      () => this.close(deviceId, sessionId),
-      P2P_DIAGNOSTICS_SESSION_TTL_MS
-    )
+    const expires = setTimeout(() => {
+      attempt?.end('timeout')
+      this.close(deviceId, sessionId)
+    }, P2P_DIAGNOSTICS_SESSION_TTL_MS)
     const close = () => this.close(deviceId, sessionId)
     signal?.addEventListener('abort', close, { once: true })
     this.byDevice.set(deviceId, {
       key,
+      attempt,
       connection,
       sessionId,
       expires,
@@ -92,7 +97,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
         ttlMs: P2P_DIAGNOSTICS_SESSION_TTL_MS
       }
-      const [answer, probeLines]: unknown[] = await Promise.all([
+      const answers = Promise.all([
         window.webContents.executeJavaScript(
           `globalThis.__apimesP2p.open(${JSON.stringify(args)})`
         ),
@@ -102,6 +107,10 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
               `globalThis.__apimesP2p.probe(${JSON.stringify(args)})`
             )
       ])
+      if (attempt) {
+        watchChannel((script) => window.webContents.executeJavaScript(script), key, attempt)
+      }
+      const [answer, probeLines]: unknown[] = await answers
       const answerSdp =
         typeof answer === 'object' && answer !== null && 'answerSdp' in answer
           ? String(answer.answerSdp)
@@ -112,6 +121,9 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
       if (!answerSdp) {
         this.close(deviceId, sessionId)
         return { ok: false, reason: 'failed' }
+      }
+      if (typeof answer === 'object' && answer && 'complete' in answer) {
+        attempt?.downloadAnswered(answer.complete === true)
       }
       return {
         ok: true,
@@ -154,6 +166,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     if (!active || active.sessionId !== sessionId) {
       return
     }
+    active.attempt?.end()
     active.unsubscribe()
     clearTimeout(active.expires)
     this.byDevice.delete(deviceId)
@@ -180,7 +193,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         this.ready = null
       })
       await window.loadURL('about:blank')
-      await window.webContents.executeJavaScript(P2P_DIAGNOSTICS_PAGE_SCRIPT)
+      await window.webContents.executeJavaScript(CHANNEL_STATS + P2P_DIAGNOSTICS_PAGE_SCRIPT)
       return window
     })().catch((error: unknown) => {
       this.dispose()

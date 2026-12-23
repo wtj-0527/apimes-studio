@@ -1,3 +1,4 @@
+import { phoneStats } from '../../../apimes/p2p/phone-stats'
 // APIMes fork layer: the development-only P2P diagnostic's desktop methods. Only the owner's own
 // phone may open one: a delegated or shared phone would learn this machine's public address.
 import { openPeer, peerAccessSignal } from '../mobile/peer-session'
@@ -45,20 +46,58 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     params: P2pDiagnosticsOpenParams,
     handler: async ({ sessionId, offerSdp, download }, ctx): Promise<P2pDiagnosticsOpenResult> => {
       const deviceId = ownerPhoneId(ctx)
-      if (!deviceId || (download && !ctx.connectionId)) {
+      if (!deviceId) {
         return { ok: false, reason: 'not-owner-device' }
       }
-      const signal = download ? peerAccessSignal() : undefined
-      if (signal?.aborted) {
-        return { ok: false, reason: 'failed' }
+      if (!download) {
+        const port = await loadP2pDiagnosticsPort()
+        return port
+          ? port.open(deviceId, sessionId, offerSdp)
+          : { ok: false, reason: 'desktop-unsupported' }
       }
-      const port = await loadP2pDiagnosticsPort()
-      if (signal?.aborted) {
-        return { ok: false, reason: 'failed' }
+      if (!ctx.connectionId) {
+        return { ok: false, reason: 'not-owner-device' }
       }
-      return port
-        ? port.open(deviceId, sessionId, offerSdp, download ? ctx.connectionId : undefined, signal)
-        : { ok: false, reason: 'desktop-unsupported' }
+      const attempt = phoneStats.start('download', ctx.connectionId)
+      try {
+        const signal = peerAccessSignal()
+        if (signal.aborted) {
+          attempt.end()
+          return { ok: false, reason: 'failed' }
+        }
+        const port = await loadP2pDiagnosticsPort()
+        if (signal.aborted) {
+          attempt.end()
+          return { ok: false, reason: 'failed' }
+        }
+        if (!port) {
+          attempt.end('unsupported')
+          return { ok: false, reason: 'desktop-unsupported' }
+        }
+        const result = await port.open(
+          deviceId,
+          sessionId,
+          offerSdp,
+          ctx.connectionId,
+          signal,
+          attempt
+        )
+        if (!result.ok) {
+          attempt.end(
+            result.reason === 'desktop-unsupported'
+              ? 'unsupported'
+              : result.reason === 'busy'
+                ? 'busy'
+                : result.reason === 'gather-timeout'
+                  ? 'gather_timeout'
+                  : 'other'
+          )
+        }
+        return result
+      } catch (error) {
+        attempt.end('other')
+        throw error
+      }
     }
   }),
   defineMethod({

@@ -1,3 +1,4 @@
+import { PhoneStats } from '../p2p/phone-stats'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_BEAT_MS,
@@ -59,6 +60,7 @@ describe('APIMes app heartbeat', () => {
     expect(h.sent).toHaveLength(1)
     expect(h.sent[0].url).toBe(`https://apimes.test${HEARTBEAT_PATH}`)
     expect(h.sent[0].body).toEqual({
+      phone_routes: { lan: 0, p2p: 0, relay: 0 },
       install_id: '0b6f3c1e-8d7a-4c55-9b0e-2f1a7d9c4e61',
       app_version: '1.2.0',
       platform: 'linux',
@@ -152,4 +154,75 @@ describe('APIMes app heartbeat', () => {
     await h.fire()
     expect(seen).toEqual([{ reason: 'min_version', minVersion: '1.3.0' }, null])
   })
+})
+
+it('retries an immutable batch and separates later channel activity until success', async () => {
+  const stats = new PhoneStats()
+  const attempt = stats.start('session', 'secret-link')
+  const h = harness([new Error('offline'), { status: 503, body: null }], { stats })
+  startApimesAppHeartbeat(h.deps)
+  await h.flush()
+  attempt.connected()
+  attempt.bytes(130)
+  await h.fire()
+  attempt.bytes(25)
+  attempt.end('lost')
+  await h.fire()
+  await h.fire()
+  await h.fire()
+  const batches = h.sent.map((s) => s.body.p2p)
+  expect(batches[0]).toMatchObject({
+    batch_id: expect.any(String),
+    session: { attempts: 1, connected: 0, bytes: 0 }
+  })
+  expect(batches.slice(1, 3)).toEqual([batches[0], batches[0]])
+  expect(batches[3]).toMatchObject({
+    session: { attempts: 0, connected: 1, bytes: 155, dropped: 1 }
+  })
+  const first = batches[0]
+  if (!first || typeof first !== 'object' || !('batch_id' in first)) {
+    throw new Error('Missing retry batch')
+  }
+  expect(batches[3]).not.toMatchObject({ batch_id: first.batch_id })
+  expect(batches[4]).toBeUndefined()
+  expect(JSON.stringify(h.sent)).not.toContain('secret-link')
+})
+
+it('keeps the largest counters under the legacy byte limit and never acknowledges omitted data', async () => {
+  const stats = new PhoneStats()
+  stats.start('download', 'secret')
+  const snapshot = stats.snapshot()
+  const limits: Record<string, number> = {
+    bytes: 2 ** 40,
+    max: 600_000,
+    sum: 600_000_000_000,
+    lan: 10000,
+    relay: 10000,
+    p2p: 10000
+  }
+  const max = JSON.parse(
+    JSON.stringify(snapshot, (key, value) =>
+      typeof value === 'number' ? (limits[key] ?? 1_000_000) : value
+    )
+  )
+  let large = true
+  const h = harness([], {
+    stats,
+    installId: () => 'a'.repeat(64),
+    info: async () => ({
+      app_version: '1'.repeat(32),
+      platform: 'linux',
+      arch: 'arm64',
+      os_version: '\u0001'.repeat(large ? 220 : 64),
+      machine_id: 'a'.repeat(64),
+      build_hash: 'b'.repeat(64)
+    })
+  })
+  startApimesAppHeartbeat(h.deps)
+  await h.flush()
+  expect(h.sent[0].body.p2p).toBeUndefined()
+  large = false
+  await h.fire()
+  expect(h.sent[1].body.p2p).toEqual(snapshot.p2p)
+  expect(Buffer.byteLength(JSON.stringify({ ...h.sent[1].body, ...max }))).toBeLessThanOrEqual(2048)
 })

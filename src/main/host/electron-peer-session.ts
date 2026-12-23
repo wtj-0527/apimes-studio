@@ -1,25 +1,36 @@
+import { CHANNEL_STATS, watchChannel } from '../apimes/p2p/channel-stats'
+import type { Attempt } from '../apimes/p2p/phone-stats'
 import { session } from 'electron'
 import { openHiddenHelperWindow } from '../browser/hidden-helper-window'
 import { PeerSocket } from '../../shared/apimes/p2p/peer-socket'
-import { SESSION_PAGE } from '../../shared/apimes/p2p/session-page'
+import { sessionPage } from '../../shared/apimes/p2p/session-page'
 
-export async function answerPeer(offer: string, attach: (socket: PeerSocket) => void) {
+export async function answerPeer(
+  offer: string,
+  attach: (socket: PeerSocket) => void,
+  attempt?: Attempt
+) {
   const win = openHiddenHelperWindow(session.fromPartition('apimes-peer'))
   const run = (script: string) => win.webContents.executeJavaScript(script)
   const socket = new PeerSocket({
     encode: (bytes) => Buffer.from(bytes).toString('base64'),
     decode: (data) => Buffer.from(data, 'base64'),
     write: (frame) => {
-      void run(`writePeer(${JSON.stringify(frame)})`).catch(() => socket.close())
+      void run(`writePeer(${JSON.stringify(frame)})`).catch(lost)
     },
     dispose: () => {
+      attempt?.end()
       if (!win.isDestroyed()) {
         win.destroy()
       }
     }
   })
+  const lost = () => {
+    attempt?.end('lost')
+    socket.close()
+  }
   win.once('closed', () => socket.close())
-  win.webContents.once('render-process-gone', () => socket.close())
+  win.webContents.once('render-process-gone', lost)
   async function pump() {
     while (socket.readyState !== 3) {
       const batch: string[] | null = await run('readPeer()')
@@ -34,9 +45,12 @@ export async function answerPeer(offer: string, attach: (socket: PeerSocket) => 
   try {
     attach(socket)
     await win.loadURL('about:blank')
-    await run(SESSION_PAGE)
+    await run(CHANNEL_STATS + sessionPage(true))
+    if (attempt) {
+      watchChannel(run, 'session', attempt)
+    }
     const answer: string = await run(`startPeer(${JSON.stringify(offer)})`)
-    void pump().catch(() => socket.close())
+    void pump().catch(lost)
     return answer
   } catch (error) {
     socket.close()
