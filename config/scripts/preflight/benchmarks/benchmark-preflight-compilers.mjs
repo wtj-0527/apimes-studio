@@ -1,6 +1,6 @@
 import { readPinnedBunVersion } from '../../tool-invocation/pinned-bun-executable.mjs'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { availableParallelism, totalmem } from 'node:os'
+import { availableParallelism, tmpdir, totalmem } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { performance } from 'node:perf_hooks'
@@ -56,15 +56,16 @@ const report = {
 }
 const save = () =>
   writeFileSync(path.join(output, `${reportName}.json`), `${JSON.stringify(report, null, 2)}\n`)
-const command = (program, args, label) =>
+const commandTimeout = process.platform === 'win32' ? 900_000 : 240_000
+const command = (program, args, label, { commandEnv = env, timeoutMs = commandTimeout } = {}) =>
   measurePreflightCommand({
     program,
     args,
     label,
     root,
     output,
-    env,
-    ...(process.platform === 'win32' ? { timeoutMs: 900_000 } : {})
+    env: commandEnv,
+    timeoutMs
   })
 const version = await command(bun, ['--version'], 'bun-version')
 if (version.code !== 0 || version.stdout.trim() !== readPinnedBunVersion(root)) {
@@ -194,8 +195,18 @@ if (!parityOnly) {
 // Why one checker: each tsgo checker holds its own types, so tsconfig.node peaks near 22 GB with
 // four and 16 GB with one, and the 16 GB Windows runner pages past the timeout. Diagnostics match.
 const NATIVE_PROBE_FLAGS = ['--checkers', '1']
-const probeFlags = (arm, config) =>
-  arm === 'native' && config === nodeProject ? NATIVE_PROBE_FLAGS : []
+// Seed the incremental checker before injecting the probe. The final pass still uses the full project.
+async function seedNodeProbe(flags, probeEnv) {
+  const [program, args] = invocation('config/tsconfig.node.parity-seed.json', 'native', flags)
+  const result = await command(program, args, 'seed-node', { commandEnv: probeEnv })
+  report.nodeSeed = result
+  save()
+  if (result.timedOut || result.code !== 0) {
+    throw new Error(
+      `Native Node cache seed ${result.timedOut ? 'timed out' : 'failed'} (${Math.round(result.durationMs)}ms): ${result.stdout}${result.stderr}`
+    )
+  }
+}
 const probeRoots = new Map([
   [nodeProject, 'src/main'],
   ['config/tsconfig.tc.web.json', 'src/renderer/src'],
@@ -208,9 +219,20 @@ for (const { config } of parityProjects) {
   if (!probeRoot) {
     throw new Error(`Register an included probe directory for ${config}`)
   }
+  let cache
+  const nativeFlags = config === nodeProject ? [...NATIVE_PROBE_FLAGS] : []
+  const nativeOptions = {}
   const directory = mkdtempSync(path.join(root, probeRoot, 'preflight-benchmark-probe-'))
   const probe = path.join(directory, 'preflight-typecheck-benchmark-probe.ts')
   try {
+    if (config === nodeProject && group === 'node') {
+      cache = mkdtempSync(path.join(tmpdir(), 'node-parity-'))
+      nativeFlags.push('--tsBuildInfoFile', path.join(cache, 'node.tsbuildinfo'))
+      nativeOptions.commandEnv = { ...env, GOMEMLIMIT: '10GiB' }
+      const deadline = performance.now() + commandTimeout
+      await seedNodeProbe(nativeFlags, nativeOptions.commandEnv)
+      nativeOptions.timeoutMs = Math.max(1, Math.floor(deadline - performance.now()))
+    }
     writeFileSync(
       probe,
       [
@@ -222,10 +244,20 @@ for (const { config } of parityProjects) {
       { flag: 'wx' }
     )
     for (const arm of ['native', 'bun']) {
-      const [program, args] = invocation(config, arm, probeFlags(arm, config))
-      const result = await command(program, args, `probe-${path.basename(config)}-${arm}`)
+      const [program, args] = invocation(config, arm, arm === 'native' ? nativeFlags : [])
+      const result = await command(
+        program,
+        args,
+        `probe-${path.basename(config)}-${arm}`,
+        arm === 'native' ? nativeOptions : undefined
+      )
       report.parity.push({ config, arm, ...result })
       save()
+      if (result.timedOut) {
+        throw new Error(
+          `Diagnostic probe timed out after ${Math.round(result.durationMs)}ms: ${arm} ${config}`
+        )
+      }
       if (
         result.code !== 1 ||
         (`${result.stdout}${result.stderr}`.match(/: error TS2322:/g) ?? []).length !== 3
@@ -245,6 +277,9 @@ for (const { config } of parityProjects) {
     }
   } finally {
     rmSync(directory, { recursive: true, force: true })
+    if (cache) {
+      rmSync(cache, { recursive: true, force: true })
+    }
   }
   const fileResults = await Promise.all(
     ['native', 'bun'].map(async (arm) => {
