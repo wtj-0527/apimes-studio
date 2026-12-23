@@ -24,6 +24,7 @@ export const prWorkflows = [
 ].map((name) => `.github/workflows/${name}.yml`)
 
 const prWindowHours = 4
+const releaseWindowHours = 6
 const releasePath = '.github/workflows/apimes-release.yml'
 
 function candidate(run, repository) {
@@ -39,7 +40,7 @@ function candidate(run, repository) {
 export function planRetry(run, history, notes, now) {
   const release = run.path === releasePath
   const attempts = release ? 4 : 7
-  const hours = release ? 6 : prWindowHours
+  const hours = release ? releaseWindowHours : prWindowHours
   const age = now - Date.parse(run.created_at)
   if (!(age >= 0 && age < hours * 3600000) || !(run.run_attempt < attempts)) {
     return {
@@ -109,8 +110,11 @@ export function matchesPr(run, pr) {
   )
 }
 
-function loadRetryPlan(run, api) {
-  const history = JSON.parse(api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`))
+function jobHistory(run, api) {
+  return JSON.parse(api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`))
+}
+
+function loadRetryPlan(run, api, history = jobHistory(run, api)) {
   return planRetry(
     run,
     history,
@@ -183,11 +187,17 @@ if (process.argv[2] === '--retry') {
       retryPr(event, repository, api)
     }
   } else {
-    retryRelease(event, api)
+    const plan = releaseRetry(event, api)
+    if (plan?.target) {
+      console.log(`Retrying ${plan.target}`)
+      api(plan.target, '--method', 'POST')
+    } else if (plan) {
+      console.log(plan.stop)
+    }
   }
 }
 
-function retryRelease(event, api) {
+export function releaseRetry(event, api) {
   const path = `actions/runs/${event.id}`
   const run = JSON.parse(api(path))
   if (
@@ -196,11 +206,64 @@ function retryRelease(event, api) {
     run.run_attempt === event.run_attempt &&
     run.head_sha === event.head_sha
   ) {
-    const plan = loadRetryPlan(run, api)
-    if (!plan.target) {
-      return console.log(plan.stop)
+    if (run.event !== 'push' || run.head_branch !== 'main') {
+      return loadRetryPlan(run, api)
     }
-    console.log(`Retrying ${plan.target} for ${run.head_sha}`)
-    api(plan.target, '--method', 'POST')
+    return nightlyRetry(run, api)
   }
+}
+
+function sameAttempt(a, b) {
+  return (
+    a?.id === b.id &&
+    a.run_attempt === b.run_attempt &&
+    a.head_sha === b.head_sha &&
+    a.status === b.status &&
+    a.conclusion === b.conclusion
+  )
+}
+
+function nightlyRetry(run, api) {
+  const since = new Date(Date.now() - releaseWindowHours * 3600000).toISOString()
+  const list = () => {
+    const pages = JSON.parse(
+      api(
+        `actions/workflows/${run.workflow_id}/runs?event=push&branch=main&created=%3E%3D${since}&per_page=100`,
+        '--paginate',
+        '--slurp'
+      )
+    )
+    return pages.flatMap((page) => page.workflow_runs).sort((a, b) => b.run_number - a.run_number)
+  }
+  const runs = list()
+  const changed = { stop: 'Nightly queue changed or incomplete. Skipping retry.' }
+  if (!runs.some((item) => sameAttempt(item, run))) {
+    return changed
+  }
+  // A terminal failure can wake the most recent recoverable nightly it displaced.
+  for (const [index, item] of runs.entries()) {
+    const defer = { stop: `Deferring to nightly #${item.run_number}.` }
+    if (item.status !== 'completed' || item.conclusion === 'success') {
+      return defer
+    }
+    const history = jobHistory(item, api)
+    if (history.jobs.length !== history.total_count) {
+      return changed
+    }
+    const plan = loadRetryPlan(item, api, history)
+    if (!plan.target) {
+      if (history.jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')) {
+        return defer
+      }
+      continue
+    }
+    if (item.run_number > run.run_number) {
+      return defer
+    }
+    const current = list()
+    return runs.slice(0, index + 1).every((previous, i) => sameAttempt(current[i], previous))
+      ? plan
+      : changed
+  }
+  return { stop: 'No recoverable nightly in the retry window.' }
 }

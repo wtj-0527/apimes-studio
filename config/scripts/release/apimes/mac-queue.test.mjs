@@ -74,6 +74,67 @@ it('recovers release 51355310718 without replaying a successful publish', async 
   expect(target([job, publish], run, now + 6 * 3600000)).toBeUndefined()
   expect(target([{ ...job, run_attempt: 4 }, publish], { ...run, run_attempt: 4 })).toBeUndefined()
 })
+it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', async () => {
+  const { releaseRetry } = await import('./mac-queue.mjs')
+  const run = {
+    id: 51351337007,
+    workflow_id: 42,
+    run_number: 299,
+    head_sha: 'de949861',
+    event: 'push',
+    head_branch: 'main',
+    path: '.github/workflows/apimes-release.yml',
+    status: 'completed',
+    conclusion: 'cancelled',
+    run_attempt: 2,
+    created_at: new Date().toISOString()
+  }
+  const next = { ...run, id: 51362037956, run_number: 301, head_sha: 'f3489c10' }
+  const mac = {
+    id: 158675464061,
+    name: 'macos',
+    run_attempt: 2,
+    conclusion: 'cancelled',
+    labels: ['macos-15'],
+    runner_name: '',
+    steps: []
+  }
+  const published = { name: 'publish', conclusion: 'success', run_attempt: 1 }
+  const decide = (newer, jobs = [], event = run) => {
+    const api = (path) => {
+      if (path.startsWith('actions/workflows/')) {
+        return JSON.stringify([{ workflow_runs: [run, ...newer()] }])
+      }
+      if (path.startsWith('check-runs/')) {
+        return JSON.stringify([{ message: 'The job was not acquired by Runner of type hosted' }])
+      }
+      if (path.includes('/jobs?')) {
+        const history = path.includes(String(next.id)) ? jobs : [mac, published]
+        return JSON.stringify({ jobs: history, total_count: history.length })
+      }
+      return JSON.stringify(event)
+    }
+    return releaseRetry(event, api)?.target
+  }
+  const active = { ...next, status: 'in_progress', conclusion: null }
+  let scan = 0
+  expect(decide(() => (++scan === 1 ? [] : [active]))).toBeUndefined()
+  expect(decide(() => [active])).toBeUndefined()
+  expect(decide(() => [{ ...next, conclusion: 'success' }])).toBeUndefined()
+  expect(decide(() => [next], [published])).toBeUndefined()
+  expect(
+    decide(() => [next], [mac, { ...published, run_attempt: 2, conclusion: 'skipped' }])
+  ).toBeUndefined()
+  const failed = [
+    { ...mac, conclusion: 'failure' },
+    { ...published, run_attempt: 2, conclusion: 'skipped' }
+  ]
+  expect(decide(() => [next], failed)).toBe('actions/jobs/158675464061/rerun')
+  expect(decide(() => [next], failed, next)).toBe('actions/jobs/158675464061/rerun')
+  expect(decide(() => [active], [], { ...run, event: 'workflow_dispatch' })).toBe(
+    'actions/jobs/158675464061/rerun'
+  )
+})
 it('permits only the explicit cold-cache target exception', async () => {
   const { releaseTargets } = await import('./mac-slot.mjs')
   expect(releaseTargets('missing')).toEqual([
