@@ -2557,6 +2557,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "피드백 전송이 비활성화되었습니다.",
     "connectionDiagnosticsView": {
       "copyReport": "보고서 복사",
       "noEvents": "아직 연결 이벤트가 없습니다. 앱이 이 호스트에 연결을 시도하면 이벤트가 표시됩니다.",

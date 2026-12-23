@@ -2557,6 +2557,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "フィードバックの送信は無効です。",
     "connectionDiagnosticsView": {
       "copyReport": "レポートをコピー",
       "noEvents": "接続イベントはまだありません。アプリがこのホストへの接続を試みると、イベントが表示されます。",

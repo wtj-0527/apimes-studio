@@ -2561,6 +2561,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "Geri bildirim gönderimi devre dışı.",
     "connectionDiagnosticsView": {
       "copyReport": "Raporu kopyala",
       "noEvents": "Henüz bağlantı olayı yok. Uygulama bu sunucuya bağlanmaya çalıştıkça olaylar görünür.",

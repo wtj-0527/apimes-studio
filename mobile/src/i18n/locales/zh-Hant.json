@@ -2584,6 +2584,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "意見回饋已停用。",
     "connectionDiagnosticsView": {
       "copyReport": "複製報告",
       "noEvents": "尚無連線事件。App 嘗試連線至此主機時，就會顯示事件。",

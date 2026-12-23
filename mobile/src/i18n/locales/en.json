@@ -704,6 +704,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "Feedback submission is disabled.",
     "connectionDiagnosticsView": {
       "stateWithAttempt": "{{state}} · attempt {{attempts}}",
       "copyReport": "Copy report",

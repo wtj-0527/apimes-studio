@@ -2561,6 +2561,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "Das Senden von Feedback ist deaktiviert.",
     "connectionDiagnosticsView": {
       "copyReport": "Bericht kopieren",
       "noEvents": "Noch keine Verbindungsereignisse. Sie erscheinen, wenn die App versucht, diesen Host zu erreichen.",

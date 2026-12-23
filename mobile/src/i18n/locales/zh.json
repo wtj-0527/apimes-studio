@@ -2584,6 +2584,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "反馈提交已停用。",
     "connectionDiagnosticsView": {
       "copyReport": "复制报告",
       "noEvents": "暂无连接事件。应用尝试连接此主机时，会显示相关事件",

@@ -2629,6 +2629,7 @@
     }
   },
   "diagnostics": {
+    "feedbackDisabled": "L’envoi de commentaires est désactivé.",
     "connectionDiagnosticsView": {
       "copyReport": "Copier le rapport",
       "noEvents": "Aucun événement de connexion pour le moment. Les événements s'affichent lorsque l'application tente de se connecter à cet hôte.",
