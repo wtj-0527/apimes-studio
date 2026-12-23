@@ -27,27 +27,52 @@ it('requires successful GitHub release creation before uploading to the download
   expect(steps[create].if).toBeUndefined()
   expect(steps[upload].if).toBeUndefined()
 })
-it('only retries an unassigned job with a capacity annotation within both limits', async () => {
-  const { retryable } = await import('./mac-queue.mjs')
-  const run = { run_attempt: 1, created_at: '2026-01-01T00:00:00Z' }
-  const job = { name: 'macos', conclusion: 'cancelled', runner_name: '', steps: [], run_attempt: 1 }
-  const notes = [
+it('recovers release 51355310718 without replaying a successful publish', async () => {
+  const { planRetry } = await import('./mac-queue.mjs')
+  const run = {
+    id: 51355310718,
+    path: '.github/workflows/apimes-release.yml',
+    conclusion: 'failure',
+    run_attempt: 1,
+    created_at: '2026-01-01T00:00:00Z'
+  }
+  const job = {
+    id: 158661280118,
+    name: 'template / persistence (macos-15-intel)',
+    labels: ['macos-15-intel'],
+    conclusion: 'cancelled',
+    runner_name: '',
+    steps: [],
+    run_attempt: 1
+  }
+  const publish = { name: 'publish', conclusion: 'skipped', run_attempt: 1 }
+  const published = { ...publish, conclusion: 'success' }
+  const mac = { ...job, id: 2, name: 'macos', labels: ['macos-15'] }
+  const notes = () => [
     { message: 'The job was not acquired by Runner of type hosted even after multiple attempts' }
   ]
   const now = Date.parse(run.created_at)
-  expect(retryable(run, job, notes, now)).toBe(true)
-  expect(retryable(run, job, [], now)).toBe(false)
-  for (const patch of [
-    { name: 'publish' },
-    { runner_name: 'Mac' },
-    { conclusion: 'failure' },
-    { conclusion: 'success' },
-    { run_attempt: 2 }
-  ]) {
-    expect(retryable(run, { ...job, ...patch }, notes, now)).toBe(false)
+  const target = (jobs, event = run, time = now, count = jobs.length) =>
+    planRetry(event, { jobs, total_count: count }, notes, time).target
+  expect(target([job, publish, { ...mac, conclusion: 'skipped' }])).toBe(
+    'actions/jobs/158661280118/rerun'
+  )
+  expect(target([job, { ...job, id: 3 }, publish])).toBe(
+    'actions/runs/51355310718/rerun-failed-jobs'
+  )
+  expect(target([{ ...mac, run_attempt: 2 }, published], { ...run, run_attempt: 2 })).toBe(
+    'actions/jobs/2/rerun'
+  )
+  expect(target([job, published])).toBeUndefined()
+  expect(target([mac, published], run, now + 5 * 3600000)).toBe('actions/jobs/2/rerun')
+  expect(target([mac, job, published])).toBeUndefined()
+  expect(target([job])).toBeUndefined()
+  expect(target([job, publish], run, now, 3)).toBeUndefined()
+  for (const conclusion of ['failure', 'timed_out', 'cancelled']) {
+    expect(target([job, { ...publish, conclusion }])).toBeUndefined()
   }
-  expect(retryable({ ...run, run_attempt: 4 }, { ...job, run_attempt: 4 }, notes, now)).toBe(false)
-  expect(retryable(run, job, notes, now + 6 * 3600000)).toBe(false)
+  expect(target([job, publish], run, now + 6 * 3600000)).toBeUndefined()
+  expect(target([{ ...job, run_attempt: 4 }, publish], { ...run, run_attempt: 4 })).toBeUndefined()
 })
 it('permits only the explicit cold-cache target exception', async () => {
   const { releaseTargets } = await import('./mac-slot.mjs')
