@@ -229,11 +229,9 @@ export function runMainCompileCacheGenerationPreflight(
   if (env[MAIN_COMPILE_CACHE_GENERATE_ENV] !== '1' || !isPackaged) {
     return false
   }
+  const mac = (options.platform ?? process.platform) === 'darwin'
   // Only the entry shim can authorize a macOS generation launch from the staging marker.
-  if (
-    (options.platform ?? process.platform) === 'darwin' &&
-    Reflect.get(globalThis, Symbol.for('orca.mainCompileCacheBuild')) !== true
-  ) {
+  if (mac && Reflect.get(globalThis, Symbol.for('apimes.mainCompileCacheBuild')) !== true) {
     return false
   }
   env.APIMES_STUDIO_BACKGROUND_LAUNCH = '1'
@@ -254,14 +252,27 @@ export function runMainCompileCacheGenerationPreflight(
     clearTimeout(timeout)
     exit(code)
   }
-  const timeout = setTimeout(() => {
-    console.error('[compile-cache] generation timed out before app ready/flush completed')
-    finish(1)
-  }, timeoutMs)
+  // The packaging parent bounds the entire Rosetta launch and kills the process group on timeout.
+  const translated = mac && app.runningUnderARM64Translation
+  const timeout = translated
+    ? undefined
+    : setTimeout(() => {
+        console.error('[compile-cache] generation timed out before app ready/flush completed')
+        finish(1)
+      }, timeoutMs)
+  if (translated) {
+    console.log('[compile-cache] Rosetta: waiting for app ready')
+  }
   const whenReady = options.whenReady ?? (() => app.whenReady())
   const generate = options.generate ?? ((dir) => generateMainCompileCache({ mainDir: dir }))
   void whenReady()
     .then(async () => {
+      if (settled) {
+        return
+      }
+      if (translated) {
+        console.log('[compile-cache] Rosetta: loading chunks and flushing cache')
+      }
       await generate(mainDir)
       finish(0)
     })

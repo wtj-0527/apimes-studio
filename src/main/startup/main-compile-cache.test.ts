@@ -1,3 +1,4 @@
+import { app } from 'electron'
 import {
   chmodSync,
   existsSync,
@@ -28,6 +29,9 @@ import {
 
 vi.mock('electron', () => ({
   app: {
+    get runningUnderARM64Translation() {
+      return false
+    },
     isPackaged: false,
     whenReady: () => Promise.resolve(),
     exit: () => {},
@@ -133,8 +137,9 @@ function runShimBanner(options: {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
-  Reflect.deleteProperty(globalThis, Symbol.for('orca.mainCompileCacheBuild'))
+  Reflect.deleteProperty(globalThis, Symbol.for('apimes.mainCompileCacheBuild'))
   while (readOnlyPaths.length > 0) {
     try {
       chmodSync(readOnlyPaths.pop()!, 0o755)
@@ -496,6 +501,30 @@ describe('runMainCompileCacheGenerationPreflight', () => {
         isPackaged: false
       })
     ).toBe(false)
+  })
+
+  it('lets the packaging watchdog own slow Rosetta generation through flush', async () => {
+    vi.useFakeTimers()
+    Reflect.set(globalThis, Symbol.for('apimes.mainCompileCacheBuild'), true)
+    vi.spyOn(app, 'runningUnderARM64Translation', 'get').mockReturnValue(true)
+    const exits: number[] = []
+    const ready = Promise.withResolvers<void>()
+    const flushed = Promise.withResolvers<number>()
+    runMainCompileCacheGenerationPreflight(makeTempAppTree().mainDir, {
+      env: { [MAIN_COMPILE_CACHE_GENERATE_ENV]: '1' },
+      isPackaged: true,
+      platform: 'darwin',
+      whenReady: () => ready.promise,
+      exit: (code) => exits.push(code),
+      generate: () => flushed.promise
+    })
+    await vi.advanceTimersByTimeAsync(90_000)
+    ready.resolve()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(exits).toEqual([])
+    flushed.resolve(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(exits).toEqual([0])
   })
 
   it('exits non-zero once if app ready never arrives (missed-event timeout)', async () => {
