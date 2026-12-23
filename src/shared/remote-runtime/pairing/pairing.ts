@@ -1,4 +1,5 @@
 import {
+  createPairingOfferSchema,
   PAIRING_OFFER_VERSION,
   PairingOfferSchema,
   type PairingOffer
@@ -25,8 +26,9 @@ export type ParsePairingCodeDetailedResult =
   | { ok: true; offer: PairingOffer }
   | { ok: false; reason: PairingCodeParseFailureReason }
 
-export function encodePairingOffer(offer: PairingOffer): string {
-  const json = JSON.stringify(PairingOfferSchema.parse(offer))
+export function encodePairingOffer(offer: PairingOffer, now?: () => number): string {
+  const schema = now ? createPairingOfferSchema(now) : PairingOfferSchema
+  const json = JSON.stringify(schema.parse(offer))
   const base64url = Buffer.from(json, 'utf-8')
     .toString('base64')
     .replace(/\+/g, '-')

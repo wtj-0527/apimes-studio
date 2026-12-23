@@ -1,3 +1,4 @@
+import { serverNow } from '../network/server-clock'
 // The invite wake: the connector's wake socket, dialed with the sign-in's own wake token by a desktop
 // that runs no connector, so the share list is read when the cloud says it changed instead of polled.
 // It also routes each share-list read: as the sign-in itself while it may hold this socket.
@@ -74,7 +75,7 @@ export class InviteWake {
   private readonly now: () => number
 
   constructor(private readonly deps: InviteWakeDeps) {
-    this.now = deps.now ?? Date.now
+    this.now = deps.now ?? serverNow
     this.channel = new ConnectorWakeChannel({
       token: (renew) => this.dialToken(renew),
       random: deps.random ?? Math.random,

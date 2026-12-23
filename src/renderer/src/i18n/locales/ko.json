@@ -17935,7 +17935,7 @@
           "signInBody": "Orca Relay를 사용하려면 설정 > Orca 계정에서 로그인하거나, Tailscale 또는 같은 Wi‑Fi에서 LAN으로 페어링하세요."
         },
         "relayClockSkewMessage": {
-          "message": "컴퓨터 시계가 약 {{seconds}}초 어긋나 있습니다. 자동 시간 설정을 켠 다음 다시 시도하세요."
+          "message": "컴퓨터 시계가 약 {{duration}} 어긋나 있습니다. 자동 시간 설정을 켠 다음 다시 시도하세요."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "닫기",

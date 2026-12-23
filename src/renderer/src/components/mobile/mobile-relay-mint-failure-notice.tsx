@@ -145,7 +145,7 @@ export function MobileRelayMintFailureNotice({
                 : failure.code === 'relay_tls_untrusted'
                   ? t(
                       'auto.components.mobile.MobileRelayMintFailureNotice.certificateBody',
-                      'Orca couldn’t verify the server’s certificate. Try another network or use LAN to pair over Tailscale or the same Wi‑Fi.'
+                      'Couldn’t verify the server’s certificate. Check your computer’s date and time, or try another network.'
                     )
                   : t(
                       'auto.components.mobile.MobileRelayMintFailureNotice.body',

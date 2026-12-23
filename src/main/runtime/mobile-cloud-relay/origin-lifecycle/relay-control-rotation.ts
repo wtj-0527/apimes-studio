@@ -1,3 +1,5 @@
+import { RelayWallClockTimer } from '../session-lifecycle/relay-wall-clock-timer'
+import { serverNow } from '../../../network/server-clock'
 import type { RelayControlOrigin } from './relay-control-origin'
 import type { RelayAssignment } from '../director/relay-http-client'
 import { relayRenewalDelayMs } from '../session-lifecycle/relay-renewal-jitter'
@@ -12,13 +14,12 @@ type RotationOptions = {
   random?: () => number
 }
 export class RelayControlRotation {
-  private timer: ReturnType<typeof setTimeout> | null = null
-  constructor(private readonly options: RotationOptions) {}
+  private readonly timer: RelayWallClockTimer
+  constructor(private readonly options: RotationOptions) {
+    this.timer = new RelayWallClockTimer(options.now)
+  }
   cancel(): void {
-    if (this.timer) {
-      clearTimeout(this.timer)
-    }
-    this.timer = null
+    this.timer.cancel()
   }
   schedule(): void {
     this.cancel()
@@ -28,18 +29,17 @@ export class RelayControlRotation {
     }
     const delay = relayRenewalDelayMs(
       origin.controlLeaseExpiresAt,
-      (this.options.now ?? Date.now)(),
+      (this.options.now ?? serverNow)(),
       this.options.random ?? Math.random
     )
-    this.timer = setTimeout(() => void this.rebind(origin), delay)
+    this.timer.schedule(delay, () => void this.rebind(origin))
   }
   private async rebind(origin: RelayControlOrigin): Promise<void> {
-    this.timer = null
     if (!this.options.available() || origin !== this.options.current()) {
       return
     }
     if (this.options.busy()) {
-      this.timer = setTimeout(() => void this.rebind(origin), 5_000)
+      this.timer.schedule(5_000, () => void this.rebind(origin))
       return
     }
     const token = this.options.token()
@@ -54,9 +54,9 @@ export class RelayControlRotation {
       }
     } catch {
       if (this.options.available() && origin === this.options.current()) {
-        this.timer = setTimeout(
-          () => void this.rebind(origin),
-          5_000 + Math.floor((this.options.random ?? Math.random)() * 10_001)
+        this.timer.schedule(
+          5_000 + Math.floor((this.options.random ?? Math.random)() * 10_001),
+          () => void this.rebind(origin)
         )
       }
     }

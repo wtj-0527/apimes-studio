@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import { mainSessionFetch } from '../../../network/main-session-fetch'
 import { measureRelayRegionDecision } from './relay-region-decision'
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -87,7 +88,7 @@ export class RelayRegionPreferenceResolver {
   measureDecision(window: RelayRegionWindow): Promise<RelayRegionDecision> {
     return measureRelayRegionDecision(window, {
       diagnosticOverride: Boolean(this.overrideRegion()),
-      now: this.options.now ?? Date.now,
+      now: this.options.now ?? serverNow,
       measure: () => this.probeCatalog(this.options.fetch ?? mainSessionFetch)
     })
   }

@@ -1,3 +1,4 @@
+import { serverNow } from '../network/server-clock'
 // Connector tokens for the desktop's signed-in Orca account, fetched the way relay tokens are.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -69,9 +70,6 @@ const HOST_KEY_REFUSALS: ReadonlySet<string> = new Set([
   'recent_sign_in_required'
 ])
 const ServerTime = lazyZodSchema(() => z.object({ serverTime: z.number().int().positive() }))
-
-// The server clock minus ours, learned from a stale-proof refusal.
-let clockOffsetMs = 0
 
 async function hostKeyOrNull(userDataPath: string): Promise<ConnectorHostKey | null> {
   try {
@@ -247,7 +245,7 @@ async function mintConnectorToken(
   const machineId = await loadOrCreateHostInstallationId(userDataPath)
   const reset = await connectorHostKeyResetPending(userDataPath, account)
   const timed = withServerTime(fetchImpl)
-  const mint = (hostKey: ConnectorHostKey | null) =>
+  const mint = (hostKey: ConnectorHostKey | null, signedAt = serverNow()) =>
     requestConnector(
       {
         fetchImpl: timed.fetchImpl,
@@ -259,7 +257,7 @@ async function mintConnectorToken(
                 hostKey: signConnectorHostProof(hostKey, {
                   userId: account,
                   machineId,
-                  signedAt: Date.now() + clockOffsetMs,
+                  signedAt,
                   reset
                 })
               }
@@ -286,8 +284,7 @@ async function mintConnectorToken(
   }
   const serverTime = timed.serverTime()
   if (hostKey && !answer.ok && answer.error === 'host_proof_stale' && serverTime !== null) {
-    clockOffsetMs = serverTime - Date.now()
-    answer = await mint(hostKey)
+    answer = await mint(hostKey, serverTime)
   }
   if (hostKey && answer.ok && reset) {
     await setConnectorHostKeyResetPending(userDataPath, account, false)

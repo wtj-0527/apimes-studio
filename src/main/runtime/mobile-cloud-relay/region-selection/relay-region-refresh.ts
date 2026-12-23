@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import {
   RelayHttpError,
   requestRelayAssignment,
@@ -104,7 +105,7 @@ export class RelayRegionRefresh {
       }
       if (
         this.window &&
-        (this.window.expiresAt <= this.now() ||
+        (this.window.expiresAt <= (this.options.now ?? serverNow)() ||
           this.window.assignmentEpoch !== assignment.assignmentEpoch)
       ) {
         this.window = null

@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import { isTestRelayRuntimeDevice } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
 import type { DeviceRegistry } from '../../rpc/server/pairing/device-registry'
 import type { RelayDeviceBinding, RelayRevokeOutbox } from '../pairing/relay-revoke-outbox'
@@ -43,7 +44,7 @@ export class RelayDemandLedger {
     if (this.options.revokeOutbox.pendingFor(ownerIdentityKey, this.options.relayHostId).length) {
       return true
     }
-    const now = (this.options.now ?? Date.now)()
+    const now = (this.options.now ?? serverNow)()
     return this.relayClients().some(({ relayBinding: binding }) => {
       if (
         !binding ||
@@ -68,7 +69,7 @@ export class RelayDemandLedger {
   }
 
   nextPendingExpiry(): number | null {
-    const now = (this.options.now ?? Date.now)()
+    const now = (this.options.now ?? serverNow)()
     let next: number | null = null
     for (const device of [
       ...this.options.deviceRegistry.listDevices(),

@@ -1,3 +1,4 @@
+import { serverNow } from '../network/server-clock'
 // APIMes fork layer: the connector's Studio plan gate, for one host's ConnectorCloud.
 import {
   connectorAccessOf,
@@ -43,7 +44,7 @@ export class ConnectorCloudAccess {
       flags: capabilities?.flags ?? null,
       plan: capabilities?.studioPlan ?? null,
       features: this.cloud.cloudFeatures(),
-      now: Date.now()
+      now: serverNow()
     })
   }
 

@@ -1,3 +1,4 @@
+import { serverNow } from '../../network/server-clock'
 // Authenticate host E2EE keys via a sealed challenge with push-specific domains and fingerprint identity (cloud/packages/push-contract/src).
 import {
   encodeText,
@@ -48,7 +49,7 @@ function validateTranscript(
     context.onInvalid?.('transcript-structure')
     return false
   }
-  const now = (context.now ?? Date.now)()
+  const now = (context.now ?? serverNow)()
   const issuedAt = readTranscriptUint64(fields.get('issuedAt'))
   const expiresAt = readTranscriptUint64(fields.get('expiresAt'))
   const checks: [string, boolean][] = [
