@@ -6,7 +6,7 @@
 // storage; credentials and assignments are the relay's Postgres tables, through Hyperdrive.
 // The class is layered (host-relay-base → -handshake → -control → -phones → -director → this file) only to keep
 // files small; it is one object with one state.
-import { parseRelayHostCapabilities } from '../../../packages/relay-contract/src/control-messages'
+import { RELAY_HOST_CAPABILITIES_HEADER, parseRelayHostCapabilities } from '../../../packages/relay-contract/src/control-messages'
 import { RELAY_CLOSE_CODE } from '../../../packages/relay-contract/src/close-codes'
 import { RELAY_PROTOCOL_LIMITS } from '../../../packages/relay-contract/src/protocol-limits'
 import { metric } from './metrics'
@@ -195,7 +195,7 @@ export class HostRelay extends HostRelayDirector {
       phase: 'hello',
       claims,
       origin,
-      caps: [...parseRelayHostCapabilities(request.headers.get('x-apimes-studio-host-capabilities') ?? '')],
+      caps: [...parseRelayHostCapabilities(request.headers.get(RELAY_HOST_CAPABILITIES_HEADER) ?? '')],
       deadline: Date.now() + RELAY_PROTOCOL_LIMITS.firstFrameDeadlineMs,
       openedAt: Date.now()
     })

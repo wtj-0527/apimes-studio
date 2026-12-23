@@ -84,7 +84,7 @@ const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z
 const COUNTRY = /^[A-Z]{2}$/
 const configs = new WeakMap<object, DirectorConfig | null>()
 // Mirrors relay-contract RELAY_HOST_CAPABILITIES_HEADER / RELAY_HOST_CAPABILITY_FRONT_DOOR_AUTH.
-export const HOST_CAPABILITIES_HEADER = 'x-orca-host-capabilities'
+export { RELAY_HOST_CAPABILITIES_HEADER as HOST_CAPABILITIES_HEADER } from '../../../packages/relay-contract/src/control-messages'
 const FRONT_DOOR_AUTH_CAPABILITY = 'front-door-auth-v1'
 // Mirrors relay-contract RELAY_HOST_CAPABILITY_ORIGIN_ALTERNATES.
 const ORIGIN_ALTERNATES_CAPABILITY = 'origin-alternates-v1'

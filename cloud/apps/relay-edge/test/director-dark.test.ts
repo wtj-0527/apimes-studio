@@ -184,7 +184,7 @@ describe('director hostname aliases', () => {
     const TOKEN = 't'.repeat(40)
     const lb = { INGRESS_TOKENS: TOKEN, INGRESS_ORIGINS: `https://${DIRECTOR_HOST},https://${ALIAS_HOST}`, INGRESS_SOURCE_CIDRS: '34.96.0.0/20' }
     const h = harness({ ...ALIASED, ...lb })
-    const via = (host: string) => ({ [INGRESS_HEADER]: `v1s lb https://${host} ${TOKEN}`, 'cf-connecting-ip': '34.96.3.9', 'x-orca-client-ip': '198.51.100.7', 'x-orca-client-country': 'US' })
+    const via = (host: string) => ({ [INGRESS_HEADER]: `v1s lb https://${host} ${TOKEN}`, 'cf-connecting-ip': '34.96.3.9', 'x-apimes-studio-client-ip': '198.51.100.7', 'x-apimes-studio-client-country': 'US' })
     expect((await h.send(EDGE_HOST, '/v1/regions', { headers: via(ALIAS_HOST) })).body).toBe(catalogFor(ALIAS_HOST))
     expect((await h.send(EDGE_HOST, '/v1/regions', { headers: via(DIRECTOR_HOST) })).body).toBe(catalogFor(DIRECTOR_HOST))
   })
