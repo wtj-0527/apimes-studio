@@ -13841,8 +13841,8 @@
           "c6d1a8f4e2": "{{when}} 重置",
           "e6dadc1e2b": "每月用量",
           "75e396bf42": "Grok 统一计费账户的月度已用额度",
-          "b36fa2c908": "已登录，Orca 读取存储在磁盘上的 Grok CLI 会话",
-          "f08c41de73": "会话已过期 — 在运行 Orca 的计算机上运行 grok 并等待其启动，如果提示，请完成登录，然后点击刷新使用量，无需发送聊天消息",
+          "b36fa2c908": "已登录，APIMes 读取存储在磁盘上的 Grok CLI 会话",
+          "f08c41de73": "会话已过期 — 在运行 APIMes 的计算机上运行 grok 并等待其启动，如果提示，请完成登录，然后点击刷新使用量，无需发送聊天消息",
           "0bb18642b7": "用量",
           "a8f4139350": "Grok 未返回此账户的用量百分比"
         },
@@ -29757,6 +29757,14 @@
   },
   "startupFailure": {
     "title": "Orca 无法启动",
+    "backupSpace": "磁盘空间不足，无法备份数据。",
+    "backupBusy": "数据库正被占用，请关闭其他服务后重试。",
+    "backupOther": "备份失败，请检查数据目录、权限和符号链接。",
+    "backupProgress": "正在备份数据…",
+    "backupWarning": "如果不备份继续，升级后将无法将数据恢复到 0.0.3。",
+    "backupRetry": "重试",
+    "backupSkip": "不备份继续",
+    "backupExit": "退出",
     "finishFailed": "APIMes 无法完成启动：{{detail}}"
   },
   "localBuild": {

@@ -14692,8 +14692,8 @@
           "c6d1a8f4e2": "Réinitialisation {{when}}",
           "e6dadc1e2b": "Utilisation mensuelle",
           "75e396bf42": "Utilisation mensuelle incluse pour les comptes Grok à facturation unifiée.",
-          "b36fa2c908": "Connecté. Orca lit la session Grok CLI stockée sur disque.",
-          "f08c41de73": "Session expirée — lancez grok sur l'ordinateur qui exécute Orca et attendez son démarrage. Complétez la connexion si une invite apparaît, puis cliquez sur Actualiser l'utilisation. Aucun message dans le chat n'est nécessaire.",
+          "b36fa2c908": "Connecté. APIMes lit la session Grok CLI stockée sur disque.",
+          "f08c41de73": "Session expirée — lancez grok sur l'ordinateur qui exécute APIMes et attendez son démarrage. Complétez la connexion si une invite apparaît, puis cliquez sur Actualiser l'utilisation. Aucun message dans le chat n'est nécessaire.",
           "0bb18642b7": "Utilisation",
           "a8f4139350": "Grok n'a signalé aucun pourcentage d'utilisation pour ce compte."
         },
@@ -30191,6 +30191,14 @@
   },
   "startupFailure": {
     "title": "Orca n'a pas pu démarrer",
+    "backupSpace": "Espace disque insuffisant pour la sauvegarde.",
+    "backupBusy": "La base de données est occupée. Fermez les autres services et réessayez.",
+    "backupOther": "Échec de la sauvegarde. Vérifiez le dossier de données, les autorisations et les liens symboliques.",
+    "backupProgress": "Sauvegarde en cours…",
+    "backupWarning": "Sans sauvegarde, vous ne pourrez pas restaurer vos données sous 0.0.3 après la mise à niveau.",
+    "backupRetry": "Réessayer",
+    "backupSkip": "Continuer sans sauvegarde",
+    "backupExit": "Quitter",
     "finishFailed": "APIMes n'a pas pu terminer son démarrage : {{detail}}"
   },
   "wslDriveProject": {

@@ -10544,8 +10544,8 @@
           "c6d1a8f4e2": "Reinicia {{when}}",
           "e6dadc1e2b": "Uso mensal",
           "75e396bf42": "Uso mensal incluído para contas Grok com cobrança unificada.",
-          "b36fa2c908": "Conectado. O Orca lê a sessão da Grok CLI armazenada no disco.",
-          "f08c41de73": "Sessão expirada — execute grok no computador que está executando o Orca e espere ele iniciar. Se solicitado, conclua o login e depois clique em Atualizar uso. Não é necessário enviar uma mensagem de chat.",
+          "b36fa2c908": "Conectado. O APIMes lê a sessão da Grok CLI armazenada no disco.",
+          "f08c41de73": "Sessão expirada — execute grok no computador que está executando o APIMes e espere ele iniciar. Se solicitado, conclua o login e depois clique em Atualizar uso. Não é necessário enviar uma mensagem de chat.",
           "0bb18642b7": "Uso",
           "a8f4139350": "O Grok não relatou uma porcentagem de uso para esta conta."
         },
@@ -30216,6 +30216,14 @@
   },
   "startupFailure": {
     "title": "Não foi possível iniciar o Orca",
+    "backupSpace": "Espaço em disco insuficiente para o backup.",
+    "backupBusy": "O banco de dados está em uso. Feche outros serviços e tente novamente.",
+    "backupOther": "Falha no backup. Verifique o diretório de dados, as permissões e os links simbólicos.",
+    "backupProgress": "Fazendo backup dos dados…",
+    "backupWarning": "Se continuar sem backup, não será possível restaurar os dados na versão 0.0.3 após a atualização.",
+    "backupRetry": "Tentar novamente",
+    "backupSkip": "Continuar sem backup",
+    "backupExit": "Sair",
     "finishFailed": "O APIMes não conseguiu concluir a inicialização: {{detail}}"
   },
   "browserExtensions": {

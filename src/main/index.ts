@@ -51,6 +51,8 @@ import { relaunchWithoutNoNewPrivs } from './startup/quit/relaunch-without-no-ne
 import { profileStateRepairSectionApproval } from '../shared/orca-profiles/profile-state-recovery-command'
 import { prepareEarlyMainUiLanguage, translateMain } from './i18n/main-i18n'
 import { ProfileStateRecoveryRequiredError } from './persistence/profile-state/recovery/profile-state-recovery-required'
+import { prepareUpgradeBackup } from './startup/profile-startup/upgrade-backup'
+import { getCanonicalUserDataPath } from './persistence/loading-store/user-data-path'
 import { getProfileUserDataPath } from './orca-profiles/profile-storage-paths'
 import { leaseAppImageGenerationForCurrentProcess } from './cli/appimage/appimage-generation-lease'
 import { configureWslHostsGateForApp } from './wsl/host-lifecycle/wsl-host-gate-startup'
@@ -229,6 +231,10 @@ if (prepareProfileForStartup && ensureWindowsRendererRuntimeFiles(state.isServeM
   installMainProcessQuitHandlers()
   void app.whenReady().then(async () => {
     try {
+      if (!(await prepareUpgradeBackup(getCanonicalUserDataPath(), state.isServeMode))) {
+        app.exit(0)
+        return
+      }
       await prepareProfileForStartup()
       await configureWslHostsGateForApp(app)
       registerMainProcessIpcHandlers()

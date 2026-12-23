@@ -14910,8 +14910,8 @@
           "c6d1a8f4e2": "Sıfırlanma: {{when}}",
           "e6dadc1e2b": "Aylık kullanım",
           "75e396bf42": "Grok birleşik faturalandırma hesapları için dahil aylık kullanım.",
-          "b36fa2c908": "Oturum açıldı. Orca, diskte saklanan Grok CLI oturumunu okur.",
-          "f08c41de73": "Oturum süresi doldu; Orca'yı çalıştıran bilgisayarda grok komutunu çalıştırın ve başlamasını bekleyin. İstenirse girişi tamamlayın, ardından Kullanımı yenile'ye tıklayın. Sohbet mesajı gerekmez.",
+          "b36fa2c908": "Oturum açıldı. APIMes, diskte saklanan Grok CLI oturumunu okur.",
+          "f08c41de73": "Oturum süresi doldu; APIMes'yı çalıştıran bilgisayarda grok komutunu çalıştırın ve başlamasını bekleyin. İstenirse girişi tamamlayın, ardından Kullanımı yenile'ye tıklayın. Sohbet mesajı gerekmez.",
           "0bb18642b7": "Kullanım",
           "a8f4139350": "Grok bu hesap için kullanım yüzdesi bildirmedi."
         },
@@ -29727,6 +29727,14 @@
   },
   "startupFailure": {
     "title": "Orca başlatılamadı",
+    "backupSpace": "Yedekleme için yeterli disk alanı yok.",
+    "backupBusy": "Veritabanı meşgul. Diğer hizmetleri kapatıp tekrar deneyin.",
+    "backupOther": "Yedekleme başarısız. Veri dizinini, izinleri ve sembolik bağlantıları kontrol edin.",
+    "backupProgress": "Veriler yedekleniyor…",
+    "backupWarning": "Yedeklemeden devam ederseniz yükseltmeden sonra verilerinizi 0.0.3 sürümüne geri yükleyemezsiniz.",
+    "backupRetry": "Yeniden dene",
+    "backupSkip": "Yedeklemeden devam et",
+    "backupExit": "Çık",
     "finishFailed": "APIMes'nın başlatılması tamamlanamadı: {{detail}}"
   },
   "wslRuntimeRetired": {

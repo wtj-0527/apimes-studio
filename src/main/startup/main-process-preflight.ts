@@ -2,7 +2,6 @@ import type {
   MainProcessPreflightOptions,
   StartupContinuation
 } from './main-process-preflight-types'
-import { backupBeforeUpgrade } from '../persistence/profile-state/backup/profile-state-backup-worker'
 import { installElectronNativeServices } from '../host/electron-native-services'
 import { captureBackendBootstrap } from '../backend-desktop/backend-supervisor'
 import { app } from 'electron'
@@ -326,7 +325,6 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): S
   }
   registerGpuLifecycleHandlers()
   return async () => {
-    await backupBeforeUpgrade(getCanonicalUserDataPath(), app.isPackaged ? app.getVersion() : '')
     // Recover cross-profile moves before Store opens either profile so no reader sees half-committed ownership.
     const profileUserDataPath = getProfileUserDataPath()
     recoverPendingProfileProjectMoves(

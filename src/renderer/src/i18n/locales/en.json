@@ -14950,8 +14950,8 @@
           "c6d1a8f4e2": "Resets {{when}}",
           "e6dadc1e2b": "Monthly usage",
           "75e396bf42": "Included monthly usage for Grok unified-billing accounts.",
-          "b36fa2c908": "Signed in. Orca reads the Grok CLI session stored on disk.",
-          "f08c41de73": "Session expired — run grok on the computer running Orca and wait for it to start. If prompted, complete sign-in, then click Refresh usage. No chat message is needed.",
+          "b36fa2c908": "Signed in. APIMes reads the Grok CLI session stored on disk.",
+          "f08c41de73": "Session expired — run grok on the computer running APIMes and wait for it to start. If prompted, complete sign-in, then click Refresh usage. No chat message is needed.",
           "0bb18642b7": "Usage",
           "a8f4139350": "Grok reported no usage percentage for this account."
         },
@@ -30127,6 +30127,14 @@
   },
   "startupFailure": {
     "title": "Orca could not start",
+    "backupSpace": "Not enough disk space to back up your data.",
+    "backupBusy": "The database is busy. Close other services and retry.",
+    "backupOther": "Backup failed. Check the data directory, permissions and symbolic links.",
+    "backupProgress": "Backing up data…",
+    "backupWarning": "If you continue without a backup, you cannot restore your data to 0.0.3 after upgrading.",
+    "backupRetry": "Retry",
+    "backupSkip": "Continue without backup",
+    "backupExit": "Quit",
     "finishFailed": "APIMes could not finish starting: {{detail}}"
   },
   "wslDriveProject": {

@@ -1,4 +1,4 @@
-import { backupBeforeUpgrade } from '../../pre-upgrade-backup'
+import { retryUpgradeBackup } from '../../pre-upgrade-backup'
 import { parentPort, workerData } from 'node:worker_threads'
 import { writeProfileStateBackup } from './profile-state-backup-job'
 import { isRecord } from '../documents/profile-state-document-validation'
@@ -17,9 +17,12 @@ if (
   typeof request.root === 'string' &&
   typeof request.version === 'string'
 ) {
-  backupBeforeUpgrade(request.root, request.version)
-  port.postMessage({ ok: true })
-  port.close()
+  void retryUpgradeBackup(request.root, request.version)
+    .then(
+      () => port.postMessage({ ok: true }),
+      (error: unknown) => port.postMessage({ ok: false, error: String(error) })
+    )
+    .finally(() => port.close())
 } else {
   if (
     !isRecord(request) ||

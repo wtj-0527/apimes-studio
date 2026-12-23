@@ -14904,8 +14904,8 @@
           "c6d1a8f4e2": "Wird {{when}} zurückgesetzt",
           "e6dadc1e2b": "Monatliche Nutzung",
           "75e396bf42": "Enthaltene monatliche Nutzung für Grok-Konten mit einheitlicher Abrechnung.",
-          "b36fa2c908": "Angemeldet. Orca liest die auf dem Datenträger gespeicherte Sitzung von Grok CLI.",
-          "f08c41de73": "Sitzung abgelaufen – grok auf dem Computer ausführen, auf dem Orca läuft, und auf den Start warten. Bei Aufforderung die Anmeldung abschließen und dann auf „Nutzung aktualisieren“ klicken. Eine Chat-Nachricht ist nicht erforderlich.",
+          "b36fa2c908": "Angemeldet. APIMes liest die auf dem Datenträger gespeicherte Sitzung von Grok CLI.",
+          "f08c41de73": "Sitzung abgelaufen – grok auf dem Computer ausführen, auf dem APIMes läuft, und auf den Start warten. Bei Aufforderung die Anmeldung abschließen und dann auf „Nutzung aktualisieren“ klicken. Eine Chat-Nachricht ist nicht erforderlich.",
           "0bb18642b7": "Nutzung",
           "a8f4139350": "Grok hat für dieses Konto keinen Nutzungsprozentsatz gemeldet."
         },
@@ -30003,6 +30003,14 @@
   },
   "startupFailure": {
     "title": "Orca konnte nicht gestartet werden",
+    "backupSpace": "Nicht genug Speicherplatz für die Datensicherung.",
+    "backupBusy": "Die Datenbank ist belegt. Beenden Sie andere Dienste und versuchen Sie es erneut.",
+    "backupOther": "Sicherung fehlgeschlagen. Prüfen Sie Datenverzeichnis, Berechtigungen und symbolische Links.",
+    "backupProgress": "Daten werden gesichert…",
+    "backupWarning": "Ohne Sicherung können Sie Ihre Daten nach dem Upgrade nicht für 0.0.3 wiederherstellen.",
+    "backupRetry": "Erneut versuchen",
+    "backupSkip": "Ohne Sicherung fortfahren",
+    "backupExit": "Beenden",
     "finishFailed": "APIMes konnte den Start nicht abschließen: {{detail}}"
   },
   "wslDriveProject": {

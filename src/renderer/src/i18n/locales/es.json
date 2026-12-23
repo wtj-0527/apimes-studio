@@ -14058,8 +14058,8 @@
           "c6d1a8f4e2": "Se restablece {{when}}",
           "e6dadc1e2b": "Uso mensual",
           "75e396bf42": "Uso mensual incluido para cuentas de facturación unificada de Grok.",
-          "b36fa2c908": "Ha iniciado sesión. Orca lee la sesión de Grok CLI almacenada en el disco.",
-          "f08c41de73": "La sesión expiró: ejecute grok en la computadora que ejecuta Orca y espere a que se inicie. Si se le solicita, complete el inicio de sesión y luego haga clic en Actualizar uso. No se necesita ningún mensaje de chat.",
+          "b36fa2c908": "Ha iniciado sesión. APIMes lee la sesión de Grok CLI almacenada en el disco.",
+          "f08c41de73": "La sesión expiró: ejecute grok en la computadora que ejecuta APIMes y espere a que se inicie. Si se le solicita, complete el inicio de sesión y luego haga clic en Actualizar uso. No se necesita ningún mensaje de chat.",
           "0bb18642b7": "Uso",
           "a8f4139350": "Grok no informó ningún porcentaje de uso para esta cuenta."
         },
@@ -30191,6 +30191,14 @@
   },
   "startupFailure": {
     "title": "Orca no pudo iniciarse",
+    "backupSpace": "No hay espacio en disco para la copia de seguridad.",
+    "backupBusy": "La base de datos está en uso. Cierra otros servicios y vuelve a intentarlo.",
+    "backupOther": "Error de copia. Revisa el directorio de datos, los permisos y los enlaces simbólicos.",
+    "backupProgress": "Creando copia de seguridad…",
+    "backupWarning": "Si continúas sin copia de seguridad, no podrás restaurar los datos en 0.0.3 después de actualizar.",
+    "backupRetry": "Reintentar",
+    "backupSkip": "Continuar sin copia",
+    "backupExit": "Salir",
     "finishFailed": "APIMes no pudo terminar de iniciarse: {{detail}}"
   },
   "wslDriveProject": {

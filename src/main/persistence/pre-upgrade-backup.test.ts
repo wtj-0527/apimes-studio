@@ -1,6 +1,8 @@
 import {
   mkdtempSync,
   mkdirSync,
+  readdirSync,
+  symlinkSync,
   readFileSync,
   writeFileSync,
   rmSync,
@@ -12,13 +14,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, afterEach } from 'vitest'
 import Database from '../sqlite/sync-database'
-import { backupBeforeUpgrade } from './pre-upgrade-backup'
+import { backupBeforeUpgrade, retryUpgradeBackup } from './pre-upgrade-backup'
 
 const temp = () => mkdtempSync(join(tmpdir(), 'apimes-upgrade-'))
 let root: string
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-it('captures committed WAL rows, row IDs, settings and modes once per source', () => {
+it('captures committed WAL rows, row IDs, settings and modes once across nightly and stable builds', () => {
   root = temp()
   const profile = join(root, 'profiles', 'pilot')
   mkdirSync(profile, { recursive: true })
@@ -42,11 +44,13 @@ it('captures committed WAL rows, row IDs, settings and modes once per source', (
   })
   try {
     writeFileSync(join(profile, 'apimes-studio-data.json'), '{}')
-    backupBeforeUpgrade(root, '0.0.4')
+    backupBeforeUpgrade(root, '0.0.4-nightly.1')
     for (const db of opened) {
       db.exec("UPDATE messages SET body='after'")
     }
+    backupBeforeUpgrade(root, '0.0.4-nightly.2')
     backupBeforeUpgrade(root, '0.0.4')
+    expect(readdirSync(join(root, 'upgrade-backups')).sort()).toEqual(['from-pre-0.0.4', 'version'])
     expect(readFileSync(join(backup, 'profiles/pilot/apimes-studio-data.json'), 'utf8')).toBe('{}')
     for (const file of dbs) {
       const path = join(backup, file)
@@ -84,4 +88,48 @@ it('does not publish a partial snapshot or consume the retry on invalid input', 
   db.close()
   backupBeforeUpgrade(root, '0.0.4')
   expect(existsSync(join(root, 'upgrade-backups/from-pre-0.0.4/profile-state.db'))).toBe(true)
+})
+
+it('waits for a previous service writer and snapshots its commit while the connection stays open', async () => {
+  root = temp()
+  const service = new Database(join(root, 'orchestration.db'))
+  try {
+    service.exec(
+      'PRAGMA journal_mode=WAL; CREATE TABLE items(id INTEGER); BEGIN IMMEDIATE; INSERT INTO items VALUES(42)'
+    )
+    const pending = retryUpgradeBackup(root, '0.0.4')
+    service.exec('COMMIT')
+    await pending
+    const copy = new Database(join(root, 'upgrade-backups/from-pre-0.0.4/orchestration.db'), {
+      readonly: true
+    })
+    try {
+      expect(copy.prepare('SELECT id FROM items').get()).toEqual({ id: 42 })
+    } finally {
+      copy.close()
+    }
+  } finally {
+    service.close()
+  }
+})
+
+it('never snapshots migrated data after an explicit skip', () => {
+  root = temp()
+  writeFileSync(join(root, 'upgrade-0.0.4-skipped'), '')
+  writeFileSync(join(root, 'profile-state.db'), 'invalid')
+  backupBeforeUpgrade(root, '0.0.4-nightly.2')
+  expect(existsSync(join(root, 'upgrade-backups'))).toBe(false)
+})
+
+it('does not follow linked profile storage and allows a retry after repair', () => {
+  root = temp()
+  const folder = join(root, 'original')
+  const link = join(root, 'profiles')
+  mkdirSync(folder)
+  symlinkSync(folder, link, process.platform === 'win32' ? 'junction' : 'dir')
+  expect(() => backupBeforeUpgrade(root, '0.0.4')).toThrow('linked profile storage')
+  expect(existsSync(join(root, 'upgrade-backups/version'))).toBe(false)
+  rmSync(link)
+  backupBeforeUpgrade(root, '0.0.4')
+  expect(existsSync(join(root, 'upgrade-backups/version'))).toBe(true)
 })

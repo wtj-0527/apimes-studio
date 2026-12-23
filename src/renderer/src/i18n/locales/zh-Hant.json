@@ -14906,8 +14906,8 @@
           "c6d1a8f4e2": "{{when}} 重設",
           "e6dadc1e2b": "每月用量",
           "75e396bf42": "Grok 統一計費帳戶內含的每月用量。",
-          "b36fa2c908": "已登入。Orca 讀取儲存在磁碟上的 Grok CLI 工作階段。",
-          "f08c41de73": "工作階段已過期 — 在執行 Orca 的電腦上執行 grok 並等待其啟動。如果出現提示，請完成登入，然後點選「重新整理用量」。無需傳送聊天訊息。",
+          "b36fa2c908": "已登入。APIMes 讀取儲存在磁碟上的 Grok CLI 工作階段。",
+          "f08c41de73": "工作階段已過期 — 在執行 APIMes 的電腦上執行 grok 並等待其啟動。如果出現提示，請完成登入，然後點選「重新整理用量」。無需傳送聊天訊息。",
           "0bb18642b7": "用量",
           "a8f4139350": "Grok 未提供此帳戶的用量百分比。"
         },
@@ -29758,6 +29758,14 @@
   },
   "startupFailure": {
     "title": "Orca 無法啟動",
+    "backupSpace": "磁碟空間不足，無法備份資料。",
+    "backupBusy": "資料庫使用中，請關閉其他服務後重試。",
+    "backupOther": "備份失敗，請檢查資料目錄、權限和符號連結。",
+    "backupProgress": "正在備份資料…",
+    "backupWarning": "若不備份就繼續，升級後將無法將資料還原至 0.0.3。",
+    "backupRetry": "重試",
+    "backupSkip": "不備份繼續",
+    "backupExit": "結束",
     "finishFailed": "APIMes 無法完成啟動：{{detail}}"
   },
   "wslDriveProject": {

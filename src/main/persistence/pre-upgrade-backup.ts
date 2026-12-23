@@ -8,7 +8,6 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
-  readFileSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -16,6 +15,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import Database from '../sqlite/sync-database'
 
 const dbName = /\.(?:db|sqlite3?)$/i
@@ -142,7 +142,7 @@ function snapshot(root: string, base: string, source: string, target: string) {
   try {
     // Keep a single point in time across databases, including uncheckpointed chat and bot writes.
     for (const file of files.filter((f) => dbName.test(f))) {
-      const db = new Database(file, { fileMustExist: true, timeout: 1500 })
+      const db = new Database(file, { fileMustExist: true, timeout: 100 })
       locks.push(db)
       db.exec('BEGIN IMMEDIATE')
     }
@@ -168,6 +168,10 @@ export function backupBeforeUpgrade(root: string, version: string) {
   if (!/^0\.0\.4(?:-[\w.-]+)?$/.test(version)) {
     return
   }
+  const skipped = join(root, 'upgrade-0.0.4-skipped')
+  if (existsSync(skipped) && lstatSync(skipped).isFile()) {
+    return
+  }
   const base = join(root, directory)
   mkdirSync(base, { recursive: true, mode: 0o700 })
   if (!lstatSync(base).isDirectory()) {
@@ -175,20 +179,34 @@ export function backupBeforeUpgrade(root: string, version: string) {
   }
   chmodSync(base, 0o700)
   const marker = join(base, 'version')
-  // Older releases did not persist a reliable last-launch version.
-  const source = existsSync(marker) ? readFileSync(marker, 'utf8').trim() : 'pre-0.0.4'
-  if (source === version) {
+  if (existsSync(marker) && lstatSync(marker).isFile()) {
     return
   }
-  if (!/^[\w.-]{1,100}$/.test(source)) {
-    throw new Error('Invalid previous version')
-  }
-  snapshot(root, base, source, version)
+  snapshot(root, base, 'pre-0.0.4', version)
   const temp = mkdtempSync(join(base, '.version-'))
   try {
     writeFileSync(join(temp, 'version'), version, { mode: 0o600, flush: true })
     renameSync(join(temp, 'version'), marker)
   } finally {
     rmSync(temp, { recursive: true, force: true })
+  }
+}
+
+export async function retryUpgradeBackup(root: string, version: string) {
+  const deadline = performance.now() + 15000
+  for (;;) {
+    try {
+      backupBeforeUpgrade(root, version)
+      return
+    } catch (error) {
+      if (
+        !/SQLITE_(BUSY|LOCKED)|database.*(busy|locked)|EBUSY/i.test(String(error)) ||
+        performance.now() >= deadline
+      ) {
+        throw error
+      }
+      // Release every earlier database before yielding to the old daemon.
+      await delay(200)
+    }
   }
 }

@@ -1487,7 +1487,6 @@
           "grokCapabilityCheckFailed": "Grok CLI capability check failed",
           "grokNotSignedIn": "Not signed in to Grok — run grok login",
           "grokRefreshCancelled": "Grok usage refresh was cancelled.",
-          "grokSignInExpired": "Grok sign-in expired — run grok on the computer running APIMes; sign in if prompted. No chat message is needed.",
           "grokUsageFailedHttp": "Grok usage request failed (HTTP {{status}})",
           "grokUsageRequestFailed": "Grok usage request failed",
           "grokUsageTimedOut": "Grok usage request timed out",
