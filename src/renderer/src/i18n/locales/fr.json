@@ -3138,14 +3138,14 @@
       "title": "À la fermeture de la fenêtre",
       "minimize": "Réduire dans la zone de notification (recommandé)",
       "running": "Les agents et les bots restent actifs et votre téléphone peut toujours se connecter",
-      "quit": "Quitter APIMes Studio",
+      "quit": "Quitter APIMes",
       "offline": "Votre téléphone ne pourra plus se connecter à cet ordinateur",
       "hint": "Ce choix sera mémorisé. Vous pouvez le modifier dans Paramètres › Apparence.",
       "ok": "OK",
       "failed": "Impossible d’enregistrer ce choix. Réessayez."
     },
     "minimizeNotice": {
-      "body": "APIMes Studio continue de tourner dans la zone de notification"
+      "body": "APIMes continue de tourner dans la zone de notification"
     },
     "activityWaiting": "Orca - activité en attente",
     "activityWaitingSuffix": "activité en attente"

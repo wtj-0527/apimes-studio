@@ -3508,14 +3508,14 @@
       "title": "關閉視窗時",
       "minimize": "最小化到系統匣（建議）",
       "running": "智慧體和 Bot 繼續執行，手機也能繼續連線",
-      "quit": "結束 APIMes Studio",
+      "quit": "結束 APIMes",
       "offline": "手機將無法連線到這台電腦",
       "hint": "以後會依此選擇執行，可在「設定 › 外觀」中變更",
       "ok": "確定",
       "failed": "無法儲存選擇，請重試"
     },
     "minimizeNotice": {
-      "body": "APIMes Studio 仍在系統匣中執行"
+      "body": "APIMes 仍在系統匣中執行"
     },
     "activityWaiting": "Orca - 活動等待中",
     "activityWaitingSuffix": "活動等待中"

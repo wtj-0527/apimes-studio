@@ -916,14 +916,14 @@
       "title": "Ao fechar a janela",
       "minimize": "Minimizar para a bandeja do sistema (recomendado)",
       "running": "Agentes e bots continuam em execução e seu celular ainda pode se conectar",
-      "quit": "Sair do APIMes Studio",
+      "quit": "Sair do APIMes",
       "offline": "Seu celular não poderá mais se conectar a este computador",
       "hint": "Esta escolha será lembrada. Você pode alterá-la em Configurações › Aparência.",
       "ok": "OK",
       "failed": "Não foi possível salvar sua escolha. Tente novamente."
     },
     "minimizeNotice": {
-      "body": "O APIMes Studio continua em execução na bandeja do sistema"
+      "body": "O APIMes continua em execução na bandeja do sistema"
     },
     "activityWaiting": "Orca - atividade em espera",
     "activityWaitingSuffix": "atividade em espera"

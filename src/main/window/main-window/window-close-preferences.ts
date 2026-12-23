@@ -1,4 +1,5 @@
 import { Notification, powerMonitor, type BrowserWindow } from 'electron'
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { mainProcessState } from '../../startup/main-process-state'
 import { fullAppWindows } from '../app-window-registry'
 import { isWindowShownAndVisible } from '../visibility/main-window-visibility'
@@ -85,10 +86,10 @@ export function installWindowClosePreferences({
     if (nativeSettings && nativeSettings.getUI().trayMinimizeNoticeShown !== true) {
       try {
         new Notification({
-          title: 'APIMes Studio',
+          title: APIMES_PRODUCT_NAME,
           body: translateMain(
             'tray.minimizeNotice.body',
-            'APIMes Studio is still running in the system tray'
+            'APIMes is still running in the system tray'
           )
         }).show()
       } catch {

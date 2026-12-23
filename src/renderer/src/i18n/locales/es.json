@@ -2482,14 +2482,14 @@
       "title": "Al cerrar la ventana",
       "minimize": "Minimizar a la bandeja del sistema (recomendado)",
       "running": "Los agentes y bots siguen funcionando y tu teléfono puede seguir conectándose",
-      "quit": "Salir de APIMes Studio",
+      "quit": "Salir de APIMes",
       "offline": "Tu teléfono ya no podrá conectarse a este equipo",
       "hint": "Se recordará esta elección. Puedes cambiarla en Ajustes › Apariencia.",
       "ok": "Aceptar",
       "failed": "No se pudo guardar tu elección. Inténtalo de nuevo."
     },
     "minimizeNotice": {
-      "body": "APIMes Studio sigue ejecutándose en la bandeja del sistema"
+      "body": "APIMes sigue ejecutándose en la bandeja del sistema"
     },
     "activityWaiting": "Orca: actividad en espera",
     "activityWaitingSuffix": "activity waiting"

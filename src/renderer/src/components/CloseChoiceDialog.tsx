@@ -29,7 +29,7 @@ export function CloseChoiceDialog({ choice }: { choice: CloseChoice }): JSX.Elem
     },
     {
       id: 'quit',
-      label: t('tray.close.quit', 'Quit APIMes Studio'),
+      label: t('tray.close.quit', 'Quit APIMes'),
       detail: t(
         'tray.close.offline',
         'Your phone will no longer be able to connect to this computer'

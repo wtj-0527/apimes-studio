@@ -3507,14 +3507,14 @@
       "title": "Beim Schließen des Fensters",
       "minimize": "In den Infobereich minimieren (empfohlen)",
       "running": "Agenten und Bots laufen weiter und dein Smartphone kann sich weiterhin verbinden",
-      "quit": "APIMes Studio beenden",
+      "quit": "APIMes beenden",
       "offline": "Dein Smartphone kann sich nicht mehr mit diesem Computer verbinden",
       "hint": "Diese Auswahl wird gespeichert. Du kannst sie unter Einstellungen › Darstellung ändern.",
       "ok": "OK",
       "failed": "Auswahl konnte nicht gespeichert werden. Versuche es erneut."
     },
     "minimizeNotice": {
-      "body": "APIMes Studio läuft weiterhin im Infobereich"
+      "body": "APIMes läuft weiterhin im Infobereich"
     },
     "activityWaiting": "Orca - Ausstehende Aktivität",
     "activityWaitingSuffix": "ausstehende Aktivität"

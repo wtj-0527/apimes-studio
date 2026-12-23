@@ -2439,14 +2439,14 @@
       "title": "关闭窗口时",
       "minimize": "最小化到系统托盘（推荐）",
       "running": "智能体和 Bot 继续运行，手机也能继续连接",
-      "quit": "退出 APIMes Studio",
+      "quit": "退出 APIMes",
       "offline": "手机将无法连接这台电脑",
       "hint": "以后会按此选择执行，可在“设置 › 外观”中更改",
       "ok": "确定",
       "failed": "无法保存选择，请重试"
     },
     "minimizeNotice": {
-      "body": "APIMes Studio 仍在系统托盘中运行"
+      "body": "APIMes 仍在系统托盘中运行"
     },
     "activityWaiting": "Orca - 活动等待中",
     "activityWaitingSuffix": "有待处理活动"

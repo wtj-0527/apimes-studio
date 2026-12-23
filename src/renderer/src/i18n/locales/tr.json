@@ -3507,14 +3507,14 @@
       "title": "Pencere kapatıldığında",
       "minimize": "Sistem tepsisine küçült (önerilen)",
       "running": "Aracılar ve botlar çalışmaya devam eder ve telefonunuz bağlanabilir",
-      "quit": "APIMes Studio’dan çık",
+      "quit": "APIMes’ten çık",
       "offline": "Telefonunuz artık bu bilgisayara bağlanamaz",
       "hint": "Bu seçim hatırlanır. Ayarlar › Görünüm bölümünden değiştirebilirsiniz.",
       "ok": "Tamam",
       "failed": "Seçim kaydedilemedi. Tekrar deneyin."
     },
     "minimizeNotice": {
-      "body": "APIMes Studio sistem tepsisinde çalışmaya devam ediyor"
+      "body": "APIMes sistem tepsisinde çalışmaya devam ediyor"
     },
     "activityWaiting": "Orca - etkinlik bekleniyor",
     "activityWaitingSuffix": "etkinlik bekleniyor"
