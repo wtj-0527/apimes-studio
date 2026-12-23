@@ -9,7 +9,7 @@ import {
   type RefObject
 } from 'react'
 
-export type RuntimeServersDialog = 'add' | 'install' | 'shareDesktop' | 'joinDesktop'
+export type RuntimeServersDialog = 'add' | 'install'
 
 type RuntimeServersPageState = {
   desktop: ReturnType<typeof useDesktopAccess>

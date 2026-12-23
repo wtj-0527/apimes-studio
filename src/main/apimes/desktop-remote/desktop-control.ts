@@ -1,3 +1,4 @@
+import { desktopNow } from './desktop-clock'
 import WebSocket from 'ws'
 import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
@@ -236,6 +237,7 @@ export class DesktopControl {
                 return this.close()
               }
               const proof = answerRelayHostChallenge(msg, {
+                now: desktopNow,
                 relayOrigin: origin,
                 userId: this.api.userId,
                 profileId: this.grant.grantId,

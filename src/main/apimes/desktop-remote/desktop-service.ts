@@ -10,12 +10,12 @@ import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-rend
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
 import { DesktopService, errors } from './desktop-pairing'
-let uninstall: (() => void) | undefined
 export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string) {
-  uninstall?.()
+  desktopLinks.shutdown?.()
   let service: DesktopService | undefined
   let opening: Promise<void> | undefined
   let disposed = false
+  let sleeping = false
   async function refresh() {
     if (service && !service.api.current()) {
       service.stop()
@@ -35,6 +35,9 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
           const api = await DesktopApi.open(config.config, root, user)
           if (!disposed && api.current()) {
             service = new DesktopService(api, server)
+            if (sleeping) {
+              service.suspend()
+            }
           }
         } catch {
           service = undefined
@@ -48,24 +51,18 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   desktopLinks.open = (...args) => service?.connect(...args)
   desktopLinks.remove = (id) => service?.removed(id)
   const stop = onTeamCapabilitiesInvalidated(refresh)
-  let locked = false
-  const sleep = () => service?.suspend()
+  const sleep = () => {
+    sleeping = true
+    service?.suspend()
+  }
   const wake = () => {
-    refresh()
-    if (!locked) {
-      service?.resume()
-    }
+    sleeping = false
+    void refresh().then(() => {
+      if (!sleeping) {
+        service?.resume()
+      }
+    })
   }
-  const lock = () => {
-    locked = true
-    service?.lock()
-  }
-  const unlock = () => {
-    locked = false
-    wake()
-  }
-  powerMonitor.on('lock-screen', lock)
-  powerMonitor.on('unlock-screen', unlock)
   powerMonitor.on('suspend', sleep)
   powerMonitor.on('resume', wake)
   ipcMain.handle(
@@ -74,7 +71,6 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       if (
         !isFullTrustRendererSender(event.sender) ||
         event.senderFrame !== event.sender.mainFrame ||
-        locked ||
         !enabled()
       ) {
         return { enabled: false }
@@ -93,16 +89,19 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       }
     }
   )
-  uninstall = () => {
+  const dispose = () => {
+    app.off('will-quit', dispose)
+    delete desktopLinks.open
+    delete desktopLinks.remove
+    delete desktopLinks.shutdown
     disposed = true
     service?.stop()
     stop()
-    powerMonitor.off('lock-screen', lock)
-    powerMonitor.off('unlock-screen', unlock)
     powerMonitor.off('suspend', sleep)
     powerMonitor.off('resume', wake)
     ipcMain.removeHandler('desktopRemote:command')
   }
-  app.once('before-quit', uninstall)
+  desktopLinks.shutdown = dispose
+  app.once('will-quit', dispose)
   refresh()
 }

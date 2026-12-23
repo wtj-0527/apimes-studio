@@ -10,18 +10,13 @@ export function useDesktopFailure(error?: string) {
     case 'storage':
       return t('desktopAccess.storage', 'Unlock secure storage and try again.')
     case 'denied':
-      return t('desktopAccess.denied', 'The host declined the request. Ask for a new code.')
-    case 'name_taken':
-      return t(
-        'desktopAccess.nameTaken',
-        'A computer with this name already exists. Choose another name.'
-      )
+      return t('desktopAccess.denied', 'Ask the other computer for a new pairing code.')
     case 'duplicate':
       return t('desktopAccess.duplicate', 'This computer has already been added.')
     case 'expired':
     case 'revoked':
     case 'invite_invalid':
-      return t('desktopAccess.expired', 'This code is invalid or expired. Generate a new one.')
+      return t('desktopAccess.expired', 'This pairing code is invalid or expired. Copy a new one.')
     case 'invalid_token':
     case 'account_inactive':
     case 'invalid_proof':

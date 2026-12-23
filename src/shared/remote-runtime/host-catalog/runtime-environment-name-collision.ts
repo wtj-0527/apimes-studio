@@ -8,3 +8,12 @@ export function findCollidingEnvironmentName<T extends { name: string }>(
   const key = normalizeTypedName(name)
   return environments.find((entry) => normalizeTypedName(entry.name) === key)
 }
+
+export function availableDesktopName(environments: readonly { name: string }[], base: string) {
+  const names = new Set(environments.map((e) => normalizeTypedName(e.name)))
+  let candidate = base
+  for (let n = 2; names.has(normalizeTypedName(candidate)); n++) {
+    candidate = `${base} ${n}`
+  }
+  return candidate
+}

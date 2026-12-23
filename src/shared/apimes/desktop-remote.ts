@@ -22,17 +22,15 @@ export type DesktopCommand =
   | { action: 'list' | 'create' }
   | { action: 'claim'; code: string }
   | { action: 'status' | 'revoke'; id: string }
-  | { action: 'decide'; id: string; approve: boolean }
 export type DesktopView = {
   enabled: boolean
   error?: string
   trial?: boolean
-  planExpiresAt?: number
   account?: string
   environmentId?: string
   invite?: DesktopInvite
   state?: DesktopPairing['state']
-  claim?: { id: string; name: string; checkCode: string; fingerprint: string; expiresAt: number }
+  claim?: { id: string }
   devices?: { id: string; environmentId?: string; name: string; route?: DesktopRoute }[]
 }
 

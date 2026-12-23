@@ -1,9 +1,9 @@
+import { DesktopInvitations, matchesGrant } from './desktop-invitations'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
-import { DesktopSession } from './desktop-session'
 import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
-import { digest, type Grant } from './desktop-api'
+import type { Grant } from './desktop-api'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import {
@@ -13,8 +13,7 @@ import {
 import type {
   DesktopCommand,
   DesktopView,
-  DesktopPairing,
-  DesktopInvite
+  DesktopPairing
 } from '../../../shared/apimes/desktop-remote'
 
 async function registerHost(g: Grant) {
@@ -26,12 +25,11 @@ async function registerHost(g: Grant) {
       desktop: { id, grantId: g.grantId, hostPublicKeyB64: g.hostPublicKeyB64 }
     })
     g.environmentId = env.id
+    g.name = env.name
   } catch (error) {
     const code =
       error instanceof RuntimeEnvironmentStoreError ? error.pairingFailure?.errorCode : undefined
-    if (code === 'nameTaken') {
-      throw new Error('name_taken')
-    }
+
     if (code?.startsWith('alreadyPaired')) {
       throw new Error('duplicate')
     }
@@ -39,7 +37,6 @@ async function registerHost(g: Grant) {
   }
 }
 export const errors = new Set([
-  'name_taken',
   'duplicate',
   'invalid_token',
   'account_inactive',
@@ -56,46 +53,21 @@ export const errors = new Set([
   'peer_offline',
   'storage'
 ])
-export class DesktopService extends DesktopSession {
-  private pending = new Map<string, DesktopPairing>()
-  private busy = false
-  lock() {
-    this.suspend()
-    this.pending.clear()
-    void this.cancelInvite()
-      .then(() => this.drain())
-      .catch(() => {})
+export class DesktopService extends DesktopInvitations {
+  private joining = false
+  private claims = new Map<string, DesktopPairing>()
+  protected override invalidate() {
+    for (const claimId of this.claims.keys()) {
+      this.api.local.revocations.push({ claimId })
+    }
+    if (this.claims.size) {
+      void this.api.save().catch(() => {})
+    }
+    this.claims.clear()
+    super.invalidate()
   }
-  private async create() {
-    const hostPublicKeyB64 = this.server.getE2EEPublicKey()
-    if (!hostPublicKeyB64) {
-      throw new Error('unavailable')
-    }
-    const invite = await this.api.call<DesktopInvite>('create', {
-      name: hostname().slice(0, 64),
-      hostId: digest(hostPublicKeyB64).slice(0, 16),
-      hostPublicKeyB64
-    })
-    this.pending.clear()
-    this.api.local.inviteId = invite.inviteId
-    await this.api.save()
-    return invite
-  }
-  private async saveGrant(p: DesktopPairing, host: boolean) {
-    if (
-      digest(p.deviceKey) !== p.deviceId ||
-      digest(p.hostPublicKeyB64).slice(0, 16) !== p.hostId ||
-      p.claimId !== p.grantId ||
-      (host
-        ? p.hostKey !== this.api.publicKey || p.hostPublicKeyB64 !== this.server.getE2EEPublicKey()
-        : p.deviceKey !== this.api.publicKey)
-    ) {
-      throw new Error('invalid_proof')
-    }
-    const local = this.api.local
-    if (local.grants.some((g) => g.grantId === p.grantId)) {
-      return
-    }
+  private async saveGrant(p: DesktopPairing) {
+    const { local } = this.api
     const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
     const g: Grant = {
       grantId,
@@ -104,68 +76,63 @@ export class DesktopService extends DesktopSession {
       hostPublicKeyB64,
       hostKey,
       deviceId,
-      name: host ? p.deviceName : p.hostName
+      name: p.hostName
     }
-    if (!host) {
-      await registerHost(g)
+    const epoch = this.epoch
+    await registerHost(g)
+    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
+      if (g.environmentId) {
+        await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
+      }
+      throw new Error('forbidden')
     }
     local.grants.push(g)
     await this.api.save()
-    if (!host) {
-      publishRuntimeEnvironmentCatalogChanged()
-    }
+    publishRuntimeEnvironmentCatalogChanged()
+    return g.environmentId
   }
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
       local = api.local
     const result: DesktopView = { enabled: true }
     if (cmd.action === 'list') {
-      const caps = getActiveCloudCapabilities()
-      result.trial = caps?.desktopTrial
-      result.planExpiresAt = caps?.planExpiresAt
+      result.trial = getActiveCloudCapabilities()?.desktopTrial
       result.account = api.userId
-      result.devices = local.grants.map((g) => ({
-        id: g.grantId,
-        name: g.name,
-        environmentId: g.environmentId,
-        route: this.routes.get(g.grantId)
-      }))
+      result.devices = local.grants
+        .filter((g) => !g.pending)
+        .map((g) => ({
+          id: g.grantId,
+          name: g.name,
+          environmentId: g.environmentId,
+          route: this.routes.get(g.grantId)
+        }))
       return result
     }
-    if (this.stopped || this.suspended) {
+    if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
     }
-    if (cmd.action === 'revoke') {
-      this.controls.get(cmd.id)?.close()
+    if (cmd.action === 'create') {
+      result.invite = await this.offer()
+      return result
     }
-    if (this.busy && cmd.action !== 'revoke') {
+    if (cmd.action === 'revoke') {
+      this.claims.delete(cmd.id)
+      const g = local.grants.find((g) => g.grantId === cmd.id)
+      local.revocations.push({ claimId: cmd.id })
+      if (g && !g.environmentId && local.inviteId) {
+        local.revocations.push({ inviteId: local.inviteId })
+        delete local.inviteId
+      }
+      await (g ? this.forget(g) : api.save())
+      this.drain()
+      return result
+    }
+    if (this.joining) {
       throw new Error('conflict')
     }
-    if (cmd.action !== 'revoke') {
-      this.busy = true
-    }
+    this.joining = true
+    const epoch = this.epoch
     try {
-      if (cmd.action === 'create') {
-        result.invite = await this.create()
-        return result
-      }
-      if (cmd.action === 'revoke') {
-        const g = local.grants.find((g) => g.grantId === cmd.id)
-        this.controls.get(cmd.id)?.close()
-        if (cmd.id === local.inviteId) {
-          await this.cancelInvite()
-        } else {
-          local.grants = local.grants.filter((row) => row !== g)
-          local.revocations.push({ claimId: cmd.id })
-          await api.save()
-          if (g?.environmentId) {
-            await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
-            publishRuntimeEnvironmentCatalogChanged()
-          }
-        }
-        await this.drain()
-        return result
-      }
       let p: DesktopPairing
       if (cmd.action === 'claim') {
         const operation = randomUUID()
@@ -181,73 +148,52 @@ export class DesktopService extends DesktopSession {
           }
           p = await api.call<DesktopPairing>('status', { claimOperationId: operation })
         }
-      } else if (cmd.action === 'decide') {
-        const prev = this.pending.get(cmd.id)
-        if (
-          !prev ||
-          prev.expiresAt <= Date.now() ||
-          prev.inviteId !== local.inviteId ||
-          prev.state !== 'pending'
-        ) {
+      } else if (cmd.action === 'status') {
+        const previous = this.claims.get(cmd.id)
+        if (!previous) {
           throw new Error('expired')
         }
-        this.pending.delete(cmd.id)
-        if (cmd.approve) {
-          await this.saveGrant(prev, true)
+        p = await api.call<DesktopPairing>('status', { claimId: cmd.id })
+        if (
+          !this.claims.has(cmd.id) ||
+          previous.claimId !== p.claimId ||
+          previous.inviteId !== p.inviteId ||
+          previous.hostKey !== p.hostKey ||
+          previous.hostPublicKeyB64 !== p.hostPublicKeyB64
+        ) {
+          throw new Error('invalid_proof')
         }
-        const { claimId, hostId, deviceKey } = prev
-        try {
-          p = await api.call<DesktopPairing>('decide', {
-            claimId,
-            hostId,
-            deviceKey,
-            revision: 0,
-            approve: cmd.approve
-          })
-        } catch {
-          p = await api.call<DesktopPairing>('status', { claimId })
-        }
-        if (p.state === 'approved') {
-          delete local.inviteId
-          await api.save()
-          result.invite = p.nextInvite ?? (await this.create())
-          local.inviteId = result.invite.inviteId
-          await api.save()
-        } else {
-          local.grants = local.grants.filter((g) => g.grantId !== claimId)
-          await api.save()
-        }
-      } else if (cmd.action === 'status') {
-        p = await api.call<DesktopPairing>(
-          'status',
-          cmd.id === local.inviteId ? { inviteId: cmd.id } : { claimId: cmd.id }
-        )
       } else {
         throw new Error('forbidden')
       }
-      const host = p.hostKey === api.publicKey
-      if (p.state === 'pending' && host && p.inviteId === local.inviteId) {
-        this.pending.set(p.claimId, p)
-      }
-      if (p.state === 'approved' && !host) {
-        await this.saveGrant(p, false)
-        result.environmentId = local.grants.find((g) => g.grantId === p.grantId)?.environmentId
+      if (this.epoch !== epoch || !api.current()) {
+        throw new Error('forbidden')
       }
       result.state = p.state
-      if (p.claimId) {
-        result.claim = {
-          id: p.claimId,
-          name: host ? p.deviceName : p.hostName,
-          checkCode: p.checkCode,
-          fingerprint: digest(host ? p.deviceKey : p.hostKey).slice(0, 12),
-          expiresAt: p.expiresAt
+      if (p.state === 'pending' || p.state === 'approved') {
+        if (
+          p.deviceKey !== api.publicKey ||
+          !matchesGrant(p) ||
+          p.revision !== (p.state === 'approved' ? 1 : 0)
+        ) {
+          throw new Error('invalid_proof')
+        }
+        this.claims.set(p.claimId, p)
+        if (p.state === 'pending') {
+          result.claim = { id: p.claimId }
+          return result
+        }
+        try {
+          result.environmentId = await this.saveGrant(p)
+        } catch (e) {
+          await this.command({ action: 'revoke', id: p.claimId })
+          throw e
         }
       }
+      this.claims.delete(p.claimId)
       return result
     } finally {
-      if (cmd.action !== 'revoke') {
-        this.busy = false
-      }
+      this.joining = false
     }
   }
 }

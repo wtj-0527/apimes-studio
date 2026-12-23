@@ -1,4 +1,4 @@
-import { deniedDesktopRequest } from '../../../apimes/desktop-remote/desktop-video'
+import { deniedDesktopRequest } from '../../../apimes/desktop-remote/desktop-permissions'
 import type { SessionSocket } from '../mobile/peer-session'
 import {
   botShareCallerScopeOf,

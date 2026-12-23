@@ -1,4 +1,3 @@
-import { DesktopRelayNotice } from './desktop-relay-notice'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { resolveRemoteFailureExternalUrl } from '../../../../../shared/browser/navigation/browser-url'
 import { useEffect, useRef, useState } from 'react'
@@ -330,7 +329,6 @@ export function RemoteBrowserPagePane({
       data-browser-page-pane-id={zoom.requestZoom ? browserTab.id : undefined}
       className="relative isolate flex h-full min-h-0 flex-1 flex-col bg-background"
     >
-      <DesktopRelayNotice id={runtimeEnvironmentId} />
       {contextMenu ? (
         <RemoteBrowserPageContextMenu
           contextMenu={contextMenu}

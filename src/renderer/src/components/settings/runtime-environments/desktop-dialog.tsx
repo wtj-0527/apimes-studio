@@ -1,153 +1,115 @@
-import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { useEffectEvent, useState, useRef, useEffect } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { DialogFooter } from '@/components/ui/dialog'
+import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest } from './desktop-access'
-import { DesktopPanel } from './desktop-panel'
-import type { DesktopView, DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
-const OFFLINE = 'peer_offline'
-export function DesktopDialog({
-  host,
-  access,
+import { useDesktopFailure } from './desktop-failure'
+import { RenewStudio } from './desktop-renew'
+
+export function DesktopConnect({
+  value,
+  onChange,
   connect,
   close
 }: {
-  host: boolean
-  access: DesktopView
+  value: string
+  onChange: (s: string) => void
   connect: (id: string) => Promise<boolean>
   close: () => void
 }) {
-  const [view, setView] = useState<DesktopView>({ enabled: true })
+  const t = useTranslate()
   const [busy, setBusy] = useState(false)
-  const pending = useRef(false)
-  const alive = useRef(true)
-  const current = useRef<string | undefined>(undefined)
-  const copied = useRef('')
-  const [now, setNow] = useState(Date.now)
-  function forget() {
-    const value = copied.current
-    copied.current = ''
-    if (value) {
-      void navigator.clipboard
-        .readText()
-        .then((text) => (text === value ? navigator.clipboard.writeText('') : undefined))
-        .catch(() => {})
-    }
-  }
+  const [error, setError] = useState<string>()
+  const failure = useDesktopFailure(error)
+  const active = useRef(true)
   useEffect(() => {
-    alive.current = true
-    const tick = installWindowVisibilityInterval({
-      run: () => setNow(Date.now()),
-      intervalMs: 1000
-    })
+    active.current = true
     return () => {
-      alive.current = false
-      tick()
-      forget()
-      if (current.current) {
-        void desktopRequest({ action: 'revoke', id: current.current })
-      }
+      active.current = false
     }
   }, [])
-  async function run(command: DesktopCommand) {
-    if (pending.current) {
+  async function submit() {
+    if (!value.trim() || busy) {
       return
     }
-    pending.current = true
-    const poll = command.action === 'status'
-    if (!poll) {
-      setBusy(true)
-    }
-    const result = await desktopRequest(command)
-    pending.current = false
-    if (!alive.current) {
-      const id =
-        result.invite?.inviteId ?? (command.action === 'claim' ? result.claim?.id : undefined)
-      if (id) {
-        void desktopRequest({ action: 'revoke', id })
+    setBusy(true)
+    setError(undefined)
+    try {
+      let r = await desktopRequest({ action: 'claim', code: value.trim() })
+      while (!r.error && r.state === 'pending' && r.claim) {
+        const id = r.claim.id
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        if (!active.current) {
+          void desktopRequest({ action: 'revoke', id })
+          return
+        }
+        r = await desktopRequest({ action: 'status', id })
       }
-      return
-    }
-    setBusy(false)
-    if (!result.enabled) {
-      return close()
-    }
-    if (result.error) {
-      setView((v) => ({ ...v, error: result.error }))
-      return
-    }
-    if (command.action === 'revoke') {
-      setView((v) => ({ ...v, error: undefined }))
-      return
-    }
-    if (result.state === 'pending' || result.invite || result.state === 'expired') {
-      forget()
-    }
-    if (result.invite) {
-      current.current = result.invite.inviteId
-    } else if (!host) {
-      current.current = result.state === 'pending' ? result.claim?.id : undefined
-    }
-    if (!host && result.environmentId) {
-      setBusy(true)
-      setView({ enabled: true, state: 'approved' })
-      const connected = await connect(result.environmentId).catch(() => false)
-      if (!alive.current) {
+      if (!active.current) {
         return
       }
-      setBusy(false)
-      if (!connected) {
-        setView({ ...result, state: undefined, error: OFFLINE })
+      if (!r.environmentId) {
+        setError(r.error ?? r.state ?? 'network')
         return
       }
-    }
-    setView((prev) => (poll && result.state === 'open' ? { ...prev, error: undefined } : result))
-  }
-  const pollStatus = useEffectEvent(() => {
-    if (current.current) {
-      void run({ action: 'status', id: current.current })
-    }
-  })
-  useEffect(() => {
-    if (
-      view.state === 'approved' ||
-      !current.current ||
-      (!view.invite && view.state !== 'pending')
-    ) {
-      return
-    }
-    return installWindowVisibilityInterval({ run: pollStatus, intervalMs: 2000 })
-  }, [view.invite, view.state])
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) {
+      if (await connect(r.environmentId)) {
+        if (active.current) {
           close()
         }
+      } else {
+        setError('peer_offline')
+      }
+    } catch {
+      setError('network')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const placeholder = t('desktopAccess.paste', 'Paste a pairing code or access link')
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
       }}
     >
-      <DialogContent scrollable>
-        <DesktopPanel
-          key={view.claim?.id ?? view.invite?.inviteId ?? 'new'}
-          access={access}
-          host={host}
-          view={view}
-          busy={busy}
-          now={now}
-          run={run}
-          another={() => {
-            if (view.invite && view.invite.expiresAt > Date.now()) {
-              setView({ enabled: true, invite: view.invite })
-            } else {
-              void run({ action: 'create' })
-            }
-          }}
-          close={close}
-          copied={(value) => {
-            copied.current = value
+      <div className="space-y-2">
+        <Input
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          value={value}
+          disabled={busy}
+          onChange={(e) => {
+            setError(undefined)
+            onChange(e.target.value)
           }}
         />
-      </DialogContent>
-    </Dialog>
+        {error === 'studio_plan_required' ? (
+          <RenewStudio />
+        ) : failure ? (
+          <p role="alert" className="text-xs text-destructive">
+            {failure}
+          </p>
+        ) : null}
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={busy || !value.trim() || error === 'studio_plan_required'}>
+          {busy ? (
+            <>
+              <Loader2 className="animate-spin" />
+              {t('desktopAccess.connecting', 'Connecting…')}
+            </>
+          ) : (
+            t('desktopAccess.connect', 'Connect')
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

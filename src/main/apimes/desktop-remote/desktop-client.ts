@@ -1,6 +1,6 @@
-import WebSocket from 'ws'
+import type WebSocket from 'ws'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
-import { isIPv4 } from 'node:net'
+import { selectDirect } from './desktop-direct'
 import { answerPeer } from '../../host/electron-peer-session'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { createPairedE2EEClientHandshake } from '../../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
@@ -25,7 +25,7 @@ function exchange(s: Socket, text: string) {
     s.send(text)
   })
 }
-async function authenticate(
+export async function authenticate(
   control: DesktopControl,
   s: Socket,
   caps: readonly string[],
@@ -56,29 +56,6 @@ async function authenticate(
   }
   return h
 }
-function direct(address: string, signal: AbortSignal) {
-  return new Promise<WebSocket>((resolve, reject) => {
-    const url = new URL(address)
-    if (
-      url.protocol !== 'ws:' ||
-      !isIPv4(url.hostname) ||
-      url.username ||
-      url.password ||
-      url.pathname !== '/' ||
-      url.search ||
-      url.hash ||
-      /^(0|127|169\.254|22[4-9]|23\d)\./.test(url.hostname) ||
-      Number(url.port) < 1024
-    ) {
-      throw new Error('address')
-    }
-    const s = new WebSocket(url, { handshakeTimeout: 1500, perMessageDeflate: false })
-    const stop = () => s.terminate()
-    signal.addEventListener('abort', stop, { once: true })
-    s.on('error', () => reject(new Error('network')))
-    s.once('open', () => resolve(s))
-  })
-}
 async function dial(control: DesktopControl, caps: readonly string[], skipPeer: boolean) {
   const { signaling, data } = await control.open()
   const signalHandshake = await authenticate(control, signaling, [], true)
@@ -97,20 +74,9 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
   }
   let selected: Socket = data
   let route: DesktopRoute = 'relay'
-  let winner: WebSocket | undefined
-  const first = await Promise.any(
-    addresses.map(async (address) => {
-      const s = await direct(address, control.signal)
-      if (winner) {
-        s.terminate()
-        throw new Error('superseded')
-      }
-      winner = s
-      return s
-    })
-  ).catch(() => null)
+  const first = await selectDirect(addresses, control.signal, (s) => authenticate(control, s, caps))
   if (first) {
-    selected = first
+    selected = first.socket
     route = 'direct'
     await request('direct')
   } else if (!skipPeer) {
@@ -165,7 +131,7 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
   if (route === 'relay') {
     await request('relay')
   }
-  const handshake = await authenticate(control, selected, caps)
+  const handshake = first?.handshake ?? (await authenticate(control, selected, caps))
   return { selected, route, channel: handshake.channel, handshake, signaling, signalHandshake }
 }
 const failedPeers = new Map<string, number>()

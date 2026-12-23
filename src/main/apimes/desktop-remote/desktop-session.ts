@@ -6,7 +6,7 @@ import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
-import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 export class DesktopSession {
   private holds = new Map<string, { until: number; count: number }>()
   protected routes = new Map<string, DesktopRoute>()
@@ -18,6 +18,10 @@ export class DesktopSession {
     readonly api: DesktopApi,
     protected server: OrcaRuntimeRpcServer
   ) {
+    for (const g of api.local.grants.filter((g) => g.pending)) {
+      api.local.revocations.push({ claimId: g.grantId })
+      void this.forget(g).catch(() => this.suspend())
+    }
     if (api.local.inviteId) {
       void this.cancelInvite().catch(() => this.suspend())
     }
@@ -63,7 +67,10 @@ export class DesktopSession {
     this.track(g, control)
     return desktopOpener(control, caps, (r) => this.connected(g.grantId, r))
   }
+  protected invalidate() {}
+  protected pollInvite() {}
   suspend = () => {
+    this.invalidate()
     this.suspended = true
     for (const c of this.controls.values()) {
       c.close()
@@ -109,20 +116,62 @@ export class DesktopSession {
       await this.api.save()
     }
   }
-  protected async drain() {
-    const queue = this.api.local.revocations
-    for (const r of queue.slice()) {
-      await this.api.call('revoke', r)
-      const i = queue.indexOf(r)
-      if (i !== -1) {
-        queue.splice(i, 1)
+  private draining = new Set<object>()
+  protected drain() {
+    for (const r of this.api.local.revocations) {
+      if (this.draining.has(r)) {
+        continue
       }
+      this.draining.add(r)
+      void this.revokeOne(r)
+        .catch(() => {})
+        .finally(() => this.draining.delete(r))
+    }
+  }
+  private async revokeOne(r: { claimId?: string; inviteId?: string }) {
+    const { revocations } = this.api.local
+    try {
+      try {
+        await this.api.call('revoke', r)
+      } catch (e) {
+        if (!r.inviteId || !(e instanceof Error) || e.message !== 'conflict') {
+          throw e
+        }
+        const state = await this.api.call<DesktopPairing>('status', { inviteId: r.inviteId })
+        if (
+          state.inviteId !== r.inviteId ||
+          !state.claimId ||
+          state.hostKey !== this.api.publicKey
+        ) {
+          throw e
+        }
+        r.claimId = state.claimId
+        delete r.inviteId
+        const grant = this.api.local.grants.find((g) => g.grantId === r.claimId)
+        await (grant ? this.forget(grant) : this.api.save())
+        await this.api.call('revoke', r)
+      }
+    } catch (e) {
+      if (
+        !(e instanceof Error) ||
+        !['forbidden', 'revoked', 'expired', 'invite_invalid'].includes(e.message)
+      ) {
+        throw e
+      }
+    }
+    const i = revocations.indexOf(r)
+    if (i !== -1) {
+      revocations.splice(i, 1)
       await this.api.save()
     }
   }
   protected poll = () => {
     if (this.stopped) {
       return
+    }
+    if (!this.suspended && this.api.current()) {
+      this.drain()
+      this.pollInvite()
     }
     if (!this.polling && !this.suspended && this.api.current()) {
       this.polling = true
@@ -135,13 +184,13 @@ export class DesktopSession {
     setTimeout(this.poll, 2000).unref()
   }
   protected async incoming() {
-    await this.drain()
     const key = this.server.getE2EEKeypair()
     if (!key) {
       return
     }
     const hosts = this.api.local.grants.filter(
       (g) =>
+        !g.pending &&
         !g.environmentId &&
         g.hostPublicKeyB64 === key.publicKeyB64 &&
         g.hostKey === this.api.publicKey

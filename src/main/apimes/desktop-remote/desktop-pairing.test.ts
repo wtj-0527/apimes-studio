@@ -1,0 +1,227 @@
+// @orca-isolated-worker
+import { afterEach, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { DesktopService } from './desktop-pairing'
+import { DesktopApi, digest } from './desktop-api'
+import { installDesktopRemote } from './desktop-service'
+import { desktopLinks } from './desktop-links'
+import { app, powerMonitor } from 'electron'
+import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
+import { addEnvironmentFromPairingCode } from '../../../shared/remote-runtime/host-store/runtime-environment-store-operations'
+import { deniedDesktopRequest } from './desktop-permissions'
+import { relaySockets } from './desktop-video'
+
+vi.mock('electron', async () => {
+  const { EventEmitter } = await import('node:events')
+  return {
+    app: new EventEmitter(),
+    powerMonitor: new EventEmitter(),
+    ipcMain: { handle() {}, removeHandler() {} }
+  }
+})
+vi.mock('../../orca-profiles/cloud-auth/active-team-capabilities', () => ({
+  getActiveOrcaSessionAccount: () => '1',
+  isActiveCloudFlagOn: () => true,
+  getActiveCloudCapabilities: () => ({}),
+  onTeamCapabilitiesInvalidated: () => () => {}
+}))
+vi.mock('../../orca-profiles/cloud-auth/profile-cloud-auth-config', () => ({
+  getOrcaCloudAuthConfig: () => ({ configured: true, config: {} })
+}))
+const hostPublicKeyB64 = Buffer.alloc(32, 1).toString('base64')
+const hostKey = Buffer.alloc(32, 2).toString('base64url')
+const deviceKey = Buffer.alloc(32, 3).toString('base64url')
+const server = {
+  getE2EEPublicKey: () => hostPublicKeyB64,
+  getE2EEKeypair: () => ({ publicKeyB64: hostPublicKeyB64 })
+} as OrcaRuntimeRpcServer
+const binding = {
+  hostKey,
+  hostPublicKeyB64,
+  hostId: digest(hostPublicKeyB64).slice(0, 16),
+  deviceKey,
+  deviceId: digest(deviceKey),
+  grantId: 'claim',
+  name: 'Laptop'
+}
+const grant = { ...binding, environmentId: 'desk' }
+let service: DesktopService | undefined
+afterEach(() => {
+  service?.stop()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+function setup(wrong = false) {
+  vi.useFakeTimers()
+  const invite = { inviteId: 'initial', code: 'one', expiresAt: Date.now() + 600000 }
+  const p = {
+    ...binding,
+    inviteId: invite.inviteId,
+    claimId: 'claim',
+    deviceName: 'Laptop',
+    revision: 0,
+    state: 'pending',
+    expiresAt: invite.expiresAt,
+    deviceId: wrong ? 'wrong' : binding.deviceId
+  }
+  let state = 'pending'
+  const local: DesktopApi['local'] = { secret: '', grants: [], revocations: [] }
+  const api = {
+    local,
+    publicKey: hostKey,
+    current: () => true,
+    save: async () => {},
+    call: async (
+      action: string,
+      data: { approve?: boolean; claimId?: string; inviteId?: string }
+    ) => {
+      switch (action) {
+        case 'create':
+          return invite
+        case 'status':
+          return { ...p, inviteId: data.inviteId, state }
+        case 'incoming':
+          return { grantIds: [] }
+        case 'decide':
+          state = data.approve ? 'approved' : 'denied'
+          return {
+            ...p,
+            state,
+            revision: 1,
+            nextInvite: { ...invite, inviteId: 'next', code: 'two' }
+          }
+        case 'revoke':
+          if (data.inviteId === 'old') {
+            throw new Error('conflict')
+          }
+          if (data.claimId === 'lost') {
+            throw new Error('forbidden')
+          }
+          if (data.claimId === 'retry') {
+            throw new Error('server_error')
+          }
+          if (data.claimId === 'claim') {
+            state = 'revoked'
+          }
+          return {}
+        default:
+          throw new Error('unexpected')
+      }
+    }
+  } as unknown as DesktopApi
+  return { local, api, state: () => state }
+}
+it('approves the bound claim in the main process without an open dialog, rotates once and rejects renderer decisions', async () => {
+  const { api, local, state } = setup()
+  service = new DesktopService(api, server)
+  expect((await service.command({ action: 'create' })).invite?.code).toBe('one')
+  await expect(service.command(JSON.parse('{"action":"decide","approve":true}'))).rejects.toThrow(
+    'forbidden'
+  )
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(state()).toBe('approved')
+  expect(local.grants).toEqual([binding])
+  expect((await service.command({ action: 'create' })).invite?.code).toBe('two')
+  service.suspend()
+  expect(local.inviteId).toBeUndefined()
+  expect(local.grants).toHaveLength(1)
+})
+it('declines a mismatched device instead of creating a grant', async () => {
+  const { api, local, state } = setup(true)
+  service = new DesktopService(api, server)
+  await service.command({ action: 'create' })
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(state()).toBe('denied')
+  expect(local.grants).toEqual([])
+})
+it('retires stale revocations and converts an approved invitation into a grant revocation despite a retrying record', async () => {
+  const { api, local, state } = setup()
+  local.grants.push(binding)
+  local.revocations.push({ claimId: 'retry' }, { claimId: 'lost' }, { inviteId: 'old' })
+  service = new DesktopService(api, server)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(local.grants).toEqual([])
+  expect(local.revocations).toEqual([{ claimId: 'retry' }])
+  expect(state()).toBe('revoked')
+})
+it('prevents re-entry immediately after local removal even if the remote revoke has failed', async () => {
+  const { api, local } = setup()
+  local.grants.push({ ...grant, grantId: 'retry' })
+  service = new DesktopService(api, server)
+  expect(service.connect('desk', hostPublicKeyB64, [])).toBeDefined()
+  const removed = service.command({ action: 'revoke', id: 'retry' })
+  expect(service.connect('desk', hostPublicKeyB64, [])).toBeUndefined()
+  await removed
+  expect(local.revocations).toEqual([{ claimId: 'retry' }])
+})
+it.each(['quit', 'update'])(
+  'keeps authorized access on lock and cancelled quit, restores after sleep until %s',
+  async (exit) => {
+    const { api, local } = setup()
+    local.grants.push(grant)
+    vi.spyOn(DesktopApi, 'open').mockResolvedValue(api)
+    installDesktopRemote(server, 'unused')
+    await vi.advanceTimersByTimeAsync(0)
+    const open = () => desktopLinks.open?.('desk', hostPublicKeyB64, [])
+    powerMonitor.emit('lock-screen')
+    app.emit('before-quit')
+    expect(open()).toBeDefined()
+    powerMonitor.emit('suspend')
+    expect(open()).toBeUndefined()
+    powerMonitor.emit('resume')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(open()).toBeDefined()
+    if (exit === 'quit') {
+      app.emit('will-quit')
+    } else {
+      desktopLinks.shutdown?.()
+    }
+    expect(open()).toBeUndefined()
+  }
+)
+it('allocates a unique name inside the catalog write without replacing the existing machine', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'desktop-names-'))
+  try {
+    const names = [1, 2, 3].map(
+      (i) =>
+        addEnvironmentFromPairingCode(dir, {
+          pairingCode: '',
+          name: 'MacBook Pro',
+          desktop: {
+            id: randomUUID(),
+            grantId: randomUUID(),
+            hostPublicKeyB64: Buffer.alloc(32, i).toString('base64')
+          }
+        }).name
+    )
+    expect(names).toEqual(['MacBook Pro', 'MacBook Pro 2', 'MacBook Pro 3'])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+it('forbids nested hosts and pairing everywhere, bulk transfer and previews only on desktop relay', () => {
+  const ws = {}
+  relaySockets.add(ws)
+  const id = 'desktop:test'
+  expect(deniedDesktopRequest(id, { method: 'pairing.create' })).toBe(true)
+  expect(deniedDesktopRequest(id, { method: 'terminal.open', executionHost: 'remote' })).toBe(true)
+  for (const method of [
+    'readDocPreview',
+    'readPreview',
+    'readTerminalArtifactPreview',
+    'writeBase64',
+    'readChunk',
+    'copy',
+    'upload',
+    'download'
+  ]) {
+    const request = { method: `files.${method}` }
+    expect(deniedDesktopRequest(id, request, ws)).toBe(true)
+    expect(deniedDesktopRequest(id, request, {})).toBe(false)
+    expect(deniedDesktopRequest('mobile', request, ws)).toBe(false)
+  }
+  expect(deniedDesktopRequest(id, { method: 'files.writeText' }, ws)).toBe(false)
+})

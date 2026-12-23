@@ -47,15 +47,18 @@ export function RuntimeAddServerMenu(): React.JSX.Element {
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="min-w-48">
-        {desktop.enabled ? (
-          <DropdownMenuItem onSelect={() => setDialog('joinDesktop')}>
-            <Laptop />
-            {t('desktopAccess.join', 'Connect another computer')}
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuItem onSelect={() => setDialog('add', addButtonRef.current)}>
-          <Link2 />
-          {t('auto.components.settings.serverList.pasteAccessLink', 'Paste access link')}
+          {desktop.enabled ? (
+            <>
+              <Laptop />
+              {t('desktopAccess.join', 'Connect computer')}
+            </>
+          ) : (
+            <>
+              <Link2 />
+              {t('auto.components.settings.serverList.pasteAccessLink', 'Paste access link')}
+            </>
+          )}
         </DropdownMenuItem>
         {canInstall ? (
           <DropdownMenuItem onSelect={() => setDialog('install')}>

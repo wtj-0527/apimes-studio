@@ -1,12 +1,7 @@
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem
-} from '../../../ui/dropdown-menu'
-import { Laptop, Link2 } from 'lucide-react'
+import { DesktopPanel } from '../desktop-panel'
+import { Laptop } from 'lucide-react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -34,7 +29,7 @@ export function RuntimeShareComputerSection({
   isDefault?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const { desktop, setDialog } = useRuntimeServersPage()
+  const { desktop } = useRuntimeServersPage()
   const [open, setOpen] = useState(false)
   const [editingName, setEditingName] = useState(false)
   const [runtimeAccessGrants, setRuntimeAccessGrants] = useState<RuntimeAccessGrant[] | null>()
@@ -103,6 +98,63 @@ export function RuntimeShareComputerSection({
           value0: activeLinkCount
         })
 
+  const legacy = (
+    <>
+      {' '}
+      {activeLinksLabel ? (
+        <p className="text-xs text-muted-foreground">{activeLinksLabel}</p>
+      ) : null}
+      <RuntimePairingUrlGenerator
+        framed={false}
+        showHeader={false}
+        runtimeAccessGrants={runtimeAccessGrants ?? null}
+        loadRuntimeAccessGrants={loadRuntimeAccessGrants}
+        onAccessGrantRevoked={handleAccessGrantRevoked}
+      />
+      {runtimeAccessGrants === null ? (
+        <div className="flex items-center justify-between gap-2">
+          <p role="status" className="text-xs text-muted-foreground">
+            {t(
+              'auto.components.settings.RuntimePairingUrlGenerator.1b4e0bbcc5',
+              'Failed to load shared access grants.'
+            )}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setRuntimeAccessGrants(undefined)
+              void loadRuntimeAccessGrants()
+            }}
+          >
+            {t('auto.components.settings.serverList.retry', 'Retry')}
+          </Button>
+        </div>
+      ) : null}
+      {editingName ? (
+        <MachineNameField id="runtime-share-machine-name" />
+      ) : (
+        <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">
+            {t('auto.components.settings.serverList.shownAs', 'Shown to others as {{name}}', {
+              name:
+                publishedMachineName ??
+                t('auto.components.settings.serverList.thisComputer', 'This computer')
+            })}
+          </span>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            className="shrink-0 cursor-pointer rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => setEditingName(true)}
+          >
+            {t('auto.components.settings.serverList.editName', 'Edit')}
+          </button>
+        </div>
+      )}
+    </>
+  )
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <div data-settings-section="share-computer" className="scroll-mt-8 space-y-2">
@@ -127,7 +179,7 @@ export function RuntimeShareComputerSection({
             {activeLinkCount === null ? null : (
               <div className="truncate text-xs text-muted-foreground">
                 {desktop.devices?.some((d) => !d.environmentId)
-                  ? t('desktopAccess.shared', 'Shared via APIMes')
+                  ? t('desktopAccess.shared', 'Shared')
                   : activeLinkCount === 0
                     ? t('auto.components.settings.serverList.notShared', 'Not shared')
                     : t(
@@ -141,98 +193,42 @@ export function RuntimeShareComputerSection({
               </div>
             )}
           </div>
-          {desktop.enabled ? (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" size="xs" className="shrink-0">
-                  {t('auto.components.settings.serverList.share', 'Share')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setDialog('shareDesktop')}>
-                  <Laptop />
-                  {t('desktopAccess.connectAccount', 'Connect with an APIMes account')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => handleOpenChange(true)}>
-                  <Link2 />
-                  {t('desktopAccess.link', 'Generate access link')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <DialogTrigger asChild>
-              <Button type="button" variant="outline" size="xs" className="shrink-0">
-                {activeLinkCount
-                  ? t('auto.components.settings.serverList.manageShare', 'Manage')
-                  : t('auto.components.settings.serverList.share', 'Share')}
-              </Button>
-            </DialogTrigger>
-          )}
+          <DialogTrigger asChild>
+            <Button type="button" variant="outline" size="xs" className="shrink-0">
+              {!desktop.enabled && activeLinkCount
+                ? t('auto.components.settings.serverList.manageShare', 'Manage')
+                : t('auto.components.settings.serverList.share', 'Share')}
+            </Button>
+          </DialogTrigger>
         </div>
       </div>
-      <DialogContent className="sm:max-w-xl" scrollable>
+      <DialogContent
+        onOpenAutoFocus={desktop.enabled ? (e) => e.preventDefault() : undefined}
+        className="sm:max-w-xl"
+        scrollable
+      >
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.serverList.shareTitle', 'Share this computer')}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              'auto.components.settings.serverList.shareDialogDescriptionRuns',
-              'Anyone with the link can run commands as you on this computer until you revoke it.'
-            )}
+            {desktop.enabled
+              ? t(
+                  'desktopAccess.instructions',
+                  'Sign in to the same account on the other computer, choose “Add server” → “Connect computer” and paste this pairing code. Once connected, the other computer can control this one.'
+                )
+              : t(
+                  'auto.components.settings.serverList.shareDialogDescriptionRuns',
+                  'Anyone with the link can run commands as you on this computer until you revoke it.'
+                )}
           </DialogDescription>
         </DialogHeader>
-        {activeLinksLabel ? (
-          <p className="text-xs text-muted-foreground">{activeLinksLabel}</p>
-        ) : null}
-        <RuntimePairingUrlGenerator
-          framed={false}
-          showHeader={false}
-          runtimeAccessGrants={runtimeAccessGrants ?? null}
-          loadRuntimeAccessGrants={loadRuntimeAccessGrants}
-          onAccessGrantRevoked={handleAccessGrantRevoked}
-        />
-        {runtimeAccessGrants === null ? (
-          <div className="flex items-center justify-between gap-2">
-            <p role="status" className="text-xs text-muted-foreground">
-              {t(
-                'auto.components.settings.RuntimePairingUrlGenerator.1b4e0bbcc5',
-                'Failed to load shared access grants.'
-              )}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => {
-                setRuntimeAccessGrants(undefined)
-                void loadRuntimeAccessGrants()
-              }}
-            >
-              {t('auto.components.settings.serverList.retry', 'Retry')}
-            </Button>
-          </div>
-        ) : null}
-        {editingName ? (
-          <MachineNameField id="runtime-share-machine-name" />
+        {desktop.enabled ? (
+          <DesktopPanel key={desktop.account} access={desktop}>
+            {legacy}
+          </DesktopPanel>
         ) : (
-          <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-            <span className="min-w-0 truncate">
-              {t('auto.components.settings.serverList.shownAs', 'Shown to others as {{name}}', {
-                name:
-                  publishedMachineName ??
-                  t('auto.components.settings.serverList.thisComputer', 'This computer')
-              })}
-            </span>
-            <span aria-hidden>·</span>
-            <button
-              type="button"
-              className="shrink-0 cursor-pointer rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => setEditingName(true)}
-            >
-              {t('auto.components.settings.serverList.editName', 'Edit')}
-            </button>
-          </div>
+          legacy
         )}
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" onClick={() => handleOpenChange(false)}>

@@ -1,4 +1,3 @@
-import { DesktopDialog } from '../desktop-dialog'
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { useAppStore } from '@/store/index'
@@ -242,19 +241,15 @@ export function RuntimeEnvironmentsPane({
 
       <EphemeralVmRuntimesSection />
 
-      {desktop.enabled && (dialog === 'shareDesktop' || dialog === 'joinDesktop') ? (
-        <DesktopDialog
-          key={desktop.account}
-          host={dialog === 'shareDesktop'}
-          access={desktop}
-          connect={async (id) => {
-            const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
-            return row ? connectEnvironment(row) : false
-          }}
-          close={() => setDialog(null)}
-        />
-      ) : null}
       <RuntimeAddServerDialog
+        connect={
+          desktop.enabled
+            ? async (id) => {
+                const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
+                return row ? connectEnvironment(row) : false
+              }
+            : undefined
+        }
         open={dialog === 'add'}
         name={name}
         accessLink={pairingCode}

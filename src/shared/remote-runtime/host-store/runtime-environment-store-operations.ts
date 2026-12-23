@@ -27,7 +27,7 @@ import {
   remoteServerPairingStoreError
 } from './runtime-environment-store-records'
 import { writeRuntimeEnvironmentSidecarEntry } from './runtime-environment-sidecar'
-import { findCollidingEnvironmentName } from '../host-catalog/runtime-environment-name-collision'
+import * as hostNames from '../host-catalog/runtime-environment-name-collision'
 import {
   findEnvironmentWithHostKey,
   savedHostKeySpelling
@@ -108,13 +108,14 @@ function saveEnvironmentFromPairingCode(
     })
     return { environment, updatedExisting: true }
   }
-  const existing = findCollidingEnvironmentName(store.environments, args.name)
+  const name = saved ? hostNames.availableDesktopName(store.environments, args.name) : args.name
+  const existing = hostNames.findCollidingEnvironmentName(store.environments, name)
   if (existing) {
     throw remoteServerPairingStoreError('nameTaken', { name: existing.name })
   }
   const environment = createEnvironmentFromPairingOffer({
     id: randomUUID(),
-    name: args.name,
+    name,
     now,
     offer,
     runtimeId: null,

@@ -1,289 +1,192 @@
-import { CircleCheck, LoaderCircle } from 'lucide-react'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { APIMES_STUDIO_PLAN_URL } from '../../../../../shared/apimes/apimes/apimes-agent-routing'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useState } from 'react'
-import { DesktopInviteCard } from './desktop-invite'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useState, useEffect } from 'react'
+import { Check, Copy, Loader2, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { DesktopRouteLabel } from './desktop-route-tag'
-import type { DesktopView, DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog'
+import { useTranslate } from '@/i18n/use-translate'
+import { desktopRequest } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
+import { RenewStudio } from './desktop-renew'
+import type { DesktopView } from '../../../../../shared/apimes/desktop-remote'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 
 export function DesktopPanel({
-  host,
   access,
-  view,
-  busy,
-  now,
-  run,
-  close,
-  another,
-  copied
+  children
 }: {
-  host: boolean
   access: DesktopView
-  view: DesktopView
-  busy: boolean
-  now: number
-  run: (cmd: DesktopCommand) => Promise<void>
-  close: () => void
-  another: () => void
-  copied: (value: string) => void
+  children: React.ReactNode
 }) {
   const t = useTranslate()
-  const locale = useIntlLocale()
-  const [input, setInput] = useState('')
-  const [failed, setFailed] = useState(false)
+  const [started, start] = useState(!access.trial)
+  const [view, setView] = useState<DesktopView>()
+  const [copied, setCopied] = useState('')
   const [remove, setRemove] = useState('')
-  const { claim, state, invite } = view
-  const expiry = invite?.expiresAt ?? claim?.expiresAt ?? now
-  const remaining = Math.max(0, Math.ceil((expiry - now) / 1000))
-  const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
-  const pending = state === 'pending' && claim && remaining > 0 ? claim : undefined
-  const success = state === 'approved' && claim
-  const account = useAppStoreKey(
-    'orcaProfileAuthStatus',
-    (s) => s?.cloud?.email || s?.cloud?.displayName
-  )
-  const renew = (view.error ?? access.error) === 'studio_plan_required'
-  const route = success ? access.devices?.find((d) => d.id === success.id)?.route : undefined
-  const expired = !success && !!(invite || state === 'pending') && !remaining
-  const error = useDesktopFailure(view.error ?? access.error ?? (expired ? 'expired' : state))
-  const device = access.devices?.find((d) => d.id === remove)
-  const cancel = t('desktopAccess.cancel', 'Cancel')
-  const revoke = t('desktopAccess.revoke', 'Revoke access')
-  if (device) {
-    return (
-      <>
-        <DialogHeader>
-          <DialogTitle>{revoke}</DialogTitle>
-          <DialogDescription className="wrap-anywhere">
-            {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
-              name: device.name
-            })}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setRemove('')}>
-            {cancel}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={busy}
-            onClick={() => void run({ action: 'revoke', id: device.id }).then(() => setRemove(''))}
-          >
-            {t('desktopAccess.end', 'Revoke and disconnect')}
-          </Button>
-        </DialogFooter>
-      </>
-    )
-  }
+  const [failed, setFailed] = useState(false)
+  const devices = access.devices?.filter((d) => !d.environmentId) ?? []
+  const device = devices.find((d) => d.id === remove)
+  const error = access.error ?? view?.error
+  const failure = useDesktopFailure(error)
+  const code = view?.invite?.code
+  useEffect(() => {
+    if (!started || access.error) {
+      return
+    }
+    let disposed = false,
+      pending = false
+    async function refresh() {
+      if (pending) {
+        return
+      }
+      pending = true
+      const next = await desktopRequest({ action: 'create' })
+      pending = false
+      if (!disposed) {
+        setView(next)
+      }
+    }
+    void refresh()
+    const stop = installWindowVisibilityInterval({ run: () => void refresh(), intervalMs: 2000 })
+    return () => {
+      disposed = true
+      stop()
+    }
+  }, [started, access.error])
+  useEffect(() => {
+    if (!copied) {
+      return
+    }
+    const timer = setTimeout(() => setCopied(''), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  const removeLabel = t('desktopAccess.remove', 'Remove')
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>
-          {host
-            ? pending
-              ? t('desktopAccess.approve', 'Allow this computer to connect?')
-              : t('desktopAccess.via', 'Share via APIMes')
-            : t('desktopAccess.join', 'Connect another computer')}
-        </DialogTitle>
-        <DialogDescription className={pending || success || busy || invite ? 'sr-only' : undefined}>
-          {t(
-            'desktopAccess.warning',
-            'Use the same APIMes account on both computers. The other computer can run commands and edit files on the host. When connected directly, the other computer can see this computer’s network address.'
-          )}
-        </DialogDescription>
-      </DialogHeader>
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-          <span className="wrap-anywhere">
-            {t('desktopAccess.account', 'Account {{id}}', { id: account || access.account })}
-          </span>
-          {access.planExpiresAt ? (
-            <span>
-              {t('desktopAccess.plan', 'Studio expires {{date}}', {
-                date: new Date(access.planExpiresAt).toLocaleDateString(locale)
-              })}
-            </span>
+      {error === 'studio_plan_required' ? (
+        <RenewStudio />
+      ) : !started ? (
+        <div className="space-y-2">
+          <p className="text-sm">
+            {t('desktopAccess.trial', 'Generating a code starts your Studio trial.')}
+          </p>
+          <Button size="sm" onClick={() => start(true)}>
+            {t('desktopAccess.generate', 'Generate pairing code')}
+          </Button>
+        </div>
+      ) : failure ? (
+        <p role="alert" className="text-sm text-destructive">
+          {failure}
+        </p>
+      ) : code ? (
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-auto w-full px-3 py-2 font-mono text-xs leading-tight whitespace-normal break-all"
+            aria-label={t(
+              'auto.components.settings.MobilePane.copyPairingCode',
+              'Copy pairing code'
+            )}
+            onClick={() =>
+              void navigator.clipboard
+                .writeText(code)
+                .then(() => {
+                  setCopied(code)
+                  setFailed(false)
+                })
+                .catch(() => setFailed(true))
+            }
+          >
+            <span className="min-w-0 flex-1 text-left">{code}</span>
+            {copied === code ? (
+              <Check className="size-3.5 shrink-0 text-emerald-500" />
+            ) : (
+              <Copy className="size-3.5 shrink-0" />
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'desktopAccess.refresh',
+              'The pairing code refreshes automatically. A copied code works for up to 10 minutes.'
+            )}
+          </p>
+          {failed ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t('auto.components.settings.MobilePane.711231348f', 'Failed to copy pairing code')}
+            </p>
           ) : null}
         </div>
-        {host && access.trial && !invite && !claim ? (
-          <p>{t('desktopAccess.trial', 'Generating a code starts your Studio trial.')}</p>
-        ) : null}
-        {success ? (
-          <p role="status" className="flex items-center gap-2 wrap-anywhere font-medium">
-            <CircleCheck className="size-5 shrink-0" />
-            {t('desktopAccess.success', 'Connected to {{name}}', { name: success.name })}
-          </p>
-        ) : null}
-        {route ? <DesktopRouteLabel route={route} /> : null}
-        {invite && !success && !expired ? (
-          <DesktopInviteCard
-            key={invite.inviteId}
-            invite={invite}
-            countdown={countdown}
-            copied={copied}
-            setFailed={setFailed}
-          />
-        ) : null}
-        {pending && !expired ? (
-          <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-            <div className="wrap-anywhere font-medium">{pending.name}</div>
-            <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-              <span>
-                {t('desktopAccess.key', 'Fingerprint {{key}}', { key: pending.fingerprint })}
-              </span>
-              <span>{countdown}</span>
-            </div>
-            <div className="text-center font-mono text-2xl tracking-widest">
-              {pending.checkCode}
-            </div>
-            <p className="text-xs">
-              {host
-                ? t('desktopAccess.match', 'Allow access only if both screens show this number.')
-                : t(
-                    'desktopAccess.wait',
-                    'Check this number on the host and allow the connection there.'
-                  )}
-            </p>
-          </div>
-        ) : null}
-        {!host && !pending && !success && !view.environmentId && !busy ? (
-          <div className="space-y-2">
-            <label className="block" htmlFor="desktop-code">
-              {t('desktopAccess.code', 'One-time invitation code')}
-            </label>
-            <div className="flex gap-2">
-              <Input
-                id="desktop-code"
-                autoComplete="off"
-                spellCheck={false}
-                type="password"
-                value={input}
-                onChange={(e) => setInput(e.target.value.trim())}
-              />
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void navigator.clipboard
-                    .readText()
-                    .then((text) => {
-                      setInput(text.trim())
-                      setFailed(false)
-                    })
-                    .catch(() => setFailed(true))
-                }
-              >
-                {t('desktopAccess.paste', 'Paste')}
+      ) : (
+        <Loader2 className="size-4 animate-spin" />
+      )}
+      {devices.length ? (
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">
+            {t('desktopAccess.devices', 'Connected computers')}
+          </h4>
+          {devices.map((d) => (
+            <div key={d.id} className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 wrap-anywhere">{d.name}</span>
+              <Button size="xs" variant="outline" onClick={() => setRemove(d.id)}>
+                {removeLabel}
               </Button>
             </div>
-          </div>
-        ) : null}
-        {host && !pending && !success
-          ? access.devices
-              ?.filter((d) => !d.environmentId)
-              .map((d) => (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between gap-2 border-t border-border pt-2"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate" title={d.name}>
-                      {d.name}
-                    </div>
-                    {d.route ? (
-                      <div className="text-xs text-muted-foreground">
-                        <DesktopRouteLabel route={d.route} />
-                      </div>
-                    ) : null}
-                  </div>
-                  <Button variant="outline" size="xs" onClick={() => setRemove(d.id)}>
-                    {revoke}
-                  </Button>
-                </div>
-              ))
-          : null}
-        {busy ? (
-          <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-            <LoaderCircle className="size-4 animate-spin" />
-            {t('desktopAccess.connecting', 'Connecting…')}
-          </p>
-        ) : null}
-        {error || failed ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error || t('desktopAccess.clip', 'Clipboard unavailable. Copy or paste manually.')}
-          </p>
-        ) : null}
-      </div>
-      <DialogFooter>
-        {renew ? (
-          <Button onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}>
-            {t('desktopAccess.renew', 'Renew Studio')}
-          </Button>
-        ) : success ? (
-          <>
-            {host ? (
-              <Button variant="outline" onClick={another}>
-                {t('desktopAccess.another', 'Connect another computer')}
+          ))}
+        </div>
+      ) : null}
+      {device ? (
+        <Dialog open onOpenChange={() => setRemove('')}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('desktopAccess.removeTitle', 'Remove computer?')}</DialogTitle>
+              <DialogDescription className="wrap-anywhere">
+                {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
+                  name: device.name
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setRemove('')}>
+                {t('desktopAccess.cancel', 'Cancel')}
               </Button>
-            ) : null}
-            <Button onClick={close}>{t('desktopAccess.done', 'Done')}</Button>
-          </>
-        ) : host && pending && !expired ? (
-          <>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => void run({ action: 'decide', id: pending.id, approve: false })}
-            >
-              {t('desktopAccess.deny', 'Deny')}
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() => void run({ action: 'decide', id: pending.id, approve: true })}
-            >
-              {t('desktopAccess.allow', 'Allow this device')}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="outline" onClick={close}>
-              {host && invite
-                ? t('desktopAccess.stop', 'Stop sharing')
-                : pending || busy
-                  ? cancel
-                  : t('desktopAccess.close', 'Close')}
-            </Button>
-            {host ? (
               <Button
-                variant={invite && !expired ? 'outline' : 'default'}
-                disabled={busy || !!access.error}
+                variant="destructive"
                 onClick={() => {
-                  void run({ action: 'create' })
+                  setRemove('')
+                  void desktopRequest({ action: 'revoke', id: device.id }).then((r) => {
+                    if (r.error) {
+                      setView(r)
+                    }
+                  })
                 }}
               >
-                {invite || claim
-                  ? t('desktopAccess.refresh', 'Generate new code')
-                  : t('desktopAccess.create', 'Generate one-time code')}
+                {removeLabel}
               </Button>
-            ) : !success && !pending && !view.environmentId && !busy ? (
-              <Button
-                disabled={busy || !input || !!access.error}
-                onClick={() => {
-                  void run({ action: 'claim', code: input })
-                  setInput('')
-                }}
-              >
-                {t('desktopAccess.request', 'Request connection')}
-              </Button>
-            ) : null}
-          </>
-        )}
-      </DialogFooter>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+      <details className="group border-t border-border pt-3">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground">
+          <ChevronDown className="size-4 -rotate-90 group-open:rotate-0" />
+          {t('desktopAccess.other', 'Other connection options')}
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-sm text-muted-foreground">
+            {t(
+              'auto.components.settings.serverList.shareDialogDescriptionRuns',
+              'Anyone with the link can run commands as you on this computer until you revoke it.'
+            )}
+          </p>
+          {children}
+        </div>
+      </details>
     </>
   )
 }

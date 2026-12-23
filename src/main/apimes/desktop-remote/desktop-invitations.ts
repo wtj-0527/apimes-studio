@@ -1,0 +1,199 @@
+import { hostname } from 'node:os'
+import { DesktopSession } from './desktop-session'
+import { desktopNow } from './desktop-clock'
+import { digest, type Grant } from './desktop-api'
+import type { DesktopInvite, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+
+export function matchesGrant(p: DesktopPairing) {
+  return (
+    !!p.claimId &&
+    p.claimId === p.grantId &&
+    Buffer.from(p.deviceKey, 'base64url').length === 32 &&
+    Buffer.from(p.hostKey, 'base64url').length === 32 &&
+    Buffer.from(p.hostPublicKeyB64, 'base64').length === 32 &&
+    digest(p.deviceKey) === p.deviceId &&
+    digest(p.hostPublicKeyB64).slice(0, 16) === p.hostId
+  )
+}
+
+export class DesktopInvitations extends DesktopSession {
+  private invite?: DesktopInvite
+  private creating?: Promise<DesktopInvite>
+  private checking = false
+  protected epoch = 0
+  private valid(epoch: number) {
+    return this.epoch === epoch && !this.stopped && !this.suspended && this.api.current()
+  }
+  protected override invalidate() {
+    this.epoch++
+    this.invite = undefined
+    void this.cancelInvite()
+      .then(() => this.drain())
+      .catch(() => {})
+  }
+  protected async offer() {
+    if (
+      this.invite &&
+      this.invite.expiresAt > desktopNow() &&
+      this.invite.inviteId === this.api.local.inviteId
+    ) {
+      return this.invite
+    }
+    if (this.checking) {
+      return undefined
+    }
+    this.creating ??= this.create(this.epoch).finally(() => {
+      this.creating = undefined
+    })
+    return this.creating
+  }
+  private async create(epoch: number) {
+    const hostPublicKeyB64 = this.server.getE2EEPublicKey()
+    if (!hostPublicKeyB64) {
+      throw new Error('unavailable')
+    }
+    const invite = await this.api.call<DesktopInvite>('create', {
+      name: hostname().slice(0, 64),
+      hostId: digest(hostPublicKeyB64).slice(0, 16),
+      hostPublicKeyB64
+    })
+    this.api.local.inviteId = invite.inviteId
+    await this.api.save()
+    if (!this.valid(epoch) || this.api.local.inviteId !== invite.inviteId) {
+      await this.cancelInvite()
+      throw new Error('forbidden')
+    }
+    this.invite = invite
+    return invite
+  }
+  protected override pollInvite() {
+    if (
+      this.invite &&
+      !this.checking &&
+      !this.creating &&
+      this.invite.inviteId === this.api.local.inviteId
+    ) {
+      this.checking = true
+      void this.check(this.invite, this.epoch)
+        .catch(() => {})
+        .finally(() => {
+          this.checking = false
+        })
+    }
+  }
+  private async check(invite: DesktopInvite, epoch: number) {
+    const { inviteId } = invite
+    const { local } = this.api
+    if (invite.expiresAt <= desktopNow()) {
+      this.invite = undefined
+      await this.cancelInvite()
+      return
+    }
+    let p: DesktopPairing
+    try {
+      p = await this.api.call<DesktopPairing>('status', { inviteId })
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        ['forbidden', 'expired', 'revoked', 'invite_invalid'].includes(e.message) &&
+        this.invite === invite
+      ) {
+        this.invite = undefined
+        await this.cancelInvite()
+      }
+      return
+    }
+    if (!this.valid(epoch) || this.invite !== invite || local.inviteId !== inviteId) {
+      return
+    }
+    if (p.state === 'open') {
+      return
+    }
+    this.invite = undefined
+    if (
+      p.inviteId !== inviteId ||
+      p.hostKey !== this.api.publicKey ||
+      p.hostPublicKeyB64 !== this.server.getE2EEPublicKey() ||
+      p.state !== 'pending'
+    ) {
+      await this.cancelInvite()
+      return
+    }
+    const { claimId, deviceKey, hostId, hostPublicKeyB64, deviceId, hostKey, grantId } = p
+    const grant: Grant = {
+      grantId,
+      deviceKey,
+      hostId,
+      hostPublicKeyB64,
+      deviceId,
+      hostKey,
+      name: p.deviceName,
+      pending: true
+    }
+    const approve =
+      p.revision === 0 &&
+      p.expiresAt === invite.expiresAt &&
+      p.expiresAt > desktopNow() &&
+      matchesGrant(p) &&
+      !local.grants.some((g) => g.grantId === grantId) &&
+      !local.revocations.some((r) => r.claimId === claimId)
+    let committed = false
+    try {
+      if (approve) {
+        local.grants.push(grant)
+        await this.api.save()
+      }
+      if (!this.valid(epoch) || local.inviteId !== inviteId || invite.expiresAt <= desktopNow()) {
+        return
+      }
+      let decision: DesktopPairing
+      try {
+        decision = await this.api.call<DesktopPairing>('decide', {
+          claimId,
+          deviceKey,
+          hostId,
+          revision: 0,
+          approve
+        })
+      } catch {
+        decision = await this.api.call<DesktopPairing>('status', { claimId })
+      }
+      if (
+        !approve ||
+        !this.valid(epoch) ||
+        local.inviteId !== inviteId ||
+        !local.grants.includes(grant) ||
+        decision.state !== 'approved' ||
+        decision.revision !== 1 ||
+        decision.inviteId !== inviteId ||
+        decision.claimId !== claimId ||
+        decision.deviceKey !== deviceKey ||
+        decision.hostKey !== hostKey ||
+        decision.hostPublicKeyB64 !== hostPublicKeyB64 ||
+        !matchesGrant(decision)
+      ) {
+        if (decision.nextInvite) {
+          local.revocations.push({ inviteId: decision.nextInvite.inviteId })
+        }
+        return
+      }
+      delete grant.pending
+      const next = decision.nextInvite
+      this.invite = next
+      local.inviteId = next?.inviteId
+      await this.api.save()
+      committed = true
+    } finally {
+      if (!committed) {
+        if (approve) {
+          local.revocations.push({ claimId })
+          await this.forget(grant)
+        }
+        if (local.inviteId === inviteId) {
+          await this.cancelInvite()
+        }
+        this.drain()
+      }
+    }
+  }
+}

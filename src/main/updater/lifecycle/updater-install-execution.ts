@@ -10,6 +10,7 @@ import {
 } from '../mac-install/updater-mac-install'
 import { getMacUpdateRunningInstances } from '../mac-install/macos-update-running-instances'
 import { commitServeSupervisorPark } from './serve-supervisor-install-park'
+import { desktopLinks } from '../../apimes/desktop-remote/desktop-links'
 import { armUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
 import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -304,6 +305,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     this.updateInstallCommitted = true
     // After commit, wedged shutdown strands the installer waiting for this process (#4438); arm an exit watchdog.
     armUpdateInstallExitWatchdog()
+    desktopLinks.shutdown?.()
   }
 
   // Recover only between native invoke and commit; clearing quittingForUpdate afterward could reopen the old bundle mid-install.

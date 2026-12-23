@@ -109,7 +109,10 @@ export function resolveRemoteBrowserStreamFailure(
   const code = readErrorCode(error)
   if (code === 'desktop_video_congested') {
     return {
-      message: translate('desktopAccess.video', 'Relay bandwidth is too low to display the page.'),
+      message: translate(
+        'desktopAccess.video',
+        'The network is too slow to display the page right now.'
+      ),
       shouldRetry: false,
       logRawError: false
     }

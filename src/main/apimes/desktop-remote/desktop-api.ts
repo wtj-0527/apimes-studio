@@ -1,3 +1,4 @@
+import { desktopNow } from './desktop-clock'
 import { randomUUID, createHash } from 'node:crypto'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -22,7 +23,7 @@ export function digest(key: string) {
 export type Grant = Pick<
   DesktopPairing,
   'grantId' | 'hostId' | 'deviceKey' | 'hostPublicKeyB64' | 'hostKey' | 'deviceId'
-> & { name: string; environmentId?: string }
+> & { name: string; environmentId?: string; pending?: boolean }
 type Local = {
   secret: string
   grants: Grant[]
@@ -117,7 +118,7 @@ export class DesktopApi {
         userId: this.userId,
         version: 1,
         operationId,
-        issuedAt: Date.now()
+        issuedAt: desktopNow()
       })
     ).toString('base64url')
     const signature = Buffer.from(
@@ -132,7 +133,9 @@ export class DesktopApi {
     })
     const result: T & { serverNow: number; error?: string } = await response.json()
     if (!response.ok) {
-      throw new Error(result.error ?? 'relay_unavailable')
+      throw new Error(
+        response.status >= 500 ? 'relay_unavailable' : (result.error ?? 'relay_unavailable')
+      )
     }
     if (!this.current() || !Number.isSafeInteger(result.serverNow)) {
       throw new Error('invalid_token')
