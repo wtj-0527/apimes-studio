@@ -1159,7 +1159,7 @@ jobs:
         background: true
         env:
           APIMES_STUDIO_CLI_FIXTURE_CACHE_IMAGE: ${{ steps.cli-fixture-cache.outputs.image }}
-        run: node config/scripts/runtime-verification/desktop-transport/run-linux-cli-launch-contract-docker.mjs --appimage dist/orca-linux.AppImage
+        run: node config/scripts/runtime-verification/desktop-transport/run-linux-cli-launch-contract-docker.mjs --appimage dist/apimes-studio-*-linux-x86_64.AppImage
 
       - name: Verify root-package marker payloads
         run: |
