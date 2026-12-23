@@ -221,7 +221,7 @@ async function assertLiveHomeTerminal(electronApp: ElectronApplication, orcaPage
       },
       { message: 'fresh terminal should start in the Home project' }
     )
-    .toContain(normalizePath(join(homePath, 'orca', 'projects', 'Home')))
+    .toContain(normalizePath(join(homePath, 'apimes-studio', 'projects', 'Home')))
 }
 
 for (const arm of ['control', 'treatment'] as const) {
@@ -230,6 +230,12 @@ for (const arm of ['control', 'treatment'] as const) {
 
     test('fresh profile opens a live Home terminal @golden', async ({ electronApp, orcaPage }) => {
       await waitForSessionReady(orcaPage)
+      await orcaPage.evaluate(() =>
+        window.__store!.getState().updateSettingsOrThrow({ uiLanguage: 'en' })
+      )
+      const login = orcaPage.getByRole('dialog', { name: 'Sign in to your APIMes account' })
+      await expect(login).toBeVisible({ timeout: 30_000 })
+      await login.getByRole('button', { name: 'Skip for now' }).click()
       const modal = orcaPage.locator('[data-onboarding-modal]')
       const title = modal.getByRole('heading', { name: 'How do you want to work with agents?' })
       await expect(title).toBeVisible({ timeout: 30_000 })

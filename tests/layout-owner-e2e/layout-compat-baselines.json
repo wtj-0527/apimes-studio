@@ -737,7 +737,7 @@
     },
     "old-desktop-on-new-server.layout-owner": {
       "linux": {
-        "oldDesktopVersion": "1.4.304",
+        "oldDesktopVersion": "0.0.3",
         "steps": [
           {
             "step": "paired, workspace not opened",
@@ -1028,7 +1028,7 @@
     },
     "old-desktop-on-new-server.orcad.layout-owner": {
       "linux": {
-        "oldDesktopVersion": "1.4.304",
+        "oldDesktopVersion": "0.0.3",
         "steps": [
           {
             "step": "paired, workspace not opened",
