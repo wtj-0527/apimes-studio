@@ -10,14 +10,13 @@ export PATH="$TMPDIR:$PATH"
 cat >curl <<'CURL'
 #!/usr/bin/env bash
 set -eu
-headers='' upload='' sig='' condition=''
+headers='' upload='' sig=''
 while [ "$#" -gt 1 ]; do
   case "$1" in
     --dump-header) headers="$2" ;;
     --output) output="$2" ;;
     --aws-sigv4) sig="$2" ;;
     --upload-file) upload="$2" ;;
-    -H) case "$2" in If-*) condition="$2" ;; esac ;;
     --head) head=true ;;
     --location) exit 1 ;;
   esac
@@ -32,8 +31,7 @@ fi
 [ "$sig" = aws:amz:auto:s3 ] && [[ "$1" == https://offline.invalid/test/* ]] || exit 1
 file="${1#https://offline.invalid/test/}"
 if [ -n "$upload" ]; then
-  if [ "$condition" = 'If-None-Match: *' ] && [ -f "$file" ]; then echo 412; exit; fi
-  if [ -f fail-upload ] && [ "$file" = "$(cat fail-upload)" ]; then echo 500; exit; fi
+  if [ -f fail-upload ] && [ "$file" = "$(cat fail-upload)" ]; then exit 22; fi
   mkdir -p "$(dirname "$file")"
   if [[ "$file" == */latest-mac.yml ]]; then
     test -s "$(dirname "$file")/update-macos-arm64.zip"
@@ -162,19 +160,15 @@ for channel in stable nightly; do
   reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
   cmp "$channel/$exe" "desktop/$channel/$v/$exe"
   rm fail-upload
-  reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
-  echo changed >"$channel/updater/latest.yml"
-  reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
-  [ ! -e "desktop/$channel/$v/latest.yml" ]
-  echo "version: $v" >"$channel/updater/latest.yml"
+  echo rebuilt >"$channel/$exe"
   echo "desktop/$channel/latest.json" >lost-response
   "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
   [ ! -e lost-response ]
-  cp -R "desktop/$channel" "before-$channel"
+  cmp "$channel/$exe" "desktop/$channel/$v/$exe"
   "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  cp -R "desktop/$channel" "before-$channel"
+  echo replacement >"$channel/$exe"
   reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
-  echo modified >"$channel/$exe"
-  reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
   diff -r "before-$channel" "desktop/$channel"
 done
 echo 'mac staging: ok'
