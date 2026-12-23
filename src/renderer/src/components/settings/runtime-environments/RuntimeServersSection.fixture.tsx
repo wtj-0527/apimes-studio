@@ -155,9 +155,9 @@ function Section({
             removingId={null}
             isBusy={false}
             managedCatalog={managedCatalog}
-            onConnect={() => {}}
+            onConnect={async () => true}
             onDisconnect={() => {}}
-            onRemove={() => {}}
+            onRemove={async () => true}
             onMakeDefault={() => {}}
             onMakeLocalDefault={web ? undefined : () => {}}
             onCheckForUpdates={() => {}}

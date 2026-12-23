@@ -30,8 +30,6 @@ export type RuntimeServerStatusInput = {
   connectionState: RuntimeServerConnectionState
   accessRevoked: boolean
   compatibilityBlocked: boolean
-  /** The latest probe failed with an error rather than being a user disconnect. */
-  probeFailed: boolean
   connecting: boolean
   disconnecting: boolean
   remoteUpdate: RemoteServerUpdateEntry | undefined
@@ -108,13 +106,7 @@ export function getRuntimeServerStatusIndicator(
     case 'workspace-window-closed':
       return { label, tone: 'warning' }
     case 'disconnected':
-      // Label silent probes Unreachable; they cannot establish that the host is down.
-      return input.probeFailed
-        ? {
-            label: t('auto.components.settings.serverList.unreachable', 'Unreachable'),
-            tone: 'muted'
-          }
-        : { label, tone: 'muted' }
+      return { label, tone: 'muted' }
   }
 }
 

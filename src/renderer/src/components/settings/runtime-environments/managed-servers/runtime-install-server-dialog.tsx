@@ -19,7 +19,7 @@ import { Label } from '../../../ui/label'
 import { managedServerOutcomeLabel } from './managed-server-copy'
 import { HostCombobox } from '../../../host-picker/HostCombobox'
 import { appStoreActions } from '@/store/actions'
-import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { settingUpLabel } from '@/ssh/ssh-host-server-setup-copy'
 
 type RuntimeInstallServerDialogProps = {
   open: boolean
@@ -68,9 +68,13 @@ export function RuntimeInstallServerDialog({
         toast.message(managedServerOutcomeLabel(result))
       } else {
         toast.success(
-          t('auto.components.settings.serverList.setUpDone', 'Orca is set up on {{name}}.', {
-            name: result.environment.name
-          })
+          t(
+            'auto.components.settings.serverList.setUpDone',
+            'Background service installed on {{name}}.',
+            {
+              name: result.environment.name
+            }
+          )
         )
         const sameSession = session === sessionRef.current
         if (mountedRef.current && (!openRef.current || sameSession)) {
@@ -83,7 +87,13 @@ export function RuntimeInstallServerDialog({
       }
       await onDeployed()
     } catch (error) {
-      toast.error(readIpcErrorDetail(error) ?? String(error))
+      console.error('Installation failed', error)
+      toast.error(
+        t(
+          'auto.components.settings.serverList.actionFailed',
+          'Action failed. Check the host and try again.'
+        )
+      )
     } finally {
       if (mountedRef.current) {
         setDeploying(false)
@@ -96,7 +106,7 @@ export function RuntimeInstallServerDialog({
       toast.message(
         t(
           'auto.components.settings.serverList.settingUpInBackground',
-          'Setting up Orca on {{name}} in the background. It appears in the list when it’s ready.',
+          'Installation continues on {{name}}. The server will appear here when ready.',
           { name: serverName }
         )
       )
@@ -107,7 +117,7 @@ export function RuntimeInstallServerDialog({
   return (
     // Allow closing long SSH installs because deployment continues in the background.
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent scrollable>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
@@ -121,25 +131,20 @@ export function RuntimeInstallServerDialog({
             <DialogTitle>
               {t(
                 'auto.components.settings.serverList.setUpOnSshHost',
-                'Set up Orca on an SSH host'
+                'Install a background service on an SSH host'
               )}
             </DialogTitle>
-            <DialogDescription asChild>
-              <div className="space-y-2">
-                <p>
-                  {t(
-                    'auto.components.settings.managedServers.description',
-                    'Orca installs itself on an empty SSH host and keeps itself up to date.'
-                  )}
-                </p>
-                {}
-                <p>
-                  {t(
-                    'auto.components.settings.managedServers.reassurance',
-                    'Connect over SSH. Only Orca’s list of projects, tabs and terminals moves to the host. Code and files stay in place.'
-                  )}
-                </p>
-              </div>
+            <DialogDescription>
+              {t(
+                'auto.components.settings.managedServers.description',
+                'The background service updates automatically without affecting your desktop app.'
+              )}
+              <span className="mt-2 block">
+                {t(
+                  'auto.components.settings.managedServers.reassurance',
+                  'Connect over SSH. Only the lists of projects, tabs and terminals move to this host, leaving code and files in place.'
+                )}
+              </span>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -150,21 +155,19 @@ export function RuntimeInstallServerDialog({
               id={hostFieldId}
               options={emptyTargets}
               value={targetId}
+              disabled={deploying}
               onChange={setTargetId}
               placeholder={t(
                 'auto.components.settings.serverList.installHostPlaceholder',
-                'Choose an SSH host without Orca'
+                'Choose an available SSH host'
               )}
             />
             <p className="text-xs text-muted-foreground">
               {emptyTargets.length === 0
-                ? t(
-                    'auto.components.settings.serverList.installNoHosts',
-                    'No SSH hosts without an Orca server.'
-                  )
+                ? t('auto.components.settings.serverList.installNoHosts', 'No SSH hosts available.')
                 : t(
                     'auto.components.settings.serverList.installHostHelp',
-                    'Only hosts without an Orca server.'
+                    'Only hosts without a background service are listed.'
                   )}{' '}
               <button
                 type="button"
@@ -195,6 +198,7 @@ export function RuntimeInstallServerDialog({
             </Label>
             <Input
               id={nameFieldId}
+              disabled={deploying}
               value={name}
               placeholder={
                 targetLabel ||
@@ -206,6 +210,11 @@ export function RuntimeInstallServerDialog({
               onChange={(event) => setName(event.target.value)}
             />
           </div>
+          {deploying ? (
+            <p role="status" className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {settingUpLabel('deploying', targetLabel, t)}
+            </p>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" size="sm" onClick={() => handleOpenChange(false)}>
               {deploying
@@ -214,15 +223,7 @@ export function RuntimeInstallServerDialog({
             </Button>
             <Button type="submit" size="sm" disabled={!canSubmit}>
               {deploying ? <LoadingSpinner className="size-3.5" /> : null}
-              {deploying
-                ? t(
-                    'auto.components.settings.sshHostServer.deploying',
-                    'Setting up Orca on {{host}}…',
-                    {
-                      host: targetLabel
-                    }
-                  )
-                : t('auto.components.settings.serverList.setUp', 'Set up')}
+              {t('auto.components.settings.serverList.setUp', 'Install')}
             </Button>
           </DialogFooter>
         </form>

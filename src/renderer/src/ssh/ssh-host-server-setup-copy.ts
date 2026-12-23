@@ -18,26 +18,42 @@ export function settingUpLabel(
 ): string {
   switch (phase) {
     case 'deploying':
-      return t('auto.components.settings.sshHostServer.deploying', 'Setting up Orca on {{host}}…', {
-        host
-      })
+      return t(
+        'auto.components.settings.sshHostServer.deploying',
+        'Installing the background service on {{host}} (the desktop app is unaffected)…',
+        {
+          host
+        }
+      )
     case 'converting':
-      return t('auto.components.settings.sshHostServer.converting', 'Moving to Orca on {{host}}…', {
-        host
-      })
+      return t(
+        'auto.components.settings.sshHostServer.converting',
+        'Moving project and session lists to the background service on {{host}}…',
+        {
+          host
+        }
+      )
     case 'connecting':
       return t(
         'auto.components.settings.sshHostServer.connecting',
-        'Connecting to Orca on {{host}}…',
+        'Connecting to the background service on {{host}}…',
         { host }
       )
     case 'updating':
-      return t('auto.components.settings.sshHostServer.updating', 'Updating Orca on {{host}}…', {
-        host
-      })
+      return t(
+        'auto.components.settings.sshHostServer.updating',
+        'Updating the background service on {{host}}…',
+        {
+          host
+        }
+      )
     case 'starting':
-      return t('auto.components.settings.sshHostServer.starting', 'Starting Orca on {{host}}…', {
-        host
-      })
+      return t(
+        'auto.components.settings.sshHostServer.starting',
+        'Starting the background service on {{host}}…',
+        {
+          host
+        }
+      )
   }
 }

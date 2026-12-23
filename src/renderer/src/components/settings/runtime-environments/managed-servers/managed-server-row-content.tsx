@@ -1,4 +1,4 @@
-import { ArrowUpCircle, RefreshCw, RotateCcw, ServerOff, Trash2, Wrench } from 'lucide-react'
+import { ArrowUpCircle, RefreshCw, RotateCcw, Wrench } from 'lucide-react'
 import {
   orcadManagedStatusOffersUpdate,
   type OrcadManagedRuntimeStatus
@@ -119,8 +119,6 @@ export function managedServerHasUpdateAction(lifecycle: ManagedServerLifecycle):
     statusError === null &&
     status !== null &&
     !lifecycle.confirmingForceUpdate &&
-    !lifecycle.confirmingStop &&
-    !lifecycle.confirmingForget &&
     !lifecycle.confirmingRestore &&
     orcadManagedStatusOffersUpdate(status)
   )
@@ -210,35 +208,17 @@ export function ConfirmStrip({
   )
 }
 
-/**
- * Forget unlinks without contacting the host, so it is offered only when the host can't be asked:
- * it failed to answer, or it now runs a different server that refuses this computer's pairing.
- */
-export function managedServerForgettable(
-  lifecycle: Pick<ManagedServerLifecycle, 'statusError'>,
-  serverReplaced: boolean
-): boolean {
-  return lifecycle.statusError !== null || serverReplaced
-}
-
-export function managedServerHasConfirmation(
-  lifecycle: ManagedServerLifecycle,
-  forgettable: boolean
-): boolean {
+export function managedServerHasConfirmation(lifecycle: ManagedServerLifecycle): boolean {
   return (
     lifecycle.confirmingForceUpdate !== null ||
-    lifecycle.confirmingStop ||
-    (forgettable && lifecycle.confirmingForget) ||
     (lifecycle.recovery !== null && lifecycle.confirmingRestore)
   )
 }
 
 export function ManagedServerConfirmations({
-  lifecycle,
-  forgettable
+  lifecycle
 }: {
   lifecycle: ManagedServerLifecycle
-  forgettable: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { recovery, busy, run } = lifecycle
@@ -257,49 +237,6 @@ export function ManagedServerConfirmations({
         tone="default"
         onConfirm={() => void run('forceUpdate')}
         onKeep={() => lifecycle.setConfirmingForceUpdate(null)}
-      />
-    )
-  }
-  if (lifecycle.confirmingStop) {
-    return (
-      <ConfirmStrip
-        message={t(
-          'auto.components.settings.managedServers.row.stopOrcaDescription',
-          'Stops Orca on the SSH host and removes it from this list.'
-        )}
-        confirmLabel={t(
-          'auto.components.settings.managedServers.row.confirmStop',
-          'Stop and remove server'
-        )}
-        keepLabel={t('auto.components.settings.managedServers.row.keep', 'Keep running')}
-        disabled={disabled}
-        onConfirm={() => {
-          lifecycle.setConfirmingStop(false)
-          void run('stop')
-        }}
-        onKeep={() => lifecycle.setConfirmingStop(false)}
-      />
-    )
-  }
-  // A host that answers with its paired server is stopped, not forgotten.
-  if (forgettable && lifecycle.confirmingForget) {
-    return (
-      <ConfirmStrip
-        message={t(
-          'auto.components.settings.managedServers.row.forgetDescription',
-          'Unlink without contacting the host. The server may still be running there.'
-        )}
-        confirmLabel={t(
-          'auto.components.settings.managedServers.row.confirmForget',
-          'Forget on this desktop'
-        )}
-        keepLabel={t('auto.components.settings.managedServers.row.keepLinked', 'Keep linked')}
-        disabled={disabled}
-        onConfirm={() => {
-          lifecycle.setConfirmingForget(false)
-          void run('forget')
-        }}
-        onKeep={() => lifecycle.setConfirmingForget(false)}
       />
     )
   }
@@ -325,11 +262,9 @@ export function ManagedServerConfirmations({
 }
 
 export function ManagedServerMenuItems({
-  lifecycle,
-  forgettable
+  lifecycle
 }: {
   lifecycle: ManagedServerLifecycle
-  forgettable: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const { status, recovery, busy, run } = lifecycle
@@ -343,8 +278,8 @@ export function ManagedServerMenuItems({
       <DropdownMenuItem disabled={disabled} onSelect={() => void run('update')}>
         <ArrowUpCircle />
         {t(
-          'auto.components.settings.managedServers.row.updateOrcaOnHost',
-          'Update Orca on this host'
+          'auto.components.settings.managedServers.row.updateService',
+          'Update background service'
         )}
       </DropdownMenuItem>
       {status?.rollbackAvailable ? (
@@ -361,30 +296,6 @@ export function ManagedServerMenuItems({
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        variant="destructive"
-        disabled={disabled}
-        onSelect={() => {
-          lifecycle.setConfirmingForget(false)
-          lifecycle.setConfirmingStop(true)
-        }}
-      >
-        <ServerOff />
-        {t('auto.components.settings.managedServers.row.stop', 'Stop…')}
-      </DropdownMenuItem>
-      {forgettable ? (
-        <DropdownMenuItem
-          variant="destructive"
-          disabled={disabled}
-          onSelect={() => {
-            lifecycle.setConfirmingStop(false)
-            lifecycle.setConfirmingForget(true)
-          }}
-        >
-          <Trash2 />
-          {t('auto.components.settings.managedServers.row.forget', 'Forget…')}
-        </DropdownMenuItem>
-      ) : null}
     </>
   )
 }

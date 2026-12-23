@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
-import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRemoteServerUpdates } from '@/runtime/hosts/updates/use-remote-server-updates'
@@ -11,11 +10,7 @@ import {
   getRuntimeEnvironmentsSearchEntry,
   getWebRuntimeEnvironmentsSearchEntry
 } from './runtime-environments-search'
-import { isRuntimeEnvironmentRemovalBlocked } from './runtime-environment-host-details'
-import {
-  RuntimeEnvironmentRemoveDialog,
-  RuntimeEnvironmentSwitchDialog
-} from './runtime-environment-dialogs'
+import { RuntimeEnvironmentSwitchDialog } from './runtime-environment-dialogs'
 import { RuntimeAddServerDialog } from '../pairing/runtime-add-server-dialog'
 import { RuntimeDefaultHostFallback } from './runtime-default-host-fallback'
 import { RuntimeInstallServerDialog } from '../managed-servers/runtime-install-server-dialog'
@@ -51,7 +46,6 @@ export function RuntimeEnvironmentsPane({
   const { dialog, setDialog, restoreAddFocus, addButtonRef } = useRuntimeServersPage()
   const [pendingSwitchValue, setPendingSwitchValue] = useState<string | null>(null)
   const switchTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const [pendingRemove, setPendingRemove] = useState<PublicKnownRuntimeEnvironment | null>(null)
   const remoteServerUpdates = useRemoteServerUpdates()
   const remoteServerUpdatesRunning = useAppStoreKey('remoteServerUpdatesRunning')
   const refreshRemoteServerUpdates = appStoreActions.refreshRemoteServerUpdates
@@ -98,8 +92,6 @@ export function RuntimeEnvironmentsPane({
   const {
     isSaving,
     removingId,
-    removeError,
-    setRemoveError,
     name,
     setName,
     pairingCode,
@@ -153,9 +145,6 @@ export function RuntimeEnvironmentsPane({
     switchingValue !== null ||
     removingId !== null ||
     disconnectingId !== null
-  const removingActiveServer = pendingRemove
-    ? isRuntimeEnvironmentRemovalBlocked(settings.activeRuntimeEnvironmentId, pendingRemove.id)
-    : false
   const searchEntry = canGeneratePairingUrl
     ? getRuntimeEnvironmentsSearchEntry()
     : getWebRuntimeEnvironmentsSearchEntry()
@@ -180,18 +169,6 @@ export function RuntimeEnvironmentsPane({
     setSwitchError(null)
     setPendingSwitchValue(value)
   }
-  const confirmRemove = (): void => {
-    const environment = pendingRemove
-    if (!environment) {
-      return
-    }
-    void removeEnvironment(environment).then((removed) => {
-      if (removed && mountedRef.current) {
-        setPendingRemove(null)
-      }
-    })
-  }
-
   return (
     <SearchableSetting
       title={searchEntry.title}
@@ -220,12 +197,10 @@ export function RuntimeEnvironmentsPane({
           removingId={removingId}
           isBusy={isBusy}
           managedCatalog={managedCatalog}
-          onConnect={(environment) => void connectEnvironment(environment)}
+          onConnect={connectEnvironment}
           onDisconnect={(environment) => void disconnectEnvironment(environment)}
-          onRemove={(environment) => {
-            setRemoveError(null)
-            setPendingRemove(environment)
-          }}
+          onRemove={removeEnvironment}
+          onSwitchLocal={allowLocalRuntime ? () => switchToValue(LOCAL_RUNTIME_VALUE) : undefined}
           onMakeDefault={(environment, trigger) => requestSwitch(environment.id, trigger)}
           onMakeLocalDefault={
             allowLocalRuntime ? (trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger) : undefined
@@ -321,24 +296,6 @@ export function RuntimeEnvironmentsPane({
           setPendingSwitchValue(null)
         }}
         onConfirm={confirmSwitch}
-      />
-
-      <RuntimeEnvironmentRemoveDialog
-        pendingRemove={pendingRemove}
-        removingId={removingId}
-        removeError={removeError}
-        removingActiveServer={removingActiveServer}
-        onOpenChange={(open) => {
-          if (!open && removingId === null) {
-            setRemoveError(null)
-            setPendingRemove(null)
-          }
-        }}
-        onCancel={() => {
-          setRemoveError(null)
-          setPendingRemove(null)
-        }}
-        onConfirm={confirmRemove}
       />
     </SearchableSetting>
   )

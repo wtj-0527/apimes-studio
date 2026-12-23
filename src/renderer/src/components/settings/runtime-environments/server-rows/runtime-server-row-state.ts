@@ -105,9 +105,8 @@ export function useRuntimeServerRowState(
       ? getRevokedDescription(environment.name, repairRoute, t)
       : serverReplaced
         ? t(
-            'auto.components.settings.RuntimeEnvironmentsPane.serverReplaced',
-            '{{value0}} is not the Orca server this computer paired with: Orca connects to the host as a different SSH user, or its server was reinstalled. Open the ⋯ menu here and choose Forget…, then connect the SSH host to pair with its current server.',
-            { value0: environment.name }
+            'auto.components.settings.serverList.pairAgain',
+            'Remove this pairing, then reconnect over SSH to pair again.'
           )
         : getHostDetailsDescription(effectiveDetails, t),
     probeFailed:

@@ -45,9 +45,10 @@ type RuntimeServerListProps = {
   removingId: string | null
   isBusy: boolean
   managedCatalog: ManagedServerCatalog
-  onConnect: (environment: PublicKnownRuntimeEnvironment) => void
+  onConnect: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onDisconnect: (environment: PublicKnownRuntimeEnvironment) => void
-  onRemove: (environment: PublicKnownRuntimeEnvironment) => void
+  onSwitchLocal?: () => Promise<boolean>
+  onRemove: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onMakeDefault: (
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
@@ -73,6 +74,7 @@ export function RuntimeServerList({
   managedCatalog,
   onConnect,
   onDisconnect,
+  onSwitchLocal,
   onRemove,
   onMakeDefault,
   onMakeLocalDefault,
@@ -121,6 +123,7 @@ export function RuntimeServerList({
           sshTargets: targets,
           onConnect,
           onDisconnect,
+          onSwitchLocal,
           onRemove,
           onMakeDefault,
           onMakeLocalDefault,

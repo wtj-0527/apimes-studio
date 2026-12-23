@@ -1,7 +1,6 @@
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { extractRuntimeTransportDiagnostics } from '@/runtime/hosts/connections/runtime-status-probe-diagnostics'
 import { useAppStore } from '@/store/index'
@@ -64,12 +63,11 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
-      const message =
-        readIpcErrorDetail(error) ??
-        t(
-          'auto.components.settings.RuntimeEnvironmentsPane.actionErrors.disconnectFailed',
-          'Failed to disconnect server.'
-        )
+      console.error('Server connection action failed', error)
+      const message = t(
+        'auto.components.settings.serverList.actionFailed',
+        'Action failed. Check the host and try again.'
+      )
       if (mountedRef.current) {
         setSwitchError(message)
         toast.error(message)
@@ -128,12 +126,11 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
-      const message =
-        readIpcErrorDetail(error) ??
-        t(
-          'auto.components.settings.RuntimeEnvironmentsPane.actionErrors.connectFailed',
-          'Failed to connect server.'
-        )
+      console.error('Server connection action failed', error)
+      const message = t(
+        'auto.components.settings.serverList.connectionFailed',
+        'Check the host connection and try again.'
+      )
       const remoteControl = extractRuntimeTransportDiagnostics(error)
       await useAppStore.getState().readRuntimeHostStatusSnapshots()
       if (mountedRef.current) {
@@ -190,13 +187,11 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return false
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : t(
-              'auto.components.settings.RuntimeEnvironmentsPane.actionErrors.switchFailed',
-              'Failed to switch servers.'
-            )
+      console.error('Server connection action failed', error)
+      const message = t(
+        'auto.components.settings.serverList.actionFailed',
+        'Action failed. Check the host and try again.'
+      )
       if (mountedRef.current) {
         setSwitchError(message)
         toast.error(message)

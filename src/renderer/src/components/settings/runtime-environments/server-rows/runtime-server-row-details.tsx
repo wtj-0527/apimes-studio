@@ -1,11 +1,7 @@
-import { useState } from 'react'
-import { toast } from 'sonner'
-import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { classifyRemotePairingHostname } from '../../../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import { joinSentences } from '../../../../../../shared/text/sentence-joining'
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '../../../ui/button'
 import {
   getHostModelCapabilitySummary,
   getRuntimeCapabilitiesSummary,
@@ -17,7 +13,6 @@ type RuntimeServerRowDetailsProps = {
   endpoint: string | null
   details: RuntimeHostDetails | undefined
   remoteUpdate: RemoteServerUpdateEntry | undefined
-  /** The raw error, shown as-is for copying; the lead sentence explains it. */
   problem: string | null
   sshRoute: string | null
   unreachable: boolean
@@ -47,16 +42,12 @@ export function RuntimeServerRowDetails({
   children
 }: RuntimeServerRowDetailsProps): React.JSX.Element {
   const t = useTranslate()
-  // Lead with explanatory copy; keep raw diagnostic errors collapsed for copying.
-  const [errorOpen, setErrorOpen] = useState(false)
   const runtimeStatus = details?.runtimeStatus ?? null
   const hostModelSummary = getHostModelCapabilitySummary(runtimeStatus, t)
-  const updateError = remoteUpdate?.phase === 'failed' ? remoteUpdate.error : null
-  const rawError = [problem, updateError].filter(Boolean).join('\n')
   const kind = unreachable ? endpointKind(endpoint) : null
   const lead = unreachable
     ? t('auto.components.settings.serverList.unreachableLead', 'Orca couldn’t reach this server.')
-    : updateError
+    : remoteUpdate?.phase === 'failed'
       ? t('auto.components.settings.serverList.updateFailedLead', 'The last update didn’t finish.')
       : null
   return (
@@ -119,38 +110,8 @@ export function RuntimeServerRowDetails({
       </dl>
       {hostModelSummary ? <p className="text-muted-foreground">{hostModelSummary}</p> : null}
       {children}
-      {rawError ? (
-        <div className="space-y-1.5">
-          {errorOpen ? (
-            <pre className="max-h-32 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-2xs text-muted-foreground scrollbar-sleek">
-              {rawError}
-            </pre>
-          ) : null}
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-expanded={errorOpen}
-              onClick={() => setErrorOpen((value) => !value)}
-            >
-              {errorOpen
-                ? t('auto.components.settings.serverList.hideError', 'Hide error')
-                : t('auto.components.settings.serverList.showError', 'Show error')}
-            </Button>
-            <CopyTextButton
-              text={rawError}
-              showLabel
-              variant="outline"
-              label={t('auto.components.settings.serverList.copyError', 'Copy error')}
-              onCopyError={() =>
-                toast.error(
-                  t('auto.components.settings.serverList.copyFailed', 'Couldn’t copy the error.')
-                )
-              }
-            />
-          </div>
-        </div>
+      {problem && !unreachable ? (
+        <p className="text-muted-foreground [overflow-wrap:anywhere]">{problem}</p>
       ) : null}
     </div>
   )

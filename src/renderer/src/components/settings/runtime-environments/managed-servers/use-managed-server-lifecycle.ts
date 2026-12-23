@@ -10,7 +10,7 @@ import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/rem
 import type { ManagedOrcadPreloadApi } from '../../../../../../preload/api/runtime/managed-orcad-api'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { managedServerOutcomeLabel } from './managed-server-copy'
-import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 /** Update anyway's consent plus the counted terminals its strip names. */
@@ -31,17 +31,13 @@ export type ManagedServerLifecycle = {
   statusError: string | null
   recovery: OrcadManagedRuntimeStatus['recovery']
   busy: ManagedServerAction | 'status' | null
-  confirmingStop: boolean
-  confirmingForget: boolean
   confirmingRestore: boolean
   /** An Update deferred only by running or uncounted terminals, which Update anyway restarts past. */
   confirmingForceUpdate: HeldUpdate | null
   setConfirmingForceUpdate: (value: HeldUpdate | null) => void
-  setConfirmingStop: (value: boolean) => void
-  setConfirmingForget: (value: boolean) => void
   setConfirmingRestore: (value: boolean) => void
   loadStatus: () => Promise<void>
-  run: (action: ManagedServerAction) => Promise<void>
+  run: (action: ManagedServerAction) => Promise<boolean>
 }
 
 function outcomeMessage(result: Parameters<typeof managedServerOutcomeLabel>[0]): string | null {
@@ -61,26 +57,21 @@ export function useManagedServerLifecycle({
   environment: Pick<PublicKnownRuntimeEnvironment, 'id'>
   onChanged: () => void
 }): ManagedServerLifecycle {
+  const t = useTranslate()
   const mountedRef = useMountedRef()
   const [status, setStatus] = useState<OrcadManagedRuntimeStatus | null>(null)
-  const [statusError, setStatusError] = useState<string | null>(null)
+  const [statusFailed, setStatusFailed] = useState(false)
   const [busy, setBusy] = useState<ManagedServerAction | 'status' | null>(null)
-  const [confirmingStop, setStopConfirmation] = useState(false)
-  const [confirmingForget, setForgetConfirmation] = useState(false)
   const [confirmingRestore, setRestoreConfirmation] = useState(false)
   const [forceUpdateRequest, setForceUpdateRequest] = useState<HeldUpdate | null>(null)
   // Why one choke point: the row shows one confirmation, so opening any closes the rest.
   const openConfirmation = (
-    open: 'stop' | 'forget' | 'restore' | 'forceUpdate' | null,
+    open: 'restore' | 'forceUpdate' | null,
     forceUpdate: HeldUpdate | null = null
   ): void => {
-    setStopConfirmation(open === 'stop')
-    setForgetConfirmation(open === 'forget')
     setRestoreConfirmation(open === 'restore')
     setForceUpdateRequest(open === 'forceUpdate' ? forceUpdate : null)
   }
-  const setConfirmingStop = (value: boolean): void => openConfirmation(value ? 'stop' : null)
-  const setConfirmingForget = (value: boolean): void => openConfirmation(value ? 'forget' : null)
   const setConfirmingRestore = (value: boolean): void => openConfirmation(value ? 'restore' : null)
   const setConfirmingForceUpdate = (value: HeldUpdate | null): void =>
     openConfirmation(value ? 'forceUpdate' : null, value)
@@ -100,11 +91,12 @@ export function useManagedServerLifecycle({
       const next = await api.getStatus({ selector: environment.id })
       if (mountedRef.current) {
         setStatus(next)
-        setStatusError(null)
+        setStatusFailed(false)
       }
     } catch (error) {
       if (mountedRef.current) {
-        setStatusError(readIpcErrorDetail(error) ?? String(error))
+        console.warn('Server status unavailable', error)
+        setStatusFailed(true)
       }
     } finally {
       if (mountedRef.current) {
@@ -129,10 +121,10 @@ export function useManagedServerLifecycle({
     wasDialogAttemptRunning.current = dialogAttemptRunning
   }, [loadStatus, dialogAttemptRunning])
 
-  const run = async (action: ManagedServerAction): Promise<void> => {
+  const run = async (action: ManagedServerAction): Promise<boolean> => {
     const pastLiveTerminals = action === 'forceUpdate' ? confirmingForceUpdate : null
     if (action === 'forceUpdate' && !pastLiveTerminals) {
-      return
+      return false
     }
     // The build the operator saw running; Update anyway is refused if the host moved past it.
     const incumbentVersion = status?.activeVersion ?? null
@@ -164,6 +156,16 @@ export function useManagedServerLifecycle({
                 : action === 'forget'
                   ? await api.forget(selector)
                   : await api.cancelStop(selector)
+      if (action === 'stop' || action === 'forget') {
+        if (result.outcome !== 'unlinked' && result.outcome !== 'forgotten') {
+          console.warn('Server removal refused', result)
+          toast.error(managedServerOutcomeLabel(result))
+          await loadStatus()
+          return false
+        }
+        onChanged()
+        return true
+      }
       const forceable = action === 'update' ? orcadUpdateAnywayConfirmation(result) : null
       const message = forceable ? null : outcomeMessage(result)
       if (mountedRef.current) {
@@ -193,28 +195,43 @@ export function useManagedServerLifecycle({
         setConfirmingRestore(true)
       }
       onChanged()
+      return true
     } catch (error) {
-      toast.error(readIpcErrorDetail(error) ?? String(error))
+      console.error('Server action failed', error)
+      if (action === 'stop' || action === 'forget') {
+        await loadStatus()
+      } else {
+        toast.error(
+          t(
+            'auto.components.settings.serverList.actionFailed',
+            'Action failed. Check the host and try again.'
+          )
+        )
+      }
+      return false
     } finally {
       if (mountedRef.current) {
         setBusy(null)
       }
-      void loadStatus()
+      if (action !== 'stop' && action !== 'forget') {
+        void loadStatus()
+      }
     }
   }
 
   return {
     status,
-    statusError,
+    statusError: statusFailed
+      ? t(
+          'auto.components.settings.serverList.connectionFailed',
+          'Check the host connection and try again.'
+        )
+      : null,
     recovery: status?.recovery ?? null,
     busy,
-    confirmingStop,
-    confirmingForget,
     confirmingRestore,
     confirmingForceUpdate,
     setConfirmingForceUpdate,
-    setConfirmingStop,
-    setConfirmingForget,
     setConfirmingRestore,
     loadStatus,
     run
