@@ -1,11 +1,5 @@
-import { toast } from 'sonner'
-import {
-  copyImageToClipboard,
-  imageCopyFailedMessage,
-  clipboardImageCopyErrorDescription
-} from '@/lib/clipboard/images/clipboard-image-copy'
 import React from 'react'
-import { Copy, ImagePlus, X } from 'lucide-react'
+import { ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -25,7 +19,6 @@ import {
 const PREPARING_HINT_DELAY_MS = 250
 
 type SidebarFeedbackImageAttachmentsProps = {
-  allowCopy?: boolean
   images: FeedbackImageDraft[]
   /** Files picked but not yet read; a shrink keeps them pending long enough to show. */
   pendingCount: number
@@ -36,7 +29,6 @@ type SidebarFeedbackImageAttachmentsProps = {
 }
 
 export function SidebarFeedbackImageAttachments({
-  allowCopy,
   images,
   pendingCount,
   disabled,
@@ -147,28 +139,6 @@ export function SidebarFeedbackImageAttachments({
               >
                 <X className="size-2.5" />
               </Button>
-              {allowCopy && image.original && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-xs"
-                  className="absolute -left-1 top-9"
-                  aria-label={`${t('components.native-chat.composer.copyImage', 'Copy image')} ${image.name}`}
-                  onClick={() => {
-                    if (image.original) {
-                      void copyImageToClipboard(image.original).then(
-                        () => toast.success(t('settings.about.status.copied', 'Copied')),
-                        (error: unknown) =>
-                          toast.error(imageCopyFailedMessage(), {
-                            description: clipboardImageCopyErrorDescription(error)
-                          })
-                      )
-                    }
-                  }}
-                >
-                  <Copy />
-                </Button>
-              )}
               <span className="mt-0.5 block text-center text-[10px] leading-none text-muted-foreground">
                 {formatFeedbackImageSize(image.bytes)}
               </span>

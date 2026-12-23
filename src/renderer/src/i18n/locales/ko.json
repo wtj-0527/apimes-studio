@@ -36021,8 +36021,6 @@
       "subscribe": "구독"
     },
     "feedback": {
-      "appVersion": "앱 버전",
-      "osVersion": "운영 체제 버전",
       "privateEnvironment": "비공개 환경 정보",
       "issueType": "이슈 유형",
       "publicGitHub": "GitHub에 공개",
@@ -36031,9 +36029,9 @@
       "privateHint": "본인과 APIMes 팀만 볼 수 있습니다. 결제, 계정 및 로그가 포함된 문제에 적합합니다. 답변은 apimes.com 티켓에서 확인하세요.",
       "publicHint": "누구나 볼 수 있습니다. 기능 제안과 공개 가능한 문제에 적합하며 GitHub 계정이 필요합니다.",
       "submitTicket": "티켓 제출",
-      "submitPublic": "GitHub로 이동",
-      "warning": "내용이 공개됩니다. 민감한 정보를 삭제하세요. 이미지는 여기에서 복사한 뒤 GitHub에서 다시 추가하세요.",
-      "longText": "링크에 담기에는 너무 길어 전체 내용을 복사합니다. GitHub에 붙여 넣으세요.",
+      "submitPublic": "GitHub에서 작성",
+      "warning": "내용이 공개됩니다. 게시하기 전에 민감한 정보를 삭제하세요.",
+      "autoInclude": "자동 포함: APIMes Studio {{version}} · {{os}}",
       "feature": "기능 제안",
       "bug": "버그 신고",
       "question": "질문"

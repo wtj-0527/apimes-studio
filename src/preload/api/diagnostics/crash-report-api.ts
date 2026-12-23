@@ -31,5 +31,6 @@ export type CrashReportsApi = {
 }
 
 export type FeedbackApi = {
+  systemVersion: () => Promise<string>
   submit: (args: FeedbackSubmitArgs) => Promise<FeedbackSubmitResult>
 }
