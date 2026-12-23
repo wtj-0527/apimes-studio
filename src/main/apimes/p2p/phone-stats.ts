@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { addBytes, connected, increment, LinkBatches, peerCounters } from './link-stats'
 import type { AuthenticatedMobileSocket } from '../../runtime/rpc/mobile/mobile-socket-wiring'
 import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 
@@ -9,12 +9,7 @@ type Kind = 'session' | 'download'
 function counters() {
   const platform = () => ({ attempts: 0, connected: 0 })
   return {
-    attempts: 0,
-    connected: 0,
-    dropped: 0,
-    bytes: 0,
-    failed: { unsupported: 0, busy: 0, gather_timeout: 0, connect_timeout: 0, other: 0 },
-    connect_ms: { count: 0, sum: 0, max: 0 },
+    ...peerCounters(),
     by_phone: { ios: platform(), android: platform(), unknown: platform() }
   }
 }
@@ -30,13 +25,9 @@ function failure(reason: EndReason, gatherTimeout: boolean, deadline: number): F
   }
   return reason === 'lost' || reason === 'closed' ? 'other' : reason
 }
-type Batch = Record<Kind, Counters> & { batch_id: string }
-const increment = (n: number) => Math.min(1_000_000, n + 1)
-
 export class PhoneStats {
   private links = new Map<string, { phone: string; route: Route; platform: Platform }>()
-  private pending?: Batch
-  private current?: Record<Kind, Counters>
+  private batches = new LinkBatches(() => ({ session: counters(), download: counters() }))
 
   authenticated(
     {
@@ -79,12 +70,7 @@ export class PhoneStats {
     let connectDeadline = Infinity
     let state: 'opening' | 'open' | 'ended' = 'opening'
     const update = (apply: (c: Counters) => void) => {
-      try {
-        this.current ??= { session: counters(), download: counters() }
-        apply(this.current[kind])
-      } catch {
-        /* Ignore counter failures. */
-      }
+      this.batches.update((batch) => apply(batch[kind]))
     }
     update((c) => {
       started = performance.now()
@@ -111,22 +97,15 @@ export class PhoneStats {
         }
         state = 'open'
         update((c) => {
-          c.connected = increment(c.connected)
+          connected(c, started)
           const p = c.by_phone[platform]
           p.connected = increment(p.connected)
-          const ms = c.connect_ms
-          if (ms.count < 1_000_000) {
-            const elapsed = Math.min(600000, Math.max(0, Math.round(performance.now() - started)))
-            ms.count++
-            ms.sum += elapsed
-            ms.max = Math.max(ms.max, elapsed)
-          }
         })
       },
       bytes(n: number) {
         if (state === 'open' && Number.isSafeInteger(n) && n > 0) {
           update((c) => {
-            c.bytes = Math.min(2 ** 40, c.bytes + n)
+            addBytes(c, n)
           })
         }
       },
@@ -163,17 +142,10 @@ export class PhoneStats {
     for (const route of latest.values()) {
       phone_routes[route] = Math.min(10000, phone_routes[route] + 1)
     }
-    if (!this.pending && this.current) {
-      this.pending = { batch_id: randomUUID(), ...this.current }
-      this.current = undefined
-    }
-    return { phone_routes, p2p: this.pending }
+    return { phone_routes, p2p: this.batches.snapshot() }
   }
-
   acknowledge(id: string | undefined) {
-    if (this.pending?.batch_id === id) {
-      this.pending = undefined
-    }
+    this.batches.acknowledge(id)
   }
 }
 export type Attempt = ReturnType<PhoneStats['start']>

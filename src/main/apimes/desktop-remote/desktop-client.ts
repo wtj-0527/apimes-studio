@@ -1,3 +1,4 @@
+import { desktopStats, type DesktopStats } from './desktop-stats'
 import type WebSocket from 'ws'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
 import { selectDirect } from './desktop-direct'
@@ -59,7 +60,12 @@ export async function authenticate(
   }
   return h
 }
-async function dial(control: DesktopControl, caps: readonly string[], skipPeer: boolean) {
+async function dial(
+  control: DesktopControl,
+  caps: readonly string[],
+  skipPeer: boolean,
+  stats: ReturnType<DesktopStats['dial']>
+) {
   const { signaling, data } = await control.open()
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
@@ -83,12 +89,19 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
     route = 'direct'
     await request('direct')
   } else if (!skipPeer) {
+    if (control.live()) {
+      stats.startPeer()
+    }
+    let failure: 'other' | 'unsupported' | 'busy' | 'connect_timeout' = 'other'
     let candidate: PeerSocket | undefined
     let abandoned = false
     let exchangePending: Promise<unknown> | undefined
     try {
       selected = await new Promise<PeerSocket>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('peer timeout')), 12000)
+        const timer = setTimeout(() => {
+          failure = 'connect_timeout'
+          reject(new Error('peer timeout'))
+        }, 12000)
         void answerPeer(
           '',
           (s) => {
@@ -106,7 +119,7 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
               reject(new Error('peer closed'))
             }
           },
-          undefined,
+          stats.channel,
           async (offer) => {
             if (abandoned) {
               throw new Error('timeout')
@@ -114,6 +127,11 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
             exchangePending = request('peer', offer)
             const answer = await exchangePending
             if (typeof answer !== 'string') {
+              const code =
+                answer && typeof answer === 'object' && 'error' in answer ? answer.error : undefined
+              if (code === 'busy' || code === 'unsupported') {
+                failure = code
+              }
               throw new Error('peer refused')
             }
             return answer
@@ -122,6 +140,9 @@ async function dial(control: DesktopControl, caps: readonly string[], skipPeer: 
       })
       route = 'peer'
     } catch {
+      if (control.live()) {
+        stats.peerFailed(failure)
+      }
       abandoned = true
       candidate?.close()
       await exchangePending?.catch(() => {})
@@ -146,10 +167,12 @@ export function desktopOpener(
   return (events) => {
     let transport: Awaited<ReturnType<typeof dial>> | undefined
     let stopped = false
+    const stats = desktopStats.dial()
     const id = control.grant.grantId
     control.signal.addEventListener(
       'abort',
       () => {
+        stats.finish(control.networkFailure)
         if (!stopped) {
           events.onClosed(
             new RemoteRuntimeClientError('unavailable', 'Desktop connection closed'),
@@ -161,11 +184,12 @@ export function desktopOpener(
     )
     events.onTransportOpen()
     events.onAuthenticating()
-    void dial(control, caps, (failedPeers.get(id) ?? 0) > performance.now())
+    void dial(control, caps, (failedPeers.get(id) ?? 0) > performance.now(), stats)
       .then((result) => {
         if (!control.live()) {
           return control.close()
         }
+        stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result
         if (route === 'relay') {
@@ -182,6 +206,7 @@ export function desktopOpener(
         }
         selected.onclose = () => {
           if (route === 'peer' && control.live()) {
+            stats.finish(true)
             failedPeers.set(id, performance.now() + 30000)
           }
           control.close()
@@ -195,6 +220,7 @@ export function desktopOpener(
           if (typeof value !== 'string' && !(value instanceof Uint8Array)) {
             return control.close()
           }
+          stats.directBytes(value)
           const opened = openSealedFrame(handshake, value)
           if (opened.kind === 'text') {
             events.onText(opened.text)
@@ -208,14 +234,30 @@ export function desktopOpener(
         events.onAnswer()
         events.onAuthenticated()
       })
-      .catch(control.close)
+      .catch((error) => {
+        try {
+          const unavailable =
+            error instanceof Error &&
+            ['peer_offline', 'relay_unavailable', 'fetch failed'].includes(error.message)
+          const failed = !control.signal.aborted && (unavailable || control.live())
+          if (failed && error instanceof Error && error.message === 'timeout') {
+            stats.peerFailed('connect_timeout')
+          }
+          stats.finish(failed)
+        } catch {
+          /* Always close the control, even if the failure cannot be classified. */
+        }
+        control.close()
+      })
     const send = (body: string | Uint8Array) => {
       if (!transport || !control.live()) {
         return false
       }
       try {
         const { selected, channel } = transport
-        selected.send(typeof body === 'string' ? channel.sealText(body) : channel.sealBinary(body))
+        const frame = typeof body === 'string' ? channel.sealText(body) : channel.sealBinary(body)
+        selected.send(frame)
+        stats.directBytes(frame)
         return true
       } catch {
         control.close()

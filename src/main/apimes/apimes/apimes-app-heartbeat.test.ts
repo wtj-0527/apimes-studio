@@ -1,3 +1,4 @@
+import { DesktopStats } from '../desktop-remote/desktop-stats'
 import { PhoneStats } from '../p2p/phone-stats'
 import { describe, expect, it } from 'vitest'
 import {
@@ -225,4 +226,26 @@ it('keeps the largest counters under the legacy byte limit and never acknowledge
   await h.fire()
   expect(h.sent[1].body.p2p).toEqual(snapshot.p2p)
   expect(Buffer.byteLength(JSON.stringify({ ...h.sent[1].body, ...max }))).toBeLessThanOrEqual(2048)
+})
+
+it('retries the same desktop batch and acknowledges only the sent counters', async () => {
+  const desktop = new DesktopStats()
+  desktop.dial().authenticated('direct')
+  const h = harness([{ status: 503, body: {} }], { desktop })
+  startApimesAppHeartbeat(h.deps)
+  await h.flush()
+  desktop.dial().authenticated('relay')
+  await h.fire()
+  expect(h.sent[0]!.body.desktop_links).toMatchObject({
+    batch_id: expect.any(String),
+    direct: { connected: 1 }
+  })
+  expect(h.sent[1]!.body.desktop_links).toEqual(h.sent[0]!.body.desktop_links)
+  await h.fire()
+  expect(h.sent[2]!.body.desktop_links).toMatchObject({
+    direct: { connected: 0 },
+    relay: { connected: 1 }
+  })
+  await h.fire()
+  expect(h.sent[3]!.body.desktop_links).toBeUndefined()
 })
