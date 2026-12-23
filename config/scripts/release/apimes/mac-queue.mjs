@@ -153,11 +153,11 @@ function retryPr(event, repository, api) {
   report(`Requested ${plan.target} for PR #${prs[0].number}.`)
 }
 
-export function nextNotarizationHop(run, hop, result, api) {
+export function nextNotarizationHop(run, hop, continuation, api) {
   if (!Number.isInteger(hop) || hop < 0 || hop >= 72) {
     return
   }
-  if (result === 'failure' || result === 'cancelled') {
+  if (continuation === 'capacity') {
     const { jobs, total_count } = jobHistory(run, api)
     const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
     const staples = jobs.filter(
@@ -178,7 +178,7 @@ export function nextNotarizationHop(run, hop, result, api) {
     ) {
       return
     }
-  } else if (!['success', 'skipped'].includes(result)) {
+  } else if (continuation !== 'poll') {
     return
   }
   const [latest] = JSON.parse(
@@ -203,7 +203,7 @@ if (process.argv[2] === '--continue-notarization') {
     id: Number(process.env.GITHUB_RUN_ID),
     run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT)
   }
-  const hop = nextNotarizationHop(run, Number(process.env.HOP), process.env.STAPLE_RESULT, api)
+  const hop = nextNotarizationHop(run, Number(process.env.HOP), process.env.CONTINUATION, api)
   if (hop) {
     api(
       'actions/workflows/apimes-mac-notarize.yml/dispatches',

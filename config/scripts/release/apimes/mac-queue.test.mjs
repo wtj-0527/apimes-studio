@@ -92,9 +92,9 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
     latest = run,
     message = 'The job was not acquired by Runner of type hosted even after multiple attempts',
     hop = 0,
-    result = 'cancelled'
+    continuation = 'capacity'
   } = {}) =>
-    nextNotarizationHop(run, hop, result, (path) => {
+    nextNotarizationHop(run, hop, continuation, (path) => {
       if (path.includes('/jobs?')) {
         return JSON.stringify({ jobs, total_count: jobs.length })
       }
@@ -104,9 +104,10 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
       return JSON.stringify({ workflow_runs: [latest] })
     })
   expect(decide()).toBe(1)
-  expect(decide({ result: 'failure', hop: 71 })).toBe(72)
+  expect(decide({ hop: 71 })).toBe(72)
   expect(decide({ hop: 72 })).toBeUndefined()
-  expect(decide({ result: 'skipped', hop: 72 })).toBeUndefined()
+  expect(decide({ continuation: 'poll', jobs: [], hop: 71 })).toBe(72)
+  expect(decide({ continuation: 'poll', hop: 72 })).toBeUndefined()
   expect(decide({ jobs: [staple, { ...staple, conclusion: 'failure' }, skipped] })).toBeUndefined()
   expect(decide({ jobs: [{ ...staple, runner_name: 'hosted' }, skipped] })).toBeUndefined()
   expect(decide({ message: 'Cancelled by user' })).toBeUndefined()
