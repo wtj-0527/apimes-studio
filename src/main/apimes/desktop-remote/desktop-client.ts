@@ -26,7 +26,10 @@ function exchange(s: Socket, text: string) {
   })
 }
 export async function authenticate(
-  control: DesktopControl,
+  control: {
+    grant: Pick<DesktopControl['grant'], 'hostId' | 'hostPublicKeyB64' | 'grantId'>
+    api: Pick<DesktopControl['api'], 'sign'>
+  },
   s: Socket,
   caps: readonly string[],
   signal = false
@@ -158,7 +161,7 @@ export function desktopOpener(
     )
     events.onTransportOpen()
     events.onAuthenticating()
-    void dial(control, caps, (failedPeers.get(id) ?? 0) > Date.now())
+    void dial(control, caps, (failedPeers.get(id) ?? 0) > performance.now())
       .then((result) => {
         if (!control.live()) {
           return control.close()
@@ -179,7 +182,7 @@ export function desktopOpener(
         }
         selected.onclose = () => {
           if (route === 'peer' && control.live()) {
-            failedPeers.set(id, Date.now() + 30000)
+            failedPeers.set(id, performance.now() + 30000)
           }
           control.close()
         }

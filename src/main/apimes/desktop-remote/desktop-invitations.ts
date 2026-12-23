@@ -1,6 +1,6 @@
 import { hostname } from 'node:os'
 import { DesktopSession } from './desktop-session'
-import { desktopNow } from './desktop-clock'
+import { serverNow } from '../../network/server-clock'
 import { digest, type Grant } from './desktop-api'
 import type { DesktopInvite, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
@@ -34,7 +34,7 @@ export class DesktopInvitations extends DesktopSession {
   protected async offer() {
     if (
       this.invite &&
-      this.invite.expiresAt > desktopNow() &&
+      this.invite.expiresAt > serverNow() &&
       this.invite.inviteId === this.api.local.inviteId
     ) {
       return this.invite
@@ -84,7 +84,7 @@ export class DesktopInvitations extends DesktopSession {
   private async check(invite: DesktopInvite, epoch: number) {
     const { inviteId } = invite
     const { local } = this.api
-    if (invite.expiresAt <= desktopNow()) {
+    if (invite.expiresAt <= serverNow()) {
       this.invite = undefined
       await this.cancelInvite()
       return
@@ -133,7 +133,7 @@ export class DesktopInvitations extends DesktopSession {
     const approve =
       p.revision === 0 &&
       p.expiresAt === invite.expiresAt &&
-      p.expiresAt > desktopNow() &&
+      p.expiresAt > serverNow() &&
       matchesGrant(p) &&
       !local.grants.some((g) => g.grantId === grantId) &&
       !local.revocations.some((r) => r.claimId === claimId)
@@ -143,7 +143,7 @@ export class DesktopInvitations extends DesktopSession {
         local.grants.push(grant)
         await this.api.save()
       }
-      if (!this.valid(epoch) || local.inviteId !== inviteId || invite.expiresAt <= desktopNow()) {
+      if (!this.valid(epoch) || local.inviteId !== inviteId || invite.expiresAt <= serverNow()) {
         return
       }
       let decision: DesktopPairing

@@ -1,4 +1,4 @@
-import { desktopNow } from './desktop-clock'
+import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -99,6 +99,7 @@ export class DesktopApi {
     data: object,
     operationId: string = randomUUID()
   ): Promise<T & { serverNow: number }> {
+    await ensureServerClock(new URL(this.config.apiBaseUrl).origin)
     const profile = getActiveOrcaSessionProfile(this.root)
     const auth = profile?.cloud
       ? await readStoredTeamPolicySession(profile.id, this.root)
@@ -118,7 +119,7 @@ export class DesktopApi {
         userId: this.userId,
         version: 1,
         operationId,
-        issuedAt: desktopNow()
+        issuedAt: serverNow()
       })
     ).toString('base64url')
     const signature = Buffer.from(

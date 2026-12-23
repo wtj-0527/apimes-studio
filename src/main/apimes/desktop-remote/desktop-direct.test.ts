@@ -4,7 +4,6 @@ import { expect, it } from 'vitest'
 import nacl from 'tweetnacl'
 import { selectDirect } from './desktop-direct'
 import { authenticate } from './desktop-client'
-import type { DesktopControl } from './desktop-control'
 import { E2EEChannel } from '../../runtime/rpc/mobile/e2ee/e2ee-channel'
 
 it('discards an unrelated host on an overlapping LAN and keeps only the authenticated connection', async () => {
@@ -12,9 +11,13 @@ it('discards an unrelated host on an overlapping LAN and keeps only the authenti
   const host = nacl.box.keyPair()
   const device = nacl.sign.keyPair()
   const control = {
-    grant: { grantId: 'fixture', hostPublicKeyB64: Buffer.from(host.publicKey).toString('base64') },
+    grant: {
+      hostId: 'fixture',
+      grantId: 'fixture',
+      hostPublicKeyB64: Buffer.from(host.publicKey).toString('base64')
+    },
     api: { sign: (bytes: Uint8Array) => nacl.sign.detached(bytes, device.secretKey) }
-  } as DesktopControl
+  }
   const lifetime = new AbortController()
   try {
     await once(server, 'listening')

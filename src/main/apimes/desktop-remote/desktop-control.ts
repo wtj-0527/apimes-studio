@@ -1,4 +1,4 @@
-import { desktopNow } from './desktop-clock'
+import { serverNow, ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
@@ -152,6 +152,10 @@ export class DesktopControl {
     const ticket = await this.lease()
     const url = new URL('/v1/desktop', this.api.config.relayDirectorUrl)
     const origin = url.origin
+    await ensureServerClock(origin)
+    if (!this.live()) {
+      throw new Error('expired')
+    }
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = (this.ws = new WebSocket(url, {
       maxPayload: 16384,
@@ -237,7 +241,7 @@ export class DesktopControl {
                 return this.close()
               }
               const proof = answerRelayHostChallenge(msg, {
-                now: desktopNow,
+                now: serverNow,
                 relayOrigin: origin,
                 userId: this.api.userId,
                 profileId: this.grant.grantId,

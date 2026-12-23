@@ -88,7 +88,7 @@ export function DesktopPanel({
           <Button
             variant="outline"
             size="sm"
-            className="h-auto w-full px-3 py-2 font-mono text-xs leading-tight whitespace-normal break-all"
+            className="h-auto w-full whitespace-normal break-all"
             aria-label={t(
               'auto.components.settings.MobilePane.copyPairingCode',
               'Copy pairing code'
@@ -103,9 +103,11 @@ export function DesktopPanel({
                 .catch(() => setFailed(true))
             }
           >
-            <span className="min-w-0 flex-1 text-left">{code}</span>
+            <span className="min-w-0 flex-1 py-1 text-left font-mono text-xs leading-tight">
+              {code}
+            </span>
             {copied === code ? (
-              <Check className="size-3.5 shrink-0 text-emerald-500" />
+              <Check className="size-3.5 shrink-0 text-status-success" />
             ) : (
               <Copy className="size-3.5 shrink-0" />
             )}

@@ -34,6 +34,7 @@ vi.mock('../../orca-profiles/cloud-auth/profile-cloud-auth-config', () => ({
 const hostPublicKeyB64 = Buffer.alloc(32, 1).toString('base64')
 const hostKey = Buffer.alloc(32, 2).toString('base64url')
 const deviceKey = Buffer.alloc(32, 3).toString('base64url')
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: No incoming grants are offered, so only the two key accessors run.
 const server = {
   getE2EEPublicKey: () => hostPublicKeyB64,
   getE2EEKeypair: () => ({ publicKeyB64: hostPublicKeyB64 })
@@ -69,6 +70,7 @@ function setup(wrong = false) {
   }
   let state = 'pending'
   const local: DesktopApi['local'] = { secret: '', grants: [], revocations: [] }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The in-memory fixture implements the session API and never opens a transport.
   const api = {
     local,
     publicKey: hostKey,

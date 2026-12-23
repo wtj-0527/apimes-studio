@@ -63,8 +63,6 @@ export function DesktopConnect({
       }
     } catch {
       setError('network')
-    } finally {
-      setBusy(false)
     }
   }
   const placeholder = t('desktopAccess.paste', 'Paste a pairing code or access link')
@@ -73,7 +71,7 @@ export function DesktopConnect({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        void submit()
+        void submit().finally(() => setBusy(false))
       }}
     >
       <div className="space-y-2">

@@ -28,11 +28,14 @@ export class DesktopSession {
     this.poll()
   }
   private available(g: Grant) {
-    return (this.holds.get(g.grantId)?.until ?? 0) <= Date.now()
+    return (this.holds.get(g.grantId)?.until ?? 0) <= performance.now()
   }
   private offline(g: Grant) {
     const count = Math.min(5, (this.holds.get(g.grantId)?.count ?? 0) + 1)
-    this.holds.set(g.grantId, { until: Date.now() + Math.min(30000, 1000 * 2 ** count), count })
+    this.holds.set(g.grantId, {
+      until: performance.now() + Math.min(30000, 1000 * 2 ** count),
+      count
+    })
   }
   private connected(id: string, route: DesktopRoute) {
     this.holds.delete(id)

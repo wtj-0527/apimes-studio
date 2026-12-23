@@ -1,5 +1,3 @@
-// @orca-isolated-worker
-// Keep the macOS socket owner subprocess and its pipes out of the shared Bun worker.
 // A paired machine's own WSL host forwards its ports through that machine's relay, naming the host,
 // so the forward reaches the guest's loopback; its forwards live and die with the machine.
 import { connect, createServer, type Server } from 'node:net'
@@ -220,7 +218,9 @@ describe('a relayed WSL host’s port forwards', () => {
     state.answers.push('stopped')
     const socket = connect(entry.localPort, '127.0.0.1')
     socket.on('error', () => {})
-    await vi.waitFor(() => expect(state.relayed).toHaveLength(2))
+    // The stopped host refuses this dial and closes the socket after the owner helper answers.
+    await new Promise<void>((resolve) => socket.once('close', () => resolve()))
+    expect(state.relayed).toHaveLength(2)
     socket.destroy()
 
     expect(state.relayed[1].options).toMatchObject({
