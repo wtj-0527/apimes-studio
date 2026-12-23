@@ -1,6 +1,8 @@
 import { forgetWindowLayoutCopies } from '../../lib/workspace/persistence/main-owned-session-saves'
 import { registerSessionWriteBaselineRunner } from '../../lib/workspace/persistence/window-layout-copy-state'
-import { useEffect } from 'react'
+import { appStoreActions } from '@/store/actions'
+import { createCloseChoiceController, type CloseChoice } from '../shutdown/close-choice-controller'
+import { useEffect, useState } from 'react'
 import { useAppStore } from '../../store/index'
 import { subscribeWorkspaceSessionHostWrites } from '../../lib/workspace/persistence/workspace-session-host-write-subscriber'
 import { createWindowOwnershipMoveInRehydrator } from '../../runtime/window-ownership/window-ownership-move-in-rehydrator'
@@ -42,7 +44,8 @@ import {
 const SLEEPING_AGENT_RESUME_CAPTURE_INTERVAL_MS = 60_000
 
 /** Persist renderer sessions through per-host debounced writes and a synchronous shutdown checkpoint. */
-export function useAppSessionPersistence(): void {
+export function useAppSessionPersistence(): CloseChoice | null {
+  const [choice, setChoice] = useState<CloseChoice | null>(null)
   useEffect(() => registerUpdaterBeforeUnloadBypass(), [])
 
   // Subscribe outside React: disk persistence needs no renders on tab/file/browser changes.
@@ -194,8 +197,22 @@ export function useAppSessionPersistence(): void {
 
   // App remains mounted on Landing, where File→Exit/Ctrl+Q still need a listener (#5144).
   useEffect(() => {
-    return window.api.ui.onWindowCloseRequested(dispatchWindowCloseRequest)
+    const controller = createCloseChoiceController({
+      present: setChoice,
+      save: (minimizeToTrayOnClose) =>
+        appStoreActions.updateSettingsOrThrow({ minimizeToTrayOnClose }),
+      cancel: () => window.api.ui.cancelWindowClose(),
+      retry: () => window.api.ui.requestClose(),
+      proceed: dispatchWindowCloseRequest
+    })
+    return window.api.ui.onWindowCloseRequested((request) =>
+      controller({
+        ...request,
+        askCloseBehavior: request.askCloseBehavior && !isIntentionalAppRestartInProgress()
+      })
+    )
   }, [])
+  return choice
 
   // Periodic scrollback serialization stalled main for seconds (#461); daemon history replaces it (#729). Non-daemon unexpected exits still lose in-session scrollback.
 }

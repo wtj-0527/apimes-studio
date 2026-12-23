@@ -3503,8 +3503,18 @@
   "tray": {
     "openOrca": "Orca öffnen",
     "quit": "Beenden",
+    "close": {
+      "title": "Beim Schließen des Fensters",
+      "minimize": "In den Infobereich minimieren (empfohlen)",
+      "running": "Agenten und Bots laufen weiter und dein Smartphone kann sich weiterhin verbinden",
+      "quit": "APIMes beenden",
+      "offline": "Dein Smartphone kann sich nicht mehr mit diesem Computer verbinden",
+      "hint": "Diese Auswahl wird gespeichert. Du kannst sie unter Einstellungen › Darstellung ändern.",
+      "ok": "OK",
+      "failed": "Auswahl konnte nicht gespeichert werden. Versuche es erneut."
+    },
     "minimizeNotice": {
-      "body": "Orca läuft weiterhin im Infobereich"
+      "body": "APIMes läuft weiterhin im Infobereich"
     },
     "activityWaiting": "Orca - Ausstehende Aktivität",
     "activityWaitingSuffix": "ausstehende Aktivität"
@@ -10697,7 +10707,7 @@
           "5f5142a62a": "Vorheriges Symbol anzeigen"
         },
         "AppearancePane": {
-          "b707773a0d": "Beim Schließen des Fensters läuft Orca im Infobereich weiter. Unter Linux minimiert Orca sich, wenn kein Infobereich erkannt wird.",
+          "b707773a0d": "Agenten und Bots laufen weiter und dein Smartphone kann sich weiterhin verbinden. Unter Linux ohne Infobereich wird das Fenster minimiert.",
           "0cd9b8228f": "Erscheint im Dock und im Fensterwechsler.",
           "61d842eca0": "Orca Mobile bleibt im Werkzeugkasten verfügbar, wenn es in der Seitenleiste ausgeblendet ist.",
           "dc29f3cc0d": "Seitenleiste",

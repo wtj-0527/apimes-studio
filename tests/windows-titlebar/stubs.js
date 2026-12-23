@@ -7,6 +7,7 @@ export {
   empty as BrowserWebAuthnAccountDialog,
   empty as BrowserExtensionInstallDialog,
   empty as BrowserPagePrompts,
+  empty as CloseChoiceDialog,
   empty as SkillFreshnessNudge,
   empty as UnreadDockBadgeSync,
   empty as AppBackgroundServices,

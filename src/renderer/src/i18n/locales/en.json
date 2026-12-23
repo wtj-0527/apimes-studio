@@ -3534,8 +3534,18 @@
   "tray": {
     "openOrca": "Open Orca",
     "quit": "Quit",
+    "close": {
+      "title": "When closing the window",
+      "minimize": "Minimize to the system tray (recommended)",
+      "running": "Agents and bots keep running, and your phone can still connect",
+      "quit": "Quit APIMes",
+      "offline": "Your phone will no longer be able to connect to this computer",
+      "hint": "This choice will be remembered. You can change it in Settings › Appearance.",
+      "ok": "OK",
+      "failed": "Could not save your choice. Try again."
+    },
     "minimizeNotice": {
-      "body": "Orca is still running in the system tray"
+      "body": "APIMes is still running in the system tray"
     },
     "activityWaiting": "Orca - activity waiting",
     "activityWaitingSuffix": "activity waiting"
@@ -10738,7 +10748,7 @@
           "5f5142a62a": "Previous icon"
         },
         "AppearancePane": {
-          "b707773a0d": "Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.",
+          "b707773a0d": "Agents and bots keep running, and your phone can still connect. On Linux without a system tray, the window minimizes.",
           "0cd9b8228f": "Appears in the Dock and window switcher.",
           "61d842eca0": "Orca Mobile stays in Toolbox when hidden from the sidebar.",
           "dc29f3cc0d": "Sidebar",

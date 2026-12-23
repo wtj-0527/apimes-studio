@@ -86,6 +86,7 @@ export function updateSettings(
     sanitizedUpdates.keepScreenOn = updates.keepScreenOn === true
   }
   if ('minimizeToTrayOnClose' in updates) {
+    sanitizedUpdates.windowCloseBehaviorChosen = true
     sanitizedUpdates.minimizeToTrayOnClose = updates.minimizeToTrayOnClose === true
   }
   if ('showMenuBarIcon' in updates) {

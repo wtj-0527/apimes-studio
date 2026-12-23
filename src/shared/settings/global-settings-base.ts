@@ -69,6 +69,7 @@ import type { PairingInterfaceSettings } from '../remote-runtime/pairing/pairing
 type DesktopWindowSettings = {
   /** Windows/Linux: close (X) hides to tray instead of quitting; Linux falls back to minimizing if no tray host is confirmed. */
   minimizeToTrayOnClose?: boolean
+  windowCloseBehaviorChosen?: boolean
   /** macOS: toggles the additive menu-bar entry (Orca survives last-window close); doesn't change Dock behavior. */
   showMenuBarIcon?: boolean
   /** Linux: disables titlebar dragging and keeps only the close button. */

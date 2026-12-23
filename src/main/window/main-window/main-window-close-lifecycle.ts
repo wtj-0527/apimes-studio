@@ -1,13 +1,12 @@
-import { ipcMain, Notification, type BrowserWindow } from 'electron'
+import { ipcMain, type BrowserWindow } from 'electron'
 import { QUIT_RENDERER_ACK_TIMEOUT_MS } from '../../../shared/app-lifecycle/shutdown/quit-teardown-deadline'
-import { translateMain } from '../../i18n/main-i18n'
-import { canHideToSystemTray } from '../../tray/system-tray'
-import { cancelPendingTrayClose, requestTrayClose } from './pending-tray-close'
+import { cancelPendingTrayClose } from './pending-tray-close'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import {
   ensureAppWindowChromeIpcInstalled,
   registerMainWindowRequestCloseHandler
 } from '../app-window-chrome-ipc'
+import { installWindowClosePreferences } from './window-close-preferences'
 import { resolveWindowCloseAction } from './window-close-decision'
 import type { CreateMainWindowOptions } from './main-window-contracts'
 import type { MainWindowFocusLifecycle } from './main-window-focus-lifecycle'
@@ -28,7 +27,7 @@ export function installMainWindowCloseLifecycle(args: {
   state: MainWindowStateLifecycle
   nativeSettings: NativeSettingsProjection | null
 }): { dispose: () => void } {
-  const { focus, mainWindow, opts, rendererWebContentsId, state, nativeSettings } = args
+  const { focus, mainWindow, opts, rendererWebContentsId, state } = args
   // Renderer confirms save/process guards through window:confirm-close.
   let windowCloseConfirmed = false
   const confirmCloseChannel = 'window:confirm-close'
@@ -97,59 +96,11 @@ export function installMainWindowCloseLifecycle(args: {
     })
   }
 
-  const canMinimizeOnClose = (): boolean =>
-    !mainWindow.isDestroyed() &&
-    !focus.isRendererProcessGone() &&
-    !(mainWindow.webContents.isCrashed?.() ?? false) &&
-    opts?.getIsQuitting?.() !== true &&
-    nativeSettings?.getSettings().minimizeToTrayOnClose === true
-
-  const hideToTrayIfEnabled = (): boolean => {
-    if (!['win32', 'linux'].includes(process.platform) || !canMinimizeOnClose()) {
-      cancelPendingTrayClose(mainWindow)
-      return false
-    }
-    if (process.platform === 'linux') {
-      requestTrayClose({
-        window: mainWindow,
-        probe: canHideToSystemTray,
-        isDestroyed: () => mainWindow.isDestroyed(),
-        isEligible: canMinimizeOnClose,
-        close: () => mainWindow.close(),
-        hide: hideWindowToTray,
-        minimize: () => mainWindow.minimize()
-      })
-      return true
-    }
-    hideWindowToTray()
-    return true
-  }
-
-  const hideWindowToTray = (): void => {
-    mainWindow.hide()
-    // Persist the one-time tray notice so later minimize actions stay quiet.
-    if (nativeSettings && nativeSettings.getUI().trayMinimizeNoticeShown !== true) {
-      try {
-        new Notification({
-          title: 'Orca',
-          body: translateMain(
-            'tray.minimizeNotice.body',
-            'Orca is still running in the system tray'
-          )
-        }).show()
-      } catch {
-        // Notification is best-effort — never block hiding the window.
-      }
-      void nativeSettings.requestCoreWrite({
-        kind: 'ui',
-        updates: { trayMinimizeNoticeShown: true }
-      })
-    }
-  }
-
-  const onReactivate = (): void => cancelPendingTrayClose(mainWindow)
-  mainWindow.on('restore', onReactivate)
-  mainWindow.on('focus', onReactivate)
+  const {
+    shouldAsk,
+    hideToTrayIfEnabled,
+    dispose: disposePreferences
+  } = installWindowClosePreferences(args)
 
   mainWindow.on('close', (e) => {
     const userQuitClose = consumeUserQuitWindowClose(mainWindow)
@@ -193,6 +144,7 @@ export function installMainWindowCloseLifecycle(args: {
       // The always-mounted App subscription can confirm even before a workspace exists (#5144).
       mainWindow.webContents.send('window:close-requested', {
         isQuitting,
+        ...(!userQuitClose && shouldAsk() && { askCloseBehavior: true }),
         requestId
       })
     }, quitAttemptId)
@@ -290,7 +242,11 @@ export function installMainWindowCloseLifecycle(args: {
       sendCloseRequestAfterPreparation(() => {
         pendingQuitAttemptId = null
         const requestId = trackCloseRequest(false)
-        mainWindow.webContents.send('window:close-requested', { isQuitting: false, requestId })
+        mainWindow.webContents.send('window:close-requested', {
+          isQuitting: false,
+          requestId,
+          ...(shouldAsk() && { askCloseBehavior: true })
+        })
       })
     }
   )
@@ -301,10 +257,9 @@ export function installMainWindowCloseLifecycle(args: {
 
   const dispose = (): void => {
     disposed = true
+    disposePreferences()
     unregisterQuitParticipant()
     cancelPendingTrayClose(mainWindow)
-    mainWindow.removeListener('restore', onReactivate)
-    mainWindow.removeListener('focus', onReactivate)
     quitAckWatchdog.clear()
     unregisterMainRequestClose()
     ipcMain.removeListener(confirmCloseChannel, onConfirmClose)

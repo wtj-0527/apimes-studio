@@ -2478,8 +2478,18 @@
   "tray": {
     "openOrca": "Abrir Orca",
     "quit": "Salir",
+    "close": {
+      "title": "Al cerrar la ventana",
+      "minimize": "Minimizar a la bandeja del sistema (recomendado)",
+      "running": "Los agentes y bots siguen funcionando y tu teléfono puede seguir conectándose",
+      "quit": "Salir de APIMes",
+      "offline": "Tu teléfono ya no podrá conectarse a este equipo",
+      "hint": "Se recordará esta elección. Puedes cambiarla en Ajustes › Apariencia.",
+      "ok": "Aceptar",
+      "failed": "No se pudo guardar tu elección. Inténtalo de nuevo."
+    },
     "minimizeNotice": {
-      "body": "Orca sigue ejecutándose en la bandeja del sistema"
+      "body": "APIMes sigue ejecutándose en la bandeja del sistema"
     },
     "activityWaiting": "Orca: actividad en espera",
     "activityWaitingSuffix": "activity waiting"
@@ -9846,7 +9856,7 @@
             "ba1d9a0607": "Tinte de la barra lateral",
             "tintOpacityRange": "0 a {{max}}"
           },
-          "b707773a0d": "Cierra la ventana para mantener Orca en la bandeja del sistema. En Linux sin bandeja detectada, Orca se minimiza.",
+          "b707773a0d": "Los agentes y bots siguen funcionando y tu teléfono puede seguir conectándose. En Linux sin bandeja del sistema, la ventana se minimiza.",
           "interfaceTitle": "Interfaz",
           "terminalTitle": "Terminal",
           "windowSidebarSummary": "Barra lateral, barra de estado y explorador de archivos",
