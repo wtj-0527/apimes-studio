@@ -1,8 +1,19 @@
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
-import { chmod, link, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'
+import {
+  chmod,
+  link,
+  mkdir,
+  rename,
+  rm,
+  access,
+  constants as fsConstants,
+  stat
+} from 'node:fs/promises'
 import { dirname, join, isAbsolute } from 'node:path'
+import { release } from 'node:os'
 import process from 'node:process'
+import { hasReachedAppVersion } from '../../shared/app-lifecycle/identity/app-version'
 import {
   getReleaseRepoForChannel,
   getVersionChannel,
@@ -17,8 +28,20 @@ import {
   type BunAotCliRevokeScope
 } from './bun-aot-runtime-cli-marker'
 import { mainSessionFetch } from '../network/main-session-fetch'
-import { apimesBunAotRuntimeUrl, apimesBunAotTargetPublished } from '../apimes/updates/apimes-bun-aot-runtime'
-import { BunAotDownloadError, DEFAULT_READ_IDLE_TIMEOUT_MS, isRetriableHttpStatus, RETRY_BACKOFF_MS, streamBinaryWithRetries, throwIfAborted, waitForRetryDelay, type BunAotDownloadErrorCode } from './bun-aot-runtime-stream'
+import {
+  apimesBunAotRuntimeUrl,
+  apimesBunAotTargetPublished
+} from '../apimes/updates/apimes-bun-aot-runtime'
+import {
+  BunAotDownloadError,
+  DEFAULT_READ_IDLE_TIMEOUT_MS,
+  isRetriableHttpStatus,
+  RETRY_BACKOFF_MS,
+  streamBinaryWithRetries,
+  throwIfAborted,
+  waitForRetryDelay,
+  type BunAotDownloadErrorCode
+} from './bun-aot-runtime-stream'
 
 export { BunAotDownloadError, type BunAotDownloadErrorCode }
 
@@ -38,9 +61,13 @@ export function sanitizeBunAotTelemetryErrorCode(error: unknown): string {
 export type SupportedBunAotPlatform = 'darwin' | 'linux' | 'win32'
 export type SupportedBunAotArch = 'arm64' | 'x64'
 
+// Bun loads macOS's own SQLite, and chats need 3.43 (octet_length). Darwin 23.6 is macOS 14.6.
+const MIN_DARWIN_RELEASE = '23.6.0'
+
 export function resolveBunAotTarget(
   platform: NodeJS.Platform = process.platform,
-  arch: string = process.arch
+  arch: string = process.arch,
+  osRelease: string = release()
 ): { platform: SupportedBunAotPlatform; arch: SupportedBunAotArch } | null {
   if (platform !== 'darwin' && platform !== 'linux' && platform !== 'win32') {
     return null
@@ -49,6 +76,9 @@ export function resolveBunAotTarget(
     return null
   }
   if (!apimesBunAotTargetPublished(platform, arch)) {
+    return null
+  }
+  if (platform === 'darwin' && !hasReachedAppVersion(osRelease, MIN_DARWIN_RELEASE)) {
     return null
   }
   return { platform, arch }
@@ -96,7 +126,12 @@ export function bunAotRuntimeBundledPath(
     return null
   }
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return join(resourcesPath, 'runtime', 'bun-aot', `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`)
+  return join(
+    resourcesPath,
+    'runtime',
+    'bun-aot',
+    `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`
+  )
 }
 
 export function bunAotDisabledAfterFailureMarkerPath(
