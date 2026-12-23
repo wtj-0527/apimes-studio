@@ -47,18 +47,7 @@ import {
   RUNTIME_BINARY_CHANNELS_CAPABILITY
 } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
 
-type PairedDeviceContext = Pick<
-  RpcDispatchStreamingOptions,
-  | 'updateClientCapabilities'
-  | 'deviceSelf'
-  | 'mobileRelayHosts'
-  | 'peerDesktops'
-  | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairedDesktopMobileOffers'
-  | 'pairingDirectEndpoints'
->
-
+import type { PairedDeviceContext } from './paired-device-context'
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
   private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
@@ -84,6 +73,9 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
     ws: SessionSocket | undefined
   ): PairedDeviceContext {
+    if (device.deviceId.startsWith('desktop:')) {
+      return {}
+    }
     return {
       updateClientCapabilities:
         authenticatedSocket && device.scope === 'mobile'

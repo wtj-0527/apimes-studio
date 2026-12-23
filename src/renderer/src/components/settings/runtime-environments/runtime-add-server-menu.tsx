@@ -1,4 +1,4 @@
-import { ArrowUpRight, Cloud, Link2, Plus, TerminalSquare } from 'lucide-react'
+import { ArrowUpRight, Cloud, Laptop, Link2, Plus, TerminalSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import {
@@ -15,7 +15,7 @@ import { appStoreActions } from '@/store/actions'
 /** Add server on the Servers row: one button whose menu holds every way to add a server. */
 export function RuntimeAddServerMenu(): React.JSX.Element {
   const t = useTranslate()
-  const { setDialog, addButtonRef } = useRuntimeServersPage()
+  const { desktop, setDialog, addButtonRef } = useRuntimeServersPage()
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const canInstall = getManagedOrcadApi() !== undefined
   const label = t('auto.components.settings.serverList.addServer', 'Add server')
@@ -47,6 +47,12 @@ export function RuntimeAddServerMenu(): React.JSX.Element {
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="min-w-48">
+        {desktop.enabled ? (
+          <DropdownMenuItem onSelect={() => setDialog('joinDesktop')}>
+            <Laptop />
+            {t('desktopAccess.join', 'Connect another computer')}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => setDialog('add', addButtonRef.current)}>
           <Link2 />
           {t('auto.components.settings.serverList.pasteAccessLink', 'Paste access link')}

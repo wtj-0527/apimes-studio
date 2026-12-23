@@ -1,0 +1,234 @@
+import { randomBytes } from 'node:crypto'
+import type { JWTVerifyGetKey } from 'jose'
+import { WebSocketServer, type WebSocket } from 'ws'
+import type { RelayConfig } from '../config.js'
+import { verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
+import { DesktopBandwidth } from './desktop-bandwidth.js'
+
+type Endpoint = { ws: WebSocket; id: DesktopLease; until: number }
+type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
+function binding(id: DesktopLease) {
+  return JSON.stringify([
+    id.sub,
+    id.hostId,
+    id.hostKeyHash,
+    id.hostPublicKeyHash,
+    id.deviceId,
+    id.grantId,
+    id.revision
+  ])
+}
+function send(ws: WebSocket, data: object) {
+  if (ws.readyState === 1) ws.send(JSON.stringify(data))
+}
+export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
+  const limits = config.desktop,
+    api = config.accountReport
+  if (!limits || !api || config.role !== 'combined') return null
+  const sockets = new WebSocketServer({
+    noServer: true,
+    maxPayload: 16384,
+    perMessageDeflate: false
+  })
+  const pairs = new Map<string, Pair>()
+  const bandwidth = new DesktopBandwidth(limits)
+  let traffic = new Map<string, number>()
+  let watching: AbortController | undefined
+  let stopped = false
+  let pending = 0
+  const tick = setInterval(() => bandwidth.tick(), 10)
+  tick.unref()
+  async function post(action: string, body: object, signal?: AbortSignal) {
+    const response = await fetch(new URL('./desktop-' + action, api!.url), {
+      method: 'POST',
+      redirect: 'error',
+      headers: { authorization: 'Bearer ' + api!.secret, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
+        : AbortSignal.timeout(4000)
+    })
+    if (!response.ok) throw Error('desktop denied')
+    const result = (await response.json()) as {
+      serverNow: number
+      revoked?: { grantId: string; revision: number }[]
+      suspended?: { grantId: string; revision: number }[]
+    }
+    if (!Number.isSafeInteger(result.serverNow)) throw Error('invalid time')
+    return result
+  }
+  function cut(pair: Pair, code = 4001) {
+    if (pairs.get(pair.id.grantId) !== pair) return
+    pairs.delete(pair.id.grantId)
+    bandwidth.remove(pair.id.grantId)
+    for (const end of [pair.host, pair.device])
+      if (end) {
+        end.until = 0
+        end.ws.close(code, 'desktop closed')
+        setTimeout(() => end.ws.terminate(), 500).unref()
+      }
+  }
+  async function watch() {
+    if (watching || !pairs.size || stopped) return
+    const controller = new AbortController()
+    watching = controller
+    const snapshot = new Map(pairs)
+    try {
+      const { revoked, suspended } = await post(
+        'watch',
+        { grants: [...snapshot.keys()].map((grantId) => ({ grantId, revision: 1 })) },
+        controller.signal
+      )
+      if (!Array.isArray(revoked) || !Array.isArray(suspended)) throw Error('invalid watch')
+      for (const row of [...revoked, ...suspended]) {
+        const pair = snapshot.get(row.grantId)
+        if (pair) cut(pair, row.revision === 2 ? 4004 : 4003)
+      }
+    } catch {
+      if (!controller.signal.aborted) for (const pair of snapshot.values()) cut(pair, 1013)
+    } finally {
+      watching = undefined
+      setTimeout(() => void watch(), 50).unref()
+    }
+  }
+  function admit(ws: WebSocket) {
+    pending++
+    let pre = true
+    const release = () => {
+      if (pre) {
+        pending--
+        pre = false
+      }
+    }
+    let end: Endpoint | undefined
+    let pair: Pair | undefined
+    let nonce = randomBytes(32).toString('base64url')
+    let checking = false
+    let nextAuth = 0
+    let verified: Awaited<ReturnType<typeof verifyDesktopLease>> | undefined
+    let expiry = setTimeout(() => ws.terminate(), 8000)
+    const fail = () => {
+      if (pair) cut(pair)
+      ws.terminate()
+    }
+    ws.once('error', fail)
+    ws.once('close', () => {
+      release()
+      clearTimeout(expiry)
+      if (pair) cut(pair)
+    })
+    send(ws, { type: 'challenge', nonce })
+    async function control(raw: string) {
+      if (checking || Date.now() < nextAuth || raw.length > 8192) throw Error('invalid control')
+      checking = true
+      const msg = JSON.parse(raw)
+      if (!verified) {
+        verified = await verifyDesktopLease(msg, nonce, config, jwks)
+        if (verified.proof) {
+          send(ws, verified.proof.message)
+          checking = false
+          return
+        }
+      } else if (!verified.proof?.verify(msg.proof)) throw Error('invalid proof')
+      const { id, ticket } = verified
+      if (end && (id.side !== end.id.side || binding(id) !== binding(end.id)))
+        throw Error('wrong binding')
+      const start = performance.now()
+      const { serverNow } = await post('consume', { ticket })
+      const until = start + id.exp * 1000 - serverNow
+      if (until <= performance.now() || ws.readyState !== 1 || stopped) throw Error('expired')
+      if (!end) {
+        let current = pairs.get(id.grantId)
+        if (!current) {
+          const live = [...pairs.values()]
+          if (
+            live.length >= limits!.sessions ||
+            live.some((p) => p.id.hostId === id.hostId) ||
+            live.filter((p) => p.id.sub === id.sub).length >= 2
+          )
+            throw Error('busy')
+          current = { id }
+          pairs.set(id.grantId, current)
+          watching?.abort()
+        }
+        if (binding(current.id) !== binding(id) || current[id.side]) throw Error('wrong pair')
+        pair = current
+        end = { ws, id, until }
+        pair[id.side] = end
+        release()
+        void watch()
+      } else end.until = until
+      clearTimeout(expiry)
+      expiry = setTimeout(() => {
+        if (pair) cut(pair, 4003)
+      }, until - performance.now())
+      nonce = randomBytes(32).toString('base64url')
+      send(ws, { type: 'leased', nonce })
+      if (pre === false && nextAuth === 0 && pair?.host && pair.device) {
+        for (const e of [pair.host, pair.device]) send(e.ws, { type: 'ready' })
+      }
+      verified = undefined
+      nextAuth = Date.now() + 1500
+      checking = false
+    }
+    ws.on('message', (data, binary) => {
+      if (!binary) {
+        void control(data.toString()).catch(fail)
+        return
+      }
+      const p = pair
+      const other = end?.id.side === 'host' ? p?.device : p?.host
+      const current = end
+      if (
+        !p ||
+        !current ||
+        !other ||
+        !Buffer.isBuffer(data) ||
+        !data.length ||
+        !bandwidth.enqueue(
+          p.id.grantId,
+          p.id.sub,
+          data.length,
+          () => {
+            if (
+              Math.min(current.until, other.until) <= performance.now() ||
+              other.ws.readyState !== 1 ||
+              other.ws.bufferedAmount > 131072
+            )
+              return cut(p, 1013)
+            other.ws.send(data)
+            send(current.ws, { type: 'credit' })
+            traffic.set(p.id.sub, (traffic.get(p.id.sub) ?? 0) + data.length)
+          },
+          data[0] === 0
+        )
+      )
+        fail()
+    })
+  }
+  return {
+    sockets,
+    admit,
+    available: () => !stopped && pending < 4 && sockets.clients.size < 2 * limits.sessions + 4,
+    phone: (bytes: number) => bandwidth.phone(bytes),
+    take() {
+      const bytes = traffic
+      traffic = new Map()
+      const counts = new Map<string, number>()
+      for (const { id, host, device } of pairs.values())
+        if (host && device) counts.set(id.sub, (counts.get(id.sub) ?? 0) + 1)
+      return { bytes, counts }
+    },
+    restore(bytes: Map<string, number>) {
+      for (const [id, n] of bytes) traffic.set(id, (traffic.get(id) ?? 0) + n)
+    },
+    stop() {
+      stopped = true
+      watching?.abort()
+      clearInterval(tick)
+      for (const pair of pairs.values()) cut(pair)
+      for (const ws of sockets.clients) ws.terminate()
+      sockets.close()
+    }
+  }
+}

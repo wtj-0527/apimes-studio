@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { writeRemoteStreamedClipboardText } from './run-remote-browser-clipboard-command'
 import type { BrowserAgentPointerPoint } from '../../../../../shared/browser/automation/browser-agent-activity-contract'
@@ -248,6 +249,12 @@ function dispatchScreencastResponse(
   } else if (event.type === 'viewportUpdateFailed') {
     events.onViewportUpdateFailed?.(event)
   } else if (event.type === 'error') {
-    events.onFailed({ code: 'browser_error', message: event.message })
+    events.onFailed({
+      code: 'browser_error',
+      message:
+        event.message === 'desktop_video_congested'
+          ? translate('desktopAccess.video', 'Relay bandwidth is too low to display the page.')
+          : event.message
+    })
   }
 }

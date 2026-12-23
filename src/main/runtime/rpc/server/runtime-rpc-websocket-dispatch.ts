@@ -1,3 +1,4 @@
+import { deniedDesktopRequest } from '../../../apimes/desktop-remote/desktop-video'
 import type { SessionSocket } from '../mobile/peer-session'
 import {
   botShareCallerScopeOf,
@@ -21,11 +22,7 @@ import {
   runtimeClientRelayCapabilities
 } from './runtime-client-relay-dispatch'
 import { WorktreeRemove } from '../../../../shared/rpc-contract/workspaces/worktree-params'
-import {
-  routeOwnerDeviceViewRequest,
-  routePeerViewRequest
-} from '../../../bots/team-share/teammate-peer-view-request'
-
+import * as views from '../../../bots/team-share/teammate-peer-view-request'
 export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
   // Relay only to configured execution hosts; unreachable targets fail, never run locally. Return null after relay/reply.
   private relayMobileRequest(
@@ -149,7 +146,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         return
       }
       const callerScope = botShareCallerScopeOf(shareDevice, authenticatedSocket.clientCapabilities)
-      const route = routePeerViewRequest(
+      const route = views.routePeerViewRequest(
         request,
         {
           scope: callerScope,
@@ -203,7 +200,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     }
     const principal = devicePrincipalOf(device, token ?? authenticatedSocket?.device.deviceToken)
     // The owner's own device naming a teammate's workspace acts there as his window's view does.
-    const route = routeOwnerDeviceViewRequest(
+    const route = views.routeOwnerDeviceViewRequest(
       request,
       { deviceId: device.deviceId, view: authenticatedSocket?.device.teammateView },
       this.runtime.bots.list()
@@ -224,6 +221,10 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       reply
     )
     if (!admitted) {
+      return
+    }
+    if (deniedDesktopRequest(device.deviceId, admitted.request, ws)) {
+      reply(JSON.stringify(this.buildError(request.id, 'forbidden', 'Action unavailable')))
       return
     }
     if (viewed) {

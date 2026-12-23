@@ -1,3 +1,4 @@
+import { DesktopRouteTag } from '../desktop-route-tag'
 import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
 import { useRef, useState } from 'react'
 import {
@@ -305,6 +306,7 @@ export function RuntimeServerRow({
         layout="inline-status"
         chips={
           <>
+            <DesktopRouteTag environmentId={environment.id} />
             {isActive ? (
               <ServerRowTag>
                 {t('auto.components.settings.serverList.defaultChip', 'Default')}

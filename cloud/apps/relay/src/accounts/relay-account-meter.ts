@@ -50,7 +50,9 @@ export class RelayAccountMeter {
     return this.requireApp
   }
 
+  observePhone?: (bytes: number) => void
   addBytes(userId: string, bytes: number): void {
+    this.observePhone?.(bytes)
     if (!(bytes > 0)) {
       return
     }

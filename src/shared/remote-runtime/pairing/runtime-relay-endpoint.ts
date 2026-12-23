@@ -68,7 +68,7 @@ export function isRuntimeRelayEndpoint(endpoint: string): boolean {
 
 /** A host paired over Relay has no address to dial: anything that would open a socket to it refuses. */
 export function relayOnlyEndpointRefusal(endpoint: string): RemoteRuntimeClientError | null {
-  return isRuntimeRelayEndpoint(endpoint)
+  return isRuntimeRelayEndpoint(endpoint) || endpoint.startsWith('apimes-desktop:')
     ? new RemoteRuntimeClientError(
         'remote_runtime_unavailable',
         'This server is reached only over Relay, and its Relay link is not open.'

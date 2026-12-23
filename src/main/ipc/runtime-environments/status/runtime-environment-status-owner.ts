@@ -85,7 +85,11 @@ export function statusProbeRidesControl(
   controlReady: boolean,
   controlProven: boolean
 ): boolean {
-  return isRuntimeRelayEndpoint(connection.endpoint) || (controlReady && controlProven)
+  return (
+    connection.endpoint.startsWith('apimes-desktop:') ||
+    isRuntimeRelayEndpoint(connection.endpoint) ||
+    (controlReady && controlProven)
+  )
 }
 
 export function createRuntimeEnvironmentStatusOwner(

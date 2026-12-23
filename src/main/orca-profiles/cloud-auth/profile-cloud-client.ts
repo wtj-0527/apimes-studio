@@ -105,6 +105,8 @@ function normalizeCapabilities(
       trusted && validFlags && teamPolicy?.success !== false ? 'server' : 'fallback',
     ...(consoleOrigin ? { consoleOrigin } : {}),
     ...(teamPolicy?.success ? { teamPolicy: teamPolicy.data } : {}),
+    ...(record.desktopTrial === true ? { desktopTrial: true } : {}),
+    ...(typeof record.planExpiresAt === 'number' ? { planExpiresAt: record.planExpiresAt } : {}),
     ...(studioPlan ? { studioPlan } : {})
   }
 }

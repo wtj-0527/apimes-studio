@@ -1,3 +1,4 @@
+import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Laptop } from 'lucide-react'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -27,6 +28,7 @@ export function RuntimeShareComputerSection({
   isDefault?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const { desktop, setDialog } = useRuntimeServersPage()
   const [open, setOpen] = useState(false)
   const [editingName, setEditingName] = useState(false)
   const [runtimeAccessGrants, setRuntimeAccessGrants] = useState<RuntimeAccessGrant[] | null>()
@@ -118,19 +120,26 @@ export function RuntimeShareComputerSection({
             {/* Loading and a failed grant list show no state; the dialog offers Retry. */}
             {activeLinkCount === null ? null : (
               <div className="truncate text-xs text-muted-foreground">
-                {activeLinkCount === 0
-                  ? t('auto.components.settings.serverList.notShared', 'Not shared')
-                  : t(
-                      'auto.components.settings.serverList.sharedLinks',
-                      'Shared · {{count}} links',
-                      {
-                        count: activeLinkCount,
-                        defaultValue_one: 'Shared · {{count}} link'
-                      }
-                    )}
+                {desktop.devices?.some((d) => !d.environmentId)
+                  ? t('desktopAccess.shared', 'Shared via APIMes')
+                  : activeLinkCount === 0
+                    ? t('auto.components.settings.serverList.notShared', 'Not shared')
+                    : t(
+                        'auto.components.settings.serverList.sharedLinks',
+                        'Shared · {{count}} links',
+                        {
+                          count: activeLinkCount,
+                          defaultValue_one: 'Shared · {{count}} link'
+                        }
+                      )}
               </div>
             )}
           </div>
+          {desktop.enabled ? (
+            <Button size="xs" variant="outline" onClick={() => setDialog('shareDesktop')}>
+              {t('desktopAccess.via', 'Share via APIMes')}
+            </Button>
+          ) : null}
           <DialogTrigger asChild>
             <Button type="button" variant="outline" size="xs" className="shrink-0">
               {activeLinkCount

@@ -9,7 +9,7 @@ import {
   promoteExchangedTicket
 } from './pairing-ticket-exchange'
 import { planIdleEphemeralPrune } from './ephemeral-device-rows'
-import { DeviceRegistrySightings } from './device-registry-sightings'
+import { DesktopRegistry } from './desktop-registry'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -41,7 +41,7 @@ import {
 } from './device-entry'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 
-export class DeviceRegistry extends DeviceRegistrySightings {
+export class DeviceRegistry extends DesktopRegistry {
   addDevice(
     name: string,
     scope: DeviceScope = 'mobile',
@@ -336,6 +336,9 @@ export class DeviceRegistry extends DeviceRegistrySightings {
   }
 
   resolveAuthenticatedPrincipal(principal: AuthenticatedPrincipalBinding): DeviceEntry | null {
+    if (this.desktop?.entry.deviceId === principal.deviceId) {
+      return this.desktop.live() ? findPrincipalDevice([this.desktop.entry], principal) : null
+    }
     this.adoptExternalEdits()
     return findPrincipalDevice(this.devices, principal)
   }

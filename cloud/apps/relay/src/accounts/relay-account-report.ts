@@ -23,6 +23,10 @@ type ReportAnswer = {
 }
 
 export type RelayAccountReportDeps = {
+  desktop?: {
+    take(): { bytes: Map<string, number>; counts: Map<string, number> }
+    restore(bytes: Map<string, number>): void
+  } | null
   cellId: string
   url: string
   secret: string
@@ -67,6 +71,19 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
     row.bytes += Math.round(n)
     accounts.set(userId, row)
   }
+  const desktop = deps.desktop?.take()
+  if (desktop) {
+    for (const id of new Set([...desktop.counts.keys(), ...desktop.bytes.keys()])) {
+      const base = accounts.get(id) ?? { user_id: id, hosts: 0, phones: 0, bytes: 0 }
+      accounts.set(
+        id,
+        Object.assign(base, {
+          desktops: desktop.counts.get(id) ?? 0,
+          desktop_bytes: desktop.bytes.get(id) ?? 0
+        })
+      )
+    }
+  }
   let answer: ReportAnswer
   try {
     const response = await (deps.fetch ?? fetch)(deps.url, {
@@ -82,6 +99,7 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   } catch (error) {
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
+    if (desktop) deps.desktop?.restore(desktop.bytes)
     if (health) {
       deps.health?.restore(health)
     }
