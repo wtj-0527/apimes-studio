@@ -71,7 +71,7 @@ Not yet renamed: `APIMES_STUDIO_*` environment variables, plugin API names (the 
 
 The CLI command is `apimes` on every platform: the packaged launchers (`resources/bin/apimes`, `apimes.exe`, `apimes.cmd`; `config/electron-builder.config.cjs` ships them under these names, so PR CI packages the same layout the release does, and the deb links `/usr/bin/apimes`), the terminal shim, the WSL command and every command the app prints or hands to agents go through `cliCommandName` (`src/shared/branding/apimes-machine-names.ts`), which maps upstream's `orca`/`orca-ide`. The bare `~/.local/bin/orca` dispatcher is not installed. Upstream copy keeps `orca …` and "Orca"; `applyApimesBrand` (`src/shared/branding/apimes-brand.ts`) rewrites them at display time: translated copy through the i18n post-processor (desktop and the phone pages), everything the CLI prints through `src/cli/output/apimes-cli-output-brand.ts` (MCP and tmux channels pass through), and prompts the app hands straight to agents (bot preamble, mail and templates, automation and environment-doctor prompts, worker briefs) at their builders. Text that mixes the app's own lines with quoted words goes out through `applyApimesAgentBrandOutsideQuotes` (`src/shared/branding/apimes-agent-text-brand.ts`), which leaves `fenceQuotedText` fences word for word, at its sinks: a bot turn's ride-along notes (`structured-agent-session-ride-along.ts`), orchestration mail cards (`structuredMailCardBody`) and the tidy-up prompt (`prepareTidyUpFormat`, after the chats budget matched upstream's markers); the bot home's generated `AGENTS.md` is branded where it is written. Code that recognises agents' commands accepts `apimes-studio`, and the look-around read list takes a bare `apimes` as its `orca`.
 
-PR CI's cross-version wire job upgrades from `apimes-nightly` (`APIMES_STUDIO_CROSS_VERSION_BASELINE_REF` in `pr.yml`): the fork has no upstream `vX.Y.Z` tags, and the nightly is what installed copies run.
+PR CI's cross-version wire job upgrades from `apimes-nightly` (`APIMES_STUDIO_CROSS_VERSION_BASELINE_REF` in `pr.yml`): the fork has no upstream `vX.Y.Z` tags, and the nightly is what installed copies run. If GitHub rejects a tag move, the daemon protocol and wire checks still use the tagged source even when it trails the published assets by one or two builds.
 
 Runtime code that looks for an installed copy (uninstall, Windows update folder, orcad browser, CLI launcher, deb scripts) reads `src/shared/branding/apimes-package-identity.ts`.
 
@@ -93,7 +93,7 @@ Upstream packaged builds fall back to Orca's hosted services. In APIMes every fa
 
 One APIMes sign-in covers the cloud account. When Settings > AI provider accounts > APIMes signs in, `main/apimes/apimes/apimes-cloud-account.ts` opens the cloud session with this device's APIMes key (`POST /v1/desktop/auth/key-session`) and commits it like a browser sign-in. Existing sign-ins catch up on the next status read. Signing out of APIMes signs the cloud account out. The account section's own browser sign-in (`/studio/authorize` on APIMes) still works.
 
-Release publishing targets `wtj-0527/apimes-studio` and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/apimes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The site has no page of its own: the APIMes home page (`https://www.apimes.com/#download`, `#mobile` for the phone) reads `desktop/<channel>/latest.json` and `android/latest.json` (the bucket's CORS policy allows the APIMes origins) and links the installers directly; a Cloudflare redirect sends the bare site root, which older desktops show, to the home page. Every user-facing download or update link points at the home page or that site, never at GitHub Releases.
+Release publishing targets `wtj-0527/apimes-studio` and the public download site `https://download.apimes.com` (Cloudflare R2 bucket `apimes-studio-downloads`, layout in `src/shared/apimes/apimes-studio-downloads.ts`). `apimes-release.yml` and `mobile-android-release.yml` upload with `config/scripts/release/apimes/publish-download-site.sh`, using the repository secrets `APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (an R2 token limited to that bucket). The site has no page of its own: the APIMes home page (`https://www.apimes.com/#download`, `#mobile` for the phone) reads `desktop/<channel>/latest.json` and `android/latest.json` (the bucket's CORS policy allows the APIMes origins) and links the installers directly; a Cloudflare redirect sends the bare site root, which older desktops show, to the home page. The home page keeps download-site URLs. Nightly Windows and Linux update manifests can link directly to GitHub Releases.
 
 macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarizes (upstream's `APIMES_STUDIO_MAC_RELEASE` path) when the repository secrets `MAC_CERTS` (base64 .p12 of the "Developer ID Application" certificate), `MAC_CERTS_PASSWORD`, `APPLE_TEAM_ID` and the App Store Connect key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8`) exist; `apimes-helper-rebrand.mjs` then also replaces Orca's pinned team id with `APPLE_TEAM_ID`. Without `MAC_CERTS` the dmg stays ad-hoc signed. `latest.json` records `macSigned`. Windows stays unsigned.
 
@@ -117,7 +117,51 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
   - A Mac follows `macVersion` (`src/main/updater/apimes-update-feed.ts`).
   - Clients from before `macVersion` pin `latest.json`'s folder, so it also gets a copy of the macOS build's `latest-mac.yml`. Its urls are absolute and name the macOS build's folder.
 - The release side and the notarization side both write `latest.json` and `<version>/integrity.json` with conditional writes (`If-Match`), so neither drops the other's part.
-- Pruning keeps every version these manifests name.
+- Promotion and reconciliation remove the two encrypted DMGs only after the stapled pending record matches both live manifests, the public manifests pass size checks and both authenticated stapled downloads pass size and SHA-256 checks. A retry after restaging reads the stapled objects. Failed or interrupted promotions retain the encrypted copies until recovery or retirement of the version.
+- Both desktop channels keep the just-published version and every version referenced by `latest.json` (`version` and `macVersion`), `latest-mac.json` and `mac-pending.json`. Android keeps the published version and `android/latest.json`'s target. Missing, empty, malformed or unreadable manifests suspend pruning. Version ordering has no role in deletion. Old R2 folders retain `integrity.json`. Clients holding an expired offer may need to refresh it.
+
+#### Nightly GitHub assets and Cloudflare cutover
+
+The rolling `apimes-nightly` prerelease survives each publication. CI appends versioned desktop assets and retires unreferenced ones. Server archives and the release checksum index still use their rolling names. With the repository variable `APIMES_NIGHTLY_GITHUB` unset or false, R2 continues serving all payloads. With it set to `true`, Windows and Linux installers, their blockmaps and every platform's optional Bun runtime and runtime checksum come from GitHub. Mac DMGs, ZIPs, Mac blockmaps, encrypted staging, stapled objects, JSON, updater YAML and `SHA256SUMS.txt` stay on R2. Existing clients request the same versioned runtime and `.sha256` paths and follow redirects. A missing asset leaves the standard runtime available.
+
+1. Merge with the variable off. Wait for active publication jobs to finish. Record every R2 nightly version still referenced, including a lagging Mac. Configure two Cloudflare Single Redirects with HTTP 302 and query preservation off. Apply the following host and exclusion guard to **both** filters, replacing the example exclusions with all recorded versions. Keep the trailing slash in each exclusion.
+2. Enable the redirects before setting the variable to `true`. The next fresh nightly uploads to GitHub and follows the public download-site redirects to check sizes and SHA-256 before writing the new update manifests. A failed check leaves the previous offer and its assets available. Retry the identical artifacts or publish a new version.
+3. After the manifest switch the publisher prunes retired R2 versions and GitHub assets. Keep exclusions until all their references disappear. Avoid manual pruning during publication. Preview with `DRY_RUN=1 config/scripts/release/apimes/publish-download-site.sh prune desktop/nightly <published-version>` using the release environment, including `GH_TOKEN` for GitHub.
+4. To roll back, pause new publishes and let pending Mac jobs finish. Restrict redirects to just the versions already served by GitHub, so the next version goes to R2. Then disable the variable and publish a fresh nightly. Remove redirects only after all GitHub-backed versions leave the manifests. Reverting code alone cannot restore deleted files.
+
+Use this common guard with `and` followed by one filter below.
+
+```text
+(http.host eq "download.apimes.com"
+ and not starts_with(http.request.uri.path, "/desktop/nightly/0.0.4-nightly.285/")
+ and not starts_with(http.request.uri.path, "/desktop/nightly/0.0.3-nightly.264/"))
+```
+
+Windows and Linux installer and blockmap filter, followed by its dynamic target
+
+```text
+(http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-windows-x64-setup.exe"
+ or http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-windows-x64-setup.exe.blockmap"
+ or http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-linux-*.AppImage"
+ or http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-linux-*.AppImage.blockmap"
+ or http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-linux-*.deb"
+ or http.request.uri.path wildcard "/desktop/nightly/*/apimes-studio-*-linux-*.deb.blockmap")
+
+wildcard_replace(http.request.uri.path, "/desktop/nightly/*/apimes-studio-*", "https://github.com/wtj-0527/apimes-studio/releases/download/apimes-nightly/apimes-studio-${2}")
+```
+
+Runtime and sidecar filter, followed by its dynamic target
+
+```text
+(http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-linux-x64"
+ or http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-linux-x64.sha256"
+ or http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-win32-x64.exe"
+ or http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-win32-x64.exe.sha256"
+ or http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-darwin-arm64"
+ or http.request.uri.path wildcard "/desktop/nightly/*/runtime/apimes-studio-runtime-darwin-arm64.sha256")
+
+wildcard_replace(http.request.uri.path, "/desktop/nightly/*/runtime/apimes-studio-runtime-*", "https://github.com/wtj-0527/apimes-studio/releases/download/apimes-nightly/apimes-studio-${1}-runtime-${2}")
+```
 
 Restarting onto a new version:
 
