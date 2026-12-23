@@ -1,4 +1,8 @@
-import { backupBeforeUpgrade } from '../persistence/pre-upgrade-backup'
+import type {
+  MainProcessPreflightOptions,
+  StartupContinuation
+} from './main-process-preflight-types'
+import { backupBeforeUpgrade } from '../persistence/profile-state/backup/profile-state-backup-worker'
 import { installElectronNativeServices } from '../host/electron-native-services'
 import { captureBackendBootstrap } from '../backend-desktop/backend-supervisor'
 import { app } from 'electron'
@@ -62,7 +66,7 @@ import { selectLinuxKeyringBackend } from './linux-runtime/select-linux-keyring-
 import { initDataPath, getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { applyMacPressAndHoldDefaultAtStartup } from '../window/desktop-integration/macos-press-and-hold-default'
 import { configureSessionParseCachePersistence } from '../ai-vault/parse-cache/session-parse-cache-options'
-import '../orca-profiles/profile-index-store'
+import '../apimes-profiles/profile-index-store'
 // oxfmt-ignore
 import { getProfileUserDataPath, initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
 import { recoverPendingProfileProjectMoves } from '../orca-profiles/project-transfer/profile-project-move-intent'
@@ -94,12 +98,7 @@ import {
 } from './main-process-preflight-failure'
 import { ensureWindowsAppDataPath } from './windows-startup/windows-app-data-path'
 
-export type MainProcessPreflightOptions = {
-  focusExistingWindow: (request: { background?: boolean }) => void
-  requestDesktopActivation: (argv?: readonly string[]) => void
-}
-
-export function runMainProcessPreflight(options: MainProcessPreflightOptions): boolean {
+export function runMainProcessPreflight(options: MainProcessPreflightOptions): StartupContinuation {
   try {
     return (
       !serveUpdateHandoff.exitIfAppImagePostInstall() && initializeMainProcessPreflight(options)
@@ -111,7 +110,7 @@ export function runMainProcessPreflight(options: MainProcessPreflightOptions): b
   }
 }
 
-function initializeMainProcessPreflight(options: MainProcessPreflightOptions): boolean {
+function initializeMainProcessPreflight(options: MainProcessPreflightOptions): StartupContinuation {
   const isDev = !app.isPackaged
   // Resolve Windows appData before recovery/instance-lock steps can read userData.
   ensureWindowsAppDataPath(app)
@@ -271,7 +270,6 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   if (!skip && !bypass && !acquireDesktopProfileLockOrExplain(getCanonicalUserDataPath())) {
     return false
   }
-  backupBeforeUpgrade(getCanonicalUserDataPath(), app.isPackaged ? app.getVersion() : '')
   state.profileStateAdmission = acquireProfileStateRuntimeAdmission(getCanonicalUserDataPath())
   // Renderer and worker defaults must be fixed before any session exists.
   initializeBrowserProcessUserAgent(
@@ -296,15 +294,8 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     appVersion: app.getVersion()
   })
   initOrcaProfilePaths()
-  // Recover cross-profile moves before Store opens either profile so no reader sees half-committed ownership.
-  const profileUserDataPath = getProfileUserDataPath()
-  recoverPendingProfileProjectMoves(
-    profileUserDataPath,
-    getActiveProfileStateLocation(profileUserDataPath)?.profileId
-  )
   // Capture stats/usage paths before app naming can shift userData.
   initStatsPath()
-  captureBackendBootstrap()
   // Register preview privileges before ready freezes the table or webviews lose fetch/secure-origin access.
   registerDocPreviewSchemePrivileges(PRIVILEGED_CUSTOM_SCHEMES)
   // Install Crashpad before first renderer; earlier CHECK failures have exit-code evidence only.
@@ -334,5 +325,14 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     app.exit(1)
   }
   registerGpuLifecycleHandlers()
-  return true
+  return async () => {
+    await backupBeforeUpgrade(getCanonicalUserDataPath(), app.isPackaged ? app.getVersion() : '')
+    // Recover cross-profile moves before Store opens either profile so no reader sees half-committed ownership.
+    const profileUserDataPath = getProfileUserDataPath()
+    recoverPendingProfileProjectMoves(
+      profileUserDataPath,
+      getActiveProfileStateLocation(profileUserDataPath)?.profileId
+    )
+    captureBackendBootstrap()
+  }
 }

@@ -6,7 +6,7 @@ import type {
   SelectOrcaProfileOrgResult,
   SignOutCurrentOrcaProfileResult
 } from '../../../shared/orca-profiles/orca-profiles'
-import { ensureActiveOrcaProfile } from '../profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { getOrcaCloudAuthConfig, isOrcaCloudDevAuthEnabled } from './profile-cloud-auth-config'
 import {
   invalidateCloudSessionChanges,

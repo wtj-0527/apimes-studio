@@ -10,7 +10,7 @@ import {
   refreshAfterRejectedAccessToken,
   runWithFreshOrcaCloudSession
 } from '../orca-profiles/cloud-session/profile-cloud-session-refresh'
-import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../apimes-profiles/profile-index-store'
 import type { OrcaCloudWakeToken } from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
 import { loadOrCreateHostInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 import {

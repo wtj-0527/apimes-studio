@@ -15,7 +15,7 @@ import { Store } from '../../persistence/loading-store/store'
 import { initDataPath } from '../../persistence/loading-store/user-data-path'
 import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { getOrcaProfileDataFile, getOrcaProfileIndexPath } from '../profile-storage-paths'
-import { writeProfileIndex } from '../profile-index-store'
+import { writeProfileIndex } from '../../apimes-profiles/profile-index-store'
 import { transferOrcaProfileProject } from './profile-project-transfer'
 
 vi.mock('electron', () => ({

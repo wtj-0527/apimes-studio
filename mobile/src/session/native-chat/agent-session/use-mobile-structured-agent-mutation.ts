@@ -154,7 +154,7 @@ export function useMobileQueuedBatch(
         onSendError(
           t(
             'session.writeNotice.outcomeUnknown',
-            "Orca couldn't confirm what happened. Check the chat."
+            "APIMes couldn't confirm what happened. Check the chat."
           )
         )
       }

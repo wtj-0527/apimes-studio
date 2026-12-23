@@ -47,7 +47,7 @@ function blockRemedy(verdict: BlockedVerdict): BlockRemedy {
 function blockTitle(remedy: Exclude<BlockRemedy, 'update-desktop'>, t: Translate): string {
   switch (remedy) {
     case 'update-mobile':
-      return t('components.protocolBlockScreen.updateMobileTitle', 'Update Orca Mobile')
+      return t('components.protocolBlockScreen.updateMobileTitle', 'Update APIMes Mobile')
     case 'refresh-bundle':
       return t(
         'components.protocolBlockScreen.refreshWorkspaceTitle',
@@ -72,12 +72,12 @@ function blockBody(
       case 'app-store':
         return t(
           'components.protocolBlockScreen.mobileTooOldAppStore',
-          'This host needs a newer Orca Mobile app. Update Orca Mobile from the App Store, then try this host again.'
+          'This host needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again.'
         )
       case 'google-play':
         return t(
           'components.protocolBlockScreen.mobileTooOldGooglePlay',
-          'This host needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again.'
+          'This host needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again.'
         )
       case 'apk':
       case 'web':
@@ -92,12 +92,12 @@ function blockBody(
     case 'app-store':
       return t(
         'components.protocolBlockScreen.workspaceNeedsUpdateAppStore',
-        "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from the App Store, then try this host again."
+        "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again."
       )
     case 'google-play':
       return t(
         'components.protocolBlockScreen.workspaceNeedsUpdateGooglePlay',
-        "This host's mobile workspace needs a newer Orca Mobile app. Update Orca Mobile from Google Play, then try this host again."
+        "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again."
       )
     case 'apk':
     case 'web':
@@ -115,7 +115,7 @@ export function useMobileUpdateLink(): { label: string; url: string } {
   const mobileUpdate = useWallAppUpdate()
   return mobileUpdate
     ? {
-        label: t('components.protocolBlockScreen.getVersion', 'Get Orca {{version}}', {
+        label: t('components.protocolBlockScreen.getVersion', 'Get APIMes {{version}}', {
           version: mobileUpdate.version
         }),
         url: mobileUpdate.url
@@ -150,7 +150,7 @@ function DesktopUpdateWall({ reachable }: { reachable: boolean }) {
         computer
         feature={t(
           'components.protocolBlockScreen.desktopUpdateFeature',
-          'This phone needs a newer Orca there. On the computer, open Orca and check for updates.'
+          'This phone needs a newer APIMes there. On the computer, open APIMes and check for updates.'
         )}
         {...(reachable ? { recheck: back } : { unreachable: back })}
       />

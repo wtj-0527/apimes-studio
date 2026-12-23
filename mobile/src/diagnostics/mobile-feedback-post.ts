@@ -14,5 +14,5 @@ export async function postMobileFeedback(
   _post: MobileFeedbackPost,
   _fetchImpl?: (url: string, init: RequestInit) => Promise<Response>
 ): Promise<MobileFeedbackPostResult> {
-  return { ok: false, error: 'Feedback submission disabled' }
+  return { ok: false, error: 'feedback_disabled' }
 }

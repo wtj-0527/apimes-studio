@@ -1,5 +1,6 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useNow } from '@/lib/window-activity/use-now'
-import { useAppStore } from '@/store/index'
+
 import { Button } from '../../ui/button'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { APIMES_STUDIO_PLAN_URL } from '../../../../../shared/apimes/apimes/apimes-agent-routing'
@@ -17,7 +18,7 @@ export function MobileRelayBetaNotice({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const caps = useAppStore((s) => s.orcaProfileAuthStatus?.capabilities)
+  const caps = useAppStoreKey('orcaProfileAuthStatus', (auth) => auth?.capabilities)
   const now = useNow(60000, !!caps?.studioPlan?.trial)
   if (isApimesForkActive()) {
     const plan = caps?.studioPlan

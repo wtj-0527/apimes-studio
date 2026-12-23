@@ -8,7 +8,10 @@ import type {
   OrcaProfileSummary
 } from '../../../shared/orca-profiles/orca-profiles'
 import { sanitizeProfileName } from '../profile-index-schema'
-import { loadOrCreateProfileIndex, writeProfileIndex } from '../profile-index-store'
+import {
+  loadOrCreateProfileIndex,
+  writeProfileIndex
+} from '../../apimes-profiles/profile-index-store'
 import { retainAgentCliLock, hasPendingAgentCliLock } from './profile-agent-cli-lock'
 import { getOrcaProfileDirectory, getOrcaProfileIndexPath } from '../profile-storage-paths'
 import {

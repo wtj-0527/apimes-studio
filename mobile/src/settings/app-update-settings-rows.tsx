@@ -91,9 +91,13 @@ export function AppUpdateSettingsRows(props: {
         <ListRow
           key="update"
           leading={<Download size={18} color={colors.textSecondary} />}
-          title={t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
-            version: available.version
-          })}
+          title={t(
+            'settings.appUpdateSettingsRows.updateToVersion',
+            'Update to APIMes {{version}}',
+            {
+              version: available.version
+            }
+          )}
           // Opens the store, so it ends in ↗ like Settings' other rows that leave the app.
           accessory={<ArrowUpRight size={15} color={colors.textMuted} strokeWidth={2.2} />}
           onPress={() => onUpdate(available.url)}

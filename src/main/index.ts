@@ -172,25 +172,23 @@ installWindowsIsolatedSpawner()
 // A relaunch or installer inherits the parent's published WSL gate state; this process recomputes.
 ignoreInheritedWslHostsGateState()
 // Build-time cache generation and uninstaller cleanups run instead of the app, never alongside it.
-const preflightReady =
+const prepareProfileForStartup =
   !runMainCompileCacheGenerationPreflight(__dirname) &&
   !runWslHolderUninstallPreflight() &&
   !runAgentHooksUninstallPreflight() &&
   runMainProcessPreflight({
     focusExistingWindow: focusExistingWindowAction,
     requestDesktopActivation
-  }) &&
-  ensureWindowsRendererRuntimeFiles(state.isServeMode)
+  })
 
 // Skip userData writes after losing the single-instance lock.
-if (preflightReady) {
+if (prepareProfileForStartup && ensureWindowsRendererRuntimeFiles(state.isServeMode)) {
   enableLinearRegexpFallback()
   scheduleMacMainCompileCachePrune()
   void leaseAppImageGenerationForCurrentProcess()
   // Worker-row writers and exit proofs read the boot id synchronously; read it before they run.
   void import('./system/system-boot').then(({ readSystemBootId }) => readSystemBootId())
   // Before any gate check: saved WSL work keeps a closed gate serving it.
-  const wslHostsGateReady = configureWslHostsGateForApp(app)
   configureRemoteRuntimeE2EEV2HostLatch(app.getPath('userData'))
   // A launch restore is passive (E9): it never boots a WSL host's distro, so drop the old wake list.
   if (process.platform === 'win32') {
@@ -228,11 +226,12 @@ if (preflightReady) {
   state.pluginInstallLinks.capture(process.argv)
   // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)
-  registerMainProcessIpcHandlers()
   installMainProcessQuitHandlers()
   void app.whenReady().then(async () => {
     try {
-      await wslHostsGateReady
+      await prepareProfileForStartup()
+      await configureWslHostsGateForApp(app)
+      registerMainProcessIpcHandlers()
       await initializeMainProcessReady({
         openMainWindow,
         handleMacAppActivation
@@ -240,7 +239,7 @@ if (preflightReady) {
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error)
       const message =
-        formatProfileStateStartupFailure(error) ?? `Orca could not finish starting: ${detail}`
+        formatProfileStateStartupFailure(error) ?? `APIMes could not finish starting: ${detail}`
       const failureClass = profileStateStartupFailureClass(error)
       if (failureClass !== undefined) {
         recordDurableCrashBreadcrumb(
@@ -305,7 +304,7 @@ if (preflightReady) {
               formatProfileStateStartupFailure(error, translateMain) ??
               translateMain(
                 'startupFailure.finishFailed',
-                'Orca could not finish starting: {{detail}}',
+                'APIMes could not finish starting: {{detail}}',
                 { detail }
               ),
             ...(failureClass === 'recovery-required' || failureClass === 'ambiguous-authority'

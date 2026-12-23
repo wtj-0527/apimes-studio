@@ -16,7 +16,10 @@ import {
 import { OrcaCloudRequestError } from '../cloud-auth/profile-cloud-client'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
 import { runWithFreshOrcaCloudSession } from '../cloud-session/profile-cloud-session-refresh'
-import { ensureActiveOrcaProfile, type ActiveOrcaProfileState } from '../profile-index-store'
+import {
+  ensureActiveOrcaProfile,
+  type ActiveOrcaProfileState
+} from '../../apimes-profiles/profile-index-store'
 
 // Body `{ page?, orgId? }`, answer `{ url, expiresAt }` (orca-cloud apps/auth console-ticket-route.ts).
 export const CLOUD_CONSOLE_TICKET_PATH = '/v1/desktop/console/ticket'

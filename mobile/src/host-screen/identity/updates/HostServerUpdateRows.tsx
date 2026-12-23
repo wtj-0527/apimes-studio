@@ -294,11 +294,11 @@ function updateAnywayMessage(t: Translate, uncounted: true | undefined): string 
   return uncounted
     ? t(
         'host.updates.updateAnywayUncounted',
-        'Orca couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals Orca’s server runs itself will end.'
+        'APIMes couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.'
       )
     : t(
         'host.updates.updateAnywayCounted',
-        'Terminals are running on this host. They keep running through the update, and their panes reconnect when Orca’s server restarts.'
+        'Terminals are running on this host. They keep running through the update, and their panes reconnect when APIMes’s server restarts.'
       )
 }
 

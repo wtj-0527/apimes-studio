@@ -9,7 +9,7 @@ import type { WslDriveUncConversionResult } from '../../../shared/wsl-move/wsl-d
 import { relaunchAppIfPossible } from '../../startup/quit/app-relaunch'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { readProfileProjectTransferState } from '../../orca-profiles/project-transfer/profile-project-domain-state'
-import { getOrcaProfileListState } from '../../orca-profiles/profile-index-store'
+import { getOrcaProfileListState } from '../../apimes-profiles/profile-index-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { WSL_DRIVE_UNC_CONVERSION_CHANNELS } from './lazy-wsl-drive-project-handlers'

@@ -26,7 +26,7 @@ vi.mock('../../orca-profiles/managed-policy/managed-policy-state', () => ({
   isSignInRequiredByManagedPolicy: () => false
 }))
 
-import { loadOrCreateProfileIndex } from '../../orca-profiles/profile-index-store'
+import { loadOrCreateProfileIndex } from '../../apimes-profiles/profile-index-store'
 import { registerOrcaProfileActionHandlers } from './orca-profile-action-handlers'
 import { readPersistedState } from '../../persistence/persistence-test-harness'
 import { getOrcaProfileDataFile } from '../../orca-profiles/profile-storage-paths'

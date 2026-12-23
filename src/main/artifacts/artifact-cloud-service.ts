@@ -13,7 +13,7 @@ import {
   ArtifactSharingBlockedByTeamError,
   assertArtifactSharingAllowed
 } from '../../shared/artifacts/artifact-sharing-gate'
-import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../apimes-profiles/profile-index-store'
 import { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import { prepareArtifactCloudUse } from '../orca-profiles/cloud-auth/profile-artifact-cloud-cleanup'
 import { runWithFreshOrcaCloudSession } from '../orca-profiles/cloud-session/profile-cloud-session-refresh'

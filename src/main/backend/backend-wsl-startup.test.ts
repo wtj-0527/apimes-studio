@@ -49,7 +49,7 @@ vi.mock('../persistence/profile-state/startup/profile-state-startup-authority', 
     return { store: {}, backend: 'sqlite', classification: 'established', migrated: false }
   }
 }))
-vi.mock('../orca-profiles/profile-index-store', () => ({
+vi.mock('../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { id: 'p1' }, dataFile: 'd', stateDatabaseFile: 's' })
 }))
 vi.mock('../orca-profiles/cloud-auth/initialize-team-capabilities', () => ({

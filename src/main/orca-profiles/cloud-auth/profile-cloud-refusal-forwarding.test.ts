@@ -7,7 +7,7 @@ const { commit } = vi.hoisted(() => ({ commit: vi.fn() }))
 vi.mock('../cloud-session/profile-cloud-session-commit', () => ({
   commitExchangedCloudSession: commit
 }))
-vi.mock('../profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { id: 'p1' } })
 }))
 vi.mock('./profile-cloud-auth-status', () => ({

@@ -1,10 +1,11 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { useAppStore } from '@/store/index'
+
 import type { UpdateStatus } from '../../../../shared/updater/update-status-types'
 import { APIMES_STUDIO_DOWNLOAD_PAGE_URL } from '../../../../shared/apimes/apimes-studio-downloads'
 import { useApimesUpdateRequired } from './use-apimes-update-required'
@@ -79,7 +80,7 @@ function UpdateAction({ status }: { status: UpdateStatus }): React.JSX.Element |
 export function ApimesUpdateRequiredGate(): React.JSX.Element | null {
   const t = useTranslate()
   const required = useApimesUpdateRequired()
-  const status = useAppStore((state) => state.updateStatus)
+  const status = useAppStoreKey('updateStatus')
   const [version, setVersion] = useState('')
   const checked = useRef(false)
 

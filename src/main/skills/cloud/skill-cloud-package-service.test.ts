@@ -4,7 +4,7 @@ import { SkillCloudService } from './skill-cloud-package-service'
 
 const sharing = { enabled: true }
 
-vi.mock('../../orca-profiles/profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { id: 'p', cloud: { userId: 'u' } } })
 }))
 vi.mock('../../orca-profiles/cloud-auth/profile-cloud-auth-config', () => ({

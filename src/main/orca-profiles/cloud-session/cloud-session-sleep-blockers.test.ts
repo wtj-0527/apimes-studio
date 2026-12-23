@@ -13,7 +13,7 @@ import { initializeActiveTeamProfile } from '../cloud-auth/active-team-capabilit
 import { getOrcaProfileAuthStatusFromProfile } from '../cloud-auth/profile-cloud-auth-status'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { scheduleTeamPolicyRefresh } from '../cloud-auth/team-policy-refresh'
-import { ensureActiveOrcaProfile } from '../profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import {
   onSystemResume,
   publishSystemResume,

@@ -27,7 +27,7 @@ import type { TerminalFontSettings } from '../use-terminal-font-settings'
 
 function fontOptions(t: Translate): PickerOption<TerminalFontId>[] {
   const onDevice = t('app.terminalSettings.fontsOnDevice', 'On this device')
-  const included = t('app.terminalSettings.fontsIncluded', 'Included with Orca')
+  const included = t('app.terminalSettings.fontsIncluded', 'Included with APIMes')
   // The phone's OS, not the page's 'web'.
   const ios = hostOs() === 'ios'
   return [

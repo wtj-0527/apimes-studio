@@ -5,7 +5,7 @@ import {
   refreshOrcaCloudCapabilities,
   uploadDesktopReportAfterCapabilityRefresh
 } from './profile-cloud-client'
-import { ensureActiveOrcaProfile } from '../profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { refreshDevOrcaCloudProfile } from './profile-cloud-dev-service'
 import {
   commitCloudSessionCapabilities,

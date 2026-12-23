@@ -149,11 +149,6 @@ export function posixOrcadSshAuthSockSyncSnippet(
   const ownerSeq = String(options.ownerSeq ?? ++nextSshAuthOwnerSeq)
 
   // Refresh an existing old daemon's socket in place. Launch always allocates in the new directory.
-  const legacyDir =
-    options.mode === 'launch'
-      ? ''
-      : `_old="/tmp/orca-ssh-$(id -u)"; if [ -d "$_old" ] && [ ! -L "$_old" ] && [ -O "$_old" ] && ! [ -L "$_ad/a-${hash}.sock" ] && [ -L "$_old/a-${hash}.sock" ]; then _ad="$_old"; fi; `
-  const dirSetup = `_ad="/tmp/apimes-studio-ssh-$(id -u)"; ${legacyDir}{ [ -d "$_ad" ] || mkdir -m 700 "$_ad" 2>/dev/null || [ -d "$_ad" ]; } && [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && chmod 700 "$_ad" 2>/dev/null`
   const canReplace =
     '{ { [ ! -e "$_as" ] && [ ! -L "$_as" ]; } || { [ -L "$_as" ] && [ ! -d "$_as" ]; }; }'
   const fnWriteOwner =
@@ -185,6 +180,13 @@ export function posixOrcadSshAuthSockSyncSnippet(
     `case "$_anc" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) _ainc="$_anc"; _as="$_ad/a-${hash}-$_anc.sock";; *) _ainc=base; _as="$_ad/a-${hash}.sock";; esac;`
   ].join(' ')
 
+  const oldDir = '_old="/tmp/orca-ssh-$(id -u)";'
+  const safeOldDir = '[ -d "$_old" ] && [ ! -L "$_old" ] && [ -O "$_old" ]'
+  const legacyDir =
+    options.mode === 'launch'
+      ? ''
+      : `${oldDir} if ${safeOldDir}; then _new="$_ad"; _ad="$_old"; ${resolveActive} _prior="$_as"; _ad="$_new"; ${resolveActive} if [ ! -L "$_as" ] && [ -L "$_prior" ]; then _ad="$_old"; fi; fi; `
+  const dirSetup = `_ad="/tmp/apimes-studio-ssh-$(id -u)"; ${legacyDir}{ [ -d "$_ad" ] || mkdir -m 700 "$_ad" 2>/dev/null || [ -d "$_ad" ]; } && [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && chmod 700 "$_ad" 2>/dev/null`
   if (options.mode === 'launch') {
     const nonce = randomBytes(4).toString('hex')
     const fallbackNonce = randomBytes(4).toString('hex')
@@ -255,7 +257,7 @@ export function posixOrcadSshAuthSockSyncSnippet(
       `if [ "$(printf '%s' "$_as" | wc -c)" -le ${maxBytes} ] && [ ! -e "$_as" ] && [ ! -L "$_as" ]; then`,
       `if [ -n "$_ar" ]; then _asrc; if [ "$_am" -eq 0 ] && _aln; then _ast="$_ash.tmp.$$"; if ( printf '_as="%s"\\n%s\\n' "$_as" ${quotePosixShell(isoScriptBody)} > "$_ast" ) 2>/dev/null && command mv -f "$_ast" "$_ash" 2>/dev/null; then _ares="iso:${nonce}:$_as:$_ash"; else rm -f "$_ast" "$_as" "$_as.owner" 2>/dev/null || :; fi; fi;`,
       `else _awo; _ast="$_ash.tmp.$$"; if ( printf '_as="%s"\\n%s\\n' "$_as" ${quotePosixShell(isoScriptBody)} > "$_ast" ) 2>/dev/null && command mv -f "$_ast" "$_ash" 2>/dev/null; then _ares="iso:${nonce}:$_as:$_ash"; else rm -f "$_ast" "$_as.owner" 2>/dev/null || :; fi; fi; fi; fi;`,
-      `if [ -n "$_ares" ]; then ${reclaimDeadOldLinks} printf "%s%s\\n" ${quotePosixShell(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER)} "$_ares"; fi; fi;`
+      `if [ -n "$_ares" ]; then ${reclaimDeadOldLinks} ( ${oldDir} if ${safeOldDir}; then _ad="$_old"; ${resolveActive} _aact="$_as"; ${reclaimDeadOldLinks} fi ); printf "%s%s\\n" ${quotePosixShell(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER)} "$_ares"; fi; fi;`
     ].join(' ')
   }
 

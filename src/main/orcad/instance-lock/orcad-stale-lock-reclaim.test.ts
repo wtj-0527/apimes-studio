@@ -18,7 +18,7 @@ import {
   probeOrcadEndpoint,
   reclaimStaleOrcadInstanceLock,
   type OrcadStaleLockReclaimHooks
-} from './orcad-stale-lock-reclaim'
+} from '../../apimes-studiod/instance-lock/stale-lock-reclaim'
 
 const roots: string[] = []
 const servers: Server[] = []

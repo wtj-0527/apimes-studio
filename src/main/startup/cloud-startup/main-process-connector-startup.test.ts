@@ -11,7 +11,7 @@ import type { ConnectorHostOptions } from '../../connector-cloud/connector-host-
 import { FakeConnectorCloud } from '../../connector-cloud/fake-connector-cloud.test-fixture'
 import { fakeMachine, fakeSeam } from '../../connector-cloud/fake-connector-seam.test-fixture'
 import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
-import type * as ProfileIndex from '../../orca-profiles/profile-index-store'
+import type * as ProfileIndex from '../../apimes-profiles/profile-index-store'
 import type * as ProfilePaths from '../../orca-profiles/profile-storage-paths'
 import type { Store } from '../../persistence/loading-store/store'
 import type { RelayHostOptions } from '../../runtime/mobile-cloud-relay/relay-host-install'
@@ -152,7 +152,7 @@ vi.mock('../../orca-profiles/profile-storage-paths', async (importOriginal) => (
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-owner', () => ({
   flushUnsavedCloudSessions: () => {}
 }))
-vi.mock('../../orca-profiles/profile-index-store', async (importOriginal) => ({
+vi.mock('../../apimes-profiles/profile-index-store', async (importOriginal) => ({
   ...(await importOriginal<typeof ProfileIndex>()),
   getOrcaProfileListState: () => ({ activeProfileId: 'ada', profiles: [] }),
   setActiveOrcaProfile: (profileId: string) => {

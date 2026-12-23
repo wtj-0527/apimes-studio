@@ -10,7 +10,7 @@ import { initializeActiveTeamProfile } from '../cloud-auth/active-team-capabilit
 import { refreshCurrentOrcaProfileAuth } from '../cloud-auth/profile-cloud-capability-refresh'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { scheduleTeamPolicyRefresh } from '../cloud-auth/team-policy-refresh'
-import { ensureActiveOrcaProfile } from '../profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { publishSystemResume, publishSystemSuspend } from '../../power/system-power-lifecycle'
 import { readRelayAuthContext } from '../../runtime/mobile-cloud-relay/authentication/relay-auth-context'
 import { RelayAuthCoordinator } from '../../runtime/mobile-cloud-relay/authentication/relay-auth-coordinator'

@@ -94,7 +94,7 @@ export function WorkspaceDeleteConfirmSheet(props: {
           {isFolder
             ? t(
                 'hostScreen.deleteConfirm.removeFolderMessage',
-                'Remove "{{name}}" from Orca? The folder on disk is kept.',
+                'Remove "{{name}}" from APIMes? The folder on disk is kept.',
                 { name }
               )
             : t(
@@ -111,12 +111,12 @@ export function WorkspaceDeleteConfirmSheet(props: {
             {row.recipeEnvironment.destroys === false
               ? t(
                   'hostScreen.hostScreenOverlays.deleteKeepsEnvironment',
-                  'The environment "{{environment}}" that Orca created for it keeps running: its recipe has no destroy step.',
+                  'The environment "{{environment}}" that APIMes created for it keeps running: its recipe has no destroy step.',
                   { environment: row.recipeEnvironment.name }
                 )
               : t(
                   'hostScreen.hostScreenOverlays.deleteDestroysEnvironment',
-                  'This also destroys the environment "{{environment}}" that Orca created for it, with any uncommitted work and running terminals on it.',
+                  'This also destroys the environment "{{environment}}" that APIMes created for it, with any uncommitted work and running terminals on it.',
                   { environment: row.recipeEnvironment.name }
                 )}
           </Text>

@@ -28,7 +28,7 @@ installFakeAppEnvironment({ getPath: () => testState.dir })
 
 async function loadProfileIndexStore() {
   vi.resetModules()
-  return import('./profile-index-store')
+  return import('../apimes-profiles/profile-index-store')
 }
 
 function readJson(path: string): unknown {

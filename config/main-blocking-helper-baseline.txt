@@ -67,6 +67,10 @@
 3 src/main/antigravity/native-credential-backend.ts
 1 src/main/antigravity/native-file-credentials.ts
 1 src/main/antigravity/native-wsl-credentials.ts
+21 src/main/apimes-profiles/profile-index-store.ts # writeRollingFileBackup replaces copyFileSync (main-sync-fs 12 -> 11)
+13 src/main/apimes-studiod/instance-lock/stale-lock-reclaim.ts # one-shot CLI reclaim tool: +1 for the ended-PID-namespace verdict a normal WSL host start would reach
+2 src/main/apimes-studiod/profile-state/host-identity-reset.ts
+3 src/main/apimes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts
 6 src/main/artifacts/artifact-cloud-auth-context.ts
 7 src/main/artifacts/artifact-cloud-service.ts
 2 src/main/artifacts/artifact-create-intent-store.ts # sign-out clear (bestEffortFsyncDirectorySync) plus writeArtifactFileWhileCurrent, whose only sync step is the fenced renameSync; was 8
@@ -671,6 +675,7 @@
 5 src/main/managed-server/activation/orcad-held-fence-tokens.ts
 1 src/main/managed-server/activation/orcad-installed-activation.ts
 1 src/main/managed-server/activation/orcad-unchanged-state-rollback.ts # one-shot supervisor boot rollback takes the activation fence through withOrcadActivationLock
+2 src/main/managed-server/apimes-studiod-serve-update-runtime.ts # plain-Node CLI supervisor entrypoint only: re-exports withOrcadActivationLock and the profile maintenance admission a supervisor holds while it restores a snapshot
 1 src/main/managed-server/install/orcad-local-build-hash.ts
 1 src/main/managed-server/install/orcad-remote-decommission.ts
 6 src/main/managed-server/install/orcad-remote-deploy.ts
@@ -688,7 +693,6 @@
 3 src/main/managed-server/lifecycle/orcad-runtime-maintenance.ts
 1 src/main/managed-server/lifecycle/orcad-runtime-status.ts
 1 src/main/managed-server/migration/cutover/orcad-unreachable-setup-release.ts
-2 src/main/managed-server/orcad-serve-update-runtime.ts # plain-Node CLI supervisor entrypoint only: re-exports withOrcadActivationLock and the profile maintenance admission a supervisor holds while it restores a snapshot
 3 src/main/mcp-servers/mcp-host-list-launch.ts # mcpServersForLaunch moved from mcp-host-list.ts: reads the host list per chat launch and per orca mcp connect; +2 the saved-values digests, read at launch and after Orca writes the list
 1 src/main/mcp-servers/mcp-host-list-sign-in.ts # the host MCP list reuses the bot tools file and its synchronous credential store, read per user action as bots-tools.ts does; +1 commitBotToolOAuth: Sign in replaces a saved entry that doesn't open on this computer, once per press
 8 src/main/mcp-servers/mcp-host-list.ts # the host MCP list reuses the bot tools file and its synchronous credential store, read per user action as bots-tools.ts does
@@ -700,7 +704,6 @@
 1 src/main/mcp-servers/terminal/terminal-mcp-servers.ts # wslGuestOrcaLauncher: the managed WSL CLI launcher, resolved once per data folder per run
 3 src/main/mcp-servers/terminal/terminal-mcp-wsl-servers.ts # resolves the managed WSL CLI launcher (getManagedWslCliDir) once per data folder per run; settleWslAutomountRoot reads a distro mount root once per distro start (cached after)
 1 src/main/memory/hydrate-local-pty-registry.ts
-3 src/main/apimes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts
 13 src/main/mimo/hook-service.ts
 1 src/main/muse-usage/muse-usage-provider.ts
 1 src/main/muse-usage/store.ts
@@ -781,7 +784,6 @@
 6 src/main/orca-profiles/cloud-session/profile-cloud-session-store.ts
 11 src/main/orca-profiles/orca-account-service.ts # +1 openConsole, +2 accountDeletionPreview/Start: click-time actions read the profile index once; +1 signInWithApimesKey: once per APIMes sign-in, like signInWithCode
 1 src/main/orca-profiles/profile-account-user-id.ts
-21 src/main/orca-profiles/profile-index-store.ts # writeRollingFileBackup replaces copyFileSync (main-sync-fs 12 -> 11)
 1 src/main/orca-profiles/profile-storage-paths.ts
 6 src/main/orca-profiles/project-transfer/profile-active-transfer.ts
 2 src/main/orca-profiles/project-transfer/profile-project-domain-move-intent.ts
@@ -837,7 +839,6 @@
 8 src/main/orcad/instance-lock/orcad-lock-ended-pid-namespace.ts # one-shot orcad start and the stale-lock reclaim tool: WSL checks and the /proc namespace view, only for a same-boot lock from another PID namespace; status reads place processes whose ns link is unreadable (systemd --user)
 2 src/main/orcad/instance-lock/orcad-lock-holder-locality.ts
 7 src/main/orcad/instance-lock/orcad-process-start-time.ts
-13 src/main/orcad/instance-lock/orcad-stale-lock-reclaim.ts # one-shot CLI reclaim tool: +1 for the ended-PID-namespace verdict a normal WSL host start would reach
 1 src/main/orcad/instance-lock/orcad-wsl-holder-release.ts
 2 src/main/orcad/launcher.ts
 10 src/main/orcad/main.ts # +1 one-shot: `--orcad-native-preflight` prints one report and exits; the same node-pty check ran before behind a dynamic import this ratchet could not see
@@ -847,7 +848,6 @@
 2 src/main/orcad/native-runtime/node-pty-precondition.ts
 4 src/main/orcad/native-runtime/orcad-native-preflight.ts # +1 one-shot: evaluateOrcadNativePreflightReport is the `--orcad-native-preflight` probe process's node-pty fallback, moved here from main.ts
 9 src/main/orcad/native-runtime/orcad-runtime-native-preflight.ts
-2 src/main/orcad/profile-state/orcad-host-identity-reset.ts
 3 src/main/orcad/profile-state/orcad-profile-state-startup.ts
 6 src/main/orcad/runtime-launch/orcad-bundled-runtime.ts
 10 src/main/orcad/runtime-launch/orcad-profile-preflight.ts # disposable preflight child only: a staging preflight records the startup qualification around its full check
@@ -907,7 +907,7 @@
 1 src/main/persistence/profile-state/backup/profile-state-backup-path.ts
 2 src/main/persistence/profile-state/backup/profile-state-backup-rotation.ts
 4 src/main/persistence/profile-state/backup/profile-state-backup-temporary-files.ts
-5 src/main/persistence/profile-state/backup/profile-state-backup-worker.ts
+3 src/main/persistence/profile-state/backup/profile-state-backup-worker.ts
 1 src/main/persistence/profile-state/backup/profile-state-pre-migration-backup.ts
 2 src/main/persistence/profile-state/database/profile-state-authority-marker.ts
 1 src/main/persistence/profile-state/database/profile-state-database-publication.ts
@@ -929,7 +929,7 @@
 5 src/main/persistence/profile-state/legacy-json/profile-state-versioned-export.ts
 18 src/main/persistence/profile-state/offline-access/profile-state-offline-settings.ts
 15 src/main/persistence/profile-state/profile-state-sqlite-authority.ts
-2 src/main/persistence/profile-state/profile-state-worker-authority.ts
+1 src/main/persistence/profile-state/profile-state-worker-authority.ts
 5 src/main/persistence/profile-state/recovery/profile-state-database-quarantine.ts
 16 src/main/persistence/profile-state/recovery/profile-state-database-recovery.ts
 36 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts
@@ -937,9 +937,9 @@
 7 src/main/persistence/profile-state/recovery/profile-state-recovery-required.ts
 16 src/main/persistence/profile-state/recovery/profile-state-section-repair.ts
 13 src/main/persistence/profile-state/startup/profile-state-authority-bootstrap.ts
-4 src/main/persistence/profile-state/startup/profile-state-live-store-factory.ts # +2: pre-repair profile copy once per startup, switch-on only; +1: fatal pre-ready worker-crash fallback verifies integrity before exit so corrupt DBs keep recovery guidance
+3 src/main/persistence/profile-state/startup/profile-state-live-store-factory.ts # +2: pre-repair profile copy once per startup, switch-on only; +1: fatal pre-ready worker-crash fallback verifies integrity before exit so corrupt DBs keep recovery guidance
 9 src/main/persistence/profile-state/startup/profile-state-migration.ts
-5 src/main/persistence/profile-state/startup/profile-state-runtime-preflight.ts
+4 src/main/persistence/profile-state/startup/profile-state-runtime-preflight.ts
 1 src/main/persistence/profile-state/startup/profile-state-startup-authority.ts # createLiveProfileStateStore: the switch-on pre-repair profile copy resolves the backup worker entry once per startup
 3 src/main/persistence/profile-state/startup/profile-state-startup-recovery-dialog.ts
 2 src/main/persistence/profile-state/startup/profile-state-store-factory.ts

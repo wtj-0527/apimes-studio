@@ -1,3 +1,4 @@
+import { scanFileBatches } from './scan-file-batches.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -597,7 +598,7 @@ export function main(
 
   let failures = 0
   for (const scan of OXLINT_SCANS) {
-    const diagnostics = runOxlintScan(root, scan, files).filter(
+    const diagnostics = scanFileBatches(files, (batch) => runOxlintScan(root, scan, batch)).filter(
       (diagnostic) =>
         !isSuppressedDiagnostic(diagnostic, root) &&
         !isCastingDirectiveUnusedWarning(diagnostic, root) &&
@@ -620,8 +621,9 @@ export function main(
     )
   }
 
-  const astGrepFindings = runAstGrepScan(root, files).filter((diagnostic) =>
-    diagnosticTouchesAddedLines(diagnostic, rangesByFile, root, baseBlocks, movedCodeMatcher)
+  const astGrepFindings = scanFileBatches(files, (batch) => runAstGrepScan(root, batch)).filter(
+    (diagnostic) =>
+      diagnosticTouchesAddedLines(diagnostic, rangesByFile, root, baseBlocks, movedCodeMatcher)
   )
   for (const diagnostic of astGrepFindings) {
     printDiagnostic(diagnostic, root)

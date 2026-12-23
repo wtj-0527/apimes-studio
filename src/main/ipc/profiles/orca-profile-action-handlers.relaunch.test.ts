@@ -23,7 +23,7 @@ vi.mock('electron', () => ({
 vi.mock('../../i18n/main-i18n', () => ({
   translateMain: (_key: string, fallback: string) => fallback
 }))
-vi.mock('../../orca-profiles/profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   getOrcaProfileListState: () => ({ activeProfileId: 'current', profiles: [] }),
   setActiveOrcaProfile: () => {}
 }))

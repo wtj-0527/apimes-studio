@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { cloud: { userId: 'usr_1' } } })
 }))
 vi.mock('../cloud-session/profile-cloud-session-refresh', () => ({

@@ -3,7 +3,10 @@ import type {
   AccountDeletionPreviewResult,
   AccountDeletionStartResult
 } from '../../../shared/orca-profiles/account-deletion'
-import { ensureActiveOrcaProfile, type ActiveOrcaProfileState } from '../profile-index-store'
+import {
+  ensureActiveOrcaProfile,
+  type ActiveOrcaProfileState
+} from '../../apimes-profiles/profile-index-store'
 import {
   runWithFreshOrcaCloudSession,
   type CloudSessionOperationResult

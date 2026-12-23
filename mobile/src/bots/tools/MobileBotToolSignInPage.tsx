@@ -69,7 +69,7 @@ export function MobileBotToolSignInPage(props: {
     },
     {
       title: t('bots.tools.signIn.step3', 'Paste it here'),
-      detail: t('bots.tools.signIn.step3Detail', 'Orca finishes the sign-in on {{host}}.', {
+      detail: t('bots.tools.signIn.step3Detail', 'APIMes finishes the sign-in on {{host}}.', {
         host: props.hostName
       })
     }

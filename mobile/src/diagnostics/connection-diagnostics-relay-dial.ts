@@ -21,7 +21,7 @@ const RELAY_DIAL_ADVICE: Record<
     nextStep: (t) =>
       t(
         'diagnostics.analysis.relayHostOfflineNextStep',
-        'Check the desktop is awake, Orca is running, and it is signed in to Orca Cloud.'
+        'Check the desktop is awake, APIMes is running, and it is signed in to APIMes Cloud.'
       )
   },
   'credential-refused': {
@@ -75,7 +75,7 @@ const RELAY_DIAL_ADVICE: Record<
     nextStep: (t) =>
       t(
         'diagnostics.analysis.relayDialClosedNextStep',
-        'Keep Orca open while Relay recovery retries.'
+        'Keep APIMes open while Relay recovery retries.'
       )
   }
 }

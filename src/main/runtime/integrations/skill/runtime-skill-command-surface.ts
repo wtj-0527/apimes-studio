@@ -18,7 +18,7 @@ import { SharingUnavailableOnHostError } from '../../../../shared/remote-runtime
 import { SKILL_SHARE_NAME_TAKEN_ERROR } from '../../../../shared/skills/sharing/skill-sharing-contract'
 import { selectDiscoveredSkills } from '../../../skills/sharing/agent-skill-selection'
 import { SkillSharePreparationService } from '../../../skills/sharing/skill-share-preparation'
-import { readActiveProfileCloud } from '../../../orca-profiles/profile-index-store'
+import { readActiveProfileCloud } from '../../../apimes-profiles/profile-index-store'
 import { RuntimeSkillInstallQueries } from './runtime-skill-install-queries'
 import type {
   RuntimeSkillCommandSurface,

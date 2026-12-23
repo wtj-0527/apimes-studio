@@ -11,7 +11,7 @@ import { setMainHttpClient } from '../network/http-client'
 import type { OrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import { linkOrcaProfileToCloud } from '../orca-profiles/cloud-auth/profile-cloud-index'
 import { signInCloudSession } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
-import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../apimes-profiles/profile-index-store'
 import {
   knownHostInstallationId,
   loadOrCreateHostInstallationId

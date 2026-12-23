@@ -22,7 +22,7 @@ import {
   createLocalOrcaProfile,
   getOrcaProfileListState,
   setActiveOrcaProfile
-} from '../../orca-profiles/profile-index-store'
+} from '../../apimes-profiles/profile-index-store'
 import { initializeNewOrcaProfileState } from '../../orca-profiles/storage/new-profile-state'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { transferOrcaProfileProject } from '../../orca-profiles/project-transfer/profile-project-transfer'

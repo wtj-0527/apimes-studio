@@ -19,6 +19,6 @@ export function sameNetworkOnlyNote(t: Translate): string {
       )
     : t(
         'home.screen.sameNetworkOnly',
-        'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
+        'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to APIMes on your computer and pair again.'
       )
 }

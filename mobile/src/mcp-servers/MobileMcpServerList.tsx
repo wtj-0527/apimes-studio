@@ -230,7 +230,7 @@ function DiscoveredRow(props: {
                     ? [
                         {
                           id: 'move',
-                          label: t('mcpServers.moveToOrca', 'Move to Orca'),
+                          label: t('mcpServers.moveToOrca', 'Move to APIMes'),
                           icon: ArrowDownToLine,
                           closeBeforePress: true,
                           onPress: props.onMove
@@ -239,7 +239,7 @@ function DiscoveredRow(props: {
                     : []),
                   {
                     id: 'copy',
-                    label: t('mcpServers.copyToOrca', 'Copy to Orca'),
+                    label: t('mcpServers.copyToOrca', 'Copy to APIMes'),
                     icon: Copy,
                     closeBeforePress: true,
                     onPress: props.onCopy

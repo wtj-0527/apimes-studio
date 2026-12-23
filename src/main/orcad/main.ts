@@ -99,7 +99,7 @@ if (process.argv.includes('--apimes-studiod-smoke-load-check')) {
       runOrcadManagedStopCommandAndExit(process.argv.slice(2))
   )
 } else if (process.argv[2] === APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG) {
-  void import('./instance-lock/orcad-stale-lock-reclaim').then(
+  void import('../apimes-studiod/instance-lock/stale-lock-reclaim').then(
     ({ runOrcadStaleLockReclaimCommandAndExit }) =>
       runOrcadStaleLockReclaimCommandAndExit(process.argv.slice(2))
   )

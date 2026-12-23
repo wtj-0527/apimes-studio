@@ -27,7 +27,7 @@ vi.mock('../wsl/host-lifecycle/wsl-host-gate', () => ({
   wslHostsGateOpen: () => false,
   wslHostsServing: () => false
 }))
-vi.mock('../orca-profiles/profile-index-store', () => ({
+vi.mock('../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { id: 'profile' }, profileDirectory: '/profile' })
 }))
 vi.mock('../orca-profiles/cloud-auth/initialize-team-capabilities', () => ({

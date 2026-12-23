@@ -5,7 +5,7 @@ import type {
   OrcaProfileListState
 } from '../../../shared/orca-profiles/orca-profiles'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
-import { loadOrCreateProfileIndex } from '../profile-index-store'
+import { loadOrCreateProfileIndex } from '../../apimes-profiles/profile-index-store'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import {
   clearOrcaCloudSession,

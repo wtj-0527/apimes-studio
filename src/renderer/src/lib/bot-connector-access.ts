@@ -1,6 +1,6 @@
 // APIMes fork layer: a host's `connectorAccess` from its last bots.list (connector-access.ts).
 import { useSyncExternalStore } from 'react'
-import { useAppStore } from '@/store'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { useNow } from './window-activity/use-now'
 import { TRIAL_WARNING_MS, type ConnectorAccess } from '../../../shared/bots/connector-access'
 import {
@@ -19,12 +19,7 @@ function followAccountChanges(): void {
     return
   }
   followingAccount = true
-  let last = useAppStore.getState().orcaProfileAuthStatus
-  useAppStore.subscribe((state) => {
-    if (state.orcaProfileAuthStatus === last) {
-      return
-    }
-    last = state.orcaProfileAuthStatus
+  subscribeAppStoreKeys(['orcaProfileAuthStatus'], () => {
     void refreshBotHost(LOCAL_EXECUTION_HOST_ID)
   })
 }

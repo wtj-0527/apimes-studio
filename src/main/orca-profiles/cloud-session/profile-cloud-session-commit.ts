@@ -13,7 +13,10 @@ import {
   markCloudConnectAttemptLinked
 } from '../cloud-auth/profile-cloud-connect-attempts'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
-import { loadOrCreateProfileIndex, readProfileIndex } from '../profile-index-store'
+import {
+  loadOrCreateProfileIndex,
+  readProfileIndex
+} from '../../apimes-profiles/profile-index-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import type { OrcaCloudSession, OrcaCloudSessionReadResult } from './profile-cloud-session-store'

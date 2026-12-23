@@ -9,7 +9,7 @@ import {
   commitExchangedCloudSession,
   type CloudSessionCommitGuards
 } from '../cloud-session/profile-cloud-session-commit'
-import { ensureActiveOrcaProfile } from '../profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { loadOrCreateHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
 
 /** Redeems a code whose browser leg ran on another device; the verifier never left this host. */

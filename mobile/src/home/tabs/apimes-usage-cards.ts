@@ -155,6 +155,6 @@ export function apimesUsageEmptyMessage(t: Translate): string {
       )
     : t(
         'home.usage.addAccountsOnComputer',
-        'Add accounts in Orca on your computer, in Settings → Accounts.'
+        'Add accounts in APIMes on your computer, in Settings → Accounts.'
       )
 }

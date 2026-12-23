@@ -1,5 +1,5 @@
 import type { OrcaCloudAuthConfig } from '../../../orca-profiles/cloud-auth/profile-cloud-auth-config'
-import { ensureActiveOrcaProfile } from '../../../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../../../apimes-profiles/profile-index-store'
 import { readFreshOrcaCloudSession } from '../../../orca-profiles/cloud-session/profile-cloud-session-refresh'
 import type { RelayAuthContext } from './relay-auth-identity'
 

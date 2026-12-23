@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSecretStore, type SecretSealing } from '../../../shared/secure-storage/secret-store'
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
-import type { ActiveOrcaProfileState } from '../profile-index-store'
+import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
 import { refreshOrcaCloudCapabilities } from '../cloud-auth/profile-cloud-client'
 import type * as ProfileCloudClient from '../cloud-auth/profile-cloud-client'
 import type * as ArtifactCloudCleanup from '../cloud-auth/profile-artifact-cloud-cleanup'
@@ -65,7 +65,10 @@ import { readFreshOrcaCloudSession } from './profile-cloud-session-refresh'
 import { onOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
 import { saveOrcaCloudSession } from './profile-cloud-session-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
-import { ensureActiveOrcaProfile, readProfileIndex } from '../profile-index-store'
+import {
+  ensureActiveOrcaProfile,
+  readProfileIndex
+} from '../../apimes-profiles/profile-index-store'
 import {
   getCurrentOrcaProfileAuthStatus,
   signOutCurrentOrcaProfile

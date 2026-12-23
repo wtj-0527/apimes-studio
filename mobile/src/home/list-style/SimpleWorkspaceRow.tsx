@@ -155,10 +155,10 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
               {
                 label: swipe.pinned
                   ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'icons.Pin'),
+                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
                 accessibilityLabel: swipe.pinned
                   ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'icons.Pin'),
+                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
                 icon: swipe.pinned ? icons.PinOff : icons.Pin,
                 background: colors.textMuted,
                 foreground: colors.onAccent,

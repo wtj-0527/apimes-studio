@@ -160,8 +160,8 @@ export function MobileCrashReportPrompt() {
             <SheetHeader
               title={
                 contained
-                  ? t('crashReport.uiErrorTitle', 'Orca hit a recoverable UI error')
-                  : t('crashReport.closedTitle', 'Orca closed unexpectedly')
+                  ? t('crashReport.uiErrorTitle', 'APIMes hit a recoverable UI error')
+                  : t('crashReport.closedTitle', 'APIMes closed unexpectedly')
               }
             />
             <SettingsNote>

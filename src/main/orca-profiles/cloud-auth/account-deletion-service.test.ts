@@ -12,7 +12,7 @@ const state = vi.hoisted(
   })
 )
 
-vi.mock('../profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({
     profile: state.profile,
     index: { schemaVersion: 1, activeProfileId: state.profile?.id ?? 'p1', profiles: [] }
