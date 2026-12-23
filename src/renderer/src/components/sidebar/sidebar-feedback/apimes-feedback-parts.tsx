@@ -1,8 +1,7 @@
-import { toast } from 'sonner'
-import { Input } from '@/components/ui/input'
+import { openSystemHttpLinkReportingOutcome } from '@/lib/browser/navigation/http-link-routing'
 import { resolveClientEnvironmentInfo } from '@/app-shell/platform/client-environment-info'
 import { formatClientEnvironmentFooter } from '../../../../../shared/feedback/client-environment-info'
-import { publicEnvironment, publicIssue } from './apimes-public-feedback'
+import { publicIssue } from './apimes-public-feedback'
 import React, { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { ExternalLink, Send } from 'lucide-react'
@@ -76,19 +75,19 @@ export function FeedbackDestination({
     >
       {[
         [
-          'ticket',
-          t('apimes.feedback.tickets', 'Private ticket'),
-          t(
-            'apimes.feedback.privateHint',
-            'Only you and the APIMes team can see it. Use it for billing, account issues or logs. Find replies in Tickets on apimes.com.'
-          )
-        ],
-        [
           'github',
           t('apimes.feedback.publicGitHub', 'Public on GitHub'),
           t(
             'apimes.feedback.publicHint',
             'Visible to everyone. For feature ideas and public issues. Requires a GitHub account.'
+          )
+        ],
+        [
+          'ticket',
+          t('apimes.feedback.tickets', 'Private ticket'),
+          t(
+            'apimes.feedback.privateHint',
+            'Only you and the APIMes team can see it. Use it for billing, account issues or logs. Find replies in Tickets on apimes.com.'
           )
         ]
       ].map(([value, title, hint]) => (
@@ -132,82 +131,85 @@ export function FeedbackTemplate({
   )
 }
 
-export function useApimesFeedback(open: boolean, feedback: string) {
-  const t = useTranslate()
-  const [github, setGithub] = useState(false)
+async function loadEnvironment() {
+  const [info, system] = await Promise.all([
+    resolveClientEnvironmentInfo(),
+    Promise.resolve()
+      .then(() => window.api.feedback.systemVersion())
+      .catch(() => null)
+  ])
+  const fallback =
+    info.platform === 'darwin'
+      ? 'macOS'
+      : info.platform === 'win32'
+        ? 'Windows'
+        : info.platform === 'linux'
+          ? 'Linux'
+          : ''
+  return {
+    footer: formatClientEnvironmentFooter(info),
+    environment: {
+      version: info.appVersion === 'unknown' ? '' : info.appVersion,
+      os: system || fallback
+    }
+  }
+}
+
+export function useApimesFeedback(open: boolean) {
+  const [ticket, setTicket] = useState(false)
+  const github = open && !ticket
   const [template, setTemplate] = useState('feature')
   const [footer, setFooter] = useState('')
   const [environment, setEnvironment] = useState({ version: '', os: '' })
-  const issue = github ? publicIssue(template, feedback, environment) : null
+  const pending = React.useRef<ReturnType<typeof loadEnvironment> | null>(null)
   React.useEffect(() => {
     if (!open) {
+      setTicket(false)
       return
     }
-    let cancelled = false
-    setGithub(false)
-    void resolveClientEnvironmentInfo().then((info) => {
-      if (cancelled) {
-        return
+    const request = loadEnvironment()
+    pending.current = request
+    void request.then((data) => {
+      if (pending.current === request) {
+        setFooter(data.footer)
+        setEnvironment(data.environment)
       }
-      setFooter(formatClientEnvironmentFooter(info))
-      setEnvironment(publicEnvironment(info))
     })
     return () => {
-      cancelled = true
+      pending.current = null
     }
   }, [open])
-
   async function openIssue() {
-    if (!issue) {
-      return
-    }
-    if (issue.clipboard) {
-      try {
-        await window.api.ui.writeClipboardText(issue.clipboard)
-        toast.success(t('settings.about.status.copied', 'Copied'))
-      } catch {
-        toast.error(t('browser.grabToast.copyFailed', "Couldn't copy"))
-        return
-      }
-    }
-    openHelpLink(issue.url, { destination: 'system', localSource: true })
+    const data = await (pending.current ?? loadEnvironment())
+    return openSystemHttpLinkReportingOutcome(publicIssue(template, data.environment))
   }
   return {
     openIssue,
     github,
-    setGithub,
+    setGithub: (value: boolean) => setTicket(!value),
     template,
     setTemplate,
     footer,
     setFooter,
-    environment,
-    setEnvironment,
-    issue
+    environment
   }
 }
 
 export function FeedbackEnvironment({
   github,
   environment,
-  setEnvironment,
   footer,
   setFooter
 }: ReturnType<typeof useApimesFeedback>) {
   const t = useTranslate()
   return github ? (
-    <div className="flex gap-2">
-      {(['version', 'os'] as const).map((key) => (
-        <label className="min-w-0 flex-1 text-xs" key={key}>
-          {key === 'version'
-            ? t('apimes.feedback.appVersion', 'App version')
-            : t('apimes.feedback.osVersion', 'OS version')}
-          <Input
-            value={environment[key]}
-            onChange={(event) => setEnvironment({ ...environment, [key]: event.target.value })}
-          />
-        </label>
-      ))}
-    </div>
+    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+      {t(
+        'apimes.feedback.autoInclude',
+        'Automatically included: APIMes Studio {{version}} · {{os}}',
+        { version: environment.version || '—', os: environment.os || '—' }
+      )}
+    </p>
   ) : (
     <textarea
       aria-label={t('apimes.feedback.privateEnvironment', 'Private environment details')}
@@ -219,29 +221,19 @@ export function FeedbackEnvironment({
   )
 }
 
-export function FeedbackNotice({ github, issue }: ReturnType<typeof useApimesFeedback>) {
+export function FeedbackNotice({ github }: ReturnType<typeof useApimesFeedback>) {
   const t = useTranslate()
   return (
     <>
-      <ApimesFeedbackChannels />
+      {!github && <ApimesFeedbackChannels />}
       <div role="status" id="feedback-notice" className="text-xs text-muted-foreground">
         {github ? (
-          <>
-            <p className="font-medium text-foreground">
-              {t(
-                'apimes.feedback.warning',
-                'This will be public. Remove sensitive details before opening GitHub. Copy screenshots here and add them again on GitHub.'
-              )}
-            </p>
-            {issue?.clipboard && (
-              <p>
-                {t(
-                  'apimes.feedback.longText',
-                  'Too long for a link. We’ll copy the full text for you to paste on GitHub.'
-                )}
-              </p>
+          <p className="font-medium text-foreground">
+            {t(
+              'apimes.feedback.warning',
+              'Your issue will be public. Remove sensitive information before posting.'
             )}
-          </>
+          </p>
         ) : (
           t(
             'apimes.feedback.accountNote',
@@ -249,6 +241,7 @@ export function FeedbackNotice({ github, issue }: ReturnType<typeof useApimesFee
           )
         )}
       </div>
+      {github && <ApimesFeedbackChannels />}
     </>
   )
 }
