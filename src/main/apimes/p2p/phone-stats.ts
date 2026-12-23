@@ -134,10 +134,14 @@ export class PhoneStats {
         if (state === 'ended') {
           return
         }
-        if (state === 'opening' || reason === 'lost' || reason === 'timeout') {
+        // The download lifetime also bounds healthy transfers. Session timeouts enforce authentication.
+        const expired = kind === 'download' && reason === 'timeout'
+        if (state === 'opening' || reason === 'lost' || (reason === 'timeout' && !expired)) {
           update((c) => {
             if (state === 'opening') {
-              const key = failure(reason, gatherTimeout, connectDeadline)
+              const key = expired
+                ? 'connect_timeout'
+                : failure(reason, gatherTimeout, connectDeadline)
               c.failed[key] = increment(c.failed[key])
             } else {
               c.dropped = increment(c.dropped)

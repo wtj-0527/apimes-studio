@@ -14,7 +14,7 @@ it('records one outcome per negotiation, including a successful partial ICE gath
   const slow = stats.start('session', 'link')
   slow.gatherExpired()
   slow.end('timeout')
-  for (const reason of ['closed', 'lost', 'timeout'] as const) {
+  for (const reason of ['closed', 'lost'] as const) {
     const attempt = stats.start('session', 'link')
     attempt.gatherExpired()
     attempt.connected()
@@ -24,13 +24,49 @@ it('records one outcome per negotiation, including a successful partial ICE gath
     attempt.end('lost')
   }
   expect(stats.snapshot().p2p?.session).toMatchObject({
-    attempts: 8,
-    connected: 3,
-    dropped: 2,
-    bytes: 36,
+    attempts: 7,
+    connected: 2,
+    dropped: 1,
+    bytes: 24,
     failed: { unsupported: 1, busy: 1, other: 1, gather_timeout: 1, connect_timeout: 1 },
-    connect_ms: { count: 3 },
-    by_phone: { unknown: { attempts: 8, connected: 3 } }
+    connect_ms: { count: 2 },
+    by_phone: { unknown: { attempts: 7, connected: 2 } }
+  })
+})
+
+it('treats download expiry after opening as a normal close', () => {
+  const stats = new PhoneStats()
+  const download = stats.start('download', 'link')
+  download.connected()
+  download.end('timeout')
+  expect(stats.snapshot().p2p?.download).toMatchObject({
+    connected: 1,
+    dropped: 0,
+    failed: { connect_timeout: 0 }
+  })
+})
+
+it('counts download expiry before opening as a connection timeout', () => {
+  const stats = new PhoneStats()
+  const download = stats.start('download', 'link')
+  download.downloadAnswered(false)
+  download.end('timeout')
+  expect(stats.snapshot().p2p?.download).toMatchObject({
+    connected: 0,
+    dropped: 0,
+    failed: { connect_timeout: 1, gather_timeout: 0 }
+  })
+})
+
+it('counts a session authentication timeout after opening as a drop', () => {
+  const stats = new PhoneStats()
+  const session = stats.start('session', 'link')
+  session.connected()
+  session.end('timeout')
+  expect(stats.snapshot().p2p?.session).toMatchObject({
+    connected: 1,
+    dropped: 1,
+    failed: { connect_timeout: 0 }
   })
 })
 

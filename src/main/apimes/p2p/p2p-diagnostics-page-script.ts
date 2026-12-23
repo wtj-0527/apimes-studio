@@ -9,7 +9,7 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     if (session) {
       clearTimeout(session.timer)
       session.stats?.close()
- session.pc.close()
+      session.pc.close()
       sessions.delete(id)
     }
   }
