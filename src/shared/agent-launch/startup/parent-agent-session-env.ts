@@ -51,7 +51,8 @@ const stampKeys = new Set<string>([
 
 export function canonicalAgentSessionStampEnvKey(key: string, platform: NodeJS.Platform): string {
   const normalized = platform === 'win32' ? key.toUpperCase() : key
-  return stampKeys.has(normalized) ? normalized : key
+  const current = normalized.replace(/^ORCA_/, 'APIMES_STUDIO_')
+  return stampKeys.has(current) ? current : key
 }
 
 /** The separate launch overlay, never the merged environment, owns any deliberate session values. */

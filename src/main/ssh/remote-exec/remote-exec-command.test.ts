@@ -114,7 +114,7 @@ it.skipIf(process.platform === 'win32')(
       execCommand(conn, `# ${'x'.repeat(20_000)}\nprintf ran`, { timeoutMs: 10_000 })
     ).resolves.toBe('ran')
     expect(execRequests).toHaveLength(2)
-    expect(execRequests[0]).toContain('orca-ssh-stdin-exec')
-    expect(execRequests[1]).not.toContain('orca-ssh-stdin-exec')
+    expect(execRequests[0]).toContain('apimes-studio-ssh-stdin-exec')
+    expect(execRequests[1]).not.toContain('apimes-studio-ssh-stdin-exec')
   }
 )

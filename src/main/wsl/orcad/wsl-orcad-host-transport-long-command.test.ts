@@ -146,7 +146,7 @@ describeOnPosix.each([
         )
         // Only the loop started; no second wsl.exe could boot the stopped distro again.
         expect(spawned).toHaveLength(1)
-        expect(spawned[0]).toContain('orca-wsl-exec-loop')
+        expect(spawned[0]).toContain('apimes-studio-wsl-exec-loop')
       } finally {
         fence.dispose()
         base.dispose()

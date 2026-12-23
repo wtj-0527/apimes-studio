@@ -106,7 +106,7 @@ export async function startWslSshUpgradeHold(
     '/bin/sh',
     '-c',
     HOLD_SCRIPT,
-    'orca-ssh-upgrade',
+    'apimes-studio-ssh-upgrade',
     boot,
     namespace
   ])

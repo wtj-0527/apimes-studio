@@ -1,6 +1,6 @@
 // Runtime literals cross the source boundary even when they never appear in translated text.
 const machine =
-  /--[o]rcad-(?:args|native-preflight|profile-state-preflight|startup-preflight|smoke-load-check|structured-provider-load-check)|--[o]rca-internal-child|\borca-stdio-bridge\b|\borcad-main\b|\borcad-managed-serving(?![\w-])|\/tmp\/orca(?:d)?-[\w-]+|\.orca-(?:reauth|cow-probe)\b|(?<!\w)\.orcad-[\w.-]+|\/orcad-artifacts\/|\/orcad(?=\/|['"`\s])|\bORCAD?_[A-Z0-9_]+|\b[xX]-[Oo]rca-[\w-]+|\.git\/orca[\w.-]*|raw\.githubusercontent\.com\/stablyai\/orca\/main\//g
+  /\borca-(?:wsl-(?:exec-loop|exec\.XXXXXX|stdin-exec|delete|distro-holder)|ssh-stdin-exec|ssh-upgrade)\b|--[o]rcad-(?:args|native-preflight|profile-state-preflight|startup-preflight|smoke-load-check|structured-provider-load-check)|--[o]rca-internal-child|\borca-stdio-bridge\b|\borcad-main\b|\borcad-managed-serving(?![\w-])|\/tmp\/orca(?:d)?-[\w-]+|\.orca-(?:reauth|cow-probe)\b|(?<!\w)\.orcad-[\w.-]+|\/orcad-artifacts\/|\/orcad(?=\/|['"`\s])|\bORCAD?_[A-Z0-9_]+|\b[xX]-[Oo]rca-[\w-]+|\.git\/orca[\w.-]*|raw\.githubusercontent\.com\/stablyai\/orca\/main\//g
 
 const permitted = new Map([
   [

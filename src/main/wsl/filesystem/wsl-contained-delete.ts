@@ -149,7 +149,7 @@ export function containedBatchDeleteCommand(
     'sh',
     '-c',
     WSL_CONTAINED_DELETE_SCRIPT,
-    'orca-wsl-delete',
+    'apimes-studio-wsl-delete',
     ...(entries.length > 1 || entries.some((entry) => entry.witnessOnly) ? ['batch'] : []),
     ...encoded
   ]

@@ -84,7 +84,7 @@ export function prepareRemoteCommandForPosixShell(
   }
   const byteLength = Buffer.byteLength(command, 'utf8')
   return {
-    remoteCommand: `exec /bin/sh -c ${quotePosixShell(POSIX_STDIN_COMMAND_SCRIPT)} orca-ssh-stdin-exec ${byteLength}`,
+    remoteCommand: `exec /bin/sh -c ${quotePosixShell(POSIX_STDIN_COMMAND_SCRIPT)} apimes-studio-ssh-stdin-exec ${byteLength}`,
     stdinPayload: command
   }
 }

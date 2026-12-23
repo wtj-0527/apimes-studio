@@ -75,7 +75,7 @@ export type WslOrcadHostTransportOptions = {
   signal?: AbortSignal
 }
 
-const WSL_STDIN_COMMAND_ARGV0 = 'orca-wsl-stdin-exec'
+const WSL_STDIN_COMMAND_ARGV0 = 'apimes-studio-wsl-stdin-exec'
 
 /** Reuse loops for stdin-free probes; stdin consumers get dedicated wsl.exe children. WSL is a Linux host without SFTP, so transfers use exec. */
 export function createWslOrcadHostTransport(

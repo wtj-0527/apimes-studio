@@ -128,6 +128,7 @@ export function spawnWorkerThread(
   }
   const workerOptions: WorkerOptions & { smol?: boolean } = {
     ...options,
+    name: options.name.replace(/^orca-/, 'apimes-studio-'),
     ...(bunAotHost ? { smol: true } : {}),
     resourceLimits: {
       codeRangeSizeMb: WORKER_CODE_RANGE_MB,

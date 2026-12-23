@@ -404,7 +404,7 @@ describe('Antigravity AI Vault session deletion', () => {
       'sh',
       '-c',
       WSL_CONTAINED_DELETE_SCRIPT,
-      'orca-wsl-delete',
+      'apimes-studio-wsl-delete',
       'batch'
     ])
     expect(cmd).toContain('witness file')

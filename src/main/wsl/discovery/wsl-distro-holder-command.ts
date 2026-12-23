@@ -11,7 +11,7 @@ import type { WslDistroHolderChild } from './wsl-distro-holder-types'
 import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 /** `$0` of the holder's shell; the token that identifies our holder in a process command line. */
-export const WSL_DISTRO_HOLDER_MARKER = 'orca-wsl-distro-holder'
+export const WSL_DISTRO_HOLDER_MARKER = 'apimes-studio-wsl-distro-holder'
 
 /** How often the holder looks for orcad's release request; also the floor on how soon it ends. */
 export const WSL_DISTRO_HOLDER_POLL_SECONDS = 15
