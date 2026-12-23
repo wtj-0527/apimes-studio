@@ -3503,8 +3503,18 @@
   "tray": {
     "openOrca": "Orca'yı Aç",
     "quit": "Çıkış",
+    "close": {
+      "title": "Pencere kapatıldığında",
+      "minimize": "Sistem tepsisine küçült (önerilen)",
+      "running": "Aracılar ve botlar çalışmaya devam eder ve telefonunuz bağlanabilir",
+      "quit": "APIMes Studio’dan çık",
+      "offline": "Telefonunuz artık bu bilgisayara bağlanamaz",
+      "hint": "Bu seçim hatırlanır. Ayarlar › Görünüm bölümünden değiştirebilirsiniz.",
+      "ok": "Tamam",
+      "failed": "Seçim kaydedilemedi. Tekrar deneyin."
+    },
     "minimizeNotice": {
-      "body": "Orca sistem tepsisinde çalışmaya devam ediyor"
+      "body": "APIMes Studio sistem tepsisinde çalışmaya devam ediyor"
     },
     "activityWaiting": "Orca - etkinlik bekleniyor",
     "activityWaitingSuffix": "etkinlik bekleniyor"
@@ -10703,7 +10713,7 @@
           "5f5142a62a": "Önceki simge"
         },
         "AppearancePane": {
-          "b707773a0d": "Pencereyi kapattığınızda Orca tepside çalışmaya devam eder. Linux'ta tepsi algılanmazsa Orca küçültülür.",
+          "b707773a0d": "Aracılar ve botlar çalışmaya devam eder ve telefonunuz bağlanabilir. Linux’ta sistem tepsisi yoksa pencere küçültülür.",
           "0cd9b8228f": "Dock'ta ve pencere değiştiricide görünür.",
           "61d842eca0": "Orca Mobile, kenar çubuğundan gizlendiğinde Araç kutusunda kalır.",
           "dc29f3cc0d": "Kenar Çubuğu",

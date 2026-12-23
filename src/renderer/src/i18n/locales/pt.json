@@ -912,8 +912,18 @@
   "tray": {
     "openOrca": "Abrir Orca",
     "quit": "Sair",
+    "close": {
+      "title": "Ao fechar a janela",
+      "minimize": "Minimizar para a bandeja do sistema (recomendado)",
+      "running": "Agentes e bots continuam em execução e seu celular ainda pode se conectar",
+      "quit": "Sair do APIMes Studio",
+      "offline": "Seu celular não poderá mais se conectar a este computador",
+      "hint": "Esta escolha será lembrada. Você pode alterá-la em Configurações › Aparência.",
+      "ok": "OK",
+      "failed": "Não foi possível salvar sua escolha. Tente novamente."
+    },
     "minimizeNotice": {
-      "body": "O Orca continua em execução na bandeja do sistema"
+      "body": "O APIMes Studio continua em execução na bandeja do sistema"
     },
     "activityWaiting": "Orca - atividade em espera",
     "activityWaitingSuffix": "atividade em espera"
@@ -8837,7 +8847,7 @@
           }
         },
         "AppearancePane": {
-          "b707773a0d": "Feche a janela para manter o Orca na bandeja. No Linux sem bandeja detectada, o Orca minimiza.",
+          "b707773a0d": "Agentes e bots continuam em execução e seu celular ainda pode se conectar. No Linux sem bandeja do sistema, a janela é minimizada.",
           "0cd9b8228f": "Aparece no Dock e no alternador de janelas.",
           "61d842eca0": "O Orca Mobile fica na Caixa de Ferramentas quando oculto na barra lateral.",
           "dc29f3cc0d": "Barra Lateral",

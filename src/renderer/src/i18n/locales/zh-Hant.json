@@ -3504,8 +3504,18 @@
   "tray": {
     "openOrca": "開啟 Orca",
     "quit": "結束",
+    "close": {
+      "title": "關閉視窗時",
+      "minimize": "最小化到系統匣（建議）",
+      "running": "智慧體和 Bot 繼續執行，手機也能繼續連線",
+      "quit": "結束 APIMes Studio",
+      "offline": "手機將無法連線到這台電腦",
+      "hint": "以後會依此選擇執行，可在「設定 › 外觀」中變更",
+      "ok": "確定",
+      "failed": "無法儲存選擇，請重試"
+    },
     "minimizeNotice": {
-      "body": "Orca 仍在系統匣中執行"
+      "body": "APIMes Studio 仍在系統匣中執行"
     },
     "activityWaiting": "Orca - 活動等待中",
     "activityWaitingSuffix": "活動等待中"
@@ -10699,7 +10709,7 @@
           "5f5142a62a": "上一個圖示"
         },
         "AppearancePane": {
-          "b707773a0d": "關閉視窗後，Orca 會繼續在系統匣中執行。Linux 若未偵測到系統匣，則會將 Orca 最小化。",
+          "b707773a0d": "智慧體和 Bot 繼續執行，手機也能繼續連線。Linux 未偵測到系統匣時，視窗會最小化。",
           "0cd9b8228f": "顯示於 Dock 與視窗切換器。",
           "61d842eca0": "從側邊欄隱藏後，Orca Mobile 仍會保留在工具箱中。",
           "dc29f3cc0d": "側邊欄",

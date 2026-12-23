@@ -31,6 +31,7 @@ import {
 } from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout, type AppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
 import { useWindowControlsOverlay } from './app-shell/chrome/use-window-controls-overlay'
+import { CloseChoiceDialog } from './components/CloseChoiceDialog'
 import { useAppSessionPersistence } from './app-shell/storage/use-app-session-persistence'
 import { useAppShellServices } from './app-shell/use-app-shell-services'
 import { useAppStartupHydration } from './app-shell/startup/use-app-startup-hydration'
@@ -126,7 +127,7 @@ function App(): React.JSX.Element {
   // A Windows-drive conversion's own stores, after the restart that converted the project.
   useEffect(() => void runWslDriveUncRendererStoreRewrites(), [])
   useAppStartupHydration(onboardingGate.applyStartupOnboardingState)
-  useAppSessionPersistence()
+  const closeChoice = useAppSessionPersistence()
   useRuntimeGraphSync()
   useDocumentAppearance()
   useWindowVisibilityEffects()
@@ -161,6 +162,7 @@ function App(): React.JSX.Element {
       data-linux-tiling-window-mode={tilingWindowMode || undefined}
       style={layoutStyle}
     >
+      {closeChoice && <CloseChoiceDialog choice={closeChoice} />}
       {/* Inheriting every native button width change from the root restyles the entire workspace. */}
       {createPortal(
         <style>{`

@@ -2435,8 +2435,18 @@
   "tray": {
     "openOrca": "打开 Orca",
     "quit": "退出",
+    "close": {
+      "title": "关闭窗口时",
+      "minimize": "最小化到系统托盘（推荐）",
+      "running": "智能体和 Bot 继续运行，手机也能继续连接",
+      "quit": "退出 APIMes Studio",
+      "offline": "手机将无法连接这台电脑",
+      "hint": "以后会按此选择执行，可在“设置 › 外观”中更改",
+      "ok": "确定",
+      "failed": "无法保存选择，请重试"
+    },
     "minimizeNotice": {
-      "body": "Orca 仍在系统托盘中运行"
+      "body": "APIMes Studio 仍在系统托盘中运行"
     },
     "activityWaiting": "Orca - 活动等待中",
     "activityWaitingSuffix": "有待处理活动"
@@ -9621,7 +9631,7 @@
             "ba1d9a0607": "边栏色调",
             "tintOpacityRange": "0 到 {{max}}"
           },
-          "b707773a0d": "关闭窗口后让 Orca 继续在托盘中运行。在未检测到托盘的 Linux 上，Orca 会最小化。",
+          "b707773a0d": "智能体和 Bot 继续运行，手机也能继续连接。Linux 未检测到系统托盘时，窗口会最小化。",
           "interfaceTitle": "界面",
           "terminalTitle": "终端",
           "windowSidebarSummary": "侧边栏、状态栏和文件浏览器",

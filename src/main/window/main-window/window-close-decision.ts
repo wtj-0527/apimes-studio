@@ -19,3 +19,25 @@ export function resolveWindowCloseAction(state: WindowCloseState): WindowCloseAc
   }
   return 'request-confirmation'
 }
+
+export function shouldAskWindowCloseBehavior(
+  platform: NodeJS.Platform,
+  settings: { minimizeToTrayOnClose?: boolean; windowCloseBehaviorChosen?: boolean } | undefined,
+  tearingDown: boolean
+): boolean {
+  return (
+    (platform === 'win32' || platform === 'linux') &&
+    !tearingDown &&
+    !!settings &&
+    !settings.minimizeToTrayOnClose &&
+    !settings.windowCloseBehaviorChosen
+  )
+}
+
+export function isWindowTeardown(state: {
+  quitting: boolean
+  installingUpdate: boolean
+  sessionEnding: boolean
+}): boolean {
+  return state.quitting || state.installingUpdate || state.sessionEnding
+}

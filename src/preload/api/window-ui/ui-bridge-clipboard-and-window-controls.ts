@@ -251,14 +251,16 @@ export const uiClipboardAndWindowControlsApi = {
   openSettings: (): void => {
     ipcRenderer.send('ui:open-settings')
   },
-  onWindowCloseRequested: (callback: (data: { isQuitting: boolean }) => void): (() => void) => {
+  onWindowCloseRequested: (
+    callback: (data: { isQuitting: boolean; askCloseBehavior?: boolean }) => void
+  ): (() => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
-      data: { isQuitting: boolean; requestId?: number }
+      data: { isQuitting: boolean; askCloseBehavior?: boolean; requestId?: number }
     ): void => {
       // Acknowledge before callbacks: a frozen renderer can block main from reaching will-quit.
       ipcRenderer.send('window:close-request-received', data?.requestId)
-      callback({ isQuitting: data?.isQuitting ?? false })
+      callback({ isQuitting: data?.isQuitting ?? false, askCloseBehavior: data?.askCloseBehavior })
     }
     return subscribeToIpc('window:close-requested', listener)
   },

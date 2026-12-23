@@ -2425,8 +2425,18 @@
   "tray": {
     "openOrca": "Orca を開く",
     "quit": "終了",
+    "close": {
+      "title": "ウィンドウを閉じるとき",
+      "minimize": "システムトレイに最小化（推奨）",
+      "running": "Agent と Bot は動作を続け、スマートフォンからも引き続き接続できます",
+      "quit": "APIMes Studio を終了",
+      "offline": "スマートフォンからこのコンピューターに接続できなくなります",
+      "hint": "次回からこの選択が適用されます。「設定 › 外観」で変更できます",
+      "ok": "OK",
+      "failed": "選択を保存できませんでした。もう一度お試しください"
+    },
     "minimizeNotice": {
-      "body": "Orca はシステムトレイで実行中です"
+      "body": "APIMes Studio はシステムトレイで実行中です"
     },
     "activityWaiting": "Orca - アクティビティ待機中",
     "activityWaitingSuffix": "件のアクティビティが待機中"
@@ -9609,7 +9619,7 @@
             "ba1d9a0607": "サイドバーの色合い",
             "tintOpacityRange": "0〜{{max}}"
           },
-          "b707773a0d": "ウィンドウを閉じても Orca はトレイで動作を続けます。Linux でトレイが検出されない場合は最小化します。",
+          "b707773a0d": "Agent と Bot は動作を続け、スマートフォンからも引き続き接続できます。Linux でシステムトレイがない場合は最小化します。",
           "interfaceTitle": "インターフェース",
           "terminalTitle": "ターミナル",
           "windowSidebarSummary": "サイドバー、ステータスバー、ファイルエクスプローラー",
