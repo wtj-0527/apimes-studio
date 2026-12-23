@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus, Wrench } from '../../components/icons/app-icons'
 import {
-  botToolNameList,
   botToolsLine,
   botToolSubtitle,
   botToolTitle
@@ -54,7 +53,7 @@ function toolsLine(
     none: t('bots.tools.none', 'None'),
     from: (count) => t('bots.tools.from', '{{count}} from {{agent}}', { count, agent }),
     more: (count) => t('bots.tools.more', '{{count}} more from {{agent}}', { count, agent }),
-    list: (names) => botToolNameList(names, intlLocale),
+    list: (names) => formatList(t, names, intlLocale, { type: 'conjunction', style: 'narrow' }),
     hostMcp: t('bots.tools.hostMcpServers', 'Your MCP servers'),
     hostMcpAndMore: (rest) => t('bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
   })

@@ -9,7 +9,10 @@ import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remot
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { APIMES_DAEMON_READINESS_FILENAME, APIMES_DAEMON_READINESS_MAX_BYTES } from './orcad-remote-host-support'
+import {
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES
+} from './orcad-remote-host-support'
 import { posixSlotLaunchGuardCommands } from './orcad-remote-pid-marker'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
 

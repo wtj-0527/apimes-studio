@@ -143,9 +143,7 @@ function diagnoseFailure(
         'diagnostics.analysis.relaySessionFailedNextStep',
         'APIMes started Relay recovery; the event history includes the cell close reason.'
       ),
-      failure?.code === 'relay-session-failed' && failure.path === 'relay'
-          ? 'apimes-relay'
-          : 'none'
+      failure?.code === 'relay-session-failed' && failure.path === 'relay' ? 'apimes-relay' : 'none'
     )
   }
 

@@ -190,7 +190,10 @@ describe('Amp plugin outside Orca', () => {
     'registers zero handlers and never allows tool.call when APIMES_STUDIO_PANE_KEY is %j',
     (paneKey) => {
       const runtime = loadEmittedModule(getAmpPluginSource(), {
-        env: { ...ENDPOINT_ONLY_ENV, ...(paneKey !== undefined ? { APIMES_STUDIO_PANE_KEY: paneKey } : {}) }
+        env: {
+          ...ENDPOINT_ONLY_ENV,
+          ...(paneKey !== undefined ? { APIMES_STUDIO_PANE_KEY: paneKey } : {})
+        }
       })
       const on = vi.fn()
       const factory = requireCallable(runtime.exports.default, 'amp default export')
@@ -349,7 +352,11 @@ describe('OpenCode / OpenCode 2 / MiMo plugins outside Orca', () => {
   it('gates derived legacy OpenCode attach TUI outside Orca', async () => {
     const dir = createTempFixtureDir('orca-opencode-tui-')
     const pluginsDir = join(dir, 'plugins')
-    writeOpenCodeTuiPlugin(pluginsDir, APIMES_STUDIO_OPENCODE_PLUGIN_FILE, getOpenCodePluginSource())
+    writeOpenCodeTuiPlugin(
+      pluginsDir,
+      APIMES_STUDIO_OPENCODE_PLUGIN_FILE,
+      getOpenCodePluginSource()
+    )
     const tuiSource = readFileSync(
       join(pluginsDir, openCodeTuiPluginDirName(APIMES_STUDIO_OPENCODE_PLUGIN_FILE), 'tui.js'),
       'utf8'

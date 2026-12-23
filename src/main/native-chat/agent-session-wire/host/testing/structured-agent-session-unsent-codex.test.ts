@@ -167,7 +167,10 @@ it.each(modes.split(' '))('replays only a proven unsent start: %s', async (mode)
                   'same-start'
                 )
                 await launchRelayedProviderProcess(
-                  { ...launch, env: { [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken } },
+                  {
+                    ...launch,
+                    env: { [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken }
+                  },
                   {
                     chatKey: SESSION,
                     markers: { agent: 'codex', markers: [] },

@@ -1,5 +1,3 @@
-// Derive hold labels on the client; the wire carries queue state, not presentation wording.
-
 import { acpSteerCommandText } from '../requests/acp-command-text'
 import { personTypistOf, type PersonTypist } from '../journal/agent-journal-typed-by'
 import { agentMessageDisplayText } from './messages/agent-message-display-text'
@@ -37,16 +35,8 @@ import {
   nativeChatImageLabel,
   type NativeChatImageLabelCopy
 } from '../../native-chat/attachments/native-chat-image-label'
-
-export type QueuedMessageCardHold =
-  /** Plainly queued, also behind an open question: the question already says the agent waits. */
-  | 'turn'
-  /** The header owns queue-wide pause wording; answering a prompt does not resume draining. */
-  | 'queue-paused'
-  | 'paused'
-  | 'returned'
-  /** Still in flight to the host: not editable yet, while Send now and Delete arm for settlement. */
-  | 'sending'
+import type { QueuedMessageCardSession, QueuedMessageCardHold } from './queued-card-session'
+export { type QueuedMessageCardHold } from './queued-card-session'
 
 export type QueuedMessageCard = Pick<
   AgentSessionQueuedMessage,
@@ -94,17 +84,6 @@ export function queuedMessageCardContent(
 
 /** Agents whose adapter can end just the running turn (`interruptTurn`). */
 const TURN_INTERRUPT_AGENTS: ReadonlySet<string> = new Set(['claude', 'codex'])
-
-type QueuedMessageCardSession = {
-  queuePaused?: boolean
-  agentWorking?: boolean
-  /** The next message selected by a live host while only background work is running. */
-  nextWhileMonitoring?: string | null
-  /** The chat's current agent, used to tag cards that will switch to another agent. */
-  chatAgent?: string
-  /** Draw a steer on its way into the running turn as the person's message, not as a card. */
-  steersInTranscript?: true
-}
 
 type QueuePauseCard = Pick<AgentSessionQueuedMessage, 'queuePaused' | 'unattended'>
 
@@ -238,7 +217,12 @@ export function queuedMessageShowsAsCard(
   )
 }
 
-const APIMES_STUDIO_SENDS = new Set<unknown>(['bot-created', 'card-answer', 'took-over', 'automation-run'])
+const APIMES_STUDIO_SENDS = new Set<unknown>([
+  'bot-created',
+  'card-answer',
+  'took-over',
+  'automation-run'
+])
 
 /** Later sends queue behind commands even with follow-ups off; individually held cards do not block them. */
 function commandCardWaiting(

@@ -197,7 +197,9 @@ export function NativeChatUsageLimitCard({
 
   const shownClockAuto =
     phase === 'waiting' ? clockAuto : phase === 'unknown' && scheduled ? scheduled : null
-  const canAutoSwitch = !isApimesForkActive() && Boolean(actions?.canAutoSwitch && localSetting && shownClockAuto !== null)
+  const canAutoSwitch =
+    !isApimesForkActive() &&
+    Boolean(actions?.canAutoSwitch && localSetting && shownClockAuto !== null)
   // Codex gets one plain Auto-switch toggle in place of the clock and its switch-or-reset menu.
   const autoSwitchButton = canAutoSwitch && actions?.showAutoSwitchLabel === true
   const showResumeMenu = canAutoSwitch && !autoSwitchButton

@@ -95,7 +95,8 @@ export function runOrcadInternalReadReadinessPid(readinessPath: string | undefin
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 1) {
       process.exit(1)
     }
-    const mode = health?.stopRequests === APIMES_DAEMON_STOP_REQUESTS_CAPABILITY ? 'request' : 'signal'
+    const mode =
+      health?.stopRequests === APIMES_DAEMON_STOP_REQUESTS_CAPABILITY ? 'request' : 'signal'
     process.stdout.write(`${String(pid)}:${mode}`)
   } catch {
     process.exit(1)

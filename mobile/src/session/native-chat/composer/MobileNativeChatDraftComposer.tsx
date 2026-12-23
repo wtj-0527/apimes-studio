@@ -1,4 +1,3 @@
-import { PartErrorBoundary } from '../../../components/feedback/PartErrorBoundary'
 import { Text, View } from 'react-native'
 import { useThemedStyles } from '../../../theme/themed-styles'
 import { stylesSheet } from '../mobile-native-chat-view-styles'

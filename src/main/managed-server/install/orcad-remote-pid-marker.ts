@@ -18,7 +18,10 @@ import {
 import { posixCurrentBootIdentityAssignment } from './remote-install-lock-boot-identity'
 import { posixEndedPidNamespaceShellFunction } from './orcad-ended-pid-namespace-shell'
 import { posixLaunchMutexOwnerGoneFunction } from './orcad-launch-mutex-owner'
-import { APIMES_DAEMON_PROBE_ANSWERS, posixRelaunchProbeVerdictCases } from './orcad-relaunch-probe-verdict'
+import {
+  APIMES_DAEMON_PROBE_ANSWERS,
+  posixRelaunchProbeVerdictCases
+} from './orcad-relaunch-probe-verdict'
 
 // A slot's PID marker can be empty or garbled after a crash; these shell pieces write it safely and judge it fail-closed (#51014).
 

@@ -223,32 +223,6 @@ jobs:
         if: steps.native-size.outputs.fits == 'true'
         continue-on-error: true
         with: *android-native-cache
-run: |
-          set -euo pipefail
-          map=android/app/build/generated/sourcemaps/react/release/index.android.bundle.map
-          mapping=android/app/build/outputs/mapping/release/mapping.txt
-          # zip succeeds with a file missing; a half-filled asset would look complete.
-          test -s "$map"
-          test -s "$mapping"
-          zip -q -X -j "$RUNNER_TEMP/orca-mobile-android-sourcemaps-${{ steps.release.outputs.version }}-${{ steps.release.outputs.android_version_code }}.zip" "$map" "$mapping"
-
-      - name: Upload source maps artifact
-        if: steps.sourcemaps.outcome == 'success'
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: orca-mobile-android-sourcemaps
-          path: ${{ runner.temp }}/orca-mobile-android-sourcemaps-*.zip
-          if-no-files-found: error
-
-  # Its own job so a Play outage can be rerun without rebuilding. Play rejects a versionCode it has
-  # seen, so a missed versionCode bump fails here, before anything is published.
-  play-internal-upload:
-    needs: android-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
 
       # The signer must be the pinned release key: an APK signed with any other key cannot update installs.
       - name: Verify the APK signer

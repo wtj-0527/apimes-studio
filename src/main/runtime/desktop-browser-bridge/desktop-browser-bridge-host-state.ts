@@ -8,7 +8,10 @@ let hostEnabled = false
 export function isManagedDesktopBrowserBridgeHostEnv(
   env: NodeJS.ProcessEnv = process.env
 ): boolean {
-  return Boolean(env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV]) && env[APIMES_DAEMON_WSL_HOST_ENV] !== '1'
+  return (
+    Boolean(env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV]) &&
+    env[APIMES_DAEMON_WSL_HOST_ENV] !== '1'
+  )
 }
 
 export function setDesktopBrowserBridgeHostEnabled(enabled: boolean): void {

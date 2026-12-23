@@ -3,20 +3,12 @@ import { useMobileComposerImagePreview } from './use-mobile-composer-image-previ
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native'
 import { AlertCircle, Image as ImageIcon, X } from '../../../../components/icons/app-icons'
 import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
 import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
-import { concentricRadius, radii, spacing, pressedStyle, type } from '../../../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { pressedStyle } from '../../../../theme/mobile-theme'
+import { useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { formatPreviewByteLength } from '../../../../files/preview/mobile-file-preview-response'
 import type { PendingNativeChatImage } from './mobile-native-chat-image-attachment'
@@ -27,10 +19,7 @@ import { createElement, useContext, useState } from 'react'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
-
-const THUMB_SIZE = 58
-// Items sit 12pt in from the composer box's edge (box padding plus strip padding).
-const ITEM_RADIUS = concentricRadius(radii.floating, 12)
+import { stylesSheet } from './composer-attachment-styles'
 
 function composerFileMeta(
   file: Pick<PendingNativeChatFile, 'name' | 'mime' | 'byteLength'>,
@@ -287,143 +276,3 @@ function RemoveBadge({ label, onPress }: { label: string; onPress: () => void })
     </Pressable>
   )
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  strip: {
-    flexGrow: 0,
-    marginBottom: 10
-  },
-  stripContent: {
-    gap: spacing.sm,
-    // Room for the remove badges, which overhang their item's top-right corner.
-    paddingTop: 5,
-    paddingLeft: 2,
-    paddingRight: 5
-  },
-  thumb: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: ITEM_RADIUS,
-    backgroundColor: colors.composerControl
-  },
-  thumbButton: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: ITEM_RADIUS,
-    overflow: 'hidden'
-  },
-  thumbImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: ITEM_RADIUS
-  },
-  thumbFallback: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: ITEM_RADIUS,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  fileCard: {
-    height: THUMB_SIZE,
-    minWidth: 140,
-    maxWidth: 220,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    paddingLeft: 10,
-    paddingRight: spacing.md,
-    borderRadius: ITEM_RADIUS,
-    backgroundColor: colors.composerControl
-  },
-  fileIcon: {
-    width: 32,
-    height: 36,
-    borderRadius: concentricRadius(ITEM_RADIUS, 10),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bgRaised
-  },
-  fileText: {
-    flexShrink: 1,
-    minWidth: 0
-  },
-  fileNameRow: {
-    flexDirection: 'row',
-    minWidth: 0
-  },
-  fileName: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '500'
-  },
-  fileStem: {
-    flexShrink: 1
-  },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xsm,
-    marginBottom: spacing.sm,
-    paddingVertical: spacing.xsm,
-    paddingLeft: 10,
-    paddingRight: spacing.xs,
-    borderRadius: ITEM_RADIUS,
-    backgroundColor: colors.composerControl
-  },
-  noticeText: {
-    flex: 1,
-    color: colors.textPrimary,
-    fontSize: 13
-  },
-  noticeDismiss: {
-    width: 28,
-    height: 28,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  fileMeta: {
-    color: colors.textMuted,
-    fontSize: type.badge.fontSize,
-    marginTop: 1
-  },
-  uploading: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: ITEM_RADIUS,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.45)'
-  },
-  number: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)'
-  },
-  numberText: {
-    color: colors.onAccent,
-    ...type.badge,
-    fontVariant: ['tabular-nums']
-  },
-  // Keep most of the badge inside its item for Android touch delivery; strip padding protects the overhang.
-  remove: {
-    position: 'absolute',
-    top: -5,
-    right: -5,
-    width: 20,
-    height: 20,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bgRaised,
-    borderWidth: 2,
-    borderColor: colors.composerSurface
-  }
-}))

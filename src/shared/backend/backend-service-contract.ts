@@ -35,7 +35,8 @@ export {
 } from './backend-service-constants'
 
 // IPC forwarding and secret recovery match this transport error before display branding.
-export const BACKEND_PORT_DISCONNECTED_MESSAGE = 'APIMes Studio disconnected. Try again after it reconnects.'
+export const BACKEND_PORT_DISCONNECTED_MESSAGE =
+  'APIMes Studio disconnected. Try again after it reconnects.'
 /** Main reports the renderer page a port serves; the document never names itself. */
 export const BackendDocumentRoleSchema = lazyZodSchema(() => z.enum(['main', 'space', 'popout']))
 /** Main's private admission of one document port, bound to the backend incarnation it was minted for. */

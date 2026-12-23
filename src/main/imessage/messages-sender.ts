@@ -68,7 +68,11 @@ export async function runMessagesSend(
   if (!result.timedOut && result.code === 0) {
     return
   }
-  if (result.timedOut || result.stderrTruncated || result.stderr.includes('APIMES_STUDIO_SEND_STARTED')) {
+  if (
+    result.timedOut ||
+    result.stderrTruncated ||
+    result.stderr.includes('APIMES_STUDIO_SEND_STARTED')
+  ) {
     throw new Error('IMESSAGE_DELIVERY_UNKNOWN')
   }
   if (/-174[34]/.test(result.stderr)) {

@@ -35,7 +35,9 @@ const BASE_DIR = 'C:/Users/alice/.apimes-studio-remote'
 const SLOT_DIR = `${BASE_DIR}/apimes-studiod-0.1.0+deadbeef`
 
 function slotRuntimeOutput(runtime: string, entry?: string): string {
-  const lines = [`${APIMES_DAEMON_WINDOWS_RUNTIME_MARKER} ${Buffer.from(runtime).toString('base64')}`]
+  const lines = [
+    `${APIMES_DAEMON_WINDOWS_RUNTIME_MARKER} ${Buffer.from(runtime).toString('base64')}`
+  ]
   if (entry !== undefined) {
     lines.push(`${APIMES_DAEMON_WINDOWS_ENTRY_MARKER} ${Buffer.from(entry).toString('base64')}`)
   }
@@ -199,30 +201,33 @@ describe('orcadWindowsNodeCommandLine', () => {
   })
 
   it('keeps spaced, apostrophe, UNC, and standalone executables on the compact PowerShell wrapper', () => {
-    const spaced = orcadWindowsNodeCommandLine('C:\\Users\\Alice Smith\\.apimes-studio-remote\\node.exe', [
-      'C:\\Users\\Alice Smith\\.apimes-studio-remote\\apimes-studiod.js',
-      '--flag'
-    ])
+    const spaced = orcadWindowsNodeCommandLine(
+      'C:\\Users\\Alice Smith\\.apimes-studio-remote\\node.exe',
+      ['C:\\Users\\Alice Smith\\.apimes-studio-remote\\apimes-studiod.js', '--flag']
+    )
     expect(spaced).toBe(
       'powershell.exe -NoProfile -NonInteractive -Command ' +
         `"& 'C:/Users/Alice Smith/.apimes-studio-remote/node.exe' 'C:/Users/Alice Smith/.apimes-studio-remote/apimes-studiod.js' '--flag'"`
     )
     expect(spaced).not.toContain('-EncodedCommand')
 
-    const apostrophe = orcadWindowsNodeCommandLine("C:\\Users\\Ann O'Lee\\.apimes-studio-remote\\node.exe", [
-      "C:\\Users\\Ann O'Lee\\.apimes-studio-remote\\apimes-studiod.js",
-      "Ann O'Lee"
-    ])
+    const apostrophe = orcadWindowsNodeCommandLine(
+      "C:\\Users\\Ann O'Lee\\.apimes-studio-remote\\node.exe",
+      ["C:\\Users\\Ann O'Lee\\.apimes-studio-remote\\apimes-studiod.js", "Ann O'Lee"]
+    )
     expect(apostrophe).toBe(
       'powershell.exe -NoProfile -NonInteractive -Command ' +
         `"& 'C:/Users/Ann O''Lee/.apimes-studio-remote/node.exe' 'C:/Users/Ann O''Lee/.apimes-studio-remote/apimes-studiod.js' 'Ann O''Lee'"`
     )
 
-    const unc = orcadWindowsNodeCommandLine('\\\\fileserver\\share\\.apimes-studio-remote\\node.exe', [
-      '\\\\fileserver\\share\\.apimes-studio-remote\\apimes-studiod.js',
-      '\\\\fileserver\\share',
-      'C:\\'
-    ])
+    const unc = orcadWindowsNodeCommandLine(
+      '\\\\fileserver\\share\\.apimes-studio-remote\\node.exe',
+      [
+        '\\\\fileserver\\share\\.apimes-studio-remote\\apimes-studiod.js',
+        '\\\\fileserver\\share',
+        'C:\\'
+      ]
+    )
     expect(unc).toBe(
       'powershell.exe -NoProfile -NonInteractive -Command ' +
         `"& '//fileserver/share/.apimes-studio-remote/node.exe' '//fileserver/share/.apimes-studio-remote/apimes-studiod.js' '//fileserver/share' 'C:/'"`

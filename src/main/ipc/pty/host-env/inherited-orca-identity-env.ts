@@ -58,7 +58,9 @@ export const INHERITED_ORCA_IDENTITY_ENV_KEYS: readonly string[] = [
 ]
 
 /** Also a user's own override (claude-agent-teams-shim-env.ts), so dropped only beside a team's id. */
-export const INHERITED_ORCA_TEAM_ENV_KEYS: readonly string[] = ['APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN']
+export const INHERITED_ORCA_TEAM_ENV_KEYS: readonly string[] = [
+  'APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN'
+]
 
 function inheritedIdentityKeys(
   env: Readonly<NodeJS.ProcessEnv>,

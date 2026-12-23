@@ -1,9 +1,5 @@
 import { orcaMarkerText } from '../../shared/branding/apimes-machine-names'
-import {
-  isShebangLine,
-  parseSetupScriptShebang,
-  stripLeadingShebangLine
-} from '../../shared/workspace-setup/setup-script-shebang'
+import * as scriptHeader from '../../shared/workspace-setup/setup-script-shebang'
 import { WINDOWS_RUNNER_MSYS_PATHCONV_RESTORE } from '../../shared/agent-launch/startup/setup-runner-command'
 
 // Reject POSIX scripts before cmd can leave setup half-applied.
@@ -39,7 +35,7 @@ export function buildWindowsRunnerScript(script: string, failFast = true): strin
   for (const rawLine of iterateLfScriptLines(script)) {
     if (isFirstLine) {
       isFirstLine = false
-      if (isShebangLine(rawLine.trim())) {
+      if (scriptHeader.isShebangLine(rawLine.trim())) {
         return `${header}${WINDOWS_RUNNER_SHEBANG_REFUSAL}`
       }
     }
@@ -335,11 +331,11 @@ export function* iterateLfScriptLines(script: string): Generator<string> {
 
 export function buildPosixRunnerScript(script: string): string {
   // bash <path> ignores shebang flags; replay them explicitly.
-  const shebang = parseSetupScriptShebang(script)
+  const shebang = scriptHeader.parseSetupScriptShebang(script)
   const declaredOptions = shebang?.shellOptions.length
     ? `set ${shebang.shellOptions.join(' ')}\n`
     : ''
-  const body = shebang ? stripLeadingShebangLine(script) : script
+  const body = shebang ? scriptHeader.stripLeadingShebangLine(script) : script
   return `#!/usr/bin/env bash\nset -e\n${declaredOptions}${normalizeCrlfScriptLineEndings(body)}\n`
 }
 

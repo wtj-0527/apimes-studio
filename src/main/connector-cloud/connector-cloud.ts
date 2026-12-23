@@ -4,11 +4,7 @@ import { previewTriggerOmissions } from './connector-trigger-preview'
 import { connectorAccountName } from './connector-token-mint'
 import type { z } from 'zod'
 import type { ConnectorCloudStatus } from '../../shared/bots/connector-cloud-status'
-import {
-  connectorStopNeedsSignIn,
-  SIGNED_OUT,
-  type ConnectorResult
-} from './connector-cloud-request'
+import * as requests from './connector-cloud-request'
 import { ConnectorPollClient } from './connector-poll-client'
 import { ConnectorAccountTransport, type ConnectorCallOptions } from './connector-transport'
 import { ConnectorTurnEvents } from './connector-turn-events'
@@ -134,7 +130,7 @@ export class ConnectorCloud {
 
   /** Whether the cloud stopped the connection until this computer signs in to Orca again. */
   needsSignIn(): boolean {
-    return connectorStopNeedsSignIn(this.clientStop)
+    return requests.connectorStopNeedsSignIn(this.clientStop)
   }
 
   readonly omittedTriggers = () => previewTriggerOmissions(this.options, this.cloudFeatures())
@@ -200,9 +196,11 @@ export class ConnectorCloud {
     body: unknown,
     schema: TSchema,
     options?: ConnectorCallOptions
-  ): Promise<ConnectorResult<z.infer<TSchema>>> {
+  ): Promise<requests.ConnectorResult<z.infer<TSchema>>> {
     const account = this.activeAccount()
-    return account ? await this.transportFor(account).call(path, body, schema, options) : SIGNED_OUT
+    return account
+      ? await this.transportFor(account).call(path, body, schema, options)
+      : requests.SIGNED_OUT
   }
 
   /** Reads a shares route as the signed-in account: see `InviteWake.readShares`. */
@@ -263,7 +261,7 @@ export class ConnectorCloud {
         post: async (body) =>
           this.activeAccount() === account
             ? await postConnectorOutboxReply(this.transportFor(account), body, this.options)
-            : SIGNED_OUT,
+            : requests.SIGNED_OUT,
         hostName: () => this.options.machine.hostName()
       })
       this.options.machine.resetConversations?.()

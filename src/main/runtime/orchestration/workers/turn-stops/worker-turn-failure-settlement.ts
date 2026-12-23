@@ -1,4 +1,3 @@
-// A worker turn that ended on a provider failure its own retries could not recover: the attempt is over.
 import type { StructuredAgentSessionRequestFailure } from '../../../../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { ORCHESTRATION_FEDERATION_LIFECYCLE_SETTLEMENT_PROTOCOL_VERSION } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { clearedInto } from '../../addressing/session-lineage/structured-session-lineage'
@@ -19,10 +18,7 @@ import { hasRelayedWorkerReport } from '../../db/worker-presence/worker-presence
 import { remoteQuotaRetryDedupe, type QuotaRetry } from './chat-request-error-read'
 import { observeWorker } from './worker-presence-report'
 import { stringifyRedactedPayload } from '../../terminal-authority/views/worker-terminal-redaction'
-import {
-  readStructuredAgentSessionRecord,
-  resolveStructuredWorkerIdentityForSession
-} from '../../terminal-authority/structured-sessions/structured-worker-authority'
+import { readStructuredAgentSessionRecord } from '../../terminal-authority/structured-sessions/structured-worker-authority'
 import {
   stopReportId,
   workerTurnStopDispatchId,
@@ -32,6 +28,8 @@ import {
   type WorkerTurnStopReportDeps
 } from './worker-turn-stop-report'
 import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
+import { chatWorkerRemoteAttachment } from './worker-remote-attachment'
+export { chatWorkerRemoteAttachment } from './worker-remote-attachment'
 
 export type WorkerTurnFailure = { from: string; turnKey: string; requestError: WorkerRequestError }
 export type TurnFailureSettlement = 'settled' | 'refused' | 'failed'
@@ -44,17 +42,6 @@ export function endsWorkerAttempt(error: Pick<WorkerRequestError, 'kind'>): bool
 
 export function turnFailureReportId(dispatchId: string, turnKey: string): string {
   return stopReportId(dispatchId, `turn-failed:${turnKey}`)
-}
-
-export function chatWorkerRemoteAttachment(
-  sessionId: string,
-  db: OrchestrationDb
-): { target: WorkerTurnStopDispatch; worker: string } | null {
-  const worker = resolveStructuredWorkerIdentityForSession(sessionId, db)
-  const attachment = worker?.paneKey && db.findActiveRemoteAttachmentForPane(worker.paneKey)
-  return worker && attachment
-    ? { target: { kind: 'remote', attachment }, worker: worker.handle }
-    : null
 }
 
 /** Settles a failed provider turn inside the chat's journal order, only while that turn is still current. */

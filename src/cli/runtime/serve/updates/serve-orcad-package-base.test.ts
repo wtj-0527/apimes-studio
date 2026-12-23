@@ -20,7 +20,10 @@ async function createPackageProfile(packageVersion: string) {
   await mkdir(join(appRoot, 'out'), { recursive: true })
   await writeFile(join(appRoot, 'out', 'package.json'), JSON.stringify({ version: packageVersion }))
   await mkdir(join(resources, 'apimes-studiod-template'), { recursive: true })
-  await writeFile(join(resources, 'apimes-studiod-template', 'apimes-studiod-template.json'), '{"schemaVersion":3}')
+  await writeFile(
+    join(resources, 'apimes-studiod-template', 'apimes-studiod-template.json'),
+    '{"schemaVersion":3}'
+  )
   const targetRoot = join(profile.userDataPath, 'apimes-studiod-artifacts', 'linux-x64-glibc')
   const buildDir = join(targetRoot, PACKAGE_BUILD)
   await mkdir(join(buildDir, 'out', 'cli'), { recursive: true })
@@ -61,7 +64,12 @@ describe.skipIf(process.platform === 'win32')(
   () => {
     it('reads a standalone Bun package as Bun, so it gets no update controller', async () => {
       const profile = await createPackageProfile('1.4.290')
-      const template = join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json')
+      const template = join(
+        profile.appRoot,
+        '..',
+        'apimes-studiod-template',
+        'apimes-studiod-template.json'
+      )
       await writeFile(template, '{"schemaVersion":6,"runtime":"standalone-bun"}')
       await expect(
         readSupervisedOrcadBase(profile.appRoot, profile.userDataPath)
@@ -73,7 +81,9 @@ describe.skipIf(process.platform === 'win32')(
 
     it('leaves a package without a server to Electron unless the profile already took an update', async () => {
       const profile = await createPackageProfile('1.4.290')
-      await rm(join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json'))
+      await rm(
+        join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json')
+      )
       await expect(profile.select()).resolves.toMatchObject({ kind: 'blocked', retry: true })
       await rm(profile.recordPath)
       await expect(profile.select()).resolves.toEqual({ kind: 'base', reason: 'not-node-tarball' })
@@ -81,7 +91,9 @@ describe.skipIf(process.platform === 'win32')(
 
     it('waits when it cannot tell whether a package without a server already took an update', async () => {
       const profile = await createPackageProfile('1.4.290')
-      await rm(join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json'))
+      await rm(
+        join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json')
+      )
       const remote = join(profile.userDataPath, '.apimes-studio-remote')
       await chmod(remote, 0o600)
       try {

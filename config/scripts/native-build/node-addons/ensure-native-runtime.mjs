@@ -65,7 +65,10 @@ if (runtime === 'node') {
 } else if (runtime === 'electron') {
   ensureElectronRuntime()
   // Packaging excludes out/native and builds both addons directly into the app's Resources.
-  if (process.platform === 'darwin' && process.env.APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME !== '1') {
+  if (
+    process.platform === 'darwin' &&
+    process.env.APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME !== '1'
+  ) {
     ensureMacNativeAddon('macos-menu-dead-key', 'menu-dead-key.m', 'orca_menu_dead_key.node')
     ensureMacNativeAddon('macos-history-swipe', 'history-swipe-lift.m', 'orca_history_swipe.node')
   }

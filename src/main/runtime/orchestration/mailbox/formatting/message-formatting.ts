@@ -10,7 +10,10 @@ import {
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../../../../../shared/orchestration/orchestration-rpc-contract'
 import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
 import type { OrchestrationMailContent } from '../../../../../shared/agent-session/journal/agent-session-message-source'
-import { isReservedSystemMailSender, systemMailSenderName } from '../../../../../shared/orchestration/mailbox/system-mail-senders'
+import {
+  isReservedSystemMailSender,
+  systemMailSenderName
+} from '../../../../../shared/orchestration/mailbox/system-mail-senders'
 import { offersReplyHint } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import {
   formatReportFollowUpLine,

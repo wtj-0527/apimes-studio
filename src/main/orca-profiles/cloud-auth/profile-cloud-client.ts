@@ -17,7 +17,8 @@ import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
 import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
-import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
+
+import { readCloudErrorCode } from './cloud-error-code'
 
 export {
   OrcaCloudRequestError,
@@ -181,22 +182,6 @@ type PostJsonOptions = {
   accessToken?: string
   timeoutMs?: number
   reportHeaders?: Record<string, string>
-}
-
-// Proxies, CDNs and gateways answer with HTML; only the auth server's JSON carries a verdict.
-async function readCloudErrorCode(response: Response): Promise<string | undefined> {
-  if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
-    await cancelUnreadResponseBody(response)
-    return undefined
-  }
-  try {
-    const body: unknown = await response.json()
-    return body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
-      ? body.error
-      : undefined
-  } catch {
-    return undefined
-  }
 }
 
 async function postJson<T>(url: string, body: unknown, options?: PostJsonOptions): Promise<T> {

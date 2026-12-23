@@ -10,7 +10,10 @@ import {
   isUnconfirmedSshCommandTermination
 } from '../../ssh/remote-exec/remote-exec-command'
 import type { OrcadHostTransport } from './orcad-host-transport'
-import { APIMES_DAEMON_INSTALL_MODEL, APIMES_DAEMON_STANDALONE_INSTALL_MODEL } from './remote-install-model'
+import {
+  APIMES_DAEMON_INSTALL_MODEL,
+  APIMES_DAEMON_STANDALONE_INSTALL_MODEL
+} from './remote-install-model'
 import type { InstallLockWait } from './remote-install-lock'
 import { INSTALL_LOCK_FENCE_EXIT_CODE } from './remote-install-lock-holder-commands'
 import { LOCAL_INSTALL_OWNER_PREFIX } from './remote-install-local-gate'
@@ -25,14 +28,7 @@ import {
   OrcadInstallTakenOverError,
   publishRemoteOrcadInstall
 } from './orcad-remote-stage-install'
-import {
-  acquireInstallLockOrReuse,
-  checkCachedSlotReuseBeforeLock,
-  checkCompleteSlotReuseBeforeLock,
-  releaseInstallLockAfterAttempt,
-  sweepLockedReusedSlotInstall,
-  type InstallOrcadBundleOptions
-} from './orcad-remote-stage-reuse'
+import * as reuse from './orcad-remote-stage-reuse'
 export { OrcadInstallHolderLostError, OrcadInstallTakenOverError }
 import {
   fenceLocalInstall,
@@ -43,7 +39,7 @@ import { combineInstallSignals } from './remote-install-transport'
 import { isRemoteInstallComplete } from './remote-versioned-install'
 
 export async function installOrcadBundle(
-  options: InstallOrcadBundleOptions,
+  options: reuse.InstallOrcadBundleOptions,
   fullVersion: string,
   remoteDir: string
 ): Promise<'uploaded' | 'reused'> {
@@ -55,7 +51,7 @@ export async function installOrcadBundle(
     () => true,
     () => false
   )
-  const cachedReuse = await checkCachedSlotReuseBeforeLock(
+  const cachedReuse = await reuse.checkCachedSlotReuseBeforeLock(
     options,
     remoteDir,
     isStandaloneSlot,
@@ -103,7 +99,7 @@ export async function installOrcadBundle(
         requiredArtifacts: (host) => slotModel.requiredArtifacts(host, options.target)
       }
   if (!reuseOnlySweep && !localNodeDigest) {
-    const preLockReuse = await checkCompleteSlotReuseBeforeLock({
+    const preLockReuse = await reuse.checkCompleteSlotReuseBeforeLock({
       conn: options.conn,
       host: options.host,
       remoteDir,
@@ -155,7 +151,7 @@ export async function installOrcadBundle(
     const localFence = cleanupConn
       ? await fenceLocalInstall(conn, options.host, remoteDir, owner, signal)
       : undefined
-    const acquired = await acquireInstallLockOrReuse({
+    const acquired = await reuse.acquireInstallLockOrReuse({
       conn,
       probeConn: options.conn,
       remoteDir,
@@ -203,7 +199,7 @@ export async function installOrcadBundle(
       })
     ) {
       remotePosixStaged = !localFence && options.host.os !== 'win32'
-      await sweepLockedReusedSlotInstall(
+      await reuse.sweepLockedReusedSlotInstall(
         localFence ? options.conn : conn,
         options.host,
         remoteDir,
@@ -287,7 +283,7 @@ export async function installOrcadBundle(
   } finally {
     try {
       if (
-        await releaseInstallLockAfterAttempt({
+        await reuse.releaseInstallLockAfterAttempt({
           conn: options.conn,
           cleanupConn,
           remoteDir,

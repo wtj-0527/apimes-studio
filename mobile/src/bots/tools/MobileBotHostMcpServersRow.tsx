@@ -12,7 +12,6 @@ import { ListRow } from '../../components/list/ListGroup'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { formatList } from '../../i18n/list-format'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
-import { botToolNameList } from '../../../../src/shared/bots/bot-tool-labels'
 import { mcpServersListRead } from '../../mcp-servers/mcp-server-operations'
 import { mcpServerTitle } from '../../mcp-servers/mcp-server-words'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -106,7 +105,7 @@ export function MobileBotHostMcpServersRow(props: {
           ? undefined
           : names.length === 0
             ? t('bots.tools.none', 'None')
-            : botToolNameList(names, intlLocale)
+            : formatList(t, names, intlLocale, { type: 'conjunction', style: 'narrow' })
       }
       subtitleLines={1}
       leading={<Server size={17} color={colors.textMuted} />}

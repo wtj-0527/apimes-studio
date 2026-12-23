@@ -1,8 +1,5 @@
-import * as z from 'zod'
-import { salvagedOptional } from '../../../../src/shared/validation/zod-salvage'
 import { translate } from '../../i18n/mobile-i18n'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
-import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
+
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import type { MobileTerminalArtifactPreviewSource } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
@@ -12,72 +9,27 @@ import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-metho
 import { assertChunkMatchesRequest, decodeChunkBase64 } from './mobile-media-chunk-bytes'
 import { expectFileChunkBinaryReply } from '../../transport/rpc/file-chunk-binary-inbox'
 import { readChunksInWindow } from './mobile-media-chunk-window'
+import {
+  terminalArtifactChunkRead,
+  terminalArtifactStatRead,
+  chunkRead,
+  statRead,
+  MOBILE_MEDIA_CHUNK_BYTES
+} from './mobile-media-reads'
+export {
+  terminalArtifactChunkRead,
+  terminalArtifactStatRead,
+  chunkRead,
+  statRead,
+  MOBILE_MEDIA_CHUNK_BYTES
+} from './mobile-media-reads'
 
-export const MOBILE_MEDIA_CHUNK_BYTES = 384 * 1024
 export const MOBILE_MEDIA_MAX_BYTES = 256 * 1024 * 1024
 // Chunks in flight at once: over a 300 ms relay round trip one at a time caps near 1 MB/s.
 export const MOBILE_MEDIA_DOWNLOAD_WINDOW = 4
 const CHUNK_TIMEOUT_MS = 30_000
 // A binary chunk frame precedes its JSON reply on the same socket; this only covers a reordering hop.
 const BINARY_FRAME_GRACE_MS = 5_000
-
-const mediaStatSchema = z.looseObject({
-  size: z.number().int().nonnegative(),
-  isDirectory: z.boolean(),
-  mtime: z.number().finite(),
-  ctime: z.number().finite().optional()
-})
-
-const mediaChunkSchema = z.looseObject({
-  // Absent when the bytes came as a binary frame (hosts that read binaryReplyId).
-  contentBase64: z
-    .string()
-    .max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3)
-    .optional(),
-  binaryReplyId: z.number().int().optional(),
-  bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
-  eof: z.boolean(),
-  size: salvagedOptional('size', z.number().int().nonnegative()),
-  mtime: salvagedOptional('mtime', z.number().finite()),
-  ctime: salvagedOptional('ctime', z.number().finite())
-})
-
-export const statRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-stat',
-    method: 'files.stat',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-export const chunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-chunk',
-    method: 'files.readChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
-export const terminalArtifactStatRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-stat',
-    method: 'files.statTerminalArtifact',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-export const terminalArtifactChunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-chunk',
-    method: 'files.readTerminalArtifactChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
 
 export type MobileMediaDownloadTarget =
   | Pick<MobileWorktreeFileMedia, 'worktreeId' | 'relativePath'>

@@ -2,10 +2,7 @@
 import { OrcadUnexpectedExitSchema } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-unexpected-exit'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import type { OrcadHealth } from '../../orcad/diagnostics/orcad-health'
-import {
-  isOrcadLaunchFailure,
-  orcadLaunchFailureRanProcess
-} from '../activation/orcad-launch-failure'
+import * as launchFailure from '../activation/orcad-launch-failure'
 import type { OrcadSlotOptions } from '../activation/orcad-recovery-slot'
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
@@ -60,7 +57,7 @@ export class ManagedOrcadCrashLoopBrake {
     if (epoch !== this.resetEpoch(environmentId)) {
       return
     }
-    if (orcadLaunchFailureRanProcess(failure)) {
+    if (launchFailure.orcadLaunchFailureRanProcess(failure)) {
       this.countedFailedStarts.add(environmentId)
     }
     const reason = failure.message
@@ -221,7 +218,7 @@ async function wakeUnlessEngaged(
     return wake
   } catch (error) {
     // A host-policy refusal is not counted: nothing ran, and its own message says what to change.
-    if (isOrcadLaunchFailure(error)) {
+    if (launchFailure.isOrcadLaunchFailure(error)) {
       brake.noteFailedStart(environmentId, epoch, error)
       await recordLatchedBoot(environmentId, slot)
     }
@@ -243,7 +240,9 @@ async function readMachineBoot(slot: ManagedOrcadSlot): Promise<MachineBoot | nu
   }
   try {
     const { execOrcadRemote } = await import('../install/orcad-remote-runtime-control')
-    const lines = (await execOrcadRemote(slot, APIMES_DAEMON_MACHINE_BOOT_COMMAND)).trim().split('\n')
+    const lines = (await execOrcadRemote(slot, APIMES_DAEMON_MACHINE_BOOT_COMMAND))
+      .trim()
+      .split('\n')
     const [bootId, hostname, machineId, bootedAt, readAt] = lines.map((line) => line.trim())
     const seconds = (value: string | undefined): number | null =>
       value && /^\d+$/.test(value) ? Number(value) : null
@@ -289,12 +288,15 @@ async function latchedRunEndedWithoutCrash(
     return false
   }
   try {
-    const [{ readBoundedOrcadRemoteRecord }, { APIMES_DAEMON_LOCK_FILE_NAME }, { MAX_ORCAD_LOCK_BYTES }] =
-      await Promise.all([
-        import('../install/orcad-remote-record-file'),
-        import('../../orcad/instance-lock/orcad-instance-lock'),
-        import('../../orcad/instance-lock/orcad-instance-lock-reclaim')
-      ])
+    const [
+      { readBoundedOrcadRemoteRecord },
+      { APIMES_DAEMON_LOCK_FILE_NAME },
+      { MAX_ORCAD_LOCK_BYTES }
+    ] = await Promise.all([
+      import('../install/orcad-remote-record-file'),
+      import('../../orcad/instance-lock/orcad-instance-lock'),
+      import('../../orcad/instance-lock/orcad-instance-lock-reclaim')
+    ])
     const lock = await readBoundedOrcadRemoteRecord(
       slot,
       joinRemotePath(slot.host, slot.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME),

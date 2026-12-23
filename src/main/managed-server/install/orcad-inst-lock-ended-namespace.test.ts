@@ -332,7 +332,9 @@ describeOnPosix('which launch-mutex owners the PID check judges', () => {
     }).join(' ')
     const definition = /apimes_studio_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
     expect(definition).toBeDefined()
-    expect(commands).toContain('[ "$apimes_studio_omm" = 1 ] && apimes_studio_owner_here "$apimes_studio_oh"; }; then')
+    expect(commands).toContain(
+      '[ "$apimes_studio_omm" = 1 ] && apimes_studio_owner_here "$apimes_studio_oh"; }; then'
+    )
     const script = `apimes_studio_lboot='${lboot}'; apimes_studio_pns='${pns}'; ${definition} apimes_studio_owner_here '${owner}'`
     return spawnSync('/bin/sh', ['-c', script]).status ?? -1
   }

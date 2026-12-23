@@ -287,7 +287,10 @@ export async function pruneUnusedSharedElectronDists({
         continue
       }
       try {
-        if ((await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !== cacheRoot) {
+        if (
+          (await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !==
+          cacheRoot
+        ) {
           retained += 1
           continue
         }
@@ -349,7 +352,9 @@ export async function pruneUnusedSharedElectronDists({
       continue
     }
     try {
-      if ((await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !== cacheRoot) {
+      if (
+        (await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !== cacheRoot
+      ) {
         retained += 1
         continue
       }

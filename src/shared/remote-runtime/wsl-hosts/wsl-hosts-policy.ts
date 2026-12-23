@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { WSL_BRIDGE_OFFLINE_DEFAULT_ROLLOUT_PERCENT, WSL_MOVE_STAGE2_DEFAULT_ROLLOUT_PERCENT } from '../../wsl-move/wsl-move-rollout-stage'
+import {
+  WSL_BRIDGE_OFFLINE_DEFAULT_ROLLOUT_PERCENT,
+  WSL_MOVE_STAGE2_DEFAULT_ROLLOUT_PERCENT
+} from '../../wsl-move/wsl-move-rollout-stage'
 
 /**
  * Remote kill switch for WSL hosts. `block` closes the internal gate on the next launch, so saved
@@ -86,7 +89,9 @@ export type WslHostsAutoMove = boolean | number
  * the kill switch is a patch release that sets it to 0.
  */
 export function wslHostsPolicyAutoMove(policy: WslHostsPolicy | null): WslHostsAutoMove {
-  if (WSL_MOVE_STAGE2_DEFAULT_ROLLOUT_PERCENT === 0) return 0
+  if (WSL_MOVE_STAGE2_DEFAULT_ROLLOUT_PERCENT === 0) {
+    return 0
+  }
   if (policy?.wslHosts === 'block') {
     return false
   }
@@ -108,7 +113,9 @@ export function wslHostsPolicyDecidesAutoMove(policy: WslHostsPolicy | null): bo
  * bring the bridge back, and turning offline off would only strand the leftover projects.
  */
 export function wslHostsPolicyBridgeOfflineRollout(policy: WslHostsPolicy | null): number | null {
-  if (WSL_BRIDGE_OFFLINE_DEFAULT_ROLLOUT_PERCENT === 0) return 0
+  if (WSL_BRIDGE_OFFLINE_DEFAULT_ROLLOUT_PERCENT === 0) {
+    return 0
+  }
   if (policy?.wslHosts === 'block') {
     return 0
   }

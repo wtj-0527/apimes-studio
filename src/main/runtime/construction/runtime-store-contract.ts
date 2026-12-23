@@ -2,11 +2,9 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 
-export type RuntimeStore = {
-  getRepos: Store['getRepos']
+export type RuntimeStore = Pick<Store, 'getRepos' | 'getRepo'> & {
   getSshTargets?: Store['getSshTargets']
   getSshTarget?: Store['getSshTarget']
-  getRepo: Store['getRepo']
   getRepoForHost?: Store['getRepoForHost']
   getRepoRegistrations?: Store['getRepoRegistrations']
   addRepo: Store['addRepo']

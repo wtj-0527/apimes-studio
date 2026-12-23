@@ -45,7 +45,11 @@ export function AccountSwitchingBehavior({
 }) {
   const t = useTranslate()
   const title = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
-  if (isApimesForkActive() || !automaticSwitching || !matchesSettingsSearch(model.searchQuery, { title })) {
+  if (
+    isApimesForkActive() ||
+    !automaticSwitching ||
+    !matchesSettingsSearch(model.searchQuery, { title })
+  ) {
     return null
   }
   return (

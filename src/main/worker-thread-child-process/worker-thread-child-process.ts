@@ -299,7 +299,8 @@ export class WorkerThreadChildProcessHost {
 let sharedHost: WorkerThreadChildProcessHost | null = null
 const shared = (): WorkerThreadChildProcessHost =>
   (sharedHost ??= new WorkerThreadChildProcessHost())
-export const workerDisabled = (): boolean => process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED === '1'
+export const workerDisabled = (): boolean =>
+  process.env.APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED === '1'
 
 export function spawnProcessOnWorkerThread(
   spec: WorkerThreadChildSpec,

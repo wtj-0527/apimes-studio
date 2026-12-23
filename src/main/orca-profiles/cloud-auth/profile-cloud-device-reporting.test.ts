@@ -93,7 +93,10 @@ it('keeps device data off authorization requests and only uploads after fresh op
 
 it('ignores forged provenance and isolates unknown CLI values from other policies', async () => {
   const state = getOrcaCloudAuthConfig(
-    { APIMES_STUDIO_CLOUD_API_URL: 'https://auth.example.test', APIMES_STUDIO_CLOUD_CLIENT_ID: 'orca-desktop' },
+    {
+      APIMES_STUDIO_CLOUD_API_URL: 'https://auth.example.test',
+      APIMES_STUDIO_CLOUD_CLIENT_ID: 'orca-desktop'
+    },
     false
   )
   if (!state.configured) {

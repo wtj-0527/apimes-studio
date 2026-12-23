@@ -2,7 +2,10 @@ import type { QueryClient } from '@tanstack/react-query'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { useSyncExternalStore } from 'react'
 import type { ConnectorAccess } from '../../../src/shared/bots/connector-access'
-import { createSameHostBotIndexCache, type SameHostBotIndex } from '../../../src/shared/agent-session/view/messages/agent-message-sender-bot'
+import {
+  createSameHostBotIndexCache,
+  type SameHostBotIndex
+} from '../../../src/shared/agent-session/view/messages/agent-message-sender-bot'
 import type { BotRowStatus } from '../../../src/shared/bots/bot-row-status'
 import type { ConnectorCloudStatus } from '../../../src/shared/bots/connector-cloud-status'
 import type { PhoneBot } from './host-bots-operations'

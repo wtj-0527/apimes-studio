@@ -57,7 +57,10 @@ export function withApimesProviderOptionValue<T extends { key: string; value: st
 /** The acquisition with the route it launched on as its account key, where the agent names none.
  *  A reattached process without route proof must recycle when idle before another send. */
 export function withApimesRouteAccount<
-  A extends { readonly accountKey?: string; readonly launchAccount?: AgentSessionLaunchAccountProof }
+  A extends {
+    readonly accountKey?: string
+    readonly launchAccount?: AgentSessionLaunchAccountProof
+  }
 >(agent: string, model: string | undefined, acquired: A): A {
   if (!routed(agent) || acquired.accountKey !== undefined) {
     return acquired
@@ -105,7 +108,10 @@ export async function routedAcquisition<
     readonly identity: { readonly agent: string }
     readonly options?: { readonly model?: string }
   },
-  A extends { readonly accountKey?: string; readonly launchAccount?: AgentSessionLaunchAccountProof }
+  A extends {
+    readonly accountKey?: string
+    readonly launchAccount?: AgentSessionLaunchAccountProof
+  }
 >(input: I, acquire: (input: I) => Promise<A>): Promise<A> {
   return withApimesRouteAccount(
     input.identity.agent,

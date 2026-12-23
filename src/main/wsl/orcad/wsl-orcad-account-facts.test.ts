@@ -58,7 +58,8 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
   it("names the server's own account, not its su parent's", () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-wsl-facts-'))
     dirs.push(dir)
-    const orcad = '/srv/.apimes-studio-remote/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768'
+    const orcad =
+      '/srv/.apimes-studio-remote/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768'
     const lines = [
       `    0 su nobody -s /bin/sh -c /srv/.apimes-studio-remote/1.4.274/node ${orcad}`,
       `    0 /usr/bin/su nobody -s /bin/sh -c /srv/.apimes-studio-remote/1.4.274/node ${orcad}`,

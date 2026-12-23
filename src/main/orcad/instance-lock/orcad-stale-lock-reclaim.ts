@@ -12,9 +12,16 @@ import {
 } from './orcad-instance-lock'
 import { parseOrcadInstanceLockRecord, type OrcadLockRecord } from './orcad-instance-lock-record'
 import { readBoundedLockFile } from './orcad-instance-lock-reclaim'
-import { orcadLockHolderLocality, currentOrcadPeerMachine, type OrcadPeerMachine } from './orcad-lock-holder-locality'
+import {
+  orcadLockHolderLocality,
+  currentOrcadPeerMachine,
+  type OrcadPeerMachine
+} from './orcad-lock-holder-locality'
 import { LOCK_FRESH_MS, orcadLockPeer, orcadLockSelf } from './orcad-lock-clone-machine'
-import { sameBootForeignNamespaceRefusal, type OrcadEndedNamespaceReclaimHooks } from './orcad-lock-ended-pid-namespace'
+import {
+  sameBootForeignNamespaceRefusal,
+  type OrcadEndedNamespaceReclaimHooks
+} from './orcad-lock-ended-pid-namespace'
 import { orcadDataRootIsOnLocalDisk } from './orcad-data-root-locality'
 import { hasErrorCode } from '../../daemon/endpoint/identity/daemon-process-inspection'
 import { resolveUserDataPath } from '../host-runtime/orcad-app-paths'

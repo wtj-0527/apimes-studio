@@ -389,8 +389,7 @@ function UpdateStatusAction({
       )
     case 'quit':
       return (
-        <Button type="button" size="sm"
-          className="h-7" onClick={onRestart}>
+        <Button type="button" size="sm" className="h-7" onClick={onRestart}>
           {t('updates.installOnQuit.quit', 'Quit Orca')}
         </Button>
       )

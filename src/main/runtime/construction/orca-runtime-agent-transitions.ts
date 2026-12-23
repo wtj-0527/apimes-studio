@@ -7,10 +7,7 @@ import type { AdmittedMessage } from '../../native-chat/agent-session-wire/host/
 import { botChatTakingMail } from '../rpc/methods/bots-chats'
 import { watchMovedWorkerResumeSessions } from '../rpc/methods/orchestration/worker/follow-up/worker-resume-session-capture'
 import { AgentTransitionDetector } from '../../agent-hooks/observations/agent-transition-detector'
-import {
-  followAgentPhasesForBots,
-  followWorktreeLifecycleForBots
-} from '../../bots/bot-change-notices'
+import * as notices from '../../bots/bot-change-notices'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import { botsCloudClient } from '../../connector-cloud/bots-cloud-client'
 import type { ConnectorCloudFeature } from '../../../shared/connectors/connector-cloud-contract'
@@ -31,10 +28,7 @@ import { TerminalWorkerTurnStops } from '../orchestration/workers/turn-stops/ter
 import { createRuntimeTerminalWorkerApprovals } from '../orchestration/workers/approvals/terminal-worker-approvals'
 import type { WorkerTerminalResourceRow } from '../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { resolveStructuredWorkerIdentity } from '../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
-import {
-  chatStatusInTurn,
-  terminalPhaseInTurn
-} from '../orchestration/terminal-authority/release/worker-auto-release-activity'
+import * as activity from '../orchestration/terminal-authority/release/worker-auto-release-activity'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import { WorktreeRowsChanges } from '../client/events/worktree-rows-change-events'
@@ -228,7 +222,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     this.agentTransitions.subscribeHostLists((change) =>
       this.terminalAgentPhonePush.observe(change)
     )
-    followAgentPhasesForBots(this.agentTransitions, this.botChangeNotices, {
+    notices.followAgentPhasesForBots(this.agentTransitions, this.botChangeNotices, {
       hasBots: () => this.bots.list().length > 0,
       botOfWorkspace: (worktreeId) => this.botOfWorkspace(worktreeId),
       botOfPane: (paneKey) => {
@@ -250,7 +244,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     this.orchestrationEnvironmentTransport?.onEnvironmentVerified?.((environmentId) =>
       forgetPairedReads(this, environmentId)
     )
-    followWorktreeLifecycleForBots(
+    notices.followWorktreeLifecycleForBots(
       (listener) => this.onWorktreeLifecycle(listener),
       this.botChangeNotices,
       (worktreeId) => {
@@ -294,13 +288,13 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
       this._orchestrationDb
     )
     if (structured) {
-      return chatStatusInTurn(
+      return activity.chatStatusInTurn(
         getStructuredAgentSessionHost()?.readStatusSummary(structured.sessionId)?.status
       )
     }
     return (
       resource.pane_key !== null &&
-      terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
+      activity.terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
     )
   }
 

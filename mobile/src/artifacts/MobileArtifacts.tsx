@@ -1,4 +1,11 @@
-import { PanelsTopLeft, Files, FileText, RefreshCw, SearchX, X } from '../components/icons/app-icons'
+import {
+  PanelsTopLeft,
+  Files,
+  FileText,
+  RefreshCw,
+  SearchX,
+  X
+} from '../components/icons/app-icons'
 import { useMemo, useState } from 'react'
 import { SectionList, Keyboard, Modal, StyleSheet, View } from 'react-native'
 import { MobileSearchField } from '../components/controls/MobileSearchField'

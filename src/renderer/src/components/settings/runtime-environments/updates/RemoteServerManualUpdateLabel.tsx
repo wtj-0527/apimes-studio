@@ -12,8 +12,7 @@ import {
   isOldOrcadManualUpdate
 } from './RemoteServerUpdateStatus'
 
-const MANUAL_UPDATE_STEPS_URL =
-  'https://github.com/wtj-0527/apimes-studio/releases'
+const MANUAL_UPDATE_STEPS_URL = 'https://github.com/wtj-0527/apimes-studio/releases'
 // Lets the pointer cross the gap from the icon into the help without closing it.
 const HOVER_CLOSE_DELAY_MS = 150
 

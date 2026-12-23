@@ -205,7 +205,8 @@ const allowUnsafeOutDir =
 const SMOKE_PROBE_TIMEOUT_MS = 60_000
 const SMOKE_SHUTDOWN_TIMEOUT_MS = 15_000
 const aotOrderConfig = resolveOrcadAotOrderConfig({ argv, root: ROOT, bunExecutable, enableAot })
-const APIMES_DAEMON_BUN_ENTRY_POINT = 'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
+const APIMES_DAEMON_BUN_ENTRY_POINT =
+  'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
 const bunExternalModules = [...APIMES_DAEMON_EXTERNAL_MODULES, 'cpu-features']
 const rootPackageVersion =
   process.env.APIMES_VERSION || JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version

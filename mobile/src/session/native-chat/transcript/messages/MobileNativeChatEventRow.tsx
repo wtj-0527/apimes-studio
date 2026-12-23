@@ -1,6 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Check, ChevronRight, MessageCircleQuestion, X } from '../../../../components/icons/app-icons'
+import {
+  Check,
+  ChevronRight,
+  MessageCircleQuestion,
+  X
+} from '../../../../components/icons/app-icons'
 import { WorkingRing } from '../../../../agents/presentation/AgentStateDot'
 import {
   workerActivityBadgeLabel,

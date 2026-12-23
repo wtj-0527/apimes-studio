@@ -231,7 +231,9 @@ export function spawnDaemonChildProcess(
     ...hostMallocTunablesDaemonEnv(),
     // The detached daemon lacks AppEnvironment; rcfiles must stay outside swept temporary directories.
     APIMES_STUDIO_USER_DATA_PATH: userDataPath,
-    ...(desktopAotRuntime !== null && options.rustPtyHostBin && !process.env.APIMES_STUDIO_TERMINAL_HOST_BIN
+    ...(desktopAotRuntime !== null &&
+    options.rustPtyHostBin &&
+    !process.env.APIMES_STUDIO_TERMINAL_HOST_BIN
       ? { APIMES_STUDIO_TERMINAL_HOST_BIN: options.rustPtyHostBin }
       : {}),
     ...(desktopAotRuntime !== null ? desktopAppResourcesPathEnv(relocatedExecPath) : {})

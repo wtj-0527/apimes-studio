@@ -1,6 +1,6 @@
 import { ConnectorBotPurposes } from './connector-bot-purposes'
 import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sharing-switch'
-import type { ConnectorBotGoogle } from './connector-bot-google'
+
 import {
   CONNECTOR_CLOUD_MENTIONED_FEATURE,
   CONNECTOR_REPLIES_STOP_COVERED_FEATURE
@@ -10,21 +10,20 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { runtimeConversationHost } from '../external-conversations/external-conversation-runtime-host'
 import { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
+
 import { ConnectorCloud } from './connector-cloud'
 import { connectorOriginOverridden, resolveConnectorOrigin } from './connector-origin'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { runtimeGitHubAnswer } from '../bots/bot-github-answer-runtime'
 import { refreshConnectorAccount } from './connector-account-refresh'
-import type { ConnectorGitHubInstallations } from './connector-github-installations'
-import type { ConnectorRuntimeKind } from './connector-machine'
-import { connectorBots, displayText, type ConnectorPlacesStore } from './connector-places'
+
+import { connectorBots, displayText } from './connector-places'
 import { connectorAccount, desktopConnectorCredentials } from './connector-token-mint'
 import { getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import * as shares from '../bots/bot-team-share-deliveries'
 import { connectorTriggers, runTriggerDelivery } from './connector-triggers'
 import { hostNeedsConnector } from './connector-connection-need'
-import type { WebhookHostService } from '../webhooks/webhook-host-service'
+
 import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migration'
 import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
@@ -40,32 +39,12 @@ import { handleThreadMute, type ThreadMuteDeps } from './connector-thread-mute'
 import { threadMuteSaves, threadMuteSaving } from './connector-thread-mute-saves'
 import { readThreadMute } from '../external-conversations/external-conversation-link-writes'
 import { backfillOpaqueSlackPlaces } from '../external-conversations/external-conversation-slack-place-backfill'
-import type { ExternalConversationLinkStore } from '../external-conversations/external-conversation-links'
+
+import type { ConnectorCloudHost, ConnectorCloudStore } from './connector-cloud-host'
+export { type ConnectorCloudHost, type ConnectorCloudStore } from './connector-cloud-host'
 
 // A slow GitHub read holds the first hello only this long; a later answer still says a new one.
 const FIRST_GITHUB_ANSWER_WAIT_MS = 3_000
-
-export type ConnectorCloudStore = ConnectorPlacesStore &
-  ExternalConversationLinkStore &
-  Pick<RuntimeStore, 'getSettings' | 'onSettingsChanged' | 'flushPendingOrThrowAsync'> &
-  Required<Pick<RuntimeStore, 'listAutomations' | 'listAutomationRuns'>>
-
-export type ConnectorCloudHost = {
-  runtime: OrcaRuntimeService
-  store: ConnectorCloudStore
-  /** This host's own data folder: its Orca account and install id, never another computer's. */
-  userDataPath: string
-  kind: ConnectorRuntimeKind
-  isFenced: () => boolean
-  gitHubInstallations: ConnectorGitHubInstallations
-  webhooks: Pick<
-    WebhookHostService,
-    'receive' | 'notice' | 'helloAnswered' | 'pausing' | 'onConfirmed'
-  >
-  google: ConnectorBotGoogle
-  /** Called right after a PUT /hello succeeds on the cloud. */
-  onHelloAnswered?: () => void
-}
 
 /** The connector acts as this host's own signed-in Orca account; null without Orca Cloud auth config. */
 export function createConnectorCloud({

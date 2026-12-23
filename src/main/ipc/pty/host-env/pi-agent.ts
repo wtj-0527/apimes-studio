@@ -5,7 +5,10 @@ import {
 } from '../../../../shared/agent-launch/catalog/pi-agent-kind'
 import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import { getAgentLaunchExecutableName } from '../../../../shared/agent-launch/startup/agent-command-line-intent'
-import { AGENT_HOOK_RUNTIME_ENV_KEYS, APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS } from './spawn-env-keys'
+import {
+  AGENT_HOOK_RUNTIME_ENV_KEYS,
+  APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS
+} from './spawn-env-keys'
 import {
   APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS,
   PARENT_AGENT_SESSION_STAMP_ENV_KEYS

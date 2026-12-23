@@ -12,7 +12,10 @@ import { feedback, hitTarget, spacing } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useKeyboardPersistingTaps } from '../../../../platform/keyboard/keyboard-persisting-taps'
-import { PromptSuggestionSwipeOverflow, promptSuggestionSwipeStyle } from './PromptSuggestionSwipeOverflow'
+import {
+  PromptSuggestionSwipeOverflow,
+  promptSuggestionSwipeStyle
+} from './PromptSuggestionSwipeOverflow'
 
 const EXPANDED_SUGGESTION_MAX_LINES = 3
 const HINT_ICON_SIZE = 14

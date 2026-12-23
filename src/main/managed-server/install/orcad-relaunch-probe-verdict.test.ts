@@ -192,9 +192,14 @@ describeOnPosix('the data-root probe answer the guard echoes into its abort line
     expect(probeFn && abort).toBeTruthy()
     const run = spawnSync(
       '/bin/sh',
-      ['-c', `${C_LOCALE_ONLY}${probeFn} ${abort} apimes_studio_guard_abort "F:$(apimes_studio_ns_probe_fn):11"`],
+      [
+        '-c',
+        `${C_LOCALE_ONLY}${probeFn} ${abort} apimes_studio_guard_abort "F:$(apimes_studio_ns_probe_fn):11"`
+      ],
       { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8', LANG: 'en_US.UTF-8' } }
     )
-    expect(run.stdout).toBe(`APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`)
+    expect(run.stdout).toBe(
+      `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`
+    )
   })
 })

@@ -12,7 +12,11 @@ export function isTelegramConnectorEnabled(
   env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}
 ): boolean {
   const raw = env[TELEGRAM_CONNECTOR_ENV]?.trim().toLowerCase()
-  return raw !== '0' && raw !== 'false' && !isActiveCloudFlagOff(APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG)
+  return (
+    raw !== '0' &&
+    raw !== 'false' &&
+    !isActiveCloudFlagOff(APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG)
+  )
 }
 
 export function telegramConnectorOn(): boolean {

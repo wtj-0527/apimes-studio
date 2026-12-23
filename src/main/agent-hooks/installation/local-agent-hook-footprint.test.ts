@@ -558,7 +558,11 @@ describe('readLocalAgentHookFootprint', () => {
         '.dsh/cordis.patch.yml',
         '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>\n'
       ],
-      ['grok cleanup marker', '.grok/hooks/apimes-studio-status.json.apimes-studio-cleaned-symlink', '{}'],
+      [
+        'grok cleanup marker',
+        '.grok/hooks/apimes-studio-status.json.apimes-studio-cleaned-symlink',
+        '{}'
+      ],
       ['nul amp plugin', '.config/amp/plugins/orca-agent-status.ts', Buffer.alloc(32)],
       [
         'encoded ps',

@@ -17,7 +17,9 @@ function defaultReleaseTag() {
   const workflow = readFileSync(resolve(ROOT, '.github/workflows/pr.yml'), 'utf8')
   const match = workflow.match(/^\s*APIMES_STUDIO_COMPAT_OLD_RELEASE:\s*['"]?([^'"\s]+)['"]?/m)
   if (!match) {
-    throw new Error('Pass a release tag or set APIMES_STUDIO_COMPAT_OLD_RELEASE in .github/workflows/pr.yml')
+    throw new Error(
+      'Pass a release tag or set APIMES_STUDIO_COMPAT_OLD_RELEASE in .github/workflows/pr.yml'
+    )
   }
   return `v${match[1]}`
 }

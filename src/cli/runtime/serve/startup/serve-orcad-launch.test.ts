@@ -157,7 +157,9 @@ describe('orcadServeProcessSpec', () => {
 
     if (process.platform !== 'win32') {
       const snippetMatch =
-        /\{ \[ -z "\$\{BUN_OPTIONS:-\}" \] \|\| export APIMES_STUDIO_OS_CA_POLICY_SET=1; \}/.exec(nohupCmd)
+        /\{ \[ -z "\$\{BUN_OPTIONS:-\}" \] \|\| export APIMES_STUDIO_OS_CA_POLICY_SET=1; \}/.exec(
+          nohupCmd
+        )
       expect(snippetMatch).not.toBeNull()
       expect(setsidCmd).toContain(snippetMatch![0])
       const probeSh = `${snippetMatch![0]} && unset BUN_BE_BUN BUN_OPTIONS && printf '%s|%s' "\${APIMES_STUDIO_OS_CA_POLICY_SET:-}" "\${BUN_OPTIONS:-}"`

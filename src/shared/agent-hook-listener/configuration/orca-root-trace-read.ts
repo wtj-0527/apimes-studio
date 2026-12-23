@@ -39,12 +39,18 @@ export function readOrcaRootTrace(
 }
 
 export const savedOrcaProfileMarkers = (userDataPath: string): string[] =>
-  ['apimes-studio-profile-index.json', 'apimes-studio-profile-index.json.bak', 'apimes-studio-data.json'].map((name) =>
-    join(userDataPath, name)
-  )
+  [
+    'apimes-studio-profile-index.json',
+    'apimes-studio-profile-index.json.bak',
+    'apimes-studio-data.json'
+  ].map((name) => join(userDataPath, name))
 
 export const APIMES_STUDIO_FOLDER_NAMES = ['orca', 'Orca', 'orca-dev', 'orca-dev-wt']
-export const APIMES_STUDIO_FOLDER_PARENTS = ['.config', '.local/share', 'Library/Application Support']
+export const APIMES_STUDIO_FOLDER_PARENTS = [
+  '.config',
+  '.local/share',
+  'Library/Application Support'
+]
 
 export function knownOrcaAccountRoots(
   home: string,

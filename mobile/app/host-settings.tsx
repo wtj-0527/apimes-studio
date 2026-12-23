@@ -6,7 +6,14 @@ import {
   usePreventRemove,
   useRouter
 } from 'expo-router'
-import { Activity, Edit3, Plus, PowerOff, RefreshCw, Trash2 } from '../src/components/icons/app-icons'
+import {
+  Activity,
+  Edit3,
+  Plus,
+  PowerOff,
+  RefreshCw,
+  Trash2
+} from '../src/components/icons/app-icons'
 import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Alert } from 'react-native'
 import { StatusDot } from '../src/components/feedback/StatusDot'

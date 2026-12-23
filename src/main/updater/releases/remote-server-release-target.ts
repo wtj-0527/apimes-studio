@@ -15,7 +15,10 @@ import {
 import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import { isPerfPrereleaseTag } from './updater-prerelease-feed'
 import { isTagOldEnoughForDelay, validatePinnedInstallPolicy } from './updater-pinned-remote-target'
-import { isLinuxHeadlessServerTarget, probeRemoteServerTagReadiness } from './updater-release-readiness'
+import {
+  isLinuxHeadlessServerTarget,
+  probeRemoteServerTagReadiness
+} from './updater-release-readiness'
 import { isTeamUpdatesDisabled, managesUpdates } from './updater-release-policy'
 import {
   effectiveTeamPolicyForServer,

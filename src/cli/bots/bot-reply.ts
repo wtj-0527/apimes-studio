@@ -31,15 +31,7 @@ import {
 import { readMessageText } from '../slack/slack-action-args'
 import type { ActionResult } from '../slack/slack-action-format'
 import { replyWithHtmlPages } from './bot-reply-html-pages'
-import {
-  formatAttached,
-  formatCard,
-  formatOffered,
-  formatReply,
-  REPLY_REFUSALS,
-  type BotReplyResult,
-  type ConnectorReply
-} from './bot-reply-format'
+import * as replyFormat from './bot-reply-format'
 
 // The host retries an unavailable cloud itself, waiting out Retry-After, so the call can take a while.
 const REPLY_TIMEOUT_MS = 180_000
@@ -71,7 +63,7 @@ function refusalOf(error: unknown): never {
   if (error instanceof RuntimeClientError && REPLY_UNAVAILABLE_CODES.has(error.code)) {
     throw new RuntimeClientError('not_a_cloud_conversation', CONNECTOR_REPLY_UNAVAILABLE)
   }
-  const refusal = error instanceof RuntimeClientError && REPLY_REFUSALS[error.code]
+  const refusal = error instanceof RuntimeClientError && replyFormat.REPLY_REFUSALS[error.code]
   if (refusal) {
     throw new RuntimeClientError(error.code, refusal)
   }
@@ -119,7 +111,7 @@ async function replyWithFiles(
 > {
   try {
     const localFiles = files.map(({ path, name }) => ({ path, name }))
-    const posted = await client.call<ConnectorReply & { posts?: number }>(
+    const posted = await client.call<replyFormat.ConnectorReply & { posts?: number }>(
       'connector.reply',
       { ...caller, replyId: randomUUID(), ...withText(text), files: localFiles },
       { timeoutMs: FILE_REPLY_TIMEOUT_MS }
@@ -263,7 +255,7 @@ export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
         ? await settledReply(client, sessionId, { card, postId: newPostId() })
         : undefined
     const reply = (pagesAsFiles: boolean) =>
-      client.call<ConnectorReply>(
+      client.call<replyFormat.ConnectorReply>(
         'connector.reply',
         // Minted once here, so Orca Cloud posts it once however often the host retries.
         {
@@ -304,7 +296,7 @@ export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
     if (!envelope) {
       return
     }
-    const result: BotReplyResult = {
+    const result: replyFormat.BotReplyResult = {
       ...(reacted && emoji ? { reacted: emoji } : {}),
       ...(replied ? { reply: replied.result } : {}),
       ...(attached ? { attached: { ...attached.result, files: files.length } } : {}),
@@ -325,10 +317,10 @@ export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
     printResult({ ...envelope, result }, json, (value) =>
       [
         ...(value.reacted ? [`Reacted ${value.reacted}.`] : []),
-        ...(value.reply ? [formatReply(value.reply)] : []),
-        ...(value.attached ? [formatAttached(value.attached)] : []),
-        ...(value.offered ? [formatOffered(value.offered)] : []),
-        ...(value.card ? [formatCard(value.card)] : [])
+        ...(value.reply ? [replyFormat.formatReply(value.reply)] : []),
+        ...(value.attached ? [replyFormat.formatAttached(value.attached)] : []),
+        ...(value.offered ? [replyFormat.formatOffered(value.offered)] : []),
+        ...(value.card ? [replyFormat.formatCard(value.card)] : [])
       ].join('\n')
     )
   }

@@ -33,7 +33,11 @@ describe('Codex custom home override Windows env case sensitivity', () => {
     expect(hasCustomCodexHomeOverride({ codex_home: customHome }, 'linux')).toBe(false)
     expect(
       hasCustomCodexHomeOverride(
-        { CODEX_HOME: customHome, orca_codex_home: customHome, APIMES_STUDIO_CODEX_HOME: undefined },
+        {
+          CODEX_HOME: customHome,
+          orca_codex_home: customHome,
+          APIMES_STUDIO_CODEX_HOME: undefined
+        },
         'win32'
       )
     ).toBe(true)

@@ -1,9 +1,5 @@
 import { app } from 'electron'
-import {
-  isMacInstallerReady,
-  registerMacUpdaterEvents,
-  resetMacInstallState
-} from './mac-install/updater-mac-install'
+import * as macInstall from './mac-install/updater-mac-install'
 import { compareVersions } from './releases/updater-fallback'
 import { updateInfoDaemonProtocolError } from './releases/updater-daemon-protocol-hold'
 import { fetchChangelog } from './releases/updater-changelog'
@@ -69,7 +65,7 @@ export function registerAutoUpdaterHandlers({
   setAvailableVersion,
   setUserInitiatedCheck
 }: UpdaterHandlerContext): void {
-  registerMacUpdaterEvents({
+  macInstall.registerMacUpdaterEvents({
     getCurrentStatus,
     hasInstallableDownloadedVersion,
     getPendingInstallVersion,
@@ -88,7 +84,7 @@ export function registerAutoUpdaterHandlers({
       return
     }
     clearBackgroundCheckLaunchPending()
-    resetMacInstallState()
+    macInstall.resetMacInstallState()
     clearAvailableUpdateContext()
     markMissingManifestPrereleaseFallbackChecking()
     const fallbackUserInitiated = getMissingManifestPrereleaseFallbackUserInitiated()
@@ -206,7 +202,7 @@ export function registerAutoUpdaterHandlers({
       return
     }
     clearBackgroundCheckLaunchPending()
-    resetMacInstallState()
+    macInstall.resetMacInstallState()
     const retainedStatus = getRetainedLinuxPackageManualInstallStatus()
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const publishingWindowLastGoodCheck = getPublishingWindowLastGoodCheck()
@@ -273,7 +269,8 @@ export function registerAutoUpdaterHandlers({
       sendStatus({ state: 'not-available' })
       return
     }
-    const macInstallerReady = process.platform === 'darwin' ? isMacInstallerReady() : true
+    const macInstallerReady =
+      process.platform === 'darwin' ? macInstall.isMacInstallerReady() : true
     recordUpdaterLifecycle('update_downloaded', { version: info.version, macInstallerReady })
     // APIMes: the next launch on this version deletes the package (apimes-installed-update-cleanup.ts).
     noteDownloadedUpdate(info)
@@ -318,7 +315,7 @@ export function registerAutoUpdaterHandlers({
       return
     }
     clearBackgroundCheckLaunchPending()
-    resetMacInstallState()
+    macInstall.resetMacInstallState()
     suppressMissingManifestPrereleaseFallbackPromiseFailure(message)
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()

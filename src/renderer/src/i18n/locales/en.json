@@ -3053,7 +3053,8 @@
         "copyFailed": "Could not copy details.",
         "downloadingPercent": "Downloading {{percent}}",
         "browserBlockGuidance": "End the browser process (PID {{pids}}), then retry. Its server keeps running.",
-        "browserBlockGuidanceMany": "End the browser processes (PIDs {{pids}}), then retry. Their servers keep running."
+        "browserBlockGuidanceMany": "End the browser processes (PIDs {{pids}}), then retry. Their servers keep running.",
+        "copied": "Copied"
       }
     },
     "linkedAccounts": {
@@ -3474,6 +3475,10 @@
     "openIn": {
       "labelRequired": "Enter a menu label to save this app.",
       "commandRequired": "Enter a terminal command to save this app."
+    },
+    "navigation": {
+      "skip": "Skip to settings content",
+      "browse": "Browse settings"
     }
   },
   "menu": {
@@ -31763,7 +31768,8 @@
         "descriptionV2": "The GitHub account your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
         "descriptionPluralV2": "The GitHub accounts your bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
         "descriptionOnHostV2": "The GitHub user {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
-        "descriptionOnHostPluralV2": "The GitHub users {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors."
+        "descriptionOnHostPluralV2": "The GitHub users {{host}}’s bots work as. Each bot’s repositories, wakes and who can ask it are in its Connectors.",
+        "title": "GitHub"
       },
       "errors": {
         "off": "GitHub is coming soon.",

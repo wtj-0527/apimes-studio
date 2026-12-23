@@ -10,7 +10,10 @@ import { APIMES_STUDIO_AGENT_HOOKS_DISABLED_ENV } from '../../../shared/agent-ho
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { wslAwareSpawn } from '../../git/command-runner/host-routing/wsl-aware-spawn'
 import { AGENT_PANE_HOOK_ENV_KEYS } from '../../ipc/pty/host-env/spawn-env-keys'
-import { CODEX_ORIGINATOR_OVERRIDE_ENV, processEnvWithoutAgentSession } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import {
+  CODEX_ORIGINATOR_OVERRIDE_ENV,
+  processEnvWithoutAgentSession
+} from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import { inheritWindowsDiscoveryPath } from '../../pty/environment/windows-app-path'
 import {
   nativeAgentLookupOptions,

@@ -210,10 +210,19 @@ describe('finalizePackagedOrcadTemplate version stamping', () => {
     async ({ standalone }) => {
       const { sourceTemplateDir, resourcesDir, packagedTemplateDir } =
         createHardLinkedTemplateFixture({ standalone })
-      const sourcePkgPath = join(sourceTemplateDir, ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/'))
+      const sourcePkgPath = join(
+        sourceTemplateDir,
+        ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/')
+      )
       const sourceManifestPath = join(sourceTemplateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
-      const packagedPkgPath = join(packagedTemplateDir, ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/'))
-      const packagedManifestPath = join(packagedTemplateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
+      const packagedPkgPath = join(
+        packagedTemplateDir,
+        ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/')
+      )
+      const packagedManifestPath = join(
+        packagedTemplateDir,
+        APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME
+      )
       const originalSourcePkgBytes = readFileSync(sourcePkgPath)
       const originalSourceManifestBytes = readFileSync(sourceManifestPath)
 
@@ -240,7 +249,10 @@ describe('finalizePackagedOrcadTemplate version stamping', () => {
 
   it('is a byte-for-byte no-op (inode and bytes unchanged) when version already matches', async () => {
     const { resourcesDir, packagedTemplateDir } = createHardLinkedTemplateFixture()
-    const packagedPkgPath = join(packagedTemplateDir, ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/'))
+    const packagedPkgPath = join(
+      packagedTemplateDir,
+      ...APIMES_DAEMON_CLI_PACKAGE_FILENAME.split('/')
+    )
     const packagedManifestPath = join(packagedTemplateDir, APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME)
     const beforePkgBytes = readFileSync(packagedPkgPath)
     const beforeManifestBytes = readFileSync(packagedManifestPath)

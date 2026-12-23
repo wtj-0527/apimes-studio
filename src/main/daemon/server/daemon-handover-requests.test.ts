@@ -234,7 +234,8 @@ it
     const [plainEp, legacy, current] = [ep(plainV), ep(legacyV), ep(currentV)]
     const legacyVersions = [plainV, legacyV]
     const ledgerDir = join(dir, 'terminals')
-    const policy = () => new HostTerminalPolicy(null, { APIMES_STUDIO_DAEMON_MAX_HOST_TERMINALS: '2' })
+    const policy = () =>
+      new HostTerminalPolicy(null, { APIMES_STUDIO_DAEMON_MAX_HOST_TERMINALS: '2' })
     const writePid = (p: string, launchNonce: string) =>
       writeFile(p, JSON.stringify({ pid: process.pid, launchNonce }))
     await writePid(legacy.pidPath, 'source')

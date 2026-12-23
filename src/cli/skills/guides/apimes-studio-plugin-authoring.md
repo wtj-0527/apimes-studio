@@ -45,7 +45,7 @@ Use the lowest `execution` profile that covers the request; it decides what the 
 | Changing or refusing terminal text, workspace creates or agent launches and prompts | `trusted-worker`; `main`, `contributes.hooks`                       | `--template hook`; `references/recipes.md`       |
 | A virtual machine environment recipe                                                | `declarative`; `contributes.vmRecipes`                              | hand-written; fields in `references/manifest.md` |
 | A status bar item (a worker can update it)                                          | `declarative`; `contributes.statusBarItems`                         | `references/recipes.md`                          |
-| An MCP server for agents APIMes Studio launches                                              | `declarative`; `contributes.mcpServers`                             | hand-written; fields in `references/manifest.md` |
+| An MCP server for agents APIMes Studio launches                                     | `declarative`; `contributes.mcpServers`                             | hand-written; fields in `references/manifest.md` |
 
 Examples are in `examples/plugins/` of github.com/stablyai/orca. Sidebar cards, task sources,
 connections and skills are reserved and not buildable yet: say so instead of faking

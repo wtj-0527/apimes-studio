@@ -173,7 +173,8 @@ export function useMobileNativeChatSessionOptionController(args: {
       activeChatStructured
         ? structuredController
           ? {
-              client, controller: structuredController,
+              client,
+              controller: structuredController,
               isWorking,
               ...(structured.harnessSwitch
                 ? {

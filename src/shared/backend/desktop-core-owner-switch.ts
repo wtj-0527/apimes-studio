@@ -40,7 +40,8 @@ export const APIMES_STUDIO_DESKTOP_CORE_OWNER: DesktopCoreOwner =
       ? 'backend'
       : 'main'
     : readDesktopCoreOwner()
-export const APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND = APIMES_STUDIO_DESKTOP_CORE_OWNER === 'backend'
+export const APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND =
+  APIMES_STUDIO_DESKTOP_CORE_OWNER === 'backend'
 
 let processDesktopCoreOwner: DesktopCoreOwner | null = null
 

@@ -17,7 +17,10 @@ export function orcadLaunchBlockedReason(error: unknown): string | null {
     return null
   }
   const lines = error.stdout.split(/\r?\n/u).map((line) => line.trim())
-  if (!lines.includes(APIMES_DAEMON_LAUNCH_BLOCKED_MARKER) || lines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)) {
+  if (
+    !lines.includes(APIMES_DAEMON_LAUNCH_BLOCKED_MARKER) ||
+    lines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)
+  ) {
     return null
   }
   const prefix = `${APIMES_DAEMON_LAUNCH_BLOCKED_REASON_KEY}=`
@@ -94,7 +97,8 @@ export const APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS = 35_000
  * ladder's longest pause is 30 s plus up to 20% jitter (36 s), and the next deploy runs before
  * its launch refuses, so twice the floor keeps one ladder in one streak.
  */
-export const APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS = 2 * APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS
+export const APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS =
+  2 * APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS
 
 const RESTART_WSL =
   'for WSL, run wsl --shutdown, which also stops every other distro and Docker Desktop'
@@ -137,7 +141,9 @@ export function retryOrcadLaunchBlock(hostKey: string, reason: string, os?: stri
   const now = streakClock()
   const prior = (() => {
     const last = streaks.get(hostKey)
-    return last && now - last.lastAt <= APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS ? last : undefined
+    return last && now - last.lastAt <= APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS
+      ? last
+      : undefined
   })()
   const streak = { count: (prior?.count ?? 0) + 1, firstAt: prior?.firstAt ?? now, lastAt: now }
   streaks.set(hostKey, streak)

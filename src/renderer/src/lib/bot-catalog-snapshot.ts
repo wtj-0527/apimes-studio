@@ -1,5 +1,9 @@
 // Each listed host's last bot list, held apart from bot-catalog so store code can read it without importing the store.
-import { CONNECTOR_ACCESS_OFF, readConnectorAccess, type ConnectorAccess } from '../../../shared/bots/connector-access'
+import {
+  CONNECTOR_ACCESS_OFF,
+  readConnectorAccess,
+  type ConnectorAccess
+} from '../../../shared/bots/connector-access'
 import { askSet, publishAttention } from './bot-catalog-attention'
 import type { Bot } from '../../../shared/bot-types'
 import { botHasSyncedConnector } from '../../../shared/bots/bot-synced-connector'

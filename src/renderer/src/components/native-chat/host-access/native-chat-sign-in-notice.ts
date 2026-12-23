@@ -8,7 +8,11 @@ import { agentSessionFailureSentence } from '../../../../../shared/agent-session
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { apimesChatSignInSentence } from './apimes-chat-sign-in'
 import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
-import { isNativeChatSignInFailureKind, type NativeChatHostSetup, type NativeChatSignIn } from './native-chat-host-setup'
+import {
+  isNativeChatSignInFailureKind,
+  type NativeChatHostSetup,
+  type NativeChatSignIn
+} from './native-chat-host-setup'
 
 export type NativeChatSignInButton = {
   label: string

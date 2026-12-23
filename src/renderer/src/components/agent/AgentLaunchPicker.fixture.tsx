@@ -1,10 +1,6 @@
 import { useState } from 'react'
 import { Terminal } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import * as menu from '@/components/ui/dropdown-menu'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { AgentLaunchPicker } from './AgentLaunchPicker'
 import { AgentLaunchPickerMenu } from './AgentLaunchPickerMenu'
@@ -325,9 +321,9 @@ export const dropdownBlankTerminalCurrent = defineFixture({
 function NewTabMenu({ entries = ENTRIES }: { entries?: AgentPickerEntry[] }): React.JSX.Element {
   return (
     <div className="min-h-[520px] bg-background p-4">
-      <DropdownMenu open modal={false}>
-        <DropdownMenuTrigger className="sr-only">+</DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
+      <menu.DropdownMenu open modal={false}>
+        <menu.DropdownMenuTrigger className="sr-only">+</menu.DropdownMenuTrigger>
+        <menu.DropdownMenuContent align="start" className="w-64">
           <AgentLaunchPickerMenu
             model={entries === ENTRIES ? MODEL : menuModel(entries)}
             entries={entries}
@@ -338,8 +334,8 @@ function NewTabMenu({ entries = ENTRIES }: { entries?: AgentPickerEntry[] }): Re
             <Terminal className="size-4" />
             Terminal
           </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </menu.DropdownMenuContent>
+      </menu.DropdownMenu>
     </div>
   )
 }

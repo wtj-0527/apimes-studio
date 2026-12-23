@@ -147,6 +147,7 @@ jobs:
 
       # Hash the checkout before Fastlane writes a per-release build number to app.json.
       - name: Cache CocoaPods downloads
+        if: env.LOCAL_IOS != 'true'
         uses: actions/cache@v5
         with:
           path: ~/Library/Caches/CocoaPods
@@ -187,9 +188,6 @@ jobs:
           if [ "$LOCAL_IOS" != true ]; then
             bash fastlane/import_certificate.sh
           fi
-
--keys: |
-            ios-cocoapods-v1-
 
       - name: Install CocoaPods
         working-directory: mobile/ios

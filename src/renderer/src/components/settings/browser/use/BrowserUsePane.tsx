@@ -66,7 +66,9 @@ function BrowserUseSetupContent({
   onOpenComputerUse
 }: BrowserUseSetupProps): React.JSX.Element {
   const t = useTranslate()
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const computerUseBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse
+  )
   const searchQuery = useAppStoreKey('settingsSearchQuery')
   const browserSessionProfiles = useAppStoreKey('browserSessionProfiles')
   const fetchBrowserSessionProfiles = appStoreActions.fetchBrowserSessionProfiles

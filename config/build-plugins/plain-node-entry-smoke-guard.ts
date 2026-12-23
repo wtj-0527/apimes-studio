@@ -168,7 +168,10 @@ export async function smokeLoadCliEntriesPreserveEnv(
   const fixtures = {
     inherited: sentinels,
     absent: {},
-    user: { ...user, APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN: sentinels.APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN },
+    user: {
+      ...user,
+      APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN: sentinels.APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN
+    },
     terminal,
     pane: {
       ...terminal,

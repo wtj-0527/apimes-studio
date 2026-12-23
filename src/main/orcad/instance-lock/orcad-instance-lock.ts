@@ -50,7 +50,11 @@ import {
 } from './orcad-instance-lock-record'
 import { holdOrcadInstanceLock, type OrcadInstanceLock } from './orcad-instance-lock-hold'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { orcadLockHolderPidNamespaceEnded, pathIsOnRootDevice, type OrcadEndedPidNamespaceHooks } from './orcad-lock-ended-pid-namespace'
+import {
+  orcadLockHolderPidNamespaceEnded,
+  pathIsOnRootDevice,
+  type OrcadEndedPidNamespaceHooks
+} from './orcad-lock-ended-pid-namespace'
 
 export const APIMES_DAEMON_LOCK_FILE_NAME = isApimesForkActive()
   ? 'apimes-studio-daemon.lock'

@@ -5,6 +5,8 @@ import net from 'node:net'
 import { dirname, join } from 'node:path'
 import { resolveDaemonUnixSocketPath } from '../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { isRecord } from './rust-pty-wire'
+import type { RustPtyHostLaunchSpec, RustPtyHostEndpoint } from './rust-pty-launch-spec'
+export { type RustPtyHostLaunchSpec, type RustPtyHostEndpoint } from './rust-pty-launch-spec'
 
 // APIMes fork layer: the binary is apimes-studio-terminal-host in this app's builds.
 export const HOST_BINARY = 'apimes-studio-terminal-host'
@@ -20,18 +22,6 @@ const TRANSIENT_CONNECT_ERROR_CODES = new Set([
   'ECONNREFUSED',
   'ECONNRESET'
 ])
-
-export type RustPtyHostEndpoint = {
-  socketPath: string
-  tokenPath: string
-  pidPath: string
-}
-
-export type RustPtyHostLaunchSpec = {
-  program: string
-  args: string[]
-  env?: NodeJS.ProcessEnv
-}
 
 export type RustPtyHostLaunchWrapper = (program: string, args: string[]) => RustPtyHostLaunchSpec
 

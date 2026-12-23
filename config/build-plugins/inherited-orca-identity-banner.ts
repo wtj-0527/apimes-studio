@@ -19,7 +19,9 @@ const MARKER = '/* orca: drop inherited identity */'
 /** Same drop as dropInheritedOrcaIdentityEnv, as the first statement of a built host entry. */
 export function createInheritedOrcaIdentityDropBanner(fileName = 'index.js'): string {
   const relayOptOut =
-    fileName === 'daemon-relay-entry.js' ? " || env.APIMES_STUDIO_RELAY_ENTRY_NO_AUTOSTART === '1'" : ''
+    fileName === 'daemon-relay-entry.js'
+      ? " || env.APIMES_STUDIO_RELAY_ENTRY_NO_AUTOSTART === '1'"
+      : ''
   const skipLoadCheck =
     fileName === 'index.js'
       ? ''

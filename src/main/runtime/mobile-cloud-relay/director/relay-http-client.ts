@@ -18,7 +18,12 @@ import {
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
 import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './apimes-relay-director'
-import { isAllowedRelayOrigin, isCanonicalHttpsOrigin, relayAlternateCellUrls, relayAuthOrigin } from './relay-origin-validation'
+import {
+  isAllowedRelayOrigin,
+  isCanonicalHttpsOrigin,
+  relayAlternateCellUrls,
+  relayAuthOrigin
+} from './relay-origin-validation'
 
 const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
 const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000

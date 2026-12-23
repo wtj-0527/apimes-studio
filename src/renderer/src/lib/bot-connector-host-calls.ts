@@ -3,17 +3,7 @@
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
-import {
-  BOT_SLACK_DESKTOP_ERRORS,
-  BOT_SLACK_REMOVE_TIMEOUT_MS,
-  type BotSlackResult,
-  type ConnectorBotSlackAppResponse,
-  type ConnectorBotSlackHandOffResponse,
-  type ConnectorBotSlackMembersResponse,
-  type ConnectorBotSlackPostAsResponse,
-  type ConnectorBotSlackStateResponse,
-  type SlackPostAs
-} from '../../../shared/connector-bot-slack-contract'
+import * as slack from '../../../shared/connector-bot-slack-contract'
 import type {
   ConnectorLinearMembersResponse,
   ConnectorLinearState
@@ -56,7 +46,7 @@ import { botHostTarget } from './bot-hosts'
 import { BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 
 /** A trip's end: the linked account, or null when it ends at "Open Orca" and its deep link redeems. */
-export type ConnectorTripResult = BotSlackResult<ConnectorConnectRedeem | null>
+export type ConnectorTripResult = slack.BotSlackResult<ConnectorConnectRedeem | null>
 export type ConnectorTripWait =
   | { state: 'waiting' }
   | { state: 'done'; result: ConnectorTripResult }
@@ -75,10 +65,10 @@ function call<T>(
   params?: unknown,
   timeoutMs?: number,
   scope?: { requiredCapability?: string; expectedEnvironmentPairingRevision?: number }
-): Promise<BotSlackResult<T>> {
+): Promise<slack.BotSlackResult<T>> {
   const target = botHostTarget(hostId)
   const requiredCapability = scope?.requiredCapability
-  return callRuntimeRpc<BotSlackResult<T>>(target, method, params, {
+  return callRuntimeRpc<slack.BotSlackResult<T>>(target, method, params, {
     timeoutMs,
     ...(scope?.expectedEnvironmentPairingRevision === undefined
       ? {}
@@ -98,7 +88,7 @@ function call<T>(
       : {})
   }).catch(() => ({
     ok: false,
-    error: BOT_SLACK_DESKTOP_ERRORS.failed
+    error: slack.BOT_SLACK_DESKTOP_ERRORS.failed
   }))
 }
 
@@ -111,25 +101,25 @@ export function botSlackCalls(hostId: ExecutionHostId) {
       call<undefined>(hostId, 'bots.slack.forgetGrant', args),
     /** Without a team, the bot's first workspace; `teams` lists every one, from a newer cloud. */
     state: (args: { botId: string; teamId?: string }) =>
-      call<ConnectorBotSlackStateResponse>(hostId, 'bots.slack.state', args),
+      call<slack.ConnectorBotSlackStateResponse>(hostId, 'bots.slack.state', args),
     setUpApp: (args: { botId: string; teamId: string }) =>
-      call<ConnectorBotSlackAppResponse>(hostId, 'bots.slack.setUpApp', args),
+      call<slack.ConnectorBotSlackAppResponse>(hostId, 'bots.slack.setUpApp', args),
     setUpAppForAccount: (args: { botId: string; teamId: string; expectedAccountId: string }) =>
-      callRuntimeRpc<BotSlackResult<ConnectorBotSlackAppResponse>>(
+      callRuntimeRpc<slack.BotSlackResult<slack.ConnectorBotSlackAppResponse>>(
         botHostTarget(hostId),
         BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD,
         args
-      ).catch((error: unknown): BotSlackResult<ConnectorBotSlackAppResponse> => ({
+      ).catch((error: unknown): slack.BotSlackResult<slack.ConnectorBotSlackAppResponse> => ({
         ok: false,
         error:
           error instanceof RuntimeRpcCallError &&
           (error.code === CONNECT_ACCOUNT_CHANGED || error.code === 'method_not_found')
             ? CONNECT_ACCOUNT_CHANGED
-            : BOT_SLACK_DESKTOP_ERRORS.failed
+            : slack.BOT_SLACK_DESKTOP_ERRORS.failed
       })),
     /** A one-time code this desktop's own Orca account redeems to create the bot's app. */
     handOff: (args: { botId: string; teamId: string }) =>
-      call<ConnectorBotSlackHandOffResponse>(hostId, 'bots.slack.handOff', args),
+      call<slack.ConnectorBotSlackHandOffResponse>(hostId, 'bots.slack.handOff', args),
     /** After a hand-off: the host records the app as its cloud reads it. */
     adoptApp: (args: { botId: string; teamId: string }) =>
       call<undefined>(hostId, 'bots.slack.adoptApp', args),
@@ -139,18 +129,19 @@ export function botSlackCalls(hostId: ExecutionHostId) {
         hostId,
         'bots.slack.remove',
         args,
-        BOT_SLACK_REMOVE_TIMEOUT_MS,
+        slack.BOT_SLACK_REMOVE_TIMEOUT_MS,
         requireScoped
           ? { requiredCapability: BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY }
           : undefined
       ),
     members: (args: { botId: string; query: string; teamId?: string }) =>
-      call<ConnectorBotSlackMembersResponse>(hostId, 'bots.slack.members', args),
+      call<slack.ConnectorBotSlackMembersResponse>(hostId, 'bots.slack.members', args),
     setPostAs: (
       args:
-        | { botId: string; teamId: string; postAs: SlackPostAs; setupState?: string }
+        | { botId: string; teamId: string; postAs: slack.SlackPostAs; setupState?: string }
         | { botId: string; teamId: string; cancel: true }
-    ) => call<ConnectorBotSlackPostAsResponse | undefined>(hostId, 'bots.slack.setPostAs', args)
+    ) =>
+      call<slack.ConnectorBotSlackPostAsResponse | undefined>(hostId, 'bots.slack.setPostAs', args)
   }
 }
 
@@ -187,15 +178,15 @@ export function botDiscordCalls(hostId: ExecutionHostId) {
   return {
     /** A server too old to have Discord reads as needing an update, not a plain failure. */
     state: () =>
-      callRuntimeRpc<BotSlackResult<ConnectorDiscordState>>(
+      callRuntimeRpc<slack.BotSlackResult<ConnectorDiscordState>>(
         botHostTarget(hostId),
         'bots.discord.state'
-      ).catch((error: unknown): BotSlackResult<ConnectorDiscordState> => ({
+      ).catch((error: unknown): slack.BotSlackResult<ConnectorDiscordState> => ({
         ok: false,
         error:
           error instanceof RuntimeRpcCallError && error.code === 'method_not_found'
             ? CONNECT_UPDATE_HOST
-            : BOT_SLACK_DESKTOP_ERRORS.failed
+            : slack.BOT_SLACK_DESKTOP_ERRORS.failed
       })),
     install: () => call<ConnectorDiscordInstallResponse>(hostId, 'bots.discord.install'),
     guilds: () => call<ConnectorDiscordGuildsResponse>(hostId, 'bots.discord.guilds'),

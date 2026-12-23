@@ -100,7 +100,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
               : {}),
             ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {}),
             ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {}),
-          ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
+            ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
           })
         )
       ),
@@ -167,15 +167,15 @@ function createClaudeAdapter(
             resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
             ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
             resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-          ...(deps.nativeChatClaudeArtifactTool
-            ? { artifactTool: deps.nativeChatClaudeArtifactTool }
-            : {}),
+            ...(deps.nativeChatClaudeArtifactTool
+              ? { artifactTool: deps.nativeChatClaudeArtifactTool }
+              : {}),
             attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
             ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
             ...(deps.nativeChatPromptSuggestions
               ? { promptSuggestions: deps.nativeChatPromptSuggestions }
               : {}),
-          ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
+            ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
           }),
           deps.workspaceTrust
         )
@@ -220,7 +220,9 @@ function createAcpAdapter(
       logger: deps.logger
     })
     const part =
-      spec.agent === 'cursor' ? withCursorAcpWorkspaceTrust(rawPart, deps.workspaceTrust) : apimesRoute.withApimesAcpLaunchRoute(spec.agent, rawPart)
+      spec.agent === 'cursor'
+        ? withCursorAcpWorkspaceTrust(rawPart, deps.workspaceTrust)
+        : apimesRoute.withApimesAcpLaunchRoute(spec.agent, rawPart)
     return new AcpStructuredSessionAdapter({
       spec,
       textTaskLaunch: {

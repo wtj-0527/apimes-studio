@@ -202,31 +202,31 @@ export function MobileNativeChatMessageActionsSheet({
               : [
                   copyAction,
                   selectTextAction,
-            ...(replyQuote && text.trim().length > 0
-              ? [
-                  {
-                    id: 'replyWithQuote',
-                    label: t('chat.messageActionsSheet.replyWithQuote', 'Reply with quote'),
-                    icon: Reply,
-                    skipAutoClose: true,
-                    // Gone in the tap, so neither its focus trap nor its keyboard dismissal undoes the
-                    // composer's focus, which iOS keeps only when the tap itself made it.
-                    onPress: () => {
-                      commitBeforeFocus(onClose)
-                      replyQuote.quote({
-                        id: message.id,
-                        text,
-                        author:
-                          message.from?.senders[0]?.name ??
-                          message.typist?.name ??
-                          (isOwnUserMessage
-                            ? t('session.queuedMessageCardRow.you', 'You')
-                            : t('chat.messageActionsSheet.assistant', 'Assistant'))
-                      })
-                    }
-                  }
-                ]
-              : []),
+                  ...(replyQuote && text.trim().length > 0
+                    ? [
+                        {
+                          id: 'replyWithQuote',
+                          label: t('chat.messageActionsSheet.replyWithQuote', 'Reply with quote'),
+                          icon: Reply,
+                          skipAutoClose: true,
+                          // Gone in the tap, so neither its focus trap nor its keyboard dismissal undoes the
+                          // composer's focus, which iOS keeps only when the tap itself made it.
+                          onPress: () => {
+                            commitBeforeFocus(onClose)
+                            replyQuote.quote({
+                              id: message.id,
+                              text,
+                              author:
+                                message.from?.senders[0]?.name ??
+                                message.typist?.name ??
+                                (isOwnUserMessage
+                                  ? t('session.queuedMessageCardRow.you', 'You')
+                                  : t('chat.messageActionsSheet.assistant', 'Assistant'))
+                            })
+                          }
+                        }
+                      ]
+                    : []),
                   ...(fork && forkListed
                     ? [
                         {

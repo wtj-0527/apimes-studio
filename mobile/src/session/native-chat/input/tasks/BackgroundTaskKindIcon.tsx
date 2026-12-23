@@ -1,4 +1,10 @@
-import { Activity, Bot, CircleHelp, SquareTerminal, Workflow } from '../../../../components/icons/app-icons'
+import {
+  Activity,
+  Bot,
+  CircleHelp,
+  SquareTerminal,
+  Workflow
+} from '../../../../components/icons/app-icons'
 import type { AgentSessionBackgroundTask } from '../../../../../../src/shared/agent-session/background-tasks/agent-session-background-task-wire'
 import type { MobilePalette } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'

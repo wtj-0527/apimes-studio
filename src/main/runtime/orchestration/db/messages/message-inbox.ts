@@ -2,7 +2,7 @@ import { undeliveredInboxQuery, type UndeliveredInboxOptions } from './undeliver
 import { noteQuestionEdge } from './question-edges'
 import { schedulePruneReadMessagesFromAudienceCache } from './run-mailbox-audience-cache'
 import type { MessageType, MessageRow } from '../orchestration-records'
-import { exposeMessageTimestamps, exposeMessageListTimestamps } from '../utc-timestamp'
+import { exposeMessageListTimestamps } from '../utc-timestamp'
 import { addLifecycleRejectionMarker } from '../lifecycle-rejection-marker'
 import type { OrchestrationDb } from '../orchestration-db'
 import { MESSAGE_COLUMN_LIST } from '../row-column-lists'
@@ -11,6 +11,8 @@ import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/ma
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
 import { stampQuestionTakes, type MailTaker } from './mail-taker'
 import { MESSAGE_ID_UPDATE_BATCH_SIZE, unreadMailboxesOf } from './message-read-mailboxes'
+import { getMessageById } from './message-lookup'
+export { getMessageById } from './message-lookup'
 
 const MESSAGE_MUTATION_SAVEPOINT = 'message_id_mutation'
 
@@ -172,14 +174,6 @@ export function getAllMessages(this: OrchestrationDb, toHandle: string, limit = 
     toHandle,
     limit
   )
-}
-
-export function getMessageById(this: OrchestrationDb, id: string): MessageRow | undefined {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the column list names every column of the row type, and a missing one fails compilation.
-  const message = this.db
-    .prepare(`SELECT ${MESSAGE_COLUMN_LIST} FROM messages WHERE id = ?`)
-    .get(id) as MessageRow | undefined
-  return message ? exposeMessageTimestamps(message) : undefined
 }
 
 /** `taker` is who this read hands any agent question to, stamped in the same write. */

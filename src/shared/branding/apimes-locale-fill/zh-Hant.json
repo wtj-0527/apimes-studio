@@ -108,6 +108,7 @@
         "openSettings": "開啟 GitHub 設定",
         "signIn": "使用 GitHub 登入",
         "signInOnce": "GitHub 只需在這裡登入一次。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
+        "title": "GitHub",
         "titleAccount": "GitHub 帳號",
         "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
         "unlinkTitle": "取消連結 {{login}}？"
@@ -201,6 +202,11 @@
     }
   },
   "settings": {
+    "about": {
+      "status": {
+        "copied": "已複製"
+      }
+    },
     "appearance": {
       "statusBar": {
         "mistralVibeToggleDescription": "Vibe CLI 的每月預算。"
@@ -209,6 +215,10 @@
     "integrations": {
       "githubBotsOpen": "在 設定 › Bots 中設定",
       "githubBotsPointer": "Bot 在 GitHub 上用的是另一個帳號授權。"
+    },
+    "navigation": {
+      "browse": "瀏覽設定",
+      "skip": "跳至設定內容"
     }
   }
 }

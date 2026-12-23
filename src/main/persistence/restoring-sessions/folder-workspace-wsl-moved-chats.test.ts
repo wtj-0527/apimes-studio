@@ -114,7 +114,10 @@ async function seedMovedFolderWithUnreadableJournal(): Promise<void> {
     distro: WSL_MOVER_DISTRO
   })
   cleanups.push(seeded.cleanup)
-  writeFileSync(join(seeded.userDataPath, 'apimes-studiod-migration-cutovers-wsl', 'corrupt.json'), '{')
+  writeFileSync(
+    join(seeded.userDataPath, 'apimes-studiod-migration-cutovers-wsl', 'corrupt.json'),
+    '{'
+  )
   loadWslMoveFence(seeded.userDataPath)
 }
 

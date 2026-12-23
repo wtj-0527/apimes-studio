@@ -3,7 +3,10 @@ import { execOrcadStateMutation } from '../host-state/orcad-state-mutation-exec'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
-import { APIMES_DAEMON_STATE_SNAPSHOT_DIR, type OrcadActivationRecord } from './orcad-activation-record'
+import {
+  APIMES_DAEMON_STATE_SNAPSHOT_DIR,
+  type OrcadActivationRecord
+} from './orcad-activation-record'
 import type { OrcadSnapshotVerdict } from './orcad-activation-transaction'
 import type {
   OrcadCandidateProcess,

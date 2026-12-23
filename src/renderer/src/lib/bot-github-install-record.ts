@@ -19,7 +19,10 @@ import {
 } from './bot-github-state'
 import type { HttpLinkDestination } from './browser/navigation/http-link-routing'
 import { cancelConnectorConnect } from './connector-connect-state'
-import { GITHUB_INSTALL_STORAGE_KEY as STORAGE_KEY, noteGitHubInstallStarted } from './bot-github-install-presence'
+import {
+  GITHUB_INSTALL_STORAGE_KEY as STORAGE_KEY,
+  noteGitHubInstallStarted
+} from './bot-github-install-presence'
 
 export type GitHubInstallRecord = {
   bot: BotRef

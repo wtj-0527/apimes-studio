@@ -4,7 +4,8 @@ import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platfo
 export const APIMES_DAEMON_UNPUBLISHED_LOCK_MIN_AGE_SECONDS = 30
 
 /** The data-root probe's known answers; the guard maps anything else to OTHER before it reaches stdout. */
-export const APIMES_DAEMON_PROBE_ANSWERS = 'CLEAN | REFUSED | MISSING_SOCK | BAD_META | BUSY | UNKNOWN'
+export const APIMES_DAEMON_PROBE_ANSWERS =
+  'CLEAN | REFUSED | MISSING_SOCK | BAD_META | BUSY | UNKNOWN'
 
 /**
  * Case arms that set `apimes_studio_local_reboot=1` when the data-root probe proves a slot whose PID marker
@@ -17,7 +18,8 @@ export function posixRelaunchProbeVerdictCases(
   host: RemoteHostPlatform,
   fileMtimeExpr: (varName: string) => string
 ): string {
-  const lockHolderDead = 'apimes_studio_path_is_local "$apimes_studio_inst_lock" && apimes_studio_inst_lock_dead'
+  const lockHolderDead =
+    'apimes_studio_path_is_local "$apimes_studio_inst_lock" && apimes_studio_inst_lock_dead'
   const oldLock =
     `apimes_studio_bm_mt=$(${fileMtimeExpr('apimes_studio_inst_lock')}) && case "$apimes_studio_bm_mt" in [0-9]*) ` +
     `[ "$(($(date +%s) - apimes_studio_bm_mt))" -gt ${APIMES_DAEMON_UNPUBLISHED_LOCK_MIN_AGE_SECONDS} ] ;; *) false ;; esac`

@@ -107,7 +107,9 @@ export async function classifyStandaloneOrcadInstall(
     (await real(dirname(parentDir))) ===
     (await real(resolve(join(userDataPath, 'apimes-studiod-artifacts'))))
   ) {
-    return (await stat(join(installRoot, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)).catch(() => null))
+    return (await stat(join(installRoot, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)).catch(
+      () => null
+    ))
       ? 'standalone-bun'
       : 'package-template'
   }

@@ -172,14 +172,20 @@ describe('shareCodexAccountHistory', () => {
     mkdirSync(join(f.account, 'memories.apimes-studio-profile-merge', 'rollout_summaries'), {
       recursive: true
     })
-    writeFileSync(join(f.account, 'memories.apimes-studio-profile-merge', 'MEMORY.md'), 'older local\n')
+    writeFileSync(
+      join(f.account, 'memories.apimes-studio-profile-merge', 'MEMORY.md'),
+      'older local\n'
+    )
     writeFileSync(
       join(f.account, 'memories.apimes-studio-profile-merge', 'rollout_summaries', 'unique.md'),
       'account unique\n'
     )
     // Case 2: old build crashed after renaming memories_v2 to pending before creating a link.
     mkdirSync(join(f.account, 'memories_v2.apimes-studio-profile-merge'), { recursive: true })
-    writeFileSync(join(f.account, 'memories_v2.apimes-studio-profile-merge', 'MEMORY.md'), 'v2 pending\n')
+    writeFileSync(
+      join(f.account, 'memories_v2.apimes-studio-profile-merge', 'MEMORY.md'),
+      'v2 pending\n'
+    )
 
     expect(await f.share()).toBe('shared')
 
@@ -189,11 +195,13 @@ describe('shareCodexAccountHistory', () => {
       readFileSync(join(f.account, 'memories', 'rollout_summaries', 'unique.md'), 'utf8')
     ).toBe('account unique\n')
     // Conflicting pre-share file stays safely in the merge folder; unique file moved out.
-    expect(readFileSync(join(f.account, 'memories.apimes-studio-profile-merge', 'MEMORY.md'), 'utf8')).toBe(
-      'older local\n'
-    )
     expect(
-      existsSync(join(f.account, 'memories.apimes-studio-profile-merge', 'rollout_summaries', 'unique.md'))
+      readFileSync(join(f.account, 'memories.apimes-studio-profile-merge', 'MEMORY.md'), 'utf8')
+    ).toBe('older local\n')
+    expect(
+      existsSync(
+        join(f.account, 'memories.apimes-studio-profile-merge', 'rollout_summaries', 'unique.md')
+      )
     ).toBe(false)
     expect(readFileSync(join(f.account, 'memories_v2', 'MEMORY.md'), 'utf8')).toBe('v2 pending\n')
     expect(existsSync(join(f.account, 'memories_v2.apimes-studio-profile-merge'))).toBe(false)
@@ -202,7 +210,10 @@ describe('shareCodexAccountHistory', () => {
     // Case 3: blocked target (file at memories_v3) keeps user file untouched and reports incomplete.
     writeFileSync(join(f.account, 'memories_v3'), 'user file\n')
     mkdirSync(join(f.account, 'memories_v3.apimes-studio-profile-merge'), { recursive: true })
-    writeFileSync(join(f.account, 'memories_v3.apimes-studio-profile-merge', 'MEMORY.md'), 'pending v3\n')
+    writeFileSync(
+      join(f.account, 'memories_v3.apimes-studio-profile-merge', 'MEMORY.md'),
+      'pending v3\n'
+    )
     expect(await f.share()).toBe('incomplete')
     expect(readFileSync(join(f.account, 'memories_v3'), 'utf8')).toBe('user file\n')
     expect(
@@ -226,8 +237,13 @@ describe('shareCodexAccountHistory', () => {
 
     // Unblocked retry with an abandoned .tmp stage cleans up and completes migration.
     rmSync(join(f.account, '.apimes-studio-memories-migration'))
-    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.tmp'), { recursive: true })
-    writeFileSync(join(f.account, '.apimes-studio-memories-migration', 'memories.tmp', 'partial.md'), 'old')
+    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.tmp'), {
+      recursive: true
+    })
+    writeFileSync(
+      join(f.account, '.apimes-studio-memories-migration', 'memories.tmp', 'partial.md'),
+      'old'
+    )
     f.warnings.length = 0
     expect(await f.share()).toBe('shared')
     expect(lstatSync(join(f.account, 'memories')).isSymbolicLink()).toBe(false)
@@ -237,7 +253,9 @@ describe('shareCodexAccountHistory', () => {
 
     // Interrupted swap (.ready exists, link already removed): finishes moving into place.
     rmSync(join(f.account, 'memories'), { recursive: true })
-    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.ready'), { recursive: true })
+    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.ready'), {
+      recursive: true
+    })
     writeFileSync(
       join(f.account, '.apimes-studio-memories-migration', 'memories.ready', 'MEMORY.md'),
       'staged copy\n'
@@ -248,7 +266,9 @@ describe('shareCodexAccountHistory', () => {
 
     // Mid-swap race (.ready exists alongside a newly created real folder): merges missing files only.
     writeFileSync(join(f.account, 'memories', 'MEMORY.md'), 'newer local\n')
-    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.ready'), { recursive: true })
+    mkdirSync(join(f.account, '.apimes-studio-memories-migration', 'memories.ready'), {
+      recursive: true
+    })
     writeFileSync(
       join(f.account, '.apimes-studio-memories-migration', 'memories.ready', 'MEMORY.md'),
       'older staged\n'

@@ -43,7 +43,11 @@ import { isTeamBrowserUseBlocked } from '../../browser/browser-team-policy'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import { onTeamFeatureBlockChanged } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { clearDesktopBrowserBridgeUnroutedStatusCache, isSshTargetBrowsingRouted, syncDesktopBrowserBridgeUnroutedStatuses } from './desktop-browser-bridge-unrouted-sync'
+import {
+  clearDesktopBrowserBridgeUnroutedStatusCache,
+  isSshTargetBrowsingRouted,
+  syncDesktopBrowserBridgeUnroutedStatuses
+} from './desktop-browser-bridge-unrouted-sync'
 
 const ATTACH_TIMEOUT_MS = 15_000
 const BRIDGE_CLIENT_ID = randomUUID()

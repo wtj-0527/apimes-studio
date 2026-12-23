@@ -5,7 +5,11 @@ import {
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { ConnectorReview } from '../../connector-review-contract'
-import { CONNECTOR_REPLY_MAX_FILES, CONNECTOR_ACTION_VERBS, ConnectorActionArgs } from '../../connector-action-contract'
+import {
+  CONNECTOR_REPLY_MAX_FILES,
+  CONNECTOR_ACTION_VERBS,
+  ConnectorActionArgs
+} from '../../connector-action-contract'
 import { CONNECTOR_SOURCES } from '../../connectors/external-conversation-link'
 
 /** Why `connector.reply` refused; connector_unavailable comes after the host's own retries. */

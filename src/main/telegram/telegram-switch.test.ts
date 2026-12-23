@@ -22,7 +22,9 @@ const profile = { ...createDefaultLocalOrcaProfile(1), cloud: identity }
 /** `null` signs out; `undefined` signs in without the flag. */
 async function setFlag(flagValue: boolean | null | undefined): Promise<void> {
   const flags: Record<string, boolean> =
-    typeof flagValue === 'boolean' ? { [APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue } : {}
+    typeof flagValue === 'boolean'
+      ? { [APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue }
+      : {}
   const session = {
     accessToken: 'access',
     refreshToken: 'refresh',

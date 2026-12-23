@@ -1,6 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
-import { CircleAlert, CircleCheck, SquareTerminal, WifiOff, Info } from '../../../components/icons/app-icons'
+import {
+  CircleAlert,
+  CircleCheck,
+  SquareTerminal,
+  WifiOff,
+  Info
+} from '../../../components/icons/app-icons'
 import type { RemoteServerUpdateRestartImpact } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import { isRemoteServerCurrentButOlderThanClient } from '../../../../../src/shared/remote-runtime/host-updates/remote-server-version-skew'
 import { BottomDrawer } from '../../../components/bottom-drawer/BottomDrawer'

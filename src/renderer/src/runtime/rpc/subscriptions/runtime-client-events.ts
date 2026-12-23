@@ -15,7 +15,10 @@ import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-wi
 import { hostWindowEvent } from '@/lib/host-window-event'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
-import { beginSleptRemoteMirroredPtyDropBatch, flushSleptRemoteMirroredPtyDropBatch } from '../../web-session-tabs-sync/snapshots/slept-remote-pty-drop-batch'
+import {
+  beginSleptRemoteMirroredPtyDropBatch,
+  flushSleptRemoteMirroredPtyDropBatch
+} from '../../web-session-tabs-sync/snapshots/slept-remote-pty-drop-batch'
 
 const automaticAccountSwitchChanged = hostWindowEvent(
   `${orcaIdPrefix()}automatic-account-switch-changed`

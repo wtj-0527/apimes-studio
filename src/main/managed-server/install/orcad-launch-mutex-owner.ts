@@ -18,7 +18,9 @@ export function posixLaunchMutexOwnerGoneFunction(
   const endedNamespace =
     host.os === 'darwin'
       ? []
-      : ['apimes_studio_owner_ns_ended "$apimes_studio_of" "$apimes_studio_oh" "$apimes_studio_omid" && return 0;']
+      : [
+          'apimes_studio_owner_ns_ended "$apimes_studio_of" "$apimes_studio_oh" "$apimes_studio_omid" && return 0;'
+        ]
   return [
     'apimes_studio_owner_gone() {',
     'apimes_studio_omm=0; { { [ -n "$apimes_studio_lid" ] && [ "$apimes_studio_omid" = "$apimes_studio_lid" ]; } || { [ -z "$apimes_studio_lmid" ] && apimes_studio_path_is_local "$apimes_studio_of"; }; } && apimes_studio_omm=1;',

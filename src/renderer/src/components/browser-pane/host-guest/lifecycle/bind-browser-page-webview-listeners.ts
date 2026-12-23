@@ -249,8 +249,7 @@ export function bindBrowserPageWebviewListeners({
   } else if (needsInitialNavigation) {
     failedBrowserPageAttachments.delete(browserTabId)
     publishNativeChatVisualGuestTheme()
-    const initialUrl =
-      normalizeBrowserGuestSrc(initialBrowserUrlRef.current) ?? BROWSER_BLANK_URL
+    const initialUrl = normalizeBrowserGuestSrc(initialBrowserUrlRef.current) ?? BROWSER_BLANK_URL
     const requestedUrl = retry && failure.requestedUrl === initialUrl ? initialUrl : undefined
     lastKnownWebviewUrlRef.current = initialUrl
     startBrowserPageDeferredAttach({

@@ -130,6 +130,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       { glibcFloor: 'desktop' }
     )
   } else {
-    buildWorktreeCowClone(resolve('native/worktree-cow-clone/.build', 'apimes-studio-worktree-cow-clone'))
+    buildWorktreeCowClone(
+      resolve('native/worktree-cow-clone/.build', 'apimes-studio-worktree-cow-clone')
+    )
   }
 }

@@ -23,10 +23,7 @@ import {
   type KnownRuntimeEnvironment
 } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { BrowserClientNetworkRouteRegistry } from '../../network/client-routes/browser-client-network-route-registry'
-import {
-  browserAuthorityExecutionHostStorageIdentity,
-  legacyBrowserNativeExecutionHostStorageIdentity
-} from '../../routing/identity/browser-execution-host-storage-identity'
+import * as storage from '../../routing/identity/browser-execution-host-storage-identity'
 import { getBrowserClientHostId } from './browser-client-host-id'
 import { deriveBrowserRoutePartitionStorageScope } from '../../routing/partitions/browser-route-identity'
 import { BrowserClientDownloadRelay } from '../file-transfers/browser-client-download-relay'
@@ -214,8 +211,8 @@ export async function startPairedRuntimeBrowserClientHost(options: {
     storageScope,
     ...authorityIdentity,
     // Settings-level cookie imports target the server itself.
-    executionHostIdentity: browserAuthorityExecutionHostStorageIdentity(storageScope),
-    legacyExecutionHostIdentity: legacyBrowserNativeExecutionHostStorageIdentity(
+    executionHostIdentity: storage.browserAuthorityExecutionHostStorageIdentity(storageScope),
+    legacyExecutionHostIdentity: storage.legacyBrowserNativeExecutionHostStorageIdentity(
       options.authorityRuntimeId
     )
   }

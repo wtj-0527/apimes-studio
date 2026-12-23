@@ -183,7 +183,9 @@ export async function withTempProbeDir<T>(
   fn: (probeDir: string) => Promise<T>
 ): Promise<T> {
   const probeDir = baseDir
-    ? await mkdtemp(join(baseDir, 'probe-')).catch(() => mkdtemp(join(tmpdir(), 'apimes-studio-npm-probe-')))
+    ? await mkdtemp(join(baseDir, 'probe-')).catch(() =>
+        mkdtemp(join(tmpdir(), 'apimes-studio-npm-probe-'))
+      )
     : await mkdtemp(join(tmpdir(), 'apimes-studio-npm-probe-'))
   try {
     return await fn(probeDir)

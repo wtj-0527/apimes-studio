@@ -71,7 +71,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     {
       env: {
         ...process.env,
-        APIMES_STUDIO_BUILD_COMMIT: process.env.APIMES_STUDIO_BUILD_COMMIT?.trim() || identity.commit,
+        APIMES_STUDIO_BUILD_COMMIT:
+          process.env.APIMES_STUDIO_BUILD_COMMIT?.trim() || identity.commit,
         APIMES_STUDIO_LOCAL_BUILD_VERSION: version
       },
       stdio: 'inherit'

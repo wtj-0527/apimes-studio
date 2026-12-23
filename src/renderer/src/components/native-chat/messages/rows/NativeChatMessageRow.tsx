@@ -36,11 +36,7 @@ import { nativeChatMessageRowBlocks } from './native-chat-message-row-words'
 import { ProviderFrameRow } from '../diagnostics/NativeChatProviderDetails'
 import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
-import {
-  NativeChatWorkRunStreamedContext,
-  useNativeChatWorkRun,
-  useNativeChatWorkRunStreamed
-} from '../../tools/runs/use-native-chat-work-run'
+import * as runs from '../../tools/runs/use-native-chat-work-run'
 import { useNativeChatRowNavigation } from '../actions/use-native-chat-row-navigation'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -161,11 +157,11 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   const isReasoning = message.role === 'reasoning'
   const isSystem = message.role === 'system'
   const providerFrame = blocks.find((block) => block.type === 'text' && block.providerFrame)
-  const run = useNativeChatWorkRun(workRun, {
+  const run = runs.useNativeChatWorkRun(workRun, {
     revealedDiff: props.revealedDiff,
     activeTurnIsWorking
   })
-  const streamedMembers = useNativeChatWorkRunStreamed(workRun)
+  const streamedMembers = runs.useNativeChatWorkRunStreamed(workRun)
 
   const { scrollToTop, returnToView } = useNativeChatRowNavigation(rowRef, onScrollMessageToTop)
 
@@ -417,7 +413,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   }
 
   return (
-    <NativeChatWorkRunStreamedContext.Provider value={streamedMembers}>
+    <runs.NativeChatWorkRunStreamedContext.Provider value={streamedMembers}>
       <NativeChatAssistantMessageRow
         props={props}
         content={content}
@@ -425,7 +421,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
         rowRef={rowRef}
         scrollToTop={scrollToTop}
       />
-    </NativeChatWorkRunStreamedContext.Provider>
+    </runs.NativeChatWorkRunStreamedContext.Provider>
   )
 }
 

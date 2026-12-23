@@ -244,32 +244,33 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
       }
       try {
         prepareElectronUpdaterProxySession()
-        await this.getAutoUpdater().downloadUpdate(cancel?.token)
-        .then(() => {
-          if (this.downloadCancel === cancel) {
-            this.downloadCancel = null
-          }
-        })
+        await this.getAutoUpdater()
+          .downloadUpdate(cancel?.token)
+          .then(() => {
+            if (this.downloadCancel === cancel) {
+              this.downloadCancel = null
+            }
+          })
       } catch (err) {
         this.downloadInFlight = false
-          if (this.downloadCancel === cancel) {
-            this.downloadCancel = null
-          }
-          if (cancel?.token.cancelled) {
-            this.finishCancelledDownload(cancel)
-            return
-          }
+        if (this.downloadCancel === cancel) {
+          this.downloadCancel = null
+        }
+        if (cancel?.token.cancelled) {
+          this.finishCancelledDownload(cancel)
+          return
+        }
         const message = err instanceof Error ? err.message : String(err)
         if (localBuildDownload) {
           this.sendLocalBuildErrorAndRestore(message)
         } else {
           this.sendErrorStatus(message)
           if (isPrunedReleaseDownload(message) && this.prunedDownloadRecheckVersion !== version) {
-              // Ask the feed again once instead of offering a retry of a removed release.
-              this.prunedDownloadRecheckVersion = version
-              this.clearAvailableUpdateContext()
-              this.checkForUpdatesFromMenu()
-            } else if (this.isRequiredTeamUpdate(version)) {
+            // Ask the feed again once instead of offering a retry of a removed release.
+            this.prunedDownloadRecheckVersion = version
+            this.clearAvailableUpdateContext()
+            this.checkForUpdatesFromMenu()
+          } else if (this.isRequiredTeamUpdate(version)) {
             this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
           }
         }

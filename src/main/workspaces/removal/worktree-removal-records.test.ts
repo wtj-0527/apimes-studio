@@ -68,7 +68,7 @@ describe('worktree removal records group-commit persistence', () => {
   it('keeps checkout identity checks for legacy records that name the original path as trash', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'orca-removal-self-'))
     createdDirs.push(dir)
-    const worktreePath = join(dir, '.orca-trash-11111111-2222-4333-8444-555555555555')
+    const worktreePath = join(dir, '.apimes-studio-trash-11111111-2222-4333-8444-555555555555')
     const record = makeRecord(1, { worktreePath, gitdir: 'accepted#1' })
     await writeWorktreeRemovalRecords(dir, () => [{ ...record, trashPath: worktreePath }])
     expect(await readWorktreeRemovalRecords(dir)).toEqual([record])

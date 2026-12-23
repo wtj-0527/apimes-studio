@@ -15,10 +15,7 @@ import { sidebarFactsRuntime } from './sidebar-inputs/orca-runtime-sidebar-tempo
 import { OrcaRuntimeWithWindowOwnership } from './window-ownership/orca-runtime-window-ownership'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { RuntimeCommandSurfaceHost } from './construction/runtime-installed-command-surfaces'
-import type {
-  AgentLaunchTabPublished,
-  AgentLaunchTabPublishRequest
-} from '../../shared/agent-launch/contracts/agent-launch-tab-publication'
+import type * as publication from '../../shared/agent-launch/contracts/agent-launch-tab-publication'
 import type {
   AgentLaunchPaneAddress,
   AgentLaunchPaneVerdict
@@ -248,8 +245,8 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
 
   /** Publish before spawn when a window owns the layout; otherwise return null. */
   publishAgentLaunchTab = (
-    request: Omit<AgentLaunchTabPublishRequest, 'requestId'>
-  ): Promise<AgentLaunchTabPublished> | null =>
+    request: Omit<publication.AgentLaunchTabPublishRequest, 'requestId'>
+  ): Promise<publication.AgentLaunchTabPublished> | null =>
     this.hasAuthoritativeWindow()
       ? (this.windowNotifierFor(request.worktreeId)?.publishAgentLaunchTab?.(request) ?? null)
       : null

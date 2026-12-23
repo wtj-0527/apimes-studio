@@ -29,7 +29,9 @@ export type ConnectorWakeTokenResult = { token: string } | 'none' | 'failed'
 
 export type ConnectorTokenMintOptions = { background?: boolean }
 
-export type ConnectorTokenMint = ((options?: ConnectorTokenMintOptions) => Promise<ConnectorResult<ConnectorToken>>) & {
+export type ConnectorTokenMint = ((
+  options?: ConnectorTokenMintOptions
+) => Promise<ConnectorResult<ConnectorToken>>) & {
   /** A cached token no longer serves, e.g. a setup must mint one that starts the free trial. */
   stale?: () => boolean
 }

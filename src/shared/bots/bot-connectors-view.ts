@@ -284,7 +284,7 @@ function serviceLines(service: BotConnectorService, botName: string): string[] {
         ? (service.gap ?? '')
         : `${service.actsAs === 'bot' ? 'Not connected.' : 'Not signed in.'} ${service.gap ?? ''}`.trim()
   const wakes =
-    service.source !== 'github' && service.source !== 'linear' || service.wakesUnavailable
+    (service.source !== 'github' && service.source !== 'linear') || service.wakesUnavailable
       ? null
       : service.wakes
         ? `  Connected: Orca wakes ${botName} on @mentions and watched events here.`

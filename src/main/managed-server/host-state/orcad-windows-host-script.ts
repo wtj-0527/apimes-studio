@@ -1,14 +1,6 @@
 // A content-addressed Node script avoids cmd/PowerShell quoting and EDR-scored encoded execution; base64 replies survive console code pages.
 import { createHash } from 'node:crypto'
-import {
-  APIMES_DAEMON_LAUNCHER_FILENAME,
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
-  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
-  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
-  APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE,
-  APIMES_DAEMON_RUNTIMES_DIRNAME,
-  APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import * as artifacts from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'
 import { APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
@@ -96,7 +88,7 @@ function orcadState(dir, record) {
   try { process.kill(record.pid, 0) } catch (error) { return error.code === 'ESRCH' ? 'dead' : 'unknown' }
   if (typeof record.creationTimeMs !== 'number') return 'unknown'
   let created
-  try { created = require(path.join(dir, ${text(APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME)})).getProcessCreationTime(record.pid) } catch { return 'unknown' }
+  try { created = require(path.join(dir, ${text(artifacts.APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME)})).getProcessCreationTime(record.pid) } catch { return 'unknown' }
   if (typeof created !== 'number') return 'unknown'
   return created === record.creationTimeMs ? 'alive' : 'dead'
 }
@@ -194,7 +186,7 @@ const ops = {
 
   'build-hash'(file) {
     let targetFile = file
-    if (path.basename(file) === ${text(APIMES_DAEMON_LAUNCHER_FILENAME)}) {
+    if (path.basename(file) === ${text(artifacts.APIMES_DAEMON_LAUNCHER_FILENAME)}) {
       const standalone = path.join(path.dirname(file), ${text(APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE)})
       if (fs.existsSync(standalone)) {
         try {
@@ -285,13 +277,13 @@ const ops = {
       entry = ''
     } else {
       let sha
-      try { sha = fs.readFileSync(path.join(slotDir, ${text(APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)}), 'utf8').trim() } catch { process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) }
+      try { sha = fs.readFileSync(path.join(slotDir, ${text(artifacts.APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)}), 'utf8').trim() } catch { process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) }
       // The digest becomes a path segment, so only a bare sha256 may reach it.
       if (!/^[0-9a-f]{64}$/.test(sha)) process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT})
-      runtime = path.join(path.dirname(slotDir), ${text(APIMES_DAEMON_RUNTIMES_DIRNAME)}, ${text(APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX)} + sha, ${text(APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE)})
+      runtime = path.join(path.dirname(slotDir), ${text(artifacts.APIMES_DAEMON_RUNTIMES_DIRNAME)}, ${text(artifacts.APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX)} + sha, ${text(artifacts.APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE)})
       try { if (!fs.statSync(runtime).isFile()) process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) } catch { process.exit(${APIMES_DAEMON_WINDOWS_RUNTIME_MISSING_EXIT}) }
-      const server = path.join(slotDir, ${text(APIMES_DAEMON_SERVER_ENTRY_FILENAME)})
-      entry = fs.existsSync(server) ? server : path.join(slotDir, ${text(APIMES_DAEMON_LAUNCHER_FILENAME)})
+      const server = path.join(slotDir, ${text(artifacts.APIMES_DAEMON_SERVER_ENTRY_FILENAME)})
+      entry = fs.existsSync(server) ? server : path.join(slotDir, ${text(artifacts.APIMES_DAEMON_LAUNCHER_FILENAME)})
     }
     if (mode === 'clear-stop-request') {
       try { fs.unlinkSync(path.join(slotDir, ${text(APIMES_DAEMON_STOP_REQUEST_FILENAME)})) } catch (error) { if (error.code !== 'ENOENT') process.exit(1) }

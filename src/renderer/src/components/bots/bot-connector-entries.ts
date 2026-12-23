@@ -121,12 +121,25 @@ export function useBotConnectorInventory(
     }
     const entries = botConnectorEntries(
       bot,
-      { slack, linear, discord, telegram, lark, github, pendingGitHub, google, composio, tools, imessage },
+      {
+        slack,
+        linear,
+        discord,
+        telegram,
+        lark,
+        github,
+        pendingGitHub,
+        google,
+        composio,
+        tools,
+        imessage
+      },
       t
     )
     return { entries, unresolved }
   }, [
-    bot, imessage,
+    bot,
+    imessage,
     slack,
     linear,
     discord,

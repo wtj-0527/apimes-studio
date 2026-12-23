@@ -42,7 +42,9 @@ function definitions(os: 'linux-x64' | 'darwin-arm64'): string {
     server: '',
     standalone: ''
   }).join(' ')
-  expect(commands).toContain('apimes_studio_reclaim=0; apimes_studio_owner_gone && apimes_studio_reclaim=1;')
+  expect(commands).toContain(
+    'apimes_studio_reclaim=0; apimes_studio_owner_gone && apimes_studio_reclaim=1;'
+  )
   const gone = /apimes_studio_owner_gone\(\) \{.*?return 1; \};/u.exec(commands)?.[0]
   const here = /apimes_studio_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
   expect(gone && here).toBeTruthy()
@@ -58,9 +60,13 @@ function ownerGone(owner: Owner, os: 'linux-x64' | 'darwin-arm64' = 'linux-x64')
     `apimes_studio_lboot='${OURS}'; apimes_studio_pns='[222]'; apimes_studio_lid=machine-a; apimes_studio_lmid=machine-a; apimes_studio_bt=; ` +
     `apimes_studio_flk=${owner.ourFlock === false ? "''" : 'flock'}; apimes_studio_of=${JSON.stringify(ownerFile)}; apimes_studio_lp=4242; apimes_studio_oh='${owner.boot}'; ` +
     `apimes_studio_os='${owner.start ?? ''}'; apimes_studio_omid='${owner.machine ?? 'machine-a'}'; apimes_studio_oflk='${owner.flock ? 'flock' : ''}'; `
-  const run = spawnSync('/bin/sh', ['-c', `${vars}${stubs}${definitions(os)} apimes_studio_owner_gone`], {
-    encoding: 'utf8'
-  })
+  const run = spawnSync(
+    '/bin/sh',
+    ['-c', `${vars}${stubs}${definitions(os)} apimes_studio_owner_gone`],
+    {
+      encoding: 'utf8'
+    }
+  )
   expect(run.stderr).toBe('')
   return run.status ?? -1
 }

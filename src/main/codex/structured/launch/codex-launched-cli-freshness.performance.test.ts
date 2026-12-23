@@ -315,7 +315,11 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
               command,
               cwd,
               codexVersion: '0.167.0',
-              env: { PATH: '/usr/bin', APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `s-${i}`), PWD: cwd }
+              env: {
+                PATH: '/usr/bin',
+                APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `s-${i}`),
+                PWD: cwd
+              }
             },
             ua('0.167.0'),
             { sessionId: `wrap-${i}` }

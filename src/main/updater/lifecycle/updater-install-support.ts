@@ -21,12 +21,7 @@ import type {
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import { compareVersions } from '../releases/updater-fallback'
-import {
-  AUTO_UPDATE_RETRY_INTERVAL_MS,
-  PRE_QUIT_CLEANUP_TIMEOUT_MS,
-  REQUIRED_PRE_QUIT_CLEANUP_TIMEOUT_MS,
-  type UpdateInstallTrigger
-} from './updater-state'
+import * as updaterState from './updater-state'
 import { UpdaterCheckState } from './updater-check-state'
 import { releaseServeSupervisorPark } from './serve-supervisor-install-park'
 import { resumeWindowListAfterInstallerAbort } from './updater-installer-session-release'
@@ -77,7 +72,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     this.restoreReleaseUpdateSource()
     this.sendStatus({ state: 'error', ...updaterCodedMessage('teamUpdatePolicy') })
     if (scheduleRetry) {
-      this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
+      this.scheduleAutomaticUpdateCheck(updaterState.AUTO_UPDATE_RETRY_INTERVAL_MS)
     }
     return true
   }
@@ -149,7 +144,10 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     return `${userInitiated ? 'user' : 'auto'}:${message}`
   }
 
-  protected canProceedWithInstall(version: string, trigger: UpdateInstallTrigger): boolean {
+  protected canProceedWithInstall(
+    version: string,
+    trigger: updaterState.UpdateInstallTrigger
+  ): boolean {
     if (
       this.holdUpdateForTeamPolicy(version) ||
       (trigger === 'team-policy' && !this.isRequiredTeamUpdate(version))
@@ -283,8 +281,8 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
 
     const timeoutMs =
       this.onBeforeQuitFailure === 'abort'
-        ? REQUIRED_PRE_QUIT_CLEANUP_TIMEOUT_MS
-        : PRE_QUIT_CLEANUP_TIMEOUT_MS
+        ? updaterState.REQUIRED_PRE_QUIT_CLEANUP_TIMEOUT_MS
+        : updaterState.PRE_QUIT_CLEANUP_TIMEOUT_MS
     let timeout: ReturnType<typeof setTimeout> | null = null
     const cleanup = Promise.resolve()
       .then(() => this.onBeforeQuitCleanup?.())

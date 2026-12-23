@@ -7,11 +7,7 @@ import { getOmpSessionOwnerHandlerSourceLines } from './omp-session-status-owner
 import { getOmpPlanReviewHandlerSourceLines } from './omp-plan-review-source'
 import { getPiAgentStatusUiPromptHandlerSourceLines } from './agent-status-ui-prompt-source'
 import { getPiAgentStatusCompactionHandlerSourceLines } from './agent-status-compaction-source'
-import {
-  drainExitedSubagentsLine,
-  getPiSubagentRosterEventSourceLines,
-  getPiSubagentRosterSetupSourceLines
-} from './agent-status-subagent-roster-source'
+import * as roster from './agent-status-subagent-roster-source'
 import {
   getPiChatRosterHandlerSourceLines,
   getAgentStatusRunCloseOutSourceLines,
@@ -179,7 +175,7 @@ export function getPiAgentStatusHandlerSourceLines(kind: PiAgentKind, managed = 
     '  if (ownerPid && ownerPid !== selfPid && isStatusOwnerAlive(ownerPid)) return',
     `  process.env.${ownerEnv} = selfPid`,
     `  ${kind === 'pi' ? 'if (!rosterOnly) ' : ''}initPostQueue()`,
-    ...getPiSubagentRosterSetupSourceLines(kind),
+    ...roster.getPiSubagentRosterSetupSourceLines(kind),
     ...getOmpSessionOwnerHandlerSourceLines(kind),
     ...getAgentStatusSessionBoundaryHandlerSourceLines(kind),
     ...getOmpModelCommandSourceLines(),
@@ -234,13 +230,13 @@ export function getPiAgentStatusHandlerSourceLines(kind: PiAgentKind, managed = 
     '    pendingAgentEndCheck = null',
     '    pendingAgentEndContext = null',
     '  }',
-    ...getPiSubagentRosterEventSourceLines(kind),
+    ...roster.getPiSubagentRosterEventSourceLines(kind),
     '  function isTurnInFlight(): boolean {',
     '    return lifecycleState.runGeneration !== lifecycleState.endedRunGeneration',
     '  }',
     '',
     '  function postAgentEndOnce(final = false): boolean {',
-    drainExitedSubagentsLine,
+    roster.drainExitedSubagentsLine,
     '    if (isHeldByChildren()) {',
     '      lifecycleState.waiting = true',
     '      return false',

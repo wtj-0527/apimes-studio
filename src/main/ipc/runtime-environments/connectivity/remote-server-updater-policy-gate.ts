@@ -22,7 +22,11 @@ import {
   type RemoteServerReleaseDeps
 } from '../../../updater/releases/remote-server-release-policy'
 import { isPinnedInstallAllowedByDelay } from '../../../updater/releases/updater-pinned-remote-target'
-import { resolveBuildRemoteServerReleaseTarget, hasReachedRequestedTarget, validateRemoteServerReleaseTarget } from '../../../updater/releases/remote-server-release-target'
+import {
+  resolveBuildRemoteServerReleaseTarget,
+  hasReachedRequestedTarget,
+  validateRemoteServerReleaseTarget
+} from '../../../updater/releases/remote-server-release-target'
 import { getRuntimeEnvironmentStatusSnapshot } from '../connections/runtime-environment-request-connections'
 import { callRuntimeEnvironment } from '../requests/runtime-environment-transport-routing'
 import {

@@ -155,7 +155,9 @@ export function loadWindowsNativeRegistry(): WindowsNativeRegistryModule {
     process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE === '1' ||
     (isBunCompiledExecutable() && !appResourcesPathFromEnv())
   ) {
-    throw new Error(`This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`)
+    throw new Error(
+      `This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`
+    )
   }
   // Non-Windows installs omit this optional dependency; resolve it only when called.
   if (!packaged) {

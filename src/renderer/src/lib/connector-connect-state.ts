@@ -2,12 +2,7 @@
 // The host runs the trip as its own Orca account; this window opens its page in this computer's
 // regular browser (returning via an `orca://` deep link) or in the server's own Orca browser tab.
 import { refreshAfterConnectorConnect, settle } from './connector-connect-refresh'
-import {
-  CONNECTOR_TRIP_CANCELLED as CANCELLED,
-  CONNECTOR_TRIP_EXPIRED as EXPIRED,
-  connectorTripCalls,
-  waitForConnectorTrip
-} from './bot-connector-host-calls'
+import * as trips from './bot-connector-host-calls'
 import { botHostHasPageBot, openBotHostPage } from './bot-host-page'
 import { CONNECT_NO_BOT, CONNECT_NOT_ROUTED } from '@/components/bots/bot-host-copy'
 import type { BotRef } from './bot-hosts'
@@ -15,18 +10,7 @@ import type { HttpLinkDestination } from './browser/navigation/http-link-routing
 import { openConnectorPageIn } from './connector-page-browser-open'
 import type { ConnectorBrowser } from './connector-page-browser-policy'
 import { openConnectorLoopback, type ConnectorLoopbackHandle } from './connector-loopback-relay'
-import {
-  cancelPairedConnectorReturn,
-  CONNECTOR_TRIP_MS,
-  connectorReturnHost,
-  endDesktopGitHubReturn,
-  forgetPairedConnectorReturn,
-  hasConnectorReturnHost,
-  isCurrentPairedConnectorReturn,
-  rememberConnectorReturnHost,
-  resolvePairedConnectorReturn,
-  type PairedConnectorReturn
-} from './connector-return-host'
+import * as returnHost from './connector-return-host'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import { BOT_SLACK_DESKTOP_ERRORS } from '../../../shared/connector-bot-slack-contract'
 import type { BotSlackResult } from '../../../shared/connector-bot-slack-contract'
@@ -80,7 +64,7 @@ export async function startConnectorConnect(
 ): Promise<void> {
   const trip = tripOf(hostId, source)
   const request = ++trip.latest
-  cancelPairedConnectorReturn(source, hostId)
+  returnHost.cancelPairedConnectorReturn(source, hostId)
   trip.owner = options.owner ?? null
   trip.onLinked = options.onLinked
   trip.reopen =
@@ -90,10 +74,14 @@ export async function startConnectorConnect(
       : undefined
   setConnectorTrip(trip, { status: 'waiting' })
   const { bot, destination } = options
-  let pairedReturn: PairedConnectorReturn | undefined
+  let pairedReturn: returnHost.PairedConnectorReturn | undefined
   let loopback: ConnectorLoopbackHandle | null = null
   if (destination === 'regular' && hostId !== LOCAL_EXECUTION_HOST_ID) {
-    const resolved = await resolvePairedConnectorReturn(hostId, Boolean(bot), FAILED.error)
+    const resolved = await returnHost.resolvePairedConnectorReturn(
+      hostId,
+      Boolean(bot),
+      FAILED.error
+    )
     if (!resolved.ok) {
       await settle(hostId, source, request, resolved)
       return
@@ -103,14 +91,14 @@ export async function startConnectorConnect(
     }
     pairedReturn = resolved.value
     if (pairedReturn) {
-      loopback = await openConnectorLoopback(CONNECTOR_TRIP_MS)
+      loopback = await openConnectorLoopback(returnHost.CONNECTOR_TRIP_MS)
       if (request !== trip.latest) {
         loopback?.cancel()
         return
       }
     }
   }
-  const calls = connectorTripCalls(hostId, source, pairedReturn?.pairingRevision)
+  const calls = trips.connectorTripCalls(hostId, source, pairedReturn?.pairingRevision)
   const started = await calls.start(
     options.switchAccount === true,
     options.addAccess,
@@ -149,14 +137,14 @@ export async function startConnectorConnect(
   if (useChosenBrowser && destination) {
     // The browser can return a link before its open call reports back.
     if (pairedReturn) {
-      rememberConnectorReturnHost(source, pairedReturn, activeLoopback?.cancel)
+      returnHost.rememberConnectorReturnHost(source, pairedReturn, activeLoopback?.cancel)
       activeLoopback?.watch(
         async (code) => ({
           ok: (await redeemConnectorLink(source, code, undefined, pairedReturn)).ok
         }),
         () => {
-          forgetPairedConnectorReturn(source, pairedReturn)
-          failWaitingConnectorTrip(trip, request, EXPIRED)
+          returnHost.forgetPairedConnectorReturn(source, pairedReturn)
+          failWaitingConnectorTrip(trip, request, trips.CONNECTOR_TRIP_EXPIRED)
         }
       )
     }
@@ -186,7 +174,7 @@ export async function startConnectorConnect(
     opened = openBotHostPage(hostId, started.value.authorizeUrl, { bot, local: 'system' })
   }
   if (opened === 'unrouted') {
-    forgetPairedConnectorReturn(source, pairedReturn)
+    returnHost.forgetPairedConnectorReturn(source, pairedReturn)
     void calls.cancel()
     // The host's last bot may have gone mid-trip: then no reconnect helps, a bot does.
     const error =
@@ -200,35 +188,35 @@ export async function startConnectorConnect(
   }
   options.onOpened?.(opened)
   if (!pairedReturn) {
-    rememberConnectorReturnHost(source, hostId)
+    returnHost.rememberConnectorReturnHost(source, hostId)
   }
-  const result = await waitForConnectorTrip(
+  const result = await trips.waitForConnectorTrip(
     calls,
     started.value.tripId,
     () => request === trip.latest,
-    Date.now() + CONNECTOR_TRIP_MS
+    Date.now() + returnHost.CONNECTOR_TRIP_MS
   )
   if (!result.ok) {
-    if (pairedReturn && result.error !== CANCELLED) {
-      forgetPairedConnectorReturn(source, pairedReturn)
+    if (pairedReturn && result.error !== trips.CONNECTOR_TRIP_CANCELLED) {
+      returnHost.forgetPairedConnectorReturn(source, pairedReturn)
     }
     await settle(hostId, source, request, result)
     return
   }
   if (result.value !== null) {
-    forgetPairedConnectorReturn(source, pairedReturn)
+    returnHost.forgetPairedConnectorReturn(source, pairedReturn)
     await settle(hostId, source, request, { ok: true, value: result.value })
     return
   }
   // No loopback on the host: the trip ends at the client loopback or "Open Orca", or expires.
   setTimeout(
     () => {
-      forgetPairedConnectorReturn(source, pairedReturn)
+      returnHost.forgetPairedConnectorReturn(source, pairedReturn)
       if (request === trip.latest) {
-        setConnectorTrip(trip, { status: 'failed', error: EXPIRED })
+        setConnectorTrip(trip, { status: 'failed', error: trips.CONNECTOR_TRIP_EXPIRED })
       }
     },
-    pairedReturn ? Math.max(0, pairedReturn.expiresAt - Date.now()) : CONNECTOR_TRIP_MS
+    pairedReturn ? Math.max(0, pairedReturn.expiresAt - Date.now()) : returnHost.CONNECTOR_TRIP_MS
   )
 }
 
@@ -244,7 +232,7 @@ export async function connectAnotherAccount(
 ): Promise<void> {
   const trip = tripOf(hostId, source)
   const request = ++trip.latest
-  cancelPairedConnectorReturn(source, hostId)
+  returnHost.cancelPairedConnectorReturn(source, hostId)
   trip.owner = options.owner ?? null
   setConnectorTrip(trip, { status: 'waiting' })
   const unlinked = await unlink().catch(() => FAILED)
@@ -264,10 +252,10 @@ export async function redeemConnectorLink(
   source: ConnectorConnectSource,
   result: string,
   generation?: number,
-  expected?: PairedConnectorReturn
+  expected?: returnHost.PairedConnectorReturn
 ): Promise<BotSlackResult<ConnectorConnectRedeem>> {
-  const route = expected ?? connectorReturnHost(source)
-  const expired = { ok: false, error: EXPIRED } as const
+  const route = expected ?? returnHost.connectorReturnHost(source)
+  const expired = { ok: false, error: trips.CONNECTOR_TRIP_EXPIRED } as const
   if (route === null) {
     return expired
   }
@@ -275,37 +263,39 @@ export async function redeemConnectorLink(
   const pairingRevision = typeof route === 'string' ? undefined : route.pairingRevision
   const trip = tripOf(hostId, source)
   const pending = trip.latest
-  const current = typeof route === 'string' || (await isCurrentPairedConnectorReturn(source, route))
+  const current =
+    typeof route === 'string' || (await returnHost.isCurrentPairedConnectorReturn(source, route))
   if (trip.redemption?.request === trip.latest) {
     return followConnectorRedemption(trip, trip.redemption, result, (activeGeneration) =>
-      hasConnectorReturnHost(source, route)
+      returnHost.hasConnectorReturnHost(source, route)
         ? redeemConnectorLink(source, result, activeGeneration, expected)
         : null
     )
   }
   if (!current || trip.latest !== pending) {
-    if (connectorReturnHost(source) === null || expected) {
-      failWaitingConnectorTrip(trip, pending, EXPIRED)
+    if (returnHost.connectorReturnHost(source) === null || expected) {
+      failWaitingConnectorTrip(trip, pending, trips.CONNECTOR_TRIP_EXPIRED)
     }
     return expired
   }
   const waiting = trip.view.status === 'waiting'
   const request = source === 'github' && waiting ? pending : ++trip.latest
   setConnectorTrip(trip, { status: 'waiting' })
-  const redemption = connectorTripCalls(hostId, source, pairingRevision)
+  const redemption = trips
+    .connectorTripCalls(hostId, source, pairingRevision)
     .redeem(result)
     .then(async (redeemed) => {
       if (request !== trip.latest) {
         return expired
       }
       if (source === 'github' && waiting) {
-        if (!redeemed.ok && redeemed.error === EXPIRED) {
+        if (!redeemed.ok && redeemed.error === trips.CONNECTOR_TRIP_EXPIRED) {
           return redeemed
         }
         trip.latest++
       }
       if (redeemed.ok && typeof route !== 'string') {
-        forgetPairedConnectorReturn(source, route)
+        returnHost.forgetPairedConnectorReturn(source, route)
       }
       const currentRequest = trip.latest
       await settle(hostId, source, currentRequest, redeemed)
@@ -326,8 +316,10 @@ export function cancelConnectorConnect(
   }
   trip.latest++
   if (source === 'github') {
-    endDesktopGitHubReturn(hostId)
+    returnHost.endDesktopGitHubReturn(hostId)
   }
   setConnectorTrip(trip, IDLE)
-  void connectorTripCalls(hostId, source, cancelPairedConnectorReturn(source, hostId)).cancel()
+  void trips
+    .connectorTripCalls(hostId, source, returnHost.cancelPairedConnectorReturn(source, hostId))
+    .cancel()
 }

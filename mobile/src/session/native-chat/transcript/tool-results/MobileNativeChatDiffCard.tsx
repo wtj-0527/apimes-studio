@@ -224,7 +224,7 @@ export function MobileNativeChatDiffCard({
   const [sheet, setSheet] = useState<'closed' | 'open' | 'closing'>('closed')
   const hasBody = file.lines.length > 0
   const copyText = useMemo(() => nativeChatEditFilePatchText(file.lines), [file.lines])
- fontScale
+  const rowType = useApimesToolType(toolType(fontScale))
   const chatOpenFile = useMobileNativeChatOpenFile()
   const openFile =
     file.changeKind === 'deleted' || !chatOpenFile ? undefined : () => chatOpenFile(file.path)
@@ -255,7 +255,7 @@ export function MobileNativeChatDiffCard({
         <View style={styles.iconSlot}>
           <VerbIcon kind={file.changeKind} size={TOOL_GLYPH_SIZE * fontScale} />
         </View>
-        <Text style={[styles.lineTarget, toolType(fontScale).row]} numberOfLines={1}>
+        <Text style={[styles.lineTarget, rowType.row]} numberOfLines={1}>
           {sentence}
         </Text>
         {/* A bot's chat or room draws no changed-files card (showsTurnDiffs), so its edits keep their counts. */}

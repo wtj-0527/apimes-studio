@@ -29,7 +29,11 @@ import { APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-e
 import { APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
 import { APIMES_STUDIO_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { resolvePluginHookDirectories, type PluginHookAgent, type PluginHookLocations } from './plugin-hook-directories'
+import {
+  resolvePluginHookDirectories,
+  type PluginHookAgent,
+  type PluginHookLocations
+} from './plugin-hook-directories'
 
 /** OpenCode and Pi load Orca's status code as plugin files, outside the hook registry. */
 export type { PluginHookAgent }

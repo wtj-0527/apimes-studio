@@ -47,7 +47,7 @@ export const BOT_CONNECT_METHODS = [
             keepLogin: keepLogin(source),
             ...(source === 'github' && addAccess ? { addAccess } : {}),
             ...(returnTo ? { returnTo } : {}),
-          ...(returnTo === 'client' && clientLoopback ? { clientLoopback } : {})
+            ...(returnTo === 'client' && clientLoopback ? { clientLoopback } : {})
           })
         )
       // Connecting GitHub is the user's own step that may start the Studio free trial.

@@ -19,7 +19,11 @@ import {
   claudeUpdateChannel
 } from '../claude/managed-runtime/claude-managed-runtime'
 import { isMuslHost } from '../node-runtime/linux-libc-probe'
-import { createAgentCliCachedLookup, type AgentCliCachedLookup, type AgentCliLookupResult } from './agent-cli-cached-lookup'
+import {
+  createAgentCliCachedLookup,
+  type AgentCliCachedLookup,
+  type AgentCliLookupResult
+} from './agent-cli-cached-lookup'
 import { apimesNpmRegistries } from '../apimes/mirrors/apimes-npm-runtime-mirror'
 import { invalidateMiseTools } from './agent-cli-mise-tool'
 import { invalidateSystemPackages } from './agent-cli-system-package'

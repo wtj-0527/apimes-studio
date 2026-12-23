@@ -422,7 +422,11 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         cursorSpPrompt.slice(cursorSpPrompt.indexOf(PS_EXE)),
         editEnc(cursorSpPrompt, psPane('{"continue":true}'), ''),
         editEnc(cursorSpPrompt, 'RESPONSE = \'{"continue":true}\'', "RESPONSE = '{}'"),
-        editEnc(cursorSpPrompt, '$env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = \'{"continue":true}\'; ', ''),
+        editEnc(
+          cursorSpPrompt,
+          '$env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = \'{"continue":true}\'; ',
+          ''
+        ),
         editEnc(
           cursorSpPrompt,
           'LASTEXITCODE }; Write-Output \'{"continue":true}\'',

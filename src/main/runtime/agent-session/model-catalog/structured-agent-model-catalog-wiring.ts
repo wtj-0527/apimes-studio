@@ -2,7 +2,10 @@ import type { AgentModelCatalogRunningAccountDeps } from '../../../native-chat/a
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import type { AgentModelCatalogProbe } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
-import { createApimesModelList, withApimesModels } from '../../../apimes/apimes/apimes-model-catalog'
+import {
+  createApimesModelList,
+  withApimesModels
+} from '../../../apimes/apimes/apimes-model-catalog'
 import type {
   AgentModelCatalogService,
   AgentModelCatalogServiceDeps

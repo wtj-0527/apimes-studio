@@ -19,7 +19,9 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => ({
   ...(await original<typeof ExecModule>()),
   execCommand: async (_conn: unknown, command: string) => {
     if (command.includes('nohup')) {
-      return host.reused ? 'APIMES_DAEMON_LAUNCH_REUSED\n1\n' : 'APIMES_DAEMON_LAUNCH_SPAWNED\n4242\n'
+      return host.reused
+        ? 'APIMES_DAEMON_LAUNCH_REUSED\n1\n'
+        : 'APIMES_DAEMON_LAUNCH_SPAWNED\n4242\n'
     }
     if (command.includes('apimes_studio_readiness_polls')) {
       host.reads++

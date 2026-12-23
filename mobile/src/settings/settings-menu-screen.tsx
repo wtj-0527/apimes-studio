@@ -1,4 +1,3 @@
-import { MessagesSquare } from '../components/icons/app-icons'
 import type { ReactNode } from 'react'
 import { useRouter } from 'expo-router'
 import { DefaultAgentViewCard } from './default-agent-view-card'

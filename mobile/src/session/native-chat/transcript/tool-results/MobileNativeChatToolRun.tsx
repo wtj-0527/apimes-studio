@@ -38,7 +38,7 @@ import { buildNativeChatTaskListRows } from '../../../../../../src/shared/native
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatToolGlyph } from './MobileNativeChatToolIcon'
-import { useApimesToolType, useApimesTerminalLook } from '../../apimes-terminal-look'
+import { useApimesToolType } from '../../apimes-terminal-look'
 import { MobileNativeChatToolLine } from './MobileNativeChatToolLine'
 import { MobileNativeChatDiffCard } from './MobileNativeChatDiffCard'
 import { MobileNativeChatTaskList } from '../../input/tasks/MobileNativeChatTaskList'

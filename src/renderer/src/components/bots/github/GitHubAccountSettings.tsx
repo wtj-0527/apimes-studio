@@ -128,7 +128,7 @@ function GitHubLoginRow({
             service="GitHub"
             label={finishLabel}
             choices={connectorBrowserChoices('cloud', { hostId })}
-          keepViewForForeignHome
+            keepViewForForeignHome
             size="sm"
             className="w-auto shrink-0"
             onOpened={followInstall}

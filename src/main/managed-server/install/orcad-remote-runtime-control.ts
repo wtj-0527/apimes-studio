@@ -1,5 +1,8 @@
 import { APIMES_DAEMON_STARTUP_READINESS_TIMEOUT_MS } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
-import { APIMES_DAEMON_LAUNCH_REUSED_MARKER, APIMES_DAEMON_LAUNCH_SPAWNED_MARKER } from './orcad-remote-pid-marker'
+import {
+  APIMES_DAEMON_LAUNCH_REUSED_MARKER,
+  APIMES_DAEMON_LAUNCH_SPAWNED_MARKER
+} from './orcad-remote-pid-marker'
 import {
   parseLaunchMarkerPid,
   parseReusedIncumbentPid,
@@ -175,7 +178,9 @@ export async function launchOrcadAndAwaitReadiness(
     } catch (error) {
       if (
         isSshCommandExitError(error) &&
-        error.stdout.split(/\r?\n/u).some((line) => line.trim() === APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)
+        error.stdout
+          .split(/\r?\n/u)
+          .some((line) => line.trim() === APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)
       ) {
         target.onLaunchOwnership?.(
           'launched',

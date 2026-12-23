@@ -66,6 +66,7 @@
         "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
         "descriptionPluralV2": "你的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
         "descriptionV2": "你的 Bot 在 GitHub 上以这个账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
+        "title": "GitHub",
         "titleAccount": "GitHub 账号"
       },
       "ask": {
@@ -137,6 +138,11 @@
     }
   },
   "settings": {
+    "about": {
+      "status": {
+        "copied": "已复制"
+      }
+    },
     "appearance": {
       "statusBar": {
         "mistralVibeToggleDescription": "Vibe CLI 的每月预算。"
@@ -145,6 +151,10 @@
     "integrations": {
       "githubBotsOpen": "在 设置 › Bots 中设置",
       "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。"
+    },
+    "navigation": {
+      "browse": "浏览设置",
+      "skip": "跳至设置内容"
     }
   }
 }

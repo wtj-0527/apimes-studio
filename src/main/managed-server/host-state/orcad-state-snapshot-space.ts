@@ -42,7 +42,9 @@ export function orcadSnapshotSpaceCommand(
     return null
   }
   const root = quotePosixShell(userDataDir)
-  const members = APIMES_DAEMON_SNAPSHOT_MEMBERS.map((member) => `${root}/${quotePosixShell(member)}`)
+  const members = APIMES_DAEMON_SNAPSHOT_MEMBERS.map(
+    (member) => `${root}/${quotePosixShell(member)}`
+  )
   // Shell arithmetic, not awk: minimal distros ship none (#65477). du -sk prints whole KiB.
   const sum =
     'total=0; while read -r kb rest; do case "$kb" in ("" | *[!0-9]*) ;; (*) total=$((total + kb));; esac; done; echo "$total"'

@@ -16,7 +16,7 @@ import { getVersionManagerBinPaths } from '../codex-cli/command'
 import { isWindowsAppendOnlySeedDir } from '../../shared/shell/command-resolution/windows-append-only-seed-dirs'
 import { applyWindowsAppPath } from '../pty/environment/windows-app-path'
 import { getMainE2EConfig } from './testing/e2e-config'
-import { DISABLED_CHROMIUM_FEATURES } from './chromium-policy/disabled-chromium-features'
+
 import { readHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { checkServeUserDataPath } from './serve-launch/serve-user-data-path-guard'
 import { stampRuntimeSourceEnv } from '../../shared/remote-runtime/host-catalog/runtime-source-env'
@@ -28,6 +28,7 @@ import {
   readPersistedHttp1CompatibilityMode
 } from './network-compatibility/http1-compatibility-profile-state'
 import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
+export { configureDisabledChromiumFeatures } from './disabled-chromium-features'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
 const HTTP1_COMPATIBILITY_ENV_VAR = 'APIMES_STUDIO_DISABLE_HTTP2'
@@ -89,19 +90,6 @@ export function configureElectronNetworkCompatibility(
   }
   // HTTP/2 selection is process-wide and must precede the first Electron session.
   app.commandLine.appendSwitch('disable-http2')
-}
-
-export function configureDisabledChromiumFeatures(): void {
-  const existing = app.commandLine.getSwitchValue('disable-features')
-  let features: readonly string[] = DISABLED_CHROMIUM_FEATURES
-  if (existing) {
-    const extra = existing
-      .split(',')
-      .map((feature) => feature.trim())
-      .filter(Boolean)
-    features = [...new Set([...features, ...extra])]
-  }
-  app.commandLine.appendSwitch('disable-features', features.join(','))
 }
 
 function getProcessPathDelimiter(): string {

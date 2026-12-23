@@ -56,7 +56,10 @@ export function shouldReadBunAotAtBoot(options: {
   appVersion: string
   isPackaged: boolean
 }): boolean {
-  if (process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' || resolveBunAotTarget() === null) {
+  if (
+    process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' ||
+    resolveBunAotTarget() === null
+  ) {
     return false
   }
   const settings = options.store.getSettings()

@@ -147,7 +147,10 @@ async function refreshManagedOrcadSshAuthSockInternal(
     if (deferredTakeoverByConnection.get(context.connection)?.token !== token) {
       return
     }
-    const deferredIncarnation = parseFencedIncarnation(output, APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER)
+    const deferredIncarnation = parseFencedIncarnation(
+      output,
+      APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER
+    )
     const unavailableIncarnation = parseFencedIncarnation(
       output,
       APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE_MARKER

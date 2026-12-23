@@ -369,9 +369,13 @@ describeOnPosix('the guard abort line', () => {
     expect(abort).toBeDefined()
     const definition = /apimes_studio_guard_abort\(\) \{.*?exit 1; \};/u.exec(abort!)?.[0]
     expect(definition).toBeDefined()
-    const run = spawnSync('/bin/sh', ['-c', `${definition} apimes_studio_guard_abort 'F:BAD META;$y:11'`], {
-      encoding: 'utf8'
-    })
+    const run = spawnSync(
+      '/bin/sh',
+      ['-c', `${definition} apimes_studio_guard_abort 'F:BAD META;$y:11'`],
+      {
+        encoding: 'utf8'
+      }
+    )
     expect(run.status).toBe(1)
     const error = sshCommandExitError('launch', 1, run.stdout)
     expect(orcadLaunchBlockedReason(error)).toBe('F:BAD_META__y:11')

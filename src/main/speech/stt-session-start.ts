@@ -102,7 +102,7 @@ export async function startSttDictation(
         session.cloud = new OpenAiTranscriptionSession(
           () => resolveCloudTranscriptionTarget(modelId),
           engineDictationLanguage(manifest, language),
-        vocabulary
+          vocabulary
         )
       }
     }

@@ -303,7 +303,11 @@ export async function reclaimReleaseTestCaches({
               format,
               async () =>
                 Boolean(
-                  await descend(commonDirectory, ['apimes-studio-cache', 'release-source', entry.name])
+                  await descend(commonDirectory, [
+                    'apimes-studio-cache',
+                    'release-source',
+                    entry.name
+                  ])
                 ),
               verifyLease
             )
@@ -372,7 +376,9 @@ export async function reclaimReleaseTestCaches({
           childMatch[1],
           Number(childMatch[2]),
           async () =>
-            Boolean(await descend(commonDirectory, ['apimes-studio-cache', 'release-source', entry.name]))
+            Boolean(
+              await descend(commonDirectory, ['apimes-studio-cache', 'release-source', entry.name])
+            )
         )
       }
       if (apply) {

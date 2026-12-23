@@ -95,8 +95,17 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
     ctx.addIssue({ code: 'custom' })
     return z.NEVER
   }
-  const { version, percent, message, messageCode, messageParams, installing, failurePhase, delayedUpdate, changelog } =
-    fields.data
+  const {
+    version,
+    percent,
+    message,
+    messageCode,
+    messageParams,
+    installing,
+    failurePhase,
+    delayedUpdate,
+    changelog
+  } = fields.data
   const policy = {
     ...(raw.installOnQuit === true ? { installOnQuit: true as const } : {}),
     automaticDownload: Boolean(raw.automaticDownload),

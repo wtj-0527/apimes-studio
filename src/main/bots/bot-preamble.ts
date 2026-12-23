@@ -241,8 +241,12 @@ function cachedBotRulesSections(
     return cached
   }
   const delegation = botDelegation(agent)
-  const identity = applyApimesAgentBrand(`## Who you act as\n\n${whoYouActAs(hasWakeConnection).join('\n')}`)
-  const rules = applyApimesAgentBrand(`## Core rules\n\n${botCoreRules(agent, sharing, slackQuestionCards, hasWakeConnection).join('\n')}`)
+  const identity = applyApimesAgentBrand(
+    `## Who you act as\n\n${whoYouActAs(hasWakeConnection).join('\n')}`
+  )
+  const rules = applyApimesAgentBrand(
+    `## Core rules\n\n${botCoreRules(agent, sharing, slackQuestionCards, hasWakeConnection).join('\n')}`
+  )
   const guides = `## On-demand guides\n\n${BOT_GUIDES.join('\n')}`
   const block = [
     ...(BOT_CLI_ALIAS ? [BOT_CLI_ALIAS] : []),

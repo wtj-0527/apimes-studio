@@ -19,10 +19,17 @@ import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatToolGlyph } from './MobileNativeChatToolIcon'
 import { useApimesToolType, useApimesTerminalLook } from '../../apimes-terminal-look'
-import { MobileNativeChatLaunchedTaskResult, useMobileNativeChatLaunchedTask, type MobileNativeChatLaunchedTaskValue } from './mobile-native-chat-launched-tasks'
+import {
+  MobileNativeChatLaunchedTaskResult,
+  useMobileNativeChatLaunchedTask,
+  type MobileNativeChatLaunchedTaskValue
+} from './mobile-native-chat-launched-tasks'
 import { MobileNativeChatToolLineSheet } from './MobileNativeChatToolLineSheet'
 import { ToolLineDetail } from './MobileNativeChatToolLineDetail'
-import { MobileNativeChatStepOutputNotice, MobileNativeChatSubagentStepDetail } from './MobileNativeChatSubagentStepDetail'
+import {
+  MobileNativeChatStepOutputNotice,
+  MobileNativeChatSubagentStepDetail
+} from './MobileNativeChatSubagentStepDetail'
 import { useMobileNativeChatFullToolOutput } from './use-mobile-native-chat-full-tool-output'
 import { agentJournalToolCallLifecycle } from '../../../../../../src/shared/agent-session/journal/agent-journal-tool-call-lifecycle'
 import { TOOL_GLYPH_SIZE, toolStylesSheet, toolType } from './mobile-native-chat-tool-styles'

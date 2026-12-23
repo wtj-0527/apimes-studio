@@ -575,7 +575,13 @@ module.exports = {
               ({ buildWorktreeCowClone }) => {
                 const arch = normalizeElectronArchitecture(context.arch)
                 buildWorktreeCowClone(
-                  join(__dirname, '..', worktreeCowCloneBuildDir, arch, 'apimes-studio-worktree-cow-clone'),
+                  join(
+                    __dirname,
+                    '..',
+                    worktreeCowCloneBuildDir,
+                    arch,
+                    'apimes-studio-worktree-cow-clone'
+                  ),
                   arch,
                   {
                     glibcFloor: context.electronPlatformName === 'linux' ? 'desktop' : false

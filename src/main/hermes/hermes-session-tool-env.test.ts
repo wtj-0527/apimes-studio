@@ -274,7 +274,11 @@ describe('publishHermesSessionToolEnv', () => {
       const [pythonBin, ...pythonArgs] = interpreter
       const { stdout } = await execFileAsync(pythonBin, [...pythonArgs, '-c', script, pluginFile])
       expect(JSON.parse(stdout)).toEqual({
-        env_names: ['APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN', 'APIMES_STUDIO_CLI_COMMAND', 'APIMES_STUDIO_CHAT_SCRATCH_DIR'],
+        env_names: [
+          'APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN',
+          'APIMES_STUDIO_CLI_COMMAND',
+          'APIMES_STUDIO_CHAT_SCRATCH_DIR'
+        ],
         prompt_id: 'orca.inline-visuals',
         mark_exists_after_prompt_error: true,
         env_a: {

@@ -180,12 +180,21 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
   })
   syncAutoSave()
 
-  window.addEventListener(APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT, handleSaveDirtyFiles as EventListener)
-  window.addEventListener(APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT, handlePrepareHotExit as EventListener)
+  window.addEventListener(
+    APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT,
+    handleSaveDirtyFiles as EventListener
+  )
+  window.addEventListener(
+    APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
+    handlePrepareHotExit as EventListener
+  )
   for (const event of HOT_EXIT_ABORT_EVENTS) {
     window.addEventListener(event, syncAutoSave)
   }
-  window.addEventListener(APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT, handleSaveAndClose as EventListener)
+  window.addEventListener(
+    APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT,
+    handleSaveAndClose as EventListener
+  )
   window.addEventListener(APIMES_STUDIO_EDITOR_SAVE_FILE_EVENT, handleSaveFile as EventListener)
   window.addEventListener(
     APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT,

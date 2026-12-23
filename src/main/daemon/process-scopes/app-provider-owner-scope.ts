@@ -11,23 +11,16 @@ import {
   findSystemFirstExecutableAsync,
   probeNoExpandEnvironmentAsync,
   terminalLaunchId,
-  terminalSliceName,
-  type TerminalScopeRuntime
+  terminalSliceName
 } from './terminal-scopes'
+import type { AppProviderScopeDeps, ProviderOwnerScopeRuntime } from './provider-scope-deps'
+export { type AppProviderScopeDeps, type ProviderOwnerScopeRuntime } from './provider-scope-deps'
 
 const STANDALONE_SCOPE_PROBE_TIMEOUT_MS = 1_500
 let probeSequence = 0
 
 /** Top-level and unbound: an agent the app launched must not stop when the daemon does. */
 export const APP_PROVIDER_SLICE = `${systemdProductName()}_agents.slice`
-
-export type ProviderOwnerScopeRuntime = Pick<
-  TerminalScopeRuntime,
-  'slice' | 'systemdRun' | 'envBinary' | 'noExpandEnvironment' | 'launchId'
-> & {
-  managerRuntimeDir: string | null
-  sliceCgroupPath?: string
-}
 
 async function isSocket(path: string): Promise<boolean> {
   try {
@@ -81,21 +74,6 @@ async function pathExistsAsync(path: string): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-export type AppProviderScopeDeps = {
-  platform?: NodeJS.Platform
-  env?: NodeJS.ProcessEnv
-  uid?: number
-  canonicalRuntimeDir?: string | null
-  readDaemonScopeUnit: () => Promise<string | null>
-  sliceExists?: (path: string) => Promise<boolean>
-  findExecutable?: (name: string) => Promise<string | null>
-  supportsNoExpandEnvironment?: (systemdRun: string) => Promise<boolean | null>
-  resolveManagerRuntimeDir?: (
-    env: NodeJS.ProcessEnv,
-    canonicalDir: string | null
-  ) => Promise<string | null>
 }
 
 /**

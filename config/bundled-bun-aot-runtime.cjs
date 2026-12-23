@@ -10,9 +10,13 @@ const BUNDLED_BUN_AOT_MAC_SIGN_IGNORE = ['/Contents/Resources/runtime/bun-aot/or
 
 function resolveBundledBunAotCliVersion(rootPackageVersion, env = process.env) {
   const isHourly =
-    env.APIMES_STUDIO_MAC_HOURLY === '1' || env.APIMES_STUDIO_WIN_HOURLY === '1' || env.APIMES_STUDIO_LINUX_HOURLY === '1'
+    env.APIMES_STUDIO_MAC_HOURLY === '1' ||
+    env.APIMES_STUDIO_WIN_HOURLY === '1' ||
+    env.APIMES_STUDIO_LINUX_HOURLY === '1'
   const isAdhoc =
-    env.APIMES_STUDIO_MAC_ADHOC === '1' || env.APIMES_STUDIO_WIN_ADHOC === '1' || env.APIMES_STUDIO_LINUX_ADHOC === '1'
+    env.APIMES_STUDIO_MAC_ADHOC === '1' ||
+    env.APIMES_STUDIO_WIN_ADHOC === '1' ||
+    env.APIMES_STUDIO_LINUX_ADHOC === '1'
   const isRelease = env.APIMES_STUDIO_MAC_RELEASE === '1' || isHourly || isAdhoc
   const override = isHourly
     ? env.APIMES_STUDIO_HOURLY_BUILD_VERSION?.trim()

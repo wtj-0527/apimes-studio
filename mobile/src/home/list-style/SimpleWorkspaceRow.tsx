@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Eye, EyeOff, Pin, PinOff } from '../../components/icons/app-icons'
+import * as icons from '../../components/icons/app-icons'
 import { memo, useId } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -29,17 +29,13 @@ import type {
   WorktreeRowView
 } from '../../worktree/workspace-list/workspace-list-types'
 import { workspaceActivityAt } from './simple-workspace-fold'
+import type { SimpleRowSwipe } from './workspace-row-swipe'
+export { type SimpleRowSwipe } from './workspace-row-swipe'
 
 const MAX_FACES = 3
 // One lineage step puts a child's state under its parent's name; deeper steps stop growing.
 export const LINEAGE_STEP = LIST_LEADING_SLOT + spacing.md
 const MAX_LINEAGE_STEPS = 2
-
-export type SimpleRowSwipe = {
-  onToggleRead: (item: Worktree) => void
-  onTogglePin: (item: Worktree) => void
-  pinned: boolean
-}
 
 /** One workspace: its state, its name and PR, one thing on the right, then where and when. */
 export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
@@ -151,7 +147,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
                 accessibilityLabel: item.unread
                   ? t('hostScreen.hostScreenOverlays.markRead', 'Mark as read')
                   : t('hostScreen.hostScreenOverlays.markUnread', 'Mark as unread'),
-                icon: item.unread ? Eye : EyeOff,
+                icon: item.unread ? icons.Eye : icons.EyeOff,
                 background: colors.accentBlue,
                 foreground: colors.onAccent,
                 onPress: () => swipe.onToggleRead(item)
@@ -159,11 +155,11 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
               {
                 label: swipe.pinned
                   ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
+                  : t('hostScreen.hostScreenOverlays.pin', 'icons.Pin'),
                 accessibilityLabel: swipe.pinned
                   ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
-                icon: swipe.pinned ? PinOff : Pin,
+                  : t('hostScreen.hostScreenOverlays.pin', 'icons.Pin'),
+                icon: swipe.pinned ? icons.PinOff : icons.Pin,
                 background: colors.textMuted,
                 foreground: colors.onAccent,
                 onPress: () => swipe.onTogglePin(item)
@@ -298,9 +294,9 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
                 ) : null}
               </Text>
               {view.lineageCollapsed ? (
-                <ChevronRight size={13} color={colors.textMuted} />
+                <icons.ChevronRight size={13} color={colors.textMuted} />
               ) : (
-                <ChevronDown size={13} color={colors.textMuted} />
+                <icons.ChevronDown size={13} color={colors.textMuted} />
               )}
             </Pressable>
           ) : null}
