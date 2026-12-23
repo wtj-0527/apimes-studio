@@ -36213,6 +36213,14 @@
       "lumi": "露米",
       "hexo": "赫克斯"
     },
+    "studioPlan": {
+      "menuActive": "Studio 有效期至 {{date}}",
+      "menuTrial": "Studio 免費試用至 {{date}}",
+      "menuExpired": "Studio 已於 {{date}} 到期",
+      "active": "Studio 訂閱有效期至 {{date}}。",
+      "ending": "Studio 訂閱將於 {{date}} 到期。",
+      "expired": "Studio 訂閱已於 {{date}} 到期。"
+    },
     "connectorPlan": {
       "cardDevice": "內測中，這台電腦還沒有加入。",
       "cardLapsed": "Studio 訂閱已於 {{date}} 到期，續訂後即可連接。",

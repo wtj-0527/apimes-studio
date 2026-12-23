@@ -36023,7 +36023,16 @@
     "startAndRetry": "起動して再試行"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio 有効期限：{{date}}",
+      "menuTrial": "Studio 無料体験は{{date}}まで",
+      "menuExpired": "Studio は{{date}}に期限切れ",
+      "active": "Studio サブスクリプションの有効期限は{{date}}です。",
+      "ending": "Studio サブスクリプションは{{date}}に期限切れになります。",
+      "expired": "Studio サブスクリプションは{{date}}に期限切れになりました。"
+    },
     "connectorPlan": {
+      "renew": "更新",
       "trialUntil": "無料トライアル中です。期限は{{date}}です。",
       "trialEnding": "無料トライアルは{{date}}に終了します。",
       "trialEnded": "無料トライアルは終了しました。",

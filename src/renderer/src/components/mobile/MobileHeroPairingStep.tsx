@@ -229,7 +229,10 @@ export function MobileHeroPairingStep({
           relayMintFailed={relayMintFailure != null}
           relayMintRetrying={relayMintFailure != null && pairLoading}
         />
-        <MobileRelayBetaNotice className="mt-1.5" />
+        <MobileRelayBetaNotice
+          planRequired={relayMintFailure?.code === 'relay_not_entitled'}
+          className="mt-1.5"
+        />
       </div>
       {relayMintFailure != null ? (
         <MobileRelayMintFailureNotice

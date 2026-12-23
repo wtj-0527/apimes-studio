@@ -37359,7 +37359,16 @@
     "startAndRetry": "Запустить и повторить"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio действует до {{date}}",
+      "menuTrial": "Пробный период Studio до {{date}}",
+      "menuExpired": "Срок действия Studio истёк {{date}}",
+      "active": "Подписка Studio действует до {{date}}.",
+      "ending": "Подписка Studio истекает {{date}}.",
+      "expired": "Подписка Studio истекла {{date}}."
+    },
     "connectorPlan": {
+      "renew": "Продлить",
       "trialUntil": "Бесплатный пробный период действует до {{date}}.",
       "trialEnding": "Бесплатный пробный период закончится {{date}}.",
       "trialEnded": "Бесплатный пробный период завершён.",

@@ -1,3 +1,5 @@
+import { RelayPlanRequiredContext } from '../../mobile/mobile-relay-mint-failure-notice'
+import { useState } from 'react'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -30,6 +32,7 @@ export function MobileSettingsPane({
 }: {
   hostScope?: SettingsHostScope
 }): React.JSX.Element {
+  const [planRequired, setPlanRequired] = useState(false)
   const t = useTranslate()
   const showMobileButton = useAppStoreKey(
     'settings',
@@ -77,7 +80,7 @@ export function MobileSettingsPane({
               </button>
               {t('auto.components.settings.MobileSettingsPane.installOutro', ', then pair below.')}
             </p>
-            <MobileRelayBetaNotice />
+            <MobileRelayBetaNotice planRequired={planRequired} />
           </div>
         </SearchableSetting>
 
@@ -121,7 +124,9 @@ export function MobileSettingsPane({
             />
           )
         ) : (
-          <MobilePane />
+          <RelayPlanRequiredContext.Provider value={setPlanRequired}>
+            <MobilePane />
+          </RelayPlanRequiredContext.Provider>
         )}
       </SettingsGroup>
     </div>

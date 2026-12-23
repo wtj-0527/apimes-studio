@@ -36372,6 +36372,14 @@
       "lumi": "Lumi",
       "hexo": "Hexo"
     },
+    "studioPlan": {
+      "menuActive": "Studio valid until {{date}}",
+      "menuTrial": "Studio free trial until {{date}}",
+      "menuExpired": "Studio expired on {{date}}",
+      "active": "Your Studio subscription is valid until {{date}}.",
+      "ending": "Your Studio subscription expires on {{date}}.",
+      "expired": "Your Studio subscription expired on {{date}}."
+    },
     "connectorPlan": {
       "signInAgain": "Sign in again",
       "signIn": "Sign in",

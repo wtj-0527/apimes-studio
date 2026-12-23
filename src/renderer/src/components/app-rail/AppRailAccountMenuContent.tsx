@@ -1,5 +1,9 @@
 import React from 'react'
-import { Loader2, LogIn, LogOut, Settings } from 'lucide-react'
+import { useStudioPlan } from '@/lib/use-studio-plan'
+import { connectorPlanDate } from '../bots/connector-plan/connector-plan-copy'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/apimes/apimes/apimes-agent-routing'
+import { CalendarDays, ExternalLink, Loader2, LogIn, LogOut, Settings } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
@@ -61,7 +65,7 @@ export function AppRailAccountMenuContent({
       side="right"
       align="end"
       sideOffset={8}
-      className="w-52"
+      className="w-52 has-[>[data-studio-plan]]:w-64 has-[>[data-studio-plan]]:max-w-(--radix-dropdown-menu-content-available-width)"
       onCloseAutoFocus={(event) => {
         // Why: Settings and Keyboard Shortcuts open the settings page, which focuses its search (or the deep-linked
         // pane). Radix refocuses the trigger in a timeout after closing, which could land after the page's own
@@ -116,6 +120,7 @@ export function AppRailAccountMenuContent({
         </DropdownMenuItem>
       ) : null}
       {account || canSignIn ? <DropdownMenuSeparator /> : null}
+      {account ? <StudioPlanMenuItem /> : null}
       {milestones ? <MilestonesMenuItem milestones={milestones} progress="badge" /> : null}
       <DropdownMenuItem
         onSelect={onOpenSettings}
@@ -137,5 +142,40 @@ export function AppRailAccountMenuContent({
         </>
       ) : null}
     </DropdownMenuContent>
+  )
+}
+
+function StudioPlanMenuItem(): React.JSX.Element | null {
+  const t = useTranslate()
+  const plan = useStudioPlan()
+  if (!plan) {
+    return null
+  }
+  const date = connectorPlanDate(plan.expiresAt)
+  const label = plan.expired
+    ? t('apimes.studioPlan.menuExpired', 'Studio expired on {{date}}', { date })
+    : plan.trial
+      ? t('apimes.studioPlan.menuTrial', 'Studio free trial until {{date}}', { date })
+      : t('apimes.studioPlan.menuActive', 'Studio valid until {{date}}', { date })
+  const [before, after] = label.split(date)
+  return (
+    <DropdownMenuItem data-studio-plan="" onSelect={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}>
+      <CalendarDays className="size-3.5" />
+      <span
+        className={cn(
+          'min-w-0 flex-1 whitespace-normal text-balance wrap-anywhere',
+          plan.warn && 'text-status-warning-text'
+        )}
+      >
+        {before}
+        {after !== undefined ? (
+          <span className="inline-block max-w-full truncate align-bottom" title={date}>
+            {date}
+          </span>
+        ) : null}
+        {after}
+      </span>
+      <ExternalLink className="size-3" />
+    </DropdownMenuItem>
   )
 }

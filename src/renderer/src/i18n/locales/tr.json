@@ -36037,7 +36037,16 @@
     "startAndRetry": "Başlat ve yeniden dene"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio geçerlilik sonu: {{date}}",
+      "menuTrial": "Studio ücretsiz deneme bitişi: {{date}}",
+      "menuExpired": "Studio süresi doldu: {{date}}",
+      "active": "Studio aboneliğinizin son geçerlilik tarihi: {{date}}.",
+      "ending": "Studio aboneliğiniz {{date}} tarihinde sona erecek.",
+      "expired": "Studio aboneliğiniz {{date}} tarihinde sona erdi."
+    },
     "connectorPlan": {
+      "renew": "Yenile",
       "trialUntil": "Ücretsiz deneme {{date}} tarihine kadar etkin.",
       "trialEnding": "Ücretsiz denemeniz {{date}} tarihinde sona erecek.",
       "trialEnded": "Ücretsiz denemeniz sona erdi.",
