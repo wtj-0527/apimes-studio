@@ -69,6 +69,8 @@ export const PAIRED_DESKTOP_METHODS = [
   // The Mac republishes host changes it already observes.
   'runtime.clientEvents.subscribe',
   'runtime.clientEvents.unsubscribe',
+  // Its shell has no network: the host that served the page fetches a Markdown file's remote images.
+  'linkPreview.image',
   'diagnostics.memory',
   'stats.summary',
   // apimes.com announcements, fetched with the desktop's APIMes device key.
@@ -79,8 +81,10 @@ export const PAIRED_DESKTOP_METHODS = [
   APIMES_ACCOUNT_USAGE_METHOD,
   APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD,
   'ui.get',
+  'ui.mutateOrcaHookTrust',
   'ui.recordFeatureInteraction',
   'ui.set',
+  'ui.setWorkspaceNotificationMuted',
   // The desktop's accounts pane and project pickers target its active runtime, not a workspace's host.
   'accounts.consumeCodexResetCredit',
   'accounts.useClaudeResetGrant',
@@ -90,6 +94,9 @@ export const PAIRED_DESKTOP_METHODS = [
   'accounts.hostSignInSubmitCode',
   'accounts.hostSignInWait',
   'accounts.list',
+  // The paired desktop owns the cloud session. Phones may only read the library.
+  'artifacts.mobileAvailability',
+  'artifacts.mobileList',
   'accounts.renameClaude',
   'accounts.renameCodex',
   'accounts.selectClaude',

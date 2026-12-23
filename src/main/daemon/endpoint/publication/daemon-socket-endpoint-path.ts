@@ -6,10 +6,8 @@ import { posix } from 'node:path'
 import { unixSocketPathFits } from '../../../../shared/network/unix-socket-path-limit'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { PRIVATE_DIR_MODE } from './daemon-private-file-modes'
-import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
-
-// Keep the fallback path independent of user-directory length.
-export const SHORT_DAEMON_SOCKET_DIR_PREFIX = `/tmp/.${orcaFileName('orca-daemon-')}`
+import { SHORT_DAEMON_SOCKET_DIR_PREFIX } from './short-socket-prefix'
+export { SHORT_DAEMON_SOCKET_DIR_PREFIX }
 
 export function shortDaemonSocketDir(runtimeDir: string, uid: number): string {
   const runtimeHash = createHash('sha256').update(runtimeDir).digest('hex').slice(0, 12)
@@ -83,18 +81,26 @@ async function ensureOwnedPrivateDirAsync(dir: string, uid: number): Promise<voi
   }
 }
 
+/** Async equivalent of `ensureDaemonSocketDir` that preserves underlying filesystem/ownership errors. */
+export async function ensureDaemonSocketDirAsync(
+  socketPath: string,
+  uid: number | undefined = process.getuid?.()
+): Promise<void> {
+  if (uid === undefined || !socketPath.startsWith(`${SHORT_DAEMON_SOCKET_DIR_PREFIX}${uid}/`)) {
+    return
+  }
+  const runtimeDir = posix.dirname(socketPath)
+  await ensureOwnedPrivateDirAsync(posix.dirname(runtimeDir), uid)
+  await ensureOwnedPrivateDirAsync(runtimeDir, uid)
+}
+
 /** Async equivalent of `daemonSocketDirIsTrusted` for runtime socket connects. */
 export async function daemonSocketDirIsTrustedAsync(
   socketPath: string,
   uid: number | undefined = process.getuid?.()
 ): Promise<boolean> {
-  if (uid === undefined || !socketPath.startsWith(`${SHORT_DAEMON_SOCKET_DIR_PREFIX}${uid}/`)) {
-    return true
-  }
   try {
-    const runtimeDir = posix.dirname(socketPath)
-    await ensureOwnedPrivateDirAsync(posix.dirname(runtimeDir), uid)
-    await ensureOwnedPrivateDirAsync(runtimeDir, uid)
+    await ensureDaemonSocketDirAsync(socketPath, uid)
     return true
   } catch {
     return false

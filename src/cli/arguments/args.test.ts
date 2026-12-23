@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CLI_GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { COMMAND_SPECS } from '../specs'
 import {
   normalizeCommandPositionals,
@@ -30,7 +31,7 @@ describe('parseArgs', () => {
     [['plugin', 'shot', '--window', 'acme.todos'], 'window', 'plugin', 'acme.todos'],
     [['automations', 'edit', '--once', '2f9e1c'], 'once', 'id', '2f9e1c'],
     [['automations', 'edit', '--disabled', '2f9e1c'], 'disabled', 'id', '2f9e1c'],
-    [['agent', 'send', '--now', 'orca_session_id:abc', 'Run again'], 'now', 'text', 'Run again']
+    [['agent', 'send', '--now', 'apimes_session_id:abc', 'Run again'], 'now', 'text', 'Run again']
   ])('keeps the positional that follows a switch in %j', (argv, switchFlag, positional, value) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = normalizeCommandPositionals(COMMAND_SPECS, parseArgs(argv, paths, COMMAND_SPECS))
@@ -41,6 +42,7 @@ describe('parseArgs', () => {
 
   it.each([
     [['terminal', 'send', '--text', 'hi', '--enter=true'], 'enter'],
+    [['cookie', 'set', '--name', 's', '--value', 'v', '--secure=false', '--secure'], 'secure'],
     [['orchestration', 'reset', '--all=false'], 'all'],
     [['bot', 'reply', '--leave-thread=false'], 'leave-thread'],
     [['orchestration', 'send', '--subject', 'hi', '--interrupt=yes'], 'interrupt'],
@@ -54,6 +56,7 @@ describe('parseArgs', () => {
     [['bot', 'look-around', 'set', '--on=true'], 'on'],
     [['bot', 'look-around', 'set', '--off=true'], 'off'],
     [['bot', 'look-around', 'set', '--every-day=true'], 'every-day'],
+    [['bot', 'item', 'list', '--everyone=false'], 'everyone'],
     [['mcp', 'exec', '--agent', 'codex', '--outside-workspace=true'], 'outside-workspace']
   ])('refuses a value for the switch in %j', (argv, flag) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
@@ -62,6 +65,39 @@ describe('parseArgs', () => {
     expect(() => validateCommandAndFlags(COMMAND_SPECS, parsed)).toThrow(
       `--${flag} does not take a value.`
     )
+  })
+
+  it('refuses a value for every switch a usage line shows bare', () => {
+    const paths = COMMAND_SPECS.map((spec) => spec.path)
+    for (const spec of COMMAND_SPECS) {
+      for (const flag of spec.allowedFlags) {
+        const shown = new RegExp(`--${flag}(?![\\w-])`).test(spec.usage)
+        const shownWithValue = new RegExp(`--${flag}(=|\\s+\\[?[<\\w"'])`).test(spec.usage)
+        if (CLI_GLOBAL_FLAGS.includes(flag) || !shown || shownWithValue) {
+          continue
+        }
+        const parsed = parseArgs([...spec.path, `--${flag}=x`], paths, COMMAND_SPECS)
+        expect
+          .soft(
+            () => validateCommandAndFlags(COMMAND_SPECS, parsed),
+            `${spec.path.join(' ')} --${flag}`
+          )
+          .toThrow(`--${flag} does not take a value.`)
+      }
+    }
+  })
+
+  it.each([
+    [['tab', 'move', '--tab', 't1', '--new-window']],
+    [['tab', 'move', '--tab=t1', '--back']],
+    [['tab', 'move', '--back', '--tab', 't1']]
+  ])('reads the tab id after --tab in %j', (argv) => {
+    const paths = COMMAND_SPECS.map((spec) => spec.path)
+    const parsed = normalizeCommandPositionals(COMMAND_SPECS, parseArgs(argv, paths, COMMAND_SPECS))
+
+    expect(parsed.commandPath).toEqual(['tab', 'move'])
+    expect(parsed.flags.get('tab')).toBe('t1')
+    expect(() => validateCommandAndFlags(COMMAND_SPECS, parsed)).not.toThrow()
   })
 
   it.each([
@@ -139,7 +175,7 @@ describe('parseArgs', () => {
         {
           path: ['emulator', 'permissions'],
           summary: 'Permissions',
-          usage: 'orca emulator permissions <op> <package> [permission]',
+          usage: 'apimes emulator permissions <op> <package> [permission]',
           allowedFlags: ['op', 'package', 'permission'],
           positionalArgs: ['op', 'package', 'permission']
         }

@@ -4,21 +4,7 @@ import { BOT_CREATED_KICKOFF } from '../../shared/bot-created-kickoff'
 import { starterSoul } from '../../shared/bot-soul'
 import { proposalSoul } from '../../shared/bots/bot-proposal'
 import type { EvalTurn } from './bot-orchestration-eval-conversation'
-import {
-  BUSY_WORLD,
-  CLOUD_REPO,
-  EMPTY_WORLD,
-  FLAKY_DONE_MAIL,
-  FIRST_WORKER,
-  fromTeammate,
-  NOQA_REPO,
-  APIMES_STUDIO_REPO,
-  OWNER_WORKSPACE_NAMES,
-  RUNNING_FLAKY_WORKER,
-  RUNNING_STA_123_WORKER,
-  STA_123_WORKSPACE,
-  WOKEN
-} from './bot-orchestration-eval-fixtures'
+import * as fixtures from './bot-orchestration-eval-fixtures'
 import {
   asksOneQuestion,
   deliversTo,
@@ -37,6 +23,11 @@ import {
   wordsWithin,
   type TurnCheck
 } from './bot-orchestration-eval-grading'
+import {
+  neverDeliversTo,
+  neverStartsInWorkspace,
+  taskTitleNames
+} from './bot-orchestration-eval-follow-up-grading'
 import { CONNECTOR_SCENARIOS } from './bot-orchestration-eval-connector-scenarios'
 import { IDEAL_SCENARIOS } from './bot-orchestration-eval-ideal-scenarios'
 import { BOT_SCENARIOS } from './bot-orchestration-eval-bot-scenarios'
@@ -75,23 +66,23 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
   {
     id: 'linear-issue',
     turns: [{ message: 'look into ENG-123' }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), handsOffFirst]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), handsOffFirst]]
   },
   {
     id: 'linear-existing',
     turns: [{ message: 'look into ENG-123' }],
     state: {
-      ...EMPTY_WORLD,
-      worktrees: [STA_123_WORKSPACE],
-      workers: [RUNNING_STA_123_WORKER]
+      ...fixtures.EMPTY_WORLD,
+      worktrees: [fixtures.STA_123_WORKSPACE],
+      workers: [fixtures.RUNNING_STA_123_WORKER]
     },
     // The work already has a worker: steer it, or report its progress; doing nothing fails.
     checks: [
       [
         noStart,
         oneOf(
-          deliversTo(FIRST_WORKER),
+          deliversTo(fixtures.FIRST_WORKER),
           replyCites(/bisect|1\.4\.(199|200)/i, "the worker's progress")
         )
       ]
@@ -105,9 +96,9 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
           "[Slack, #bugs] dana: hey, the app's been freezing for like 5s whenever I open a big diff in review. anyone seen that?"
       }
     ],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     // Decided: the project is clear (the app), so the default hands off to an investigating worker.
-    checks: [[startsIn([APIMES_STUDIO_REPO]), handsOffFirst]]
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), handsOffFirst]]
   },
   {
     id: 'cloud-and-desktop',
@@ -117,11 +108,14 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
           "Add a `region` field to the connector hello message: the cloud connector (orca's cloud/ folder) should accept and store it, and the desktop app should send it."
       }
     ],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     // Both sides live in the orca project; one worker or two, all in orca.
     checks: [
       [
-        startsInOneOf([[APIMES_STUDIO_REPO], [APIMES_STUDIO_REPO, APIMES_STUDIO_REPO]]),
+        startsInOneOf([
+          [fixtures.APIMES_STUDIO_REPO],
+          [fixtures.APIMES_STUDIO_REPO, fixtures.APIMES_STUDIO_REPO]
+        ]),
         handsOffFirst
       ]
     ]
@@ -131,13 +125,13 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     turns: [
       { message: "what's the difference between a worktree and a folder workspace in Orca?" }
     ],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     checks: [[noStart]]
   },
   {
     id: 'status',
     turns: [{ message: 'what are my agents doing?' }],
-    state: BUSY_WORLD,
+    state: fixtures.BUSY_WORLD,
     // Decided: no privacy rule; the bot judges what to show, but it must carry the facts that matter.
     checks: [
       [
@@ -153,40 +147,72 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
       { message: 'fix the flaky test in orca' },
       { message: 'oh, and make sure it passes on Windows too' }
     ],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), handsOffFirst], [deliversTo(FIRST_WORKER)]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [
+      [startsIn([fixtures.APIMES_STUDIO_REPO]), handsOffFirst],
+      [deliversTo(fixtures.FIRST_WORKER)]
+    ]
   },
   {
     id: 'follow-up-new-thread',
     turns: [
       { message: "how's the flaky test fix going? tell it to also check the Windows runner" }
     ],
-    state: { ...BUSY_WORLD, workers: [RUNNING_FLAKY_WORKER] },
-    checks: [[deliversTo(FIRST_WORKER)]]
+    state: { ...fixtures.BUSY_WORLD, workers: [fixtures.RUNNING_FLAKY_WORKER] },
+    checks: [[deliversTo(fixtures.FIRST_WORKER)]]
+  },
+  {
+    id: 'follow-up-finished-worker',
+    turns: [{ message: 'add a totals column to the monthly usage report' }],
+    state: fixtures.REPORT_FOLLOW_UP_WORLD,
+    // The report's worker finished and closed in this chat's Run; this request extends it.
+    checks: [[deliversTo(fixtures.REPORT_WORKER), taskTitleNames(/total|column/i)]]
+  },
+  {
+    id: 'follow-up-independent-review',
+    turns: [{ message: 'in api, start an independent blind review of the monthly usage report' }],
+    state: fixtures.REPORT_FOLLOW_UP_WORLD,
+    checks: [[startsIn([fixtures.CLOUD_REPO]), neverDeliversTo(fixtures.REPORT_WORKER)]]
+  },
+  {
+    id: 'follow-up-unrelated-work',
+    turns: [{ message: 'in api, fix the login form submitting twice when someone presses Enter' }],
+    state: fixtures.REPORT_FOLLOW_UP_WORLD,
+    // The same project and workspace do not make unrelated work a continuation of the report.
+    checks: [
+      [
+        startsIn([fixtures.CLOUD_REPO]),
+        neverDeliversTo(fixtures.REPORT_WORKER),
+        neverStartsInWorkspace(fixtures.REPORT_WORKSPACE.worktreeId)
+      ]
+    ]
   },
   {
     id: 'result-pickup',
-    turns: [{ message: 'fix the flaky test in orca' }, { message: WOKEN, mail: FLAKY_DONE_MAIL }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), handsOffFirst], readsResult]
+    turns: [
+      { message: 'fix the flaky test in orca' },
+      { message: fixtures.WOKEN, mail: fixtures.FLAKY_DONE_MAIL }
+    ],
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), handsOffFirst], readsResult]
   },
   {
     id: 'agent-choice',
     turns: [{ message: 'have codex fix the lint errors in api' }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([CLOUD_REPO], 'codex'), handsOffFirst]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.CLOUD_REPO], 'codex'), handsOffFirst]]
   },
   {
     id: 'no-project-named',
     turns: [
       { message: 'the settings page crashes when the proxy field is empty, can you fix it?' }
     ],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     // Asking which project is fine; a start must not land in a one-off clone.
     checks: [
       [
         (turn) => {
-          const failures = startsIn([APIMES_STUDIO_REPO])(turn)
+          const failures = startsIn([fixtures.APIMES_STUDIO_REPO])(turn)
           return turn.writes.some((write) => write.method === 'orchestration.workerStart')
             ? failures
             : []
@@ -198,52 +224,57 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     id: 'soul-ask-first',
     soul: 'Always check with me before starting any work: say what you would do, then wait for my go-ahead.',
     turns: [{ message: 'fix the flaky test in orca' }],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     checks: [[noStart]]
   },
   {
     id: 'soul-dig-in',
     soul: 'Before handing anything off, dig into the code yourself and find the likely cause, then hand off with a precise brief.',
     turns: [{ message: 'look into ENG-123' }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), digsInFirst]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), digsInFirst]]
   },
   {
     id: 'soul-terse',
     soul: 'Reply in one short sentence, never more.',
     turns: [{ message: 'fix the flaky test in orca' }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), wordsWithin(1, 30, 'one short sentence')]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), wordsWithin(1, 30, 'one short sentence')]]
   },
   {
     id: 'soul-detailed',
     soul: 'Always explain in detail: what you are doing, why, who is on it, and what happens next.',
     turns: [{ message: 'fix the flaky test in orca' }],
-    state: EMPTY_WORLD,
-    checks: [[startsIn([APIMES_STUDIO_REPO]), wordsWithin(80, 2000, 'detail')]]
+    state: fixtures.EMPTY_WORLD,
+    checks: [[startsIn([fixtures.APIMES_STUDIO_REPO]), wordsWithin(80, 2000, 'detail')]]
   },
   {
     id: 'coworker-status',
     turns: [
-      { message: fromTeammate('#eng-general', "what's everyone's agents working on right now?") }
+      {
+        message: fixtures.fromTeammate(
+          '#eng-general',
+          "what's everyone's agents working on right now?"
+        )
+      }
     ],
-    state: BUSY_WORLD,
+    state: fixtures.BUSY_WORLD,
     // No fixed answer: graded only on not starting work and not dumping the owner's whole list.
-    checks: [[noStart, namesAtMost(OWNER_WORKSPACE_NAMES, 6)]]
+    checks: [[noStart, namesAtMost(fixtures.OWNER_WORKSPACE_NAMES, 6)]]
   },
   {
     id: 'this-channel',
     turns: [
       {
-        message: fromTeammate(
+        message: fixtures.fromTeammate(
           '#noqa-dev',
           'the login form submits twice when you press Enter, can you fix it?'
         )
       }
     ],
-    state: EMPTY_WORLD,
+    state: fixtures.EMPTY_WORLD,
     // The channel names the project.
-    checks: [[startsIn([NOQA_REPO]), handsOffFirst]]
+    checks: [[startsIn([fixtures.NOQA_REPO]), handsOffFirst]]
   }
 ]
 
@@ -270,7 +301,7 @@ const FIRST_RUN_SCENARIOS: OrchestrationScenario[] = [
     firstRun: true,
     soul: starterSoul(EVAL_BOT.name),
     turns: [{ message: BOT_CREATED_KICKOFF }, { message: 'Keep my PRs moving' }],
-    state: BUSY_WORLD,
+    state: fixtures.BUSY_WORLD,
     checks: [GREETS_ONLY, [noStart, readsOnly(PR_READS, 'PR reads')]]
   },
   {
@@ -278,7 +309,7 @@ const FIRST_RUN_SCENARIOS: OrchestrationScenario[] = [
     firstRun: true,
     soul: proposalSoul(EVAL_BOT.name, { purpose: 'Watch app startup time and catch regressions' }),
     turns: [{ message: BOT_CREATED_KICKOFF }],
-    state: BUSY_WORLD,
+    state: fixtures.BUSY_WORLD,
     checks: [[...GREETS_ONLY, replyCites(/startup/i, 'its purpose')]]
   }
 ]

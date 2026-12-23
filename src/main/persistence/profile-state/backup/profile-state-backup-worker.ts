@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { access, rm } from 'node:fs/promises'
 import { profileStateBackupTemporaryPath } from './profile-state-backup-temporary-files'
 import { profileStateDatabaseFiles } from '../database/profile-state-storage-classification'
 import { dirname, join } from 'node:path'
@@ -38,55 +38,75 @@ export async function runProfileStateBackupWorker(
   options.signal?.throwIfAborted()
   const temporaryPath = profileStateBackupTemporaryPath(job.targetPath)
   try {
-    await new Promise<void>((resolve, reject) => {
-      const workerPath = options.workerPath ?? resolveProfileStateBackupWorkerPath()
-      const worker = spawnWorkerThread(workerPath, {
-        name: 'orca-profile-state-backup',
-        workerData: { ...job, temporaryPath },
-        execArgv: []
-      })
-      let completed = false
-      let failure: Error | undefined
-      const terminate = (reason: Error): void => {
-        failure ??= reason
-        void worker.terminate().catch((error: unknown) => {
-          failure = error instanceof Error ? error : new Error(String(error))
-        })
-      }
-      const abort = (): void => terminate(new Error('Profile state backup cancelled'))
-      options.signal?.addEventListener('abort', abort, { once: true })
-      const timer = setTimeout(
-        () => terminate(new Error('Profile state backup worker timed out')),
-        options.timeoutMs ?? BACKUP_TIMEOUT_MS
-      )
-      worker.on('message', (response: unknown) => {
-        if (!isRecord(response) || typeof response.ok !== 'boolean') {
-          failure = new Error('Invalid profile state backup worker response')
-        } else if (!response.ok) {
-          failure = new Error(String(response.error))
-        } else {
-          completed = true
-        }
-      })
-      worker.on('error', (error) => {
-        failure = error instanceof Error ? error : new Error(String(error))
-      })
-      // Error responses do not prove the worker has closed its handles.
-      worker.once('exit', (code) => {
-        clearTimeout(timer)
-        options.signal?.removeEventListener('abort', abort)
-        if (failure || code !== 0 || !completed) {
-          reject(
-            failure ?? new Error(`Profile state backup worker exited without completion (${code})`)
-          )
-        } else {
-          resolve()
-        }
-      })
-    })
+    await runBackupJob({ ...job, temporaryPath }, options)
   } finally {
     await Promise.all(
       profileStateDatabaseFiles(temporaryPath).map((path) => rm(path, { force: true }))
     )
   }
+}
+
+export function backupBeforeUpgrade(root: string, version: string): Promise<void> {
+  return /^0\.0\.4(?:-[\w.-]+)?$/.test(version)
+    ? runBackupJob({ kind: 'upgrade', root, version }, {})
+    : Promise.resolve()
+}
+async function runBackupJob(
+  workerData: unknown,
+  options: { workerPath?: string; timeoutMs?: number; signal?: AbortSignal }
+): Promise<void> {
+  let workerPath = options.workerPath
+  if (!workerPath) {
+    const entry = resolveWorkerThreadEntryPath(currentWorkerEntryLayout(__dirname), WORKER_FILENAME)
+    workerPath = await access(entry).then(
+      () => entry,
+      () => join(dirname(entry), '..', WORKER_FILENAME)
+    )
+  }
+  options.signal?.throwIfAborted()
+  await new Promise<void>((resolve, reject) => {
+    const worker = spawnWorkerThread(workerPath, {
+      name: 'orca-profile-state-backup',
+      workerData,
+      execArgv: []
+    })
+    let completed = false
+    let failure: Error | undefined
+    const terminate = (reason: Error): void => {
+      failure ??= reason
+      void worker.terminate().catch((error: unknown) => {
+        failure = error instanceof Error ? error : new Error(String(error))
+      })
+    }
+    const abort = (): void => terminate(new Error('Profile state backup cancelled'))
+    options.signal?.addEventListener('abort', abort, { once: true })
+    const timer = setTimeout(
+      () => terminate(new Error('Profile state backup worker timed out')),
+      options.timeoutMs ?? BACKUP_TIMEOUT_MS
+    )
+    worker.on('message', (response: unknown) => {
+      if (!isRecord(response) || typeof response.ok !== 'boolean') {
+        failure = new Error('Invalid profile state backup worker response')
+      } else if (!response.ok) {
+        failure = new Error(String(response.error))
+      } else {
+        completed = true
+      }
+    })
+    worker.on('error', (error) => {
+      failure = error instanceof Error ? error : new Error(String(error))
+    })
+    // Error responses do not prove the worker has closed its handles.
+    worker.once('exit', (code) => {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', abort)
+      if (failure || code !== 0 || !completed) {
+        reject(
+          failure ?? new Error(`Profile state backup worker exited without completion (${code})`)
+        )
+      } else {
+        resolve()
+      }
+    })
+  })
 }

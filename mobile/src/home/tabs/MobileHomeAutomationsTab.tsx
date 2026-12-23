@@ -31,8 +31,8 @@ import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { MobileHomeAutomationRow, MobileHomeAutomationRunRow } from './MobileHomeAutomationRows'
 import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import {
-  MobileHomeTabHeader,
   MobileHomeTabTitle,
+  MobileHomeTabHeader,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
@@ -135,7 +135,7 @@ function HostAutomations(props: {
   const list = useThemedStyles(homeListStylesSheet)
   const t = useMobileTranslation()
   const desktop = useHostDisplay(props.host).title
-  const { client } = useHostClient(props.host.id)
+  const { client } = useHostClient(props.host.id, { passive: true })
   const catalog = useAutomationCatalog(props.host.id, client)
   const history = useAutomationRuns(
     client,

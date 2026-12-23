@@ -4,7 +4,8 @@ import { orcaPartitionName } from '../../branding/apimes-machine-names'
 
 /**
  * Desktop plugin frames run as `<webview>` guests, one partition (session, process, storage) per
- * plugin, served from `apimes-studio-plugin-frame://<key>/<path>`. Main and renderer derive the same key.
+ * plugin, served from `apimes-studio-plugin-frame://<host>/<path>` (the key, `n`-prefixed when all digits).
+ * Main and renderer derive the same key.
  * See docs/reference/plugin-isolated-frames.md.
  */
 
@@ -48,8 +49,24 @@ export function readPluginFramePartitionKey(partition: string): string | null {
   return isPluginFrameKey(key) ? key : null
 }
 
+// Why: under a `standard` scheme an all-digit host parses as an IPv4 address, too large to be valid.
+const DIGIT_KEY_HOST_PREFIX = 'n'
+
+/** The origin's host for a frame key; the partition keeps the bare key. */
+function pluginFrameHost(frameKey: string): string {
+  return /^\d+$/.test(frameKey) ? `${DIGIT_KEY_HOST_PREFIX}${frameKey}` : frameKey
+}
+
+/** The frame key a canonical frame host names, or null. */
+function frameKeyOfHost(host: string): string | null {
+  const key = host.startsWith(DIGIT_KEY_HOST_PREFIX)
+    ? host.slice(DIGIT_KEY_HOST_PREFIX.length)
+    : host
+  return isPluginFrameKey(key) && pluginFrameHost(key) === host ? key : null
+}
+
 export function pluginFrameOrigin(frameKey: string): string {
-  return `${PLUGIN_FRAME_SCHEME}://${frameKey}`
+  return `${PLUGIN_FRAME_SCHEME}://${pluginFrameHost(frameKey)}`
 }
 
 /** `relativePath` is a manifest path inside the plugin root (`/` separated). */
@@ -75,9 +92,10 @@ export function parsePluginFrameUrl(url: string): PluginFrameUrlTarget | null {
   } catch {
     return null
   }
+  const frameKey = frameKeyOfHost(parsed.hostname)
   if (
     parsed.protocol !== `${PLUGIN_FRAME_SCHEME}:` ||
-    !isPluginFrameKey(parsed.hostname) ||
+    frameKey === null ||
     parsed.username !== '' ||
     parsed.password !== '' ||
     parsed.port !== ''
@@ -111,7 +129,7 @@ export function parsePluginFrameUrl(url: string): PluginFrameUrlTarget | null {
     return null
   }
   return {
-    frameKey: parsed.hostname,
+    frameKey,
     segments,
     // Why any case: plugin folders may sit on case-insensitive file systems.
     reserved: segments[0]?.toLowerCase() === PLUGIN_FRAME_RESERVED_SEGMENT
@@ -122,7 +140,9 @@ export function parsePluginFrameUrl(url: string): PluginFrameUrlTarget | null {
 export function isPluginFrameOriginUrl(url: string, frameKey: string): boolean {
   try {
     const parsed = new URL(url)
-    return parsed.protocol === `${PLUGIN_FRAME_SCHEME}:` && parsed.hostname === frameKey
+    return (
+      parsed.protocol === `${PLUGIN_FRAME_SCHEME}:` && parsed.hostname === pluginFrameHost(frameKey)
+    )
   } catch {
     return false
   }

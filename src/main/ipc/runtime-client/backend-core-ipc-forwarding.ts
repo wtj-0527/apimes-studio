@@ -1,36 +1,58 @@
-import { BACKEND_PORT_DISCONNECTED_MESSAGE } from '../../../shared/backend/backend-service-contract'
-import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import {
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
+} from '../../../shared/backend/backend-service-contract'
+import { ipcMain, type IpcMainInvokeEvent, type WebContents, type IpcMainEvent } from 'electron'
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import {
   BACKEND_CORE_IPC_INVOKE_CHANNELS,
+  BACKEND_RENDERER_NOTIFY_CHANNELS,
   BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD,
+  BACKEND_RUNTIME_CORE_IPC_NOTIFY_METHOD,
   BACKEND_RUNTIME_UNAVAILABLE_CODE,
-  type BackendCoreIpcInvokeChannel
+  type BackendCoreIpcInvokeChannel,
+  type BackendCoreIpcNotifyChannel
 } from '../../../shared/backend/backend-runtime-contract'
 import { PR_REFRESH_BACKEND_INCARNATION } from '../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 import { backendRoleMessages } from '../../backend-desktop/backend-supervisor-state'
-import { broadcastWhenWslDistroRunning } from '../preflight/preflight-wsl-refusal-retry'
+import {
+  isFullAppWindowKind,
+  mainWindowWebContents,
+  windowOfSender
+} from '../../window/app-window-registry'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
+import {
+  routeAgentStatusHostSend,
+  tagAgentStatusSnapshotForSender
+} from './backend-agent-status-routing'
+import { maybeBroadcastWslRetry } from './backend-desktop-host-actions'
 import type { BackendRuntimeControlClient } from './backend-runtime-forwarding'
+import { worktreeSenderWindow } from './backend-worktree-visibility'
 
-export type BackendCoreIpcForwarder = { register(): void; dispose(): void }
+export { routeAgentStatusHostSend, tagAgentStatusSnapshotForSender }
 
-function maybeBroadcastWslRetry(result: unknown, arg: unknown): void {
-  if (
-    typeof result === 'object' &&
-    result !== null &&
-    'refusedWslDistro' in result &&
-    typeof result.refusedWslDistro === 'string' &&
-    typeof arg === 'object' &&
-    arg !== null &&
-    'repoId' in arg &&
-    typeof arg.repoId === 'string' &&
-    arg.repoId
-  ) {
-    broadcastWhenWslDistroRunning(result.refusedWslDistro, `issue-command:${arg.repoId}`)
-  }
+export type BackendCoreIpcForwarder = {
+  register(): void
+  dispose(): void
+  invoke(
+    channel: BackendCoreIpcInvokeChannel,
+    event: IpcMainInvokeEvent,
+    args: unknown[]
+  ): Promise<unknown>
+  listRepos(event: IpcMainInvokeEvent): Promise<unknown>
 }
 
-/** Forwards Row 7a IPC channels from Electron main to the backend utility process. */
+function resolveCoreSenderWindow(sender: WebContents, channel: BackendCoreIpcInvokeChannel) {
+  if (channel.startsWith('worktrees:')) {
+    return worktreeSenderWindow(sender)
+  }
+  const entry = windowOfSender(sender)
+  return entry?.trust === 'full' && isFullAppWindowKind(entry.kind)
+    ? { kind: entry.kind, windowKey: entry.windowKey }
+    : undefined
+}
+
+/** Forwards core desktop IPC channels from Electron main to the backend utility process. */
 export function createBackendCoreIpcForwarder(
   backend: BackendRuntimeControlClient,
   options: {
@@ -44,11 +66,15 @@ export function createBackendCoreIpcForwarder(
     disconnected,
     startFailed,
     unavailableTimeout,
-    BACKEND_PORT_DISCONNECTED_MESSAGE
+    BACKEND_PORT_DISCONNECTED_MESSAGE,
+    LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
   ])
   const activeControllers = new Set<AbortController>()
 
-  const isCurrentRenderer = ({ sender, senderFrame }: IpcMainInvokeEvent): boolean =>
+  const isCurrentRenderer = ({
+    sender,
+    senderFrame
+  }: Pick<IpcMainInvokeEvent | IpcMainEvent, 'sender' | 'senderFrame'>): boolean =>
     !sender.isDestroyed() && senderFrame === sender.mainFrame
 
   const forwardInvoke = async (
@@ -73,6 +99,7 @@ export function createBackendCoreIpcForwarder(
         return false
       }
     }
+    const senderWindow = resolveCoreSenderWindow(event.sender, channel)
     options.trackSender(event.sender)
     const controller = new AbortController()
     activeControllers.add(controller)
@@ -82,14 +109,19 @@ export function createBackendCoreIpcForwarder(
     try {
       const result = await backend.callRuntimeControl(
         BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD,
-        { channel, args, senderId: event.sender.id },
+        { channel, args, senderId: event.sender.id, ...(senderWindow && { senderWindow }) },
         controller.signal
       )
       if (channel === 'aiVault:getScanProgress' && typeof args[0] === 'string') {
         options.noteAiVaultScanProgress?.(args[0], result !== null && result !== undefined)
       }
-      if (channel === 'hooks:readIssueCommand') {
-        maybeBroadcastWslRetry(result, args[0])
+      if (channel === 'hooks:readIssueCommand' || channel === 'repos:getBaseRefDefault') {
+        const key = channel === 'hooks:readIssueCommand' ? 'issue-command' : 'base-ref-default'
+        maybeBroadcastWslRetry(result, args[0], key)
+      }
+      if (channel === 'agentStatus:getSnapshot' && Array.isArray(result)) {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Array.isArray guards it and the getSnapshot handler returns AgentStatusIpcPayload[].
+        return tagAgentStatusSnapshotForSender(result as AgentStatusIpcPayload[], event.sender)
       }
       return result
     } catch (error) {
@@ -106,14 +138,40 @@ export function createBackendCoreIpcForwarder(
     }
   }
 
+  const forwardNotify = (
+    channel: BackendCoreIpcNotifyChannel,
+    event: IpcMainEvent,
+    args: unknown[]
+  ): void => {
+    if (!isCurrentRenderer(event)) {
+      return
+    }
+    if (channel === 'agentStatus:listVerdicts' && event.sender !== mainWindowWebContents()) {
+      return
+    }
+    options.trackSender(event.sender)
+    void backend
+      .callRuntimeControl(BACKEND_RUNTIME_CORE_IPC_NOTIFY_METHOD, {
+        channel,
+        args,
+        senderId: event.sender.id
+      })
+      .catch(() => {})
+  }
+
   const removeHandlers = (): void => {
     ipcMain.removeHandler(PR_REFRESH_BACKEND_INCARNATION)
     for (const channel of BACKEND_CORE_IPC_INVOKE_CHANNELS) {
       ipcMain.removeHandler(channel)
     }
+    for (const channel of BACKEND_RENDERER_NOTIFY_CHANNELS) {
+      ipcMain.removeAllListeners(channel)
+    }
   }
 
   return {
+    invoke: (channel, event, args) => forwardInvoke(channel, event, args),
+    listRepos: (event) => forwardInvoke('repos:list', event, []),
     register(): void {
       removeHandlers()
       ipcMain.handle(PR_REFRESH_BACKEND_INCARNATION, (event) =>
@@ -121,6 +179,9 @@ export function createBackendCoreIpcForwarder(
       )
       for (const channel of BACKEND_CORE_IPC_INVOKE_CHANNELS) {
         ipcMain.handle(channel, (event, ...args: unknown[]) => forwardInvoke(channel, event, args))
+      }
+      for (const channel of BACKEND_RENDERER_NOTIFY_CHANNELS) {
+        ipcMain.on(channel, (event, ...args: unknown[]) => forwardNotify(channel, event, args))
       }
     },
     dispose(): void {

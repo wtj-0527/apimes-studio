@@ -1,6 +1,8 @@
-import '../memory/host-malloc-tunables-claim'
-import '../ipc/pty/host-env/inherited-orca-identity-claim'
-import '../layout-owner/server-layout-owner-claim'
+import {
+  claimHostMallocTunables,
+  dropInheritedOrcaIdentityEnv,
+  withHostProcessBootstrap
+} from '../ipc/pty/host-env/host-process-bootstrap'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
@@ -48,8 +50,17 @@ import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal
 import { probeRustPtyHostReadiness } from '../pty/rust-pty-host/rust-pty-binary-path'
 import { APIMES_DAEMON_STARTUP_FAILURE_PREFIX } from '../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 
+function bootstrapOrcadHostProcess(): void {
+  // Claim malloc tunables and clear inherited pane/agent identity before any mode can spawn.
+  withHostProcessBootstrap('apimes-studiod-main', (host) => {
+    claimHostMallocTunables(host)
+    dropInheritedOrcaIdentityEnv(host)
+  })
+}
+
 // A fatal V8 trap must crash, never spin on a JS fault-signal listener.
 installFatalSignalListenerGuard()
+bootstrapOrcadHostProcess()
 
 function failStartup(error: unknown): void {
   console.error(APIMES_DAEMON_STARTUP_FAILURE_PREFIX, error)
@@ -58,10 +69,20 @@ function failStartup(error: unknown): void {
 }
 
 // A resolved plain-Node module graph proves the build guard; skip probes, ports and data-root locks.
-if (process.argv.includes('--orcad-smoke-load-check')) {
+// Launchers from 0.0.3 can still preflight the next package.
+if (process.argv[2]?.startsWith('--orcad-')) {
+  process.argv[2] = process.argv[2].replace(/^--orcad-/, '--apimes-studiod-')
+}
+if (process.argv[2] === WINDOWS_BREAKAWAY_LAUNCH_FLAG) {
+  const separator = process.argv.indexOf('--orcad-args', 3)
+  if (separator >= 3) {
+    process.argv[separator] = APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT.argsFlag
+  }
+}
+if (process.argv.includes('--apimes-studiod-smoke-load-check')) {
   // Activation loads lazily at startup; load it here so the guard still covers its graph.
   void import('../backend/core-runtime-activation').then(() => process.exit(0), failStartup)
-} else if (process.argv[2] === '--orcad-structured-provider-load-check') {
+} else if (process.argv[2] === '--apimes-studiod-structured-provider-load-check') {
   // One-shot launch and stop commands must skip server startup and preflights.
   void import('./native-runtime/orcad-structured-provider-smoke')
     .then(({ smokeLoadOrcadStructuredProviders }) => smokeLoadOrcadStructuredProviders())
@@ -78,7 +99,7 @@ if (process.argv.includes('--orcad-smoke-load-check')) {
       runOrcadManagedStopCommandAndExit(process.argv.slice(2))
   )
 } else if (process.argv[2] === APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG) {
-  void import('./instance-lock/orcad-stale-lock-reclaim').then(
+  void import('../apimes-studiod/instance-lock/stale-lock-reclaim').then(
     ({ runOrcadStaleLockReclaimCommandAndExit }) =>
       runOrcadStaleLockReclaimCommandAndExit(process.argv.slice(2))
   )

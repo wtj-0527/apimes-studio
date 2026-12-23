@@ -69,3 +69,9 @@ export async function confinedFolderWatch(
     }
   }
 }
+
+export function projectFolderLinkOptions(context: RpcContext): {
+  allowProjectFolderLinks: boolean
+} {
+  return { allowProjectFolderLinks: folderConfinedTeammateOf(context) === null }
+}

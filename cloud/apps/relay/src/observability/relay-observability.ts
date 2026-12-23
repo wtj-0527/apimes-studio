@@ -55,6 +55,15 @@ export type AssignmentAdmissionOutcome =
 
 export type AssignmentAdmissionLane = 'sticky' | 'placement' | 'drain-return'
 
+export type EdgeAssignmentDirection = 'enter' | 'leave'
+
+export type EdgeAssignmentFailureCause =
+  | 'pool-wait'
+  | 'dial-failed'
+  | 'connection-terminated'
+  | 'edge-move-busy'
+  | 'other'
+
 // Separate scheduled drain 503s or every fast drain trips availability gates.
 export type AssignmentUnavailableCause =
   | 'disabled'
@@ -73,6 +82,8 @@ export type AssignmentUnavailableCause =
   | 'reserve-paced'
   // Intake pacing for a host re-asking off a draining cell: scheduled by the drain, like a deferral.
   | 'reserve-paced-drained'
+  // Pre-admission relay edge transitions (leaveEdge / moveToEdge).
+  | `edge-${EdgeAssignmentDirection}-${EdgeAssignmentFailureCause}`
 
 // Row-lock waiters seen in one pg_stat_activity sample, by who waits, on which
 // table, behind whom. Roles come from each pool's application_name.

@@ -1,3 +1,11 @@
+import Dumbbell01Icon from '@hugeicons/core-free-icons/Dumbbell01Icon'
+import ContactIcon from '@hugeicons/core-free-icons/ContactIcon'
+import CompassIcon from '@hugeicons/core-free-icons/CompassIcon'
+import Coffee01Icon from '@hugeicons/core-free-icons/Coffee01Icon'
+import CodeXmlIcon from '@hugeicons/core-free-icons/CodeXmlIcon'
+import ClipboardListIcon from '@hugeicons/core-free-icons/ClipboardListIcon'
+import ChartColumnIcon from '@hugeicons/core-free-icons/ChartColumnIcon'
+import Camera01Icon from '@hugeicons/core-free-icons/Camera01Icon'
 // Hugeicons glyphs for the app's icon names A–D; import them through ./app-icons.
 import Activity01Icon from '@hugeicons/core-free-icons/Activity01Icon'
 import AlarmClockIcon from '@hugeicons/core-free-icons/AlarmClockIcon'
@@ -150,3 +158,12 @@ export const Cpu = /* @__PURE__ */ appIcon(CpuIcon, 'Cpu')
 export const Database = /* @__PURE__ */ appIcon(Database01Icon, 'Database')
 export const Delete = /* @__PURE__ */ appIcon(Backward01Icon, 'Delete')
 export const Download = /* @__PURE__ */ appIcon(Download04Icon, 'Download')
+export const Bookmark = /* @__PURE__ */ appIcon(Bookmark01Icon, 'Bookmark')
+export const Camera = /* @__PURE__ */ appIcon(Camera01Icon, 'Camera')
+export const ChartColumn = /* @__PURE__ */ appIcon(ChartColumnIcon, 'ChartColumn')
+export const ClipboardList = /* @__PURE__ */ appIcon(ClipboardListIcon, 'ClipboardList')
+export const CodeXml = /* @__PURE__ */ appIcon(CodeXmlIcon, 'CodeXml')
+export const Coffee = /* @__PURE__ */ appIcon(Coffee01Icon, 'Coffee')
+export const Compass = /* @__PURE__ */ appIcon(CompassIcon, 'Compass')
+export const Contact = /* @__PURE__ */ appIcon(ContactIcon, 'Contact')
+export const Dumbbell = /* @__PURE__ */ appIcon(Dumbbell01Icon, 'Dumbbell')

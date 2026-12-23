@@ -175,11 +175,13 @@ export function MobileLoadErrorState({
   error,
   title,
   onRetry,
+  action,
   bottomInset
 }: {
   error: unknown
   title?: string
   onRetry?: (() => void) | null
+  action?: MobileStateAction | null
   bottomInset?: number
 }) {
   const t = useMobileTranslation()
@@ -190,7 +192,13 @@ export function MobileLoadErrorState({
       title={title ?? t('common.loadError.title', 'Unable to Load')}
       message={message}
       details={details}
-      action={onRetry ? { label: t('common.retry', 'Retry'), onPress: onRetry } : null}
+      action={
+        action !== undefined
+          ? action
+          : onRetry
+            ? { label: t('common.retry', 'Retry'), onPress: onRetry }
+            : null
+      }
       bottomInset={bottomInset}
     />
   )
@@ -219,7 +227,8 @@ export function MobileOfflineState({
           : t('common.offline.waiting', 'Waiting for host')
       }
       message={
-        message ?? t('common.offline.message', 'Check that the host is awake and Orca is running.')
+        message ??
+        t('common.offline.message', 'Check that the host is awake and APIMes is running.')
       }
       action={
         onReconnect

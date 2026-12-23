@@ -1,8 +1,9 @@
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 // APIMes fork layer (docs/apimes/FORK.md): where the APIMes usage sits in the status bar. Like upstream's
 // usage area it takes the free width, so the segments after it stay at the right edge. Providers
 // the APIMes plans don't cover (a DeepSeek API balance, say) follow with upstream's chips.
 import React from 'react'
-import { useAppStore } from '@/store/index'
+
 import { selectAppRailWidth } from '@/components/app-rail/app-rail-layout'
 import { ApimesStatusBarUsage } from './ApimesStatusBarUsage'
 import { StatusBarUsageArea } from '../StatusBarUsageArea'
@@ -36,7 +37,10 @@ export function ApimesStatusBarUsageArea({
 }: {
   controller: NonNullable<ReturnType<typeof useStatusBarController>>
 }): React.JSX.Element {
-  const railWidth = useAppStore(selectAppRailWidth)
+  const railWidth = useAppStoreFields(
+    ['settings', 'appRailPreview', 'appRailIntroStage'],
+    selectAppRailWidth
+  )
   const beside = usageBesideApimes(controller)
   return (
     <div

@@ -28,7 +28,7 @@ export { REMOTE_RUNTIME_SELECTOR_ENV_KEYS }
 /** Set on an agent-teams leader pane (claude-agent-teams-service.ts). */
 export const AGENT_TEAMS_TEAM_ID_ENV = 'APIMES_STUDIO_AGENT_TEAMS_TEAM_ID'
 
-export const INHERITED_ORCA_IDENTITY_ENV_KEYS = [
+export const INHERITED_ORCA_IDENTITY_ENV_KEYS: readonly string[] = [
   'APIMES_STUDIO_TERMINAL_HANDLE',
   ...AGENT_PANE_HOOK_ENV_KEYS,
   ...APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS,
@@ -55,20 +55,45 @@ export const INHERITED_ORCA_IDENTITY_ENV_KEYS = [
   ORCHESTRATION_COMPATIBILITY_HOST_ID_ENV,
   ORCHESTRATION_COMPATIBILITY_HOST_INCARNATION_ENV,
   ORCHESTRATION_COMPATIBILITY_ATTACHMENT_ENV
-] as const
+]
 
 /** Also a user's own override (claude-agent-teams-shim-env.ts), so dropped only beside a team's id. */
-export const INHERITED_ORCA_TEAM_ENV_KEYS = ['APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN'] as const
+export const INHERITED_ORCA_TEAM_ENV_KEYS: readonly string[] = [
+  'APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN'
+]
 
-/** Run by each host process before it starts any child, so every spawn path starts from a clean env.
- *  The built Electron main runs the same drop from its banner (config/build-plugins). */
-export function dropInheritedOrcaIdentityEnv(env: NodeJS.ProcessEnv = process.env): void {
-  if (env[AGENT_TEAMS_TEAM_ID_ENV]) {
-    for (const key of INHERITED_ORCA_TEAM_ENV_KEYS) {
-      delete env[key]
-    }
+function inheritedIdentityKeys(
+  env: Readonly<NodeJS.ProcessEnv>,
+  platform: NodeJS.Platform
+): readonly string[] {
+  const normalize = (key: string) =>
+    (platform === 'win32' ? key.toUpperCase() : key).replace(/^ORCA_/, 'APIMES_STUDIO_')
+  const keys = Object.keys(env)
+  const inTeam = keys.some((key) => normalize(key) === AGENT_TEAMS_TEAM_ID_ENV && env[key])
+  return keys.filter((key) => {
+    const name = normalize(key)
+    return (
+      INHERITED_ORCA_IDENTITY_ENV_KEYS.includes(name) ||
+      (inTeam && INHERITED_ORCA_TEAM_ENV_KEYS.includes(name))
+    )
+  })
+}
+
+export function stripInheritedOrcaIdentityEnv(
+  env: Readonly<Record<string, string>>,
+  platform?: NodeJS.Platform
+): Record<string, string>
+export function stripInheritedOrcaIdentityEnv(
+  env: Readonly<NodeJS.ProcessEnv>,
+  platform?: NodeJS.Platform
+): NodeJS.ProcessEnv
+export function stripInheritedOrcaIdentityEnv(
+  env: Readonly<NodeJS.ProcessEnv>,
+  platform: NodeJS.Platform = process.platform
+): NodeJS.ProcessEnv {
+  const childEnv = { ...env }
+  for (const key of inheritedIdentityKeys(childEnv, platform)) {
+    delete childEnv[key]
   }
-  for (const key of INHERITED_ORCA_IDENTITY_ENV_KEYS) {
-    delete env[key]
-  }
+  return childEnv
 }

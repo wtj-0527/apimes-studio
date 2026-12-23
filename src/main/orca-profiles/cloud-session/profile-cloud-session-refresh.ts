@@ -1,5 +1,5 @@
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
-import type { ActiveOrcaProfileState } from '../profile-index-store'
+import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
 import { orcaCloudSessionKey, type OrcaCloudSession } from './profile-cloud-session-store'
 import { sessionBelongsToProfile } from './profile-cloud-session-identity'
 import {

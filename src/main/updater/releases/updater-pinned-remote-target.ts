@@ -59,9 +59,31 @@ export async function isPinnedInstallAllowedByDelay(options: {
   if (selection.delayDays <= 0) {
     return true
   }
-  const tag = `v${normalizeTagToVersion(options.expectedVersion)}`
+  return isTagOldEnoughForDelay({
+    ...options,
+    tag: `v${normalizeTagToVersion(options.expectedVersion)}`,
+    delayDays: selection.delayDays,
+    includePrerelease: selection.includePrerelease,
+    minimumVersion: selection.minimumVersion
+  })
+}
+
+/** Whether `tag` clears a release delay; tags evicted from the feed fall back to REST history. */
+export async function isTagOldEnoughForDelay(options: {
+  currentVersion: string
+  tag: string
+  delayDays: number
+  includePrerelease: boolean
+  minimumVersion?: string
+  hostPlatform?: NodeJS.Platform
+  installMode?: RemoteServerUpdateInstallMode
+  fetchReleaseTags?: typeof fetchNewerReleaseTagsWithReadiness
+  now?: () => number
+  signal?: AbortSignal
+}): Promise<boolean> {
+  const { tag, minimumVersion } = options
   const now = (options.now ?? Date.now)()
-  const minReleaseAgeMs = updateDelayDaysToMs(selection.delayDays)
+  const minReleaseAgeMs = updateDelayDaysToMs(options.delayDays)
   const requiredAsset = isLinuxHeadlessServerTarget(options)
     ? APIMES_STUDIO_SERVER_SHA256SUMS_ASSET
     : undefined
@@ -69,8 +91,8 @@ export async function isPinnedInstallAllowedByDelay(options: {
   const fetchTags = options.fetchReleaseTags ?? fetchNewerReleaseTagsWithReadiness
   const result = await fetchTags(options.currentVersion, 1, {
     ...(headless ? { headlessServer: true } : {}),
-    includePrerelease: selection.includePrerelease,
-    ...(selection.minimumVersion ? { minimumVersion: selection.minimumVersion } : {}),
+    includePrerelease: options.includePrerelease,
+    ...(minimumVersion ? { minimumVersion } : {}),
     minReleaseAgeMs,
     now,
     probeManifestStatus: async () => ({ readiness: 'ready', daemonProtocolVersion: null }),
@@ -84,7 +106,7 @@ export async function isPinnedInstallAllowedByDelay(options: {
   }
   if (
     result.releaseDelay.isTagOldEnough(tag) ||
-    (selection.minimumVersion !== undefined && result.tags.includes(tag))
+    (minimumVersion !== undefined && result.tags.includes(tag))
   ) {
     return true
   }

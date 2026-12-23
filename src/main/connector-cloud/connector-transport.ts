@@ -2,7 +2,9 @@ import type { z } from 'zod'
 import { CONNECT_ACCOUNT_CHANGED } from '../../shared/connectors/connector-cloud-contract'
 import { RemoteRuntimeClientError } from '../../shared/remote-runtime/remote-runtime-client-error'
 import type { RuntimeRequestGuard } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { mainSessionFetch } from '../network/main-session-fetch'
 import { getActiveOrcaSessionAccount } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import { isBackgroundRefreshSuspended } from '../power/system-power-lifecycle'
 import {
   requestConnector,
   UNREADABLE_ANSWER,
@@ -25,7 +27,11 @@ export type ConnectorToken = {
 /** A wake token; `none` when the auth service issues none, `failed` when no mint succeeded just now. */
 export type ConnectorWakeTokenResult = { token: string } | 'none' | 'failed'
 
-export type ConnectorTokenMint = (() => Promise<ConnectorResult<ConnectorToken>>) & {
+export type ConnectorTokenMintOptions = { background?: boolean }
+
+export type ConnectorTokenMint = ((
+  options?: ConnectorTokenMintOptions
+) => Promise<ConnectorResult<ConnectorToken>>) & {
   /** A cached token no longer serves, e.g. a setup must mint one that starts the free trial. */
   stale?: () => boolean
 }
@@ -48,6 +54,8 @@ export type ConnectorCallOptions = Pick<ConnectorRequest, 'method' | 'timeoutMs'
   requests?: ConnectorCallObserver | undefined
   /** The caller's authority to send, checked again after each token wait. */
   beforeSend?: () => ConnectorFailure | undefined
+  /** Proactive background poll/hello calls defer token renewal while the system is suspended. */
+  background?: boolean
 }
 
 /** The connector's linked account and the live session must both authorize setup. */
@@ -83,7 +91,7 @@ export class ConnectorAccountTransport {
   constructor(
     private readonly origin: string,
     private readonly mint: ConnectorTokenMint,
-    private readonly fetchImpl: typeof globalThis.fetch = globalThis.fetch,
+    private readonly fetchImpl: typeof globalThis.fetch = mainSessionFetch,
     private readonly now: () => number = Date.now,
     // Every body as it leaves, whichever path sends it (connector-item-links.ts).
     private readonly outbound?: (path: string, body: unknown) => Promise<unknown>
@@ -103,7 +111,8 @@ export class ConnectorAccountTransport {
       if (options.signal?.aborted) {
         return UNREADABLE_ANSWER
       }
-      const token = await this.ensure()
+      const mintOptions: ConnectorTokenMintOptions = { background: Boolean(options.background) }
+      const token = await this.ensure(mintOptions)
       if (!token.ok) {
         requests?.noRequest('token')
         return token
@@ -120,7 +129,7 @@ export class ConnectorAccountTransport {
       if (this.token === token.value) {
         this.token = null
       }
-      const renewed = await this.ensure()
+      const renewed = await this.ensure(mintOptions)
       if (!renewed.ok) {
         requests?.noRequest('token')
         return renewed
@@ -180,7 +189,7 @@ export class ConnectorAccountTransport {
     if (stale(this.token)) {
       this.token = null
     }
-    const token = await this.ensure()
+    const token = await this.ensure({ background: true })
     if (!token.ok) {
       return 'failed'
     }
@@ -188,13 +197,18 @@ export class ConnectorAccountTransport {
     return wakeToken ? { token: wakeToken.token } : 'none'
   }
 
-  private async ensure(): Promise<ConnectorResult<ConnectorToken>> {
+  private async ensure(
+    options: ConnectorTokenMintOptions = { background: false }
+  ): Promise<ConnectorResult<ConnectorToken>> {
     const cached = this.token
     if (cached && cached.expiresAt - TOKEN_RENEWAL_MARGIN_MS > this.now() && !this.mint.stale?.()) {
       return { ok: true, value: cached }
     }
+    if (options.background && isBackgroundRefreshSuspended()) {
+      return UNREADABLE_ANSWER
+    }
     // Concurrent calls share one mint.
-    this.pending ??= this.mint()
+    this.pending ??= this.mint(options)
       .then((minted) => {
         if (minted.ok) {
           this.token = minted.value

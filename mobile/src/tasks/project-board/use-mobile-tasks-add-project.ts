@@ -25,7 +25,7 @@ type PendingCreate = AddFor & {
 }
 
 /**
- * "Not in Orca": clone the item's repository or pick the copy already on the computer, then run the
+ * "Not in APIMes": clone the item's repository or pick the copy already on the computer, then run the
  * item's Create Workspace again. It goes on only if the added project is that repository; otherwise the
  * same sheet comes back, since a folder that isn't the repository can't take the item.
  */

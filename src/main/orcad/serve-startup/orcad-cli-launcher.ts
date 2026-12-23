@@ -3,8 +3,9 @@ import {
   cliCommandName
 } from '../../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
+import { chmod, lstat, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -21,8 +22,6 @@ import {
   resolveUserDataPath
 } from '../host-runtime/orcad-app-paths'
 
-// The native Windows launcher selects server mode when this sibling config exists.
-export const APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = legacyMachine.windowsLauncher
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
 
 let launcherPath: string | null = null
@@ -31,9 +30,11 @@ export function getOrcadCliLauncherPath(): string | null {
   return launcherPath
 }
 
-export async function prepareOrcadCliLauncher(): Promise<void> {
+export async function prepareOrcadCliLauncher(
+  installRoot = resolveOrcadInstallRoot(),
+  platform = process.platform
+): Promise<void> {
   launcherPath = null
-  const installRoot = resolveOrcadInstallRoot()
   const entry = join(installRoot, ...APIMES_DAEMON_CLI_ENTRY_FILENAME.split('/'))
   const aotRuntime = isBunAotExecutable()
   // Older slots and source-only runs may lack the CLI (AOT binaries compile the CLI internally).
@@ -42,7 +43,12 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
   }
   const userDataPath = resolveUserDataPath()
   const binDir = join(userDataPath, 'cli', 'bin')
-  if (process.platform === 'win32') {
+  for (const dir of [join(userDataPath, 'cli'), binDir]) {
+    if ((await lstat(dir).catch(() => null))?.isSymbolicLink()) {
+      throw new Error('Unsafe CLI launcher directory')
+    }
+  }
+  if (platform === 'win32') {
     launcherPath = await prepareWindowsLauncher(installRoot, entry, userDataPath, binDir)
     return
   }
@@ -53,11 +59,7 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
     aotRuntime ? 'bun-aot' : isBunCompiledExecutable() ? 'bun-compiled' : 'node'
   )
   await mkdir(binDir, { recursive: true })
-  // Older clients type the Linux desktop `orca-ide claude-teams` into server terminals.
-  const names = new Set([cliInstallCommandName(process.platform), legacyMachine.slug])
-  if (process.platform === 'linux') {
-    names.add(legacyMachine.linuxCli)
-  }
+  const names = new Set([cliInstallCommandName(platform), cliCommandName('orca')])
   for (const name of names) {
     const path = join(binDir, name)
     const current = await readFile(path, 'utf8').catch(() => null)
@@ -66,7 +68,34 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
     }
     await chmod(path, 0o700)
   }
-  launcherPath = join(binDir, cliInstallCommandName(process.platform))
+  if (isApimesForkActive()) {
+    for (const old of [legacyMachine.slug, legacyMachine.linuxCli]) {
+      await removeOwned(join(binDir, old), (bytes) => {
+        const text = bytes.toString()
+        const exec = text.match(/^exec '([^'\n]+)'/m)?.[1]
+        const cli = text.match(/ '([^'\n]+\/out\/cli\/index.js)' "\$@"$/m)?.[1]
+        return (
+          text === script ||
+          (!!exec &&
+            (['node', 'bun-compiled', 'bun-aot'] as const).some(
+              (kind) => text === buildUnixCliLauncher(exec, cli ?? entry, userDataPath, kind)
+            ))
+        )
+      })
+    }
+  }
+  launcherPath = join(binDir, cliInstallCommandName(platform))
+}
+
+async function removeOwned(path: string, owned: (bytes: Buffer) => boolean): Promise<void> {
+  const info = await lstat(path).catch(() => null)
+  if (!info?.isFile() || info.nlink !== 1 || info.size > 16 * 1024 * 1024) {
+    return
+  }
+  const bytes = await readFile(path).catch(() => null)
+  if (bytes && owned(bytes)) {
+    await rm(path, { force: true }).catch(() => {})
+  }
 }
 
 export function buildWindowsCliLauncherConfig(
@@ -95,22 +124,20 @@ async function prepareWindowsLauncher(
   if (!existsSync(source)) {
     return null
   }
-  const path = join(binDir, cliCommandName(legacyMachine.windowsCli))
+  const path = join(binDir, cliCommandName('orca.exe'))
   await mkdir(binDir, { recursive: true })
-  await removeRetiredLaunchers(binDir)
   const binary = await readFile(source)
-  for (const target of new Set([path, join(binDir, legacyMachine.windowsCli)])) {
-    if (!(await nodeFileContentsEqual(target, binary).catch(() => false))) {
-      try {
-        writeFileAtomically(target, binary)
-      } catch {
-        // Windows locks running images against overwrite but allows retirement by rename.
-        await rename(target, `${target}.${randomUUID()}${RETIRED_LAUNCHER_SUFFIX}`)
-        writeFileAtomically(target, binary)
-      }
+  if (!(await nodeFileContentsEqual(path, binary).catch(() => false))) {
+    try {
+      writeFileAtomically(path, binary)
+    } catch {
+      // Windows locks running images against overwrite but allows retirement by rename.
+      await rename(path, `${path}.${randomUUID()}${RETIRED_LAUNCHER_SUFFIX}`)
+      writeFileAtomically(path, binary)
     }
   }
-  const configPath = join(binDir, APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME)
+  // The native Windows launcher selects server mode when this sibling config exists.
+  const configPath = join(binDir, `${cliCommandName('orca')}-launcher.cfg`)
   const config = buildWindowsCliLauncherConfig(
     process.execPath,
     entry,
@@ -120,7 +147,32 @@ async function prepareWindowsLauncher(
   if ((await readFile(configPath, 'utf8').catch(() => null)) !== config) {
     writeFileAtomically(configPath, config)
   }
+  await removeRetiredLaunchers(binDir)
+  if (isApimesForkActive()) {
+    await removeOwned(join(binDir, legacyMachine.windowsCli), ownedWindowsImage)
+    await removeOwned(join(binDir, legacyMachine.windowsLauncher), (bytes) => {
+      const [node, cli] = bytes.toString().split('\n')
+      return (
+        !!node &&
+        !!cli &&
+        cli.replaceAll('\\', '/').endsWith('/out/cli/index.js') &&
+        (['node', 'bun-compiled', 'bun-aot'] as const).some(
+          (kind) =>
+            bytes.toString() ===
+            buildWindowsCliLauncherConfig(node.slice(5), cli.slice(4), userDataPath, kind)
+        )
+      )
+    })
+  }
   return path
+}
+
+function ownedWindowsImage(bytes: Buffer): boolean {
+  return (
+    bytes.toString('ascii', 0, 2) === 'MZ' &&
+    bytes.includes('APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER') &&
+    bytes.includes(legacyMachine.windowsLauncher)
+  )
 }
 
 async function removeRetiredLaunchers(binDir: string): Promise<void> {
@@ -129,11 +181,11 @@ async function removeRetiredLaunchers(binDir: string): Promise<void> {
     names
       .filter(
         (name) =>
-          [legacyMachine.windowsCli, cliCommandName(legacyMachine.windowsCli)].some((file) =>
+          [legacyMachine.windowsCli, cliCommandName('orca.exe')].some((file) =>
             name.startsWith(`${file}.`)
           ) && name.endsWith(RETIRED_LAUNCHER_SUFFIX)
       )
       // Running retired images remain until a later cleanup.
-      .map((name) => rm(join(binDir, name), { force: true }).catch(() => {}))
+      .map((name) => removeOwned(join(binDir, name), ownedWindowsImage))
   )
 }

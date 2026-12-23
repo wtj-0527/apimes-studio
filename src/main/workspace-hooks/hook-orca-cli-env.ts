@@ -1,3 +1,7 @@
+import {
+  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
+  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV
+} from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
 import { prependOrcaCliDirToChildPath } from '../cli/launchers/orca-cli-child-path'
@@ -8,8 +12,10 @@ import { WSL_MANAGED_CLI_PATH_RESTORE } from '../wsl/execution/wsl-managed-cli-p
 const INHERITED_PANE_IDENTITY_KEYS = [
   'APIMES_STUDIO_TERMINAL_HANDLE',
   'APIMES_STUDIO_PANE_KEY',
+  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV,
   'APIMES_STUDIO_TAB_ID',
   'APIMES_STUDIO_AGENT_LAUNCH_TOKEN',
+  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
   'APIMES_STUDIO_WORKSPACE_ID',
   'APIMES_STUDIO_WORKTREE_ID'
 ] as const

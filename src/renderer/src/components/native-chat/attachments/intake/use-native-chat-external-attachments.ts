@@ -12,13 +12,7 @@ import type {
   NativeChatAttachmentFocusOptions,
   NativeChatResolvedPathOptions
 } from '../uploads/native-chat-resolved-path-ownership'
-import {
-  reportNativeChatDropComposerClosed,
-  nativeChatAttachmentOwnerChangedNotice,
-  nativeChatTooManyAttachmentsNotice,
-  nativeChatWorktreeNotReadyNotice,
-  nativeChatLocalAttachmentUnsupportedNotice
-} from './native-chat-attachment-notices'
+import * as notices from './native-chat-attachment-notices'
 import {
   resolveNativeChatAttachmentOwner,
   resolveNativeChatAttachmentOwnerForWorktree,
@@ -161,19 +155,19 @@ export function useNativeChatExternalAttachments({
         nativeChatAttachmentOwnerUnchanged(owner, resolveAttachmentOwner())
       const refusal = (count: number): string | null => {
         if (destination ? !destination.active : !destinationIsCurrent()) {
-          return nativeChatAttachmentOwnerChangedNotice()
+          return notices.nativeChatAttachmentOwnerChangedNotice()
         }
         if (owner.kind === 'not-ready') {
-          return owner.notice ?? nativeChatWorktreeNotReadyNotice()
+          return owner.notice ?? notices.nativeChatWorktreeNotReadyNotice()
         }
         if (owner.kind === 'remote' && !owner.staging) {
-          return nativeChatLocalAttachmentUnsupportedNotice()
+          return notices.nativeChatLocalAttachmentUnsupportedNotice()
         }
         // The picker shares the drop limit without partially attaching a batch.
         if (count > NATIVE_FILE_DROP_MAX_PATHS) {
-          return nativeChatTooManyAttachmentsNotice()
+          return notices.nativeChatTooManyAttachmentsNotice()
         }
-        return ownerStillCurrent() ? null : nativeChatAttachmentOwnerChangedNotice()
+        return ownerStillCurrent() ? null : notices.nativeChatAttachmentOwnerChangedNotice()
       }
       const claimedPaths = new Set<string>()
       const stagedRemote =
@@ -240,13 +234,15 @@ export function useNativeChatExternalAttachments({
       options?: NativeChatAttachmentFocusOptions
     ) => {
       const intake = captureIntake(destinationIsCurrent, options)
+      const { chips, serverOwned } = intake
+      const insertion = chips.captureInsertion?.()
       const attach = async (paths: string[]): Promise<void> => {
         if (paths.length === 0 || intake.abandoned()) {
           return
         }
         if (!intake.admitted && !mountedRef.current) {
           // The composer closed while the files were prepared (a pending chat starting replaces it): say so instead of losing them.
-          reportNativeChatDropComposerClosed(paths)
+          notices.reportNativeChatDropComposerClosed(paths)
           return
         }
         const notice = intake.refusal(paths.length)
@@ -254,13 +250,20 @@ export function useNativeChatExternalAttachments({
           setNotice(notice)
           return
         }
-        await intake.run(reserveNativeChatAttachmentChips(intake.chips, paths, intake.serverOwned))
+        const reserved = reserveNativeChatAttachmentChips(chips, paths, serverOwned, insertion)
+        if (reserved.length && options?.focus !== false) {
+          insertion?.focusIfUnchanged()
+        }
+        insertion?.dispose()
+        await intake.run(reserved)
       }
       // Deferred operations own their files until they apply or cancel.
       const deliver: CapturedNativeChatDrop = (paths) =>
         attach(paths).finally(() => {
+          insertion?.dispose()
           releaseBrowserAttachmentFiles(paths.filter((path) => !intake.claimedPaths.has(path)))
         })
+      deliver.insertion = insertion
       deliver.preparationConsumer = intake.preparationConsumer
       deliver.notice = setNotice
       return deliver

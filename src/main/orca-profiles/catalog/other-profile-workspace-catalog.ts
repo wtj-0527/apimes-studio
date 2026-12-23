@@ -6,7 +6,7 @@ import {
   getProfileUserDataPath,
   getOrcaProfileIndexPath
 } from '../profile-storage-paths'
-import { readProfileIndex } from '../profile-index-store'
+import { readProfileIndex } from '../../apimes-profiles/profile-index-store'
 import { readProfileStateDomains } from '../../persistence/profile-state/documents/profile-state-domain-reader'
 import { assertNoRetainedProfileStateExports } from '../../persistence/profile-state/recovery/profile-state-recovery-required'
 

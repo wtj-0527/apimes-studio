@@ -1,3 +1,17 @@
+import Wallet01Icon from '@hugeicons/core-free-icons/Wallet01Icon'
+import TruckIcon from '@hugeicons/core-free-icons/TruckIcon'
+import TrophyIcon from '@hugeicons/core-free-icons/TrophyIcon'
+import TrendingUpIcon from '@hugeicons/core-free-icons/TrendingUpIcon'
+import Telescope01Icon from '@hugeicons/core-free-icons/Telescope01Icon'
+import Target01Icon from '@hugeicons/core-free-icons/Target01Icon'
+import Sun01Icon from '@hugeicons/core-free-icons/Sun01Icon'
+import StarIcon from '@hugeicons/core-free-icons/StarIcon'
+import ShoppingCart01Icon from '@hugeicons/core-free-icons/ShoppingCart01Icon'
+import ShoppingBag01Icon from '@hugeicons/core-free-icons/ShoppingBag01Icon'
+import PuzzleIcon from '@hugeicons/core-free-icons/PuzzleIcon'
+import PlaneIcon from '@hugeicons/core-free-icons/PlaneIcon'
+import PenTool01Icon from '@hugeicons/core-free-icons/PenTool01Icon'
+import PanelsTopLeftIcon from '@hugeicons/core-free-icons/PanelsTopLeftIcon'
 // Hugeicons glyphs for the app's icon names P–Z; import them through ./app-icons.
 import Add01Icon from '@hugeicons/core-free-icons/Add01Icon'
 import Alert01Icon from '@hugeicons/core-free-icons/Alert01Icon'
@@ -150,3 +164,18 @@ export const Wrench = /* @__PURE__ */ appIcon(Wrench01Icon, 'Wrench')
 export const X = /* @__PURE__ */ appIcon(Cancel01Icon, 'X')
 export const XCircle = /* @__PURE__ */ appIcon(CancelCircleIcon, 'XCircle')
 export const Zap = /* @__PURE__ */ appIcon(FlashIcon, 'Zap')
+export const PanelsTopLeft = /* @__PURE__ */ appIcon(PanelsTopLeftIcon, 'PanelsTopLeft')
+export const PenTool = /* @__PURE__ */ appIcon(PenTool01Icon, 'PenTool')
+export const Plane = /* @__PURE__ */ appIcon(PlaneIcon, 'Plane')
+export const Puzzle = /* @__PURE__ */ appIcon(PuzzleIcon, 'Puzzle')
+export const Settings2 = /* @__PURE__ */ appIcon(Settings01Icon, 'Settings2')
+export const ShoppingBag = /* @__PURE__ */ appIcon(ShoppingBag01Icon, 'ShoppingBag')
+export const ShoppingCart = /* @__PURE__ */ appIcon(ShoppingCart01Icon, 'ShoppingCart')
+export const Star = /* @__PURE__ */ appIcon(StarIcon, 'Star')
+export const Sun = /* @__PURE__ */ appIcon(Sun01Icon, 'Sun')
+export const Target = /* @__PURE__ */ appIcon(Target01Icon, 'Target')
+export const Telescope = /* @__PURE__ */ appIcon(Telescope01Icon, 'Telescope')
+export const TrendingUp = /* @__PURE__ */ appIcon(TrendingUpIcon, 'TrendingUp')
+export const Trophy = /* @__PURE__ */ appIcon(TrophyIcon, 'Trophy')
+export const Truck = /* @__PURE__ */ appIcon(TruckIcon, 'Truck')
+export const Wallet = /* @__PURE__ */ appIcon(Wallet01Icon, 'Wallet')

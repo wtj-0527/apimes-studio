@@ -12,6 +12,11 @@ export function mobileAgentSessionFailureSay(t: Translate): AgentSessionFailureS
   const copy: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopyValues) => string> =
     {
       ...startFailureCopy(t),
+      antigravityAuthUnreachable: () =>
+        t(
+          'session.failure.antigravityAuthUnreachable',
+          "Antigravity couldn't reach Google to verify your sign-in."
+        ),
       mcpServerFailed: (values) =>
         t('session.failure.mcpServerFailed', AGENT_SESSION_FAILURE_COPY.mcpServerFailed, values),
       forkOriginalMissing: (values) =>
@@ -117,19 +122,19 @@ export function mobileAgentSessionFailureSay(t: Translate): AgentSessionFailureS
       hostFault: (values) =>
         t(
           'session.failure.hostFault',
-          "Orca ran into a problem, so this didn't go through.",
+          "APIMes ran into a problem, so this didn't go through.",
           values
         ),
       hostFaultTryAgain: (values) =>
         t(
           'session.failure.hostFaultTryAgain',
-          "Orca ran into a problem, so this didn't go through. Try again.",
+          "APIMes ran into a problem, so this didn't go through. Try again.",
           values
         ),
       hostStopped: (values) =>
         t(
           'session.failure.hostStopped',
-          '{{agent}} never finished starting, so Orca stopped it.',
+          '{{agent}} never finished starting, so APIMes stopped it.',
           values
         ),
       providerRateLimited: (values) =>
@@ -178,6 +183,11 @@ export function mobileAgentSessionFailureSay(t: Translate): AgentSessionFailureS
         t(
           'session.failure.sessionBackendChanged',
           'Antigravity is signed in differently now, so this chat continues in a new conversation that includes its earlier messages.'
+        ),
+      sessionReplacedForMcpServers: () =>
+        t(
+          'session.failure.sessionReplacedForMcpServers',
+          "This chat's saved conversation may have an outdated MCP server setup, so it continues in a new conversation with its earlier messages."
         ),
       sessionRestoredWithHistory: (values) =>
         t(

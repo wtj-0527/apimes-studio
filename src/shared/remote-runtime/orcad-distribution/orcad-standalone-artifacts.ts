@@ -30,6 +30,7 @@ const STANDALONE_COMMON_FILES: readonly string[] = [
   'orchestration-reader-entry.js',
   'port-scan-command-worker-entry.js',
   'session-scanner-service-entry.js',
+  'wsl-transcript-fs-process-entry.js',
   'session-search-worker-entry.js',
   'worker-thread-child-process-entry.js',
   'claude-profile-setup-worker-entry.js',
@@ -82,7 +83,7 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
       'windows-process-tree.node',
       'windows-security.node',
       'windows-registry.node',
-      'bin/orca.exe',
+      'bin/apimes.exe',
       'bin/conpty/conpty.dll',
       'bin/conpty/OpenConsole.exe'
     )

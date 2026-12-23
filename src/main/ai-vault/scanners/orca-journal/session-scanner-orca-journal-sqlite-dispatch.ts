@@ -20,10 +20,8 @@ import {
   type OrcaJournalSqliteRequest,
   type OrcaJournalSqliteResponse
 } from './orca-journal-sqlite-protocol'
-import {
-  captureOrcaJournalSqliteSession,
-  parseOrcaJournalSqliteSession
-} from './session-scanner-orca-journal-sqlite-read'
+import { captureOrcaJournalSqliteSession } from './session-scanner-orca-journal-sqlite-capture'
+import { parseOrcaJournalSqliteSession } from './session-scanner-orca-journal-sqlite-read'
 
 const FORGOTTEN_CHAT_PREFIX = 'journal.forgotten-chat:'
 export const APIMES_STUDIO_JOURNAL_DISCOVERY_PAGE_SIZE = 256
@@ -222,6 +220,7 @@ export function handleOrcaJournalSqliteRequest(
           orcaSessionId: request.orcaSessionId,
           platform: request.platform,
           folderWorkspacePathsById: request.folderWorkspacePathsById,
+          resume: request.resume,
           onSnapshot
         })
         return {

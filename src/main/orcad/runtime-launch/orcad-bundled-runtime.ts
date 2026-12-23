@@ -31,27 +31,29 @@ export function resolveBundledOrcadRuntime(directory: string): string | null {
     }
   }
   if (!hasTarget) {
-    throw new OrcadBundledRuntimeError('The bundled Orca runtime target is missing')
+    throw new OrcadBundledRuntimeError('The bundled APIMes Studio runtime target is missing')
   }
   if (!hasMarker) {
-    throw new OrcadBundledRuntimeError('The bundled Orca runtime reference is missing')
+    throw new OrcadBundledRuntimeError('The bundled APIMes Studio runtime reference is missing')
   }
   const target = readFileSync(targetPath, 'utf8').trim()
   // Compat targets use the same Node version built for older glibc.
   const asset = nodeRuntimeAsset(target)
   if (!asset) {
-    throw new OrcadBundledRuntimeError(`The bundled Orca runtime target is invalid: ${target}`)
+    throw new OrcadBundledRuntimeError(
+      `The bundled APIMes Studio runtime target is invalid: ${target}`
+    )
   }
   const executableSha256 = readFileSync(markerPath, 'utf8').trim()
   // Validate the exact runtime pin: this marker becomes a path segment.
   if (executableSha256 !== asset.executableSha256) {
     throw new OrcadBundledRuntimeError(
-      `The bundled Orca runtime reference does not name Node ${NODE_RUNTIME_PIN.version}`
+      `The bundled APIMes Studio runtime reference does not name Node ${NODE_RUNTIME_PIN.version}`
     )
   }
   const runtime = join(directory, ...orcadNodeRuntimeRelativePath(target, executableSha256))
   if (!existsSync(runtime)) {
-    throw new OrcadBundledRuntimeError('The bundled Orca runtime is missing')
+    throw new OrcadBundledRuntimeError('The bundled APIMes Studio runtime is missing')
   }
   return runtime
 }
@@ -72,17 +74,24 @@ export function assertOrcadServerRuntime(): void {
   if (isBunCompiledExecutable()) {
     return
   }
-  if (Number(process.versions.node.split('.')[0]) < 24) {
-    throw new OrcadBundledRuntimeError('The Orca server requires Node.js 24 or newer')
+  // Older node:sqlite builds truncate operation keys at the first NUL (nodejs/node#61954).
+  const [major, minor] = process.versions.node.split('.').map(Number)
+  const supported = (major === 24 && minor >= 16) || (major === 26 && minor >= 1) || major > 26
+  if (!supported) {
+    throw new OrcadBundledRuntimeError(
+      `The Orca server cannot use Node.js ${process.versions.node}. Use Node.js 24.16 or later in the 24.x line, or Node.js 26.1 or newer.`
+    )
   }
   const directory = resolveBundledOrcadSlot()
   const runtime = resolveBundledOrcadRuntime(directory)
   if (runtime && !isRunningAsBundledOrcadRuntime(directory)) {
-    throw new OrcadBundledRuntimeError('Start the Orca server with its bundled Node.js runtime')
+    throw new OrcadBundledRuntimeError(
+      'Start the APIMes Studio server with its bundled Node.js runtime'
+    )
   }
   if (runtime && process.versions.node !== NODE_RUNTIME_PIN.version) {
     throw new OrcadBundledRuntimeError(
-      `The bundled Orca runtime must be Node ${NODE_RUNTIME_PIN.version}`
+      `The bundled APIMes Studio runtime must be Node ${NODE_RUNTIME_PIN.version}`
     )
   }
 }
@@ -101,7 +110,7 @@ export function handoffToBundledOrcad(): boolean {
   if (realpathSync(process.execPath) === realpathSync(runtime)) {
     if (process.versions.node !== NODE_RUNTIME_PIN.version) {
       throw new OrcadBundledRuntimeError(
-        `The bundled Orca runtime must be Node ${NODE_RUNTIME_PIN.version}`
+        `The bundled APIMes Studio runtime must be Node ${NODE_RUNTIME_PIN.version}`
       )
     }
     return false
@@ -141,7 +150,7 @@ export function handoffToBundledOrcad(): boolean {
   }
   child.once('error', (error) => {
     cleanup()
-    console.error('orcad: could not start the bundled runtime:', error.message)
+    console.error('apimes-studiod: could not start the bundled runtime:', error.message)
     process.exit(APIMES_DAEMON_EXIT_CONFIGURATION)
   })
   child.once('exit', (code, signal) => {

@@ -65,12 +65,7 @@ export function ApimesLoginStep({ onContinue }: { onContinue: () => void }): Rea
       >
         <div className="flex items-center justify-between">
           <img src={logo} alt="" className="h-7 invert dark:invert-0" />
-          <OnboardingLanguageSwitcher
-            offer={offer}
-            open={open}
-            onOpenChange={setOpen}
-            muted={false}
-          />
+          <OnboardingLanguageSwitcher offer={offer} open={open} onOpenChange={setOpen} />
         </div>
         <h1 id="apimes-login-title" className="mt-8 text-2xl font-semibold tracking-tight">
           {t('apimes.apimes.loginTitle', 'Sign in to your APIMes account')}

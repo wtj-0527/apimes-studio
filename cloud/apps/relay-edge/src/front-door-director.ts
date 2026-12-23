@@ -1,3 +1,4 @@
+import { RELAY_HOST_CAPABILITIES_HEADER } from '../../../packages/relay-contract/src/control-messages'
 // Director calls through a front door (dark). Clients that cannot reach the director's hostname
 // (mainland China) retry POST /v1/resolve and POST /v1/assign at the front door they were last
 // handed. Only a trusted ingress hop's requests are answered (ingress.ts). The answer comes from
@@ -134,7 +135,7 @@ async function assign(request: Request, ctx: FrontDoorDirectorContext): Promise<
   // Anything but the host's current placement here, for this account, is the director's to answer.
   if (answer.outcome === 'held') { return held() }
   if (answer.outcome !== 'confirmed') { return fail(404, 'not_here') }
-  const capabilities = (request.headers.get('x-apimes-studio-host-capabilities') ?? '').split(',').map((c) => c.trim())
+  const capabilities = (request.headers.get(RELAY_HOST_CAPABILITIES_HEADER) ?? '').split(',').map((c) => c.trim())
   const authOrigin = ctx.features.has('auth-origin') && capabilities.includes(FRONT_DOOR_AUTH_CAPABILITY) ? { authOrigin: ctx.origin } : {}
   return Response.json({ v: 1, cellUrl: ctx.origin, assignmentEpoch: answer.assignmentEpoch, lease: opaqueLease(), ...authOrigin })
 }

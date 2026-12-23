@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 // APIMes fork layer (docs/apimes/FORK.md): the agent's own sign-in where no chat is open yet, for the
 // launch pickers (New bot, Create workspace). Their empty model list offered only Sign in to APIMes,
 // because the chat's sign-in comes from the chat's host setup. This opens a terminal in the active
@@ -15,9 +16,9 @@ import type { NativeChatSignIn } from './native-chat-host-setup'
 /** Sign in to `agent` in a terminal of the active workspace; null without one, or on Windows. */
 export function useApimesLaunchAgentSignIn(agent: string): NativeChatSignIn | null {
   const t = useTranslate()
-  const worktreeId = useAppStore((s) => s.activeWorktreeId)
-  const commandOverride = useAppStore((s) =>
-    isTuiAgent(agent) ? s.settings?.agentCmdOverrides?.[agent] : undefined
+  const worktreeId = useAppStoreKey('activeWorktreeId')
+  const commandOverride = useAppStoreKey('settings', (settings) =>
+    isTuiAgent(agent) ? settings?.agentCmdOverrides?.[agent] : undefined
   )
   const platform = getRendererAppPlatform()
   // Windows picks among PowerShell, cmd and Git Bash per host; the chat's own Sign in covers it.

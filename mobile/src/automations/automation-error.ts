@@ -61,7 +61,7 @@ function automationAgentVerificationUnavailableMessage(t: Translate): string {
 function automationHostUnavailableMessage(t: Translate): string {
   return t(
     'automations.mobile.hostUnavailable',
-    'Automations are unavailable on this host. Update Orca on that host and reconnect.'
+    'Automations are unavailable on this host. Update APIMes on that host and reconnect.'
   )
 }
 

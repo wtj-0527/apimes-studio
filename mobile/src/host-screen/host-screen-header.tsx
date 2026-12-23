@@ -16,7 +16,6 @@ import {
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { hostDiagnosticsAction, hostEditAction } from '../host-list-action-sheet-actions'
 import { NavBar, NavBarSubtitleText } from '../components/nav-bar/NavBar'
-import type { CollapsingTitle } from '../components/nav-bar/PageTitle'
 import { RouteBadge } from '../components/host-connection/RouteBadge'
 import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
 import { useSwitchComputer } from '../components/host-connection/use-switch-computer'
@@ -141,14 +140,7 @@ export function HostConnectionStatus({
 const RECONNECT_TARGET = 44
 const RECONNECT_OVERHANG = -(RECONNECT_TARGET - type.navSubtitle.lineHeight) / 2
 
-export function HostScreenHeader({
-  controller,
-  collapsingTitle
-}: {
-  controller: HostScreenController
-  /** Set when the list shows the host name as its PageTitle; the bar then shows it only once scrolled. */
-  collapsingTitle?: CollapsingTitle
-}) {
+export function HostScreenHeader({ controller }: { controller: HostScreenController }) {
   const t = useMobileTranslation()
   const {
     actions,
@@ -277,10 +269,8 @@ export function HostScreenHeader({
           </>
         }
         title={hostDisplay.title}
-        subtitle={<HostConnectionStatus controller={controller} />}
+        subtitle={<HostConnectionStatus controller={controller} withReconnect />}
         refreshing={showRefreshLine}
-        titleOpacity={collapsingTitle?.barTitleOpacity}
-        dividerOpacity={collapsingTitle?.barDividerOpacity}
         trailing={
           <NavBarButton
             ref={moreRef}

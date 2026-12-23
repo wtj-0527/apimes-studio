@@ -27,9 +27,12 @@ import {
   posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
 import {
+  APIMES_DAEMON_LAUNCH_SPAWNED_MARKER,
   posixSlotProcessScanShellFunction,
+  posixWaitForSlotExecCommand,
   writeOrcadPidAtomicallyCommand
 } from './orcad-remote-pid-marker'
+import { buildCompactSlotLaunchGuard } from './orcad-cross-ns-probe'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
 import { APIMES_DAEMON_STOP_REQUEST_FILENAME } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
@@ -39,6 +42,7 @@ import {
   recordsOrcadLaunchSshSession,
   writeOrcadLaunchSshSessionCommand
 } from './orcad-launch-ssh-session'
+import { orcadLaunchSshAuthSockParts, type PreparedLaunchSshAuthSock } from './orcad-ssh-auth-sock'
 import {
   APIMES_DAEMON_E2E_IDLE_TIMEOUT_ENV,
   readOrcadE2EIdleTimeoutMs
@@ -74,8 +78,6 @@ export function orcadManagedLaunchEnv(
 /** WSL without systemd kills nohup children with wsl.exe --exec; use a separate session. */
 export type OrcadLaunchDetach = 'nohup' | 'setsid'
 
-const APIMES_DAEMON_SETSID_PID_WAIT_TRIES = 100
-
 /** Halving V8's 16 MB semi-spaces saves ~30 MB idle RSS; a CLI flag because the heap cannot be resized later. */
 export const APIMES_DAEMON_RUNTIME_V8_FLAGS = '--max-semi-space-size=8'
 
@@ -84,76 +86,79 @@ export function orcadLaunchCommand(
   host: RemoteHostPlatform,
   spec: OrcadLaunchSpec,
   detach: OrcadLaunchDetach = 'nohup',
-  hostEnv: readonly OrcadLaunchEnvEntry[] = []
+  hostEnv: readonly OrcadLaunchEnvEntry[] = [],
+  options: { preparedSshAuthSock?: PreparedLaunchSshAuthSock | null } = {}
 ): string {
   assertPosixHost(host)
-  const dir = quotePosixShell(spec.remoteInstallDir)
-  // Relative artifact paths reduce command size; every use follows the same-shell cd.
+  const authSock = orcadLaunchSshAuthSockParts(options.preparedSshAuthSock)
+  // Relative artifact paths + single shell variables ($apimes_studio_sd/$apimes_studio_ud) keep long paths O(1) inside WSL command budgets.
+  const dir = '"$apimes_studio_sd"'
   const readiness = quotePosixShell(APIMES_DAEMON_READINESS_FILENAME)
   const log = quotePosixShell(APIMES_DAEMON_LOG_FILENAME)
-  // PID writes run outside nohup’s backgrounded cd; reuse one absolute path to stay within command budgets.
   const pidFile = '"$apimes_studio_pid"'
-  // Liveness matches runtime argv against the absolute entry or standalone binary path.
-  const entry = quotePosixShell(
-    joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
-  )
-  const standalone = quotePosixShell(
-    joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
-  )
+  const entry = `"$apimes_studio_sd/${APIMES_DAEMON_LAUNCHER_FILENAME}"`
+  const standalone = `"$apimes_studio_sd/${APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE}"`
   const baseDir = remoteDirname(spec.remoteInstallDir, host)
   // Tighten only the managed root, never an unrelated custom-slot parent.
   const privateDirs = [
-    ...(remoteBasename(baseDir, host) === RELAY_REMOTE_DIR ? [baseDir] : []),
-    spec.remoteInstallDir
+    ...(remoteBasename(baseDir, host) === RELAY_REMOTE_DIR ? [quotePosixShell(baseDir)] : []),
+    dir
   ]
   // Capture in the launching shell; detached subshell variables do not return here.
   const recordSession = detach === 'nohup' && recordsOrcadLaunchSshSession(host)
   const launchEnv = [
     `APIMES_STUDIO_VERSION=${quotePosixShell(spec.fullVersion)}`,
-    `APIMES_STUDIO_USER_DATA=${quotePosixShell(spec.userDataDir)}`,
+    'APIMES_STUDIO_USER_DATA="$apimes_studio_ud"',
     ...orcadManagedLaunchEnv(spec).map(([name, value]) => `${name}=${quotePosixShell(value)}`)
   ]
+  const selectRt = selectOrcadSlotRuntimeCommand(host, spec.remoteInstallDir, spec.nodePath, {
+    dirVar: 'apimes_studio_sd'
+  })
   return [
-    `apimes_studio_pid=${quotePosixShell(joinRemotePath(host, spec.remoteInstallDir, APIMES_DAEMON_PID_FILENAME))};`,
-    // Record the launching machine before detaching; absent boot identity leaves it unverified.
+    `apimes_studio_sd=${quotePosixShell(spec.remoteInstallDir.replace(/\/+$/, '') || '/')}; apimes_studio_ud=${quotePosixShell(spec.userDataDir.replace(/\/+$/, '') || '/')}; apimes_studio_pid="$apimes_studio_sd/${APIMES_DAEMON_PID_FILENAME}"; apimes_studio_pick_rt() { ${selectRt}; };`,
+    buildCompactSlotLaunchGuard(host, spec),
+    `apimes_studio_wait_exec() { ${posixWaitForSlotExecCommand('"$1"')} }; { chmod 700 ${privateDirs.join(' ')} 2>/dev/null || :; } && cd ${dir} && apimes_studio_pick_rt &&`,
+    `if [ -x ${standalone} ]; then apimes_studio_launch_entry=; apimes_studio_launch_v8_flags=; else apimes_studio_launch_entry=${entry}; apimes_studio_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
+    '{ apimes_studio_lock_claim "$apimes_studio_ldir" || apimes_studio_guard_abort M3; } &&',
+    // Atomically stage and replace boot ownership markers before truncating readiness or spawning, restoring original data-root marker on failure.
+    '{ if [ -n "$apimes_studio_lboot" ]; then apimes_studio_dbt="$apimes_studio_data_boot.tmp.$$"; apimes_studio_pbt="$apimes_studio_pid-boot.tmp.$$"; apimes_studio_dbb="$apimes_studio_data_boot.bak.$$"; ' +
+      'mkdir -p "$apimes_studio_ud" 2>/dev/null && [ ! -d "$apimes_studio_data_boot" ] && [ ! -d "$apimes_studio_pid-boot" ] && { [ ! -e "$apimes_studio_data_boot" ] || ln "$apimes_studio_data_boot" "$apimes_studio_dbb" 2>/dev/null || cp -p "$apimes_studio_data_boot" "$apimes_studio_dbb" 2>/dev/null; } && ' +
+      'printf "%s\\n" "$apimes_studio_lboot" > "$apimes_studio_dbt" 2>/dev/null && printf "%s\\n%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_lmid" "${apimes_studio_flk:+pre:$apimes_studio_flk}" > "$apimes_studio_pbt" 2>/dev/null && ' +
+      'command mv -f "$apimes_studio_dbt" "$apimes_studio_data_boot" 2>/dev/null && ' +
+      '{ { command mv -f "$apimes_studio_pbt" "$apimes_studio_pid-boot" 2>/dev/null && { rm -f "$apimes_studio_dbb" 2>/dev/null || :; }; } || { if [ -e "$apimes_studio_dbb" ]; then command mv -f "$apimes_studio_dbb" "$apimes_studio_data_boot" 2>/dev/null; else rm -f "$apimes_studio_data_boot" 2>/dev/null; fi; false; }; }; ' +
+      'else rm -f "$apimes_studio_pid-boot" "$apimes_studio_data_boot" 2>/dev/null; fi; } &&',
+    `: > ${readiness} && chmod 600 ${readiness} && { chmod 600 ${pidFile} ${log} 2>/dev/null || :; } && rm -f ${quotePosixShell(APIMES_DAEMON_STOP_REQUEST_FILENAME)} || exit 1;`,
+    // Record the launching machine right before spawning; absent boot_id on macOS leaves it empty.
     `{ ${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND};}>"$apimes_studio_pid${APIMES_DAEMON_PID_MACHINE_FILENAME.slice(APIMES_DAEMON_PID_FILENAME.length)}" 2>/dev/null;`,
     ...(recordSession ? [captureOrcadLaunchSshSessionCommand()] : []),
-    // Preserve login umask for daemon children creating user files.
-    'apimes_studio_login_umask=$(umask);',
-    // Pairing-token artifacts need umask 077 from creation; semicolon also covers the external PID write.
-    'umask 077;',
+    ...authSock.sync,
     // A failed write must not leave the previous run's PID to be judged instead (#51014). Not in the
     // && chain: nohup backgrounds that whole chain, where this would race the PID write below.
     `rm -f ${pidFile};`,
-    // Tighten existing artifacts best-effort; umask cannot repair their modes.
-    `{ chmod 700 ${privateDirs.map(quotePosixShell).join(' ')} 2>/dev/null || :; } &&`,
-    `cd ${dir} &&`,
-    `${selectOrcadSlotRuntimeCommand(host, spec.remoteInstallDir, spec.nodePath)} &&`,
-    `if [ -x ${standalone} ]; then apimes_studio_launch_entry=; apimes_studio_launch_v8_flags=; else apimes_studio_launch_entry=${entry}; apimes_studio_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
-    // Truncate so relaunch cannot activate on the previous process’s readiness.
-    `: > ${readiness} &&`,
-    // Required: truncating redirects retain old file modes.
-    `chmod 600 ${readiness} &&`,
-    `{ chmod 600 ${pidFile} ${log} 2>/dev/null || :; } &&`,
-    `rm -f ${quotePosixShell(APIMES_DAEMON_STOP_REQUEST_FILENAME)} &&`,
     ...(detach === 'setsid'
       ? setsidLaunchTail(spec, readiness, log, pidFile, launchEnv, hostEnv)
       : [
-          // Open redirects under 077 before restoring daemon login umask.
-          '{ umask "$apimes_studio_login_umask" && unset BUN_BE_BUN BUN_OPTIONS &&',
+          // Open redirects under 077 before restoring daemon login umask; child clears pre:flock while holding FD 9, then closes FD 9 before exec.
+          `{ trap - EXIT INT TERM && apimes_studio_fin_boot && exec 9>&- && umask "$apimes_studio_login_umask" && ${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS &&`,
+          ...authSock.exportEnv,
           ...launchEnv,
           // exec keeps $! equal to runtime PID; in-place launcher loading also preserves older clients’ argv checks.
           'exec nohup "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
           `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
-          `} > ${readiness} 2>> ${log} < /dev/null &`,
-          `${writeOrcadPidAtomicallyCommand('$!', '$apimes_studio_pid')} &&`,
+          `} > ${readiness} 2>> ${log} < /dev/null & apimes_studio_bg=$!; printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg";`,
+          `if ${writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then {`,
+          'apimes_studio_wait_exec "$apimes_studio_bg";',
           ...(recordSession
             ? [`${writeOrcadLaunchSshSessionCommand(host, spec.userDataDir)} &&`]
             : []),
-          `cat ${pidFile}`
+          `cat ${pidFile}; }; else apimes_studio_wait_exec "$apimes_studio_bg"; false; fi`
         ])
   ].join(' ')
 }
+
+// Any stripped BUN_OPTIONS sets the boolean skip signal without shell flag matching.
+const PRESERVE_STRIPPED_BUN_CA_POLICY_SH =
+  '{ [ -z "${BUN_OPTIONS:-}" ] || export APIMES_STUDIO_OS_CA_POLICY_SET=1; }'
 
 /** setsid -f exits its parent, so the exec child records $$; BusyBox uses background setsid without -f. */
 function setsidLaunchTail(
@@ -165,20 +170,28 @@ function setsidLaunchTail(
   hostEnv: readonly OrcadLaunchEnvEntry[]
 ): string[] {
   return [
+    'apimes_studio_attempt="$(date +%s).$$"; apimes_studio_ticket="$apimes_studio_llock.ticket.$apimes_studio_attempt"; apimes_studio_spid="$apimes_studio_llock.spid.$apimes_studio_attempt"; rm -f "$apimes_studio_spid" "$apimes_studio_spid.tmp" 2>/dev/null; : > "$apimes_studio_ticket" || exit 1;',
     ...launchEnv,
     // Only WSL setsid launches receive this marker.
     `${APIMES_DAEMON_WSL_HOST_ENV}=1`,
     ...hostEnv.map(launchEnvAssignment),
     'sh -c \'apimes_studio_detach() { if setsid -f true >/dev/null 2>&1; then setsid -f "$@"; ' +
       'else setsid "$@" & fi; }; apimes_studio_detach "$@"\' orcad-detach',
-    `sh -c '${writeOrcadPidAtomicallyCommand('$$', '$1')} && umask "$2" && shift 2 && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' orcad-launch ${pidFile}`,
-    '"$apimes_studio_login_umask"',
-    '"$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
-    `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)}`,
-    `> ${readiness} 2>> ${log} < /dev/null &&`,
-    `apimes_studio_wait=0; while [ ! -s ${pidFile} ] && [ "$apimes_studio_wait" -lt ${APIMES_DAEMON_SETSID_PID_WAIT_TRIES} ];`,
-    'do sleep 0.05; apimes_studio_wait=$((apimes_studio_wait + 1)); done;',
-    `cat ${pidFile}`
+    // Detached child writes its PID, finalizes .apimes-studiod-pid-boot while still holding FD 9, then closes FD 9 before exec.
+    'sh -c \'[ -e "$3" ] || exit 1; echo $$ > "$1.tmp" && mv -f "$1.tmp" "$1" && [ -e "$3" ] && ' +
+      '{ [ -z "$4" ] || [ "$6" != flock ] || { printf "%s\\n%s\\n" "$4" "$5" > "$7.tmp.$$" 2>/dev/null && command mv -f "$7.tmp.$$" "$7" 2>/dev/null || { rm -f "$7.tmp.$$" 2>/dev/null; false; }; }; } && ' +
+      'exec 9>&- && umask "$2" && shift 7 && ' +
+      `${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' apimes-studiod-launch "$apimes_studio_spid"`,
+    '"$apimes_studio_login_umask" "$apimes_studio_ticket" "$apimes_studio_lboot" "$apimes_studio_lmid" "$apimes_studio_flk" "$apimes_studio_pid-boot" "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
+    `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)} > ${readiness} 2>> ${log} < /dev/null && { printf "%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER};`,
+    'apimes_studio_send=$(($(date +%s) + 5)); while [ ! -s "$apimes_studio_spid" ] && [ "$(date +%s)" -lt "$apimes_studio_send" ]; do apimes_studio_wstep; done; ' +
+      'if [ ! -s "$apimes_studio_spid" ]; then rm -f "$apimes_studio_ticket" 2>/dev/null; sleep 0.05 2>/dev/null || :; ' +
+      'apimes_studio_bg=$(cat "$apimes_studio_spid" 2>/dev/null); rm -f "$apimes_studio_spid" 2>/dev/null; ' +
+      `case "$apimes_studio_bg" in "" | *[!0-9]* ) ;; * ) printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; apimes_studio_wait_exec "$apimes_studio_bg" ;; esac; false; ` +
+      'else apimes_studio_bg=$(cat "$apimes_studio_spid" 2>/dev/null); rm -f "$apimes_studio_spid" 2>/dev/null; ' +
+      `case "$apimes_studio_bg" in "" | *[!0-9]* ) rm -f "$apimes_studio_ticket" 2>/dev/null; false;; ` +
+      `* ) printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; if ${writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then apimes_studio_wait_exec "$apimes_studio_bg" && { rm -f "$apimes_studio_ticket" 2>/dev/null; cat ${pidFile}; }; ` +
+      'else apimes_studio_wait_exec "$apimes_studio_bg"; rm -f "$apimes_studio_ticket" 2>/dev/null; false; fi;; esac; fi; }'
   ]
 }
 

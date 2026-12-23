@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus, Wrench } from '../../components/icons/app-icons'
 import {
-  botToolNameList,
   botToolsLine,
   botToolSubtitle,
   botToolTitle
@@ -20,6 +19,7 @@ import { LIST_LEADING_INSET, ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { DrillRow } from '../../host-screen/workspace-options/workspace-option-rows'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
+import { formatList } from '../../i18n/list-format'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
@@ -53,7 +53,7 @@ function toolsLine(
     none: t('bots.tools.none', 'None'),
     from: (count) => t('bots.tools.from', '{{count}} from {{agent}}', { count, agent }),
     more: (count) => t('bots.tools.more', '{{count}} more from {{agent}}', { count, agent }),
-    list: (names) => botToolNameList(names, intlLocale),
+    list: (names) => formatList(t, names, intlLocale, { type: 'conjunction', style: 'narrow' }),
     hostMcp: t('bots.tools.hostMcpServers', 'Your MCP servers'),
     hostMcpAndMore: (rest) => t('bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
   })

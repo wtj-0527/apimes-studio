@@ -15,6 +15,7 @@ const { runGoogleSignIn } = await import('./google-sign-in-run')
 const { googleAccountView } = await import('./google-connect')
 const { googleAccountApp } = await import('../../shared/google/google-account-app')
 const { setActiveSink } = await import('../observability/tracer')
+const { HostCopyError } = await import('../../shared/host-copy/host-copy-error')
 
 const CURRENT = {
   clientId: 'current-id',
@@ -192,11 +193,17 @@ async function failedSignIn(
     }
   ).then(
     () => null,
-    (failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
+    (failure: unknown) => failure
   )
   const logged = warn.mock.calls.map((call) => String(call[0]))
   warn.mockRestore()
-  return { error, page: await page, logged }
+  return {
+    error: error instanceof Error ? error.message : error === null ? null : String(error),
+    // The HOST_COPY code a client translates, beside the same English.
+    code: error instanceof HostCopyError ? error.data.hostCopy.code : null,
+    page: await page,
+    logged
+  }
 }
 
 const tokens = (overrides: Record<string, unknown> = {}) =>
@@ -212,12 +219,13 @@ const tokens = (overrides: Record<string, unknown> = {}) =>
   )
 
 describe('a Google sign-in that fails after Google returned', () => {
-  it('says Orca couldn’t reach Google, in the tab and the app log too, when the exchange can’t connect', async () => {
+  it('says APIMes couldn’t reach Google, in the tab and the app log too, when the exchange can’t connect', async () => {
     const traced: unknown[] = []
     setActiveSink({ push: (record) => traced.push(record), flush: () => {}, close: () => {} })
-    const { error, page, logged } = await failedSignIn(() =>
+    const { error, code, page, logged } = await failedSignIn(() =>
       Promise.reject(new TypeError('fetch failed'))
     ).finally(() => setActiveSink(null))
+    expect(code).toBe('googleSignInNetwork')
     expect(traced).toEqual([
       expect.objectContaining({
         name: 'google.sign-in',
@@ -226,18 +234,19 @@ describe('a Google sign-in that fails after Google returned', () => {
       })
     ])
     expect(error).toBe(
-      'Orca couldn’t reach Google from this computer. Check your VPN, proxy or HTTPS inspection, then try again.'
+      'APIMes couldn’t reach Google from this computer. Check your VPN, proxy or HTTPS inspection, then try again.'
     )
-    expect(page).toContain('Orca couldn’t reach Google from this computer.')
+    expect(page).toContain('APIMes couldn’t reach Google from this computer.')
     expect(logged).toEqual(['[google] sign-in failed at token exchange: network'])
   })
 
   it('names the client secret when Google rejects the app', async () => {
-    const { error, logged } = await failedSignIn(() =>
+    const { error, code, logged } = await failedSignIn(() =>
       Promise.resolve(Response.json({ error: 'invalid_client' }, { status: 401 }))
     )
+    expect(code).toBe('googleSignInInvalidClient')
     expect(error).toBe(
-      'Google rejected this app’s client secret. Download the client file again and import it in Orca.'
+      'Google rejected this app’s client secret. Download the client file again and import it in APIMes.'
     )
     expect(logged).toEqual(['[google] sign-in failed at token exchange: invalid_client'])
   })
@@ -247,7 +256,7 @@ describe('a Google sign-in that fails after Google returned', () => {
       Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
     )
     expect(error).toBe(
-      'Google says this sign-in was already used or has expired. Start again in Orca.'
+      'Google says this sign-in was already used or has expired. Start again in APIMes.'
     )
     expect(logged).toEqual(['[google] sign-in failed at token exchange: invalid_grant'])
   })
@@ -268,7 +277,7 @@ describe('a Google sign-in that fails after Google returned', () => {
     const { error, logged } = await failedSignIn(() =>
       Promise.resolve(Response.json({ error: 'unauthorized_client' }, { status: 400 }))
     )
-    expect(error).toBe('Google didn’t finish the sign-in. Start again in Orca.')
+    expect(error).toBe('Google didn’t finish the sign-in. Start again in APIMes.')
     expect(logged).toEqual(['[google] sign-in failed at token exchange: refused'])
   })
 
@@ -283,10 +292,12 @@ describe('a Google sign-in that fails after Google returned', () => {
   })
 
   it('fails, in the tab too, when the device that started it stops answering during the exchange', async () => {
-    const { error, page, logged } = await failedSignIn((init, stop) => {
+    const { error, code, page, logged } = await failedSignIn((init, stop) => {
       stop('silent')
       return Promise.reject(init?.signal?.reason)
     })
+    // The flow codes a silent owner itself.
+    expect(code).toBeNull()
     expect(error).toBe('The device that started this sign-in stopped answering.')
     expect(page).toContain('Couldn’t sign in to Google')
     expect(page).toContain('The device that started this sign-in stopped answering.')
@@ -308,7 +319,7 @@ describe('a Google sign-in that fails after Google returned', () => {
       return tokens()
     })
     expect(page).toContain('The device that started this sign-in stopped answering.')
-    expect(page).not.toContain('Orca couldn’t save the Google account')
+    expect(page).not.toContain('APIMes couldn’t save the Google account')
   })
 
   it('says the account couldn’t be saved when writing it fails', async () => {
@@ -323,7 +334,7 @@ describe('a Google sign-in that fails after Google returned', () => {
     mkdirSync(file, { recursive: true })
     writeFileSync(join(file, 'keep'), 'x')
     const { error, logged } = await failedSignIn(() => tokens())
-    expect(error).toBe('Orca couldn’t save the Google account on this computer. Try again.')
+    expect(error).toBe('APIMes couldn’t save the Google account on this computer. Try again.')
     expect(logged).toEqual(['[google] sign-in failed at save: save_failed'])
   })
 })

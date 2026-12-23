@@ -26,9 +26,13 @@ describe('APIMes Bun AOT runtime', () => {
   })
 
   it('offers only the targets the release workflow builds', () => {
-    expect(resolveBunAotTarget('darwin', 'arm64')).toEqual({ platform: 'darwin', arch: 'arm64' })
+    expect(resolveBunAotTarget('darwin', 'arm64', '23.6.0')).toEqual({
+      platform: 'darwin',
+      arch: 'arm64'
+    })
+    expect(resolveBunAotTarget('darwin', 'arm64', '23.5.0')).toBeNull()
     expect(resolveBunAotTarget('linux', 'x64')).toEqual({ platform: 'linux', arch: 'x64' })
-    expect(resolveBunAotTarget('darwin', 'x64')).toBeNull()
+    expect(resolveBunAotTarget('darwin', 'x64', '23.6.0')).toBeNull()
     expect(resolveBunAotTarget('win32', 'arm64')).toBeNull()
   })
 

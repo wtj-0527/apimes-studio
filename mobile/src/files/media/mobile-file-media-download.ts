@@ -1,17 +1,29 @@
-import * as z from 'zod'
 import { translate } from '../../i18n/mobile-i18n'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
-import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
+
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import type { MobileTerminalArtifactPreviewSource } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
+import type { SendRequestOptions } from '../../transport/rpc/unvalidated-rpc-request-port'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import { assertChunkMatchesRequest, decodeChunkBase64 } from './mobile-media-chunk-bytes'
 import { expectFileChunkBinaryReply } from '../../transport/rpc/file-chunk-binary-inbox'
 import { readChunksInWindow } from './mobile-media-chunk-window'
+import {
+  terminalArtifactChunkRead,
+  terminalArtifactStatRead,
+  chunkRead,
+  statRead,
+  MOBILE_MEDIA_CHUNK_BYTES
+} from './mobile-media-reads'
+export {
+  terminalArtifactChunkRead,
+  terminalArtifactStatRead,
+  chunkRead,
+  statRead,
+  MOBILE_MEDIA_CHUNK_BYTES
+} from './mobile-media-reads'
 
-export const MOBILE_MEDIA_CHUNK_BYTES = 384 * 1024
 export const MOBILE_MEDIA_MAX_BYTES = 256 * 1024 * 1024
 // Chunks in flight at once: over a 300 ms relay round trip one at a time caps near 1 MB/s.
 export const MOBILE_MEDIA_DOWNLOAD_WINDOW = 4
@@ -19,67 +31,12 @@ const CHUNK_TIMEOUT_MS = 30_000
 // A binary chunk frame precedes its JSON reply on the same socket; this only covers a reordering hop.
 const BINARY_FRAME_GRACE_MS = 5_000
 
-const mediaStatSchema = z.looseObject({
-  size: z.number().int().nonnegative(),
-  isDirectory: z.boolean(),
-  mtime: z.number().finite(),
-  ctime: z.number().finite().optional()
-})
-
-const mediaChunkSchema = z.looseObject({
-  // Absent when the bytes came as a binary frame (hosts that read binaryReplyId).
-  contentBase64: z
-    .string()
-    .max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3)
-    .optional(),
-  binaryReplyId: z.number().int().optional(),
-  bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
-  eof: z.boolean()
-})
-
-const statRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-stat',
-    method: 'files.stat',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-const chunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-chunk',
-    method: 'files.readChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
-const terminalArtifactStatRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-stat',
-    method: 'files.statTerminalArtifact',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-const terminalArtifactChunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-chunk',
-    method: 'files.readTerminalArtifactChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
-
 export type MobileMediaDownloadTarget =
   | Pick<MobileWorktreeFileMedia, 'worktreeId' | 'relativePath'>
   | { source: 'terminalArtifact'; artifact: MobileTerminalArtifactPreviewSource }
 
 export type MobileMediaSink = {
-  append(bytes: Uint8Array): void
+  append(bytes: Uint8Array): void | Promise<void>
   finish(): string
   dispose(): void
 }
@@ -130,8 +87,51 @@ export type MobileMediaDownloadOptions = {
   /** Renew a stale terminal-artifact grant when stat refuses it. */
   refreshTerminalArtifactSource?: (
     source: MobileTerminalArtifactPreviewSource,
-    refusal: RpcFailure['error']
+    refusal: RpcFailure['error'],
+    signal?: AbortSignal
   ) => Promise<MobileTerminalArtifactPreviewSource | null>
+}
+
+export const artifactParams = (artifact: MobileTerminalArtifactPreviewSource) => ({
+  worktree: `id:${artifact.worktreeId}`,
+  absolutePath: artifact.absolutePath,
+  grantId: artifact.grantId
+})
+
+/** Stats a media target, renewing a stale terminal-artifact grant once; returns the target the stat used. */
+export async function statMobileMediaTarget(
+  client: MobileFilePreviewRpcSender,
+  target: MobileMediaDownloadTarget,
+  options: SendRequestOptions,
+  refreshTerminalArtifactSource?: MobileMediaDownloadOptions['refreshTerminalArtifactSource']
+) {
+  const requestStat = (current: MobileMediaDownloadTarget) =>
+    'artifact' in current
+      ? terminalArtifactStatRead.request(client, artifactParams(current.artifact), options)
+      : statRead.request(
+          client,
+          { worktree: `id:${current.worktreeId}`, relativePath: current.relativePath },
+          options
+        )
+  let active = target
+  let reply = await requestStat(active)
+  if (!reply.ok && 'artifact' in active && refreshTerminalArtifactSource) {
+    const refreshed = await refreshTerminalArtifactSource(
+      active.artifact,
+      reply.error,
+      options.signal
+    )
+    if (refreshed && !options.signal?.aborted) {
+      active = { source: 'terminalArtifact', artifact: refreshed }
+      reply = await requestStat(active)
+    }
+  }
+  if (!reply.ok && isMobileMethodUnavailableError(reply.error.code, reply.error.message)) {
+    throw new MobileMediaHostOutdatedError()
+  }
+  const stat =
+    'artifact' in active ? terminalArtifactStatRead.interpret(reply) : statRead.interpret(reply)
+  return { stat, target: active }
 }
 
 export async function downloadMobileFileMedia(
@@ -149,17 +149,6 @@ export async function downloadMobileFileMedia(
     activeArtifact === null && 'relativePath' in media
       ? { worktree: `id:${media.worktreeId}`, relativePath: media.relativePath }
       : null
-  const artifactParams = (artifact: MobileTerminalArtifactPreviewSource) => ({
-    worktree: `id:${artifact.worktreeId}`,
-    absolutePath: artifact.absolutePath,
-    grantId: artifact.grantId
-  })
-  const requestStat = () =>
-    activeArtifact
-      ? terminalArtifactStatRead.request(client, artifactParams(activeArtifact), options)
-      : statRead.request(client, worktreeParams!, options)
-  const interpretStat = (reply: Awaited<ReturnType<typeof requestStat>>) =>
-    activeArtifact ? terminalArtifactStatRead.interpret(reply) : statRead.interpret(reply)
   // Each chunk waits behind the others in flight, so its timeout grows with the window.
   const chunkOptions = { ...options, timeoutMs: CHUNK_TIMEOUT_MS * MOBILE_MEDIA_DOWNLOAD_WINDOW }
   const requestChunk = (offset: number, length: number, binaryReplyId: number | undefined) => {
@@ -222,24 +211,14 @@ export async function downloadMobileFileMedia(
   signal.addEventListener('abort', disposeActiveSink, { once: true })
   try {
     checkDownloadActive(signal)
-    let statReply = await requestStat()
-    if (!statReply.ok && activeArtifact && download.refreshTerminalArtifactSource) {
-      const refreshed = await download.refreshTerminalArtifactSource(
-        activeArtifact,
-        statReply.error
-      )
-      if (refreshed && !signal.aborted) {
-        activeArtifact = refreshed
-        statReply = await requestStat()
-      }
-    }
-    if (
-      !statReply.ok &&
-      isMobileMethodUnavailableError(statReply.error.code, statReply.error.message)
-    ) {
-      throw new MobileMediaHostOutdatedError()
-    }
-    const stat = interpretStat(statReply)
+    const opened = await statMobileMediaTarget(
+      client,
+      media,
+      options,
+      download.refreshTerminalArtifactSource
+    )
+    activeArtifact = 'artifact' in opened.target ? opened.target.artifact : null
+    const { stat } = opened
     checkDownloadActive(signal)
     if (stat.isDirectory || (stat.size === 0 && !download.allowEmpty)) {
       throw new Error(
@@ -288,7 +267,7 @@ export async function downloadMobileFileMedia(
         onProgress(end, stat.size)
       }
     })
-    const latest = interpretStat(await requestStat())
+    const { stat: latest } = await statMobileMediaTarget(client, opened.target, options)
     checkDownloadActive(signal)
     if (
       latest.isDirectory ||

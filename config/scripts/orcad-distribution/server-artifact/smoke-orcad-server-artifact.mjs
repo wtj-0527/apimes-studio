@@ -143,7 +143,7 @@ try {
   }
 } finally {
   stopServersFrom(install)
-  // A killed server can still be writing into its profile; retry instead of failing a passed run.
+  // SIGKILLed servers can still be exiting and writing while the larger install tree is removed.
   rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }
 

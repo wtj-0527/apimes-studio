@@ -2,7 +2,10 @@ import type {
   TransferOrcaProfileProjectArgs,
   TransferOrcaProfileProjectResult
 } from '../../../shared/orca-profiles/orca-profiles'
-import { getOrcaProfileListState, readProfileIndex } from '../profile-index-store'
+import {
+  getOrcaProfileListState,
+  readProfileIndex
+} from '../../apimes-profiles/profile-index-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
 import {
   readProfileProjectTransferState,

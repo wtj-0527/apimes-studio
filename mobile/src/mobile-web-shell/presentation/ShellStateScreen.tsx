@@ -60,7 +60,7 @@ function openFailureDetail(
   if (state.sameBuildFailed) {
     return t(
       'webShell.shellStateScreen.sameBuildFailed',
-      'Your computer is still serving the same app build. Update Orca on your computer or check diagnostics.'
+      'Your computer is still serving the same app build. Update APIMes on your computer or check diagnostics.'
     )
   }
   if (state.reason === 'generation-unreadable') {
@@ -210,7 +210,7 @@ function Failed({
         {webViewTooOld
           ? t(
               'webShell.shellStateScreen.isolationUnavailableAndroid',
-              'Orca needs Android System WebView or Chrome 99 or newer. Update it from the Play Store, or pick a newer one in Developer options > WebView implementation.'
+              'APIMes needs Android System WebView or Chrome 99 or newer. Update it from the Play Store, or pick a newer one in Developer options > WebView implementation.'
             )
           : failureMessage(state.reason, t)}
       </Text>
@@ -238,6 +238,7 @@ function Failed({
 
 // What the shell shows natively until its page is ready.
 export function ShellStateScreen({
+  openingLabel,
   hostId,
   state,
   onRetry,
@@ -251,6 +252,7 @@ export function ShellStateScreen({
   onRetry: () => void
   onDiagnostics?: () => void
   onBackToHosts?: () => void
+  openingLabel: string
   downloadProgress: DownloadProgressFeed
   host: HostDisplaySource | null
 }) {
@@ -294,7 +296,7 @@ export function ShellStateScreen({
           <ShellWaitingFrame
             label={
               state.kind === 'activating'
-                ? t('webShell.shellStateScreen.openingWorkspace', 'Opening workspace')
+                ? openingLabel
                 : t('webShell.shellStateScreen.checkingHost', 'Checking host')
             }
           />

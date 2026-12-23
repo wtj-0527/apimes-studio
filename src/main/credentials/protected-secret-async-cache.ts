@@ -1,3 +1,7 @@
+import {
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
+} from '../../shared/backend/backend-service-contract'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 
 /** One protected value the next save will write. */
@@ -205,7 +209,8 @@ export function isSecretUnavailableError(error: unknown): boolean {
   return (
     error.name === 'AbortError' ||
     error.message.startsWith('secrets_unavailable:') ||
-    error.message.includes('Orca disconnected') ||
+    error.message.includes(BACKEND_PORT_DISCONNECTED_MESSAGE) ||
+    error.message.includes(LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE) ||
     error.message.startsWith('Too many ')
   )
 }

@@ -16,6 +16,9 @@ let starCheckGeneration = 0
 
 /** null means the star state could not be determined. */
 export function checkOrcaStarred(): Promise<boolean | null> {
+  if (!apimesShowsUpstreamCommunity()) {
+    return Promise.resolve(null)
+  }
   if (cachedStarCheck && cachedStarCheck.expiresAt > Date.now()) {
     return Promise.resolve(cachedStarCheck.value)
   }
@@ -47,7 +50,7 @@ async function runOrcaStarredCheck(): Promise<boolean | null> {
   try {
     const { stdout, stderr } = await ghExecFileAsync(
       ['api', '--include', `user/starred/${APIMES_STUDIO_REPO}`],
-      { encoding: 'utf-8', timeout: STAR_GH_TIMEOUT_MS }
+      { encoding: 'utf-8', host: 'github.com', timeout: STAR_GH_TIMEOUT_MS }
     )
     noteRateLimitSpend('core', 1)
     const response = `${stdout ?? ''}\n${stderr ?? ''}`
@@ -79,6 +82,7 @@ export async function starOrca(): Promise<boolean> {
     await runAsDefaultWslCliUserAct(() =>
       ghExecFileAsync(['api', '-X', 'PUT', `user/starred/${APIMES_STUDIO_REPO}`], {
         encoding: 'utf-8',
+        host: 'github.com',
         timeout: STAR_GH_TIMEOUT_MS
       })
     )

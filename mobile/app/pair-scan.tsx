@@ -13,7 +13,7 @@ import {
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import {
   CameraOff,
   ChevronLeft,
@@ -82,6 +82,13 @@ export default function PairScanScreen() {
   const processingRef = useRef(false)
   const mountedRef = useRef(true)
   const activePairingAttemptRef = useRef<PreProfilePairingAttempt | null>(null)
+  const [focused, setFocused] = useState(true)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, [])
+  )
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -341,14 +348,14 @@ export default function PairScanScreen() {
   } else {
     body = (
       <View style={styles.camera} onLayout={handleCameraLayout}>
-        {/* Pause camera behind paste sheet to save power and prevent unnoticed scans. */}
-        {permission?.granted && !pasteVisible ? (
+        {/* Pause camera behind paste sheet or unfocused routes to save power and prevent unnoticed scans. */}
+        {permission?.granted && !pasteVisible && focused ? (
           <>
             <CameraView
               style={StyleSheet.absoluteFill}
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={handleBarCodeScanned}
+              onBarcodeScanned={decoded ? undefined : handleBarCodeScanned}
             />
             <ScanReticle size={reticleSize} decoded={decoded} />
           </>
@@ -356,7 +363,7 @@ export default function PairScanScreen() {
         <View style={[styles.cameraFoot, { paddingBottom: insets.bottom + spacing.lg }]}>
           <CameraFootFade />
           <Text style={styles.cameraHint}>
-            {t('app.pairScan.pointAtCode', 'Point at the code in Orca on your computer')}
+            {t('app.pairScan.pointAtCode', 'Point at the code in APIMes on your computer')}
           </Text>
           <Pressable
             style={({ pressed }) => [styles.cameraPaste, pressed && pressedStyle]}

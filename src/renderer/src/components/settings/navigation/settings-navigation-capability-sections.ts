@@ -9,6 +9,7 @@ import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-server
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { apimesCloudAccountAvailable } from '../../../../../shared/branding/apimes-cloud'
+import { GeneralHomeIcon } from '@/components/settings/page/general-home-icon'
 import { OrcaLogoSettingsIcon } from '@/components/settings/page/orca-logo-settings-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
 import { getVoicePaneSearchEntries } from '@/components/settings/voice/voice-pane-search'
@@ -25,7 +26,6 @@ import {
   MousePointerClick,
   Network,
   Plug,
-  SlidersHorizontal,
   Smartphone,
   UserCog
 } from 'lucide-react'
@@ -36,7 +36,9 @@ export function buildCapabilitySettingsSections(
     isLocalWindowsHost,
     isWebClient,
     isLinearConnected,
-    mcpServersAvailable = false
+    mcpServersAvailable = false,
+    promptCacheTimerEnabled = false,
+    showZcodeCliSetup = !isWebClient
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -56,7 +58,8 @@ export function buildCapabilitySettingsSections(
         includeAgentRuntime: isLocalWindowsHost,
         includeAgentWorkspaceTrust: !isWebClient,
         includeDeleteAgentHistory: !isWebClient,
-        includeCodexTerminalServerIsolation: !isWebClient
+        includeCodexTerminalServerIsolation: !isWebClient,
+        includeAgentCacheTimerDuration: promptCacheTimerEnabled
       }),
       group: 'capabilities'
     },
@@ -84,7 +87,7 @@ export function buildCapabilitySettingsSections(
         "Sign in with APIMes (Claude Code and Codex run on your Token Plan), or with each provider's own account."
       ),
       icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries(),
+      searchEntries: getAccountsPaneSearchEntries({ includeZcodeCliSetup: showZcodeCliSetup }),
       group: 'capabilities'
     },
     {
@@ -149,7 +152,9 @@ export function buildSetupSettingsSections(
   {
     isLocalWindowsHost,
     isWebClient,
-    defaultWorktreeHostAvailable = false
+    defaultWorktreeHostAvailable = false,
+    showUpdateDelay = true,
+    showRemoteServerUpdates = false
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -202,12 +207,15 @@ export function buildSetupSettingsSections(
         'auto.hooks.useSettingsNavigationMetadata.2cd4ea75da',
         'Workspace defaults, app setup, and maintenance.'
       ),
-      icon: SlidersHorizontal,
+      icon: GeneralHomeIcon,
       searchEntries: getGeneralPaneSearchEntries({
         includeProjectRuntime: isLocalWindowsHost,
-        includeDefaultWorktreeHost: defaultWorktreeHostAvailable
+        includeDefaultWorktreeHost: defaultWorktreeHostAvailable,
+        includeAutomaticUpdates: showDesktopOnlySettings,
+        includeUpdateDelay: showUpdateDelay,
+        includeRemoteServerUpdates: showRemoteServerUpdates
       }),
-      group: 'setup'
+      group: 'interface'
     },
     ...(showDesktopOnlySettings
       ? [
@@ -216,7 +224,7 @@ export function buildSetupSettingsSections(
             title: t('components.settings.workspaceCleanup.title', 'Workspace Cleanup'),
             description: t(
               'components.settings.workspaceCleanup.description',
-              "Remove workspaces you're done with. Before removing anything, Orca checks again for unsaved work."
+              'Orca rechecks for unsaved work before removing workspaces.'
             ),
             icon: BrushCleaning,
             searchEntries: getWorkspaceCleanupSettingsSearchEntries(),

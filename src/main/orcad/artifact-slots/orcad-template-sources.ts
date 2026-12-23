@@ -24,6 +24,12 @@ import {
   OrcadHostUnsupportedError
 } from '../diagnostics/orcad-host-unavailable'
 
+function templateFilename(filename: string, files: Readonly<Record<string, string>>): string {
+  return filename === 'bin/apimes.exe' && !files[filename] && files['bin/orca.exe']
+    ? 'bin/orca.exe'
+    : filename
+}
+
 export function resolveTemplateArtifactSources(
   templateDir: string,
   target: NodeRuntimeTarget,
@@ -69,7 +75,7 @@ export function resolveTemplateArtifactSources(
           : templateDir
     return {
       filename,
-      path: join(root, ...(rel ?? filename).split('/')),
+      path: join(root, ...(rel ?? templateFilename(filename, targetManifest.files)).split('/')),
       executable: isOrcadExecutableArtifact(filename)
     }
   })
@@ -123,7 +129,7 @@ export function resolveExpectedTemplateSha256(
     ? orcadStandaloneTemplateTargetFilenames(resolvedTarget)
     : orcadTemplateTargetFilenames(resolvedTarget)
   for (const filename of targetFiles) {
-    const sha256 = targetManifest.files[filename]
+    const sha256 = targetManifest.files[templateFilename(filename, targetManifest.files)]
     if (!sha256) {
       throw new Error(`Packaged orcad template manifest omits ${target} ${filename}`)
     }

@@ -19,6 +19,8 @@ export type HostProfile = {
   lastKnownMachineName?: string
   lastKnownHostPlatform?: NodeJS.Platform
   lastKnownHostMachine?: HostMachine
+  // Last verified store identity from status.get, retained offline across restarts.
+  lastKnownInstallationId?: string
   endpoint: string
   /**
    * Who chose `endpoint`: 'host' once the desktop lists it as one of its own addresses, so it may follow
@@ -55,7 +57,8 @@ const hostNameIdentityFields = {
     'lastKnownHostPlatform',
     z.enum(NODE_PLATFORM_NAMES)
   ).optional(),
-  lastKnownHostMachine: salvagedOptional('lastKnownHostMachine', HostMachineSchema).optional()
+  lastKnownHostMachine: salvagedOptional('lastKnownHostMachine', HostMachineSchema).optional(),
+  lastKnownInstallationId: salvagedOptional('lastKnownInstallationId', z.string().min(1)).optional()
 }
 const directEndpointOriginField = salvagedOptional(
   'directEndpointOrigin',

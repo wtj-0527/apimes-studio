@@ -1,3 +1,5 @@
+import { readCallerPaneKey } from '../agent-hook-listener/transport/agent-hook-scrub-safe-env'
+
 const MAX_EVIDENCE_FIELD_LENGTH = 4_096
 
 export const ORCHESTRATION_COMPATIBILITY_HOST_KIND_ENV =
@@ -51,7 +53,7 @@ export function readOrchestrationCompatibilityEvidence(
   env: Readonly<Record<string, string | undefined>>
 ): OrchestrationCompatibilityEvidence | undefined {
   const terminalHandle = boundedValue(env.APIMES_STUDIO_TERMINAL_HANDLE)
-  const paneKey = boundedValue(env.APIMES_STUDIO_PANE_KEY)
+  const paneKey = boundedValue(readCallerPaneKey(env))
   const launchToken = boundedValue(env.APIMES_STUDIO_AGENT_LAUNCH_TOKEN)
   const host = readHostStamp(env)
   if (!terminalHandle && !paneKey && !launchToken && !host) {

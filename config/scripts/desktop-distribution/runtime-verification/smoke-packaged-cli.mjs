@@ -1,4 +1,5 @@
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { cpSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -38,7 +39,7 @@ const copiedAppDir = join(tempRoot, basename(appDir))
 
 let smokeFailure = null
 try {
-  await cp(appDir, copiedAppDir, { recursive: true, verbatimSymlinks: true })
+  cpSync(appDir, copiedAppDir, { recursive: true, verbatimSymlinks: true })
   const cliPath = getPackagedCliPath(copiedAppDir)
   const env = { ...process.env, NODE_PATH: '' }
   delete env.APIMES_STUDIO_CLI_CWD

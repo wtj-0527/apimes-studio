@@ -50,7 +50,8 @@ export function MobileGoogleSetupBlockerPanel({
   const pressOf = (action: GoogleSetupAction): ((live: RpcClient) => Promise<void>) | null => {
     const answered = googleSetupActionAnswer(action, scope.run)
     if (answered) {
-      return (live) => answerMobileGoogleSetup(live, hostKey, botId, answered.card, answered.values)
+      return (live) =>
+        answerMobileGoogleSetup(live, hostKey, botId, answered.card, answered.values, scope.run)
     }
     if (action.id === 'copy-for-admin') {
       return async (live) => {
@@ -65,7 +66,7 @@ export function MobileGoogleSetupBlockerPanel({
       // Asks Google again; once it answers, the bot hears and runs done again.
       return async (live) => {
         googleStatusRead.interpret(await googleStatusRead.request(live, { check: true }))
-        await answerMobileGoogleSetup(live, hostKey, botId, 'step', ['resume'])
+        await answerMobileGoogleSetup(live, hostKey, botId, 'step', ['resume'], scope.run.id)
       }
     }
     return null
@@ -102,7 +103,7 @@ export function MobileGoogleSetupBlockerPanel({
         <MobileGoogleSetupOnComputer
           text={t(
             'chat.botCards.google.action.onComputer',
-            'For “{{action}}”, use Orca on your computer.',
+            'For “{{action}}”, use APIMes on your computer.',
             {
               action: googleSetupActionText(t, locale, elsewhere)
             }

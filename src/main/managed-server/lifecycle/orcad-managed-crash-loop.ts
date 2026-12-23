@@ -2,21 +2,13 @@
 import { OrcadUnexpectedExitSchema } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-unexpected-exit'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import type { OrcadHealth } from '../../orcad/diagnostics/orcad-health'
-import {
-  isOrcadLaunchFailure,
-  orcadLaunchFailureRanProcess
-} from '../activation/orcad-launch-failure'
-import { orcadSlotDir, type OrcadSlotOptions } from '../activation/orcad-recovery-slot'
+import * as launchFailure from '../activation/orcad-launch-failure'
+import type { OrcadSlotOptions } from '../activation/orcad-recovery-slot'
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
-import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
-import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
-import { withOrcadLogTail } from '../install/orcad-remote-log-tail'
-import { readBoundedOrcadRemoteRecord } from '../install/orcad-remote-record-file'
-import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
-import { MAX_ORCAD_LOCK_BYTES } from '../../orcad/instance-lock/orcad-instance-lock-reclaim'
 import { ManagedOrcadEventWindow } from './orcad-managed-event-window'
-import { wakeStoppedManagedOrcad } from './orcad-managed-wake'
+import { onForgetManagedOrcadAutomaticFailures } from './orcad-managed-loaded-state'
+import type { wakeStoppedManagedOrcad } from './orcad-managed-wake'
 
 export const MAX_FAILED_RUNS_PER_WINDOW = 3
 export const FAILED_RUN_WINDOW_MS = 10 * 60_000
@@ -65,7 +57,7 @@ export class ManagedOrcadCrashLoopBrake {
     if (epoch !== this.resetEpoch(environmentId)) {
       return
     }
-    if (orcadLaunchFailureRanProcess(failure)) {
+    if (launchFailure.orcadLaunchFailureRanProcess(failure)) {
       this.countedFailedStarts.add(environmentId)
     }
     const reason = failure.message
@@ -155,6 +147,8 @@ export function getManagedOrcadCrashLoopBrake(): ManagedOrcadCrashLoopBrake {
   return brake
 }
 
+onForgetManagedOrcadAutomaticFailures((_userDataPath, environmentId) => brake.forget(environmentId))
+
 type ManagedOrcadSlot = OrcadSlotOptions
 
 type BrakedWake =
@@ -202,6 +196,7 @@ async function wakeUnlessEngaged(
   }
   try {
     // The brake refuses only a new launch, at the decision itself; live servers are reported as they are.
+    const { wakeStoppedManagedOrcad } = await import('./orcad-managed-wake')
     const wake = await wakeStoppedManagedOrcad(
       slot,
       onStarting,
@@ -223,7 +218,7 @@ async function wakeUnlessEngaged(
     return wake
   } catch (error) {
     // A host-policy refusal is not counted: nothing ran, and its own message says what to change.
-    if (isOrcadLaunchFailure(error)) {
+    if (launchFailure.isOrcadLaunchFailure(error)) {
       brake.noteFailedStart(environmentId, epoch, error)
       await recordLatchedBoot(environmentId, slot)
     }
@@ -244,7 +239,10 @@ async function readMachineBoot(slot: ManagedOrcadSlot): Promise<MachineBoot | nu
     return null
   }
   try {
-    const lines = (await execOrcadRemote(slot, MACHINE_BOOT_COMMAND)).trim().split('\n')
+    const { execOrcadRemote } = await import('../install/orcad-remote-runtime-control')
+    const lines = (await execOrcadRemote(slot, APIMES_DAEMON_MACHINE_BOOT_COMMAND))
+      .trim()
+      .split('\n')
     const [bootId, hostname, machineId, bootedAt, readAt] = lines.map((line) => line.trim())
     const seconds = (value: string | undefined): number | null =>
       value && /^\d+$/.test(value) ? Number(value) : null
@@ -258,9 +256,12 @@ async function readMachineBoot(slot: ManagedOrcadSlot): Promise<MachineBoot | nu
   }
 }
 
-const MACHINE_BOOT_COMMAND =
+/** Exported for its shell test. */
+export const APIMES_DAEMON_MACHINE_BOOT_COMMAND =
   '{ cat /proc/sys/kernel/random/boot_id && uname -n && cat /etc/machine-id && ' +
-  "awk '/^btime /{print $2}' /proc/stat && date +%s; } 2>/dev/null || :"
+  // Builtins: minimal distros ship no awk (#65477).
+  'while read -r apimes_studio_key apimes_studio_value; do if [ "$apimes_studio_key" = btime ]; then ' +
+  'printf "%s\\n" "$apimes_studio_value"; break; fi; done < /proc/stat && date +%s; } 2>/dev/null || :'
 
 /**
  * A served run releases orcad.lock on a clean exit. A reboot ends every run, but only a new boot of
@@ -287,6 +288,15 @@ async function latchedRunEndedWithoutCrash(
     return false
   }
   try {
+    const [
+      { readBoundedOrcadRemoteRecord },
+      { APIMES_DAEMON_LOCK_FILE_NAME },
+      { MAX_ORCAD_LOCK_BYTES }
+    ] = await Promise.all([
+      import('../install/orcad-remote-record-file'),
+      import('../../orcad/instance-lock/orcad-instance-lock'),
+      import('../../orcad/instance-lock/orcad-instance-lock-reclaim')
+    ])
     const lock = await readBoundedOrcadRemoteRecord(
       slot,
       joinRemotePath(slot.host, slot.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME),
@@ -315,6 +325,12 @@ async function crashLoopDetail(
     crashLoopMessage(hostLabel, `the active server's ${APIMES_DAEMON_LOG_FILENAME}`)
   )
   try {
+    const [{ readOrcadActivationRecord }, { orcadSlotDir }, { withOrcadLogTail }] =
+      await Promise.all([
+        import('../activation/orcad-activation-record-store'),
+        import('../activation/orcad-recovery-slot'),
+        import('../install/orcad-remote-log-tail')
+      ])
     const active = (await readOrcadActivationRecord(slot)).active
     if (active) {
       const slotDir = orcadSlotDir(slot, active)

@@ -2,7 +2,7 @@
 import {
   ownProfileIndexInThisProcess,
   releaseProfileIndexInThisProcess
-} from '../../orca-profiles/profile-index-store'
+} from '../../apimes-profiles/profile-index-store'
 import { acquireOrcadInstanceLock } from '../../orcad/instance-lock/orcad-instance-lock'
 import type { OrcadInstanceLock } from '../../orcad/instance-lock/orcad-instance-lock-hold'
 import { OrcadInstanceLockError } from '../../orcad/instance-lock/orcad-data-root-privacy'

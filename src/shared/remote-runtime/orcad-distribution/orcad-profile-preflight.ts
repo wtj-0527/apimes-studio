@@ -1,8 +1,8 @@
 // Build scripts load this file as raw .ts under Node, so it imports nothing but zod.
 import { z } from 'zod'
 
-export const APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG = '--orcad-profile-state-preflight'
-export const APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG = '--orcad-startup-preflight'
+export const APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG = '--apimes-studiod-profile-state-preflight'
+export const APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG = '--apimes-studiod-startup-preflight'
 /** Asks a profile preflight to record the slot's startup qualification; a build that predates it ignores the variable. */
 export const APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV =
   'APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION'

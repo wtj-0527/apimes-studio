@@ -1,6 +1,9 @@
 import { startOrcad } from '../host-runtime/orcad-entry'
 import process from 'node:process'
-import { resolveOrcadInstallRoot } from '../host-runtime/orcad-app-paths'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_STUDIO_SERVE_SUPERVISED_ENV } from '../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
+import { resolveOrcadInstallRoot, resolveUserDataPath } from '../host-runtime/orcad-app-paths'
+import { configureOrcadRemoteUpdaterForLaunch } from '../updates/orcad-remote-updater-eligibility'
 import { APIMES_DAEMON_USAGE, parseArgs } from './orcad-command-arguments'
 import {
   installOrcadShutdownSignals,
@@ -21,12 +24,25 @@ export type OrcadLaunch = {
   getShutdownTrigger: () => OrcadShutdownTrigger | null
 }
 
-let beforeStart: ((launch: OrcadLaunch) => Promise<unknown>) | null = null
+const defaultBeforeStart = (launch: OrcadLaunch): Promise<unknown> =>
+  configureOrcadRemoteUpdaterForLaunch(
+    {
+      platform: process.platform,
+      arch: process.arch,
+      supervisorOwned: launch.supervisorOwned,
+      supervised: process.env[APIMES_STUDIO_SERVE_SUPERVISED_ENV] === '1',
+      managed: Boolean(process.env[APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV])
+    },
+    {
+      userDataPath: resolveUserDataPath(),
+      installRoot: launch.installRoot,
+      getShutdownTrigger: launch.getShutdownTrigger
+    }
+  )
 
-/**
- * Runs once before the runtime starts, so RPC never serves without it. Nothing registers one in
- * production: the server entry must not reach the updater's code until it is enabled.
- */
+let beforeStart: ((launch: OrcadLaunch) => Promise<unknown>) | null = defaultBeforeStart
+
+/** Runs once before the runtime starts, so RPC never serves without it. */
 export function setOrcadBeforeStartHook(hook: typeof beforeStart): void {
   beforeStart = hook
 }

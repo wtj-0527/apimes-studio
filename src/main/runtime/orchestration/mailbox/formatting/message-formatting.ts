@@ -14,7 +14,7 @@ import {
   isReservedSystemMailSender,
   systemMailSenderName
 } from '../../../../../shared/orchestration/mailbox/system-mail-senders'
-import { isBackgroundWakeSender } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
+import { offersReplyHint } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import {
   formatReportFollowUpLine,
   type ReportFollowUpAction
@@ -29,10 +29,6 @@ import { cliCommandName } from '../../../../../shared/branding/apimes-machine-na
 // has saved them.
 const RecordedBotRequest = lazyZodSchema(() =>
   z.object({
-    fromBotId: z.string().nullish(),
-    toBotId: z.string().optional(),
-    purpose: z.string().optional(),
-    answersRequest: z.string().optional(),
     fromBotName: z.string().nullish(),
     fromPairedComputer: z.string().optional(),
     fromPairedServer: z.string().optional(),
@@ -89,7 +85,7 @@ export type MessageFormattingOptions = {
    *  request's own record names a paired sender. */
   peerMail?: {
     getPeerMailMessage(id: string): { sender_label: string } | undefined
-    getBotRequest(id: string): { record: string; purpose?: string } | undefined
+    getBotRequest(id: string): { record: string } | undefined
   }
   supportedActionHints?: readonly string[]
   /** The CLI name the recipient runs; a chat's reply line must name the one it has. */
@@ -185,24 +181,14 @@ export function formatMessageBannerWithContent(
   const payload = msg.payload ? appendField(msg.payload, '[Payload: ', ']') : undefined
 
   if (authority === 'current' && options.followUp) {
-    lines.push(
-      `[${formatReportFollowUpLine(options.followUp, cliCommandName(options.cliCommand ?? 'orca'))}]`
-    )
-  } else if (authority === 'current' && !systemSender && !isBackgroundWakeSender(msg.from_handle)) {
+    lines.push(`[${formatReportFollowUpLine(options.followUp, options.cliCommand ?? 'orca')}]`)
+  } else if (authority === 'current' && offersReplyHint(msg.from_handle)) {
     const explicitFrom =
       msg.to_handle.startsWith('run:') || msg.to_handle.startsWith('dispatch:')
         ? ''
         : ` --from ${msg.to_handle}`
-    const replyId =
-      botRequest?.fromBotId &&
-      botRequest.fromBotId === botRequest.toBotId &&
-      botRequest.purpose === 'handoff' &&
-      botRequest.answersRequest &&
-      options.peerMail?.getBotRequest(botRequest.answersRequest)?.purpose === 'question'
-        ? botRequest.answersRequest
-        : msg.id
     lines.push(
-      `[Reply: ${cliCommandName(options.cliCommand ?? 'orca')} orchestration reply --id ${replyId}${explicitFrom} --body '...']`
+      `[Reply: ${cliCommandName(options.cliCommand ?? 'orca')} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`
     )
   }
   if (authority === 'current' && options.reportItem) {

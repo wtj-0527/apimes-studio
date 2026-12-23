@@ -13,7 +13,7 @@ import {
 // Older builds never read this file, so result-less write-ahead records cannot break their store parse.
 const EPHEMERAL_VM_WRITE_AHEAD_RUNTIMES_FILE =
   'apimes-studio-ephemeral-vm-runtimes-write-ahead.json'
-const MAX_WRITE_AHEAD_STORE_FILE_BYTES = 1024 * 1024
+export const MAX_WRITE_AHEAD_STORE_FILE_BYTES = 1024 * 1024
 
 export function getEphemeralVmWriteAheadRuntimeStorePath(userDataPath: string): string {
   return join(userDataPath, EPHEMERAL_VM_WRITE_AHEAD_RUNTIMES_FILE)
@@ -43,6 +43,12 @@ function readWriteAheadRuntimes(userDataPath: string): EphemeralVmRuntimeRecord[
 }
 
 type WriteAheadFileState = 'missing' | 'readable' | 'unreadable'
+
+export function parseWriteAheadRuntimesJson(text: string): EphemeralVmRuntimeRecord[] {
+  return WriteAheadRuntimeStoreSchema.parse(JSON.parse(text)).runtimes.filter(
+    (entry) => !hasEphemeralVmRecipeResult(entry)
+  )
+}
 
 function readWriteAheadFile(path: string): {
   runtimes: EphemeralVmRuntimeRecord[]

@@ -12,9 +12,13 @@ const PREFILL_ENV_VAR_BY_KIND: Record<PrefillAgentKind, string> = {
 }
 
 export function getPiPrefillExtensionSource(kind: PrefillAgentKind): string {
-  return ['export default function (pi) {', ...getPiPrefillHandlerSourceLines(kind), '}', ''].join(
-    '\n'
-  )
+  return [
+    'export default function (pi) {',
+    '  if (!process.env.APIMES_STUDIO_PANE_KEY) return',
+    ...getPiPrefillHandlerSourceLines(kind),
+    '}',
+    ''
+  ].join('\n')
 }
 
 export function getPiPrefillHandlerSourceLines(

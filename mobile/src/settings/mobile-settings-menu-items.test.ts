@@ -24,12 +24,12 @@ it('offers only a neutral feedback label and the public GitHub issue chooser', a
   }
 
   const destinations: string[] = []
-  const [, , help] = mobileSettingsMenuGroups({
+  const groups = mobileSettingsMenuGroups({
     push: (route) => destinations.push(route),
     openExternal: (url) => destinations.push(url),
     t: (_, fallback) => fallback
   })
-  const feedback = help.find((item) => item.id === 'feedback')
+  const feedback = groups.flat().find((item) => item.id === 'feedback')
   expect(feedback?.label).toBe(titles.en)
   feedback?.onPress()
   expect(destinations).toEqual([

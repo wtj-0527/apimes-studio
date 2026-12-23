@@ -18,7 +18,7 @@ export type WindowsBreakawayLaunchContract = {
 }
 
 export const APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT: WindowsBreakawayLaunchContract = {
-  argsFlag: '--orcad-args',
+  argsFlag: '--apimes-studiod-args',
   reportMarker: 'APIMES_STUDIO_DAEMON_LAUNCH'
 }
 

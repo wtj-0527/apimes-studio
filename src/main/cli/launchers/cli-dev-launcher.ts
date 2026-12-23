@@ -1,3 +1,4 @@
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
@@ -46,7 +47,7 @@ export async function ensureDevLauncher(args: {
     mode: args.platform === 'win32' ? undefined : 0o755
   })
   if (args.commandName === DEV_COMMAND_NAME && args.platform !== 'win32') {
-    const aliasPath = join(dirname(launcherPath), 'orca')
+    const aliasPath = join(dirname(launcherPath), cliCommandName('orca'))
     // Why: dev PTYs prepend this dir to PATH, so keep a local `orca` alias with its own pinned APIMES_STUDIO_CLI_COMMAND.
     const aliasContent = buildUnixCliLauncher(
       args.execPath,
@@ -75,7 +76,7 @@ export function buildUnixCliLauncher(
 set -eu
 export APIMES_STUDIO_USER_DATA_PATH=${quotePosixShellDoubleQuotedApostrophe(userDataPath)}
 unset BUN_BE_BUN BUN_OPTIONS NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
-exec ${quotePosixShellDoubleQuotedApostrophe(execPathValue)} --orca-internal-child cli "$@"
+exec ${quotePosixShellDoubleQuotedApostrophe(execPathValue)} --apimes-studio-internal-child cli "$@"
 `
   }
   if (runtime === 'node' || runtime === 'bun-compiled') {

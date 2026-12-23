@@ -131,7 +131,13 @@ function parseRunsIn(raw: string | undefined, fallback: AutomationBotRunsIn): Ru
 }
 
 function parseResultsTo(raw: string | undefined): AutomationBotResultsTo | undefined {
-  if (raw === undefined || raw === 'chat' || raw === 'none' || raw === 'thread') {
+  if (
+    raw === undefined ||
+    raw === 'chat' ||
+    raw === 'none' ||
+    raw === 'thread' ||
+    raw === 'owner'
+  ) {
     return raw
   }
   const [kind, ...rest] = raw.split(':')
@@ -145,7 +151,7 @@ function parseResultsTo(raw: string | undefined): AutomationBotResultsTo | undef
   }
   throw new RuntimeClientError(
     'invalid_argument',
-    '--results-to must be chat, thread, none, channel:<channel> or linear:<issue>'
+    '--results-to must be chat, thread, owner, none, channel:<channel> or linear:<issue>'
   )
 }
 

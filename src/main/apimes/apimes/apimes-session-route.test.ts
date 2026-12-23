@@ -37,8 +37,7 @@ describe('apimes session route', () => {
     )
     expect(acquired).toEqual({
       acquisitionGeneration: 'g',
-      accountKey: apimesRouteLaunchAccountKey('codex', 'own/gpt-6'),
-      launchedAccountId: ''
+      accountKey: apimesRouteLaunchAccountKey('codex', 'own/gpt-6')
     })
     // An agent with its own account key keeps it; other agents get none.
     expect(withApimesRouteAccount('codex', 'own/x', { accountKey: 'a' })).toEqual({
@@ -47,6 +46,29 @@ describe('apimes session route', () => {
     expect(withApimesRouteAccount('opencode', 'own/x', {})).toEqual({})
     expect(apimesRouteLaunchAccountKey('opencode', 'own/x')).toBeNull()
   })
+
+  it.each(['claude', 'codex'])(
+    'rechecks %s routes after restart without replacing provider proof',
+    (agent) => {
+      const proof = { kind: 'fresh', route: 'managed', accountId: 'official' } as const
+      const fresh = (model: string) =>
+        withApimesRouteAccount<{ launchAccount: typeof proof; accountKey?: string }>(agent, model, {
+          launchAccount: proof
+        })
+      expect(fresh('own/model')).toEqual({ launchAccount: proof, accountKey: 'apimes-route:own' })
+      expect(fresh('model')).toEqual({ launchAccount: proof, accountKey: 'apimes-route:apimes' })
+      const kept = withApimesRouteAccount(agent, 'model', {
+        launchAccount: { kind: 'kept' as const, keptAccountKey: 'apimes-route:own' }
+      })
+      expect(kept.launchAccount.keptAccountKey).toBe('apimes-route:own')
+      expect(
+        withApimesRouteAccount(agent, 'own/model', { launchAccount: { kind: 'kept' as const } })
+      ).toEqual({
+        accountKey: 'apimes-route:unverified',
+        launchAccount: { kind: 'kept', keptAccountKey: 'apimes-route:unverified' }
+      })
+    }
+  )
 
   it('makes a pick across the groups read as another account', () => {
     expect(apimesRouteLaunchAccountKey('claude', 'own/opus')).not.toBe(

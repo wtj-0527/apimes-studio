@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
-import type { ActiveOrcaProfileState } from '../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../apimes-profiles/profile-index-store'
+import type { ActiveOrcaProfileState } from '../apimes-profiles/profile-index-store'
 import {
   readCloudSession,
   takeCloudSessionTicket

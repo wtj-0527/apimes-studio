@@ -51,6 +51,7 @@ export type CodexAppServerInvocation = {
   /** Kill unsupervised plugin trees before stdin EOF; root exit leaves children behind and blocks tree killing. */
   treeKillOnFinish?: boolean
   allowHost?: boolean
+  onNotification?: (method: string, params?: unknown) => void
 }
 
 export async function prepareCodexSession(invocation: CodexAppServerInvocation) {

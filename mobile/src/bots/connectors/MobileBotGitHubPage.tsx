@@ -154,7 +154,7 @@ export function MobileBotGitHubPage(props: {
         })}
         message={t(
           'bots.github.connection.removeNote',
-          'People can no longer ask it on GitHub, and its GitHub people are cleared. The Orca app stays installed.'
+          'People can no longer ask it on GitHub, and its GitHub people are cleared. The APIMes app stays installed.'
         )}
         confirmLabel={t('bots.github.connection.removeConfirm', 'Remove')}
         destructive

@@ -27,8 +27,19 @@ import {
   APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
   APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT
 } from '../../../../../shared/editor/saving/editor-save-events'
+import { APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT } from '../../../../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
+import {
+  APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
+  APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT
+} from '../../../../../shared/updater/updater-renderer-events'
 
 const NOT_SAVED_MESSAGE = "The file wasn't saved. Try saving again."
+// Hot-exit prep clears scheduled autosaves; re-arm them when the restart or reload is abandoned.
+const HOT_EXIT_ABORT_EVENTS = [
+  APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
+  APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT,
+  APIMES_STUDIO_RENDERER_SHUTDOWN_CHECKPOINT_ABORTED_EVENT
+]
 
 export function attachEditorAutosaveController(store: AppStoreApi): () => void {
   const saveQueue = createEditorSaveQueue(store)
@@ -177,6 +188,9 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
     APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
     handlePrepareHotExit as EventListener
   )
+  for (const event of HOT_EXIT_ABORT_EVENTS) {
+    window.addEventListener(event, syncAutoSave)
+  }
   window.addEventListener(
     APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT,
     handleSaveAndClose as EventListener
@@ -201,6 +215,9 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
       APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
       handlePrepareHotExit as EventListener
     )
+    for (const event of HOT_EXIT_ABORT_EVENTS) {
+      window.removeEventListener(event, syncAutoSave)
+    }
     window.removeEventListener(
       APIMES_STUDIO_EDITOR_SAVE_AND_CLOSE_EVENT,
       handleSaveAndClose as EventListener

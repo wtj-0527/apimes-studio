@@ -7,6 +7,7 @@ import { mcpMoveRemovesFrom, type McpFileAgent } from '../../../src/shared/mcp-s
 import type { Translate } from '../i18n/mobile-i18n'
 import { triggerError } from '../platform/haptics/haptics'
 import { getUiIntlLocale } from '../i18n/ui-intl-locale'
+import { formatList } from '../i18n/list-format'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { isMcpFileAgent, MCP_AGENT_FILES, mcpAgentName, mcpServerTitle } from './mcp-server-words'
 import {
@@ -146,17 +147,17 @@ export function useMcpServerActions(args: {
       setConfirm({
         title: t('mcpServers.agentFileTitle', 'Turn on {{server}} for {{agent}}?', {
           server: mcpServerTitle(server),
-          agent: new Intl.ListFormat(getUiIntlLocale(), { type: 'conjunction' }).format(names)
+          agent: formatList(t, names, getUiIntlLocale(), { type: 'conjunction' })
         }),
         message: one
           ? t(
               'mcpServers.agentFileMessage',
-              'Orca will keep your MCP servers in {{agent}}’s settings file ({{file}}). Your own entries stay as they are.',
+              'APIMes will keep your MCP servers in {{agent}}’s settings file ({{file}}). Your own entries stay as they are.',
               { agent: names[0], file: MCP_AGENT_FILES[asking[0]] }
             )
           : t(
               'mcpServers.agentFilesMessage',
-              'Orca will keep your MCP servers in their settings files. Your own entries stay as they are.'
+              'APIMes will keep your MCP servers in their settings files. Your own entries stay as they are.'
             ),
         confirmLabel: t('mcpServers.allow', 'Allow'),
         onConfirm: () => void runAgentUpdates(server, agents, enabled, asking)
@@ -273,14 +274,14 @@ export function useMcpServerActions(args: {
   const move = useCallback(
     (entry: PhoneDiscoveredMcpServer) =>
       setConfirm({
-        title: t('mcpServers.moveTitle', 'Move {{name}} to Orca?', { name: entry.name }),
+        title: t('mcpServers.moveTitle', 'Move {{name}} to APIMes?', { name: entry.name }),
         message: t(
           'mcpServers.moveMessage',
-          'Orca uses a new or existing entry on this host’s MCP server list. It tries to remove eligible copies from the settings for {{agents}}. Before removing entries from a settings file, Orca backs up that file.',
+          'APIMes uses a new or existing entry on this host’s MCP server list. It tries to remove eligible copies from the settings for {{agents}}. Before removing entries from a settings file, APIMes backs up that file.',
           {
-            agents: new Intl.ListFormat(getUiIntlLocale(), { type: 'conjunction' }).format(
-              mcpMoveRemovesFrom(entry).map(mcpAgentName)
-            )
+            agents: formatList(t, mcpMoveRemovesFrom(entry).map(mcpAgentName), getUiIntlLocale(), {
+              type: 'conjunction'
+            })
           }
         ),
         confirmLabel: t('mcpServers.move', 'Move'),

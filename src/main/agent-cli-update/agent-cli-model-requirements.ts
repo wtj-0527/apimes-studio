@@ -1,4 +1,4 @@
-// The CLI version each model on Orca's list needs, read from Orca's repo at most hourly.
+import { serverReleaseRepo } from '../orcad/updates/server-release-identity'
 
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -12,8 +12,7 @@ import bundled from './agent-cli-model-requirements.json'
 import { createAgentCliCachedLookup } from './agent-cli-cached-lookup'
 
 // Every released app reads this path, so the file must stay where it is.
-const LIST_URL =
-  'https://raw.githubusercontent.com/stablyai/orca/main/src/main/agent-cli-update/agent-cli-model-requirements.json'
+const LIST_URL = `https://raw.githubusercontent.com/${serverReleaseRepo()}/main/src/main/agent-cli-update/agent-cli-model-requirements.json`
 const LIST_TIMEOUT_MS = 10_000
 const ON_DEMAND_TTL_MS = 5 * 60_000
 
@@ -50,14 +49,18 @@ const readPublishedList = createAgentCliCachedLookup('model list', fetchList)
 
 /** The published list, else the one this build shipped with. */
 async function currentList(): Promise<AgentCliModelRequirementList> {
-  return (await readPublishedList()) ?? BUNDLED_LIST
+  const { fresh, value } = await readPublishedList.withFreshness()
+  return fresh && value ? value : BUNDLED_LIST
 }
 
 export async function refreshModelRequirementsOnDemand(): Promise<{
   list: AgentCliModelRequirementList
   changed: boolean
 }> {
-  const list = (await readPublishedList({ onDemandTtlMs: ON_DEMAND_TTL_MS })) ?? BUNDLED_LIST
+  const { fresh, value } = await readPublishedList.withFreshness({
+    onDemandTtlMs: ON_DEMAND_TTL_MS
+  })
+  const list = fresh && value ? value : BUNDLED_LIST
   const signature = JSON.stringify(list)
   const changed = signature !== lastInvalidatedSignature
   lastInvalidatedSignature = signature

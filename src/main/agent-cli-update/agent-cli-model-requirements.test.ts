@@ -1,3 +1,4 @@
+import bundled from './agent-cli-model-requirements.json'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { fetch } = vi.hoisted(() => ({ fetch: vi.fn() }))
@@ -75,7 +76,7 @@ describe('readModelsNeedingCliUpdate', () => {
     await readModelsNeedingCliUpdate('codex', '0.170.0', '0.173.0')
     expect(await refreshModelRequirementsOnDemand()).toEqual({ list: second, changed: true })
     expect(fetch).toHaveBeenCalledTimes(3)
-    // Failure preserves last good list and respects exponential backoff (1m, then 2m).
+    // Failure restores the bundled list and respects exponential backoff (1m, then 2m).
     for (const [stepMs, calls] of [
       [5 * 60_000, 4],
       [59_000, 4],
@@ -84,7 +85,10 @@ describe('readModelsNeedingCliUpdate', () => {
       [1_000, 6]
     ] as const) {
       vi.setSystemTime(Date.now() + stepMs)
-      expect(await refreshModelRequirementsOnDemand()).toEqual({ list: second, changed: false })
+      expect(await refreshModelRequirementsOnDemand()).toEqual({
+        list: calls === 6 ? second : bundled,
+        changed: stepMs === 5 * 60_000 || calls === 6
+      })
       expect(fetch).toHaveBeenCalledTimes(calls)
     }
   })

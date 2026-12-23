@@ -10,8 +10,8 @@ export async function initializeCodexAppServerConnection(
   connection: CodexAppServerConnection,
   timeoutMs: number | null,
   version: string | null | undefined
-): Promise<void> {
-  await connection.request(
+): Promise<unknown> {
+  const result = await connection.request(
     'initialize',
     {
       clientInfo: codexAppServerClientInfo(version),
@@ -26,4 +26,5 @@ export async function initializeCodexAppServerConnection(
     { timeoutMs }
   )
   connection.notify('initialized')
+  return result
 }

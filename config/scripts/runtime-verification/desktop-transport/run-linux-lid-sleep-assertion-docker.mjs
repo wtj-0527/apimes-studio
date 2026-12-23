@@ -44,7 +44,7 @@ const platform =
   process.env.APIMES_STUDIO_DOCKER_PLATFORM ??
   (process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64')
 const temp = mkdtempSync(join(tmpdir(), 'orca-inhibitor-oracle-'))
-const remote = `/tmp/orca-inhibitor-oracle-${suffix}`
+const remote = `/tmp/apimes-studio-inhibitor-oracle-${suffix}`
 
 function runDocker(command, allowFailure = false) {
   const result = spawnSync(docker, command, {

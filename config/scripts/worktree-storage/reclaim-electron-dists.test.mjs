@@ -59,7 +59,7 @@ async function createRepoFixture() {
   await git('add', '.')
   await git('commit', '--quiet', '-m', 'init')
   await git('worktree', 'add', '--quiet', '--detach', sibling)
-  const cacheRoot = join(mainRepo, '.git', 'orca-cache', 'electron')
+  const cacheRoot = join(mainRepo, '.git', 'apimes-studio-cache', 'electron')
   await mkdir(cacheRoot, { recursive: true })
   return { root, mainRepo, sibling, cacheRoot }
 }

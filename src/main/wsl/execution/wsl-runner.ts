@@ -87,10 +87,33 @@ function assertNotShellString(program: string): void {
 
 /** Always request UTF-8 for wsl.exe's own error messages; default UTF-16 would corrupt stderr even when guest output is ASCII (#9010). */
 function buildHostEnv(env: WslSpec['env']): NodeJS.ProcessEnv {
-  const merged: NodeJS.ProcessEnv = { ...process.env, ...env, WSL_UTF8: '1' }
-  // Exclude path-shaped variables from WSLENV translation or Windows values replace the guest's own paths.
+  const merged: NodeJS.ProcessEnv = { ...process.env }
+  if (process.platform === 'win32') {
+    const overridden = new Set([...Object.keys(env ?? {}), 'WSL_UTF8'].map((k) => k.toUpperCase()))
+    for (const key of Object.keys(merged)) {
+      const upper = key.toUpperCase()
+      if (overridden.has(upper)) {
+        delete merged[key]
+      } else if (key !== 'WSLENV' && upper === 'WSLENV') {
+        merged.WSLENV ??= merged[key]
+        delete merged[key]
+      }
+    }
+    const seenUpper = new Set<string>(['WSL_UTF8'])
+    for (const [key, value] of Object.entries(env ?? {})) {
+      const upper = key.toUpperCase()
+      if (!seenUpper.has(upper)) {
+        merged[key] = value
+        seenUpper.add(upper)
+      }
+    }
+    merged.WSL_UTF8 = '1'
+  } else {
+    Object.assign(merged, env, { WSL_UTF8: '1' })
+  }
+  // Exclude path-shaped and interop control variables from WSLENV translation.
   const crossable = Object.keys(env ?? {}).filter(
-    (key) => !['PATH', 'HOME', 'TMP', 'TEMP'].includes(key)
+    (key) => !['PATH', 'HOME', 'TMP', 'TEMP', 'WSLENV', 'WSL_UTF8'].includes(key.toUpperCase())
   )
   if (crossable.length > 0) {
     addWslEnvKeys(merged, crossable)
@@ -108,7 +131,7 @@ function withGuestCwd(cwd: string | undefined, argv: readonly string[]): string[
   if (argv.length === 0) {
     throw new Error('WSL invocation has no command to run')
   }
-  return ['sh', '-c', 'cd "$1" || exit 1; shift; exec "$@"', 'orca-wsl', cwd, ...argv]
+  return ['sh', '-c', 'cd "$1" || exit 1; shift; exec "$@"', 'apimes-studio-wsl', cwd, ...argv]
 }
 
 /** `<shell> -c`/`-s` for a script, otherwise the program itself. */

@@ -21,11 +21,13 @@ import {
   useManagedServerUpdate
 } from './host-managed-server-update'
 import { hasReachedAppVersion } from '../../../../../src/shared/app-lifecycle/identity/app-version'
+import { isRemoteServerCurrentButOlderThanClient } from '../../../../../src/shared/remote-runtime/host-updates/remote-server-version-skew'
 import {
   discardHostOrcaUpdate,
   downloadHostOrcaUpdate,
   prepareHostOrcaUpdateSheet,
   readHostOrcaUpdateState,
+  recheckHostOrcaUpdate,
   restartHostOrcaUpdate,
   settleHostOrcaUpdate,
   type HostOrcaUpdate
@@ -90,6 +92,8 @@ function RelayedServerRow(props: {
   host: MobileRelayHost
   updateKey: string
   online: boolean
+  computerVersion: string | null
+  computerName: string
   update: HostOrcaUpdate
   onOpenSheet: (key: string, name: string) => void
 }) {
@@ -102,7 +106,29 @@ function RelayedServerRow(props: {
   const entry = props.update.entry
   // Until its sheet closes, a finished update reads as done, like the sheet over it.
   if (entry?.phase === 'updated' || entry?.phase === 'current') {
-    const reached = entry.currentVersion ?? installed
+    const reached = entry.currentVersion?.trim() || installed
+    if (
+      isRemoteServerCurrentButOlderThanClient({
+        phase: entry.phase,
+        currentVersion: reached || null,
+        clientVersion: entry.clientVersion ?? props.computerVersion
+      })
+    ) {
+      const computerName = props.computerName.trim()
+      return (
+        <ListRow
+          title={props.host.label}
+          leading={<Server size={18} color={colors.textPrimary} />}
+          subtitle={reached}
+          subtitleNote={{
+            text: computerName
+              ? t('host.updates.olderThanHost', 'Older than {{host}}', { host: computerName })
+              : t('host.updates.olderThanClient', 'Older than this app'),
+            color: colors.textSecondary
+          }}
+        />
+      )
+    }
     return (
       <ListRow
         title={props.host.label}
@@ -268,11 +294,11 @@ function updateAnywayMessage(t: Translate, uncounted: true | undefined): string 
   return uncounted
     ? t(
         'host.updates.updateAnywayUncounted',
-        'Orca couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals Orca’s server runs itself will end.'
+        'APIMes couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.'
       )
     : t(
         'host.updates.updateAnywayCounted',
-        'Terminals are running on this host. They keep running through the update, and their panes reconnect when Orca’s server restarts.'
+        'Terminals are running on this host. They keep running through the update, and their panes reconnect when APIMes’s server restarts.'
       )
 }
 
@@ -370,8 +396,11 @@ export function useHostServerUpdates(props: {
         hostName={open?.name ?? ''}
         update={sheetUpdate}
         online={online}
+        clientVersion={props.computerVersion}
+        clientName={props.computerName}
         onClose={close}
         onDownload={() => open && void downloadHostOrcaUpdate(connections, open.key, open.name)}
+        onRecheck={() => open && void recheckHostOrcaUpdate(connections, open.key, open.name)}
         onRestart={() => open && void restartHostOrcaUpdate(connections, open.key)}
       />
     )

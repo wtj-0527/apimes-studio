@@ -7,16 +7,13 @@ import type { AdmittedMessage } from '../../native-chat/agent-session-wire/host/
 import { botChatTakingMail } from '../rpc/methods/bots-chats'
 import { watchMovedWorkerResumeSessions } from '../rpc/methods/orchestration/worker/follow-up/worker-resume-session-capture'
 import { AgentTransitionDetector } from '../../agent-hooks/observations/agent-transition-detector'
-import {
-  followAgentPhasesForBots,
-  followWorktreeLifecycleForBots
-} from '../../bots/bot-change-notices'
+import * as notices from '../../bots/bot-change-notices'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import { botsCloudClient } from '../../connector-cloud/bots-cloud-client'
 import type { ConnectorCloudFeature } from '../../../shared/connectors/connector-cloud-contract'
 import { cloudTriggerPeopleSearch } from '../../automations/bot-trigger-people'
 import type { ExternalConversationSeam } from '../../external-conversations/external-conversation-seam'
-import { installExternalConversations } from '../../external-conversations/external-conversations-install'
+import { deferredExternalConversations } from './deferred-external-conversations'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
@@ -31,10 +28,7 @@ import { TerminalWorkerTurnStops } from '../orchestration/workers/turn-stops/ter
 import { createRuntimeTerminalWorkerApprovals } from '../orchestration/workers/approvals/terminal-worker-approvals'
 import type { WorkerTerminalResourceRow } from '../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { resolveStructuredWorkerIdentity } from '../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
-import {
-  chatStatusInTurn,
-  terminalPhaseInTurn
-} from '../orchestration/terminal-authority/release/worker-auto-release-activity'
+import * as activity from '../orchestration/terminal-authority/release/worker-auto-release-activity'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import { WorktreeRowsChanges } from '../client/events/worktree-rows-change-events'
@@ -63,7 +57,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     readCooldowns: (provider) => this.getAutomaticSwitchRuntime().readCooldowns(provider),
     now: Date.now
   })
-  private readonly terminalAgentPhonePush = new TerminalAgentPhonePush({
+  protected readonly terminalAgentPhonePush = new TerminalAgentPhonePush({
     // Pending desktop windows seed missed state without announcing it; do not duplicate their phone pushes.
     hasWindow: () =>
       this.authoritativeWindowId === null
@@ -118,7 +112,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     markApprovalReported: (approvalId) => this.terminalWorkerApprovals.markReported(approvalId)
   })
 
-  private readonly externalConversations = installExternalConversations(this.store, this)
+  private readonly externalConversations = deferredExternalConversations(this.store, this)
 
   // The sidebar feed's activity facts already announce row changes when it is on.
   private readonly worktreeRowsChanges = APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN
@@ -128,6 +122,8 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
   protected override hasOpenApproval(paneKey?: string): boolean {
     return this.terminalWorkerApprovals.hasOpenApproval(paneKey)
   }
+  readonly reconcileHydratedTerminalLimit = (k: string): void =>
+    this.terminalUsageLimit.reconcileHydratedPane(k)
 
   protected onTitleAgentStatusChanged(): void {
     this.worktreeRowsChanges?.changed()
@@ -173,6 +169,11 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
   /** A bot's new thread shows in its Activity without waiting for an agent to start. */
   onConversationLinked(): void {
     this.botChangeNotices.changed({ kinds: ['threads'] })
+  }
+
+  /** A Slack conversation link was dropped or reassigned: retire open Slack cards by original cycle. */
+  onConversationUnlinked(dropped: { source: string; externalId: string; botId?: string }): void {
+    void this.botItems.slackDrain?.onUnlinked(dropped)
   }
 
   private connectorCloud: ConnectorCloud | null = null
@@ -221,7 +222,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     this.agentTransitions.subscribeHostLists((change) =>
       this.terminalAgentPhonePush.observe(change)
     )
-    followAgentPhasesForBots(this.agentTransitions, this.botChangeNotices, {
+    notices.followAgentPhasesForBots(this.agentTransitions, this.botChangeNotices, {
       hasBots: () => this.bots.list().length > 0,
       botOfWorkspace: (worktreeId) => this.botOfWorkspace(worktreeId),
       botOfPane: (paneKey) => {
@@ -243,7 +244,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     this.orchestrationEnvironmentTransport?.onEnvironmentVerified?.((environmentId) =>
       forgetPairedReads(this, environmentId)
     )
-    followWorktreeLifecycleForBots(
+    notices.followWorktreeLifecycleForBots(
       (listener) => this.onWorktreeLifecycle(listener),
       this.botChangeNotices,
       (worktreeId) => {
@@ -287,13 +288,13 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
       this._orchestrationDb
     )
     if (structured) {
-      return chatStatusInTurn(
+      return activity.chatStatusInTurn(
         getStructuredAgentSessionHost()?.readStatusSummary(structured.sessionId)?.status
       )
     }
     return (
       resource.pane_key !== null &&
-      terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
+      activity.terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
     )
   }
 

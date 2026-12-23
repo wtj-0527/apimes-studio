@@ -19,7 +19,6 @@ export type UpdateErrorCardAction = {
   label: string
   pendingLabel?: string
   isPending?: boolean
-  disabled?: boolean
   onClick: () => void
 }
 
@@ -41,10 +40,6 @@ export type UpdateErrorCardModel = {
   /** Overrides the secondary button label (defaults to "Download Manually"). */
   manualLabel?: string
   primaryAction?: UpdateErrorCardAction
-  /** Outline button rendered beside the primary action, before any release-URL fallback. */
-  secondaryAction?: UpdateErrorCardAction
-  /** Link-style action rendered on its own row below the buttons. */
-  tertiaryAction?: UpdateErrorCardAction
   /** Short line under the actions — a copy confirmation or a recoverable action failure. */
   footnote?: { text: string; tone?: 'muted' | 'destructive' }
 }
@@ -63,8 +58,8 @@ function ActionButton({
       variant={variant}
       size="sm"
       onClick={action.onClick}
-      // Keep pressed actions focused during long package hashing; aria-disabled and handler guards replace native disabled.
-      aria-disabled={action.isPending || action.disabled}
+      // Keep pressed actions focused while pending; aria-disabled and handler guards replace native disabled.
+      aria-disabled={action.isPending}
       // Explicitly dim aria-disabled because ui/button styles only native disabled.
       className="flex-1 gap-1.5 aria-disabled:cursor-default aria-disabled:opacity-50"
     >
@@ -87,8 +82,6 @@ export function UpdateErrorCardContent({
   releaseUrl,
   manualLabel,
   primaryAction,
-  secondaryAction,
-  tertiaryAction,
   footnote,
   onClose
 }: UpdateErrorCardModel & { onClose: () => void }) {
@@ -214,7 +207,6 @@ export function UpdateErrorCardContent({
             />
           )}
           {!compactActions && deferButton}
-          {secondaryAction && <ActionButton action={secondaryAction} variant="outline" />}
           {releaseUrl && (
             <Button
               variant="outline"
@@ -231,20 +223,6 @@ export function UpdateErrorCardContent({
             </Button>
           )}
         </div>
-        {tertiaryAction && (
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="-ml-1 min-h-[44px] self-start p-0 text-xs aria-disabled:cursor-default aria-disabled:opacity-50"
-            onClick={tertiaryAction.onClick}
-            aria-disabled={tertiaryAction.isPending || tertiaryAction.disabled}
-          >
-            {tertiaryAction.isPending && tertiaryAction.pendingLabel
-              ? tertiaryAction.pendingLabel
-              : tertiaryAction.label}
-          </Button>
-        )}
         {footnote && (
           <p
             className={`text-xs leading-relaxed ${

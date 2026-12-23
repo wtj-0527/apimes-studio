@@ -91,6 +91,7 @@ export function MobileGoogleSetupConnectCard({
                   },
                   from: { kind: 'list' },
                   next: 'setup',
+                  setupRunId: run.id,
                   ...(run.kind === 'work' ? {} : { newApp: true })
                 }
               })
@@ -101,7 +102,7 @@ export function MobileGoogleSetupConnectCard({
         <MobileGoogleSetupOnComputer
           text={t(
             'chat.botCards.google.connect.onComputer',
-            'Sign in to Google in Orca on your computer.'
+            'Sign in to Google in APIMes on your computer.'
           )}
           fontScale={fontScale}
         />

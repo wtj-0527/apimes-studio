@@ -12,7 +12,7 @@ import {
   APIMES_DAEMON_HELD_FENCE_TOKENS_FILE_NAME,
   orcadCandidateWasLastOwner,
   stopRecordedOrcadCandidate
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import type { RemoteHostPlatform } from '../../../../main/ssh/remote-host/ssh-remote-platform'
 import { SERVE_CHILD_KILL_AFTER_MS } from './serve-orcad-candidate-launch'
 

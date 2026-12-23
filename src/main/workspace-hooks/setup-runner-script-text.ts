@@ -1,9 +1,5 @@
 import { orcaMarkerText } from '../../shared/branding/apimes-machine-names'
-import {
-  isShebangLine,
-  parseSetupScriptShebang,
-  stripLeadingShebangLine
-} from '../../shared/workspace-setup/setup-script-shebang'
+import * as scriptHeader from '../../shared/workspace-setup/setup-script-shebang'
 import { WINDOWS_RUNNER_MSYS_PATHCONV_RESTORE } from '../../shared/agent-launch/startup/setup-runner-command'
 
 // Reject POSIX scripts before cmd can leave setup half-applied.
@@ -23,7 +19,8 @@ const UTF8_CODE_PAGE_ENTRY =
   'for /f "tokens=2 delims=:." %%c in (\'chcp\') do set /a apimes_studio_code_page=%%c\r\n' +
   'if defined apimes_studio_code_page chcp 65001 >nul\r\n'
 
-export function buildWindowsRunnerScript(script: string): string {
+// Hooks stop at the first failing line; a precheck runs every line and reports the last one's code, as sh does.
+export function buildWindowsRunnerScript(script: string, failFast = true): string {
   // Inherited delayed expansion would consume literal ! characters in user scripts.
   const header = `@echo off\r\nsetlocal EnableExtensions DisableDelayedExpansion\r\n${WINDOWS_RUNNER_MSYS_PATHCONV_RESTORE}`
   // cmd /c reports the last command's code, not ERRORLEVEL, when exit /b runs inside a ( ) block.
@@ -38,7 +35,7 @@ export function buildWindowsRunnerScript(script: string): string {
   for (const rawLine of iterateLfScriptLines(script)) {
     if (isFirstLine) {
       isFirstLine = false
-      if (isShebangLine(rawLine.trim())) {
+      if (scriptHeader.isShebangLine(rawLine.trim())) {
         return `${header}${WINDOWS_RUNNER_SHEBANG_REFUSAL}`
       }
     }
@@ -59,7 +56,8 @@ export function buildWindowsRunnerScript(script: string): string {
       emitted !== command && continuesOnNextLine(emitted, 0)
         ? emitted.slice(0, -1).trimEnd()
         : emitted,
-      state
+      state,
+      failFast
     )
     runnerScript += line.text
     state = line.state
@@ -67,7 +65,7 @@ export function buildWindowsRunnerScript(script: string): string {
 
   // A ^ on the last line continues into nothing, so cmd drops it.
   return continuedCommand
-    ? `${runnerScript}${buildRunnerLine(continuedCommand.slice(0, -1).trimEnd(), state).text}`
+    ? `${runnerScript}${buildRunnerLine(continuedCommand.slice(0, -1).trimEnd(), state, failFast).text}`
     : runnerScript
 }
 
@@ -78,14 +76,15 @@ const NONZERO_ERRORLEVEL_CHECK = 'if errorlevel 1 (exit /b) else if not errorlev
 
 function buildRunnerLine(
   command: string,
-  state: CmdParseState
+  state: CmdParseState,
+  failFast: boolean
 ): { text: string; state: CmdParseState } {
   if (!command) {
     return { text: '\r\n', state }
   }
   const line = callEachCommand(command, state)
   // exit /b keeps ERRORLEVEL. No check before a block's body, inside a for set, or after a comment.
-  const skipCheck = line.isComment || line.opensBlock || line.state.inForSet
+  const skipCheck = !failFast || line.isComment || line.opensBlock || line.state.inForSet
   return {
     text: `${line.text}\r\n${skipCheck ? '' : `${NONZERO_ERRORLEVEL_CHECK}\r\n`}`,
     state: line.state
@@ -99,6 +98,8 @@ const IF_OPERATOR_SEPARATORS = ' \t,;'
 const CMD_WORD_TERMINATORS = ' \t&|<>()"^:/'
 const COMMAND_PREFIX_CHARS = ' \t@('
 const NOT_CALLED_WORDS = new Set(['call', 'goto', 'if'])
+// CALL re-expands paths. Require a blank since even cd/d can be a batch file (cd\d.cmd).
+const PATH_AND_ENV_BUILTIN = /^(?:cd|chdir|pushd|set)[ \t]/i
 
 // call returns from npm/pnpm batch shims but cannot run if, for, rem, labels or ( ) blocks,
 // so call each command those statements run instead of the whole line.
@@ -187,7 +188,8 @@ function callEachCommand(
       continue
     }
     atCommandStart = false
-    if (char !== ')' && !NOT_CALLED_WORDS.has(word)) {
+    const builtin = PATH_AND_ENV_BUILTIN.test(line.slice(index))
+    if (char !== ')' && !builtin && !NOT_CALLED_WORDS.has(word)) {
       text += `${line.slice(copied, index)}call `
       copied = index
     }
@@ -324,18 +326,16 @@ export function* iterateLfScriptLines(script: string): Generator<string> {
     lineStart = index + 1
   }
 
-  if (lineStart <= script.length) {
-    yield script.slice(lineStart)
-  }
+  yield script.slice(lineStart)
 }
 
 export function buildPosixRunnerScript(script: string): string {
   // bash <path> ignores shebang flags; replay them explicitly.
-  const shebang = parseSetupScriptShebang(script)
+  const shebang = scriptHeader.parseSetupScriptShebang(script)
   const declaredOptions = shebang?.shellOptions.length
     ? `set ${shebang.shellOptions.join(' ')}\n`
     : ''
-  const body = shebang ? stripLeadingShebangLine(script) : script
+  const body = shebang ? scriptHeader.stripLeadingShebangLine(script) : script
   return `#!/usr/bin/env bash\nset -e\n${declaredOptions}${normalizeCrlfScriptLineEndings(body)}\n`
 }
 

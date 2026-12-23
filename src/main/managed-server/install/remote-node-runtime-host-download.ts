@@ -29,6 +29,7 @@ export const HOST_NODE_DOWNLOAD_NO_TOOL = 'APIMES_STUDIO_NODE_HOST_DOWNLOAD_NO_T
 const HOST_DOWNLOAD_BUDGET_SECONDS = 840
 const HOST_DOWNLOAD_MIN_ATTEMPT_SECONDS = 30
 const HOST_DOWNLOAD_CONNECT_TIMEOUT_SECONDS = 20
+const HOST_DOWNLOAD_STALL_TIMEOUT_SECONDS = 20
 // ulimit -f counts 512-byte blocks; match the desktop's 200 MiB cap.
 const HOST_DOWNLOAD_MAX_BLOCKS = (200 * 1024 * 1024) / 512
 // Leave exec time for hashing and reporting after the download budget expires.
@@ -78,7 +79,7 @@ export function hostDownloadNodeRuntimeCommand(
     `(trap 'kill "$apimes_studio_dl_z" 2>/dev/null; exit 0' TERM; sleep "$apimes_studio_dl_t" & apimes_studio_dl_z=$!; ` +
     'wait "$apimes_studio_dl_z" && kill "$apimes_studio_dl_pid") </dev/null >/dev/null 2>&1 & apimes_studio_dl_dog=$!; ' +
     'wait "$apimes_studio_dl_pid"; apimes_studio_dl_s=$?; kill "$apimes_studio_dl_dog" 2>/dev/null; exit "$apimes_studio_dl_s"'
-  const curl = `curl -fsSLg --connect-timeout ${connectTimeout} --max-time "$apimes_studio_dl_t" -o ${file} "$2"`
+  const curl = `curl -fsSLg --connect-timeout ${connectTimeout} --speed-limit 1 --speed-time ${HOST_DOWNLOAD_STALL_TIMEOUT_SECONDS} --max-time "$apimes_studio_dl_t" -o ${file} "$2"`
   return [
     'apimes_studio_dl_ok=; apimes_studio_dl_out=; apimes_studio_dl_tool=',
     'if command -v curl >/dev/null 2>&1; then apimes_studio_dl_tool=curl; elif command -v wget >/dev/null 2>&1; then apimes_studio_dl_tool=wget; fi',

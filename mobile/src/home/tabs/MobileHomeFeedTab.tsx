@@ -1,7 +1,9 @@
 import { Settings } from '../../components/icons/app-icons'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Animated as ScrollAnimated, RefreshControl } from 'react-native'
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
+import { Animated as ScrollAnimated, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
+  css,
+  type CSSAnimationProperties,
   FadeIn,
   ReduceMotion,
   withTiming,
@@ -11,46 +13,43 @@ import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../../layout/responsive-layout'
-import { spacing } from '../../theme/mobile-theme'
+import { MotionView } from '../../components/motion/css-transition'
+import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import type { AgentListRowHandlers } from '../../agents/MobileAgentListRows'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
 import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
-import { MobileHomeActiveAgents } from '../MobileHomeActiveAgents'
+import { ACTIVE_ROW_HEIGHT, MobileHomeActiveAgents } from '../MobileHomeActiveAgents'
+import { homeListStylesSheet } from '../home-list-styles'
 import { MobileHomeBots } from '../MobileHomeBots'
-import type { HomeBotRow } from '../bots/home-bot-rows'
 import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
-import type { MobileHomeData } from '../use-mobile-home-data'
 import { HOME_EASE_OUT } from './home-tabs'
 import {
-  MobileHomeTabHeader,
   MobileHomeTabTitle,
+  MobileHomeTabHeader,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
 import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 
 /** Home's first tab: bots, agents that need you or are working, the computers, and Tasks. */
-export function MobileHomeFeedTab(props: {
-  data: MobileHomeData
-  bottomInset: number
-  agentHandlers: AgentListRowHandlers
-  onSeeAllAgents: () => void
-  onOpenBot: (row: HomeBotRow, paneKey?: string) => void
-  onSeeAllBots: () => void
-  onOpenHost: (host: HostCatalogEntry) => void
-  onOpenHostActions: (host: HostCatalogEntry) => void
-  onPairDesktop: () => void
-  onPastePairingCode: (code: string) => void
-  onOpenTasks: (hostId: string) => void
-  onOpenSettings: () => void
-  /** Feed is the shown tab. */
-  active: boolean
-}) {
+export function MobileHomeFeedTab(
+  props: FeedSearchProps & {
+    bottomInset: number
+    onSeeAllAgents: () => void
+    onSeeAllBots: () => void
+    onOpenHost: (host: HostCatalogEntry) => void
+    onOpenHostActions: (host: HostCatalogEntry) => void
+    onPairDesktop: () => void
+    onPastePairingCode: (code: string) => void
+    onOpenTasks: (hostId: string) => void
+    onOpenSettings: () => void
+  }
+) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
@@ -79,7 +78,7 @@ export function MobileHomeFeedTab(props: {
   )
   const pageTitle = <MobileHomeTabTitle />
   // Keychain reads can outlast the splash; show the title instead of a blank frame.
-  if (!data.homeListsReady) {
+  if (!data.hostCatalogLoaded) {
     return (
       <>
         {header}
@@ -91,7 +90,6 @@ export function MobileHomeFeedTab(props: {
     return (
       <>
         {header}
-        {pageTitle}
         <MobileHomeEmptyState
           contentMaxWidth={contentMaxWidth}
           isWideLayout={isWideLayout}
@@ -112,7 +110,6 @@ export function MobileHomeFeedTab(props: {
   const activeRows = scopedId
     ? data.activeAgents.filter((row) => row.hostId === scopedId)
     : data.activeAgents
-  const activeExpected = scopedId ? 0 : data.activeRowsExpected
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
     : data.sortedHostCatalog
@@ -123,75 +120,86 @@ export function MobileHomeFeedTab(props: {
     ? data.connectedHosts.filter((host) => host.id === scopedId)
     : data.connectedHosts
   const hasBots = botRows.length > 0
-  const hasActiveAgents = activeRows.length > 0 || activeExpected > 0
+  const activePending = !scopedId && data.activePending
+  const hasActiveAgents = activeRows.length > 0 || activePending
   return (
     <>
       {header}
-      <ScrollAnimated.ScrollView
-        {...tabTitle.scrollProps}
-        contentContainerStyle={[
-          { paddingBottom: props.bottomInset },
-          isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor={colors.textSecondary}
-            colors={[colors.textSecondary]}
-          />
-        }
-      >
-        {pageTitle}
-        <FeedMotionContext value={animate}>
-          <FeedSection>
-            <MobileHomeAppMoveBanner />
-            <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
-          </FeedSection>
-          {hasActiveAgents ? (
-            <FeedSection>
-              <MobileHomeActiveAgents
-                rows={activeRows}
-                expected={activeExpected}
-                hosts={hosts}
-                now={data.agentList.now}
-                handlers={props.agentHandlers}
-                first
-                onSeeAll={props.onSeeAllAgents}
-              />
-            </FeedSection>
-          ) : null}
-          <FeedSection>
-            <MobileHomeHostList
-              autoConnectHostIds={data.autoConnectHostIds}
-              first={!hasActiveAgents}
-              hostAttempts={data.hostAttempts}
-              hostLastConnected={data.hostLastConnected}
-              hostConnections={data.hostConnections}
-              hosts={hostEntries}
-              hostStates={data.hostStates}
-              needsYouByHost={data.needsYouByHost}
-              worktreeInfo={data.worktreeInfo}
-              onOpen={props.onOpenHost}
-              onOpenActions={props.onOpenHostActions}
-              onPairDesktop={props.onPairDesktop}
+      <FeedSearch {...props}>
+        <ScrollAnimated.ScrollView
+          {...tabTitle.scrollProps}
+          contentContainerStyle={[
+            { paddingBottom: props.bottomInset },
+            isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={colors.textSecondary}
+              colors={[colors.textSecondary]}
             />
-          </FeedSection>
-          {hasBots ? (
+          }
+        >
+          {pageTitle}
+          <FeedMotionContext value={animate}>
             <FeedSection>
-              <MobileHomeBots
-                rows={botRows}
-                onOpen={props.onOpenBot}
-                onSeeAll={props.onSeeAllBots}
+              <MobileHomeAppMoveBanner />
+              <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
+            </FeedSection>
+            {hasActiveAgents ? (
+              <FeedSection>
+                <MobileHomeActiveAgents
+                  rows={activeRows}
+                  hosts={hosts}
+                  pending={activePending}
+                  placeholder={
+                    <FeedSkeletonRows
+                      kind="active"
+                      heights={[ACTIVE_ROW_HEIGHT]}
+                      revealed
+                      pulse={props.active}
+                      card={!activeRows.length}
+                    />
+                  }
+                  handlers={props.agentHandlers}
+                  first
+                  onSeeAll={props.onSeeAllAgents}
+                />
+              </FeedSection>
+            ) : null}
+            <FeedSection>
+              <MobileHomeHostList
+                autoConnectHostIds={data.autoConnectHostIds}
+                first={!hasActiveAgents}
+                hostAttempts={data.hostAttempts}
+                hostLastConnected={data.hostLastConnected}
+                hostConnections={data.hostConnections}
+                hosts={hostEntries}
+                hostStates={data.hostStates}
+                needsYouByHost={data.needsYouByHost}
+                worktreeInfo={data.worktreeInfo}
+                onOpen={props.onOpenHost}
+                onOpenActions={props.onOpenHostActions}
+                onPairDesktop={props.onPairDesktop}
               />
             </FeedSection>
-          ) : null}
-          <FeedSection>
-            <MobileHomeTasksSection connectedHosts={connectedHosts} onOpen={props.onOpenTasks} />
-            <MobileHomeAppUpdateCard />
-          </FeedSection>
-        </FeedMotionContext>
-      </ScrollAnimated.ScrollView>
+            {hasBots ? (
+              <FeedSection>
+                <MobileHomeBots
+                  rows={botRows}
+                  onOpen={props.onOpenBot}
+                  onSeeAll={props.onSeeAllBots}
+                />
+              </FeedSection>
+            ) : null}
+            <FeedSection>
+              <MobileHomeTasksSection connectedHosts={connectedHosts} onOpen={props.onOpenTasks} />
+              <MobileHomeAppUpdateCard />
+            </FeedSection>
+          </FeedMotionContext>
+        </ScrollAnimated.ScrollView>
+      </FeedSearch>
     </>
   )
 }
@@ -236,15 +244,20 @@ function useFeedMotion(active: boolean): boolean {
 }
 
 /** A Feed section that fades in as agents start, while the ones below glide to their place; one
- *  that goes simply leaves, as an exit animation would outlive a tab switch. */
-function FeedSection({ children }: { children: ReactNode }) {
+ *  that goes simply leaves, as an exit animation would outlive a tab switch. While `hold`, it keeps
+ *  its first height, so partial arrivals move nothing and the settle eases once. */
+function FeedSection({ children, hold = false }: { children: ReactNode; hold?: boolean }) {
   const styles = useThemedStyles(stylesSheet)
   const animate = useContext(FeedMotionContext)
   // Reduce Motion: the fade stays; nothing slides.
   const reduceMotion = useReduceMotion()
+  const [held, setHeld] = useState<number | null>(null)
   return (
     <Animated.View
-      style={styles.content}
+      style={[styles.content, hold && held !== null && { minHeight: held }]}
+      onLayout={
+        hold && held === null ? (event) => setHeld(event.nativeEvent.layout.height) : undefined
+      }
       entering={animate ? SECTION_ENTERING : undefined}
       layout={animate && !reduceMotion ? sectionLayout : undefined}
     >
@@ -253,6 +266,117 @@ function FeedSection({ children }: { children: ReactNode }) {
   )
 }
 
+const FEED_PULSE: CSSAnimationProperties = {
+  animationName: css.keyframes({ from: { opacity: 1 }, to: { opacity: 0.55 } }),
+  animationDuration: 600,
+  animationDirection: 'alternate',
+  animationIterationCount: 'infinite'
+}
+// Bots' dividers start at the title, past the 32 pt picture; agent and computer rows at their text.
+const BOT_DIVIDER_INSET = spacing.lg + 32 + spacing.md
+
+/**
+ * Quiet stand-ins at each section's real row heights and leading shapes: a picture tile for bots, a
+ * state dot for agents, a connection dot for computers. Hairlines sit where the real rows put theirs.
+ */
+export function FeedSkeletonRows(props: {
+  kind: 'bots' | 'active' | 'computers'
+  heights: readonly number[]
+  /** Draws its own card: no real row shares it. */
+  card?: boolean
+  /** No bot hairlines, as in the Bots tab. */
+  plain?: boolean
+  revealed: boolean
+  pulse: boolean
+}) {
+  const styles = useThemedStyles(skeletonSheet)
+  const listStyles = useThemedStyles(homeListStylesSheet)
+  const reduceMotion = useReduceMotion()
+  if (props.heights.length === 0) {
+    return null
+  }
+  const { kind } = props
+  return (
+    <MotionView
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        props.card && listStyles.group,
+        !props.revealed ? styles.reserved : props.pulse && !reduceMotion ? FEED_PULSE : null
+      ]}
+    >
+      {props.heights.map((height, at) => (
+        <Fragment key={at}>
+          {kind === 'active' && (at > 0 || !props.card) ? (
+            <View style={listStyles.separator} />
+          ) : null}
+          <View style={[kind === 'bots' ? styles.botRow : styles.row, { height }]}>
+            {kind === 'bots' && !props.plain && (at > 0 || !props.card) ? (
+              <View style={styles.botDivider} />
+            ) : null}
+            {kind === 'bots' ? (
+              <View style={styles.tile} />
+            ) : (
+              <View style={listStyles.status}>
+                <View style={kind === 'active' ? styles.stateDot : styles.connectionDot} />
+              </View>
+            )}
+            <View style={kind === 'bots' ? styles.botText : styles.text}>
+              <View style={styles.titleLine}>
+                <View style={styles.titleBar} />
+              </View>
+              <View style={[styles.subtitleLine, kind === 'active' && styles.activeSubtitle]}>
+                <View style={styles.subtitleBar} />
+              </View>
+            </View>
+          </View>
+          {kind === 'computers' ? <View style={listStyles.separator} /> : null}
+        </Fragment>
+      ))}
+    </MotionView>
+  )
+}
+
 const stylesSheet = themedStyleSheet(() => ({
   content: { paddingHorizontal: spacing.lg }
+}))
+
+const skeletonSheet = themedStyleSheet((colors) => ({
+  reserved: { opacity: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingLeft: spacing.lg },
+  botRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg
+  },
+  botDivider: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    left: BOT_DIVIDER_INSET,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.separator
+  },
+  tile: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.translucentFill },
+  // A 12 pt agent state or 8 pt connection dot.
+  stateDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.translucentFill },
+  connectionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.translucentFill },
+  text: { flex: 1, paddingTop: 9 },
+  botText: { flex: 1 },
+  titleLine: { height: type.rowTitle.lineHeight, justifyContent: 'center' },
+  subtitleLine: {
+    height: type.rowSubtitle.lineHeight,
+    marginTop: spacing.xxs,
+    justifyContent: 'center'
+  },
+  activeSubtitle: { marginTop: 3 },
+  titleBar: { width: '60%', height: 12, borderRadius: 6, backgroundColor: colors.translucentFill },
+  subtitleBar: {
+    width: '40%',
+    height: 10,
+    borderRadius: 6,
+    backgroundColor: colors.translucentFill
+  }
 }))

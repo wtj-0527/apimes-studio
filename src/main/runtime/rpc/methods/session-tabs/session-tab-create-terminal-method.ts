@@ -1,9 +1,11 @@
+import { agentStartupCommand } from '../../startup/legacy-agent-teams-command'
 import { selectsInList } from '../../../../bots/team-share/teammate-rules'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { resolveRuntimeNavigationTarget } from '../../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { CreateTerminalTab } from '../../../../../shared/rpc-contract/session-tabs/session-tabs-schemas-params'
+import { parseResumeInvocations } from '../../../../ai-vault/structured-sessions/history-row-ownership-lookup'
 import { assertLegacyAiVaultResumeCommandAllowed } from '../../../../ai-vault/structured-sessions/structured-session-ownership'
 import '../../../../../shared/remote-runtime/protocol/protocol-version'
 import { SESSION_TABS_SPLIT_GROUP_PLACEMENT_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
@@ -18,17 +20,25 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
   handler: async (params, context) => {
     const { runtime, signal, clientKind, clientCapabilities } = context
     const tabTarget = await resolveSessionTabTarget(params, context)
-    if (params.command) {
-      await assertLegacyAiVaultResumeCommandAllowed(params.command, () =>
-        runtime.ensureStructuredAgentSessionHost()
-      )
+    if (params.command && parseResumeInvocations(params.command).length > 0) {
+      const workspace = await runtime
+        .resolveTerminalWorkspaceLaunchScope?.(params.worktree, undefined, { readOnly: true })
+        .catch(() => null)
+      await (workspace && runtime.checkFreshTerminalStart
+        ? runtime.checkFreshTerminalStart(workspace, params.cwd || workspace.path, undefined, {
+            command: agentStartupCommand(params),
+            shellOverride: params.shell
+          })
+        : assertLegacyAiVaultResumeCommandAllowed(params.command, () =>
+            runtime.ensureStructuredAgentSessionHost()
+          ))
     }
     return runtime.createMobileSessionTerminal(params.worktree, {
       ...(params.sourceChatFork ? { sourceChatFork: params.sourceChatFork } : {}),
       terminalImageViewerSupported: terminalImageViewerSupported(context),
       afterTabId: params.afterTabId,
       targetGroupId: params.targetGroupId,
-      command: params.command,
+      command: agentStartupCommand(params),
       ...(params.shell ? { shellOverride: params.shell } : {}),
       cwd: params.cwd,
       ...(params.env ? { env: params.env } : {}),

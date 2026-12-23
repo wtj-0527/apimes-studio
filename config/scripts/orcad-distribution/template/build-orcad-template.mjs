@@ -36,6 +36,7 @@ import {
   APIMES_DAEMON_TEMPLATE_TARGETS,
   pinnedNodeRuntimeAsset
 } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
+import { buildOrcadNode } from '../prebuilds/build-orcad-node.mjs'
 import { APIMES_DAEMON_PREBUILDS_DIR } from '../prebuilds/build-orcad-prebuilds.mjs'
 import {
   COMPAT_SLOT_ADDONS,
@@ -52,7 +53,7 @@ import glibcVerification from '../../native-build/linux/verify-linux-glibc-floor
 
 const root = resolve(import.meta.dirname, '../../../..')
 const outputDir = join(root, 'out', 'apimes-studiod-template')
-const buildDir = join(root, 'out', '.orcad-template-build')
+const buildDir = join(root, 'out', '.apimes-studiod-template-build')
 
 function copy(source, destination, executable = false) {
   mkdirSync(dirname(destination), { recursive: true })
@@ -82,7 +83,7 @@ function prebuiltSlotsDir() {
 }
 
 /** One full package per target; Node mode needs out/orcad-prebuilds, standalone Bun mode compiles via Bun or reuses prebuilt slots. */
-async function buildTargetPackage(target) {
+async function buildTargetPackage(target, sharedJavaScript) {
   const prebuiltRoot = prebuiltSlotsDir()
   if (isStandaloneBunMode && prebuiltRoot) {
     const prebuiltSlot = join(prebuiltRoot, target)
@@ -91,9 +92,19 @@ async function buildTargetPackage(target) {
     }
   }
   const packageDir = join(buildDir, target, 'orcad')
-  const scriptPath = isStandaloneBunMode
-    ? join(root, 'config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs')
-    : join(root, 'config/scripts/orcad-distribution/prebuilds/build-orcad-node.mjs')
+  // A checkout can keep drivers for local Chromium serve. Desktop uses the app's copy.
+  const env = {
+    ...process.env,
+    APIMES_DAEMON_OMIT_AGENT_BROWSER: process.env.APIMES_DAEMON_OMIT_AGENT_BROWSER ?? '1'
+  }
+  if (!isStandaloneBunMode) {
+    await buildOrcadNode({ target, outputDir: packageDir, sharedJavaScript, env })
+    return packageDir
+  }
+  const scriptPath = join(
+    root,
+    'config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs'
+  )
   const result = await runProcess({
     program: process.execPath,
     args: [
@@ -105,12 +116,7 @@ async function buildTargetPackage(target) {
       packageDir
     ],
     cwd: root,
-    // Desktop template omits optional ~10MB browsers per target; packaging references the app's own copy instead.
-    // A checkout has no app copy, so APIMES_DAEMON_OMIT_AGENT_BROWSER=0 keeps drivers for local Chromium serve.
-    env: {
-      ...process.env,
-      APIMES_DAEMON_OMIT_AGENT_BROWSER: process.env.APIMES_DAEMON_OMIT_AGENT_BROWSER ?? '1'
-    },
+    env,
     stdio: 'inherit',
     timeoutMs: null
   })
@@ -123,13 +129,20 @@ async function buildTargetPackage(target) {
 async function buildTargetPackagesInParallel(targets, concurrency = 4) {
   const packages = {}
   const queue = [...targets]
+  // Only a successful build in this fresh directory can supply the common Node JavaScript.
+  let sharedJavaScript
+  if (!isStandaloneBunMode && queue.length > 1) {
+    const first = queue.shift()
+    sharedJavaScript = await buildTargetPackage(first)
+    packages[first] = sharedJavaScript
+  }
   let failure = null
   const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
     // Why no early throw: exiting while siblings still write buildDir would orphan them into a retry.
     while (queue.length > 0 && !failure) {
       const target = queue.shift()
       try {
-        packages[target] = await buildTargetPackage(target)
+        packages[target] = await buildTargetPackage(target, sharedJavaScript)
       } catch (error) {
         failure ??= error
       }

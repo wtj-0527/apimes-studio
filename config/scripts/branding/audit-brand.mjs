@@ -1,3 +1,4 @@
+import { runtimeNameFindings } from './audit-runtime-names.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
@@ -464,6 +465,26 @@ function audit() {
       continue
     }
     const source = data.toString()
+    for (const [line, name] of runtimeNameFindings(file, source)) {
+      findings++
+      console.error(file, line, name)
+    }
+    if (
+      /^(?:src|mobile|native|config)\//.test(file) &&
+      ![
+        'src/main/apimes/apimes-hook-script-names.ts',
+        'src/main/apimes/apimes-hook-script-names.test.ts'
+      ].includes(file)
+    ) {
+      const machineName =
+        /[o]rca-worktree-cow-clone|\.orca-(memories-migration|pending-commit\.json|outbound|owned|empty|cow-stage|hook-curl)\b|\.orcad-(probe|launch\.lock|launch-boot-)|orca:(homeTabOrder|activityItemClears|homeWorkspaceView|feedPreviewLayout|fileExplorerCompactFolders|nativeChat:recentMentions)/.exec(
+          source
+        )
+      if (machineName) {
+        findings++
+        console.error(file, source.slice(0, machineName.index).split('\n').length, machineName[0])
+      }
+    }
     const check = (line, value, identity) => {
       if (!stale(value, identity)) {
         return

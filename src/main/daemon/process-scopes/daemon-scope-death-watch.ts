@@ -1,7 +1,7 @@
 import { spawnProcess } from '@orca/process-host'
 import type { ChildProcess } from 'node:child_process'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
-import { TERMINAL_HOST_SCOPE_UNIT_PREFIX } from './terminal-host-scope'
+import { TERMINAL_HOST_SCOPE_UNIT_PREFIX } from './daemon-cgroup-scope'
 
 // The pipe closes even on SIGKILL; a live/reused owner PID always vetoes cleanup.
 export const SCOPE_DEATH_WATCH_SCRIPT = `
@@ -33,6 +33,12 @@ fi
 exec systemctl --user --no-block stop "$2"
 `
 
+export function systemctlEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.DBUS_SESSION_BUS_ADDRESS
+  return env
+}
+
 type ScopeDeathWatchOptions = {
   /** Stopping the owned daemon scope also reaps its bound terminal slice. */
   daemonScope: string | null
@@ -46,8 +52,6 @@ export function startDaemonScopeDeathWatch(options: ScopeDeathWatchOptions): Chi
   if (!unit) {
     return null
   }
-  const env = { ...process.env }
-  delete env.DBUS_SESSION_BUS_ADDRESS
   try {
     const child = (options.spawn ?? spawnProcess)({
       program: '/bin/sh',
@@ -59,7 +63,7 @@ export function startDaemonScopeDeathWatch(options: ScopeDeathWatchOptions): Chi
         unit,
         ownerFilePath ?? ''
       ],
-      env,
+      env: systemctlEnv(),
       detached: true,
       stdio: ['pipe', 'ignore', 'ignore']
     })

@@ -17,6 +17,10 @@ on:
     tags: ['apimes-v*']
   workflow_dispatch:
     inputs:
+      test_package:
+        description: '仅生成验收附件（忽略 version，不发布，保留 7 天）'
+        type: boolean
+        default: false
       version:
         description: '正式版填版本号（不带 v，例如 0.0.2）；留空则发布当前分支的 nightly 测试版'
         required: false
@@ -48,13 +52,16 @@ jobs:
       - name: Resolve version and release tag
         id: version
         env:
+          TEST_PACKAGE: ${{ inputs.test_package }}
           INPUT_VERSION: ${{ inputs.version }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          if [ -n "$INPUT_VERSION" ]; then
+          if [ "$TEST_PACKAGE" = true ]; then
+            version="0.0.4-test.$RUN_NUMBER"; tag=''; nightly=false
+          elif [ -n "$INPUT_VERSION" ]; then
             version="$INPUT_VERSION"; tag="apimes-v$INPUT_VERSION"; nightly=false
           elif [ "$REF_TYPE" = tag ]; then
             version="${REF_NAME#apimes-v}"; tag="$REF_NAME"; nightly=false
@@ -90,7 +97,7 @@ jobs:
   template:
     needs: meta
     concurrency:
-      group: apimes-template-${{ needs.meta.outputs.nightly == 'true' && github.ref || github.run_id }}
+      group: ${{ inputs.test_package && 'apimes-test-template-' || 'apimes-template-' }}${{ needs.meta.outputs.nightly == 'true' && github.ref || github.run_id }}
       cancel-in-progress: ${{ needs.meta.outputs.nightly == 'true' }}
     uses: ./.github/workflows/node-server-tests.yml
     with:
@@ -109,7 +116,7 @@ jobs:
   linux:
     needs: [meta, template]
     concurrency:
-      group: apimes-release-linux-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      group: ${{ inputs.test_package && 'apimes-test-linux-' || 'apimes-release-linux-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
       cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 90
@@ -147,6 +154,7 @@ jobs:
           path: out/apimes-studiod-template
       - name: Package AppImage and deb
         env:
+          APIMES_STUDIO_TEST_PACKAGE: ${{ inputs.test_package }}
           APIMES_APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
@@ -154,9 +162,12 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
-          # The base config names it apimes-studio-<version>-linux-x86_64.AppImage, and so does the
-          # auto-update manifest (src/main/updater/apimes-update-feed.ts).
           test -f "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
+
+      - name: Stage Linux update files
+        if: ${{ !inputs.test_package }}
+        run: |
+          set -euo pipefail
           mkdir -p dist/updater
           mv dist/*-linux.yml dist/updater/
           ! grep -F 'orca-' dist/updater/*-linux.yml
@@ -164,17 +175,30 @@ jobs:
 
       # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
       - name: Build Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
 
       - name: Stage Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         shell: bash
         run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
 
       - name: Check the deb installs as APIMes Studio
+        env:
+          TEST_PACKAGE: ${{ inputs.test_package }}
         run: |
           set -euo pipefail
           deb="$(ls dist/apimes-studio-*-linux-*.deb)"
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
+          test "$(dpkg-deb -f "$deb" Homepage)" = https://apimes.com
+          test "$(dpkg-deb -f "$deb" Maintainer)" = "APIMes Studio"
+          [[ "$(dpkg-deb -f "$deb" Description)" == "APIMes Studio desktop IDE"* ]]
+          node config/scripts/release/apimes/verify-package-brand.cjs dist/linux-unpacked
+          if [ "$TEST_PACKAGE" = true ]; then
+            version="$(dpkg-deb -f "$deb" Version)"
+            dpkg --compare-versions 0.0.3 lt "$version"
+            dpkg --compare-versions "$version" lt 0.0.4
+          fi
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/apimes-studio'
           dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/apimes'
           ! dpkg-deb -c "$deb" | grep -F './opt/APIMes Studio/resources/bin/orca-ide'
@@ -185,6 +209,18 @@ jobs:
           ! dpkg-deb -c "$deb" | grep -v '/opt/APIMes Studio/' | grep -F 'orca-ide'
 
       - uses: actions/upload-artifact@v7
+        if: inputs.test_package
+        with:
+          name: apimes-studio-test-linux
+          path: |
+            dist/apimes-studio-*-linux-x86_64.AppImage
+            dist/apimes-studio-*-linux-*.deb
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.test_package }}
         with:
           name: apimes-studio-linux
           path: |
@@ -200,11 +236,11 @@ jobs:
   windows:
     needs: [meta, template]
     concurrency:
-      group: apimes-release-windows-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      group: ${{ inputs.test_package && 'apimes-test-windows-' || 'apimes-release-windows-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
       cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
-    if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
+    if: inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:
@@ -256,6 +292,7 @@ jobs:
           path: out/apimes-studiod-template
       - name: Package installer
         env:
+          APIMES_STUDIO_TEST_PACKAGE: ${{ inputs.test_package }}
           APIMES_APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
@@ -264,6 +301,14 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
+          if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
+            test -f "dist/apimes-studio-$APIMES_VERSION-windows-x64-setup.exe"
+          fi
+
+      - name: Stage Windows update files
+        if: ${{ !inputs.test_package }}
+        run: |
+          set -euo pipefail
           # Auto-update manifest and block map (src/main/updater/apimes-update-feed.ts).
           mkdir -p dist/updater
           mv dist/*.yml dist/*.blockmap dist/updater/
@@ -273,13 +318,26 @@ jobs:
 
       # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
       - name: Build Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
 
       - name: Stage Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         shell: bash
         run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
 
       - uses: actions/upload-artifact@v7
+        if: inputs.test_package
+        with:
+          name: apimes-studio-test-windows
+          path: |
+            dist/apimes-studio-*-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.test_package }}
         with:
           name: apimes-studio-windows
           path: |
@@ -295,12 +353,15 @@ jobs:
     needs: [meta, template, publish]
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
-    if: needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
+    if: >-
+      !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success' &&
+      (inputs.test_package || (needs.publish.result == 'success' &&
+      (needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == '')))
     runs-on: macos-15
     timeout-minutes: 120
     # One build at a time; a newer push waits rather than cancelling one Apple already has.
     concurrency:
-      group: apimes-release-macos-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      group: ${{ inputs.test_package && 'apimes-test-macos-' || 'apimes-release-macos-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
       cancel-in-progress: false
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
@@ -317,8 +378,13 @@ jobs:
       - name: Detect macOS signing
         id: signing
         env:
+          TEST_PACKAGE: ${{ inputs.test_package }}
           MAC_CERTS: ${{ secrets.MAC_CERTS }}
         run: |
+          if [ "$TEST_PACKAGE" = true ] && [ -z "$MAC_CERTS" ]; then
+            echo "::error::Test packages require Developer ID signing"
+            exit 1
+          fi
           if [ -n "$MAC_CERTS" ]; then echo signed=true; else echo signed=false; fi >>"$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
@@ -434,6 +500,7 @@ jobs:
           path: out/apimes-studiod-template
       - name: Package dmg (arm64 + x64)
         env:
+          APIMES_STUDIO_TEST_PACKAGE: ${{ inputs.test_package }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
           SIGNED: ${{ steps.signing.outputs.signed }}
@@ -454,8 +521,19 @@ jobs:
             unset CSC_LINK CSC_KEY_PASSWORD
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
+          if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
+            pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg --arm64 --x64 --publish never
+            exit 0
+          fi
           # zip: the Squirrel.Mac payload electron-updater installs (only once builds are Developer ID signed).
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg zip --arm64 --x64 --publish never
+
+      - name: Stage macOS update files
+        if: ${{ !inputs.test_package }}
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
           mkdir -p dist/updater
           mv dist/*-mac.yml dist/update-macos-*.zip dist/*.blockmap dist/updater/
           node config/scripts/release/apimes/mac-updater.mjs --prepare
@@ -463,26 +541,54 @@ jobs:
 
       # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
       - name: Build Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
 
       - name: Stage Bun AOT runtime
+        if: ${{ !inputs.test_package }}
         shell: bash
         run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
 
       - name: Verify signed apps
         if: steps.signing.outputs.signed == 'true'
+        env:
+          TEST_PACKAGE: ${{ inputs.test_package }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           for app in "dist/mac/APIMes Studio.app" "dist/mac-arm64/APIMes Studio.app"; do
             codesign --verify --deep --strict "$app"
             codesign -dv "$app" 2>&1 | grep -F 'flags=0x10000(runtime)'
+            if [ "$TEST_PACKAGE" = true ]; then
+              codesign -dv --verbose=4 "$app" 2>&1 | grep -Fx "TeamIdentifier=$APPLE_TEAM_ID"
+              codesign -dv --verbose=4 "$app" 2>&1 | grep -F 'Authority=Developer ID Application:'
+            fi
           done
 
-      # Apple notarizes everything inside a dmg, so its ticket also covers the same app in the update
-      # zip. The scheduled apimes-mac-notarize.yml waits for Apple (notary-status.mjs), staples the
-      # ticket to the dmgs and then lists the build.
+      - name: Notarize and staple test images locally
+        if: inputs.test_package
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ASC_API_KEY_P8" | base64 --decode >"$key"
+          for arch in arm64 x64; do
+            dmg="dist/apimes-studio-$APIMES_VERSION-macos-$arch.dmg"
+            xcrun notarytool submit "$dmg" --key "$key" --key-id "$ASC_KEY_ID" \
+              --issuer "$ASC_ISSUER_ID" --wait --timeout 30m --output-format json | jq -e '.status == "Accepted"'
+            xcrun stapler staple "$dmg"
+            xcrun stapler validate "$dmg"
+          done
+
+      # Only published builds enter the scheduled notarization and listing workflow.
       - name: Submit dmgs for notarization
-        if: steps.signing.outputs.signed == 'true'
+        if: ${{ !inputs.test_package && steps.signing.outputs.signed == 'true' }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -510,6 +616,17 @@ jobs:
           cat dist/notary.json
 
       - uses: actions/upload-artifact@v7
+        if: inputs.test_package
+        with:
+          name: apimes-studio-test-macos
+          path: |
+            dist/apimes-studio-*-macos-*.dmg
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.test_package }}
         id: images
         with:
           name: apimes-studio-macos
@@ -529,13 +646,13 @@ jobs:
     needs: [meta, linux, windows, server, template]
     # A skipped (Linux-only nightly) system is fine; a failed or cancelled one is not.
     if: >-
-      !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
+      !inputs.test_package && !cancelled() && needs.meta.result == 'success' && needs.linux.result == 'success' &&
       needs.server.result == 'success' && needs.server.outputs.packed == 'true' &&
       contains(fromJSON('["success","skipped"]'), needs.windows.result)
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     concurrency:
-      group: apimes-release-publish-${{ github.ref }}-${{ inputs.version || 'auto' }}
+      group: ${{ inputs.test_package && 'apimes-test-publish-' || 'apimes-release-publish-' }}${{ github.ref }}-${{ inputs.version || 'auto' }}
       cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
@@ -648,6 +765,7 @@ jobs:
   # submissions it waits for in desktop/<channel>/mac-pending.json. An unsigned build is listed at
   # once. Runs on Linux: publish-download-site.sh needs GNU tools.
   macos-stage:
+    if: ${{ !inputs.test_package }}
     needs: [meta, macos, publish]
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 30
@@ -655,7 +773,7 @@ jobs:
       contents: read
       actions: write
     concurrency:
-      group: apimes-release-macos-stage-${{ needs.meta.outputs.nightly }}
+      group: ${{ inputs.test_package && 'apimes-test-macos-stage-' || 'apimes-release-macos-stage-' }}${{ needs.meta.outputs.nightly }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6

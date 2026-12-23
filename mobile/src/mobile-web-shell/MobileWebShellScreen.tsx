@@ -35,10 +35,15 @@ import { useShellPageStorageRefresh } from './page-storage/use-shell-page-storag
 import { usePageHostSnapshot } from './host-gates/use-page-host-snapshot'
 import { useReportedHostAreaServing } from './host-gates/host-area-serving'
 import { isHostRouteOf } from './routing/page-route-policy'
+import {
+  recordShellPageFault,
+  useOfferPageCrashOnFailure
+} from './diagnostics/shell-page-fault-record'
+import { usePeerBoundPageRoute } from './routing/use-peer-bound-page-route'
 import { isStandaloneSessionHref } from '../navigation/host-stack-navigation'
 import { nativeSessionReturn, nativeStackReturn } from './routing/native-stack-return'
 import { useResponsiveLayout } from '../layout/responsive-layout'
-import { ShellPageCover } from './presentation/ShellWaitingFrame'
+import { ShellPageCover, shellOpeningLabel } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
 import {
   useReportedShellOverlayLoad,
@@ -50,11 +55,7 @@ import {
 } from './page-geometry/page-safe-area-insets'
 import { usePageFoldDivision, usePublishedFoldDivision } from './page-geometry/page-fold-division'
 import { usePublishedShellKeyRail, useShellKeyRail } from './terminal-controls/use-shell-key-rail'
-import {
-  hostProfileUnreadableLine,
-  pageFaultLine,
-  pageFaultSummary
-} from './diagnostics/shell-lifecycle-log'
+import { hostProfileUnreadableLine, pageFaultSummary } from './diagnostics/shell-lifecycle-log'
 import { recordShellLifecycleLine } from './diagnostics/shell-lifecycle-line-recorder'
 
 // Do not promise a retry: the shell schedules no second update attempt.
@@ -111,6 +112,7 @@ export function MobileWebShellScreen({
     noticeSlot,
     retry,
     reportShellFailure,
+    reportRouteUnsupported,
     reportDocumentStarted,
     reportDocumentLoaded,
     reportPageReady,
@@ -212,6 +214,7 @@ export function MobileWebShellScreen({
       ? router.replace(href)
       : router.push(href))
   }
+  useOfferPageCrashOnFailure(state)
   const openTarget = usePageOpenTarget({
     route,
     sessionId: readySessionId,
@@ -220,7 +223,7 @@ export function MobileWebShellScreen({
     openNatively: openPageRoute,
     onRouteParamClear
   })
-  const pageRoute = openTarget.pageRoute
+  const pageRoute = usePeerBoundPageRoute(openTarget.pageRoute, hostId)
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
     () => navigation.isFocused(),
@@ -249,9 +252,8 @@ export function MobileWebShellScreen({
     onStorageWrite: writeStorage,
     // Remount the same bytes once, then fail visibly.
     // Never throw from the page error boundary/native frame callback.
-    onPageFault: (error) => {
-      console.warn('[web-shell] the page faulted', error)
-      recordShellLifecycleLine(hostId, pageFaultLine(error))
+    onPageFault: (error, stacks) => {
+      recordShellPageFault(hostId, error, stacks, state, pageRoutes, pageRoute.pathname)
       reportShellFailure('page-fault', false, pageFaultSummary(error))
     },
     // init already sees app writes in the map; refresh from persisted storage afterward on every ready, including document reloads.
@@ -286,6 +288,7 @@ export function MobileWebShellScreen({
             botLinkUpdateNeededLine(t, hostName === undefined ? [] : [hostName], getUiIntlLocale())
           )
         },
+        routeUnsupported: reportRouteUnsupported,
         documentFailed: (detail) => reportShellFailure('document-load-failed', false, detail)
       })
     },
@@ -306,9 +309,7 @@ export function MobileWebShellScreen({
 
   usePublishedSafeAreaInsets(bridge.publishSafeAreaInsets, pageInsets)
   const publishKeyboardInset = bridge.publishKeyboardInset
-  useEffect(() => {
-    publishKeyboardInset(keyboardInset)
-  }, [publishKeyboardInset, keyboardInset])
+  useEffect(() => publishKeyboardInset(keyboardInset), [publishKeyboardInset, keyboardInset])
   usePublishedFoldDivision(bridge.publishFoldDivision, pageFold.division)
   usePublishedShellKeyRail(keyRail.keys, bridge, keyRail.inputOwner, keyRail.toolbar)
 
@@ -320,9 +321,10 @@ export function MobileWebShellScreen({
     setOptions: navigation.setOptions,
     parent: navigation.getParent()
   })
-  useLayoutEffect(() => {
-    connectorReturn.bindSend(bridge.sendConnectorReturn)
-  }, [connectorReturn, bridge.sendConnectorReturn])
+  useLayoutEffect(
+    () => connectorReturn.bindSend(bridge.sendConnectorReturn),
+    [connectorReturn, bridge.sendConnectorReturn]
+  )
   useReportedShellOverlayLoad(onOverlayLoad, state, pageFrame, downloadProgress)
 
   // Profile failures preserve verified bundle bytes and retry the device store.
@@ -338,12 +340,14 @@ export function MobileWebShellScreen({
     }
   }, [hostId, unreadable])
 
+  const openingLabel = shellOpeningLabel(route, t)
   if (overlay && state.kind !== 'ready') {
     return null
   }
   if (state.kind !== 'ready') {
     return (
       <ShellStateScreen
+        openingLabel={openingLabel}
         hostId={hostId}
         state={state}
         onRetry={() => {
@@ -408,7 +412,7 @@ export function MobileWebShellScreen({
           }
         }}
       />
-      {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
+      {overlay ? null : <ShellPageCover label={openingLabel} visible={pageFrame === 'unpainted'} />}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />
       {nativeVerbs.sheet}
     </View>
@@ -416,10 +420,7 @@ export function MobileWebShellScreen({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  shellRoot: {
-    flex: 1,
-    backgroundColor: colors.bgBase
-  },
+  shellRoot: { flex: 1, backgroundColor: colors.bgBase },
   shellView: { flex: 1 },
   unpaintedOverlay: { opacity: 0 }
 }))

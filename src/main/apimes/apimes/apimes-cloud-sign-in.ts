@@ -15,7 +15,7 @@ import {
   type CloudSessionCommitGuards
 } from '../../orca-profiles/cloud-session/profile-cloud-session-commit'
 import type { OrcaCloudSessionExchangeResponse } from '../../orca-profiles/cloud-session/profile-cloud-session-exchange'
-import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
+import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 
 const KEY_SESSION_TIMEOUT_MS = 30_000
 

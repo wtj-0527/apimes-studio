@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 // APIMes fork layer (docs/apimes/FORK.md): APIMes Studio runs every agent on the user's APIMes Token Plan,
 // so the status bar shows each of its plans (ApimesStatusBarPlans.tsx) in place of upstream's
 // per-provider usage chips. A click opens the plans with labelled 5-hour / weekly rows, the same
@@ -9,7 +10,7 @@ import { BarChart3, Settings } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ApimesUsagePlans } from '@/components/settings/accounts/providers/ApimesUsagePlans'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store/index'
+
 import { ApimesPlanSegments, apimesPlanSegments } from './ApimesStatusBarPlans'
 import { openApimesSignInSettings } from '@/components/provider-accounts/open-apimes-sign-in-settings'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -201,7 +202,7 @@ export function ApimesUsagePanelBody({
 
 export function ApimesStatusBarUsage(): React.JSX.Element | null {
   const t = useTranslate()
-  const display = normalizeUsagePercentageDisplay(useAppStore((s) => s.usagePercentageDisplay))
+  const display = normalizeUsagePercentageDisplay(useAppStoreKey('usagePercentageDisplay'))
   const { status, usage, refresh, changed, isRefreshing } = useApimesUsageSnapshot()
   const [open, setOpen] = useState(false)
   const openSettings = useCallback(() => {

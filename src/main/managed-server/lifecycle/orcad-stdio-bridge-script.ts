@@ -78,7 +78,7 @@ export function orcadPosixStdioBridgeCommand(port: number): string {
     `${machineStandaloneSlots}; do`,
     `if [ -x "$runtime" ] && "$runtime" --version >/dev/null 2>&1; then`,
     `if [ -f "$(dirname "$runtime")/.aot" ] && [ "$(cat "$(dirname "$runtime")/.aot" 2>/dev/null)" = "1" ]; then`,
-    `exec "$runtime" --orca-internal-child stdio-bridge ${String(port)};`,
+    `exec "$runtime" --apimes-studio-internal-child stdio-bridge ${String(port)};`,
     `elif BUN_BE_BUN=1 "$runtime" --config=/dev/null --no-env-file -e 0 >/dev/null 2>&1; then`,
     `exec env BUN_BE_BUN=1 "$runtime" --config=/dev/null --no-env-file -e ${quotePosixShell(script)} ${String(port)}; fi; fi;`,
     `done; echo ${quotePosixShell(APIMES_DAEMON_STDIO_BRIDGE_NO_NODE)}; exit 127`
@@ -116,7 +116,7 @@ export function orcadBashStdioBridgeCommand(port: number): string {
   return [
     `apimes_studio_node_bridge=${quotePosixShell(orcadPosixStdioBridgeCommand(port))};`,
     'if command -v bash >/dev/null 2>&1; then unset BASH_ENV;',
-    `exec bash -c ${quotePosixShell(relay)} orca-stdio-bridge "$apimes_studio_node_bridge"; fi;`,
+    `exec bash -c ${quotePosixShell(relay)} apimes-studio-stdio-bridge "$apimes_studio_node_bridge"; fi;`,
     'eval "$apimes_studio_node_bridge"'
   ].join(' ')
 }

@@ -26,12 +26,12 @@ fn main() {
     let mut resource = winresource::WindowsResource::new();
     resource.set("ProductName", "APIMes Studio");
     resource.set("FileDescription", "APIMes Studio CLI Launcher");
-    resource.set("CompanyName", "Stably AI");
+    resource.set("CompanyName", "APIMes Studio");
     resource.set(
         "LegalCopyright",
         "Copyright (C) Stably AI. All rights reserved.",
     );
-    let filename = env::var("APIMES_STUDIO_LAUNCHER_FILENAME").unwrap_or_else(|_| "orca.exe".into());
+    let filename = env::var("APIMES_STUDIO_LAUNCHER_FILENAME").unwrap_or_else(|_| "apimes.exe".into());
     resource.set("InternalName", &filename);
     resource.set("OriginalFilename", &filename);
     resource.set("FileVersion", &format!("{major}.{minor}.{patch}.0"));

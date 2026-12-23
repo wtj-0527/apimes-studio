@@ -2,9 +2,8 @@ import {
   formatReportFollowUpLine,
   type ReportFollowUpAction
 } from './orchestration-report-follow-up'
+import { offersReplyHint } from './background-wake-sender'
 import { formatBotItemReportHint, type BotItemReportFact } from '../../bots/bot-item-report-hint'
-import { isBackgroundWakeSender } from './background-wake-sender'
-import { isReservedSystemMailSender } from './system-mail-senders'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../orchestration-rpc-contract'
 import { escapeTerminalControlCharacters } from '../../terminal/output/terminal-control-character-escape'
 import { cliCommandName } from '../../branding/apimes-machine-names'
@@ -185,11 +184,7 @@ function formatLegacyAwareCheckMessages(
       }
       if (!legacyReadOnly && message.follow_up) {
         lines.push(`[${formatReportFollowUpLine(message.follow_up)}]`)
-      } else if (
-        !legacyReadOnly &&
-        !isReservedSystemMailSender(message.from_handle) &&
-        !isBackgroundWakeSender(message.from_handle)
-      ) {
+      } else if (!legacyReadOnly && offersReplyHint(message.from_handle)) {
         const replyTarget = message.to_handle ?? checkedTerminal
         const replyFrom =
           replyTarget.startsWith('run:') || replyTarget.startsWith('dispatch:')

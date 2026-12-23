@@ -7,6 +7,7 @@ import { basename, dirname, join } from 'node:path'
 import { isPluginSourceModulePath } from '../../../shared/plugins/frames/plugin-frame-source-modules'
 import { parsePluginManifest } from '../../../shared/plugins/manifest/plugin-manifest'
 import { parseJsonWithoutByteOrderMark } from '../../../shared/text/byte-order-mark'
+import { pluginAppRoot } from './plugin-test-runner'
 
 /** Plugin-relative folder `apimes plugin types` owns; dev hashing and loading skip it. */
 export const PLUGIN_TYPES_DIR = `${orcaHomeDirName()}/types`
@@ -56,7 +57,7 @@ const GENERATED_NOTE =
 
 /** Packaged apps ship typings as extraResources at <Resources>/plugins; dev: resources/plugins. */
 function defaultTypingsRoot(): string {
-  const appRoot = join(__dirname, '..', '..', '..', '..')
+  const appRoot = pluginAppRoot()
   return basename(appRoot) === 'app.asar.unpacked'
     ? join(dirname(appRoot), 'plugins')
     : join(appRoot, 'resources', 'plugins')
@@ -94,21 +95,11 @@ export async function writePluginTypeFiles(pluginDir: string): Promise<string[]>
   for (const [file, content] of Object.entries(files)) {
     await writeFile(join(pluginDir, ...file.split('/')), content)
   }
-  // Existing projects may extend the old generated config even after a fresh checkout.
+  // Never generate a second typings tree or silently rewrite the project's config.
   if (orcaHomeDirName() !== legacyMachine.home) {
     const source = await readFile(join(pluginDir, 'tsconfig.json'), 'utf8').catch(() => '')
     if (source.includes(`${legacyMachine.home}/types/tsconfig.json`)) {
-      const dir = join(pluginDir, legacyMachine.home, 'types')
-      await mkdir(dir, { recursive: true })
-      await writeFile(
-        join(dir, 'tsconfig.json'),
-        JSON.stringify({ extends: `../../${PLUGIN_TYPES_DIR}/tsconfig.json` }),
-        { flag: 'wx' }
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== 'EEXIST') {
-          throw error
-        }
-      })
+      console.warn(`Update tsconfig.json to extend ./${PLUGIN_TYPES_DIR}/tsconfig.json`)
     }
   }
   return Object.keys(files)

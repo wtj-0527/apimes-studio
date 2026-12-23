@@ -1,4 +1,4 @@
-import { AutomationList } from './AutomationList'
+import { AutomationList, AutomationListBar } from './AutomationList'
 import { MobileStateView } from '../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { ScrollView, View } from 'react-native'
@@ -115,6 +115,7 @@ export function AutomationListPage(
       </View>
     )
   }
+  const barHeight = runsTab ? runFilters.barHeight : props.search.barHeight
   const loadFailed = !catalog.loaded && catalog.error !== null
   return (
     <View style={styles.screen}>
@@ -128,7 +129,7 @@ export function AutomationListPage(
         contentContainerStyle={[
           styles.grouped,
           // The bar's height counts the bottom inset the screen already pads.
-          runsTab && { paddingBottom: Math.max(runFilters.barHeight - insets.bottom, 0) }
+          barHeight !== null && { paddingBottom: Math.max(barHeight - insets.bottom, 0) }
         ]}
         keyboardShouldPersistTaps="handled"
       >
@@ -144,6 +145,7 @@ export function AutomationListPage(
           />
         ) : (
           <AutomationList
+            search={props.search}
             rows={catalog.rows}
             loaded={catalog.loaded}
             disabled={disabled}
@@ -157,6 +159,7 @@ export function AutomationListPage(
       {runsTab && !loadFailed ? (
         <AutomationRunsBar filters={runFilters} rows={catalog.rows} />
       ) : null}
+      <AutomationListBar search={props.search} covered={!props.live} />
     </View>
   )
 }

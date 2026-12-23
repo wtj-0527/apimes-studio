@@ -3,6 +3,7 @@ import type {
   OrcaProfileListState
 } from '../../../shared/orca-profiles/orca-profiles'
 import { hasAllowedOrgMembership } from '../../../shared/orca-profiles/orca-managed-auth-gate'
+import { hostCopyEnglish, type HostCopyCode } from '../../../shared/host-copy/host-copy'
 import { getManagedPolicyState } from '../managed-policy/managed-policy-state'
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import { revokeOrcaCloudSession } from '../cloud-auth/profile-cloud-client'
@@ -12,7 +13,10 @@ import {
   markCloudConnectAttemptLinked
 } from '../cloud-auth/profile-cloud-connect-attempts'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
-import { loadOrCreateProfileIndex, readProfileIndex } from '../profile-index-store'
+import {
+  loadOrCreateProfileIndex,
+  readProfileIndex
+} from '../../apimes-profiles/profile-index-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import type { OrcaCloudSession, OrcaCloudSessionReadResult } from './profile-cloud-session-store'
@@ -45,7 +49,13 @@ export type CloudSessionCommitGuards = {
 export type CloudSessionCommitOutcome =
   | { status: 'committed'; list: OrcaProfileListState }
   | { status: 'cancelled' }
-  | { status: 'refused'; error: string }
+  | {
+      status: 'refused'
+      error: string
+      /** Set for the organization-policy refusals, so a client can show them in its own language. */
+      errorCode?: HostCopyCode
+      errorParams?: Record<string, string>
+    }
 
 type CommitArgs = {
   config: OrcaCloudAuthConfig
@@ -74,6 +84,18 @@ export async function commitExchangedCloudSession(
   }
 }
 
+function refusedWith(
+  errorCode: HostCopyCode,
+  errorParams?: Record<string, string>
+): CloudSessionCommitOutcome {
+  return {
+    status: 'refused',
+    error: hostCopyEnglish(errorCode, errorParams),
+    errorCode,
+    ...(errorParams ? { errorParams } : {})
+  }
+}
+
 function installExchangedSession(args: CommitArgs): CloudSessionCommitOutcome {
   const { config, profileId, userDataPath, attempt, exchange, guards = {} } = args
   if (
@@ -85,10 +107,7 @@ function installExchangedSession(args: CommitArgs): CloudSessionCommitOutcome {
   }
   const managedState = getManagedPolicyState()
   if (managedState.status === 'invalid') {
-    return {
-      status: 'refused',
-      error: `This device has an invalid organization policy (${managedState.error}). Contact your IT administrator.`
-    }
+    return refusedWith('orcaAccountOrgPolicyInvalid', { error: managedState.error })
   }
   if (
     managedState.status === 'active' &&
@@ -98,11 +117,7 @@ function installExchangedSession(args: CommitArgs): CloudSessionCommitOutcome {
       managedState.policy.allowedOrgIds
     )
   ) {
-    return {
-      status: 'refused',
-      error:
-        'This device is managed by your organization. Sign in with an account belonging to an approved organization.'
-    }
+    return refusedWith('orcaAccountOrgNotApproved')
   }
   const previousCloud = profileCloud(profileId, userDataPath)
   const refusal = guards.mayCommit?.({
@@ -120,7 +135,7 @@ function installExchangedSession(args: CommitArgs): CloudSessionCommitOutcome {
   })
   let list: OrcaProfileListState
   try {
-    list = linkOrcaProfileToCloud(profileId, exchange.cloud, userDataPath)
+    list = linkOrcaProfileToCloud(profileId, exchange.cloud, userDataPath, exchange.capabilities)
   } catch (error) {
     const published = readPublishedList(profileId, userDataPath, exchange.cloud)
     if (!published) {

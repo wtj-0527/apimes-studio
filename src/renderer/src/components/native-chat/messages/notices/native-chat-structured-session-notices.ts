@@ -1,5 +1,6 @@
 import {
   nativeChatNotSignedInSentence,
+  nativeChatSetupAction,
   nativeChatSignInHostWords,
   nativeChatSignInNoticeView
 } from '../../host-access/native-chat-sign-in-notice'
@@ -19,10 +20,7 @@ import type { AgentSessionRefusalReference } from '../../../../../../shared/agen
 import { agentSessionRefusalNamesTooOldCli } from '../../../../../../shared/agent-session/failures/agent-session-write-failure'
 import { joinSentences } from '../../../../../../shared/text/sentence-joining'
 import { agentSessionWriteNoticeText } from './agent-session-write-notice-text'
-import {
-  nativeChatSetupAction,
-  type NativeChatHostSetup
-} from '../../host-access/native-chat-host-setup'
+import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 import { nativeChatCliUpdateAction } from '../../host-access/native-chat-cli-update'
 import type {
   NativeChatComposerNotice,

@@ -47,6 +47,7 @@ function parseEntry(entry: unknown): JournalEntry[] {
   const parsed = parseStoredNativeChatComposerDraft({
     text: typeof addition.text === 'string' ? addition.text : '',
     document: addition.document,
+    skillOrigin: addition.skillOrigin,
     pastedTextFiles: addition.pastedTextFiles,
     images: Array.isArray(addition.images) ? addition.images : [],
     savedAt: at
@@ -61,6 +62,7 @@ function parseEntry(entry: unknown): JournalEntry[] {
             text: parsed.text,
             images: parsed.images,
             document: parsed.document,
+            ...(parsed.skillOrigin ? { skillOrigin: parsed.skillOrigin } : {}),
             pastedTextFiles: parsed.pastedTextFiles,
             ...(addition.fromUser === true ? { fromUser: true } : {}),
             ...(typeof addition.before === 'string' ? { before: addition.before } : {}),

@@ -13,8 +13,10 @@ import {
 import { WorkerThreadRequestQueue } from '../../../worker-threads/worker-thread-request-queue'
 import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
 import type { WorkerThreadFactory } from '../../../worker-threads/worker-thread-transport'
+import { asRecord } from '../../parsing/session-record-fields'
 import { parseOpenCodeSqliteCaptureValue } from '../opencode/reader-transport/session-scanner-opencode-sqlite-worker-response'
 import type {
+  OrcaJournalCaptureResume,
   OrcaJournalCaptureValue,
   OrcaJournalDiscoveryRow,
   OrcaJournalSqliteRequest,
@@ -135,6 +137,7 @@ export class OrcaJournalSqliteWorkerClient {
     orcaSessionId: string
     platform: NodeJS.Platform
     folderWorkspacePathsById?: Readonly<Record<string, string>>
+    resume?: OrcaJournalCaptureResume
     signal?: AbortSignal
   }): Promise<OrcaJournalCaptureValue> {
     const response = await this.dispatch(
@@ -146,7 +149,8 @@ export class OrcaJournalSqliteWorkerClient {
         platform: args.platform,
         ...(args.folderWorkspacePathsById
           ? { folderWorkspacePathsById: args.folderWorkspacePathsById }
-          : {})
+          : {}),
+        ...(args.resume ? { resume: args.resume } : {})
       }),
       CAPTURE_TIMEOUT_MS,
       args.signal
@@ -154,7 +158,7 @@ export class OrcaJournalSqliteWorkerClient {
     if (response.kind !== 'orcaJournalCapture') {
       throw new Error('Unexpected APIMes journal capture response.')
     }
-    return parseOpenCodeSqliteCaptureValue(response.value)
+    return parseOrcaJournalCaptureValue(response.value)
   }
 
   dispose(): void {
@@ -252,7 +256,22 @@ export async function captureOrcaJournalSessionViaWorker(args: {
   orcaSessionId: string
   platform: NodeJS.Platform
   folderWorkspacePathsById?: Readonly<Record<string, string>>
+  resume?: OrcaJournalCaptureResume
   signal?: AbortSignal
 }): Promise<OrcaJournalCaptureValue> {
   return (await getOrcaJournalSqliteClient()).capture(args)
+}
+
+function parseOrcaJournalCaptureValue(value: unknown): OrcaJournalCaptureValue {
+  const { session, messages } = parseOpenCodeSqliteCaptureValue(value)
+  const record = asRecord(value)
+  return {
+    session,
+    messages,
+    mode: record?.mode === 'append' ? 'append' : 'replace',
+    committedSequence: typeof record?.committedSequence === 'number' ? record.committedSequence : 0,
+    ...(typeof record?.prefixHash === 'string' && record.prefixHash.length > 0
+      ? { prefixHash: record.prefixHash }
+      : {})
+  }
 }

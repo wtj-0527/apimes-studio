@@ -11,7 +11,7 @@ type ServeReady = {
 }
 
 const STARTUP_DIAGNOSTIC_LIMIT = 8_000
-const PAIRING_URL_PATTERN = /orca:\/\/[^\s"\\]+/g
+const PAIRING_URL_PATTERN = /(apimes-studio|orca):\/\/[^\s"\\]+/g
 const WEB_CLIENT_PAIRING_PATTERN = /([#&]pairing=)[^&\s"\\]+/g
 
 export class HeadlessPairedRuntimeStartupDiagnosticBuffer {
@@ -105,7 +105,7 @@ export function isHeadlessPairedRuntimeServeReadyLine(line: string): boolean {
 
 function redactPairingMaterial(value: string): string {
   return value
-    .replace(PAIRING_URL_PATTERN, 'orca://[redacted]')
+    .replace(PAIRING_URL_PATTERN, '$1://[redacted]')
     .replace(WEB_CLIENT_PAIRING_PATTERN, '$1[redacted]')
 }
 

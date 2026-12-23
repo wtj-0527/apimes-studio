@@ -11,14 +11,15 @@
 //! was flagged as exactly that across several vendors (#23383).
 //!
 //! On a Windows server host, orcad copies this binary into its profile and
-//! writes `orca-launcher.cfg` beside it; that file selects the server mode.
+//! writes `apimes-launcher.cfg` beside it; that file selects the server mode.
 
 use std::env;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
-const SERVER_CONFIG_FILENAME: &str = "orca-launcher.cfg";
+const SERVER_CONFIG_FILENAME: &str = "apimes-launcher.cfg";
 
 #[cfg(windows)]
 mod administrator_status;
@@ -32,8 +33,12 @@ fn main() {
     };
     if let Some(config) = launcher
         .parent()
-        .map(|directory| directory.join(SERVER_CONFIG_FILENAME))
-        .filter(|config| config.is_file())
+        .and_then(|directory| {
+            [SERVER_CONFIG_FILENAME, "orca-launcher.cfg"]
+                .iter()
+                .map(|name| directory.join(name))
+                .find(|config| config.is_file())
+        })
     {
         run_server_cli(&config);
     }
@@ -77,19 +82,115 @@ fn main() {
         "NODE_REPL_EXTERNAL_MODULE",
         "APIMES_STUDIO_NODE_REPL_EXTERNAL_MODULE",
     );
-    env::set_var("ELECTRON_RUN_AS_NODE", "1");
     env::set_var("APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER", "1");
-    let requested_command = env::var("APIMES_STUDIO_CLI_COMMAND").unwrap_or_default();
-    env::set_var(
-        "APIMES_STUDIO_CLI_COMMAND",
-        if requested_command == "orca-ide" {
-            "orca-ide"
-        } else {
-            "orca"
-        },
-    );
+    env::set_var("APIMES_STUDIO_CLI_COMMAND", "apimes");
 
+    if let Some(bun_aot_path) = resolve_desktop_bun_aot_runtime(resources_directory) {
+        for name in ["ELECTRON_RUN_AS_NODE", "BUN_BE_BUN", "BUN_OPTIONS"] {
+            env::remove_var(name);
+        }
+        // The runtime lives in the profile, so it cannot find the app's resources by itself.
+        env::set_var("APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE", &electron_path);
+        env::set_var(
+            "APIMES_STUDIO_CLI_APP_ROOT",
+            resources_directory.join("app.asar.unpacked"),
+        );
+        env::set_var("APIMES_STUDIO_APP_RESOURCES_PATH", resources_directory);
+        run_cli_with_prefix(
+            &bun_aot_path,
+            &[OsString::from("--apimes-studio-internal-child")],
+            Path::new("cli"),
+        );
+    }
+
+    env::set_var("ELECTRON_RUN_AS_NODE", "1");
     run_cli(&electron_path, &cli_path)
+}
+
+fn should_use_electron_only_cli() -> bool {
+    let mut args = env::args_os().skip(1);
+    let Some(first) = args.next() else {
+        return false;
+    };
+    let Some(first_str) = first.to_str() else {
+        return false;
+    };
+    let electron_only_head =
+        matches!(first_str, "open" | "serve" | "profile") || first_str.starts_with('-');
+    if !electron_only_head {
+        return false;
+    }
+    args.next().is_some() || !matches!(first_str, "--version" | "-v" | "--help")
+}
+
+fn read_packaged_version(package_json_path: &Path) -> Option<String> {
+    let contents = fs::read_to_string(package_json_path).ok()?;
+    for line in contents.lines() {
+        let Some((_, after_key)) = line.split_once("\"version\"") else {
+            continue;
+        };
+        let after_colon = after_key.trim_start().strip_prefix(':')?.trim_start();
+        let rest = after_colon.strip_prefix('"')?;
+        let end = rest.find('"')?;
+        let version = &rest[..end];
+        if !version.is_empty()
+            && !version.contains("..")
+            && version
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-'))
+        {
+            return Some(version.to_string());
+        }
+        return None;
+    }
+    None
+}
+
+fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf> {
+    if env::var_os("APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME").as_deref() == Some(OsStr::new("1"))
+        || should_use_electron_only_cli()
+    {
+        return None;
+    }
+    let mut user_data_candidates = Vec::new();
+    if let Some(custom) = env::var_os("APIMES_STUDIO_USER_DATA_PATH").filter(|v| !v.is_empty()) {
+        user_data_candidates.push(PathBuf::from(custom));
+    }
+    if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+        let base = PathBuf::from(appdata);
+        user_data_candidates.push(base.join("apimes-studio"));
+    }
+    let mut roots = user_data_candidates
+        .into_iter()
+        .map(|path| path.join("runtime").join("bun-aot"))
+        .skip_while(|root| !root.is_dir())
+        .peekable();
+    roots.peek()?;
+    let version = read_packaged_version(
+        &resources_directory
+            .join("app.asar.unpacked")
+            .join("out")
+            .join("package.json"),
+    )?;
+    let bundled_runtime = resources_directory
+        .join("runtime")
+        .join("bun-aot")
+        .join("apimes-studio-runtime.exe");
+    let has_bundled = bundled_runtime.is_file();
+    for root in roots {
+        let aot_dir = root.join(&version);
+        if !aot_dir.join(".cli-enabled").is_file() {
+            continue;
+        }
+        if has_bundled {
+            return Some(bundled_runtime);
+        }
+        let runtime = aot_dir.join("apimes-studio-runtime.exe");
+        if runtime.is_file() {
+            return Some(runtime);
+        }
+    }
+    None
 }
 
 /// The server mode: the pinned Node runs the active slot's CLI under the
@@ -133,7 +234,7 @@ fn run_server_cli(config_path: &Path) -> ! {
         env::remove_var("BUN_BE_BUN");
         run_cli_with_prefix(
             &node_path,
-            &[std::ffi::OsString::from("--orca-internal-child")],
+            &[OsString::from("--apimes-studio-internal-child")],
             Path::new("cli"),
         )
     } else if runtime_kind == Some("bun-compiled") {
@@ -153,11 +254,11 @@ fn run_server_cli(config_path: &Path) -> ! {
                 ));
             }
         }
-        let mut config_flag = std::ffi::OsString::from("--config=");
+        let mut config_flag = OsString::from("--config=");
         config_flag.push(empty_config.as_os_str());
         run_cli_with_prefix(
             &node_path,
-            &[config_flag, std::ffi::OsString::from("--no-env-file")],
+            &[config_flag, OsString::from("--no-env-file")],
             &cli_path,
         )
     } else {
@@ -187,7 +288,7 @@ fn run_cli(program: &Path, cli_path: &Path) -> ! {
     run_cli_with_prefix(program, &[], cli_path)
 }
 
-fn run_cli_with_prefix(program: &Path, prefix_args: &[std::ffi::OsString], cli_path: &Path) -> ! {
+fn run_cli_with_prefix(program: &Path, prefix_args: &[OsString], cli_path: &Path) -> ! {
     // Each argument stays its own argv entry, so a body holding newlines reaches
     // the CLI intact.
     let mut command = Command::new(program);

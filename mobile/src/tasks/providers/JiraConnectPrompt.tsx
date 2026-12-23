@@ -66,7 +66,7 @@ export function JiraConnectPrompt({
             )
           : t(
               'components.jiraConnectPrompt.connectHint',
-              'Add your Jira site in Orca desktop under Settings → Integrations, then check again.'
+              'Add your Jira site in APIMes desktop under Settings → Integrations, then check again.'
             ))
       }
       action={

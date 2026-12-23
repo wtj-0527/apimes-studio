@@ -16,7 +16,7 @@ export async function mcpCallerWorkspace(
   if (given.outside) {
     return null
   }
-  const named = given.workspace?.trim() || process.env.APIMES_STUDIO_WORKSPACE_ID?.trim()
+  const named = given.workspace ?? process.env.APIMES_STUDIO_WORKSPACE_ID?.trim()
   if (named) {
     return named
   }

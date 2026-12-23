@@ -1,5 +1,5 @@
 // Run the holder, fence, probe and steal scripts in /bin/sh against a real kernel lock.
-import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { startLockShell, stopLockShells, withGuestProc } from './install-lock-shell.test-fixture'
 import { afterEach, describe, expect, it } from 'vitest'
 import { posixStealInstallLockCommand } from './remote-install-lock-commands'
 import { removeOwnedInstallLockCommand } from './remote-install-lock-owner-commands'
@@ -34,17 +35,15 @@ const hasFlock =
 
 const roots: string[] = []
 const children: ChildProcessWithoutNullStreams[] = []
-afterEach(() => {
-  for (const child of children.splice(0)) {
-    child.kill('SIGKILL')
-  }
+afterEach(async () => {
+  await stopLockShells(children.splice(0))
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
 function lockOwnedBy(token: string): string {
-  const root = mkdtempSync(join(tmpdir(), 'orca-lock-holder-'))
+  const root = mkdtempSync(join(tmpdir(), 'apimes-lock-holder-'))
   roots.push(root)
   const lock = join(root, '.install-lock')
   mkdirSync(lock)
@@ -53,12 +52,17 @@ function lockOwnedBy(token: string): string {
 }
 
 function sh(command: string, env?: NodeJS.ProcessEnv): { code: number | null; stdout: string } {
-  const result = spawnSync('/bin/sh', ['-c', command], { encoding: 'utf8', env })
+  const result = spawnSync('/bin/sh', ['-c', command], {
+    encoding: 'utf8',
+    env,
+    timeout: 20000,
+    killSignal: 'SIGKILL'
+  })
   return { code: result.status, stdout: result.stdout.trim() }
 }
 
 function start(command: string, env?: NodeJS.ProcessEnv): ChildProcessWithoutNullStreams {
-  const child = spawn('/bin/sh', ['-c', command], { env })
+  const child = startLockShell(command, env)
   children.push(child)
   return child
 }
@@ -125,7 +129,9 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
     expect(readFileSync(join(lock, INSTALL_LOCK_HOLDER_FILENAME), 'utf8')).toBe('held')
     expect(probe(lock)).toBe('')
     // Even a forged proof cannot take a lock whose holder still holds it.
-    const lockKey = sh(`stat -c %Y:%i '${lock}'`).stdout
+    const lockKey = sh(
+      `stat ${process.platform === 'darwin' ? '-f %m:%i' : '-c %Y:%i'} '${lock}'`
+    ).stdout
     expect(stealAs(lock, { dirKey: lockKey, token: 't-first' })).toBe('BUSY')
 
     holder.stdin.end()
@@ -247,7 +253,7 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
       const localRoots: string[] = []
       const localChildren: ChildProcessWithoutNullStreams[] = []
       const localLockOwnedBy = (token: string): string => {
-        const root = mkdtempSync(join(tmpdir(), 'orca-lock-holder-'))
+        const root = mkdtempSync(join(tmpdir(), 'apimes-lock-holder-'))
         localRoots.push(root)
         const lock = join(root, '.install-lock')
         mkdirSync(lock)
@@ -258,7 +264,7 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
         command: string,
         env?: NodeJS.ProcessEnv
       ): ChildProcessWithoutNullStreams => {
-        const child = spawn('/bin/sh', ['-c', command], { env })
+        const child = startLockShell(command, env)
         localChildren.push(child)
         return child
       }
@@ -269,10 +275,8 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
         expect(await line(holder, 'HOLDER_HELD')).toBe(true)
         return holder
       }
-      const cleanup = (): void => {
-        for (const child of localChildren.splice(0)) {
-          child.kill('SIGKILL')
-        }
+      const cleanup = async (): Promise<void> => {
+        await stopLockShells(localChildren.splice(0))
         for (const root of localRoots.splice(0)) {
           rmSync(root, { recursive: true, force: true })
         }
@@ -297,7 +301,7 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
         expect(await exited(removal)).toBe(1)
         expect(existsSync(lock)).toBe(true)
       } finally {
-        cleanup()
+        await cleanup()
       }
     }, 30_000)
 
@@ -311,13 +315,15 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
         // Its stdin stays open, so only the kill can end it.
         holder.stdin.write('mark\n')
         expect(await line(holder, 'HOLDER_HELD')).toBe(true)
-        const unmark = localStart(installLockHolderUnmarkCommand(lock, first))
+        const unmark = localStart(
+          withGuestProc(installLockHolderUnmarkCommand(lock, first), lock, holder)
+        )
         expect(await exited(unmark)).toBe(0)
         expect(await exited(holder)).toBeNull()
         expect(readFileSync(join(lock, INSTALL_LOCK_HOLDER_FILENAME), 'utf8')).toBe('')
         expect(probe(lock)).toBe('')
       } finally {
-        cleanup()
+        await cleanup()
       }
     }, 30_000)
 
@@ -337,12 +343,16 @@ describe.skipIf(!hasFlock)('flock-backed install lock, run for real', () => {
         // The holder's pid now names a bystander, even one whose command line carries the token.
         const bystander = localStart('sleep 60; echo t-first')
         writeFileSync(join(lock, '.holder-pid'), String(bystander.pid))
-        expect(await exited(localStart(installLockHolderUnmarkCommand(lock, first)))).toBe(0)
+        expect(
+          await exited(
+            localStart(withGuestProc(installLockHolderUnmarkCommand(lock, first), lock, bystander))
+          )
+        ).toBe(0)
         expect(bystander.exitCode === null && bystander.signalCode === null).toBe(true)
         expect(straggler.exitCode === null && straggler.signalCode === null).toBe(true)
         expect(readFileSync(join(lock, INSTALL_LOCK_HOLDER_FILENAME), 'utf8')).toBe('')
       } finally {
-        cleanup()
+        await cleanup()
       }
     }, 30_000)
   })

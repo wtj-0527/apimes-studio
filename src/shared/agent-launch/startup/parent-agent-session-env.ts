@@ -34,11 +34,25 @@ export const PARENT_AGENT_SESSION_STAMP_ENV_KEYS = [
   'CODEX_WINDOWS_REGISTERED_CORE'
 ] as const
 
-const stampKeys = new Set<string>(PARENT_AGENT_SESSION_STAMP_ENV_KEYS)
+// Host-owned integration tokens read by Orca itself; child agents, chats, and terminals should not inherit them.
+export const APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS = [
+  'APIMES_STUDIO_AZURE_DEVOPS_TOKEN',
+  'APIMES_STUDIO_AZURE_DEVOPS_PAT',
+  'APIMES_STUDIO_AZURE_DEVOPS_ACCESS_TOKEN',
+  'APIMES_STUDIO_GITEA_TOKEN',
+  'APIMES_STUDIO_BITBUCKET_ACCESS_TOKEN',
+  'APIMES_STUDIO_BITBUCKET_API_TOKEN'
+] as const
+
+const stampKeys = new Set<string>([
+  ...PARENT_AGENT_SESSION_STAMP_ENV_KEYS,
+  ...APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS
+])
 
 export function canonicalAgentSessionStampEnvKey(key: string, platform: NodeJS.Platform): string {
   const normalized = platform === 'win32' ? key.toUpperCase() : key
-  return stampKeys.has(normalized) ? normalized : key
+  const current = normalized.replace(/^ORCA_/, 'APIMES_STUDIO_')
+  return stampKeys.has(current) ? current : key
 }
 
 /** The separate launch overlay, never the merged environment, owns any deliberate session values. */

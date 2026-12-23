@@ -5,6 +5,8 @@ import net from 'node:net'
 import { dirname, join } from 'node:path'
 import { resolveDaemonUnixSocketPath } from '../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { isRecord } from './rust-pty-wire'
+import type { RustPtyHostLaunchSpec, RustPtyHostEndpoint } from './rust-pty-launch-spec'
+export { type RustPtyHostLaunchSpec, type RustPtyHostEndpoint } from './rust-pty-launch-spec'
 
 // APIMes fork layer: the binary is apimes-studio-terminal-host in this app's builds.
 export const HOST_BINARY = 'apimes-studio-terminal-host'
@@ -21,18 +23,6 @@ const TRANSIENT_CONNECT_ERROR_CODES = new Set([
   'ECONNRESET'
 ])
 
-export type RustPtyHostEndpoint = {
-  socketPath: string
-  tokenPath: string
-  pidPath: string
-}
-
-export type RustPtyHostLaunchSpec = {
-  program: string
-  args: string[]
-  env?: NodeJS.ProcessEnv
-}
-
 export type RustPtyHostLaunchWrapper = (program: string, args: string[]) => RustPtyHostLaunchSpec
 
 export type DetachedRustPtyHostOptions = {
@@ -44,6 +34,8 @@ export type DetachedRustPtyHostOptions = {
   }) => unknown
   commitHostOwnership?: () => Promise<void>
   isOwnedByAnotherDaemon?: () => Promise<boolean>
+  /** True once a host another daemon owned is stopped, so the caller launches a fresh one. */
+  retireOrphanedHost?: (hostPid: number, shutdownHost: () => Promise<void>) => Promise<boolean>
 }
 
 export type DetachedRustPtySessionSummary = {
@@ -77,15 +69,15 @@ export function resolveDetachedRustPtyHostEndpoint(runtimeDir: string): RustPtyH
   if (process.platform === 'win32') {
     const suffix = createHash('sha256').update(runtimeDir).digest('hex').slice(0, 12)
     return {
-      socketPath: `\\\\.\\pipe\\orca-pty-host-v1-${suffix}`,
-      tokenPath: join(runtimeDir, 'pty-host-v1.token'),
-      pidPath: join(runtimeDir, 'pty-host-v1.pid')
+      socketPath: `\\\\.\\pipe\\apimes-studio-pty-host-v2-${suffix}`,
+      tokenPath: join(runtimeDir, 'pty-host-v2.token'),
+      pidPath: join(runtimeDir, 'pty-host-v2.pid')
     }
   }
   return {
-    socketPath: resolveDaemonUnixSocketPath(runtimeDir, 'pty-host-v1.sock'),
-    tokenPath: join(runtimeDir, 'pty-host-v1.token'),
-    pidPath: join(runtimeDir, 'pty-host-v1.pid')
+    socketPath: resolveDaemonUnixSocketPath(runtimeDir, 'pty-host-v2.sock'),
+    tokenPath: join(runtimeDir, 'pty-host-v2.token'),
+    pidPath: join(runtimeDir, 'pty-host-v2.pid')
   }
 }
 

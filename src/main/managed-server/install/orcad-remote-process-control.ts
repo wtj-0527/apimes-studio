@@ -1,4 +1,9 @@
 // SIGKILL skips durable shutdown and instance-lock release; preserve owners that outlast the stop wait.
+import {
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import {
   isWindowsRemoteHost,
@@ -7,9 +12,12 @@ import {
 } from '../../ssh/remote-host/ssh-remote-platform'
 import {
   APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
   APIMES_DAEMON_PID_FILENAME,
-  posixProcessAliveShellFunction
+  posixProcessAliveShellFunction,
+  posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
+import { posixSlotServerArgsMatchShellFunction } from './orcad-remote-pid-marker'
 import {
   APIMES_DAEMON_STOP_REQUEST_FILENAME,
   APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
@@ -22,7 +30,7 @@ export function stopOrcadCommand(
   host: RemoteHostPlatform,
   remoteInstallDir: string,
   options: { waitSeconds: number } & (
-    | { justLaunched: true }
+    | { justLaunched: true; expectedPid?: number; nodePath?: string }
     | { justLaunched?: false; nodePath: string }
   )
 ): string {
@@ -44,37 +52,88 @@ export function stopOrcadCommand(
     joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STOP_REQUEST_FILENAME)
   )
   const readRuntimePid = [
-    `const r = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'));`,
-    `const pid = r?.type === 'orca_server_ready' ? r.health?.pid : null;`,
-    `if (!Number.isSafeInteger(pid) || pid <= 1) process.exit(1);`,
-    `const mode = r.health?.stopRequests === ${APIMES_DAEMON_STOP_REQUESTS_CAPABILITY} ? 'request' : 'signal';`,
-    `process.stdout.write(String(pid) + ':' + mode);`
+    `const fs = require('node:fs');`,
+    `const cap = ${String(APIMES_DAEMON_READINESS_MAX_BYTES)};`,
+    `let fd;`,
+    `try {`,
+    `  fd = fs.openSync(process.argv[1], 'r');`,
+    `  const buf = Buffer.alloc(cap);`,
+    `  let n = 0;`,
+    `  while (n < cap) { const c = fs.readSync(fd, buf, n, cap - n, null); if (c <= 0) break; n += c; }`,
+    `  let r = null;`,
+    `  for (const line of buf.subarray(0, n).toString('utf8').split('\\n')) {`,
+    `    const t = line.trim();`,
+    `    if (!t.startsWith('{')) continue;`,
+    `    try { const p = JSON.parse(t); if (p && typeof p === 'object' && p.type === 'orca_server_ready') { r = p; break; } } catch {}`,
+    `  }`,
+    `  const pid = r?.health?.pid ?? null;`,
+    `  if (!Number.isSafeInteger(pid) || pid <= 1) process.exit(1);`,
+    `  const mode = r.health?.stopRequests === ${APIMES_DAEMON_STOP_REQUESTS_CAPABILITY} ? 'request' : 'signal';`,
+    `  process.stdout.write(String(pid) + ':' + mode);`,
+    `} finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }`
   ].join(' ')
+  // Legacy AOT binaries parse readiness whole; pipe each candidate line via /dev/stdin without BUN_BE_BUN.
+  const aotReadinessFallback = [
+    `head -c ${String(APIMES_DAEMON_READINESS_MAX_BYTES)} ${readiness} 2>/dev/null | {`,
+    'while IFS= read -r apimes_studio_rl || [ -n "$apimes_studio_rl" ]; do',
+    // Leading "(" keeps bash 3.2 (macOS /bin/sh) from closing $( at the case pattern's ")".
+    `case "$apimes_studio_rl" in (*'{'*'"type":"orca_server_ready"'* | *'{'*'"type": "orca_server_ready"'*)`,
+    'printf "%s\\n" "$apimes_studio_rl" | "$apimes_studio_runtime" --apimes-studio-internal-child read-readiness-pid /dev/stdin 2>/dev/null && exit 0;;',
+    'esac; done; exit 1; }'
+  ].join(' ')
+  const slotIdentitySetup = [
+    posixProcessArgsShellFunction(),
+    `apimes_studio_runtime=$( { ${selectOrcadSlotRuntimeCommand(host, remoteInstallDir, options.nodePath ?? '')}; } >/dev/null 2>&1 && printf "%s" "$apimes_studio_runtime" ) || apimes_studio_runtime=;`,
+    `apimes_studio_launcher=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME))};`,
+    `apimes_studio_server=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME))};`,
+    `apimes_studio_standalone=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE))};`,
+    `apimes_studio_legacy_rt=${quotePosixShell(options.nodePath ?? '')};`,
+    posixSlotServerArgsMatchShellFunction()
+  ].join(' ')
+  const waitSeconds = Math.max(0, Math.floor(options.waitSeconds))
+  // Wait long enough for orcad's 1s stop-request poll, then fall back to graceful SIGTERM (skipped when waitSeconds <= 1).
+  const requestFallbackAt = Math.min(3, Math.max(1, Math.floor(waitSeconds / 2)))
   return [
     posixProcessAliveShellFunction({ refuseUnverifiable: true }),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
-    'case "$pid" in "" | *[!0-9]* ) echo NO_PID; exit 0;; esac;',
+    'apimes_studio_has_pid=1;',
+    ...(options.justLaunched && options.expectedPid !== undefined
+      ? [
+          `if [ -z "$pid" ]; then apimes_studio_has_pid=0; elif [ "$pid" != ${String(options.expectedPid)} ]; then echo UNKNOWN; exit 0; fi;`,
+          `pid=${String(options.expectedPid)};`,
+          'apimes_studio_alive "$pid" || { [ "$apimes_studio_has_pid" = 1 ] && echo ALREADY_EXITED || echo NO_PID; exit 0; };',
+          slotIdentitySetup,
+          'apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || { echo UNKNOWN; exit 0; };'
+        ]
+      : ['case "$pid" in "" | *[!0-9]* ) echo NO_PID; exit 0;; esac;']),
     'stop_mode=signal;',
     // Older launchers recorded a waiting shell, whose exit does not prove runtime exit.
     ...(options.justLaunched
       ? []
       : [
+          slotIdentitySetup,
           `runtime_answer=$(cd ${quotePosixShell(remoteInstallDir)} >/dev/null 2>&1 || exit 1; unset BUN_OPTIONS BUN_BE_BUN; ` +
-            `${selectOrcadSlotRuntimeCommand(host, remoteInstallDir, options.nodePath)}; ` +
-            `if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then "$apimes_studio_runtime" --orca-internal-child read-readiness-pid ${readiness} 2>/dev/null; ` +
+            '[ -n "$apimes_studio_runtime" ] || exit 1; ' +
+            `if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then ` +
+            `"$apimes_studio_runtime" --apimes-studio-internal-child read-readiness-pid ${readiness} 2>/dev/null || { ${aotReadinessFallback}; } || { [ -n "$apimes_studio_legacy_rt" ] && [ -x "$apimes_studio_legacy_rt" ] && "$apimes_studio_legacy_rt" -e ${quotePosixShell(readRuntimePid)} ${readiness} 2>/dev/null; }; ` +
             `else BUN_BE_BUN=1 "$apimes_studio_runtime" -e ${quotePosixShell(readRuntimePid)} ${readiness} 2>/dev/null; fi) || { echo UNKNOWN; exit 0; };`,
           '[ "$pid" = "${runtime_answer%%:*}" ] || { echo UNKNOWN; exit 0; };',
           'stop_mode=${runtime_answer#*:};'
         ]),
     'apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; };',
+    'apimes_studio_used_request=0;',
     'if [ "$stop_mode" = request ]; then',
-    `( umask 077; : > ${requestFile} ) 2>/dev/null || { echo SIGNAL_FAILED; exit 0; };`,
+    `if ( umask 077; : > ${requestFile} ) 2>/dev/null; then apimes_studio_used_request=1;`,
+    // Only fall back to SIGTERM after proving the live PID still belongs to this slot.
+    'else apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || { apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; }; echo UNKNOWN; exit 0; }; kill -TERM "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; }; fi;',
     'else kill -TERM "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; }; fi;',
     // Past here the stop may be under way, so a lost or unknown answer must keep the fence.
     'echo SIGNALED;',
-    `i=0; while [ "$i" -lt ${options.waitSeconds} ]; do`,
-    'apimes_studio_alive "$pid" || { echo STOPPED; exit 0; };',
+    `i=0; while [ "$i" -lt ${String(waitSeconds)} ]; do`,
+    `apimes_studio_alive "$pid" || { [ "$apimes_studio_used_request" = 1 ] && rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; };`,
+    `if [ "$apimes_studio_used_request" = 1 ] && [ "$i" -eq ${String(requestFallbackAt)} ] && [ -e ${requestFile} ]; then if apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma"; then rm -f ${requestFile} 2>/dev/null || :; apimes_studio_used_request=0; kill -TERM "$pid" 2>/dev/null || :; else apimes_studio_alive "$pid" || { rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; }; fi; fi;`,
     'sleep 1; i=$((i + 1)); done;',
+    `apimes_studio_alive "$pid" || { [ "$apimes_studio_used_request" = 1 ] && rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; };`,
     'echo STILL_RUNNING'
   ].join(' ')
 }

@@ -17,6 +17,16 @@ export type OrcaCliChildPathOptions = {
   platform?: NodeJS.Platform
 }
 
+export function recordWindowsPtyCliPathPrefix(
+  env: Record<string, string>,
+  launcher: string | null
+): void {
+  delete env.APIMES_STUDIO_WINDOWS_CLI_PATH_PREFIX
+  if (process.platform === 'win32' && launcher) {
+    env.APIMES_STUDIO_WINDOWS_CLI_PATH_PREFIX = dirname(launcher)
+  }
+}
+
 /** Return the launcher path so children can bypass login shells that reorder PATH; null if unavailable. */
 export function prependOrcaCliDirToChildPath(
   env: Record<string, string>,

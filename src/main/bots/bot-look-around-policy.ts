@@ -4,6 +4,7 @@ import type { ConnectorActionArgs } from '../../shared/connector-action-contract
 import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
 import { cliCommandName } from '../../shared/branding/apimes-machine-names'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { availableChatAppCommands } from '../../shared/connectors/chat-app-registry'
 import {
   BOT_CLI_PREFIX,
   chainParts,
@@ -38,9 +39,11 @@ export const REPLY_ONLY_REFUSAL = 'A tidy-up only replies: everything it needs i
 /** Read-only commands, by program then subcommand words; the subcommand must come first. */
 const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
   orca: [
-    ['slack', 'find'],
-    ['slack', 'read'],
-    ['slack', 'check'],
+    ...availableChatAppCommands().flatMap((app) =>
+      (['find', 'read', 'check'] as const)
+        .filter((verb) => !app.verbs || app.verbs.includes(verb))
+        .map((verb) => [app.command!, verb])
+    ),
     ['bot', 'connectors'],
     ['bot', 'list'],
     ['bot', 'chats'],

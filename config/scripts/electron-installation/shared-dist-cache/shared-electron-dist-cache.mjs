@@ -37,7 +37,7 @@ export function resolveSharedElectronDistEntry(options) {
   } catch {
     return null // Folder workspace, or no Git on PATH.
   }
-  const cacheRoot = path.join(gitCommonDir, 'orca-cache', 'electron')
+  const cacheRoot = path.join(gitCommonDir, 'apimes-studio-cache', 'electron')
   return {
     cacheRoot,
     entryPath: path.join(cacheRoot, `${version}-${targetPlatform}-${targetArch}`),

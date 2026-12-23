@@ -12,8 +12,6 @@ import {
   getAgentSessionAttachmentClaimer,
   getAgentSessionAttachmentStore
 } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
-import { settleBotItemQuestionOrigin } from '../../../bots/bot-item-question-origin-post'
-import { runtimeBotItemQuestionOrigin } from '../../../bots/bot-item-question-origin-runtime'
 import { runtimeHeldActions } from '../../../bots/bot-held-actions-runtime'
 import { defineMethod, type RpcContext } from '../core'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
@@ -32,32 +30,14 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
     const item = await resolveItem(store, params.item)
     assertItemsOfBot(params.botId, [item])
     const eventId = await postOwnerComment(store, item, params, context, actor)
-    botItems.changed([item])
     if (eventId !== null) {
       // A held GitHub write this answers goes (or doesn't) now, without the reply waiting on it.
       void runtimeHeldActions(context.runtime)
         .ownerAnswered(item.uid, eventId)
         .catch((error: unknown) => console.warn('[bots] a held write could not settle', error))
         .finally(() => botItems.changed([item]))
-      const origin = runtimeBotItemQuestionOrigin(context.runtime)
-      const tracked = origin.posted.get(item.uid)
-      if (tracked) {
-        const after = await store.get(item.uid)
-        if (
-          after &&
-          (after.status !== 'needs_you' ||
-            (after.questionEvent !== null && after.questionEvent !== tracked.askEventId))
-        ) {
-          void settleBotItemQuestionOrigin(
-            origin,
-            item.uid,
-            tracked.askEventId,
-            'answered',
-            after.title
-          )
-        }
-      }
     }
+    botItems.changed([item])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.
     void botItems
       .sendOwedMail()

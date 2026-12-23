@@ -1,3 +1,4 @@
+export { Bot as HomeBotIcon } from '../../components/icons/app-icons'
 // Bottom tab bar glyphs: the app's Hugeicons, drawn heavier when the tab is active.
 import {
   Activity,

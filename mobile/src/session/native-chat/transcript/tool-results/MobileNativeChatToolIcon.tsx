@@ -1,6 +1,7 @@
 import {
   Bot,
   Brain,
+  CircleAlert,
   Eye,
   Folder,
   Globe,
@@ -16,7 +17,11 @@ import {
 import { ApimesTerminalToolDot, useApimesTerminalLook } from '../../apimes-terminal-look'
 import type { NativeChatToolIconName } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-icon'
 
-const GLYPHS: Record<NativeChatToolIconName, AppIcon> = {
+/** A tool's kind, or the alert a failed step shows in its place. */
+export type MobileNativeChatToolGlyphName = NativeChatToolIconName | 'alert'
+
+const GLYPHS: Record<MobileNativeChatToolGlyphName, AppIcon> = {
+  alert: CircleAlert,
   eye: Eye,
   search: Search,
   folder: Folder,
@@ -36,7 +41,7 @@ export function MobileNativeChatToolGlyph({
   size,
   color
 }: {
-  name: NativeChatToolIconName
+  name: MobileNativeChatToolGlyphName
   size: number
   color: string
 }): React.JSX.Element {

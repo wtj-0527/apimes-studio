@@ -38,7 +38,6 @@ import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
-import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 import { isApimesForkActive } from '../../../../../../../shared/branding/apimes-fork-mode'
 import {
   apimesModelInitialSection,
@@ -47,6 +46,10 @@ import {
 } from './apimes/apimes-model-sections'
 import { ApimesModelSectionTabs } from './apimes/ApimesModelSectionTabs'
 import { ApimesModelSectionEmpty } from './apimes/ApimesModelSectionEmpty'
+import {
+  NativeChatModelCliUpdatePrompt,
+  resolveModelCliUpdatePrompt
+} from './NativeChatModelCliUpdatePrompt'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -56,7 +59,7 @@ type NativeChatModelComboboxProps = {
   readOnlyReason: string | null
   /** A write is in flight; the rows take no pick until it settles, and the search stays usable. */
   busy: boolean
-  /** Called for a model other than the current one; the list stays as it is. */
+  /** Called for every pick, the current model too; the caller decides whether it writes. The list stays as it is. */
   onSelect: (value: string) => void
   /** The chat host's own CLI, too old for models on Orca's list. */
   cliUpdate?: SessionOptionsCliUpdate
@@ -137,10 +140,12 @@ export function NativeChatModelCombobox({
     query: searching ? query : '',
     expanded: legacyExpanded
   })
+  const listedModelIds = useMemo(() => new Set(choices.map((choice) => choice.value)), [choices])
   // A model the CLI already lists is pickable, whatever the list says it needs.
-  const needsUpdate = cliUpdate
-    ? cliUpdate.models.filter((model) => !choices.some((choice) => choice.value === model.id))
-    : []
+  const promptMatch = useMemo(
+    () => resolveModelCliUpdatePrompt(cliUpdate, listedModelIds, query),
+    [cliUpdate, listedModelIds, query]
+  )
   const duplicateDetails = nativeChatModelDuplicateNameDetails(
     [...(showGroup ? group.rows : []), ...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)
@@ -168,7 +173,8 @@ export function NativeChatModelCombobox({
           current={current}
           disabled={readOnly}
           onSelect={() => {
-            if (!current && !busy && !readOnly) {
+            // Only the option descriptor knows whether the current model was explicitly selected.
+            if (!busy && !readOnly) {
               onSelect(choice.value)
             }
           }}
@@ -230,22 +236,26 @@ export function NativeChatModelCombobox({
             search.current?.focus()
           }}
         >
-          <CommandEmpty>
-            {onlyGroup && group.unavailable.length ? null : onlyGroup ? (
-              t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')
-            ) : tabbed &&
-              tab !== 'frequent' &&
-              agent &&
-              !searching &&
-              sections.rows.length === 0 &&
-              !sections.legacy?.rows.length ? (
-              <ApimesModelSectionEmpty section={tab} agent={agent} />
-            ) : empty && choices.length === 0 ? (
-              empty
-            ) : (
-              t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
-            )}
-          </CommandEmpty>
+          {cliUpdate && promptMatch ? (
+            <NativeChatModelCliUpdatePrompt match={promptMatch} cliUpdate={cliUpdate} />
+          ) : (
+            <CommandEmpty>
+              {onlyGroup && group.unavailable.length ? null : onlyGroup ? (
+                t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')
+              ) : tabbed &&
+                tab !== 'frequent' &&
+                agent &&
+                !searching &&
+                sections.rows.length === 0 &&
+                !sections.legacy?.rows.length ? (
+                <ApimesModelSectionEmpty section={tab} agent={agent} />
+              ) : empty && choices.length === 0 ? (
+                empty
+              ) : (
+                t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
+              )}
+            </CommandEmpty>
+          )}
           <MissingFavorites
             agent={agent ?? ''}
             client={favorites}
@@ -260,15 +270,6 @@ export function NativeChatModelCombobox({
             <CommandGroup>
               {/* One keyed array, so a row moving between sections keeps its highlight. */}
               {[
-                ...(cliUpdate && !onlyGroup
-                  ? needsUpdate.map((model) => (
-                      <NativeChatModelNeedsCliUpdateRow
-                        key={`cli-update:${model.id}`}
-                        model={model}
-                        update={cliUpdate}
-                      />
-                    ))
-                  : []),
                 ...sections.rows.map((choice) => renderChoice(choice)),
                 ...(sections.legacy?.rows ?? []).map((choice) => renderChoice(choice)),
                 <AgentPickerLegacyModelsToggle

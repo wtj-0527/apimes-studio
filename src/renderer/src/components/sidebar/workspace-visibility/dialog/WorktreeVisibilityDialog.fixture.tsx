@@ -87,7 +87,7 @@ function seedWorktrees(
         longest && i === claude + agents
           ? LONG_PATH
           : i % 3 === 0
-            ? `/private/tmp/orca-rebase-${87957 + i}`
+            ? `/private/tmp/apimes-studio-rebase-${87957 + i}`
             : `/private/tmp/claude-501/-Users-me-projects-orca/${slug}`
       rows.push(worktree(path, name, false))
     }

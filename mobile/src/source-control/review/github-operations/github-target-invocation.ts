@@ -11,14 +11,14 @@ import { GITHUB_EXACT_WORK_ITEM_TARGET_RUNTIME_CAPABILITY } from '../../../../..
 import { GITHUB_EXACT_OPERATION_UNSUPPORTED } from '../../../../../src/shared/github/work-items/work-item-target'
 
 export const GITHUB_CONNECTION_CHANGED = applyApimesBrand(
-  'The Orca server connection changed. Try again.'
+  'The APIMes server connection changed. Try again.'
 )
 export const GITHUB_TARGET_CHECK_TIMED_OUT = applyApimesBrand(
-  'Timed out confirming the executing Orca server.'
+  'Timed out confirming the executing APIMes server.'
 )
 // The paired desktop relays to the executing server; when only it lacks the check, it is the one to update.
 export const GITHUB_DESKTOP_UPDATE_REQUIRED = applyApimesBrand(
-  'Update Orca desktop to edit this item or load its repository options.'
+  'Update APIMes desktop to edit this item or load its repository options.'
 )
 
 export function localizeGitHubTargetError(message: string, t: Translate): string | null {
@@ -26,17 +26,17 @@ export function localizeGitHubTargetError(message: string, t: Translate): string
     case GITHUB_CONNECTION_CHANGED:
       return t(
         'sourceControl.reviewErrors.connectionChanged',
-        'The Orca server connection changed. Try again.'
+        'The APIMes server connection changed. Try again.'
       )
     case GITHUB_TARGET_CHECK_TIMED_OUT:
       return t(
         'sourceControl.reviewErrors.targetCheckTimedOut',
-        'Timed out confirming the executing Orca server.'
+        'Timed out confirming the executing APIMes server.'
       )
     case GITHUB_DESKTOP_UPDATE_REQUIRED:
       return t(
         'sourceControl.reviewErrors.desktopUpdateRequired',
-        'Update Orca desktop to edit this item or load its repository options.'
+        'Update APIMes desktop to edit this item or load its repository options.'
       )
     default:
       return null

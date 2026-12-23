@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
-import type { ActiveOrcaProfileState } from '../profile-index-store'
+import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
 import type { OrcaCloudSession } from './profile-cloud-session-store'
 import type { OrcaProfileSummary } from '../../../shared/orca-profiles/orca-profiles'
 

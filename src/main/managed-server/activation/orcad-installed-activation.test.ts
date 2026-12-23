@@ -58,7 +58,7 @@ function servingHost(): FakeOrcadHost {
 
 function scriptHost(host: FakeOrcadHost): void {
   remote.exec = (command: string): string => {
-    if (command.includes('--orcad-profile-state-preflight')) {
+    if (command.includes('--apimes-studiod-profile-state-preflight')) {
       const nonce = /[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/.exec(
         command
       )?.[0]

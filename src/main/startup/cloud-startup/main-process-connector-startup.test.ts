@@ -11,7 +11,7 @@ import type { ConnectorHostOptions } from '../../connector-cloud/connector-host-
 import { FakeConnectorCloud } from '../../connector-cloud/fake-connector-cloud.test-fixture'
 import { fakeMachine, fakeSeam } from '../../connector-cloud/fake-connector-seam.test-fixture'
 import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
-import type * as ProfileIndex from '../../orca-profiles/profile-index-store'
+import type * as ProfileIndex from '../../apimes-profiles/profile-index-store'
 import type * as ProfilePaths from '../../orca-profiles/profile-storage-paths'
 import type { Store } from '../../persistence/loading-store/store'
 import type { RelayHostOptions } from '../../runtime/mobile-cloud-relay/relay-host-install'
@@ -90,7 +90,7 @@ vi.mock('../main-process-state', () => ({
   }
 }))
 
-vi.mock('../../connector-cloud/connector-host-install', async () => {
+vi.mock('../../bots/bot-subsystems', async () => {
   const { ConnectorCloud } = await import('../../connector-cloud/connector-cloud')
   return {
     installConnectorHost: ({ isFenced, userDataPath }: ConnectorHostOptions) => {
@@ -152,7 +152,7 @@ vi.mock('../../orca-profiles/profile-storage-paths', async (importOriginal) => (
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-owner', () => ({
   flushUnsavedCloudSessions: () => {}
 }))
-vi.mock('../../orca-profiles/profile-index-store', async (importOriginal) => ({
+vi.mock('../../apimes-profiles/profile-index-store', async (importOriginal) => ({
   ...(await importOriginal<typeof ProfileIndex>()),
   getOrcaProfileListState: () => ({ activeProfileId: 'ada', profiles: [] }),
   setActiveOrcaProfile: (profileId: string) => {
@@ -213,6 +213,7 @@ let seam: ReturnType<typeof fakeSeam>
 beforeEach(() => {
   vi.resetModules()
   fixture.userDataPath = mkdtempSync(join(tmpdir(), 'orca-cloud-quit-'))
+  fixture.connector = null
   fixture.account = 'ada'
   fixture.pollSignal = null
   fixture.sharesStopped = false
@@ -265,6 +266,7 @@ async function install() {
     }
   }).dispose
   installMainProcessQuitHandlers()
+  await (await import('../../runtime/construction/bot-subsystems-slot')).loadBotSubsystems()
   installMainProcessConnectorCloud(false)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the relay fixture reads only its install predicate.
   startMainProcessRelayService({} as never)
@@ -281,6 +283,28 @@ async function install() {
     probe: () => connector.call('/quit-control', undefined, z.object({ live: z.literal(true) }))
   }
 }
+
+it('connects a connector deferred until the bot subsystems load, and installs none once quit fenced', async () => {
+  const { installMainProcessConnectorCloud, connectMainProcessConnectorCloud } =
+    await import('./main-process-connector-startup')
+  const { loadBotSubsystems } = await import('../../runtime/construction/bot-subsystems-slot')
+  installMainProcessConnectorCloud(false)
+  connectMainProcessConnectorCloud()
+  expect(fixture.connector).toBeNull()
+  await loadBotSubsystems()
+  await vi.waitFor(() => expect(wire.requestsTo(CONNECTOR_PATHS.poll)).toHaveLength(1))
+
+  vi.resetModules()
+  fixture.connector = null
+  const startup = await import('./main-process-connector-startup')
+  const { fenceMainProcessCloudOnQuit } = await import('./cloud-lifecycle')
+  const slot = await import('../../runtime/construction/bot-subsystems-slot')
+  startup.installMainProcessConnectorCloud(false)
+  startup.connectMainProcessConnectorCloud()
+  fenceMainProcessCloudOnQuit()
+  await slot.loadBotSubsystems()
+  expect(fixture.connector).toBeNull()
+})
 
 it('keeps cloud and agent services through a quit veto and saves after a stop throws on update quit', async () => {
   const { window, webContents, disposeClose, connector, probe } = await install()

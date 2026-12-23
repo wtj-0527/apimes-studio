@@ -1,3 +1,4 @@
+import { retryUpgradeBackup } from '../../pre-upgrade-backup'
 import { parentPort, workerData } from 'node:worker_threads'
 import { writeProfileStateBackup } from './profile-state-backup-job'
 import { isRecord } from '../documents/profile-state-document-validation'
@@ -11,23 +12,37 @@ if (!parentPort) {
 const port = parentPort
 const request: unknown = workerData
 if (
-  !isRecord(request) ||
-  typeof request.databasePath !== 'string' ||
-  typeof request.profileId !== 'string' ||
-  typeof request.targetPath !== 'string' ||
-  (request.temporaryPath !== undefined && typeof request.temporaryPath !== 'string')
+  isRecord(request) &&
+  request.kind === 'upgrade' &&
+  typeof request.root === 'string' &&
+  typeof request.version === 'string'
 ) {
-  throw new Error('Invalid profile state backup request')
-}
+  void retryUpgradeBackup(request.root, request.version)
+    .then(
+      () => port.postMessage({ ok: true }),
+      (error: unknown) => port.postMessage({ ok: false, error: String(error) })
+    )
+    .finally(() => port.close())
+} else {
+  if (
+    !isRecord(request) ||
+    typeof request.databasePath !== 'string' ||
+    typeof request.profileId !== 'string' ||
+    typeof request.targetPath !== 'string' ||
+    (request.temporaryPath !== undefined && typeof request.temporaryPath !== 'string')
+  ) {
+    throw new Error('Invalid profile state backup request')
+  }
 
-void writeProfileStateBackup({
-  databasePath: request.databasePath,
-  profileId: request.profileId,
-  targetPath: request.targetPath,
-  temporaryPath: request.temporaryPath
-})
-  .then(
-    () => port.postMessage({ ok: true }),
-    (error: unknown) => port.postMessage({ ok: false, error: String(error) })
-  )
-  .finally(() => port.close())
+  void writeProfileStateBackup({
+    databasePath: request.databasePath,
+    profileId: request.profileId,
+    targetPath: request.targetPath,
+    temporaryPath: request.temporaryPath
+  })
+    .then(
+      () => port.postMessage({ ok: true }),
+      (error: unknown) => port.postMessage({ ok: false, error: String(error) })
+    )
+    .finally(() => port.close())
+}

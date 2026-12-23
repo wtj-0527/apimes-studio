@@ -51,6 +51,7 @@ import { stageOrcadWindowsRegistry } from './orcad-windows-registry.mjs'
 import { resolveBuildSourceCommit } from '../../build-identity/build-source-commit.mjs'
 import { verifyNativeBinaryFormat } from '../../native-build/native-binary-format.mjs'
 import { windowsConptyRuntimeDir } from '../prebuilds/orcad-prebuild-slot-contents.mjs'
+import { recordOrcadAotOrderProfile, resolveOrcadAotOrderConfig } from './orcad-aot-order.mjs'
 
 const ROOT = join(import.meta.dirname, '../../..', '..')
 const argv = process.argv.slice(2)
@@ -203,23 +204,13 @@ const allowUnsafeOutDir =
 // Generous: a first run of a fresh ~100MB binary can sit behind an AV/Gatekeeper scan on CI.
 const SMOKE_PROBE_TIMEOUT_MS = 60_000
 const SMOKE_SHUTDOWN_TIMEOUT_MS = 15_000
-assertSafeOrcadBunOutDir(outDir, {
-  root: ROOT,
-  tmpDir: tmpdir(),
-  runnerTemp: process.env.RUNNER_TEMP ?? '',
-  allowUnsafe: allowUnsafeOutDir
-})
-rmSync(outDir, { recursive: true, force: true })
-mkdirSync(join(outDir, 'bin'), { recursive: true })
-
-// 1. Compile the main `orcad` executable via `bun build --compile`.
-// Disable CWD `.env` and `bunfig.toml` autoloading so an untrusted working directory cannot inject preload scripts or env vars.
+const aotOrderConfig = resolveOrcadAotOrderConfig({ argv, root: ROOT, bunExecutable, enableAot })
 const APIMES_DAEMON_BUN_ENTRY_POINT =
   'config/scripts/orcad-distribution/server-bundle/orcad-bun-entry.ts'
 const bunExternalModules = [...APIMES_DAEMON_EXTERNAL_MODULES, 'cpu-features']
 const rootPackageVersion =
   process.env.APIMES_VERSION || JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
-const bunArgs = [
+const baseBunArgs = [
   'build',
   join(ROOT, APIMES_DAEMON_BUN_ENTRY_POINT),
   '--compile',
@@ -238,11 +229,33 @@ const bunArgs = [
         ...(!keepFunctionSource ? ['--no-compile-function-source'] : [])
       ]
     : []),
-  '--outfile',
-  orcadBinPath,
   // Native --aot compiles directly for the host without fetching remote cross-compile targets.
   ...(!enableAot && effectiveBunTarget ? [`--target=${effectiveBunTarget}`] : []),
   ...bunExternalModules.flatMap((mod) => ['--external', mod])
+]
+if (aotOrderConfig.recordOrder) {
+  recordOrcadAotOrderProfile({
+    bunExecutable,
+    root: ROOT,
+    baseBunArgs,
+    orderFilePath: aotOrderConfig.orderFilePath,
+    rootPackageVersion
+  })
+  process.exit(0)
+}
+assertSafeOrcadBunOutDir(outDir, {
+  root: ROOT,
+  tmpDir: tmpdir(),
+  runnerTemp: process.env.RUNNER_TEMP ?? '',
+  allowUnsafe: allowUnsafeOutDir
+})
+rmSync(outDir, { recursive: true, force: true })
+mkdirSync(join(outDir, 'bin'), { recursive: true })
+const bunArgs = [
+  ...baseBunArgs,
+  ...(aotOrderConfig.useAotOrder ? [`--aot-order=${aotOrderConfig.bunOrderArgPath}`] : []),
+  '--outfile',
+  orcadBinPath
 ]
 const compileResult = spawnSync(bunExecutable, bunArgs, { cwd: ROOT, stdio: 'inherit' })
 if (compileResult.status !== 0) {
@@ -421,7 +434,7 @@ const fullVersion = computeOrcadFullVersion(outDir, {
 writeFileSync(join(outDir, APIMES_DAEMON_VERSION_FILENAME), `${fullVersion}\n`)
 
 console.log(
-  `[build-orcad-bun] Built Bun standalone orcad in ${outDir} (target=${effectiveBunTarget ?? buildTargetKey}, aot=${enableAot ? 'on' : 'off'}, trim=${enableTrim ? 'on' : 'off'}, buildHash=${buildHash})`
+  `[build-orcad-bun] Built Bun standalone orcad in ${outDir} (target=${effectiveBunTarget ?? buildTargetKey}, aot=${enableAot ? 'on' : 'off'}, aotOrder=${aotOrderConfig.useAotOrder ? 'on' : 'off'}, trim=${enableTrim ? 'on' : 'off'}, buildHash=${buildHash})`
 )
 
 // 5. Optional end-to-end smoke test (boots the compiled binary from an empty temp cwd).
@@ -451,11 +464,15 @@ if (shouldSmoke) {
         `Version check failed (expected ${fullVersion}): status=${versionCheck.status} signal=${versionCheck.signal} error=${versionCheck.error?.message ?? 'none'} stdout=${versionCheck.stdout} stderr=${versionCheck.stderr}`
       )
     }
-    const cliVersionCheck = spawnSync(orcadBinPath, ['--orca-internal-child', 'cli', '--version'], {
-      cwd: isolatedCwd,
-      encoding: 'utf8',
-      timeout: SMOKE_PROBE_TIMEOUT_MS
-    })
+    const cliVersionCheck = spawnSync(
+      orcadBinPath,
+      ['--apimes-studio-internal-child', 'cli', '--version'],
+      {
+        cwd: isolatedCwd,
+        encoding: 'utf8',
+        timeout: SMOKE_PROBE_TIMEOUT_MS
+      }
+    )
     if (
       cliVersionCheck.error ||
       cliVersionCheck.status !== 0 ||
@@ -467,7 +484,7 @@ if (shouldSmoke) {
     }
     const ownerAdmissionCheck = spawnSync(
       orcadBinPath,
-      ['--orca-internal-child', 'owner-admission', '[]'],
+      ['--apimes-studio-internal-child', 'owner-admission', '[]'],
       {
         cwd: isolatedCwd,
         encoding: 'utf8',
@@ -483,7 +500,7 @@ if (shouldSmoke) {
         `Internal owner-admission check failed: status=${ownerAdmissionCheck.status} stdout=${ownerAdmissionCheck.stdout} stderr=${ownerAdmissionCheck.stderr}`
       )
     }
-    const preflight = spawnSync(orcadBinPath, ['--orcad-native-preflight'], {
+    const preflight = spawnSync(orcadBinPath, ['--apimes-studiod-native-preflight'], {
       cwd: isolatedCwd,
       encoding: 'utf8',
       timeout: SMOKE_PROBE_TIMEOUT_MS
@@ -493,7 +510,7 @@ if (shouldSmoke) {
         `Native preflight failed (status=${preflight.status} signal=${preflight.signal} error=${preflight.error?.message ?? 'none'}): ${preflight.stdout} ${preflight.stderr}`
       )
     }
-    const loadCheck = spawnSync(orcadBinPath, ['--orcad-smoke-load-check'], {
+    const loadCheck = spawnSync(orcadBinPath, ['--apimes-studiod-smoke-load-check'], {
       cwd: isolatedCwd,
       encoding: 'utf8',
       timeout: SMOKE_PROBE_TIMEOUT_MS

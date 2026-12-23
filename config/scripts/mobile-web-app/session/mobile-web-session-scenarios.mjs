@@ -1,8 +1,8 @@
 import { once } from 'node:events'
 import { MOBILE_WEB_PAGE_ROUTES } from '../../build/mobile-web-app/mobile-web-page-routes.mjs'
 
-const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/manta-1'
-const FORKED_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/forks'
+const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/manta-1'
+const FORKED_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/forks'
 
 const encodedDefaultWorktree = encodeURIComponent(DEFAULT_WORKTREE_ID)
 const encodedForkedWorktree = encodeURIComponent(FORKED_WORKTREE_ID)
@@ -135,7 +135,7 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     mockOptions: { nativeChat: { enabled: true, chatAgent: 'claude' } },
     async run(ctx) {
       const composer = ctx.page.getByTestId('native-chat-composer')
-      await composer.locator('textarea').first().click()
+      await composer.getByRole('textbox').click()
       await composer.getByRole('button', { name: /^Model/ }).click()
       await ctx.page
         .getByRole('button', { name: /^Model,/ })

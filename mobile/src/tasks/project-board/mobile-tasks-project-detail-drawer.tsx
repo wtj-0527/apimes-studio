@@ -94,7 +94,9 @@ export function renderMobileTasksProjectDetailDrawer(model: ConnectionPresentati
                 <Text style={styles.detailMetaLabel}>
                   {t('tasks.projectDetailDrawer.status', 'Status')}
                 </Text>
-                <Text style={styles.detailMetaValue}>{projectRowStatusLabel(projectRowItem)}</Text>
+                <Text style={styles.detailMetaValue}>
+                  {projectRowStatusLabel(projectRowItem, t)}
+                </Text>
               </View>
             </View>
             {SHOW_MOBILE_DETAIL_LABEL_CHIPS &&
@@ -284,7 +286,7 @@ export function renderMobileTasksProjectDetailDrawer(model: ConnectionPresentati
                     ? undefined
                     : t(
                         'tasks.projectDetailDrawer.mergeRepositoryRequirement',
-                        'Merge requires this repository in Orca.'
+                        'Merge requires this repository in APIMes.'
                       )
                 }
                 leading={<GitBranch size={16} color={colors.textPrimary} />}

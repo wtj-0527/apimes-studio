@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/mobile-i18n'
+import { translate as t } from '../../i18n/mobile-i18n'
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { BrowserScreencastFrameMetadata } from './browser-screencast-protocol'
@@ -188,19 +188,15 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
       if (!binaryScreencastGranted) {
         // Check app-local limitation before desktop reply; desktop updates cannot change phone build.
         setError(
-          translate('browser.stream.updateApp', 'Update the Orca app to stream browser tabs here.')
+          t('browser.stream.updateApp', 'Update the APIMes app to stream browser tabs here.')
         )
       } else if (screencastSupported === false) {
         // Every host new enough to pair streams when it has a browser window, so a refusal means it has none.
-        setError(
-          translate('browser.stream.hostCannotStream', "This host can't stream browser tabs here.")
-        )
+        setError(t('browser.stream.hostCannotStream', "This host can't stream browser tabs here."))
       } else if (screencastSupported === null) {
-        setError(
-          translate('browser.stream.checking', 'Checking desktop browser streaming support.')
-        )
+        setError(t('browser.stream.checking', 'Checking desktop browser streaming support.'))
       } else if (!tab.browserPageId) {
-        setError(translate('browser.stream.pageUnavailable', 'Browser page is not available yet.'))
+        setError(t('browser.stream.pageUnavailable', 'Browser page is not available yet.'))
       }
       return
     }
@@ -215,7 +211,7 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
       timedOut = true
       busyRef.current = false
       setBusy(false)
-      setStreamStopped(translate('browser.stream.timedOut', 'Browser stream timed out.'))
+      setStreamStopped(t('browser.stream.timedOut', 'Browser stream timed out.'))
     }, 15_000)
     const clearStartupTimer = (): void => {
       if (startupTimer) {
@@ -237,6 +233,7 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
         ...streamRequest,
         frameAck: 1,
         ...(pagePromptsSupported ? { pagePrompts: 1 } : {}),
+        clipboardWrites: 1,
         downloads: 1
       },
       (payload) => {

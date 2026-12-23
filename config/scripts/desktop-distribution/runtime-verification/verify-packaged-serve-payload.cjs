@@ -71,7 +71,7 @@ function assertPackagedWebClient(resourcesDir) {
 }
 
 // Relative to out/; mirrors APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY, which a test pins.
-const SERVE_SELECTION_ENTRY = 'main/orcad/orcad-local-serve-selection-entry.js'
+const SERVE_SELECTION_ENTRY = 'main/apimes-studiod/local-serve-selection-entry.js'
 
 /** The file Node loads for a relative require, or null when none is unpacked. */
 function resolveRequiredFile(path) {

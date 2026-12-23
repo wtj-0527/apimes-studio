@@ -42,11 +42,21 @@ async function writeLocalizedBundleName(context) {
 
 // Release builds carry their own version (APIMES_VERSION); upstream's package.json version is Orca's.
 const version = process.env.APIMES_VERSION
+const homepage = 'https://apimes.com'
+const description =
+  'APIMes Studio brings AI coding agents, terminals and Git worktrees into one desktop workspace.'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   ...upstream,
-  extraMetadata: { ...upstream.extraMetadata, ...(version ? { version } : {}) },
+  extraMetadata: {
+    ...upstream.extraMetadata,
+    homepage,
+    description,
+    author: { name: 'APIMes Studio', url: homepage },
+    ...(version ? { version } : {})
+  },
+  nsis: { ...upstream.nsis, uninstallUrlInfoAbout: homepage },
   win: {
     ...upstream.win,
     // Unsigned until APIMes has a code-signing certificate: no SignPath publisher to verify.
@@ -67,7 +77,13 @@ module.exports = {
       { target: 'zip', arch: ['arm64', 'x64'] }
     ]
   },
-  linux: { ...upstream.linux, target: ['AppImage', 'deb'] },
+  linux: {
+    ...upstream.linux,
+    maintainer: 'APIMes Studio',
+    synopsis: 'APIMes Studio desktop IDE',
+    description,
+    target: ['AppImage', 'deb']
+  },
   // Linux builds are not signed, and electron-builder skips afterSign then ("no signing
   // occurred"), so their hash is recorded once packing is done; nothing changes app.asar later.
   afterPack: async (context) => {
@@ -92,6 +108,9 @@ module.exports = {
     provider: 'github',
     owner: 'wtj-0527',
     repo: 'apimes-studio',
-    releaseType: 'prerelease'
+    releaseType: 'prerelease',
+    ...(process.env.APIMES_STUDIO_TEST_PACKAGE === 'true'
+      ? { channel: 'test', publishAutoUpdate: false }
+      : {})
   }
 }

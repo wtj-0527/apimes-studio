@@ -9,12 +9,10 @@ import { AgentModelCatalogProbeError } from '../../native-chat/agent-model-catal
 export const signedOutAsUnavailable =
   (dialect: AcpDialect, answerSignIn?: (signedIn: boolean) => void) => (error: unknown) => {
     missingCliAsUnavailable(error)
-    if (
-      !(
-        error instanceof AcpAgentError &&
-        (error.code === -32000 || acpAuthenticationRequired(dialect, error))
-      )
-    ) {
+    if (!(
+      error instanceof AcpAgentError &&
+      (error.code === -32000 || acpAuthenticationRequired(dialect, error))
+    )) {
       throw error
     }
     answerSignIn?.(false)

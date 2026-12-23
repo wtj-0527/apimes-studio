@@ -1,3 +1,5 @@
+import { cn } from '@/lib/class-names'
+import { useFieldError, useSubmitAttempt } from '@/components/ui/field-error'
 import React, { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
-import { cn } from '@/lib/class-names'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { GitHubViewer } from '../../../../../shared/github/pull-requests/pull-request-types'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -74,10 +76,12 @@ export function SidebarFeedbackDialog({
 }: SidebarFeedbackDialogProps): React.JSX.Element {
   const t = useTranslate()
   // Store drafts survive sidebar collapse, which unmounts this dialog.
-  const feedback = useAppStore((s) => s.feedbackDraft.feedback)
-  const submitAnonymously = useAppStore((s) => s.feedbackDraft.submitAnonymously)
-  const setFeedbackDraft = appStoreActions.setFeedbackDraft
-  const clearFeedbackDraft = appStoreActions.clearFeedbackDraft
+  const feedback = useAppStoreKey('feedbackDraft', (s) => s.feedback)
+  const [attempted, setAttempted] = useSubmitAttempt(open)
+  const userText = stripClientEnvironmentFooter(feedback).trim()
+  const feedbackError = useFieldError(attempted && !userText)
+  const submitAnonymously = useAppStoreKey('feedbackDraft', (s) => s.submitAnonymously)
+  const { setFeedbackDraft, clearFeedbackDraft } = appStoreActions
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   const [viewer, setViewer] = useState<GitHubViewer | null>(null)
@@ -162,14 +166,9 @@ export function SidebarFeedbackDialog({
     const trimmed = apimes
       ? [feedback.trim(), footer.trim()].filter(Boolean).join('\n\n')
       : feedback.trim()
-    const userText = stripClientEnvironmentFooter(feedback).trim()
     if (!trimmed || !userText) {
-      toast.warning(
-        t(
-          'auto.components.sidebar.SidebarFeedbackDialog.a2fd890d9e',
-          'Please enter feedback before submitting.'
-        )
-      )
+      setAttempted(true)
+      feedbackTextareaRef.current?.focus()
       return
     }
     // Reuse the updater's last result; never block sending on a fresh network check.
@@ -323,6 +322,7 @@ export function SidebarFeedbackDialog({
             'Send Feedback'
           )}
           ref={feedbackTextareaRef}
+          {...feedbackError.props}
           value={feedback}
           onChange={(event) => setFeedbackDraft({ feedback: event.target.value })}
           placeholder={t(
@@ -330,10 +330,11 @@ export function SidebarFeedbackDialog({
             'What could we improve?'
           )}
           rows={apimes ? 4 : 7}
-          className="min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="aria-invalid:border-destructive aria-invalid:ring-destructive/20 min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
 
         {apimes && <FeedbackEnvironment {...draft} />}
+        {feedbackError.hint}
         <SidebarFeedbackImageAttachments
           allowCopy={github}
           images={images}
@@ -399,11 +400,7 @@ export function SidebarFeedbackDialog({
           <Button
             aria-describedby={apimes ? 'feedback-notice' : undefined}
             onClick={() => void handleSubmit()}
-            disabled={
-              isSubmitting ||
-              pendingImageReadCount > 0 ||
-              stripClientEnvironmentFooter(feedback).trim() === ''
-            }
+            disabled={isSubmitting || pendingImageReadCount > 0}
           >
             {isSubmitting
               ? t('auto.components.sidebar.SidebarFeedbackDialog.69969ba364', 'Sending…')

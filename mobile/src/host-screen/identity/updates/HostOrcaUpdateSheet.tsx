@@ -4,9 +4,11 @@ import {
   CircleAlert,
   CircleCheck,
   SquareTerminal,
-  WifiOff
+  WifiOff,
+  Info
 } from '../../../components/icons/app-icons'
 import type { RemoteServerUpdateRestartImpact } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
+import { isRemoteServerCurrentButOlderThanClient } from '../../../../../src/shared/remote-runtime/host-updates/remote-server-version-skew'
 import { BottomDrawer } from '../../../components/bottom-drawer/BottomDrawer'
 import { MobileStateView } from '../../../components/feedback/MobileStateView'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
@@ -42,8 +44,11 @@ export function HostOrcaUpdateSheet(props: {
   hostName: string
   update: HostOrcaUpdate
   online: boolean
+  clientVersion?: string | null
+  clientName?: string
   onClose: () => void
   onDownload: () => void
+  onRecheck: () => void
   onRestart: () => void
 }) {
   const t = useMobileTranslation()
@@ -51,6 +56,15 @@ export function HostOrcaUpdateSheet(props: {
   const { entry, snapshot, impact } = props.update
   const phase = entry?.phase ?? 'available'
   const installed = entry?.currentVersion ?? snapshot?.appVersion ?? ''
+  const currentVersion = entry?.currentVersion?.trim() || snapshot?.appVersion?.trim() || null
+  const olderThanClient =
+    entry !== null &&
+    isRemoteServerCurrentButOlderThanClient({
+      phase: entry.phase,
+      currentVersion,
+      clientVersion: entry.clientVersion ?? props.clientVersion
+    })
+  const clientName = props.clientName?.trim() || null
   const target = entry?.targetVersion ?? offeredOrcaVersion(snapshot)
   const [feed] = useState(createDownloadProgressFeed)
   const percent = phase === 'downloading' ? Math.round(entry?.progress ?? 0) : 0
@@ -91,16 +105,21 @@ export function HostOrcaUpdateSheet(props: {
     <BottomDrawer visible={props.visible} onClose={props.onClose}>
       <View>
         <SheetHeader
-          title={t('host.updates.updateOrca', 'Update Orca')}
+          title={t('host.updates.updateOrca', 'Update APIMes')}
           subtitle={props.hostName}
           leading={{ label: leading, onPress: props.onClose }}
         />
         {restarting ? (
           <MobileStateView
             loading
-            title={t('host.updates.restarting', 'Restarting Orca on {{host}}…', {
+            title={t('host.updates.restarting', 'Restarting APIMes on {{host}}…', {
               host: props.hostName
             })}
+          />
+        ) : phase === 'checking' ? (
+          <MobileStateView
+            loading
+            title={t('settings.appUpdateSettingsRows.checking', 'Checking…')}
           />
         ) : phase === 'updated' ? (
           <MobileStateView
@@ -110,11 +129,17 @@ export function HostOrcaUpdateSheet(props: {
             })}
           />
         ) : phase === 'current' ? (
-          // Another client (or the computer itself) installed it first: nothing to restart here.
+          // Another client (or the computer itself) installed it first; never call an older host "up to date".
           <MobileStateView
-            icon={CircleCheck}
-            title={t('host.updates.alreadyCurrent', 'Orca is up to date')}
-            message={entry?.currentVersion ?? null}
+            icon={olderThanClient ? Info : CircleCheck}
+            title={
+              olderThanClient
+                ? clientName
+                  ? t('host.updates.olderThanHost', 'Older than {{host}}', { host: clientName })
+                  : t('host.updates.olderThanClient', 'Older than this app')
+                : t('host.updates.alreadyCurrent', 'APIMes is up to date')
+            }
+            message={currentVersion}
           />
         ) : timedOut ? (
           <MobileStateView
@@ -140,7 +165,9 @@ export function HostOrcaUpdateSheet(props: {
             details={entry?.error ?? null}
             action={
               props.online
-                ? { label: t('host.updates.tryAgain', 'Try again'), onPress: props.onDownload }
+                ? entry?.error === 'remote_update_runtime_changed' || entry?.needsRecheck
+                  ? { label: t('host.updates.checkAgain', 'Check again'), onPress: props.onRecheck }
+                  : { label: t('host.updates.tryAgain', 'Try again'), onPress: props.onDownload }
                 : null
             }
           />
@@ -150,7 +177,7 @@ export function HostOrcaUpdateSheet(props: {
             <RestartImpactList impact={impact} />
             <View style={styles.footer}>
               <SheetPrimaryButton
-                label={t('host.updates.restartOrca', 'Restart Orca')}
+                label={t('host.updates.restartOrca', 'Restart APIMes')}
                 disabled={!props.online || impact?.state === 'loading'}
                 busy={props.update.busy}
                 onPress={props.onRestart}
@@ -209,6 +236,11 @@ function orcaUpdateFailureLine(error: string | null, t: Translate): string {
         'host.updates.failedVersionMismatch',
         'The downloaded update changed before installation. Check again before retrying.'
       )
+    case 'remote_update_runtime_changed':
+      return t(
+        'host.updates.failedRuntimeChanged',
+        'APIMes restarted since it was checked. Check again before retrying.'
+      )
     case 'remote_update_not_available':
     case 'remote_update_status_unavailable':
     case 'remote_update_requested_version_unavailable':
@@ -241,7 +273,7 @@ function RestartImpactList(props: { impact: HostOrcaRestartImpact | null }) {
       <Text style={styles.note}>
         {t(
           'host.updates.impactUnknown',
-          'Couldn’t check what’s running there. Agents and terminals Orca runs itself will stop.'
+          'Couldn’t check what’s running there. Agents and terminals APIMes runs itself will stop.'
         )}
       </Text>
     )

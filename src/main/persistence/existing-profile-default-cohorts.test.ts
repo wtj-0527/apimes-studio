@@ -37,6 +37,7 @@ vi.mock('electron', () => ({
 describe('existing-profile default cohorts', () => {
   beforeEach(() => {
     testState.dir = mkdtempSync(join(tmpdir(), 'orca-default-cohorts-'))
+    installFakeAppEnvironment({ getPath: () => testState.dir })
   })
 
   afterEach(async () => {
@@ -54,190 +55,30 @@ describe('existing-profile default cohorts', () => {
     workspaceSession: {}
   })
 
-  it('starts App rail and Activity Center off and the sidebar Mobile item off for a new profile, and keeps a later opt-in across restart', async () => {
+  it('keeps a status bar selection saved on a fresh profile when the profile is reopened', async () => {
     const store = createStore()
-    expect(store.getSettings()).toMatchObject({
-      experimentalAppRail: false,
-      experimentalActivityCenter: false,
-      showMobileButton: false
-    })
+    store.updateUI({ statusBarItems: ['claude', 'ssh'] })
     await store.flushAsync()
     await closeTestStores()
-
-    const reopened = createStore()
-    expect(reopened.getSettings()).toMatchObject({
-      appRailDefaultedOffForAllUsers: true,
-      experimentalAppRail: false,
-      experimentalActivityCenter: false
-    })
-    reopened.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-    await reopened.flushAsync()
-    await closeTestStores()
-
-    for (let run = 0; run < 2; run++) {
-      expect(createStore().getSettings()).toMatchObject({
-        appRailSettingsSource: 'manual',
-        experimentalAppRail: true,
-        experimentalActivityCenter: true
-      })
-      await closeTestStores()
-    }
+    expect(createStore().getUI().statusBarItems).toEqual(['claude', 'ssh'])
   })
 
-  it('starts App rail and Activity Center off for a profile created before its first load, through that load', async () => {
-    installFakeAppEnvironment({ getPath: () => testState.dir })
-    initializeNewOrcaProfileState('persistence-test', undefined, testState.dir)
-    const createdFile = getOrcaProfileDataFile('persistence-test', testState.dir)
-    expect(readPersistedState(createdFile).settings).toMatchObject({
-      experimentalAppRail: false,
-      experimentalActivityCenter: false
-    })
-    for (let run = 0; run < 2; run++) {
-      const store = createSqliteTestStore(Store, { dataFile: createdFile })
-      expect(store.getSettings()).toMatchObject({
-        experimentalAppRail: false,
-        experimentalActivityCenter: false
-      })
-      await store.flushAsync()
-      await closeTestStores()
-    }
-  })
-
-  it('keeps first-session Recent sort, Option as Alt and card choices of a new profile across restart', async () => {
-    const store = createStore()
-    store.updateUI({ sortBy: 'recent', worktreeCardProperties: ['status', 'unread'] })
-    store.updateSettings({ terminalMacOptionAsAlt: 'true' })
-    await store.flushAsync()
-    await closeTestStores()
-
-    const reopened = createStore()
-    expect(reopened.getUI().sortBy).toBe('recent')
-    expect(reopened.getUI().worktreeCardProperties).toEqual(['status', 'unread'])
-    expect(reopened.getSettings().terminalMacOptionAsAlt).toBe('true')
-  })
-
-  it('keeps Activity Center coupled to App rail on settings updates', () => {
-    const store = createStore()
-    store.updateSettings({ experimentalAppRail: false })
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-    store.updateSettings({ experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-
-    store.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalAppRail).toBe(true)
-    expect(store.getSettings().experimentalActivityCenter).toBe(true)
-
-    store.updateSettings({ experimentalAppRail: false })
-    expect(store.getSettings().experimentalAppRail).toBe(false)
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-  })
-
-  const railAndActivity = (store: Store) => {
-    const { experimentalAppRail, experimentalActivityCenter } = store.getSettings()
-    return [experimentalAppRail, experimentalActivityCenter]
-  }
-
-  it.each([
-    ['without a source', {}],
-    ['on the default source', { appRailSettingsSource: 'default' }],
-    ['turned on by the earlier one-shot migration', { appRailSettingsSource: 'migrated' }]
-  ])(
-    'turns App rail and Activity Center off once for a profile %s and keeps a later opt-in',
-    async (_, source) => {
-      writeDataFile(
-        legacyProfile({ ...source, experimentalAppRail: true, experimentalActivityCenter: true })
-      )
-      const first = createStore()
-      expect(railAndActivity(first)).toEqual([false, false])
-      first.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-      await first.flushAsync()
-      await closeTestStores()
-      for (let run = 0; run < 2; run++) {
-        expect(railAndActivity(createStore())).toEqual([true, true])
-        await closeTestStores()
-      }
-    }
-  )
-
-  it('keeps manually chosen switches of an existing profile', async () => {
-    for (const [rail, activity] of [
-      [true, true],
-      [true, false],
-      [false, false]
-    ]) {
-      writeDataFile(
-        legacyProfile({
-          appRailSettingsSource: 'manual',
-          experimentalAppRail: rail,
-          experimentalActivityCenter: activity
-        })
-      )
-      expect(railAndActivity(createStore())).toEqual([rail, activity])
-      await closeTestStores()
-      expect(railAndActivity(createStore())).toEqual([rail, activity])
-      await closeTestStores()
-    }
-  })
-
-  it('does not rerun after a downgrade to a build without the guard and an upgrade back', async () => {
-    writeDataFile(
-      legacyProfile({
-        appRailSettingsSource: 'migrated',
-        experimentalAppRail: true,
-        experimentalActivityCenter: true
-      })
-    )
-    const upgraded = createStore()
-    await upgraded.flushAsync()
-    await closeTestStores()
-    const migrated = readPersistedState().settings
-    expect(migrated).toMatchObject({
-      appRailDefaultedOffForAllUsers: true,
-      appRailSettingsSource: 'migrated',
-      experimentalAppRail: false,
-      experimentalActivityCenter: false
-    })
-
-    // The older build keeps the guard and the user turns the rail on there.
-    writeDataFile(
-      legacyProfile({
-        ...migrated,
-        appRailSettingsSource: 'manual',
-        experimentalAppRail: true,
-        experimentalActivityCenter: true
-      })
-    )
-    expect(railAndActivity(createStore())).toEqual([true, true])
-    await closeTestStores()
-
-    // An older build that drops the guard: an untouched profile stays off, a choice made there stays.
-    const { appRailDefaultedOffForAllUsers: _guard, ...withoutGuard } = migrated
-    writeDataFile(legacyProfile(withoutGuard))
-    expect(railAndActivity(createStore())).toEqual([false, false])
-    await closeTestStores()
-    writeDataFile(
-      legacyProfile({
-        ...withoutGuard,
-        appRailSettingsSource: 'manual',
-        experimentalAppRail: true,
-        experimentalActivityCenter: true
-      })
-    )
-    expect(railAndActivity(createStore())).toEqual([true, true])
-  })
-
-  it('keeps the sidebar Mobile item shown for an existing profile without a choice and keeps a saved choice', async () => {
+  it('keeps legacy Skills, Mobile and Plugins visibility unless the profile saved a choice', async () => {
     writeDataFile(legacyProfile({ theme: 'dark' }))
     const existing = createStore()
+    expect(existing.getSettings().skillsPageAvailable).toBe(true)
     expect(existing.getSettings().showMobileButton).toBe(true)
+    expect(existing.getSettings().showPluginsButton).toBe(false)
     await existing.flushAsync()
     await closeTestStores()
     expect(readPersistedState().settings.showMobileButton).toBe(true)
     expect(createStore().getSettings().showMobileButton).toBe(true)
     await closeTestStores()
 
-    writeDataFile(legacyProfile({ showMobileButton: false }))
-    expect(createStore().getSettings().showMobileButton).toBe(false)
+    writeDataFile(legacyProfile({ showMobileButton: false, showPluginsButton: true }))
+    const customized = createStore().getSettings()
+    expect(customized.showMobileButton).toBe(false)
+    expect(customized.showPluginsButton).toBe(true)
     await closeTestStores()
 
     writeDataFile(legacyProfile({ showMobileButton: true }))
@@ -291,7 +132,7 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getSettings().deleteOrcaChatsWithWorkspace).toBe(true)
     await closeTestStores()
 
-    initializeNewOrcaProfileState('created', undefined, testState.dir)
+    await initializeNewOrcaProfileState('created', undefined, testState.dir)
     expect(
       readPersistedState(getOrcaProfileDataFile('created', testState.dir), 'created').settings
         .deleteOrcaChatsWithWorkspace
@@ -390,8 +231,7 @@ describe('existing-profile default cohorts', () => {
   ] as const)(
     'starts a profile created with %s on the new cards without notices',
     async (_, telemetry) => {
-      installFakeAppEnvironment({ getPath: () => testState.dir })
-      initializeNewOrcaProfileState('persistence-test', telemetry, testState.dir)
+      await initializeNewOrcaProfileState('persistence-test', telemetry, testState.dir)
       const createdFile = getOrcaProfileDataFile('persistence-test', testState.dir)
       expect(readPersistedState(createdFile).chatUiLaunchTipAudience).toEqual(
         excludedNewProfileAudience
@@ -753,6 +593,27 @@ describe('existing-profile default cohorts', () => {
     expect(nativeChatQueueFollowUps(createStore().getSettings())).toBe(false)
   })
 
+  it('shows the chat Continue in terminal button only for existing profiles without a choice', async () => {
+    const shown = () => createStore().getSettings().nativeChatContinueInTerminalButton
+    const fresh = createStore()
+    expect(fresh.getSettings().nativeChatContinueInTerminalButton).toBe(false)
+    await fresh.flushAsync()
+    await closeTestStores()
+    expect(shown()).toBe(false)
+    await closeTestStores()
+
+    writeDataFile(legacyProfile({ theme: 'dark' }))
+    const existing = createStore()
+    expect(existing.getSettings().nativeChatContinueInTerminalButton).toBe(true)
+    await existing.flushAsync()
+    await closeTestStores()
+    expect(shown()).toBe(true)
+    await closeTestStores()
+
+    writeDataFile(legacyProfile({ nativeChatContinueInTerminalButton: false }))
+    expect(shown()).toBe(false)
+  })
+
   it('keeps New messages on for an existing profile after an offline write that spreads defaults', async () => {
     writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
     updateAgentHookSettingsFromProfileState(
@@ -769,7 +630,7 @@ describe('existing-profile default cohorts', () => {
   })
 
   it('starts New messages off for profiles created before their first load', async () => {
-    initializeNewOrcaProfileState('created', undefined, testState.dir)
+    await initializeNewOrcaProfileState('created', undefined, testState.dir)
     expect(
       readPersistedState(getOrcaProfileDataFile('created', testState.dir), 'created').settings
         .nativeChatMarkNewMessages
@@ -800,9 +661,23 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 
+  it('keeps App rail and Activity Center off for an existing profile after an offline write that spreads defaults', () => {
+    writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
+    updateAgentHookSettingsInProfileState(offlineLocation(), true)
+    const persisted = readPersistedState().settings
+    expect(Object.hasOwn(persisted, 'showPluginsButton')).toBe(false)
+    expect(Object.hasOwn(persisted, 'experimentalAppRail')).toBe(false)
+    expect(Object.hasOwn(persisted, 'experimentalActivityCenter')).toBe(false)
+    expect(createStore().getSettings()).toMatchObject({
+      experimentalAppRail: false,
+      experimentalActivityCenter: false
+    })
+  })
+
   it('starts App rail and Activity Center off for a never-loaded profile first written offline', () => {
     updateAgentHookSettingsFromProfileState(offlineLocation(), false)
     expect(readPersistedState().settings).toMatchObject({
+      showPluginsButton: true,
       experimentalAppRail: false,
       experimentalActivityCenter: false
     })

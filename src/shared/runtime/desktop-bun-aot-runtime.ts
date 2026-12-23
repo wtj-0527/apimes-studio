@@ -1,6 +1,7 @@
-import { isAbsolute } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../app-lifecycle/app-environment'
 
+export const APIMES_STUDIO_APP_RESOURCES_PATH_ENV = 'APIMES_STUDIO_APP_RESOURCES_PATH'
 export const APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME_ENV = 'APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME'
 export const APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV = 'APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME'
 
@@ -37,12 +38,51 @@ export function resolveDesktopBunAotRuntimePath(
   if (installed) {
     return installed
   }
-  if (hasAppEnvironment() && getAppEnvironment().isPackaged()) {
-    return null
+  if (hasAppEnvironment()) {
+    const appEnv = getAppEnvironment()
+    if (typeof appEnv.isPackaged === 'function' && appEnv.isPackaged()) {
+      return null
+    }
   }
   const configured = env[APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME_ENV]?.trim()
   if (!configured || !isAbsolute(configured)) {
     return null
   }
   return configured
+}
+
+/**
+ * Physical directory holding Electron's packaged resources (or checkout root in dev) so external
+ * `orca-runtime` children in userData can resolve packaged native addons and bundled assets.
+ */
+export function resolveDesktopAppResourcesPath(
+  relocatedExecPath?: string,
+  env: NodeJS.ProcessEnv = process.env
+): string | undefined {
+  const inherited = env[APIMES_STUDIO_APP_RESOURCES_PATH_ENV]?.trim()
+  if (inherited && isAbsolute(inherited)) {
+    return inherited
+  }
+  if (relocatedExecPath && process.platform === 'win32') {
+    return join(dirname(relocatedExecPath), 'resources')
+  }
+  if (hasAppEnvironment() && !getAppEnvironment().isPackaged()) {
+    const appPath = getAppEnvironment().getAppPath()
+    if (appPath && isAbsolute(appPath)) {
+      return appPath
+    }
+  }
+  const resourcesPath =
+    'resourcesPath' in process && typeof process.resourcesPath === 'string'
+      ? process.resourcesPath
+      : undefined
+  return resourcesPath && isAbsolute(resourcesPath) ? resourcesPath : undefined
+}
+
+export function desktopAppResourcesPathEnv(
+  relocatedExecPath?: string,
+  env: NodeJS.ProcessEnv = process.env
+): Record<string, string> {
+  const resourcesPath = resolveDesktopAppResourcesPath(relocatedExecPath, env)
+  return resourcesPath ? { [APIMES_STUDIO_APP_RESOURCES_PATH_ENV]: resourcesPath } : {}
 }

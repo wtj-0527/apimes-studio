@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "mistralVibe": {
+      "description": "使用與 vibe CLI 相同的登入帳號顯示每月 Vibe Code 預算。",
+      "disabled": "用量追蹤已關閉。請啟用 Mistral Vibe 及其狀態列項目以查看用量。",
+      "docs": "Vibe CLI 文件",
+      "loading": "載入中…",
+      "monthlyTitle": "本月已用預算",
+      "notSignedIn": "尚未登入 Mistral Vibe",
+      "refresh": "重新整理用量",
+      "resets": "{{when}} 重置",
+      "searchDescription": "透過 vibe CLI 登入或 MISTRAL_API_KEY 取得的 Vibe Code 每月預算。",
+      "searchTitle": "Mistral Vibe 用量",
+      "signInHint": "在主機上執行 vibe 並登入，或設定 MISTRAL_API_KEY，然後重新整理用量。",
+      "signedIn": "已登入",
+      "source": {
+        "dotenv": "來自 Vibe .env 檔案的 API 金鑰",
+        "env": "來自 MISTRAL_API_KEY 的 API 金鑰",
+        "keyring": "Vibe 儲存在系統鑰匙圈中的 API 金鑰",
+        "oidc": "透過瀏覽器登入 Vibe"
+      },
+      "title": "Mistral Vibe"
+    }
+  },
   "apimes": {
     "apimes": {
       "buyPlan": "購買 Token Plan",
@@ -38,19 +61,65 @@
       "subscribe": "訂閱"
     }
   },
+  "auto": {
+    "components": {
+      "settings": {
+        "appearance": {
+          "search": {
+            "mistral": "mistral",
+            "mistralVibeUsage": "Mistral Vibe 用量",
+            "mistralVibeUsageDescription": "在狀態列顯示 Mistral Vibe 的每月預算。",
+            "vibe": "vibe"
+          }
+        }
+      },
+      "status": {
+        "bar": {
+          "StatusBar": {
+            "mistralVibeUsageMenu": "Mistral Vibe 用量"
+          },
+          "tooltip": {
+            "mistralVibe": {
+              "refresh": {
+                "label": "執行 Vibe 以重新整理",
+                "message": "在執行 APIMes Studio 的電腦上開啟終端機，執行 vibe，等候啟動後再重新整理用量。"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "bots": {
+    "avatar": {
+      "generate": {
+        "discard": "捨棄",
+        "readyFor": "{{name}} 的新圖片已就緒",
+        "tryAgain": "重試",
+        "unsaved": "新圖片尚未儲存：{{description}}"
+      }
+    },
     "github": {
       "account": {
+        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionPluralV2": "你的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
+        "descriptionV2": "你的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
         "openSettings": "開啟 GitHub 設定",
         "signIn": "使用 GitHub 登入",
         "signInOnce": "GitHub 只需在這裡登入一次。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
-        "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
-        "unlinkTitle": "取消連結 {{login}}？",
+        "title": "GitHub",
         "titleAccount": "GitHub 帳號",
-        "descriptionV2": "你的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
-        "descriptionPluralV2": "你的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
-        "descriptionOnHostV2": "{{host}} 的 Bot 在 GitHub 上以這個帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
-        "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。"
+        "unlinkNote": "沒有任何 GitHub 帳戶連結後，此處的所有 bot 都會移除 GitHub，並清除它們的 GitHub 人員和 GitHub 事件喚醒。",
+        "unlinkTitle": "取消連結 {{login}}？"
+      },
+      "ask": {
+        "copied": "已複製。",
+        "copy": "複製",
+        "title": "在 GitHub 上怎麼叫它",
+        "unnamed": "只寫 {{mention}} 時由它回答",
+        "unnamedNote": "{{others}} 也能在 GitHub 上回答。沒寫 Bot 名字的請求會交給它。",
+        "where": "在議題或拉取請求的留言（或程式碼行留言）開頭這樣寫。"
       },
       "connection": {
         "notInstalledGlobal": "已以 @{{login}} 身分登入。請先在{{place}}安裝 Orca 應用程式",
@@ -68,46 +137,62 @@
       "globalFirst": {
         "install": "已以 @{{login}} 身分登入。請先在{{place}}將 Orca 應用程式安裝到你的存放庫。",
         "requested": "已以 @{{login}} 身分登入。已請組織擁有者核准 Orca 應用程式，請在{{place}}查看進度。",
-        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。",
         "sectionBots": "設定 › Bots › {{section}}",
-        "sectionOnHostBots": "{{host}} 的 設定 › Bots › {{section}}"
-      },
-      "ask": {
-        "title": "在 GitHub 上怎麼叫它",
-        "copy": "複製",
-        "copied": "已複製。",
-        "where": "在議題或拉取請求的留言（或程式碼行留言）開頭這樣寫。",
-        "unnamed": "只寫 {{mention}} 時由它回答",
-        "unnamedNote": "{{others}} 也能在 GitHub 上回答。沒寫 Bot 名字的請求會交給它。"
+        "sectionOnHostBots": "{{host}} 的 設定 › Bots › {{section}}",
+        "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
       },
       "repos": {
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
       },
       "takeOver": {
-        "title": "自動接手",
         "all": "自動化",
-        "paused": "已暫停",
         "ci": "CI 失敗時",
-        "review": "有人審查拉取請求時",
-        "merged": "拉取請求合併後",
-        "issue": "有新議題時",
-        "comment": "有人留言時",
-        "closed": "拉取請求未合併就關閉時",
-        "note": "在它負責的儲存庫裡發生下面這些事時，它會自己開始工作。",
-        "name": "GitHub：{{event}}",
         "ciPrompt": "這個拉取請求的 CI 失敗了。查明原因並修好。",
-        "reviewPrompt": "有人審查了這個拉取請求。逐條處理審查意見。",
-        "commentPrompt": "有人在這個議題或拉取請求下留言了。讀一讀，如果是找你的就幫忙處理。",
-        "mergedPrompt": "這個拉取請求已合併。清理它的分支和關聯的議題。",
+        "closed": "拉取請求未合併就關閉時",
         "closedPrompt": "這個拉取請求未合併就關閉了。清理它留下的東西。",
-        "issuePrompt": "有人新開了一個議題。先調查，再回覆你的發現。"
+        "comment": "有人留言時",
+        "commentPrompt": "有人在這個議題或拉取請求下留言了。讀一讀，如果是找你的就幫忙處理。",
+        "issue": "有新議題時",
+        "issuePrompt": "有人新開了一個議題。先調查，再回覆你的發現。",
+        "merged": "拉取請求合併後",
+        "mergedPrompt": "這個拉取請求已合併。清理它的分支和關聯的議題。",
+        "name": "GitHub：{{event}}",
+        "note": "在它負責的儲存庫裡發生下面這些事時，它會自己開始工作。",
+        "paused": "已暫停",
+        "review": "有人審查拉取請求時",
+        "reviewPrompt": "有人審查了這個拉取請求。逐條處理審查意見。",
+        "title": "自動接手"
       }
     },
     "linear": {
       "account": {
         "unlinkNote": "此處的所有 bot 都會移出 {{place}}，並清除它們在那裡的 Linear 人員。沒有剩餘 Linear 工作區的 bot 會失去 Linear 喚醒。",
         "unlinkTitle": "取消連結 {{place}}？"
+      }
+    },
+    "options": {
+      "manualSortSwitchDescription": "手動排序會將機器人保留在拖放的位置。"
+    }
+  },
+  "checksPanel": {
+    "summaryOnly": {
+      "viewOnProvider": "在 {{provider}} 上查看詳細的檢查結果和留言。"
+    }
+  },
+  "components": {
+    "native-chat": {
+      "groupMember": {
+        "sendInRoom": "在群組聊天中傳送訊息。"
+      },
+      "notes": {
+        "copyToRecover": "複製筆記並貼到安全的位置，然後選擇「捨棄」以關閉。"
+      },
+      "notices": {
+        "dshSandboxKept": "儲存此聊天時已啟用 DeepSeek Harness 沙箱，指令和檔案變更會先在沙箱中執行。開啟完整存取權後，APIMes Studio 會自動核准在沙箱外執行的要求。如需停用沙箱，請建立新聊天。"
+      },
+      "resumeInNewChat": {
+        "workerTaskOpen": "此終端機仍有未完成的工作代理程式任務。請在任務結束後重試。"
       }
     }
   },
@@ -116,18 +201,24 @@
       "githubReturn": "返回應用程式查看 GitHub 授權結果"
     }
   },
-  "installedBundleReplaced": {
-    "detail": "已安裝的檔案與此視窗執行的版本不再一致。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
-    "detailWithVersions": "目前已安裝版本 {{installedVersion}}，但此視窗仍在執行 {{runningVersion}}。重新啟動 Orca 前，部分面板和檔案可能無法開啟。",
-    "later": "稍後",
-    "message": "Orca 執行期間，這台電腦上的 Orca 已被更新。",
-    "restart": "重新啟動 Orca",
-    "title": "Orca 已在磁碟上更新"
-  },
   "settings": {
+    "about": {
+      "status": {
+        "copied": "已複製"
+      }
+    },
+    "appearance": {
+      "statusBar": {
+        "mistralVibeToggleDescription": "Vibe CLI 的每月預算。"
+      }
+    },
     "integrations": {
-      "githubBotsPointer": "Bot 在 GitHub 上用的是另一個帳號授權。",
-      "githubBotsOpen": "在 設定 › Bots 中設定"
+      "githubBotsOpen": "在 設定 › Bots 中設定",
+      "githubBotsPointer": "Bot 在 GitHub 上用的是另一個帳號授權。"
+    },
+    "navigation": {
+      "browse": "瀏覽設定",
+      "skip": "跳至設定內容"
     }
   }
 }

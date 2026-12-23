@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { renameSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -51,7 +51,10 @@ describe('standalone orcad artifact identity without mobile-web/manifest.json', 
     expect(filenames).toContain('windows-process-tree.node')
     expect(filenames).toContain('windows-security.node')
     expect(filenames).toContain('windows-registry.node')
-    expect(filenames).toContain('bin/orca.exe')
+    expect(filenames).toContain('bin/apimes.exe')
+    const hash = await readOrcadArtifactIdentity(dir)
+    renameSync(join(dir, 'bin/apimes.exe'), join(dir, 'bin/orca.exe'))
+    expect(await readOrcadArtifactIdentity(dir)).toBe(hash)
     expect(filenames).toContain('bin/conpty/conpty.dll')
     expect(filenames).toContain('bin/conpty/OpenConsole.exe')
   })

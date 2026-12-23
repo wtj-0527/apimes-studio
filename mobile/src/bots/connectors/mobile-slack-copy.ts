@@ -2,6 +2,7 @@
 import type { Translate } from '../../i18n/mobile-i18n'
 import { HOST_OFFLINE } from './bot-slack-operations'
 import {
+  BOT_SLACK_DESKTOP_ERRORS,
   slackErrorParts,
   slackTeamState,
   type SlackErrorSource
@@ -32,16 +33,20 @@ export function slackErrorMessage(
     case 'signed_out':
       return t(
         'bots.host.errors.signedOut',
-        'Sign {{host}} in to Orca Cloud to connect {{service}}.',
+        'Sign {{host}} in to APIMes Cloud to connect {{service}}.',
         {
           host: hostName,
           service: 'Slack'
         }
       )
     case 'account_changed':
-      return t('bots.host.errors.accountChanged', '{{host}}’s Orca sign-in changed. Start again.', {
-        host: hostName
-      })
+      return t(
+        'bots.host.errors.accountChanged',
+        '{{host}}’s APIMes sign-in changed. Start again.',
+        {
+          host: hostName
+        }
+      )
     case 'invalid_request':
       return t(
         'bots.slack.errors.notAToken',
@@ -65,7 +70,7 @@ export function slackErrorMessage(
     case 'unknown_bot':
       return t(
         'bots.slack.errors.unknownBot',
-        'Orca Cloud has not seen this bot yet. Try again in a minute.'
+        'APIMes Cloud has not seen this bot yet. Try again in a minute.'
       )
     case 'wrong_workspace':
       return t(
@@ -77,10 +82,15 @@ export function slackErrorMessage(
     case 'cloud_unreachable':
       return t(
         'bots.slack.errors.unreachable',
-        'Orca Cloud could not be reached. Check your connection and try again.'
+        'APIMes Cloud could not be reached. Check your connection and try again.'
       )
-    default:
-      return t('bots.errors.generic', 'Something went wrong. Try again.')
+    default: {
+      if (reason) {
+        return reason
+      }
+      const generic = t('bots.errors.generic', 'Something went wrong. Try again.')
+      return code && code !== BOT_SLACK_DESKTOP_ERRORS.failed ? `${generic} (${code})` : generic
+    }
   }
 }
 
@@ -113,7 +123,7 @@ export function slackRowFace(
   if (view.status === 'failed') {
     return {
       workspace: null,
-      description: slackErrorMessage(view.error, hostName, t),
+      description: slackErrorMessage(view, hostName, t),
       status: { label: t('settings.bots.slackStatus.unknown', 'Can’t check'), attention: false },
       next: 'retry'
     }

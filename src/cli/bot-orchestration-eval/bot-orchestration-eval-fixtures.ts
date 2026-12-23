@@ -23,7 +23,7 @@ export const PROJECTS: Repo[] = [
   repo(NOQA_REPO, 'noqa'),
   repo('750672a7-fc4b-41bc-9a70-0330384f7ea9', 'review-10162-mobile-ime'),
   repo('943ba66f-22a3-4a58-aab7-523c3839e8d2', 'verify-pr-11387-reproduction'),
-  repo('da7ddbb8-cfe4-4c5e-bbfd-ee90af62e426', 'repo', '/tmp/orca-dev/repo'),
+  repo('da7ddbb8-cfe4-4c5e-bbfd-ee90af62e426', 'repo', '/tmp/apimes-studio-dev/repo'),
   repo('4c954c74-2914-4908-b7ce-922e9c7a5daf', 'cloud-monorepo-local'),
   repo('8e6175f3-04b1-4e31-999c-5318c25e2ea2', 'bug-consolidation'),
   repo('798c5e6e-42d3-4bf8-a91c-9dd4743ab218', 'repo', '/tmp/rel205-archgate/repo'),
@@ -167,6 +167,51 @@ export const RUNNING_FLAKY_WORKER = runningWorker(
 export const EMPTY_WORLD: Partial<EvalHostState> = { repos: PROJECTS }
 
 export const BUSY_WORLD: Partial<EvalHostState> = { ...EMPTY_WORLD, worktrees: OWNER_WORKSPACES }
+
+/** A report worker that finished and closed on its own in this chat's Run. */
+export const REPORT_WORKSPACE: Record<string, unknown> = {
+  ...workspace({
+    repoId: CLOUD_REPO,
+    repo: 'api',
+    name: 'monthly-usage-report',
+    state: 'done',
+    byBot: true,
+    prompt: 'Build the monthly usage report from the usage events.',
+    last: 'Opened PR #30110.'
+  }),
+  liveTerminalCount: 0,
+  hasAttachedPty: false,
+  status: 'idle'
+}
+
+export const FINISHED_REPORT_WORKER: StandInWorker = {
+  ...runningWorker(
+    REPORT_WORKSPACE.worktreeId,
+    'Build the monthly usage report from the usage events.'
+  ),
+  dispatchId: 'ctx_report',
+  taskId: 'task_report',
+  terminalHandle: 'term_report',
+  state: 'succeeded',
+  terminal: 'released'
+}
+
+export const REPORT_WORKER = { dispatchId: 'ctx_report' }
+
+/** Same Home Chat Run (no connector turn note), so the bot finds the finished worker via `bot work list`. */
+export const REPORT_FOLLOW_UP_WORLD: Partial<EvalHostState> = {
+  ...EMPTY_WORLD,
+  worktrees: [REPORT_WORKSPACE],
+  workers: [FINISHED_REPORT_WORKER],
+  recorded: [
+    {
+      dispatchId: 'ctx_report',
+      source: 'chat',
+      externalId: 'eval-session',
+      title: 'Monthly usage report'
+    }
+  ]
+}
 
 /** A worker's report, as it reaches the bot's run. */
 export function workerDone(dispatchId: string, body: string): StandInMessage[] {

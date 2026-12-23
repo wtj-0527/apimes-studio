@@ -10,6 +10,7 @@ import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const SYSTEMD_RUN_BINARY = 'systemd-run'
 export const DAEMON_SCOPE_UNIT_PREFIX = orcaFileName('orca-daemon-')
+export const TERMINAL_HOST_SCOPE_UNIT_PREFIX = orcaFileName('orca-terminal-host-')
 export const SYSTEMD_BOOT_PATH = '/run/systemd/system'
 export const SYSTEMD_SCOPE_MIGRATION_TIMEOUT_MS = 5_000
 const LEGACY_SCOPE_PREFIX = 'app-orca-'
@@ -47,7 +48,8 @@ function resolveUserRuntimeDir(env: NodeJS.ProcessEnv, canonicalDir: string | nu
 
 type SystemdRunVersionProbe = (
   binary: string,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal
 ) => Promise<Pick<ProcessResult, 'code' | 'timedOut'>> | Pick<ProcessResult, 'code' | 'timedOut'>
 
 export type SystemdScopeMigrationRunner = (
@@ -55,14 +57,11 @@ export type SystemdScopeMigrationRunner = (
   timeoutMs: number
 ) => Promise<Pick<ProcessResult, 'code' | 'timedOut'>> | Pick<ProcessResult, 'code' | 'timedOut'>
 
-function runSystemdRunVersionProbe(
-  binary: string,
-  timeoutMs: number
-): Promise<Pick<ProcessResult, 'code' | 'timedOut'>> {
-  return runProcess({ program: binary, args: ['--version'], stdio: 'ignore', timeoutMs })
-}
+const runSystemdRunVersionProbe: SystemdRunVersionProbe = (program, timeoutMs, signal) =>
+  runProcess({ program, args: ['--version'], stdio: 'ignore', timeoutMs, signal })
 
 export type ScopeProbeDeps = {
+  signal?: AbortSignal
   env?: NodeJS.ProcessEnv
   platform?: NodeJS.Platform
   canonicalRuntimeDir?: string | null
@@ -83,25 +82,26 @@ export async function isDurableDaemonScopeSupported(deps: ScopeProbeDeps = {}): 
     env = process.env,
     platform = process.platform,
     systemdBootPath = SYSTEMD_BOOT_PATH,
-    runVersionProbe = runSystemdRunVersionProbe,
-    outlivesCaller = userManagerOutlivesCaller
+    signal
   } = deps
+  const runVersionProbe = deps.runVersionProbe ?? runSystemdRunVersionProbe
+  const outlivesCaller = deps.outlivesCaller ?? (() => userManagerOutlivesCaller({ signal }))
   const canonicalRuntimeDir = resolveCanonicalRuntimeDir(deps)
-  if (platform !== 'linux') {
+  if (
+    platform !== 'linux' ||
+    !existsSync(systemdBootPath) ||
+    !resolveUserRuntimeDir(env, canonicalRuntimeDir)
+  ) {
     return false
   }
-  if (!existsSync(systemdBootPath)) {
-    return false
-  }
-  if (!resolveUserRuntimeDir(env, canonicalRuntimeDir)) {
-    return false
-  }
+  signal?.throwIfAborted()
   if (!(await outlivesCaller())) {
     // A live user bus alone does not prove the manager survives logout.
     return false
   }
+  signal?.throwIfAborted()
   try {
-    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, 2_000)
+    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, 2_000, signal)
     // Timeouts and non-zero exits cannot establish usable scope support.
     return probe.code === 0 && !probe.timedOut
   } catch {

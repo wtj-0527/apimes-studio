@@ -230,7 +230,7 @@ export async function pruneUnusedSharedElectronDists({
   if (!Number.isFinite(minAgeDays) || minAgeDays < 0) {
     throw new Error('--min-age-days requires a non-negative number')
   }
-  const cacheRoot = await descendDirectory(commonDirectory, ['orca-cache', 'electron'])
+  const cacheRoot = await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])
   if (!cacheRoot) {
     return { removed: 0, reclaimedBytes: 0, retained: 0, skipped: 0 }
   }
@@ -287,7 +287,10 @@ export async function pruneUnusedSharedElectronDists({
         continue
       }
       try {
-        if ((await descendDirectory(commonDirectory, ['orca-cache', 'electron'])) !== cacheRoot) {
+        if (
+          (await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !==
+          cacheRoot
+        ) {
           retained += 1
           continue
         }
@@ -349,7 +352,9 @@ export async function pruneUnusedSharedElectronDists({
       continue
     }
     try {
-      if ((await descendDirectory(commonDirectory, ['orca-cache', 'electron'])) !== cacheRoot) {
+      if (
+        (await descendDirectory(commonDirectory, ['apimes-studio-cache', 'electron'])) !== cacheRoot
+      ) {
         retained += 1
         continue
       }

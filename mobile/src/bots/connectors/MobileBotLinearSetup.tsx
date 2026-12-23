@@ -12,7 +12,7 @@ import { ListRow } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
-import { useClipboardWriter } from '../../platform/clipboard/clipboard'
+import { useMobileCopyFeedback } from '../../platform/clipboard/use-mobile-copy-feedback'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { PhoneBot } from '../host-bots-operations'
@@ -75,7 +75,7 @@ export function MobileBotLinearSetup(props: {
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const { bot, linear, hostName } = props
-  const clipboard = useClipboardWriter()
+  const { copyText, copiedText, copiedLabel, copyAnnouncement } = useMobileCopyFeedback()
   const [picked, setPicked] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   /** The workspace it turned on in: Try it shows. */
@@ -233,7 +233,7 @@ export function MobileBotLinearSetup(props: {
               footer={
                 step.error
                   ? undefined
-                  : t('bots.connect.opensOnHost', 'Opens in Orca’s browser on {{host}}.', {
+                  : t('bots.connect.opensOnHost', 'Opens in APIMes’s browser on {{host}}.', {
                       host: hostName
                     })
               }
@@ -275,7 +275,7 @@ export function MobileBotLinearSetup(props: {
               now - step.since > STUCK_MS
                 ? t(
                     'bots.linear.connect.stuck',
-                    'Stuck on a Linear page that says “Could not find OAuth client”? Orca’s Linear app isn’t open to this workspace yet. An admin of the workspace that owns the app must make it public.'
+                    'Stuck on a Linear page that says “Could not find OAuth client”? APIMes’s Linear app isn’t open to this workspace yet. An admin of the workspace that owns the app must make it public.'
                   )
                 : null
             }
@@ -312,19 +312,23 @@ export function MobileBotLinearSetup(props: {
             first
             footer={t(
               'bots.linear.setup.install',
-              'Orca is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.',
+              'APIMes is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.',
               { workspace: linearWorkspaceLabel(step.workspace.name, step.workspace.urlKey) }
             )}
           >
             {workspaceRow(step.workspace)}
             <ListRow
-              title={t('bots.linear.setup.copyForAdmin', 'Copy admin link')}
+              title={
+                copiedText === step.installUrl
+                  ? copiedLabel
+                  : t('bots.linear.setup.copyForAdmin', 'Copy admin link')
+              }
               accent
               value={t('bots.linear.setup.installing', 'Waiting for the install…')}
               onPress={() =>
-                void clipboard
-                  .writeText(step.installUrl)
-                  .then(() => props.showToast(t('bots.linear.setup.copied', 'Link copied.')))
+                void copyText(step.installUrl, () =>
+                  props.showToast(t('bots.share.copyFailed', 'Couldn’t copy the link'))
+                )
               }
             />
             {another}
@@ -341,6 +345,7 @@ export function MobileBotLinearSetup(props: {
   })()
   return (
     <>
+      {copyAnnouncement}
       <SheetHeader
         title={t('bots.linear.setup.connectTitle', 'Connect Linear')}
         subtitle={t('bots.setup.for', 'for {{name}}', { name: bot.name })}

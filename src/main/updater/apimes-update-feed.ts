@@ -113,6 +113,10 @@ export async function resolveApimesReleaseFeed(
   }
   const channel = apimesUpdateChannel(currentVersion)
   const { version, macSigned } = await readFeedLatest(feedBase, channel, fetchImpl, platform)
+  // A test installation may only graduate to a stable release, even if the feed is misconfigured.
+  if (/^0\.0\.4-test\.\d+$/.test(currentVersion) && !/^\d+\.\d+\.\d+$/.test(version)) {
+    return { state: 'current' }
+  }
   if (compareVersions(version, currentVersion) <= 0) {
     return { state: 'current' }
   }

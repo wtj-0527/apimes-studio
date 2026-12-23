@@ -1,8 +1,12 @@
+import { mainSessionFetch } from '../../network/main-session-fetch'
 import type {
   AccountDeletionPreviewResult,
   AccountDeletionStartResult
 } from '../../../shared/orca-profiles/account-deletion'
-import { ensureActiveOrcaProfile, type ActiveOrcaProfileState } from '../profile-index-store'
+import {
+  ensureActiveOrcaProfile,
+  type ActiveOrcaProfileState
+} from '../../apimes-profiles/profile-index-store'
 import {
   runWithFreshOrcaCloudSession,
   type CloudSessionOperationResult
@@ -78,7 +82,7 @@ async function runAccountDeletionSessionCall<T>(
 
 export async function previewCurrentOrcaAccountDeletion(
   userDataPath: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = mainSessionFetch
 ): Promise<AccountDeletionPreviewResult> {
   try {
     const result = await runAccountDeletionSessionCall(userDataPath, (config, session) =>
@@ -130,7 +134,7 @@ export async function startCurrentOrcaAccountDeletion(
   userDataPath: string,
   email: string,
   expectedUserId: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = mainSessionFetch
 ): Promise<AccountDeletionStartResult> {
   const trimmedEmail = email.trim()
   if (!trimmedEmail) {

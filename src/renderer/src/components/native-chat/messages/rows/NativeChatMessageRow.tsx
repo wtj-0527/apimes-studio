@@ -21,6 +21,10 @@ import { NativeChatAutomationResultRow } from '../../automation-run/NativeChatAu
 import { NativeChatWaitEndedRow, NativeChatWaitRow } from '../../automation-run/NativeChatWaitRow'
 import { NativeChatAutomationSavedRow } from '../../automation-run/NativeChatAutomationSavedRow'
 import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteRow'
+import { NativeChatBotItemStatusRow } from '../../bot-items/NativeChatBotItemStatusRow'
+import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYouCard'
+import { isAgentOwnItemStatusNote } from '../../../../../../shared/bots/bot-item-note'
+import { nativeChatBotNoteAskedItems } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { NativeChatNoticeRow } from '../notices/NativeChatNoticeRow'
@@ -32,11 +36,7 @@ import { nativeChatMessageRowBlocks } from './native-chat-message-row-words'
 import { ProviderFrameRow } from '../diagnostics/NativeChatProviderDetails'
 import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
-import {
-  NativeChatWorkRunStreamedContext,
-  useNativeChatWorkRun,
-  useNativeChatWorkRunStreamed
-} from '../../tools/runs/use-native-chat-work-run'
+import * as runs from '../../tools/runs/use-native-chat-work-run'
 import { useNativeChatRowNavigation } from '../actions/use-native-chat-row-navigation'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -65,6 +65,7 @@ export type NativeChatDeliveryNotice =
       sending?: true
       targetAgent?: AgentType
       text: string
+      content?: React.ReactNode
       detail?: string
       failureKind?: string
       /** A not-signed-in rejection, for the line's Sign in. */
@@ -156,11 +157,11 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   const isReasoning = message.role === 'reasoning'
   const isSystem = message.role === 'system'
   const providerFrame = blocks.find((block) => block.type === 'text' && block.providerFrame)
-  const run = useNativeChatWorkRun(workRun, {
+  const run = runs.useNativeChatWorkRun(workRun, {
     revealedDiff: props.revealedDiff,
     activeTurnIsWorking
   })
-  const streamedMembers = useNativeChatWorkRunStreamed(workRun)
+  const streamedMembers = runs.useNativeChatWorkRunStreamed(workRun)
 
   const { scrollToTop, returnToView } = useNativeChatRowNavigation(rowRef, onScrollMessageToTop)
 
@@ -255,6 +256,21 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   }
 
   if (message.botItemNote) {
+    const asked = nativeChatBotNoteAskedItems(message.botItemNote)
+    if (asked.length > 0) {
+      return (
+        <div ref={rowRef} data-native-chat-message-id={message.id}>
+          <NativeChatBotNeedsYouCards items={asked} ownerBotId={message.botItemNote.owner?.botId} />
+        </div>
+      )
+    }
+    if (!message.botItemNote.run && isAgentOwnItemStatusNote(message.botItemNote)) {
+      return (
+        <div ref={rowRef} data-native-chat-message-id={message.id}>
+          <NativeChatBotItemStatusRow note={message.botItemNote} />
+        </div>
+      )
+    }
     return (
       <div ref={rowRef} data-native-chat-message-id={message.id}>
         <NativeChatBotItemNoteRow
@@ -301,8 +317,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
     }
     // The projection gave it the goal as its words: the owner's message; the rest was context.
     return (
-      // Holds a prompt, so a "New" line under it leaves room for its hover actions.
-      <div data-native-chat-prompt-row className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {divider}
         <NativeChatUserMessageRow
           message={message}
@@ -364,7 +379,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   if (providerFrame) {
     return (
       <div ref={rowRef}>
-        <ProviderFrameRow block={providerFrame} />
+        <ProviderFrameRow block={providerFrame} revealChevronOnHover />
       </div>
     )
   }
@@ -398,7 +413,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   }
 
   return (
-    <NativeChatWorkRunStreamedContext.Provider value={streamedMembers}>
+    <runs.NativeChatWorkRunStreamedContext.Provider value={streamedMembers}>
       <NativeChatAssistantMessageRow
         props={props}
         content={content}
@@ -406,7 +421,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
         rowRef={rowRef}
         scrollToTop={scrollToTop}
       />
-    </NativeChatWorkRunStreamedContext.Provider>
+    </runs.NativeChatWorkRunStreamedContext.Provider>
   )
 }
 

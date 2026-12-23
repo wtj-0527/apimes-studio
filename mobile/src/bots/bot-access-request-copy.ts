@@ -117,7 +117,7 @@ export function accessDecisionCopy(
   // Without a handle, the full name, since the title shows only the first.
   const who = person
     ? identity || (person !== firstName ? person : '')
-    : mobileBotAccessNames(names, intlLocale)
+    : mobileBotAccessNames(t, names, intlLocale)
   const { tone, rows } = botAccessConfirm({
     permission: botStartingPermission(bot, null),
     connector: grant.connector,
@@ -194,13 +194,13 @@ export function accessDecideFailureLine(
     case 'granted_not_added':
       return t(
         'bots.accessDecide.grantedNotAdded',
-        'Access was given, but {{person}} isn’t listed yet. Orca will add them.',
+        'Access was given, but {{person}} isn’t listed yet. APIMes will add them.',
         { person: accessRequestPerson(request) }
       )
     case 'signed_out':
       return t(
         'bots.accessDecide.signedOut',
-        'Sign in to Orca on your computer to answer requests.'
+        'Sign in to APIMes on your computer to answer requests.'
       )
     default:
       return mobileBotAccessCopy(t, 'decideFailed')

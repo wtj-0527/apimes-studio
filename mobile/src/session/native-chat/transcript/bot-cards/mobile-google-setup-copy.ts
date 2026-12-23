@@ -6,6 +6,7 @@ import type {
   GoogleSetupStep
 } from '../../../../../../src/shared/google/google-setup-run'
 import type { Translate } from '../../../../i18n/mobile-i18n'
+import { formatList } from '../../../../i18n/list-format'
 
 export function googleSetupPathTitle(t: Translate, mode: GoogleSetupMode): string {
   switch (mode) {
@@ -23,7 +24,7 @@ export function googleSetupPathNote(t: Translate, mode: GoogleSetupMode, bot: st
     case 'do-it-for-me':
       return t('chat.botCards.google.path.doItNote', '{{bot}} clicks through it', { bot })
     case 'guide-here':
-      return t('chat.botCards.google.path.guideHereNote', 'You click, in Orca')
+      return t('chat.botCards.google.path.guideHereNote', 'You click, in APIMes')
     case 'guide-browser':
       return t('chat.botCards.google.path.guideBrowserNote', 'You click, in your browser')
   }
@@ -59,8 +60,11 @@ export function googleServicesList(
   locale: string,
   choices: readonly GoogleServiceChoice[]
 ): string {
-  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(
-    choices.map((choice) => googleChoiceLabel(t, choice))
+  return formatList(
+    t,
+    choices.map((choice) => googleChoiceLabel(t, choice)),
+    locale,
+    { type: 'conjunction' }
   )
 }
 
@@ -127,7 +131,7 @@ export function googleSetupStepNotes(
         t('chat.botCards.google.notes.branding.start', 'Click <b>Get started</b>.'),
         t(
           'chat.botCards.google.notes.branding.name',
-          'App name <b>Orca</b>, and your email as the support email.'
+          'App name <b>APIMes</b>, and your email as the support email.'
         ),
         kind === 'personal'
           ? t('chat.botCards.google.notes.branding.external', 'Audience: <b>External</b>.')
@@ -178,7 +182,7 @@ export function googleSetupStepNotes(
         ),
         t(
           'chat.botCards.google.notes.client.download',
-          'Click <b>Download JSON</b>. Orca saves the key.'
+          'Click <b>Download JSON</b>. APIMes saves the key.'
         )
       ]
   }

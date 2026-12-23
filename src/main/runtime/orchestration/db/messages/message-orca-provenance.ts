@@ -1,3 +1,4 @@
+import type { WorkerSettings } from '../../../../../shared/orchestration/workers/worker-settings'
 import { OrchestrationError } from '../../orchestration-error'
 import { isReservedSystemMailSender } from '../../../../../shared/orchestration/mailbox/system-mail-senders'
 
@@ -14,20 +15,19 @@ export type OrcaAuthoredMail =
 export function callerMailProvenance(msg: {
   from: string
   payload?: string
+  workerSettings?: WorkerSettings
   orcaAuthored?: OrcaAuthoredMail
 }): string | undefined {
   const { from, payload, orcaAuthored } = msg
   if (
-    orcaAuthored === 'item-mail' ||
-    orcaAuthored === 'side-chat-notice' ||
-    orcaAuthored === 'automation-notice'
+    orcaAuthored !== 'item-mail' &&
+    orcaAuthored !== 'side-chat-notice' &&
+    orcaAuthored !== 'automation-notice' &&
+    isReservedSystemMailSender(from)
   ) {
-    return payload
-  }
-  if (isReservedSystemMailSender(from)) {
     throw new OrchestrationError('invalid_argument', `${from} is Orca's own sender.`)
   }
-  if (orcaAuthored === 'bot-request' || !payload) {
+  if (!payload) {
     return payload
   }
   let parsed: unknown
@@ -36,10 +36,19 @@ export function callerMailProvenance(msg: {
   } catch {
     return payload
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !('botRequest' in parsed)) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return payload
   }
-  return JSON.stringify(
-    Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== 'botRequest'))
-  )
+  const reserved = (key: string) =>
+    key === 'workerSettings' ||
+    key.startsWith('workerSettings.') ||
+    (!orcaAuthored && key === 'botRequest')
+  if (!msg.workerSettings && !Object.keys(parsed).some(reserved)) {
+    return payload
+  }
+  const clean = Object.fromEntries(Object.entries(parsed).filter(([key]) => !reserved(key)))
+  if (msg.workerSettings) {
+    clean.workerSettings = msg.workerSettings
+  }
+  return JSON.stringify(clean)
 }
