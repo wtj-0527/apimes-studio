@@ -2360,7 +2360,7 @@
         "chat": "Chat „{{title}}“",
         "aChat": "Ein Chat",
         "chatFrom": "{{chat}} · von {{source}}",
-        "kept": "Orca · {{chat}} hat es überschrieben",
+        "kept": "APIMes · {{chat}} hat es überschrieben",
         "owner": "Du, in den Einstellungen",
         "bot": "{{chat}} · Vergessen",
         "undo": "Rückgängig gemacht",
@@ -7730,9 +7730,9 @@
             "cabdc2a9e0": "Die Zugangsdaten für die Claude-Anmeldung konnten nicht gelesen werden.",
             "a7517cccb6": "Die Claude-Nutzung ist derzeit nicht verfügbar.",
             "e2c6a4f917": "Grok zum Aktualisieren ausführen",
-            "d1b7f509ac": "grok in einem Terminal auf dem Computer ausführen, auf dem Orca läuft, und den Start abwarten. Falls erforderlich, die Anmeldung abschließen und anschließend den Abruf der Nutzung erneut versuchen. Es muss keine Chatnachricht gesendet werden.",
+            "d1b7f509ac": "grok in einem Terminal auf dem Computer ausführen, auf dem APIMes läuft, und den Start abwarten. Falls erforderlich, die Anmeldung abschließen und anschließend den Abruf der Nutzung erneut versuchen. Es muss keine Chatnachricht gesendet werden.",
             "f90b3d7a16": "Kimi zum Aktualisieren ausführen",
-            "a37e8c15d4": "kimi in einem Terminal auf dem Computer ausführen, auf dem Orca läuft, und den Start abwarten. Anschließend den Abruf der Nutzung erneut versuchen.",
+            "a37e8c15d4": "kimi in einem Terminal auf dem Computer ausführen, auf dem APIMes läuft, und den Start abwarten. Anschließend den Abruf der Nutzung erneut versuchen.",
             "minimax": {
               "expired": {
                 "label": "Anmeldung abgelaufen",
@@ -7748,7 +7748,7 @@
             "cursor": {
               "expired": {
                 "label": "Anmeldung abgelaufen",
-                "message": "cursor-agent login in einem Terminal auf dem Computer ausführen, auf dem Orca läuft, und anschließend den Abruf der Nutzung erneut versuchen."
+                "message": "cursor-agent login in einem Terminal auf dem Computer ausführen, auf dem APIMes läuft, und anschließend den Abruf der Nutzung erneut versuchen."
               },
               "plan": "Tarif"
             },
@@ -30003,7 +30003,7 @@
   },
   "startupFailure": {
     "title": "Orca konnte nicht gestartet werden",
-    "finishFailed": "Orca konnte den Start nicht abschließen: {{detail}}"
+    "finishFailed": "APIMes konnte den Start nicht abschließen: {{detail}}"
   },
   "wslDriveProject": {
     "label": "Git",
@@ -33177,9 +33177,9 @@
       "namesMore": "{{names}} und {{count}} weitere",
       "stepCreate": "Bot erstellen",
       "stepReply": "Erste Nachricht",
-      "projectsReading": "Projekte: Ich sehe mir an, was du in Orca hast…",
+      "projectsReading": "Projekte: Ich sehe mir an, was du in APIMes hast…",
       "projectsDone": "Deine Projekte angesehen",
-      "projectsNone": "Noch keine Projekte in Orca",
+      "projectsNone": "Noch keine Projekte in APIMes",
       "projectsOne": "1 Projekt gefunden: {{names}}",
       "projectsMany": "{{count}} Projekte gefunden: {{names}}",
       "githubReading": "GitHub: deine offenen PRs werden gelesen…",
@@ -33908,7 +33908,7 @@
     "failures": {
       "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",
       "lookTimedOut": "Das letzte Umsehen wurde nach {{minutes}} Min. gestoppt.",
-      "lookInterrupted": "Orca wurde während des letzten Umsehens beendet.",
+      "lookInterrupted": "APIMes wurde während des letzten Umsehens beendet.",
       "lookCouldNotStart": "Das letzte Umsehen konnte nicht starten.",
       "lookAsleep": "Das letzte Umsehen wurde verpasst, weil dieser Computer im Ruhezustand war.",
       "tidyUpUnfinished": "Das letzte Aufräumen wurde nicht beendet.",
@@ -33917,11 +33917,11 @@
       "tidyUpAsleep": "Das letzte Aufräumen wurde verpasst, weil dieser Computer im Ruhezustand war.",
       "tidyUpUnreadChats": "Das letzte Aufräumen konnte seine Chats nicht lesen und lief daher nicht.",
       "tidyUpNoDraft": "Das letzte Aufräumen hat keine neue MEMORY.md geliefert.",
-      "tidyUpNoOps": "Die Antwort des letzten Aufräumens war keine Liste von Änderungen, die Orca lesen konnte.",
-      "tidyUpAllSkipped": "Orca hat jede Änderung des letzten Aufräumens übersprungen, daher hat sich nichts geändert. ({{detail}})",
+      "tidyUpNoOps": "Die Antwort des letzten Aufräumens war keine Liste von Änderungen, die APIMes lesen konnte.",
+      "tidyUpAllSkipped": "APIMes hat jede Änderung des letzten Aufräumens übersprungen, daher hat sich nichts geändert. ({{detail}})",
       "tidyUpNotListLines": "Das letzte Aufräumen lief nicht: MEMORY.md enthält mehr als ein paar Zeilen, die keine Listenzeilen sind, und das Aufräumen liest nur Listenzeilen.",
-      "tidyUpMovedOnly": "Das letzte Aufräumen hat Statuszeilen nach memory/journal/ verschoben, aber Orca konnte den Rest der Antwort nicht verwenden. ({{detail}})",
-      "tidyUpBadTopic": "Das letzte Aufräumen nannte eine Themendatei, die Orca nicht schreiben kann, daher hat sich nichts geändert.",
+      "tidyUpMovedOnly": "Das letzte Aufräumen hat Statuszeilen nach memory/journal/ verschoben, aber APIMes konnte den Rest der Antwort nicht verwenden. ({{detail}})",
+      "tidyUpBadTopic": "Das letzte Aufräumen nannte eine Themendatei, die APIMes nicht schreiben kann, daher hat sich nichts geändert.",
       "tidyUpTooLong": "Die MEMORY.md des letzten Aufräumens hatte über {{max}} Zeilen und wurde nicht kürzer, daher hat sich nichts geändert.",
       "tidyUpTooManyRemoved": "Das letzte Aufräumen hat zu viele Zeilen auf einmal entfernt, daher hat sich nichts geändert.",
       "tidyUpTooManyAdded": "Das letzte Aufräumen hat zu viele neue Zeilen auf einmal hinzugefügt, daher hat sich nichts geändert.",
@@ -33935,9 +33935,9 @@
       "toolSavedValueGone": "Dieser gespeicherte Wert ist nicht mehr verfügbar. Gib ihn erneut ein oder entferne seine Zeile.",
       "toolValueMissing": "Gib für jede Zeile einen Wert ein oder entferne die Zeile.",
       "toolCredentialsUnreadable": "Die gespeicherten Tool-Zugangsdaten des Bots sind nicht lesbar. Gib die Werte des Tools erneut ein.",
-      "toolSignInManaged": "Orca meldet sich bei diesem Tool an. Melde es stattdessen an oder ab.",
-      "toolCredentialsRaced": "Die Tool-Zugangsdaten des Bots wurden in einem anderen Orca geändert. Versuche es erneut.",
-      "toolSourceManaged": "Orca verwaltet dieses Tool. Ändere es dort, wo du es eingerichtet hast.",
+      "toolSignInManaged": "APIMes meldet sich bei diesem Tool an. Melde es stattdessen an oder ab.",
+      "toolCredentialsRaced": "Die Tool-Zugangsdaten des Bots wurden in einem anderen APIMes geändert. Versuche es erneut.",
+      "toolSourceManaged": "APIMes verwaltet dieses Tool. Ändere es dort, wo du es eingerichtet hast.",
       "toolValuesUnmoved": "Ein Tool enthält noch seine gespeicherten Werte. Öffne die Tools des Bots erneut, um sie zu verschieben.",
       "toolCodexCheckFailed": "Codex konnte die Tools nicht prüfen oder verbinden. Prüfe die Einrichtung und versuche es erneut.",
       "toolCodexNoThread": "Codex hat keinen Thread gestartet, um die Tools darin zu prüfen.",
@@ -33952,7 +33952,7 @@
       "toolSignInEnded": "Die Anmeldung war bereits beendet oder abgelaufen. Starte sie mit Verbinden neu.",
       "toolNotFound": "Dieser Bot hat kein Tool namens {{name}}.",
       "toolNeedsNoSignIn": "{{name}} verwendet seine gespeicherten Werte und braucht keine Anmeldung.",
-      "toolSignInAgentUnsupported": "Orca meldet {{name}} nur für Claude Code und Codex an. Füge es stattdessen mit seinen Anmeldewerten hinzu.",
+      "toolSignInAgentUnsupported": "APIMes meldet {{name}} nur für Claude Code und Codex an. Füge es stattdessen mit seinen Anmeldewerten hinzu.",
       "toolCodexNoSignInPage": "Codex hat keine Anmeldeseite für {{name}} geliefert.",
       "toolClaudeSignInFailed": "Claude konnte die Anmeldung bei {{name}} nicht starten.",
       "toolClaudeNoSignInPage": "Claude hat keine Anmeldeseite für {{name}} geöffnet.",
@@ -33971,7 +33971,7 @@
       "groupNeedsLocalBot": "Diese Gruppe braucht mindestens einen Bot auf diesem Computer.",
       "groupNameTaken": "{{name}} ist bereits in dieser Gruppe. Mitglieder brauchen unterschiedliche Namen, damit Erwähnungen eindeutig bleiben.",
       "groupPostFromHost": "Um in einer Gruppe mit Bots auf anderen Computern zu posten, verwende {{host}}.",
-      "groupPeerTooOld": "Aktualisiere Orca auf {{host}}, um dessen Bots einer Gruppe hinzuzufügen.",
+      "groupPeerTooOld": "Aktualisiere APIMes auf {{host}}, um dessen Bots einer Gruppe hinzuzufügen.",
       "groupRelayedWslHost": "Bots auf dem WSL-Host eines anderen Computers können nur mit Bots auf demselben Host in einer Gruppe sein.",
       "attachmentUnreadable": "{{name}} kann nicht gelesen werden.",
       "attachmentTooLarge": "{{name}} ist größer als {{maxMb}} MB.",
@@ -33999,8 +33999,8 @@
       "googleAccountsChanged": "Seine Google-Konten haben sich geändert, seit du sie geöffnet hast. Prüfe sie und speichere erneut.",
       "composioKeyCantCreateSessions": "Dieser Composio-Schlüssel kann keine Sitzungen erstellen. Er benötigt {{permission}}.",
       "composioKeyNeedsPermission": "Diesem Composio-Schlüssel fehlt eine Berechtigung. Er benötigt {{permission}}.",
-      "composioKeyMissingPermission": "Diesem Composio-Schlüssel fehlt eine Berechtigung, die Orca benötigt.",
-      "itemsReadOnly": "Diese Orca-Version ist älter als die, mit der deine Elemente zuletzt geändert wurden. Aktualisiere Orca, um sie zu bearbeiten."
+      "composioKeyMissingPermission": "Diesem Composio-Schlüssel fehlt eine Berechtigung, die APIMes benötigt.",
+      "itemsReadOnly": "Diese APIMes-Version ist älter als die, mit der deine Elemente zuletzt geändert wurden. Aktualisiere APIMes, um sie zu bearbeiten."
     },
     "lookAroundEvery": {
       "every4h": "Alle 4 Stunden, 8 bis 20 Uhr",
@@ -34282,7 +34282,7 @@
         "unsupported": "Diese App wird noch nicht unterstützt.",
         "unavailable": "Diese App ist nicht erreichbar. Prüfe die Adresse und versuche es dann erneut.",
         "noTool": "Dieser Bot hat dieses Tool nicht mehr.",
-        "desktopOnly": "Melde dich in Orca auf {{host}} an.",
+        "desktopOnly": "Melde dich in APIMes auf {{host}} an.",
         "denied": "Der Zugriff wurde nicht erlaubt.",
         "expired": "Die Anmeldung ist abgelaufen. Versuche es erneut.",
         "couldNotSignIn": "Anmeldung nicht möglich. Versuche es erneut."

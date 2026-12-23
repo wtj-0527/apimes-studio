@@ -40,6 +40,7 @@ export const GITHUB_ISSUE_COMMAND_SPECS: CommandSpec[] = [
       'close-not-planned',
       'why'
     ],
+    booleanFlags: ['close', 'close-not-planned'],
     positionalArgs: ['ref', 'text'],
     notes: [
       AS_BOT,
@@ -62,6 +63,7 @@ export const GITHUB_ISSUE_COMMAND_SPECS: CommandSpec[] = [
     path: ['github', 'close'],
     summary: 'Close a GitHub issue, as completed or not planned',
     usage: 'orca github close <issue> [--not-planned] [--label <a,b>] [--why <reason>] [--json]',
+    booleanFlags: ['not-planned'],
     allowedFlags: [...GLOBAL_FLAGS, 'ref', 'not-planned', 'label', 'why'],
     positionalArgs: ['ref'],
     notes: [AS_BOT, ISSUE, HELD, 'Spam: `--not-planned --label spam`, with no comment.', WHY]

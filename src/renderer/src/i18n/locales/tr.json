@@ -2439,7 +2439,7 @@
         "chat": "“{{title}}” sohbeti",
         "aChat": "Bir sohbet",
         "chatFrom": "{{chat}} · Kaynak: {{source}}",
-        "kept": "Orca · {{chat}} üzerine yazdı",
+        "kept": "APIMes · {{chat}} üzerine yazdı",
         "owner": "Siz, Ayarlar üzerinden",
         "bot": "Unutma işlemi · {{chat}} sohbetinden",
         "undo": "Geri al",
@@ -7733,9 +7733,9 @@
             "cabdc2a9e0": "Claude oturum açma kimlik bilgileri okunamadı.",
             "a7517cccb6": "Claude kullanımı şu anda kullanılamıyor.",
             "e2c6a4f917": "Yenilemek için Grok'u çalıştırın",
-            "d1b7f509ac": "Orca'yı çalıştıran bilgisayarda bir terminalde grok komutunu çalıştırın ve başlamasını bekleyin. İstenirse oturum açmayı tamamlayın, ardından kullanım bilgilerini almayı yeniden deneyin. Sohbet mesajı göndermenize gerek yok.",
+            "d1b7f509ac": "APIMes'yı çalıştıran bilgisayarda bir terminalde grok komutunu çalıştırın ve başlamasını bekleyin. İstenirse oturum açmayı tamamlayın, ardından kullanım bilgilerini almayı yeniden deneyin. Sohbet mesajı göndermenize gerek yok.",
             "f90b3d7a16": "Yenilemek için Kimi'yi çalıştırın",
-            "a37e8c15d4": "Orca'yı çalıştıran bilgisayarda bir terminalde kimi'yi çalıştırın, başlamasını bekleyin, ardından kullanımı tekrar deneyin.",
+            "a37e8c15d4": "APIMes'yı çalıştıran bilgisayarda bir terminalde kimi'yi çalıştırın, başlamasını bekleyin, ardından kullanımı tekrar deneyin.",
             "fbc80d8be2": "Zen bakiyesi",
             "c03c61f53f": "Bakiye",
             "f6a27a3c0a": "{{value0}} kullanılabilir",
@@ -7760,7 +7760,7 @@
             "cursor": {
               "expired": {
                 "label": "Oturum açma süresi doldu",
-                "message": "Orca'nın çalıştığı bilgisayarda bir terminalde cursor-agent login komutunu çalıştırın, ardından kullanım bilgilerini yeniden yüklemeyi deneyin."
+                "message": "APIMes'nın çalıştığı bilgisayarda bir terminalde cursor-agent login komutunu çalıştırın, ardından kullanım bilgilerini yeniden yüklemeyi deneyin."
               },
               "plan": "Plan"
             },
@@ -29727,7 +29727,7 @@
   },
   "startupFailure": {
     "title": "Orca başlatılamadı",
-    "finishFailed": "Orca'nın başlatılması tamamlanamadı: {{detail}}"
+    "finishFailed": "APIMes'nın başlatılması tamamlanamadı: {{detail}}"
   },
   "wslRuntimeRetired": {
     "hint": "WSL içinde ajan çalıştırmak için projeyi bunun yerine WSL ana makinesine ekleyin.",
@@ -32993,7 +32993,7 @@
     "failures": {
       "lookUnfinished": "Son göz atma tamamlanmadı.",
       "lookTimedOut": "Son göz atma {{minutes}} dk sonra durduruldu.",
-      "lookInterrupted": "Son göz atma sırasında Orca durdu.",
+      "lookInterrupted": "Son göz atma sırasında APIMes durdu.",
       "lookCouldNotStart": "Son göz atma başlatılamadı.",
       "lookAsleep": "Bu bilgisayar uykudayken son göz atma kaçırıldı.",
       "tidyUpUnfinished": "Son toparlama tamamlanmadı.",
@@ -33002,11 +33002,11 @@
       "tidyUpAsleep": "Bu bilgisayar uykudayken son toparlama kaçırıldı.",
       "tidyUpUnreadChats": "Son toparlama sohbetlerini okuyamadığı için çalışmadı.",
       "tidyUpNoDraft": "Son toparlama yeni bir MEMORY.md ile yanıt vermedi.",
-      "tidyUpNoOps": "Son toparlamanın yanıtı, Orca'nın okuyabileceği bir değişiklik listesi değildi.",
-      "tidyUpAllSkipped": "Orca son toparlamanın istediği her değişikliği atladı, bu yüzden hiçbir şey değişmedi. ({{detail}})",
+      "tidyUpNoOps": "Son toparlamanın yanıtı, APIMes'nın okuyabileceği bir değişiklik listesi değildi.",
+      "tidyUpAllSkipped": "APIMes son toparlamanın istediği her değişikliği atladı, bu yüzden hiçbir şey değişmedi. ({{detail}})",
       "tidyUpNotListLines": "Son toparlama çalışmadı: MEMORY.md'de liste satırı olmayan birkaç satırdan fazlası var ve toparlama yalnızca liste satırlarını okur.",
-      "tidyUpMovedOnly": "Son toparlama durum satırlarını memory/journal/ klasörüne taşıdı, ancak Orca yanıtın geri kalanını kullanamadı. ({{detail}})",
-      "tidyUpBadTopic": "Son toparlama, Orca'nın yazamadığı bir konu dosyası belirtti, bu yüzden hiçbir şey değişmedi.",
+      "tidyUpMovedOnly": "Son toparlama durum satırlarını memory/journal/ klasörüne taşıdı, ancak APIMes yanıtın geri kalanını kullanamadı. ({{detail}})",
+      "tidyUpBadTopic": "Son toparlama, APIMes'nın yazamadığı bir konu dosyası belirtti, bu yüzden hiçbir şey değişmedi.",
       "tidyUpTooLong": "Son toparlamanın MEMORY.md dosyası {{max}} satırı aştı ve kısalmadı, bu yüzden hiçbir şey değişmedi.",
       "tidyUpTooManyRemoved": "Son toparlama aynı anda çok fazla satır çıkardı, bu yüzden hiçbir şey değişmedi.",
       "tidyUpTooManyAdded": "Son toparlama aynı anda çok fazla yeni satır ekledi, bu yüzden hiçbir şey değişmedi.",
@@ -33020,9 +33020,9 @@
       "toolSavedValueGone": "Bu kayıtlı değer artık kullanılamıyor. Yeniden girin veya satırını kaldırın.",
       "toolValueMissing": "Her satıra bir değer girin veya satırı kaldırın.",
       "toolCredentialsUnreadable": "Botun kayıtlı araç kimlik bilgileri okunamıyor. Aracın değerlerini yeniden girin.",
-      "toolSignInManaged": "Bu araçta oturumu Orca açar. Bunun yerine oturumunu açın veya kapatın.",
-      "toolCredentialsRaced": "Botun araç kimlik bilgileri başka bir Orca'da değişti. Tekrar deneyin.",
-      "toolSourceManaged": "Bu aracı Orca yönetiyor. Kurduğunuz yerden değiştirin.",
+      "toolSignInManaged": "Bu araçta oturumu APIMes açar. Bunun yerine oturumunu açın veya kapatın.",
+      "toolCredentialsRaced": "Botun araç kimlik bilgileri başka bir APIMes'da değişti. Tekrar deneyin.",
+      "toolSourceManaged": "Bu aracı APIMes yönetiyor. Kurduğunuz yerden değiştirin.",
       "toolValuesUnmoved": "Bir araç hâlâ kayıtlı değerlerini tutuyor. Taşımak için botun araçlarını yeniden açın.",
       "googleAccountsChanged": "Google hesapları siz açtıktan sonra değişti. Hesapları kontrol edip yeniden kaydedin.",
       "toolCodexCheckFailed": "Codex araçları denetleyemedi veya bağlayamadı. Kurulumunu kontrol edip tekrar deneyin.",
@@ -33038,7 +33038,7 @@
       "toolSignInEnded": "Oturum açma zaten sona ermiş veya zaman aşımına uğramıştı. Bağlan ile yeniden başlatın.",
       "toolNotFound": "Bu botta {{name}} adlı bir araç yok.",
       "toolNeedsNoSignIn": "{{name}} kayıtlı değerlerini kullanır ve oturum açması gerekmez.",
-      "toolSignInAgentUnsupported": "Orca, {{name}} için yalnızca Claude Code ve Codex'te oturum açar. Bunun yerine oturum açma değerleriyle ekleyin.",
+      "toolSignInAgentUnsupported": "APIMes, {{name}} için yalnızca Claude Code ve Codex'te oturum açar. Bunun yerine oturum açma değerleriyle ekleyin.",
       "toolCodexNoSignInPage": "Codex, {{name}} için bir oturum açma sayfası vermedi.",
       "toolClaudeSignInFailed": "Claude, {{name}} için oturum açmayı başlatamadı.",
       "toolClaudeNoSignInPage": "Claude, {{name}} için bir oturum açma sayfası açmadı.",
@@ -33057,7 +33057,7 @@
       "groupNeedsLocalBot": "Bu grubun bu bilgisayarda en az bir bota ihtiyacı var.",
       "groupNameTaken": "{{name}} zaten bu grupta. Bahsetmelerin karışmaması için üyelerin farklı adları olmalı.",
       "groupPostFromHost": "Başka bilgisayarlarda botları olan bir gruba göndermek için {{host}} kullanın.",
-      "groupPeerTooOld": "Botlarını bir gruba eklemek için {{host}} üzerindeki Orca'yı güncelleyin.",
+      "groupPeerTooOld": "Botlarını bir gruba eklemek için {{host}} üzerindeki APIMes'yı güncelleyin.",
       "groupRelayedWslHost": "Başka bir bilgisayarın WSL ana bilgisayarındaki botlar yalnızca aynı ana bilgisayardaki botlarla bir grupta olabilir.",
       "attachmentUnreadable": "{{name}} okunamıyor.",
       "attachmentTooLarge": "{{name}}, {{maxMb}} MB'tan büyük.",
@@ -33084,8 +33084,8 @@
       "groupRemoteUnreachableRetry": "{{host}} cihazına ulaşılamadı. {{detail}} Yeniden denemek için tekrar gönderin.",
       "composioKeyCantCreateSessions": "Bu Composio anahtarı oturum oluşturamıyor. {{permission}} izni gerekir.",
       "composioKeyNeedsPermission": "Bu Composio anahtarında bir izin eksik. {{permission}} izni gerekir.",
-      "composioKeyMissingPermission": "Bu Composio anahtarında Orca'nın ihtiyaç duyduğu bir izin eksik.",
-      "itemsReadOnly": "Bu Orca, öğelerinizi en son değiştiren sürümden daha eski. Öğeleri düzenlemek için Orca'yı güncelleyin."
+      "composioKeyMissingPermission": "Bu Composio anahtarında APIMes'nın ihtiyaç duyduğu bir izin eksik.",
+      "itemsReadOnly": "Bu APIMes, öğelerinizi en son değiştiren sürümden daha eski. Öğeleri düzenlemek için APIMes'yı güncelleyin."
     },
     "google": {
       "signInRun": {
@@ -33330,7 +33330,7 @@
         "unsupported": "Bu uygulama henüz desteklenmiyor.",
         "unavailable": "Bu uygulamaya ulaşılamıyor. Adresi kontrol edip yeniden deneyin.",
         "noTool": "Bu botta artık o araç yok.",
-        "desktopOnly": "{{host}} üzerindeki Orca’dan oturum açın.",
+        "desktopOnly": "{{host}} üzerindeki APIMes’dan oturum açın.",
         "denied": "Erişime izin verilmedi.",
         "expired": "Oturum açmanın süresi doldu. Yeniden deneyin.",
         "couldNotSignIn": "Oturum açılamadı. Yeniden deneyin."
@@ -33857,9 +33857,9 @@
       "namesMore": "{{names}} ve {{count}} tane daha",
       "stepCreate": "Bot oluştur",
       "stepReply": "İlk mesaj",
-      "projectsReading": "Projeler: Orca'da neleriniz olduğuna bakılıyor…",
+      "projectsReading": "Projeler: APIMes'da neleriniz olduğuna bakılıyor…",
       "projectsDone": "Projelerinize bakıldı",
-      "projectsNone": "Orca'da henüz proje yok",
+      "projectsNone": "APIMes'da henüz proje yok",
       "projectsOne": "1 proje bulundu: {{names}}",
       "projectsMany": "{{count}} proje bulundu: {{names}}",
       "githubReading": "GitHub: açık PR'larınız okunuyor…",

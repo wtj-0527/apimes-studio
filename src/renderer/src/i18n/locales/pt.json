@@ -3597,7 +3597,7 @@
         "chat": "Chat “{{title}}”",
         "aChat": "Um chat",
         "chatFrom": "{{chat}} · de {{source}}",
-        "kept": "Orca · {{chat}} sobrescreveu",
+        "kept": "APIMes · {{chat}} sobrescreveu",
         "owner": "Você, em Configurações",
         "bot": "Esquecer, de {{chat}}",
         "undo": "Desfazer",
@@ -6566,9 +6566,9 @@
             "cabdc2a9e0": "Não foi possível ler as credenciais de login do Claude.",
             "a7517cccb6": "O uso do Claude está indisponível agora.",
             "e2c6a4f917": "Execute o Grok para atualizar",
-            "d1b7f509ac": "Execute o grok em um terminal no computador que está executando o Orca e espere ele iniciar. Se solicitado, conclua o login e depois tente o uso novamente. Não é necessário enviar uma mensagem de chat.",
+            "d1b7f509ac": "Execute o grok em um terminal no computador que está executando o APIMes e espere ele iniciar. Se solicitado, conclua o login e depois tente o uso novamente. Não é necessário enviar uma mensagem de chat.",
             "f90b3d7a16": "Execute o Kimi para atualizar",
-            "a37e8c15d4": "Execute o kimi em um terminal no computador que está executando o Orca e espere ele iniciar, depois tente o uso novamente.",
+            "a37e8c15d4": "Execute o kimi em um terminal no computador que está executando o APIMes e espere ele iniciar, depois tente o uso novamente.",
             "minimax": {
               "expired": {
                 "label": "Login expirado",
@@ -6604,7 +6604,7 @@
             "cursor": {
               "expired": {
                 "label": "Login expirado",
-                "message": "Execute cursor-agent login em um terminal no computador que executa o Orca e tente consultar o uso novamente."
+                "message": "Execute cursor-agent login em um terminal no computador que executa o APIMes e tente consultar o uso novamente."
               },
               "plan": "Plano"
             },
@@ -30216,7 +30216,7 @@
   },
   "startupFailure": {
     "title": "Não foi possível iniciar o Orca",
-    "finishFailed": "O Orca não conseguiu concluir a inicialização: {{detail}}"
+    "finishFailed": "O APIMes não conseguiu concluir a inicialização: {{detail}}"
   },
   "browserExtensions": {
     "permission": {
@@ -34217,7 +34217,7 @@
     "failures": {
       "lookUnfinished": "A última olhada não terminou.",
       "lookTimedOut": "A última olhada foi interrompida após {{minutes}} min.",
-      "lookInterrupted": "O Orca parou durante a última olhada.",
+      "lookInterrupted": "O APIMes parou durante a última olhada.",
       "lookCouldNotStart": "A última olhada não pôde começar.",
       "lookAsleep": "A última olhada foi perdida porque este computador estava em repouso.",
       "tidyUpUnfinished": "A última arrumação não terminou.",
@@ -34226,11 +34226,11 @@
       "tidyUpAsleep": "A última arrumação foi perdida porque este computador estava em repouso.",
       "tidyUpUnreadChats": "A última arrumação não conseguiu ler os chats, então não foi executada.",
       "tidyUpNoDraft": "A última arrumação não respondeu com um novo MEMORY.md.",
-      "tidyUpNoOps": "A resposta da última arrumação não era uma lista de alterações que o Orca conseguisse ler.",
-      "tidyUpAllSkipped": "O Orca ignorou todas as alterações pedidas pela última arrumação, então nada mudou. ({{detail}})",
+      "tidyUpNoOps": "A resposta da última arrumação não era uma lista de alterações que o APIMes conseguisse ler.",
+      "tidyUpAllSkipped": "O APIMes ignorou todas as alterações pedidas pela última arrumação, então nada mudou. ({{detail}})",
       "tidyUpNotListLines": "A última arrumação não foi executada: o MEMORY.md tem mais do que algumas linhas que não são de lista, e a arrumação só lê linhas de lista.",
-      "tidyUpMovedOnly": "A última arrumação moveu linhas de status para memory/journal/, mas o Orca não conseguiu usar o resto da resposta. ({{detail}})",
-      "tidyUpBadTopic": "A última arrumação indicou um arquivo de tópico que o Orca não pode gravar, então nada mudou.",
+      "tidyUpMovedOnly": "A última arrumação moveu linhas de status para memory/journal/, mas o APIMes não conseguiu usar o resto da resposta. ({{detail}})",
+      "tidyUpBadTopic": "A última arrumação indicou um arquivo de tópico que o APIMes não pode gravar, então nada mudou.",
       "tidyUpTooLong": "O MEMORY.md da última arrumação passava de {{max}} linhas e não ficou mais curto, então nada mudou.",
       "tidyUpTooManyRemoved": "A última arrumação removeu linhas demais de uma vez, então nada mudou.",
       "tidyUpTooManyAdded": "A última arrumação adicionou linhas novas demais de uma vez, então nada mudou.",
@@ -34244,9 +34244,9 @@
       "toolSavedValueGone": "Esse valor salvo não está mais disponível. Digite-o novamente ou remova a linha dele.",
       "toolValueMissing": "Digite um valor em cada linha ou remova a linha.",
       "toolCredentialsUnreadable": "As credenciais de ferramentas salvas do bot estão ilegíveis. Digite os valores da ferramenta novamente.",
-      "toolSignInManaged": "O Orca faz login nesta ferramenta. Em vez disso, entre ou saia dela.",
-      "toolCredentialsRaced": "As credenciais de ferramentas do bot mudaram em outro Orca. Tente novamente.",
-      "toolSourceManaged": "O Orca gerencia esta ferramenta. Altere-a onde você a configurou.",
+      "toolSignInManaged": "O APIMes faz login nesta ferramenta. Em vez disso, entre ou saia dela.",
+      "toolCredentialsRaced": "As credenciais de ferramentas do bot mudaram em outro APIMes. Tente novamente.",
+      "toolSourceManaged": "O APIMes gerencia esta ferramenta. Altere-a onde você a configurou.",
       "toolValuesUnmoved": "Uma ferramenta ainda guarda seus valores salvos. Abra as ferramentas do bot novamente para movê-los.",
       "toolCodexCheckFailed": "O Codex não conseguiu verificar nem conectar as ferramentas. Verifique a configuração e tente novamente.",
       "toolCodexNoThread": "O Codex não iniciou nenhuma thread para verificar as ferramentas.",
@@ -34261,7 +34261,7 @@
       "toolSignInEnded": "O login já tinha terminado ou expirado. Comece de novo com Conectar.",
       "toolNotFound": "Este bot não tem nenhuma ferramenta chamada {{name}}.",
       "toolNeedsNoSignIn": "{{name}} usa seus valores salvos e não precisa de login.",
-      "toolSignInAgentUnsupported": "O Orca faz login em {{name}} só para Claude Code e Codex. Em vez disso, adicione-a com os valores de login.",
+      "toolSignInAgentUnsupported": "O APIMes faz login em {{name}} só para Claude Code e Codex. Em vez disso, adicione-a com os valores de login.",
       "toolCodexNoSignInPage": "O Codex não forneceu uma página de login para {{name}}.",
       "toolClaudeSignInFailed": "O Claude não conseguiu começar o login em {{name}}.",
       "toolClaudeNoSignInPage": "O Claude não abriu uma página de login para {{name}}.",
@@ -34280,7 +34280,7 @@
       "groupNeedsLocalBot": "Este grupo precisa de pelo menos um bot neste computador.",
       "groupNameTaken": "{{name}} já está neste grupo. Os membros precisam de nomes diferentes para que as menções não fiquem ambíguas.",
       "groupPostFromHost": "Para publicar em um grupo com bots em outros computadores, use {{host}}.",
-      "groupPeerTooOld": "Atualize o Orca em {{host}} para adicionar os bots dele a um grupo.",
+      "groupPeerTooOld": "Atualize o APIMes em {{host}} para adicionar os bots dele a um grupo.",
       "groupRelayedWslHost": "Bots no host WSL de outro computador só podem estar em um grupo com bots desse mesmo host.",
       "attachmentUnreadable": "Não é possível ler {{name}}.",
       "attachmentTooLarge": "{{name}} passa de {{maxMb}} MB.",
@@ -34308,8 +34308,8 @@
       "googleAccountsChanged": "As contas do Google dele mudaram desde que você as abriu. Verifique-as e salve novamente.",
       "composioKeyCantCreateSessions": "Esta chave do Composio não consegue criar sessões. Ela precisa de {{permission}}.",
       "composioKeyNeedsPermission": "Esta chave do Composio não tem uma permissão. Ela precisa de {{permission}}.",
-      "composioKeyMissingPermission": "Esta chave do Composio não tem uma permissão de que o Orca precisa.",
-      "itemsReadOnly": "Este Orca é mais antigo que o que alterou seus itens por último. Atualize o Orca para editá-los."
+      "composioKeyMissingPermission": "Esta chave do Composio não tem uma permissão de que o APIMes precisa.",
+      "itemsReadOnly": "Este APIMes é mais antigo que o que alterou seus itens por último. Atualize o APIMes para editá-los."
     },
     "lookAroundEvery": {
       "every4h": "A cada 4 horas, das 8h às 20h",
@@ -34560,7 +34560,7 @@
         "unsupported": "Este app ainda não é compatível.",
         "unavailable": "Não foi possível alcançar este app. Verifique o endereço e tente novamente.",
         "noTool": "Este bot não tem mais essa ferramenta.",
-        "desktopOnly": "Faça login pelo Orca em {{host}}.",
+        "desktopOnly": "Faça login pelo APIMes em {{host}}.",
         "denied": "O acesso não foi permitido.",
         "expired": "O login expirou. Tente novamente.",
         "couldNotSignIn": "Não foi possível fazer login. Tente novamente."
@@ -34701,9 +34701,9 @@
       "namesMore": "{{names}} e mais {{count}}",
       "stepCreate": "Criar bot",
       "stepReply": "Primeira mensagem",
-      "projectsReading": "Projetos: vendo o que você tem no Orca…",
+      "projectsReading": "Projetos: vendo o que você tem no APIMes…",
       "projectsDone": "Analisou seus projetos",
-      "projectsNone": "Nenhum projeto no Orca ainda",
+      "projectsNone": "Nenhum projeto no APIMes ainda",
       "projectsOne": "Encontrado 1 projeto: {{names}}",
       "projectsMany": "Encontrados {{count}} projetos: {{names}}",
       "githubReading": "GitHub: lendo seus PRs abertos…",

@@ -205,6 +205,7 @@ export function isSecretUnavailableError(error: unknown): boolean {
   return (
     error.name === 'AbortError' ||
     error.message.startsWith('secrets_unavailable:') ||
+    error.message.includes('APIMes Studio disconnected') ||
     error.message.includes('Orca disconnected') ||
     error.message.startsWith('Too many ')
   )

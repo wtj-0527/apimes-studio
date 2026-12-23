@@ -2145,7 +2145,7 @@
         "chat": "Chat “{{title}}”",
         "aChat": "A chat",
         "chatFrom": "{{chat}} · from {{source}}",
-        "kept": "Orca · {{chat}} wrote over it",
+        "kept": "APIMes · {{chat}} wrote over it",
         "owner": "You, in Settings",
         "bot": "Forget, from {{chat}}",
         "undo": "Undo",
@@ -7766,9 +7766,9 @@
             "cabdc2a9e0": "Claude sign-in credentials could not be read.",
             "a7517cccb6": "Claude usage is unavailable right now.",
             "e2c6a4f917": "Run Grok to refresh",
-            "d1b7f509ac": "Run grok in a terminal on the computer running Orca and wait for it to start. If prompted, complete sign-in, then retry usage. You do not need to send a chat message.",
+            "d1b7f509ac": "Run grok in a terminal on the computer running APIMes and wait for it to start. If prompted, complete sign-in, then retry usage. You do not need to send a chat message.",
             "f90b3d7a16": "Run Kimi to refresh",
-            "a37e8c15d4": "Run kimi in a terminal on the computer running Orca and wait for it to start, then retry usage.",
+            "a37e8c15d4": "Run kimi in a terminal on the computer running APIMes and wait for it to start, then retry usage.",
             "fbc80d8be2": "Zen balance",
             "c03c61f53f": "Balance",
             "f6a27a3c0a": "{{value0}} available",
@@ -7793,7 +7793,7 @@
             "cursor": {
               "expired": {
                 "label": "Sign-in expired",
-                "message": "Run cursor-agent login in a terminal on the computer running Orca, then retry usage."
+                "message": "Run cursor-agent login in a terminal on the computer running APIMes, then retry usage."
               },
               "plan": "Plan"
             },
@@ -7826,7 +7826,7 @@
             "mistralVibe": {
               "refresh": {
                 "label": "Run Vibe to refresh",
-                "message": "Run vibe in a terminal on the computer running Orca and wait for it to start, then retry usage."
+                "message": "Run vibe in a terminal on the computer running APIMes and wait for it to start, then retry usage."
               }
             }
           },
@@ -30127,7 +30127,7 @@
   },
   "startupFailure": {
     "title": "Orca could not start",
-    "finishFailed": "Orca could not finish starting: {{detail}}"
+    "finishFailed": "APIMes could not finish starting: {{detail}}"
   },
   "wslDriveProject": {
     "label": "Git",
@@ -32256,9 +32256,9 @@
       "notSignedInOnBotComputer": "{{agent}} isn’t signed in on the computer running this bot.",
       "notSignedInOnWindows": "{{agent}} isn’t signed in on Windows. Signed in inside WSL? Make the bot on your WSL host instead.",
       "notSignedInHere": "{{agent}} isn’t signed in on this computer.",
-      "projectsReading": "Projects: looking at what you have in Orca…",
+      "projectsReading": "Projects: looking at what you have in APIMes…",
       "projectsDone": "Looked at your projects",
-      "projectsNone": "No projects in Orca yet",
+      "projectsNone": "No projects in APIMes yet",
       "projectsOne": "Found 1 project: {{names}}",
       "projectsMany": "Found {{count}} projects: {{names}}",
       "githubReading": "GitHub: reading your open PRs…",
@@ -34384,10 +34384,10 @@
       "openHome": "Open {{name}}’s Home"
     },
     "failures": {
-      "itemsReadOnly": "This Orca is older than the one that last changed your items. Update Orca to edit them.",
+      "itemsReadOnly": "This APIMes is older than the one that last changed your items. Update APIMes to edit them.",
       "lookUnfinished": "The last look didn't finish.",
       "lookTimedOut": "The last look was stopped after {{minutes}} min.",
-      "lookInterrupted": "Orca stopped during the last look.",
+      "lookInterrupted": "APIMes stopped during the last look.",
       "lookCouldNotStart": "The last look couldn't start.",
       "lookAsleep": "The last look was missed because this computer was asleep.",
       "tidyUpUnfinished": "The last tidy-up didn't finish.",
@@ -34396,11 +34396,11 @@
       "tidyUpAsleep": "The last tidy-up was missed because this computer was asleep.",
       "tidyUpUnreadChats": "The last tidy-up couldn't read its chats, so it didn't run.",
       "tidyUpNoDraft": "The last tidy-up didn't reply with a new MEMORY.md.",
-      "tidyUpNoOps": "The last tidy-up's reply wasn't a list of changes Orca could read.",
-      "tidyUpAllSkipped": "Orca skipped every change the last tidy-up asked for, so nothing changed. ({{detail}})",
+      "tidyUpNoOps": "The last tidy-up's reply wasn't a list of changes APIMes could read.",
+      "tidyUpAllSkipped": "APIMes skipped every change the last tidy-up asked for, so nothing changed. ({{detail}})",
       "tidyUpNotListLines": "The last tidy-up didn't run: MEMORY.md has more than a few lines that aren't list lines, and ops Tidy-up reads only list lines.",
-      "tidyUpMovedOnly": "The last tidy-up moved status lines to memory/journal/, but Orca could not use the rest of its reply. ({{detail}})",
-      "tidyUpBadTopic": "The last tidy-up named a topic file Orca can't write, so nothing changed.",
+      "tidyUpMovedOnly": "The last tidy-up moved status lines to memory/journal/, but APIMes could not use the rest of its reply. ({{detail}})",
+      "tidyUpBadTopic": "The last tidy-up named a topic file APIMes can't write, so nothing changed.",
       "tidyUpTooLong": "The last tidy-up's MEMORY.md was over {{max}} lines and no shorter, so nothing changed.",
       "tidyUpTooManyRemoved": "The last tidy-up took out too many lines at once, so nothing changed.",
       "tidyUpTooManyAdded": "The last tidy-up added too many new lines at once, so nothing changed.",
@@ -34414,9 +34414,9 @@
       "toolSavedValueGone": "That saved value is no longer available. Re-enter it or remove its row.",
       "toolValueMissing": "Enter a value for each row, or remove the row.",
       "toolCredentialsUnreadable": "The bot’s saved tool credentials are unreadable. Re-enter the tool’s values.",
-      "toolSignInManaged": "Orca signs in to this tool. Sign it in or out instead.",
-      "toolCredentialsRaced": "The bot’s tool credentials changed in another Orca. Try again.",
-      "toolSourceManaged": "Orca manages this tool. Change it where you set it up.",
+      "toolSignInManaged": "APIMes signs in to this tool. Sign it in or out instead.",
+      "toolCredentialsRaced": "The bot’s tool credentials changed in another APIMes. Try again.",
+      "toolSourceManaged": "APIMes manages this tool. Change it where you set it up.",
       "toolValuesUnmoved": "A tool still holds its saved values. Reopen the bot’s tools to move them.",
       "googleAccountsChanged": "Its Google accounts changed since you opened them. Check them and save again.",
       "toolCodexCheckFailed": "Codex could not check or connect the tools. Check its setup and try again.",
@@ -34432,7 +34432,7 @@
       "toolSignInEnded": "The sign-in had already ended or timed out. Start it again with Connect.",
       "toolNotFound": "This bot has no tool named {{name}}.",
       "toolNeedsNoSignIn": "{{name}} uses its saved values and needs no sign-in.",
-      "toolSignInAgentUnsupported": "Orca signs {{name}} in only for Claude Code and Codex. Add it with its sign-in values instead.",
+      "toolSignInAgentUnsupported": "APIMes signs {{name}} in only for Claude Code and Codex. Add it with its sign-in values instead.",
       "toolCodexNoSignInPage": "Codex gave no sign-in page for {{name}}.",
       "toolClaudeSignInFailed": "Claude couldn't start signing in to {{name}}.",
       "toolClaudeNoSignInPage": "Claude didn't open a sign-in page for {{name}}.",
@@ -34451,7 +34451,7 @@
       "groupNeedsLocalBot": "This group needs at least one bot on this computer.",
       "groupNameTaken": "{{name}} is already in this group. Members need different names so mentions stay unambiguous.",
       "groupPostFromHost": "To post in a group with bots on other computers, use {{host}}.",
-      "groupPeerTooOld": "Update Orca on {{host}} to add its bots to a group.",
+      "groupPeerTooOld": "Update APIMes on {{host}} to add its bots to a group.",
       "groupRelayedWslHost": "Bots on another computer's WSL host can only be in a group with bots on that same host.",
       "attachmentUnreadable": "{{name}} can't be read.",
       "attachmentTooLarge": "{{name}} is over {{maxMb}} MB.",
@@ -34478,7 +34478,7 @@
       "groupRemoteUnreachableRetry": "Couldn't reach {{host}}. {{detail}} Post again to retry.",
       "composioKeyCantCreateSessions": "This Composio key can’t create sessions. It needs {{permission}}.",
       "composioKeyNeedsPermission": "This Composio key is missing a permission. It needs {{permission}}.",
-      "composioKeyMissingPermission": "This Composio key is missing a permission Orca needs."
+      "composioKeyMissingPermission": "This Composio key is missing a permission APIMes needs."
     },
     "lookAroundEvery": {
       "every4h": "Every 4 hours, 8 AM to 8 PM",
@@ -34549,7 +34549,7 @@
         "unsupported": "This app isn’t supported yet.",
         "unavailable": "Can’t reach this app. Check the address, then try again.",
         "noTool": "This bot no longer has that tool.",
-        "desktopOnly": "Sign in from Orca on {{host}}.",
+        "desktopOnly": "Sign in from APIMes on {{host}}.",
         "denied": "Access wasn’t allowed.",
         "expired": "The sign-in expired. Try again.",
         "couldNotSignIn": "Couldn’t sign in. Try again."

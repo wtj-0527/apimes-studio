@@ -1098,7 +1098,7 @@
         "chat": "채팅 “{{title}}”",
         "aChat": "채팅",
         "chatFrom": "{{chat}} · 출처: {{source}}",
-        "kept": "Orca · {{chat}}에서 덮어씀",
+        "kept": "APIMes · {{chat}}에서 덮어씀",
         "owner": "나(설정에서)",
         "bot": "{{chat}}에서 잊음",
         "undo": "실행 취소",
@@ -6618,9 +6618,9 @@
             "cabdc2a9e0": "Claude 로그인 자격 증명을 읽을 수 없습니다.",
             "a7517cccb6": "현재 Claude 사용량을 확인할 수 없습니다.",
             "e2c6a4f917": "Grok을 실행하여 새로고침",
-            "d1b7f509ac": "Orca를 실행하는 컴퓨터의 터미널에서 grok을 실행하고 시작될 때까지 기다리세요. 메시지가 표시되면 로그인을 완료한 후 사용량 조회를 다시 시도하세요. 채팅 메시지를 보낼 필요는 없습니다.",
+            "d1b7f509ac": "APIMes를 실행하는 컴퓨터의 터미널에서 grok을 실행하고 시작될 때까지 기다리세요. 메시지가 표시되면 로그인을 완료한 후 사용량 조회를 다시 시도하세요. 채팅 메시지를 보낼 필요는 없습니다.",
             "f90b3d7a16": "Kimi를 실행하여 새로고침",
-            "a37e8c15d4": "Orca를 실행하는 컴퓨터의 터미널에서 kimi를 실행하고 시작될 때까지 기다린 후 사용량 조회를 다시 시도하세요.",
+            "a37e8c15d4": "APIMes를 실행하는 컴퓨터의 터미널에서 kimi를 실행하고 시작될 때까지 기다린 후 사용량 조회를 다시 시도하세요.",
             "fbc80d8be2": "Zen 잔액",
             "c03c61f53f": "잔액",
             "f6a27a3c0a": "{{value0}} 사용 가능",
@@ -6645,7 +6645,7 @@
             "cursor": {
               "expired": {
                 "label": "로그인 만료",
-                "message": "Orca가 실행 중인 컴퓨터의 터미널에서 cursor-agent login을 실행한 뒤 사용량을 다시 시도하세요."
+                "message": "APIMes가 실행 중인 컴퓨터의 터미널에서 cursor-agent login을 실행한 뒤 사용량을 다시 시도하세요."
               },
               "plan": "플랜"
             },
@@ -29607,7 +29607,7 @@
   },
   "startupFailure": {
     "title": "Orca를 시작할 수 없음",
-    "finishFailed": "Orca가 시작을 완료하지 못했습니다: {{detail}}"
+    "finishFailed": "APIMes가 시작을 완료하지 못했습니다: {{detail}}"
   },
   "wslDriveProject": {
     "label": "Git",
@@ -33405,9 +33405,9 @@
       "namesMore": "{{names}} 외 {{count}}개",
       "stepCreate": "봇 만들기",
       "stepReply": "첫 메시지",
-      "projectsReading": "프로젝트: Orca에 무엇이 있는지 확인 중…",
+      "projectsReading": "프로젝트: APIMes에 무엇이 있는지 확인 중…",
       "projectsDone": "프로젝트 확인함",
-      "projectsNone": "Orca에 아직 프로젝트가 없음",
+      "projectsNone": "APIMes에 아직 프로젝트가 없음",
       "projectsOne": "프로젝트 1개 찾음: {{names}}",
       "projectsMany": "프로젝트 {{count}}개 찾음: {{names}}",
       "githubReading": "GitHub: 열린 PR 읽는 중…",
@@ -34031,7 +34031,7 @@
     "failures": {
       "lookUnfinished": "마지막 둘러보기가 끝나지 않았습니다.",
       "lookTimedOut": "마지막 둘러보기가 {{minutes}}분 후 중지되었습니다.",
-      "lookInterrupted": "마지막 둘러보기 중에 Orca가 중지되었습니다.",
+      "lookInterrupted": "마지막 둘러보기 중에 APIMes가 중지되었습니다.",
       "lookCouldNotStart": "마지막 둘러보기를 시작하지 못했습니다.",
       "lookAsleep": "이 컴퓨터가 잠자기 상태여서 마지막 둘러보기를 놓쳤습니다.",
       "tidyUpUnfinished": "마지막 정리가 끝나지 않았습니다.",
@@ -34040,11 +34040,11 @@
       "tidyUpAsleep": "이 컴퓨터가 잠자기 상태여서 마지막 정리를 놓쳤습니다.",
       "tidyUpUnreadChats": "마지막 정리가 채팅을 읽지 못해 실행되지 않았습니다.",
       "tidyUpNoDraft": "마지막 정리가 새 MEMORY.md로 답하지 않았습니다.",
-      "tidyUpNoOps": "마지막 정리의 답이 Orca가 읽을 수 있는 변경 목록이 아니었습니다.",
-      "tidyUpAllSkipped": "마지막 정리가 요청한 변경을 Orca가 모두 건너뛰어 아무것도 바뀌지 않았습니다. ({{detail}})",
+      "tidyUpNoOps": "마지막 정리의 답이 APIMes가 읽을 수 있는 변경 목록이 아니었습니다.",
+      "tidyUpAllSkipped": "마지막 정리가 요청한 변경을 APIMes가 모두 건너뛰어 아무것도 바뀌지 않았습니다. ({{detail}})",
       "tidyUpNotListLines": "마지막 정리가 실행되지 않았습니다: MEMORY.md에 목록 형식이 아닌 줄이 꽤 있는데, 정리는 목록 줄만 읽습니다.",
-      "tidyUpMovedOnly": "마지막 정리가 상태 줄을 memory/journal/로 옮겼지만, Orca가 나머지 답을 사용할 수 없었습니다. ({{detail}})",
-      "tidyUpBadTopic": "마지막 정리가 Orca가 쓸 수 없는 주제 파일을 지정해 아무것도 바뀌지 않았습니다.",
+      "tidyUpMovedOnly": "마지막 정리가 상태 줄을 memory/journal/로 옮겼지만, APIMes가 나머지 답을 사용할 수 없었습니다. ({{detail}})",
+      "tidyUpBadTopic": "마지막 정리가 APIMes가 쓸 수 없는 주제 파일을 지정해 아무것도 바뀌지 않았습니다.",
       "tidyUpTooLong": "마지막 정리의 MEMORY.md가 {{max}}줄을 넘고 더 짧아지지 않아 아무것도 바뀌지 않았습니다.",
       "tidyUpTooManyRemoved": "마지막 정리가 한 번에 너무 많은 줄을 빼서 아무것도 바뀌지 않았습니다.",
       "tidyUpTooManyAdded": "마지막 정리가 한 번에 너무 많은 새 줄을 더해 아무것도 바뀌지 않았습니다.",
@@ -34058,9 +34058,9 @@
       "toolSavedValueGone": "그 저장된 값을 더 이상 사용할 수 없습니다. 다시 입력하거나 해당 행을 삭제하세요.",
       "toolValueMissing": "각 행에 값을 입력하거나 행을 삭제하세요.",
       "toolCredentialsUnreadable": "봇에 저장된 도구 자격 증명을 읽을 수 없습니다. 도구의 값을 다시 입력하세요.",
-      "toolSignInManaged": "이 도구는 Orca가 로그인합니다. 대신 로그인하거나 로그아웃하세요.",
-      "toolCredentialsRaced": "다른 Orca에서 봇의 도구 자격 증명이 바뀌었습니다. 다시 시도하세요.",
-      "toolSourceManaged": "이 도구는 Orca가 관리합니다. 설정한 곳에서 변경하세요.",
+      "toolSignInManaged": "이 도구는 APIMes가 로그인합니다. 대신 로그인하거나 로그아웃하세요.",
+      "toolCredentialsRaced": "다른 APIMes에서 봇의 도구 자격 증명이 바뀌었습니다. 다시 시도하세요.",
+      "toolSourceManaged": "이 도구는 APIMes가 관리합니다. 설정한 곳에서 변경하세요.",
       "toolValuesUnmoved": "저장된 값을 아직 가진 도구가 있습니다. 봇의 도구를 다시 열어 옮기세요.",
       "googleAccountsChanged": "계정 목록을 연 뒤 봇의 Google 계정이 바뀌었습니다. 확인하고 다시 저장하세요.",
       "toolCodexCheckFailed": "Codex가 도구를 확인하거나 연결하지 못했습니다. 설정을 확인하고 다시 시도하세요.",
@@ -34076,7 +34076,7 @@
       "toolSignInEnded": "로그인이 이미 끝났거나 시간이 초과되었습니다. 연결로 다시 시작하세요.",
       "toolNotFound": "이 봇에 {{name}}(이)라는 도구가 없습니다.",
       "toolNeedsNoSignIn": "{{name}}은(는) 저장된 값을 사용하므로 로그인이 필요 없습니다.",
-      "toolSignInAgentUnsupported": "Orca는 Claude Code와 Codex에서만 {{name}}에 로그인합니다. 대신 로그인 값을 넣어 추가하세요.",
+      "toolSignInAgentUnsupported": "APIMes는 Claude Code와 Codex에서만 {{name}}에 로그인합니다. 대신 로그인 값을 넣어 추가하세요.",
       "toolCodexNoSignInPage": "Codex가 {{name}}의 로그인 페이지를 주지 않았습니다.",
       "toolClaudeSignInFailed": "Claude가 {{name}} 로그인을 시작하지 못했습니다.",
       "toolClaudeNoSignInPage": "Claude가 {{name}}의 로그인 페이지를 열지 않았습니다.",
@@ -34095,7 +34095,7 @@
       "groupNeedsLocalBot": "이 그룹에는 이 컴퓨터의 봇이 하나 이상 필요합니다.",
       "groupNameTaken": "{{name}}은(는) 이미 이 그룹에 있습니다. 멘션이 헷갈리지 않도록 멤버 이름은 서로 달라야 합니다.",
       "groupPostFromHost": "다른 컴퓨터의 봇이 있는 그룹에 게시하려면 {{host}}을(를) 사용하세요.",
-      "groupPeerTooOld": "그룹에 봇을 추가하려면 {{host}}의 Orca를 업데이트하세요.",
+      "groupPeerTooOld": "그룹에 봇을 추가하려면 {{host}}의 APIMes를 업데이트하세요.",
       "groupRelayedWslHost": "다른 컴퓨터의 WSL 호스트에 있는 봇은 같은 호스트의 봇과만 그룹을 만들 수 있습니다.",
       "attachmentUnreadable": "{{name}}을(를) 읽을 수 없습니다.",
       "attachmentTooLarge": "{{name}}이(가) {{maxMb}}MB를 넘습니다.",
@@ -34122,8 +34122,8 @@
       "groupRemoteUnreachableRetry": "{{host}}에 연결할 수 없었습니다. {{detail}} 다시 시도하려면 다시 게시하세요.",
       "composioKeyCantCreateSessions": "이 Composio 키로는 세션을 만들 수 없습니다. {{permission}} 권한이 필요합니다.",
       "composioKeyNeedsPermission": "이 Composio 키에 권한이 하나 빠져 있습니다. {{permission}} 권한이 필요합니다.",
-      "composioKeyMissingPermission": "이 Composio 키에 Orca에 필요한 권한이 빠져 있습니다.",
-      "itemsReadOnly": "이 Orca는 항목을 마지막으로 변경한 Orca보다 오래된 버전입니다. 항목을 편집하려면 Orca를 업데이트하세요."
+      "composioKeyMissingPermission": "이 Composio 키에 APIMes에 필요한 권한이 빠져 있습니다.",
+      "itemsReadOnly": "이 APIMes는 항목을 마지막으로 변경한 APIMes보다 오래된 버전입니다. 항목을 편집하려면 APIMes를 업데이트하세요."
     },
     "lookAroundEvery": {
       "every4h": "오전 8시~오후 8시, 4시간마다",
@@ -34405,7 +34405,7 @@
         "unsupported": "이 앱은 아직 지원되지 않습니다.",
         "unavailable": "이 앱에 연결할 수 없습니다. 주소를 확인한 뒤 다시 시도하세요.",
         "noTool": "이 봇에 더 이상 그 도구가 없습니다.",
-        "desktopOnly": "{{host}}의 Orca에서 로그인하세요.",
+        "desktopOnly": "{{host}}의 APIMes에서 로그인하세요.",
         "denied": "액세스가 허용되지 않았습니다.",
         "expired": "로그인이 만료되었습니다. 다시 시도하세요.",
         "couldNotSignIn": "로그인할 수 없습니다. 다시 시도하세요."

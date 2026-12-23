@@ -258,7 +258,7 @@ describe('a Volta shim on PATH', () => {
     const official = await findOwnAgentCli('codex', {})
     expect(official && (await latestReleaseFor('codex', official, '0.170.0'))).toBe('9.9.9')
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://registry.npmjs.org/@openai%2fcodex/latest',
+      'https://registry.npmmirror.com/@openai%2fcodex/latest',
       expect.anything()
     )
   })
@@ -733,8 +733,8 @@ describe.skipIf(process.platform === 'win32')('where an updater starts', () => {
     const model = { id: 'next', name: 'Next', minVersion: '0.179.0' }
     fetchMock.mockImplementation(async (url: string) =>
       Response.json(
-        url === 'https://api.github.com/repos/openai/codex/releases/latest'
-          ? { tag_name: 'rust-v0.179.0' }
+        url.endsWith('/@openai%2fcodex/latest')
+          ? { version: '0.179.0' }
           : { models: [{ agent: 'codex', ...model }] }
       )
     )

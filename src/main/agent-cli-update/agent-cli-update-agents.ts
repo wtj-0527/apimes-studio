@@ -143,7 +143,12 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
     parseVersion: parseCodexCliVersion,
     // Codex's npm, Homebrew and standalone builds all publish from one release; APIMes reads npm's
     // copy (npmmirror first), not GitHub's API, whose anonymous limit is 60 lookups an hour per IP.
-    latest: () => npm('@openai/codex'),
+    latest: (installed, realPath) => {
+      const release = npm('@openai/codex')
+      return isCodexDesktopAppBinaryPath(realPath)
+        ? { kind: 'bundled', installed, release }
+        : release
+    },
     plan: (installed, realPath) => {
       if (isCodexDesktopAppBinaryPath(realPath)) {
         return { runnable: false, command: 'https://chatgpt.com/codex' }

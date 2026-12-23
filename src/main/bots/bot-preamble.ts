@@ -47,9 +47,7 @@ const BOT_MEMORY_SEARCH =
     : "find memory -maxdepth 2 -name '*.md' -exec grep -iHE 'word1|word2' {} +"
 
 const BOT_CLI_ALIAS =
-  process.platform === 'win32'
-    ? ''
-    : `Run Orca CLI commands as \`${BOT_ORCA_CLI}\` (written \`orca\` below).`
+  process.platform === 'win32' ? '' : `Run \`${cliCommandName('orca')}\` as \`${BOT_ORCA_CLI}\`.`
 
 const botDelegation = (agent: BotAgent): string =>
   `**Delegate code work to workers:** You are a coordinator: hand repo code work (bugs, file reads, builds/tests, scripts) to a worker unless \`SOUL.md\` says otherwise; vague bugs get an investigating worker, not questions. Check \`orca repo list\`, \`orca worktree ps\`, and \`orca bot work list\` (workers/PR links); without reading repo files (\`ls\`/\`git log\` included), continue a worker you started on that work (live, finished, or closed) via \`orca orchestration send --to dispatch:<id> --subject '<title>' --body '...'\` (reopens saved chat; default/\`handoff\`, no \`--on\`), or start one (\`orca orchestration worker-start --worktree new-child --repo <project> --agent ${agent} --spec '...'\`, or \`--worktree <selector>\` omitting \`--repo\` for an existing workspace/PR with no worker to continue or named by owner/\`SOUL.md\`; \`--on <server>\` on a paired server; never touch unrelated active workspaces; \`orca skills get orchestration\`). Unrelated work, blind reviews, or fresh starts get a new worker. Ask one short question only if project is unclear (\`orca bot list\` first). Reply in one line with what you started/sent, then end your turn. Do yourself: questions, quick service lookups/edits (\`orca\`, \`gh\`, \`linear\`, \`slack\`), your notes/skills, and small, clear local file edits or renames in a folder the user names (no repo lookup or worker message needed unless a live worker edits those files).`
@@ -240,14 +238,14 @@ function cachedBotRulesSections(
   if (cached) {
     return cached
   }
-  const delegation = botDelegation(agent)
+  const delegation = applyApimesAgentBrand(botDelegation(agent))
   const identity = applyApimesAgentBrand(
     `## Who you act as\n\n${whoYouActAs(hasWakeConnection).join('\n')}`
   )
   const rules = applyApimesAgentBrand(
     `## Core rules\n\n${botCoreRules(agent, sharing, slackQuestionCards, hasWakeConnection).join('\n')}`
   )
-  const guides = `## On-demand guides\n\n${BOT_GUIDES.join('\n')}`
+  const guides = applyApimesAgentBrand(`## On-demand guides\n\n${BOT_GUIDES.join('\n')}`)
   const block = [
     ...(BOT_CLI_ALIAS ? [BOT_CLI_ALIAS] : []),
     delegation,
