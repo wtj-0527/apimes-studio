@@ -5,6 +5,7 @@
 # APIMes home page reads latest.json and links the files (the bucket allows its origins via CORS).
 #
 # Usage:
+#   publish-download-site.sh nightly-release <version> <commit> <title> <notes> <rolling assets...>   GitHub only
 #   publish-download-site.sh desktop <stable|nightly> <version> <commit> <dir>       Windows + Linux
 #   publish-download-site.sh desktop-mac <stable|nightly> <version> <commit> <dir>   macOS, staged
 #   publish-download-site.sh mac-pending <stable|nightly>     print the staged macOS build awaiting Apple
@@ -42,7 +43,6 @@
 
 set -euo pipefail
 
-: "${R2_ENDPOINT:?}" "${R2_BUCKET:?}" "${R2_ACCESS_KEY_ID:?}" "${R2_SECRET_ACCESS_KEY:?}"
 PUBLIC_BASE="${PUBLIC_BASE:-https://download.apimes.com}"
 # APIMes counts each installer fetched through it (module studioplan, GET /studio-plan/download/<path>)
 # for the home page's download total, then redirects here. The updater manifests name their
@@ -113,6 +113,26 @@ nightly_assets() {
   local id
   id="$(gh api repos/wtj-0527/apimes-studio/releases/tags/apimes-nightly --jq .id)"
   gh api --paginate "repos/wtj-0527/apimes-studio/releases/$id/assets?per_page=100" | jq -se 'add | arrays'
+}
+
+refresh_nightly() {
+  local version="$1" sha="$2" title="$3" notes="$4" tag=apimes-nightly newest
+  shift 4
+  # A queued rerun keeps its original run number. Either the title or the assets may be ahead.
+  newest="$(gh release view "$tag" --json name,assets | jq -er '
+    [.name, .assets[].name] | map(capture("-nightly\\.(?<run>[0-9]+)").run | tonumber) | max // 0')"
+  [[ "$version" =~ -nightly\.[0-9]+$ ]] || return 1
+  if [ "$newest" -gt "${version##*.}" ]; then
+    log "skip rolling release changes for superseded $version"
+    return 0
+  fi
+  gh release upload "$tag" --clobber "$@"
+  gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$sha" -F force=true >/dev/null ||
+    echo "::warning::Could not move $tag to $sha"
+  gh release edit "$tag" --target "$sha" ||
+    echo "::warning::Could not update $tag target to $sha"
+  gh release edit "$tag" --prerelease --title "$title" --notes-file "$notes" ||
+    echo "::warning::Could not update $tag title and notes"
 }
 
 # Never clobber a versioned URL on retry, even after a lost upload response.
@@ -765,6 +785,13 @@ publish_android() {
 
 usage() { log "usage: $1"; exit 2; }
 
+if [ "${1:-}" = nightly-release ]; then
+  shift
+  refresh_nightly "$@"
+  exit 0
+fi
+
+: "${R2_ENDPOINT:?}" "${R2_BUCKET:?}" "${R2_ACCESS_KEY_ID:?}" "${R2_SECRET_ACCESS_KEY:?}"
 case "${1:-}" in
   desktop) shift; [ "$#" -eq 4 ] || usage 'desktop <channel> <version> <commit> <dir>'; publish_desktop "$@" ;;
   desktop-mac) shift; [ "$#" -eq 4 ] || usage 'desktop-mac <channel> <version> <commit> <dir>'; publish_desktop_mac "$@" ;;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # APIMes fork layer (docs/apimes/FORK.md, "Desktop releases"): lists a notarized (and stapled) macOS
-# build and attaches its dmgs to the GitHub release built from the same commit.
+# build and attaches its dmgs to the GitHub release for the same build.
 #
 # Usage: mac-finish.sh <stable|nightly> <mac-pending.json content>
 # Environment: the R2_* variables of publish-download-site.sh, GH_TOKEN and GH_REPO.
@@ -19,9 +19,16 @@ snapshot="$("$site" mac-plan "$channel" "$pending" | jq -er .snapshot)"
 "$site" mac-fetch "$channel" "$dir/dmgs" "$snapshot"
 "$site" mac-promote "$channel" "$pending"
 tag="$(jq -r '.tag // empty' <<<"$pending")"
-commit="$(jq -r .commit <<<"$pending")"
-# Only the release built from this commit gets the dmgs (the rolling nightly moves on).
-target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
-if [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]]; then
-  gh release upload "$tag" "$dir/dmgs"/*.dmg --clobber
+if [ "$channel" = nightly ]; then
+  [ "$tag" = apimes-nightly ] || exit 0
+  version="$(jq -er .version <<<"$pending")"
+  assets="$(gh release view "$tag" --json assets)"
+  jq -e --arg prefix "apimes-studio-$version-" '
+    any(.assets[].name; . == ($prefix + "windows-x64-setup.exe") or . == ($prefix + "linux-x86_64.AppImage"))
+  ' <<<"$assets" >/dev/null || exit 0
+else
+  commit="$(jq -r .commit <<<"$pending")"
+  target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
+  [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]] || exit 0
 fi
+gh release upload "$tag" "$dir/dmgs"/*.dmg --clobber

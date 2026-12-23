@@ -103,7 +103,7 @@ printf abc >dist/updater/update-macos-arm64.zip
 printf 'version: %s\nfiles:\n  - url: update-macos-arm64.zip\n' "$v" >dist/updater/latest-mac.yml
 reject "$site" desktop-mac nightly "$v" 000000000000 dist
 reject "$site" desktop-mac nightly 0.0.3-nightly.231 9e1e4049102c dist
-MAC_SIGNED=true "$site" desktop-mac nightly "$v" 9e1e4049102c dist
+TAG=apimes-nightly MAC_SIGNED=true "$site" desktop-mac nightly "$v" 9e1e4049102c dist
 pending=desktop/nightly/mac-pending.json
 snapshot() { "$site" mac-plan nightly "$(cat "$pending")" | jq -er .snapshot; }
 cat >gh <<'GH'
@@ -117,7 +117,27 @@ case "$2" in
       jq -n --arg name "${asset##*/}" --arg sha "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)" \
         --argjson size "$(wc -c <"$asset")" '{name:$name,digest:("sha256:"+$sha),size:$size}'
     done | jq -s . ;;
-  upload) cp "$4" assets/ ;;
+  view)
+    jq -n --arg name "$(cat title)" --args \
+      '{name:$name, targetCommitish:"stale", assets:[$ARGS.positional[] | {name:ltrimstr("assets/")}]}' assets/* ;;
+  --method)
+    [ "${DENY:-}" != tag ] || exit 1
+    echo "$6" >tag ;;
+  edit)
+    if [ "$4" = --target ]; then
+      [ "${DENY:-}" != target ] || exit 1
+      echo "$5" >target
+    else
+      [ "${DENY:-}" != notes ] || exit 1
+      echo "$6" >title
+      cp "$8" published-notes
+    fi ;;
+  upload)
+    [ "${DENY:-}" != upload ] || exit 1
+    shift 3
+    for file in "$@"; do
+      if [ "$file" != --clobber ]; then cp "$file" assets/; fi
+    done ;;
   delete-asset) rm "assets/$4" ;;
   repos/wtj-0527/apimes-studio/actions/runs/50006190250) cat run.json ;;
   repos/wtj-0527/apimes-studio/actions/artifacts/17095826474) cat artifact.json ;;
@@ -125,6 +145,34 @@ case "$2" in
 esac
 GH
 chmod +x gh
+mkdir assets
+export GH_REPO=wtj-0527/apimes-studio
+echo previous >title
+echo changes >notes
+echo hashes >SHA256SUMS.txt
+refresh() {
+  env -u R2_ENDPOINT "$site" nightly-release "0.0.3-nightly.$1" "sha$1" "APIMes Studio 0.0.3-nightly.$1" notes SHA256SUMS.txt
+}
+DENY=tag refresh 230 >warning
+grep -q '^::warning::' warning
+test ! -e tag
+cmp SHA256SUMS.txt assets/SHA256SUMS.txt
+cmp notes published-notes
+DENY=target refresh 231 >warning
+grep -q '^::warning::' warning
+grep -qx sha230 target
+grep -qx 'APIMes Studio 0.0.3-nightly.231' title
+DENY=notes refresh 232 >warning
+grep -q '^::warning::' warning
+DENY=upload reject refresh 233
+echo setup >"assets/apimes-studio-$v-windows-x64-setup.exe"
+echo stale >SHA256SUMS.txt
+refresh 231
+grep -qx sha=sha232 tag
+grep -qx sha232 target
+grep -qx hashes assets/SHA256SUMS.txt
+refresh 229
+grep -qx 'APIMes Studio 0.0.3-nightly.231' title
 jq -n --arg sha "$GITHUB_SHA" '
   {id:1481555741, full_name:"wtj-0527/apimes-studio"} as $repo |
   {repository:$repo, head_repository:$repo, id:50006190250, workflow_id:439951974,
@@ -194,7 +242,9 @@ cmp "accepted/$intel" "verified/$intel"
 cmp "dist/$arm" "$base/$arm"
 
 cp -R desktop saved
-"$site" mac-promote nightly "$(cat final)"
+"$(dirname "$site")/mac-finish.sh" nightly "$(cat final)"
+cmp "accepted/$arm" "assets/$arm"
+cmp "accepted/$intel" "assets/$intel"
 [ ! -e "$base/staged/$arm.enc" ]
 [ ! -e "$base/staged/$intel.enc" ]
 mv desktop promoted
@@ -255,7 +305,7 @@ for channel in nightly stable; do
   done
 done
 
-mkdir assets github github/updater github/runtime
+mkdir github github/updater github/runtime
 export APIMES_NIGHTLY_GITHUB=true GH_TOKEN=offline
 v=0.0.7-nightly.301
 exe=apimes-studio-$v-windows-x64-setup.exe
