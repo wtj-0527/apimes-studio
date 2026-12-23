@@ -17,6 +17,16 @@ it('keeps both releases independent of the arm queue and stages only after publi
     release.macos.steps.some((step) => step.run?.includes('pnpm test:node-server --artifact'))
   ).toBe(true)
 })
+it('requires successful GitHub release creation before uploading to the download site', () => {
+  const { steps } = release.publish
+  const create = steps.findIndex((step) => step.run?.includes('gh release create "$TAG"'))
+  const upload = steps.findIndex((step) => step.run?.includes('publish-download-site.sh desktop '))
+  expect(create).toBeGreaterThanOrEqual(0)
+  expect(upload).toBeGreaterThan(create)
+  expect(steps[create]['continue-on-error']).toBeFalsy()
+  expect(steps[create].if).toBeUndefined()
+  expect(steps[upload].if).toBeUndefined()
+})
 it('only retries an unassigned job with a capacity annotation within both limits', async () => {
   const { retryable } = await import('./mac-queue.mjs')
   const run = { run_attempt: 1, created_at: '2026-01-01T00:00:00Z' }
