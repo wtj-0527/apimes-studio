@@ -168,11 +168,11 @@ export function getPiAgentStatusHandlerSourceLines(kind: PiAgentKind, managed = 
     ...(kind === 'pi'
       ? [
           // Plain Pi exits at factory entry; Orca native chat has no pane key and still needs the child roster.
-          '  const rosterOnly = !process.env.ORCA_PANE_KEY',
-          '  if (rosterOnly && !(process.env.ORCA_STRUCTURED_SESSION && !isOmpRuntime())) return',
+          '  const rosterOnly = !process.env.APIMES_STUDIO_PANE_KEY',
+          '  if (rosterOnly && !(process.env.APIMES_STUDIO_STRUCTURED_SESSION && !isOmpRuntime())) return',
           '  const post: typeof enqueueStatusPost = rosterOnly ? () => {} : enqueueStatusPost'
         ]
-      : ['  if (!process.env.ORCA_PANE_KEY) return', '  const post = enqueueStatusPost']),
+      : ['  if (!process.env.APIMES_STUDIO_PANE_KEY) return', '  const post = enqueueStatusPost']),
     ...primeDaemonWorkerGuard,
     `  const ownerPid = process.env.${ownerEnv}`,
     '  const selfPid = String(process.pid)',

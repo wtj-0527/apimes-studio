@@ -68,7 +68,7 @@ export async function shouldDeferDesktopDaemonStartup(args: {
   if (hasPendingElevatedTerminalRestart()) {
     return false
   }
-  const e2eInitDelayMs = Number(process.env.ORCA_E2E_DAEMON_INIT_DELAY_MS)
+  const e2eInitDelayMs = Number(process.env.APIMES_STUDIO_E2E_DAEMON_INIT_DELAY_MS)
   if (Number.isFinite(e2eInitDelayMs) && e2eInitDelayMs > 0) {
     return false
   }

@@ -177,7 +177,7 @@ export function buildPosixAgentHookPostCommand(
           '          '
         ),
         '          umask 077',
-        '          apimes_studio_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.orca-hook-curl.XXXXXX" 2>/dev/null) &&',
+        '          apimes_studio_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.apimes-studio-hook-curl.XXXXXX" 2>/dev/null) &&',
         `          printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\nheader = "${orcaHeaderName('X-Orca-Agent-Hook-Meta')}: %s"\\n' "$apimes_studio_curl_tok" "$apimes_studio_hook_metadata" > "$apimes_studio_win_tmp_cfg" 2>/dev/null &&`,
         '          apimes_studio_win_tmp_path=$(wslpath -w "$apimes_studio_win_tmp_cfg" 2>/dev/null) &&',
         ...rawJsonInvoke(['-K "$apimes_studio_win_tmp_path"'], '          '),
@@ -243,7 +243,7 @@ export function buildPosixAgentHookPostCommand(
           '      '
         ),
         '      umask 077',
-        '      apimes_studio_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.orca-hook-curl.XXXXXX" 2>/dev/null) &&',
+        '      apimes_studio_win_tmp_cfg=$(mktemp "${TMPDIR:-/tmp}/.apimes-studio-hook-curl.XXXXXX" 2>/dev/null) &&',
         `      printf 'header = "${orcaHeaderName('X-Orca-Agent-Hook-Token')}: %s"\\ndata-urlencode = "launchToken=%s"\\n' "$apimes_studio_curl_tok" "$apimes_studio_curl_launch" > "$apimes_studio_win_tmp_cfg" 2>/dev/null &&`,
         '      apimes_studio_win_tmp_path=$(wslpath -w "$apimes_studio_win_tmp_cfg" 2>/dev/null) &&',
         ...formInvoke(['-K "$apimes_studio_win_tmp_path"'], '      '),

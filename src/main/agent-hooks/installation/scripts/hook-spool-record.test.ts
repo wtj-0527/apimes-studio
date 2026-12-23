@@ -79,8 +79,8 @@ describe('POSIX hook spool record', () => {
             args: [scriptPath],
             env: {
               PATH: '/usr/bin:/bin',
-              ORCA_PANE_KEY: 'tab1:pane1',
-              ORCA_AGENT_HOOK_ENDPOINT: endpoint
+              APIMES_STUDIO_PANE_KEY: 'tab1:pane1',
+              APIMES_STUDIO_AGENT_HOOK_ENDPOINT: endpoint
             },
             input,
             timeoutMs: 5000
@@ -129,8 +129,8 @@ describe('POSIX hook spool record', () => {
         )
         const env = {
           PATH: '/usr/bin:/bin',
-          ORCA_PANE_KEY: 'tab1:local',
-          ORCA_AGENT_HOOK_ENDPOINT: endpoint
+          APIMES_STUDIO_PANE_KEY: 'tab1:local',
+          APIMES_STUDIO_AGENT_HOOK_ENDPOINT: endpoint
         }
         for (const eventName of [
           'PreToolUse',

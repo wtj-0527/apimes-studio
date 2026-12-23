@@ -113,7 +113,7 @@ it('keeps sweepable temp names apart from the login files themselves', () => {
     'antigravity-oauth-token-unified-session.123-abc.tmp'
   ]
   const unrelated = [
-    'antigravity-oauth-token.orca-empty',
+    'antigravity-oauth-token.apimes-studio-empty',
     'antigravity-oauth-token.mutation',
     'antigravity-oauth-token-other',
     'antigravity-oauth-token-unified.tmp',

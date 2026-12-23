@@ -1,4 +1,4 @@
-import { ORCA_SCRUB_SAFE_PANE_ENV } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { ANTIGRAVITY_MANAGED_SCRIPT_FILE_NAMES } from '../../antigravity/hook-events'
 import { ANTIGRAVITY_TUI_STATE_SCRIPT_NAMES } from '../../antigravity/tui-state-settings'
@@ -30,7 +30,7 @@ const UTF16LE_DECODER = new TextDecoder('utf-16le', { fatal: true })
 const ENCODED_COMMAND_RE =
   /-encodedcommand(?=[=\s"'\\,}\]]|$)(?:[\s=]+(?:\\?["'])?((?:\\\/|[^\s"'\\,}\]])*))?/gi
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
-const ORCA_HOOK_SCRIPT_RE = new RegExp(
+const APIMES_STUDIO_HOOK_SCRIPT_RE = new RegExp(
   `(?:^|[\\\\/])${MANAGED_HOOK_SCRIPTS_DIR_NAME}[\\\\/]+[^\\\\/\\s"']`,
   'i'
 )
@@ -48,13 +48,13 @@ const WHOLE_NAME_MARKERS = [
   HERMES_PLUGIN_NAME,
   ...OPENCODE_PLUGIN_ENTRIES,
   ...PI_EXTENSION_FILES,
-  ORCA_SCRUB_SAFE_PANE_ENV,
+  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV,
   CURSOR_HOOK_RESPONSE_ENV,
   HOOK_PARENT_CAPTURE.split('=')[0],
-  ...MUSE_MANAGED_HOOK_ENV_VARS.filter((name) => name.startsWith('ORCA_')),
+  ...MUSE_MANAGED_HOOK_ENV_VARS.filter((name) => name.startsWith('APIMES_STUDIO_')),
   ...DSH_HOOK_MARKERS.filter((marker) => !marker.startsWith('#')),
-  'ORCA_ANTIGRAVITY_EVENT',
-  'ORCA_COPILOT_HOOK_EVENT'
+  'APIMES_STUDIO_ANTIGRAVITY_EVENT',
+  'APIMES_STUDIO_COPILOT_HOOK_EVENT'
 ]
 const PREFIX_MARKERS = [OPENCODE_MARKER, 'orca-agent-status', 'orca-agent-hook-form=']
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -73,7 +73,7 @@ const BLOCK_MARKERS = [
 ].map((marker) => marker.toLowerCase())
 
 export const hasMarker = (text: string): boolean =>
-  ORCA_HOOK_SCRIPT_RE.test(text) ||
+  APIMES_STUDIO_HOOK_SCRIPT_RE.test(text) ||
   NAME_MARKER_RE.test(text) ||
   BLOCK_MARKERS.some((marker) => text.includes(marker))
 

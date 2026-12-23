@@ -447,7 +447,7 @@ describe('prepareAntigravityAccountForTerminalLaunch', () => {
     const refreshedB = refreshedWithoutIdToken(3, 'refresh-2')
     h.writeNative(refreshedB)
     const next = await setupFileStoreHost(h.dir)
-    const launch = { launchAgent: 'antigravity', env: { ORCA_PANE_KEY: PANE_KEY } } as const
+    const launch = { launchAgent: 'antigravity', env: { APIMES_STUDIO_PANE_KEY: PANE_KEY } } as const
     const r1 = await next.prepareAntigravityAccountForTerminalLaunch(launch)
     await vi.waitFor(() => expect(h.readVault().driftingAccountIds).toBeUndefined())
     expect(r1).toEqual({ key: a, target: a })

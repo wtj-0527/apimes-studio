@@ -25,7 +25,7 @@ export const TERMINAL_AGENT_TEAMS_METHODS = [
     handler: async ({ paneKey, env, argv, cwd, prepareAuth }, { runtime, caller }) => {
       // A launcher typed directly into a shell never passes through terminal.send.
       const admit = async (ptyId: string) => {
-        const token = env?.ORCA_AGENT_LAUNCH_TOKEN
+        const token = env?.APIMES_STUDIO_AGENT_LAUNCH_TOKEN
         const launch = runtime.getTerminalLaunchResult(ptyId)
         const saved =
           token && token === launch?.launchToken ? launch.savedResumeDecision : undefined

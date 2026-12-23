@@ -142,7 +142,7 @@ async function scanDarwinLsofPorts(
     !options.requireMetadata &&
     options.deadline === undefined &&
     !darwinAttributionFailed &&
-    (process.env.ORCA_MACOS_DEFER_PORT_NETSTAT ?? '1') === '1'
+    (process.env.APIMES_STUDIO_MACOS_DEFER_PORT_NETSTAT ?? '1') === '1'
   let listeners = options.requireMetadata || deferFallback ? null : await readFallback()
   try {
     const { stdout, spawnMs } = await runPortScanCommand(

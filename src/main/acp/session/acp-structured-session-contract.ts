@@ -22,7 +22,7 @@ export type AcpStructuredSession = {
   cwd: string
   /** This chat's own inline visuals scratch folder on the agent's host, when visuals are enabled. */
   visualsScratchFolder?: string
-  /** This host's sealed `ORCA_CLI_COMMAND` path for the child process, when resolved. */
+  /** This host's sealed `APIMES_STUDIO_CLI_COMMAND` path for the child process, when resolved. */
   orcaCliCommand?: string
   /** The child process's `PATHEXT` value on Windows, when present. */
   windowsPathext?: string

@@ -19,7 +19,7 @@ import {
   takeProviderRelayFrontPin,
   takeProviderRelayFrontRefused
 } from '../../../../provider-relay/provider-relay-front-pins'
-import { ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { acquireCodexStructuredSession } from '../../../../codex/structured/acquisition/codex-structured-session-acquire'
 import {
   CodexAcquisitionRegistry,
@@ -167,7 +167,7 @@ it.each(modes.split(' '))('replays only a proven unsent start: %s', async (mode)
                   'same-start'
                 )
                 await launchRelayedProviderProcess(
-                  { ...launch, env: { [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken } },
+                  { ...launch, env: { [APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken } },
                   {
                     chatKey: SESSION,
                     markers: { agent: 'codex', markers: [] },

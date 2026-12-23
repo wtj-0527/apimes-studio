@@ -4,15 +4,15 @@ import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platfo
 import { execCommand, isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import { isSshOrcadHostTarget, type OrcadHostTransport } from './orcad-host-transport'
 import {
-  ORCAD_LAUNCH_BLOCKED_MARKER,
-  ORCAD_LAUNCH_REUSED_MARKER,
-  ORCAD_LAUNCH_SPAWNED_MARKER
+  APIMES_DAEMON_LAUNCH_BLOCKED_MARKER,
+  APIMES_DAEMON_LAUNCH_REUSED_MARKER,
+  APIMES_DAEMON_LAUNCH_SPAWNED_MARKER
 } from './orcad-remote-pid-marker'
 import {
   allocOrcadSshAuthOwnerSeq,
-  ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER,
-  ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER,
-  ORCA_SSH_AUTH_SOCK_UNAVAILABLE_MARKER,
+  APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER,
+  APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER,
+  APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE_MARKER,
   orcadPrepareLaunchSshAuthSockCommand,
   orcadRefreshSshAuthSockCommand,
   orcadSshAuthOwnerId,
@@ -147,10 +147,10 @@ async function refreshManagedOrcadSshAuthSockInternal(
     if (deferredTakeoverByConnection.get(context.connection)?.token !== token) {
       return
     }
-    const deferredIncarnation = parseFencedIncarnation(output, ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER)
+    const deferredIncarnation = parseFencedIncarnation(output, APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER)
     const unavailableIncarnation = parseFencedIncarnation(
       output,
-      ORCA_SSH_AUTH_SOCK_UNAVAILABLE_MARKER
+      APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE_MARKER
     )
     const nextUnavailableStreak = deferredIncarnation ? 0 : unavailableStreak + 1
     const retryIncarnation =
@@ -268,21 +268,21 @@ export async function prepareOrcadLaunchSshAuth(
       }
       const lines = error.stdout.split(/\r?\n/u).map((line) => line.trim())
       if (
-        !lines.includes(ORCAD_LAUNCH_SPAWNED_MARKER) &&
-        lines.includes(ORCAD_LAUNCH_BLOCKED_MARKER)
+        !lines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER) &&
+        lines.includes(APIMES_DAEMON_LAUNCH_BLOCKED_MARKER)
       ) {
         await cleanupUnpublishedCandidate(execTarget)
       }
     },
     handleDeferred: async (outputLines, execTarget, dataDir) => {
-      if (!outputLines.includes(ORCAD_LAUNCH_SPAWNED_MARKER)) {
+      if (!outputLines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)) {
         await cleanupUnpublishedCandidate(execTarget)
       }
       if (
         stableSshAuthSock &&
-        (outputLines.includes(ORCAD_LAUNCH_REUSED_MARKER) ||
-          (outputLines.includes(ORCAD_LAUNCH_SPAWNED_MARKER) &&
-            outputLines.includes(ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER)))
+        (outputLines.includes(APIMES_DAEMON_LAUNCH_REUSED_MARKER) ||
+          (outputLines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER) &&
+            outputLines.includes(APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER)))
       ) {
         await refreshManagedOrcadSshAuthSock({
           connection: execTarget.conn,

@@ -6,7 +6,7 @@ import { createContext, runInContext } from 'node:vm'
 import ts from 'typescript-api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getAmpPluginSource } from '../../amp/agent-status-plugin-source'
-import { ORCA_OPENCODE_PLUGIN_FILE } from '../../opencode/status-hooks/overlay-dir-names'
+import { APIMES_STUDIO_OPENCODE_PLUGIN_FILE } from '../../opencode/status-hooks/overlay-dir-names'
 import {
   getOpenCode2PluginSource,
   getOpenCodeFamilyPluginSource,
@@ -160,9 +160,9 @@ function loadEmittedModule(
 }
 
 const ENDPOINT_ONLY_ENV = {
-  ORCA_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env',
-  ORCA_AGENT_HOOK_PORT: '4321',
-  ORCA_AGENT_HOOK_TOKEN: 'secret-token'
+  APIMES_STUDIO_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env',
+  APIMES_STUDIO_AGENT_HOOK_PORT: '4321',
+  APIMES_STUDIO_AGENT_HOOK_TOKEN: 'secret-token'
 }
 
 const MANAGED_DATA = '/managed'
@@ -175,9 +175,9 @@ function managedXdgEnv(
     HOME: '/home/dev',
     XDG_DATA_HOME: MANAGED_DATA,
     XDG_STATE_HOME: MANAGED_STATE,
-    ORCA_DATA_ACCOUNT_DATA_HOME: MANAGED_DATA,
-    ORCA_DATA_ACCOUNT_STATE_HOME: MANAGED_STATE,
-    ORCA_DATA_ACCOUNT_ORIGINAL_ENV: JSON.stringify({
+    APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME: MANAGED_DATA,
+    APIMES_STUDIO_DATA_ACCOUNT_STATE_HOME: MANAGED_STATE,
+    APIMES_STUDIO_DATA_ACCOUNT_ORIGINAL_ENV: JSON.stringify({
       XDG_DATA_HOME: '/host',
       XDG_STATE_HOME: null
     }),
@@ -187,10 +187,10 @@ function managedXdgEnv(
 
 describe('Amp plugin outside Orca', () => {
   it.each([undefined, ''])(
-    'registers zero handlers and never allows tool.call when ORCA_PANE_KEY is %j',
+    'registers zero handlers and never allows tool.call when APIMES_STUDIO_PANE_KEY is %j',
     (paneKey) => {
       const runtime = loadEmittedModule(getAmpPluginSource(), {
-        env: { ...ENDPOINT_ONLY_ENV, ...(paneKey !== undefined ? { ORCA_PANE_KEY: paneKey } : {}) }
+        env: { ...ENDPOINT_ONLY_ENV, ...(paneKey !== undefined ? { APIMES_STUDIO_PANE_KEY: paneKey } : {}) }
       })
       const on = vi.fn()
       const factory = requireCallable(runtime.exports.default, 'amp default export')
@@ -206,18 +206,18 @@ describe('Amp plugin outside Orca', () => {
 
 describe('Pi / OMP / Prime Agent extensions outside Orca', () => {
   it.each(['pi', 'omp', 'prime-agent'] as const)(
-    '%s agent-status registers nothing and leaves owner state untouched without ORCA_PANE_KEY',
+    '%s agent-status registers nothing and leaves owner state untouched without APIMES_STUDIO_PANE_KEY',
     (kind) => {
       vi.useFakeTimers()
       for (const paneKey of [undefined, '']) {
         const harness = createAgentStatusExtensionHarness({
           kind,
           env: {
-            ORCA_PANE_KEY: paneKey,
-            ORCA_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env',
-            ORCA_PI_STATUS_OWNED: '9999',
-            ORCA_PRIME_AGENT_STATUS_OWNED: '9999',
-            ORCA_OMP_PREFILL: 'draft prompt'
+            APIMES_STUDIO_PANE_KEY: paneKey,
+            APIMES_STUDIO_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env',
+            APIMES_STUDIO_PI_STATUS_OWNED: '9999',
+            APIMES_STUDIO_PRIME_AGENT_STATUS_OWNED: '9999',
+            APIMES_STUDIO_OMP_PREFILL: 'draft prompt'
           }
         })
 
@@ -225,8 +225,8 @@ describe('Pi / OMP / Prime Agent extensions outside Orca', () => {
         expect(Object.keys(harness.commands)).toEqual([])
         expect(harness.piEventListenerCount('subagent:async-started')).toBe(0)
         expect(harness.killMock).not.toHaveBeenCalled()
-        expect(harness.processEnv.ORCA_PI_STATUS_OWNED).toBe('9999')
-        expect(harness.processEnv.ORCA_PRIME_AGENT_STATUS_OWNED).toBe('9999')
+        expect(harness.processEnv.APIMES_STUDIO_PI_STATUS_OWNED).toBe('9999')
+        expect(harness.processEnv.APIMES_STUDIO_PRIME_AGENT_STATUS_OWNED).toBe('9999')
         expect(harness.fsMock.statSync).not.toHaveBeenCalled()
         expect(harness.fetchMock).not.toHaveBeenCalled()
         expect(vi.getTimerCount()).toBe(0)
@@ -234,14 +234,14 @@ describe('Pi / OMP / Prime Agent extensions outside Orca', () => {
     }
   )
 
-  it('keeps Pi native-chat child roster publish under ORCA_STRUCTURED_SESSION with zero hook I/O or timers', async () => {
+  it('keeps Pi native-chat child roster publish under APIMES_STUDIO_STRUCTURED_SESSION with zero hook I/O or timers', async () => {
     vi.useFakeTimers()
     const harness = createAgentStatusExtensionHarness({
       kind: 'pi',
       env: {
-        ORCA_PANE_KEY: undefined,
-        ORCA_STRUCTURED_SESSION: '1',
-        ORCA_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env'
+        APIMES_STUDIO_PANE_KEY: undefined,
+        APIMES_STUDIO_STRUCTURED_SESSION: '1',
+        APIMES_STUDIO_AGENT_HOOK_ENDPOINT: '/nonexistent/sentinel/endpoint.env'
       }
     })
 
@@ -265,10 +265,10 @@ describe('Pi / OMP / Prime Agent extensions outside Orca', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('does not admit bare-shell OMP under ORCA_STRUCTURED_SESSION without ORCA_PANE_KEY', () => {
+  it('does not admit bare-shell OMP under APIMES_STUDIO_STRUCTURED_SESSION without APIMES_STUDIO_PANE_KEY', () => {
     const harness = createAgentStatusExtensionHarness({
       kind: 'pi',
-      env: { ORCA_PANE_KEY: undefined, ORCA_STRUCTURED_SESSION: '1' },
+      env: { APIMES_STUDIO_PANE_KEY: undefined, APIMES_STUDIO_STRUCTURED_SESSION: '1' },
       argv: ['node', '/usr/local/bin/omp']
     })
 
@@ -280,14 +280,14 @@ describe('Pi / OMP / Prime Agent extensions outside Orca', () => {
     '%s standalone prefill registers nothing outside Orca',
     (kind) => {
       const runtime = loadEmittedModule(getPiPrefillExtensionSource(kind), {
-        env: { ORCA_PI_PREFILL: 'hello', ORCA_OMP_PREFILL: 'hello' }
+        env: { APIMES_STUDIO_PI_PREFILL: 'hello', APIMES_STUDIO_OMP_PREFILL: 'hello' }
       })
       const on = vi.fn()
       requireCallable(runtime.exports.default, `${kind} prefill export`)({ on })
 
       expect(on).not.toHaveBeenCalled()
-      expect(runtime.env.ORCA_PI_PREFILL).toBe('hello')
-      expect(runtime.env.ORCA_OMP_PREFILL).toBe('hello')
+      expect(runtime.env.APIMES_STUDIO_PI_PREFILL).toBe('hello')
+      expect(runtime.env.APIMES_STUDIO_OMP_PREFILL).toBe('hello')
     }
   )
 })
@@ -298,13 +298,13 @@ describe('OpenCode / OpenCode 2 / MiMo plugins outside Orca', () => {
     ['opencode2', getOpenCode2PluginSource()],
     ['mimo', getOpenCodeFamilyPluginSource('/hook/mimo-code', { emitSessionStart: false })]
   ])(
-    '%s v1 and v2 entrypoints register nothing without ORCA_PANE_KEY or managed XDG',
+    '%s v1 and v2 entrypoints register nothing without APIMES_STUDIO_PANE_KEY or managed XDG',
     async (_name, source) => {
       for (const apiMode of ['v1', 'v2'] as const) {
         const runtime = loadEmittedModule(source, {
           env: {
             ...ENDPOINT_ONLY_ENV,
-            ...(apiMode === 'v1' ? { ORCA_OPENCODE_PLUGIN_API: 'v1' } : {})
+            ...(apiMode === 'v1' ? { APIMES_STUDIO_OPENCODE_PLUGIN_API: 'v1' } : {})
           },
           argv: ['opencode', 'serve']
         })
@@ -349,9 +349,9 @@ describe('OpenCode / OpenCode 2 / MiMo plugins outside Orca', () => {
   it('gates derived legacy OpenCode attach TUI outside Orca', async () => {
     const dir = createTempFixtureDir('orca-opencode-tui-')
     const pluginsDir = join(dir, 'plugins')
-    writeOpenCodeTuiPlugin(pluginsDir, ORCA_OPENCODE_PLUGIN_FILE, getOpenCodePluginSource())
+    writeOpenCodeTuiPlugin(pluginsDir, APIMES_STUDIO_OPENCODE_PLUGIN_FILE, getOpenCodePluginSource())
     const tuiSource = readFileSync(
-      join(pluginsDir, openCodeTuiPluginDirName(ORCA_OPENCODE_PLUGIN_FILE), 'tui.js'),
+      join(pluginsDir, openCodeTuiPluginDirName(APIMES_STUDIO_OPENCODE_PLUGIN_FILE), 'tui.js'),
       'utf8'
     )
     const runtime = loadEmittedModule(tuiSource, {
@@ -423,8 +423,8 @@ describe('OpenCode / OpenCode 2 / MiMo plugins outside Orca', () => {
       const runtime = loadEmittedModule(getOpenCodePluginSource(), {
         env: managedXdgEnv({
           ...ENDPOINT_ONLY_ENV,
-          ORCA_OPENCODE_AGENT: 'opencode2',
-          ...(paneKey !== undefined ? { ORCA_PANE_KEY: paneKey } : {})
+          APIMES_STUDIO_OPENCODE_AGENT: 'opencode2',
+          ...(paneKey !== undefined ? { APIMES_STUDIO_PANE_KEY: paneKey } : {})
         }),
         argv: ['opencode', 'serve']
       })
@@ -459,7 +459,7 @@ describe('OpenCode / OpenCode 2 / MiMo plugins outside Orca', () => {
     }
   )
 
-  it('does not register managed XDG overlay when ORCA_DATA_ACCOUNT_DATA_HOME does not match XDG_DATA_HOME', async () => {
+  it('does not register managed XDG overlay when APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME does not match XDG_DATA_HOME', async () => {
     const runtime = loadEmittedModule(getOpenCodePluginSource(), {
       env: managedXdgEnv({ XDG_DATA_HOME: '/some/other/dir' })
     })

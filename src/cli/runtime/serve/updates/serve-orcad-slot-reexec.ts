@@ -6,7 +6,7 @@ import { buildOrcaInternalChildArgs } from '../../../../shared/runtime/orcad-int
 import { errorMessage } from '../../../../shared/errors/error-message'
 import {
   hasStrippedCaPolicy,
-  ORCA_OS_CA_POLICY_SET_ENV
+  APIMES_STUDIO_OS_CA_POLICY_SET_ENV
 } from '../../../../shared/network/os-ca-policy'
 import {
   execveThisProcess,
@@ -52,7 +52,7 @@ export function reexecSupervisorIntoSlot(options: {
       [SERVE_SUPERVISOR_APP_ROOT_ENV]: options.baseAppRoot
     }
     if (hasStrippedCaPolicy(nextEnv, ['BUN_OPTIONS'], options.execArgv ?? process.execArgv)) {
-      nextEnv[ORCA_OS_CA_POLICY_SET_ENV] = '1'
+      nextEnv[APIMES_STUDIO_OS_CA_POLICY_SET_ENV] = '1'
     }
     delete nextEnv.BUN_OPTIONS
     delete nextEnv.BUN_BE_BUN

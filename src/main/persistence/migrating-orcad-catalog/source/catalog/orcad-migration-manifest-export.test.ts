@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
-import { ORCAD_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../../shared/orcad-migration/orcad-migration-blob-transfer'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../../shared/orcad-migration/orcad-migration-blob-transfer'
 import { serializeOrcadMigrationAutomationRunHistory } from '../../../../../shared/orcad-migration/orcad-migration-automation-run-history'
 import type { OrcadMigrationDormantStatePayload } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 import { exportOrcadMigrationManifest } from './orcad-migration-manifest-export'
@@ -56,7 +56,7 @@ function exportWithRunHistoryBytes(historyBytes: number) {
 
 describe('exportOrcadMigrationManifest run history cap', () => {
   it('never prints a history just over the cap as equal to it', () => {
-    const maxBytes = ORCAD_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
+    const maxBytes = APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS['automation-run-history'].maxBytes
     expect(() => exportWithRunHistoryBytes(maxBytes + 10 * 1024)).toThrow(
       '(64.1 MB, limit 64.0 MB)'
     )

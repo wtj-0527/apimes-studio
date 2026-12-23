@@ -97,7 +97,7 @@ export async function prepareWorktreeCreateCheckout(
         }
         const workers = await checkoutWorkersArgs
         options.signal?.throwIfAborted()
-        // Prepared paths live under `<workspaceRoot>/.orca-preparing/<id>`.
+        // Prepared paths live under `<workspaceRoot>/.apimes-studio-preparing/<id>`.
         const workspaceRoot = dirname(dirname(worktreePath))
         const readyTemplate = getReadyCowTemplate(repoPath, workspaceRoot)
         const seededFromCow = readyTemplate

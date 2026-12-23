@@ -203,7 +203,7 @@ describe('registerWslMoveOrchestrator', () => {
   })
 
   // The real orchestrator, driven by the policy ports the wiring built; only I/O ports are faked.
-  // autoMoveEnabled goes through the real helper here, so ORCA_WSL_MOVE_AUTO=0 must stop it.
+  // autoMoveEnabled goes through the real helper here, so APIMES_STUDIO_WSL_MOVE_AUTO=0 must stop it.
   it.each([
     [true, undefined, 1],
     [false, undefined, 0],
@@ -213,7 +213,7 @@ describe('registerWslMoveOrchestrator', () => {
     async (on, autoEnv, starts) => {
       vi.stubEnv(WSL_HOSTS_INTERNAL_GATE_ENV, '1')
       if (autoEnv !== undefined) {
-        vi.stubEnv('ORCA_WSL_MOVE_AUTO', autoEnv)
+        vi.stubEnv('APIMES_STUDIO_WSL_MOVE_AUTO', autoEnv)
       }
       state.autoStarts.real = realGate.wslMoveAutoStartsEnabled
       const policy = await import('../../wsl/host-lifecycle/wsl-move-auto-move-policy')

@@ -221,7 +221,7 @@ function createUpgradableStore(
     writeSerializedState: () => {}
   }
   const store = new Store({
-    dataFile: join(dir, 'orca-state.json'),
+    dataFile: join(dir, 'apimes-studio-state.json'),
     profileStateAuthority: authority,
     skipLayoutOwnerLoadRepairs: true
   })

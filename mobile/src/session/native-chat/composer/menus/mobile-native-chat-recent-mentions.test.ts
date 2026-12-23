@@ -1,3 +1,4 @@
+import { appKey } from '../../../../storage/app-storage-names'
 import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,7 +91,7 @@ describe('mobile-native-chat-recent-mentions', () => {
       'host-a\0b5'
     ])
     expect(storage.persist).toHaveBeenLastCalledWith(
-      'orca:nativeChat:recentMentions',
+      appKey('nativeChat:recentMentions'),
       JSON.stringify(['host-a\0b2', 'host-a\0b1', 'host-a\0b3', 'host-a\0b4', 'host-a\0b5'])
     )
   })
@@ -155,7 +156,7 @@ describe('mobile-native-chat-recent-mentions', () => {
     })
     expect(reader.current()).toEqual(['h1\0native-bot', 'h1\0page-bot'])
     expect(storage.persist).toHaveBeenLastCalledWith(
-      'orca:nativeChat:recentMentions',
+      appKey('nativeChat:recentMentions'),
       JSON.stringify(['h1\0native-bot', 'h1\0page-bot'])
     )
   })

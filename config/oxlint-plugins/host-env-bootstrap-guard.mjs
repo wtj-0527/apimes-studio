@@ -12,7 +12,7 @@ const hostEntries = new Set([
   `${token}.ts`
 ])
 const packagedCli = 'src/cli/runtime/app-launch/packaged-cli-interpreter.ts'
-const launcherKeys = new Set(['ORCA_CLI_ELECTRON_EXECUTABLE', 'ORCA_CLI_APP_ROOT'])
+const launcherKeys = new Set(['APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE', 'APIMES_STUDIO_CLI_APP_ROOT'])
 const launchEnvOwners = new Set([
   'src/main/plugins/workers/plugin-host-entry.ts',
   'src/main/updater/serve-update-handoff.ts',

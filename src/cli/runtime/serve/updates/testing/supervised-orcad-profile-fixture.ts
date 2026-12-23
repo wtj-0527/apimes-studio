@@ -242,7 +242,7 @@ export const FAKE_CANDIDATE_MESSAGE = 'fake-candidate'
 /** A real server stand-in: takes the profile only when armed, reports health, records what the record said when told to serve, and like a real candidate leaves its lock behind unless it committed. */
 export const FAKE_SERVER = `
 const fs = require('node:fs'); const { join } = require('node:path');
-const txn = process.env.ORCA_SERVE_CANDIDATE_TXN, root = process.env.ORCA_USER_DATA;
+const txn = process.env.APIMES_STUDIO_SERVE_CANDIDATE_TXN, root = process.env.APIMES_STUDIO_USER_DATA;
 const mode = process.env.FAKE_CANDIDATE, lock = join(root, 'orcad.lock');
 const send = (body) => process.send({ type: 'orca:serve-supervisor', txn, ...body });
 let committed = false;
@@ -266,12 +266,12 @@ process.on('message', (m) => {
   if (m.kind === 'arm' && mode === 'stalls-before-lock' && !m.unstalled) return whenUnstalled(() => process.emit('message', { ...m, unstalled: true }));
   if (m.kind === 'arm') {
     if (mode === 'loses-profile') process.exit(1);
-    const journal = JSON.parse(fs.readFileSync(join(root, '.orca-remote', '.orcad-activation-transaction', 'transaction.json'), 'utf8'));
+    const journal = JSON.parse(fs.readFileSync(join(root, '.apimes-studio-remote', '.apimes-studiod-activation-transaction', 'transaction.json'), 'utf8'));
     fs.writeFileSync(lock, JSON.stringify({ ...journal.candidateProcess, identity: 'tester', version: '${CANDIDATE}',
       acquiredAt: '2026-12-01T00:00:00.000Z', nonce: 'candidate-lock' }));
     if (!m.admitted) return whenAdmitted(() => process.emit('message', { ...m, unstalled: true, admitted: true }));
-    if (mode === 'changes-state' || mode === 'loses-snapshot') fs.writeFileSync(join(root, 'orca-data.json'), '{"state":"candidate"}\\n');
-    if (mode === 'loses-snapshot') { const snaps = join(root, '.orca-remote', 'orcad-state-snapshots');
+    if (mode === 'changes-state' || mode === 'loses-snapshot') fs.writeFileSync(join(root, 'apimes-studio-data.json'), '{"state":"candidate"}\\n');
+    if (mode === 'loses-snapshot') { const snaps = join(root, '.apimes-studio-remote', 'apimes-studiod-state-snapshots');
       for (const dir of fs.readdirSync(snaps)) fs.rmSync(join(snaps, dir, 'state.tar'), { force: true }); }
     if (mode === 'never-binds') return tell('holding');
     if (mode === 'crashes-before-bound') { fs.rmSync(lock); process.exit(7); }
@@ -281,13 +281,13 @@ process.on('message', (m) => {
         ownsFreshSessions: true, selfTest: { ok: true, coverage: 'pty-spawn', verdict: 'healthy', durationMs: 1 } } } } });
   }
   if (m.kind === 'commit') committed = true;
-  if (m.kind === 'commit') { fs.copyFileSync(join(root, '.orca-remote', 'orcad-active.json'), join(root, 'record-when-serving')); tell('serving'); }
+  if (m.kind === 'commit') { fs.copyFileSync(join(root, '.apimes-studio-remote', 'apimes-studiod-active.json'), join(root, 'record-when-serving')); tell('serving'); }
 });
 `
 /** Like the real launcher: loads the server entry only while it matches the digest built into the launcher. */
 export const FAKE_LAUNCHER = `
 const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs');
-const server = require('node:path').join(__dirname, 'orcad-server.js');
+const server = require('node:path').join(__dirname, 'apimes-studiod-server.js');
 if (createHash('sha256').update(readFileSync(server)).digest('hex') !== '${createHash('sha256').update(FAKE_SERVER).digest('hex')}') process.exit(78);
 require(server);
 `

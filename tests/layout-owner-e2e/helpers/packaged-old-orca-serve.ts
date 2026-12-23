@@ -47,9 +47,9 @@ export async function removePackagedProfile(userDataDir: string): Promise<void> 
 export function cleanPackagedInheritedEnv(): NodeJS.ProcessEnv {
   const {
     ELECTRON_RUN_AS_NODE: _node,
-    ORCA_LAYOUT_OWNER: _desktopOwner,
-    ORCA_SERVER_LAYOUT_OWNER: _serverOwner,
-    ORCA_LAYOUT_OWNER_RESOLVED: _resolvedOwner,
+    APIMES_STUDIO_LAYOUT_OWNER: _desktopOwner,
+    APIMES_STUDIO_SERVER_LAYOUT_OWNER: _serverOwner,
+    APIMES_STUDIO_LAYOUT_OWNER_RESOLVED: _resolvedOwner,
     ...cleanEnv
   } = process.env
   void [_node, _desktopOwner, _serverOwner, _resolvedOwner]
@@ -83,7 +83,7 @@ export async function launchPackagedServeHost(executablePath: string): Promise<P
   const parent = process.platform === 'darwin' ? '/tmp' : os.tmpdir()
   const userDataDir = mkdtempSync(path.join(parent, 'orca-e2e-packaged-serve-'))
   writeFileSync(
-    path.join(userDataDir, 'orca-data.json'),
+    path.join(userDataDir, 'apimes-studio-data.json'),
     `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
   )
   const buildServeEnv = (nodeEnv: 'production' | 'development') =>
@@ -91,8 +91,8 @@ export async function launchPackagedServeHost(executablePath: string): Promise<P
       inheritedEnv: cleanPackagedInheritedEnv(),
       launchEnv: {
         NODE_ENV: nodeEnv,
-        ORCA_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
-        ORCA_E2E_HEADLESS: '1'
+        APIMES_STUDIO_E2E_ENFORCE_SINGLE_INSTANCE_LOCK: '1',
+        APIMES_STUDIO_E2E_HEADLESS: '1'
       },
       extraEnv: {},
       userDataDir

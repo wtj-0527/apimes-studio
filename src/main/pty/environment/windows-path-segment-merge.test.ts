@@ -29,12 +29,12 @@ it('scrubs inherited and Registry shims before fitting without consuming cleanup
   const legacy = 'C:\\old\\orca-terminal-attribution\\win32'
   const custom = 'C:\\retired-custom'
   const env = { Path: [legacy, valid, custom].join(';'), KEEP: 'yes' }
-  const source = { ORCA_ATTRIBUTION_SHIM_DIR: custom }
+  const source = { APIMES_STUDIO_ATTRIBUTION_SHIM_DIR: custom }
   mergeWindowsPathSegments(env, [legacy, ...valid.split(';'), custom], 'win32', source)
   expect(env.Path).toBe(valid)
   expect(env.Path.length).toBe(30_720)
   expect(env.KEEP).toBe('yes')
-  expect(source.ORCA_ATTRIBUTION_SHIM_DIR).toBe(custom)
+  expect(source.APIMES_STUDIO_ATTRIBUTION_SHIM_DIR).toBe(custom)
 })
 
 it('shares startup and hydration seed loss with Registry recovery without reviving removed paths', () => {
@@ -86,7 +86,7 @@ it('shares startup and hydration seed loss with Registry recovery without revivi
     })
     mergeWindowsPathSegments(normalized, ['C:/replacement-directory'], 'win32', {})
     expect(normalized.PATH).toBe(`x;C:/replacement-directory;${seed}`)
-    const retired = { PATH: base, ORCA_ATTRIBUTION_SHIM_DIR: seed }
+    const retired = { PATH: base, APIMES_STUDIO_ATTRIBUTION_SHIM_DIR: seed }
     applyWindowsAppPath(retired, `${retired.PATH};${seed}`, {
       ...options,
       lowPrioritySegments: [seed]

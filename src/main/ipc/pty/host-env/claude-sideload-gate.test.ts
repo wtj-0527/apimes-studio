@@ -47,16 +47,16 @@ describe('claude terminal sideload gates', () => {
 
     const env: Record<string, string> = {
       CLAUDE_CODE_PLUGIN_DIRS: `/user/custom-plugin${delimiter}/old/orca-plugin`,
-      ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR: '/old/orca-plugin'
+      APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR: '/old/orca-plugin'
     }
     applyClaudeAgentViewEnv(env, baseOpts)
 
     expect(env.CLAUDE_CODE_PLUGIN_DIRS).toBe('/user/custom-plugin')
-    expect(env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR).toBeUndefined()
-    expect(env.ORCA_CLAUDE_CONFIG_DIR).toBeUndefined()
+    expect(env.APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR).toBeUndefined()
+    expect(env.APIMES_STUDIO_CLAUDE_CONFIG_DIR).toBeUndefined()
   })
 
-  it('omits P3 ORCA_CLAUDE_HOOK_PLUGIN_DIR and WSL agent-view env when claudeSideloadRefused is true', async () => {
+  it('omits P3 APIMES_STUDIO_CLAUDE_HOOK_PLUGIN_DIR and WSL agent-view env when claudeSideloadRefused is true', async () => {
     const root = await makeTempDir()
     const envBlocked: Record<string, string> = {}
     await buildPtyHostEnv('pty-blocked', envBlocked, {

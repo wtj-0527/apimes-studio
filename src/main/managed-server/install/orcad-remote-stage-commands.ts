@@ -1,9 +1,9 @@
 /** POSIX shell command builders for staged remote orcad installs serialized against install-lock takeover. */
-import { ORCAD_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { RELAY_INSTALL_LOCK_NAME } from '../../../shared/remote-runtime/relay/relay-install-lock-name'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { WSL_INHERIT_DIRECTORY_COMMAND } from './orcad-wsl-stage-directories'
-import { ORCAD_LOG_FILENAME } from './orcad-remote-host-support'
+import { APIMES_DAEMON_LOG_FILENAME } from './orcad-remote-host-support'
 import type { InstallLockOwnerFile } from './remote-install-lock-commands'
 import { INSTALL_LOCK_FENCE_EXIT_CODE } from './remote-install-lock-holder-commands'
 import { RUNTIME_REF_NODE_PREFIX } from './remote-node-runtime-store-inventory'
@@ -129,8 +129,8 @@ export function prepareRemoteStageCommand(
   const escapedSlot = quotePosixShell(slotDir)
   const escapedLock = quotePosixShell(RELAY_INSTALL_LOCK_NAME)
   const escapedComplete = quotePosixShell(installCompleteFilename)
-  const escapedRuntimeMarker = quotePosixShell(ORCAD_NODE_RUNTIME_MARKER_FILENAME)
-  const escapedLog = quotePosixShell(ORCAD_LOG_FILENAME)
+  const escapedRuntimeMarker = quotePosixShell(APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME)
+  const escapedLog = quotePosixShell(APIMES_DAEMON_LOG_FILENAME)
   return [
     `slot=${escapedSlot}; stage="$slot"/${quotePosixShell(stageName)};`,
     acquireInstallStealMutexStatements(owner),
@@ -156,7 +156,7 @@ export function prepareRemoteStageCommand(
     '  for existing in "$slot"/* "$slot"/.[!.]* "$slot"/..?*; do',
     '    [ -e "$existing" ] || [ -L "$existing" ] || continue;',
     '    name=${existing##*/};',
-    `    case "$name" in ${escapedLock}|${RELAY_INSTALL_LOCK_NAME}.steal.*|${RELAY_INSTALL_LOCK_NAME}.tombstone.*|${REMOTE_STAGE_PREFIX}*|${escapedRuntimeMarker}|${RUNTIME_REF_NODE_PREFIX}*|${escapedLog}|.orcad-*) continue;; esac;`,
+    `    case "$name" in ${escapedLock}|${RELAY_INSTALL_LOCK_NAME}.steal.*|${RELAY_INSTALL_LOCK_NAME}.tombstone.*|${REMOTE_STAGE_PREFIX}*|${escapedRuntimeMarker}|${RUNTIME_REF_NODE_PREFIX}*|${escapedLog}|.apimes-studiod-*|.orcad-*) continue;; esac;`,
     '    rv;',
     '    mv -- "$existing" "$trash/$name" || exit 1;',
     '  done;',

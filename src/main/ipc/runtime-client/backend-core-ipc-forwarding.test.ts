@@ -38,8 +38,8 @@ const {
 
 vi.mock('../../../shared/backend/desktop-core-owner-switch', async (importOriginal) => ({
   ...(await importOriginal<typeof Owner>()),
-  ORCA_DESKTOP_CORE_OWNER: 'backend',
-  ORCA_DESKTOP_CORE_OWNER_IS_BACKEND: true
+  APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend',
+  APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND: true
 }))
 
 vi.mock('../preflight/preflight-wsl-refusal-retry', () => ({

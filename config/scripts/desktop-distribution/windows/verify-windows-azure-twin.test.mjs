@@ -109,7 +109,7 @@ describe('verify-windows-azure-twin', () => {
         isWindowsBuild: true,
         windowsSigningProvider: 'bogus'
       })
-    ).toThrow(/Invalid ORCA_WINDOWS_SIGNING_PROVIDER/)
+    ).toThrow(/Invalid APIMES_STUDIO_WINDOWS_SIGNING_PROVIDER/)
 
     const dir = mkdtempSync(join(tmpdir(), 'orca-signing-provider-'))
     tempDirs.push(dir)

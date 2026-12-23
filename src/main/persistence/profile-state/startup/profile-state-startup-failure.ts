@@ -260,7 +260,7 @@ export function profileStateWalFailureText(
     translate(
       'profileState.startupFailure.walDirectorySettings',
       'Set {{cliSetting}} for the Orca CLI or {{serverSetting}} when starting orcad directly.',
-      { cliSetting: 'ORCA_USER_DATA_PATH', serverSetting: 'ORCA_USER_DATA' }
+      { cliSetting: 'APIMES_STUDIO_USER_DATA_PATH', serverSetting: 'APIMES_STUDIO_USER_DATA' }
     )
   ].join('\n')
 }

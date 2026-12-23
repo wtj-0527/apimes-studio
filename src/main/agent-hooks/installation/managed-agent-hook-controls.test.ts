@@ -116,8 +116,8 @@ describe('managed hook selection', () => {
     vi.stubEnv('CODEX_HOME', join(testHome, '.codex'))
     vi.stubEnv('XDG_CONFIG_HOME', join(testHome, '.config'))
     vi.stubEnv('APPDATA', join(testHome, 'AppData', 'Roaming'))
-    vi.stubEnv('ORCA_USER_DATA_PATH', join(testHome, 'orca-user-data'))
-    vi.stubEnv('ORCA_USER_DATA_DIR', join(testHome, 'orca-user-data'))
+    vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(testHome, 'orca-user-data'))
+    vi.stubEnv('APIMES_STUDIO_USER_DATA_DIR', join(testHome, 'orca-user-data'))
     const binDir = join(testHome, 'bin')
     mkdirSync(binDir, { recursive: true })
     overrides = Object.fromEntries(

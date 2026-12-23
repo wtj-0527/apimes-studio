@@ -85,7 +85,7 @@ function setup() {
 beforeEach(async () => {
   vi.resetAllMocks()
   mode = 'member'
-  vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'main')
+  vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'main')
   vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
   root = await mkdtemp(join(tmpdir(), 'auto-cli-'))
   find.mockResolvedValue(cli)
@@ -109,9 +109,9 @@ it('does no discovery for disabled, backend, unresolved, constrained, stale or b
   settings.agentCliUpdateMode = 'remind'
   await runner.evaluate()
   settings.agentCliUpdateMode = 'auto'
-  vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'backend')
+  vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'backend')
   await runner.evaluate()
-  vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'main')
+  vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'main')
   refresh.mockReturnValueOnce('member')
   await runner.evaluate()
   refresh.mockReturnValue('governed')

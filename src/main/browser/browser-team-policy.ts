@@ -114,15 +114,15 @@ export function isTeamBrowserUseBlocked(): boolean {
 }
 
 export function isTeamBrowserCookieImportBlocked(): boolean {
-  return isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserCookieImport)
+  return isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserCookieImport)
 }
 
 export function isTeamBrowserPasswordImportBlocked(): boolean {
-  return isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserPasswordImport)
+  return isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserPasswordImport)
 }
 
 export function isTeamBrowserAgentCookieAccessBlocked(): boolean {
-  return isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserAgentCookieAccess)
+  return isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserAgentCookieAccess)
 }
 
 export function assertTeamAllowsBrowserUse(): void {

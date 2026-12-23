@@ -16,7 +16,7 @@ vi.mock('../../shared/runtime/bun-compiled-executable', () => ({
   isBunCompiledExecutable: () => bun.compiled
 }))
 vi.mock('../../shared/runtime/install-sibling-require', () => ({
-  ORCA_APP_RESOURCES_PATH_ENV: 'ORCA_APP_RESOURCES_PATH',
+  APIMES_STUDIO_APP_RESOURCES_PATH_ENV: 'APIMES_STUDIO_APP_RESOURCES_PATH',
   installSiblingDir: () => '/slot',
   installSiblingRequire: () => requireFake
 }))
@@ -101,10 +101,10 @@ describe('loading the Windows registry binding', () => {
     expect(packageCalls()).toHaveLength(0)
   })
 
-  it('allows packaged desktop Bun AOT to resolve inside ORCA_APP_RESOURCES_PATH and still refuses outside', async () => {
+  it('allows packaged desktop Bun AOT to resolve inside APIMES_STUDIO_APP_RESOURCES_PATH and still refuses outside', async () => {
     bun.compiled = true
     const appResources = resolve(import.meta.dirname, '../../..')
-    vi.stubEnv('ORCA_APP_RESOURCES_PATH', appResources)
+    vi.stubEnv('APIMES_STUDIO_APP_RESOURCES_PATH', appResources)
     requireAnswers(() => {
       throw codeError('MODULE_NOT_FOUND')
     })

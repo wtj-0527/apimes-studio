@@ -52,7 +52,7 @@ function close(id: number, stdout = ''): void {
 beforeEach(() => {
   vi.useFakeTimers()
   Object.defineProperty(process, 'platform', { value: 'win32' })
-  vi.stubEnv('ORCA_CHILD_PROCESS_WORKER_DISABLED', '0')
+  vi.stubEnv('APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED', '0')
   installMainProcessLaunchers()
   messages.length = 0
 })
@@ -99,13 +99,13 @@ it('keeps an unavailable worker distinct from proven absence without a local ret
   const read = readAgentCliVersion({ program })
   await tick()
   send({ type: 'ready' })
-  vi.stubEnv('ORCA_CHILD_PROCESS_WORKER_DISABLED', '1')
+  vi.stubEnv('APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED', '1')
   await expect(queryWindowsDiscovery({ kind: 'registry' })).rejects.toThrow()
   expect(await read).toEqual({ version: null })
   expect(messages).toEqual([])
   const git = { program: 'git.exe', args: ['status'] }
   for (const flag of ['1', '0']) {
-    vi.stubEnv('ORCA_CHILD_PROCESS_WORKER_DISABLED', flag)
+    vi.stubEnv('APIMES_STUDIO_CHILD_PROCESS_WORKER_DISABLED', flag)
     expect(launchProcessSpecOnWindowsWorker(git, undefined, () => {})).toBeTruthy()
     expect(latest('spawn').spec.program).toBe('git.exe')
     close(latest('spawn').id)
@@ -189,7 +189,7 @@ it('gates probes on selection alone and drops a late configuration', async () =>
   expect(spawned).toHaveLength(2)
   for (const { id, spec } of spawned) {
     expect(spec.program).toBe('C:\\new\\pwsh.exe')
-    expect(spec.env?.ORCA_SHELL_PATH_PROBE).toBe('1')
+    expect(spec.env?.APIMES_STUDIO_SHELL_PATH_PROBE).toBe('1')
     const pathProbe = spec.args.join(' ').includes('__ORCA_SHELL_PATH__')
     close(id, pathProbe ? pathOutput('new') : loginOutput('1'))
   }

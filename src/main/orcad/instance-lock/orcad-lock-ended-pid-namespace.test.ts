@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { acquireOrcadInstanceLock, ORCAD_LOCK_FILE_NAME } from './orcad-instance-lock'
+import { acquireOrcadInstanceLock, APIMES_DAEMON_LOCK_FILE_NAME } from './orcad-instance-lock'
 import { readOrcadInstanceLockRecord, type OrcadLockRecord } from './orcad-instance-lock-record'
 import { orcadLockRecoveryPrefix } from './orcad-instance-lock-reclaim'
 import {
@@ -75,7 +75,7 @@ function acquire(root: string, overrides: Overrides = {}) {
 describe('orcad instance lock from an ended WSL distro instance', () => {
   it('reclaims a same-boot lock whose PID namespace ended, judged from our own namespace', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, JSON.stringify(previousInstance))
     const { lock, seen } = acquire(root)
     expect(seen).toEqual([['[222]', '[111]']])
@@ -88,7 +88,7 @@ describe('orcad instance lock from an ended WSL distro instance', () => {
 
   it('takes over from a reclaimer the ended instance left mid-recovery', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     const contents = JSON.stringify(previousInstance)
     writeFileSync(lockPath, contents)
     const generation = `${orcadLockRecoveryPrefix(lockPath, contents)}0`
@@ -115,7 +115,7 @@ describe('orcad instance lock from an ended WSL distro instance', () => {
     ['this machine has no machine id', { machineIdentity: null }]
   ] as const)('keeps refusing when %s', (_why, overrides) => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     writeFileSync(lockPath, JSON.stringify(previousInstance))
     expect(() => acquire(root, overrides)).toThrow(
       expect.objectContaining({ code: 'orcad_instance_lock_holder_unverifiable' })
@@ -125,7 +125,7 @@ describe('orcad instance lock from an ended WSL distro instance', () => {
 
   it('keeps refusing a lock that names no machine', () => {
     const root = makeRoot()
-    const lockPath = join(root, ORCAD_LOCK_FILE_NAME)
+    const lockPath = join(root, APIMES_DAEMON_LOCK_FILE_NAME)
     const { machineIdentity: _omit, ...unnamed } = previousInstance
     writeFileSync(lockPath, JSON.stringify(unnamed))
     expect(() => acquire(root)).toThrow(

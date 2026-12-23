@@ -21,9 +21,9 @@ export function recordWindowsPtyCliPathPrefix(
   env: Record<string, string>,
   launcher: string | null
 ): void {
-  delete env.ORCA_WINDOWS_CLI_PATH_PREFIX
+  delete env.APIMES_STUDIO_WINDOWS_CLI_PATH_PREFIX
   if (process.platform === 'win32' && launcher) {
-    env.ORCA_WINDOWS_CLI_PATH_PREFIX = dirname(launcher)
+    env.APIMES_STUDIO_WINDOWS_CLI_PATH_PREFIX = dirname(launcher)
   }
 }
 

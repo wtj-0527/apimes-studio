@@ -120,7 +120,7 @@ describe('shareCodexAccountHistory fast-path', () => {
     expect(await f.share()).toBe('shared')
     expect(lstatSync(join(f.account, 'memories')).isSymbolicLink()).toBe(false)
     expect(readFileSync(join(f.account, 'memories', 'MEMORY.md'), 'utf8')).toBe('store memory\n')
-    expect(existsSync(join(f.account, '.orca-memories-migration'))).toBe(false)
+    expect(existsSync(join(f.account, '.apimes-studio-memories-migration'))).toBe(false)
 
     const keepsSpy = vi.spyOn(lockHelpers, 'keepsThreadLock')
     expect(await f.share()).toBe('shared')

@@ -88,10 +88,10 @@ describe('unknown --repo refusal', () => {
       formatCliError(repoNotFound(), {
         repoSelector: 'nope',
         remoteServerSelected: true,
-        remoteServer: { label: 'ORCA_ENVIRONMENT=m4air' }
+        remoteServer: { label: 'APIMES_STUDIO_ENVIRONMENT=m4air' }
       })
     ).toBe(
-      'No project matches --repo "nope".\nNext step: Run `orca repo list` to see each project id and name on the paired server selected by ORCA_ENVIRONMENT=m4air.'
+      'No project matches --repo "nope".\nNext step: Run `orca repo list` to see each project id and name on the paired server selected by APIMES_STUDIO_ENVIRONMENT=m4air.'
     )
   })
 

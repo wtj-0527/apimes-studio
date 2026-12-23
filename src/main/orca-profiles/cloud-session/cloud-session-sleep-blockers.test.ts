@@ -119,15 +119,15 @@ describe('PR #70736 sleep-gate regression proofs', () => {
   const cleanups: (() => void | Promise<void>)[] = []
 
   beforeEach(async () => {
-    savedAllowPlaintext = process.env.ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION
-    savedApiUrl = process.env.ORCA_CLOUD_API_URL
-    savedClientId = process.env.ORCA_CLOUD_CLIENT_ID
-    process.env.ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION = '1'
+    savedAllowPlaintext = process.env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION
+    savedApiUrl = process.env.APIMES_STUDIO_CLOUD_API_URL
+    savedClientId = process.env.APIMES_STUDIO_CLOUD_CLIENT_ID
+    process.env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION = '1'
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-sleep-blockers-'))
     server = new LocalStatefulCloudServer()
     await server.start()
-    process.env.ORCA_CLOUD_API_URL = server.baseUrl
-    process.env.ORCA_CLOUD_CLIENT_ID = 'orca-desktop'
+    process.env.APIMES_STUDIO_CLOUD_API_URL = server.baseUrl
+    process.env.APIMES_STUDIO_CLOUD_CLIENT_ID = 'orca-desktop'
     publishSystemResume()
   })
 
@@ -139,19 +139,19 @@ describe('PR #70736 sleep-gate regression proofs', () => {
     await server.stop()
     rmSync(userDataPath, { recursive: true, force: true })
     if (savedAllowPlaintext === undefined) {
-      delete process.env.ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION
+      delete process.env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION
     } else {
-      process.env.ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION = savedAllowPlaintext
+      process.env.APIMES_STUDIO_CLOUD_ALLOW_PLAINTEXT_SESSION = savedAllowPlaintext
     }
     if (savedApiUrl === undefined) {
-      delete process.env.ORCA_CLOUD_API_URL
+      delete process.env.APIMES_STUDIO_CLOUD_API_URL
     } else {
-      process.env.ORCA_CLOUD_API_URL = savedApiUrl
+      process.env.APIMES_STUDIO_CLOUD_API_URL = savedApiUrl
     }
     if (savedClientId === undefined) {
-      delete process.env.ORCA_CLOUD_CLIENT_ID
+      delete process.env.APIMES_STUDIO_CLOUD_CLIENT_ID
     } else {
-      process.env.ORCA_CLOUD_CLIENT_ID = savedClientId
+      process.env.APIMES_STUDIO_CLOUD_CLIENT_ID = savedClientId
     }
     vi.useRealTimers()
   })

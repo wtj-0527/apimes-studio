@@ -102,7 +102,7 @@ it.each(['clean', 'managed first', 'roster first', 'old managed first', 'old ros
     using dir = tempRoot()
     const root = dir.path
     const { args, env } = buildPiRpcLaunch(await launch(root, false, admission))
-    expect(env?.ORCA_STRUCTURED_SESSION).toBe('1')
+    expect(env?.APIMES_STUDIO_STRUCTURED_SESSION).toBe('1')
     const file = join(root, 'data', 'pi-native-chat', 'orca-subagents.ts')
     expect(args.slice(-2)).toEqual(['--extension', file])
     const source = await readFile(file, 'utf8')

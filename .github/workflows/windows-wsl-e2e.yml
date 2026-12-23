@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 50
     env:
       NODE_OPTIONS: --max-old-space-size=4096
-      ORCA_WSL_INSTALL_PATHS: |
+      APIMES_STUDIO_WSL_INSTALL_PATHS: |
         .github/actions
         config
         native
@@ -44,7 +44,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-          sparse-checkout: ${{ github.event_name == 'pull_request' && !github.event.repository.private && env.ORCA_WSL_INSTALL_PATHS || '' }}
+          sparse-checkout: ${{ github.event_name == 'pull_request' && !github.event.repository.private && env.APIMES_STUDIO_WSL_INSTALL_PATHS || '' }}
       - name: Complete checkout during dependency setup
         id: full-source
         if: github.event_name == 'pull_request' && !github.event.repository.private

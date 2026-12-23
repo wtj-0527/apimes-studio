@@ -91,8 +91,8 @@ export function orcadLaunchCommand(
 ): string {
   assertPosixHost(host)
   const authSock = orcadLaunchSshAuthSockParts(options.preparedSshAuthSock)
-  // Relative artifact paths + single shell variables ($orcad_sd/$orcad_ud) keep long paths O(1) inside WSL command budgets.
-  const dir = '"$orcad_sd"'
+  // Relative artifact paths + single shell variables ($apimes_studio_sd/$apimes_studio_ud) keep long paths O(1) inside WSL command budgets.
+  const dir = '"$apimes_studio_sd"'
   const readiness = quotePosixShell(APIMES_DAEMON_READINESS_FILENAME)
   const log = quotePosixShell(APIMES_DAEMON_LOG_FILENAME)
   const pidFile = '"$apimes_studio_pid"'
@@ -108,11 +108,11 @@ export function orcadLaunchCommand(
   const recordSession = detach === 'nohup' && recordsOrcadLaunchSshSession(host)
   const launchEnv = [
     `APIMES_STUDIO_VERSION=${quotePosixShell(spec.fullVersion)}`,
-    'APIMES_STUDIO_USER_DATA="$orcad_ud"',
+    'APIMES_STUDIO_USER_DATA="$apimes_studio_ud"',
     ...orcadManagedLaunchEnv(spec).map(([name, value]) => `${name}=${quotePosixShell(value)}`)
   ]
   const selectRt = selectOrcadSlotRuntimeCommand(host, spec.remoteInstallDir, spec.nodePath, {
-    dirVar: 'orcad_sd'
+    dirVar: 'apimes_studio_sd'
   })
   return [
     `apimes_studio_sd=${quotePosixShell(spec.remoteInstallDir.replace(/\/+$/, '') || '/')}; apimes_studio_ud=${quotePosixShell(spec.userDataDir.replace(/\/+$/, '') || '/')}; apimes_studio_pid="$apimes_studio_sd/${APIMES_DAEMON_PID_FILENAME}"; apimes_studio_pick_rt() { ${selectRt}; };`,
@@ -151,7 +151,7 @@ export function orcadLaunchCommand(
           ...(recordSession
             ? [`${writeOrcadLaunchSshSessionCommand(host, spec.userDataDir)} &&`]
             : []),
-          `cat ${pidFile}; }; else orcad_wait_exec "$orcad_bg"; false; fi`
+          `cat ${pidFile}; }; else apimes_studio_wait_exec "$apimes_studio_bg"; false; fi`
         ])
   ].join(' ')
 }
@@ -170,7 +170,7 @@ function setsidLaunchTail(
   hostEnv: readonly OrcadLaunchEnvEntry[]
 ): string[] {
   return [
-    'orcad_attempt="$(date +%s).$$"; orcad_ticket="$orcad_llock.ticket.$orcad_attempt"; orcad_spid="$orcad_llock.spid.$orcad_attempt"; rm -f "$orcad_spid" "$orcad_spid.tmp" 2>/dev/null; : > "$orcad_ticket" || exit 1;',
+    'apimes_studio_attempt="$(date +%s).$$"; apimes_studio_ticket="$apimes_studio_llock.ticket.$apimes_studio_attempt"; apimes_studio_spid="$apimes_studio_llock.spid.$apimes_studio_attempt"; rm -f "$apimes_studio_spid" "$apimes_studio_spid.tmp" 2>/dev/null; : > "$apimes_studio_ticket" || exit 1;',
     ...launchEnv,
     // Only WSL setsid launches receive this marker.
     `${APIMES_DAEMON_WSL_HOST_ENV}=1`,

@@ -39,7 +39,7 @@ function context(flags: [string, string][]): HandlerContext {
 
 beforeEach(() => {
   call.mockReset()
-  vi.stubEnv('ORCA_AGENT_LAUNCH_TOKEN', 'token')
+  vi.stubEnv('APIMES_STUDIO_AGENT_LAUNCH_TOKEN', 'token')
 })
 afterEach(() => vi.unstubAllEnvs())
 

@@ -31,6 +31,9 @@ SLOT = re.compile(r'(?<![\w-])orcad-(?=v?[0-9]+\.[0-9]|\(\\d|\*/|\$\{(?:version|
 # the standalone binary, the secret store, the desktop's artifact cache and migration journals, labels.
 # Import paths (`./orcad-artifacts`) and source files (`orcad-template-variant.ts`) are left alone.
 LITERALS = [
+    (re.compile(r'orca-worktree-cow-clone'), 'apimes-studio-worktree-cow-clone'),
+    (re.compile(r'\.orca-(memories-migration|pending-commit\.json|outbound|owned|empty|cow-stage|hook-curl)\b'), r'.apimes-studio-\1'),
+    (re.compile(r'\.orcad-(probe|launch\.lock|launch-boot-)'), r'.apimes-studiod-\1'),
     (re.compile(r'(?<![\w.-])orcad(-server)?\.js\b'), r'apimes-studiod\1.js'),
     (re.compile(r'(?<![\w.:-])orcad-template(?=\.json\b|[^\w.-]|$)', re.M), 'apimes-studiod-template'),
     (re.compile(r'(?<![\w/.-])orcad-artifacts(?![\w.-])'), 'apimes-studiod-artifacts'),

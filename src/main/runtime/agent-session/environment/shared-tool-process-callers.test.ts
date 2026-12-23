@@ -82,7 +82,7 @@ describe('SharedToolProcessSession', () => {
     await first.session.publishFor({ link: { handle: { nativeId: 'first' } } })
     await second.session.publishFor({ link: { handle: { nativeId: 'second' } } })
     // A real spawn consumes both pins. This fixture stops before the spawn.
-    onTestFinished(() => pinProviderRelayFront(SEALED.ORCA_AGENT_SESSION_ID, null))
+    onTestFinished(() => pinProviderRelayFront(SEALED.APIMES_STUDIO_AGENT_SESSION_ID, null))
     pinProviderRelayFront({ chatKey: 'chat-a', spawnToken: 'spawn-1' }, 'daemon-a')
     expect(first.session.keepWith('chat-a', 'owner')).toBe(true)
     first.session.started()
@@ -98,19 +98,19 @@ describe('SharedToolProcessSession', () => {
     second.session.end()
   })
 
-  it('publishes per-session ORCA_CHAT_SCRATCH_DIR and visuals prompt, or null when visuals are off', async () => {
-    const sealedWithVisuals = { ...SEALED, ORCA_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc' }
+  it('publishes per-session APIMES_STUDIO_CHAT_SCRATCH_DIR and visuals prompt, or null when visuals are off', async () => {
+    const sealedWithVisuals = { ...SEALED, APIMES_STUDIO_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc' }
     const { session, writes } = launched(sealedWithVisuals, '## Inline visuals\nRead SKILL.md')
     await session.publishFor({ link: { handle: { nativeId: 'hermes-visuals' } } })
     expect(writes[0]).toMatchObject({
-      ORCA_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc',
+      APIMES_STUDIO_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc',
       orcaVisualsPrompt: '## Inline visuals\nRead SKILL.md'
     })
     session.end()
 
     const { session: noVisuals, writes: noVisualsWrites } = launched(SEALED)
     await noVisuals.publishFor({ link: { handle: { nativeId: 'hermes-no-visuals' } } })
-    expect(noVisualsWrites[0].ORCA_CHAT_SCRATCH_DIR).toBeNull()
+    expect(noVisualsWrites[0].APIMES_STUDIO_CHAT_SCRATCH_DIR).toBeNull()
     expect(noVisualsWrites[0].orcaVisualsPrompt).toBeUndefined()
     noVisuals.end()
   })

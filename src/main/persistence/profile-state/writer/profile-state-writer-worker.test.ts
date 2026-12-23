@@ -414,7 +414,7 @@ describe('persistent profile state write worker', () => {
       })
       await authority.assertCurrentRevision()
       store = new Store({
-        dataFile: join(f.root, 'orca-state.json'),
+        dataFile: join(f.root, 'apimes-studio-state.json'),
         profileStateAuthority: authority,
         initialAuthorityState: {
           authority,
@@ -461,7 +461,7 @@ describe('persistent profile state write worker', () => {
       })
       await authority.assertCurrentRevision()
       store = new Store({
-        dataFile: join(f.root, 'orca-state.json'),
+        dataFile: join(f.root, 'apimes-studio-state.json'),
         profileStateAuthority: authority,
         initialAuthorityState: {
           authority,

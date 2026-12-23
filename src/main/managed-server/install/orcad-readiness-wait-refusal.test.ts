@@ -19,9 +19,9 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => ({
   ...(await original<typeof ExecModule>()),
   execCommand: async (_conn: unknown, command: string) => {
     if (command.includes('nohup')) {
-      return host.reused ? 'ORCAD_LAUNCH_REUSED\n1\n' : 'ORCAD_LAUNCH_SPAWNED\n4242\n'
+      return host.reused ? 'APIMES_DAEMON_LAUNCH_REUSED\n1\n' : 'APIMES_DAEMON_LAUNCH_SPAWNED\n4242\n'
     }
-    if (command.includes('orcad_readiness_polls')) {
+    if (command.includes('apimes_studio_readiness_polls')) {
       host.reads++
       if (host.reused) {
         return `${host.reused.readyLine}\n`
@@ -69,13 +69,13 @@ function launch(sleeps: number[]): ReturnType<typeof launchOrcadAndAwaitReadines
       }
     },
     {
-      remoteInstallDir: '/home/u/.orca-remote/orcad-0.1.0+aa01',
+      remoteInstallDir: '/home/u/.apimes-studio-remote/apimes-studiod-0.1.0+aa01',
       nodePath: '/usr/bin/node',
       fullVersion: '0.1.0+aa01',
       userDataDir: '/home/u/.orca',
       bindHost: '127.0.0.1',
       port: 7777,
-      activationRoot: '/home/u/.orca-remote/.orcad-activation-transaction'
+      activationRoot: '/home/u/.apimes-studio-remote/.apimes-studiod-activation-transaction'
     }
   )
 }

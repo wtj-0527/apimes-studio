@@ -76,7 +76,7 @@ describeCow('worktree CoW clone helper and template engine', () => {
     // Compile the C helper on demand when running unit tests without a prior native build step.
     tempBuildDir = await mkdtemp(join(tmpdir(), 'orca-cow-helper-build-'))
     const srcPath = resolve(__dirname, '../../../../../native/worktree-cow-clone/main.c')
-    const outPath = join(tempBuildDir, 'orca-worktree-cow-clone')
+    const outPath = join(tempBuildDir, 'apimes-studio-worktree-cow-clone')
     const compiler = process.platform === 'darwin' ? 'clang' : 'cc'
     await execFileAsync(compiler, ['-O2', '-std=c11', '-pthread', srcPath, '-o', outPath])
     _setWorktreeCowHelperPathForTests(outPath)

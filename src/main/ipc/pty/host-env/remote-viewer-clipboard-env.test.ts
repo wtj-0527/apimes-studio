@@ -124,7 +124,7 @@ describe('host-local remote viewer clipboard env (#74772)', () => {
       SSH_CONNECTION: CODEX_REMOTE_VIEWER_SSH_CONNECTION
     })
 
-    // Explicit per-agent opt-out (ORCA_REMOTE_VIEWER_CLIPBOARD=0) suppresses Codex SSH spoofing.
+    // Explicit per-agent opt-out (APIMES_STUDIO_REMOTE_VIEWER_CLIPBOARD=0) suppresses Codex SSH spoofing.
     const optedOutEnv: Record<string, string> = { [REMOTE_VIEWER_CLIPBOARD_ENV]: '0' }
     applyRemoteViewerClipboardEnv(optedOutEnv, {
       launchAgent: 'codex',
@@ -232,7 +232,7 @@ describe('host-local remote viewer clipboard env (#74772)', () => {
         const out = execFileSync('bash', ['-c', script], {
           env: {
             PATH: `${dir}:${process.env.PATH ?? ''}`,
-            ORCA_CODEX_ISOLATE: '1',
+            APIMES_STUDIO_CODEX_ISOLATE: '1',
             ...shellEnv
           },
           encoding: 'utf8'

@@ -49,7 +49,7 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
         throw actual.sshCommandExitError(
           command,
           1,
-          `ORCAD_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${transport.launchBlocked}\n`
+          `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${transport.launchBlocked}\n`
         )
       }
       return transport.host?.exec(command)
@@ -284,17 +284,17 @@ describe('recovery whose relaunch the slot guard refuses', () => {
 
 function emittedLaunch(os: 'linux-x64' | 'darwin-arm64'): string {
   return orcadLaunchCommand(getRemoteHostPlatform(os), {
-    remoteInstallDir: '/home/u/.orca-remote/orcad-0.1.0+aa01',
+    remoteInstallDir: '/home/u/.apimes-studio-remote/apimes-studiod-0.1.0+aa01',
     nodePath: '/usr/bin/node',
     fullVersion: '0.1.0+aa01',
     userDataDir: '/home/u/.orca',
     bindHost: '127.0.0.1',
     port: 7777,
-    activationRoot: '/home/u/.orca-remote/.orcad-activation-transaction'
+    activationRoot: '/home/u/.apimes-studio-remote/.apimes-studiod-activation-transaction'
   })
 }
 
-/** Every argument the emitted launch passes to orcad_guard_abort, with shell variables as `$v`. */
+/** Every argument the emitted launch passes to apimes_studio_guard_abort, with shell variables as `$v`. */
 function abortLabels(command: string): string[] {
   return [...command.matchAll(/\borcad_guard_abort(?!\(\))([^;&|}]*)/gu)].map((match) =>
     match[1].trim().replace(/\$[A-Za-z_][A-Za-z0-9_]*/gu, '$v')
@@ -365,11 +365,11 @@ describeOnPosix('the guard abort line', () => {
       launcher: '',
       server: '',
       standalone: ''
-    }).find((command) => command.includes('orcad_guard_abort() {'))
+    }).find((command) => command.includes('apimes_studio_guard_abort() {'))
     expect(abort).toBeDefined()
-    const definition = /orcad_guard_abort\(\) \{.*?exit 1; \};/u.exec(abort!)?.[0]
+    const definition = /apimes_studio_guard_abort\(\) \{.*?exit 1; \};/u.exec(abort!)?.[0]
     expect(definition).toBeDefined()
-    const run = spawnSync('/bin/sh', ['-c', `${definition} orcad_guard_abort 'F:BAD META;$y:11'`], {
+    const run = spawnSync('/bin/sh', ['-c', `${definition} apimes_studio_guard_abort 'F:BAD META;$y:11'`], {
       encoding: 'utf8'
     })
     expect(run.status).toBe(1)
@@ -377,7 +377,7 @@ describeOnPosix('the guard abort line', () => {
     expect(orcadLaunchBlockedReason(error)).toBe('F:BAD_META__y:11')
     const long = spawnSync(
       '/bin/sh',
-      ['-c', `${definition} orcad_guard_abort F:${'X'.repeat(200)}`],
+      ['-c', `${definition} apimes_studio_guard_abort F:${'X'.repeat(200)}`],
       {
         encoding: 'utf8'
       }
@@ -387,7 +387,7 @@ describeOnPosix('the guard abort line', () => {
     )
     expect(
       orcadLaunchBlockedReason(
-        sshCommandExitError('launch', 1, 'ORCAD_LAUNCH_SPAWNED\n1\nORCAD_LAUNCH_BLOCKED\n')
+        sshCommandExitError('launch', 1, 'APIMES_DAEMON_LAUNCH_SPAWNED\n1\nORCAD_LAUNCH_BLOCKED\n')
       )
     ).toBeNull()
   })

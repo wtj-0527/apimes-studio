@@ -1,10 +1,10 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import { APIMES_STUDIO_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import type { SkillUsageExample } from '../../../lib/skills/examples/skill-usage-example'
 
-const HANDOFF_COMMAND = `/${ORCA_CLI_SKILL_NAME}`
-const HANDOFF_GUIDE = `Use ${HANDOFF_COMMAND}. If the skill is missing, run "orca skills get ${ORCA_CLI_SKILL_NAME}".`
+const HANDOFF_COMMAND = `/${APIMES_STUDIO_CLI_SKILL_NAME}`
+const HANDOFF_GUIDE = `Use ${HANDOFF_COMMAND}. If the skill is missing, run "orca skills get ${APIMES_STUDIO_CLI_SKILL_NAME}".`
 
 export const getOrchestrationUsageExamples = createLocalizedCatalog((): SkillUsageExample[] => [
   {

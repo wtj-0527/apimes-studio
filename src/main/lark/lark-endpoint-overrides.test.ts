@@ -194,12 +194,12 @@ describe('Lark base URL overrides', () => {
 
   it.each([
     {
-      label: 'invalid ORCA_LARK_API_BASE_URL (WS unset)',
+      label: 'invalid APIMES_STUDIO_LARK_API_BASE_URL (WS unset)',
       envName: LARK_API_BASE_URL_ENV,
       env: { [LARK_API_BASE_URL_ENV]: '   ' }
     },
     {
-      label: 'invalid ORCA_LARK_WS_ENDPOINT_BASE_URL (API unset)',
+      label: 'invalid APIMES_STUDIO_LARK_WS_ENDPOINT_BASE_URL (API unset)',
       envName: LARK_WS_ENDPOINT_BASE_URL_ENV,
       env: { [LARK_WS_ENDPOINT_BASE_URL_ENV]: 'wss://ws.example.com/ws' }
     }

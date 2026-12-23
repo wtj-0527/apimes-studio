@@ -17,7 +17,7 @@ import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from '../agent-hooks/installation
 // Matches ANTIGRAVITY_HANDLED_EXIT_CODE in native/windows-agent-hook/src/main.rs.
 const ANTIGRAVITY_NATIVE_HANDLED_EXIT_CODE = 17
 const WINDOWS_RUNTIME_PATH_LINE =
-  /^if not defined ORCA_AGENT_HOOK_NODE set "ORCA_AGENT_HOOK_NODE=([^\r\n"]+)"\r?$/m
+  /^if not defined APIMES_STUDIO_AGENT_HOOK_NODE set "APIMES_STUDIO_AGENT_HOOK_NODE=([^\r\n"]+)"\r?$/m
 
 function extractWindowsRuntimePath(scriptContent: string): string | undefined {
   const match = WINDOWS_RUNTIME_PATH_LINE.exec(scriptContent)

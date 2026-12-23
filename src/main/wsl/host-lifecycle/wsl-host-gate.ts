@@ -155,7 +155,7 @@ export function wslHostsOptedIn(settings: WslHostsSetting | null | undefined): b
 }
 
 /** Turns the move orchestrator's automatic starts off; the user's own moves still run. */
-export const WSL_MOVE_ORCHESTRATOR_AUTO_ENV = 'ORCA_WSL_MOVE_AUTO'
+export const WSL_MOVE_ORCHESTRATOR_AUTO_ENV = 'APIMES_STUDIO_WSL_MOVE_AUTO'
 
 /** Whether the orchestrator may start a move on its own now (Stage 2 also needs its rollout). */
 export function wslMoveAutoStartsEnabled(settings: WslHostsSetting | null | undefined): boolean {

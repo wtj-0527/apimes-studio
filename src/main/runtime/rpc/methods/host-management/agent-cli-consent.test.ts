@@ -51,7 +51,7 @@ const originalPlatform = process.platform
 beforeEach(() => {
   testState.dir = mkdtempSync(join(tmpdir(), 'cli-consent-'))
   initializeActiveTeamProfile(testState.dir, createDefaultLocalOrcaProfile(1))
-  vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'main')
+  vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'main')
 })
 afterEach(async () => {
   Object.defineProperty(process, 'platform', { value: originalPlatform, configurable: true })
@@ -221,7 +221,7 @@ it('treats a forced Auto conflicting with managed app updates as pending across 
 })
 
 it('uses owner scope for both desktop backend unary consent calls', async () => {
-  vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'backend')
+  vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'backend')
   const { runtime, store, owner } = setup()
   registerAgentCliConsent(runtime, store)
   const dispatcher = new RpcDispatcher({ runtime, methods: AGENT_CLI_UPDATE_METHODS })

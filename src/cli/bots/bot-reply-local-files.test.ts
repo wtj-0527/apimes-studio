@@ -22,10 +22,10 @@ describe('bot reply --file CLI wiring', () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'orca-bot-reply-files-'))
     logs = []
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', SESSION_ID)
-    vi.stubEnv('ORCA_PANE_KEY', undefined)
-    vi.stubEnv('ORCA_AGENT_PANE', undefined)
-    vi.stubEnv('ORCA_CLI_CWD', undefined)
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', SESSION_ID)
+    vi.stubEnv('APIMES_STUDIO_PANE_KEY', undefined)
+    vi.stubEnv('APIMES_STUDIO_AGENT_PANE', undefined)
+    vi.stubEnv('APIMES_STUDIO_CLI_CWD', undefined)
     vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
       logs.push(args.map(String).join(' '))
     })

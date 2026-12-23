@@ -108,9 +108,9 @@ it('counts a spaced-path workspace in the bot first look from the real ps text',
 it('counts a Windows-path workspace in the bot first look from the real ps text', () => {
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
   for (const name of [
-    'ORCA_CLI_WSL_DISTRO',
-    'ORCA_TERMINAL_WINDOWS_SHELL',
-    'ORCA_WINDOWS_SHELL',
+    'APIMES_STUDIO_CLI_WSL_DISTRO',
+    'APIMES_STUDIO_TERMINAL_WINDOWS_SHELL',
+    'APIMES_STUDIO_WINDOWS_SHELL',
     'MSYSTEM',
     'PROMPT'
   ]) {

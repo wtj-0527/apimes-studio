@@ -4,7 +4,7 @@ import {
   markOrcaUninstallStepFailed
 } from '../../shared/uninstall/orca-uninstall-steps'
 import {
-  ORCA_UNINSTALL_STEPS,
+  APIMES_STUDIO_UNINSTALL_STEPS,
   type OrcaUninstallPlan,
   type OrcaUninstallStep
 } from '../../shared/uninstall/orca-uninstall-types'
@@ -196,7 +196,7 @@ export async function commitOrcaUninstall(
     }
 
     await fenceDeferredTerminalDaemon()
-    for (const step of ORCA_UNINSTALL_STEPS) {
+    for (const step of APIMES_STUDIO_UNINSTALL_STEPS) {
       if (
         step === 'terminal-daemon' ||
         !getOrcaUninstallStepStates(plan, step).includes('present')

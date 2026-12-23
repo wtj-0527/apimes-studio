@@ -4,7 +4,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { ItemGoneEvent } from '../../../shared/window-ownership/window-claim-mutations'
 import {
@@ -191,7 +191,7 @@ export function watchBotsDisabledForOwnership(params: {
     { consumesTerminalSideEffects: false }
   )
   const unsubTeamPolicy = onTeamFeatureBlockChanged(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.bots,
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots,
     (blocked) => {
       if (blocked) {
         params.onBotsDisabled()

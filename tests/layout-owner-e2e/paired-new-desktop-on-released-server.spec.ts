@@ -1,5 +1,5 @@
 // End-to-end journey: current desktop paired to the pinned released server
-// (`ORCA_CROSS_VERSION_PACKAGED_EXECUTABLE`, without `layout.remoteClient.v1` or `layout.intents.v1`).
+// (`APIMES_STUDIO_CROSS_VERSION_PACKAGED_EXECUTABLE`, without `layout.remoteClient.v1` or `layout.intents.v1`).
 // Covers connect, list workspaces, open terminals and type, reorder/split/close panes and tabs,
 // editor and browser tabs, sleep/wake, server restart and reconnect, and desktop restart and restore.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

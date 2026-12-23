@@ -1,7 +1,7 @@
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 /**
- * `orcad_pns_ended <ns>`: 0 only when a same-boot lock's PID namespace is shown to have ended, the
+ * `apimes_studio_pns_ended <ns>`: 0 only when a same-boot lock's PID namespace is shown to have ended, the
  * guard's half of `orcadLockHolderPidNamespaceEnded` (the caller has already required matching
  * machine identities on the lock and here). It checks, failing closed on anything unreadable:
  * - this is a WSL guest (interop registration or WSL session env);
@@ -17,34 +17,34 @@ import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platfo
  *   still seen.
  * Off WSL a foreign namespace may be one this cannot see (a container's host), so it never counts.
  * The second argument names the file whose device must be /'s (default: the orcad.lock).
- * `orcad_owner_ns_ended <file> <boot line> <machine id>` applies the same rule to a launch-mutex owner file.
+ * `apimes_studio_owner_ns_ended <file> <boot line> <machine id>` applies the same rule to a launch-mutex owner file.
  */
 export function posixEndedPidNamespaceShellFunction(host: RemoteHostPlatform): string[] {
   if (host.os === 'darwin') {
     return []
   }
   return [
-    'orcad_ns_top() { orcad_nsv=$(sed -n "s/^NSpid:[[:space:]]*//p" "$1/status" 2>/dev/null); case "$orcad_nsv" in "" | *[!0-9]*) return 1 ;; esac; }; ' +
-      'orcad_pns_ended() { orcad_lkns=$1; { [ -e /proc/sys/fs/binfmt_misc/WSLInterop ] || [ -n "$WSL_DISTRO_NAME" ] || [ -n "$WSL_INTEROP" ]; } || return 1; ' +
+    'apimes_studio_ns_top() { apimes_studio_nsv=$(sed -n "s/^NSpid:[[:space:]]*//p" "$1/status" 2>/dev/null); case "$apimes_studio_nsv" in "" | *[!0-9]*) return 1 ;; esac; }; ' +
+      'apimes_studio_pns_ended() { apimes_studio_lkns=$1; { [ -e /proc/sys/fs/binfmt_misc/WSLInterop ] || [ -n "$WSL_DISTRO_NAME" ] || [ -n "$WSL_INTEROP" ]; } || return 1; ' +
       // Same device as /: a home shared on a `wsl --mount` disk can be another distro's too.
-      'orcad_ldev=$(stat -c %d "${2:-$orcad_inst_lock}" 2>/dev/null); [ -n "$orcad_ldev" ] && [ "$orcad_ldev" = "$(stat -c %d / 2>/dev/null)" ] || return 1; ' +
-      'orcad_ns_top /proc/self || return 1; orcad_ninit=0; set --; ' +
-      'for orcad_np in /proc/[0-9]*; do ' +
-      'if [ "$orcad_ninit" = 0 ] && read -r orcad_nc 2>/dev/null < "$orcad_np/comm"; then case "$orcad_nc" in SessionLeader | "Relay("*")") ' +
-      '[ "$(tr "\\000" "\\n" 2>/dev/null < "$orcad_np/cmdline" | head -n 1)" = /init ] && orcad_ns_top "$orcad_np" && orcad_ninit=1 ;; esac; fi; ' +
+      'apimes_studio_ldev=$(stat -c %d "${2:-$apimes_studio_inst_lock}" 2>/dev/null); [ -n "$apimes_studio_ldev" ] && [ "$apimes_studio_ldev" = "$(stat -c %d / 2>/dev/null)" ] || return 1; ' +
+      'apimes_studio_ns_top /proc/self || return 1; apimes_studio_ninit=0; set --; ' +
+      'for apimes_studio_np in /proc/[0-9]*; do ' +
+      'if [ "$apimes_studio_ninit" = 0 ] && read -r apimes_studio_nc 2>/dev/null < "$apimes_studio_np/comm"; then case "$apimes_studio_nc" in SessionLeader | "Relay("*")") ' +
+      '[ "$(tr "\\000" "\\n" 2>/dev/null < "$apimes_studio_np/cmdline" | head -n 1)" = /init ] && apimes_studio_ns_top "$apimes_studio_np" && apimes_studio_ninit=1 ;; esac; fi; ' +
       // Why set --: positional words are split the same in sh and zsh; an unquoted list is not.
-      '[ -O "$orcad_np" ] && set -- "$@" "$orcad_np/ns/pid"; done; ' +
-      '[ "$orcad_ninit" = 1 ] && [ "$#" -gt 0 ] || return 1; ' +
+      '[ -O "$apimes_studio_np" ] && set -- "$@" "$apimes_studio_np/ns/pid"; done; ' +
+      '[ "$apimes_studio_ninit" = 1 ] && [ "$#" -gt 0 ] || return 1; ' +
       // One ls reads every link. A link it could not read (ptrace denied, like `systemd --user`) is
       // judged by the world-readable status: one NSpid entry puts the process in this /proc's own
       // namespace, which is ours and not the lock's. Nested (2+ entries) or unreadable status keeps
       // the lock, unless the process has exited since the loop.
-      'orcad_nsl=$(ls -l "$@" 2>/dev/null); ' +
-      'for orcad_nl in "$@"; do case "$orcad_nsl" in *" $orcad_nl -> "*) ;; *) orcad_nd=${orcad_nl%/ns/pid}; orcad_ns_top "$orcad_nd" || { [ -e "$orcad_nd" ] && return 1; } ;; esac; done; ' +
-      'case "$orcad_nsl" in *"pid:$orcad_pns"*) ;; *) return 1 ;; esac; ' +
-      'case "$orcad_nsl" in *"pid:$orcad_lkns"*) return 1 ;; esac; return 0; }; ' +
+      'apimes_studio_nsl=$(ls -l "$@" 2>/dev/null); ' +
+      'for apimes_studio_nl in "$@"; do case "$apimes_studio_nsl" in *" $apimes_studio_nl -> "*) ;; *) apimes_studio_nd=${apimes_studio_nl%/ns/pid}; apimes_studio_ns_top "$apimes_studio_nd" || { [ -e "$apimes_studio_nd" ] && return 1; } ;; esac; done; ' +
+      'case "$apimes_studio_nsl" in *"pid:$apimes_studio_pns"*) ;; *) return 1 ;; esac; ' +
+      'case "$apimes_studio_nsl" in *"pid:$apimes_studio_lkns"*) return 1 ;; esac; return 0; }; ' +
       // A launch-mutex owner file from a restarted instance on this kernel: line 1 is its boot/namespace identity, line 3 its machine id.
-      'orcad_owner_ns_ended() { [ -n "$orcad_pns" ] && [ -n "$orcad_lboot" ] && [ -n "$orcad_lmid" ] && [ "$3" = "$orcad_lmid" ] && [ "${2%:*}" = "${orcad_lboot%:*}" ] || return 1; ' +
-      'case "$2" in */?*) ;; *) return 1 ;; esac; [ "${2##*/}" != "$orcad_pns" ] && orcad_path_is_local "$1" && orcad_pns_ended "${2##*/}" "$1"; };'
+      'apimes_studio_owner_ns_ended() { [ -n "$apimes_studio_pns" ] && [ -n "$apimes_studio_lboot" ] && [ -n "$apimes_studio_lmid" ] && [ "$3" = "$apimes_studio_lmid" ] && [ "${2%:*}" = "${apimes_studio_lboot%:*}" ] || return 1; ' +
+      'case "$2" in */?*) ;; *) return 1 ;; esac; [ "${2##*/}" != "$apimes_studio_pns" ] && apimes_studio_path_is_local "$1" && apimes_studio_pns_ended "${2##*/}" "$1"; };'
   ]
 }

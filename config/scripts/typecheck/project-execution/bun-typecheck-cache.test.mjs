@@ -8,7 +8,7 @@ it('shares only the successful invocation’s bytes when two checks overlap in o
   const fixture = createGitFixture()
   try {
     vi.stubEnv('CI', '')
-    vi.stubEnv('ORCA_TYPECHECK_SHARED_CACHE', '1')
+    vi.stubEnv('APIMES_STUDIO_TYPECHECK_SHARED_CACHE', '1')
     const root = fixture.makeOrigin()
     const sibling = fixture.scratchFile('sibling')
     fixture.commit(

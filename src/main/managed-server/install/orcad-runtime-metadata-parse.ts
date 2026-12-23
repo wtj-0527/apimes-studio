@@ -4,27 +4,27 @@ import {
   type RuntimeMetadata
 } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import {
-  ORCAD_PID_FILENAME,
+  APIMES_DAEMON_PID_FILENAME,
   posixProcessAliveShellFunction,
   posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
 import {
-  ORCAD_LAUNCH_REUSED_MARKER,
+  APIMES_DAEMON_LAUNCH_REUSED_MARKER,
   posixLaunchBootIdentityAssignment,
   posixMachineIdAssignment,
   posixSlotServerArgsMatchShellFunction,
   writeOrcadPidAtomicallyCommand
 } from './orcad-remote-pid-marker'
 
-export const ORCAD_RUNTIME_METADATA_MAX_BYTES = 64 * 1024
+export const APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES = 64 * 1024
 
 export function parseEndpointPort(
   endpoint: string | null | undefined,
@@ -76,12 +76,12 @@ function isRuntimeMetadataRecord(value: unknown): value is RuntimeMetadata {
   return 'transport' in value && isTransportEntry(value.transport)
 }
 
-/** Extracts a runtime's pid, runtimeId, and websocket port from `orca-runtime.json`. */
+/** Extracts a runtime's pid, runtimeId, and websocket port from `apimes-studio-runtime.json`. */
 export function parseOrcadRuntimeMetadataEndpoint(
   raw: string,
   expectedRuntimeId?: string | null
 ): { pid: number; port: number; runtimeId: string | null } | null {
-  if (!raw.trim() || Buffer.byteLength(raw, 'utf8') > ORCAD_RUNTIME_METADATA_MAX_BYTES) {
+  if (!raw.trim() || Buffer.byteLength(raw, 'utf8') > APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES) {
     return null
   }
   let parsed: unknown
@@ -118,32 +118,32 @@ export function parseLaunchMarkerPid(output: string, marker: string): number | n
 }
 
 export function parseReusedIncumbentPid(output: string): number | null {
-  return parseLaunchMarkerPid(output, ORCAD_LAUNCH_REUSED_MARKER)
+  return parseLaunchMarkerPid(output, APIMES_DAEMON_LAUNCH_REUSED_MARKER)
 }
 
-/** Shell fragment verifying that `orcad_mm` (metadata mtime) and `orcad.lock` match the current incarnation of `pidExpr`. */
+/** Shell fragment verifying that `apimes_studio_mm` (metadata mtime) and `orcad.lock` match the current incarnation of `pidExpr`. */
 export function posixMetadataIncarnationCheckShell(
   host: RemoteHostPlatform,
   pidExpr: string,
   lockPath: string
 ): string {
   return host.os === 'darwin'
-    ? `orcad_ls=$(TZ=UTC LC_ALL=C ps -o lstart= -p ${pidExpr} 2>/dev/null | sed 's/^ *//; s/  */ /g'); ` +
-        'orcad_psec=$(TZ=UTC LC_ALL=C date -j -f "%a %b %e %T %Y" "$orcad_ls" +%s 2>/dev/null); ' +
-        'case "$orcad_mm:$orcad_psec" in [0-9]*:[0-9]*) [ "$orcad_mm" -ge "$((orcad_psec - 1))" ] || exit 0 ;; *) exit 0 ;; esac; ' +
-        `if [ -e ${lockPath} ]; then orcad_lkp=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ "$orcad_lkp" = ${pidExpr} ] || exit 0; fi;`
-    : 'orcad_bt=$(while read -r orcad_k orcad_v _; do [ "$orcad_k" = "btime" ] && { printf "%s" "$orcad_v"; break; }; done < /proc/stat 2>/dev/null); ' +
-        `orcad_pt=$(orcad_ps=$(cat "/proc/${pidExpr.replace(/^"|"$/gu, '')}/stat" 2>/dev/null) && printf "%s\\n" "\${orcad_ps##*") "}" | { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ orcad_p20 _ && printf "%s" "$orcad_p20"; }); ` +
-        'orcad_hz=$(getconf CLK_TCK 2>/dev/null); case "$orcad_hz" in "" | 0* | *[!0-9]*) orcad_hz=100 ;; esac; ' +
-        'case "$orcad_mm:$orcad_bt:$orcad_pt" in [0-9]*:[0-9]*:[0-9]*) orcad_psec=$((orcad_bt + orcad_pt / orcad_hz)); [ "$orcad_mm" -ge "$((orcad_psec - 1))" ] || exit 0 ;; *) exit 0 ;; esac; ' +
+    ? `apimes_studio_ls=$(TZ=UTC LC_ALL=C ps -o lstart= -p ${pidExpr} 2>/dev/null | sed 's/^ *//; s/  */ /g'); ` +
+        'apimes_studio_psec=$(TZ=UTC LC_ALL=C date -j -f "%a %b %e %T %Y" "$apimes_studio_ls" +%s 2>/dev/null); ' +
+        'case "$apimes_studio_mm:$apimes_studio_psec" in [0-9]*:[0-9]*) [ "$apimes_studio_mm" -ge "$((apimes_studio_psec - 1))" ] || exit 0 ;; *) exit 0 ;; esac; ' +
+        `if [ -e ${lockPath} ]; then apimes_studio_lkp=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ "$apimes_studio_lkp" = ${pidExpr} ] || exit 0; fi;`
+    : 'apimes_studio_bt=$(while read -r apimes_studio_k apimes_studio_v _; do [ "$apimes_studio_k" = "btime" ] && { printf "%s" "$apimes_studio_v"; break; }; done < /proc/stat 2>/dev/null); ' +
+        `apimes_studio_pt=$(apimes_studio_ps=$(cat "/proc/${pidExpr.replace(/^"|"$/gu, '')}/stat" 2>/dev/null) && printf "%s\\n" "\${apimes_studio_ps##*") "}" | { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ apimes_studio_p20 _ && printf "%s" "$apimes_studio_p20"; }); ` +
+        'apimes_studio_hz=$(getconf CLK_TCK 2>/dev/null); case "$apimes_studio_hz" in "" | 0* | *[!0-9]*) apimes_studio_hz=100 ;; esac; ' +
+        'case "$apimes_studio_mm:$apimes_studio_bt:$apimes_studio_pt" in [0-9]*:[0-9]*:[0-9]*) apimes_studio_psec=$((apimes_studio_bt + apimes_studio_pt / apimes_studio_hz)); [ "$apimes_studio_mm" -ge "$((apimes_studio_psec - 1))" ] || exit 0 ;; *) exit 0 ;; esac; ' +
         `if [ -e ${lockPath} ]; then ` +
-        `orcad_lkp=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ "$orcad_lkp" = ${pidExpr} ] || exit 0; ` +
-        `orcad_lkt=$(sed -n 's/.*"linuxStartTicks"[[:space:]]*:[[:space:]]*"\\([0-9]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ -z "$orcad_lkt" ] || [ "$orcad_lkt" = "$orcad_pt" ] || exit 0; ` +
-        `orcad_lkb=$(sed -n 's/.*"bootId"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); orcad_cb=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null); [ -z "$orcad_lkb" ] || { [ -n "$orcad_cb" ] && [ "$orcad_lkb" = "$orcad_cb" ]; } || exit 0; ` +
-        `orcad_lkn=$(sed -n 's/.*"linuxPidNs"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); orcad_cn=$(readlink /proc/self/ns/pid 2>/dev/null); orcad_cn=\${orcad_cn#*:}; [ -z "$orcad_lkn" ] || { [ -n "$orcad_cn" ] && [ "$orcad_lkn" = "$orcad_cn" ]; } || exit 0; fi;`
+        `apimes_studio_lkp=$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ "$apimes_studio_lkp" = ${pidExpr} ] || exit 0; ` +
+        `apimes_studio_lkt=$(sed -n 's/.*"linuxStartTicks"[[:space:]]*:[[:space:]]*"\\([0-9]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); [ -z "$apimes_studio_lkt" ] || [ "$apimes_studio_lkt" = "$apimes_studio_pt" ] || exit 0; ` +
+        `apimes_studio_lkb=$(sed -n 's/.*"bootId"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); apimes_studio_cb=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null); [ -z "$apimes_studio_lkb" ] || { [ -n "$apimes_studio_cb" ] && [ "$apimes_studio_lkb" = "$apimes_studio_cb" ]; } || exit 0; ` +
+        `apimes_studio_lkn=$(sed -n 's/.*"linuxPidNs"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' ${lockPath} 2>/dev/null | head -n 1); apimes_studio_cn=$(readlink /proc/self/ns/pid 2>/dev/null); apimes_studio_cn=\${apimes_studio_cn#*:}; [ -z "$apimes_studio_lkn" ] || { [ -n "$apimes_studio_cn" ] && [ "$apimes_studio_lkn" = "$apimes_studio_cn" ]; } || exit 0; fi;`
 }
 
-/** Reads `orca-runtime.json` only after proving `pid` is a live server for this slot and its current incarnation owns the metadata snapshot. */
+/** Reads `apimes-studio-runtime.json` only after proving `pid` is a live server for this slot and its current incarnation owns the metadata snapshot. */
 export function posixLiveSlotMetadataCommand(input: {
   host: RemoteHostPlatform
   userDataDir: string
@@ -155,16 +155,16 @@ export function posixLiveSlotMetadataCommand(input: {
     joinRemotePath(input.host, input.userDataDir, PRIMARY_RUNTIME_METADATA_FILE)
   )
   const lockPath = quotePosixShell(
-    joinRemotePath(input.host, input.userDataDir, ORCAD_LOCK_FILE_NAME)
+    joinRemotePath(input.host, input.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME)
   )
   const launcher = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_LAUNCHER_FILENAME)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   )
   const server = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_SERVER_ENTRY_FILENAME)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   )
   const standalone = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   const statStampExpr =
     input.host.os === 'darwin'
@@ -173,21 +173,21 @@ export function posixLiveSlotMetadataCommand(input: {
   const pid = String(input.pid)
   return [
     `[ -r ${metadataPath} ] || exit 0;`,
-    `orcad_st1=$(${statStampExpr}); [ -n "$orcad_st1" ] || exit 0;`,
-    `orcad_raw=$(head -c ${ORCAD_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null) || exit 0;`,
-    `orcad_st2=$(${statStampExpr}); [ "$orcad_st1" = "$orcad_st2" ] || exit 0;`,
-    'orcad_mm=${orcad_st1%%:*};',
+    `apimes_studio_st1=$(${statStampExpr}); [ -n "$apimes_studio_st1" ] || exit 0;`,
+    `apimes_studio_raw=$(head -c ${APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null) || exit 0;`,
+    `apimes_studio_st2=$(${statStampExpr}); [ "$apimes_studio_st1" = "$apimes_studio_st2" ] || exit 0;`,
+    'apimes_studio_mm=${apimes_studio_st1%%:*};',
     posixProcessAliveShellFunction(),
     posixProcessArgsShellFunction(),
-    `orcad_launcher=${launcher}; orcad_server=${server}; orcad_standalone=${standalone}; orcad_legacy_rt=${quotePosixShell(input.legacyNodePath ?? '')};`,
+    `apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone}; apimes_studio_legacy_rt=${quotePosixShell(input.legacyNodePath ?? '')};`,
     posixSlotServerArgsMatchShellFunction(),
-    `orcad_alive ${pid} && orcad_ma=$(orcad_args ${pid}) && orcad_matches_args "$orcad_ma" || exit 0;`,
+    `apimes_studio_alive ${pid} && apimes_studio_ma=$(apimes_studio_args ${pid}) && apimes_studio_matches_args "$apimes_studio_ma" || exit 0;`,
     posixMetadataIncarnationCheckShell(input.host, pid, lockPath),
-    'printf "%s\\n" "$orcad_raw"'
+    'printf "%s\\n" "$apimes_studio_raw"'
   ].join(' ')
 }
 
-/** Repairs a missing/stale `.orcad-pid` while holding the slot launch mutex and revalidating ownership. */
+/** Repairs a missing/stale `.apimes-studiod-pid` while holding the slot launch mutex and revalidating ownership. */
 export function posixRepairVerifiedSlotPidCommand(input: {
   host: RemoteHostPlatform
   userDataDir: string
@@ -197,52 +197,52 @@ export function posixRepairVerifiedSlotPidCommand(input: {
   legacyNodePath?: string
 }): string {
   const pidPath = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_PID_FILENAME)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_PID_FILENAME)
   )
   const metadataPath = quotePosixShell(
     joinRemotePath(input.host, input.userDataDir, PRIMARY_RUNTIME_METADATA_FILE)
   )
   const lockBase = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, '.orcad-launch.lock')
+    joinRemotePath(input.host, input.remoteInstallDir, '.apimes-studiod-launch.lock')
   )
   const launcher = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_LAUNCHER_FILENAME)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   )
   const server = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_SERVER_ENTRY_FILENAME)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   )
   const standalone = quotePosixShell(
-    joinRemotePath(input.host, input.remoteInstallDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(input.host, input.remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   const pid = String(input.pid)
   return [
-    `orcad_pid=${pidPath}; orcad_llock=${lockBase}; orcad_ldir="$orcad_llock.d";`,
-    `[ "$(cat "$orcad_pid" 2>/dev/null)" = ${pid} ] && exit 0;`,
+    `apimes_studio_pid=${pidPath}; apimes_studio_llock=${lockBase}; apimes_studio_ldir="$apimes_studio_llock.d";`,
+    `[ "$(cat "$apimes_studio_pid" 2>/dev/null)" = ${pid} ] && exit 0;`,
     posixProcessAliveShellFunction(),
     posixProcessArgsShellFunction(),
-    `orcad_launcher=${launcher}; orcad_server=${server}; orcad_standalone=${standalone}; orcad_legacy_rt=${quotePosixShell(input.legacyNodePath ?? '')};`,
+    `apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone}; apimes_studio_legacy_rt=${quotePosixShell(input.legacyNodePath ?? '')};`,
     posixSlotServerArgsMatchShellFunction(),
-    `${posixLaunchBootIdentityAssignment(input.host)} orcad_lnode=$(uname -n 2>/dev/null || :);`,
+    `${posixLaunchBootIdentityAssignment(input.host)} apimes_studio_lnode=$(uname -n 2>/dev/null || :);`,
     posixMachineIdAssignment(input.host),
-    'orcad_lid=${orcad_lmid:-$orcad_lnode};',
-    'orcad_self_start=$(if orcad_ps=$(cat "/proc/$$/stat" 2>/dev/null); then printf "%s\\n" "${orcad_ps##*") "}" | { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ orcad_p20 _ && printf "%s" "$orcad_p20"; }; else TZ=UTC LC_ALL=C ps -o lstart= -p "$$" 2>/dev/null; fi);',
-    'orcad_otag=$(printf "%s" "${orcad_lid:-local}_${orcad_lboot:-noboot}" | tr -c "A-Za-z0-9_-" "_");',
-    'orcad_ofile="owner.r_${orcad_otag}.$$"; orcad_ltmp="$orcad_llock.rtmp.${orcad_otag}.$$"; orcad_lheld=0; orcad_flk=;',
-    'trap \'rm -f "$orcad_ltmp" 2>/dev/null; if [ "$orcad_lheld" = 1 ]; then rm -f "$orcad_ldir/$orcad_ofile" 2>/dev/null; rmdir "$orcad_ldir" 2>/dev/null; fi; exec 9>&- 2>/dev/null\' EXIT;',
+    'apimes_studio_lid=${apimes_studio_lmid:-$apimes_studio_lnode};',
+    'apimes_studio_self_start=$(if apimes_studio_ps=$(cat "/proc/$$/stat" 2>/dev/null); then printf "%s\\n" "${apimes_studio_ps##*") "}" | { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ apimes_studio_p20 _ && printf "%s" "$apimes_studio_p20"; }; else TZ=UTC LC_ALL=C ps -o lstart= -p "$$" 2>/dev/null; fi);',
+    'apimes_studio_otag=$(printf "%s" "${apimes_studio_lid:-local}_${apimes_studio_lboot:-noboot}" | tr -c "A-Za-z0-9_-" "_");',
+    'apimes_studio_ofile="owner.r_${apimes_studio_otag}.$$"; apimes_studio_ltmp="$apimes_studio_llock.rtmp.${apimes_studio_otag}.$$"; apimes_studio_lheld=0; apimes_studio_flk=;',
+    'trap \'rm -f "$apimes_studio_ltmp" 2>/dev/null; if [ "$apimes_studio_lheld" = 1 ]; then rm -f "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null; rmdir "$apimes_studio_ldir" 2>/dev/null; fi; exec 9>&- 2>/dev/null\' EXIT;',
     ...(input.host.os === 'darwin'
       ? []
       : [
-          'if command -v flock >/dev/null 2>&1 && { command exec 9>>"$orcad_llock.flk"; } 2>/dev/null; then orcad_fe=$(LC_ALL=C flock -x -n 9 2>&1); orcad_fr=$?; if [ "$orcad_fr" -eq 0 ]; then orcad_flk=flock; elif [ "$orcad_fr" -eq 1 ] && [ -z "$orcad_fe" ]; then exit 0; else exec 9>&-; fi; fi;'
+          'if command -v flock >/dev/null 2>&1 && { command exec 9>>"$apimes_studio_llock.flk"; } 2>/dev/null; then apimes_studio_fe=$(LC_ALL=C flock -x -n 9 2>&1); apimes_studio_fr=$?; if [ "$apimes_studio_fr" -eq 0 ]; then apimes_studio_flk=flock; elif [ "$apimes_studio_fr" -eq 1 ] && [ -z "$apimes_studio_fe" ]; then exit 0; else exec 9>&-; fi; fi;'
         ]),
-    'if mkdir "$orcad_ldir" 2>/dev/null; then',
-    'if ( umask 077; printf "%s\\n%s\\n%s\\n%s\\n" "$orcad_lboot" "$orcad_self_start" "$orcad_lid" "$orcad_flk" > "$orcad_ltmp" ) 2>/dev/null && { ln "$orcad_ltmp" "$orcad_ldir/$orcad_ofile" 2>/dev/null || { [ ! -e "$orcad_ldir/$orcad_ofile" ] && command mv "$orcad_ltmp" "$orcad_ldir/$orcad_ofile" 2>/dev/null; }; }; then',
-    'rm -f "$orcad_ltmp" 2>/dev/null; orcad_oc=$(ls -1 "$orcad_ldir" 2>/dev/null | grep -c "^owner\\.");',
-    'if [ "${orcad_oc:-0}" -eq 1 ] && [ -e "$orcad_ldir/$orcad_ofile" ]; then orcad_lheld=1;',
-    `orcad_rpb=$(head -n 1 "$orcad_pid-boot" 2>/dev/null); orcad_rm=$(head -c ${ORCAD_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null);`,
-    'orcad_rm_pid=$(printf "%s\\n" "$orcad_rm" | sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' | head -n 1);',
-    `if [ "$(cat "$orcad_pid" 2>/dev/null)" != ${pid} ] && { [ -z "$orcad_rpb" ] || [ "$orcad_rpb" = "$orcad_lboot" ]; } && [ "$orcad_rm_pid" = ${pid} ] && printf "%s\\n" "$orcad_rm" | grep -qF ${quotePosixShell(`"${input.runtimeId}"`)} && orcad_alive ${pid} && orcad_ma=$(orcad_args ${pid}) && orcad_matches_args "$orcad_ma"; then`,
-    `( umask 077; ${writeOrcadPidAtomicallyCommand(pid, '$orcad_pid')} ); fi;`,
-    'else rm -f "$orcad_ldir/$orcad_ofile" 2>/dev/null; rmdir "$orcad_ldir" 2>/dev/null; fi;',
-    'else rm -f "$orcad_ltmp" 2>/dev/null; rmdir "$orcad_ldir" 2>/dev/null; fi; fi'
+    'if mkdir "$apimes_studio_ldir" 2>/dev/null; then',
+    'if ( umask 077; printf "%s\\n%s\\n%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_self_start" "$apimes_studio_lid" "$apimes_studio_flk" > "$apimes_studio_ltmp" ) 2>/dev/null && { ln "$apimes_studio_ltmp" "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null || { [ ! -e "$apimes_studio_ldir/$apimes_studio_ofile" ] && command mv "$apimes_studio_ltmp" "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null; }; }; then',
+    'rm -f "$apimes_studio_ltmp" 2>/dev/null; apimes_studio_oc=$(ls -1 "$apimes_studio_ldir" 2>/dev/null | grep -c "^owner\\.");',
+    'if [ "${apimes_studio_oc:-0}" -eq 1 ] && [ -e "$apimes_studio_ldir/$apimes_studio_ofile" ]; then apimes_studio_lheld=1;',
+    `apimes_studio_rpb=$(head -n 1 "$apimes_studio_pid-boot" 2>/dev/null); apimes_studio_rm=$(head -c ${APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null);`,
+    'apimes_studio_rm_pid=$(printf "%s\\n" "$apimes_studio_rm" | sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' | head -n 1);',
+    `if [ "$(cat "$apimes_studio_pid" 2>/dev/null)" != ${pid} ] && { [ -z "$apimes_studio_rpb" ] || [ "$apimes_studio_rpb" = "$apimes_studio_lboot" ]; } && [ "$apimes_studio_rm_pid" = ${pid} ] && printf "%s\\n" "$apimes_studio_rm" | grep -qF ${quotePosixShell(`"${input.runtimeId}"`)} && apimes_studio_alive ${pid} && apimes_studio_ma=$(apimes_studio_args ${pid}) && apimes_studio_matches_args "$apimes_studio_ma"; then`,
+    `( umask 077; ${writeOrcadPidAtomicallyCommand(pid, '$apimes_studio_pid')} ); fi;`,
+    'else rm -f "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null; rmdir "$apimes_studio_ldir" 2>/dev/null; fi;',
+    'else rm -f "$apimes_studio_ltmp" 2>/dev/null; rmdir "$apimes_studio_ldir" 2>/dev/null; fi; fi'
   ].join(' ')
 }

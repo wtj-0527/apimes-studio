@@ -14,7 +14,7 @@ describe('orca telegram CLI registration', () => {
       'telegram read',
       'telegram post'
     ])
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const call = vi.fn(async () => ({
       ok: true,

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BotSchema, type Bot } from '../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../shared/connector-bot-telegram-contract'
-import { ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
+import { APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
 import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
 import {
   initializeActiveTeamProfile,
@@ -136,7 +136,7 @@ describe('installTelegramHost', () => {
   })
 
   it('is ON by default with zero startup load when unconfigured, and stays OFF when explicitly disabled', async () => {
-    const prev = process.env.ORCA_TELEGRAM_CONNECTOR
+    const prev = process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     const stateRpc = BOT_TELEGRAM_METHODS.find((m) => m.name === 'bots.telegram.state')!
     const runState = (lifecycle: ReturnType<typeof installTelegramHost>) =>
       stateRpc.handler(
@@ -149,7 +149,7 @@ describe('installTelegramHost', () => {
       )
 
     try {
-      delete process.env.ORCA_TELEGRAM_CONNECTOR
+      delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
       const defaultLoad = vi.fn()
       const defaultInstalled = installTelegramHost({
         deps: {
@@ -166,7 +166,7 @@ describe('installTelegramHost', () => {
       defaultInstalled.stop()
 
       for (const offValue of ['0', 'false']) {
-        process.env.ORCA_TELEGRAM_CONNECTOR = offValue
+        process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = offValue
         const offLoad = vi.fn()
         const offInstalled = installTelegramHost({
           deps: {
@@ -184,15 +184,15 @@ describe('installTelegramHost', () => {
       }
     } finally {
       if (prev !== undefined) {
-        process.env.ORCA_TELEGRAM_CONNECTOR = prev
+        process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = prev
       } else {
-        delete process.env.ORCA_TELEGRAM_CONNECTOR
+        delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
       }
     }
   })
 
   it('closes a running Telegram host when the cloud off-switch flips to false', async () => {
-    const prev = process.env.ORCA_TELEGRAM_CONNECTOR
+    const prev = process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     const identity = {
       userId: 'user_test_tg_flip',
       cloudProfileId: 'cloud_test_tg_flip',
@@ -212,7 +212,7 @@ describe('installTelegramHost', () => {
               expiresAt: 2,
               identity,
               capabilities: {
-                flags: { [ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },
+                flags: { [APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },
                 refreshedAt: 1
               }
             }
@@ -231,7 +231,7 @@ describe('installTelegramHost', () => {
     const onInstance = vi.fn()
     const stateRpc = BOT_TELEGRAM_METHODS.find((m) => m.name === 'bots.telegram.state')!
 
-    delete process.env.ORCA_TELEGRAM_CONNECTOR
+    delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     initializeActiveTeamProfile('/orca', profile)
     await setFlag(null)
     const installed = installTelegramHost({
@@ -271,15 +271,15 @@ describe('installTelegramHost', () => {
       installed.stop()
       await setFlag(null)
       if (prev !== undefined) {
-        process.env.ORCA_TELEGRAM_CONNECTOR = prev
+        process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = prev
       } else {
-        delete process.env.ORCA_TELEGRAM_CONNECTOR
+        delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
       }
     }
   })
 
   it('fences an in-flight token setup when the cloud off-switch retires the host', async () => {
-    const prev = process.env.ORCA_TELEGRAM_CONNECTOR
+    const prev = process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     const identity = {
       userId: 'user_test_tg_fence',
       cloudProfileId: 'cloud_test_tg_fence',
@@ -299,7 +299,7 @@ describe('installTelegramHost', () => {
               expiresAt: 2,
               identity,
               capabilities: {
-                flags: { [ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },
+                flags: { [APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },
                 refreshedAt: 1
               }
             }
@@ -344,7 +344,7 @@ describe('installTelegramHost', () => {
       })
     }
 
-    delete process.env.ORCA_TELEGRAM_CONNECTOR
+    delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     initializeActiveTeamProfile('/orca', profile)
     await setFlag(null)
     const installed = installTelegramHost({
@@ -388,9 +388,9 @@ describe('installTelegramHost', () => {
       installed.stop()
       await setFlag(null)
       if (prev !== undefined) {
-        process.env.ORCA_TELEGRAM_CONNECTOR = prev
+        process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = prev
       } else {
-        delete process.env.ORCA_TELEGRAM_CONNECTOR
+        delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
       }
     }
   })

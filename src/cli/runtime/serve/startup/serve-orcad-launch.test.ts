@@ -41,36 +41,36 @@ describe('orcadServeProcessSpec', () => {
     expect(spec.env).not.toHaveProperty('BUN_BE_BUN')
   })
 
-  it('sets ORCA_OS_CA_POLICY_SET=1 whenever stripped BUN_OPTIONS is non-empty or parent execArgv has a CA policy flag', () => {
+  it('sets APIMES_STUDIO_OS_CA_POLICY_SET=1 whenever stripped BUN_OPTIONS is non-empty or parent execArgv has a CA policy flag', () => {
     const withQuotedCa = orcadServeProcessSpec(standaloneSelection, {}, '/profile', {
       BUN_OPTIONS: '--use-bun""dled-ca'
     })
     expect(withQuotedCa.env).not.toHaveProperty('BUN_OPTIONS')
-    expect(withQuotedCa.env?.ORCA_OS_CA_POLICY_SET).toBe('1')
+    expect(withQuotedCa.env?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
 
     const withUnrelatedFlag = orcadServeProcessSpec(standaloneSelection, {}, '/profile', {
       BUN_OPTIONS: '--smol'
     })
     expect(withUnrelatedFlag.env).not.toHaveProperty('BUN_OPTIONS')
-    expect(withUnrelatedFlag.env?.ORCA_OS_CA_POLICY_SET).toBe('1')
+    expect(withUnrelatedFlag.env?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
 
     const withEmpty = orcadServeProcessSpec(standaloneSelection, {}, '/profile', {
       BUN_OPTIONS: ''
     })
     expect(withEmpty.env).not.toHaveProperty('BUN_OPTIONS')
-    expect(withEmpty.env?.ORCA_OS_CA_POLICY_SET).toBeUndefined()
+    expect(withEmpty.env?.APIMES_STUDIO_OS_CA_POLICY_SET).toBeUndefined()
 
     const prevExecArgv = [...process.execArgv]
     process.execArgv.push('--experimental-config-file=node.config.json')
     try {
       const fromParentExecArgv = orcadServeProcessSpec(nodeSelection, {}, '/profile', {})
-      expect(fromParentExecArgv.env?.ORCA_OS_CA_POLICY_SET).toBe('1')
+      expect(fromParentExecArgv.env?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
     } finally {
       process.execArgv.splice(0, process.execArgv.length, ...prevExecArgv)
     }
   })
 
-  it('carries ORCA_OS_CA_POLICY_SET=1 through slot re-exec when BUN_OPTIONS is non-empty or execArgv sets CA policy', () => {
+  it('carries APIMES_STUDIO_OS_CA_POLICY_SET=1 through slot re-exec when BUN_OPTIONS is non-empty or execArgv sets CA policy', () => {
     const captured: NodeJS.ProcessEnv[] = []
     const slot = {
       kind: 'orcad' as const,
@@ -123,15 +123,15 @@ describe('orcadServeProcessSpec', () => {
     })
 
     expect(captured[0]).not.toHaveProperty('BUN_OPTIONS')
-    expect(captured[0]?.ORCA_OS_CA_POLICY_SET).toBe('1')
+    expect(captured[0]?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
     expect(captured[1]).not.toHaveProperty('BUN_OPTIONS')
-    expect(captured[1]?.ORCA_OS_CA_POLICY_SET).toBe('1')
-    expect(captured[2]?.ORCA_OS_CA_POLICY_SET).toBe('1')
+    expect(captured[1]?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
+    expect(captured[2]?.APIMES_STUDIO_OS_CA_POLICY_SET).toBe('1')
     expect(captured[3]).not.toHaveProperty('BUN_OPTIONS')
-    expect(captured[3]?.ORCA_OS_CA_POLICY_SET).toBeUndefined()
+    expect(captured[3]?.APIMES_STUDIO_OS_CA_POLICY_SET).toBeUndefined()
   })
 
-  it('sets ORCA_OS_CA_POLICY_SET=1 for any non-empty BUN_OPTIONS in remote SSH nohup and setsid launch commands', () => {
+  it('sets APIMES_STUDIO_OS_CA_POLICY_SET=1 for any non-empty BUN_OPTIONS in remote SSH nohup and setsid launch commands', () => {
     const spec = {
       remoteInstallDir: '/remote/orca',
       activationRoot: '/remote/orca',
@@ -152,15 +152,15 @@ describe('orcadServeProcessSpec', () => {
     }
     const nohupCmd = orcadLaunchCommand(linuxHost, spec, 'nohup')
     const setsidCmd = orcadLaunchCommand(linuxHost, spec, 'setsid')
-    expect(nohupCmd).toContain('export ORCA_OS_CA_POLICY_SET=1')
-    expect(setsidCmd).toContain('export ORCA_OS_CA_POLICY_SET=1')
+    expect(nohupCmd).toContain('export APIMES_STUDIO_OS_CA_POLICY_SET=1')
+    expect(setsidCmd).toContain('export APIMES_STUDIO_OS_CA_POLICY_SET=1')
 
     if (process.platform !== 'win32') {
       const snippetMatch =
-        /\{ \[ -z "\$\{BUN_OPTIONS:-\}" \] \|\| export ORCA_OS_CA_POLICY_SET=1; \}/.exec(nohupCmd)
+        /\{ \[ -z "\$\{BUN_OPTIONS:-\}" \] \|\| export APIMES_STUDIO_OS_CA_POLICY_SET=1; \}/.exec(nohupCmd)
       expect(snippetMatch).not.toBeNull()
       expect(setsidCmd).toContain(snippetMatch![0])
-      const probeSh = `${snippetMatch![0]} && unset BUN_BE_BUN BUN_OPTIONS && printf '%s|%s' "\${ORCA_OS_CA_POLICY_SET:-}" "\${BUN_OPTIONS:-}"`
+      const probeSh = `${snippetMatch![0]} && unset BUN_BE_BUN BUN_OPTIONS && printf '%s|%s' "\${APIMES_STUDIO_OS_CA_POLICY_SET:-}" "\${BUN_OPTIONS:-}"`
       const withQuotedCa = execFileSync('/bin/sh', ['-c', probeSh], {
         env: { PATH: process.env.PATH, BUN_OPTIONS: '--use-bun""dled-ca' },
         encoding: 'utf8'
@@ -179,7 +179,7 @@ describe('orcadServeProcessSpec', () => {
     }
   })
 
-  it('sets ORCA_OS_CA_POLICY_SET=1 for any non-empty NODE_OPTIONS or BUN_OPTIONS in the standalone artifact launcher', () => {
+  it('sets APIMES_STUDIO_OS_CA_POLICY_SET=1 for any non-empty NODE_OPTIONS or BUN_OPTIONS in the standalone artifact launcher', () => {
     if (process.platform === 'win32') {
       return
     }
@@ -196,7 +196,7 @@ describe('orcadServeProcessSpec', () => {
       )
     expect(blockMatch).not.toBeNull()
     const snippet = blockMatch![0].replaceAll('\\$', '$')
-    const probeSh = `${snippet}\nprintf '%s|%s|%s' "\${ORCA_OS_CA_POLICY_SET:-}" "\${NODE_OPTIONS:-}" "\${BUN_OPTIONS:-}"`
+    const probeSh = `${snippet}\nprintf '%s|%s|%s' "\${APIMES_STUDIO_OS_CA_POLICY_SET:-}" "\${NODE_OPTIONS:-}" "\${BUN_OPTIONS:-}"`
     const quotedNode = execFileSync('/bin/sh', ['-c', probeSh], {
       env: { PATH: process.env.PATH, NODE_OPTIONS: '--use-bun""dled-ca' },
       encoding: 'utf8'

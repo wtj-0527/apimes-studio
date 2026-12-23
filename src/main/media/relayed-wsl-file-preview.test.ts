@@ -147,7 +147,7 @@ describe('a file on a relayed WSL host’s worktree', () => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a remote grant only carries the store along.
       {} as never
     )
-    expect(url?.mediaUrl).toMatch(/^orca-media:\/\/file\//)
+    expect(url?.mediaUrl).toMatch(/^apimes-studio-media:\/\/file\//)
     expect(sent.map(({ method }) => method)).toEqual(
       expect.arrayContaining(['files.stat', 'files.readChunk'])
     )

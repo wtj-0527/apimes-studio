@@ -16,7 +16,7 @@ it('reports the destroy failure when the recipe exits before reading stdin', asy
     }).then(({ exitCode, stderr }) => console.log(exitCode, stderr.trim()))
   `
   const result = await runProcess({
-    program: process.env.ORCA_TEST_NODE_EXECUTABLE ?? process.execPath,
+    program: process.env.APIMES_STUDIO_TEST_NODE_EXECUTABLE ?? process.execPath,
     args: ['--import', 'tsx', '-e', runner],
     cwd: __dirname
   })

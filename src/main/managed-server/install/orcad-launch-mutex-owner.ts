@@ -1,8 +1,8 @@
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 /**
- * `orcad_owner_gone`: 0 when the launch-mutex owner file being judged (`$orcad_of`, PID
- * `$orcad_lp`, lines `$orcad_oh` boot, `$orcad_os` start, `$orcad_omid` machine, `$orcad_oflk`
+ * `apimes_studio_owner_gone`: 0 when the launch-mutex owner file being judged (`$apimes_studio_of`, PID
+ * `$apimes_studio_lp`, lines `$apimes_studio_oh` boot, `$apimes_studio_os` start, `$apimes_studio_omid` machine, `$apimes_studio_oflk`
  * flock) provably has no live owner, so the guard may remove it.
  * - An owner of this instance (exact boot line) is judged by its PID and start time alone.
  * - An owner naming this boot and PID-namespace id under another PID 1 start (a restarted instance
@@ -18,20 +18,20 @@ export function posixLaunchMutexOwnerGoneFunction(
   const endedNamespace =
     host.os === 'darwin'
       ? []
-      : ['orcad_owner_ns_ended "$orcad_of" "$orcad_oh" "$orcad_omid" && return 0;']
+      : ['apimes_studio_owner_ns_ended "$apimes_studio_of" "$apimes_studio_oh" "$apimes_studio_omid" && return 0;']
   return [
-    'orcad_owner_gone() {',
-    'orcad_omm=0; { { [ -n "$orcad_lid" ] && [ "$orcad_omid" = "$orcad_lid" ]; } || { [ -z "$orcad_lmid" ] && orcad_path_is_local "$orcad_of"; }; } && orcad_omm=1;',
-    'orcad_oexact=0; { { [ -n "$orcad_lboot" ] && [ "$orcad_oh" = "$orcad_lboot" ] && [ "$orcad_omm" = 1 ]; } || { [ -z "$orcad_lboot" ] && [ -z "$orcad_oh" ] && orcad_path_is_local "$orcad_of"; }; } && orcad_oexact=1;',
-    'if [ "$orcad_oexact" = 1 ] || { [ "$orcad_omm" = 1 ] && orcad_owner_here "$orcad_oh"; }; then',
-    'orcad_pid_state "$orcad_lp"; orcad_lps=$?; [ "$orcad_lps" -eq 1 ] && return 0;',
-    'if [ "$orcad_lps" -eq 0 ] && [ -n "$orcad_os" ]; then orcad_cs=$(orcad_pstart "$orcad_lp" 2>/dev/null); [ -n "$orcad_cs" ] && [ "$orcad_cs" != "$orcad_os" ] && return 0; fi;',
-    '[ "$orcad_oexact" = 1 ] && return 1; fi;',
+    'apimes_studio_owner_gone() {',
+    'apimes_studio_omm=0; { { [ -n "$apimes_studio_lid" ] && [ "$apimes_studio_omid" = "$apimes_studio_lid" ]; } || { [ -z "$apimes_studio_lmid" ] && apimes_studio_path_is_local "$apimes_studio_of"; }; } && apimes_studio_omm=1;',
+    'apimes_studio_oexact=0; { { [ -n "$apimes_studio_lboot" ] && [ "$apimes_studio_oh" = "$apimes_studio_lboot" ] && [ "$apimes_studio_omm" = 1 ]; } || { [ -z "$apimes_studio_lboot" ] && [ -z "$apimes_studio_oh" ] && apimes_studio_path_is_local "$apimes_studio_of"; }; } && apimes_studio_oexact=1;',
+    'if [ "$apimes_studio_oexact" = 1 ] || { [ "$apimes_studio_omm" = 1 ] && apimes_studio_owner_here "$apimes_studio_oh"; }; then',
+    'apimes_studio_pid_state "$apimes_studio_lp"; apimes_studio_lps=$?; [ "$apimes_studio_lps" -eq 1 ] && return 0;',
+    'if [ "$apimes_studio_lps" -eq 0 ] && [ -n "$apimes_studio_os" ]; then apimes_studio_cs=$(apimes_studio_pstart "$apimes_studio_lp" 2>/dev/null); [ -n "$apimes_studio_cs" ] && [ "$apimes_studio_cs" != "$apimes_studio_os" ] && return 0; fi;',
+    '[ "$apimes_studio_oexact" = 1 ] && return 1; fi;',
     // Kernel flock spans Linux PID namespaces: holding FD 9 proves a same-kernel local flock owner exited.
-    '[ "$orcad_flk" = flock ] && [ "$orcad_oflk" = flock ] && [ -n "$orcad_lboot" ] && [ "${orcad_oh%:*}" = "${orcad_lboot%:*}" ] && orcad_path_is_local "$orcad_of" && return 0;',
+    '[ "$apimes_studio_flk" = flock ] && [ "$apimes_studio_oflk" = flock ] && [ -n "$apimes_studio_lboot" ] && [ "${apimes_studio_oh%:*}" = "${apimes_studio_lboot%:*}" ] && apimes_studio_path_is_local "$apimes_studio_of" && return 0;',
     // Without flock on both sides, a same-kernel owner from an ended WSL PID namespace is still provably gone; otherwise require reboot.
     ...endedNamespace,
-    `orcad_om=$(${fileMtimeExpr('orcad_of')});`,
-    'case "$orcad_om:$orcad_bt" in [0-9]*:[0-9]*) [ "$orcad_om" -lt "$orcad_bt" ] && orcad_path_is_local "$orcad_of" && return 0 ;; esac; return 1; };'
+    `apimes_studio_om=$(${fileMtimeExpr('apimes_studio_of')});`,
+    'case "$apimes_studio_om:$apimes_studio_bt" in [0-9]*:[0-9]*) [ "$apimes_studio_om" -lt "$apimes_studio_bt" ] && apimes_studio_path_is_local "$apimes_studio_of" && return 0 ;; esac; return 1; };'
   ].join(' ')
 }

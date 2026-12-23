@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
+import { APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
 import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
 import {
   initializeActiveTeamProfile,
@@ -22,7 +22,7 @@ const profile = { ...createDefaultLocalOrcaProfile(1), cloud: identity }
 /** `null` signs out; `undefined` signs in without the flag. */
 async function setFlag(flagValue: boolean | null | undefined): Promise<void> {
   const flags: Record<string, boolean> =
-    typeof flagValue === 'boolean' ? { [ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue } : {}
+    typeof flagValue === 'boolean' ? { [APIMES_STUDIO_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue } : {}
   const session = {
     accessToken: 'access',
     refreshToken: 'refresh',
@@ -38,17 +38,17 @@ describe('telegram-switch', () => {
   let prevEnv: string | undefined
 
   beforeEach(() => {
-    prevEnv = process.env.ORCA_TELEGRAM_CONNECTOR
-    delete process.env.ORCA_TELEGRAM_CONNECTOR
+    prevEnv = process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
+    delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     initializeActiveTeamProfile('/orca', profile)
   })
 
   afterEach(async () => {
     await setFlag(null)
     if (prevEnv !== undefined) {
-      process.env.ORCA_TELEGRAM_CONNECTOR = prevEnv
+      process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = prevEnv
     } else {
-      delete process.env.ORCA_TELEGRAM_CONNECTOR
+      delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
     }
   })
 
@@ -74,13 +74,13 @@ describe('telegram-switch', () => {
     }
   })
 
-  it('keeps local ORCA_TELEGRAM_CONNECTOR=0/false opt-out off even when signed out or cloud flag is true', async () => {
+  it('keeps local APIMES_STUDIO_TELEGRAM_CONNECTOR=0/false opt-out off even when signed out or cloud flag is true', async () => {
     await setFlag(null)
-    expect(isTelegramConnectorEnabled({ ORCA_TELEGRAM_CONNECTOR: '0' })).toBe(false)
-    expect(isTelegramConnectorEnabled({ ORCA_TELEGRAM_CONNECTOR: 'false' })).toBe(false)
+    expect(isTelegramConnectorEnabled({ APIMES_STUDIO_TELEGRAM_CONNECTOR: '0' })).toBe(false)
+    expect(isTelegramConnectorEnabled({ APIMES_STUDIO_TELEGRAM_CONNECTOR: 'false' })).toBe(false)
     await setFlag(true)
-    expect(isTelegramConnectorEnabled({ ORCA_TELEGRAM_CONNECTOR: '0' })).toBe(false)
-    expect(isTelegramConnectorEnabled({ ORCA_TELEGRAM_CONNECTOR: ' FALSE ' })).toBe(false)
-    expect(isTelegramConnectorEnabled({ ORCA_TELEGRAM_CONNECTOR: '1' })).toBe(true)
+    expect(isTelegramConnectorEnabled({ APIMES_STUDIO_TELEGRAM_CONNECTOR: '0' })).toBe(false)
+    expect(isTelegramConnectorEnabled({ APIMES_STUDIO_TELEGRAM_CONNECTOR: ' FALSE ' })).toBe(false)
+    expect(isTelegramConnectorEnabled({ APIMES_STUDIO_TELEGRAM_CONNECTOR: '1' })).toBe(true)
   })
 })

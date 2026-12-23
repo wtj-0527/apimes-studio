@@ -98,9 +98,9 @@ describe('desktop-core-owner-store', () => {
   })
 
   it('enforces precedence: serve mode > env override > persisted file without mutating disk or process.env', () => {
-    const previousEnv = process.env.ORCA_DESKTOP_CORE_OWNER
+    const previousEnv = process.env.APIMES_STUDIO_DESKTOP_CORE_OWNER
     try {
-      delete process.env.ORCA_DESKTOP_CORE_OWNER
+      delete process.env.APIMES_STUDIO_DESKTOP_CORE_OWNER
 
       const serveDir = makeUserDataDir()
       const enabledJson = JSON.stringify({ version: 1, enabled: true })
@@ -109,7 +109,7 @@ describe('desktop-core-owner-store', () => {
         userDataPath: serveDir,
         appVersion: '1.0.0',
         isServeMode: true,
-        env: { ORCA_DESKTOP_CORE_OWNER: 'backend' }
+        env: { APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend' }
       })
       expect(serveStatus.appliedOwner).toBe('main')
       expect(getDesktopCoreOwner()).toBe('main')
@@ -122,7 +122,7 @@ describe('desktop-core-owner-store', () => {
         userDataPath: envMainDir,
         appVersion: '1.0.0',
         isServeMode: false,
-        env: { ORCA_DESKTOP_CORE_OWNER: 'main' }
+        env: { APIMES_STUDIO_DESKTOP_CORE_OWNER: 'main' }
       })
       expect(envMainStatus).toEqual({
         appliedOwner: 'main',
@@ -143,7 +143,7 @@ describe('desktop-core-owner-store', () => {
         userDataPath: envBackendDir,
         appVersion: '1.0.0',
         isServeMode: false,
-        env: { ORCA_DESKTOP_CORE_OWNER: 'backend' }
+        env: { APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend' }
       })
       expect(envBackendStatus).toEqual({
         appliedOwner: 'backend',
@@ -155,12 +155,12 @@ describe('desktop-core-owner-store', () => {
       expect(isDesktopCoreOwnerBackend()).toBe(true)
       expect(setDesktopCoreOwnerEnabled(true)).toEqual(envBackendStatus)
       expect(readFileSync(recordPath(envBackendDir), 'utf-8')).toBe(disabledJson)
-      expect(process.env.ORCA_DESKTOP_CORE_OWNER).toBeUndefined()
+      expect(process.env.APIMES_STUDIO_DESKTOP_CORE_OWNER).toBeUndefined()
     } finally {
       if (previousEnv === undefined) {
-        delete process.env.ORCA_DESKTOP_CORE_OWNER
+        delete process.env.APIMES_STUDIO_DESKTOP_CORE_OWNER
       } else {
-        process.env.ORCA_DESKTOP_CORE_OWNER = previousEnv
+        process.env.APIMES_STUDIO_DESKTOP_CORE_OWNER = previousEnv
       }
     }
   })
@@ -362,7 +362,7 @@ describe('desktop-core-owner-store', () => {
       userDataPath: envDir,
       appVersion: '3.0.0',
       isServeMode: false,
-      env: { ORCA_DESKTOP_CORE_OWNER: 'backend' }
+      env: { APIMES_STUDIO_DESKTOP_CORE_OWNER: 'backend' }
     })
     expect(disableDesktopCoreOwnerAfterBackendUnavailable(() => 7_000)).toBe(false)
     expect(existsSync(recordPath(envDir))).toBe(false)

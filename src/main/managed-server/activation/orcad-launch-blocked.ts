@@ -1,12 +1,12 @@
 // A launch the slot guard refused spawned nothing and changed nothing; name which check refused.
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import {
-  ORCAD_LAUNCH_BLOCKED_MARKER,
-  ORCAD_LAUNCH_BLOCKED_REASON_KEY,
-  ORCAD_LAUNCH_SPAWNED_MARKER
+  APIMES_DAEMON_LAUNCH_BLOCKED_MARKER,
+  APIMES_DAEMON_LAUNCH_BLOCKED_REASON_KEY,
+  APIMES_DAEMON_LAUNCH_SPAWNED_MARKER
 } from '../install/orcad-remote-pid-marker'
 
-export const ORCAD_RECOVERY_LAUNCH_BLOCKED_CODE = 'orcad_recovery_launch_blocked'
+export const APIMES_DAEMON_RECOVERY_LAUNCH_BLOCKED_CODE = 'orcad_recovery_launch_blocked'
 
 /** The guard's reason code when a launch refused before spawning; null for any other failure. */
 export function orcadLaunchBlockedReason(error: unknown): string | null {
@@ -17,10 +17,10 @@ export function orcadLaunchBlockedReason(error: unknown): string | null {
     return null
   }
   const lines = error.stdout.split(/\r?\n/u).map((line) => line.trim())
-  if (!lines.includes(ORCAD_LAUNCH_BLOCKED_MARKER) || lines.includes(ORCAD_LAUNCH_SPAWNED_MARKER)) {
+  if (!lines.includes(APIMES_DAEMON_LAUNCH_BLOCKED_MARKER) || lines.includes(APIMES_DAEMON_LAUNCH_SPAWNED_MARKER)) {
     return null
   }
-  const prefix = `${ORCAD_LAUNCH_BLOCKED_REASON_KEY}=`
+  const prefix = `${APIMES_DAEMON_LAUNCH_BLOCKED_REASON_KEY}=`
   const reason = lines.find((line) => line.startsWith(prefix))?.slice(prefix.length) ?? ''
   // The probe's answer is echoed as-is; keep the quoted reason to one short token.
   return reason.replace(/[^A-Za-z0-9_:=.-]/gu, '_').slice(0, 120) || 'unspecified'
@@ -82,19 +82,19 @@ export function describeOrcadLaunchCheck(reason: string): string {
 }
 
 /** Self-clearing refusals on one host, since its last settled launch or recovery, before they are surfaced as lasting. */
-export const ORCAD_LAUNCH_BLOCK_RETRY_LIMIT = 3
+export const APIMES_DAEMON_LAUNCH_BLOCK_RETRY_LIMIT = 3
 /**
  * ...and how long they must have kept refusing since the first: past the guard's 30 s old-lock
  * pass (BAD_META), so a reconnect ladder gives a self-clearing check about as long as before.
  */
-export const ORCAD_LAUNCH_BLOCK_RETRY_FLOOR_MS = 35_000
+export const APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS = 35_000
 /**
  * A quiet gap longer than this since a host's last refusal starts a new streak (say, after the
  * advised wsl --shutdown, or a sleep the monotonic clock ran on through). The WSL reconnect
  * ladder's longest pause is 30 s plus up to 20% jitter (36 s), and the next deploy runs before
  * its launch refuses, so twice the floor keeps one ladder in one streak.
  */
-export const ORCAD_LAUNCH_BLOCK_STREAK_LAPSE_MS = 2 * ORCAD_LAUNCH_BLOCK_RETRY_FLOOR_MS
+export const APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS = 2 * APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS
 
 const RESTART_WSL =
   'for WSL, run wsl --shutdown, which also stops every other distro and Docker Desktop'
@@ -126,9 +126,9 @@ export function orcadLaunchBlockStreakKey(
 
 /**
  * Counts this refusal on `hostKey` and says whether it should still be retried silently: a
- * self-clearing code is, until ORCAD_LAUNCH_BLOCK_RETRY_LIMIT of them (any mix, such as M1 then
+ * self-clearing code is, until APIMES_DAEMON_LAUNCH_BLOCK_RETRY_LIMIT of them (any mix, such as M1 then
  * M2) have refused since the host's last settled start AND the first of them is at least
- * ORCAD_LAUNCH_BLOCK_RETRY_FLOOR_MS old.
+ * APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS old.
  */
 export function retryOrcadLaunchBlock(hostKey: string, reason: string, os?: string): boolean {
   if (!orcadLaunchBlockClearsItself(reason, os)) {
@@ -137,13 +137,13 @@ export function retryOrcadLaunchBlock(hostKey: string, reason: string, os?: stri
   const now = streakClock()
   const prior = (() => {
     const last = streaks.get(hostKey)
-    return last && now - last.lastAt <= ORCAD_LAUNCH_BLOCK_STREAK_LAPSE_MS ? last : undefined
+    return last && now - last.lastAt <= APIMES_DAEMON_LAUNCH_BLOCK_STREAK_LAPSE_MS ? last : undefined
   })()
   const streak = { count: (prior?.count ?? 0) + 1, firstAt: prior?.firstAt ?? now, lastAt: now }
   streaks.set(hostKey, streak)
   return (
-    streak.count < ORCAD_LAUNCH_BLOCK_RETRY_LIMIT ||
-    now - streak.firstAt < ORCAD_LAUNCH_BLOCK_RETRY_FLOOR_MS
+    streak.count < APIMES_DAEMON_LAUNCH_BLOCK_RETRY_LIMIT ||
+    now - streak.firstAt < APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS
   )
 }
 
@@ -191,7 +191,7 @@ export function describeOrcadLaunchBlocked(
   const transient = orcadLaunchBlockClearsItself(reason, os)
   const since = context === 'recovery' ? 'a recovery' : 'a successful start'
   const repeated = transient
-    ? `Launch checks that usually clear by themselves kept refusing for over ${ORCAD_LAUNCH_BLOCK_RETRY_FLOOR_MS / 1000} seconds (${ORCAD_LAUNCH_BLOCK_RETRY_LIMIT} times or more) without ${since} in between, so this is not clearing by itself. `
+    ? `Launch checks that usually clear by themselves kept refusing for over ${APIMES_DAEMON_LAUNCH_BLOCK_RETRY_FLOOR_MS / 1000} seconds (${APIMES_DAEMON_LAUNCH_BLOCK_RETRY_LIMIT} times or more) without ${since} in between, so this is not clearing by itself. `
     : ''
   const then =
     context === 'recovery'

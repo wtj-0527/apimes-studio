@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveCreateParentFields } from './worktree-parent-fields'
 import { RuntimeClient } from '../runtime/client'
-import { ORCA_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { WorktreeResolveCallerParent } from '../../shared/rpc-contract/workspaces/worktree-query-params'
 import { WorktreeCreate } from '../../shared/rpc-contract/workspaces/worktree-create-params'
 import { WORKTREE_CROSS_STORE_LINEAGE_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
@@ -12,19 +12,19 @@ function stub<T>(value: unknown): T {
 }
 
 describe('paired CLI worktree create --no-parent owner forwarding', () => {
-  const prevSession = process.env[ORCA_AGENT_SESSION_ID_ENV]
+  const prevSession = process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV]
 
   afterEach(() => {
     vi.restoreAllMocks()
     if (prevSession === undefined) {
-      delete process.env[ORCA_AGENT_SESSION_ID_ENV]
+      delete process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV]
     } else {
-      process.env[ORCA_AGENT_SESSION_ID_ENV] = prevSession
+      process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV] = prevSession
     }
   })
 
   it('forwards botOwner with placement=top-level when an agent session runs --no-parent against a paired server', async () => {
-    process.env[ORCA_AGENT_SESSION_ID_ENV] = 'sess-nova-home'
+    process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV] = 'sess-nova-home'
     const stamp = {
       installationId: 'inst-alpha',
       botId: 'agent-nova',
@@ -62,7 +62,7 @@ describe('paired CLI worktree create --no-parent owner forwarding', () => {
   })
 
   it('skips local daemon calls when an external shell runs --no-parent against a paired server', async () => {
-    delete process.env[ORCA_AGENT_SESSION_ID_ENV]
+    delete process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV]
     const callSpy = vi.spyOn(RuntimeClient.prototype, 'call')
     const remoteClient = stub<RuntimeClient>({ isRemote: true, userDataPath: '/tmp/orca-cli' })
 
@@ -84,7 +84,7 @@ describe('paired CLI worktree create --no-parent owner forwarding', () => {
   })
 
   it('forwards botOwner with originChatSessionId for remote explicit --parent-worktree --parent-environment local under the same bot (#70885)', async () => {
-    process.env[ORCA_AGENT_SESSION_ID_ENV] = 'sess-investigate'
+    process.env[APIMES_STUDIO_AGENT_SESSION_ID_ENV] = 'sess-investigate'
     const stamp = {
       installationId: 'inst-alpha',
       botId: 'agent-nova',

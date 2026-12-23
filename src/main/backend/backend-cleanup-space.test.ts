@@ -6,7 +6,7 @@ import type {
   WORKSPACE_CLEANUP_IPC_CHANNELS,
   WORKSPACE_SPACE_ANALYSIS_IPC_CHANNELS
 } from '../../shared/backend/backend-worktree-ipc-channels'
-import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../shared/backend/desktop-core-owner-switch'
+import { APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../shared/backend/desktop-core-owner-switch'
 import { WORKSPACE_CLEANUP_CLASSIFIER_VERSION } from '../../shared/workspace-cleanup/workspace-cleanup'
 import type { WorkspaceCleanupRun } from '../../shared/workspace-cleanup/workspace-cleanup-run'
 import type { WorkspaceSpaceAnalysis } from '../../shared/workspace-disk-space/workspace-space-types'
@@ -26,9 +26,9 @@ import { registerBackendCatalogIpcHandlers } from './backend-catalog-ipc-registr
 import { createBackendCoreIpcHost } from './backend-core-ipc-host'
 
 const SIDECAR_SNAPSHOT_FILES = [
-  'orca-workspace-cleanup-scan.json',
-  'orca-workspace-space-analysis.json',
-  'orca-workspace-space-analysis-host.json'
+  'apimes-studio-workspace-cleanup-scan.json',
+  'apimes-studio-workspace-space-analysis.json',
+  'apimes-studio-workspace-space-analysis-host.json'
 ] as const
 
 vi.mock('../window/app-window-routing', () => {
@@ -317,7 +317,7 @@ it('rejects a pending first Space invoke when disposed before the lazy import se
 
 it('scales with O(1) DB lookups, broadcasts, shared Space scans, and zero leaked senders at N=10 and 10N=100', async () => {
   // Default-on switch remains off so existing users incur zero extra backend work.
-  expect(ORCA_DESKTOP_CORE_OWNER_IS_BACKEND).toBe(false)
+  expect(APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND).toBe(false)
 
   async function measure(count: number) {
     const fixture = await createBackendFixture(`backend-scale-${count}-`)

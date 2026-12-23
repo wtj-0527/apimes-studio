@@ -84,10 +84,10 @@ function createClient(
 }
 
 beforeEach(() => {
-  vi.stubEnv('ORCA_WORKTREE_ID', '')
-  vi.stubEnv('ORCA_WORKSPACE_ID', '')
-  vi.stubEnv('ORCA_CLI_CWD', '')
-  vi.stubEnv('ORCA_ORCHESTRATION_COMPATIBILITY', '')
+  vi.stubEnv('APIMES_STUDIO_WORKTREE_ID', '')
+  vi.stubEnv('APIMES_STUDIO_WORKSPACE_ID', '')
+  vi.stubEnv('APIMES_STUDIO_CLI_CWD', '')
+  vi.stubEnv('APIMES_STUDIO_ORCHESTRATION_COMPATIBILITY', '')
 })
 
 afterEach(() => {

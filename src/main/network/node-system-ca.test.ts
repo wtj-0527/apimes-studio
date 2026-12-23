@@ -202,8 +202,8 @@ setGlobalDispatcher(
       'NODE_USE_SYSTEM_CA',
       'NODE_EXTRA_CA_CERTS',
       'NODE_OPTIONS',
-      'ORCA_NODE_OPTIONS',
-      'ORCA_OS_CA_POLICY_SET',
+      'APIMES_STUDIO_NODE_OPTIONS',
+      'APIMES_STUDIO_OS_CA_POLICY_SET',
       'BUN_OPTIONS',
       'SSL_CERT_FILE',
       'SSL_CERT_DIR'
@@ -258,12 +258,12 @@ setGlobalDispatcher(
       { name: 'NODE_USE_SYSTEM_CA=0', env: { NODE_USE_SYSTEM_CA: '0' } },
       { name: 'NODE_USE_SYSTEM_CA=1', env: { NODE_USE_SYSTEM_CA: '1' } },
       { name: 'NODE_EXTRA_CA_CERTS', env: { NODE_EXTRA_CA_CERTS: fixtureCaPath } },
-      { name: 'ORCA_OS_CA_POLICY_SET=1', env: { ORCA_OS_CA_POLICY_SET: '1' } },
+      { name: 'APIMES_STUDIO_OS_CA_POLICY_SET=1', env: { APIMES_STUDIO_OS_CA_POLICY_SET: '1' } },
       ...cliFlags.map((flag) => ({ name: `execArgv ${flag}`, nodeArgs: [flag] })),
       ...cliFlags.map((flag) => ({ name: `NODE_OPTIONS ${flag}`, env: { NODE_OPTIONS: flag } })),
       ...cliFlags.map((flag) => ({
-        name: `ORCA_NODE_OPTIONS ${flag}`,
-        env: { ORCA_NODE_OPTIONS: flag }
+        name: `APIMES_STUDIO_NODE_OPTIONS ${flag}`,
+        env: { APIMES_STUDIO_NODE_OPTIONS: flag }
       })),
       {
         name: 'config file use-bundled-ca (execArgv)',

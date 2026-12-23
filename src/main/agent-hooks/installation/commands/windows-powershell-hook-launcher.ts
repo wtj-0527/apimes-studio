@@ -46,7 +46,7 @@ export function wrapWindowsPowerShellEncodedCommand(
 
 const STRICT_ORCA_SCRIPT_PATH =
   /^(?:[A-Za-z]:\/+|\/+)(?:[^/\r\n]+\/+)*\.orca\/agent-hooks\/([^/]+)$/i
-const CMD_PANE = 'if\\s+not\\s+defined\\s+ORCA_PANE_KEY\\s+if\\s+not\\s+defined\\s+ORCA_AGENT_PANE'
+const CMD_PANE = 'if\\s+not\\s+defined\\s+APIMES_STUDIO_PANE_KEY\\s+if\\s+not\\s+defined\\s+APIMES_STUDIO_AGENT_PANE'
 const mkW = (e: string, q: string, a: string, f: string, t: string) =>
   new RegExp(
     `^${e}${q}\\(${CMD_PANE}\\s+(?:exit\\s+0|\\(echo\\s+${f}${a}\\s+exit\\s+0\\))\\)\\s+${a}[ \\t]+${t}${q}$`,
@@ -62,20 +62,20 @@ const CMD_WRAPS = [
   mkW(`'${BC.replace(')\\s+', ")'\\s+")}`, '', '&', '(\\{\\})', '(\\S[^\\r\\n]*)'),
   mkW(BC, '', '\\^&', '(\\{\\})', '(\\S[^\\r\\n]*)')
 ] as const
-const LEGACY_KIRO_PS_PREFIX = /^if\s+defined\s+ORCA_PANE_KEY\s+/i
+const LEGACY_KIRO_PS_PREFIX = /^if\s+defined\s+APIMES_STUDIO_PANE_KEY\s+/i
 const CANONICAL_POWERSHELL_EXE =
   /^(?:powershell\.exe|"[A-Za-z]:[\\/](?:[^"\r\n]*[\\/])?System32[\\/]WindowsPowerShell[\\/]v1\.0[\\/]powershell\.exe"|[A-Za-z]:[\\/](?:[^;&|<>\r\n"']*[\\/])?System32[\\/]WindowsPowerShell[\\/]v1\.0[\\/]powershell\.exe|"\$\{SYSTEMROOT-\}\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe")$/i
 const POWERSHELL_ENCODED_COMMAND =
   /^("(?:[^"\r\n]*[\\/])?(?:powershell|pwsh)(?:\.exe)?"|'(?:[^'\r\n]*[\\/])?(?:powershell|pwsh)(?:\.exe)?'|[A-Za-z]:[\\/](?:[^;&|<>\r\n"']*[\\/])?System32[\\/]WindowsPowerShell[\\/]v1\.0[\\/]powershell\.exe|(?:[^\s;&|<>\r\n"']*[\\/])?(?:powershell|pwsh)(?:\.exe)?)((?:\s+-[A-Za-z]+(?:\s+[A-Za-z]+)?)*)\s+-EncodedCommand\s+([A-Za-z0-9+/=]+)$/i
 const POWERSHELL_PANE_GUARD_PREFIX =
-  /^if\s*\(\s*-not\s*\(\s*\$env:ORCA_PANE_KEY\s*-or\s*\$env:ORCA_AGENT_PANE\s*\)\s*\)\s*\{\s*(?:Write-Output\s+'((?:[^']|'')*)';\s*)?exit\s+0\s*\};\s*/i
+  /^if\s*\(\s*-not\s*\(\s*\$env:APIMES_STUDIO_PANE_KEY\s*-or\s*\$env:APIMES_STUDIO_AGENT_PANE\s*\)\s*\)\s*\{\s*(?:Write-Output\s+'((?:[^']|'')*)';\s*)?exit\s+0\s*\};\s*/i
 const POWERSHELL_STRIP_PREFIXES = [
   /^\$ProgressPreference\s*=\s*'SilentlyContinue';\s*/i,
   /^(?:try\s*\{\s*Set-ExecutionPolicy\s+-Scope\s+Process\s+-ExecutionPolicy\s+Bypass\s+-Force\s+-ErrorAction\s+SilentlyContinue\s*\}\s*catch\s*\{\s*\};\s*|\$env:PSExecutionPolicyPreference\s*=\s*'Bypass';\s*)/i,
   /^\[Console\]::InputEncoding\s*=\s*New-Object\s+System\.Text\.UTF8Encoding;\s*\$OutputEncoding\s*=\s*\[Console\]::InputEncoding;\s*/i
 ] as const
 const POWERSHELL_ENV_ASSIGNMENT =
-  /^\$env:(ORCA_COPILOT_HOOK_EVENT|ORCA_CURSOR_HOOK_RESPONSE|ORCA_ANTIGRAVITY_EVENT)\s*=\s*'((?:[^']|'')*)';\s*/i
+  /^\$env:(APIMES_STUDIO_COPILOT_HOOK_EVENT|APIMES_STUDIO_CURSOR_HOOK_RESPONSE|APIMES_STUDIO_ANTIGRAVITY_EVENT)\s*=\s*'((?:[^']|'')*)';\s*/i
 const POWERSHELL_TEST_PATH_BRANCH =
   /^if\s*\(\s*Test-Path\s+-LiteralPath\s+'((?:[^']|'')+)'\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*'((?:[^']|'')+)'(?:\s+'([A-Za-z0-9_.-]+)')?;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
 const POWERSHELL_HOME_BRANCH =
@@ -101,9 +101,9 @@ const isAllowedHookEnvAssignment = (
   deps: PowerShellOwnershipDeps,
   guarded: boolean
 ) =>
-  name === 'ORCA_CURSOR_HOOK_RESPONSE'
+  name === 'APIMES_STUDIO_CURSOR_HOOK_RESPONSE'
     ? deps.agentName === 'cursor' && (val === '{}' || val === '{"continue":true}')
-    : name === 'ORCA_COPILOT_HOOK_EVENT'
+    : name === 'APIMES_STUDIO_COPILOT_HOOK_EVENT'
       ? deps.agentName === 'copilot' && deps.isAllowedBatchArg('copilot', val)
       : !guarded && isAgy(deps.agentName) && /^[A-Za-z_]+$/.test(val)
 
@@ -243,10 +243,10 @@ export function isManagedPowerShellEncodedCommand(
       return false
     }
     seen.add(key)
-    if (key === 'ORCA_CURSOR_HOOK_RESPONSE') {
+    if (key === 'APIMES_STUDIO_CURSOR_HOOK_RESPONSE') {
       cursorEnv = true
       reply = mergeReply(reply, val, deps.agentName)
-    } else if (key === 'ORCA_COPILOT_HOOK_EVENT') {
+    } else if (key === 'APIMES_STUDIO_COPILOT_HOOK_EVENT') {
       copEv = val
     }
     rest = rest.slice(m[0].length)

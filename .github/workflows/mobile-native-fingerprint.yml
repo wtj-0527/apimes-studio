@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 15
     continue-on-error: true
     env:
-      ORCA_FINGERPRINT_PATHS: |
+      APIMES_STUDIO_FINGERPRINT_PATHS: |
         .github/actions/setup-pnpm
         config
         mobile
@@ -46,7 +46,7 @@ jobs:
         with:
           fetch-depth: 2
           # Switching to HEAD^1 can fetch changed mobile blobs from the public remote.
-          sparse-checkout: ${{ !github.event.repository.private && env.ORCA_FINGERPRINT_PATHS || '' }}
+          sparse-checkout: ${{ !github.event.repository.private && env.APIMES_STUDIO_FINGERPRINT_PATHS || '' }}
           persist-credentials: false
 
       - uses: actions/setup-node@v6

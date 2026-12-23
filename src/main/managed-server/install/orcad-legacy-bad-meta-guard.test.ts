@@ -22,7 +22,7 @@ const legacyProbe = posixSlotLaunchGuardCommands({
   launcher: '',
   server: '',
   standalone: ''
-}).find((command) => command.includes('BAD_META) orcad_rfile_ready'))
+}).find((command) => command.includes('BAD_META) apimes_studio_rfile_ready'))
 
 /** Runs the legacy probe arm with stubbed host checks; prints the abort's reason, if any. */
 function refusal(dir: string, lock: 'none' | 'local' | 'remote'): string {
@@ -31,13 +31,13 @@ function refusal(dir: string, lock: 'none' | 'local' | 'remote'): string {
     writeFileSync(lockFile, '{}')
   }
   const stubs = [
-    'orcad_guard_abort() { printf "%s" "$1"; exit 1; };',
-    'orcad_ns_probe_fn() { echo BAD_META; }; orcad_rfile_ready() { return 1; };',
-    `orcad_path_is_local() { [ "$1" != '${lockFile}' ] || [ '${lock}' = local ]; };`,
+    'apimes_studio_guard_abort() { printf "%s" "$1"; exit 1; };',
+    'apimes_studio_ns_probe_fn() { echo BAD_META; }; apimes_studio_rfile_ready() { return 1; };',
+    `apimes_studio_path_is_local() { [ "$1" != '${lockFile}' ] || [ '${lock}' = local ]; };`,
     // The lock is young and its holder lives: this run refuses either way.
-    'orcad_inst_lock_dead() { return 1; };',
-    `orcad_pb=; orcad_pns=; orcad_need_reboot_check=; orcad_bt=1;`,
-    `orcad_inst_lock='${lockFile}'; orcad_meta_file='${join(dir, 'meta.json')}';`
+    'apimes_studio_inst_lock_dead() { return 1; };',
+    `apimes_studio_pb=; apimes_studio_pns=; apimes_studio_need_reboot_check=; apimes_studio_bt=1;`,
+    `apimes_studio_inst_lock='${lockFile}'; apimes_studio_meta_file='${join(dir, 'meta.json')}';`
   ].join(' ')
   writeFileSync(join(dir, 'meta.json'), '{}')
   return spawnSync('/bin/sh', ['-c', `${stubs} ${legacyProbe}`], { encoding: 'utf8' }).stdout

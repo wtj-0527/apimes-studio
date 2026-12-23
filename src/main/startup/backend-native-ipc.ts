@@ -5,7 +5,7 @@ import {
   createDefaultLocalOrcaProfile,
   type OrcaProfileListResult
 } from '../../shared/orca-profiles/orca-profiles'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import { areFloatingWorkspaceShortcutsActive } from '../../shared/settings/floating-workspace-cohort'
 import { whenBrowserHubLoaded } from '../browser/hub/browser-hub-loader'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
@@ -158,7 +158,7 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
   agentAwakeService.setMode(computerAwakeModeOf())
   agentAwakeService.setStatuses([])
   const unsubscribeKeepAwakePolicy = onTeamFeatureBlockChanged(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.keepAwake,
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.keepAwake,
     (blocked) => agentAwakeService.setBlockedByTeam(blocked)
   )
   ipcMain.handle('agentAwake:getStatus', () => agentAwakeService.getStatus())

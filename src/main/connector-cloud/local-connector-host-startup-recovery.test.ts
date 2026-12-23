@@ -127,7 +127,7 @@ describe('local connector host startup failure & recovery (Lark + Telegram real 
     } else {
       Reflect.deleteProperty(globalThis, SECRET_STORE_SLOT)
     }
-    delete process.env.ORCA_TELEGRAM_API_BASE_URL
+    delete process.env.APIMES_STUDIO_TELEGRAM_API_BASE_URL
     vi.restoreAllMocks()
     for (const dir of dirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true })
@@ -385,7 +385,7 @@ describe('local connector host startup failure & recovery (Lark + Telegram real 
       supports_inline_queries: false
     })
     await fake.start()
-    process.env.ORCA_TELEGRAM_API_BASE_URL = fake.baseUrl
+    process.env.APIMES_STUDIO_TELEGRAM_API_BASE_URL = fake.baseUrl
 
     // Case A: corrupt bots.enc with ZERO bot.telegramBots records must report credentials_unreadable, not ok-empty.
     const emptyBot = makeBot()

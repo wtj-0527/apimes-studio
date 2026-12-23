@@ -132,7 +132,7 @@ function prepareSharedSeed(context, scratch) {
   ) {
     return
   }
-  const directory = join(common, 'orca-cache', 'bun-typecheck-v1')
+  const directory = join(common, 'apimes-studio-cache', 'bun-typecheck-v1')
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   if (realpathSync(directory) !== directory) {
     return
@@ -193,7 +193,7 @@ export function prepareBunTypecheck(config, root, threads, cwd = root) {
     '--tsBuildInfoFile',
     relative(cwd, `${path}.tsbuildinfo`)
   ]
-  if (!process.env.CI && process.env.ORCA_TYPECHECK_SHARED_CACHE !== '0') {
+  if (!process.env.CI && process.env.APIMES_STUDIO_TYPECHECK_SHARED_CACHE !== '0') {
     const run = join(directory, randomUUID())
     // Bun inserts .bun-check before the build info extension.
     const file = `${stem}.bun-check.tsbuildinfo`

@@ -20,7 +20,7 @@ it.skipIf(!hasAclTools)(
   () => {
     const slot = mkdtempSync(join(tmpdir(), "orca 'acl-"))
     try {
-      const owner = { fileName: '.orca-fence-owner', token: 'repair' }
+      const owner = { fileName: '.apimes-studio-fence-owner', token: 'repair' }
       const stageName = '.stage-repair'
       const payload = join(slot, stageName, 'payload')
       const parent = join(slot, 'existing')
@@ -57,7 +57,7 @@ it.skipIf(process.platform === 'win32')(
   () => {
     const slot = mkdtempSync(join(tmpdir(), 'orca-partial-'))
     try {
-      const owner = { fileName: '.orca-fence-owner', token: 'repair' }
+      const owner = { fileName: '.apimes-studio-fence-owner', token: 'repair' }
       const stage = '.stage-repair'
       const payload = join(slot, stage, 'payload')
       mkdirSync(join(slot, '.install-lock'))

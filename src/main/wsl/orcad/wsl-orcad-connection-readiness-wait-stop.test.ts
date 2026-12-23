@@ -36,9 +36,9 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
       command: string,
       options: Parameters<typeof actual.execCommand>[2]
     ) =>
-      command.includes('ORCAD_LAUNCH_SPAWNED')
+      command.includes('APIMES_DAEMON_LAUNCH_SPAWNED')
         ? // The relaunch spawned orcad; it never gets far enough to answer readiness.
-          'ORCAD_LAUNCH_SPAWNED\n4242\n'
+          'APIMES_DAEMON_LAUNCH_SPAWNED\n4242\n'
         : command.includes('orcad_readiness_polls')
           ? // Each readiness read reaches the guest and fails, as on a distro going down.
             actual.execCommand(conn, 'exit 3', options)
@@ -101,13 +101,13 @@ describeOnPosix('a no-boot reconnect waiting for readiness when the distro stops
           }
         },
         {
-          remoteInstallDir: '/home/u/.orca-remote/orcad-0.1.0+aa01',
+          remoteInstallDir: '/home/u/.apimes-studio-remote/apimes-studiod-0.1.0+aa01',
           nodePath: '/usr/bin/node',
           fullVersion: '0.1.0+aa01',
           userDataDir: '/home/u/.orca',
           bindHost: '127.0.0.1',
           port: 7777,
-          activationRoot: '/home/u/.orca-remote/.orcad-activation-transaction'
+          activationRoot: '/home/u/.apimes-studio-remote/.apimes-studiod-activation-transaction'
         }
       )
       throw new Error('readiness answered')

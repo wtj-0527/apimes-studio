@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { Duplex, PassThrough } from 'node:stream'
 import { afterEach, expect, it, vi } from 'vitest'
 import { listenOrcadStdioBridge } from './orcad-stdio-bridge-listener'
-import { ORCAD_STDIO_BRIDGE_READY } from './orcad-stdio-bridge-script'
+import { APIMES_DAEMON_STDIO_BRIDGE_READY } from './orcad-stdio-bridge-script'
 import type { StartedPortForward } from '../../ssh/port-forwarding/ssh-port-forward-provider'
 
 // Exceeds the decoder's buffering, so a piped channel stalls on backpressure unless it is unpiped.
@@ -16,7 +16,7 @@ class Ssh2ShapedChannel extends Duplex {
 
   constructor() {
     super({ emitClose: false })
-    this.push(Buffer.from(`${ORCAD_STDIO_BRIDGE_READY}\n`))
+    this.push(Buffer.from(`${APIMES_DAEMON_STDIO_BRIDGE_READY}\n`))
   }
 
   override _read(): void {}

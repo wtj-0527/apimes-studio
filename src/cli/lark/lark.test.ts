@@ -34,7 +34,7 @@ describe('orca lark CLI registration', () => {
     ])
     const readSpec = LARK_COMMAND_SPECS.find((s) => s.path.join(' ') === 'lark read')
     expect(readSpec?.allowedFlags).toEqual(expect.arrayContaining(['download', 'out']))
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const call = vi.fn()
     await expect(
       LARK_HANDLERS['lark post']({
@@ -64,7 +64,7 @@ describe('orca lark CLI registration', () => {
     bytes[bytes.byteLength - 1] = 0x42
     writeFileSync(storedPath, bytes)
     const outPath = join(dir, 'saved.bin')
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const call = vi.fn(async () => ({
       ok: true,
@@ -111,7 +111,7 @@ describe('orca lark CLI registration', () => {
       const bytes = Buffer.from('same-name-content')
       writeFileSync(storedPath, bytes)
       const outPath = join(dir, 'saved.txt')
-      vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+      vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
       vi.spyOn(console, 'log').mockImplementation(() => {})
       const call = vi.fn(async () => ({
         ok: true,
@@ -155,7 +155,7 @@ describe('orca lark CLI registration', () => {
       mkdirSync(storeUploadDir, { recursive: true })
       const traversalPath = join(storeUploadDir, '..', '..', 'secret.txt')
       const outPath = join(dir, 'out.txt')
-      vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+      vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
       for (const badPath of [outsidePath, traversalPath]) {
         const call = vi.fn(async () => ({
           ok: true,
@@ -201,7 +201,7 @@ describe('orca lark CLI registration', () => {
         const symlinkPath = join(storeUploadDir, 'link.txt')
         symlinkSync(outsidePath, symlinkPath)
         const outPath = join(dir, 'out.txt')
-        vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+        vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
         const call = vi.fn(async () => ({
           ok: true,
           result: {
@@ -235,7 +235,7 @@ describe('orca lark CLI registration', () => {
   )
 
   it('refuses orca lark read --download before RPC when the CLI targets a remote host', async () => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const call = vi.fn()
     await expect(
       LARK_HANDLERS['lark read']({
@@ -256,7 +256,7 @@ describe('orca lark CLI registration', () => {
   })
 
   it('throws an incompatible_runtime error when an older runtime returns a normal read for --download', async () => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const call = vi.fn(async () => ({
       ok: true,

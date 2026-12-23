@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ORCAD_TARBALL_CORE_ARTIFACTS } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
+import { APIMES_DAEMON_TARBALL_CORE_ARTIFACTS } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { formatServeRuntimeSelection } from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import { selectSupervisedOrcadBoot } from './serve-orcad-slot-selection'
 import { readSupervisedOrcadBase } from './serve-orcad-supervised-base'
@@ -19,12 +19,12 @@ async function createPackageProfile(packageVersion: string) {
   const appRoot = join(resources, 'app.asar.unpacked')
   await mkdir(join(appRoot, 'out'), { recursive: true })
   await writeFile(join(appRoot, 'out', 'package.json'), JSON.stringify({ version: packageVersion }))
-  await mkdir(join(resources, 'orcad-template'), { recursive: true })
-  await writeFile(join(resources, 'orcad-template', 'orcad-template.json'), '{"schemaVersion":3}')
-  const targetRoot = join(profile.userDataPath, 'orcad-artifacts', 'linux-x64-glibc')
+  await mkdir(join(resources, 'apimes-studiod-template'), { recursive: true })
+  await writeFile(join(resources, 'apimes-studiod-template', 'apimes-studiod-template.json'), '{"schemaVersion":3}')
+  const targetRoot = join(profile.userDataPath, 'apimes-studiod-artifacts', 'linux-x64-glibc')
   const buildDir = join(targetRoot, PACKAGE_BUILD)
   await mkdir(join(buildDir, 'out', 'cli'), { recursive: true })
-  for (const artifact of ORCAD_TARBALL_CORE_ARTIFACTS) {
+  for (const artifact of APIMES_DAEMON_TARBALL_CORE_ARTIFACTS) {
     await writeFile(
       join(buildDir, artifact),
       artifact === '.runtime-node' ? `${NODE_SHA}\n` : '// package launcher\n'
@@ -39,12 +39,12 @@ async function createPackageProfile(packageVersion: string) {
   const selection = formatServeRuntimeSelection({
     kind: 'orcad',
     runtime,
-    entry: join(buildDir, 'orcad-server.js'),
+    entry: join(buildDir, 'apimes-studiod-server.js'),
     version: PACKAGE_BUILD
   })
   await writeFile(executable, `#!/bin/sh\necho '${selection}'\n`)
   await chmod(executable, 0o755)
-  vi.stubEnv('ORCA_APP_EXECUTABLE', executable)
+  vi.stubEnv('APIMES_STUDIO_APP_EXECUTABLE', executable)
   const buildHash = createHash('sha256').update('// package launcher\n').digest('hex').slice(0, 16)
   const select = () =>
     selectSupervisedOrcadBoot({
@@ -61,7 +61,7 @@ describe.skipIf(process.platform === 'win32')(
   () => {
     it('reads a standalone Bun package as Bun, so it gets no update controller', async () => {
       const profile = await createPackageProfile('1.4.290')
-      const template = join(profile.appRoot, '..', 'orcad-template', 'orcad-template.json')
+      const template = join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json')
       await writeFile(template, '{"schemaVersion":6,"runtime":"standalone-bun"}')
       await expect(
         readSupervisedOrcadBase(profile.appRoot, profile.userDataPath)
@@ -73,7 +73,7 @@ describe.skipIf(process.platform === 'win32')(
 
     it('leaves a package without a server to Electron unless the profile already took an update', async () => {
       const profile = await createPackageProfile('1.4.290')
-      await rm(join(profile.appRoot, '..', 'orcad-template', 'orcad-template.json'))
+      await rm(join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json'))
       await expect(profile.select()).resolves.toMatchObject({ kind: 'blocked', retry: true })
       await rm(profile.recordPath)
       await expect(profile.select()).resolves.toEqual({ kind: 'base', reason: 'not-node-tarball' })
@@ -81,8 +81,8 @@ describe.skipIf(process.platform === 'win32')(
 
     it('waits when it cannot tell whether a package without a server already took an update', async () => {
       const profile = await createPackageProfile('1.4.290')
-      await rm(join(profile.appRoot, '..', 'orcad-template', 'orcad-template.json'))
-      const remote = join(profile.userDataPath, '.orca-remote')
+      await rm(join(profile.appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json'))
+      const remote = join(profile.userDataPath, '.apimes-studio-remote')
       await chmod(remote, 0o600)
       try {
         await expect(profile.select()).resolves.toMatchObject({ kind: 'blocked', retry: true })
@@ -114,7 +114,7 @@ describe.skipIf(process.platform === 'win32')(
 
     it("rolls an unusable first update back to the package's own build, and only to that build", async () => {
       const profile = await createPackageProfile('1.4.290')
-      await rm(join(profile.activeDir, 'orcad.js'))
+      await rm(join(profile.activeDir, 'apimes-studiod.js'))
       await profile.writeRecord({
         previous: null,
         previousAppVersion: undefined,
@@ -123,7 +123,7 @@ describe.skipIf(process.platform === 'win32')(
       await expect(profile.select()).resolves.toEqual({ kind: 'base', reason: 'rolled-back' })
 
       const replaced = await createPackageProfile('1.4.290')
-      await rm(join(replaced.activeDir, 'orcad.js'))
+      await rm(join(replaced.activeDir, 'apimes-studiod.js'))
       await replaced.writeRecord({
         previous: null,
         previousAppVersion: undefined,

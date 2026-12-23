@@ -28,7 +28,7 @@ it.each(['rules', 'reauth'])('fences replay before home writes: %s', async (mode
   vi.stubEnv('HOME', join(root, 'home'))
   vi.stubEnv('USERPROFILE', join(root, 'home'))
   vi.stubEnv('CODEX_HOME', '')
-  vi.stubEnv('ORCA_USER_DATA_PATH', join(root, 'orca'))
+  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(root, 'orca'))
   const from = join(root, 'orca', 'codex-runtime-home', 'home')
   const to = join(root, 'account-b')
   const thread = '01a1873b-dd61-7641-926c-60dddd810887'

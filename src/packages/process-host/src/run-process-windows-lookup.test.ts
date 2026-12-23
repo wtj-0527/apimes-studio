@@ -50,7 +50,7 @@ describe('runProcess Windows async PATH lookup lifecycle', () => {
 
   it('rejects disallowed WSL before PATH lookup and invokes spec.launch only once on fallback', async () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
-    vi.stubEnv('ORCA_INTERNAL_WSL_DISTRO_ALLOWLIST', 'ubuntu')
+    vi.stubEnv('APIMES_STUDIO_INTERNAL_WSL_DISTRO_ALLOWLIST', 'ubuntu')
     await expect(runProcess({ program: 'wsl.exe', args: ['-d', 'Debian'] })).rejects.toThrow()
     expect(state.resolveAsync).not.toHaveBeenCalled()
 

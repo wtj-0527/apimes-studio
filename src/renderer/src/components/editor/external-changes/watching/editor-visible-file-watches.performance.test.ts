@@ -7,7 +7,7 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import {
   getOpenFilesForExternalFileChange,
-  ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
+  APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
   type EditorPathMutationTarget
 } from '@/components/editor/autosave/editor-autosave'
 import { externalChangeRecordViewIds } from '@/components/editor/model-lifetime/buffer-text/editor-buffer-adapter'
@@ -174,7 +174,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })
   Reflect.set(window, 'api', { fs: fsApi })
-  window.addEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, onReload)
+  window.addEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, onReload)
   mountWatches()
   ;[reloads, deferAnswers, pendingAnswers, watchStatus] = [[], false, [], 'watching']
   ;[disk, watched].forEach((m) => m.clear())
@@ -184,7 +184,7 @@ beforeEach(() => {
 afterEach(() => {
   flushPending()
   disposeWatches()
-  window.removeEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, onReload)
+  window.removeEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, onReload)
   useAppStore.setState(initial, true)
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -409,10 +409,10 @@ describe('visible file watches', () => {
       useAppStore.setState({ openFiles: storeRows.rows })
       let detail: EditorPathMutationTarget | undefined
       const capture = (e: Event) => void (detail = eventDetail(e))
-      window.addEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, capture)
+      window.addEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, capture)
       emit(paths[0], 'update', bound('fan-out'))
       await settle()
-      window.removeEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, capture)
+      window.removeEventListener(APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, capture)
       expect(detail?.indexedOpenFiles, `at ${size}`).toBeDefined()
       const state = store()
       ;[storeRows, panelRows].forEach((c) => c.reset())

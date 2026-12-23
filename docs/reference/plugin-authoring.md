@@ -128,7 +128,7 @@ also holds its memory the whole time it is hidden.
 #### Files and assets
 
 In the desktop app each plugin's frames run in their own isolated process, storage and origin,
-`orca-plugin-frame://<key>/`, served from your plugin folder. Load scripts, styles, images, fonts,
+`apimes-studio-plugin-frame://<key>/`, served from your plugin folder. Load scripts, styles, images, fonts,
 WASM and workers by relative URL (`<script src="lib/app.js">`, `new Worker('worker.js')`,
 `WebAssembly.instantiateStreaming(fetch('lib/mod.wasm'))`), and `localStorage` and IndexedDB
 persist per plugin. The network is closed: anything not in your plugin folder, `data:` or
@@ -826,5 +826,5 @@ Experimental; these may still change without a new format:
 - `settings:own`, which stores untyped values until plugins can declare settings;
 - manifest format 1, which is deprecated. Catalogs need format 2.
 
-Data folders, `orca-plugin-image://` URLs, tab keys and the `pluginRoot` a worker receives are
+Data folders, `apimes-studio-plugin-image://` URLs, tab keys and the `pluginRoot` a worker receives are
 internal.

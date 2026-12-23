@@ -42,7 +42,7 @@ afterEach(async () => {
 it('round-trips a components entry through the frame URL', () => {
   const body = buildPluginDeclarativeHostBody(panelEntry)
   const entry = body.match(/runtime\.boot\(await import\("([^"]+)"\)\)/)?.[1]
-  const origin = `orca-plugin-frame://${frameKey}`
+  const origin = `apimes-studio-plugin-frame://${frameKey}`
   expect(parsePluginFrameUrl(`${origin}${entry}`)?.segments).toEqual(['panels', 'main %.tsx'])
 })
 

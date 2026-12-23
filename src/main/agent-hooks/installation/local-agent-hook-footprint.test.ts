@@ -112,7 +112,7 @@ import {
 import { MANAGED_AGENT_HOOK_INSTALLERS } from './managed-agent-hook-registry'
 
 const CLEARED_ENV_KEYS =
-  'CLAUDE_CONFIG_DIR CODEX_HOME ORCA_CODEX_HOME QWEN_HOME QWEN_CONFIG_DIR QWEN_CLI_HOME QODER_CONFIG_DIR QODER_CLI_HOME QODERCN_CONFIG_DIR QODERCN_CLI_HOME FACTORY_HOME_OVERRIDE GROK_HOME COPILOT_HOME HERMES_HOME KIRO_HOME KIMI_CODE_HOME JCODE_HOME DSH_HOME ZCODE_CLI_SETTINGS_FILE XDG_CONFIG_HOME PI_CODING_AGENT_DIR PRIME_AGENT_CODING_AGENT_DIR PI_CONFIG_DIR'.split(
+  'CLAUDE_CONFIG_DIR CODEX_HOME APIMES_STUDIO_CODEX_HOME QWEN_HOME QWEN_CONFIG_DIR QWEN_CLI_HOME QODER_CONFIG_DIR QODER_CLI_HOME QODERCN_CONFIG_DIR QODERCN_CLI_HOME FACTORY_HOME_OVERRIDE GROK_HOME COPILOT_HOME HERMES_HOME KIRO_HOME KIMI_CODE_HOME JCODE_HOME DSH_HOME ZCODE_CLI_SETTINGS_FILE XDG_CONFIG_HOME PI_CODING_AGENT_DIR PRIME_AGENT_CODING_AGENT_DIR PI_CONFIG_DIR'.split(
     ' '
   )
 const CLAUDE_CMD = '/bin/sh ~/.orca/agent-hooks/claude-hook.sh'
@@ -142,7 +142,7 @@ function makeTempHome(): { home: string; env: NodeJS.ProcessEnv } {
     SHELL: '/bin/zsh',
     APPDATA: join(home, 'AppData', 'Roaming'),
     LOCALAPPDATA: join(home, 'AppData', 'Local'),
-    ORCA_USER_DATA_PATH: join(home, 'userData')
+    APIMES_STUDIO_USER_DATA_PATH: join(home, 'userData')
   }
   for (const [key, value] of Object.entries(env)) {
     if (value !== undefined) {
@@ -558,7 +558,7 @@ describe('readLocalAgentHookFootprint', () => {
         '.dsh/cordis.patch.yml',
         '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>\n'
       ],
-      ['grok cleanup marker', '.grok/hooks/orca-status.json.orca-cleaned-symlink', '{}'],
+      ['grok cleanup marker', '.grok/hooks/apimes-studio-status.json.apimes-studio-cleaned-symlink', '{}'],
       ['nul amp plugin', '.config/amp/plugins/orca-agent-status.ts', Buffer.alloc(32)],
       [
         'encoded ps',

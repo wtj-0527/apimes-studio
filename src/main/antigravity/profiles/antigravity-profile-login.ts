@@ -134,7 +134,7 @@ export function runProfileLogin(
       return await withFileTransactionLock(target, async () => {
         await checkTarget()
         beginCommit()
-        const pending = '.orca-pending-commit.json'
+        const pending = '.apimes-studio-pending-commit.json'
         await publishProfileCredential(staged, live)
         if (!live) {
           await assertReserved()

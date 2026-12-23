@@ -49,7 +49,7 @@ describe('AntigravityHookService Windows runtime path', () => {
     mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
     writeFileSync(
       wrapperPath,
-      '@echo off\r\nif /I "%ORCA_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
+      '@echo off\r\nif /I "%APIMES_STUDIO_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
     )
     const service = new AntigravityHookService()
     const provider = vi.fn(async () => 'C:\\relocated\\Orca.exe')
@@ -76,10 +76,10 @@ describe('AntigravityHookService Windows runtime path', () => {
     await service.refreshManagedScripts({ resolveWindowsRuntimePath: false })
 
     expect(readFileSync(scriptPath(), 'utf8')).toContain(
-      'set "ORCA_AGENT_HOOK_NODE=C:\\relocated\\100%%\\Orca.exe"'
+      'set "APIMES_STUDIO_AGENT_HOOK_NODE=C:\\relocated\\100%%\\Orca.exe"'
     )
     expect(readFileSync(tuiStateScriptPath(), 'utf8')).toContain(
-      'set "ORCA_AGENT_HOOK_NODE=C:\\relocated\\100%%\\Orca.exe"'
+      'set "APIMES_STUDIO_AGENT_HOOK_NODE=C:\\relocated\\100%%\\Orca.exe"'
     )
     expect(provider).not.toHaveBeenCalled()
   })
@@ -88,7 +88,7 @@ describe('AntigravityHookService Windows runtime path', () => {
     mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
     writeFileSync(
       scriptPath(),
-      '@echo off\r\nif /I "%ORCA_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
+      '@echo off\r\nif /I "%APIMES_STUDIO_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
     )
     const service = new AntigravityHookService()
     const provider = vi.fn(async () => 'C:\\relocated\\Orca.exe')
@@ -99,7 +99,7 @@ describe('AntigravityHookService Windows runtime path', () => {
     const repairedCore = readFileSync(scriptPath(), 'utf8')
     expect(repairedCore).not.toContain('"decision":"ask"')
     expect(repairedCore).toContain(
-      `set "ORCA_AGENT_HOOK_NODE=${process.execPath.replaceAll('%', '%%')}"`
+      `set "APIMES_STUDIO_AGENT_HOOK_NODE=${process.execPath.replaceAll('%', '%%')}"`
     )
     expect(provider).not.toHaveBeenCalled()
   })

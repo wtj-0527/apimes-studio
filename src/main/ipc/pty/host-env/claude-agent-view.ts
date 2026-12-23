@@ -82,7 +82,7 @@ export function applyWslClaudeAgentViewEnv(
   }
   const claude = wslHookRelay.getClaudeAgentView(distro)
   if (claude) {
-    env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR = claude.pluginDir
-    env.ORCA_CLAUDE_CONFIG_DIR = claude.configDir
+    env.APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR = claude.pluginDir
+    env.APIMES_STUDIO_CLAUDE_CONFIG_DIR = claude.configDir
   }
 }

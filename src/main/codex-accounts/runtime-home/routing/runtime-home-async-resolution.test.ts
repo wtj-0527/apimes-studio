@@ -450,7 +450,7 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
     })
 
     // 3. Mid-await ownership marker loss fences replay without clearing selection.
-    const markerA = join(homeA, '.orca-managed-home')
+    const markerA = join(homeA, '.apimes-studio-managed-home')
     const savedMarker = readFileSync(markerA, 'utf8')
     const assertForMarkerLoss = await makeAssertHome()
     await expect(
@@ -558,7 +558,7 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
       'account-a',
       createCodexAuthJson('a@synthetic.test', 'A', 'a')
     )
-    const markerA = join(homeA, '.orca-managed-home')
+    const markerA = join(homeA, '.apimes-studio-managed-home')
     const savedMarker = readFileSync(markerA, 'utf8')
     const store = createStore(
       createSettings({

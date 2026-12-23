@@ -9,14 +9,14 @@ async function packageBootCommands(unrelatedDirs: number, active: boolean): Prom
   const profile = await createProfile()
   const appRoot = join(profile.appRoot, '..', 'Orca', 'resources', 'app.asar.unpacked')
   await mkdir(join(appRoot, 'out'), { recursive: true })
-  await mkdir(join(appRoot, '..', 'orcad-template'), { recursive: true })
+  await mkdir(join(appRoot, '..', 'apimes-studiod-template'), { recursive: true })
   await writeFile(join(appRoot, 'out', 'package.json'), '{"version":"1.4.290"}')
   await writeFile(
-    join(appRoot, '..', 'orcad-template', 'orcad-template.json'),
+    join(appRoot, '..', 'apimes-studiod-template', 'apimes-studiod-template.json'),
     '{"schemaVersion":3}'
   )
   for (let i = 0; i < unrelatedDirs; i++) {
-    await mkdir(join(profile.userDataPath, '.orca-remote', `orcad-0.0.${i}+aaaaaaaaaaaa`))
+    await mkdir(join(profile.userDataPath, '.apimes-studio-remote', `apimes-studiod-0.0.${i}+aaaaaaaaaaaa`))
   }
   if (!active) {
     await profile.writeRecord({ active: null, activeAppVersion: undefined })

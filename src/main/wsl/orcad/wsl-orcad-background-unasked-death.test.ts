@@ -47,7 +47,7 @@ vi.mock('../discovery/wsl-distro-stop-window', async (importOriginal) => ({
 }))
 
 import { listenOrcadStdioBridge } from '../../managed-server/lifecycle/orcad-stdio-bridge-listener'
-import { ORCAD_STDIO_BRIDGE_READY } from '../../managed-server/lifecycle/orcad-stdio-bridge-script'
+import { APIMES_DAEMON_STDIO_BRIDGE_READY } from '../../managed-server/lifecycle/orcad-stdio-bridge-script'
 import {
   noteWslDistroMayHaveStopped,
   WSL_STOP_CONFIRM_MS
@@ -590,7 +590,7 @@ describe("a terminate-killed dial through the listener's teardown", () => {
     client.on('error', () => {})
     client.resume()
     await vi.waitFor(() => expect(guest.listenerCount('end')).toBeGreaterThan(0))
-    guest.push(`${ORCAD_STDIO_BRIDGE_READY}\n`)
+    guest.push(`${APIMES_DAEMON_STDIO_BRIDGE_READY}\n`)
     return { guest, client, fence, forward }
   }
 

@@ -7,11 +7,11 @@ import {
 } from '../../ssh/remote-host/ssh-remote-platform'
 
 // Below macOS sun_path (104 bytes) and Linux sun_path (108 bytes) so connect(2) never fails with ENAMETOOLONG.
-export const ORCAD_SSH_AUTH_SOCK_MAX_BYTES = 96
-export const ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER = 'ORCA_SSH_AUTH_SOCK_DEFERRED'
-export const ORCA_SSH_AUTH_SOCK_UNAVAILABLE_MARKER = 'ORCA_SSH_AUTH_SOCK_UNAVAILABLE'
-export const ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER = 'ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH'
-export const ORCA_SSH_AUTH_PREPARE_MARKER = 'ORCA_SSH_AUTH_PREPARE:'
+export const APIMES_DAEMON_SSH_AUTH_SOCK_MAX_BYTES = 96
+export const APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER = 'APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED'
+export const APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE_MARKER = 'APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE'
+export const APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER = 'APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH'
+export const APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER = 'APIMES_STUDIO_SSH_AUTH_PREPARE:'
 
 // Stable per-desktop-process salt; combined with each SSH target's id so distinct targets never share ownership.
 const PROCESS_SSH_AUTH_OWNER_SALT = randomUUID()
@@ -85,10 +85,10 @@ export function orcadLaunchSshAuthSockParts(prepared?: PreparedLaunchSshAuthSock
   const scriptQ = quotePosixShell(prepared.scriptPath)
   return {
     sync: [
-      `orcad_auth_sock_env=; _ad="/tmp/orca-ssh-$(id -u)"; _ash=${scriptQ}; if [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && [ -f "$_ash" ] && [ ! -L "$_ash" ] && [ -O "$_ash" ]; then . "$_ash"; rm -f "$_ash" 2>/dev/null || :; fi;`
+      `apimes_studio_auth_sock_env=; _ad="/tmp/orca-ssh-$(id -u)"; _ash=${scriptQ}; if [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && [ -f "$_ash" ] && [ ! -L "$_ash" ] && [ -O "$_ash" ]; then . "$_ash"; rm -f "$_ash" 2>/dev/null || :; fi;`
     ],
     exportEnv: [
-      '{ [ -z "$orcad_auth_sock_env" ] || export SSH_AUTH_SOCK="$orcad_auth_sock_env"; } &&'
+      '{ [ -z "$apimes_studio_auth_sock_env" ] || export SSH_AUTH_SOCK="$apimes_studio_auth_sock_env"; } &&'
     ]
   }
 }
@@ -102,10 +102,10 @@ export function parsePreparedLaunchSshAuthSock(
   const scriptRe = new RegExp(`^/tmp/orca-ssh-\\d+/a-${hash}-[0-9a-f]{8}\\.sh$`)
   for (const rawLine of output.split(/\r?\n/u)) {
     const line = rawLine.trim()
-    if (!line.startsWith(ORCA_SSH_AUTH_PREPARE_MARKER)) {
+    if (!line.startsWith(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER)) {
       continue
     }
-    const parts = line.slice(ORCA_SSH_AUTH_PREPARE_MARKER.length).split(':')
+    const parts = line.slice(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER.length).split(':')
     if (
       parts[0] === 'reuse' &&
       parts.length === 3 &&
@@ -141,7 +141,7 @@ export function posixOrcadSshAuthSockSyncSnippet(
   const normalizedDataDir = userDataDir.replace(/\/+$/, '') || '/'
   const hash = userDataDirHash(normalizedDataDir)
   const pactQ = quotePosixShell(`${normalizedDataDir}/.ssh-auth-active`)
-  const maxBytes = String(ORCAD_SSH_AUTH_SOCK_MAX_BYTES)
+  const maxBytes = String(APIMES_DAEMON_SSH_AUTH_SOCK_MAX_BYTES)
   const ownerIdRaw = options.ownerId ?? orcadSshAuthOwnerId()
   const ownerId = quotePosixShell(ownerIdRaw)
   const ownerSeq = String(options.ownerSeq ?? ++nextSshAuthOwnerSeq)
@@ -196,13 +196,13 @@ export function posixOrcadSshAuthSockSyncSnippet(
     const fnLinkOwn = `_alf() { _ar="\${SSH_AUTH_SOCK:-}"; [ -n "$_ar" ] && { [ -S "$_ar" ] || [ ! -S "$_as" ] || [ "$_aco" != ${ownerId} ]; } || return 0; case "$_ar" in /*) _at="$_ar";; *) _at="$(pwd)/$_ar";; esac; { { [ ! -e "$_as" ] && [ ! -L "$_as" ]; } || { [ -L "$_as" ] && [ ! -d "$_as" ]; }; } || return 0; _acn="$(cd "$_ad" 2>/dev/null && pwd -P)/$(basename "$_as")"; _ac="$_at"; _am=0; _ah=0; while [ "$_ah" -lt 16 ]; do _acd="$(cd "$(dirname "$_ac")" 2>/dev/null && pwd -P)"; _an="\${_acd:+$_acd/$(basename "$_ac")}"; if [ "$_ac" = "$_as" ] || [ "$_an" = "$_as" ] || [ "$_an" = "$_acn" ]; then _am=1; break; fi; [ -L "$_ac" ] || break; _ax=$(readlink "$_ac" 2>/dev/null || :); [ -n "$_ax" ] || break; case "$_ax" in /*) _ac="$_ax";; *) _ac="$(dirname "$_ac")/$_ax";; esac; _ah=$((_ah+1)); done; [ "$_am" -eq 0 ] && ln -s "$_at" "$_as.tmp.$$" 2>/dev/null && command mv -f "$_as.tmp.$$" "$_as" 2>/dev/null || rm -f "$_as.tmp.$$" 2>/dev/null || :; };`
     const writeLaunchOwner = `_aot="$_as.owner.tmp.$$"; if ( printf "%s:%s" ${ownerId} ${ownerSeq} > "$_aot" ) 2>/dev/null && command mv -f "$_aot" "$_as.owner" 2>/dev/null; then :; else rm -f "$_aot" 2>/dev/null || :; fi;`
     const reuseScriptBody = [
-      `orcad_auth_sock_env=; _aok=0; ${fnLinkOwn} _anc=$(cat ${pactQ} 2>/dev/null || cat "$_ad/a-${hash}.active" 2>/dev/null || :);`,
+      `apimes_studio_auth_sock_env=; _aok=0; ${fnLinkOwn} _anc=$(cat ${pactQ} 2>/dev/null || cat "$_ad/a-${hash}.active" 2>/dev/null || :);`,
       `case "$_anc" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) _as="$_ad/a-${hash}-$_anc.sock";; *) _as="$_ad/a-${hash}.sock";; esac;`,
       `if [ "$_as" = "$_aprep" ] && [ "$(printf '%s' "$_as" | wc -c)" -le ${maxBytes} ]; then`,
       POSIX_ACQUIRE_SOCK_LOCK,
       'if [ "$_alk" -eq 1 ]; then _alv=0; _acr=$(cat "$_as.owner" 2>/dev/null || :); _aco=${_acr%:*}; _acs=${_acr##*:}; case "$_acs" in ""|*[!0-9]*) _acs=0;; esac;',
       `if [ "$_aco" != ${ownerId} ] && [ -S "$_as" ]; then ${POSIX_PROBE_LIVE_SOCK} fi;`,
-      `if [ "$_alv" -eq 0 ]; then if [ "$_aco" != ${ownerId} ] || [ "$_acs" -le ${ownerSeq} ]; then if [ -z "\${SSH_AUTH_SOCK:-}" ] && [ -L "$_as" ]; then rm -f "$_as" 2>/dev/null || :; fi; _alf; ${writeLaunchOwner} fi; ${writeGenBody} _aok=1; orcad_auth_sock_env="$_as"; fi;`,
+      `if [ "$_alv" -eq 0 ]; then if [ "$_aco" != ${ownerId} ] || [ "$_acs" -le ${ownerSeq} ]; then if [ -z "\${SSH_AUTH_SOCK:-}" ] && [ -L "$_as" ]; then rm -f "$_as" 2>/dev/null || :; fi; _alf; ${writeLaunchOwner} fi; ${writeGenBody} _aok=1; apimes_studio_auth_sock_env="$_as"; fi;`,
       `${POSIX_RELEASE_SOCK_LOCK} fi; fi;`,
       `if [ "$_aok" -eq 0 ]; then _as="$_ad/a-${hash}-${fallbackNonce}.sock";`,
       `if [ "$(printf '%s' "$_as" | wc -c)" -le ${maxBytes} ] && [ ! -e "$_as" ] && [ ! -L "$_as" ]; then`,
@@ -210,15 +210,15 @@ export function posixOrcadSshAuthSockSyncSnippet(
       '_alf;',
       writeGenBody,
       publishNonce(quotePosixShell(fallbackNonce)),
-      'if [ "$_apb" -eq 1 ]; then orcad_auth_sock_env="$_as"; else rm -f "$_as" "$_as.owner" "$_as.gen" 2>/dev/null || :; fi; fi; fi;',
-      `if [ -n "$orcad_auth_sock_env" ] && [ ! -S "$orcad_auth_sock_env" ]; then printf "%s\\n" ${ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER}; fi;`
+      'if [ "$_apb" -eq 1 ]; then apimes_studio_auth_sock_env="$_as"; else rm -f "$_as" "$_as.owner" "$_as.gen" 2>/dev/null || :; fi; fi; fi;',
+      `if [ -n "$apimes_studio_auth_sock_env" ] && [ ! -S "$apimes_studio_auth_sock_env" ]; then printf "%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER}; fi;`
     ].join(' ')
     const isoScriptBody = [
-      `orcad_auth_sock_env=; ${fnLinkOwn} _aco=${ownerId}; _alf;`,
+      `apimes_studio_auth_sock_env=; ${fnLinkOwn} _aco=${ownerId}; _alf;`,
       writeGenBody,
       publishNonce(quotePosixShell(nonce)),
-      'if [ "$_apb" -eq 1 ]; then orcad_auth_sock_env="$_as"; fi;',
-      `if [ -n "$orcad_auth_sock_env" ] && [ ! -S "$orcad_auth_sock_env" ]; then printf "%s\\n" ${ORCA_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER}; fi;`
+      'if [ "$_apb" -eq 1 ]; then apimes_studio_auth_sock_env="$_as"; fi;',
+      `if [ -n "$apimes_studio_auth_sock_env" ] && [ ! -S "$apimes_studio_auth_sock_env" ]; then printf "%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_NEEDS_REFRESH_MARKER}; fi;`
     ].join(' ')
     // Reclaim obsolete dead/absent incarnation links and stale launch scripts under per-socket lock, preserving current candidate and active link.
     const notNowActive = (sockVar: string): string =>
@@ -243,13 +243,13 @@ export function posixOrcadSshAuthSockSyncSnippet(
       '_aact="$_as";',
       `if [ "$(printf '%s' "$_as" | wc -c)" -le ${maxBytes} ]; then ${acquireLock} if [ "$_alk" -eq 1 ]; then if ${canReplace}; then`,
       checkLiveOwner,
-      // Keep prepare read-only on reused sockets so pre-spawn failures never redirect a running daemon; launch sync updates _as post-orcad_lock_claim.
+      // Keep prepare read-only on reused sockets so pre-spawn failures never redirect a running daemon; launch sync updates _as post-apimes_studio_lock_claim.
       `if [ "$_alv" -eq 0 ] && { [ -n "$_ar" ] || [ ! -S "$_as" ]; }; then _ash="$_ad/a-${hash}-${nonce}.sh"; _ast="$_ash.tmp.$$"; if ( printf '_aprep="%s"\\n%s\\n' "$_as" ${quotePosixShell(reuseScriptBody)} > "$_ast" ) 2>/dev/null && command mv -f "$_ast" "$_ash" 2>/dev/null; then _ares="reuse:$_as:$_ash"; else rm -f "$_ast" 2>/dev/null || :; fi; else _aiso=1; fi; fi; ${releaseLock} else _aiso=1; fi; fi;`,
       `if [ "$_aiso" -eq 1 ]; then _as="$_ad/a-${hash}-${nonce}.sock"; _ash="$_ad/a-${hash}-${nonce}.sh";`,
       `if [ "$(printf '%s' "$_as" | wc -c)" -le ${maxBytes} ] && [ ! -e "$_as" ] && [ ! -L "$_as" ]; then`,
       `if [ -n "$_ar" ]; then _asrc; if [ "$_am" -eq 0 ] && _aln; then _ast="$_ash.tmp.$$"; if ( printf '_as="%s"\\n%s\\n' "$_as" ${quotePosixShell(isoScriptBody)} > "$_ast" ) 2>/dev/null && command mv -f "$_ast" "$_ash" 2>/dev/null; then _ares="iso:${nonce}:$_as:$_ash"; else rm -f "$_ast" "$_as" "$_as.owner" 2>/dev/null || :; fi; fi;`,
       `else _awo; _ast="$_ash.tmp.$$"; if ( printf '_as="%s"\\n%s\\n' "$_as" ${quotePosixShell(isoScriptBody)} > "$_ast" ) 2>/dev/null && command mv -f "$_ast" "$_ash" 2>/dev/null; then _ares="iso:${nonce}:$_as:$_ash"; else rm -f "$_ast" "$_as.owner" 2>/dev/null || :; fi; fi; fi; fi;`,
-      `if [ -n "$_ares" ]; then ${reclaimDeadOldLinks} printf "%s%s\\n" ${quotePosixShell(ORCA_SSH_AUTH_PREPARE_MARKER)} "$_ares"; fi; fi;`
+      `if [ -n "$_ares" ]; then ${reclaimDeadOldLinks} printf "%s%s\\n" ${quotePosixShell(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER)} "$_ares"; fi; fi;`
     ].join(' ')
   }
 
@@ -260,14 +260,14 @@ export function posixOrcadSshAuthSockSyncSnippet(
   const expectedGenGuard = expectedGen ? `[ "$_acg" = ${quotePosixShell(expectedGen)} ] && ` : ''
   const readGen =
     '_acg=$(cat "$_as.gen" 2>/dev/null || :); case "$_acg" in ""|*[!0-9a-f]*) _acg=0;; esac;'
-  const missingSockElse = `else if ${dirSetup}; then ${resolveActive} ${readGen} if ${expectedIncGuard}${expectedGenGuard}true; then printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_UNAVAILABLE_MARKER} "$_ainc" "$_acg"; fi; fi; `
+  const missingSockElse = `else if ${dirSetup}; then ${resolveActive} ${readGen} if ${expectedIncGuard}${expectedGenGuard}true; then printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_UNAVAILABLE_MARKER} "$_ainc" "$_acg"; fi; fi; `
   const recheckActive = [
     `_anc2=$(cat ${pactQ} 2>/dev/null || cat "$_ad/a-${hash}.active" 2>/dev/null || :);`,
     `case "$_anc2" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) _ainc2="$_anc2"; _as2="$_ad/a-${hash}-$_anc2.sock";; *) _ainc2=base; _as2="$_ad/a-${hash}.sock";; esac;`
   ].join(' ')
   const staleIncElse = expectedInc
     ? ''
-    : `else _acg2=$(cat "$_as2.gen" 2>/dev/null || :); case "$_acg2" in ""|*[!0-9a-f]*) _acg2=0;; esac; printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc2" "$_acg2"; `
+    : `else _acg2=$(cat "$_as2.gen" 2>/dev/null || :); case "$_acg2" in ""|*[!0-9a-f]*) _acg2=0;; esac; printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc2" "$_acg2"; `
   return [
     `_ao=${ownerId}; _aq=${ownerSeq}; _ar="\${SSH_AUTH_SOCK:-}";`,
     fnWriteOwner,
@@ -280,12 +280,12 @@ export function posixOrcadSshAuthSockSyncSnippet(
     readGen,
     'if [ -L "$_as" ] && [ "$(readlink "$_as" 2>/dev/null || :)" = "$_at" ]; then _acr=$(cat "$_as.owner" 2>/dev/null || :); _aco=${_acr%:*}; _acs=${_acr##*:}; case "$_acs" in ""|*[!0-9]*) _acs=0;; esac; if [ "$_aco" = "$_ao" ] && [ "$_acs" -lt "$_aq" ]; then _awo; fi; else',
     checkLiveOwner,
-    `if ${expectedGenGuard}[ "$_alv" -eq 0 ]; then _aln || printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg";`,
-    `elif ${expectedGenGuard}[ "$_aco" != "$_ao" ]; then printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg"; fi; fi; fi; ${staleIncElse}fi;`,
+    `if ${expectedGenGuard}[ "$_alv" -eq 0 ]; then _aln || printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg";`,
+    `elif ${expectedGenGuard}[ "$_aco" != "$_ao" ]; then printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg"; fi; fi; fi; ${staleIncElse}fi;`,
     releaseLock,
     expectedGen
-      ? `else printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" ${quotePosixShell(expectedGen)}; fi; fi; fi; ${missingSockElse}fi;`
-      : `else ${readGen} printf "%s:%s:%s\\n" ${ORCA_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg"; fi; fi; fi; ${missingSockElse}fi;`
+      ? `else printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" ${quotePosixShell(expectedGen)}; fi; fi; fi; ${missingSockElse}fi;`
+      : `else ${readGen} printf "%s:%s:%s\\n" ${APIMES_STUDIO_SSH_AUTH_SOCK_DEFERRED_MARKER} "$_ainc" "$_acg"; fi; fi; fi; ${missingSockElse}fi;`
   ].join(' ')
 }
 

@@ -21,7 +21,7 @@ const failure = vi.hoisted(() => ({ armWrite: false }))
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof FsPromises>()
   const writeFile: typeof actual.writeFile = async (path, data, options) => {
-    if (failure.armWrite && String(path).includes('.orca-save-')) {
+    if (failure.armWrite && String(path).includes('.apimes-studio-save-')) {
       await actual.writeFile(path, 'half', options)
       throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' })
     }

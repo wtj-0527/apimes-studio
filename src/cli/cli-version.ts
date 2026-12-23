@@ -19,7 +19,7 @@ function readPackageVersionAt(packageJsonPath: string): string | null {
 }
 
 function resolvePackagedResourcesPackageJsonPath(): string | null {
-  const configuredResources = process.env.ORCA_APP_RESOURCES_PATH?.trim()
+  const configuredResources = process.env.APIMES_STUDIO_APP_RESOURCES_PATH?.trim()
   if (configuredResources && isAbsolute(configuredResources)) {
     return join(configuredResources, 'app.asar.unpacked', 'out', 'package.json')
   }
@@ -37,7 +37,7 @@ export function readOrcaCliVersion(runtimeDir = __dirname): string | null {
     typeof __ORCA_CLI_VERSION__ === 'string' && __ORCA_CLI_VERSION__.length > 0
       ? __ORCA_CLI_VERSION__
       : null
-  if (process.env.ORCA_CLI_EMBEDDED_VERSION_ONLY === '1') {
+  if (process.env.APIMES_STUDIO_CLI_EMBEDDED_VERSION_ONLY === '1') {
     return embeddedVersion
   }
   const siblingVersion = readPackageVersionAt(join(runtimeDir, '..', 'package.json'))

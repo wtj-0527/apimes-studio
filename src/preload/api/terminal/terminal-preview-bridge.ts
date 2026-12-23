@@ -1,4 +1,4 @@
-import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND as direct } from '../../../shared/backend/desktop-core-owner-switch'
+import { APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND as direct } from '../../../shared/backend/desktop-core-owner-switch'
 import {
   backendUsageTransport,
   onPortOpen,

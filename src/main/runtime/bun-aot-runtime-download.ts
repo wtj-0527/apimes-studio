@@ -96,7 +96,7 @@ export function bunAotRuntimeBundledPath(
     return null
   }
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return join(resourcesPath, 'runtime', 'bun-aot', `orca-runtime${exeSuffix}`)
+  return join(resourcesPath, 'runtime', 'bun-aot', `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`)
 }
 
 export function bunAotDisabledAfterFailureMarkerPath(

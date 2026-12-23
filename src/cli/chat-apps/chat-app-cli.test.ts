@@ -33,7 +33,7 @@ describe('shared chat-app CLI engine', () => {
     'imessage:gen_1:owner',
     'https://discord.com/channels/123/456'
   ])('refuses wrong-app ref %s on orca slack post with Nothing sent before RPC', async (ref) => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const call = vi.fn()
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only call is used.
     const client = { call } as unknown as Parameters<typeof callAct>[0]
@@ -60,7 +60,7 @@ describe('shared chat-app CLI engine', () => {
     ['linear:org:ENG-1', 'orca linear'],
     ['ENG-123', 'orca linear']
   ])('keeps base invalid_argument refusal for %s on orca slack', async (ref, tool) => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     const call = vi.fn()
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only call is used.
     const client = { call } as unknown as Parameters<typeof callAct>[0]
@@ -80,7 +80,7 @@ describe('shared chat-app CLI engine', () => {
   })
 
   it('does not reject --workspace values like ACME-1 on orca slack find', async () => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const call = vi.fn(async () => ({
       ok: true,
@@ -111,7 +111,7 @@ describe('shared chat-app CLI engine', () => {
   })
 
   it('sends source=slack on scoped Slack calls', async () => {
-    vi.stubEnv('ORCA_AGENT_SESSION_ID', 'session-1')
+    vi.stubEnv('APIMES_STUDIO_AGENT_SESSION_ID', 'session-1')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const call = vi.fn(async () => ({
       ok: true,

@@ -1,5 +1,5 @@
 import {
-  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV,
+  APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV,
   SHARED_TOOL_PROCESS_VISUALS_PROMPT_FIELD
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../native-chat/conversation-files/native-chat-scratch-env'
@@ -44,7 +44,7 @@ def _session_env(session_id: str) -> dict[str, Any]:
         for name in SESSION_ENV_NAMES:
             if name in published:
                 env[name] = published[name]
-    env.setdefault("${ORCA_AGENT_SESSION_TOOL_TOKEN_ENV}", None)
+    env.setdefault("${APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN_ENV}", None)
     env.setdefault("${NATIVE_CHAT_SCRATCH_DIR_ENV}", None)
     return env
 

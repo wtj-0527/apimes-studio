@@ -177,7 +177,7 @@ it('sends atomic setupEdit for agent/model/effort, handles resets and older-host
       resolveRuntimeMethodTimeoutMs('bots.update', { updates: { launch: null } }, 15_000)
     ).toBe(15_000)
 
-    const ev = new OrchestrationRequestEvidence({ ORCA_AGENT_SESSION_ID: 's-local' })
+    const ev = new OrchestrationRequestEvidence({ APIMES_STUDIO_AGENT_SESSION_ID: 's-local' })
     const evFor = (remote: boolean) =>
       ev.envelopeFor('bots.update', { remote, mutation: true, requestId: undefined })
     expect(evFor(false)).toEqual({

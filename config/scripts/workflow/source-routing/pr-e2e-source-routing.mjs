@@ -121,7 +121,7 @@ export const PR_E2E_SOURCE_ROUTES = [
   }
 ]
 
-const ORCAD_E2E_SPEC_PATTERN =
+const APIMES_DAEMON_E2E_SPEC_PATTERN =
   /^tests\/layout-owner-e2e\/layout-compat-(?:old-desktop-on-new-server|old-phone-on-new-server)\.spec\.ts$/
 
 export const OLD_RELEASE_E2E_SPECS = new Set([
@@ -170,7 +170,7 @@ export function hasWslSourceChange(changedPaths) {
 
 export function needsOrcadForPrE2e(changedPaths, options = {}) {
   return selectPrE2eSpecs(changedPaths, undefined, options).some((spec) =>
-    ORCAD_E2E_SPEC_PATTERN.test(spec)
+    APIMES_DAEMON_E2E_SPEC_PATTERN.test(spec)
   )
 }
 

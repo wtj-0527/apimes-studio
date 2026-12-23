@@ -125,7 +125,7 @@ function createAsyncTestStore(
 ): Store {
   const noop = async () => {}
   return new Store({
-    dataFile: join(dir, 'orca-data.json'),
+    dataFile: join(dir, 'apimes-studio-data.json'),
     skipLayoutOwnerLoadRepairs: true,
     profileStateAuthority: {
       asynchronous: true,
@@ -573,25 +573,25 @@ it.skipIf(process.platform === 'win32')(
 it('treats every Orca data root, inherited custom root, SQLite-only entry, and saved-profile marker as a trace', () => {
   const base = makeTempDir('orca-root-traces-')
   const traceFiles = [
-    'user-data/orca-profile-index.json',
-    'user-data/orca-profile-index.json.bak',
-    'user-data/orca-data.json',
-    'user-data/orca-profile-state.sqlite',
+    'user-data/apimes-studio-profile-index.json',
+    'user-data/apimes-studio-profile-index.json.bak',
+    'user-data/apimes-studio-data.json',
+    'user-data/apimes-studio-profile-state.sqlite',
     'home/.orca/marker',
-    'home/.orca-remote/marker',
+    'home/.apimes-studio-remote/marker',
     'home/.config/orca/x',
     'home/.local/share/Orca/x',
     'home/Library/Application Support/orca-dev/x',
     'xdg-cfg/orca-dev-wt/x',
     'xdg-data/orca/x',
-    'custom-A/orca-profile-index.json',
-    'custom-legacy/orca-profile-index.json'
+    'custom-A/apimes-studio-profile-index.json',
+    'custom-legacy/apimes-studio-profile-index.json'
   ]
   const env = {
     XDG_CONFIG_HOME: join(base, 'xdg-cfg'),
     XDG_DATA_HOME: join(base, 'xdg-data'),
-    ORCA_USER_DATA_PATH: join(base, 'custom-A'),
-    ORCA_USER_DATA: join(base, 'custom-legacy')
+    APIMES_STUDIO_USER_DATA_PATH: join(base, 'custom-A'),
+    APIMES_STUDIO_USER_DATA: join(base, 'custom-legacy')
   }
   const userData = join(base, 'user-data')
   const roots = [userData, ...knownOrcaAccountRoots(join(base, 'home'), env)]

@@ -8,7 +8,7 @@ import {
 
 // Why `https:`: Node parses hosts of special schemes the way Chromium parses a `standard` custom scheme.
 const asStandardSchemeUrl = (url: string): URL =>
-  new URL(url.replace(/^orca-plugin-frame:/, 'https:'))
+  new URL(url.replace(/^apimes-studio-plugin-frame:/, 'https:'))
 
 describe('plugin frame URLs', () => {
   it('covers an all-digit frame key', () => {
@@ -24,7 +24,7 @@ describe('plugin frame URLs', () => {
   })
 
   it('gives each frame key exactly one host', () => {
-    expect(parsePluginFrameUrl('orca-plugin-frame://nca2d129b387a8b63/a.html')).toBeNull()
-    expect(parsePluginFrameUrl('orca-plugin-frame://0951659575338645/a.html')).toBeNull()
+    expect(parsePluginFrameUrl('apimes-studio-plugin-frame://nca2d129b387a8b63/a.html')).toBeNull()
+    expect(parsePluginFrameUrl('apimes-studio-plugin-frame://0951659575338645/a.html')).toBeNull()
   })
 })

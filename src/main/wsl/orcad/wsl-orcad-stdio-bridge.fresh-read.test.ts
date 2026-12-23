@@ -24,7 +24,7 @@ vi.mock('../discovery/distro-catalog', async (actual) => ({
   ) => resolveRunningWslDistros(mocks.list, options)
 }))
 vi.mock('../../managed-server/lifecycle/orcad-stdio-bridge-provider', () => ({
-  ORCAD_STDIO_BRIDGE_DEPENDENCIES: {},
+  APIMES_DAEMON_STDIO_BRIDGE_DEPENDENCIES: {},
   startOrcadStdioBridge: async (_transport: unknown, _options: unknown, deps: BridgeDeps) => {
     mocks.captured.deps = deps
     return { close: () => {} }

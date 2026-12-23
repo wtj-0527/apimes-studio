@@ -146,7 +146,7 @@ describe('registerBackendNativeIpc', () => {
     const userDataPath = join(tempRoot, 'user-data')
     mkdirSync(userDataPath, { recursive: true })
     writeFileSync(
-      join(userDataPath, 'orca-profile-index.json'),
+      join(userDataPath, 'apimes-studio-profile-index.json'),
       JSON.stringify({
         schemaVersion: 1,
         activeProfileId: 'work',

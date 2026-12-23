@@ -9,7 +9,7 @@ import {
 export function getPiChatRosterHandlerSourceLines(sessionStartHandler: string[]): string[] {
   return [
     'export default function (pi): void {',
-    '  if (!process.env.ORCA_STRUCTURED_SESSION || !pi.events?.on) return',
+    '  if (!process.env.APIMES_STUDIO_STRUCTURED_SESSION || !pi.events?.on) return',
     ...getPiSubagentRosterSetupSourceLines('pi', false),
     ...getPiSubagentRosterEventSourceLines('pi', false),
     '  const owner = lifecycleState.onEvent',

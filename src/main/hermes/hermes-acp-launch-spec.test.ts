@@ -125,14 +125,14 @@ describe('Hermes chat account home', () => {
       spec: HERMES_LAUNCH_SPEC,
       env: {
         HERMES_HOME: root,
-        ORCA_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc',
-        ORCA_CHAT_VISUALS_DIR: '/orca-data/native-chat-visuals/abc'
+        APIMES_STUDIO_CHAT_SCRATCH_DIR: '/orca-data/chat-scratch/abc',
+        APIMES_STUDIO_CHAT_VISUALS_DIR: '/orca-data/native-chat-visuals/abc'
       },
       envToDelete: []
     })
-    expect(processEnv.env.ORCA_CHAT_SCRATCH_DIR).toBeUndefined()
-    expect(processEnv.env.ORCA_CHAT_VISUALS_DIR).toBeUndefined()
-    expect(processEnv.envToDelete).toContain('ORCA_CHAT_SCRATCH_DIR')
-    expect(processEnv.envToDelete).toContain('ORCA_CHAT_VISUALS_DIR')
+    expect(processEnv.env.APIMES_STUDIO_CHAT_SCRATCH_DIR).toBeUndefined()
+    expect(processEnv.env.APIMES_STUDIO_CHAT_VISUALS_DIR).toBeUndefined()
+    expect(processEnv.envToDelete).toContain('APIMES_STUDIO_CHAT_SCRATCH_DIR')
+    expect(processEnv.envToDelete).toContain('APIMES_STUDIO_CHAT_VISUALS_DIR')
   })
 })

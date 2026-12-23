@@ -52,13 +52,13 @@ describe('Windows install commands sent inline', () => {
       // Pre-lock reuse adds a cleanup-claim check to every batch.
       ...probeRemoteInstallCompleteCommands(
         host,
-        `${base}/orcad-0.1.0+0123456789ab`,
+        `${base}/apimes-studiod-0.1.0+0123456789ab`,
         [
-          ...ORCAD_INSTALL_MODEL.requiredArtifacts(host),
-          ORCAD_INSTALL_MODEL.installCompleteFilename
+          ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host),
+          APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
         ],
         false,
-        `${base}/orcad-0.1.0+0123456789ab.gc-claim`
+        `${base}/apimes-studiod-0.1.0+0123456789ab.gc-claim`
       ),
       powerShellScriptFileCommand(`${base}/orca-script-${'0'.repeat(36)}.txt`)
     ]
@@ -67,10 +67,10 @@ describe('Windows install commands sent inline', () => {
 
   it('checks the cleanup claim in every Windows completeness batch', () => {
     const host = getRemoteHostPlatform('win32-x64')
-    const slot = `C:/Users/${'u'.repeat(64)}/.orca-remote/orcad-0.1.0+0123456789ab`
+    const slot = `C:/Users/${'u'.repeat(64)}/.apimes-studio-remote/apimes-studiod-0.1.0+0123456789ab`
     const files = [
-      ...ORCAD_INSTALL_MODEL.requiredArtifacts(host),
-      ORCAD_INSTALL_MODEL.installCompleteFilename
+      ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host),
+      APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
     ]
     const claimed = probeRemoteInstallCompleteCommands(host, slot, files, false, `${slot}.gc-claim`)
     expect(claimed.length).toBeGreaterThan(0)

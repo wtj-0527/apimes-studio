@@ -175,10 +175,10 @@ function runManagedLaunchCheck(
       shellPath,
       [
         ...shellArgs,
-        [fnSource, 'readonly ORCA_CLAUDE_INJECTED_CONFIG_DIR', 'claude --ok'].join('\n')
+        [fnSource, 'readonly APIMES_STUDIO_CLAUDE_INJECTED_CONFIG_DIR', 'claude --ok'].join('\n')
       ],
       {
-        env: { HOME: root, PATH: binDir, ORCA_CLAUDE_PROFILE_POINTER: pointer },
+        env: { HOME: root, PATH: binDir, APIMES_STUDIO_CLAUDE_PROFILE_POINTER: pointer },
         encoding: 'utf8'
       }
     )

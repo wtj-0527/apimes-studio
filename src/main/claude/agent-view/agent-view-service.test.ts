@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 it('leaves navigation untouched until Claude is selected and reconciles once on release', async () => {
-  const marker = join(root, 'orca-agent-view.json')
+  const marker = join(root, 'apimes-studio-agent-view.json')
   const pending = JSON.stringify({
     owner: 'stablyai/orca/claude-agent-view',
     cleanupPending: true,

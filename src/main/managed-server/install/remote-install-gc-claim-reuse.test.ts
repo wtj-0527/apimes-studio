@@ -17,7 +17,7 @@ import {
   type InstallOrcadBundleOptions
 } from './orcad-remote-stage-reuse'
 import { relayGcClaimPath } from './remote-install-gc-claim'
-import { ORCAD_INSTALL_MODEL, RELAY_INSTALL_MODEL } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL, RELAY_INSTALL_MODEL } from './remote-install-model'
 
 vi.mock('./orcad-remote-node-runtime-recorded-probe', async (importOriginal) => ({
   ...(await importOriginal<typeof RecordedProbe>()),
@@ -40,7 +40,7 @@ afterEach(() => {
 function completeSlot(files: readonly string[]): { slot: string; claim: string } {
   const root = mkdtempSync(join(tmpdir(), 'gc-claim-reuse-'))
   dirs.push(root)
-  const slot = join(root, 'orcad-1.0.0')
+  const slot = join(root, 'apimes-studiod-1.0.0')
   for (const file of files) {
     mkdirSync(join(slot, file, '..'), { recursive: true })
     writeFileSync(join(slot, file), '')
@@ -71,8 +71,8 @@ describeOnPosix('pre-lock reuse with a held cleanup claim', () => {
 
   it('falls through to the lock path from the cached-slot probe', async () => {
     const { slot, claim } = completeSlot([
-      ...ORCAD_INSTALL_MODEL.requiredArtifacts(host, target),
-      ORCAD_INSTALL_MODEL.installCompleteFilename
+      ...APIMES_DAEMON_INSTALL_MODEL.requiredArtifacts(host, target),
+      APIMES_DAEMON_INSTALL_MODEL.installCompleteFilename
     ])
     // A remote slot: the local transport's cleanup hook would skip the cached fast path.
     const conn: OrcadHostTransport = Object.create(createLocalOrcadHostTransport(), {

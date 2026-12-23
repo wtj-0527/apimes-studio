@@ -19,7 +19,7 @@ import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quo
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { createLocalOrcadHostTransport } from './orcad-local-host-transport'
 import {
-  ORCAD_SSH_AUTH_SOCK_MAX_BYTES,
+  APIMES_DAEMON_SSH_AUTH_SOCK_MAX_BYTES,
   orcadLaunchSshAuthSockParts,
   orcadPrepareLaunchSshAuthSockCommand,
   orcadRefreshSshAuthSockCommand,
@@ -140,7 +140,7 @@ describe('orcad-ssh-auth-sock (#47388)', () => {
       `/tmp/orca-ssh-${process.getuid?.()}/${orcadSshAuthSockFilename(userDataDir)}`
     )
     expect(Buffer.byteLength(launchedSock, 'utf8')).toBeLessThanOrEqual(
-      ORCAD_SSH_AUTH_SOCK_MAX_BYTES
+      APIMES_DAEMON_SSH_AUTH_SOCK_MAX_BYTES
     )
     expect(readlinkSync(launchedSock)).toBe(sock1)
 

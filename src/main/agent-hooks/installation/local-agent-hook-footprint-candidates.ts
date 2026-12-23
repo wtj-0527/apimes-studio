@@ -42,7 +42,7 @@ type AgentFootprintSpec = {
 
 const SETTINGS = 'settings.json'
 export const HERMES_PLUGIN_PATH = `plugins/${HERMES_PLUGIN_NAME}`
-const GROK_HOOK = 'hooks/orca-status.json'
+const GROK_HOOK = 'hooks/apimes-studio-status.json'
 const GROK_FILES = [GROK_HOOK, `${GROK_HOOK}${GROK_SYMLINK_CLEANUP_MARKER_SUFFIX}`]
 const cliSettingsSpec = (
   homeDir: string,
@@ -177,7 +177,7 @@ export function collectFootprintCandidates(
     devin: [devinDir, ...(isWindows ? resolveDir(getEnv('APPDATA'), 'devin') : [])],
     hermes: isWindows ? resolveDir(getEnv('LOCALAPPDATA'), 'hermes') : []
   }
-  const skipCodex = readOverride(getEnv('ORCA_CODEX_HOME'), false)
+  const skipCodex = readOverride(getEnv('APIMES_STUDIO_CODEX_HOME'), false)
   const skipCodexKey = skipCodex ? keyOf(skipCodex) : ''
   const presencePaths = plugins.piExtensionDirs.flatMap((dir) =>
     PI_EXTENSION_FILES.map((file) => join(dir, file))

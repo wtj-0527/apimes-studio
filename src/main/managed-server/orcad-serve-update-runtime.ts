@@ -5,10 +5,10 @@ export {
   withOrcadActivationLock
 } from './activation/orcad-activation-lock'
 export {
-  ORCAD_ACTIVATION_FILENAME,
+  APIMES_DAEMON_ACTIVATION_FILENAME,
   withActivatedVersion
 } from './activation/orcad-activation-record'
-export { ORCAD_ACTIVATION_TRANSACTION_DIRNAME } from './activation/orcad-activation-transaction'
+export { APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME } from './activation/orcad-activation-transaction'
 export { captureOrcadActivationSnapshot } from './activation/orcad-activation-snapshot-capture'
 export {
   readOrcadCandidateProcess,

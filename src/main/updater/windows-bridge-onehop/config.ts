@@ -21,7 +21,7 @@ export const WINDOWS_SIGNING_BRIDGE_FLOOR = '1.4.307'
 export const WINDOWS_BRIDGE_ONEHOP_ENABLED = true
 
 /** Runtime override: '0'/'false' disables, '1'/'true' enables (for dark testing or emergency kill-switch). */
-export const WINDOWS_BRIDGE_ONEHOP_ENV = 'ORCA_WINDOWS_BRIDGE_ONEHOP'
+export const WINDOWS_BRIDGE_ONEHOP_ENV = 'APIMES_STUDIO_WINDOWS_BRIDGE_ONEHOP'
 
 /** Max startup attempts per bridge version before permanently failing open to normal startup. */
 export const WINDOWS_BRIDGE_ONEHOP_MAX_ATTEMPTS = 1

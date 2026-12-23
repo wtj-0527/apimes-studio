@@ -42,7 +42,7 @@ vi.mock('@orca/process-host', () => ({
       const stderr = scripts.shift() ?? ''
       return {
         code: stderr ? 1 : null,
-        timedOut: !stderr || stderr === 'ORCA_SEND_STARTED',
+        timedOut: !stderr || stderr === 'APIMES_STUDIO_SEND_STARTED',
         stdout: '',
         stderr
       }

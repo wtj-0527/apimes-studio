@@ -300,7 +300,7 @@ describe('incremental graph compose and install walk scoping', () => {
     expect(h.getReadCounts()).toEqual({ exitReads: 0, registeredReads: 0 })
   })
 
-  it('matches full recompute under ORCA_LAYOUT_CACHE_ORACLE across unchanged, title, multi-share, registration, exit, and remount updates', async () => {
+  it('matches full recompute under APIMES_STUDIO_LAYOUT_CACHE_ORACLE across unchanged, title, multi-share, registration, exit, and remount updates', async () => {
     vi.stubEnv(LAYOUT_CACHE_ORACLE_ENV, '1')
     const h = createPublisherHarness(32)
     for (let i = 0; i < 10; i++) {
@@ -345,7 +345,7 @@ describe('incremental graph compose and install walk scoping', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
 
-  it('keeps incremental window-graph install identical to a full walk under ORCA_LAYOUT_CACHE_ORACLE across exit, remount, registration, and authority switch', async () => {
+  it('keeps incremental window-graph install identical to a full walk under APIMES_STUDIO_LAYOUT_CACHE_ORACLE across exit, remount, registration, and authority switch', async () => {
     vi.stubEnv(LAYOUT_CACHE_ORACLE_ENV, '1')
     const COUNT = 32
     const { session, worktreeOf, tabOf, leafOf, ptyOf } = seedBoundSession(COUNT)

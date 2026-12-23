@@ -209,7 +209,7 @@ describe('orcad remote updater performance contracts', () => {
       const host = getRemoteHostPlatform('linux-x64')
       const sha = (c: string): string => c.repeat(64)
       const makeRuntime = async (c: string, mtime: number): Promise<void> => {
-        const dir = join(root, '.orca-remote', 'runtimes', `node-${sha(c)}`)
+        const dir = join(root, '.apimes-studio-remote', 'runtimes', `node-${sha(c)}`)
         await mkdir(join(dir, 'bin'), { recursive: true })
         await writeFile(join(dir, 'bin', 'node'), '#!/bin/sh\n')
         await chmod(join(dir, 'bin', 'node'), 0o755)
@@ -267,17 +267,17 @@ describe('orcad remote updater performance contracts', () => {
 
   it('starts no further slot runtime-pin reads after cancellation', async () => {
     const root = await mkdtemp(join(tmpdir(), 'orcad-pin-cancel-'))
-    const remoteRoot = join(root, '.orca-remote')
+    const remoteRoot = join(root, '.apimes-studio-remote')
     const host = getRemoteHostPlatform('linux-x64')
     const versions = Array.from({ length: 10 }, (_, i) => `0.1.0+${String(i).padStart(12, '0')}`)
     try {
       for (const version of versions) {
-        const dir = join(remoteRoot, `orcad-${version}`)
+        const dir = join(remoteRoot, `apimes-studiod-${version}`)
         await mkdir(dir, { recursive: true })
         await writeFile(join(dir, '.runtime-node'), `${'a'.repeat(64)}\n`)
       }
       await writeFile(
-        join(remoteRoot, 'orcad-active.json'),
+        join(remoteRoot, 'apimes-studiod-active.json'),
         JSON.stringify({
           schemaVersion: 1,
           active: versions[0],
@@ -312,7 +312,7 @@ describe('orcad remote updater performance contracts', () => {
             versions.map((version, idx) => ({
               protocolVersion: 100 + idx,
               pid: process.pid,
-              entryPath: join(remoteRoot, `orcad-${version}`, 'daemon-entry.js')
+              entryPath: join(remoteRoot, `apimes-studiod-${version}`, 'daemon-entry.js')
             }))
         })
       ).rejects.toThrow(/stopping/)

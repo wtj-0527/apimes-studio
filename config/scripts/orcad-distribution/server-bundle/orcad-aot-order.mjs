@@ -78,12 +78,12 @@ export function recordOrcadAotOrderProfile({
       {
         name: 'daemon',
         args: ['--orca-internal-child', 'daemon-entry'],
-        extraEnv: { ORCA_DAEMON_ENTRY_LOAD_CHECK: '1' }
+        extraEnv: { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
       },
       {
         name: 'relay',
         args: ['--orca-internal-child', 'daemon-relay-entry'],
-        extraEnv: { ORCA_DAEMON_ENTRY_LOAD_CHECK: '1' }
+        extraEnv: { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
       },
       {
         name: 'cli',

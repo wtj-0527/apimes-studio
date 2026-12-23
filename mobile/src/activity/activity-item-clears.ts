@@ -1,3 +1,4 @@
+import { appKey } from '../storage/app-storage-names'
 // Bot items cleared from Activity, by the newest event each was cleared at; someone else moving the item past
 // it brings it back, as on desktop (activity-inbox-bot-item-marks.ts). The bot's host shares them between
 // devices; this phone keeps its own too, since a host from before phones could send one refuses it.
@@ -13,7 +14,7 @@ import { clearBotItemOnHost } from '../bots/items/bot-item-operations'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import type { ActivityBotRow } from './activity-entries'
 
-const STORAGE_KEY = 'orca:activityItemClears:v1'
+const STORAGE_KEY = appKey('activityItemClears:v1')
 const MAX_CLEARS = 500
 const storedClears = z.record(z.string(), z.number().int().nonnegative().catch(-1))
 

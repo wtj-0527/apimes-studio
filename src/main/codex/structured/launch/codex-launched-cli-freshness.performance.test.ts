@@ -85,7 +85,7 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
             env: {
               PATH: '/usr/bin',
               CODEX_HOME: join(root, `home-${i % 3}`),
-              ORCA_CHAT_SCRATCH_DIR: join(root, `scratch-${i}`),
+              APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `scratch-${i}`),
               PWD: cwd
             }
           },
@@ -99,7 +99,7 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
         command: extBin,
         cwd: workspaces[0]!,
         codexVersion: '0.167.0',
-        env: { PATH: '/usr/bin', ORCA_CHAT_SCRATCH_DIR: join(root, 'scratch-ext') }
+        env: { PATH: '/usr/bin', APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, 'scratch-ext') }
       },
       ua('0.167.0'),
       { sessionId: 'external-0' }
@@ -126,7 +126,7 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
             env: {
               PATH: '/usr/bin',
               CODEX_HOME: join(root, `home-${i % 3}`),
-              ORCA_CHAT_SCRATCH_DIR: join(root, `scratch-b-${i}`),
+              APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `scratch-b-${i}`),
               PWD: cwd
             }
           },
@@ -171,7 +171,7 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
             env: {
               PATH: '/usr/bin',
               CODEX_HOME: join(root, `home-${i % 4}`),
-              ORCA_CHAT_SCRATCH_DIR: join(root, `scratch-${i}`),
+              APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `scratch-${i}`),
               PWD: cwd
             }
           },
@@ -315,7 +315,7 @@ describe('CodexCliFreshnessTracker send-path probe contract', () => {
               command,
               cwd,
               codexVersion: '0.167.0',
-              env: { PATH: '/usr/bin', ORCA_CHAT_SCRATCH_DIR: join(root, `s-${i}`), PWD: cwd }
+              env: { PATH: '/usr/bin', APIMES_STUDIO_CHAT_SCRATCH_DIR: join(root, `s-${i}`), PWD: cwd }
             },
             ua('0.167.0'),
             { sessionId: `wrap-${i}` }

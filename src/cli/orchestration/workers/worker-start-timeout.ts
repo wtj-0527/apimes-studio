@@ -52,7 +52,7 @@ export async function reconcileWorkerStartTimeout(
   if (!dispatchId) {
     return undefined
   }
-  // An --on start ran on the caller's Orca; an ambient ORCA_ENVIRONMENT must not reroute its query.
+  // An --on start ran on the caller's Orca; an ambient APIMES_STUDIO_ENVIRONMENT must not reroute its query.
   const target = flags.has('on')
     ? ['--environment', 'local']
     : client.environmentSelector

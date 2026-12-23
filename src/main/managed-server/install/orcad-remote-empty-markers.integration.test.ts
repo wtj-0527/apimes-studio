@@ -205,7 +205,7 @@ describeOnPosix('PID marker writes', () => {
     )
     try {
       await expect
-        .poll(() => readFileSync(join(versionDir, ORCAD_READINESS_FILENAME), 'utf8'), {
+        .poll(() => readFileSync(join(versionDir, APIMES_DAEMON_READINESS_FILENAME), 'utf8'), {
           timeout: 10_000
         })
         .toContain('ws://127.0.0.1:6800')
@@ -213,10 +213,10 @@ describeOnPosix('PID marker writes', () => {
         execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8' }).trim().split('\n').pop()
       )
       expect(duplicate).toBe(launched)
-      expect(readFileSync(join(versionDir, ORCAD_PID_FILENAME), 'utf8').trim()).toBe(
+      expect(readFileSync(join(versionDir, APIMES_DAEMON_PID_FILENAME), 'utf8').trim()).toBe(
         String(launched)
       )
-      expect(readFileSync(join(versionDir, ORCAD_READINESS_FILENAME), 'utf8')).toContain(
+      expect(readFileSync(join(versionDir, APIMES_DAEMON_READINESS_FILENAME), 'utf8')).toContain(
         'ws://127.0.0.1:6800'
       )
       expect(probe()).toBe('LIVE')

@@ -72,14 +72,14 @@ async function tuiReportsPaneLifecycle() {
 
 async function setupOpenCode2Status(ctx) {
   const noop = async () => {};
-  const hasPane = Boolean(process.env.ORCA_PANE_KEY);
+  const hasPane = Boolean(process.env.APIMES_STUDIO_PANE_KEY);
   if (!hasPane && !hasManagedDataAccountXdg()) return noop;
   // Shell tools inherit managed-account XDG; restore host roots even when status reporting is skipped.
   const shellRegistration = await registerManagedDataAccountShellXdgHook(ctx?.shell);
   const disposeShell = async () => {
     try { await shellRegistration?.dispose?.(); } catch {}
   };
-  if (!hasPane || (process.env.ORCA_OPENCODE_AGENT && process.env.ORCA_OPENCODE_AGENT !== ORCA_STATUS_AGENT)) return disposeShell;
+  if (!hasPane || (process.env.APIMES_STUDIO_OPENCODE_AGENT && process.env.APIMES_STUDIO_OPENCODE_AGENT !== APIMES_STUDIO_STATUS_AGENT)) return disposeShell;
   if (isOpenCode2TuiContext(ctx)) {
     reportingOpenCodeMajor = 2;
     const disposeTui = await setupOpenCode2Tui(ctx);

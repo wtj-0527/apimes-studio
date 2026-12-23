@@ -27,15 +27,15 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
       if (host.liveness !== null && command === host.liveness) {
         return 'LIVE\n'
       }
-      if (command.includes('ORCAD_LAUNCH_SPAWNED')) {
+      if (command.includes('APIMES_DAEMON_LAUNCH_SPAWNED')) {
         if (host.blocked !== null) {
           throw actual.sshCommandExitError(
             command,
             1,
-            `ORCAD_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${host.blocked}\n`
+            `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${host.blocked}\n`
           )
         }
-        return 'ORCAD_LAUNCH_SPAWNED\n1\n'
+        return 'APIMES_DAEMON_LAUNCH_SPAWNED\n1\n'
       }
       // Readiness: the spawned orcad is ready.
       return `${readyLine('0.1.0+aa01')}\n`
@@ -75,7 +75,7 @@ function launch(blocked: string | null): ReturnType<typeof launchOrcadAndAwaitRe
   return launchOrcadAndAwaitReadiness(
     { conn, host: getRemoteHostPlatform('linux-x64'), sleep: async () => {} },
     {
-      remoteInstallDir: '/home/u/.orca-remote/orcad-0.1.0+aa01',
+      remoteInstallDir: '/home/u/.apimes-studio-remote/apimes-studiod-0.1.0+aa01',
       nodePath: '/usr/bin/node',
       fullVersion: '0.1.0+aa01',
       userDataDir: '/home/u/.orca',
@@ -105,7 +105,7 @@ describe('a launch the slot guard refuses, outside any activation recovery', () 
     expect(error.message).toContain('(launch check S2)')
     expect(error.message).toContain('wsl --shutdown')
     expect(error.message).not.toContain('interrupted activation')
-    expect(error.message).not.toMatch(/orcad_|ORCAD_LAUNCH_BLOCKED|Command "/u)
+    expect(error.message).not.toMatch(/orcad_|APIMES_DAEMON_LAUNCH_BLOCKED|Command "/u)
   })
 
   // A reconnect ladder strikes 3 times within seconds; BAD_META only clears after 30 s.
@@ -185,7 +185,7 @@ describe('a launch the slot guard refuses, outside any activation recovery', () 
   it('starts counting again after a connect that found the active server live and ready', async () => {
     expect((await refusal('M1')).retry).toBe(true)
     expect((await refusal('M1', 30)).retry).toBe(true)
-    const installDir = '/home/u/.orca-remote/orcad-0.1.0+aa01'
+    const installDir = '/home/u/.apimes-studio-remote/apimes-studiod-0.1.0+aa01'
     host.liveness = orcadLivenessProbeCommand(getRemoteHostPlatform('linux-x64'), installDir)
     await probeActiveOrcadReadiness(
       { conn, host: getRemoteHostPlatform('linux-x64'), remoteInstallDir: installDir },

@@ -256,7 +256,7 @@ export async function profileDirectoryIdentity(dir: string) {
 }
 
 export async function hasPendingCommit(dir: string, id: string) {
-  const path = join(dir, '.orca-pending-commit.json')
+  const path = join(dir, '.apimes-studio-pending-commit.json')
   const entry = await lstatIfPresent(path)
   return entry && JSON.parse(await readPointer(path, entry))?.accountId === id
 }

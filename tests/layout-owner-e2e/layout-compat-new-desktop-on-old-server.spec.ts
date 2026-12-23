@@ -1,5 +1,5 @@
 // Compatibility E2E: current desktop paired to the pinned released origin/main server
-// (`ORCA_CROSS_VERSION_PACKAGED_EXECUTABLE`) without `layout.remoteClient.v1` or
+// (`APIMES_STUDIO_CROSS_VERSION_PACKAGED_EXECUTABLE`) without `layout.remoteClient.v1` or
 // `layout.intents.v1`, matched against `layout-compat-baselines.json`
 // (`new-desktop-on-old-server`) plus tab create, close pane, and sleep/wake.
 import type { Page } from '@stablyai/playwright-test'

@@ -50,8 +50,8 @@ async function superviseProfile(
 ) {
   const profile = await createCandidateProfile()
   const { userDataPath, appRoot } = profile
-  await writeFile(join(profile.candidateDir, 'orcad-server.js'), FAKE_SERVER)
-  await writeFile(join(profile.candidateDir, 'orcad.js'), FAKE_LAUNCHER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod-server.js'), FAKE_SERVER)
+  await writeFile(join(profile.candidateDir, 'apimes-studiod.js'), FAKE_LAUNCHER)
   const script = join(userDataPath, 'generation.js')
   await writeFile(script, GENERATION)
   const served: string[] = []
@@ -68,7 +68,7 @@ async function superviseProfile(
   }
   const env = {
     ...process.env,
-    ORCA_USER_DATA: userDataPath,
+    APIMES_STUDIO_USER_DATA: userDataPath,
     FAKE_CANDIDATE: candidate,
     FAKE_INTENT: profile.paths.intent
   }

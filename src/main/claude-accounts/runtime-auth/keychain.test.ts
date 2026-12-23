@@ -10,7 +10,7 @@ import {
 } from './keychain'
 
 const keychainTest = it.runIf(
-  process.platform === 'darwin' && process.env.ORCA_TEST_TEMP_KEYCHAIN === '1'
+  process.platform === 'darwin' && process.env.APIMES_STUDIO_TEST_TEMP_KEYCHAIN === '1'
 )
 
 keychainTest(

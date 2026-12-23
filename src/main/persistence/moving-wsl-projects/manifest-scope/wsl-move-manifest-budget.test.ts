@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
-import { ORCAD_MIGRATION_MANIFEST_VERSION } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import {
   assertWslMoveManifestFits,
   WSL_MOVE_MANIFEST_REQUEST_BUDGET_BYTES,
@@ -9,7 +9,7 @@ import {
 
 function manifestOfRequestBytes(requestBytes: number): OrcadMigrationManifest {
   const manifest: OrcadMigrationManifest = {
-    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    version: APIMES_DAEMON_MIGRATION_MANIFEST_VERSION,
     migrationId: '',
     createdAt: '2026-08-30T12:00:00.000Z',
     source: {

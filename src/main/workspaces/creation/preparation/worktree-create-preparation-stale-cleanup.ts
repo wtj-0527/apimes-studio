@@ -29,7 +29,7 @@ import { reclaimOrphanedPreparationDirectories } from './worktree-create-prepara
 const STALE_PREPARATION_CLEANUP_CONCURRENCY = 4
 // Matches machine-tagged, untagged, and legacy Linux nested CoW staging directories.
 const COW_STAGE_DIR_PATTERN =
-  /^\.orca-cow-stage\.(\d+)(?:\.([0-9a-f]{16}))?\.[0-9a-f]+(?:\.orca-cow-stage\.\d+\.[0-9a-f]+)?$/i
+  /^\.apimes-studio-cow-stage\.(\d+)(?:\.([0-9a-f]{16}))?\.[0-9a-f]+(?:\.apimes-studio-cow-stage\.\d+\.[0-9a-f]+)?$/i
 
 type StaleCleanupEntry = {
   scanned: Promise<void>
@@ -109,7 +109,7 @@ export async function startStalePreparationCleanup(
   const pendingRoots = workspaceRoot ? [workspaceRoot] : []
   const cleanup = scan.then(async (worktrees) => {
     const staleWorktrees = worktrees.filter(isWorktreeCreatePreparation)
-    // Collect candidate .orca-preparing roots unconditionally so orphaned stages are reaped even without a dead lock.
+    // Collect candidate .apimes-studio-preparing roots unconditionally so orphaned stages are reaped even without a dead lock.
     const candidatePreparationRoots = new Set<string>()
     if (workspaceRoot) {
       candidatePreparationRoots.add(join(workspaceRoot, WORKTREE_CREATE_PREPARATION_DIRECTORY))
@@ -189,7 +189,7 @@ export async function startStalePreparationCleanup(
         defaultOwnerProbe
       ).catch(() => {})
     }
-    // Reap orphaned CoW staging dirs in .orca-preparing, verifying machine ownership or prepRoot locality.
+    // Reap orphaned CoW staging dirs in .apimes-studio-preparing, verifying machine ownership or prepRoot locality.
     const currentMachineTag = hashMachineIdentityTag(defaultOwnerProbe.machineIdentity())
     for (const prepRoot of candidatePreparationRoots) {
       const rootIsLocal =

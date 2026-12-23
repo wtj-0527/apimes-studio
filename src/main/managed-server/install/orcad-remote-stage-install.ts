@@ -29,7 +29,7 @@ import {
 } from './orcad-remote-stage-commands'
 import { REMOTE_INSTALL_TIMEOUT_MS } from './remote-deploy-timing'
 import type { InstallLockOwnerFile } from './remote-install-lock-commands'
-import { ORCAD_INSTALL_MODEL, type RemoteInstallModel } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL, type RemoteInstallModel } from './remote-install-model'
 import { uploadRemoteInstallDirectory, writeRemoteInstallFile } from './remote-install-transfers'
 import { finalizeInstall } from './remote-versioned-install'
 
@@ -107,7 +107,7 @@ export async function publishRemoteOrcadInstall(options: PublishOptions): Promis
     await writeRemoteInstallFile(
       options.conn,
       options.host,
-      joinRemotePath(options.host, options.remoteDir, ORCAD_INSTALL_MODEL.versionFilename),
+      joinRemotePath(options.host, options.remoteDir, APIMES_DAEMON_INSTALL_MODEL.versionFilename),
       options.fullVersion,
       { signal: options.signal }
     )
@@ -132,12 +132,12 @@ async function finalizeStagedPayload(options: PublishOptions, payload: string): 
         : [
             `( ${executablePermissionsCommand(host, '.', options.target, options.isStandaloneSlot)} ) || exit 1`
           ]),
-      makeExecStdinWriteFileCommand(ORCAD_INSTALL_MODEL.versionFilename, version.length, {
+      makeExecStdinWriteFileCommand(APIMES_DAEMON_INSTALL_MODEL.versionFilename, version.length, {
         token: randomUUID()
       }),
       probeRemoteInstallCompleteCommand(host, '.', [
         ...installModel.requiredArtifacts(host),
-        ORCAD_INSTALL_MODEL.versionFilename
+        APIMES_DAEMON_INSTALL_MODEL.versionFilename
       ])
     ].join('; ')
     const result = await execCommand(conn, command, {
@@ -162,7 +162,7 @@ async function finalizeStagedPayload(options: PublishOptions, payload: string): 
   await writeRemoteInstallFile(
     conn,
     host,
-    joinRemotePath(host, payload, ORCAD_INSTALL_MODEL.versionFilename),
+    joinRemotePath(host, payload, APIMES_DAEMON_INSTALL_MODEL.versionFilename),
     options.fullVersion,
     { signal }
   )

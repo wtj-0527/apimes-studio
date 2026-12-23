@@ -29,7 +29,7 @@ function resolveWindowsSigningProvider(rawValue) {
   }
   if (!WINDOWS_SIGNING_PROVIDERS.has(normalized)) {
     throw new Error(
-      `Invalid ORCA_WINDOWS_SIGNING_PROVIDER "${rawValue}"; expected signpath, azure, or unsigned`
+      `Invalid APIMES_STUDIO_WINDOWS_SIGNING_PROVIDER "${rawValue}"; expected signpath, azure, or unsigned`
     )
   }
   return normalized

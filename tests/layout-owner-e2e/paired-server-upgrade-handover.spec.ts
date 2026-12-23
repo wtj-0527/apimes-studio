@@ -2,7 +2,7 @@
 // 1. Offline relaunch (baseline, passes today): with the paired server unreachable, relaunching
 //    desktop shows the same tab list as before quitting.
 // 2. Live upgrade & downgrade handover (old release -> current build -> old release):
-//    server upgrades from the pinned released binary (`ORCA_CROSS_VERSION_PACKAGED_EXECUTABLE`)
+//    server upgrades from the pinned released binary (`APIMES_STUDIO_CROSS_VERSION_PACKAGED_EXECUTABLE`)
 //    to the current build (`layout.remoteClient.v1`) on the same data dir -> zero lost tabs or
 //    live PTYs, PublishedPane.terminalHandle populated, desktop-only editor (with draft) and
 //    desktop-only browser tabs preserved on the server, and 0 subsequent writes to runtime:<envId>

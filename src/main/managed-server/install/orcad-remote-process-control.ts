@@ -75,19 +75,19 @@ export function stopOrcadCommand(
   // Legacy AOT binaries parse readiness whole; pipe each candidate line via /dev/stdin without BUN_BE_BUN.
   const aotReadinessFallback = [
     `head -c ${String(APIMES_DAEMON_READINESS_MAX_BYTES)} ${readiness} 2>/dev/null | {`,
-    'while IFS= read -r orcad_rl || [ -n "$orcad_rl" ]; do',
+    'while IFS= read -r apimes_studio_rl || [ -n "$apimes_studio_rl" ]; do',
     // Leading "(" keeps bash 3.2 (macOS /bin/sh) from closing $( at the case pattern's ")".
-    `case "$orcad_rl" in (*'{'*'"type":"orca_server_ready"'* | *'{'*'"type": "orca_server_ready"'*)`,
-    'printf "%s\\n" "$orcad_rl" | "$orcad_runtime" --orca-internal-child read-readiness-pid /dev/stdin 2>/dev/null && exit 0;;',
+    `case "$apimes_studio_rl" in (*'{'*'"type":"orca_server_ready"'* | *'{'*'"type": "orca_server_ready"'*)`,
+    'printf "%s\\n" "$apimes_studio_rl" | "$apimes_studio_runtime" --orca-internal-child read-readiness-pid /dev/stdin 2>/dev/null && exit 0;;',
     'esac; done; exit 1; }'
   ].join(' ')
   const slotIdentitySetup = [
     posixProcessArgsShellFunction(),
-    `orcad_runtime=$( { ${selectOrcadSlotRuntimeCommand(host, remoteInstallDir, options.nodePath ?? '')}; } >/dev/null 2>&1 && printf "%s" "$orcad_runtime" ) || orcad_runtime=;`,
-    `orcad_launcher=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME))};`,
-    `orcad_server=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME))};`,
-    `orcad_standalone=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE))};`,
-    `orcad_legacy_rt=${quotePosixShell(options.nodePath ?? '')};`,
+    `apimes_studio_runtime=$( { ${selectOrcadSlotRuntimeCommand(host, remoteInstallDir, options.nodePath ?? '')}; } >/dev/null 2>&1 && printf "%s" "$apimes_studio_runtime" ) || apimes_studio_runtime=;`,
+    `apimes_studio_launcher=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME))};`,
+    `apimes_studio_server=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME))};`,
+    `apimes_studio_standalone=${quotePosixShell(joinRemotePath(host, remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE))};`,
+    `apimes_studio_legacy_rt=${quotePosixShell(options.nodePath ?? '')};`,
     posixSlotServerArgsMatchShellFunction()
   ].join(' ')
   const waitSeconds = Math.max(0, Math.floor(options.waitSeconds))
@@ -96,14 +96,14 @@ export function stopOrcadCommand(
   return [
     posixProcessAliveShellFunction({ refuseUnverifiable: true }),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
-    'orcad_has_pid=1;',
+    'apimes_studio_has_pid=1;',
     ...(options.justLaunched && options.expectedPid !== undefined
       ? [
-          `if [ -z "$pid" ]; then orcad_has_pid=0; elif [ "$pid" != ${String(options.expectedPid)} ]; then echo UNKNOWN; exit 0; fi;`,
+          `if [ -z "$pid" ]; then apimes_studio_has_pid=0; elif [ "$pid" != ${String(options.expectedPid)} ]; then echo UNKNOWN; exit 0; fi;`,
           `pid=${String(options.expectedPid)};`,
-          'orcad_alive "$pid" || { [ "$orcad_has_pid" = 1 ] && echo ALREADY_EXITED || echo NO_PID; exit 0; };',
+          'apimes_studio_alive "$pid" || { [ "$apimes_studio_has_pid" = 1 ] && echo ALREADY_EXITED || echo NO_PID; exit 0; };',
           slotIdentitySetup,
-          'orcad_ma=$(orcad_args "$pid") && orcad_matches_args "$orcad_ma" || { echo UNKNOWN; exit 0; };'
+          'apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || { echo UNKNOWN; exit 0; };'
         ]
       : ['case "$pid" in "" | *[!0-9]* ) echo NO_PID; exit 0;; esac;']),
     'stop_mode=signal;',
@@ -123,9 +123,9 @@ export function stopOrcadCommand(
     'apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; };',
     'apimes_studio_used_request=0;',
     'if [ "$stop_mode" = request ]; then',
-    `if ( umask 077; : > ${requestFile} ) 2>/dev/null; then orcad_used_request=1;`,
+    `if ( umask 077; : > ${requestFile} ) 2>/dev/null; then apimes_studio_used_request=1;`,
     // Only fall back to SIGTERM after proving the live PID still belongs to this slot.
-    'else orcad_ma=$(orcad_args "$pid") && orcad_matches_args "$orcad_ma" || { orcad_alive "$pid" || { echo ALREADY_EXITED; exit 0; }; echo UNKNOWN; exit 0; }; kill -TERM "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; }; fi;',
+    'else apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || { apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; }; echo UNKNOWN; exit 0; }; kill -TERM "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; }; fi;',
     'else kill -TERM "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; }; fi;',
     // Past here the stop may be under way, so a lost or unknown answer must keep the fence.
     'echo SIGNALED;',
@@ -133,7 +133,7 @@ export function stopOrcadCommand(
     `apimes_studio_alive "$pid" || { [ "$apimes_studio_used_request" = 1 ] && rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; };`,
     `if [ "$apimes_studio_used_request" = 1 ] && [ "$i" -eq ${String(requestFallbackAt)} ] && [ -e ${requestFile} ]; then if apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma"; then rm -f ${requestFile} 2>/dev/null || :; apimes_studio_used_request=0; kill -TERM "$pid" 2>/dev/null || :; else apimes_studio_alive "$pid" || { rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; }; fi; fi;`,
     'sleep 1; i=$((i + 1)); done;',
-    `orcad_alive "$pid" || { [ "$orcad_used_request" = 1 ] && rm -f ${requestFile} 2>/dev/null || :; [ "$orcad_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; };`,
+    `apimes_studio_alive "$pid" || { [ "$apimes_studio_used_request" = 1 ] && rm -f ${requestFile} 2>/dev/null || :; [ "$apimes_studio_has_pid" = 1 ] && echo STOPPED || echo NO_PID; exit 0; };`,
     'echo STILL_RUNNING'
   ].join(' ')
 }

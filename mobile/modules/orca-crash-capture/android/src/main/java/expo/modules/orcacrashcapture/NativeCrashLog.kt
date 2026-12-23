@@ -27,7 +27,7 @@ internal object NativeCrashLog {
   private val spoolLock = ReentrantLock()
 
   // Not backed up or copied to a new phone: the entry is not redacted until JS turns it into a report.
-  private fun file(context: Context) = File(context.noBackupFilesDir, "orca-native-crash.json")
+  private fun file(context: Context) = File(context.noBackupFilesDir, "apimes-studio-native-crash.json")
 
   // The JS handler normally saved a fatal JS error already, with JS frames; the reader drops this one then.
   private fun isJsError(throwable: Throwable): Boolean =

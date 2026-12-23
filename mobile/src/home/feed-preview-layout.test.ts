@@ -1,3 +1,4 @@
+import { appKey } from '../storage/app-storage-names'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInMemoryAsyncStorage } from '../test-support/in-memory-async-storage'
 
@@ -11,7 +12,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   }
 }))
 
-const KEY = 'orca:feedPreviewLayout:v1'
+const KEY = appKey('feedPreviewLayout:v1')
 const active = (heights: number[], count = heights.length) => ({
   count,
   heights,

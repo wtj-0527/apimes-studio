@@ -5,7 +5,7 @@ import { pluginTestingFiles } from './plugin-test-runner'
 // The launcher sets this before the CLI loads; the CLI consumes it at load.
 const appRoot = vi.hoisted(() => {
   const root = '/Applications/Orca.app/Contents/Resources/app.asar.unpacked'
-  process.env.ORCA_CLI_APP_ROOT = root
+  process.env.APIMES_STUDIO_CLI_APP_ROOT = root
   return root
 })
 
@@ -18,5 +18,5 @@ it('loads the testing files from the app the launcher names in a compiled runtim
   expect(pluginTestingFiles().register).toBe(
     join(appRoot, 'resources', 'plugins', 'declarative', 'orca-test-register.mjs')
   )
-  expect(process.env.ORCA_CLI_APP_ROOT).toBeUndefined()
+  expect(process.env.APIMES_STUDIO_CLI_APP_ROOT).toBeUndefined()
 })

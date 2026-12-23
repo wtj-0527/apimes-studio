@@ -311,7 +311,7 @@ export async function runTypecheckProjects({
   parallelism = availableParallelism(),
   coordinateHostMemory = !process.env.CI &&
     spawnCompiler === spawnProcess &&
-    process.env.ORCA_TYPECHECK_HOST_COORDINATION !== '0'
+    process.env.APIMES_STUDIO_TYPECHECK_HOST_COORDINATION !== '0'
 } = {}) {
   const batches = typecheckBatches(projects, { compiler, bunConcurrency, memoryBytes, parallelism })
   const budgetGib = admissibleHeapGib(memoryBytes)

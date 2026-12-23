@@ -1,4 +1,4 @@
-import { ORCA_SCRUB_SAFE_PANE_ENV } from '../../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { getSystem32ExePath } from '../../../windows/windows-command-paths'
 import { isSafeUnicodeWindowsBatchHookPath, wrapWindowsHookCommand } from './windows-hook-command'
 import { withOrcaHomeDir } from '../../../../shared/branding/apimes-machine-names'
@@ -26,7 +26,7 @@ const SAFE_ORCA_MANAGED_WINDOWS_ARGV_PATH =
   /^[A-Za-z]:\\(?:[^\\/"'%&|^()<>!;,=\p{Cc}]+\\)*\.orca\\agent-hooks\\[^\\/"'%&|^()<>!;,=\p{Cc}]+$/iu
 const CURSOR_PROMPT_FALLBACK = '{"continue":true}'
 const CURSOR_PROMPT_WRAPPER_SUFFIX = '\\cursor-before-submit-prompt-hook.cmd'
-const PANE_CHECK_SOURCE = `if not defined ORCA_PANE_KEY if not defined ${ORCA_SCRUB_SAFE_PANE_ENV}`
+const PANE_CHECK_SOURCE = `if not defined APIMES_STUDIO_PANE_KEY if not defined ${APIMES_STUDIO_SCRUB_SAFE_PANE_ENV}`
 const PATH_TOKEN = '([^\\s;&|<>\\r\\n"\'()^%!]+)'
 const ARGV_PATH_TOKEN = "'([^'\"%&|^()<>!;,=\\r\\n]+)'"
 const FALLBACK_TOKEN = '(\\{\\}|\\{"continue":true\\})'

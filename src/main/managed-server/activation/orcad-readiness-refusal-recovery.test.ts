@@ -22,7 +22,7 @@ const transport = vi.hoisted((): { host: FakeOrcadHost | null; readFailure: Erro
 vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => ({
   ...(await original<typeof ExecCommandModule>()),
   execCommand: async (_conn: unknown, command: string) => {
-    if (transport.readFailure && command.includes('orcad_readiness_polls')) {
+    if (transport.readFailure && command.includes('apimes_studio_readiness_polls')) {
       transport.host?.commands.push(command)
       throw transport.readFailure
     }

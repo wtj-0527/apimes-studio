@@ -8,7 +8,7 @@ import {
   readCowTemplateMachineIdentity
 } from './worktree-cow-config-fingerprint'
 
-const HELPER_EXECUTABLE = 'orca-worktree-cow-clone'
+const HELPER_EXECUTABLE = 'apimes-studio-worktree-cow-clone'
 const COW_PROBE_TIMEOUT_MS = 5_000
 const COW_CLONE_TIMEOUT_MS = 180_000
 const DEVICE_PAIR_CACHE_MAX = 128
@@ -193,8 +193,8 @@ async function buildCowStagePath(dstPath: string, stageParentDir?: string): Prom
   const machineTag = hashMachineIdentityTag(await readCowTemplateMachineIdentity())
   const nonce = randomBytes(8).toString('hex')
   const name = machineTag
-    ? `.orca-cow-stage.${process.pid}.${machineTag}.${nonce}`
-    : `.orca-cow-stage.${process.pid}.${nonce}`
+    ? `.apimes-studio-cow-stage.${process.pid}.${machineTag}.${nonce}`
+    : `.apimes-studio-cow-stage.${process.pid}.${nonce}`
   if (stageParentDir) {
     const ensured = await mkdir(stageParentDir, { recursive: true }).then(
       () => true,
@@ -217,7 +217,7 @@ export async function cloneTreeWithCowHelper(
   if (!helper) {
     return 'unsupported'
   }
-  // On Linux, pass a caller-owned stage path (preferring .orca-preparing) so crashes never pollute the worktree.
+  // On Linux, pass a caller-owned stage path (preferring .apimes-studio-preparing) so crashes never pollute the worktree.
   const stageDir =
     process.platform === 'linux' ? await buildCowStagePath(dstPath, stageParentDir) : null
   const argv = stageDir
@@ -241,7 +241,7 @@ export async function cloneTreeWithCowHelper(
       return 'unsupported'
     }
     throw new Error(
-      `orca-worktree-cow-clone clone-tree failed (exit ${String(result.code)}): ${result.stderr.trim()}`
+      `apimes-studio-worktree-cow-clone clone-tree failed (exit ${String(result.code)}): ${result.stderr.trim()}`
     )
   } finally {
     if (stageDir && !published) {
@@ -266,7 +266,7 @@ export async function cloneWorktreeWithCowHelper(args: {
     return 'unsupported'
   }
   const releaseSlot = await acquireCowWorktreeCloneSlot(args.signal)
-  // Pass a caller-owned stage path (preferring .orca-preparing) so abort/crash cleanup reaps partials.
+  // Pass a caller-owned stage path (preferring .apimes-studio-preparing) so abort/crash cleanup reaps partials.
   const stageDir = await buildCowStagePath(args.dstDir, args.stageParentDir)
   const argv = [
     'clone-worktree',
@@ -301,7 +301,7 @@ export async function cloneWorktreeWithCowHelper(args: {
       return 'index-unsupported'
     }
     throw new Error(
-      `orca-worktree-cow-clone clone-worktree failed (exit ${String(result.code)}): ${result.stderr.trim()}`
+      `apimes-studio-worktree-cow-clone clone-worktree failed (exit ${String(result.code)}): ${result.stderr.trim()}`
     )
   } finally {
     releaseSlot()

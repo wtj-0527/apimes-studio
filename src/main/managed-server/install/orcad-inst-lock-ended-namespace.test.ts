@@ -60,10 +60,10 @@ type Scenario = {
 // Why shims: the fake /proc cannot change mid-check, and BSD stat spells `-c %d` as `-f %d`.
 const SHELL_SHIMS =
   'ls() { [ -n "$VANISH" ] && rm -rf "$VANISH"; command ls "$@"; }; ' +
-  'stat() { [ "$2" = %d ] || { command stat "$@"; return; }; orcad_t=$3; ' +
-  'if [ -n "$OFF_ROOT_FILE" ] && [ "$orcad_t" = "$OFF_ROOT_FILE" ]; then echo 999999; return 0; fi; ' +
-  'if [ "$orcad_t" = / ]; then [ -n "$FAKE_ROOT_DEV" ] && { echo "$FAKE_ROOT_DEV"; return 0; }; orcad_t=$FAKE_ROOT; fi; ' +
-  'if command stat -c %d / >/dev/null 2>&1; then command stat -c %d "$orcad_t"; else command stat -f %d "$orcad_t"; fi; }; '
+  'stat() { [ "$2" = %d ] || { command stat "$@"; return; }; apimes_studio_t=$3; ' +
+  'if [ -n "$OFF_ROOT_FILE" ] && [ "$apimes_studio_t" = "$OFF_ROOT_FILE" ]; then echo 999999; return 0; fi; ' +
+  'if [ "$apimes_studio_t" = / ]; then [ -n "$FAKE_ROOT_DEV" ] && { echo "$FAKE_ROOT_DEV"; return 0; }; apimes_studio_t=$FAKE_ROOT; fi; ' +
+  'if command stat -c %d / >/dev/null 2>&1; then command stat -c %d "$apimes_studio_t"; else command stat -f %d "$apimes_studio_t"; fi; }; '
 
 const SHELLS = ['/bin/sh', '/bin/zsh'].filter((shell) => existsSync(shell))
 
@@ -76,7 +76,7 @@ type MutexOwner = {
   offRoot?: boolean
 }
 
-/** Exit status of `orcad_inst_lock_dead`: 0 dead, 1 not provably dead. */
+/** Exit status of `apimes_studio_inst_lock_dead`: 0 dead, 1 not provably dead. */
 function lockDead(scenario: Scenario, shell = '/bin/sh', owner?: MutexOwner): number {
   const root = mkdtempSync(join(tmpdir(), 'orcad-ns-'))
   roots.push(root)
@@ -125,21 +125,21 @@ function lockDead(scenario: Scenario, shell = '/bin/sh', owner?: MutexOwner): nu
   }
   // Only function definitions: the guard's own steps would take locks and launch.
   const definitions = [
-    pick('orcad_jstr() {'),
-    pick('orcad_pns_ended() {'),
-    pick('orcad_inst_lock_dead() {'),
-    pick('orcad_pid_state() {')
+    pick('apimes_studio_jstr() {'),
+    pick('apimes_studio_pns_ended() {'),
+    pick('apimes_studio_inst_lock_dead() {'),
+    pick('apimes_studio_pid_state() {')
   ]
     .join(' ')
     .replaceAll('/proc/', `${proc}/`)
   // The launch-mutex judge reads the owner file's boot line and machine id instead of the lock JSON.
   const judge = owner
-    ? `orcad_lboot='linux:boot-a:900/[222]'; orcad_path_is_local() { return 0; }; ` +
-      `orcad_owner_ns_ended ${JSON.stringify(ownerPath)} '${owner.boot}' '${owner.machine}'`
-    : 'orcad_inst_lock_dead'
+    ? `apimes_studio_lboot='linux:boot-a:900/[222]'; apimes_studio_path_is_local() { return 0; }; ` +
+      `apimes_studio_owner_ns_ended ${JSON.stringify(ownerPath)} '${owner.boot}' '${owner.machine}'`
+    : 'apimes_studio_inst_lock_dead'
   const script =
-    `orcad_inst_lock=${JSON.stringify(lockPath)}; orcad_lmid=machine-a; orcad_bt=; orcad_lnode=$(uname -n); ` +
-    `orcad_pns='${scenario.pns ?? '[222]'}'; ${SHELL_SHIMS}${definitions} ${judge}`
+    `apimes_studio_inst_lock=${JSON.stringify(lockPath)}; apimes_studio_lmid=machine-a; apimes_studio_bt=; apimes_studio_lnode=$(uname -n); ` +
+    `apimes_studio_pns='${scenario.pns ?? '[222]'}'; ${SHELL_SHIMS}${definitions} ${judge}`
   const env = {
     PATH: process.env.PATH,
     ...(owner?.offRoot ? { OFF_ROOT_FILE: ownerPath } : {}),
@@ -281,7 +281,7 @@ describeOnPosix.each(SHELLS)(
           standalone: ''
         }).join(' ')
         expect(guard).toContain(
-          'orcad_owner_ns_ended "$orcad_of" "$orcad_oh" "$orcad_omid" && return 0;'
+          'apimes_studio_owner_ns_ended "$apimes_studio_of" "$apimes_studio_oh" "$apimes_studio_omid" && return 0;'
         )
       })
       it('stays held while a process of ours is in its namespace', () => {
@@ -293,7 +293,7 @@ describeOnPosix.each(SHELLS)(
         ['from another machine', { ...ended, machine: 'machine-b' }],
         ['naming no namespace (an older guard)', { ...ended, boot: 'linux:boot-a:40' }],
         // Our namespace id, even under another instance's PID 1 start (an id the kernel reused):
-        // the mutex loop's own PID check judges such an owner (orcad_owner_here below).
+        // the mutex loop's own PID check judges such an owner (apimes_studio_owner_here below).
         ['in our own namespace (its PID decides)', { ...ended, boot: 'linux:boot-a:40/[222]' }]
       ])('stays held %s', (_why, change) => {
         expect(lockDead(restartedDistro, shell, { ...ended, ...change })).toBe(1)
@@ -330,10 +330,10 @@ describeOnPosix('which launch-mutex owners the PID check judges', () => {
       server: '',
       standalone: ''
     }).join(' ')
-    const definition = /orcad_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
+    const definition = /apimes_studio_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
     expect(definition).toBeDefined()
-    expect(commands).toContain('[ "$orcad_omm" = 1 ] && orcad_owner_here "$orcad_oh"; }; then')
-    const script = `orcad_lboot='${lboot}'; orcad_pns='${pns}'; ${definition} orcad_owner_here '${owner}'`
+    expect(commands).toContain('[ "$apimes_studio_omm" = 1 ] && apimes_studio_owner_here "$apimes_studio_oh"; }; then')
+    const script = `apimes_studio_lboot='${lboot}'; apimes_studio_pns='${pns}'; ${definition} apimes_studio_owner_here '${owner}'`
     return spawnSync('/bin/sh', ['-c', script]).status ?? -1
   }
 

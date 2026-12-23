@@ -114,7 +114,7 @@ async function seedMovedFolderWithUnreadableJournal(): Promise<void> {
     distro: WSL_MOVER_DISTRO
   })
   cleanups.push(seeded.cleanup)
-  writeFileSync(join(seeded.userDataPath, 'orcad-migration-cutovers-wsl', 'corrupt.json'), '{')
+  writeFileSync(join(seeded.userDataPath, 'apimes-studiod-migration-cutovers-wsl', 'corrupt.json'), '{')
   loadWslMoveFence(seeded.userDataPath)
 }
 
@@ -128,8 +128,8 @@ async function loadRecordAndJournal(record: string, journal: 'readable' | 'unrea
     rmSync(dir, { recursive: true, force: true })
   })
   if (journal === 'unreadable') {
-    mkdirSync(join(dir, 'orcad-migration-cutovers-wsl'))
-    writeFileSync(join(dir, 'orcad-migration-cutovers-wsl', 'corrupt.json'), '{')
+    mkdirSync(join(dir, 'apimes-studiod-migration-cutovers-wsl'))
+    writeFileSync(join(dir, 'apimes-studiod-migration-cutovers-wsl', 'corrupt.json'), '{')
   }
   loadWslMoveFence(dir)
   writeFileSync(join(dir, WSL_MOVED_CHAT_RECORD_FILE), record)

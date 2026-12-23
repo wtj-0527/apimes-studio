@@ -10,7 +10,7 @@ it('releases the preview grid before immediate reopen even with a full input bud
   const { port1, port2 } = new MessageChannel()
   vi.doMock('electron', () => ({ ipcRenderer: new EventEmitter() }))
   vi.doMock('../../shared/backend/desktop-core-owner-switch', () => ({
-    ORCA_DESKTOP_CORE_OWNER_IS_BACKEND: true
+    APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND: true
   }))
   vi.doMock('../../preload/backend/acquire-backend-port', () => ({
     acquireBackendPort: async () => ({ port: port2, incarnation: 'one' })

@@ -56,7 +56,7 @@ function fakeCodexLaunch() {
   tempDirs.push(dir)
   const pidFile = join(dir, 'pid')
   const script = [
-    "require('node:fs').writeFileSync(process.env.ORCA_TEST_PID_FILE, String(process.pid));",
+    "require('node:fs').writeFileSync(process.env.APIMES_STUDIO_TEST_PID_FILE, String(process.pid));",
     "const rl = require('node:readline').createInterface({ input: process.stdin });",
     "rl.on('line', (line) => {",
     '  const msg = JSON.parse(line);',
@@ -70,7 +70,7 @@ function fakeCodexLaunch() {
       command: process.execPath,
       args: ['-e', script],
       cwd: dir,
-      env: { CODEX_HOME: dir, ORCA_TEST_PID_FILE: pidFile }
+      env: { CODEX_HOME: dir, APIMES_STUDIO_TEST_PID_FILE: pidFile }
     },
     readChildPid: () => Number(readFileSync(pidFile, 'utf8'))
   }

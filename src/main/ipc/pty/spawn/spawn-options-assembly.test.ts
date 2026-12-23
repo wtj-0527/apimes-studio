@@ -213,7 +213,7 @@ describe('Claude agent-view plugin launch arg ordering', () => {
     const result = await assemble({
       launchCommand:
         "claude '--dangerously-skip-permissions' '--resume' 'session-1' '--fork-session'",
-      env: { ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR: pluginDir }
+      env: { APIMES_STUDIO_CLAUDE_AGENT_VIEW_PLUGIN_DIR: pluginDir }
     })
 
     expect(result.spawnOptions.command).toBe(

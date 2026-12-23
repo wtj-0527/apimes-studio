@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import type {
   BrowserPasswordEntrySummary,
   BrowserPasswordImportResult,
@@ -215,7 +215,7 @@ function BrowserPasswordsProfile({
   }
 
   const passwordImportBlocked = useOrcaTeamFeatureBlocked(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.browserPasswordImport
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserPasswordImport
   )
   const unavailableReason =
     view.status && !view.status.availability.available ? view.status.availability.reason : null

@@ -15,7 +15,7 @@ const roots: string[] = []
 const frameKey = pluginFrameKey('samples.demo')
 
 async function installedPlugin(files: Record<string, string>) {
-  const root = await mkdtemp(join(tmpdir(), 'orca-plugin-frame-path-'))
+  const root = await mkdtemp(join(tmpdir(), 'apimes-studio-plugin-frame-path-'))
   roots.push(root)
   for (const [path, text] of Object.entries(files)) {
     await mkdir(join(root, path, '..'), { recursive: true })

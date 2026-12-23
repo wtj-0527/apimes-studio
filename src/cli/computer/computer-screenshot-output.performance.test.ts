@@ -31,16 +31,16 @@ vi.mock('node:fs', async (importActual) => {
   }
 })
 
-const originalTmpDirEnv = process.env.ORCA_COMPUTER_SCREENSHOT_TMPDIR
+const originalTmpDirEnv = process.env.APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR
 const tempDirs: string[] = []
 
 afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
   if (originalTmpDirEnv === undefined) {
-    delete process.env.ORCA_COMPUTER_SCREENSHOT_TMPDIR
+    delete process.env.APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR
   } else {
-    process.env.ORCA_COMPUTER_SCREENSHOT_TMPDIR = originalTmpDirEnv
+    process.env.APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR = originalTmpDirEnv
   }
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true })
@@ -55,7 +55,7 @@ describe('computer-use CLI screenshot output I/O', () => {
 
     const dir = mkdtempSync(join(tmpdir(), 'orca-computer-perf-'))
     tempDirs.push(dir)
-    process.env.ORCA_COMPUTER_SCREENSHOT_TMPDIR = dir
+    process.env.APIMES_STUDIO_COMPUTER_SCREENSHOT_TMPDIR = dir
 
     const expiredFile = join(dir, 'expired-screenshot.png')
     writeFileSync(expiredFile, 'old')

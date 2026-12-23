@@ -27,7 +27,7 @@ it('reclaims legacy pre-format release-source entries and removes empty supersed
   const root = await mkdtemp(join(tmpdir(), 'orca-release-reclaim-'))
   roots.push(root)
   const commonDirectory = join(root, 'common')
-  const shared = join(commonDirectory, 'orca-cache', 'release-source')
+  const shared = join(commonDirectory, 'apimes-studio-cache', 'release-source')
 
   const legacyFormat = Math.max(1, CHECKOUT_FORMAT - 2)
   const legacyDir = join(shared, OLD_COMMIT, `${OLD_COMMIT}-format-${legacyFormat}`)
@@ -89,7 +89,7 @@ it('preserves legacy entries with missing, wrong-commit, or wrong-format stamps 
   const root = await mkdtemp(join(tmpdir(), 'orca-release-reclaim-invalid-'))
   roots.push(root)
   const commonDirectory = join(root, 'common')
-  const shared = join(commonDirectory, 'orca-cache', 'release-source')
+  const shared = join(commonDirectory, 'apimes-studio-cache', 'release-source')
   const legacyFormat = Math.max(1, CHECKOUT_FORMAT - 2)
   const oldMtime = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
 

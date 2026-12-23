@@ -1,14 +1,14 @@
 import { readFile, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { isValidAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
-import { ORCAD_TEMPLATE_MANIFEST_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
-  ORCAD_ACTIVATION_FILENAME,
-  ORCAD_ACTIVATION_TRANSACTION_DIRNAME
+  APIMES_DAEMON_ACTIVATION_FILENAME,
+  APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME
 } from '../../../../main/managed-server/orcad-serve-update-runtime'
 import { SERVE_RUNTIME_ENV } from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import {
-  ORCAD_REMOTE_DIRNAME,
+  APIMES_DAEMON_REMOTE_DIRNAME,
   parseOrcadServerTarballManifest,
   type OrcadServerTarballManifest
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
@@ -37,7 +37,7 @@ export async function readSupervisedOrcadBase(
       await readFile(join(appRoot, 'VERSION'), 'utf8')
     )
     if (manifest) {
-      const build = { orcadVersion: manifest.orcadVersion, dir: join(appRoot, 'orcad') }
+      const build = { orcadVersion: manifest.orcadVersion, dir: join(appRoot, 'apimes-studiod') }
       const { appVersion, runtime } = manifest
       return { kind: 'tarball', appVersion, runtime, build: async () => build }
     }
@@ -74,7 +74,7 @@ async function readPackageBase(
     throw new Error(`the installed Orca package names no valid version (${String(appVersion)}).`)
   }
   const manifest = await readFile(
-    join(dirname(appRoot), 'orcad-template', ORCAD_TEMPLATE_MANIFEST_FILENAME),
+    join(dirname(appRoot), 'apimes-studiod-template', APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME),
     'utf8'
   ).catch(async (error: unknown) => {
     // Local builds may ship no server, so Electron serves them, unless this profile already took an update.
@@ -114,8 +114,8 @@ const isMissing = (error: unknown): boolean =>
 
 /** Unsure is never absent: only a confirmed-missing marker lets the package fall back to Electron. */
 async function hasActivationState(userDataPath: string): Promise<boolean> {
-  const remote = join(userDataPath, ORCAD_REMOTE_DIRNAME)
-  const markers = [ORCAD_ACTIVATION_FILENAME, ORCAD_ACTIVATION_TRANSACTION_DIRNAME]
+  const remote = join(userDataPath, APIMES_DAEMON_REMOTE_DIRNAME)
+  const markers = [APIMES_DAEMON_ACTIVATION_FILENAME, APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME]
   const found = await Promise.all(
     markers.map((name) =>
       stat(join(remote, name)).then(

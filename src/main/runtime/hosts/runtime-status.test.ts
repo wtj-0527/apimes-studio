@@ -180,12 +180,12 @@ it('shares a lazy update service and advertises only supported host owners', () 
   expect(runtime.agentCliAutoUpdate()).toBe(runtime.agentCliAutoUpdate())
   const advertised = () => runtime.getStatus().capabilities?.includes('agent-cli-auto-update.v1')
   try {
-    vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'main')
+    vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'main')
     for (const platform of ['win32', 'linux', 'darwin']) {
       Object.defineProperty(process, 'platform', { value: platform, configurable: true })
       expect(advertised()).toBe(platform !== 'win32')
     }
-    vi.stubEnv('ORCA_DESKTOP_CORE_OWNER', 'backend')
+    vi.stubEnv('APIMES_STUDIO_DESKTOP_CORE_OWNER', 'backend')
     expect(advertised()).toBe(false)
   } finally {
     vi.unstubAllEnvs()

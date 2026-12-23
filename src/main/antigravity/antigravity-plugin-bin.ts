@@ -10,7 +10,7 @@ import { ANTIGRAVITY_CHAT_HOME_FOLDER } from './antigravity-chat-home'
 import { linkAntigravityFolder } from './antigravity-chat-user-skills'
 
 export const ANTIGRAVITY_PLUGIN_BIN_DIR = 'plugin_bin'
-const ORCA_FALLBACK_PLUGIN_BIN_DIR = 'agy-plugin-bin'
+const APIMES_STUDIO_FALLBACK_PLUGIN_BIN_DIR = 'agy-plugin-bin'
 const SWAP_BACKUP_PREFIX = `.${ANTIGRAVITY_PLUGIN_BIN_DIR}.`
 const SWAP_BACKUP_SUFFIX = '.old'
 
@@ -48,7 +48,7 @@ export async function isCanonicalPluginBinAliasedInSlot(
   }
   if (resolvedDataDir) {
     candidates.push(
-      join(resolvedDataDir, ORCA_FALLBACK_PLUGIN_BIN_DIR),
+      join(resolvedDataDir, APIMES_STUDIO_FALLBACK_PLUGIN_BIN_DIR),
       join(
         resolvedDataDir,
         ANTIGRAVITY_AGY_CHAT_HOME_FOLDER,
@@ -92,7 +92,7 @@ export async function linkAntigravitySlotPluginBin(input: {
   const { slotDir, dataDirectory, canonicalAppDataDir, useCanonical, platform } = input
   const target = useCanonical
     ? join(canonicalAppDataDir, ANTIGRAVITY_PLUGIN_BIN_DIR)
-    : join(dataDirectory, ORCA_FALLBACK_PLUGIN_BIN_DIR)
+    : join(dataDirectory, APIMES_STUDIO_FALLBACK_PLUGIN_BIN_DIR)
   if (!(await statSafe(fs.lstat(target)))) {
     // Non-recursive for canonical so a vanished canonical dir is never recreated behind MCP sharing.
     await fs.mkdir(target, { recursive: !useCanonical, mode: 0o700 }).catch((e: unknown) => {

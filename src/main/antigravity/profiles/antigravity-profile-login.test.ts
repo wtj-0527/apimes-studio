@@ -332,7 +332,7 @@ it('retries a disconnected login after a crash without cleanup by the previous o
   await expect(direct(options, login, restarted.runProfileLogin)).rejects.toThrow('interrupted')
   expect(await read(row.profileDir, cli, token)).toBe(credential())
   expect(await readdir(abandoned)).toContain(cli)
-  const marker = join(row.profileDir, '.orca-pending-commit.json')
+  const marker = join(row.profileDir, '.apimes-studio-pending-commit.json')
   expect(JSON.parse(await readFile(marker, 'utf8'))).toEqual({ accountId: row.id })
   await writeFile(marker, JSON.stringify({ accountId: 'wrong' }))
   start(row)
@@ -340,7 +340,7 @@ it('retries a disconnected login after a crash without cleanup by the previous o
   expect(phase()).toBe('failed')
   await writeFile(marker, JSON.stringify({ accountId: row.id }))
   expect(await finish(await begin(row))).toBe('signedIn')
-  expect(await readdir(row.profileDir)).not.toContain('.orca-pending-commit.json')
+  expect(await readdir(row.profileDir)).not.toContain('.apimes-studio-pending-commit.json')
   expect(saved.at(-1)?.needsReauth).toBe(false)
 })
 async function finish(flow: Awaited<ReturnType<typeof begin>>, contents = credential()) {

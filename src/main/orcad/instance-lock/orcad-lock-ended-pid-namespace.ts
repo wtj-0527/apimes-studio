@@ -4,7 +4,7 @@
  * another namespace". Elsewhere that means a holder this machine cannot see, and it still does.
  *
  * This judges such a lock dead only when every one of these checked conditions holds:
- * - this process is the WSL host orcad the launch guard started (ORCA_WSL_ORCAD_HOST=1 on a WSL
+ * - this process is the WSL host orcad the launch guard started (APIMES_STUDIO_WSL_ORCAD_HOST=1 on a WSL
  *   guest), not a manual `orca serve` that may run nested in a sandbox;
  * - the lock and this process both record a machine identity, and they match;
  * - the data root is on local disk, and on the same device as `/` (the distro's own disk, not a
@@ -33,7 +33,7 @@ import {
 } from './orcad-lock-holder-locality'
 
 export type OrcadEndedPidNamespaceHooks = {
-  /** Test seam; production requires the guard-launched WSL host orcad (ORCA_WSL_ORCAD_HOST=1). */
+  /** Test seam; production requires the guard-launched WSL host orcad (APIMES_STUDIO_WSL_ORCAD_HOST=1). */
   wslHostOrcad?: () => boolean
   /** Whether the data root is on the same device as `/`; absent, the rule never applies. */
   dataRootOnRootDevice?: () => boolean

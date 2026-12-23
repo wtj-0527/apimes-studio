@@ -40,7 +40,7 @@ vi.mock('electron', () => ({
   Notification: class {}
 }))
 vi.mock('../../../shared/backend/desktop-core-owner-switch', () => ({
-  ORCA_DESKTOP_CORE_OWNER_IS_BACKEND: true,
+  APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND: true,
   isDesktopCoreOwnerBackend: () => true
 }))
 vi.mock('../../startup/main-process-state', () => ({

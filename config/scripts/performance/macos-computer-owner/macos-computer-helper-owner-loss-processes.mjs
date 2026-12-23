@@ -169,7 +169,7 @@ export async function buildBenchmarkArtifacts(cwd) {
         'config/electron-vite-target.config.cts',
         '--ignoreConfigWarning'
       ],
-      { ...process.env, ORCA_ELECTRON_VITE_TARGET: 'main' }
+      { ...process.env, APIMES_STUDIO_ELECTRON_VITE_TARGET: 'main' }
     ),
     buildArtifact(cwd, ['build:computer-macos'])
   ])

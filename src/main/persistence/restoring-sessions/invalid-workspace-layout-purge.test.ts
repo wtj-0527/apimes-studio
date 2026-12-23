@@ -170,7 +170,7 @@ describe('batched session owner & worktree metadata removal invariants', () => {
       writeSerializedState: () => {}
     }
     const store = new Store({
-      dataFile: join(tempDir, 'orca-state.json'),
+      dataFile: join(tempDir, 'apimes-studio-state.json'),
       profileStateAuthority: authority,
       initialAuthorityState: { authority, takeParsedState: () => state },
       skipLayoutOwnerLoadRepairs: true

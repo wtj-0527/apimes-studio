@@ -6,7 +6,7 @@ import {
 } from './mobile-desktop-relay-contract'
 
 vi.mock('../../sidebar-list/feed/sidebar-inputs-switch', () => ({
-  ORCA_SIDEBAR_INPUTS_IS_MAIN: true
+  APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN: true
 }))
 
 it('claims neither server row deltas nor too-large marks where main owns paired-server rows', () => {

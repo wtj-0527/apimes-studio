@@ -405,7 +405,7 @@ describe.skipIf(process.platform === 'win32')('RustPtyHostClient live bridge', (
   })
 
   it('recovers immediately after a single startup timeout without 60s lockout, but caches after two consecutive timeouts or any hard spawn error', async () => {
-    delete process.env.ORCA_USE_RUST_PTY_HOST
+    delete process.env.APIMES_STUDIO_USE_RUST_PTY_HOST
     const bin = await resolveRustPtyHostBinary()
     if (!bin) {
       return

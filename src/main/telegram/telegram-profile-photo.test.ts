@@ -139,7 +139,7 @@ describe('Telegram initial profile photo on one-tap creation', () => {
       })
     }
     await fake.start()
-    process.env.ORCA_TELEGRAM_API_BASE_URL = fake.baseUrl
+    process.env.APIMES_STUDIO_TELEGRAM_API_BASE_URL = fake.baseUrl
     bots = [makeBotRecord('bot-scout', 'Scout')]
     credStore = new TelegramCredentialStore(join(dir, 'bots.enc'))
     host = new TelegramHostService({
@@ -160,7 +160,7 @@ describe('Telegram initial profile photo on one-tap creation', () => {
     await host.poller.stopAll()
     await host.stateStore.flush().catch(() => undefined)
     await fake.close()
-    delete process.env.ORCA_TELEGRAM_API_BASE_URL
+    delete process.env.APIMES_STUDIO_TELEGRAM_API_BASE_URL
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
     vi.restoreAllMocks()
   })

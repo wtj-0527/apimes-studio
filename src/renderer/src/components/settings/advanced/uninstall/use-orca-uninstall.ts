@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  ORCA_UNINSTALL_STEPS,
+  APIMES_STUDIO_UNINSTALL_STEPS,
   type OrcaUninstallFinishAction,
   type OrcaUninstallPlan,
   type OrcaUninstallRunStepArgs,
@@ -18,7 +18,7 @@ import { mergeOrcaUninstallStepResult } from './orca-uninstall-plan-state'
 export type OrcaUninstallPhase = 'idle' | 'reconfirm' | 'running' | 'done'
 
 function reviewPhase(plan: OrcaUninstallPlan): OrcaUninstallPhase {
-  const hasResults = ORCA_UNINSTALL_STEPS.some((step) =>
+  const hasResults = APIMES_STUDIO_UNINSTALL_STEPS.some((step) =>
     getOrcaUninstallStepStates(plan, step).some(
       (state) => state === 'removed' || state === 'error' || state === 'kept-shared'
     )

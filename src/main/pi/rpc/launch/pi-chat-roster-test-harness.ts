@@ -14,7 +14,7 @@ export function rosterHarness(...extensionSources: string[]) {
   return createAgentStatusExtensionHarness({
     kind: 'pi',
     extensionSources,
-    env: { ORCA_STRUCTURED_SESSION: '1', ORCA_PANE_KEY: undefined }
+    env: { APIMES_STUDIO_STRUCTURED_SESSION: '1', APIMES_STUDIO_PANE_KEY: undefined }
   })
 }
 

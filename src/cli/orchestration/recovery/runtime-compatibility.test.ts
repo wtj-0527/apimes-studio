@@ -51,7 +51,7 @@ describe('withInvokedCliCommandInNextStep', () => {
   it.runIf(process.platform === 'linux')(
     'rewrites executable commands without corrupting quoted selectors',
     () => {
-      vi.stubEnv('ORCA_CLI_COMMAND', 'orca-ide')
+      vi.stubEnv('APIMES_STUDIO_CLI_COMMAND', 'orca-ide')
       expect(
         withInvokedCliCommandInNextStep(
           "Run `orca computer get-app-state --app <app> --json --environment 'orca dev'` to see what the app shows now."

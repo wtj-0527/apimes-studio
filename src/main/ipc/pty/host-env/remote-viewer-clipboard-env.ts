@@ -61,7 +61,7 @@ export function applyRemoteViewerClipboardEnv(
   if (options.viewerIsRemote) {
     env[REMOTE_VIEWER_CLIPBOARD_ENV] = '1'
   } else if (env[REMOTE_VIEWER_CLIPBOARD_ENV] === undefined) {
-    // Allow explicit per-agent opt-out (e.g. ORCA_REMOTE_VIEWER_CLIPBOARD=0) on host-local launches.
+    // Allow explicit per-agent opt-out (e.g. APIMES_STUDIO_REMOTE_VIEWER_CLIPBOARD=0) on host-local launches.
     env[REMOTE_VIEWER_CLIPBOARD_ENV] = '1'
   }
   // Why Codex only: a fake SSH session would change bare-shell prompts and tooling.

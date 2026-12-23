@@ -124,7 +124,7 @@ export function parseTmuxEnvOverrides(
       continue
     }
     const upper = key.toUpperCase()
-    if (RESERVED_TMUX_ENV_KEYS.has(upper) || upper.startsWith('ORCA_AGENT_TEAMS_')) {
+    if (RESERVED_TMUX_ENV_KEYS.has(upper) || upper.startsWith('APIMES_STUDIO_AGENT_TEAMS_')) {
       continue
     }
     overrides[key] = entry.slice(eq + 1)

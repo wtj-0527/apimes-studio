@@ -25,7 +25,7 @@ export async function createScannerSmokeFixture(home, recordOrder) {
   const env = {
     PATH: process.env.PATH,
     SystemRoot: process.env.SystemRoot,
-    ORCA_BACKGROUND_LAUNCH: process.env.ORCA_BACKGROUND_LAUNCH,
+    APIMES_STUDIO_BACKGROUND_LAUNCH: process.env.APIMES_STUDIO_BACKGROUND_LAUNCH,
     HOME: home,
     USERPROFILE: home,
     XDG_DATA_HOME: join(home, 'xdg-data'),

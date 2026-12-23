@@ -27,7 +27,7 @@ import {
 const TOKEN_FILE = 'antigravity-oauth-token'
 /** Left where Orca starts agy on its legacy login with no login file. A login beside one is agy's
  *  own fallback write, to recover; one without is never recovered, whoever wrote it. */
-export const AGY_NO_LOGIN_MARKER = `${TOKEN_FILE}.orca-empty`
+export const AGY_NO_LOGIN_MARKER = `${TOKEN_FILE}.apimes-studio-empty`
 const STAT_BATCH = 64
 
 type KeychainItem = 'present' | 'absent' | 'locked'

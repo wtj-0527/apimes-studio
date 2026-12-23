@@ -61,7 +61,7 @@ describe('classifyRemoteChatImageUrl', () => {
     })
     expect(classifyRemoteChatImageUrl(DATA_GIF)).toBeNull()
     expect(classifyRemoteChatImageUrl('blob:https://example.invalid/1')).toBeNull()
-    expect(classifyRemoteChatImageUrl('orca-media://local/1')).toBeNull()
+    expect(classifyRemoteChatImageUrl('apimes-studio-media://local/1')).toBeNull()
     expect(
       classifyRemoteChatImageUrl(
         'apimes-studio-jira-image://attachment/00000000-0000-0000-0000-000000000000'

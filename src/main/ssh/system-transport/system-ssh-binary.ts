@@ -174,8 +174,8 @@ export async function findSystemSshForSecurityKey(options?: {
   candidates?: readonly string[]
   probe?: (sshPath: string) => Promise<boolean>
 }): Promise<string | null> {
-  if (!options?.candidates && process.env.ORCA_SYSTEM_SSH_PATH) {
-    return process.env.ORCA_SYSTEM_SSH_PATH
+  if (!options?.candidates && process.env.APIMES_STUDIO_SYSTEM_SSH_PATH) {
+    return process.env.APIMES_STUDIO_SYSTEM_SSH_PATH
   }
   const candidates = options?.candidates ?? (await listSystemSshCandidatesAsync(process.platform))
   if (candidates.length === 0) {

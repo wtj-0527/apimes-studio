@@ -58,12 +58,12 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
   it("names the server's own account, not its su parent's", () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-wsl-facts-'))
     dirs.push(dir)
-    const orcad = '/srv/.orca-remote/1.4.274/orcad.js --json --bind 127.0.0.1 --port 6768'
+    const orcad = '/srv/.apimes-studio-remote/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768'
     const lines = [
-      `    0 su nobody -s /bin/sh -c /srv/.orca-remote/1.4.274/node ${orcad}`,
-      `    0 /usr/bin/su nobody -s /bin/sh -c /srv/.orca-remote/1.4.274/node ${orcad}`,
-      `    0 sh -c /srv/.orca-remote/1.4.274/node ${orcad}`,
-      `65534 /srv/.orca-remote/1.4.274/node --max-old-space-size=4096 ${orcad}`
+      `    0 su nobody -s /bin/sh -c /srv/.apimes-studio-remote/1.4.274/node ${orcad}`,
+      `    0 /usr/bin/su nobody -s /bin/sh -c /srv/.apimes-studio-remote/1.4.274/node ${orcad}`,
+      `    0 sh -c /srv/.apimes-studio-remote/1.4.274/node ${orcad}`,
+      `65534 /srv/.apimes-studio-remote/1.4.274/node --max-old-space-size=4096 ${orcad}`
     ]
     writeFileSync(join(dir, 'ps'), `${lines.join('\n')}\n`)
     const facts = run(wslAccountFactsCommand({ processes: `cat '${join(dir, 'ps')}'` }))
@@ -77,8 +77,8 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
   ])('names a server whose runtime path has a space (%s)', (_label, shell) => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-wsl-facts-'))
     dirs.push(dir)
-    const home = '/home/dev box/.orca-remote'
-    const orcad = `${home}/1.4.274/orcad.js --json --bind 127.0.0.1 --port 6768`
+    const home = '/home/dev box/.apimes-studio-remote'
+    const orcad = `${home}/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768`
     const lines = [
       `    0 su nobody -s /bin/sh -c ${home}/bun-runtime ${orcad}`,
       `65534 ${home}/bun-runtime ${orcad}`
@@ -104,7 +104,7 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
       mkdirSync(join(dir, 'runtime'))
       writeFileSync(runtime, '#!/bin/sh\n', { mode: 0o755 })
     }
-    const orcad = `${dir}/1.4.274/orcad.js --json --bind 127.0.0.1 --port 6768`
+    const orcad = `${dir}/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768`
     const lines = [
       `    0 su nobody -s /bin/sh -c ${runtime} ${orcad}`,
       `65534 ${runtime} --max-old-space-size=4096 ${orcad}`
@@ -122,7 +122,7 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
     const home = join(dir, 'dev -- work')
     mkdirSync(home)
     writeFileSync(join(home, 'node'), '#!/bin/sh\n', { mode: 0o755 })
-    const orcad = `${home}/1.4.274/orcad.js --json --bind 127.0.0.1 --port 6768`
+    const orcad = `${home}/1.4.274/apimes-studiod.js --json --bind 127.0.0.1 --port 6768`
     const lines = [
       `    0 /usr/bin/su nobody -s /bin/sh -c ${home}/node ${orcad}`,
       `65534 ${home}/node --max-old-space-size=4096 ${orcad}`
@@ -138,7 +138,7 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-wsl-facts-'))
     dirs.push(dir)
     mkdirSync(join(dir, 'slot-dir'))
-    const orcad = `${dir}/slot-dir/orcad.js --json --bind 127.0.0.1 --port 6768`
+    const orcad = `${dir}/slot-dir/apimes-studiod.js --json --bind 127.0.0.1 --port 6768`
     writeFileSync(join(dir, 'ps'), `65534 ${orcad}\n`)
     const facts = run(wslAccountFactsCommand({ processes: `cat '${join(dir, 'ps')}'` }))
     expect(facts?.otherServerAccount).toBeUndefined()
@@ -154,7 +154,7 @@ describe.skipIf(process.platform === 'win32')('WSL account facts probe', () => {
     const me = String(process.getuid?.())
     const orcad = (home: string): string[] => [
       'node',
-      `${home}/.orca-remote/1.4.274/orcad.js`,
+      `${home}/.apimes-studio-remote/1.4.274/apimes-studiod.js`,
       '--json',
       '--bind',
       '127.0.0.1'

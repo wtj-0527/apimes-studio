@@ -162,8 +162,7 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
     }
     if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
         let base = PathBuf::from(appdata);
-        user_data_candidates.push(base.join("Orca"));
-        user_data_candidates.push(base.join("orca"));
+        user_data_candidates.push(base.join("apimes-studio"));
     }
     let mut roots = user_data_candidates
         .into_iter()
@@ -180,7 +179,7 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
     let bundled_runtime = resources_directory
         .join("runtime")
         .join("bun-aot")
-        .join("orca-runtime.exe");
+        .join("apimes-studio-runtime.exe");
     let has_bundled = bundled_runtime.is_file();
     for root in roots {
         let aot_dir = root.join(&version);
@@ -190,7 +189,7 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
         if has_bundled {
             return Some(bundled_runtime);
         }
-        let runtime = aot_dir.join("orca-runtime.exe");
+        let runtime = aot_dir.join("apimes-studio-runtime.exe");
         if runtime.is_file() {
             return Some(runtime);
         }

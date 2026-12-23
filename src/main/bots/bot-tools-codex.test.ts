@@ -57,10 +57,10 @@ describe('codexBotToolsThreadConfig', () => {
     expect(codexBotToolsThreadConfig(tools, new Set(), 'chat-1')).toEqual({
       'mcp_servers.agent-one.command': 'node',
       'mcp_servers.agent-one.args': ['agent-one-mcp'],
-      'mcp_servers.agent-one.env': { JSON: '1', ORCA_AGENT_SESSION_ID: 'chat-1' },
+      'mcp_servers.agent-one.env': { JSON: '1', APIMES_STUDIO_AGENT_SESSION_ID: 'chat-1' },
       'mcp_servers.agent-two.command': 'node',
       'mcp_servers.agent-two.args': ['agent-two-mcp'],
-      'mcp_servers.agent-two.env': { ORCA_AGENT_SESSION_ID: 'chat-1' },
+      'mcp_servers.agent-two.env': { APIMES_STUDIO_AGENT_SESSION_ID: 'chat-1' },
       'mcp_servers.linear.url': 'https://mcp.linear.app/mcp',
       'mcp_servers.docs.command': 'npx',
       'mcp_servers.docs.args': ['docs-mcp']

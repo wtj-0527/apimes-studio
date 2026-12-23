@@ -162,18 +162,18 @@ export async function smokeLoadCliEntriesPreserveEnv(
   }
   const user = { [GLIBC_TUNABLES_ENV]: 'glibc.malloc.trim_threshold=32768' }
   const terminal = {
-    ORCA_PANE_KEY: sentinels.ORCA_PANE_KEY,
-    ORCA_TERMINAL_HANDLE: sentinels.ORCA_TERMINAL_HANDLE
+    APIMES_STUDIO_PANE_KEY: sentinels.APIMES_STUDIO_PANE_KEY,
+    APIMES_STUDIO_TERMINAL_HANDLE: sentinels.APIMES_STUDIO_TERMINAL_HANDLE
   }
   const fixtures = {
     inherited: sentinels,
     absent: {},
-    user: { ...user, ORCA_AGENT_TEAMS_SHIM_BIN: sentinels.ORCA_AGENT_TEAMS_SHIM_BIN },
+    user: { ...user, APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN: sentinels.APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN },
     terminal,
     pane: {
       ...terminal,
-      ORCA_AGENT_SESSION_ID: sentinels.ORCA_AGENT_SESSION_ID,
-      ORCA_AGENT_TEAMS_SHIM_BIN: sentinels.ORCA_AGENT_TEAMS_SHIM_BIN
+      APIMES_STUDIO_AGENT_SESSION_ID: sentinels.APIMES_STUDIO_AGENT_SESSION_ID,
+      APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN: sentinels.APIMES_STUDIO_AGENT_TEAMS_SHIM_BIN
     },
     mismatch: { ...user, [HOST_MALLOC_TUNABLES_ENV]: HOST_MALLOC_TUNABLES }
   }

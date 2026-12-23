@@ -121,7 +121,7 @@ function matchesPinnedBareStem(
   if (stem === pinnedStem) {
     return true
   }
-  // Packaged Linux desktops pin ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
+  // Packaged Linux desktops pin APIMES_STUDIO_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
   return platform === 'linux' && pinnedStem === 'orca' && stem === 'orca-ide'
 }
 
@@ -130,7 +130,7 @@ function matchOrcaLauncher(
   orcaCliCommand: string | undefined,
   platform: NodeJS.Platform
 ): { kind: 'bare'; stem: string } | { kind: 'exact' } | null {
-  // Fail closed if this host did not resolve and pin ORCA_CLI_COMMAND (e.g. Linux shim setup failed).
+  // Fail closed if this host did not resolve and pin APIMES_STUDIO_CLI_COMMAND (e.g. Linux shim setup failed).
   if (!orcaCliCommand) {
     return null
   }

@@ -1,3 +1,4 @@
+import { appKey } from '../../storage/app-storage-names'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { WORKSPACE_ROW_FILTER_KEYS } from '../../../../src/shared/workspace-view/workspace-row-filters'
 import {
@@ -26,7 +27,7 @@ export const DEFAULT_HOME_WORKSPACE_VIEW: HomeWorkspaceView = {
   visibleComputerIds: null
 }
 
-const HOME_WORKSPACE_VIEW_KEY = 'orca:homeWorkspaceView'
+const HOME_WORKSPACE_VIEW_KEY = appKey('homeWorkspaceView')
 
 // Every field, so the stored copy is the whole view in the desktop's own shape.
 const WHOLE_VIEW: MobileViewPatch = {

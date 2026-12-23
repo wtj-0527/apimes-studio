@@ -23,7 +23,7 @@ export type ManagedDirectorySnapshot = {
   hardlinksUnsupported: boolean
   // Dirent classifications for the managed folder, or null when readdir failed.
   entries: Map<string, ManagedEntryKind> | null
-  // Marker filenames in `.orca-session-copies/<relDir>`, or null when unreadable.
+  // Marker filenames in `.apimes-studio-session-copies/<relDir>`, or null when unreadable.
   markerNames: Set<string> | null
 }
 
@@ -62,7 +62,7 @@ export async function readManagedDirectorySnapshot(
 
   let markerNames: Set<string> | null = null
   if (hasLegacyCopies) {
-    const markerDir = join(managedHome, '.orca-session-copies', relativeDir)
+    const markerDir = join(managedHome, '.apimes-studio-session-copies', relativeDir)
     try {
       const names = await readdir(markerDir)
       markerNames = new Set(CASE_INSENSITIVE_FS ? names.map((name) => name.toLowerCase()) : names)
@@ -191,7 +191,7 @@ async function replaceSymlinkWithHardlinkLocked(ctx: BridgeFileContext): Promise
       return false
     }
 
-    const replacementPath = `${ctx.targetPath}.orca-link-${process.pid}-${Date.now()}`
+    const replacementPath = `${ctx.targetPath}.apimes-studio-link-${process.pid}-${Date.now()}`
     const outcome = await linkCodexRolloutUnlessHeld(ctx.sourcePath, async () => {
       let replacementCreated = false
       try {

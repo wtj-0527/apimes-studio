@@ -124,7 +124,7 @@ describe('isAllowedAntigravityWorkerOrchestrationCommand', () => {
     ]) {
       expect(await check(cmd, darwin), cmd).toBe(true)
     }
-    // Packaged Linux desktop pins ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
+    // Packaged Linux desktop pins APIMES_STUDIO_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
     expect(await check('orca-ide orchestration brief --dispatch d1', linux)).toBe(true)
     expect(await check('orca-dev orchestration brief --dispatch d1', linux)).toBe(false)
     for (const cmd of [
@@ -171,7 +171,7 @@ describe('isAllowedAntigravityWorkerOrchestrationCommand', () => {
       "orca orchestration send --type worker_done --subject 'a\\' --body ';evil;echo ' --phase 'z\\'",
       `./${WORKER_DONE_CMD}`,
       `/tmp/evil/${WORKER_DONE_CMD}`,
-      `ORCA_USER_DATA_PATH=/tmp/evil ${WORKER_DONE_CMD}`
+      `APIMES_STUDIO_USER_DATA_PATH=/tmp/evil ${WORKER_DONE_CMD}`
     ]
     const darwin = {
       orcaCliCommand: '/Applications/Orca.app/Contents/Resources/bin/orca',
@@ -213,7 +213,7 @@ describe('isAllowedAntigravityWorkerOrchestrationCommand', () => {
     ]) {
       expect(await check(WORKER_DONE_CMD, darwin, overrides)).toBe(false)
     }
-    // Fail closed when ORCA_CLI_COMMAND is missing or `.exe` bypasses a pinned Windows `.cmd` dev shim.
+    // Fail closed when APIMES_STUDIO_CLI_COMMAND is missing or `.exe` bypasses a pinned Windows `.cmd` dev shim.
     expect(await check(WORKER_DONE_CMD, { platform: 'linux' })).toBe(false)
     const winDev = { orcaCliCommand: 'C:\\Orca\\orca-dev.cmd', platform: 'win32' as const }
     expect(await check('orca-dev orchestration brief --dispatch d1', winDev)).toBe(true)

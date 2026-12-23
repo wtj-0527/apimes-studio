@@ -50,7 +50,7 @@ export function finalizeLocalPtySpawnEnvironment(args: {
   )
   // Requested PATH is promoted after the host scrub, so strip legacy shims again.
   stripLegacyTerminalShimEnv(env, process.platform)
-  boundWindowsPathEnv(env, { pathPrefix: env.ORCA_WINDOWS_CLI_PATH_PREFIX })
+  boundWindowsPathEnv(env, { pathPrefix: env.APIMES_STUDIO_WINDOWS_CLI_PATH_PREFIX })
   // envToDelete can remove CONDA_PREFIX after scrubbing; drop its now-incoherent sentinel.
   dropIncoherentCondaActivationEnv(env, process.platform)
 

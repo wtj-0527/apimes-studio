@@ -276,7 +276,7 @@ describeOnWindows('resolveWindowsCmdShim', () => {
       expect(
         await resolveWindowsCmdShimAsync(nodeShim, {
           ...pathEnv,
-          ORCA_DISABLE_CMD_SHIM_RESOLUTION: '1'
+          APIMES_STUDIO_DISABLE_CMD_SHIM_RESOLUTION: '1'
         })
       ).toBeNull()
       // Match sync PATHEXT precedence: node.com ahead of node.exe refuses unwrapping unless .COM is excluded.

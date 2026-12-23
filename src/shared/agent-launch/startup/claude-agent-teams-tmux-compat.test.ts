@@ -61,7 +61,7 @@ it('filters invalid and reserved tmux -e env overrides case-insensitively', () =
       'TMUX=/evil',
       'tmux_pane=%9',
       'Path=/tmp',
-      'ORCA_AGENT_TEAMS_TOKEN=x',
+      'APIMES_STUDIO_AGENT_TEAMS_TOKEN=x',
       'BAD-KEY=1',
       'NO_EQ'
     ])

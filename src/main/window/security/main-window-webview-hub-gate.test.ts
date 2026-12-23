@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ORCA_BROWSER_PARTITION } from '../../../shared/browser/browser-session-partition'
+import { APIMES_STUDIO_BROWSER_PARTITION } from '../../../shared/browser/browser-session-partition'
 import { DOC_PREVIEW_PARTITION } from '../../../shared/document-preview/doc-preview-scheme'
 import { installMainWindowWebviewSecurity } from './main-window-webview-security'
 import { holdBrowserHubForTest, loadBrowserHubForTest } from './browser-hub-loader.test-support'
@@ -42,9 +42,9 @@ describe('main window webview attach before the browser hub loads', () => {
     installMainWindowWebviewSecurity({ webContents: host } as unknown as Electron.BrowserWindow)
 
     const attempts = [
-      attachWebview(host, ORCA_BROWSER_PARTITION, 'https://example.com'),
+      attachWebview(host, APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com'),
       attachWebview(host, `persist:orca-browser-v1-${'a'.repeat(64)}`, 'about:blank'),
-      attachWebview(host, DOC_PREVIEW_PARTITION, 'orca-preview://grant/docs/index.html'),
+      attachWebview(host, DOC_PREVIEW_PARTITION, 'apimes-studio-preview://grant/docs/index.html'),
       attachWebview(host, 'persist:unrecognized-partition', 'https://example.com'),
       attachWebview(host, '', 'https://example.com')
     ]
@@ -55,7 +55,7 @@ describe('main window webview attach before the browser hub loads', () => {
 
     const policy = { willAttach: vi.fn(), didAttach: vi.fn() }
     loadBrowserHubForTest({ installBrowserWebviewHostPolicy: () => policy })
-    const afterLoad = attachWebview(host, ORCA_BROWSER_PARTITION, 'https://example.com')
+    const afterLoad = attachWebview(host, APIMES_STUDIO_BROWSER_PARTITION, 'https://example.com')
 
     expect(afterLoad.preventDefault).not.toHaveBeenCalled()
     expect(policy.willAttach).toHaveBeenCalledTimes(1)

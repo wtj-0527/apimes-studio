@@ -282,8 +282,8 @@ describe('sliced session-tabs frame collection', () => {
   })
 
   it('reuses unchanged frames across sequential initial subscribers and invalidates only updated worktrees', async () => {
-    const prevOracle = process.env.ORCA_LAYOUT_CACHE_ORACLE
-    process.env.ORCA_LAYOUT_CACHE_ORACLE = '1'
+    const prevOracle = process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE
+    process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE = '1'
     try {
       const runtime = await createRuntime()
       const events1: StreamEvent[] = []
@@ -335,9 +335,9 @@ describe('sliced session-tabs frame collection', () => {
       runtime.cleanupSubscription('session.tabs:conn-2:*:req-sub-2')
     } finally {
       if (prevOracle === undefined) {
-        delete process.env.ORCA_LAYOUT_CACHE_ORACLE
+        delete process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE
       } else {
-        process.env.ORCA_LAYOUT_CACHE_ORACLE = prevOracle
+        process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE = prevOracle
       }
     }
   })
@@ -640,8 +640,8 @@ describe('sliced session-tabs frame collection', () => {
   })
 
   it('uses chatPaneKey with its leaf suffix so active chat hook status changes never serve stale cached frames under oracle', async () => {
-    const prevOracle = process.env.ORCA_LAYOUT_CACHE_ORACLE
-    process.env.ORCA_LAYOUT_CACHE_ORACLE = '1'
+    const prevOracle = process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE
+    process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE = '1'
     try {
       const chatPane = chatPaneKey('chat-active')
       const chatStatusByPane = new Map<string, AgentStatusIpcPayload[]>([
@@ -686,9 +686,9 @@ describe('sliced session-tabs frame collection', () => {
       ).toBe('done')
     } finally {
       if (prevOracle === undefined) {
-        delete process.env.ORCA_LAYOUT_CACHE_ORACLE
+        delete process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE
       } else {
-        process.env.ORCA_LAYOUT_CACHE_ORACLE = prevOracle
+        process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE = prevOracle
       }
     }
   })

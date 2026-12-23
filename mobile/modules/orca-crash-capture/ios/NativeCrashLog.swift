@@ -10,7 +10,7 @@ enum NativeCrashLog {
   // into a report.
   private static var file: URL? {
     FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-      .appendingPathComponent("orca-native-crash.json")
+      .appendingPathComponent("apimes-studio-native-crash.json")
   }
 
   private static func read(_ url: URL) -> [[String: Any]] {

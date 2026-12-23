@@ -107,10 +107,10 @@ case "${1-}" in
 		;;
 esac
 
-if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
-	AOT_CANDIDATES=("${ORCA_USER_DATA_PATH:-}")
+if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
+	AOT_CANDIDATES=("${APIMES_STUDIO_USER_DATA_PATH:-}")
 	if [ -n "${XDG_CONFIG_HOME:-}${HOME:-}" ]; then
-		AOT_CANDIDATES+=("${XDG_CONFIG_HOME:-$HOME/.config}/orca" "${XDG_CONFIG_HOME:-$HOME/.config}/Orca")
+		AOT_CANDIDATES+=("${XDG_CONFIG_HOME:-$HOME/.config}/apimes-studio")
 	fi
 	AOT_ROOTS=()
 	for AOT_USER_DATA in "${AOT_CANDIDATES[@]}"; do
@@ -122,20 +122,20 @@ if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1
 	done
 	if [ "${#AOT_ROOTS[@]}" -gt 0 ] &&
 		read_packaged_version "$RESOURCES_DIR/app.asar.unpacked/out/package.json"; then
-		BUNDLED_AOT="$RESOURCES_DIR/runtime/bun-aot/orca-runtime"
+		BUNDLED_AOT="$RESOURCES_DIR/runtime/bun-aot/apimes-studio-runtime"
 		for AOT_ROOT in "${AOT_ROOTS[@]}"; do
 			AOT_DIR="$AOT_ROOT/$REPLY"
 			if [ -f "$AOT_DIR/.cli-enabled" ]; then
 				AOT_EXEC=""
 				if [ -f "$BUNDLED_AOT" ] && [ -x "$BUNDLED_AOT" ]; then
 					AOT_EXEC="$BUNDLED_AOT"
-				elif [ -f "$AOT_DIR/orca-runtime" ] && [ -x "$AOT_DIR/orca-runtime" ]; then
-					AOT_EXEC="$AOT_DIR/orca-runtime"
+				elif [ -f "$AOT_DIR/apimes-studio-runtime" ] && [ -x "$AOT_DIR/apimes-studio-runtime" ]; then
+					AOT_EXEC="$AOT_DIR/apimes-studio-runtime"
 				fi
 				if [ -n "$AOT_EXEC" ]; then
-					export ORCA_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
-					export ORCA_CLI_APP_ROOT="$RESOURCES_DIR/app.asar.unpacked"
-					export ORCA_APP_RESOURCES_PATH="$RESOURCES_DIR"
+					export APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
+					export APIMES_STUDIO_CLI_APP_ROOT="$RESOURCES_DIR/app.asar.unpacked"
+					export APIMES_STUDIO_APP_RESOURCES_PATH="$RESOURCES_DIR"
 					unset ELECTRON_RUN_AS_NODE BUN_BE_BUN BUN_OPTIONS
 					exec "$AOT_EXEC" --orca-internal-child cli "$@"
 				fi

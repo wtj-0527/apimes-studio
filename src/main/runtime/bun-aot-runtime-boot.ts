@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import process from 'node:process'
 import type { BunAotRolloutEnrollment } from '../../shared/runtime/bun-aot-rollout-policy'
 import {
-  ORCA_DISABLE_BUN_AOT_RUNTIME_ENV,
+  APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV,
   setInstalledBunAotRuntimePath
 } from '../../shared/runtime/desktop-bun-aot-runtime'
 import { track } from '../telemetry/client'
@@ -265,7 +265,7 @@ export async function initializeInstalledBunAotRuntime(options: {
   // Return before touching disk whenever Bun AOT is disabled so default profiles pay zero startup I/O.
   if (
     !options.enabled ||
-    process.env[ORCA_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' ||
+    process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' ||
     !resolveBunAotTarget()
   ) {
     setInstalledBunAotRuntimePath(null)

@@ -41,7 +41,7 @@ class SurvivorRuntime extends OrcaRuntimeService {
 
 beforeEach(async () => {
   // A surviving daemon may have a different live scrollback limit from the new desktop.
-  vi.stubEnv('ORCA_DAEMON_SESSION_SCROLLBACK_ROWS', '100')
+  vi.stubEnv('APIMES_STUDIO_DAEMON_SESSION_SCROLLBACK_ROWS', '100')
   const previous = new DaemonClient(harness.options)
   try {
     await previous.ensureConnected()
@@ -49,7 +49,7 @@ beforeEach(async () => {
   } finally {
     previous.disconnect()
   }
-  vi.stubEnv('ORCA_DAEMON_SESSION_SCROLLBACK_ROWS', '1000')
+  vi.stubEnv('APIMES_STUDIO_DAEMON_SESSION_SCROLLBACK_ROWS', '1000')
 })
 
 const unavailable = 'emulation chunk unavailable'

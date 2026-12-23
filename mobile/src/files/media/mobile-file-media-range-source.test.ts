@@ -8,7 +8,7 @@ import { openMobileFileMediaRangeSource } from './mobile-file-media-range-source
 import { createCachedRangeReader } from './mobile-media-range-cache'
 
 it('rejects a replacement before mixing cached and new bytes from stamped ranges', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'orca-media-replacement-'))
+  const directory = await mkdtemp(join(tmpdir(), 'apimes-studio-media-replacement-'))
   try {
     const filePath = join(directory, 'preview.mp4')
     const nextPath = join(directory, 'replacement.mp4')

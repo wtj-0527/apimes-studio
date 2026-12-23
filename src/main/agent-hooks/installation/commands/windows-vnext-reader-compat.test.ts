@@ -38,13 +38,13 @@ import { wrapRuntimeHomeHookCommand } from './runtime-home-hook-command'
 import { wrapWindowsPowerShellEncodedCommand } from './windows-powershell-hook-launcher'
 
 const PS_EXE = 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
-const PANE_CMD = 'if not defined ORCA_PANE_KEY if not defined ORCA_AGENT_PANE'
+const PANE_CMD = 'if not defined APIMES_STUDIO_PANE_KEY if not defined APIMES_STUDIO_AGENT_PANE'
 
 const encodePs = (script: string, prefix = ''): string =>
   `${prefix}${PS_EXE} -NoProfile -EncodedCommand ${Buffer.from(`$ProgressPreference='SilentlyContinue'; ${script}`, 'utf16le').toString('base64')}`
 
 const psPane = (fallback?: string): string =>
-  `if (-not ($env:ORCA_PANE_KEY -or $env:ORCA_AGENT_PANE)) { ${fallback ? `Write-Output '${fallback}'; ` : ''}exit 0 }; `
+  `if (-not ($env:APIMES_STUDIO_PANE_KEY -or $env:APIMES_STUDIO_AGENT_PANE)) { ${fallback ? `Write-Output '${fallback}'; ` : ''}exit 0 }; `
 
 const psBody = (
   target: string,
@@ -163,11 +163,11 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
 
     // 2. Encoded PowerShell forms (pane-guarded, inline-prefixed, and Claude B %B native exe).
     const cursorSpPrompt = encodePs(
-      `${psPane('{"continue":true}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:ORCA_CURSOR_HOOK_RESPONSE = '{"continue":true}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{"continue":true}'; exit 0`,
+      `${psPane('{"continue":true}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = '{"continue":true}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{"continue":true}'; exit 0`,
       `(${PANE_CMD} (echo {"continue":true}& exit 0)) & `
     )
     const cursorSpStop = encodePs(
-      `${psPane('{}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:ORCA_CURSOR_HOOK_RESPONSE = '{}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`,
+      `${psPane('{}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = '{}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`,
       `(${PANE_CMD} (echo {}& exit 0)) & `
     )
     const psCases: [string, string][] = [
@@ -180,7 +180,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         'copilot-hook.cmd',
         encodePs(
           psBody(`${spHooks}\\copilot-hook.cmd`, {
-            env: "$env:ORCA_COPILOT_HOOK_EVENT = 'SessionStart'; ",
+            env: "$env:APIMES_STUDIO_COPILOT_HOOK_EVENT = 'SessionStart'; ",
             fallback: '{}'
           })
         )
@@ -337,35 +337,35 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       'jcode-hook.cmd'
     )
     expect(jcodeReplaced.content).toContain('"main-jcode"')
-    expect(jcodeReplaced.content).not.toContain('ORCA_PANE_KEY')
+    expect(jcodeReplaced.content).not.toContain('APIMES_STUDIO_PANE_KEY')
     expect(removeJcodeManagedHooks(jcodeSrc, 'jcode-hook.cmd').content).toContain('"echo user"')
     expect(removeJcodeManagedHooks(jcodeSrc, 'jcode-hook.cmd').content).not.toContain(
-      'ORCA_PANE_KEY'
+      'APIMES_STUDIO_PANE_KEY'
     )
 
     // 6. Runtime-home v-next Windows pane guard (and main emitters remain unchanged).
     const mainRt = wrapRuntimeHomeHookCommand('claude-hook', { neutralJsonWhenMissing: true })
     const vNextRt = mainRt.replace(
       'msys*|cygwin*|win32*) if [ -f ',
-      'msys*|cygwin*|win32*) if [ -n "${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}" ] && [ -f '
+      'msys*|cygwin*|win32*) if [ -n "${APIMES_STUDIO_PANE_KEY-}${APIMES_STUDIO_AGENT_PANE-}" ] && [ -f '
     )
     const vNextStatusRt = wrapRuntimeHomeHookCommand('claude-statusline')
       .replace(
         'msys*|cygwin*|win32*) if [ -f ',
-        'msys*|cygwin*|win32*) if [ -n "${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}" ] && [ -f '
+        'msys*|cygwin*|win32*) if [ -n "${APIMES_STUDIO_PANE_KEY-}${APIMES_STUDIO_AGENT_PANE-}" ] && [ -f '
       )
       .replaceAll(
-        'if [ -z "${ORCA_AGENT_HOOK_PORT-}" ] || [ -z "${ORCA_AGENT_HOOK_TOKEN-}" ]; then exit 0; fi; cat >/dev/null 2>&1 || :',
+        'if [ -z "${APIMES_STUDIO_AGENT_HOOK_PORT-}" ] || [ -z "${APIMES_STUDIO_AGENT_HOOK_TOKEN-}" ]; then exit 0; fi; cat >/dev/null 2>&1 || :',
         ':'
       )
     expect(createManagedCommandMatcher('claude-hook.cmd')(vNextRt)).toBe(true)
     expect(createManagedCommandMatcher('claude-statusline.cmd')(vNextStatusRt)).toBe(true)
-    expect(mainRt).not.toContain('msys*|cygwin*|win32*) if [ -n "${ORCA_PANE_KEY-}')
+    expect(mainRt).not.toContain('msys*|cygwin*|win32*) if [ -n "${APIMES_STUDIO_PANE_KEY-}')
     expect(
       buildWindowsGuardedCmdHookCommand(`${devHooks}\\antigravity-stop.cmd`, {
         env: { SystemRoot: 'C:\\Windows' }
       })
-    ).not.toContain('ORCA_PANE_KEY')
+    ).not.toContain('APIMES_STUDIO_PANE_KEY')
     // Drive-root SystemRoot (D:\ -> D:/System32/WindowsPowerShell/v1.0/powershell.exe) encoded fallbacks.
     const driveRootPs = encodePs(
       psBody(`${spHooks}\\claude-hook.cmd`, { fallback: '{}', drain: true })
@@ -388,13 +388,13 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       buildWindowsNativeHookGuard(`${devHooks}\\orca-agent-hook.exe`, 'claude', {
         SystemRoot: 'C:\\Windows'
       })?.args
-    ).not.toContain('ORCA_PANE_KEY')
+    ).not.toContain('APIMES_STUDIO_PANE_KEY')
     expect(
       Buffer.from(
         wrapWindowsPowerShellEncodedCommand('exit 0').split('-EncodedCommand ')[1],
         'base64'
       ).toString('utf16le')
-    ).not.toContain('ORCA_PANE_KEY')
+    ).not.toContain('APIMES_STUDIO_PANE_KEY')
   })
 
   it('preserves user-edited v-next lookalikes and stays linear on malformed inputs', () => {
@@ -407,7 +407,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     const mCopilot = createManagedCommandMatcher('copilot-hook.cmd')
 
     const cursorSpPrompt = encodePs(
-      `${psPane('{"continue":true}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:ORCA_CURSOR_HOOK_RESPONSE = '{"continue":true}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{"continue":true}'; exit 0`,
+      `${psPane('{"continue":true}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = '{"continue":true}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{"continue":true}'; exit 0`,
       `(${PANE_CMD} (echo {"continue":true}& exit 0)) & `
     )
     const editEnc = (cmd: string, a: string, b: string) =>
@@ -422,7 +422,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         cursorSpPrompt.slice(cursorSpPrompt.indexOf(PS_EXE)),
         editEnc(cursorSpPrompt, psPane('{"continue":true}'), ''),
         editEnc(cursorSpPrompt, 'RESPONSE = \'{"continue":true}\'', "RESPONSE = '{}'"),
-        editEnc(cursorSpPrompt, '$env:ORCA_CURSOR_HOOK_RESPONSE = \'{"continue":true}\'; ', ''),
+        editEnc(cursorSpPrompt, '$env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = \'{"continue":true}\'; ', ''),
         editEnc(
           cursorSpPrompt,
           'LASTEXITCODE }; Write-Output \'{"continue":true}\'',
@@ -431,17 +431,17 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       ].some(mCursor)
     ).toBe(false)
 
-    // Guarded Antigravity rejects injected ORCA_ANTIGRAVITY_EVENT; unguarded pwsh native exe stays user-owned.
+    // Guarded Antigravity rejects injected APIMES_STUDIO_ANTIGRAVITY_EVENT; unguarded pwsh native exe stays user-owned.
     const agyEdited = encodePs(
       psBody(`${spHooks}\\antigravity-stop.cmd`, {
-        env: "$env:ORCA_ANTIGRAVITY_EVENT = 'Mine'; ",
+        env: "$env:APIMES_STUDIO_ANTIGRAVITY_EVENT = 'Mine'; ",
         fallback: '{"decision":""}'
       })
     )
     const unguardedPwshNative = encodePs(
       `try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; if (Test-Path -LiteralPath '${spHooks}\\orca-agent-hook.exe' -PathType Leaf) { & '${spHooks}\\orca-agent-hook.exe' 'claude'; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`
     ).replace(PS_EXE, 'C:/Tools/pwsh.exe')
-    const envBeforePanePayload = `$env:ORCA_COPILOT_HOOK_EVENT = 'Stop'; ${psPane('{}')}if (Test-Path -LiteralPath '${spHooks}\\copilot-hook.cmd' -PathType Leaf) { & '${spHooks}\\copilot-hook.cmd' 'Stop'; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`
+    const envBeforePanePayload = `$env:APIMES_STUDIO_COPILOT_HOOK_EVENT = 'Stop'; ${psPane('{}')}if (Test-Path -LiteralPath '${spHooks}\\copilot-hook.cmd' -PathType Leaf) { & '${spHooks}\\copilot-hook.cmd' 'Stop'; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`
     expect(mAgyStop(agyEdited)).toBe(false)
     expect(mClaude(unguardedPwshNative)).toBe(false)
     expect(mCopilot(encodePs(envBeforePanePayload))).toBe(false)
@@ -599,7 +599,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     expect(parseWindowsNativeHookGuard('X:\\Tools\\cmd.exe', badNat.split(' '))).toBeNull()
 
     // Cmd-wrapped encoded PowerShell forms (shell-neutral, quoted, argv, unquoted) and Copilot event/arg parity.
-    const copEnv = "$env:ORCA_COPILOT_HOOK_EVENT = 'Stop'; "
+    const copEnv = "$env:APIMES_STUDIO_COPILOT_HOOK_EVENT = 'Stop'; "
     const copB = (env: string, arg?: string) =>
       psBody(`${spHooks}\\copilot-hook.cmd`, { env, arg, fallback: '{}' })
     const psSn = psBody(`${spHooks}\\claude-hook.cmd`, { fallback: '{}' })
@@ -636,7 +636,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       `C:/Windows/System32/cmd.exe /d/v:off/c "(${PANE_CMD} (echo {}& exit 0)) & ${legacyPs}"`
     ]
     expect(badCmdPs.some(mClaude)).toBe(false)
-    const curEnv = "$env:ORCA_CURSOR_HOOK_RESPONSE = '{}'; "
+    const curEnv = "$env:APIMES_STUDIO_CURSOR_HOOK_RESPONSE = '{}'; "
     const curPs = encodePs(psBody(`${spHooks}\\cursor-hook.cmd`, { env: curEnv, fallback: '{}' }))
     const badCurCmd = `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & ${curPs}"`
     expect(mCursor(badCurCmd)).toBe(false)

@@ -52,7 +52,7 @@ export function nativeChatCommitLines(kind: PiAgentKind): string[] {
 export function nativeCandidateLines(kind: PiAgentKind): string[] {
   return [
     'function captureNativeChatUi(ctx): void {',
-    '  if (process.env.ORCA_STRUCTURED_SESSION && !isOmpRuntime()) nativeChatUi = ctx?.ui ?? null',
+    '  if (process.env.APIMES_STUDIO_STRUCTURED_SESSION && !isOmpRuntime()) nativeChatUi = ctx?.ui ?? null',
     ...(kind === 'pi'
       ? [
           '  if (nativeChatUi && subagentRoster) {',

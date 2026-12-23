@@ -33,7 +33,7 @@ if (process.env.APIMES_STUDIO_REUSE_MACOS_NATIVE_HELPERS === '1') {
     'native/notification-status-macos/.build/release/apimes-studio-notification-status',
     'native/process-footprint-macos/.build/release/apimes-studio-process-footprint',
     'native/socket-owner-macos/.build/release/apimes-studio-socket-owner',
-    'native/worktree-cow-clone/.build/orca-worktree-cow-clone'
+    'native/worktree-cow-clone/.build/apimes-studio-worktree-cow-clone'
   ]
   if (cachedOutputs.every((rel) => existsSync(path.join(repoRoot, rel)))) {
     console.log('[native-build] reusing cached macOS native helpers')

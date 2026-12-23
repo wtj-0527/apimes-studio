@@ -1,6 +1,6 @@
 // Optional env base URL overrides for Feishu/Lark OpenAPI REST and WS endpoint discovery.
-export const LARK_API_BASE_URL_ENV = 'ORCA_LARK_API_BASE_URL'
-export const LARK_WS_ENDPOINT_BASE_URL_ENV = 'ORCA_LARK_WS_ENDPOINT_BASE_URL'
+export const LARK_API_BASE_URL_ENV = 'APIMES_STUDIO_LARK_API_BASE_URL'
+export const LARK_WS_ENDPOINT_BASE_URL_ENV = 'APIMES_STUDIO_LARK_WS_ENDPOINT_BASE_URL'
 
 type LarkBaseUrlEnvName = typeof LARK_API_BASE_URL_ENV | typeof LARK_WS_ENDPOINT_BASE_URL_ENV
 

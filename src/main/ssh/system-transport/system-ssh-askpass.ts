@@ -285,10 +285,10 @@ export async function createSystemSshAskpassBridge(
   const env: NodeJS.ProcessEnv = {
     SSH_ASKPASS: wrapperPath,
     SSH_ASKPASS_REQUIRE: 'force',
-    ORCA_SSH_ASKPASS_PORT: String(port),
-    ORCA_SSH_ASKPASS_TOKEN: token,
-    ORCA_SSH_ASKPASS_EXEC: execPath,
-    ORCA_SSH_ASKPASS_SCRIPT: clientScriptPath
+    APIMES_STUDIO_SSH_ASKPASS_PORT: String(port),
+    APIMES_STUDIO_SSH_ASKPASS_TOKEN: token,
+    APIMES_STUDIO_SSH_ASKPASS_EXEC: execPath,
+    APIMES_STUDIO_SSH_ASKPASS_SCRIPT: clientScriptPath
   }
 
   return {

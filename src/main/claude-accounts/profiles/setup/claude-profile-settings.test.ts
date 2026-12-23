@@ -222,7 +222,7 @@ it('copies personal shortcuts while withholding only the owned Agent View chord'
     JSON.stringify(bindings({ ...user, 'ctrl+alt+g': 'command:orca-agent-view' }))
   )
   writeFileSync(
-    join(home, 'orca-agent-view.json'),
+    join(home, 'apimes-studio-agent-view.json'),
     JSON.stringify({
       owner: 'stablyai/orca/claude-agent-view',
       binding: { context: 'Chat', chord: 'ctrl+alt+g' }
@@ -230,7 +230,7 @@ it('copies personal shortcuts while withholding only the owned Agent View chord'
   )
   await setup(true)
   expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(bindings(user))
-  expect(existsSync(join(profile.home, 'orca-agent-view.json'))).toBe(false)
+  expect(existsSync(join(profile.home, 'apimes-studio-agent-view.json'))).toBe(false)
 })
 
 it('updates mixed user hooks while deferred and retains only the existing managed commands', async () => {

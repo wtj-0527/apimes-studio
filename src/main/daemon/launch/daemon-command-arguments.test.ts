@@ -10,9 +10,9 @@ import { buildDaemonScriptArgs } from './daemon-launched-child-spawn'
 import { liveHandoverDeclineReason } from './daemon-live-handover'
 import { takeOrcadSupervisorChannel } from '../../orcad/host-lifecycle/orcad-supervisor-channel'
 import {
-  ORCA_SERVE_CANDIDATE_TXN_ENV,
-  ORCA_SERVE_SUPERVISOR_IPC_ENV,
-  ORCAD_SUPERVISOR_IPC_VERSION
+  APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
+  APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
+  APIMES_DAEMON_SUPERVISOR_IPC_VERSION
 } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 
 describe('daemon command arguments', () => {
@@ -234,8 +234,8 @@ describe('daemon command arguments', () => {
       // An uncommitted orcad update candidate must never migrate or retire the incumbent daemon.
       takeOrcadSupervisorChannel({
         env: {
-          [ORCA_SERVE_SUPERVISOR_IPC_ENV]: ORCAD_SUPERVISOR_IPC_VERSION,
-          [ORCA_SERVE_CANDIDATE_TXN_ENV]: 'txn-uncommitted'
+          [APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV]: APIMES_DAEMON_SUPERVISOR_IPC_VERSION,
+          [APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV]: 'txn-uncommitted'
         },
         connected: true,
         send: () => true,

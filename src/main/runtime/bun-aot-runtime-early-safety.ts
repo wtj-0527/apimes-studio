@@ -4,7 +4,7 @@ import {
   type BunAotRolloutPolicy
 } from '../../shared/runtime/bun-aot-rollout-policy'
 import {
-  ORCA_DISABLE_BUN_AOT_RUNTIME_ENV,
+  APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV,
   setInstalledBunAotRuntimePath
 } from '../../shared/runtime/desktop-bun-aot-runtime'
 import type { Store } from '../persistence/loading-store/store'
@@ -56,7 +56,7 @@ export function shouldReadBunAotAtBoot(options: {
   appVersion: string
   isPackaged: boolean
 }): boolean {
-  if (process.env[ORCA_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' || resolveBunAotTarget() === null) {
+  if (process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' || resolveBunAotTarget() === null) {
     return false
   }
   const settings = options.store.getSettings()
@@ -184,7 +184,7 @@ export async function runBunAotBootPreparation(options: {
     disabledAfterFailure: false
   }))
   state.failureMarkerChecked =
-    decision.enabled && process.env[ORCA_DISABLE_BUN_AOT_RUNTIME_ENV] !== '1'
+    decision.enabled && process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] !== '1'
   state.disabledAfterFailure = boot.disabledAfterFailure
   if (policy?.killSwitch === true) {
     const policyChannel = releaseAssetPolicyChannelForAppVersion(appVersion) ?? undefined

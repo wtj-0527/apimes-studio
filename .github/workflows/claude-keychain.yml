@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     env:
-      ORCA_BACKGROUND_LAUNCH: '1'
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,4 +29,4 @@ jobs:
           security unlock-keychain -p fixture "$chain"
           security default-keychain -s "$chain"
           security list-keychains -s "$chain"
-          ORCA_TEST_TEMP_KEYCHAIN=1 pnpm test src/main/claude-accounts/runtime-auth/keychain.test.ts --maxWorkers=2
+          APIMES_STUDIO_TEST_TEMP_KEYCHAIN=1 pnpm test src/main/claude-accounts/runtime-auth/keychain.test.ts --maxWorkers=2

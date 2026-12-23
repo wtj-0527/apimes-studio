@@ -234,11 +234,11 @@ export function queuedMessageShowsAsCard(
     message.state === 'returned' ||
     !!message.paused ||
     queuedMessageShowsQueuePause(message, queuePaused) ||
-    !ORCA_SENDS.has(message.body.origin)
+    !APIMES_STUDIO_SENDS.has(message.body.origin)
   )
 }
 
-const ORCA_SENDS = new Set<unknown>(['bot-created', 'card-answer', 'took-over', 'automation-run'])
+const APIMES_STUDIO_SENDS = new Set<unknown>(['bot-created', 'card-answer', 'took-over', 'automation-run'])
 
 /** Later sends queue behind commands even with follow-ups off; individually held cards do not block them. */
 function commandCardWaiting(

@@ -36,7 +36,7 @@ import {
   lastOrcadActivationFailure
 } from './orcad-activation-failure-note'
 import {
-  ORCAD_RECOVERY_LAUNCH_BLOCKED_CODE,
+  APIMES_DAEMON_RECOVERY_LAUNCH_BLOCKED_CODE,
   endOrcadLaunchBlockStreak,
   OrcadLaunchBlockedError,
   orcadLaunchBlockStreakKey,
@@ -147,7 +147,7 @@ async function recoverOnce(
       return {
         outcome: 'refused',
         verdict: 'unverifiable',
-        code: retry ? ORCAD_RECOVERY_UNVERIFIABLE_CODE : ORCAD_RECOVERY_LAUNCH_BLOCKED_CODE,
+        code: retry ? APIMES_DAEMON_RECOVERY_UNVERIFIABLE_CODE : APIMES_DAEMON_RECOVERY_LAUNCH_BLOCKED_CODE,
         reason: launchBlocked.message,
         launchBlocked
       }

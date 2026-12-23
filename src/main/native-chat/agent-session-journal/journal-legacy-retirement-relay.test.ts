@@ -762,10 +762,10 @@ it('tags local outcomes as local and remote outcomes with remote runtime and hos
   }
 })
 
-it.each(['DO_NOT_TRACK', 'ORCA_TELEMETRY_DISABLED'])(
+it.each(['DO_NOT_TRACK', 'APIMES_STUDIO_TELEMETRY_DISABLED'])(
   'does not forward or settle remote outcomes when %s is set on the host',
   async (envVar) => {
-    for (const variable of ['DO_NOT_TRACK', 'ORCA_TELEMETRY_DISABLED']) {
+    for (const variable of ['DO_NOT_TRACK', 'APIMES_STUDIO_TELEMETRY_DISABLED']) {
       vi.stubEnv(variable, '')
     }
     const stop = installLegacyJournalRetirementRelay()

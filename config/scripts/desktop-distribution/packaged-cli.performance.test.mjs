@@ -38,8 +38,8 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
           env: {
             HOME: home,
             PATH: process.env.PATH,
-            ORCA_USER_DATA_PATH: custom,
-            ORCA_BACKGROUND_LAUNCH: '1'
+            APIMES_STUDIO_USER_DATA_PATH: custom,
+            APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
           },
           encoding: 'utf8'
         })
@@ -84,7 +84,7 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
     // #70680: the runtime lives in the profile and cannot locate the app's resources itself.
     it('names the app root for the runtime', () => {
       const { resources, custom, run } = fixture()
-      install(custom, '$ORCA_CLI_APP_ROOT')
+      install(custom, '$APIMES_STUDIO_CLI_APP_ROOT')
       expect(run().stdout.trim()).toBe(join(resources, 'app.asar.unpacked'))
     })
 

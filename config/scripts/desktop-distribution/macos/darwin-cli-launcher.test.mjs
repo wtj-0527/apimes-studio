@@ -28,7 +28,7 @@ function runLauncherWithoutWrites(minimumSystemVersion) {
   )
   // /bin/bash is the 3.2 build that backs here-strings with temp files; newer bash uses pipes.
   return spawnSync('sandbox-exec', ['-p', DENY_WRITES_PROFILE, '/bin/bash', launcher, 'status'], {
-    env: { HOME: home, PATH: process.env.PATH, ORCA_DISABLE_BUN_AOT_RUNTIME: '1' },
+    env: { HOME: home, PATH: process.env.PATH, APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME: '1' },
     encoding: 'utf8'
   })
 }

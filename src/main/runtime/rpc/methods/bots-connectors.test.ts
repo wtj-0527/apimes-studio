@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { formatBotConnectors } from '../../../../shared/bots/bot-connectors-view'
-import { ORCA_CLOUD_LARK_CONNECTOR_FLAG } from '../../../../shared/orca-profiles/orca-cloud-capabilities'
+import { APIMES_STUDIO_CLOUD_LARK_CONNECTOR_FLAG } from '../../../../shared/orca-profiles/orca-cloud-capabilities'
 import { createDefaultLocalOrcaProfile } from '../../../../shared/orca-profiles/orca-profiles'
 import { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import { hostNeedsConnector } from '../../../connector-cloud/connector-connection-need'
@@ -225,16 +225,16 @@ describe('orca bot connectors', () => {
       refreshToken: 'ref',
       expiresAt: 2,
       identity,
-      capabilities: { flags: { [ORCA_CLOUD_LARK_CONNECTOR_FLAG]: false }, refreshedAt: 1 }
+      capabilities: { flags: { [APIMES_STUDIO_CLOUD_LARK_CONNECTOR_FLAG]: false }, refreshedAt: 1 }
     })
-    const prevTg = process.env.ORCA_TELEGRAM_CONNECTOR
-    process.env.ORCA_TELEGRAM_CONNECTOR = '0'
+    const prevTg = process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
+    process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = '0'
     onTestFinished(() => {
       observeActiveTeamSession('/orca', profile.id, undefined)
       if (prevTg === undefined) {
-        delete process.env.ORCA_TELEGRAM_CONNECTOR
+        delete process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR
       } else {
-        process.env.ORCA_TELEGRAM_CONNECTOR = prevTg
+        process.env.APIMES_STUDIO_TELEGRAM_CONNECTOR = prevTg
       }
     })
 

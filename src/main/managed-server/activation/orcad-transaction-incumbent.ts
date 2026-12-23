@@ -3,14 +3,14 @@ import type { OrcadSnapshotVerdict } from './orcad-activation-transaction'
 import type { OrcadCandidateProcess } from './orcad-foreground-candidate-process'
 import { orcadStopFreedTheHost } from '../install/orcad-remote-process-control'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import {
-  ORCAD_PID_FILENAME,
+  APIMES_DAEMON_PID_FILENAME,
   POSIX_NO_SUCH_PROCESS_CASE,
   posixProcessArgsShellFunction
 } from '../install/orcad-remote-host-support'
@@ -190,32 +190,32 @@ export async function restoreAfterRejectedCandidate(
     ? orcadLivenessProbeCommand(options.host, launchedDir)
     : (() => {
         const lockDir = quotePosixShell(
-          joinRemotePath(options.host, launchedDir, '.orcad-launch.lock.d')
+          joinRemotePath(options.host, launchedDir, '.apimes-studiod-launch.lock.d')
         )
         const launcher = quotePosixShell(
-          joinRemotePath(options.host, launchedDir, ORCAD_LAUNCHER_FILENAME)
+          joinRemotePath(options.host, launchedDir, APIMES_DAEMON_LAUNCHER_FILENAME)
         )
         const server = quotePosixShell(
-          joinRemotePath(options.host, launchedDir, ORCAD_SERVER_ENTRY_FILENAME)
+          joinRemotePath(options.host, launchedDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
         )
         const standalone = quotePosixShell(
-          joinRemotePath(options.host, launchedDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+          joinRemotePath(options.host, launchedDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
         )
         const pidFile = quotePosixShell(
-          joinRemotePath(options.host, launchedDir, ORCAD_PID_FILENAME)
+          joinRemotePath(options.host, launchedDir, APIMES_DAEMON_PID_FILENAME)
         )
         const slotDir = quotePosixShell(launchedDir)
         // Require a UID-scoped slot-wide scan (safe under hidepid=1, without a self-matching subshell) plus PID marker check.
         return (
           `if [ -e ${lockDir} ]; then echo UNKNOWN; exit 0; fi; ` +
-          `orcad_ldir=${slotDir}; orcad_pid=${pidFile}; orcad_launcher=${launcher}; orcad_server=${server}; orcad_standalone=${standalone}; orcad_legacy_rt=${quotePosixShell(options.nodePath ?? '')}; ` +
+          `apimes_studio_ldir=${slotDir}; apimes_studio_pid=${pidFile}; apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone}; apimes_studio_legacy_rt=${quotePosixShell(options.nodePath ?? '')}; ` +
           `${posixProcessArgsShellFunction()} ` +
-          `orcad_pid_state() { orcad_pe=$(LC_ALL=C kill -0 "$1" 2>&1) || { case "$orcad_pe" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 1;; *) return 2;; esac; }; orcad_st=$(ps -o stat= -p "$1" 2>/dev/null) && [ -n "$orcad_st" ] || orcad_st=$(cat "/proc/$1/stat" 2>/dev/null) && orcad_st=\${orcad_st##*") "}; case "$orcad_st" in Z*) return 1;; esac; return 0; }; ` +
+          `apimes_studio_pid_state() { apimes_studio_pe=$(LC_ALL=C kill -0 "$1" 2>&1) || { case "$apimes_studio_pe" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 1;; *) return 2;; esac; }; apimes_studio_st=$(ps -o stat= -p "$1" 2>/dev/null) && [ -n "$apimes_studio_st" ] || apimes_studio_st=$(cat "/proc/$1/stat" 2>/dev/null) && apimes_studio_st=\${apimes_studio_st##*") "}; case "$apimes_studio_st" in Z*) return 1;; esac; return 0; }; ` +
           `${posixSlotServerArgsMatchShellFunction()} ${posixSlotLivePidShellFunction()} ` +
-          'orcad_slot_live_pid; case $? in 1) ;; 0) echo LIVE; exit 0 ;; *) echo UNKNOWN; exit 0 ;; esac; ' +
-          'orcad_bp=$(cat "$orcad_pid" 2>/dev/null); ' +
-          'case "$orcad_bp" in "" | 0* | *[!0-9]* ) echo DEAD ;; * ) ' +
-          'orcad_pid_state "$orcad_bp"; case $? in 1) echo DEAD ;; 0) orcad_ma=$(orcad_args "$orcad_bp") && { orcad_matches_args "$orcad_ma" && echo LIVE || echo DEAD; } || echo UNKNOWN ;; *) echo UNKNOWN ;; esac ;; esac; ' +
+          'apimes_studio_slot_live_pid; case $? in 1) ;; 0) echo LIVE; exit 0 ;; *) echo UNKNOWN; exit 0 ;; esac; ' +
+          'apimes_studio_bp=$(cat "$apimes_studio_pid" 2>/dev/null); ' +
+          'case "$apimes_studio_bp" in "" | 0* | *[!0-9]* ) echo DEAD ;; * ) ' +
+          'apimes_studio_pid_state "$apimes_studio_bp"; case $? in 1) echo DEAD ;; 0) apimes_studio_ma=$(apimes_studio_args "$apimes_studio_bp") && { apimes_studio_matches_args "$apimes_studio_ma" && echo LIVE || echo DEAD; } || echo UNKNOWN ;; *) echo UNKNOWN ;; esac ;; esac; ' +
           `if [ -e ${lockDir} ]; then echo UNKNOWN; fi`
         )
       })()

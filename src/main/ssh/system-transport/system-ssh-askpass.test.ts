@@ -166,7 +166,7 @@ describe('createSystemSshAskpassBridge', () => {
 
       try {
         // Invalid token over loopback TCP must be rejected without invoking requestCredential.
-        const port = Number(bridge.env.ORCA_SSH_ASKPASS_PORT)
+        const port = Number(bridge.env.APIMES_STUDIO_SSH_ASKPASS_PORT)
         const invalidClosed = await new Promise<string>((resolve) => {
           const sock = createConnection({ host: '127.0.0.1', port })
           let data = ''
@@ -347,7 +347,7 @@ describe('SshConnection system SSH askpass integration', () => {
         throw new Error('Expected TCP address for mock SSH server')
       }
 
-      vi.stubEnv('ORCA_SSH_FORCE_SYSTEM_TRANSPORT', '1')
+      vi.stubEnv('APIMES_STUDIO_SSH_FORCE_SYSTEM_TRANSPORT', '1')
       vi.stubEnv('SSH_AUTH_SOCK', '')
 
       const sshConfigPath = join(dir, 'ssh_config')
@@ -372,7 +372,7 @@ describe('SshConnection system SSH askpass integration', () => {
         mode: 0o700
       })
       chmodSync(sshWrapper, 0o700)
-      vi.stubEnv('ORCA_SYSTEM_SSH_PATH', sshWrapper)
+      vi.stubEnv('APIMES_STUDIO_SYSTEM_SSH_PATH', sshWrapper)
 
       const configTarget: SshTarget = {
         id: 'askpass-real-test',
@@ -476,8 +476,8 @@ describe('SshConnection system SSH askpass integration', () => {
       )
       chmodSync(stubSsh, 0o700)
 
-      vi.stubEnv('ORCA_SSH_FORCE_SYSTEM_TRANSPORT', '1')
-      vi.stubEnv('ORCA_SYSTEM_SSH_PATH', stubSsh)
+      vi.stubEnv('APIMES_STUDIO_SSH_FORCE_SYSTEM_TRANSPORT', '1')
+      vi.stubEnv('APIMES_STUDIO_SYSTEM_SSH_PATH', stubSsh)
 
       const prompts: { kind: SshCredentialKind; detail: string; echo: boolean | undefined }[] = []
       const target: SshTarget = {

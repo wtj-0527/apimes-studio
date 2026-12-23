@@ -216,7 +216,7 @@ function historicalSkillDigests() {
   }
   const input = `${[...namesByBlob.keys()].join('\n')}\n`
   // In a blobless release checkout cat-file otherwise fetches one historical blob per round trip.
-  if (process.env.ORCA_PREFETCH_SKILL_HISTORY === '1') {
+  if (process.env.APIMES_STUDIO_PREFETCH_SKILL_HISTORY === '1') {
     git(
       [
         'fetch',

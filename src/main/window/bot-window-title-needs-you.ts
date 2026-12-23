@@ -1,5 +1,5 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import {
   MAIN_WINDOW_KEY,
   claimedBotHomesOf,
@@ -146,7 +146,7 @@ export function installBotWindowTitleNeedsYouSync(
   )
 
   const unsubscribeTeamPolicy = onTeamFeatureBlockChanged(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.bots,
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.bots,
     (blocked) => {
       if (blocked) {
         clearAll()

@@ -92,7 +92,7 @@ it('classifies a rotated host key as host_key_mismatch across direct transports 
   expect(initialReply.ok).toBe(true)
   await server1.stop()
 
-  // Simulate server identity regeneration (fresh orca-e2ee-keypair.json) on an ephemeral port.
+  // Simulate server identity regeneration (fresh apimes-studio-e2ee-keypair.json) on an ephemeral port.
   writeNewE2EEKeypair(userDataPath)
   const server2 = new OrcaRuntimeRpcServer({
     runtime: new OrcaRuntimeService(),

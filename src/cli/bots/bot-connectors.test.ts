@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ORCA_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { APIMES_STUDIO_AGENT_SESSION_ID_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BOT_CONNECTORS_HANDLERS } from './bot-connectors'
 
 async function runOffer(source: string, workspace?: string): Promise<unknown[]> {
@@ -23,7 +23,7 @@ async function runOffer(source: string, workspace?: string): Promise<unknown[]> 
 }
 
 beforeEach(() => {
-  vi.stubEnv(ORCA_AGENT_SESSION_ID_ENV, 'session-1')
+  vi.stubEnv(APIMES_STUDIO_AGENT_SESSION_ID_ENV, 'session-1')
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 })
 

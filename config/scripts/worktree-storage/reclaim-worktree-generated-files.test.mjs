@@ -365,7 +365,7 @@ it('prunes stale tsrs version caches and reclaims idle typecheck caches without 
 })
 
 it('keeps external Bun caches behind a linked worktree cache directory', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'orca-cache-boundary-'))
+  const root = await mkdtemp(join(tmpdir(), 'apimes-studio-cache-boundary-'))
   roots.push(root)
   const worktree = join(root, 'worktree')
   const external = join(root, 'external')

@@ -10,17 +10,17 @@ const BUNDLED_BUN_AOT_MAC_SIGN_IGNORE = ['/Contents/Resources/runtime/bun-aot/or
 
 function resolveBundledBunAotCliVersion(rootPackageVersion, env = process.env) {
   const isHourly =
-    env.ORCA_MAC_HOURLY === '1' || env.ORCA_WIN_HOURLY === '1' || env.ORCA_LINUX_HOURLY === '1'
+    env.APIMES_STUDIO_MAC_HOURLY === '1' || env.APIMES_STUDIO_WIN_HOURLY === '1' || env.APIMES_STUDIO_LINUX_HOURLY === '1'
   const isAdhoc =
-    env.ORCA_MAC_ADHOC === '1' || env.ORCA_WIN_ADHOC === '1' || env.ORCA_LINUX_ADHOC === '1'
-  const isRelease = env.ORCA_MAC_RELEASE === '1' || isHourly || isAdhoc
+    env.APIMES_STUDIO_MAC_ADHOC === '1' || env.APIMES_STUDIO_WIN_ADHOC === '1' || env.APIMES_STUDIO_LINUX_ADHOC === '1'
+  const isRelease = env.APIMES_STUDIO_MAC_RELEASE === '1' || isHourly || isAdhoc
   const override = isHourly
-    ? env.ORCA_HOURLY_BUILD_VERSION?.trim()
+    ? env.APIMES_STUDIO_HOURLY_BUILD_VERSION?.trim()
     : isAdhoc
-      ? env.ORCA_ADHOC_BUILD_VERSION?.trim()
+      ? env.APIMES_STUDIO_ADHOC_BUILD_VERSION?.trim()
       : isRelease
         ? undefined
-        : env.ORCA_LOCAL_BUILD_VERSION?.trim()
+        : env.APIMES_STUDIO_LOCAL_BUILD_VERSION?.trim()
   return override || rootPackageVersion
 }
 
@@ -29,11 +29,11 @@ function bundledBunAotBinaryName(platform) {
 }
 
 function isBundledBunAotRuntimeRequired(env = process.env) {
-  return env.ORCA_REQUIRE_BUNDLED_BUN_AOT_RUNTIME === '1'
+  return env.APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME === '1'
 }
 
 function resolveConfiguredBundledBunAotSourcePath(platform, arch, env = process.env) {
-  const configured = env.ORCA_BUNDLED_BUN_AOT_RUNTIME?.trim()
+  const configured = env.APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME?.trim()
   if (!configured) {
     return null
   }
@@ -72,7 +72,7 @@ function assertBundledBunAotRuntimeReady(platform, arch, env = process.env) {
   if (!sourcePath) {
     if (required) {
       throw new Error(
-        'ORCA_REQUIRE_BUNDLED_BUN_AOT_RUNTIME=1 but ORCA_BUNDLED_BUN_AOT_RUNTIME is unset; ' +
+        'APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME=1 but APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME is unset; ' +
           'build orca-runtime for this target first and pass its path.'
       )
     }
@@ -100,7 +100,7 @@ function assertBundledBunAotRuntimeReady(platform, arch, env = process.env) {
 function stageBundledBunAotRuntime({ resourcesDir, platform, arch, env = process.env }) {
   const sourcePath = assertBundledBunAotRuntimeReady(platform, arch, env)
   if (!sourcePath) {
-    console.log('[bundled-bun-aot-runtime] skipped: ORCA_BUNDLED_BUN_AOT_RUNTIME not set')
+    console.log('[bundled-bun-aot-runtime] skipped: APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME not set')
     return null
   }
   const destPath = join(
@@ -123,10 +123,10 @@ function buildSmokeEnv(env) {
   const next = { ...env }
   delete next.BUN_BE_BUN
   delete next.BUN_OPTIONS
-  delete next.ORCA_APP_RESOURCES_PATH
-  delete next.ORCA_CLI_EMBEDDED_VERSION_ONLY
-  delete next.ORCA_DISABLE_BUN_AOT_RUNTIME
-  delete next.ORCA_DESKTOP_BUN_AOT_RUNTIME
+  delete next.APIMES_STUDIO_APP_RESOURCES_PATH
+  delete next.APIMES_STUDIO_CLI_EMBEDDED_VERSION_ONLY
+  delete next.APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME
+  delete next.APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME
   return next
 }
 
@@ -183,7 +183,7 @@ function verifyBundledBunAotRuntimeSmoke(
       platform,
       arch,
       env,
-      extraEnv: { ORCA_CLI_EMBEDDED_VERSION_ONLY: '1' }
+      extraEnv: { APIMES_STUDIO_CLI_EMBEDDED_VERSION_ONLY: '1' }
     })
     if (!embeddedAllowList.includes(embeddedVersion)) {
       throw new Error(

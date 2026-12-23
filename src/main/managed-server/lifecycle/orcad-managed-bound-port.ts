@@ -5,13 +5,13 @@ import {
 } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { PRIMARY_RUNTIME_METADATA_FILE } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { ORCAD_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
-import { ORCAD_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { managedOrcadInstallDir } from './orcad-managed-runtime-context'
@@ -32,7 +32,7 @@ import {
 } from '../install/orcad-remote-runtime-control'
 import { refreshManagedOrcadSshAuthSock } from '../install/orcad-ssh-auth-sock'
 import {
-  ORCAD_RUNTIME_METADATA_MAX_BYTES,
+  APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES,
   parseEndpointPort,
   parseOrcadRuntimeMetadataEndpoint,
   posixMetadataIncarnationCheckShell
@@ -63,16 +63,16 @@ async function readLiveRuntimeMetadataPort(
     joinRemotePath(context.host, context.userDataDir, PRIMARY_RUNTIME_METADATA_FILE)
   )
   const launcher = quotePosixShell(
-    joinRemotePath(context.host, remoteInstallDir, ORCAD_LAUNCHER_FILENAME)
+    joinRemotePath(context.host, remoteInstallDir, APIMES_DAEMON_LAUNCHER_FILENAME)
   )
   const server = quotePosixShell(
-    joinRemotePath(context.host, remoteInstallDir, ORCAD_SERVER_ENTRY_FILENAME)
+    joinRemotePath(context.host, remoteInstallDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME)
   )
   const standalone = quotePosixShell(
-    joinRemotePath(context.host, remoteInstallDir, ORCAD_STANDALONE_POSIX_EXECUTABLE)
+    joinRemotePath(context.host, remoteInstallDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
   )
   const lockPath = quotePosixShell(
-    joinRemotePath(context.host, context.userDataDir, ORCAD_LOCK_FILE_NAME)
+    joinRemotePath(context.host, context.userDataDir, APIMES_DAEMON_LOCK_FILE_NAME)
   )
   const statStampExpr =
     context.host.os === 'darwin'
@@ -80,27 +80,27 @@ async function readLiveRuntimeMetadataPort(
       : `stat -c "%Y:%i" ${metadataPath} 2>/dev/null`
   const incarnationCheck = posixMetadataIncarnationCheckShell(
     context.host,
-    '"$orcad_mpid"',
+    '"$apimes_studio_mpid"',
     lockPath
   )
   // Read, validate incarnation, and emit the exact same metadata snapshot in one command so a concurrent rewrite cannot split port and PID checks.
   const probe = [
     `[ -r ${metadataPath} ] || exit 0;`,
-    `orcad_st1=$(${statStampExpr}); [ -n "$orcad_st1" ] || exit 0;`,
-    `orcad_raw=$(head -c ${ORCAD_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null) || exit 0;`,
-    `orcad_st2=$(${statStampExpr}); [ "$orcad_st1" = "$orcad_st2" ] || exit 0;`,
-    'orcad_mm=${orcad_st1%%:*};',
-    'orcad_mpid=$(printf "%s\\n" "$orcad_raw" | sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' | head -n 1);',
-    'case "$orcad_mpid" in "" | 0* | *[!0-9]* | ??????????*) exit 0 ;; esac;',
+    `apimes_studio_st1=$(${statStampExpr}); [ -n "$apimes_studio_st1" ] || exit 0;`,
+    `apimes_studio_raw=$(head -c ${APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES + 1} ${metadataPath} 2>/dev/null) || exit 0;`,
+    `apimes_studio_st2=$(${statStampExpr}); [ "$apimes_studio_st1" = "$apimes_studio_st2" ] || exit 0;`,
+    'apimes_studio_mm=${apimes_studio_st1%%:*};',
+    'apimes_studio_mpid=$(printf "%s\\n" "$apimes_studio_raw" | sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' | head -n 1);',
+    'case "$apimes_studio_mpid" in "" | 0* | *[!0-9]* | ??????????*) exit 0 ;; esac;',
     posixProcessAliveShellFunction(),
     posixProcessArgsShellFunction(),
-    `orcad_runtime=$( { ${selectOrcadSlotRuntimeCommand(context.host, remoteInstallDir, '')}; } >/dev/null 2>&1 && printf "%s" "$orcad_runtime" ) || orcad_runtime=;`,
-    `orcad_launcher=${launcher}; orcad_server=${server}; orcad_standalone=${standalone};`,
+    `apimes_studio_runtime=$( { ${selectOrcadSlotRuntimeCommand(context.host, remoteInstallDir, '')}; } >/dev/null 2>&1 && printf "%s" "$apimes_studio_runtime" ) || apimes_studio_runtime=;`,
+    `apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone};`,
     posixSlotServerArgsMatchShellFunction(),
-    'orcad_alive "$orcad_mpid" || exit 0;',
-    'orcad_ma=$(orcad_args "$orcad_mpid") && orcad_matches_args "$orcad_ma" || exit 0;',
+    'apimes_studio_alive "$apimes_studio_mpid" || exit 0;',
+    'apimes_studio_ma=$(apimes_studio_args "$apimes_studio_mpid") && apimes_studio_matches_args "$apimes_studio_ma" || exit 0;',
     incarnationCheck,
-    'printf "%s\\n%s\\n" "$orcad_mpid" "$orcad_raw"'
+    'printf "%s\\n%s\\n" "$apimes_studio_mpid" "$apimes_studio_raw"'
   ].join(' ')
   const output = await execOrcadRemote({ conn: context.connection, host: context.host }, probe)
   const newline = output.indexOf('\n')

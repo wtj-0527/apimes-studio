@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { PROFILE_STATE_BACKUP_ID_PATTERN } from '../../persistence/profile-state/backup/profile-state-backup-path'
 import {
-  ORCAD_POSIX_PROFILE_STATE_COMPARE,
-  ORCAD_PROFILE_BACKUP_PREFIX
+  APIMES_DAEMON_POSIX_PROFILE_STATE_COMPARE,
+  APIMES_DAEMON_PROFILE_BACKUP_PREFIX
 } from './orcad-profile-state-compare'
 
 /** The awk version this replaced, verbatim apart from its name: the golden answers. */
@@ -19,7 +19,7 @@ compare_profile_state() (
   if [ "$status" -eq 0 ]; then [ -z "$changes" ]; exit; fi
   [ "$status" -eq 1 ] && [ -n "$changes" ] || exit 1
   backups=$(printf '%s\\n' "$changes" |
-    live_profiles="$1" backup_prefix=${quotePosixShell(ORCAD_PROFILE_BACKUP_PREFIX)} \\
+    live_profiles="$1" backup_prefix=${quotePosixShell(APIMES_DAEMON_PROFILE_BACKUP_PREFIX)} \\
     id_pattern=${quotePosixShell(
       PROFILE_STATE_BACKUP_ID_PATTERN.source.replace(
         /(\[[^\]]+\])\{(\d+)\}/g,
@@ -54,7 +54,7 @@ compare_profile_state() (
 );`
 
 const UUID = '12345678-abcd-4123-8123-123456789abc'
-const backup = (id: string): string => `${ORCAD_PROFILE_BACKUP_PREFIX}${id}.db`
+const backup = (id: string): string => `${APIMES_DAEMON_PROFILE_BACKUP_PREFIX}${id}.db`
 
 const dirs: string[] = []
 afterEach(() => {
@@ -93,7 +93,7 @@ describe.skipIf(process.platform === 'win32' || !hasAwk)('profile-state compare'
     ['a non-v4 uuid', '1', [`p1/${backup(`1-${UUID.replace('-4123-', '-5123-')}`)}`]],
     ['a short uuid', '1', [`p1/${backup(`1-${UUID.slice(0, -1)}`)}`]],
     ['no number', '1', [`p1/${backup(UUID)}`]],
-    ['no .db suffix', '1', [`p1/${ORCAD_PROFILE_BACKUP_PREFIX}1-${UUID}`]],
+    ['no .db suffix', '1', [`p1/${APIMES_DAEMON_PROFILE_BACKUP_PREFIX}1-${UUID}`]],
     ['another file', '1', ['p1/notes.txt']],
     ['a nested backup', '1', [`p1/nested/${backup(`1-${UUID}`)}`]],
     ['a new profile', '1', [`p2/${backup(`1-${UUID}`)}`]],
@@ -114,6 +114,6 @@ describe.skipIf(process.platform === 'win32' || !hasAwk)('profile-state compare'
     }
     const golden = exitCode(AWK_PROFILE_STATE_COMPARE, live, snapshot)
     expect(golden).toBe(expected)
-    expect(exitCode(ORCAD_POSIX_PROFILE_STATE_COMPARE, live, snapshot)).toBe(golden)
+    expect(exitCode(APIMES_DAEMON_POSIX_PROFILE_STATE_COMPARE, live, snapshot)).toBe(golden)
   })
 })

@@ -112,7 +112,7 @@ export function parseOrcaRuntimeHomeCommand(
     return null
   }
   const win = command.slice(ostypeIdx + mid.length, posixIdx).trim()
-  const guard = '[ -n "${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}" ] && '
+  const guard = '[ -n "${APIMES_STUDIO_PANE_KEY-}${APIMES_STUDIO_AGENT_PANE-}" ] && '
   let pos = 3 + (win.startsWith(guard, 3) ? guard.length : 0)
   if (!win.startsWith('if ') || !win.endsWith('; fi') || !win.startsWith('[ -f ', pos)) {
     return null

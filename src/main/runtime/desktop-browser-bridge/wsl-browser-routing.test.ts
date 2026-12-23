@@ -398,7 +398,7 @@ describe('WSL managed host browser routing (#52523)', () => {
   it('distinguishes This-device browser routing from denied permission without giving unrouted desktops command access', async () => {
     setDesktopBrowserBridgeHostEnabled(
       isManagedDesktopBrowserBridgeHostEnv({
-        [ORCAD_MANAGED_ACTIVATION_ROOT_ENV]: '/home/user/.orca/orcad'
+        [APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV]: '/home/user/.orca/orcad'
       })
     )
     installEngineFreeOrcadCommands()

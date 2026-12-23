@@ -150,7 +150,7 @@ export async function createAdversarialHarness(): Promise<AdversarialHarness> {
     return gate
   }
   const store = new Store({
-    dataFile: join(directory, 'orca-data.json'),
+    dataFile: join(directory, 'apimes-studio-data.json'),
     profileStateAuthority: authority
   })
   const frames = attachLayoutStream(store)

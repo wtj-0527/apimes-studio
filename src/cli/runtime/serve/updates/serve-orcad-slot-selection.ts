@@ -70,14 +70,6 @@ type BootOptions = {
   log?: (line: string) => void
 }
 
-
-    ])
-    return parseOrcadServerTarballManifest(raw)
-  } catch {
-    return null
-  }
-}
-
 /** Null names what is missing through `onMissing`; a slot is usable only with its executable runtime. */
 async function resolveSlot(
   options: BootOptions,

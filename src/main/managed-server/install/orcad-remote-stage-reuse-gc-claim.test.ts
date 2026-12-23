@@ -10,7 +10,7 @@ import { createLocalOrcadHostTransport } from './orcad-local-host-transport'
 import { acquireInstallLockOrReuse } from './orcad-remote-stage-reuse'
 import type * as GcClaim from './remote-install-gc-claim'
 import { waitForRelayGcClaimRelease } from './remote-install-gc-claim'
-import { ORCAD_INSTALL_MODEL } from './remote-install-model'
+import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
 import type * as VersionedInstall from './remote-versioned-install'
 import { isRemoteInstallComplete } from './remote-versioned-install'
 
@@ -46,7 +46,7 @@ function sweep(remoteDir: string, onLockState = vi.fn()) {
     probeConn: conn,
     remoteDir,
     host: getRemoteHostPlatform('linux-x64'),
-    installModel: ORCAD_INSTALL_MODEL,
+    installModel: APIMES_DAEMON_INSTALL_MODEL,
     lockOptions: {},
     reuseOnlySweep: true,
     onLockState
@@ -56,7 +56,7 @@ function sweep(remoteDir: string, onLockState = vi.fn()) {
 function slotDir(): string {
   const root = mkdtempSync(join(tmpdir(), 'stage-reuse-gc-claim-'))
   dirs.push(root)
-  const slot = join(root, 'orcad-1.0.0')
+  const slot = join(root, 'apimes-studiod-1.0.0')
   mkdirSync(slot)
   return slot
 }
@@ -85,7 +85,7 @@ describeOnPosix('acquireInstallLockOrReuse with a cleanup claim', () => {
     await expect(sweep(slot)).resolves.toBe('reused')
     expect(isRemoteInstallComplete).toHaveBeenCalledWith(
       expect.anything(),
-      ORCAD_INSTALL_MODEL,
+      APIMES_DAEMON_INSTALL_MODEL,
       slot,
       expect.anything(),
       expect.objectContaining({ checkGcClaim: true })
@@ -107,7 +107,7 @@ describeOnPosix('acquireInstallLockOrReuse with a cleanup claim', () => {
         probeConn: conn,
         remoteDir: slotDir(),
         host: getRemoteHostPlatform('linux-x64'),
-        installModel: ORCAD_INSTALL_MODEL,
+        installModel: APIMES_DAEMON_INSTALL_MODEL,
         lockOptions: { onWait },
         reuseOnlySweep: false,
         onLockState: () => {}

@@ -200,7 +200,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         )
       }
     }
-    // The pane key, not ORCA_TAB_ID: a pane dragged to another tab keeps only its leaf id.
+    // The pane key, not APIMES_STUDIO_TAB_ID: a pane dragged to another tab keeps only its leaf id.
     const callerPaneKey = readCallerPaneKey(process.env)
     const result = await client.call<{ terminal: RuntimeTerminalCreate }>(
       'terminal.create',

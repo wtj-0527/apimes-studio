@@ -123,8 +123,8 @@ describe('agent hook token auth and argv isolation', () => {
             env: {
               PATH: '/usr/bin:/bin',
               HOME: workDir,
-              ORCA_PANE_KEY: PANE_KEY,
-              ORCA_AGENT_HOOK_ENDPOINT: endpoint,
+              APIMES_STUDIO_PANE_KEY: PANE_KEY,
+              APIMES_STUDIO_AGENT_HOOK_ENDPOINT: endpoint,
               CLAUDE_CODE_ENTRYPOINT: entrypoint
             },
             input: '{"hook_event_name":"Stop"}',

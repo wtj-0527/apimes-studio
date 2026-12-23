@@ -157,7 +157,7 @@ describe.skipIf(process.platform === 'win32')('a login agy moved into a chat slo
     })
     files.beforeReaddir = (path) => (path === slots ? held : undefined)
     files.afterStat = (path) => {
-      if (path === `${slotLogin('chat-c')}.orca-empty`) {
+      if (path === `${slotLogin('chat-c')}.apimes-studio-empty`) {
         files.afterStat = null
         setImmediate(readSlots)
       }

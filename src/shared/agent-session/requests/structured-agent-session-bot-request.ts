@@ -11,7 +11,7 @@ export type StructuredAgentSessionBotRequest =
   | { from: 'automation'; name: string }
 
 // Messages Orca writes itself: a new bot's kickoff, a setup card's click, a hand-over, a restart's resume.
-const ORCA_ORIGINS: ReadonlySet<string> = new Set([
+const APIMES_STUDIO_ORIGINS: ReadonlySet<string> = new Set([
   'bot-created',
   'card-answer',
   'took-over',
@@ -31,7 +31,7 @@ export function structuredAgentSessionBotRequest(
       isStructuredAgentSessionCommandEntry(body) ||
       // Another agent's mail, not a request to this bot.
       body.from !== undefined ||
-      (body.origin !== undefined && ORCA_ORIGINS.has(body.origin))
+      (body.origin !== undefined && APIMES_STUDIO_ORIGINS.has(body.origin))
     ) {
       continue
     }

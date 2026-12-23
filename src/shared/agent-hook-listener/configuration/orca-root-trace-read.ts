@@ -39,12 +39,12 @@ export function readOrcaRootTrace(
 }
 
 export const savedOrcaProfileMarkers = (userDataPath: string): string[] =>
-  ['orca-profile-index.json', 'orca-profile-index.json.bak', 'orca-data.json'].map((name) =>
+  ['apimes-studio-profile-index.json', 'apimes-studio-profile-index.json.bak', 'apimes-studio-data.json'].map((name) =>
     join(userDataPath, name)
   )
 
-export const ORCA_FOLDER_NAMES = ['orca', 'Orca', 'orca-dev', 'orca-dev-wt']
-export const ORCA_FOLDER_PARENTS = ['.config', '.local/share', 'Library/Application Support']
+export const APIMES_STUDIO_FOLDER_NAMES = ['orca', 'Orca', 'orca-dev', 'orca-dev-wt']
+export const APIMES_STUDIO_FOLDER_PARENTS = ['.config', '.local/share', 'Library/Application Support']
 
 export function knownOrcaAccountRoots(
   home: string,
@@ -59,22 +59,22 @@ export function knownOrcaAccountRoots(
           .map((dir) => join(dir, 'AppData', 'Roaming'))
       : []
   const parents = [
-    ...ORCA_FOLDER_PARENTS.map((parent) => join(home, parent)),
+    ...APIMES_STUDIO_FOLDER_PARENTS.map((parent) => join(home, parent)),
     ...windowsRoamingParents,
     ...[env.XDG_CONFIG_HOME, env.XDG_DATA_HOME, env.APPDATA, ...extraParents]
       .map((dir) => dir?.trim())
       .filter((dir): dir is string => Boolean(dir))
   ]
   const isAbsolutePath = platform === 'win32' ? win32.isAbsolute : posix.isAbsolute
-  const inheritedRoots = [env.ORCA_USER_DATA_PATH, env.ORCA_USER_DATA].filter(
+  const inheritedRoots = [env.APIMES_STUDIO_USER_DATA_PATH, env.APIMES_STUDIO_USER_DATA].filter(
     (dir): dir is string => typeof dir === 'string' && isAbsolutePath(dir)
   )
   return [
     ...new Set([
       ...inheritedRoots,
       join(home, '.orca'),
-      join(home, '.orca-remote'),
-      ...parents.flatMap((parent) => ORCA_FOLDER_NAMES.map((name) => join(parent, name)))
+      join(home, '.apimes-studio-remote'),
+      ...parents.flatMap((parent) => APIMES_STUDIO_FOLDER_NAMES.map((name) => join(parent, name)))
     ])
   ]
 }

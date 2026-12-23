@@ -166,7 +166,7 @@ it('retires Orca binding from minified and BOM-prefixed keybindings without corr
     const legacy = join(root, 'skills', 'orca-agent-view')
     mkdirSync(join(legacy, '.claude-plugin'), { recursive: true })
     writeFileSync(
-      join(legacy, '.claude-plugin', 'orca-managed.json'),
+      join(legacy, '.claude-plugin', 'apimes-studio-managed.json'),
       JSON.stringify({
         owner: 'stablyai/orca/claude-agent-view',
         binding: { context: 'Chat', chord: 'ctrl+alt+g' }

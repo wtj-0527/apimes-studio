@@ -452,10 +452,10 @@ describe('mid-chat own-skill copy sync on Windows Antigravity', () => {
         'gone-with-backup',
         {
           digest: 'a'.repeat(64),
-          pendingBackup: '.gone-with-backup.orca-old-1-uuid',
+          pendingBackup: '.gone-with-backup.apimes-studio-old-1-uuid',
           cleanupBackups: [
             {
-              name: '.gone-with-backup.orca-old-0-uuid',
+              name: '.gone-with-backup.apimes-studio-old-0-uuid',
               status: 'unverified' as const,
               digest: 'b'.repeat(64)
             }

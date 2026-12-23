@@ -19,7 +19,7 @@ const REUSED_NS = 'linux:boot-a:40/[222]'
 
 type Owner = {
   boot: string
-  /** orcad_pid_state: 0 alive, 1 gone, 2 can't signal (EPERM). */
+  /** apimes_studio_pid_state: 0 alive, 1 gone, 2 can't signal (EPERM). */
   pidState: 0 | 1 | 2
   start?: string
   nowStart?: string
@@ -42,9 +42,9 @@ function definitions(os: 'linux-x64' | 'darwin-arm64'): string {
     server: '',
     standalone: ''
   }).join(' ')
-  expect(commands).toContain('orcad_reclaim=0; orcad_owner_gone && orcad_reclaim=1;')
-  const gone = /orcad_owner_gone\(\) \{.*?return 1; \};/u.exec(commands)?.[0]
-  const here = /orcad_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
+  expect(commands).toContain('apimes_studio_reclaim=0; apimes_studio_owner_gone && apimes_studio_reclaim=1;')
+  const gone = /apimes_studio_owner_gone\(\) \{.*?return 1; \};/u.exec(commands)?.[0]
+  const here = /apimes_studio_owner_here\(\) \{.*?; \}; \}; \};/u.exec(commands)?.[0]
   expect(gone && here).toBeTruthy()
   return `${here} ${gone}`
 }
@@ -52,13 +52,13 @@ function definitions(os: 'linux-x64' | 'darwin-arm64'): string {
 /** 0 when the guard would remove this owner file. */
 function ownerGone(owner: Owner, os: 'linux-x64' | 'darwin-arm64' = 'linux-x64'): number {
   const stubs =
-    `orcad_pid_state() { return ${owner.pidState}; }; orcad_pstart() { printf "%s" '${owner.nowStart ?? ''}'; }; ` +
-    `orcad_path_is_local() { return 0; }; orcad_owner_ns_ended() { return ${owner.nsEnded ? 0 : 1}; }; `
+    `apimes_studio_pid_state() { return ${owner.pidState}; }; apimes_studio_pstart() { printf "%s" '${owner.nowStart ?? ''}'; }; ` +
+    `apimes_studio_path_is_local() { return 0; }; apimes_studio_owner_ns_ended() { return ${owner.nsEnded ? 0 : 1}; }; `
   const vars =
-    `orcad_lboot='${OURS}'; orcad_pns='[222]'; orcad_lid=machine-a; orcad_lmid=machine-a; orcad_bt=; ` +
-    `orcad_flk=${owner.ourFlock === false ? "''" : 'flock'}; orcad_of=${JSON.stringify(ownerFile)}; orcad_lp=4242; orcad_oh='${owner.boot}'; ` +
-    `orcad_os='${owner.start ?? ''}'; orcad_omid='${owner.machine ?? 'machine-a'}'; orcad_oflk='${owner.flock ? 'flock' : ''}'; `
-  const run = spawnSync('/bin/sh', ['-c', `${vars}${stubs}${definitions(os)} orcad_owner_gone`], {
+    `apimes_studio_lboot='${OURS}'; apimes_studio_pns='[222]'; apimes_studio_lid=machine-a; apimes_studio_lmid=machine-a; apimes_studio_bt=; ` +
+    `apimes_studio_flk=${owner.ourFlock === false ? "''" : 'flock'}; apimes_studio_of=${JSON.stringify(ownerFile)}; apimes_studio_lp=4242; apimes_studio_oh='${owner.boot}'; ` +
+    `apimes_studio_os='${owner.start ?? ''}'; apimes_studio_omid='${owner.machine ?? 'machine-a'}'; apimes_studio_oflk='${owner.flock ? 'flock' : ''}'; `
+  const run = spawnSync('/bin/sh', ['-c', `${vars}${stubs}${definitions(os)} apimes_studio_owner_gone`], {
     encoding: 'utf8'
   })
   expect(run.stderr).toBe('')

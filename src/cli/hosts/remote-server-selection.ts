@@ -45,7 +45,7 @@ export function describeRemoteServerSelection(
 export function followUpServerFlag(
   flags: ReadonlyMap<string, string | boolean>
 ): string | undefined {
-  // Why: without the local pin, an inherited ORCA_ENVIRONMENT or pairing code would send the follow-up to a paired server.
+  // Why: without the local pin, an inherited APIMES_STUDIO_ENVIRONMENT or pairing code would send the follow-up to a paired server.
   return isLocalEnvironmentSelector(flags.get('environment'))
     ? `--environment ${LOCAL_ENVIRONMENT}`
     : describeRemoteServerSelection(flags)?.flag

@@ -97,7 +97,7 @@ check(
   [
     {
       filename: cli,
-      code: 'delete process.env.ORCA_CLI_ELECTRON_EXECUTABLE; delete process.env.ORCA_CLI_APP_ROOT'
+      code: 'delete process.env.APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE; delete process.env.APIMES_STUDIO_CLI_APP_ROOT'
     },
     'Object.assign(process.env)',
     'Object.assign(process, { title: "orca" })',
@@ -130,22 +130,22 @@ check(
     "import { withHostProcessBootstrap as enter } from './host-process-bootstrap'; ((enter) => enter())(log)"
   ],
   [
-    { filename: cli, code: 'delete process.env.ORCA_PANE_KEY' },
-    { filename: cli, code: 'process.env.ORCA_CLI_APP_ROOT = "other"' },
-    'const { env } = process; delete env.ORCA_PANE_KEY',
+    { filename: cli, code: 'delete process.env.APIMES_STUDIO_PANE_KEY' },
+    { filename: cli, code: 'process.env.APIMES_STUDIO_CLI_APP_ROOT = "other"' },
+    'const { env } = process; delete env.APIMES_STUDIO_PANE_KEY',
     'const { env: vars } = process; delete vars.ORCA_PANE_KEY',
-    "delete require('node:process').env.ORCA_PANE_KEY",
-    "delete require('process').env.ORCA_PANE_KEY",
-    "const proc = require('node:process'); delete proc.env.ORCA_AGENT_SESSION_ID",
+    "delete require('node:process').env.APIMES_STUDIO_PANE_KEY",
+    "delete require('process').env.APIMES_STUDIO_PANE_KEY",
+    "const proc = require('node:process'); delete proc.env.APIMES_STUDIO_AGENT_SESSION_ID",
     "const proc = require('process'); proc.env = {}",
-    'delete global.process.env.ORCA_TERMINAL_HANDLE',
+    'delete global.process.env.APIMES_STUDIO_TERMINAL_HANDLE',
     'Object.defineProperties(process, { env: { value: {} } })',
     'Object.assign(process, { env: {} })',
     'delete process.env.X',
-    'const env = process.env; delete env.ORCA_PANE_KEY',
-    'const env = process.env; env.ORCA_AGENT_TEAMS_TEAM_ID = "new"',
-    "const env = process.env; Reflect.deleteProperty(env, 'ORCA_TERMINAL_HANDLE')",
-    "const env = process.env; Object.defineProperty(env, 'ORCA_AGENT_SESSION_ID', descriptor)",
+    'const env = process.env; delete env.APIMES_STUDIO_PANE_KEY',
+    'const env = process.env; env.APIMES_STUDIO_AGENT_TEAMS_TEAM_ID = "new"',
+    "const env = process.env; Reflect.deleteProperty(env, 'APIMES_STUDIO_TERMINAL_HANDLE')",
+    "const env = process.env; Object.defineProperty(env, 'APIMES_STUDIO_AGENT_SESSION_ID', descriptor)",
     'process.env = {}',
     'process.env.X ??= "1"',
     'process.env[key] ||= "2"',

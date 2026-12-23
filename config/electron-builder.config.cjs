@@ -241,7 +241,7 @@ const orcaTerminalHostBuildDir = 'native/apimes-studio-terminal-host/.build'
 const worktreeCowCloneExtraResource = {
   from: `${worktreeCowCloneBuildDir}/\${arch}`,
   to: 'bin',
-  filter: ['orca-worktree-cow-clone']
+  filter: ['apimes-studio-worktree-cow-clone']
 }
 function createPlatformRustHelperResources(platform) {
   const exe = platform === 'win32' ? '.exe' : ''
@@ -575,7 +575,7 @@ module.exports = {
               ({ buildWorktreeCowClone }) => {
                 const arch = normalizeElectronArchitecture(context.arch)
                 buildWorktreeCowClone(
-                  join(__dirname, '..', worktreeCowCloneBuildDir, arch, 'orca-worktree-cow-clone'),
+                  join(__dirname, '..', worktreeCowCloneBuildDir, arch, 'apimes-studio-worktree-cow-clone'),
                   arch,
                   {
                     glibcFloor: context.electronPlatformName === 'linux' ? 'desktop' : false
@@ -865,7 +865,7 @@ module.exports = {
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, 'bin', 'orca-worktree-cow-clone'),
+        join(resourcesDir, 'bin', 'apimes-studio-worktree-cow-clone'),
         'worktree cow clone',
         context.packager
       )

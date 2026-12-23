@@ -5,17 +5,17 @@ import {
   buildOrcadEntry,
   buildOrcadCli,
   buildOrcadLauncher,
-  ORCAD_SERVER_BUILD_TARGET,
-  ORCAD_BUNDLE_PLUGINS,
-  ORCAD_EXTERNAL_MODULES,
-  ORCAD_CHILD_ENTRY_POINTS,
-  ORCAD_COMMONJS_MODULE_OPTIONS
+  APIMES_DAEMON_SERVER_BUILD_TARGET,
+  APIMES_DAEMON_BUNDLE_PLUGINS,
+  APIMES_DAEMON_EXTERNAL_MODULES,
+  APIMES_DAEMON_CHILD_ENTRY_POINTS,
+  APIMES_DAEMON_COMMONJS_MODULE_OPTIONS
 } from './orcad-entry-build.mjs'
 import {
-  ORCAD_CLI_ENTRY_FILENAME,
-  ORCAD_CLI_PACKAGE_FILENAME,
-  ORCAD_LAUNCHER_FILENAME,
-  ORCAD_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_CLI_ENTRY_FILENAME,
+  APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { resolveBuildSourceCommit } from '../../build-identity/build-source-commit.mjs'
 
@@ -23,22 +23,22 @@ const ROOT = join(import.meta.dirname, '../../..', '..')
 
 function buildForkedChildren(outdir) {
   return build({
-    ...ORCAD_COMMONJS_MODULE_OPTIONS,
-    // The runtime resolves each child by basename beside orcad.js.
-    entryPoints: Object.values(ORCAD_CHILD_ENTRY_POINTS).map((entry) => join(ROOT, entry)),
+    ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+    // The runtime resolves each child by basename beside apimes-studiod.js.
+    entryPoints: Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS).map((entry) => join(ROOT, entry)),
     entryNames: '[name]',
     bundle: true,
     platform: 'node',
-    target: ORCAD_SERVER_BUILD_TARGET,
+    target: APIMES_DAEMON_SERVER_BUILD_TARGET,
     format: 'cjs',
     outdir,
-    external: ORCAD_EXTERNAL_MODULES,
-    plugins: ORCAD_BUNDLE_PLUGINS,
+    external: APIMES_DAEMON_EXTERNAL_MODULES,
+    plugins: APIMES_DAEMON_BUNDLE_PLUGINS,
     metafile: true,
     minify: true,
     sourcemap: false,
     define: {
-      ...ORCAD_COMMONJS_MODULE_OPTIONS.define,
+      ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS.define,
       'process.env.NODE_ENV': '"production"'
     },
     logLevel: 'error'
@@ -62,8 +62,8 @@ function collectImporters(metafiles, matches) {
 
 export async function buildOrcadNodeJavaScript(outDir) {
   const children = await buildForkedChildren(outDir)
-  const result = await buildOrcadEntry(join(outDir, ORCAD_SERVER_ENTRY_FILENAME))
-  const cliResult = await buildOrcadCli(join(outDir, ORCAD_CLI_ENTRY_FILENAME))
+  const result = await buildOrcadEntry(join(outDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME))
+  const cliResult = await buildOrcadCli(join(outDir, APIMES_DAEMON_CLI_ENTRY_FILENAME))
   const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   // Why commit: the stamp keys one serve-supervisor snapshot per build.
   const cliPackage = {
@@ -72,8 +72,8 @@ export async function buildOrcadNodeJavaScript(outDir) {
     version: cliVersion,
     commit: resolveBuildSourceCommit()
   }
-  writeFileSync(join(outDir, ORCAD_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)
-  const launcherResult = await buildOrcadLauncher(join(outDir, ORCAD_LAUNCHER_FILENAME))
+  writeFileSync(join(outDir, APIMES_DAEMON_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)
+  const launcherResult = await buildOrcadLauncher(join(outDir, APIMES_DAEMON_LAUNCHER_FILENAME))
 
   const output = Object.values(result.metafile.outputs).find(
     (o) => o.entryPoint === 'src/main/orcad/main.ts'
@@ -111,7 +111,7 @@ export async function buildOrcadNodeJavaScript(outDir) {
   }
   if (umdInputs.length > 0) {
     graphErrors.push(
-      `${umdInputs.length} UMD module(s) in the bundle; resolve their ESM build in ORCAD_BUNDLE_PLUGINS:\n${umdInputs
+      `${umdInputs.length} UMD module(s) in the bundle; resolve their ESM build in APIMES_DAEMON_BUNDLE_PLUGINS:\n${umdInputs
         .map((file) => `  - ${file}`)
         .join('\n')}`
     )

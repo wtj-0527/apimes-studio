@@ -4,7 +4,7 @@ import {
   type StructuredAgentSessionHistory
 } from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import type { StructuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-registration-types'
-import { ORCA_CLI_BASENAME } from '../../../shared/cli/orca-cli-invocations'
+import { APIMES_STUDIO_CLI_BASENAME } from '../../../shared/cli/orca-cli-invocations'
 import { commandName, commandProgramIndex, shellCommands } from './shell-command-words'
 import type { StructuredAgentId } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
@@ -274,7 +274,7 @@ export function parseResumeInvocations(command: string | readonly string[]): Res
       continue
     }
     const binary = commandName(words[program] ?? '')
-    const teams = words[program + 1] === 'claude-teams' && ORCA_CLI_BASENAME.test(binary)
+    const teams = words[program + 1] === 'claude-teams' && APIMES_STUDIO_CLI_BASENAME.test(binary)
     const args = words.slice(program + (teams ? 2 : 1))
     const launcherWords = words.slice(0, program)
     for (const registration of binaries.get(teams ? 'claude' : binary) ?? []) {

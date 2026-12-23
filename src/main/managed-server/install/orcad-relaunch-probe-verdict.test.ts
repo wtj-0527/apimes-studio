@@ -52,17 +52,17 @@ function guardCommands(os: Verdict['os']): string[] {
   })
 }
 
-/** The guard's own `case "$orcad_ns_probe"` text, so a dropped arm fails here. */
+/** The guard's own `case "$apimes_studio_ns_probe"` text, so a dropped arm fails here. */
 function probeCase(commands: string[]): string {
-  const command = commands.find((c) => c.includes('case "$orcad_ns_probe" in'))
+  const command = commands.find((c) => c.includes('case "$apimes_studio_ns_probe" in'))
   expect(command).toBeDefined()
-  const start = command!.indexOf('case "$orcad_ns_probe" in')
+  const start = command!.indexOf('case "$apimes_studio_ns_probe" in')
   const end = command!.indexOf('esac; fi;', command!.lastIndexOf(' CLEAN) ')) + 'esac;'.length
   return command!.slice(start, end)
 }
 
 function jstrDefinition(commands: string[]): string {
-  const definition = /orcad_jstr\(\) \{.*?head -n 1; \};/u.exec(commands.join(' '))?.[0]
+  const definition = /apimes_studio_jstr\(\) \{.*?head -n 1; \};/u.exec(commands.join(' '))?.[0]
   expect(definition).toBeDefined()
   return definition!
 }
@@ -84,11 +84,11 @@ function relaunchAllowed(verdict: Verdict): string {
   }
   const commands = guardCommands(verdict.os)
   const script =
-    `orcad_ns_probe=${verdict.probe}; orcad_is_local_fs=${verdict.dataRootLocal === false ? 0 : 1}; ` +
-    `orcad_data_root_owned=${verdict.owned === false ? 0 : 1}; orcad_inst_lock=${JSON.stringify(lockPath)}; orcad_local_reboot=0; ` +
-    `orcad_path_is_local() { return ${verdict.lockLocal === false ? 1 : 0}; }; orcad_rfile_ready() { return 1; }; ` +
-    `orcad_inst_lock_dead() { return ${verdict.lockHolderDead === false ? 1 : 0}; }; ` +
-    `${verdict.stat ?? STAT_SHIM}${jstrDefinition(commands)} ${probeCase(commands)} printf "%s" "$orcad_local_reboot"`
+    `apimes_studio_ns_probe=${verdict.probe}; apimes_studio_is_local_fs=${verdict.dataRootLocal === false ? 0 : 1}; ` +
+    `apimes_studio_data_root_owned=${verdict.owned === false ? 0 : 1}; apimes_studio_inst_lock=${JSON.stringify(lockPath)}; apimes_studio_local_reboot=0; ` +
+    `apimes_studio_path_is_local() { return ${verdict.lockLocal === false ? 1 : 0}; }; apimes_studio_rfile_ready() { return 1; }; ` +
+    `apimes_studio_inst_lock_dead() { return ${verdict.lockHolderDead === false ? 1 : 0}; }; ` +
+    `${verdict.stat ?? STAT_SHIM}${jstrDefinition(commands)} ${probeCase(commands)} printf "%s" "$apimes_studio_local_reboot"`
   const result = spawnSync('/bin/sh', ['-c', script], { encoding: 'utf8' })
   expect(result.stderr).toBe('')
   return result.stdout
@@ -175,7 +175,7 @@ describeOnPosix('the data-root probe answer the guard echoes into its abort line
     ['runtime noise before its answer', 'printf "warning: x\\n\\nUNKNOWN\\n\\n  \\n"', 'UNKNOWN'],
     [
       'a spawn marker before a known answer',
-      'printf "ORCAD_LAUNCH_SPAWNED\\n4242\\nCLEAN\\n"',
+      'printf "APIMES_DAEMON_LAUNCH_SPAWNED\\n4242\\nCLEAN\\n"',
       'CLEAN'
     ],
     ['no output', ':', 'OTHER'],
@@ -187,14 +187,14 @@ describeOnPosix('the data-root probe answer the guard echoes into its abort line
       host: getRemoteHostPlatform('linux-x64'),
       crossNsProbe
     }).join(' ')
-    const probeFn = /orcad_ns_probe_fn\(\) \{.*? esac; \};/u.exec(commands)?.[0]
-    const abort = /orcad_guard_abort\(\) \{.*?exit 1; \};/u.exec(commands)?.[0]
+    const probeFn = /apimes_studio_ns_probe_fn\(\) \{.*? esac; \};/u.exec(commands)?.[0]
+    const abort = /apimes_studio_guard_abort\(\) \{.*?exit 1; \};/u.exec(commands)?.[0]
     expect(probeFn && abort).toBeTruthy()
     const run = spawnSync(
       '/bin/sh',
-      ['-c', `${C_LOCALE_ONLY}${probeFn} ${abort} orcad_guard_abort "F:$(orcad_ns_probe_fn):11"`],
+      ['-c', `${C_LOCALE_ONLY}${probeFn} ${abort} apimes_studio_guard_abort "F:$(apimes_studio_ns_probe_fn):11"`],
       { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8', LANG: 'en_US.UTF-8' } }
     )
-    expect(run.stdout).toBe(`ORCAD_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`)
+    expect(run.stdout).toBe(`APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`)
   })
 })
