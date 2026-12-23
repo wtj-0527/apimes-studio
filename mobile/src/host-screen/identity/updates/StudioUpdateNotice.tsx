@@ -16,6 +16,7 @@ import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { readHostOrcaUpdate } from './host-orca-update'
 import { useHostOrcaUpdate } from './use-host-orca-update'
+import { startUpdatePolling } from './studio-update-polling'
 import { studioStatus } from './StudioUpdateCard'
 
 function useStudioSync(
@@ -39,19 +40,7 @@ function useStudioSync(
       if (!enabled || !active || !client) {
         return
       }
-      let stopped = false
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const poll = async () => {
-        if (stopped) {
-          return
-        }
-        clearTimeout(timer)
-        await readHostOrcaUpdate(client, hostId)
-        if (!stopped) {
-          clearTimeout(timer)
-          timer = setTimeout(() => void poll(), delay)
-        }
-      }
+      const polling = startUpdatePolling(() => readHostOrcaUpdate(client, hostId), delay)
       const unsubscribe = preferences
         ? subscribeSharedClientEvents(client, (event) => {
             if (
@@ -63,15 +52,13 @@ function useStudioSync(
                   key === 'updateDelayDays'
               )
             ) {
-              void poll()
+              void polling.refresh()
             }
           })
         : undefined
-      void poll()
       return () => {
+        polling.stop()
         unsubscribe?.()
-        stopped = true
-        clearTimeout(timer)
       }
     }, [enabled, active, client, hostId, delay, preferences])
   )
