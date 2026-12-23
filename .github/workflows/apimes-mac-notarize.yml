@@ -130,8 +130,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    # codesign, lipo and stapler inspect both images without executing either app.
-    runs-on: macos-15-intel
+    # Apple Silicon can check and staple both DMGs. No step runs the x64 app or needs Rosetta.
+    runs-on: macos-15
     timeout-minutes: 30
     strategy:
       fail-fast: false

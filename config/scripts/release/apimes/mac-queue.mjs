@@ -25,6 +25,7 @@ export const prWorkflows = [
 
 const prWindowHours = 4
 const releaseWindowHours = 6
+const notarizePath = '.github/workflows/apimes-mac-notarize.yml'
 const releasePath = '.github/workflows/apimes-release.yml'
 
 function candidate(run, repository) {
@@ -38,7 +39,8 @@ function candidate(run, repository) {
 }
 
 export function planRetry(run, history, notes, now) {
-  const release = run.path === releasePath
+  const notarize = run.path === notarizePath
+  const release = notarize || run.path === releasePath
   const attempts = release ? 4 : 7
   const hours = release ? releaseWindowHours : prWindowHours
   const age = now - Date.parse(run.created_at)
@@ -79,7 +81,16 @@ export function planRetry(run, history, notes, now) {
   ) {
     return { stop: 'No confirmed Mac capacity cancellation.' }
   }
-  if (release) {
+  if (notarize) {
+    const promotion = (job) => /^promote-stapled( |$)/.test(job.name)
+    if (
+      !cancelled.every((job) => /^staple( |$)/.test(job.name)) ||
+      !current.some(promotion) ||
+      jobs.some((job) => promotion(job) && job.conclusion !== 'skipped')
+    ) {
+      return { stop: 'Cannot confirm only stapling was interrupted before promotion.' }
+    }
+  } else if (release) {
     const published = jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')
     if (published) {
       if (cancelled.length !== 1 || cancelled[0].name !== 'macos') {
@@ -201,11 +212,27 @@ export function releaseRetry(event, api) {
   const path = `actions/runs/${event.id}`
   const run = JSON.parse(api(path))
   if (
-    run.path === releasePath &&
+    (run.path === releasePath || run.path === notarizePath) &&
     run.status === 'completed' &&
     run.run_attempt === event.run_attempt &&
     run.head_sha === event.head_sha
   ) {
+    if (run.path === notarizePath) {
+      if (run.head_branch !== 'main' || !['schedule', 'workflow_dispatch'].includes(run.event)) {
+        return
+      }
+      const plan = loadRetryPlan(run, api)
+      if (!plan.target) {
+        return plan
+      }
+      // Each new staging dispatches a check. Include scheduled checks and queued runs too.
+      const latest = JSON.parse(
+        api(`actions/workflows/${run.workflow_id}/runs?branch=main&per_page=1`)
+      )
+      return sameAttempt(latest.workflow_runs[0], run)
+        ? plan
+        : { stop: 'A newer notarization check or attempt took over.' }
+    }
     if (run.event !== 'push' || run.head_branch !== 'main') {
       return loadRetryPlan(run, api)
     }
