@@ -1,10 +1,7 @@
-import { Platform } from 'react-native'
-import { saveAndroidAttachment } from './save-android-attachment'
-import {
-  installApk,
-  openSavedFile,
-  shareFile
-} from '../../../modules/apimes-mobile-web-shell/src/index'
+import { Alert, Platform } from 'react-native'
+import { translate } from '../../i18n/mobile-i18n'
+import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
+import { openSavedFile, shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -14,23 +11,27 @@ import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-fi
 const UNKNOWN_FILE_MIME = 'application/octet-stream'
 
 // Android: where each chat attachment saved this app run, so Open reaches only files the shell wrote.
-type SavedFile =
-  | { kind: 'apk'; uri: string }
-  | { kind: 'file'; uri: string; name: string; mime: string }
-const savedFiles = new Map<string, SavedFile>()
+const savedFiles = new Map<string, SavedAndroidAttachment>()
 
 function savedFileKey(request: { attachmentPath: string; executionHost?: string }): string {
   return JSON.stringify([request.attachmentPath, request.executionHost ?? ''])
 }
 
-async function openSaved(saved: SavedFile | undefined): Promise<void> {
+async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<void> {
   if (!saved) {
     throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
   }
-  // An APK opens the installer, as its download did.
-  await (saved.kind === 'apk'
-    ? installApk(saved.uri)
-    : openSavedFile(saved.uri, saved.name, saved.mime))
+  // Older desktop pages replace unfamiliar bridge errors with a generic failure.
+  if (
+    /\.apk$/i.test(saved.name) ||
+    saved.mime.toLowerCase() === 'application/vnd.android.package-archive'
+  ) {
+    Alert.alert(
+      translate('chat.botFile.apkSaved', 'APK saved. Open your file manager to install it.')
+    )
+    return
+  }
+  await openSavedFile(saved.uri, saved.name, saved.mime)
 }
 
 // Serves native.file.share: the system share sheet (Save to Files on iOS) for any workspace file up to the download cap.
@@ -55,16 +56,9 @@ export function createNativeFileSharer(
         return shareFile(uri, file.type || UNKNOWN_FILE_MIME)
       }
       const key = 'attachmentPath' in request ? savedFileKey(request) : null
-      if (/\.apk$/i.test(file.name)) {
-        await installApk(uri)
-        if (key) {
-          savedFiles.set(key, { kind: 'apk', uri })
-        }
-        return
-      }
       const saved = await saveAndroidAttachment(file)
       if (key) {
-        savedFiles.set(key, { kind: 'file', ...saved })
+        savedFiles.set(key, saved)
       }
     },
     present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)

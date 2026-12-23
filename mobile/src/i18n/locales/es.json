@@ -1596,6 +1596,7 @@
     },
     "botFile": {
       "open": "Abrir",
+      "apkSaved": "APK guardado. Abre el gestor de archivos para instalarlo.",
       "noAppToOpen": "Ninguna app puede abrir este tipo de archivo",
       "openNeedsDownload": "Descárgalo de nuevo para abrirlo",
       "openNeedsUpdate": "Actualiza la app para abrir archivos",

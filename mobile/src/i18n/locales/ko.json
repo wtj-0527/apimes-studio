@@ -1546,6 +1546,7 @@
     },
     "botFile": {
       "open": "열기",
+      "apkSaved": "APK를 저장했습니다. 파일 관리자에서 설치하세요.",
       "noAppToOpen": "이 유형의 파일을 열 수 있는 앱이 없습니다",
       "openNeedsDownload": "열려면 다시 다운로드하세요",
       "openNeedsUpdate": "파일을 열려면 앱을 업데이트하세요",

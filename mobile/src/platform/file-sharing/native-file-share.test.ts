@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const opened: string[] = []
-const installed: string[] = []
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }))
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
-  installApk: async (uri: string) => void installed.push(uri),
   openSavedFile: async (uri: string, name: string, mime: string) =>
     void opened.push(`${uri}|${name}|${mime}`),
   shareFile: async () => {}
@@ -36,10 +34,9 @@ const STORE = '/Users/me/.apimes/agent-session-attachments/1b9d6bcd-bbfd-4b2d-9b
 describe('native.file.share openSaved', () => {
   beforeEach(() => {
     opened.length = 0
-    installed.length = 0
   })
 
-  it('opens only an attachment this shell saved, in Download/APIMes, and reinstalls a saved APK', async () => {
+  it('opens only an attachment this shell saved, in Download/APIMes', async () => {
     const sharer = createNativeFileSharer(
       () => null,
       () => true
@@ -57,10 +54,5 @@ describe('native.file.share openSaved', () => {
     await expect(
       sharer.serve({ action: 'openSaved', attachmentPath: report, executionHost: 'runtime:other' })
     ).rejects.toMatchObject({ code: 'native_file_not_saved' })
-
-    const apk = `${STORE}/app.apk`
-    await sharer.serve({ action: 'open', attachmentPath: apk })
-    await sharer.serve({ action: 'openSaved', attachmentPath: apk })
-    expect(installed).toEqual(['content://cache/app.apk', 'content://cache/app.apk'])
   })
 })

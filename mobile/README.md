@@ -83,8 +83,8 @@ If the phone has a stale host entry, remove it from the app and pair again.
 ### Verify attachment downloads on a paired phone
 
 The paired desktop serves the item page and attachment route from `out/mobile-web`. The
-phone app handles the file transfer, reports bytes written and opens the system picker or
-APK installer. Build both ends from the branch under test. Run `pnpm build:mobile-web`
+phone app handles the file transfer, reports bytes written and saves attachments.
+Build both ends from the branch under test. Run `pnpm build:mobile-web`
 at the repository root before starting the isolated desktop. Updating the APK alone
 leaves a previous desktop's preview and manual Save button in place.
 
@@ -96,7 +96,9 @@ leaves a previous desktop's preview and manual Save button in place.
    total size and current speed appear without tapping Save.
 3. Cancel, lower the limit below the file size, retry and check the failure. Restore the
    limit, retry, save to a directory and compare SHA-256 with the original. Also check
-   that an image opens in the viewer and Android prompts before installing an APK.
+   that an image opens in the viewer and Android saves APKs like other attachments.
+   Tap Open on a saved APK with both an older and a current desktop page. The phone
+   should direct you to the file manager without launching the installer.
 4. Record whether the connection used Relay or a direct endpoint, plus the phone build
    and desktop page build ID, when reporting the result.
 
@@ -257,7 +259,11 @@ For a normal release use `android-v<version>` and the base code above. To rebuil
 published version, commit that version and a strictly higher code (base + 1 through base + 99),
 then leave `release_version` empty. For example, 0.0.3 with code 301 gets its own pre-release
 `android-v0.0.3-301` and `android/0.0.3/apimes-studio-android-0.0.3-301.apk` plus checksum.
-The original tag and APK stay intact. Both builds advance main to 0.0.4 (400).
+The original tag and APK stay intact. The next rebuild after 301 uses 0.0.3 (302)
+for both the website APK and Play AAB. Both channels use the same permission policy.
+Neither can request package installation or run a Relay foreground service. Connected
+Relay sessions retain the usual 30-second background grace period. After publication,
+main advances to 0.0.4 (400).
 Installed clients that compare only version names need a manual download for same-version updates.
 
 Before publishing, `scripts/prepare-android-release.mjs` checks the published `android/latest.json`

@@ -1291,9 +1291,7 @@
       "onlyWhenAwayFromComputer": "Only when I’m away",
       "awayHint": "Idle for 3 minutes or locked",
       "needsMeHint": "Permissions and questions only",
-      "notWhileViewing": "Not for the workspace I’m viewing",
-      "keepRelayAlive": "Keep Relay connected in background",
-      "keepRelayAliveHint": "Uses a low-priority notification and may increase battery use"
+      "notWhileViewing": "Not for the workspace I’m viewing"
     },
     "desktopChannel": {
       "silentName": "Orca silent notifications",
@@ -5038,6 +5036,7 @@
       "failed": "Couldn't download. Retry when connected.",
       "needsUpdate": "Update the app to save files",
       "open": "Open",
+      "apkSaved": "APK saved. Open your file manager to install it.",
       "noAppToOpen": "No app can open this type of file",
       "openNeedsDownload": "Download it again to open it",
       "openNeedsUpdate": "Update the app to open files",
