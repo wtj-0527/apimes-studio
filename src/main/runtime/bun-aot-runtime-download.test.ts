@@ -8,6 +8,8 @@ import { setMainHttpClient } from '../network/http-client'
 import {
   BunAotDownloadError,
   bunAotCliEnabledMarkerPath,
+  bunAotRuntimeInstallPath,
+  resolveAvailableBunAotBinary,
   createBunAotCliMarkerSync,
   downloadAndVerifyBunAotBinary,
   resolveBunAotTarget
@@ -70,6 +72,39 @@ describe('downloadAndVerifyBunAotBinary fail-closed security boundary', () => {
     cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())))
     return url
   }
+
+  it('keeps the standard runtime when the nightly redirect leads to a missing asset', async () => {
+    const userDataPath = await makeInstallPath()
+    const appVersion = '0.0.4-nightly.285'
+    const installPath = bunAotRuntimeInstallPath(userDataPath, appVersion)
+    const server = createServer((req, res) => {
+      if (req.url === '/runtime') {
+        res.writeHead(302, { Location: '/missing' })
+      } else {
+        res.writeHead(404)
+      }
+      res.end()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())))
+    const address = server.address()
+    if (!address || typeof address === 'string') {
+      throw new Error('Failed to bind test server')
+    }
+    setMainHttpClient({ fetch, proxySession: () => null })
+    await expect(
+      downloadAndVerifyBunAotBinary({
+        url: `http://127.0.0.1:${address.port}/runtime`,
+        installPath,
+        signal: new AbortController().signal,
+        onProgress: () => {},
+        onVerifying: () => {}
+      })
+    ).rejects.toMatchObject({ code: 'http_error', httpStatus: 404 })
+    expect(await resolveAvailableBunAotBinary({ userDataPath, appVersion })).toBeNull()
+    await createBunAotCliMarkerSync({ userDataPath, appVersion, isEnabled: () => true })()
+    expect(await exists(bunAotCliEnabledMarkerPath(userDataPath, appVersion))).toBe(false)
+  })
 
   it('rejects and leaves no binary installed when .sha256 is missing, malformed, or mismatched', async () => {
     const cases: {

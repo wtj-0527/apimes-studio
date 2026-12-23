@@ -90,7 +90,7 @@ async function otherWindowsBuild(
       dir.toLowerCase() !== own?.toLowerCase() &&
       (await input.exists(win32.join(dir, `${packagedProductIdentity().productName}.exe`)))
     ) {
-      return `${packagedProductIdentity().productName} in ${dir}`
+      return `${packagedProductIdentity().displayName} in ${dir}`
     }
   }
   return null
@@ -109,7 +109,7 @@ async function homebrewCask(input: Required<OrcaInstallIdentityInput>): Promise<
 
 async function hasLinuxPackage(input: Required<OrcaInstallIdentityInput>): Promise<string | null> {
   return (await input.exists(linuxPackageExecutable()))
-    ? `${packagedProductIdentity().productName} (system package)`
+    ? `${packagedProductIdentity().displayName} (system package)`
     : null
 }
 

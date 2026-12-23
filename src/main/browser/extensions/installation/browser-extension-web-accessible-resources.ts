@@ -1,3 +1,18 @@
+import { readdir } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
+
+// Why skip Orca's own files: they appear only after the first load, and listing them would change
+// the manifest on the next launch and needlessly re-register the worker.
+export async function listPackageFiles(
+  directory: string,
+  generated: ReadonlySet<string>
+): Promise<string[]> {
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true })
+  return entries
+    .filter((entry) => entry.isFile() && !generated.has(entry.name))
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
+}
+
 type Manifest = Record<string, unknown>
 
 /**

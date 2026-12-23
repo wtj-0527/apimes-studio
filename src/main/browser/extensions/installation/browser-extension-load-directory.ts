@@ -1,13 +1,14 @@
 import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import { createHash } from 'node:crypto'
 import { statSync } from 'node:fs'
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join, posix, resolve } from 'node:path'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/windows-retry-file-operations'
 import type { InstalledBrowserExtension } from '../../../../shared/browser/extensions/browser-extension-types'
 import {
   BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
+  BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE,
   BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE as LEGACY_WRAPPER,
   BROWSER_EXTENSION_ORIGINAL_MANIFEST_FILE,
   BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
@@ -20,8 +21,9 @@ import {
   withBrowserExtensionModuleShimImport,
   type BrowserExtensionWorkerShimInjection
 } from './browser-extension-worker-shim-injection'
-import { withOrcaContentScript } from './browser-extension-content-script-manifest'
+import * as scripts from './browser-extension-content-script-manifest'
 import {
+  listPackageFiles,
   withPrivateFilesHiddenFromWebAccessibleResources,
   withStaticWebAccessibleResources
 } from './browser-extension-web-accessible-resources'
@@ -179,6 +181,7 @@ const ROOT_FILES = [
 ]
 const GENERATED_FILE_NAMES = new Set([
   ...ROOT_FILES,
+  BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE,
   BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
   LEGACY_WRAPPER
 ])
@@ -227,15 +230,6 @@ function isPrivateFileOnDisk(directory: string): (resource: string) => boolean {
   }
 }
 
-// Why skip Orca's own files: they appear only after the first load, and listing them would change
-// the manifest on the next launch and needlessly re-register the worker.
-async function listPackageFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { recursive: true, withFileTypes: true })
-  return entries
-    .filter((entry) => entry.isFile() && !GENERATED_FILE_NAMES.has(entry.name))
-    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
-}
-
 async function prepare(
   extension: BrowserExtensionLoadSource
 ): Promise<PreparedBrowserExtensionDirectory> {
@@ -258,10 +252,10 @@ async function prepare(
   }
   const key = manifestKey(original, extension)
   const extensionId = chromeExtensionIdFromKey(key)
-  const packageFiles = await listPackageFiles(directory)
+  const packageFiles = await listPackageFiles(directory, GENERATED_FILE_NAMES)
   const staticResources = withStaticWebAccessibleResources({ ...original, key })
   const injection = buildBrowserExtensionWorkerShimInjection(staticResources)
-  const withContentScript = withOrcaContentScript(injection?.manifest ?? staticResources)
+  const withContentScript = scripts.withOrcaContentScript(injection?.manifest ?? staticResources)
   await writeIfChanged(originalPath, originalText)
   let workerScripts = ''
   if (injection) {
@@ -280,6 +274,9 @@ async function prepare(
       join(directory, BROWSER_EXTENSION_CONTENT_SCRIPT_FILE),
       readBrowserExtensionContentScript()
     )
+    if (!unpacked) {
+      await scripts.removeLegacyContentScript(directory, original)
+    }
   }
   // Why after writing them: privacy is decided by the private files' identity on disk.
   const manifestText = JSON.stringify(

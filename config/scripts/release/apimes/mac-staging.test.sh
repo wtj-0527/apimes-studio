@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset GH_TOKEN APIMES_NIGHTLY_GITHUB
 export TMPDIR
 TMPDIR="$(mktemp -d /tmp/mac-stage.XXXXXX)"
 trap 'rm -rf "$TMPDIR"' EXIT
@@ -17,23 +18,52 @@ while [ "$#" -gt 1 ]; do
     --output) output="$2" ;;
     --aws-sigv4) sig="$2" ;;
     --upload-file) upload="$2" ;;
+    prefix=*) prefix="${1#prefix=}" ;;
+    delimiter=/) folders=true ;;
+    DELETE) delete=true ;;
     --head) head=true ;;
-    --location) exit 1 ;;
+    --location) follow=true ;;
   esac
   shift
 done
 if [[ "$1" == https://download.apimes.com/* ]]; then
-  [ "${head:-}" = true ]
   file="${1#https://download.apimes.com/}"
+  if [ "${follow:-}" = true ]; then
+    name="${file##*/}"
+    if [[ "$file" = */runtime/* ]]; then
+      version="${file#desktop/nightly/}"
+      name="apimes-studio-${version%%/*}-${name#apimes-studio-}"
+    fi
+    cp "assets/$name" "$output"
+    if [ "$name" = "${CORRUPT:-}" ]; then printf broken! >"$output"; fi
+    echo 2
+    exit
+  fi
+  [ "${head:-}" = true ]
   echo "Content-Length: $(wc -c <"${file%%\?*}" | tr -d ' ')"
   exit
 fi
+if [ "$1" = https://offline.invalid/test ]; then
+  [ -d "$prefix" ] || exit 0
+  if [ "${folders:-}" = true ]; then
+    for dir in "$prefix"*/; do
+      if [ -d "$dir" ]; then echo "<Prefix>$dir</Prefix>"; fi
+    done
+  else
+    find "${prefix%/}" -type f | sed 's|.*|<Key>&</Key>|'
+  fi
+  exit 0
+fi
 [ "$sig" = aws:amz:auto:s3 ] && [[ "$1" == https://offline.invalid/test/* ]] || exit 1
 file="${1#https://offline.invalid/test/}"
-if [ -n "$upload" ]; then
+if [ "${delete:-}" = true ]; then
+  rm -f "$file"
+elif [ "$file" = "${FAIL_GET:-}" ]; then
+  echo 503
+elif [ -n "$upload" ]; then
   if [ -f fail-upload ] && [ "$file" = "$(cat fail-upload)" ]; then exit 22; fi
   mkdir -p "$(dirname "$file")"
-  if [[ "$file" == */latest-mac.yml ]]; then
+  if [[ "$file" == */latest-mac.yml ]] && grep -qxF "version: $(basename "$(dirname "$file")")" "$upload"; then
     test -s "$(dirname "$file")/update-macos-arm64.zip"
   fi
   cp "$upload" "$file"
@@ -73,19 +103,76 @@ printf abc >dist/updater/update-macos-arm64.zip
 printf 'version: %s\nfiles:\n  - url: update-macos-arm64.zip\n' "$v" >dist/updater/latest-mac.yml
 reject "$site" desktop-mac nightly "$v" 000000000000 dist
 reject "$site" desktop-mac nightly 0.0.3-nightly.231 9e1e4049102c dist
-MAC_SIGNED=true "$site" desktop-mac nightly "$v" 9e1e4049102c dist
+TAG=apimes-nightly MAC_SIGNED=true "$site" desktop-mac nightly "$v" 9e1e4049102c dist
 pending=desktop/nightly/mac-pending.json
 snapshot() { "$site" mac-plan nightly "$(cat "$pending")" | jq -er .snapshot; }
 cat >gh <<'GH'
 #!/usr/bin/env bash
 set -eu
 case "$2" in
+  repos/*/releases/tags/apimes-nightly) echo 42 ;;
+  --paginate)
+    for asset in assets/*; do
+      [ -f "$asset" ] || continue
+      jq -n --arg name "${asset##*/}" --arg sha "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)" \
+        --argjson size "$(wc -c <"$asset")" '{name:$name,digest:("sha256:"+$sha),size:$size}'
+    done | jq -s . ;;
+  view)
+    jq -n --arg name "$(cat title)" --args \
+      '{name:$name, targetCommitish:"stale", assets:[$ARGS.positional[] | {name:ltrimstr("assets/")}]}' assets/* ;;
+  --method)
+    [ "${DENY:-}" != tag ] || exit 1
+    echo "$6" >tag ;;
+  edit)
+    if [ "$4" = --target ]; then
+      [ "${DENY:-}" != target ] || exit 1
+      echo "$5" >target
+    else
+      [ "${DENY:-}" != notes ] || exit 1
+      echo "$6" >title
+      cp "$8" published-notes
+    fi ;;
+  upload)
+    [ "${DENY:-}" != upload ] || exit 1
+    shift 3
+    for file in "$@"; do
+      if [ "$file" != --clobber ]; then cp "$file" assets/; fi
+    done ;;
+  delete-asset) rm "assets/$4" ;;
   repos/wtj-0527/apimes-studio/actions/runs/50006190250) cat run.json ;;
   repos/wtj-0527/apimes-studio/actions/artifacts/17095826474) cat artifact.json ;;
   *) exit 1 ;;
 esac
 GH
 chmod +x gh
+mkdir assets
+export GH_REPO=wtj-0527/apimes-studio
+echo previous >title
+echo changes >notes
+echo hashes >SHA256SUMS.txt
+refresh() {
+  env -u R2_ENDPOINT "$site" nightly-release "0.0.3-nightly.$1" "sha$1" "APIMes Studio 0.0.3-nightly.$1" notes SHA256SUMS.txt
+}
+DENY=tag refresh 230 >warning
+grep -q '^::warning::' warning
+test ! -e tag
+cmp SHA256SUMS.txt assets/SHA256SUMS.txt
+cmp notes published-notes
+DENY=target refresh 231 >warning
+grep -q '^::warning::' warning
+grep -qx sha230 target
+grep -qx 'APIMes Studio 0.0.3-nightly.231' title
+DENY=notes refresh 232 >warning
+grep -q '^::warning::' warning
+DENY=upload reject refresh 233
+echo setup >"assets/apimes-studio-$v-windows-x64-setup.exe"
+echo stale >SHA256SUMS.txt
+refresh 231
+grep -qx sha=sha232 tag
+grep -qx sha232 target
+grep -qx hashes assets/SHA256SUMS.txt
+refresh 229
+grep -qx 'APIMes Studio 0.0.3-nightly.231' title
 jq -n --arg sha "$GITHUB_SHA" '
   {id:1481555741, full_name:"wtj-0527/apimes-studio"} as $repo |
   {repository:$repo, head_repository:$repo, id:50006190250, workflow_id:439951974,
@@ -123,6 +210,12 @@ reject "$verify" recovered "$plan"
 printf x >>"$base/staged/$arm.enc"
 reject "$site" mac-fetch nightly corrupted "$sealed"
 
+cp "$pending" sealed.json
+"$site" mac-fail nightly
+"$site" reconcile nightly
+test -s "$base/staged/$intel.enc"
+cp sealed.json "$pending"
+
 # Legacy submissions had public URLs and no storage marker.
 jq -c 'del(.storage,.source)' "$pending" >legacy
 cp legacy "$pending"
@@ -148,6 +241,29 @@ cmp "accepted/$arm" "verified/$arm"
 cmp "accepted/$intel" "verified/$intel"
 cmp "dist/$arm" "$base/$arm"
 
+cp -R desktop saved
+"$(dirname "$site")/mac-finish.sh" nightly "$(cat final)"
+cmp "accepted/$arm" "assets/$arm"
+cmp "accepted/$intel" "assets/$intel"
+[ ! -e "$base/staged/$arm.enc" ]
+[ ! -e "$base/staged/$intel.enc" ]
+mv desktop promoted
+mv saved desktop
+
+echo desktop/nightly/latest.json >fail-upload
+reject "$site" mac-promote nightly "$(cat final)"
+rm fail-upload
+test -s "$base/staged/$intel.enc"
+image="$base/stapled/$(shasum -a 256 "accepted/$intel" | cut -d ' ' -f 1)/$intel"
+printf broken >"$image"
+reject "$site" reconcile nightly
+test -s "$base/staged/$arm.enc"
+cp "accepted/$intel" "$image"
+"$site" reconcile nightly
+"$site" reconcile nightly
+[ ! -e "$base/staged/$arm.enc" ] && [ ! -e "$base/staged/$intel.enc" ] || exit 1
+cmp "accepted/$intel" "$image"
+
 # A lost response can make the next conditional write see the upload that just succeeded.
 for channel in stable nightly; do
   v=0.0.4
@@ -171,4 +287,71 @@ for channel in stable nightly; do
   reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
   diff -r "before-$channel" "desktop/$channel"
 done
+# Simulate a previously published Mac while the latest Windows/Linux builds advance.
+mkdir -p desktop/stable/0.0.3
+echo '{"version":"0.0.3","files":[]}' >desktop/stable/latest-mac.json
+cp desktop/stable/latest-mac.json desktop/stable/mac-pending.json
+for channel in nightly stable; do
+  suffix=''
+  if [ "$channel" = nightly ]; then suffix=-nightly.300; fi
+  previous="desktop/$channel/0.0.4$suffix"
+  echo hashes >"$previous/integrity.json"
+  for version in "0.0.5$suffix" "0.0.6$suffix"; do
+    mv "$channel"/apimes-studio-*.exe "$channel/apimes-studio-$version-windows-x64-setup.exe"
+    "$site" desktop "$channel" "$version" aaaaaaaaaaaa "$channel"
+    [ ! -e "$previous/latest.yml" ]
+    test -s "$previous/integrity.json"
+    cmp "accepted/$intel" "$image"
+  done
+done
+
+mkdir github github/updater github/runtime
+export APIMES_NIGHTLY_GITHUB=true GH_TOKEN=offline
+v=0.0.7-nightly.301
+exe=apimes-studio-$v-windows-x64-setup.exe
+runtime=apimes-studio-runtime-win32-x64.exe
+echo ok >"github/$exe"
+echo linux >"github/apimes-studio-$v-linux-x86_64.AppImage"
+echo map >"github/updater/$exe.blockmap"
+echo runtime >"github/runtime/$runtime"
+echo digest >"github/runtime/$runtime.sha256"
+printf 'version: %s\nfiles:\n  - url: %s\n' "$v" "$exe" >github/updater/stable.yml
+cp desktop/nightly/latest.json before.json
+old=apimes-studio-0.0.6-nightly.300-windows-x64-setup.exe
+echo old >"assets/$old"
+cp "$image" "assets/$intel"
+CORRUPT="apimes-studio-$v-runtime-win32-x64.exe" reject "$site" desktop nightly "$v" aaaaaaaaaaaa github
+cmp before.json desktop/nightly/latest.json
+[ ! -e "desktop/nightly/$v/stable.yml" ]
+test -s "assets/$old"
+test -s desktop/nightly/0.0.6-nightly.300/latest.yml
+"$site" desktop nightly "$v" aaaaaaaaaaaa github
+cmp "$image" "assets/$intel"
+[ ! -e "assets/$old" ]
+[ ! -e "desktop/nightly/$v/$exe" ]
+[ ! -e "desktop/nightly/$v/runtime/$runtime" ]
+test -s "assets/$exe.blockmap"
+test -s "assets/apimes-studio-$v-linux-x86_64.AppImage"
+test -s "assets/apimes-studio-$v-runtime-win32-x64.exe.sha256"
+grep -qF "https://github.com/wtj-0527/apimes-studio/releases/download/apimes-nightly/$exe" "desktop/nightly/$v/stable.yml"
+jq -e --arg url "https://download.apimes.com/desktop/nightly/$v/$exe" 'any(.files[]; .url == $url)' desktop/nightly/latest.json >/dev/null
+
+mkdir -p android/0.0.81 desktop/nightly/9.0.0
+echo stale >android/0.0.81/app.apk
+echo stale >desktop/nightly/9.0.0/app
+for bad in '' '{}' '{' '{"version":""}'; do
+  echo "$bad" >android/latest.json
+  "$site" prune android 0.0.3
+  test -s android/0.0.81/app.apk
+done
+echo stale >assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb
+FAIL_GET=desktop/nightly/mac-pending.json "$site" prune desktop/nightly 0.0.6-nightly.300
+test -s desktop/nightly/9.0.0/app
+test -s assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb
+"$site" prune desktop/nightly 0.0.6-nightly.300
+[ ! -e desktop/nightly/9.0.0/app ]
+[ ! -e assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb ]
+"$site" android 0.0.3 300 cert "dist/$arm"
+[ ! -e android/0.0.81/app.apk ]
+test -s android/0.0.3/apimes-studio-android-0.0.3.apk
 echo 'mac staging: ok'
