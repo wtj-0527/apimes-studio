@@ -1,7 +1,12 @@
 import type { BrowserScreencastResult } from '../../../../shared/browser/runtime/runtime-browser-contracts'
 import { BrowserError } from '../../../browser/browser-error'
 import { randomUUID } from 'node:crypto'
-import { CLEAN_FRAME_CAPTURE_BUDGET_MS } from '../../../browser/cdp/screencast/browser-screencast-clean-frame'
+import {
+  desktopRelays,
+  relayVideo,
+  videoBudget
+} from '../../../apimes/desktop-remote/desktop-video'
+import { cleanFrameEmitter } from './emit-clean-frame'
 import { startBrowserScreencast } from '../../../browser/cdp/screencast/browser-screencast-stream'
 import { browserManager } from '../../../browser/guest-lifecycle/manager/browser-manager'
 import { rendererPublicationThrottle } from '../../../window/visibility/renderer-publication-throttle'
@@ -53,7 +58,7 @@ import {
 export class RuntimeBrowserScreencasts {
   private readonly activeScreencastsByPageId = new Map<string, ActiveBrowserScreencastPage>()
   readonly guestSwaps = new BrowserScreencastGuestReplacements(this.activeScreencastsByPageId)
-  private cleanFrameMarks = 0
+  readonly emitCleanFrame = cleanFrameEmitter(this.activeScreencastsByPageId)
 
   constructor(
     private readonly host: Pick<RuntimeBrowserCommandHost, 'getAvailableAuthoritativeWindowId'>,
@@ -66,24 +71,6 @@ export class RuntimeBrowserScreencasts {
       'resolveClientHostedBrowserPage' | 'describeBrowserTab'
     >
   ) {}
-
-  /** Streams a post-teardown marked frame; returns mark, undefined if unstreamed, or null on failure/abort. */
-  async emitCleanFrame(
-    browserPageId: string,
-    signal?: AbortSignal,
-    timeoutMs = CLEAN_FRAME_CAPTURE_BUDGET_MS
-  ): Promise<number | null | undefined> {
-    const active = this.activeScreencastsByPageId.get(browserPageId)
-    if (!active?.session || active.stopping) {
-      return undefined
-    }
-    if (timeoutMs <= 0 || signal?.aborted) {
-      return null
-    }
-    const cleanMark = ++this.cleanFrameMarks
-    const emitted = await active.session.emitCleanFrame(cleanMark, { signal, timeoutMs })
-    return emitted ? cleanMark : null
-  }
 
   async browserScreencast(
     params: BrowserScreencastParams,
@@ -110,7 +97,8 @@ export class RuntimeBrowserScreencasts {
     )
     const subscriptionId = mintBrowserScreencastSubscriptionId(browserPageId, randomUUID())
     const viewport = normalizeScreencastViewport(params)
-    const budget = normalizeScreencastFrameBudget(params)
+    const relay = desktopRelays.has(stream.pairedDeviceId ?? '')
+    const budget = relay ? videoBudget() : normalizeScreencastFrameBudget(params)
     let resolveSubscriberDone!: () => void
     const subscriberDone = new Promise<void>((resolve) => {
       resolveSubscriberDone = resolve
@@ -222,6 +210,12 @@ export class RuntimeBrowserScreencasts {
       contextMenus: params.contextMenus === 1,
       stopViewerEvents: null,
       stopBinaryControl: null
+    }
+    if (relay) {
+      subscriber.relayVideo = relayVideo(
+        subscriber,
+        () => void applyScreencastLaneFrameBudget(pageStream, lane).catch(() => {})
+      )
     }
     if (params.frameAck === 1) {
       const credit = createBrowserScreencastFrameCredit({

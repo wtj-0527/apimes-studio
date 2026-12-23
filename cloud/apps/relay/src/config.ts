@@ -58,7 +58,17 @@ const EnvSchema = z.object({
   APIMES_STUDIO_RELAY_REPORT_URL: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional()),
   APIMES_STUDIO_RELAY_REPORT_SECRET: z.preprocess((value) => (value === '' ? undefined : value), z.string().min(16).optional()),
   // Phones one account may connect at once until APIMes names its own limit.
-  APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT: z.coerce.number().int().min(1).max(100).default(3),
+  APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(3),
+  APIMES_STUDIO_RELAY_DESKTOP_ENABLED: z.enum(['true', 'false']).default('false'),
+  APIMES_STUDIO_RELAY_DESKTOP_SESSION_MBPS: z.coerce.number().positive().max(3).default(3),
+  APIMES_STUDIO_RELAY_DESKTOP_ACCOUNT_MBPS: z.coerce.number().positive().max(4).default(4),
+  APIMES_STUDIO_RELAY_DESKTOP_NODE_MBPS: z.coerce.number().positive().max(80).default(80),
+  APIMES_STUDIO_RELAY_DESKTOP_SESSIONS: z.coerce.number().int().min(1).max(32).default(32),
   APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: z.string().min(32),
   APIMES_STUDIO_RELAY_ROLE: z.enum(['combined', 'director', 'cell']).default('combined'),
   APIMES_STUDIO_RELAY_CELL_ID: z.string().min(1).max(128).default('combined'),
@@ -243,6 +253,7 @@ export type RelayConfig = {
   // Account report to APIMes (see APIMES_STUDIO_RELAY_REPORT_URL); undefined = off.
   accountReport?: { url: string; secret: string }
   maxPairedPhonesPerAccount?: number
+  desktop?: { sessionMbps: number; accountMbps: number; nodeMbps: number; sessions: number }
   assignmentSigningKey: Uint8Array
   role: 'combined' | 'director' | 'cell'
   cellId: string
@@ -404,7 +415,18 @@ export function loadRelayConfig(env: NodeJS.ProcessEnv = process.env): RelayConf
       ? { accountReport: { url: parsed.APIMES_STUDIO_RELAY_REPORT_URL, secret: parsed.APIMES_STUDIO_RELAY_REPORT_SECRET } }
       : {}),
     maxPairedPhonesPerAccount: parsed.APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT,
-    assignmentSigningKey: new TextEncoder().encode(parsed.APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY),
+    desktop:
+      parsed.APIMES_STUDIO_RELAY_DESKTOP_ENABLED === 'true'
+        ? {
+            sessionMbps: parsed.APIMES_STUDIO_RELAY_DESKTOP_SESSION_MBPS,
+            accountMbps: parsed.APIMES_STUDIO_RELAY_DESKTOP_ACCOUNT_MBPS,
+            nodeMbps: parsed.APIMES_STUDIO_RELAY_DESKTOP_NODE_MBPS,
+            sessions: parsed.APIMES_STUDIO_RELAY_DESKTOP_SESSIONS
+          }
+        : undefined,
+    assignmentSigningKey: new TextEncoder().encode(
+      parsed.APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY
+    ),
     role: parsed.APIMES_STUDIO_RELAY_ROLE,
     cellId: ownCell.id,
     region: ownCell.region,

@@ -1,3 +1,4 @@
+import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -88,7 +89,9 @@ export function useRuntimeEnvironmentConnectionActions({
     try {
       const response = await window.api.runtimeEnvironments.connect({
         selector: environment.id,
-        timeoutMs: 15_000
+        timeoutMs: environment.endpoints.some((e) => e.endpoint.startsWith(DESKTOP_ENDPOINT))
+          ? 45000
+          : 15_000
       })
       const runtimeStatus = unwrapRuntimeRpcResult<RuntimeStatus>(response)
       const compatibility = evaluateHostDetails(runtimeStatus)

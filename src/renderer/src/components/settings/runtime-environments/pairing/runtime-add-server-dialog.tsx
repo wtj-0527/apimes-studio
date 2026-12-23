@@ -1,3 +1,4 @@
+import { DesktopConnect } from '../desktop-dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -11,6 +12,7 @@ import { RuntimeHostAccessForm } from '../../../runtime-access/RuntimeHostAccess
 import type { RuntimeHostAccessFailure } from '../../../runtime-access/RuntimeHostAccessFailureAlert'
 
 type RuntimeAddServerDialogProps = {
+  connect?: (id: string) => Promise<boolean>
   open: boolean
   name: string
   accessLink: string
@@ -24,6 +26,7 @@ type RuntimeAddServerDialogProps = {
 }
 
 export function RuntimeAddServerDialog({
+  connect,
   open,
   name,
   accessLink,
@@ -36,6 +39,7 @@ export function RuntimeAddServerDialog({
   onSubmit
 }: RuntimeAddServerDialogProps): React.JSX.Element {
   const t = useTranslate()
+  const simple = connect && (!accessLink.trim() || /^[a-zA-Z0-9_-]{1,64}$/.test(accessLink.trim()))
   const takenNames = useAppStoreKey('runtimeEnvironments')
   return (
     <Dialog
@@ -49,26 +53,42 @@ export function RuntimeAddServerDialog({
       <DialogContent scrollable onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>
-            {t('auto.components.settings.serverList.addTitle', 'Add server')}
+            {connect
+              ? t('desktopAccess.join', 'Connect computer')
+              : t('auto.components.settings.serverList.addTitle', 'Add server')}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              'auto.components.settings.serverList.addDescriptionShort',
-              'Paste the access link from Share this computer on the other machine.'
-            )}
+            {simple
+              ? t(
+                  'desktopAccess.hint',
+                  'Copy the pairing code from “Share” on the other computer. Sign in to the same account on both computers.'
+                )
+              : t(
+                  'auto.components.settings.serverList.addDescriptionShort',
+                  'Paste the access link from Share this computer on the other machine.'
+                )}
           </DialogDescription>
         </DialogHeader>
-        <RuntimeHostAccessForm
-          name={name}
-          takenNames={takenNames}
-          accessLink={accessLink}
-          busy={busy}
-          failure={failure}
-          onNameChange={onNameChange}
-          onAccessLinkChange={onAccessLinkChange}
-          onCancel={onClose}
-          onSubmit={onSubmit}
-        />
+        {simple && connect ? (
+          <DesktopConnect
+            value={accessLink}
+            onChange={onAccessLinkChange}
+            connect={connect}
+            close={onClose}
+          />
+        ) : (
+          <RuntimeHostAccessForm
+            name={name}
+            takenNames={takenNames}
+            accessLink={accessLink}
+            busy={busy}
+            failure={failure}
+            onNameChange={onNameChange}
+            onAccessLinkChange={onAccessLinkChange}
+            onCancel={onClose}
+            onSubmit={onSubmit}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -8,7 +8,8 @@ import { sessionPage } from '../../shared/apimes/p2p/session-page'
 export async function answerPeer(
   offer: string,
   attach: (socket: PeerSocket) => void,
-  attempt?: Attempt
+  attempt?: Attempt,
+  receiveOffer?: (sdp: string) => Promise<string>
 ) {
   const win = openHiddenHelperWindow(session.fromPartition('apimes-peer'))
   const run = (script: string) => win.webContents.executeJavaScript(script)
@@ -50,6 +51,10 @@ export async function answerPeer(
       watchChannel(run, 'session', attempt)
     }
     const answer: string = await run(`startPeer(${JSON.stringify(offer)})`)
+    if (receiveOffer) {
+      const remote = await receiveOffer(answer)
+      await run(`answerPeer(${JSON.stringify(remote)})`)
+    }
     void pump().catch(lost)
     return answer
   } catch (error) {

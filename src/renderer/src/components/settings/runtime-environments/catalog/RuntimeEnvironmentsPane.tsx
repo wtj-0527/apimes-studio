@@ -43,7 +43,7 @@ export function RuntimeEnvironmentsPane({
   addServerIntentSignal
 }: RuntimeEnvironmentsPaneProps): React.JSX.Element {
   const t = useTranslate()
-  const { dialog, setDialog, restoreAddFocus, addButtonRef } = useRuntimeServersPage()
+  const { desktop, dialog, setDialog, restoreAddFocus, addButtonRef } = useRuntimeServersPage()
   const [pendingSwitchValue, setPendingSwitchValue] = useState<string | null>(null)
   const switchTriggerRef = useRef<HTMLButtonElement | null>(null)
   const remoteServerUpdates = useRemoteServerUpdates()
@@ -242,6 +242,14 @@ export function RuntimeEnvironmentsPane({
       <EphemeralVmRuntimesSection />
 
       <RuntimeAddServerDialog
+        connect={
+          desktop.enabled
+            ? async (id) => {
+                const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
+                return row ? connectEnvironment(row) : false
+              }
+            : undefined
+        }
         open={dialog === 'add'}
         name={name}
         accessLink={pairingCode}

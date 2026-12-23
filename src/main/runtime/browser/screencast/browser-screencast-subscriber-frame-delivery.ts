@@ -62,7 +62,14 @@ function sendSubscriberFrame(
   subscriber: ActiveBrowserScreencastSubscriber,
   bytes: Uint8Array<ArrayBufferLike>
 ): ScreencastFrameSendOutcome {
+  const admit = subscriber.relayVideo?.(bytes)
+  if (typeof admit === 'string') {
+    return admit
+  }
   const outcome = sendRemoteBrowserScreencastFrame(subscriber.sendBinary, bytes)
+  if (outcome === 'handled') {
+    admit?.()
+  }
   if (outcome === 'handled' && subscriber.frameCredit) {
     const seq = readBrowserScreencastFrameSeq(bytes)
     if (seq !== null) {

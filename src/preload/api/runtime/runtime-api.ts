@@ -1,3 +1,4 @@
+import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
 import type { RelayedWslHostMachine } from '../../../shared/remote-runtime/relay/relayed-wsl-host-view'
 import type {
   RendererStatusPublication,
@@ -106,6 +107,7 @@ export type RuntimeApi = {
   }
   runtimeEnvironments: {
     desktopCreatedChatIds?: () => Promise<string[]>
+    desktopRemote?: (command: DesktopCommand) => Promise<DesktopView>
     getStatusSnapshots: () => Promise<RuntimeHostStatusSnapshot[]>
     onStatusChanged: (callback: (snapshot: RuntimeHostStatusSnapshot) => void) => () => void
     // Absent in the web client, whose catalog lives in the browser rather than a CLI-editable file.

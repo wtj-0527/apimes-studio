@@ -1,3 +1,4 @@
+import { desktopOffer } from '../../apimes/desktop-remote'
 import {
   getPairingConnectionDependency,
   resolveEnvironmentFromStore
@@ -26,15 +27,12 @@ import {
   remoteServerPairingStoreError
 } from './runtime-environment-store-records'
 import { writeRuntimeEnvironmentSidecarEntry } from './runtime-environment-sidecar'
-import { findCollidingEnvironmentName } from '../host-catalog/runtime-environment-name-collision'
+import * as hostNames from '../host-catalog/runtime-environment-name-collision'
 import {
   findEnvironmentWithHostKey,
   savedHostKeySpelling
 } from '../host-catalog/runtime-environment-host-key-match'
-import {
-  assertNoIndependentSshAccess,
-  assertPairingReplaceableByAdd
-} from './runtime-environment-pairing-replace-guards'
+import * as pairingGuards from './runtime-environment-pairing-replace-guards'
 import {
   isInstallationClearOnly,
   LAST_USED_PERSIST_INTERVAL_MS
@@ -48,6 +46,7 @@ export function listEnvironments(
 }
 
 export type AddEnvironmentArgs = {
+  desktop?: { id: string; grantId: string; hostPublicKeyB64: string }
   name: string
   pairingCode: string
   now?: number
@@ -85,7 +84,8 @@ function saveEnvironmentFromPairingCode(
   args: AddEnvironmentArgs,
   refreshSameServer: boolean
 ): AddEnvironmentOutcome {
-  const offer = parseRemotePairingCode(userDataPath, args.pairingCode)
+  const saved = !refreshSameServer && args.desktop && desktopOffer(args.desktop)
+  const offer = saved || parseRemotePairingCode(userDataPath, args.pairingCode)
   const now = args.now ?? Date.now()
   const store = readPersistedEnvironmentStore(userDataPath, { recoverBlankStore: true })
   const samePersisted = findEnvironmentWithHostKey(store.environments, offer.publicKeyB64)
@@ -97,7 +97,7 @@ function saveEnvironmentFromPairingCode(
     throw remoteServerPairingStoreError('alreadyPairedUnreadable', { name: samePersisted.name })
   }
   if (samePaired) {
-    assertPairingReplaceableByAdd(samePaired, args.source, refreshSameServer)
+    pairingGuards.assertPairingReplaceableByAdd(samePaired, args.source, refreshSameServer)
     const sameSpelling = { ...offer, publicKeyB64: savedHostKeySpelling(samePaired, offer) }
     const environment = replaceEnvironmentPairing(userDataPath, samePaired.id, sameSpelling, {
       now,
@@ -108,13 +108,14 @@ function saveEnvironmentFromPairingCode(
     })
     return { environment, updatedExisting: true }
   }
-  const existing = findCollidingEnvironmentName(store.environments, args.name)
+  const name = saved ? hostNames.availableDesktopName(store.environments, args.name) : args.name
+  const existing = hostNames.findCollidingEnvironmentName(store.environments, name)
   if (existing) {
     throw remoteServerPairingStoreError('nameTaken', { name: existing.name })
   }
   const environment = createEnvironmentFromPairingOffer({
     id: randomUUID(),
-    name: args.name,
+    name,
     now,
     offer,
     runtimeId: null,
@@ -147,7 +148,7 @@ export function parseRemotePairingCode(userDataPath: string, pairingCode: string
 
 export function removeEnvironment(userDataPath: string, selector: string): KnownRuntimeEnvironment {
   const environment = resolveEnvironmentFromStore(readEnvironmentStore(userDataPath), selector)
-  assertNoIndependentSshAccess(environment)
+  pairingGuards.assertNoIndependentSshAccess(environment)
   const store = readPersistedEnvironmentStore(userDataPath)
   const persisted = resolveEnvironmentFromStore(store, environment.id)
   const remaining = store.environments.filter((entry) => entry.id !== environment.id)
@@ -170,7 +171,7 @@ export function updateEnvironmentFromPairingCode(
 ): KnownRuntimeEnvironment {
   const offer = parseRemotePairingCode(userDataPath, args.pairingCode)
   const current = resolveEnvironmentFromStore(readEnvironmentStore(userDataPath), selector)
-  assertNoIndependentSshAccess(current)
+  pairingGuards.assertNoIndependentSshAccess(current)
   return replaceEnvironmentPairing(userDataPath, selector, offer, {
     now: args.now ?? Date.now(),
     runtimeId: args.runtimeId,

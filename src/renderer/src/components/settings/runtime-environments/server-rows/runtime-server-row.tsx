@@ -1,3 +1,5 @@
+import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
+import { DesktopRouteTag } from '../desktop-route-tag'
 import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
 import { useRef, useState } from 'react'
 import {
@@ -170,7 +172,9 @@ export function RuntimeServerRow({
     environment.endpoints[0]?.endpoint ??
     null
   const sshRoute = getRuntimeServerRoute(environment, sshTargets, t)
-  const address = formatRuntimeEndpointAddress(endpoint ?? undefined)
+  const address = endpoint?.startsWith(DESKTOP_ENDPOINT)
+    ? null
+    : formatRuntimeEndpointAddress(endpoint ?? undefined)
   const problemLine = getRuntimeServerProblemLine(
     {
       environment,
@@ -278,13 +282,14 @@ export function RuntimeServerRow({
         {managed ? <ManagedServerConfirmations lifecycle={managed} /> : null}
         {expanded ? (
           <RuntimeServerRowDetails
-            endpoint={endpoint}
+            endpoint={endpoint?.startsWith(DESKTOP_ENDPOINT) ? null : endpoint}
             details={row.effectiveDetails}
             remoteUpdate={remoteUpdate}
             problem={row.problem ?? problemLine?.text ?? null}
             sshRoute={sshRoute}
             unreachable={row.probeFailed}
           >
+            <DesktopRouteTag environmentId={environment.id} />
             {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
           </RuntimeServerRowDetails>
         ) : null}

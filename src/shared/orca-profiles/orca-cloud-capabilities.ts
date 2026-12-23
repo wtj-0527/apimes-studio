@@ -12,6 +12,8 @@ export type OrcaCloudCapabilities = {
   /** The web console's https origin, as auth advertises it (its ticket URLs land there). */
   consoleOrigin?: string
   /** APIMes: the account's Studio plan end and free-trial length, for the connector's access. */
+  desktopTrial?: boolean
+  planExpiresAt?: number
   studioPlan?: ConnectorStudioPlan
 }
 

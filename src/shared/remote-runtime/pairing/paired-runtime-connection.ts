@@ -4,6 +4,7 @@ import type {
   PairedE2EETokenCredential
 } from '../e2ee/paired-e2ee-client-handshake'
 import type { PairingOffer } from './mobile-relay-pairing-offer'
+import { DESKTOP_ENDPOINT } from '../../apimes/desktop-remote'
 
 // Connections carry credentials that may evolve beyond tokens; PairingOffer describes pairing input instead.
 export type PairedRuntimeConnection = {
@@ -33,6 +34,9 @@ export function pairedRuntimeConnectionFromOffer(
 
 // The token request envelopes still carry on the wire; a keyed socket carries none.
 export function pairedRuntimeConnectionToken(connection: PairedRuntimeConnection): string {
+  if (connection.endpoint.startsWith(DESKTOP_ENDPOINT)) {
+    return ''
+  }
   return connection.credential.kind === 'token' ? connection.credential.deviceToken : ''
 }
 

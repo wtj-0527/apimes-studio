@@ -1,3 +1,4 @@
+import { useDesktopAccess } from './desktop-access'
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
 export type RuntimeServersDialog = 'add' | 'install'
 
 type RuntimeServersPageState = {
+  desktop: ReturnType<typeof useDesktopAccess>
   dialog: RuntimeServersDialog | null
   setDialog: (dialog: RuntimeServersDialog | null, addTrigger?: HTMLElement | null) => void
   addButtonRef: RefObject<HTMLButtonElement | null>
@@ -25,6 +27,7 @@ export function RuntimeServersPageProvider({
 }: {
   children: React.ReactNode
 }): React.JSX.Element {
+  const desktop = useDesktopAccess()
   const [dialog, setOpenDialog] = useState<RuntimeServersDialog | null>(null)
   const addTriggerRef = useRef<HTMLElement | null>(null)
   const addButtonRef = useRef<HTMLButtonElement>(null)
@@ -47,8 +50,8 @@ export function RuntimeServersPageProvider({
     }
   }, [])
   const value = useMemo(
-    () => ({ dialog, setDialog, addButtonRef, restoreAddFocus }),
-    [dialog, setDialog, restoreAddFocus]
+    () => ({ desktop, dialog, setDialog, addButtonRef, restoreAddFocus }),
+    [desktop, dialog, setDialog, restoreAddFocus]
   )
   return (
     <RuntimeServersPageContext.Provider value={value}>

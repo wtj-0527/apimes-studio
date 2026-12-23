@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import { desktopChannel, desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
 import {
   clearRemoteRuntimeOneLink,
   setRemoteRuntimeOneLink
@@ -105,6 +106,12 @@ export function controlLinkOptions(
   // Tests reach a stand-in cell; the app dials the real one.
   platform = NODE_RELAY_CLIENT_PLATFORM
 ): Pick<RemoteRuntimeSharedControlConnectionOptions, 'binaryChannels' | 'openChannel'> {
+  if (desktopEndpoint(connection.endpoint)) {
+    return {
+      binaryChannels: true,
+      openChannel: (caps) => desktopChannel(environmentId, connection.hostPublicKeyB64, caps)
+    }
+  }
   const memory = new RelayRuntimeDialMemory()
   const openChannel = relayControlChannelOpener(
     connection,
@@ -132,7 +139,7 @@ export function claimRelayOneLink(
   connection: PairedRuntimeConnection,
   control: RemoteRuntimeSharedControlConnection
 ): void {
-  if (isRuntimeRelayEndpoint(connection.endpoint)) {
+  if (isRuntimeRelayEndpoint(connection.endpoint) || desktopEndpoint(connection.endpoint)) {
     setRemoteRuntimeOneLink(environmentId, connection, () => control)
   }
 }

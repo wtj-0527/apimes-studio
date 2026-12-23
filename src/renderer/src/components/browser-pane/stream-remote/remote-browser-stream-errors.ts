@@ -2,6 +2,7 @@ import {
   isRecoverableRemoteRuntimeConnectionError,
   toRemoteRuntimeClientErrorLike
 } from '../../../../../shared/remote-runtime/remote-runtime-client-error-classification'
+import { translate } from '@/i18n/i18n'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { BROWSER_UNAVAILABLE_ERROR_CODE } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
@@ -106,6 +107,16 @@ export function resolveRemoteBrowserStreamFailure(
   phase: 'opening' | 'restart' = 'restart'
 ): RemoteBrowserStreamFailure {
   const code = readErrorCode(error)
+  if (code === 'desktop_video_congested') {
+    return {
+      message: translate(
+        'desktopAccess.video',
+        'The network is too slow to display the page right now.'
+      ),
+      shouldRetry: false,
+      logRawError: false
+    }
+  }
   if (code === BROWSER_UNAVAILABLE_ERROR_CODE || code === 'browser_timeout') {
     const detail = error instanceof RuntimeRpcCallError ? error.response.error : error
     const data = detail && typeof detail === 'object' && 'data' in detail ? detail.data : null

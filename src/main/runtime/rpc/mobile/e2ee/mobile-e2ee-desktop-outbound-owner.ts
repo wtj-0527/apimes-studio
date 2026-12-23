@@ -1,3 +1,4 @@
+import { desktopVideoSenders } from '../../../../apimes/desktop-remote/desktop-video'
 import type { SessionSocket } from '../peer-session'
 import type {
   WsOutboundBackpressureQueue,
@@ -115,6 +116,12 @@ export class MobileE2EEDesktopOutboundOwner {
     method: string,
     options?: RpcBinarySendOptions
   ): boolean | 'backlogged' {
+    if (plain.kind === 'binary' && options?.dropWhenBacklogged) {
+      const video = desktopVideoSenders.get(this.ws)
+      if (video) {
+        return video(plain.plaintext, options) ?? true
+      }
+    }
     const plainBytes = desktopMobileE2EEV2PlaintextAdmissionBytes(plain)
     if (!Number.isFinite(plainBytes)) {
       this.onClose({ emitter: 'size', cap: 'maxFrameBytes', top_method: method })

@@ -63,6 +63,7 @@ export type BrowserScreencastStartResult = {
 }
 
 export type ActiveBrowserScreencastSubscriber = {
+  relayVideo?: (bytes: Uint8Array) => 'backlogged' | 'dropped' | (() => void)
   sendBinary: RpcBinarySender
   emit?: (event: BrowserScreencastResult) => void
   done: Promise<void>

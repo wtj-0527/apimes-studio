@@ -218,7 +218,9 @@ describe('a relayed WSL host’s port forwards', () => {
     state.answers.push('stopped')
     const socket = connect(entry.localPort, '127.0.0.1')
     socket.on('error', () => {})
-    await vi.waitFor(() => expect(state.relayed).toHaveLength(2))
+    // The stopped host refuses this dial and closes the socket after the owner helper answers.
+    await new Promise<void>((resolve) => socket.once('close', () => resolve()))
+    expect(state.relayed).toHaveLength(2)
     socket.destroy()
 
     expect(state.relayed[1].options).toMatchObject({

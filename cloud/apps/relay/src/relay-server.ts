@@ -46,6 +46,7 @@ import { CellReserveBook } from './cell/reservations/cell-reserve-book.js'
 import type { DemoteRequest, ReserveRequest } from './cell/reservations/cell-reserve-contract.js'
 import { AssignmentLeaseShadow } from './assignment/assignment-lease-shadow.js'
 import { RelayAccountMeter } from './accounts/relay-account-meter.js'
+import { desktopRelay } from './desktop/desktop-relay.js'
 import { startRelayAccountReport } from './accounts/relay-account-report.js'
 import { RelayAssignmentStore } from './assignment/assignment-store.js'
 import type { RelayConfig } from './config.js'
@@ -463,8 +464,12 @@ export function createRelayServer(
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
   // minute report to APIMes that names both. Directors carry no phones.
   let stopAccountReport: (() => void) | null = null
+  const desktop = desktopRelay(config, relayJwks)
   if (config.role !== 'director') {
     const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
+    if (desktop) {
+      accountMeter.observePhone = desktop.phone
+    }
     sessions.setAccountMeter(accountMeter)
     store.setPairedPhoneLimit(() => ({
       max: accountMeter.maxPairedPhonesPerAccount,
@@ -476,6 +481,7 @@ export function createRelayServer(
         url: config.accountReport.url,
         secret: config.accountReport.secret,
         meter: accountMeter,
+        desktop,
         activity: () => sessions.accountActivity(),
         health: observability.reportHealth,
         closePhones: (userId, refusal) => sessions.closeAccountPhones(userId, refusal)
@@ -727,6 +733,26 @@ export function createRelayServer(
     const source = admissionSource(request)
     if (url.search) {
       rejectUpgrade(socket, 400, 'Bad Request')
+      return
+    }
+    if (desktop && url.pathname === '/v1/desktop') {
+      const slot = connectionLedger?.tryReserveControl(false) ?? null
+      if ((connectionLedger && !slot) || !desktop.available() || !admit(source)) {
+        slot?.release()
+        rejectUpgrade(socket, 429, 'Too Many Requests')
+        return
+      }
+      const release = () => {
+        authenticated(source)
+        slot?.release()
+      }
+      socket.once('close', release)
+      desktop.sockets.handleUpgrade(request, socket, head, (ws) => {
+        socket.off('close', release)
+        authenticated(source)
+        trackConnection(ws, slot)
+        desktop.admit(ws)
+      })
       return
     }
     if (url.pathname.startsWith('/v1/connect/')) {
@@ -1114,6 +1140,7 @@ export function createRelayServer(
     rehomeSwitch?.stop()
     edgeEvacuation?.stop()
     stopAccountReport?.()
+    desktop?.stop()
   })
   const resumeAuditDropped = (): number => {
     const drops = store.resumeAudit.drops()

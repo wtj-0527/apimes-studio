@@ -1,3 +1,4 @@
+import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
 import { ipcMain } from 'electron'
 import {
   removeEnvironment,
@@ -67,6 +68,7 @@ export function registerRuntimeEnvironmentRemoveHandler({
       // While the pairing still holds its credential: what its agents' asks are owed goes back first.
       await runBeforeRuntimeEnvironmentRemoval(environment.id)
       const removed = await removeEnvironment(getUserDataPath(), args.selector)
+      desktopLinks.remove?.(removed.id)
       void retireRemovedRuntimeEnvironment(
         removed.id,
         invalidateTransport,

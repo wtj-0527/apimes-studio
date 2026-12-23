@@ -248,6 +248,9 @@ function dispatchScreencastResponse(
   } else if (event.type === 'viewportUpdateFailed') {
     events.onViewportUpdateFailed?.(event)
   } else if (event.type === 'error') {
-    events.onFailed({ code: 'browser_error', message: event.message })
+    events.onFailed({
+      code: event.message === 'desktop_video_congested' ? event.message : 'browser_error',
+      message: event.message
+    })
   }
 }

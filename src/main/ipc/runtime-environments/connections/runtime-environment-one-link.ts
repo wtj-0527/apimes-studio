@@ -4,6 +4,7 @@ import {
   setRemoteRuntimeOneLink
 } from '../../../../shared/remote-runtime/control/remote-runtime-one-link'
 import { isRuntimeRelayEndpoint } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
+import { desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
 import { APIMES_STUDIO_CLOUD_RELAY_ONE_LINK_FLAG } from '../../../../shared/orca-profiles/orca-cloud-capabilities'
 import { isActiveCloudFlagOn } from '../../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
@@ -50,6 +51,7 @@ export function noteOneLinkHostCapabilities(
 ): void {
   // A Relay host's link is its only way there; its opener refuses while one link is off.
   const oneLink =
+    desktopEndpoint(pairedConnection.endpoint) ||
     isRuntimeRelayEndpoint(pairedConnection.endpoint) ||
     (remoteRuntimeOneLinkAllowed(environmentId, pairedConnection) &&
       (hostCapabilities?.includes(RUNTIME_BINARY_CHANNELS_CAPABILITY) ?? false))
