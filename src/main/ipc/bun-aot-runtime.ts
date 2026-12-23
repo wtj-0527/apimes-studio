@@ -16,7 +16,10 @@ import { isTrustedUIRenderer } from './ui'
 
 export function registerBunAotRuntimeHandlers(store: Store): void {
   const userDataPath = app.getPath('userData')
-  const appVersion = app.getVersion()
+  // A re-release must neither download nor reuse the runtime of the build it replaced.
+  const appVersion =
+    (typeof APIMES_STUDIO_RUNTIME_FOLDER === 'string' ? APIMES_STUDIO_RUNTIME_FOLDER : null) ??
+    app.getVersion()
   const manager = new BunAotRuntimeManager(userDataPath, appVersion)
   const lifecycle = createBunAotRuntimeLifecycleController({
     userDataPath,

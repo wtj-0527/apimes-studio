@@ -1,3 +1,4 @@
+import { withSavedApimesCodexArgsCurrent as currentCodexArgs } from '../../../shared/apimes/apimes/apimes-agent-routing'
 import { homedir } from 'node:os'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { OrcaWorkspaceLayout } from '../../../shared/worktree/paths/orca-workspace-layout'
@@ -284,7 +285,7 @@ export function getWorkspaceLayoutHistoryKey(layout: OrcaWorkspaceLayout): strin
 export function migrateAgentYoloDefaults(
   settings: GlobalSettings | undefined
 ): Pick<GlobalSettings, 'agentDefaultArgs' | 'agentDefaultEnv' | 'agentYoloDefaultsMigrated'> {
-  const existingArgs = normalizeTuiAgentArgsRecord(settings?.agentDefaultArgs)
+  const existingArgs = currentCodexArgs(normalizeTuiAgentArgsRecord(settings?.agentDefaultArgs))
   const existingEnv = normalizeTuiAgentEnvRecord(settings?.agentDefaultEnv)
   if (existingArgs.devin === '--permission-mode bypass') {
     existingArgs.devin = DEFAULT_TUI_AGENT_ARGS.devin

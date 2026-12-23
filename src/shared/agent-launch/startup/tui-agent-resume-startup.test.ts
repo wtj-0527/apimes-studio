@@ -166,3 +166,43 @@ it('applies inherited Claude model and effort over a recorded command without du
     'saved-session'
   ])
 })
+
+it.each([
+  ['darwin', 'posix'],
+  ['linux', 'posix'],
+  ['win32', 'powershell'],
+  ['win32', 'cmd']
+] as const)(
+  'resumes an APIMes Codex session recorded before the image tool header with it (%s, %s)',
+  (platform, shell) => {
+    const oldArgs = '-c model_provider=apimes -c model_providers.apimes.wire_api=responses'
+    const header =
+      'model_providers.apimes.http_headers.x-openai-actor-authorization=local-image-extension'
+    const launched = buildAgentStartupPlan({
+      agent: 'codex',
+      prompt: '',
+      allowEmptyPromptLaunch: true,
+      cmdOverrides: {},
+      platform,
+      shell,
+      agentArgs: oldArgs
+    })
+    const resume = (recorded: { agentArgs?: string; agentCommand?: string }) =>
+      buildAgentResumeStartupPlan({
+        agent: 'codex',
+        providerSession: { key: 'session_id', id: 'thread-1' },
+        cmdOverrides: {},
+        platform,
+        shell,
+        ...recorded
+      })!
+    const first = resume(launched!.launchConfig)
+    // The upgraded recipe is recorded, and resuming it again adds nothing.
+    for (const plan of [first, resume(first.launchConfig), resume({ agentArgs: oldArgs })]) {
+      const parsed = tokenizeStartupCommand(plan.launchCommand, shell)
+      const tokens = parsed.ok ? parsed.tokens : []
+      expect(tokens.filter((token) => token === header)).toHaveLength(1)
+      expect(tokens[tokens.indexOf(header) - 1]).toBe('-c')
+    }
+  }
+)

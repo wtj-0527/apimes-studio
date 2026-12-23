@@ -70,10 +70,17 @@ export function codexImageGenerationEnabled(featureList: string): boolean {
   return /^image_generation\s+.*\btrue\s*$/m.test(featureList)
 }
 
-async function probeCodex(env: NodeJS.ProcessEnv | undefined): Promise<AgentProbe> {
+async function probeCodex(
+  env: NodeJS.ProcessEnv | undefined,
+  apimesRouted: boolean
+): Promise<AgentProbe> {
   const features = await quickOutput('codex', ['features', 'list'], env)
   if (features === null || !codexImageGenerationEnabled(features)) {
     return 'unavailable'
+  }
+  // APIMes: a routed Codex runs on the APIMes key, which `codex login status` knows nothing about.
+  if (apimesRouted) {
+    return 'ready'
   }
   // Codex's own check covers keyring logins too, which keep no auth.json.
   return (await quickOutput('codex', ['login', 'status'], env)) === null ? 'signed-out' : 'ready'
@@ -104,11 +111,12 @@ async function probeAntigravity(env: NodeJS.ProcessEnv | undefined): Promise<Age
 
 const AGENT_PROBES: Record<
   AvatarImageAgent,
-  (env: NodeJS.ProcessEnv | undefined) => Promise<AgentProbe>
+  (env: NodeJS.ProcessEnv | undefined, apimesRouted: boolean) => Promise<AgentProbe>
 > = { codex: probeCodex, grok: probeGrok, antigravity: probeAntigravity }
 
 export async function probeAvatarGenerationCapability(
-  envFor: AvatarAgentEnv
+  envFor: AvatarAgentEnv,
+  codexApimesRouted = false
 ): Promise<AvatarGenerationCapability> {
   // One pass, so Codex's second call reuses its first lookup.
   const probes = await withCliCommandLookupPass(() =>
@@ -118,7 +126,7 @@ export async function probeAvatarGenerationCapability(
         if (env === null) {
           return { agent, probe: 'unavailable' as const }
         }
-        return { agent, probe: await AGENT_PROBES[agent](env) }
+        return { agent, probe: await AGENT_PROBES[agent](env, codexApimesRouted) }
       })
     )
   )

@@ -234,6 +234,9 @@ export const electronViteConfig: UserConfig = {
       APIMES_STUDIO_POSTHOG_WRITE_KEY: APIMES_STUDIO_POSTHOG_WRITE_KEY_LITERAL,
       APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL: APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL_LITERAL,
       APIMES_STUDIO_BUILD_COMMIT: APIMES_STUDIO_BUILD_COMMIT_LITERAL,
+      APIMES_STUDIO_RUNTIME_FOLDER: JSON.stringify(
+        process.env.APIMES_STUDIO_RUNTIME_FOLDER || null
+      ),
       ...DARK_BUILD_DEFINES
     },
     // @xterm/headless declares exports:null; point Vite directly at its published CJS main to permit inlining.

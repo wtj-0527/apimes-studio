@@ -58,6 +58,7 @@ import {
   signOutApimes,
   startApimesDeviceLogin
 } from './apimes-service'
+import { apimesCodexExecRoute } from './apimes-codex-exec-route'
 import { clineApimesSettingsPath } from './apimes-cline-config'
 
 const BASE = 'https://apimes.example'
@@ -128,6 +129,12 @@ describe('APIMes service', () => {
       'model_providers.apimes.base_url=https://apimes.example/v1'
     )
 
+    const route = apimesCodexExecRoute(settings, BASE)
+    expect(route?.env).toEqual({ APIMES_KEY: 'sk-test-12345678' })
+    expect(route?.args.join(' ')).toBe(
+      codexUserArgs(settings).slice(codexUserArgs(settings).indexOf('-c model_provider=apimes'))
+    )
+
     expect(disconnectApimes(store, BASE)).toEqual({
       connected: false,
       baseUrl: BASE,
@@ -144,6 +151,7 @@ describe('APIMes service', () => {
       )
     }
     expect(codexUserArgs(after)).toBe(codexUserArgs(before))
+    expect(apimesCodexExecRoute(after, BASE)).toBeNull()
   })
 
   it('reports signed out for a Claude endpoint that is not APIMes', () => {

@@ -11,6 +11,7 @@ import {
   APIMES_KEY_ENV,
   CLAUDE_BASE_URL_ENV,
   CLAUDE_TOKEN_ENV,
+  withApimesCodexImageTool,
   withoutApimesCodexArgs
 } from './apimes-agent-routing'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
@@ -96,17 +97,20 @@ export function withoutApimesRoutingEnv(
 }
 
 /** A terminal launch of an `own/` model: the CLI gets the bare id, and neither the APIMes env nor
- *  Codex's APIMes provider flags. Other launches are returned as they are. */
+ *  Codex's APIMes provider flags. Codex arguments saved outside the settings (an automation, an
+ *  older paired client) get the current flags. Other launches are returned as they are. */
 export function withApimesTerminalRoute<
   T extends { readonly agentEnv: Record<string, string>; readonly agentArgs: string | null }
 >(agent: string, model: unknown, plan: T): T {
-  if (
-    !isApimesForkActive() ||
-    !routesModelPerChat(agent) ||
-    typeof model !== 'string' ||
-    apimesModelRoute(model) !== 'own'
-  ) {
+  if (!isApimesForkActive() || !routesModelPerChat(agent)) {
     return plan
+  }
+  if (typeof model !== 'string' || apimesModelRoute(model) !== 'own') {
+    const agentArgs =
+      agent === 'codex' && plan.agentArgs
+        ? withApimesCodexImageTool(plan.agentArgs)
+        : plan.agentArgs
+    return agentArgs === plan.agentArgs ? plan : { ...plan, agentArgs }
   }
   return {
     ...plan,
