@@ -773,9 +773,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$NIGHTLY" = true ]; then channel=nightly; else channel=stable; fi
-          for f in dist/updater/nightly*.yml; do
-            [ -e "$f" ] && cp "$f" "dist/updater/latest${f#dist/updater/nightly}"
-          done
           config/scripts/release/apimes/publish-download-site.sh desktop-mac "$channel" "$VERSION" "${SHA:0:12}" dist
 
       # The finisher then re-dispatches itself every 10 minutes while Apple is still working

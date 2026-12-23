@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parse } from 'yaml'
-import { expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { prepareUpdater } from './mac-updater.mjs'
 
 const workflow = (name) => parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8'))
 const release = workflow('apimes-release').jobs
@@ -50,32 +54,86 @@ it('permits only the explicit cold-cache target exception', async () => {
   expect(() => releaseTargets('')).toThrow()
 })
 
-it('publishes only verified ZIPs from the same version when Mac arrives late', async () => {
-  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
-  const { tmpdir } = await import('node:os')
-  const { join } = await import('node:path')
-  const { prepareUpdater } = await import('./mac-updater.mjs')
-  const dir = mkdtempSync(join(tmpdir(), 'mac-update-'))
-  try {
-    const file = join(dir, 'latest-mac.yml')
-    const sha512 =
-      '3a81oZNherrMQXNJriBBMRLm+k6JqX6iCp7u5ktV05ohkpkqJ0/BqDa6PCOj/uu9RU1EI2Q86A4qmslPpUyknw=='
-    const arm = 'update-macos-arm64.zip'
-    const x64 = 'update-macos-x64.zip'
-    writeFileSync(
-      file,
-      JSON.stringify({
-        version: '0.0.3',
-        files: [{ url: 'sealed.dmg' }, { url: arm, sha512 }, { url: x64, sha512 }]
-      })
-    )
-    writeFileSync(join(dir, arm), 'abc')
-    await expect(prepareUpdater(dir, '0.0.3')).rejects.toThrow()
-    writeFileSync(join(dir, x64), 'abc')
-    await expect(prepareUpdater(dir, '0.0.4')).rejects.toThrow()
-    await prepareUpdater(dir, '0.0.3')
-    expect(parse(readFileSync(file, 'utf8')).files.map((entry) => entry.url)).toEqual([arm, x64])
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
+// The manifests come from electron-builder's own writer and the release config, so their names are real.
+async function buildMacUpdate(dir, version, publish) {
+  const require = createRequire(import.meta.url)
+  const requireFromBuilder = createRequire(require.resolve('electron-builder/package.json'))
+  const requireFromLib = createRequire(requireFromBuilder.resolve('app-builder-lib/package.json'))
+  const { Platform } = requireFromLib('./out/core')
+  const { AppInfo } = requireFromLib('./out/appInfo')
+  const { Arch } = requireFromLib('builder-util')
+  const { getPublishConfigs } = requireFromLib('./out/publish/PublishManager')
+  const { createUpdateInfoTasks, writeUpdateInfoFiles } = requireFromLib(
+    './out/publish/updateInfoBuilder'
+  )
+  const releaseConfig = require('../../../apimes-builder.config.cjs')
+  const config = { ...releaseConfig, ...(publish ? { publish } : {}) }
+  const info = { metadata: { name: 'apimes-studio', version }, config }
+  info.appInfo = new AppInfo(info, null)
+  const packager = {
+    platform: Platform.MAC,
+    appInfo: info.appInfo,
+    platformSpecificBuildOptions: config.mac,
+    config,
+    info,
+    expandMacro: (value) => value,
+    getResource: async () => null,
+    emitArtifactCreated: async () => {}
   }
+  const tasks = []
+  for (const ext of ['dmg', 'zip']) {
+    for (const arch of ['arm64', 'x64']) {
+      const file = join(dir, `update-macos-${arch}.${ext}`)
+      writeFileSync(file, `${ext} ${arch}`)
+      const event = { packager, file, arch: Arch[arch], target: { outDir: dir } }
+      const publishConfigs = await getPublishConfigs(packager, null, event.arch, false)
+      tasks.push(...(await createUpdateInfoTasks(event, publishConfigs)))
+    }
+  }
+  await writeUpdateInfoFiles(tasks, packager)
+}
+
+const manifestsIn = (dir) => readdirSync(dir).filter((name) => name.endsWith('.yml'))
+
+describe('prepareUpdater', () => {
+  let dir
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'mac-update-'))
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  it.each(['0.0.3', '0.0.3-nightly.232'])(
+    'keeps only the verified ZIPs of %s in the manifest electron-builder wrote',
+    async (version) => {
+      await buildMacUpdate(dir, version)
+      expect(manifestsIn(dir)).toEqual(['latest-mac.yml'])
+      await expect(prepareUpdater(dir, '0.0.4')).rejects.toThrow('Wrong Mac updater version')
+
+      await prepareUpdater(dir, version)
+      const manifest = parse(readFileSync(join(dir, 'latest-mac.yml'), 'utf8'))
+      expect(manifest.version).toBe(version)
+      expect(manifest.path).toBe('update-macos-x64.zip')
+      expect(manifest.files.map((entry) => entry.url)).toEqual([
+        'update-macos-arm64.zip',
+        'update-macos-x64.zip'
+      ])
+
+      writeFileSync(join(dir, 'update-macos-x64.zip'), 'changed')
+      await expect(prepareUpdater(dir, version)).rejects.toThrow('update-macos-x64.zip')
+      rmSync(join(dir, 'update-macos-arm64.zip'))
+      await expect(prepareUpdater(dir, version)).rejects.toThrow('update-macos-arm64.zip')
+    }
+  )
+
+  it('names the manifests it found when latest-mac.yml is not the only one', async () => {
+    const version = '0.0.3-nightly.232'
+    await expect(prepareUpdater(dir, version)).rejects.toThrow('found: none')
+    // A generic provider is what makes electron-builder name the manifest after the prerelease.
+    await buildMacUpdate(dir, version, { provider: 'generic', url: 'https://offline.invalid' })
+    await expect(prepareUpdater(dir, version)).rejects.toThrow('found: nightly-mac.yml')
+    await buildMacUpdate(dir, version)
+    await expect(prepareUpdater(dir, version)).rejects.toThrow(
+      /found: (?=.*latest-mac\.yml)(?=.*nightly-mac\.yml)/
+    )
+  })
 })
