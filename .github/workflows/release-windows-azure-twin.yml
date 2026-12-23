@@ -529,7 +529,7 @@ jobs:
         if: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' }}
         shell: bash
         env:
-          BUN_AOT_BIN: .build/bun-aot-runtime/orca-runtime-win32-x64.exe
+          BUN_AOT_BIN: .build/bun-aot-runtime/apimes-studio-runtime-win32-x64.exe
         run: |
           set -euo pipefail
           if [[ ! -f "$BUN_AOT_BIN" ]]; then
@@ -552,7 +552,7 @@ jobs:
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
           APIMES_STUDIO_WINDOWS_SIGNING_PROVIDER: azure
           APIMES_STUDIO_LOCAL_BUILD_VERSION: ${{ inputs.mode == 'test' && needs.preflight.outputs.version || '' }}
-          APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '.build/bun-aot-runtime/orca-runtime-win32-x64.exe' || '' }}
+          APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '.build/bun-aot-runtime/apimes-studio-runtime-win32-x64.exe' || '' }}
           APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '1' || '' }}
           APIMES_STUDIO_WIN_UNINSTALLER_EXPORT_PATH: ${{ runner.temp }}\uninstaller-signing\unsigned\orca-uninstaller.exe
 
@@ -565,7 +565,7 @@ jobs:
             "$runtimeDir/conpty.node",
             "$runtimeDir/conpty/conpty.dll",
             "$runtimeDir/conpty/OpenConsole.exe",
-            "$env:WIN_UNPACKED_DIR/resources/bin/orca-terminal-host.exe"
+            "$env:WIN_UNPACKED_DIR/resources/bin/apimes-studio-terminal-host.exe"
           )
           foreach ($file in $requiredFiles) {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -628,8 +628,8 @@ jobs:
           if (-not ($list | Where-Object { $_ -like '*conpty_console_list.node' })) {
             throw 'node-pty conpty_console_list.node was not staged.'
           }
-          if (-not ($list -contains 'resources\bin\orca-terminal-host.exe')) {
-            throw 'resources\bin\orca-terminal-host.exe was not staged for signing.'
+          if (-not ($list -contains 'resources\bin\apimes-studio-terminal-host.exe')) {
+            throw 'resources\bin\apimes-studio-terminal-host.exe was not staged for signing.'
           }
           if ((Test-Path -LiteralPath 'config/bundled-bun-aot-runtime.cjs') -and -not ($list -contains 'resources\runtime\bun-aot\orca-runtime.exe')) {
             throw 'resources\runtime\bun-aot\orca-runtime.exe was not staged for signing.'

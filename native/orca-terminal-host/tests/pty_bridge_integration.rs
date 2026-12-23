@@ -1088,7 +1088,7 @@ fn start_listen_host(tag: &str) -> (ListenHostGuard, std::path::PathBuf) {
     let socket_path = tmp_dir.join("h.sock");
     let token_path = tmp_dir.join("h.tok");
     std::fs::write(&token_path, format!("{LISTEN_TOKEN}\n")).expect("write token");
-    let child = Command::new(env!("CARGO_BIN_EXE_orca-terminal-host"))
+    let child = Command::new(env!("CARGO_BIN_EXE_apimes-studio-terminal-host"))
         .args([
             "--listen",
             socket_path.to_str().unwrap(),

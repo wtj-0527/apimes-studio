@@ -19,7 +19,7 @@ runs:
         native/windows-cli-launcher/.build
         native/windows-agent-hook/.build
         native/windows-agent-hook/target/debug
-        native/orca-terminal-host/.build
+        native/apimes-studio-terminal-host/.build
         ~/.cargo/registry/cache
         ~/.cargo/registry/index
         PATHS

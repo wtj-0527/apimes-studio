@@ -64,7 +64,9 @@ export async function buildOrcadNodeJavaScript(outDir) {
   const children = await buildForkedChildren(outDir)
   const result = await buildOrcadEntry(join(outDir, APIMES_DAEMON_SERVER_ENTRY_FILENAME))
   const cliResult = await buildOrcadCli(join(outDir, APIMES_DAEMON_CLI_ENTRY_FILENAME))
-  const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const cliVersion =
+    process.env.APIMES_VERSION ||
+    JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
   // Why commit: the stamp keys one serve-supervisor snapshot per build.
   const cliPackage = {
     type: 'commonjs',

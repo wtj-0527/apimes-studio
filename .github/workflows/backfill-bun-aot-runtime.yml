@@ -29,22 +29,22 @@ jobs:
         include:
           - target: darwin-arm64
             runner: macos-15
-            asset: orca-runtime-darwin-arm64
+            asset: apimes-studio-runtime-darwin-arm64
           - target: darwin-x64
             runner: macos-15-intel
-            asset: orca-runtime-darwin-x64
+            asset: apimes-studio-runtime-darwin-x64
           - target: linux-x64
             runner: ubuntu-24.04
-            asset: orca-runtime-linux-x64
+            asset: apimes-studio-runtime-linux-x64
           - target: linux-arm64
             runner: ubuntu-24.04-arm
-            asset: orca-runtime-linux-arm64
+            asset: apimes-studio-runtime-linux-arm64
           - target: win32-x64
             runner: windows-2022
-            asset: orca-runtime-win32-x64.exe
+            asset: apimes-studio-runtime-win32-x64.exe
           - target: win32-arm64
             runner: windows-11-arm
-            asset: orca-runtime-win32-arm64.exe
+            asset: apimes-studio-runtime-win32-arm64.exe
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:

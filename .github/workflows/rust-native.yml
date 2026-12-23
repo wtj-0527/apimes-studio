@@ -101,6 +101,9 @@ jobs:
               node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8')).packages[0].name)")
             cargo clean "${args[@]}" --package "$package" --target-dir .build/rust-checks
             target="${manifest%/Cargo.toml}/target"
+            if [[ "$manifest" == native/orca-terminal-host/Cargo.toml ]]; then
+              target=native/apimes-studio-terminal-host/target
+            fi
             for release in "$target/release" "$target"/*/release; do
               [[ -d "$release" ]] || continue
               triple="${release%/release}"
@@ -109,7 +112,7 @@ jobs:
               cargo clean "${args[@]}" --package "$package" "${flags[@]}"
             done
           done
-          paths=(.build/rust-checks native/orca-{sidecar,terminal-host}/target "$HOME"/.cargo/registry/{index,cache})
+          paths=(.build/rust-checks native/orca-sidecar/target native/apimes-studio-terminal-host/target "$HOME"/.cargo/registry/{index,cache})
           if [[ -d "$HOME/.cargo/git/db" ]]; then paths+=("$HOME/.cargo/git/db"); fi
           kib=$(du -sk "${paths[@]}" | awk '{n += $1} END {print n}')
           echo "Rust cache inputs: $kib KiB"
