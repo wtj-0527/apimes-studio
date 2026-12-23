@@ -1,7 +1,6 @@
-import { useIntlLocale } from '@/i18n/use-translate'
 import { useState } from 'react'
 import { DesktopInviteCard } from './desktop-invite'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
