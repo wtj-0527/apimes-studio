@@ -36040,8 +36040,6 @@
       "subscribe": "Abone ol"
     },
     "feedback": {
-      "appVersion": "Uygulama sürümü",
-      "osVersion": "Sistem sürümü",
       "privateEnvironment": "Özel ortam bilgileri",
       "issueType": "Konu türü",
       "publicGitHub": "GitHub’da herkese açık",
@@ -36050,9 +36048,9 @@
       "privateHint": "Yalnızca siz ve APIMes ekibi görebilir. Ödeme, hesap ve günlük içeren sorunlar içindir. Yanıtlar apimes.com üzerindeki taleplerdedir.",
       "publicHint": "Herkes görebilir. Özellik önerileri ve açık sorunlar içindir. GitHub hesabı gerekir.",
       "submitTicket": "Talebi gönder",
-      "submitPublic": "GitHub’a git",
-      "warning": "İçerik herkese açık olacak. Hassas bilgileri kaldırın. Ekran görüntülerini buradan kopyalayıp GitHub’da yeniden ekleyin.",
-      "longText": "Metin bağlantı için çok uzun. GitHub’a yapıştırmanız için tamamı kopyalanacak.",
+      "submitPublic": "GitHub’da doldur",
+      "warning": "İçerik herkese açık olacak. Paylaşmadan önce hassas bilgileri kaldırın.",
+      "autoInclude": "Otomatik eklenir: APIMes Studio {{version}} · {{os}}",
       "feature": "Özellik önerisi",
       "bug": "Hata bildirimi",
       "question": "Soru"
