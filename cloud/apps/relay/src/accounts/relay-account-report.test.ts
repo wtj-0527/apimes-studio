@@ -32,6 +32,18 @@ function harness(answers: (Response | Error)[], rows: RelayAccountActivityRow[])
   return { deps, sent, closed, meter }
 }
 
+it('keeps the last valid desktop limit across missing and invalid report fields', async () => {
+  const answers = [10, undefined, 0, 11, 1.5, '3', null, 1].map((value) =>
+    Response.json({ max_desktop_links_per_account: value, blocked: [] })
+  )
+  const h = harness(answers, [])
+  expect(h.meter.maxDesktopLinksPerAccount).toBe(2)
+  for (const expected of [10, 10, 10, 10, 10, 10, 10, 1]) {
+    await reportRelayAccounts(h.deps)
+    expect(h.meter.maxDesktopLinksPerAccount).toBe(expected)
+  }
+})
+
 describe('relay account meter', () => {
   it('refuses blocked accounts with their reason and keeps the paired-phone limit APIMes sent', () => {
     // Until APIMes answers, an account may pair 3 phones for the relay.
