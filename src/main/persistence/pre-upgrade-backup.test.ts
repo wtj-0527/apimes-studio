@@ -20,7 +20,7 @@ const temp = () => mkdtempSync(join(tmpdir(), 'apimes-upgrade-'))
 let root: string
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-it('captures committed WAL rows, row IDs, settings and modes once across nightly and stable builds', () => {
+it.each(['0.0.4-nightly.1', '0.0.4-test.42'])('backs up once from %s to stable', (version) => {
   root = temp()
   const profile = join(root, 'profiles', 'pilot')
   mkdirSync(profile, { recursive: true })
@@ -44,7 +44,7 @@ it('captures committed WAL rows, row IDs, settings and modes once across nightly
   })
   try {
     writeFileSync(join(profile, 'apimes-studio-data.json'), '{}')
-    backupBeforeUpgrade(root, '0.0.4-nightly.1')
+    backupBeforeUpgrade(root, version)
     for (const db of opened) {
       db.exec("UPDATE messages SET body='after'")
     }

@@ -34,6 +34,25 @@ describe('APIMes Studio update feed', () => {
     expect(apimesUpdateChannel('0.2.0')).toBe('stable')
   })
 
+  it('takes a test installation forward to stable without following nightly or downgrading', async () => {
+    const current = '0.0.4-test.42'
+    const older = manifest({ version: '0.0.3' })
+    await expect(resolveApimesReleaseFeed(current, FEED, older)).resolves.toEqual({
+      state: 'current'
+    })
+    expect(older.mock.calls[0]?.[0]).toBe(`${FEED}/stable/latest.json`)
+    await expect(
+      resolveApimesReleaseFeed(current, FEED, manifest({ version: '0.0.5-nightly.1' }))
+    ).resolves.toEqual({ state: 'current' })
+    const stable = manifest({ version: '0.0.4', macSigned: true })
+    await expect(resolveApimesReleaseFeed(current, FEED, stable)).resolves.toEqual({
+      state: 'newer',
+      version: '0.0.4',
+      url: `${FEED}/stable/0.0.4`,
+      macSigned: true
+    })
+  })
+
   it('pins the folder of a newer build on the same channel', async () => {
     const fetchImpl = manifest({ version: '0.0.2-nightly.73', macSigned: false })
     await expect(resolveApimesReleaseFeed('0.0.2-nightly.72', FEED, fetchImpl)).resolves.toEqual({

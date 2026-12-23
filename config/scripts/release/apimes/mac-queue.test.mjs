@@ -112,6 +112,25 @@ describe('prepareUpdater', () => {
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
+  it('writes no update manifest for a test package', async () => {
+    const require = createRequire(import.meta.url)
+    const path = require.resolve('../../../apimes-builder.config.cjs')
+    const previous = process.env.APIMES_STUDIO_TEST_PACKAGE
+    try {
+      process.env.APIMES_STUDIO_TEST_PACKAGE = 'true'
+      delete require.cache[path]
+      await buildMacUpdate(dir, '0.0.4-test.42', require(path).publish)
+      expect(manifestsIn(dir)).toEqual([])
+    } finally {
+      delete require.cache[path]
+      if (previous === undefined) {
+        delete process.env.APIMES_STUDIO_TEST_PACKAGE
+      } else {
+        process.env.APIMES_STUDIO_TEST_PACKAGE = previous
+      }
+    }
+  })
+
   it.each(['0.0.3', '0.0.3-nightly.232'])(
     'keeps only the verified ZIPs of %s in the manifest electron-builder wrote',
     async (version) => {

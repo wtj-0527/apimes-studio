@@ -92,6 +92,9 @@ module.exports = {
     provider: 'github',
     owner: 'wtj-0527',
     repo: 'apimes-studio',
-    releaseType: 'prerelease'
+    releaseType: 'prerelease',
+    ...(process.env.APIMES_STUDIO_TEST_PACKAGE === 'true'
+      ? { channel: 'test', publishAutoUpdate: false }
+      : {})
   }
 }
