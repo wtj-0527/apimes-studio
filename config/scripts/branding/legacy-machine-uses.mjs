@@ -4,6 +4,10 @@ import { legacyMachine } from '../../../src/shared/branding/apimes-legacy-machin
 // Each exception names the enclosing declaration, legacy field and calls that consume it.
 // A new destination (including an extra write around an allowed read) needs explicit review.
 const legacySites = new Set([
+  'src/main/codex/configuration/homes/codex-real-home-path.ts legacy codexHome',
+  'src/main/daemon/endpoint/identity/daemon-pid-identity.ts isRustTerminalHostExecutable terminalCrate',
+  'src/main/daemon/sessions/session-wsl-shell-exit-marker.ts observe exit',
+  'src/main/daemon/sessions/session-wsl-shell-exit-marker.ts observe exit startsWith',
   'src/cli/plugins/authoring/plugin-folder-validation.ts found manifest map find',
   'src/cli/plugins/authoring/plugin-test-runner.ts SKIPPED_DIRS home Set',
   'src/cli/plugins/authoring/plugin-test-runner.ts pluginVitestConfig home',
