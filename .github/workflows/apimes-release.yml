@@ -163,6 +163,7 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux AppImage deb --x64 --publish never
           test -f "dist/apimes-studio-$APIMES_VERSION-linux-x86_64.AppImage"
+          node config/scripts/release/apimes/verify-packaged-cli.cjs "$APIMES_VERSION" dist/linux-unpacked/resources
 
       - name: Stage Linux update files
         if: ${{ !inputs.test_package }}
@@ -301,6 +302,7 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
+          node config/scripts/release/apimes/verify-packaged-cli.cjs "$APIMES_VERSION" dist/win-unpacked/resources
           if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
             test -f "dist/apimes-studio-$APIMES_VERSION-windows-x64-setup.exe"
           fi
@@ -533,6 +535,14 @@ jobs:
           fi
           # zip: the Squirrel.Mac payload electron-updater installs (only once builds are Developer ID signed).
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --mac dmg zip --arm64 --x64 --publish never
+
+      - name: Verify packaged macOS CLIs
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          node config/scripts/release/apimes/verify-packaged-cli.cjs "$APIMES_VERSION" \
+            "dist/mac-arm64/APIMes Studio.app/Contents/Resources" \
+            "dist/mac/APIMes Studio.app/Contents/Resources"
 
       - name: Stage macOS update files
         if: ${{ !inputs.test_package }}
