@@ -60,7 +60,8 @@ export class DesktopSession {
       () => {
         if (control.failure) {
           this.holds.set(g.grantId, {
-            until: performance.now() + 60_000,
+            // A manual device retry needs the host inside the 15s incoming lease window.
+            until: performance.now() + (g.environmentId ? 60_000 : 5_000),
             count: 0,
             error: control.failure
           })

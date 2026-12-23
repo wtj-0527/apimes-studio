@@ -3,6 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { once } from 'node:events'
+import { WebSocketServer, type WebSocket } from 'ws'
+import * as desktopHost from './desktop-host'
 import { randomUUID } from 'node:crypto'
 import { DesktopService } from './desktop-pairing'
 import { DesktopApi, digest } from './desktop-api'
@@ -148,6 +151,95 @@ it('holds only the full desktop grant until expiry or explicit retry and clears 
   expect(result.devices?.[0]?.error).toBeUndefined()
   expect(local.grants).toEqual([grant])
   expect(local.revocations).toEqual([])
+})
+
+it('lets a manual retry rendezvous after both sides hit 4005 without redialing on every host poll', async () => {
+  const host = setup()
+  const device = setup()
+  const relay = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+  await once(relay, 'listening')
+  const address = relay.address()
+  if (!address || typeof address === 'string') {
+    throw new Error('no listener')
+  }
+  let full = true
+  let incomingUntil = 0
+  const hostLeases: number[] = []
+  const waiting = new Map<string, WebSocket>()
+  relay.on('connection', (ws) => {
+    ws.once('message', (raw) => {
+      if (full) {
+        return ws.close(4005)
+      }
+      waiting.set(JSON.parse(String(raw)).ticket, ws)
+      if (waiting.size === 2) {
+        for (const socket of waiting.values()) {
+          socket.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
+          socket.send(JSON.stringify({ type: 'ready' }))
+        }
+      }
+    })
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first' }))
+  })
+  for (const side of [host, device]) {
+    side.local.grants.push(side === host ? binding : grant)
+    Object.assign(side.api, {
+      config: { relayDirectorUrl: `http://127.0.0.1:${address.port}` },
+      sign: () => new Uint8Array(64),
+      call: async (action: string) => {
+        if (action === 'incoming') {
+          return { grantIds: performance.now() < incomingUntil ? [grant.grantId] : [] }
+        }
+        if (action !== 'lease') {
+          throw new Error('unexpected request')
+        }
+        if (side === device) {
+          incomingUntil = performance.now() + 15_000
+        } else {
+          hostLeases.push(performance.now())
+        }
+        return {
+          ticket: side === host ? 'host' : 'device',
+          serverNow: 0,
+          planExpiresAt: 30000,
+          expiresAt: 30000
+        }
+      }
+    })
+  }
+  const hostDenied = Promise.withResolvers<void>()
+  const ready = Promise.withResolvers<void>()
+  vi.spyOn(desktopHost, 'serveDesktop').mockImplementation(async (control) => {
+    if (full) {
+      control.signal.addEventListener('abort', () => hostDenied.resolve(), { once: true })
+    }
+    await control.open()
+    ready.resolve()
+  })
+  const client = new DesktopService(device.api, server)
+  service = client
+  const dial = () => {
+    client.connect('desk', hostPublicKeyB64, [])
+    return client['controls'].get(grant.grantId)!.open()
+  }
+  const denied = expect(dial()).rejects.toThrow('desktop_account_limit')
+  const listener = new DesktopService(host.api, server)
+  try {
+    await Promise.all([denied, hostDenied.promise])
+    expect(listener['holds'].get(grant.grantId)?.error).toBe('desktop_account_limit')
+    full = false
+    client.retry('desk')
+    const retry = dial()
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(hostLeases).toEqual([0])
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(hostLeases).toEqual([0, 6_000])
+    await Promise.all([retry, ready.promise])
+  } finally {
+    listener.stop()
+    client.stop()
+    relay.close()
+  }
 })
 
 it('approves the bound claim in the main process without an open dialog, rotates once and rejects renderer decisions', async () => {
