@@ -1,6 +1,5 @@
 // Read existing profiles, scripts and in-flight protocols. Keep coordination aliases until all peers upgrade.
 export const legacyMachine = {
-  codexHome: 'ORCA_CODEX_HOME',
   dispatcher: '# orca-serve-bare-orca-dispatcher',
   terminalCrate: 'orca-terminal-host',
   linuxCli: 'orca-ide',

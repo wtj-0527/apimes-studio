@@ -1,4 +1,3 @@
-import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import { resolve } from 'node:path'
 import { getSystemCodexHomePath } from './codex-home-paths'
 import {
@@ -90,7 +89,7 @@ function findOwnEnvKey(
   if (match || key !== 'APIMES_STUDIO_CODEX_HOME') {
     return match
   }
-  const legacy = legacyMachine.codexHome
+  const legacy = 'ORCA_CODEX_HOME'
   return keys.find(
     (candidate) => (platform === 'win32' ? candidate.toUpperCase() : candidate) === legacy
   )
