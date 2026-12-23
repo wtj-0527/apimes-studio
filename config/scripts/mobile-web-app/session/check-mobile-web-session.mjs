@@ -446,7 +446,7 @@ if (options.scenarios) {
 
 const scenariosToRun = MOBILE_WEB_SESSION_SCENARIOS.filter((s) => selectedIds.includes(s.id))
 const mockHostUrl = await buildMockHostUrl()
-const { origin } = await servePage(options.bundleDir)
+const { origin, scripts } = await servePage(options.bundleDir)
 const browser = await launchBrowser(options.browser, options.executablePath)
 
 const suiteStartedAt = Date.now()
@@ -457,7 +457,14 @@ async function runScenarios(worker) {
   // Separate module instances keep one worker's reset from clearing the other's RPC state.
   const mockHost = await import(`${mockHostUrl}#${worker}`)
   for (const scenario of pending) {
-    await runScenario({ scenario, browser, origin, mockHost, artifactsDir: options.artifactsDir })
+    await runScenario({
+      scenario,
+      browser,
+      origin,
+      scripts,
+      mockHost,
+      artifactsDir: options.artifactsDir
+    })
   }
 }
 

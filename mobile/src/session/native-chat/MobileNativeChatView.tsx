@@ -341,7 +341,7 @@ export function MobileNativeChatView({
       />
       <View style={promptOwnsInput || offlineQueue.composerHidden ? styles.hidden : undefined}>
         <MobileNativeChatDraftComposer
-          {...{ sessionOptions, contextUsage }}
+          {...{ agent, sessionOptions, contextUsage }}
           draftScopeKey={composerScopeKey}
           structured={structuredActivityUi ? structured : null}
           {...{ draftKey, sendSurfaceId, readOnly: member }}

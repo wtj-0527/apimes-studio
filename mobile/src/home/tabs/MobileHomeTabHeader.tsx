@@ -1,8 +1,6 @@
-import { useRef, useCallback } from 'react'
-import { useMemo } from 'react'
+import { useRef, useCallback, useMemo, type ReactNode } from 'react'
 import { Animated, Platform } from 'react-native'
 import { HomeFleetSummary, HomeRouteButton, HomeScopeLine } from '../scope/HomeComputerChrome'
-import type { ReactNode } from 'react'
 import { NavBar } from '../../components/nav-bar/NavBar'
 export type MobileHomeTabTitleState = ReturnType<typeof useMobileHomeTabTitle>
 

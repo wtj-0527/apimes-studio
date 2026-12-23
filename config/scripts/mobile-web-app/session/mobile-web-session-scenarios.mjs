@@ -135,7 +135,7 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     mockOptions: { nativeChat: { enabled: true, chatAgent: 'claude' } },
     async run(ctx) {
       const composer = ctx.page.getByTestId('native-chat-composer')
-      await composer.locator('textarea').first().click()
+      await composer.getByRole('textbox').click()
       await composer.getByRole('button', { name: /^Model/ }).click()
       await ctx.page
         .getByRole('button', { name: /^Model,/ })
