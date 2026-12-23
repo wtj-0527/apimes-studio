@@ -3,7 +3,7 @@
 // syncing them never conflicts. The `orca` CLI command, orca:// links and Orca's folder names are
 // rewritten to APIMes's (apimes-machine-names.ts); other lowercase identifiers and domains stay.
 
-import { displayName } from './apimes-display-name.json'
+import { displayName } from './apimes-display-name'
 import { isApimesForkActive } from './apimes-fork-mode'
 
 /** The name people see: UI copy, dialogs, menus, notifications, CLI output. */

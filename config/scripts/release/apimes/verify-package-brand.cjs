@@ -2,6 +2,8 @@ const { strict: assert } = require('node:assert')
 const { readdirSync } = require('node:fs')
 const config = require('../../../apimes-builder.config.cjs')
 
+const unexpected = new Set()
+
 function checkPath(name) {
   const parts = name.replaceAll('\\', '/').split('/')
   for (const [i, part] of parts.entries()) {
@@ -26,7 +28,8 @@ function checkPath(name) {
     ) {
       continue
     }
-    throw new Error(`Unexpected package name: ${name}`)
+    unexpected.add(name)
+    return
   }
 }
 assert.equal(config.productName, 'APIMes Studio')
@@ -70,4 +73,10 @@ if (process.argv[2]) {
   for (const file of readdirSync(process.argv[2], { recursive: true })) {
     checkPath(file)
   }
+}
+
+if (unexpected.size) {
+  throw new Error(
+    `Unexpected package names (${unexpected.size}):\n${[...unexpected].sort().join('\n')}`
+  )
 }

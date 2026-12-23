@@ -1,6 +1,6 @@
 // The names an installed build goes by. APIMes Studio release builds are packaged by
 // config/apimes-builder.config.cjs; upstream's "Orca" identity stays for upstream's own suites.
-import { displayName } from './apimes-display-name.json'
+import { displayName } from './apimes-display-name'
 import { isApimesForkActive } from './apimes-fork-mode'
 
 export type PackagedProductIdentity = {

@@ -10,10 +10,12 @@ const upstream = require('./electron-builder.config.cjs')
 const { Arch } = require('electron-builder')
 const fs = require('node:fs/promises')
 const path = require('node:path')
+const { stageCli, stageDir } = require('./scripts/release/apimes/stage-cli.cjs')
 const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
 // The menu bar, Dock and Finder name; see src/shared/branding/apimes-package-identity.ts.
 const DISPLAY_NAME = upstream.extraMetadata.displayName
+const stagedPackagers = new WeakSet()
 
 // The menu bar, Dock and Finder show the short name. CFBundleName itself stays the bundle name:
 // Electron finds its helper apps and the Keychain "Safe Storage" entry through it, so renaming it
@@ -48,6 +50,19 @@ const description = `${DISPLAY_NAME} brings AI coding agents, terminals and Git 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   ...upstream,
+  files: [
+    ...upstream.files,
+    '!out/{cli,shared}{,/**/*}',
+    { from: stageDir, to: 'out', filter: ['**/*'] }
+  ],
+  asarUnpack: [...upstream.asarUnpack, `${stageDir}/**`],
+  beforePack: async (context) => {
+    await upstream.beforePack(context)
+    if (!stagedPackagers.has(context.packager)) {
+      stageCli(context.packager.projectDir)
+      stagedPackagers.add(context.packager)
+    }
+  },
   extraMetadata: {
     ...upstream.extraMetadata,
     homepage,

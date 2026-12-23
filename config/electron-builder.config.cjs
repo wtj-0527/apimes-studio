@@ -7,7 +7,7 @@ const {
   rmSync,
   writeFileSync
 } = require('node:fs')
-const { displayName } = require('../src/shared/branding/apimes-display-name.json')
+const { displayName } = require('../src/shared/branding/apimes-display-name.ts')
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
 const {
