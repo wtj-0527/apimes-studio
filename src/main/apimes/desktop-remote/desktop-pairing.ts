@@ -5,46 +5,29 @@ import { hostname } from 'node:os'
 import { digest, type Grant } from './desktop-api'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import { createEnvironmentFromPairingOffer } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import {
-  readPersistedEnvironmentStore,
-  writeEnvironmentStore
-} from '../../../shared/remote-runtime/host-store/runtime-environment-store-file'
-import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store-operations'
-import {
-  DESKTOP_ENDPOINT,
-  type DesktopCommand,
-  type DesktopView,
-  type DesktopPairing,
-  type DesktopInvite
+  addEnvironmentFromPairingCode,
+  removeEnvironment
+} from '../../../shared/remote-runtime/host-store/runtime-environment-store'
+import type {
+  DesktopCommand,
+  DesktopView,
+  DesktopPairing,
+  DesktopInvite
 } from '../../../shared/apimes/desktop-remote'
 
-function registerHost(g: Grant) {
-  const root = getRuntimeEnvironmentRegistryRoot()
-  const store = readPersistedEnvironmentStore(root, { recoverBlankStore: true })
-  if (
-    store.environments.some(
-      (e) => e.name === g.name || e.endpoints.some((p) => p.publicKeyB64 === g.hostPublicKeyB64)
-    )
-  ) {
+async function registerHost(g: Grant) {
+  const id = randomUUID()
+  try {
+    const env = await addEnvironmentFromPairingCode(getRuntimeEnvironmentRegistryRoot(), {
+      name: g.name,
+      pairingCode: '',
+      desktop: { id, grantId: g.grantId, hostPublicKeyB64: g.hostPublicKeyB64 }
+    })
+    g.environmentId = env.id
+  } catch {
     throw new Error('duplicate')
   }
-  const id = randomUUID()
-  const env = createEnvironmentFromPairingOffer({
-    id,
-    name: g.name,
-    now: Date.now(),
-    offer: {
-      v: 2,
-      scope: 'runtime',
-      endpoint: DESKTOP_ENDPOINT + id,
-      deviceToken: 'desktop-reference',
-      publicKeyB64: g.hostPublicKeyB64,
-      pairedDeviceId: `desktop:${g.grantId}`
-    }
-  })
-  writeEnvironmentStore(root, { version: 1, environments: [...store.environments, env] })
-  g.environmentId = id
 }
 export const errors = new Set([
   'duplicate',
@@ -69,8 +52,9 @@ export class DesktopService extends DesktopSession {
   lock() {
     this.suspend()
     this.pending.clear()
-    this.cancelInvite()
-    void this.drain().catch(() => {})
+    void this.cancelInvite()
+      .then(() => this.drain())
+      .catch(() => {})
   }
   private async create() {
     const hostPublicKeyB64 = this.server.getE2EEPublicKey()
@@ -84,10 +68,10 @@ export class DesktopService extends DesktopSession {
     })
     this.pending.clear()
     this.api.local.inviteId = invite.inviteId
-    this.api.save()
+    await this.api.save()
     return invite
   }
-  private saveGrant(p: DesktopPairing, host: boolean) {
+  private async saveGrant(p: DesktopPairing, host: boolean) {
     if (
       digest(p.deviceKey) !== p.deviceId ||
       digest(p.hostPublicKeyB64).slice(0, 16) !== p.hostId ||
@@ -113,10 +97,10 @@ export class DesktopService extends DesktopSession {
       name: host ? p.deviceName : p.hostName
     }
     if (!host) {
-      registerHost(g)
+      await registerHost(g)
     }
     local.grants.push(g)
-    this.api.save()
+    await this.api.save()
     if (!host) {
       publishRuntimeEnvironmentCatalogChanged()
     }
@@ -159,13 +143,13 @@ export class DesktopService extends DesktopSession {
         const g = local.grants.find((g) => g.grantId === cmd.id)
         this.controls.get(cmd.id)?.close()
         if (cmd.id === local.inviteId) {
-          this.cancelInvite()
+          await this.cancelInvite()
         } else {
           local.grants = local.grants.filter((row) => row !== g)
           local.revocations.push({ claimId: cmd.id })
-          api.save()
+          await api.save()
           if (g?.environmentId) {
-            removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
+            await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
             publishRuntimeEnvironmentCatalogChanged()
           }
         }
@@ -199,7 +183,7 @@ export class DesktopService extends DesktopSession {
         }
         this.pending.delete(cmd.id)
         if (cmd.approve) {
-          this.saveGrant(prev, true)
+          await this.saveGrant(prev, true)
         }
         const { claimId, hostId, deviceKey } = prev
         try {
@@ -215,13 +199,13 @@ export class DesktopService extends DesktopSession {
         }
         if (p.state === 'approved') {
           delete local.inviteId
-          api.save()
+          await api.save()
           result.invite = p.nextInvite ?? (await this.create())
           local.inviteId = result.invite.inviteId
-          api.save()
+          await api.save()
         } else {
           local.grants = local.grants.filter((g) => g.grantId !== claimId)
-          api.save()
+          await api.save()
         }
       } else if (cmd.action === 'status') {
         p = await api.call<DesktopPairing>(
@@ -236,7 +220,7 @@ export class DesktopService extends DesktopSession {
         this.pending.set(p.claimId, p)
       }
       if (p.state === 'approved' && !host) {
-        this.saveGrant(p, false)
+        await this.saveGrant(p, false)
         result.environmentId = local.grants.find((g) => g.grantId === p.grantId)?.environmentId
       }
       result.state = p.state

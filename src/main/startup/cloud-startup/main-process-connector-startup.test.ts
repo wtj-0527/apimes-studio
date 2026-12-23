@@ -162,6 +162,7 @@ vi.mock('../../apimes-profiles/profile-index-store', async (importOriginal) => (
 vi.mock('../../orca-profiles/storage/profile-persistence-deadline', () => ({
   flushActiveProfileBeforeRelaunch: async () => {}
 }))
+vi.mock('../../apimes/desktop-remote/desktop-service', () => ({ installDesktopRemote: () => {} }))
 vi.mock('../../orca-profiles/managed-policy/managed-policy-state', () => ({
   isSignInRequiredByManagedPolicy: () => false
 }))

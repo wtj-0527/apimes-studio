@@ -35,3 +35,14 @@ export type DesktopView = {
   claim?: { id: string; name: string; checkCode: string; fingerprint: string; expiresAt: number }
   devices?: { id: string; environmentId?: string; name: string; route?: DesktopRoute }[]
 }
+
+export function desktopOffer(desktop: { id: string; grantId: string; hostPublicKeyB64: string }) {
+  return {
+    v: 2,
+    scope: 'runtime',
+    endpoint: DESKTOP_ENDPOINT + desktop.id,
+    deviceToken: 'desktop-reference',
+    publicKeyB64: desktop.hostPublicKeyB64,
+    pairedDeviceId: `desktop:${desktop.grantId}`
+  } as const
+}

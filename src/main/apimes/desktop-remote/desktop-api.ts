@@ -1,12 +1,14 @@
 import { randomUUID, createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { readFile, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { ElectronSecretStore } from '../../host/electron-secret-store'
-import { readRelayAuthContext } from '../../runtime/mobile-cloud-relay/authentication/relay-auth-context'
+import { readStoredTeamPolicySession } from '../../orca-profiles/cloud-session/profile-cloud-session-store'
+import { sessionBelongsToProfile } from '../../orca-profiles/cloud-session/profile-cloud-session-identity'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import {
   getActiveOrcaSessionAccount,
+  getActiveOrcaSessionProfile,
   isActiveCloudFlagOn
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
@@ -42,7 +44,7 @@ export class DesktopApi {
     this.key = keys.secretKey
     this.publicKey = Buffer.from(keys.publicKey).toString('base64url')
   }
-  static open(config: OrcaCloudAuthConfig, root: string, userId: string) {
+  static async open(config: OrcaCloudAuthConfig, root: string, userId: string) {
     const vault = new ElectronSecretStore()
     if (vault.describeSealing().kind !== 'os-keychain' || vault.mockKeychain()) {
       throw new Error('storage')
@@ -51,21 +53,27 @@ export class DesktopApi {
       root,
       `desktop-remote-${createHash('sha256').update(userId).digest('hex')}.bin`
     )
-    const exists = existsSync(file)
-    const local: Local = exists
-      ? JSON.parse(vault.decryptString(readFileSync(file)))
+    const data = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') {
+        return null
+      }
+      throw error
+    })
+    const local: Local = data
+      ? JSON.parse(vault.decryptString(data))
       : {
           secret: Buffer.from(nacl.sign.keyPair().secretKey).toString('base64'),
           grants: [],
           revocations: []
         }
     const api = new DesktopApi(config, root, userId, local, file, vault)
-    if (!exists) {
-      api.save()
+    if (!data) {
+      await api.save()
     }
     return api
   }
-  save() {
+  private writing = Promise.resolve()
+  async save() {
     if (this.vault.describeSealing().kind !== 'os-keychain') {
       throw new Error('storage')
     }
@@ -74,8 +82,12 @@ export class DesktopApi {
       throw new Error('storage')
     }
     const temp = `${this.file}.${randomUUID()}`
-    writeFileSync(temp, cipher, { flag: 'wx', mode: 0o600 })
-    renameSync(temp, this.file)
+    const write = this.writing.then(async () => {
+      await writeFile(temp, cipher, { flag: 'wx', mode: 0o600 })
+      await rename(temp, this.file)
+    })
+    this.writing = write.catch(() => {})
+    await write
   }
   sign = (input: Uint8Array) => nacl.sign.detached(input, this.key)
   current() {
@@ -86,8 +98,17 @@ export class DesktopApi {
     data: object,
     operationId: string = randomUUID()
   ): Promise<T & { serverNow: number }> {
-    const auth = await readRelayAuthContext(this.config, this.root)
-    if (!auth || auth.identity.userId !== this.userId || !this.current()) {
+    const profile = getActiveOrcaSessionProfile(this.root)
+    const auth = profile?.cloud
+      ? await readStoredTeamPolicySession(profile.id, this.root)
+      : undefined
+    if (
+      !auth ||
+      !profile?.cloud ||
+      !sessionBelongsToProfile(auth, profile.cloud) ||
+      profile.id !== getActiveOrcaSessionProfile(this.root)?.id ||
+      !this.current()
+    ) {
       throw new Error('invalid_token')
     }
     const payload = Buffer.from(
@@ -109,7 +130,7 @@ export class DesktopApi {
       body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
       signal: AbortSignal.timeout(14000)
     })
-    const result = (await response.json()) as T & { serverNow: number; error?: string }
+    const result: T & { serverNow: number; error?: string } = await response.json()
     if (!response.ok) {
       throw new Error(result.error ?? 'relay_unavailable')
     }

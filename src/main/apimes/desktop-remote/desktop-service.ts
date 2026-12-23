@@ -14,22 +14,35 @@ let uninstall: (() => void) | undefined
 export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string) {
   uninstall?.()
   let service: DesktopService | undefined
-  const config = getOrcaCloudAuthConfig()
-  if (!config.configured) {
-    return
-  }
-  function refresh() {
+  let opening: Promise<void> | undefined
+  let disposed = false
+  async function refresh() {
     if (service && !service.api.current()) {
       service.stop()
       service = undefined
     }
     const user = getActiveOrcaSessionAccount()
-    if (!service && user && enabled() && config.configured) {
-      try {
-        service = new DesktopService(DesktopApi.open(config.config, root, user), server)
-      } catch {
-        service = undefined
+    if (opening) {
+      return opening
+    }
+    if (!disposed && !service && user && enabled()) {
+      const config = getOrcaCloudAuthConfig()
+      if (!config.configured) {
+        return
       }
+      opening = (async () => {
+        try {
+          const api = await DesktopApi.open(config.config, root, user)
+          if (!disposed && api.current()) {
+            service = new DesktopService(api, server)
+          }
+        } catch {
+          service = undefined
+        } finally {
+          opening = undefined
+        }
+      })()
+      return opening
     }
   }
   desktopLinks.open = (...args) => service?.connect(...args)
@@ -67,7 +80,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
         return { enabled: false }
       }
       try {
-        refresh()
+        await refresh()
         if (!service) {
           throw new Error('storage')
         }
@@ -81,6 +94,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     }
   )
   uninstall = () => {
+    disposed = true
     service?.stop()
     stop()
     powerMonitor.off('lock-screen', lock)

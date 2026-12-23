@@ -5,7 +5,7 @@ import { serveDesktop } from './desktop-host'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store-operations'
+import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 export class DesktopSession {
   private holds = new Map<string, { until: number; count: number }>()
@@ -19,7 +19,7 @@ export class DesktopSession {
     protected server: OrcaRuntimeRpcServer
   ) {
     if (api.local.inviteId) {
-      this.cancelInvite()
+      void this.cancelInvite().catch(() => this.suspend())
     }
     this.poll()
   }
@@ -57,7 +57,7 @@ export class DesktopSession {
       this.api,
       g,
       undefined,
-      () => this.forget(g),
+      () => void this.forget(g).catch(() => this.suspend()),
       () => this.offline(g)
     )
     this.track(g, control)
@@ -76,15 +76,15 @@ export class DesktopSession {
     this.stopped = true
     this.suspend()
   }
-  protected forget(g: Grant) {
+  protected async forget(g: Grant) {
     const local = this.api.local
     this.controls.get(g.grantId)?.close()
     this.holds.delete(g.grantId)
     local.grants = local.grants.filter((row) => row !== g)
-    this.api.save()
+    await this.api.save()
     if (g.environmentId) {
       try {
-        removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
+        await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
       } catch {
         return
       }
@@ -97,15 +97,16 @@ export class DesktopSession {
       return
     }
     this.api.local.revocations.push({ claimId: g.grantId })
-    this.forget(g)
-    void this.drain().catch(() => {})
+    void this.forget(g)
+      .then(() => this.drain())
+      .catch(() => this.suspend())
   }
-  protected cancelInvite() {
+  protected async cancelInvite() {
     const local = this.api.local
     if (local.inviteId) {
       local.revocations.push({ inviteId: local.inviteId })
       delete local.inviteId
-      this.api.save()
+      await this.api.save()
     }
   }
   protected async drain() {
@@ -116,7 +117,7 @@ export class DesktopSession {
       if (i !== -1) {
         queue.splice(i, 1)
       }
-      this.api.save()
+      await this.api.save()
     }
   }
   protected poll = () => {
@@ -163,7 +164,7 @@ export class DesktopSession {
         this.api,
         g,
         key,
-        () => this.forget(g),
+        () => void this.forget(g).catch(() => this.suspend()),
         () => this.offline(g)
       )
       this.track(g, control)

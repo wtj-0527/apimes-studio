@@ -1,8 +1,10 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useEffectEvent, useState, useRef, useEffect } from 'react'
 import { desktopRequest } from './desktop-access'
 import { DesktopPanel } from './desktop-panel'
 import type { DesktopView, DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+const OFFLINE = 'peer_offline'
 export function DesktopDialog({
   host,
   access,
@@ -33,10 +35,13 @@ export function DesktopDialog({
   }
   useEffect(() => {
     alive.current = true
-    const tick = setInterval(() => setNow(Date.now()), 1000)
+    const tick = installWindowVisibilityInterval({
+      run: () => setNow(Date.now()),
+      intervalMs: 1000
+    })
     return () => {
       alive.current = false
-      clearInterval(tick)
+      tick()
       forget()
       if (current.current) {
         void desktopRequest({ action: 'revoke', id: current.current })
@@ -91,7 +96,7 @@ export function DesktopDialog({
       }
       setBusy(false)
       if (!connected) {
-        setView({ ...result, state: undefined, error: 'peer_offline' })
+        setView({ ...result, state: undefined, error: OFFLINE })
         return
       }
     }
@@ -106,8 +111,7 @@ export function DesktopDialog({
     if (!current.current || (!view.invite && view.state !== 'pending')) {
       return
     }
-    const timer = setInterval(pollStatus, 2000)
-    return () => clearInterval(timer)
+    return installWindowVisibilityInterval({ run: pollStatus, intervalMs: 2000 })
   }, [view.invite, view.state])
   return (
     <Dialog

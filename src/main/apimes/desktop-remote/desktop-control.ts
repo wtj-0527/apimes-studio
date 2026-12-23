@@ -14,7 +14,7 @@ export class DesktopControl {
   private ws?: WebSocket
   private authenticated = false
   private nonce = ''
-  private lastPong = 0
+
   private lanes: PeerSocket[] = []
   private pending: Buffer[] = []
   private background: Buffer[] = []
@@ -47,7 +47,7 @@ export class DesktopControl {
     this.lifetime.abort()
     clearTimeout(this.timer)
     clearTimeout(this.renewal)
-    clearInterval(this.ping)
+    clearTimeout(this.ping)
     clearTimeout(this.drain)
     this.ws?.terminate()
     for (const lane of this.lanes) {
@@ -179,18 +179,18 @@ export class DesktopControl {
           this.revoked?.()
         }
       })
-      ws.on('pong', () => {
-        this.lastPong = performance.now()
-      })
-      ws.on('open', () => {
-        this.lastPong = performance.now()
-        this.ping = setInterval(() => {
-          if (!this.live() || performance.now() - this.lastPong > 10000) {
+      const heartbeat = () => {
+        clearTimeout(this.ping)
+        this.ping = setTimeout(() => {
+          if (!this.live()) {
             return this.close()
           }
+          this.ping = setTimeout(this.close, 5000)
           ws.ping()
         }, 5000)
-      })
+      }
+      ws.on('pong', heartbeat)
+      ws.once('open', heartbeat)
       ws.on('message', (raw, binary) => {
         try {
           if (!this.live() || !Buffer.isBuffer(raw)) {

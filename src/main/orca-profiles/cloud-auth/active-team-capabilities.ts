@@ -30,6 +30,9 @@ function getActiveCloudSession(): ActiveTeamProfile['session'] {
 }
 
 /** The active profile's authenticated account, fenced by the session owner's clear. */
+export function getActiveOrcaSessionProfile(root: string) {
+  return active?.root === root && getActiveCloudSession() ? active.profile : undefined
+}
 export function getActiveOrcaSessionAccount(): string | null {
   return getActiveCloudSession() ? (active?.profile.cloud?.userId ?? null) : null
 }

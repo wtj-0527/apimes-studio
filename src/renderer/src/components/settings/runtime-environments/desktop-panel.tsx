@@ -1,4 +1,4 @@
-import { getIntlLocale } from '@/i18n/i18n'
+import { useIntlLocale } from '@/i18n/use-translate'
 import { useState } from 'react'
 import { DesktopInviteCard } from './desktop-invite'
 import { useTranslate } from '@/i18n/use-translate'
@@ -29,6 +29,7 @@ export function DesktopPanel({
   copied: (value: string) => void
 }) {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const [input, setInput] = useState('')
   const [failed, setFailed] = useState(false)
   const [remove, setRemove] = useState('')
@@ -92,7 +93,7 @@ export function DesktopPanel({
           {access.planExpiresAt ? (
             <span>
               {t('desktopAccess.plan', 'Studio expires {{date}}', {
-                date: new Date(access.planExpiresAt).toLocaleDateString(getIntlLocale())
+                date: new Date(access.planExpiresAt).toLocaleDateString(locale)
               })}
             </span>
           ) : null}

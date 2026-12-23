@@ -29,7 +29,7 @@ export function DesktopInviteCard({
           readOnly
           tabIndex={-1}
           aria-label={t('desktopAccess.code', 'One-time invitation code')}
-          className="font-mono"
+          variant="code"
           value={visible ? invite.code : '••••••••••••'}
         />
         <Button

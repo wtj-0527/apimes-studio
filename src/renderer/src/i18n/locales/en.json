@@ -1,5 +1,6 @@
 {
   "desktopAccess": {
+    "peer": "P2P",
     "connecting": "Connecting…",
     "shared": "Shared via APIMes",
     "storage": "Unlock secure storage and try again.",

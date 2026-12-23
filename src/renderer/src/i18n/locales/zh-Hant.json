@@ -1,5 +1,6 @@
 {
   "desktopAccess": {
+    "peer": "P2P",
     "connecting": "正在連線…",
     "shared": "已透過 APIMes 分享",
     "join": "連接另一台電腦",

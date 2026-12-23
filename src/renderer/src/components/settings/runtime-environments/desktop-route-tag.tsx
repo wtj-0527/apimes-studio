@@ -8,7 +8,7 @@ export function DesktopRouteLabel({ route }: { route: DesktopRoute }) {
     return <>{t('desktopAccess.direct', 'Direct')}</>
   }
   if (route === 'peer') {
-    return <>P2P</>
+    return <>{t('desktopAccess.peer', 'P2P')}</>
   }
   return (
     <>
