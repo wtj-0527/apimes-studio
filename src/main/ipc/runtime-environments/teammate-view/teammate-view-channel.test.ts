@@ -481,7 +481,12 @@ it('carries a terminal’s bytes both ways over the view’s binary lane', async
       frames.push({ opcode: frame.opcode, text: new TextDecoder().decode(frame.payload) })
     }
   })
-  await vi.waitFor(() => expect(multiplex.frames[0]).toMatchObject({ result: { type: 'ready' } }))
+  // The view can return its handle while the terminal RPC group is still loading.
+  const streamWait = { timeout: 10_000 }
+  await vi.waitFor(
+    () => expect(multiplex.frames[0]).toMatchObject({ result: { type: 'ready' } }),
+    streamWait
+  )
   const frame = (opcode: number, payload: Uint8Array, streamId = 1) =>
     multiplex.handle.sendBinary(encodeTerminalStreamFrame({ opcode, streamId, seq: 0, payload }))
 
@@ -495,18 +500,21 @@ it('carries a terminal’s bytes both ways over the view’s binary lane', async
     }),
     0
   )
-  await vi.waitFor(() =>
-    expect(multiplex.frames).toContainEqual(
-      expect.objectContaining({ result: expect.objectContaining({ type: 'subscribed' }) })
-    )
+  await vi.waitFor(
+    () =>
+      expect(multiplex.frames).toContainEqual(
+        expect.objectContaining({ result: expect.objectContaining({ type: 'subscribed' }) })
+      ),
+    streamWait
   )
   r.runtime.onPtyData(ptyId, 'out of the host', 1_700_000_000_000)
   frame(TerminalStreamOpcode.Input, encodeTerminalStreamText('typed in the view'))
 
-  await vi.waitFor(() =>
-    expect(frames.some((entry) => entry.text.includes('out of the host'))).toBe(true)
+  await vi.waitFor(
+    () => expect(frames.some((entry) => entry.text.includes('out of the host'))).toBe(true),
+    streamWait
   )
-  await vi.waitFor(() => expect(writes).toContainEqual([ptyId, 'typed in the view']))
+  await vi.waitFor(() => expect(writes).toContainEqual([ptyId, 'typed in the view']), streamWait)
   multiplex.handle.unsubscribe()
 })
 

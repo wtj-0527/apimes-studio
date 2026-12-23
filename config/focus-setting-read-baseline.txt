@@ -69,7 +69,7 @@
 1 src/renderer/src/components/settings/page/settings-page-renderer.tsx
 3 src/renderer/src/components/settings/page/use-settings-store-model.ts
 2 src/renderer/src/components/settings/page/use-settings-terminal-model.ts
-4 src/renderer/src/components/settings/runtime-environments/catalog/RuntimeEnvironmentsPane.tsx
+3 src/renderer/src/components/settings/runtime-environments/catalog/RuntimeEnvironmentsPane.tsx
 1 src/renderer/src/components/settings/runtime-environments/catalog/use-runtime-environment-mutation-actions.ts
 1 src/renderer/src/components/settings/setup-guide/SettingsSetupGuidePane.tsx
 1 src/renderer/src/components/settings/setup-guide/settings-setup-guide-progress.ts

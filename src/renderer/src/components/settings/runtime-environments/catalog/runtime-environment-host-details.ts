@@ -77,16 +77,20 @@ export function getHostDetailsDescription(
   }
   if (details.status === 'error' && !isTransportConnected(details)) {
     return details.error
+      ? t(
+          'auto.components.settings.serverList.connectionFailed',
+          'Check the host connection and try again.'
+        )
+      : null
   }
   if (details.compatibility?.kind === 'blocked') {
     return describeRuntimeCompatBlock(details.compatibility, t)
   }
   if (details.runtimeStatus === null && details.compatibility === null) {
-    const unavailableDescription = t(
+    return t(
       'auto.components.settings.RuntimeEnvironmentsPane.serverRuntimeUnavailableDescription',
       'SSH transport is connected, but the Orca runtime did not answer. The host may still be running.'
     )
-    return details.error ? `${unavailableDescription} ${details.error}` : unavailableDescription
   }
   return null
 }

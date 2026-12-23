@@ -35,7 +35,6 @@ export function useRuntimeEnvironmentMutationActions({
   const t = useTranslate()
   const [isSaving, setIsSaving] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
-  const [removeError, setRemoveError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [pairingCode, setPairingCode] = useState('')
   const [addServerFailure, setAddServerFailure] = useState<RuntimeHostAccessFailure | null>(null)
@@ -139,17 +138,8 @@ export function useRuntimeEnvironmentMutationActions({
     environment: PublicKnownRuntimeEnvironment
   ): Promise<boolean> => {
     setRemovingId(environment.id)
-    setRemoveError(null)
     try {
       if (isRuntimeEnvironmentRemovalBlocked(settings.activeRuntimeEnvironmentId, environment.id)) {
-        if (mountedRef.current) {
-          setRemoveError(
-            t(
-              'auto.components.settings.RuntimeEnvironmentsPane.removeDefaultServerRowMenuBlocked',
-              'This server is the default host for new projects. Change the default from a server’s ⋯ menu before removing it.'
-            )
-          )
-        }
         return false
       }
       const removal = await window.api.runtimeEnvironments.remove({ selector: environment.id })
@@ -165,16 +155,7 @@ export function useRuntimeEnvironmentMutationActions({
       }
       return true
     } catch (error) {
-      const message =
-        readIpcErrorDetail(error) ??
-        t(
-          'auto.components.settings.RuntimeEnvironmentsPane.actionErrors.removeFailed',
-          'Failed to remove runtime environment.'
-        )
-      if (mountedRef.current) {
-        setRemoveError(message)
-        toast.error(message)
-      }
+      console.error('Server removal failed', error)
       return false
     } finally {
       if (mountedRef.current) {
@@ -186,8 +167,6 @@ export function useRuntimeEnvironmentMutationActions({
   return {
     isSaving,
     removingId,
-    removeError,
-    setRemoveError,
     name,
     setName,
     pairingCode,

@@ -308,9 +308,7 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
       return true
     } catch (err) {
       console.error('Failed to switch runtime environment:', err)
-      toast.error(translate('auto.store.slices.settings.e12dab333b', 'Failed to switch servers'), {
-        description: err instanceof Error ? err.message : String(err)
-      })
+      toast.error(translate('auto.store.slices.settings.e12dab333b', 'Failed to switch servers'))
       return false
     }
   }

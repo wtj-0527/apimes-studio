@@ -10,7 +10,6 @@ import {
 import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
-import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { extractRuntimeTransportDiagnostics } from '@/runtime/hosts/connections/runtime-status-probe-diagnostics'
 import { useAppStore } from '@/store/index'
@@ -140,6 +139,7 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
                 }))
               } catch (error) {
                 // Record null status so sidebar pickers distinguish unreachable from unprobed.
+                console.warn('Server probe failed', error)
                 const remoteControl = extractRuntimeTransportDiagnostics(error)
                 await useAppStore.getState().readRuntimeHostStatusSnapshots()
                 if (!mountedRef.current) {
@@ -152,7 +152,10 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
                     runtimeStatus: null,
                     remoteControl: remoteControl ?? null,
                     compatibility: null,
-                    error: readIpcErrorDetail(error) ?? String(error)
+                    error: translate(
+                      'auto.components.settings.serverList.connectionFailed',
+                      'Check the host connection and try again.'
+                    )
                   }
                 }))
               }
@@ -160,12 +163,12 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
         )
       } catch (error) {
         if (mountedRef.current) {
+          console.error('Server catalog unavailable', error)
           toast.error(
-            readIpcErrorDetail(error) ??
-              translate(
-                'auto.components.settings.RuntimeEnvironmentsPane.e6410d72c3',
-                'Failed to load runtime environments.'
-              )
+            translate(
+              'auto.components.settings.RuntimeEnvironmentsPane.e6410d72c3',
+              'Failed to load runtime environments.'
+            )
           )
         }
       } finally {
