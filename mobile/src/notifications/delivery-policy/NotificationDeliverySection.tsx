@@ -3,7 +3,6 @@ import { MobileSwitch } from '../../components/controls/MobileSwitch'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { SettingsSection } from '../../settings/settings-screen-frame'
 import type { NotificationDeliveryPreferences } from './notification-delivery-preferences'
-import { Platform } from 'react-native'
 
 type Props = {
   value: NotificationDeliveryPreferences
@@ -60,18 +59,6 @@ export function NotificationDeliverySection({ value, disabled, onChange }: Props
           'Not for the workspace I’m viewing'
         )
       )}
-      {Platform.OS === 'android' &&
-        row(
-          'keepRelayAliveInBackground',
-          t(
-            'notifications.notificationDeliverySection.keepRelayAlive',
-            'Keep Relay connected in background'
-          ),
-          t(
-            'notifications.notificationDeliverySection.keepRelayAliveHint',
-            'Uses a low-priority notification and may increase battery use'
-          )
-        )}
     </SettingsSection>
   )
 }

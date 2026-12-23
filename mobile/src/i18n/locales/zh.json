@@ -1607,6 +1607,7 @@
       "failed": "下载失败，连接正常后重试",
       "needsUpdate": "更新 App 后才能保存文件",
       "open": "打开",
+      "apkSaved": "APK 已保存。请到文件管理器中打开文件进行安装。",
       "noAppToOpen": "没有可以打开这种文件的应用",
       "openNeedsDownload": "请重新下载后再打开",
       "openNeedsUpdate": "更新应用后才能打开文件",
@@ -3249,9 +3250,7 @@
       "awayHint": "闲置 3 分钟或已锁屏",
       "needsMeHint": "仅限权限请求和提问",
       "notWhileViewing": "不提醒我正在查看的工作区",
-      "sound": "通知声音",
-      "keepRelayAlive": "在后台保持 Relay 连接",
-      "keepRelayAliveHint": "使用低优先级通知，可能增加电量消耗"
+      "sound": "通知声音"
     }
   },
   "onboarding": {
