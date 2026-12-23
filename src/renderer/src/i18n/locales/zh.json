@@ -36204,6 +36204,14 @@
       "agent": "智能体",
       "notInstalled": "未安装"
     },
+    "studioPlan": {
+      "menuActive": "Studio 有效期至 {{date}}",
+      "menuTrial": "Studio 免费试用至 {{date}}",
+      "menuExpired": "Studio 已于 {{date}} 到期",
+      "active": "Studio 订阅有效期至 {{date}}。",
+      "ending": "Studio 订阅将于 {{date}} 到期。",
+      "expired": "Studio 订阅已于 {{date}} 到期。"
+    },
     "relayPlan": {
       "requiredTitle": "用 Relay 连接手机需要订阅 Studio。",
       "requiredBody": "订阅后手机可在任何网络连回这台电脑；也可以选「局域网」，在同一 Wi‑Fi 下免费配对。",

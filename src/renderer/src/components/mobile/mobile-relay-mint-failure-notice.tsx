@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useEffect, useState } from 'react'
 import { CircleAlert, Loader2 } from 'lucide-react'
 import { CopyActionButton } from '@/components/clipboard/CopyActionButton'
 import { Button } from '../ui/button'
@@ -13,6 +13,8 @@ import { APIMES_STUDIO_PLAN_URL } from '../../../../shared/apimes/apimes/apimes-
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useStudioPlanRecheck } from './use-studio-plan-recheck'
 import { relaySignInPrompt } from './relay-sign-in-prompt'
+
+export const RelayPlanRequiredContext = createContext<((required: boolean) => void) | null>(null)
 
 export function MobileRelayMintFailureNotice({
   failure,
@@ -44,6 +46,14 @@ export function MobileRelayMintFailureNotice({
   const notEntitled = failure.code === 'relay_not_entitled'
   // APIMes fork layer: the relay comes with the APIMes Studio subscription.
   const studioPlan = isApimesForkActive() && (notEntitled || failure.code === 'relay_daily_limit')
+  const reportRequired = useContext(RelayPlanRequiredContext)
+  useLayoutEffect(() => {
+    if (studioPlan && notEntitled && reportRequired) {
+      reportRequired(true)
+      return () => reportRequired(false)
+    }
+    return undefined
+  }, [studioPlan, notEntitled, reportRequired])
   const planRecheck = useStudioPlanRecheck(studioPlan && notEntitled, onRetry)
   const [showBusyFeedback, setShowBusyFeedback] = useState(false)
   useEffect(() => {

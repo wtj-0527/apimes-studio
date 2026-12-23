@@ -36693,7 +36693,16 @@
     "startAndRetry": "Démarrer et réessayer"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio valable jusqu’au {{date}}",
+      "menuTrial": "Essai gratuit de Studio jusqu’au {{date}}",
+      "menuExpired": "Studio a expiré le {{date}}",
+      "active": "Votre abonnement Studio est valable jusqu’au {{date}}.",
+      "ending": "Votre abonnement Studio expire le {{date}}.",
+      "expired": "Votre abonnement Studio a expiré le {{date}}."
+    },
     "connectorPlan": {
+      "renew": "Renouveler",
       "trialUntil": "Essai gratuit en cours jusqu’au {{date}}.",
       "trialEnding": "Votre essai gratuit se termine le {{date}}.",
       "trialEnded": "Votre essai gratuit est terminé.",

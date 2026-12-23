@@ -36013,7 +36013,16 @@
     "startAndRetry": "시작 후 다시 시도"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio 유효 기간: {{date}}까지",
+      "menuTrial": "Studio 무료 체험: {{date}}까지",
+      "menuExpired": "Studio 만료일: {{date}}",
+      "active": "Studio 구독은 {{date}}까지 유효합니다.",
+      "ending": "Studio 구독이 {{date}}에 만료됩니다.",
+      "expired": "Studio 구독이 {{date}}에 만료되었습니다."
+    },
     "connectorPlan": {
+      "renew": "갱신",
       "trialUntil": "무료 체험 중이며 {{date}}까지 이용할 수 있습니다.",
       "trialEnding": "무료 체험이 {{date}}에 종료됩니다.",
       "trialEnded": "무료 체험이 종료되었습니다.",

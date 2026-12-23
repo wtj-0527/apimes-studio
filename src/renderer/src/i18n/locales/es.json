@@ -36693,7 +36693,16 @@
     "startAndRetry": "Iniciar y reintentar"
   },
   "apimes": {
+    "studioPlan": {
+      "menuActive": "Studio válido hasta el {{date}}",
+      "menuTrial": "Prueba gratis de Studio hasta el {{date}}",
+      "menuExpired": "Studio caducó el {{date}}",
+      "active": "Tu suscripción a Studio es válida hasta el {{date}}.",
+      "ending": "Tu suscripción a Studio caduca el {{date}}.",
+      "expired": "Tu suscripción a Studio caducó el {{date}}."
+    },
     "connectorPlan": {
+      "renew": "Renovar",
       "trialUntil": "Prueba gratuita en curso hasta el {{date}}.",
       "trialEnding": "Tu prueba gratuita finaliza el {{date}}.",
       "trialEnded": "Tu prueba gratuita ha finalizado.",
