@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../../../../shared/branding/apimes-fork-mode'
 import { getOptInOnlyExperimentVisibility } from '../advanced/experimental-search'
+import { generalSupportHeaderAction } from '../general/GeneralSupportSection'
 import { getGeneralSupportSearchEntries } from '../general/general-support-search'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 import { buildSetupSettingsSections } from './settings-navigation-capability-sections'
@@ -40,6 +41,12 @@ it('shows the APIMes cloud account and hides the telemetry controls, which have 
   expect(sectionIds()).not.toContain('privacy')
   setApimesUpstreamTestMode(true)
   expect(sectionIds()).toEqual(expect.arrayContaining(['orca-account', 'privacy']))
+})
+
+it('omits the Star action from the Updates header', () => {
+  expect(generalSupportHeaderAction()).toBeUndefined()
+  setApimesUpstreamTestMode(true)
+  expect(generalSupportHeaderAction()).toBeDefined()
 })
 
 it('keeps Settings search from leading to the hidden star button', () => {

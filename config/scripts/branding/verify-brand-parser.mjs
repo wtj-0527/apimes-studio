@@ -11,6 +11,12 @@ function findings(source, file = 'page.tsx') {
   return values
 }
 
+assert.equal(findings('const header = <GeneralSupportStarAction />').length, 1)
+assert.equal(findings('const card = <GitHubStarBanner />').length, 1)
+assert.equal(findings('const card = apimesShowsUpstreamCommunity() && <StarNagCard />').length, 0)
+assert.equal(findings('new StarNagService(store, stats)').length, 1)
+assert.equal(findings("win.webContents.send('star-nag:show', {})").length, 1)
+
 assert.deepEqual(
   findings(`
   const prefix = "Or"

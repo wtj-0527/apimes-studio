@@ -68,6 +68,41 @@ function inAppMail(node) {
   return false
 }
 
+function communityGuarded(node) {
+  const gate = 'apimesShowsUpstreamCommunity()'
+  const and = (expr) =>
+    ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+  const gated = (expr) =>
+    and(expr) ? gated(expr.left) || gated(expr.right) : expr.getText() === gate
+  for (let child = node; child.parent; child = child.parent) {
+    const parent = child.parent
+    if (
+      ts.isConditionalExpression(parent) &&
+      parent.whenTrue === child &&
+      gated(parent.condition)
+    ) {
+      return true
+    }
+    if (and(parent) && parent.right === child && gated(parent.left)) {
+      return true
+    }
+    if (
+      ts.isBlock(parent) &&
+      parent.statements.some(
+        (statement) =>
+          statement.end <= child.pos &&
+          ts.isIfStatement(statement) &&
+          statement.expression.getText() === `!${gate}` &&
+          ts.isBlock(statement.thenStatement) &&
+          statement.thenStatement.statements[0]?.kind === ts.SyntaxKind.ReturnStatement
+      )
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
 export function outputs(file, source, check) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const scopes = [new Map()]
@@ -144,6 +179,23 @@ export function outputs(file, source, check) {
     )
   }
   function visit(node) {
+    if (
+      (((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+        /^(?:StarNagCard|SecondaryStarNagRunObserver|StarNagAgentValueMomentObserver|GeneralSupportStarAction|GitHubStar\w*)$/.test(
+          node.tagName.getText()
+        )) ||
+        (ts.isNewExpression(node) && node.expression.getText() === 'StarNagService') ||
+        (ts.isCallExpression(node) &&
+          node.arguments[0]?.text === 'star-nag:show' &&
+          node.expression.getText().endsWith('.send'))) &&
+      !communityGuarded(node)
+    ) {
+      check(
+        tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        'orca unguarded GitHub Star entry',
+        true
+      )
+    }
     if (
       (file === 'src/main/updater/lifecycle/serve-supervisor-install-park.ts' &&
         ts.isBinaryExpression(node) &&
