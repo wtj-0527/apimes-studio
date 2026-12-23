@@ -24,6 +24,7 @@ const { autoUpdater, nativeUpdater } = await vi.hoisted(async () => {
   }
 })
 
+vi.mock('./electron-updater-proxy-session')
 vi.mock('electron', () => ({
   app: Object.assign(new EventEmitter(), { isPackaged: true, getVersion: () => '1.0.0' }),
   autoUpdater: nativeUpdater,

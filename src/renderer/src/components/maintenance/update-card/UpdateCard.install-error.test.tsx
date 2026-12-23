@@ -35,7 +35,7 @@ it('shows only the install failure reason, without the Electron IPC wrapper', as
   })
 
   render(<UpdateCard />)
-  fireEvent.click(screen.getByRole('button', { name: 'Restart to Update' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Update and restart' }))
 
   fireEvent.click(await screen.findByRole('button', { name: 'Show details' }))
 

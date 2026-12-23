@@ -54,7 +54,7 @@ function simulate(platform: NodeJS.Platform, execPath: string, env: NodeJS.Proce
 beforeEach(() => {
   relaunch.mockReset()
   spawnProcess.mockClear()
-  scratch = mkdtempSync(join(tmpdir(), 'orca-relaunch-without-no-new-privs-'))
+  scratch = mkdtempSync(join(tmpdir(), 'apimes-studio-relaunch-without-no-new-privs-'))
 })
 
 afterEach(() => {
@@ -111,10 +111,10 @@ describe.skipIf(process.platform !== 'linux')('Linux', () => {
     installed = join(scratch, 'opt', 'Orca', 'orca-ide')
     output = join(scratch, 'relaunched')
     thisProcessPidFile = join(scratch, 'this-process.pid')
-    // Stands in for orca-provider-exec exec'd in place in this Orca process: the helper runs as the
+    // Stands in for apimes-studio-provider-exec exec'd in place in this Orca process: the helper runs as the
     // child of a stand-in process whose own parent never reaps it, so it stays a zombie once killed.
     mkdirSync(join(scratch, 'bin'))
-    fdClosingExec = join(scratch, 'bin', 'orca-provider-exec')
+    fdClosingExec = join(scratch, 'bin', 'apimes-studio-provider-exec')
     Object.defineProperty(process, 'resourcesPath', { value: scratch, configurable: true })
     writeRecorder(appImage)
     writeRecorder(installed)
@@ -162,7 +162,7 @@ describe.skipIf(process.platform !== 'linux')('Linux', () => {
         '/bin/sh',
         '-c',
         expect.any(String),
-        'orca-relaunch',
+        'apimes-studio-relaunch',
         String(process.pid),
         appImage,
         ...args

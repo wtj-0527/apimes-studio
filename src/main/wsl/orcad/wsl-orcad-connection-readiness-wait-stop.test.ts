@@ -39,7 +39,7 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
       command.includes('APIMES_DAEMON_LAUNCH_SPAWNED')
         ? // The relaunch spawned orcad; it never gets far enough to answer readiness.
           'APIMES_DAEMON_LAUNCH_SPAWNED\n4242\n'
-        : command.includes('orcad_readiness_polls')
+        : command.includes('apimes_studio_readiness_polls')
           ? // Each readiness read reaches the guest and fails, as on a distro going down.
             actual.execCommand(conn, 'exit 3', options)
           : actual.execCommand(conn, command, options)
