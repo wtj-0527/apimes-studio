@@ -1,4 +1,3 @@
-import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { deliverLocalMessage } from '../external-conversations/local-connector-admission'
 // Bridges TelegramRouter events to ExternalConversationSeam, live status, inline buttons & outbox.
 import type { Bot } from '../../shared/bot-types'

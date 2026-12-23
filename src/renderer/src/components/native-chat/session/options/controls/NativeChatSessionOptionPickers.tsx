@@ -60,13 +60,9 @@ export type NativeChatSessionOptionPickersProps = {
   agent?: string
   /** Fixtures only: open the popover on initial mount. */
   defaultOpen?: boolean
-  /** APIMes: the chat's agent, whose own account's models get their own tab in the model list. */
-  agent?: string
 }
 
 function SessionOptionPopover(props: {
-  /** APIMes: the chat's agent (NativeChatModelCombobox's `agent`). */
-  agent?: string
   demandModelCatalog?: () => void
   checkCliUpdate?: () => void
   cliUpdate?: SessionOptionsCliUpdate
@@ -295,7 +291,7 @@ function SessionOptionPopover(props: {
       >
         <ChatFavorites.Provider value={favorites}>
           {harnessSwitch ? (
-            open&& !model.action ? (
+            open && !model.action ? (
               <NativeChatHarnessSwitcherPopover
                 harnessSwitch={harnessSwitch}
                 model={model}

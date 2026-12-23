@@ -2,7 +2,6 @@ import type { ChangelogData } from '../../../../../shared/updater/update-status-
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { updateRestartLabel } from '../../../../../shared/updater/update-card'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'

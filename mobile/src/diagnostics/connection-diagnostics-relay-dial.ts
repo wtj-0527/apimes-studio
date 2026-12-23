@@ -37,6 +37,21 @@ const RELAY_DIAL_ADVICE: Record<
         "Connect once on the desktop's network to refresh Relay access, or re-pair."
       )
   },
+  'plan-required': {
+    // Every build names no subscription or purchase (王总 12-10).
+    likelyCause: (code) => `Relay refused the desktop’s account (close code ${code}).`,
+    nextStep: () => 'Connect on the same network.'
+  },
+  'daily-limit': {
+    likelyCause: (code) =>
+      `The desktop’s account used up today’s Relay traffic (close code ${code}).`,
+    nextStep: () => 'Connect on the same network; Relay is back tomorrow.'
+  },
+  'app-update-required': {
+    likelyCause: (code) =>
+      `Relay admits only the official APIMes app, and this one could not prove it is (close code ${code}).`,
+    nextStep: () => 'Update to the latest APIMes, or connect on the same network.'
+  },
   unreachable: {
     likelyCause: (code, t) =>
       t(

@@ -1,5 +1,4 @@
 /** Chooses what a supervised standalone server boots. A committed slot never falls through to the base tarball unproven. */
-import { cliCommandName } from '../../../../shared/branding/apimes-machine-names'
 import { join } from 'node:path'
 import {
   compareAppVersions,

@@ -224,10 +224,10 @@ export function LazyAddConnectorDialog(
   props: Omit<
     ComponentProps<typeof AddConnectorDialogBody>,
     'step' | 'setStep' | 'googleStep' | 'setGoogleStep'
-  >
+  > & { initialStep?: BotAppsStep }
 ): React.JSX.Element {
   const t = useTranslate()
-  const [step, setStep] = useState<BotAppsStep | null>(null)
+  const [step, setStep] = useState<BotAppsStep | null>(props.initialStep ?? null)
   const [googleStep, setGoogleStep] = useState(false)
   const title = t('bots.apps.addAppsTitle', 'Add apps to {{bot}}', { bot: props.bot.name })
   return (

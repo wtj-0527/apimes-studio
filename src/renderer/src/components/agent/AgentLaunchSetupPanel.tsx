@@ -51,7 +51,7 @@ export type AgentLaunchSetupPanelProps = {
   onDraftChange: (draft: AgentPickerDraft, edit: AgentPickerEdit['kind']) => void
   onUse: (draft: AgentPickerDraft) => boolean | void | Promise<boolean>
   /** A model pick, which takes the setup instead of only editing it. `close` when Enter picked it. */
-  onPickModel?: (draft: AgentPickerDraft, close: boolean) => void
+  onPickModel?: (draft: AgentPickerDraft, close: boolean) => boolean | void
   /** The owning popup takes initial focus through this ref. */
   searchInputRef?: Ref<HTMLInputElement>
   initialQuery?: string
@@ -102,7 +102,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   const pickModel = (edit: AgentPickerEdit) => {
     // A live write holds model picks; the rows stay enabled so a quick write does not flash.
     if (props.optionWriteInFlight) {
-      return
+      return false
     }
     const current = getDraft()
     if (!current) {
@@ -159,28 +159,24 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   )
   const use = (surface: AgentPickerSurface) => {
     const current = getDraft()
-    return current ? props.onUse({ ...acceptAgentPickerArguments(entry, current), surface }) : false
+    return current
+      ? launch({ ...acceptAgentPickerArguments(entry, current), surface }, props.onUse)
+      : false
   }
   // Enter opens the surface switched on under Open in.
   const enterSurface = offeredSurface(entry, draft.surface)
-  const renderModelRow = (model: (typeof modelRows.rows)[number]) => {
-    const current =
-      !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
-    return (
-      <AgentPickerModelRow
-        key={model.id}
-        value={model.id}
-        label={model.label}
-        detail={modelRows.details.get(model.id)}
-        legacy={Boolean(modelQuery.trim() && model.legacy)}
-        current={current}
-        disabled={modelPicksDisabled}
-        onSelect={() =>
-          (!browsing && model.unlisted) || pickModel({ kind: 'choice', patch: { model: model.id } })
-        }
-      />
-    )
-  }
+  const { pickSearch, favorites, renderModelRow, header, normal, launch } = useLaunchModelFavorites(
+    entry,
+    state,
+    modelRows,
+    modelQuery,
+    browsing,
+    pickModel,
+    !!props.onPickModel,
+    search,
+    takeEnterPick,
+    updateModelQuery
+  )
   // Hidden while searching in the launch picker; the switcher keeps its effort footer fixed.
   const optionRows = installed && (isSwitcher || !searching) ? state.optionRows : []
   const searchInput = (
@@ -293,25 +289,18 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                 label={t('agentPicker.noModels', 'No models match your search.')}
               />
               {props.modelListHeader}
+              {header}
               <NativeChatSessionOptionWriteGroup busy={Boolean(props.optionWriteInFlight)}>
                 <CommandGroup>
                   {searching ? (
                     <AgentPickerSearchResults
+                      favorites={favorites}
                       {...{ results, agents: agentResults, choices: choiceResults }}
                       current={search?.current}
                       disabled={disabled}
                       query={modelQuery}
                       showLegacyTag
-                      onPick={(setup) => {
-                        if (props.optionWriteInFlight) {
-                          return
-                        }
-                        const close = takeEnterPick()
-                        if (!close) {
-                          updateModelQuery('')
-                        }
-                        search?.onPick(setup, close)
-                      }}
+                      onPick={pickSearch}
                       onPickAgent={(candidate) => {
                         const close = takeEnterPick()
                         if (!close || props.browseOnTab) {
@@ -342,8 +331,8 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                         />
                       ) : null}
                       {[
-                        ...modelRows.rows.map(renderModelRow),
-                        ...modelRows.legacyRows.map(renderModelRow),
+                        ...modelRows.rows.filter(normal).map(renderModelRow),
+                        ...modelRows.legacyRows.filter(normal).map(renderModelRow),
                         <AgentPickerLegacyModelsToggle
                           key="legacy-toggle"
                           total={modelRows.legacyCount}

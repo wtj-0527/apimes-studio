@@ -33,7 +33,6 @@ import { handOffPastedPairingCode } from '../pairing/pasted-pairing-code'
 import { useMobileHomeData } from './use-mobile-home-data'
 import { useHomeSparePage } from './use-home-spare-page'
 import { HOME_TABS, type HomeTabId } from './tabs/home-tabs'
-import { MobileHomeActivityTab } from './tabs/MobileHomeActivityTab'
 import { MobileHomeAgentsTab } from './tabs/MobileHomeAgentsTab'
 import { useHomeSessionsSegment } from './tabs/use-home-sessions-segment'
 import { MobileHomeAutomationsTab } from './tabs/MobileHomeAutomationsTab'
@@ -49,8 +48,7 @@ import { HomeNetwork } from './MobileHomeNetwork'
 import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
-import { MobileHomeNavigation } from './tabs/MobileHomeNavigation'
-import { HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
+import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
 const FAB_CLEARANCE = 56 + spacing.lg + 6 + spacing.md
@@ -250,10 +248,12 @@ export function MobileHomeScreen() {
                   <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
                     {id === 'feed' ? (
                       <MobileHomeFeedTab
+                        barHeight={feedBarHeight}
+                        onBarHeightChange={setFeedBarHeight}
                         data={data}
                         bottomInset={feedBottomInset}
                         agentHandlers={agentActions.handlers}
-                        onSeeAllAgents={seeAllAgents}
+                        onSeeAllAgents={sessionsTab.seeAllAgents}
                         onOpenBot={openBot}
                         onSeeAllBots={seeAllBots}
                         onOpenHost={openHost}
@@ -266,6 +266,9 @@ export function MobileHomeScreen() {
                       />
                     ) : id === 'bots' ? (
                       <MobileHomeBotsTab
+                        onPairDesktop={pairDesktop}
+                        onReconnect={forceReconnectHost}
+                        onOpenFeed={() => selectTab('feed')}
                         data={data}
                         bottomInset={spacing.xl}
                         active={id === tab}
@@ -275,6 +278,8 @@ export function MobileHomeScreen() {
                       />
                     ) : id === 'agents' ? (
                       <MobileHomeAgentsTab
+                        segment={sessionsTab.segment}
+                        onSegmentChange={sessionsTab.setSegment}
                         data={data}
                         handlers={agentActions.handlers}
                         active={id === tab}

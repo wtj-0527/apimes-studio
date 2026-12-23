@@ -1,5 +1,4 @@
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
-import { CONNECTOR_ACCESS_OFF } from '../../../../shared/bots/connector-access'
 import type { BotRosterEntry } from '../../../../shared/bot-roster'
 import { yieldToEventLoop } from '../../../../shared/concurrency/event-loop-yield'
 import {

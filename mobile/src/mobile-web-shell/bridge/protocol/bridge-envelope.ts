@@ -55,30 +55,6 @@ export const BridgeGrantsSchema = z.object({
 
 export type BridgeGrants = z.infer<typeof BridgeGrantsSchema>
 
-const hostField = z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)
-
-// Forward only nonsecret host profile fields: web SecureStore is empty, but the bridge already owns credentials/RPC and the page needs host labels to render.
-export const BridgeInitHostSchema = z.object({
-  id: hostField,
-  name: hostField,
-  // Optional name metadata distinguishes phone overrides from desktop names; salvage unknown platform values so newer shells cannot invalidate the whole init.
-  // The outer optional keeps the key optional, rather than requiring a T|undefined property.
-  personalName: salvagedOptional('personalName', hostField).optional(),
-  relayTrialEndsAt: salvagedOptional(
-    'relayTrialEndsAt',
-    z.number().int().positive().max(8640000000000000)
-  ).optional(),
-  lastKnownMachineName: salvagedOptional('lastKnownMachineName', hostField).optional(),
-  lastKnownHostPlatform: salvagedOptional(
-    'lastKnownHostPlatform',
-    z.enum(NODE_PLATFORM_NAMES)
-  ).optional(),
-  endpoint: hostField,
-  lastConnected: z.number().finite()
-})
-
-export type BridgeInitHost = z.infer<typeof BridgeInitHostSchema>
-
 // The app's resolved light/dark scheme, so the page paints the same palette as the native chrome around it.
 export const BridgeColorSchemeSchema = z.enum(['light', 'dark'])
 

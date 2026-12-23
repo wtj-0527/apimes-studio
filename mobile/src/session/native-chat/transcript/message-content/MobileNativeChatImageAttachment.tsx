@@ -64,14 +64,18 @@ type HostRead = {
 
 // Host paths cannot load on the phone; the chat's host reads them. A device preview that no longer
 // decodes falls back to that read, and a failed read stays retryable.
-function ImageAttachmentContent({
+export function ImageAttachmentContent({
   block,
   fontScale,
-  onLongPress
+  onLongPress,
+  onLongPressImage,
+  unavailable: fallback
 }: {
   block: NativeChatImageRefBlock
   fontScale: number
   onLongPress?: () => void
+  onLongPressImage?: (uri: string) => void
+  unavailable?: React.ReactNode
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -174,6 +178,9 @@ function ImageAttachmentContent({
       : failedDirect
         ? () => setFailedDirect(null)
         : null
+    if (fallback) {
+      return <>{fallback}</>
+    }
     if (!retry) {
       return (
         <Text
@@ -220,7 +227,7 @@ function ImageAttachmentContent({
       ref={thumb}
       style={({ pressed }) => pressed && pressedStyle}
       onPress={() => openImage?.(viewed)}
-      onLongPress={onLongPress}
+      onLongPress={onLongPressImage ? () => onLongPressImage(uri) : onLongPress}
       accessibilityRole="imagebutton"
       accessibilityLabel={label}
       accessibilityHint={t('chat.nativeChatProse.openImageHint', 'Opens the image full size')}

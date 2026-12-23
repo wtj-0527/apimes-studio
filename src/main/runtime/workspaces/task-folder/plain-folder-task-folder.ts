@@ -110,6 +110,7 @@ export async function materializePlainFolderTaskFolder(args: {
   const members: TaskFolderMemberCheckout[] = []
   const extraRoots: string[] = []
   const rollbacks: MaterializedRollbackItem[] = []
+  const usedRelativePaths = new Set<string>()
 
   await fs.mkdir(taskRootPath, { recursive: true })
 

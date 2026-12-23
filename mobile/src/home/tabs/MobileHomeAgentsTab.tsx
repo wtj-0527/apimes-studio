@@ -34,7 +34,6 @@ import { useSerializedStoredState } from '../../storage/use-serialized-stored-st
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import {
   getDisclosureChoice,
   setDisclosureChoice,
@@ -82,14 +81,13 @@ export function MobileHomeAgentsTab(props: {
   const workspaceView = useHomeWorkspaceView()
   const { segment } = props
   const [query, setQuery] = useState('')
-  const deferredQuery = useDeferredValue(query)
   const [menuOpen, setMenuOpen] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshes, setRefreshes] = useState(0)
   const [settledQuery, setSettledQuery] = useState('')
   useEffect(() => {
-    const timer = setTimeout(() => setSettledQuery(query), SEARCH_DEBOUNCE_MS)
+    const timer = setTimeout(() => setSettledQuery(query), 150)
     return () => clearTimeout(timer)
   }, [query])
   // Clearing the field restores the list at once; only typing waits.
@@ -109,13 +107,9 @@ export function MobileHomeAgentsTab(props: {
     },
     [onBarHeightChange]
   )
-  const toggleDisclosureKey = useCallback((key: string) => {
-    toggleDisclosure(key)
-    setDisclosureRevision((revision) => revision + 1)
-  }, [])
+  const sessionQuery = segment === 'sessions' ? filterQuery : ''
   const hostFilter = useHomeScopeHostId()
   const activeAgentList = useWhileActive(data.agentList, props.active)
-  const { now } = activeAgentList
   const list = useMemo(
     () => buildAgentList(activeAgentList, { view, hostFilter, query: sessionQuery }),
     [activeAgentList, view, hostFilter, sessionQuery]
@@ -274,8 +268,6 @@ export function MobileHomeAgentsTab(props: {
     )
   }
 
-  const tabTitle = useMobileHomeTabTitle()
-  const title = t('home.tabs.sessions', 'Sessions')
   const segments = [
     { value: 'sessions' as const, label: t('home.tabs.sessions', 'Sessions') },
     { value: 'workspaces' as const, label: t('homeSessions.segments.workspaces', 'Workspaces') }
@@ -315,6 +307,17 @@ export function MobileHomeAgentsTab(props: {
           ) : null
         }
       />
+      <MobileHomeTabTitle />
+      <View style={styles.segments}>
+        <MobileSegmentedControl
+          segments={segments}
+          selected={segment}
+          onSelect={props.onSegmentChange}
+          fill
+          tabs
+          testIDPrefix="sessions-segment-"
+        />
+      </View>
       {segment === 'workspaces' && !workspaceView.ready ? (
         <MobileStateView loading title={t('homeWorkspaces.loading', 'Loading workspaces…')} />
       ) : segment === 'workspaces' ? (
@@ -367,8 +370,6 @@ export function MobileHomeAgentsTab(props: {
   )
 }
 
-const itemKey = (item: AgentListFlatItem) => item.key
-
 /** `value` while `active`; hidden, the last shown one, so a hidden tab's list stays idle. */
 function useWhileActive<T>(value: T, active: boolean): T {
   const [kept, setKept] = useState(value)
@@ -376,62 +377,6 @@ function useWhileActive<T>(value: T, active: boolean): T {
     setKept(value)
   }
   return active ? value : kept
-}
-
-function AgentListSectionHeading(props: {
-  section: AgentListSection
-  host: HostProfile | null
-  nameDesktop: boolean
-  first: boolean
-  now: number
-  /** The Done heading's "Clear": the same as Clear finished. */
-  onClear?: () => void
-}) {
-  const homeListStyles = useThemedStyles(homeListStylesSheet)
-  const t = useMobileTranslation()
-  const { section } = props
-  const desktop = useHostDisplay(props.host).title
-  if (section.kind === 'idle') {
-    return <View style={homeListStyles.headinglessGroup} />
-  }
-  const titles: Partial<Record<AgentListSection['kind'], string>> = {
-    'needs-you': t('agents.sections.needsYou', 'Needs you'),
-    failed: t('agents.sections.failed', 'Failed'),
-    working: t('agents.sections.working', 'Working'),
-    done: t('agents.sections.done', 'Done'),
-    desktop
-  }
-  const counted = section.kind !== 'workspace' && section.kind !== 'project'
-  const seen = section.lastSeen
-  const seenAgo =
-    seen?.at === undefined
-      ? null
-      : props.now - seen.at < 60_000
-        ? null
-        : formatTimeAgo(seen.at, props.now, t)
-  const aside = seen
-    ? seen.offline
-      ? seen.at === undefined
-        ? t('agents.sections.offline', 'Offline')
-        : seenAgo
-          ? t('agents.sections.offlineSeenAgo', 'Offline · seen {{ago}} ago', { ago: seenAgo })
-          : t('agents.sections.offlineSeenJustNow', 'Offline · seen just now')
-      : seenAgo
-        ? t('agents.sections.seenAgo', 'Seen {{ago}} ago', { ago: seenAgo })
-        : t('agents.sections.seenJustNow', 'Seen just now')
-    : props.nameDesktop && (section.kind === 'workspace' || section.kind === 'project')
-      ? desktop
-      : undefined
-  return (
-    <MobileHomeSectionHeading
-      title={titles[section.kind] ?? section.title ?? ''}
-      count={counted ? section.rows.length : undefined}
-      aside={props.onClear ? t('agents.sections.clear', 'Clear') : aside}
-      asideIcon={seen?.offline ? WifiOff : undefined}
-      onAsidePress={props.onClear}
-      first={props.first}
-    />
-  )
 }
 
 function AgentsEmpty(props: { title: string; message?: string }) {

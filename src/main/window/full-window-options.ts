@@ -1,3 +1,7 @@
+import {
+  formatWindowControlsArgument,
+  type WindowControlStyle
+} from '../../shared/app-lifecycle/windows/apimes-window-controls'
 // BrowserWindow options shared by every full desktop window: main and the secondary windows.
 
 import type { BrowserWindowConstructorOptions } from 'electron'
@@ -27,13 +31,20 @@ export function fullWindowChromeOptions(
   windowMaterial: WindowMaterial,
   opaqueBackground: string,
   dark: boolean,
-  linuxTilingWindowMode: boolean
+  linuxTilingWindowMode: boolean,
+  windowControlStyle: WindowControlStyle | null
 ): BrowserWindowConstructorOptions {
   return {
     // Deliver the app-activating click on macOS instead of requiring a second click.
     acceptFirstMouse: true,
     ...windowMaterialOptions(windowMaterial, process.platform, opaqueBackground),
-    ...nativeTitleBarOptions(process.platform, dark, linuxTilingWindowMode),
+    ...(windowControlStyle === 'system'
+      ? {}
+      : windowControlStyle === 'mac'
+        ? process.platform === 'win32'
+          ? { titleBarStyle: 'hidden' as const }
+          : { frame: false }
+        : nativeTitleBarOptions(process.platform, dark, linuxTilingWindowMode)),
     // Disable GTK CSD shadow on Linux (shows as a light border on tiling WMs until maximized, #8972).
     ...(process.platform === 'linux' ? { hasShadow: false } : {}),
     // Start at 1x traffic-light position; syncWindowChrome follows zoom.
@@ -54,7 +65,8 @@ export function fullWindowPreloadArguments(
   kind: PreloadWindowKind,
   windowMaterial: WindowMaterial,
   pumpHiddenFrames: boolean,
-  hasNativeTitleBarOverlay: boolean
+  hasNativeTitleBarOverlay: boolean,
+  windowControlStyle: WindowControlStyle | null
 ): string[] {
   return [
     formatBrowserClientHostIdArgument(getBrowserClientHostId()),
@@ -64,6 +76,7 @@ export function fullWindowPreloadArguments(
     ...(hasNativeTitleBarOverlay ? ['--orca-title-bar-overlay'] : []),
     ...(windowMaterial === 'off' ? [] : [formatWindowMaterialArgument(windowMaterial)]),
     ...(pumpHiddenFrames ? [formatHiddenWindowFramePumpArgument()] : []),
+    ...(windowControlStyle ? [formatWindowControlsArgument(windowControlStyle)] : []),
     ...sharedPreloadWindowArguments()
   ]
 }

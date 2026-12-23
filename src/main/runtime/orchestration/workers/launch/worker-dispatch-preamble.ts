@@ -62,6 +62,9 @@ function dispatchIdentityLines(params: PreambleParams): string {
         : isSessionHandle(params.coordinatorHandle)
           ? `Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
           : 'Your coordinator receives mail you send with no recipient.',
+      ...(configured
+        ? [`Configured ${configured}. If asked, quote these settings without guessing.`]
+        : []),
       `Your task ID is: ${params.taskId}`,
       ...(isSessionHandle(params.workerHandle)
         ? [`Your Orca session ID is: ${params.workerHandle}`]

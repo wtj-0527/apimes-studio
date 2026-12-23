@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
-import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import { useObservedAccountUsage } from './use-observed-account-usage'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -400,7 +399,14 @@ export function AccountsPane({
     <div className="space-y-6">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <CodexResetConfirmation {...resetDialogProps} />
-      <SettingsSectionStack sections={apimesProviderSections(visibleSections)} />
+      <AccountDirectory
+        key={`${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
+        model={model}
+        location={location}
+        automaticSwitching={automaticSwitching}
+      >
+        {apimesProviderSections(providerSections)}
+      </AccountDirectory>
     </div>
   )
 }

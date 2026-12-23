@@ -1,3 +1,4 @@
+import { cn } from '@/lib/class-names'
 import { useFieldError, useSubmitAttempt } from '@/components/ui/field-error'
 import React, { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -327,10 +328,6 @@ export function SidebarFeedbackDialog({
           placeholder={t(
             'auto.components.sidebar.SidebarFeedbackDialog.d46ddd66fc',
             'What could we improve?'
-          )}
-          aria-label={t(
-            'auto.components.sidebar.SidebarFeedbackDialog.0eb643f07f',
-            'Send Feedback'
           )}
           rows={apimes ? 4 : 7}
           className="aria-invalid:border-destructive aria-invalid:ring-destructive/20 min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

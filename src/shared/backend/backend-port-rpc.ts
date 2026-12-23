@@ -1,4 +1,4 @@
-import { BACKEND_PORT_DISCONNECTED_MESSAGE, BackendRequestSchema } from './backend-service-contract'
+import { BackendRequestSchema } from './backend-service-contract'
 import { RuntimeRpcEnvelopeSchema } from '../remote-runtime/rpc/runtime-rpc-envelope'
 import {
   BackendPortRpcCore,

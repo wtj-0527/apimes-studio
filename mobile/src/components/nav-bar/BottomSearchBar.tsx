@@ -22,7 +22,6 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { BOTTOM_DRAWER_EASING } from '../bottom-drawer/bottom-drawer-constants'
 import { MobileSearchField } from '../controls/MobileSearchField'
 import { useMobileDictationClearance } from '../../dictation/mobile-dictation-host-context'
-import { MENU_SHADOW } from '../../ui/theme/ui-theme'
 
 const FADE_TOP_HEIGHT = 36
 const BUTTON_SIZE = 44
@@ -368,7 +367,7 @@ const stylesSheet = themedStyleSheet((colors, scheme) => ({
         }
       : {
           borderColor: 'rgba(0, 0, 0, 0.06)',
-          boxShadow: `inset 0px 1px 0px #ffffff, inset 0px 0px 0px 1px rgba(255, 255, 255, 0.9), ${MENU_SHADOW}`
+          boxShadow: `inset 0px 1px 0px #ffffff, inset 0px 0px 0px 1px rgba(255, 255, 255, 0.9)`
         },
   buttonEmphasis: {
     backgroundColor: colors.createActionFill,

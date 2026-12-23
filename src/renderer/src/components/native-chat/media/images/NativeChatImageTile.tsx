@@ -234,6 +234,17 @@ function NativeChatImageTileContent({
     return undefined
   }, [key, register, verdict])
 
+  const thumbnailFailed = displaySrc !== undefined && displaySrc === thumbnailErrorSrc
+  if (unavailable && !gaveUp && (read.failed || thumbnailFailed)) {
+    setGaveUp(true)
+  }
+  if (unavailable && (gaveUp || !source)) {
+    return (
+      <div ref={ref} className="min-w-0 basis-full">
+        {unavailable}
+      </div>
+    )
+  }
   if (!source) {
     return (
       <div ref={ref} className="min-w-0">

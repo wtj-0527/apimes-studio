@@ -324,7 +324,10 @@ describe('floating workspace default cohort', () => {
   })
 
   it('skips the intro after an existing user turns App rail off and relaunches', async () => {
-    writeDataFile({ repos: [makeRepo()], settings: { experimentalAppRail: true } })
+    writeDataFile({
+      repos: [makeRepo()],
+      settings: { experimentalAppRail: true, appRailSettingsSource: 'manual' }
+    })
     const store = createStore()
     await store.flushPendingOrThrowAsync({ trackedOnly: true })
     store.updateSettings({ experimentalAppRail: false })

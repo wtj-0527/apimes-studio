@@ -1,3 +1,4 @@
+import { CONNECTOR_ACCESS_OFF } from '../../../../shared/bots/connector-access'
 import { SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
@@ -59,7 +60,8 @@ export const BOT_LIST_METHOD = defineMethod({
         threadReplies: false,
         githubEvents2: false,
         githubWorkflows: false,
-        githubCiFinished: false
+        githubCiFinished: false,
+        connectorAccess: CONNECTOR_ACCESS_OFF
       }),
       signInServer
     }

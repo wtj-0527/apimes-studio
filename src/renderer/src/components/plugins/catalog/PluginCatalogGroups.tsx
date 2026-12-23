@@ -235,7 +235,7 @@ export function PluginCatalogSourceNotices({
   const listedSources = new Set(catalog.listings.map((listing) => listing.marketplaceSourceId))
   const notices = catalog.sources.flatMap((source) => {
     const gitHelp = pluginCatalogGitCopy(source.error, t)
-    const name = source.marketplace?.name ?? source.source.url
+    const name = pluginCatalogSourceDisplayName(source, t)
     if (source.error && !listedSources.has(source.id)) {
       return [
         <CatalogNotice

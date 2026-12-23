@@ -30,6 +30,13 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
     const item = await resolveItem(store, params.item)
     assertItemsOfBot(params.botId, [item])
     const eventId = await postOwnerComment(store, item, params, context, actor)
+    if (eventId !== null) {
+      // A held GitHub write this answers goes (or doesn't) now, without the reply waiting on it.
+      void runtimeHeldActions(context.runtime)
+        .ownerAnswered(item.uid, eventId)
+        .catch((error: unknown) => console.warn('[bots] a held write could not settle', error))
+        .finally(() => botItems.changed([item]))
+    }
     botItems.changed([item])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.
     void botItems

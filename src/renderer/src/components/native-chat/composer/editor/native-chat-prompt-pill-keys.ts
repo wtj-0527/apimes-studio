@@ -1,8 +1,25 @@
-export {
-  NativeChatPromptPillKeys,
-  nativeChatPromptPillKey
-} from '../../../../../../shared/native-chat/input/composer/dom/prompt-pill-keys'
-{
+import { Extension } from '@tiptap/core'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
+import { isComposerRowFileAt, pastComposerRowFiles } from './native-chat-composer-file-row'
+
+// A pill: an inline atom the user can select (a skill, file, image, agent or bot). Not a hard break.
+function isPill(node: ProseMirrorNode | null | undefined): node is ProseMirrorNode {
+  return Boolean(node?.isInline && node.isAtom && !node.isText && node.type.spec.selectable)
+}
+
+import { nativeChatPromptPillKey as handlePillKey } from '../../../../../../shared/native-chat/input/composer/dom/prompt-pill-keys'
+export function nativeChatPromptPillKey(
+  view: EditorView,
+  key: Parameters<typeof handlePillKey>[1]
+): boolean {
+  return handlePillKey(view, key, (side) => {
+    const past = pastRowFiles(view, side)
+    return past === null ? null : keyPastRowFiles(view, key, past)
+  })
+}
+function pastRowFiles(view: EditorView, side: 'before' | 'after'): number | null {
   const { selection, doc } = view.state
   if (!selection.empty) {
     return null

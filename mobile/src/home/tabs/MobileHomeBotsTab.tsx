@@ -39,7 +39,11 @@ import {
 } from './MobileHomeBotsBottomBar'
 import { homeBotFolders } from '../bots/home-bot-folders'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
-import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
+import {
+  MobileHomeTabTitle,
+  MobileHomeTabHeader,
+  useMobileHomeTabTitle
+} from './MobileHomeTabHeader'
 import { useScopedRows } from '../scope/HomeComputerChrome'
 import { FeedSkeletonRows } from './MobileHomeFeedTab'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -157,10 +161,6 @@ export function MobileHomeBotsTab(props: {
     </>
   )
   const pageTitle = <MobileHomeTabTitle />
-  const hostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
-  const requests = useSharedAgentRequests(hostIds)
-  const listed = requests.length > 0
-  const notice = useMemo(() => homeBotsNotice(data.bots, t, listed), [data.bots, t, listed])
   const rows = useScopedRows(data.bots.rows)
   const listedRows = useWhileActive(rows, props.active)
   const folderSource = useWhileActive(data.bots.folderSource, props.active)
@@ -180,6 +180,7 @@ export function MobileHomeBotsTab(props: {
     return (
       <>
         {header}
+        {pageTitle}
         <View
           accessible
           accessibilityRole="progressbar"
@@ -198,6 +199,7 @@ export function MobileHomeBotsTab(props: {
     return (
       <>
         {header}
+        {pageTitle}
         <MobileStateView
           icon={Bot}
           title={t('home.bots.unavailable', 'Bots unavailable')}
@@ -212,6 +214,7 @@ export function MobileHomeBotsTab(props: {
     return (
       <>
         {header}
+        {pageTitle}
         <ScrollAnimated.ScrollView {...tabTitle.scrollProps} contentContainerStyle={styles.empty}>
           <HomeBotsReadFailure failures={notice.failures} bottomInset={props.bottomInset} />
         </ScrollAnimated.ScrollView>
@@ -224,6 +227,7 @@ export function MobileHomeBotsTab(props: {
     return (
       <>
         {header}
+        {pageTitle}
         <ScrollAnimated.ScrollView {...tabTitle.scrollProps} contentContainerStyle={styles.empty}>
           <MobileStateView
             iconElement={
@@ -276,6 +280,7 @@ export function MobileHomeBotsTab(props: {
     return (
       <>
         {header}
+        {pageTitle}
         <MobileOfflineState
           hostName={entry.label}
           onReconnect={reconnect ? () => void reconnect(host) : null}
@@ -296,6 +301,7 @@ export function MobileHomeBotsTab(props: {
   return (
     <>
       {header}
+      {pageTitle}
       {notice.kind === 'empty' ? (
         <MobileHomeTabEmpty icon={Bot} title={notice.title} message={notice.message} />
       ) : notice.kind === 'update' && notice.entries.length === 1 && notice.entries[0] ? (

@@ -245,7 +245,6 @@ export function useMobileHomeData() {
     () => sortedHosts.filter((host) => hostStates[host.id] === 'connected'),
     [sortedHosts, hostStates]
   )
-  const hostConnections = useMemo(() => projectHomeHostConnections(allClients), [allClients])
   const { autoConnectHostIds, hostAttempts } = connections
   const unreachableHosts = useHomeUnreachableHosts(
     hosts,

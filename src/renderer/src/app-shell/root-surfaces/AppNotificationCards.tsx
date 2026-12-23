@@ -203,6 +203,20 @@ export function AppNotificationCards({
             <CodexSharedSettingsNoticeCard />
           </OverlayBoundary>
         ) : null}
+        {isApimesForkActive() ? (
+          <Suspense fallback={null}>
+            <OverlayBoundary boundaryId="overlay.apimes-announcement" resetKey={activeView}>
+              <ApimesAnnouncementCard />
+            </OverlayBoundary>
+          </Suspense>
+        ) : null}
+        {isApimesForkActive() ? (
+          <Suspense fallback={null}>
+            <OverlayBoundary boundaryId="overlay.apimes-update-required" resetKey={activeView}>
+              <ApimesUpdateRequiredGate />
+            </OverlayBoundary>
+          </Suspense>
+        ) : null}
       </NotificationCardStack>
     </>
   )

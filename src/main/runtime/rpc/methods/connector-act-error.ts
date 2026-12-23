@@ -1,3 +1,5 @@
+import { slackPlaceOfConversation } from '../../../../shared/connectors/slack-place'
+import type { ReplyTarget } from '../../../external-conversations/external-conversation-types'
 import type {
   ConnectorActErrorCode,
   ConnectorActionArgs
@@ -67,9 +69,10 @@ export function requireChoicesCapability(
 }
 
 /** `slack find --search` with no place searches the Slack workspace of the conversation the run
- *  answers (its id starts with the workspace); elsewhere the bot names one. */
-export function searchedWorkspace(key: { source: string; externalId: string } | undefined): string {
-  const workspace = key?.source === 'slack' ? key.externalId.split(':')[0] : undefined
+ *  answers; elsewhere the bot names one. */
+export function searchedWorkspace(target: ReplyTarget | null | undefined): string {
+  const workspace =
+    target && slackPlaceOfConversation({ ...target.key, slackPlace: target.slackPlace })?.teamId
   if (!workspace) {
     throw new ConnectorActError(
       'connector_invalid_request',
@@ -78,7 +81,6 @@ export function searchedWorkspace(key: { source: string; externalId: string } | 
   }
   return `slack:${workspace}:workspace`
 }
-
 /** A local connector's chat takes `bot reply --text` only; null for any other chat. */
 export function localConnectorTextOnly(
   runtime: { getExternalConversationSeam(): Pick<ExternalConversationSeam, 'replyTarget'> | null },

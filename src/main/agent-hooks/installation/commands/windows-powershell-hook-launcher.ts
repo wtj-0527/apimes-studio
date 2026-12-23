@@ -1,3 +1,4 @@
+import { withOrcaHomeDir } from '../../../../shared/branding/apimes-machine-names'
 import { getSystem32ExePath } from '../../../windows/windows-command-paths'
 import { WINDOWS_POWERSHELL_HOOK_ENVIRONMENT_GUARD } from '../scripts/hook-stdin-contract'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './windows-native-hook-executable'
@@ -44,9 +45,11 @@ export function wrapWindowsPowerShellEncodedCommand(
   return `${launcher} ${WINDOWS_POWERSHELL_HOOK_SWITCHES} -EncodedCommand ${encodeWindowsPowerShellHookCommand(command, options)}`
 }
 
-const STRICT_ORCA_SCRIPT_PATH =
+const STRICT_ORCA_SCRIPT_PATH = withOrcaHomeDir(
   /^(?:[A-Za-z]:\/+|\/+)(?:[^/\r\n]+\/+)*\.orca\/agent-hooks\/([^/]+)$/i
-const CMD_PANE = 'if\\s+not\\s+defined\\s+APIMES_STUDIO_PANE_KEY\\s+if\\s+not\\s+defined\\s+APIMES_STUDIO_AGENT_PANE'
+)
+const CMD_PANE =
+  'if\\s+not\\s+defined\\s+APIMES_STUDIO_PANE_KEY\\s+if\\s+not\\s+defined\\s+APIMES_STUDIO_AGENT_PANE'
 const mkW = (e: string, q: string, a: string, f: string, t: string) =>
   new RegExp(
     `^${e}${q}\\(${CMD_PANE}\\s+(?:exit\\s+0|\\(echo\\s+${f}${a}\\s+exit\\s+0\\))\\)\\s+${a}[ \\t]+${t}${q}$`,
@@ -78,8 +81,9 @@ const POWERSHELL_ENV_ASSIGNMENT =
   /^\$env:(APIMES_STUDIO_COPILOT_HOOK_EVENT|APIMES_STUDIO_CURSOR_HOOK_RESPONSE|APIMES_STUDIO_ANTIGRAVITY_EVENT)\s*=\s*'((?:[^']|'')*)';\s*/i
 const POWERSHELL_TEST_PATH_BRANCH =
   /^if\s*\(\s*Test-Path\s+-LiteralPath\s+'((?:[^']|'')+)'\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*'((?:[^']|'')+)'(?:\s+'([A-Za-z0-9_.-]+)')?;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
-const POWERSHELL_HOME_BRANCH =
+const POWERSHELL_HOME_BRANCH = withOrcaHomeDir(
   /^(?:\$homePath\s*=\s*\$env:HOME\s+-replace\s+'\^\/\(\[A-Za-z\]\)\/',\s*'\$1:\/';\s*\$scriptPath\s*=\s*Join-Path\s+\$homePath|\$scriptPath\s*=\s*Join-Path\s+\$env:USERPROFILE)\s+'\.orca\\agent-hooks\\([^'\\]+)';\s*if\s*\(\s*Test-Path\s+-LiteralPath\s+\$scriptPath\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*\$scriptPath;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
+)
 
 export type PowerShellOwnershipDeps = {
   scriptNames: ReadonlySet<string>

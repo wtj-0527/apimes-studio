@@ -10,7 +10,7 @@ import {
   type PowerShellOwnershipDeps
 } from './windows-powershell-hook-launcher'
 import { HOOK_PARENT_CAPTURE } from '../scripts/hook-process-capture'
-import { withOrcaHomeDir } from '../../../../shared/branding/apimes-machine-names'
+import { withOrcaHomeDir, orcaHomeDirName } from '../../../../shared/branding/apimes-machine-names'
 import {
   POSIX_HOOK_NEUTRAL_JSON_EXEC_DRAIN_COMMAND,
   POSIX_HOOK_STDIN_BACKGROUND_DRAIN_COMMAND,
@@ -20,6 +20,7 @@ import {
 
 const SIMPLE_ENV_ASSIGNMENT =
   /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'(?:\\''[^']*')*|"[^"\r\n`$]*"|[^\s;&|<>\r\n`"'$]+)[ \t]+/
+const DIRECT_POSIX_SHELL_PREFIX = /^(?:\/bin\/sh|sh|bash)[ \t]+/
 const POSIX_WRAPPER_LEADING_PREFIXES = [
   new RegExp(`^${escapeRegExp(POSIX_HOOK_ASYNC_FLAG)}`),
   /^:\s+orca-agent-hook-form=\d+;\s*/,
@@ -35,9 +36,11 @@ const WINDOWS_CMD_DIRECT_LAUNCHER =
 export const NATIVE_EXE_SUFFIX = new RegExp(
   `(?:^|/)agent-hooks/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
 )
-const STRICT_ORCA_NATIVE_EXE = new RegExp(
-  `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
-  'i'
+const STRICT_ORCA_NATIVE_EXE = withOrcaHomeDir(
+  new RegExp(
+    `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
+    'i'
+  )
 )
 
 function escapeRegExp(value: string): string {
@@ -212,7 +215,7 @@ function isManagedPosixWrapperCommand(command: string, deps: PowerShellOwnership
   const runtimeHome = parseOrcaRuntimeHomeCommand(rest)
   if (runtimeHome) {
     const [missing, winScript, psInv, psFb, winFb, posix, scriptBase] = runtimeHome
-    const exactPosixOperand = `"\${HOME-}/.orca/agent-hooks/${scriptBase}.sh"`
+    const exactPosixOperand = `"\${HOME-}/${orcaHomeDirName()}/agent-hooks/${scriptBase}.sh"`
     return (
       isOrcaRuntimeHomeFallback(missing) &&
       isManagedScriptPath(winScript, deps.scriptNames) &&

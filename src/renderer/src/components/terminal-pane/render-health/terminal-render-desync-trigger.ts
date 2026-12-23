@@ -7,7 +7,6 @@ import type * as SentinelModule from './terminal-render-desync-sentinel'
 import { loadChunkWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { forEachLivePaneForDesyncSentinel } from '@/lib/pane-manager/pane-manager-registry'
 import {
-  captureRenderDesyncNow,
   RENDER_DESYNC_SENTINEL_FLAG,
   readRenderDesyncSentinelFlag
 } from './terminal-render-desync-flag'

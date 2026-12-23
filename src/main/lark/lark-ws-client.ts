@@ -1,4 +1,3 @@
-import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
 /**
  * Minimal Feishu/Lark WebSocket Long Connection client over `ws` + Orca's proxy-aware network stack.
  * Replaces `@larksuiteoapi/node-sdk` WSClient + EventDispatcher for Orca's Lark connector.

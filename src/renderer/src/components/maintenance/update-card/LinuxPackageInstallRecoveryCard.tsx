@@ -144,7 +144,7 @@ export function LinuxPackageInstallRecoveryCard({
       return
     }
     setActionError(null)
-    void window.api.shell.openUrl(releaseUrl).catch((error: unknown) => {
+    void window.api.shell.openUrl(apimesManualDownloadUrl(releaseUrl)).catch((error: unknown) => {
       if (isCurrentRecovery()) {
         setActionError(toMessage(error))
       }

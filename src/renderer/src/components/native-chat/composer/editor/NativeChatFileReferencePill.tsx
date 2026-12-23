@@ -93,6 +93,7 @@ export function NativeChatFileReferencePill({
     : pasted
       ? nativeChatPastedTextLabel(t)
       : basename(path)
+  const inRow = useContext(NativeChatComposerFileRowContext) && composerRowFilePath(node) !== null
   if (inRow) {
     // The row above the text draws it; the pill keeps its place in the message the agent reads.
     return (
@@ -181,6 +182,22 @@ export function NativeChatFileReferencePill({
       ) : (
         content
       )}
+      {editor.isEditable ? (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation()
+            deleteNode()
+          }}
+          aria-label={t('components.native-chat.composer.removeFile', 'Remove {{name}}', {
+            name: label
+          })}
+          className="mr-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded-sm align-middle text-chat-foreground-faint hover:bg-accent hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3" aria-hidden />
+        </button>
+      ) : null}
     </NodeViewWrapper>
   )
 }

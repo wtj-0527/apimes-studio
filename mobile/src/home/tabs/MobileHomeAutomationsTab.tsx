@@ -30,7 +30,11 @@ import { homeListStylesSheet } from '../home-list-styles'
 import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { MobileHomeAutomationRow, MobileHomeAutomationRunRow } from './MobileHomeAutomationRows'
 import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
-import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
+import {
+  MobileHomeTabTitle,
+  MobileHomeTabHeader,
+  useMobileHomeTabTitle
+} from './MobileHomeTabHeader'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 
 const RECENT_RUN_LIMIT = 5

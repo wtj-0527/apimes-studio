@@ -49,7 +49,7 @@ export function MobilePairedDevicesSection({
                   <div className="text-sm font-medium">{device.name}</div>
                   <div className="text-muted-foreground text-xs">
                     {t('auto.components.settings.MobilePane.254a6d09e4', 'Paired')}{' '}
-                    {new Date(device.pairedAt).toLocaleDateString(intlLocale)}
+                    {formatPairedAt(device.pairedAt, intlLocale)}
                     {device.keyFingerprint ? (
                       <span className="ml-2 font-mono text-[11px]">{device.keyFingerprint}</span>
                     ) : null}

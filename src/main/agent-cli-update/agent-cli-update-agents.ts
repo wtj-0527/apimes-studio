@@ -97,13 +97,6 @@ const CODEX_HOMEBREW: HomebrewDelivery = {
     process.platform === 'darwin' && /^\/(?:opt\/homebrew|usr\/local)\//.test(realPath)
 }
 
-// Codex's npm and standalone builds publish from this release.
-const CODEX_RELEASE: AgentCliReleaseSource = {
-  kind: 'github',
-  repo: 'openai/codex',
-  tagPrefix: 'rust-v'
-}
-
 function manualCodexUpdateCommand(realPath: string): string {
   const path = realPath.replaceAll('\\', '/')
   if (path.includes('/node_modules/@openai/codex/')) {

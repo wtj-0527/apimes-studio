@@ -1,3 +1,4 @@
+import { resolveWindowControlStyle } from '../../shared/app-lifecycle/windows/apimes-window-controls'
 import { randomUUID } from 'node:crypto'
 import { release } from 'node:os'
 import { mainI18n } from '../i18n/main-i18n'
@@ -131,8 +132,11 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
         nativeTheme.prefersReducedTransparency
       )
   const pumpHiddenFrames = !companion && shouldPumpHiddenWindowFrames(process.env, process.platform)
+  const windowControlStyle = resolveWindowControlStyle(settings, process.platform)
   const hasNativeTitleBarOverlay =
-    !companion && usesNativeTitleBarOverlay(process.platform, linuxTilingWindowMode)
+    !companion &&
+    (windowControlStyle === null || windowControlStyle === 'classic') &&
+    usesNativeTitleBarOverlay(process.platform, linuxTilingWindowMode)
 
   const initiallyShown = false
   const window = new BrowserWindow({
@@ -151,7 +155,8 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
           windowMaterial,
           fallbackBg,
           nativeTheme.shouldUseDarkColors,
-          linuxTilingWindowMode
+          linuxTilingWindowMode,
+          windowControlStyle
         )),
     webPreferences: {
       preload: desktopPreloadPath(),
@@ -172,7 +177,8 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
             kind,
             windowMaterial,
             pumpHiddenFrames,
-            hasNativeTitleBarOverlay
+            hasNativeTitleBarOverlay,
+            windowControlStyle
           )
     }
   })

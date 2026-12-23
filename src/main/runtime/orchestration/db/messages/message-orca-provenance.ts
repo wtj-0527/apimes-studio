@@ -1,4 +1,3 @@
-import { BOT_SIDE_CHAT_NOTICE_SENDER } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import type { WorkerSettings } from '../../../../../shared/orchestration/workers/worker-settings'
 import { OrchestrationError } from '../../orchestration-error'
 import { isReservedSystemMailSender } from '../../../../../shared/orchestration/mailbox/system-mail-senders'
@@ -23,7 +22,8 @@ export function callerMailProvenance(msg: {
   if (
     orcaAuthored !== 'item-mail' &&
     orcaAuthored !== 'side-chat-notice' &&
-    (from === BOT_ITEM_MAIL_SENDER || from === BOT_SIDE_CHAT_NOTICE_SENDER)
+    orcaAuthored !== 'automation-notice' &&
+    isReservedSystemMailSender(from)
   ) {
     throw new OrchestrationError('invalid_argument', `${from} is Orca's own sender.`)
   }

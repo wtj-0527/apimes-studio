@@ -144,18 +144,14 @@ export function DirectAppRow({
     row.added &&
     connector &&
     connector.id !== 'google' &&
-    connector.id !== 'github' && connector.id !== 'imessage' &&
+    connector.id !== 'github' &&
+    connector.id !== 'imessage' &&
     !full &&
     !startupError
-      ? connector.id === 'github'
-        ? {
-            label: t('bots.connectors.addOrg', 'Add org'),
-            aria: t('bots.connectors.addAnotherOrg', 'Add another org')
-          }
-        : {
-            label: t('bots.connectors.addWorkspace', 'Add workspace'),
-            aria: t('bots.connectors.addAnotherWorkspace', 'Add another workspace')
-          }
+      ? {
+          label: t('bots.connectors.addWorkspace', 'Add workspace'),
+          aria: t('bots.connectors.addAnotherWorkspace', 'Add another workspace')
+        }
       : null
   const startupTag = startupError ? t('bots.apps.startupFailedTag', 'Failed') : undefined
   return (

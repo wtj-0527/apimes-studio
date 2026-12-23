@@ -99,6 +99,10 @@ export function IntegrationsPane({
   const [expanded, setExpanded] = useState<string | null>(null)
   const directory = { expanded, setExpanded }
   const t = useTranslate()
+  const hostId =
+    hostScope.target.kind === 'environment'
+      ? toRuntimeExecutionHostId(hostScope.target.environmentId)
+      : LOCAL_EXECUTION_HOST_ID
   const reviewHostScope = isWebClientLocation() ? undefined : hostScope
   const usesStorePreflight = useIntegrationProviderStatusRefresh(hostScope, reviewHostScope)
   const pickedPreflight = usePickedPreflightCardStatuses(

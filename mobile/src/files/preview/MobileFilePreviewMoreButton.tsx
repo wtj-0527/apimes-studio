@@ -61,7 +61,7 @@ export function MobileFilePreviewMoreButton({ source, preview, draft, ...props }
         <WorkspaceFileDownloadButton
           worktreeId={source.worktreeId}
           relativePath={props.path}
-          name={props.name}
+          name={props.path.split('/').pop() ?? props.path}
         />
       </View>
     ) : null

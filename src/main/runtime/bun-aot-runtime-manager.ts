@@ -1,7 +1,4 @@
 import * as runtimeFiles from './bun-aot-runtime-download'
-import { access } from 'node:fs/promises'
-import process from 'node:process'
-import { rm } from 'node:fs/promises'
 import {
   getInstalledBunAotRuntimePath,
   resolveDesktopBunAotRuntimePath,
@@ -281,8 +278,8 @@ export class BunAotRuntimeManager {
 
   async remove(): Promise<BunAotRuntimeStatus> {
     this.cancel()
-    await rm(bunAotRuntimeInstallPath(this.userDataPath, this.appVersion), { force: true }).catch(
-      () => {}
+    await runtimeFiles.removeBunRuntime(
+      bunAotRuntimeInstallPath(this.userDataPath, this.appVersion)
     )
     await this.clearFailureCircuitBreaker()
     setInstalledBunAotRuntimePath(null)

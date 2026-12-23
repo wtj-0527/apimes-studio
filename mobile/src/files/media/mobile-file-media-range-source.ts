@@ -1,3 +1,4 @@
+import { decodeChunkBase64 } from './mobile-media-chunk-bytes'
 // Stats a workspace/terminal-artifact file and exposes a range reader for progressive playback.
 
 import { MAX_FILE_RANGE_READ_BYTES } from '../../../../src/shared/file-content/file-range-read'
@@ -8,7 +9,6 @@ import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-
 import {
   artifactParams,
   chunkRead,
-  decodeChunkBase64,
   MOBILE_MEDIA_CHUNK_BYTES,
   MOBILE_MEDIA_MAX_BYTES,
   MobileMediaHostOutdatedError,
@@ -131,6 +131,9 @@ export async function openMobileFileMediaRangeSource(
       (chunk.ctime !== undefined && stat.ctime !== undefined && chunk.ctime !== stat.ctime)
     ) {
       throw new Error(FILE_CHANGED_ERROR)
+    }
+    if (chunk.contentBase64 === undefined) {
+      throw new Error('File chunk reply has no content')
     }
     const bytes = decodeChunkBase64(chunk.contentBase64)
     const earlyEof = chunk.eof && offset + chunk.bytesRead < stat.size

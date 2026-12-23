@@ -1,6 +1,10 @@
 /** What a coordinator is told about a worker's permission prompt: who may answer, and how it closed. */
 import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
-import { workerApprovalOfferedDecisions, type WorkerApprovalAnswerDecision, type WorkerApprovalPayload } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
+import {
+  workerApprovalOfferedDecisions,
+  type WorkerApprovalAnswerDecision,
+  type WorkerApprovalPayload
+} from '../../../../../shared/orchestration/approvals/worker-approval-payload'
 import { replaceWrappedDispatchCapabilities } from '../../terminal-authority/views/worker-terminal-redaction'
 
 export function describeApprovalAction(action: WorkerApprovalAnswerDecision): string {
@@ -79,7 +83,7 @@ export function describeApprovalNextStep(
   }: { dispatchId: string; from: string; coordinatorApprovals?: boolean; chatCoordinator?: boolean }
 ): string[] {
   const { summary, approvalId, allowedActions } = approval
-  const where = from.startsWith(SESSION_ADDRESS_PREFIX) ? 'chat' : 'terminal'
+  const where = isSessionAddress(from) ? 'chat' : 'terminal'
   const shown = describeOfferedActions(approval)
   const given = [
     ...(summary.detail ? [replaceWrappedDispatchCapabilities(summary.detail).value] : []),

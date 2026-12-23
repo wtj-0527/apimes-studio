@@ -29,7 +29,6 @@ import {
 import { useHostServerUpdates } from './HostServerUpdateRows'
 import { offeredOrcaVersion } from './host-orca-update-snapshot'
 import { HostStudioUpdateSection } from './HostStudioUpdateSection'
-import { recheckHostOrcaUpdate } from './host-orca-update'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import {
   checkHostAgentCliUpdates,
@@ -56,11 +55,9 @@ export function HostUpdatesSection(props: {
   openUpdate?: boolean
 }) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
   const { copyText, copiedText, copyAnnouncement } = useMobileCopyFeedback()
   // The host route already read status; reusing its gates keeps the last version across a drop.
-  const { desktopAppVersion, hostCapabilities, hostPlatform, hostUpdateSupport } =
-    useHostProtocolGates()
+  const { desktopAppVersion, hostCapabilities, hostUpdateSupport } = useHostProtocolGates()
   const cliUpdates = hostCapabilities.includes(AGENT_CLI_UPDATE_MOBILE_RUNTIME_CAPABILITY)
   const { hostId, client, online } = props
   const state = useHostAgentCliUpdates(hostId)
@@ -176,10 +173,10 @@ export function HostUpdatesSection(props: {
       hostId={hostId}
       hostName={props.hostName}
       online={online}
-      onClose={closeSheet}
-      onDownload={() => void downloadHostOrcaUpdate(connections, hostId, props.hostName)}
-      onRecheck={() => void recheckHostOrcaUpdate(connections, hostId, props.hostName)}
-      onRestart={() => void restartHostOrcaUpdate(connections, hostId)}
+      installedVersion={installed ?? null}
+      capabilities={hostCapabilities}
+      support={orca.snapshot?.support ?? hostUpdateSupport}
+      {...(props.openUpdate ? { checkOnOpen: true } : {})}
     />
   )
 

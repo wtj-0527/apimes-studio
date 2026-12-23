@@ -77,7 +77,6 @@ export function MobileNativeChatComposer({
   onAttachImage,
   onPasteImages,
   attachments = NO_ATTACHMENTS,
-  imageSource,
   onRemoveAttachment,
   isAttaching = false,
   onMicPress,
@@ -300,8 +299,8 @@ export function MobileNativeChatComposer({
         {goal.strip}
         {readOnly ? null : (
           <MobileNativeChatEdgeTabs
-          {...{ reply, value, onChangeText, fieldRef, hidden, editSession }}
-        />
+            {...{ reply, value, onChangeText, fieldRef, hidden, editSession }}
+          />
         )}
         <Animated.View style={[styles.bar, collapse.frame]} testID="native-chat-composer">
           <View
@@ -372,7 +371,6 @@ export function MobileNativeChatComposer({
                     fade={collapse.fade}
                     {...{ roomReplies, sessionOptions, focused, fieldRef }}
                     agent={agent ?? undefined}
-                    title={tuiAgentDisplayName(agent ?? '') ?? undefined}
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}

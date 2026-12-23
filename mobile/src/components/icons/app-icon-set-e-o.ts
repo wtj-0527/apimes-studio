@@ -1,3 +1,27 @@
+import NotebookIcon from '@hugeicons/core-free-icons/NotebookIcon'
+import NewspaperIcon from '@hugeicons/core-free-icons/NewspaperIcon'
+import NetworkIcon from '@hugeicons/core-free-icons/NetworkIcon'
+import MusicIcon from '@hugeicons/core-free-icons/MusicIcon'
+import MountainIcon from '@hugeicons/core-free-icons/MountainIcon'
+import MonitorSmartphoneIcon from '@hugeicons/core-free-icons/MonitorSmartphoneIcon'
+import MapPinnedIcon from '@hugeicons/core-free-icons/MapPinnedIcon'
+import MapPinIcon from '@hugeicons/core-free-icons/MapPinIcon'
+import Leaf01Icon from '@hugeicons/core-free-icons/Leaf01Icon'
+import LayoutTemplateIcon from '@hugeicons/core-free-icons/LayoutTemplateIcon'
+import LanguagesIcon from '@hugeicons/core-free-icons/LanguagesIcon'
+import LandmarkIcon from '@hugeicons/core-free-icons/LandmarkIcon'
+import ImageOffIcon from '@hugeicons/core-free-icons/ImageOffIcon'
+import HeartPulseIcon from '@hugeicons/core-free-icons/HeartPulseIcon'
+import HeartIcon from '@hugeicons/core-free-icons/HeartIcon'
+import HeadphonesIcon from '@hugeicons/core-free-icons/HeadphonesIcon'
+import GraduationCapIcon from '@hugeicons/core-free-icons/GraduationCapIcon'
+import GiftIcon from '@hugeicons/core-free-icons/GiftIcon'
+import GamepadIcon from '@hugeicons/core-free-icons/GamepadIcon'
+import FolderInputIcon from '@hugeicons/core-free-icons/FolderInputIcon'
+import FlaskConicalIcon from '@hugeicons/core-free-icons/FlaskConicalIcon'
+import FlameIcon from '@hugeicons/core-free-icons/FlameIcon'
+import Flag01Icon from '@hugeicons/core-free-icons/Flag01Icon'
+import Files01Icon from '@hugeicons/core-free-icons/Files01Icon'
 // Hugeicons glyphs for the app's icon names E–O; import them through ./app-icons.
 import Alert01Icon from '@hugeicons/core-free-icons/Alert01Icon'
 import BubbleChatIcon from '@hugeicons/core-free-icons/BubbleChatIcon'
@@ -208,3 +232,27 @@ export const Moon = /* @__PURE__ */ appIcon(Moon02Icon, 'Moon')
 export const MoreHorizontal = /* @__PURE__ */ appIcon(MoreHorizontalIcon, 'MoreHorizontal')
 export const NotebookPen = /* @__PURE__ */ appIcon(Notebook01Icon, 'NotebookPen')
 export const OctagonAlert = /* @__PURE__ */ appIcon(Alert01Icon, 'OctagonAlert')
+export const Files = /* @__PURE__ */ appIcon(Files01Icon, 'Files')
+export const Flag = /* @__PURE__ */ appIcon(Flag01Icon, 'Flag')
+export const Flame = /* @__PURE__ */ appIcon(FlameIcon, 'Flame')
+export const FlaskConical = /* @__PURE__ */ appIcon(FlaskConicalIcon, 'FlaskConical')
+export const FolderInput = /* @__PURE__ */ appIcon(FolderInputIcon, 'FolderInput')
+export const Gamepad2 = /* @__PURE__ */ appIcon(GamepadIcon, 'Gamepad2')
+export const Gift = /* @__PURE__ */ appIcon(GiftIcon, 'Gift')
+export const GraduationCap = /* @__PURE__ */ appIcon(GraduationCapIcon, 'GraduationCap')
+export const Headphones = /* @__PURE__ */ appIcon(HeadphonesIcon, 'Headphones')
+export const Heart = /* @__PURE__ */ appIcon(HeartIcon, 'Heart')
+export const HeartPulse = /* @__PURE__ */ appIcon(HeartPulseIcon, 'HeartPulse')
+export const ImageOff = /* @__PURE__ */ appIcon(ImageOffIcon, 'ImageOff')
+export const Landmark = /* @__PURE__ */ appIcon(LandmarkIcon, 'Landmark')
+export const Languages = /* @__PURE__ */ appIcon(LanguagesIcon, 'Languages')
+export const LayoutTemplate = /* @__PURE__ */ appIcon(LayoutTemplateIcon, 'LayoutTemplate')
+export const Leaf = /* @__PURE__ */ appIcon(Leaf01Icon, 'Leaf')
+export const MapPin = /* @__PURE__ */ appIcon(MapPinIcon, 'MapPin')
+export const MapPinned = /* @__PURE__ */ appIcon(MapPinnedIcon, 'MapPinned')
+export const MonitorSmartphone = /* @__PURE__ */ appIcon(MonitorSmartphoneIcon, 'MonitorSmartphone')
+export const Mountain = /* @__PURE__ */ appIcon(MountainIcon, 'Mountain')
+export const Music = /* @__PURE__ */ appIcon(MusicIcon, 'Music')
+export const Network = /* @__PURE__ */ appIcon(NetworkIcon, 'Network')
+export const Newspaper = /* @__PURE__ */ appIcon(NewspaperIcon, 'Newspaper')
+export const Notebook = /* @__PURE__ */ appIcon(NotebookIcon, 'Notebook')

@@ -24,8 +24,15 @@ import {
 import { setPluginFrameGuestHooks } from './plugin-frame-guest-registry'
 import { installPluginFrameGuestDiagnostics } from './plugin-frame-guest-diagnostics'
 import { currentPluginFrameThemeSnapshot } from './plugin-frame-theme-snapshot'
-import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
-import { clearPartitionStorageAndCacheSettled, clearPendingFrameClearMarker, FrameStorageOpQueue, hasPendingFrameClearMarker, hasPersistedFramePartition, markPendingFrameClear, startPluginFrameRefusingProxy } from './plugin-frame-storage-cleanup'
+import {
+  clearPartitionStorageAndCacheSettled,
+  clearPendingFrameClearMarker,
+  FrameStorageOpQueue,
+  hasPendingFrameClearMarker,
+  hasPersistedFramePartition,
+  markPendingFrameClear,
+  startPluginFrameRefusingProxy
+} from './plugin-frame-storage-cleanup'
 
 /**
  * One locked-down session per plugin for its `<webview>` frames (plugin-isolated-frames.md):

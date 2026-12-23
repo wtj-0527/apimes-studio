@@ -17,6 +17,10 @@ export const BridgeInitHostSchema = z.object({
     'personalName',
     z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)
   ).optional(),
+  relayTrialEndsAt: salvagedOptional(
+    'relayTrialEndsAt',
+    z.number().int().positive().max(8640000000000000)
+  ).optional(),
   lastKnownMachineName: salvagedOptional(
     'lastKnownMachineName',
     z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)

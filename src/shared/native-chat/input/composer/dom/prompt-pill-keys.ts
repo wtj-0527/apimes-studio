@@ -14,7 +14,8 @@ function isRightToLeft(view: EditorView): boolean {
 /** Cross or delete a selectable inline atom in one press. */
 export function nativeChatPromptPillKey(
   view: EditorView,
-  key: 'Backspace' | 'Delete' | 'ArrowLeft' | 'ArrowRight'
+  key: 'Backspace' | 'Delete' | 'ArrowLeft' | 'ArrowRight',
+  rowFiles?: (side: 'before' | 'after') => boolean | null
 ): boolean {
   const { state } = view
   const { selection } = state
@@ -27,6 +28,10 @@ export function nativeChatPromptPillKey(
     return false
   }
   const side = key === 'Backspace' || key === 'ArrowLeft' ? 'before' : 'after'
+  const handled = rowFiles?.(side)
+  if (handled != null) {
+    return handled
+  }
   const pill = side === 'before' ? selection.$from.nodeBefore : selection.$from.nodeAfter
   if (!pill?.isInline || !pill.isAtom || pill.isText || !pill.type.spec.selectable) {
     return false

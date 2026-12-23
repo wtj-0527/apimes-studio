@@ -39,10 +39,17 @@ import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLega
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
 import { isApimesForkActive } from '../../../../../../../shared/branding/apimes-fork-mode'
-import { apimesModelInitialSection, apimesModelSection, apimesModelTabbed } from './apimes/apimes-model-sections'
+import {
+  apimesModelInitialSection,
+  apimesModelSection,
+  apimesModelTabbed
+} from './apimes/apimes-model-sections'
 import { ApimesModelSectionTabs } from './apimes/ApimesModelSectionTabs'
 import { ApimesModelSectionEmpty } from './apimes/ApimesModelSectionEmpty'
-import { NativeChatModelCliUpdatePrompt, resolveModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt'
+import {
+  NativeChatModelCliUpdatePrompt,
+  resolveModelCliUpdatePrompt
+} from './NativeChatModelCliUpdatePrompt'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -228,22 +235,26 @@ export function NativeChatModelCombobox({
             search.current?.focus()
           }}
         >
-          <CommandEmpty>
-            {onlyGroup && group.unavailable.length ? null : onlyGroup ? (
-              t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')
-            ) : tabbed &&
-              tab !== 'frequent' &&
-              agent &&
-              !searching &&
-              sections.rows.length === 0 &&
-              !sections.legacy?.rows.length ? (
-              <ApimesModelSectionEmpty section={tab} agent={agent} />
-            ) : empty && choices.length === 0 ? (
-              empty
-            ) : (
-              t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
-            )}
-          </CommandEmpty>
+          {cliUpdate && promptMatch ? (
+            <NativeChatModelCliUpdatePrompt match={promptMatch} cliUpdate={cliUpdate} />
+          ) : (
+            <CommandEmpty>
+              {onlyGroup && group.unavailable.length ? null : onlyGroup ? (
+                t('apimes.modelPicker.frequentEmpty', 'Select a model or pin one to see it here.')
+              ) : tabbed &&
+                tab !== 'frequent' &&
+                agent &&
+                !searching &&
+                sections.rows.length === 0 &&
+                !sections.legacy?.rows.length ? (
+                <ApimesModelSectionEmpty section={tab} agent={agent} />
+              ) : empty && choices.length === 0 ? (
+                empty
+              ) : (
+                t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
+              )}
+            </CommandEmpty>
+          )}
           <MissingFavorites
             agent={agent ?? ''}
             client={favorites}
@@ -258,15 +269,6 @@ export function NativeChatModelCombobox({
             <CommandGroup>
               {/* One keyed array, so a row moving between sections keeps its highlight. */}
               {[
-                ...(cliUpdate && !onlyGroup
-                  ? needsUpdate.map((model) => (
-                      <NativeChatModelNeedsCliUpdateRow
-                        key={`cli-update:${model.id}`}
-                        model={model}
-                        update={cliUpdate}
-                      />
-                    ))
-                  : []),
                 ...sections.rows.map((choice) => renderChoice(choice)),
                 ...(sections.legacy?.rows ?? []).map((choice) => renderChoice(choice)),
                 <AgentPickerLegacyModelsToggle

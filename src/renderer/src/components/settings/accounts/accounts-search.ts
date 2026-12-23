@@ -288,21 +288,21 @@ function buildAccountsPaneSearchEntries(includeZcodeCliSetup: boolean): Settings
   ]
 }
 
-export const getAccountsPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] =>
-  isApimesForkActive()
-    ? getApimesAccountsPaneSearchEntries()
-    : [
-        ...getAccountsLocationSearchEntries(),
-        ...getAccountsClaudeSearchEntries(),
-        ...getAccountsCodexSearchEntries(),
-        ...getAccountsOpencodeSearchEntries(),
-        ...getAccountsMiniMaxSearchEntries(),
-        ...getAccountsGrokSearchEntries(),
-        ...getAccountsAntigravitySearchEntries(),
-        ...getAccountsGeminiSearchEntries(),
-        ...getAccountsCursorSearchEntries(),
-        ...getAccountsCopilotSearchEntries(),
-        ...getAccountsZcodePlanSearchEntries(),
-        ...getAccountsDeepSeekSearchEntries()
-      ]
+const getAccountsPaneSearchEntriesWithoutZcodeCli = createLocalizedCatalog(() =>
+  buildAccountsPaneSearchEntries(false)
 )
+
+const getAccountsPaneSearchEntriesWithZcodeCli = createLocalizedCatalog(() =>
+  buildAccountsPaneSearchEntries(true)
+)
+
+export function getAccountsPaneSearchEntries(options?: {
+  includeZcodeCliSetup?: boolean
+}): SettingsSearchEntry[] {
+  if (isApimesForkActive()) {
+    return getApimesAccountsPaneSearchEntries()
+  }
+  return options?.includeZcodeCliSetup
+    ? getAccountsPaneSearchEntriesWithZcodeCli()
+    : getAccountsPaneSearchEntriesWithoutZcodeCli()
+}

@@ -1,5 +1,3 @@
-import { optionRow } from './MobileNativeChatOptionSummary'
-import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { useMobileFavorites } from '../../../../components/ModelFavorites'
 import { favoriteKey } from '../../../../../../src/shared/apimes/apimes/apimes-model-favorites'
 import { useEffect, useRef, useState, useContext } from 'react'
@@ -50,55 +48,31 @@ import {
   sessionOptionHomeRow
 } from './MobileNativeChatHarnessSwitchSection'
 import { MobileNativeChatNoticeContext } from '../../transcript/notices/mobile-native-chat-notice-context'
-import type { MobileStructuredHarnessSwitch } from '../../agent-session/mobile-structured-agent-session-contract'
-import type {
-  MobileHarnessSwitchPickerContext,
-  MobileHarnessSwitchPickerData
-} from './use-mobile-harness-switch-picker'
+import type { MobileHarnessSwitchPickerData } from './use-mobile-harness-switch-picker'
 import {
   permissionChoiceColor,
   permissionChoiceLeading,
   permissionModeIcon
 } from './mobile-native-chat-permission-mode-icons'
-import type { MobileNativeChatSessionOptionsController } from './use-mobile-native-chat-session-options'
 import { sessionOptionPickerStylesSheet as stylesSheet } from './mobile-native-chat-session-option-picker-styles'
 import {
   MobileNativeChatContextRingButton,
-  MobileNativeChatContextSection,
-  type MobileNativeChatContext
+  MobileNativeChatContextSection
 } from '../../composer/commands/MobileNativeChatContextUsage'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
-export type MobileNativeChatPickerPresentation = { page: string | null; refocus: boolean }
-
+import type {
+  MobileNativeChatSessionOptionPickersProps,
+  PresentationProps
+} from './mobile-native-chat-picker-props'
+export type {
+  MobileNativeChatSessionOptionPickersProps,
+  MobileNativeChatPickerPresentation
+} from './mobile-native-chat-picker-props'
 /** The sheet's first page: every option at a glance. Other pages are a descriptor's id. */
 const SESSION_OPTIONS_HOME = '\u0000options'
 const SESSION_OPTIONS_CONTEXT = '\u0000context'
-
-export type MobileNativeChatSessionOptionPickersProps = {
-  client?: RpcClient | null
-  controller: MobileNativeChatSessionOptionsController
-  // Mid-turn terminal model commands would interleave with agent output.
-  isWorking: boolean
-  // Block applies during composer send: the host’s body/Enter delay could submit the setting as prompt text.
-  sendInFlight?: boolean
-  /** APIMes: the chat's agent, whose models split into APIMes's and its own tabs. */
-  agent?: string
-  harnessSwitch?: MobileStructuredHarnessSwitch | null
-  harnessSwitchContext?: MobileHarnessSwitchPickerContext | null
-  harnessSwitchPicker?: MobileHarnessSwitchPickerData | null
-}
-
-type PresentationProps = {
-  /** The sheet's title: the agent's name. */
-  title?: string
-  context?: MobileNativeChatContext
-  presentation: MobileNativeChatPickerPresentation | null
-  onNavigate: (page: string | null) => void
-  onDrawerOpen: (page: string) => void
-  onDrawerAfterClose?: () => void
-}
 
 export function MobileNativeChatSessionOptionPickers(
   props: MobileNativeChatSessionOptionPickersProps & PresentationProps
@@ -122,6 +96,8 @@ function PickersBody(
     PresentationProps & { pickerData: MobileHarnessSwitchPickerData | null }
 ): React.JSX.Element | null {
   const {
+    client,
+    agent,
     controller,
     isWorking,
     sendInFlight = false,

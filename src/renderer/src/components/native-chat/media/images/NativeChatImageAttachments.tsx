@@ -369,6 +369,7 @@ export function NativeChatImageAttachments({
           key={key}
           preview={{ key, register }}
           block={image}
+          unavailable={renderUnavailable?.(image)}
           runtimeContext={contextOf(image)}
           remoteLoaded={eligible}
           onRemoteImageLoaded={markRemoteLoaded}

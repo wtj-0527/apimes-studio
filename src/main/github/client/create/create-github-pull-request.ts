@@ -24,7 +24,6 @@ import { githubHostExecOptions } from '../../repositories/github-repository-host
 import { readHostedReviewTemplate } from '../../../source-control/pull-request-template'
 import { classifyCreatePRError, parseCreatePRPayload } from './create-pr-error-classification'
 import { findOpenPRByHeadBase } from './pull-request-template'
-import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 export async function createGitHubPullRequest(
   repoPath: string,

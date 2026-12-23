@@ -1,3 +1,4 @@
+import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 import { dispatchReportMailbox } from '../runtime/orchestration/workers/reports/dispatch-report-mailbox'
 import { restoredMailNeedsRunningAgent } from '../runtime/orchestration/mailbox/structured-pointer/restored-mail-admission'
 import { structuredSessionOwnedMailboxes } from '../runtime/orchestration/mailbox/routing/structured-session-mail-target'
@@ -42,6 +43,6 @@ export async function recordGroupWorker(
         groups.runtime.deliverPendingMessagesForHandle(handle)
       }
     }
-    groups.runtime.notifyMessageArrived(`orca_session_id:${bound.session}`, 'message')
+    groups.runtime.notifyMessageArrived(`${SESSION_ADDRESS_PREFIX}${bound.session}`, 'message')
   }
 }

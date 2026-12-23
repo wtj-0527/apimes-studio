@@ -1,5 +1,4 @@
 import { connectorServiceOff } from '../../../connector-cloud/connector-origin'
-import { slackPlaceOfConversation } from '../../../../shared/connectors/slack-place'
 import {
   cloudConversation,
   type ConnectorCloudFeature
@@ -26,7 +25,6 @@ import {
 import { postConnectorAction } from '../../../connector-cloud/connector-actions'
 import { actionGoesToSlack, slackActionArgs } from '../../../connector-cloud/connector-slack-text'
 import { chatPaneKey } from '../../../external-conversations/external-conversation-chat'
-import type { ReplyTarget } from '../../../external-conversations/external-conversation-types'
 import { defineMethod, type RpcContext } from '../core'
 import type { z } from 'zod'
 import type { BotActingTurn } from '../../../bots/bot-request-asker'
@@ -50,7 +48,7 @@ import {
 } from './connector-act-error'
 import { orcaCloudNeedsSignIn } from '../../../../shared/bots/host-orca-sign-in'
 
-import { actFailure, heldForApproval } from '../../../bots/bot-held-actions'
+import { heldForApproval } from '../../../bots/bot-held-actions'
 import { holdForApproval } from './connector-act-held'
 
 export { ConnectorActError } from './connector-act-error'

@@ -100,9 +100,9 @@ export function GeneralUpdateSettingsSection({
   const handleRestartToUpdate = (): void => {
     appStoreActions.setUpdateStartedInSettings(true)
     const unmark = (): void => appStoreActions.setUpdateStartedInSettings(false)
-    void request.quitAndInstall(showManualRestart)
+    void request(showManualRestart)
       // A refused or failed request emits no status, so its mark must not claim a later run.
-      .then((admission) => !admission.accepted && unmark())
+      .then(unmark)
       .catch((error: unknown) => {
         unmark()
         setFailedRestartTarget(installTarget)

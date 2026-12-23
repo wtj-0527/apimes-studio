@@ -1,4 +1,8 @@
-import { getPresentStringFlag, getRequiredStringFlag, getPresentNonBlankStringFlag } from '../arguments/flags'
+import {
+  getPresentStringFlag,
+  getRequiredStringFlag,
+  getPresentNonBlankStringFlag
+} from '../arguments/flags'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
 import { readInjectedBotToken } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BotSetupEditSchema, type BotSetupEdit } from '../../shared/rpc-contract/bots-params'
@@ -46,7 +50,8 @@ const isUnsupportedSetupEditError = (error: unknown) =>
 
 export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
   'bot set': async ({ flags, client, json }) => {
-    const setupEdit = parseBotSetSetupEdit(flags, 'approve-outbound')
+    const selector = getRequiredStringFlag(flags, 'bot')
+    const outbound = getPresentStringFlag(flags, 'approve-outbound')
     if (outbound !== undefined) {
       if (flags.has('model') || flags.has('effort')) {
         throw new RuntimeClientError('invalid_argument', 'Pass --approve-outbound on its own.')
@@ -66,8 +71,8 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
       )
       return
     }
-    const edit = getBotAgentSetupEdit(flags)
-    const bot = await findBot(client, getRequiredStringFlag(flags, 'bot'))
+    const setupEdit = parseBotSetSetupEdit(flags)
+    const bot = await findBot(client, selector)
     const botToken = !client.isRemote ? readInjectedBotToken() : undefined
     let result: Awaited<ReturnType<typeof callBots<{ bot: Bot }>>>
     try {

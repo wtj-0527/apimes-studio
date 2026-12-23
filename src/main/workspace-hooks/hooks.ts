@@ -15,6 +15,7 @@ import { promptGuardShellEnv } from '../git/command-runner/git-environment/git-p
 import { dropIncoherentCondaActivationEnv } from '../pty/shell-startup/conda-activation-env'
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
 import { runWslProcess } from '../wsl/execution/wsl-runner'
+export { orcaYamlPath } from './orca-yaml-path'
 import { orcaYamlPath } from './orca-yaml-path'
 import type { HookRuntimeTarget } from './hook-runtime-target'
 import type { OrcaHooks } from '../../shared/workspace-setup/orca-yaml-hook-types'
@@ -26,7 +27,6 @@ import {
   signalProcessTree
 } from '@orca/process-host/process-tree-termination'
 import { createOutputSink } from '@orca/process-host/bounded-output-sink'
-import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { decodeWindowsShellOutput } from '../windows/windows-shell-output-decoding'
 import {
   hookProcessError,
@@ -59,7 +59,6 @@ async function getHookShell(): Promise<string> {
     () => 'bash'
   )
 }
-
 
 export function loadHooks(repoPath: string): OrcaHooks | null {
   // An offline bridge project's orca.yaml is reached only over 9P (slice 10): it has no hooks now.

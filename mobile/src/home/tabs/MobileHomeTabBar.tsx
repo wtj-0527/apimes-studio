@@ -15,38 +15,20 @@ import { useSoftKeyboard } from '../../platform/keyboard/keyboard-occlusion'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { HOME_TAB_ICONS, MoreIcon, type HomeTabIconProps } from './home-tab-icons'
-import { HOME_BAR_SLOTS, type HomeDestinationId } from './home-tab-order'
-import { HOME_EASE_OUT, type HomeBarItemId, type HomeTabId } from './home-tabs'
+import { HOME_TAB_ICONS, type HomeTabIconProps } from './home-tab-icons'
+import { HOME_EASE_OUT, type HomeTabId } from './home-tabs'
 
 export const HOME_TAB_BAR_HEIGHT = 52
 
-export type HomeTabBadges = Partial<Record<HomeBarItemId, number>>
-
-export function useHomeTabLabels(): Record<HomeBarItemId, string> {
-  const t = useMobileTranslation()
-  return {
-    feed: t('home.tabs.feed', 'Feed'),
-    bots: t('home.tabs.bots', 'Bots'),
-    agents: t('home.tabs.sessions', 'Sessions'),
-    usage: t('home.tabs.usage', 'Usage'),
-    activity: t('home.tabs.activity', 'Activity'),
-    automations: t('home.tabs.automations', 'Automations'),
-    tasks: t('home.sections.tasks', 'Tasks'),
-    artifacts: t('home.more.artifacts', 'Artifacts')
-  }
-}
-
-/** Feed, the first three destinations in `order`, then More for the rest. */
 export function MobileHomeTabBar(props: {
-  order: readonly HomeDestinationId[]
+  tabs: readonly HomeTabId[]
   active: HomeTabId
   bottomInset: number
-  /** Things that need you, per destination; More carries the sum of those it holds. */
-  badges: HomeTabBadges
-  moreOpen: boolean
-  onSelect: (id: HomeBarItemId) => void
-  onMore: () => void
+  /** Agents that need you; shown on Agents. */
+  agentsBadge: number
+  /** Bots' Needs you items; shown on Bots. */
+  botsBadge: number
+  onSelect: (tab: HomeTabId) => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
@@ -68,24 +50,16 @@ export function MobileHomeTabBar(props: {
       // Android has no 'tabbar' role and crashes on mount; iOS keeps its tab-bar trait.
       accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'}
     >
-      {tabs.map((tab) => (
+      {props.tabs.map((tab) => (
         <TabButton
           key={tab}
           icon={HOME_TAB_ICONS[tab]}
           label={labels[tab]}
-          selected={tab === props.active && !props.moreOpen}
-          badge={props.badges[tab] ?? 0}
+          selected={tab === props.active}
+          badge={badges[tab] ?? 0}
           onPress={() => props.onSelect(tab)}
         />
       ))}
-      <TabButton
-        icon={MoreIcon}
-        label={t('home.tabs.more', 'More')}
-        selected={props.moreOpen || inMore.some((id) => id === props.active)}
-        expanded={props.moreOpen}
-        badge={inMore.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0)}
-        onPress={props.onMore}
-      />
     </View>
   )
 }
@@ -96,8 +70,6 @@ function TabButton(props: {
   selected: boolean
   badge: number
   onPress: () => void
-  /** Set when the tab opens a sheet rather than a page. */
-  expanded?: boolean
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -107,10 +79,7 @@ function TabButton(props: {
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={props.badge > 0 ? `${props.label}, ${props.badge}` : props.label}
-      accessibilityState={{
-        selected: props.selected,
-        ...(props.expanded !== undefined && { expanded: props.expanded })
-      }}
+      accessibilityState={{ selected: props.selected }}
       onPress={props.onPress}
       // A tab is a button, so it dims while held; it never scales.
       style={({ pressed }) => [

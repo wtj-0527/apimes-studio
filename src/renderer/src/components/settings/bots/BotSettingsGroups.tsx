@@ -1,8 +1,13 @@
+import { useGoogleHost } from '@/components/bots/google/google-connect-client'
+import {
+  useConnectorPlanRow,
+  ConnectorPlanNotice
+} from '@/components/bots/connector-plan/ConnectorPlanNotice'
 // Settings › Bots below the switches: each Orca account's Slack, and Linear once, then each
 // computer's own group (its Enable switch, connectors, Google and Composio key).
 import React, { useSyncExternalStore } from 'react'
 import { ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
-import { ACCOUNT_CONNECTORS, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
+import { accountConnectors, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
 import { BotHostSignInNotice } from '@/components/bots/BotConnectorsHostNotice'
 import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
 import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
@@ -139,6 +144,7 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
   const available = useBotConnectorAvailable(computer.hostId)
   const discord = useBotDiscordRead(computer.hostId)
   const signedOut = useOrcaCloudSignedOut(computer.hostId)
+  const { access, planRow } = useConnectorPlanRow(computer.hostId)
   const google = useGoogleHost(botHostTarget(computer.hostId))
   const googleConnected = google.status === 'ready' && google.google.accounts.length > 0
   return (
@@ -156,31 +162,35 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
       {computer.local ? null : (
         <BotHostSignInNotice hostId={computer.hostId} host={computer.name} />
       )}
+      <ConnectorPlanNotice hostId={computer.hostId} />
       <ul className={SETTINGS_GROUP_LIST_CLASS}>
-        {ACCOUNT_CONNECTORS.filter(
-          (c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c)
-        ).map((connector) => (
-          <li
-            key={connector.id}
-            aria-disabled={!available(connector) || (connector.id === 'discord' && signedOut)}
-            className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
-          >
-            <connector.Icon className="size-4 shrink-0" />
-            <span className="min-w-0 grow shrink-0 basis-20 wrap-anywhere">{connector.label}</span>
-            <span className="min-w-0 text-right text-settings-detail wrap-anywhere text-muted-foreground">
-              {connector.id === 'discord'
-                ? discordConnectorSummary(
-                    discord,
-                    signedOut,
-                    computer.local ? null : computer.name,
-                    bots
-                  )
-                : available(connector)
-                  ? connectorSummary(connector.id, bots, googleConnected)
-                  : t('settings.bots.comingSoon', 'Coming soon')}
-            </span>
-          </li>
-        ))}
+        {accountConnectors(access)
+          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c))
+          .map((connector) => (
+            <li
+              key={connector.id}
+              aria-disabled={!available(connector) || (connector.id === 'discord' && signedOut)}
+              className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
+            >
+              <connector.Icon className="size-4 shrink-0" />
+              <span className="min-w-0 grow shrink-0 basis-20 wrap-anywhere">
+                {connector.label}
+              </span>
+              <span className="min-w-0 text-right text-settings-detail wrap-anywhere text-muted-foreground">
+                {(connector.id === 'github' && planRow) ||
+                  (connector.id === 'discord'
+                    ? discordConnectorSummary(
+                        discord,
+                        signedOut,
+                        computer.local ? null : computer.name,
+                        bots
+                      )
+                    : available(connector)
+                      ? connectorSummary(connector.id, bots, googleConnected)
+                      : t('settings.bots.comingSoon', 'Coming soon'))}
+              </span>
+            </li>
+          ))}
       </ul>
     </section>
   )

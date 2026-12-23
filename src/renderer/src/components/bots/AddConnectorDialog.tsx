@@ -23,8 +23,7 @@ export function AddConnectorDialogBody({
   bot,
   open,
   onOpenChange,
-  onAdd,
-  initialStep
+  onAdd
 }: {
   step: BotAppsStep | null
   setStep: (step: BotAppsStep | null) => void

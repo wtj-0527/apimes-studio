@@ -258,17 +258,18 @@ function mailWorkerReport(
       id,
       from: stop.from,
       mailbox: () => dispatchReportMailbox(db, dispatch),
-      describe: (task) => ({
-        subject,
-        body: describeStop(stop, {
-          task,
-          taskId: dispatch.task_id,
-          dispatchId: dispatch.id,
-          chatCoordinator: deps.isChatMailbox?.(dispatchReportMailbox(db, dispatch)) === true,
-          taskReady: db.getTask(dispatch.task_id)?.status === 'ready',
-          coordinatorApprovals: deps.coordinatorApprovals?.() === true
-        })
-      }),
+      describe: (task) =>
+        appMailInOwnName({
+          subject,
+          body: describeStop(stop, {
+            task,
+            taskId: dispatch.task_id,
+            dispatchId: dispatch.id,
+            chatCoordinator: deps.isChatMailbox?.(dispatchReportMailbox(db, dispatch)) === true,
+            taskReady: db.getTask(dispatch.task_id)?.status === 'ready',
+            coordinatorApprovals: deps.coordinatorApprovals?.() === true
+          })
+        }),
       payload: { taskId: dispatch.task_id, ...payload },
       ...(stop.requestError?.autoContinued ? { notice: true as const } : {})
     },

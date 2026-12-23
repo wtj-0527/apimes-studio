@@ -6,7 +6,7 @@ import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-pa
 import { installRendererHangStackPolicy } from '../hang-watchdog/renderer-hang-stack-policy'
 import { getAppIconPath } from './desktop-integration/app-icon'
 import { resolveWindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
-import { formatWindowControlsArgument, resolveWindowControlStyle } from '../../shared/app-lifecycle/windows/apimes-window-controls'
+import { resolveWindowControlStyle } from '../../shared/app-lifecycle/windows/apimes-window-controls'
 import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../browser/hub/browser-hub-loader'
 import { flushStartedBrowserSessionCookiesBeforeExit } from '../browser/loaded-browser-singletons'
 import { fullWindowChromeOptions, fullWindowPreloadArguments } from './full-window-options'
@@ -146,33 +146,11 @@ export function createMainWindow(
     autoHideMenuBar: true,
     ...fullWindowChromeOptions(
       windowMaterial,
-      process.platform,
-      nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff'
+      nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
+      nativeTheme.shouldUseDarkColors,
+      linuxTilingWindowMode,
+      windowControlStyle
     ),
-    // APIMes: "classic" gets upstream's native title-bar buttons; "mac" draws traffic lights on the left
-    // with no native buttons; "system" keeps the Linux window manager's own title bar.
-    ...(windowControlStyle === 'system'
-      ? {}
-      : windowControlStyle === 'mac'
-        ? process.platform === 'win32'
-          ? { titleBarStyle: 'hidden' as const }
-          : { frame: false }
-        : nativeTitleBarOptions(
-            process.platform,
-            nativeTheme.shouldUseDarkColors,
-            linuxTilingWindowMode
-          )),
-    // Disable GTK CSD shadow on Linux (shows as a light border on tiling WMs until maximized, #8972).
-    ...(process.platform === 'linux' ? { hasShadow: false } : {}),
-    // Start at 1x traffic-light position; syncWindowChrome follows zoom.
-    ...(process.platform === 'darwin'
-      ? {
-          trafficLightPosition: {
-            x: TRAFFIC_LIGHT_X,
-            y: TITLEBAR_CSS_CENTER - TRAFFIC_LIGHT_RADIUS
-          }
-        }
-      : {}),
     icon: getAppIconPath(settings?.appIcon),
     webPreferences: {
       preload: desktopPreloadPath(),
@@ -185,9 +163,9 @@ export function createMainWindow(
         'main',
         windowMaterial,
         pumpHiddenFrames,
-        hasNativeTitleBarOverlay
-       ? [formatWindowControlsArgument(windowControlStyle)] : []),
-        ...sharedPreloadWindowArguments()
+        hasNativeTitleBarOverlay,
+        windowControlStyle
+      )
     }
   })
   rememberWindowMaterial(mainWindow, windowMaterial)

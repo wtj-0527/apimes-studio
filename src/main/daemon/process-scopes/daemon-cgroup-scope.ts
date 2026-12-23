@@ -100,7 +100,7 @@ export async function isDurableDaemonScopeSupported(deps: ScopeProbeDeps = {}): 
   }
   signal?.throwIfAborted()
   try {
-    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, SYSTEMD_RUN_PROBE_TIMEOUT_MS, signal)
+    const probe = await runVersionProbe(SYSTEMD_RUN_BINARY, 2_000, signal)
     // Timeouts and non-zero exits cannot establish usable scope support.
     return probe.code === 0 && !probe.timedOut
   } catch {

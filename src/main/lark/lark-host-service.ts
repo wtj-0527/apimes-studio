@@ -29,9 +29,6 @@ import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 
 export type { LarkAppRuntimeState, LarkHostServiceDeps } from './lark-host-service-types'
 
-const CONNECT_RETRY_BASE_MS = 1_000
-const CONNECT_RETRY_MAX_MS = 60_000
-
 export class LarkHostService {
   readonly credentialStore: LarkCredentialStore
   readonly stateStore: LarkStateStore
@@ -68,7 +65,7 @@ export class LarkHostService {
       stateStore: this.stateStore,
       getClient: (appId) => this.clients.get(appId) ?? null,
       listConnectedAppIds: () => [...this.clients.keys()],
-      getBotNameForApp: (appId) => localBotName(appId) ?? 'Orca',
+      getBotNameForApp: (appId) => localBotName(appId) ?? applyApimesBrand('Orca'),
       resolveLocalBotName: localBotName,
       resolveActorName: (appId, openId) =>
         resolveLarkActorName(appId, openId, {
@@ -301,8 +298,8 @@ export class LarkHostService {
     this.clearRetryTimer(app.appId)
     const attempt = this.connectAttempts.get(app.appId) ?? 0
     this.connectAttempts.set(app.appId, attempt + 1)
-    const baseMs = this.deps.connectRetryBaseMs ?? CONNECT_RETRY_BASE_MS
-    const delayMs = Math.min(CONNECT_RETRY_MAX_MS, baseMs * 2 ** attempt)
+    const baseMs = this.deps.connectRetryBaseMs ?? 1_000
+    const delayMs = Math.min(60_000, baseMs * 2 ** attempt)
     const timer = setTimeout(() => {
       this.connectRetryTimers.delete(app.appId)
       if (this.started && this.isEnabled() && this.appsCache.has(app.appId)) {

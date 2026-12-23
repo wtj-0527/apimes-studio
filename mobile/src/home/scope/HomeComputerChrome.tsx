@@ -276,5 +276,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  countText: { ...type.badge, color: colors.onAgentQuestion }
+  countText: { ...type.badge, color: colors.onAccent }
 }))

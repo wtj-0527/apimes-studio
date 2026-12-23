@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../schema/lazy-zod-schema'
-import { orcaFileName } from '../../../../branding/apimes-machine-names'
 
 export {
   CLAUDE_AGENT_VIEW_COMMAND,

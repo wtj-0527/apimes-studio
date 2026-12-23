@@ -11,6 +11,7 @@ import { makeTestBot } from './bot.test-fixture'
 // Classify every field on `Bot` so adding a new connector field fails both typecheck and this test
 // until `BOT_WAKE_CONNECTION_FIELDS` and `botHasWakeConnection` decide whether it can wake a bot.
 const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
+  outboundApproval: 'other',
   id: 'other',
   name: 'other',
   hostId: 'other',
