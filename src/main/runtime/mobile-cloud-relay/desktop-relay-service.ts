@@ -1,3 +1,4 @@
+import { serverNow } from '../../network/server-clock'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { MobilePairingConnectionContext } from '../rpc/server/runtime-rpc-pairing-types'
 import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
@@ -318,7 +319,7 @@ export class DesktopRelayService {
     const expiresAt = this.demandLedger.nextPendingExpiry()
     if (expiresAt !== null) {
       // Expired unscanned invites must release standing control even without a surviving renderer.
-      const delay = Math.max(1, expiresAt - Date.now() + 1)
+      const delay = Math.max(1, expiresAt - serverNow() + 1)
       this.demandExpiryTimer = setTimeout(() => this.refreshDemand(true), delay)
     }
   }

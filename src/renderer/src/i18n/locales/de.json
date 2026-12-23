@@ -19032,7 +19032,7 @@
           "signInBody": "Melde dich unter Einstellungen > Orca-Konto an, um Orca Relay zu nutzen, oder nutze LAN zum Koppeln über Tailscale oder dasselbe WLAN."
         },
         "relayClockSkewMessage": {
-          "message": "Die Uhr deines Computers geht um etwa {{seconds}} Sekunden falsch. Aktiviere die automatische Zeiteinstellung und versuche es erneut."
+          "message": "Die Uhr deines Computers geht um etwa {{duration}} falsch. Aktiviere die automatische Zeiteinstellung und versuche es erneut."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "Schließen",

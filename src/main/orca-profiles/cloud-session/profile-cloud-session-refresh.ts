@@ -1,3 +1,4 @@
+import { serverNow, ensureServerClock } from '../../network/server-clock'
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
 import { orcaCloudSessionKey, type OrcaCloudSession } from './profile-cloud-session-store'
@@ -35,7 +36,7 @@ export type CloudSessionOperationResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'reconnect-required' }
 
-function shouldRefreshCloudSession(session: OrcaCloudSession, now = Date.now()): boolean {
+function shouldRefreshCloudSession(session: OrcaCloudSession, now = serverNow()): boolean {
   return session.expiresAt <= now + CLOUD_SESSION_REFRESH_SKEW_MS
 }
 
@@ -216,6 +217,7 @@ export async function readFreshOrcaCloudSession(
   ) {
     return { status: 'reconnect-required' }
   }
+  await ensureServerClock(config.apiBaseUrl)
   if (!shouldRefreshCloudSession(session.session)) {
     return { status: 'found', session: session.session }
   }

@@ -18233,7 +18233,7 @@
           "signInBody": "Inicia sesión en Configuración > Cuenta de Orca para usar Orca Relay, o usa LAN para emparejar mediante Tailscale o la misma red Wi‑Fi."
         },
         "relayClockSkewMessage": {
-          "message": "El reloj de tu computadora está desfasado unos {{seconds}} segundos. Activa la hora automática y vuelve a intentarlo."
+          "message": "El reloj de tu computadora está desfasado unos {{duration}}. Activa la hora automática y vuelve a intentarlo."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "Descartar",

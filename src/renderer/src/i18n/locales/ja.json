@@ -17940,7 +17940,7 @@
           "signInBody": "Orca Relay を使用するには「設定 > Orca アカウント」でサインインしてください。または LAN を使用して Tailscale や同じ Wi‑Fi 経由でペアリングできます。"
         },
         "relayClockSkewMessage": {
-          "message": "コンピューターの時計が約 {{seconds}} 秒ずれています。時刻の自動設定をオンにしてから、もう一度お試しください。"
+          "message": "コンピューターの時計が約 {{duration}}ずれています。時刻の自動設定をオンにしてから、もう一度お試しください。"
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "閉じる",

@@ -17947,13 +17947,13 @@
           "reconnectTitle": "你的 Orca 账户会话已过期",
           "reconnectBody": "请重新登录以使用 Orca Relay，或通过 Tailscale 或同一 Wi‑Fi 使用局域网配对",
           "notEntitledTitle": "此 Orca 账户不包含 Orca Relay",
-          "certificateBody": "Orca 无法验证服务器证书。请尝试其他网络，或选择 LAN，通过 Tailscale 或同一 Wi‑Fi 配对。",
+          "certificateBody": "无法验证服务器证书。请检查电脑的日期和时间，或换个网络重试。",
           "rateLimitedBody": "Orca Relay 正忙，请等待一分钟再重试，或使用 LAN 通过 Tailscale 或同一 Wi‑Fi 配对",
           "signInTitle": "Orca Relay 需要 Orca 账户。",
           "signInBody": "请在「设置 > Orca 账户」中登录以使用 Orca Relay，或使用局域网通过 Tailscale 或同一 Wi-Fi 进行配对。"
         },
         "relayClockSkewMessage": {
-          "message": "你的电脑时钟偏差约 {{seconds}} 秒。请开启自动设置时间，然后重试"
+          "message": "你的电脑时钟偏差约 {{duration}}。请开启自动设置时间，然后重试"
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "关闭",

@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import {
   encodeText,
   encodeUint64,
@@ -57,7 +58,7 @@ function validateTranscript(
     context.onInvalid?.('transcript-structure')
     return false
   }
-  const now = (context.now ?? Date.now)()
+  const now = (context.now ?? serverNow)()
   const issuedAt = readTranscriptUint64(fields.get('issuedAt'))
   const expiresAt = readTranscriptUint64(fields.get('expiresAt'))
   const previousGeneration = fields.get('previousGeneration')

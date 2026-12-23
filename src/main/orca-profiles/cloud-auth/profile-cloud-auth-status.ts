@@ -1,3 +1,4 @@
+import { serverNow } from '../../network/server-clock'
 import type { OrcaProfileAuthStatus } from '../../../shared/orca-profiles/orca-profiles'
 import { englishTranslate } from '../../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
@@ -13,7 +14,7 @@ function withManagedGate(
   signInOrigin?: string
 ): OrcaProfileAuthStatus {
   const withOrigin = signInOrigin ? { ...status, signInOrigin } : status
-  const managedGate = evaluateManagedAuthGate(getManagedPolicyState(), withOrigin)
+  const managedGate = evaluateManagedAuthGate(getManagedPolicyState(), withOrigin, serverNow())
   return managedGate ? { ...withOrigin, managedGate } : withOrigin
 }
 

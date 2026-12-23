@@ -1,3 +1,4 @@
+import { ensureServerClock, serverNow } from '../../network/server-clock'
 // Return best-effort gateway outcomes instead of throwing through notification fan-out.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -70,15 +71,17 @@ export class PushGatewayClient {
   private readonly origin: string
   private readonly fetchImpl: typeof globalThis.fetch
   private readonly session: PushGatewaySession
+  private readonly now: () => number
 
   constructor(options: PushGatewayClientOptions) {
     this.origin = new URL(options.gatewayUrl).origin
     this.fetchImpl = options.fetch ?? mainSessionFetch
+    this.now = options.now ?? serverNow
     this.session = new PushGatewaySession({
       origin: this.origin,
       keypair: options.keypair,
       fetchImpl: this.fetchImpl,
-      now: options.now ?? Date.now
+      now: this.now
     })
   }
 
@@ -128,12 +131,19 @@ export class PushGatewayClient {
     registrationIds: readonly string[]
     notification: PushSendNotification
   }): Promise<PushGatewayResult<{ results: readonly PushSendResult[] }>> {
+    // The queue and Android delivery use local deadlines. Translate only on the gateway boundary.
+    let notification = input.notification
+    if (this.now === serverNow && notification.expiresAt !== undefined) {
+      await ensureServerClock(this.origin)
+      const remaining = notification.expiresAt - Date.now()
+      notification = { ...notification, expiresAt: serverNow() + remaining }
+    }
     const response = await this.authorized('/v1/send', {
       method: 'POST',
       body: {
         v: 1,
         registrationIds: [...input.registrationIds],
-        notification: brandPushNotification(input.notification)
+        notification: brandPushNotification(notification)
       }
     })
     const parsed = await readPushGatewayJson(response, SendResponseSchema)

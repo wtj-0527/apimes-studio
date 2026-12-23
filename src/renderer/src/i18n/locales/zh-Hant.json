@@ -19035,7 +19035,7 @@
           "signInBody": "若要使用 Orca Relay，請到「設定 > Orca 帳戶」登入，或使用區域網路透過 Tailscale 或同一個 Wi‑Fi 配對。"
         },
         "relayClockSkewMessage": {
-          "message": "你的電腦時鐘偏差約 {{seconds}} 秒。請開啟自動設定時間，然後重試。"
+          "message": "你的電腦時鐘偏差約 {{duration}}。請開啟自動設定時間，然後重試。"
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "關閉",

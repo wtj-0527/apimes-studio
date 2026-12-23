@@ -19074,11 +19074,11 @@
           "notEntitledTitle": "Orca Relay isn’t included with this Orca account.",
           "signInTitle": "Orca Relay needs an Orca account.",
           "signInBody": "Sign in under Settings > Orca Account to use Orca Relay, or use LAN to pair over Tailscale or the same Wi‑Fi.",
-          "certificateBody": "Orca couldn’t verify the server’s certificate. Try another network or use LAN to pair over Tailscale or the same Wi‑Fi.",
+          "certificateBody": "Couldn’t verify the server’s certificate. Check your computer’s date and time, or try another network.",
           "rateLimitedBody": "Orca Relay is busy. Wait a minute and retry, or use LAN to pair over Tailscale or the same Wi‑Fi."
         },
         "relayClockSkewMessage": {
-          "message": "Your computer's clock is off by about {{seconds}} seconds. Turn on automatic time, then retry."
+          "message": "Your computer's clock is off by about {{duration}}. Turn on automatic time, then retry."
         },
         "MobilePairingLocalPathSwitch": {
           "label": "Local path",

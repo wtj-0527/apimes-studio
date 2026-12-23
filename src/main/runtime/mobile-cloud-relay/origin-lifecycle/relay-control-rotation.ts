@@ -1,3 +1,4 @@
+import { serverNow } from '../../../network/server-clock'
 import type { RelayControlOrigin } from './relay-control-origin'
 import type { RelayAssignment } from '../director/relay-http-client'
 import { relayRenewalDelayMs } from '../session-lifecycle/relay-renewal-jitter'
@@ -28,7 +29,7 @@ export class RelayControlRotation {
     }
     const delay = relayRenewalDelayMs(
       origin.controlLeaseExpiresAt,
-      (this.options.now ?? Date.now)(),
+      (this.options.now ?? serverNow)(),
       this.options.random ?? Math.random
     )
     this.timer = setTimeout(() => void this.rebind(origin), delay)

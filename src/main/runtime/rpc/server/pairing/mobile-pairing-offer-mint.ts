@@ -1,3 +1,4 @@
+import { serverNow } from '../../../../network/server-clock'
 import { randomUUID } from 'node:crypto'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import { PAIRING_OFFER_VERSION } from '../../../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
@@ -251,14 +252,17 @@ export async function mintAutomaticMobilePairingOffer(
     webClientUrl,
     offerExpiresAt,
     connectionMode: 'automatic',
-    pairingUrl: encodePairingOffer({
-      v: PAIRING_OFFER_VERSION,
-      endpoint: directEndpoint,
-      deviceToken,
-      publicKeyB64,
-      pairedDeviceId: candidateDeviceId,
-      scope: 'mobile',
-      relay: relayPairing.relay
-    })
+    pairingUrl: encodePairingOffer(
+      {
+        v: PAIRING_OFFER_VERSION,
+        endpoint: directEndpoint,
+        deviceToken,
+        publicKeyB64,
+        pairedDeviceId: candidateDeviceId,
+        scope: 'mobile',
+        relay: relayPairing.relay
+      },
+      serverNow
+    )
   }
 }

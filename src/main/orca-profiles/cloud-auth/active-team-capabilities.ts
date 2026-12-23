@@ -1,3 +1,4 @@
+import { serverNow } from '../../network/server-clock'
 import { agentCliPolicy, type AgentCliPolicy } from '../../../shared/updater/agent-cli-update-mode'
 import type { OrcaCloudCapabilities } from '../../../shared/orca-profiles/orca-cloud-capabilities'
 import {
@@ -218,7 +219,7 @@ export function onTeamCapabilitiesInvalidated(listener: () => void): () => void 
   }
 }
 
-export function getActiveManagedAuthGate(now = Date.now()): OrcaManagedAuthGateState | undefined {
+export function getActiveManagedAuthGate(now = serverNow()): OrcaManagedAuthGateState | undefined {
   const loadState = getManagedPolicyState()
   if (loadState.status === 'none') {
     return undefined
@@ -237,12 +238,12 @@ export function getActiveManagedAuthGate(now = Date.now()): OrcaManagedAuthGateS
   )
 }
 
-export function isActiveManagedAuthBlocked(now = Date.now()): boolean {
+export function isActiveManagedAuthBlocked(now = serverNow()): boolean {
   return getActiveManagedAuthGate(now)?.blocked === true
 }
 
 /** Epoch ms when the active managed session's offline grace window expires, if currently unblocked. */
-export function getActiveManagedOfflineGraceExpiryAt(now = Date.now()): number | undefined {
+export function getActiveManagedOfflineGraceExpiryAt(now = serverNow()): number | undefined {
   const gate = getActiveManagedAuthGate(now)
   if (!gate || gate.blocked) {
     return undefined

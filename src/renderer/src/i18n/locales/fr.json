@@ -18889,7 +18889,7 @@
           "signInBody": "Connectez-vous dans Paramètres > Compte Orca pour utiliser Orca Relay, ou utilisez le réseau local (LAN) pour appairer via Tailscale ou le même Wi‑Fi."
         },
         "relayClockSkewMessage": {
-          "message": "L’horloge de votre ordinateur est décalée d’environ {{seconds}} secondes. Activez le réglage automatique de l’heure, puis réessayez."
+          "message": "L’horloge de votre ordinateur est décalée d’environ {{duration}}. Activez le réglage automatique de l’heure, puis réessayez."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "Ignorer",
