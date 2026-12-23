@@ -21,6 +21,7 @@ import { buildAgentResumeLaunchCommand } from './agent-resume-launch-command'
 import { buildAiVaultResumeShellCommand } from '../../ai-vault/resume/ai-vault-resume-command'
 import { normalizeRuntimePathForComparison } from '../../file-access/cross-platform-path'
 import { parseWslUncPath } from '../../file-access/wsl-paths'
+import { withApimesCodexImageTool } from '../../apimes/apimes/apimes-agent-routing'
 import { dropRecordedAgentPermissionArgs } from '../permissions/tui-agent-permission-lift'
 import { claudeResumeFolderPrefix, type ClaudeResumeFolder } from './claude-resume-folder'
 import {
@@ -86,12 +87,20 @@ export function buildAgentResumeStartupPlan(args: {
     return null
   }
   const shell = resolveStartupShell(args.platform, args.shell)
+  // APIMes: a session recorded by an older version resumes with the current provider flags.
+  const saved =
+    args.agent === 'codex'
+      ? {
+          agentArgs: args.agentArgs && withApimesCodexImageTool(args.agentArgs),
+          agentCommand: args.agentCommand && withApimesCodexImageTool(args.agentCommand)
+        }
+      : args
   // Why: Codex restores a resumed thread's saved permissions unless the launch passes one, so
   // replaying Orca's launch-time flag would undo a change made inside the session (#10886).
   const recorded =
     args.agent === 'codex' && !args.fork
-      ? dropRecordedAgentPermissionArgs(args.agent, args, shell)
-      : args
+      ? dropRecordedAgentPermissionArgs(args.agent, saved, shell)
+      : saved
   const resolvedAgentCommand = recorded.agentCommand?.trim()
   const overridesSession = Boolean(
     args.sessionOptionsOverrideRecordedCommand && args.sessionOptions

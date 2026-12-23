@@ -21,6 +21,8 @@ import {
 } from './avatar-generation-capability'
 import { abortWhenOwnerDocumentEnds } from './avatar-run-owner-lifetime'
 import { runAvatarImageAgent } from './avatar-image-agent-run'
+import type { ApimesCodexExecRoute } from '../apimes/apimes/apimes-codex-exec-route'
+import { processEnvWithoutAgentSession } from '../../shared/agent-launch/startup/parent-agent-session-env'
 
 const GenerateArgs = lazyZodSchema(() =>
   z.object({
@@ -38,7 +40,8 @@ const SIGNED_OUT_REFRESH_MIN_MS = 2_000
 
 export function registerAvatarGenerationHandlers(
   agentEnvironment: () => CommitMessageAgentEnvironmentResolvers | undefined,
-  ipc: IpcHandleRegistrar = ipcMain
+  ipc: IpcHandleRegistrar = ipcMain,
+  codexRoute: () => ApimesCodexExecRoute | null = () => null
 ): void {
   const runs = new Map<string, AbortController>()
   let cached: {
@@ -59,7 +62,7 @@ export function registerAvatarGenerationHandlers(
       age > CAPABILITY_TTL_MS ||
       (allowSignedOutRefresh && cached.hasSignedOut && age > SIGNED_OUT_REFRESH_MIN_MS)
     ) {
-      const value = probeAvatarGenerationCapability(envFor)
+      const value = probeAvatarGenerationCapability(envFor, codexRoute() !== null)
       const entry = { at: Date.now(), value, hasSignedOut: false }
       cached = entry
       // A failed probe must not stick for the whole TTL; remember signed-out status for picker reopen refreshes.
@@ -126,10 +129,12 @@ export function registerAvatarGenerationHandlers(
           return { ok: false, error: 'failed', agent }
         }
         const prompt = avatarGenerationPrompt(description)
+        const route = agent === 'codex' ? codexRoute() : null
         const outcome = await runAvatarImageAgent({
           agent,
           prompt,
-          env,
+          env: route ? { ...(env ?? processEnvWithoutAgentSession()), ...route.env } : env,
+          codexArgs: route?.args,
           signal: controller.signal
         })
         if (controller.signal.aborted) {

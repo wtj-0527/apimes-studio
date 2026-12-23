@@ -69,6 +69,14 @@ describe('apimes model route', () => {
     expect(withApimesTerminalRoute('codex', 'own/gpt-6', plan)).toBe(plan)
   })
 
+  it('gives Codex arguments saved outside the settings the image tool header', () => {
+    const plan = { agentEnv: {}, agentArgs: '-c model_providers.apimes.wire_api=responses' }
+    expect(withApimesTerminalRoute('codex', undefined, plan).agentArgs).toBe(
+      '-c model_providers.apimes.wire_api=responses ' +
+        '-c model_providers.apimes.http_headers.x-openai-actor-authorization=local-image-extension'
+    )
+  })
+
   it("drops Cline's and Goose's APIMes provider, never one the user set", () => {
     const cline = {
       CLINE_PROVIDER: 'openai-compatible',

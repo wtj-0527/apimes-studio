@@ -5,6 +5,7 @@ import {
   parseApimesUsage,
   readApimesKey,
   withApimesCodexArgs,
+  withApimesCodexImageTool,
   withoutApimesCodexArgs
 } from './apimes-agent-routing'
 
@@ -16,7 +17,8 @@ describe('APIMes agent routing', () => {
       '-c model_provider=apimes -c model_providers.apimes.name=APIMes ' +
         '-c model_providers.apimes.base_url=https://www.apimes.com/v1 ' +
         '-c model_providers.apimes.env_key=APIMES_KEY ' +
-        '-c model_providers.apimes.wire_api=responses'
+        '-c model_providers.apimes.wire_api=responses ' +
+        '-c model_providers.apimes.http_headers.x-openai-actor-authorization=local-image-extension'
     )
   })
 
@@ -28,6 +30,19 @@ describe('APIMes agent routing', () => {
     // Re-applying replaces instead of duplicating.
     expect(withApimesCodexArgs(routed, BASE)).toBe(routed)
     expect(withoutApimesCodexArgs(apimesCodexArgs(BASE))).toBe('')
+  })
+
+  it('upgrades arguments saved before the image tool header, once, and signs out clean', () => {
+    const header =
+      ' -c model_providers.apimes.http_headers.x-openai-actor-authorization=local-image-extension'
+    const current = `--search ${apimesCodexArgs(BASE)}`
+    const saved = current.replace(header, '')
+    expect(saved).not.toBe(current)
+    expect(withApimesCodexImageTool(saved)).toBe(current)
+    expect(withApimesCodexImageTool(current)).toBe(current)
+    expect(withoutApimesCodexArgs(withApimesCodexImageTool(saved))).toBe('--search')
+    const own = '--search -c model_provider=other -c model_providers.other.wire_api=responses'
+    expect(withApimesCodexImageTool(own)).toBe(own)
   })
 
   it('reads the key only when Claude Code points at APIMes', () => {

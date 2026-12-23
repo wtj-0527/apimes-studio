@@ -20,6 +20,11 @@ export const CLAUDE_TOKEN_ENV = 'ANTHROPIC_AUTH_TOKEN'
 export const APIMES_KEY_ENV = 'APIMES_KEY'
 export const CODEX_KEY_ENV = APIMES_KEY_ENV
 export const CODEX_PROVIDER_ID = 'apimes'
+/** Codex offers its built-in image tool on a custom provider only when this header is non-empty;
+ *  the value matches the Codex config the APIMes site hands out. */
+const CODEX_IMAGE_TOOL_HEADER = 'x-openai-actor-authorization'
+const CODEX_IMAGE_TOOL_KEY = `model_providers.${CODEX_PROVIDER_ID}.http_headers.${CODEX_IMAGE_TOOL_HEADER}`
+const CODEX_IMAGE_TOOL_CONFIG = `${CODEX_IMAGE_TOOL_KEY}=local-image-extension`
 
 /**
  * Codex has no base-URL environment variable, so the provider comes from `-c` config overrides.
@@ -33,7 +38,8 @@ export function apimesCodexArgs(baseUrl: string): string {
     `-c ${root}.name=APIMes`,
     `-c ${root}.base_url=${trimBaseUrl(baseUrl)}/v1`,
     `-c ${root}.env_key=${CODEX_KEY_ENV}`,
-    `-c ${root}.wire_api=responses`
+    `-c ${root}.wire_api=responses`,
+    `-c ${CODEX_IMAGE_TOOL_CONFIG}`
   ].join(' ')
 }
 
@@ -54,6 +60,30 @@ export function withoutApimesCodexArgs(args: string, providerId = CODEX_PROVIDER
 export function withApimesCodexArgs(args: string, baseUrl: string): string {
   const own = withoutApimesCodexArgs(args)
   return own ? `${own} ${apimesCodexArgs(baseUrl)}` : apimesCodexArgs(baseUrl)
+}
+
+// The last flag older versions wrote, plain or quoted as a recorded launch command renders it.
+const CODEX_LAST_OLD_ARG = new RegExp(
+  `(['"]?)-c\\1 (['"]?)model_providers\\.${CODEX_PROVIDER_ID}\\.wire_api=responses\\2(?=\\s|$)`
+)
+
+/** Saved Codex arguments (or a recorded launch command) from before the image tool header, with the
+ *  header added in the same quoting; any other text is returned as it is. */
+export function withApimesCodexImageTool(args: string): string {
+  return args.includes(`${CODEX_IMAGE_TOOL_KEY}=`)
+    ? args
+    : args.replace(
+        CODEX_LAST_OLD_ARG,
+        (match, flagQuote: string, valueQuote: string) =>
+          `${match} ${flagQuote}-c${flagQuote} ${valueQuote}${CODEX_IMAGE_TOOL_CONFIG}${valueQuote}`
+      )
+}
+
+/** Saved per-agent arguments with Codex's APIMes flags brought up to date, on every profile load. */
+export function withSavedApimesCodexArgsCurrent<T extends { codex?: string }>(agentArgs: T): T {
+  return agentArgs.codex
+    ? { ...agentArgs, codex: withApimesCodexImageTool(agentArgs.codex) }
+    : agentArgs
 }
 
 export function trimBaseUrl(baseUrl: string): string {

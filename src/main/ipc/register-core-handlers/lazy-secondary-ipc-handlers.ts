@@ -115,6 +115,11 @@ export function registerLazySecondaryIpcHandlers(
   registerLazyIpcHandleGroup(AVATAR_GENERATION_IPC_CHANNELS, async (ipc) => {
     const { registerAvatarGenerationHandlers } =
       await import('../../avatar-generation/avatar-generation-ipc')
-    registerAvatarGenerationHandlers(() => runtime.getCommitMessageAgentEnvironmentResolvers(), ipc)
+    const { apimesCodexExecRoute } = await import('../../apimes/apimes/apimes-codex-exec-route')
+    registerAvatarGenerationHandlers(
+      () => runtime.getCommitMessageAgentEnvironmentResolvers(),
+      ipc,
+      () => apimesCodexExecRoute(store.getSettings())
+    )
   })
 }
