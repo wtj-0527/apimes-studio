@@ -19,12 +19,16 @@ function binding(id: DesktopLease) {
   ])
 }
 function send(ws: WebSocket, data: object) {
-  if (ws.readyState === 1) ws.send(JSON.stringify(data))
+  if (ws.readyState === 1) {
+    ws.send(JSON.stringify(data))
+  }
 }
 export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
   const limits = config.desktop,
     api = config.accountReport
-  if (!limits || !api || config.role !== 'combined') return null
+  if (!limits || !api || config.role !== 'combined') {
+    return null
+  }
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: 16384,
@@ -39,37 +43,46 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   async function post(action: string, body: object, signal?: AbortSignal) {
-    const response = await fetch(new URL('./desktop-' + action, api!.url), {
+    const response = await fetch(new URL(`./desktop-${action}`, api!.url), {
       method: 'POST',
       redirect: 'error',
-      headers: { authorization: 'Bearer ' + api!.secret, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${api!.secret}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
         : AbortSignal.timeout(4000)
     })
-    if (!response.ok) throw Error('desktop denied')
+    if (!response.ok) {
+      throw new Error('desktop denied')
+    }
     const result = (await response.json()) as {
       serverNow: number
       revoked?: { grantId: string; revision: number }[]
       suspended?: { grantId: string; revision: number }[]
     }
-    if (!Number.isSafeInteger(result.serverNow)) throw Error('invalid time')
+    if (!Number.isSafeInteger(result.serverNow)) {
+      throw new Error('invalid time')
+    }
     return result
   }
   function cut(pair: Pair, code = 4001) {
-    if (pairs.get(pair.id.grantId) !== pair) return
+    if (pairs.get(pair.id.grantId) !== pair) {
+      return
+    }
     pairs.delete(pair.id.grantId)
     bandwidth.remove(pair.id.grantId)
-    for (const end of [pair.host, pair.device])
+    for (const end of [pair.host, pair.device]) {
       if (end) {
         end.until = 0
         end.ws.close(code, 'desktop closed')
         setTimeout(() => end.ws.terminate(), 500).unref()
       }
+    }
   }
   async function watch() {
-    if (watching || !pairs.size || stopped) return
+    if (watching || !pairs.size || stopped) {
+      return
+    }
     const controller = new AbortController()
     watching = controller
     const snapshot = new Map(pairs)
@@ -79,13 +92,21 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
         { grants: [...snapshot.keys()].map((grantId) => ({ grantId, revision: 1 })) },
         controller.signal
       )
-      if (!Array.isArray(revoked) || !Array.isArray(suspended)) throw Error('invalid watch')
+      if (!Array.isArray(revoked) || !Array.isArray(suspended)) {
+        throw new Error('invalid watch')
+      }
       for (const row of [...revoked, ...suspended]) {
         const pair = snapshot.get(row.grantId)
-        if (pair) cut(pair, row.revision === 2 ? 4004 : 4003)
+        if (pair) {
+          cut(pair, row.revision === 2 ? 4004 : 4003)
+        }
       }
     } catch {
-      if (!controller.signal.aborted) for (const pair of snapshot.values()) cut(pair, 1013)
+      if (!controller.signal.aborted) {
+        for (const pair of snapshot.values()) {
+          cut(pair, 1013)
+        }
+      }
     } finally {
       watching = undefined
       setTimeout(() => void watch(), 50).unref()
@@ -108,18 +129,24 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
     let verified: Awaited<ReturnType<typeof verifyDesktopLease>> | undefined
     let expiry = setTimeout(() => ws.terminate(), 8000)
     const fail = () => {
-      if (pair) cut(pair)
+      if (pair) {
+        cut(pair)
+      }
       ws.terminate()
     }
     ws.once('error', fail)
     ws.once('close', () => {
       release()
       clearTimeout(expiry)
-      if (pair) cut(pair)
+      if (pair) {
+        cut(pair)
+      }
     })
     send(ws, { type: 'challenge', nonce })
     async function control(raw: string) {
-      if (checking || Date.now() < nextAuth || raw.length > 8192) throw Error('invalid control')
+      if (checking || Date.now() < nextAuth || raw.length > 8192) {
+        throw new Error('invalid control')
+      }
       checking = true
       const msg = JSON.parse(raw)
       if (!verified) {
@@ -129,14 +156,19 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
           checking = false
           return
         }
-      } else if (!verified.proof?.verify(msg.proof)) throw Error('invalid proof')
+      } else if (!verified.proof?.verify(msg.proof)) {
+        throw new Error('invalid proof')
+      }
       const { id, ticket } = verified
-      if (end && (id.side !== end.id.side || binding(id) !== binding(end.id)))
-        throw Error('wrong binding')
+      if (end && (id.side !== end.id.side || binding(id) !== binding(end.id))) {
+        throw new Error('wrong binding')
+      }
       const start = performance.now()
       const { serverNow } = await post('consume', { ticket })
       const until = start + id.exp * 1000 - serverNow
-      if (until <= performance.now() || ws.readyState !== 1 || stopped) throw Error('expired')
+      if (until <= performance.now() || ws.readyState !== 1 || stopped) {
+        throw new Error('expired')
+      }
       if (!end) {
         let current = pairs.get(id.grantId)
         if (!current) {
@@ -145,27 +177,36 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
             live.length >= limits!.sessions ||
             live.some((p) => p.id.hostId === id.hostId) ||
             live.filter((p) => p.id.sub === id.sub).length >= 2
-          )
-            throw Error('busy')
+          ) {
+            throw new Error('busy')
+          }
           current = { id }
           pairs.set(id.grantId, current)
           watching?.abort()
         }
-        if (binding(current.id) !== binding(id) || current[id.side]) throw Error('wrong pair')
+        if (binding(current.id) !== binding(id) || current[id.side]) {
+          throw new Error('wrong pair')
+        }
         pair = current
         end = { ws, id, until }
         pair[id.side] = end
         release()
         void watch()
-      } else end.until = until
+      } else {
+        end.until = until
+      }
       clearTimeout(expiry)
       expiry = setTimeout(() => {
-        if (pair) cut(pair, 4003)
+        if (pair) {
+          cut(pair, 4003)
+        }
       }, until - performance.now())
       nonce = randomBytes(32).toString('base64url')
       send(ws, { type: 'leased', nonce })
       if (pre === false && nextAuth === 0 && pair?.host && pair.device) {
-        for (const e of [pair.host, pair.device]) send(e.ws, { type: 'ready' })
+        for (const e of [pair.host, pair.device]) {
+          send(e.ws, { type: 'ready' })
+        }
       }
       verified = undefined
       nextAuth = Date.now() + 1500
@@ -194,16 +235,18 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
               Math.min(current.until, other.until) <= performance.now() ||
               other.ws.readyState !== 1 ||
               other.ws.bufferedAmount > 131072
-            )
+            ) {
               return cut(p, 1013)
+            }
             other.ws.send(data)
             send(current.ws, { type: 'credit' })
             traffic.set(p.id.sub, (traffic.get(p.id.sub) ?? 0) + data.length)
           },
           data[0] === 0
         )
-      )
+      ) {
         fail()
+      }
     })
   }
   return {
@@ -215,19 +258,28 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
       const bytes = traffic
       traffic = new Map()
       const counts = new Map<string, number>()
-      for (const { id, host, device } of pairs.values())
-        if (host && device) counts.set(id.sub, (counts.get(id.sub) ?? 0) + 1)
+      for (const { id, host, device } of pairs.values()) {
+        if (host && device) {
+          counts.set(id.sub, (counts.get(id.sub) ?? 0) + 1)
+        }
+      }
       return { bytes, counts }
     },
     restore(bytes: Map<string, number>) {
-      for (const [id, n] of bytes) traffic.set(id, (traffic.get(id) ?? 0) + n)
+      for (const [id, n] of bytes) {
+        traffic.set(id, (traffic.get(id) ?? 0) + n)
+      }
     },
     stop() {
       stopped = true
       watching?.abort()
       clearInterval(tick)
-      for (const pair of pairs.values()) cut(pair)
-      for (const ws of sockets.clients) ws.terminate()
+      for (const pair of pairs.values()) {
+        cut(pair)
+      }
+      for (const ws of sockets.clients) {
+        ws.terminate()
+      }
       sockets.close()
     }
   }

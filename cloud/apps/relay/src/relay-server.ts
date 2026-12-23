@@ -467,7 +467,9 @@ export function createRelayServer(
   const desktop = desktopRelay(config, relayJwks)
   if (config.role !== 'director') {
     const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
-    if (desktop) accountMeter.observePhone = desktop.phone
+    if (desktop) {
+      accountMeter.observePhone = desktop.phone
+    }
     sessions.setAccountMeter(accountMeter)
     store.setPairedPhoneLimit(() => ({
       max: accountMeter.maxPairedPhonesPerAccount,

@@ -61,12 +61,13 @@ export async function verifyDesktopLease(
     id.hostId !== hash(host).slice(0, 16) ||
     host.length !== 32 ||
     !nacl.sign.detached.verify(
-      Buffer.from('apimes-desktop-relay-v1\n' + nonce + '\n' + a.ticket),
+      Buffer.from(`apimes-desktop-relay-v1\n${nonce}\n${a.ticket}`),
       Buffer.from(a.signature, 'base64url'),
       key
     )
-  )
-    throw Error('invalid proof')
+  ) {
+    throw new Error('invalid proof')
+  }
   return {
     id,
     ticket: a.ticket,

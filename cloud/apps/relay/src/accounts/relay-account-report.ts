@@ -99,7 +99,9 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   } catch (error) {
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
-    if (desktop) deps.desktop?.restore(desktop.bytes)
+    if (desktop) {
+      deps.desktop?.restore(desktop.bytes)
+    }
     if (health) {
       deps.health?.restore(health)
     }

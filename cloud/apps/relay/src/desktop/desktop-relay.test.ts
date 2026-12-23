@@ -51,7 +51,7 @@ async function credentials() {
   }
   function proof(ticket: string, nonce: string, signer = device) {
     const signature = nacl.sign.detached(
-      Buffer.from('apimes-desktop-relay-v1\n' + nonce + '\n' + ticket),
+      Buffer.from(`apimes-desktop-relay-v1\n${nonce}\n${ticket}`),
       signer.secretKey
     )
     return {
@@ -90,7 +90,9 @@ it.each([
   })
   const server = createServer(async (req, res) => {
     let body = ''
-    for await (const data of req) body += data
+    for await (const data of req) {
+      body += data
+    }
     const value = JSON.parse(body)
     if (req.url === '/desktop-consume') {
       if (spent.has(value.ticket)) {
@@ -114,15 +116,17 @@ it.each([
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()
-  if (!address || typeof address === 'string') throw Error('no listener')
-  const url = 'http://127.0.0.1:' + address.port
+  if (!address || typeof address === 'string') {
+    throw new Error('no listener')
+  }
+  const url = `http://127.0.0.1:${address.port}`
   const relay = desktopRelay(
     {
       role: 'combined',
       desktop: limits,
       authIssuer: issuer,
       publicUrl: url,
-      accountReport: { url: url + '/report', secret: 'fixture' }
+      accountReport: { url: `${url}/report`, secret: 'fixture' }
     } as RelayConfig,
     jwks
   )!
@@ -142,7 +146,9 @@ it.each([
         Buffer.from(c.relayEphemeralPublicKeyB64, 'base64'),
         box.secretKey
       )
-      if (!bytes) throw Error('missing proof')
+      if (!bytes) {
+        throw new Error('missing proof')
+      }
       const transcript = bytes.slice(Buffer.byteLength(domains.challenge) + 5, -32)
       const mac = createHmac('sha256', bytes.slice(-32))
         .update(buildHostProofMacInput(transcript, domains))
@@ -177,14 +183,17 @@ it('limits an account across two streams, sends input before video and rejects e
   const b = new DesktopBandwidth(limits)
   const sent: string[] = []
   for (const id of ['a', 'b']) {
-    for (let i = 0; i < 16; i++)
+    for (let i = 0; i < 16; i++) {
       expect(b.enqueue(id, '1', 12000, () => sent.push('video'), true)).toBe(true)
+    }
     expect(b.enqueue(id, '1', 12000, () => sent.push(id))).toBe(true)
   }
   const start = performance.now()
   b.tick(start + 50)
   expect(sent).toEqual(['a', 'b'])
-  for (let i = 0; i < 4; i++) expect(b.enqueue('a', '1', 16000, () => {})).toBe(true)
+  for (let i = 0; i < 4; i++) {
+    expect(b.enqueue('a', '1', 16000, () => {})).toBe(true)
+  }
   expect(b.enqueue('a', '1', 16000, () => {})).toBe(false)
   b.phone(6_000_000)
   b.tick(start + 300)

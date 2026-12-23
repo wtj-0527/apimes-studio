@@ -22,19 +22,25 @@ export class DesktopBandwidth {
   }
   remove(id: string) {
     const flow = this.flows.get(id)
-    if (flow) this.total -= flow.bytes
+    if (flow) {
+      this.total -= flow.bytes
+    }
     this.flows.delete(id)
   }
   enqueue(id: string, account: string, size: number, send: () => void, video = false) {
     const cost = size + 80
     const flow: Flow = this.flows.get(id) ?? { account, bytes: 0, credit: 0, queue: [] }
-    if (cost > BURST || flow.bytes + cost > MAX_BACKLOG || this.total + cost > 8 * 1024 * 1024)
+    if (cost > BURST || flow.bytes + cost > MAX_BACKLOG || this.total + cost > 8 * 1024 * 1024) {
       return false
+    }
     this.total += cost
     flow.bytes += cost
     const index = video ? -1 : flow.queue.findIndex((item) => item.video)
-    if (index < 0) flow.queue.push({ cost, send, video })
-    else flow.queue.splice(index, 0, { cost, send, video })
+    if (index < 0) {
+      flow.queue.push({ cost, send, video })
+    } else {
+      flow.queue.splice(index, 0, { cost, send, video })
+    }
     this.flows.set(id, flow)
     return true
   }
@@ -48,7 +54,9 @@ export class DesktopBandwidth {
     }
     const active = [...this.flows.values()].filter((f) => f.queue.length)
     const counts = new Map<string, number>()
-    for (const f of active) counts.set(f.account, (counts.get(f.account) ?? 0) + 1)
+    for (const f of active) {
+      counts.set(f.account, (counts.get(f.account) ?? 0) + 1)
+    }
     // Charge both directions at the NIC plus 25% for framing and retransmission.
     const available = Math.min(this.limits.nodeMbps, Math.max(0, 400 - this.phoneMbps)) / 2.5
     for (const f of active) {
@@ -65,7 +73,9 @@ export class DesktopBandwidth {
         this.total -= frame.cost
         frame.send()
       }
-      if (!f.queue.length) f.credit = 0
+      if (!f.queue.length) {
+        f.credit = 0
+      }
     }
   }
 }
