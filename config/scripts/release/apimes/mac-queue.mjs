@@ -1,15 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
-export function retryable(run, job, notes, now) {
-  return (
-    run.run_attempt < 4 &&
-    now - Date.parse(run.created_at) < 6 * 3600000 &&
-    job.name === 'macos' &&
-    unassigned(job, run.run_attempt, notes)
-  )
-}
-
 function unassigned(job, attempt, notes) {
   return (
     job.run_attempt === attempt &&
@@ -32,7 +23,8 @@ export const prWorkflows = [
   'zcode-credential-contract'
 ].map((name) => `.github/workflows/${name}.yml`)
 
-const windowMs = 4 * 3600000
+const prWindowHours = 4
+const releasePath = '.github/workflows/apimes-release.yml'
 
 function candidate(run, repository) {
   return (
@@ -45,10 +37,13 @@ function candidate(run, repository) {
 }
 
 export function planRetry(run, history, notes, now) {
+  const release = run.path === releasePath
+  const attempts = release ? 4 : 7
+  const hours = release ? 6 : prWindowHours
   const age = now - Date.parse(run.created_at)
-  if (!(age >= 0 && age < windowMs) || !(run.run_attempt < 7)) {
+  if (!(age >= 0 && age < hours * 3600000) || !(run.run_attempt < attempts)) {
     return {
-      stop: 'Retry limit reached (7 attempts or 4 hours). Check the workflow and runner availability before retrying manually.'
+      stop: `Retry limit reached (${attempts} attempts or ${hours} hours). Check the workflow and runner availability before retrying manually.`
     }
   }
   const { jobs, total_count } = history
@@ -62,6 +57,9 @@ export function planRetry(run, history, notes, now) {
   }
   const startup = run.conclusion === 'startup_failure'
   const current = jobs.filter((job) => job.run_attempt === run.run_attempt)
+  if (release && !['failure', 'cancelled'].includes(run.conclusion)) {
+    return { stop: 'Release cannot be retried.' }
+  }
   if (startup && current.length) {
     return { stop: 'Startup failure has jobs.' }
   }
@@ -79,6 +77,16 @@ export function planRetry(run, history, notes, now) {
     )
   ) {
     return { stop: 'No confirmed Mac capacity cancellation.' }
+  }
+  if (release) {
+    const published = jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')
+    if (published) {
+      if (cancelled.length !== 1 || cancelled[0].name !== 'macos') {
+        return { stop: 'Only macos can be retried after publication.' }
+      }
+    } else if (!current.some((job) => job.name === 'publish' && job.conclusion === 'skipped')) {
+      return { stop: 'Cannot confirm publication was skipped.' }
+    }
   }
   if (startup) {
     return { target: `actions/runs/${run.id}/rerun` }
@@ -101,6 +109,16 @@ export function matchesPr(run, pr) {
   )
 }
 
+function loadRetryPlan(run, api) {
+  const history = JSON.parse(api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`))
+  return planRetry(
+    run,
+    history,
+    (id) => JSON.parse(api(`check-runs/${id}/annotations`)),
+    Date.now()
+  )
+}
+
 function retryPr(event, repository, api) {
   const get = (path) => JSON.parse(api(path))
   const path = `actions/runs/${event.id}`
@@ -109,8 +127,7 @@ function retryPr(event, repository, api) {
     console.log(line)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`)
   }
-  const history = get(`${path}/jobs?filter=all&per_page=100`)
-  const plan = planRetry(event, history, (id) => get(`check-runs/${id}/annotations`), Date.now())
+  const plan = loadRetryPlan(event, api)
   if (!plan.target) {
     return report(plan.stop)
   }
@@ -141,7 +158,7 @@ if (process.argv[2] === '--retry') {
     })
   const repository = process.env.GITHUB_REPOSITORY
   if (process.env.GITHUB_EVENT_NAME === 'schedule') {
-    const since = new Date(Date.now() - windowMs).toISOString()
+    const since = new Date(Date.now() - prWindowHours * 3600000).toISOString()
     const pages = JSON.parse(
       api(
         `actions/runs?event=pull_request&status=completed&created=%3E%3D${since}&per_page=100`,
@@ -174,18 +191,16 @@ function retryRelease(event, api) {
   const path = `actions/runs/${event.id}`
   const run = JSON.parse(api(path))
   if (
+    run.path === releasePath &&
     run.status === 'completed' &&
     run.run_attempt === event.run_attempt &&
     run.head_sha === event.head_sha
   ) {
-    const { jobs } = JSON.parse(api(`${path}/jobs?filter=latest&per_page=100`))
-    const job = jobs.find((item) => item.name === 'macos')
-    if (job && jobs.some((item) => item.name === 'publish' && item.conclusion === 'success')) {
-      const notes = JSON.parse(api(`check-runs/${job.id}/annotations`))
-      if (retryable(run, job, notes, Date.now())) {
-        console.log(`Retrying unassigned macos job ${job.id} for ${run.head_sha}`)
-        api(`actions/jobs/${job.id}/rerun`, '--method', 'POST')
-      }
+    const plan = loadRetryPlan(run, api)
+    if (!plan.target) {
+      return console.log(plan.stop)
     }
+    console.log(`Retrying ${plan.target} for ${run.head_sha}`)
+    api(plan.target, '--method', 'POST')
   }
 }
