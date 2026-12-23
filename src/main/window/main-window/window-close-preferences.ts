@@ -1,4 +1,7 @@
 import { Notification, powerMonitor, type BrowserWindow } from 'electron'
+import { mainProcessState } from '../../startup/main-process-state'
+import { fullAppWindows } from '../app-window-registry'
+import { isWindowShownAndVisible } from '../visibility/main-window-visibility'
 import { translateMain } from '../../i18n/main-i18n'
 import { canHideToSystemTray } from '../../tray/system-tray'
 import { cancelPendingTrayClose, requestTrayClose } from './pending-tray-close'
@@ -40,7 +43,13 @@ export function installWindowClosePreferences({
     })
 
   const shouldAsk = (): boolean =>
-    shouldAskWindowCloseBehavior(process.platform, nativeSettings?.getSettings(), isTearingDown())
+    !!nativeSettings &&
+    shouldAskWindowCloseBehavior(process.platform, nativeSettings.getSettings(), isTearingDown(), {
+      isServeMode: mainProcessState.isServeMode,
+      hasOpenedMainWindow: mainProcessState.hasOpenedMainWindow,
+      mainVisible: isWindowShownAndVisible(mainWindow),
+      fullWindows: fullAppWindows()
+    })
 
   const canMinimizeOnClose = (): boolean =>
     !mainWindow.isDestroyed() &&

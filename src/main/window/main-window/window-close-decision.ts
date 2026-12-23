@@ -1,3 +1,5 @@
+import { closingWindowQuitsApp } from '../../startup/quit/window-all-closed-quit-policy'
+
 export type WindowCloseAction = 'allow-confirmed' | 'bypass-gone' | 'request-confirmation'
 
 export type WindowCloseState = {
@@ -23,14 +25,32 @@ export function resolveWindowCloseAction(state: WindowCloseState): WindowCloseAc
 export function shouldAskWindowCloseBehavior(
   platform: NodeJS.Platform,
   settings: { minimizeToTrayOnClose?: boolean; windowCloseBehaviorChosen?: boolean } | undefined,
-  tearingDown: boolean
+  tearingDown: boolean,
+  context: {
+    isServeMode: boolean
+    hasOpenedMainWindow: boolean
+    mainVisible: boolean
+    fullWindows: readonly {
+      window: { isVisible(): boolean; isMinimized(): boolean }
+      kind: string
+    }[]
+  }
 ): boolean {
   return (
     (platform === 'win32' || platform === 'linux') &&
     !tearingDown &&
     !!settings &&
     !settings.minimizeToTrayOnClose &&
-    !settings.windowCloseBehaviorChosen
+    !settings.windowCloseBehaviorChosen &&
+    context.mainVisible &&
+    closingWindowQuitsApp({
+      platform,
+      isServeMode: context.isServeMode,
+      hasOpenedMainWindow: context.hasOpenedMainWindow,
+      otherOpenWindowCount: context.fullWindows.filter(
+        ({ kind, window }) => kind !== 'main' && (window.isVisible() || window.isMinimized())
+      ).length
+    })
   )
 }
 
