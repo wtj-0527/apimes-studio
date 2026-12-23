@@ -602,7 +602,9 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
     const pidFile = join(profile.userDataPath, 'listing-pid')
     const listingSent = Promise.withResolvers<void>()
     const isSlotListing = (command: string): boolean =>
-      command.includes(`found=$(find "$base" -mindepth 1 -maxdepth 1 -type d -name 'orcad-*'`)
+      command.includes(
+        `found=$(find "$base" -mindepth 1 -maxdepth 1 -type d -name 'apimes-studiod-*'`
+      )
     // The slot listing hangs the way a stuck filesystem would; only the transport can cancel it.
     const conn = observedTransport(createLocalOrcadHostTransport(), {
       work: (command) => isSlotListing(command) && listingSent.resolve(),
@@ -905,3 +907,7 @@ describe('untilAborted', () => {
     expect(getEventListeners(stop.signal, 'abort')).toEqual([])
   })
 })
+
+vi.mock('../../daemon/endpoint/publication/short-socket-prefix', () => ({
+  SHORT_DAEMON_SOCKET_DIR_PREFIX: `/tmp/.apimes-test-${process.pid}-`
+}))

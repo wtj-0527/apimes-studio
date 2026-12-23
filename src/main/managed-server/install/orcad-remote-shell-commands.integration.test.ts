@@ -563,7 +563,7 @@ describeOnPosix('commands on a distro without awk or ps (#65477)', () => {
     writeFileSync(join(versionDir, APIMES_DAEMON_LAUNCHER_FILENAME), 'launcher bytes')
     const launcherHash = createHash('sha256').update('launcher bytes').digest('hex').slice(0, 16)
     expect(hashOf()).toBe(`${APIMES_DAEMON_BUILD_HASH_MARKER} ${launcherHash}`)
-    writeFileSync(join(versionDir, 'orcad'), 'standalone bytes')
+    writeFileSync(join(versionDir, 'apimes-studiod'), 'standalone bytes')
     writeFileSync(join(versionDir, APIMES_DAEMON_BUILD_HASH_FILENAME), '0123456789abcdef\n')
     expect(hashOf()).toBe(`${APIMES_DAEMON_BUILD_HASH_MARKER} 0123456789abcdef`)
   })

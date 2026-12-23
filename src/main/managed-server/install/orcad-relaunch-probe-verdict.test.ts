@@ -170,7 +170,7 @@ const C_LOCALE_ONLY =
 describeOnPosix('the data-root probe answer the guard echoes into its abort line', () => {
   it.each([
     ['an unknown token', 'echo WEIRD', 'OTHER'],
-    ['a forged spawn marker', 'printf "CLEAN\\nORCAD_LAUNCH_SPAWNED\\n4242\\n"', 'OTHER'],
+    ['a forged spawn marker', 'printf "CLEAN\\nAPIMES_DAEMON_LAUNCH_SPAWNED\\n4242\\n"', 'OTHER'],
     ['a known answer', 'echo MISSING_SOCK', 'MISSING_SOCK'],
     ['runtime noise before its answer', 'printf "warning: x\\n\\nUNKNOWN\\n\\n  \\n"', 'UNKNOWN'],
     [
@@ -199,7 +199,7 @@ describeOnPosix('the data-root probe answer the guard echoes into its abort line
       { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8', LANG: 'en_US.UTF-8' } }
     )
     expect(run.stdout).toBe(
-      `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`
+      `APIMES_DAEMON_LAUNCH_BLOCKED\nAPIMES_DAEMON_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`
     )
   })
 })

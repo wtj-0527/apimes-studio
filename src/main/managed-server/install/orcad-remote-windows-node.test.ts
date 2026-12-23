@@ -235,7 +235,7 @@ describe('orcadWindowsNodeCommandLine', () => {
 
     // Standalone slot-runtime carries an empty entry and scrubs Bun env vars case-insensitively.
     const standaloneAnswer = slotRuntimeOutput(
-      'C:\\Users\\alice\\.apimes-studio-remote\\apimes-studiod-0.1.0+deadbeef\\ORCAD.EXE',
+      'C:\\Users\\alice\\.apimes-studio-remote\\apimes-studiod-0.1.0+deadbeef\\APIMES-STUDIOD.EXE',
       ''
     )
     const standaloneRuntime = readWindowsOrcadSlotRuntime(standaloneAnswer)
@@ -248,7 +248,7 @@ describe('orcadWindowsNodeCommandLine', () => {
     ])
     expect(standalone).toBe(
       'powershell.exe -NoProfile -NonInteractive -Command ' +
-        `"Remove-Item Env:BUN_BE_BUN,Env:BUN_OPTIONS -ErrorAction SilentlyContinue; & 'C:/Users/alice/.apimes-studio-remote/apimes-studiod-0.1.0+deadbeef/ORCAD.EXE' '${APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG}' '1234-nonce'"`
+        `"Remove-Item Env:BUN_BE_BUN,Env:BUN_OPTIONS -ErrorAction SilentlyContinue; & 'C:/Users/alice/.apimes-studio-remote/apimes-studiod-0.1.0+deadbeef/APIMES-STUDIOD.EXE' '${APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG}' '1234-nonce'"`
     )
     const uncStandalone = orcadWindowsNodeCommandLine(
       '\\\\fileserver\\share\\apimes-studiod-0.1.0\\apimes-studiod.exe',

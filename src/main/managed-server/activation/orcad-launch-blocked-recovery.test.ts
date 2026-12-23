@@ -49,7 +49,7 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
         throw actual.sshCommandExitError(
           command,
           1,
-          `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${transport.launchBlocked}\n`
+          `APIMES_DAEMON_LAUNCH_BLOCKED\nAPIMES_DAEMON_LAUNCH_BLOCKED_REASON=${transport.launchBlocked}\n`
         )
       }
       return transport.host?.exec(command)
@@ -296,7 +296,7 @@ function emittedLaunch(os: 'linux-x64' | 'darwin-arm64'): string {
 
 /** Every argument the emitted launch passes to apimes_studio_guard_abort, with shell variables as `$v`. */
 function abortLabels(command: string): string[] {
-  return [...command.matchAll(/\borcad_guard_abort(?!\(\))([^;&|}]*)/gu)].map((match) =>
+  return [...command.matchAll(/\bapimes_studio_guard_abort(?!\(\))([^;&|}]*)/gu)].map((match) =>
     match[1].trim().replace(/\$[A-Za-z_][A-Za-z0-9_]*/gu, '$v')
   )
 }
@@ -391,7 +391,11 @@ describeOnPosix('the guard abort line', () => {
     )
     expect(
       orcadLaunchBlockedReason(
-        sshCommandExitError('launch', 1, 'APIMES_DAEMON_LAUNCH_SPAWNED\n1\nORCAD_LAUNCH_BLOCKED\n')
+        sshCommandExitError(
+          'launch',
+          1,
+          'APIMES_DAEMON_LAUNCH_SPAWNED\n1\nAPIMES_DAEMON_LAUNCH_BLOCKED\n'
+        )
       )
     ).toBeNull()
   })

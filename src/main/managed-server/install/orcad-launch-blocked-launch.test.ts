@@ -32,7 +32,7 @@ vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => {
           throw actual.sshCommandExitError(
             command,
             1,
-            `APIMES_DAEMON_LAUNCH_BLOCKED\nORCAD_LAUNCH_BLOCKED_REASON=${host.blocked}\n`
+            `APIMES_DAEMON_LAUNCH_BLOCKED\nAPIMES_DAEMON_LAUNCH_BLOCKED_REASON=${host.blocked}\n`
           )
         }
         return 'APIMES_DAEMON_LAUNCH_SPAWNED\n1\n'

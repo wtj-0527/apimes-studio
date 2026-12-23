@@ -34,7 +34,9 @@ vi.mock('@orca/process-host', () => ({
     queueMicrotask(() => {
       if (!fail) {
         child.stdout.end(
-          Buffer.from(`__ORCA_PATH_START__${process.env.PATH ?? ''}__ORCA_PATH_END__`)
+          Buffer.from(
+            `__APIMES_STUDIO_PATH_START__${process.env.PATH ?? ''}__APIMES_STUDIO_PATH_END__`
+          )
         )
       }
       child.emit('close', fail ? 1 : 0)
@@ -44,22 +46,22 @@ vi.mock('@orca/process-host', () => ({
   runProcess: vi.fn(async (spec: { program: string; args?: readonly string[] }) => {
     mockState.runProcessCalls.push({ program: spec.program, args: spec.args ?? [] })
     const joined = (spec.args ?? []).join(' ')
-    if (joined.includes('__ORCA_AGENT_PATH__')) {
+    if (joined.includes('__APIMES_STUDIO_AGENT_PATH__')) {
       return {
         code: 0,
         signal: null,
-        stdout: '__ORCA_AGENT_PATH__claude\t/usr/local/bin/claude\n',
+        stdout: '__APIMES_STUDIO_AGENT_PATH__claude\t/usr/local/bin/claude\n',
         stderr: '',
         timedOut: false
       }
     }
-    const nonceMatch = /__ORCA_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(joined)
+    const nonceMatch = /__APIMES_STUDIO_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(joined)
     if (nonceMatch) {
       const nonce = nonceMatch[1]
       return {
         code: 0,
         signal: null,
-        stdout: `__ORCA_WSL_CAPTURE_BEGIN_${nonce}__/usr/local/bin:/usr/bin\0/home/test\0/usr/bin/env__ORCA_WSL_CAPTURE_END_${nonce}__`,
+        stdout: `__APIMES_STUDIO_WSL_CAPTURE_BEGIN_${nonce}__/usr/local/bin:/usr/bin\0/home/test\0/usr/bin/env__APIMES_STUDIO_WSL_CAPTURE_END_${nonce}__`,
         stderr: '',
         timedOut: false
       }
@@ -430,8 +432,10 @@ describe('passive stale local agent inventory revalidation', () => {
     // Explicit Refresh still invalidates cached WSL env and re-probes inside the distro (login shell + lookup).
     await refreshAgentsOnHost(wslHost, undefined, true)
     expect(mockState.runProcessCalls).toHaveLength(2)
-    expect(mockState.runProcessCalls[0]?.args.join(' ')).toContain('__ORCA_WSL_CAPTURE_BEGIN_')
+    expect(mockState.runProcessCalls[0]?.args.join(' ')).toContain(
+      '__APIMES_STUDIO_WSL_CAPTURE_BEGIN_'
+    )
     expect(mockState.runProcessCalls[1]?.args.join(' ')).toContain('PATH=/usr/local/bin:/usr/bin')
-    expect(mockState.runProcessCalls[1]?.args.join(' ')).toContain('__ORCA_AGENT_PATH__')
+    expect(mockState.runProcessCalls[1]?.args.join(' ')).toContain('__APIMES_STUDIO_AGENT_PATH__')
   })
 })
