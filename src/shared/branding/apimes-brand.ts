@@ -3,10 +3,11 @@
 // syncing them never conflicts. The `orca` CLI command, orca:// links and Orca's folder names are
 // rewritten to APIMes's (apimes-machine-names.ts); other lowercase identifiers and domains stay.
 
+import { displayName } from './apimes-display-name.json'
 import { isApimesForkActive } from './apimes-fork-mode'
 
 /** The name people see: UI copy, dialogs, menus, notifications, CLI output. */
-export const APIMES_PRODUCT_NAME = 'APIMes'
+export const APIMES_PRODUCT_NAME = displayName
 
 /** The name in what this app writes for agents and into their config files: block markers, plugin
  *  and hook metadata, theme names, prompts. Earlier builds wrote "APIMes Studio" there and find
@@ -14,7 +15,7 @@ export const APIMES_PRODUCT_NAME = 'APIMes'
 export const APIMES_AGENT_PRODUCT_NAME = 'APIMes Studio'
 
 /** The phone app's name on the home screen and in notifications (mobile/app.json expo.name). */
-export const APIMES_MOBILE_APP_NAME = 'APIMes'
+export const APIMES_MOBILE_APP_NAME = displayName
 
 /** The phone app's own name: APIMes in the fork, Orca upstream. */
 export function mobileAppName(): string {

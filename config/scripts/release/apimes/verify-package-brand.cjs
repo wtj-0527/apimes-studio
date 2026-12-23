@@ -34,7 +34,21 @@ assert.equal(config.extraMetadata.author.name, config.productName)
 assert.equal(config.extraMetadata.homepage, 'https://apimes.com')
 assert.equal(config.nsis.uninstallUrlInfoAbout, config.extraMetadata.homepage)
 assert.equal(config.linux.maintainer, config.productName)
-assert.match(config.linux.synopsis, /^APIMes Studio /)
+const { displayName } = config.extraMetadata
+assert.equal(displayName, 'APIMes')
+assert.equal(config.win.executableName, config.productName)
+assert.equal(config.appId, 'com.apimes.studio')
+assert.equal(config.deb.packageName, 'apimes-studio')
+assert.equal(config.nsis.shortcutName, displayName)
+assert.equal(config.nsis.uninstallDisplayName, displayName)
+assert.equal(config.linux.desktop.entry.Name, displayName)
+for (const text of [
+  config.linux.synopsis,
+  config.linux.description,
+  config.extraMetadata.description
+]) {
+  assert.ok(text.startsWith(`${displayName} `) && !text.includes(config.productName), text)
+}
 assert.doesNotMatch(
   JSON.stringify([
     config.extraMetadata,

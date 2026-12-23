@@ -13,7 +13,7 @@ const path = require('node:path')
 const { recordAsarIntegrity } = require('./scripts/release/apimes/asar-integrity.cjs')
 
 // The menu bar, Dock and Finder name; see src/shared/branding/apimes-package-identity.ts.
-const DISPLAY_NAME = 'APIMes'
+const DISPLAY_NAME = upstream.extraMetadata.displayName
 
 // The menu bar, Dock and Finder show the short name. CFBundleName itself stays the bundle name:
 // Electron finds its helper apps and the Keychain "Safe Storage" entry through it, so renaming it
@@ -43,8 +43,7 @@ async function writeLocalizedBundleName(context) {
 // Release builds carry their own version (APIMES_VERSION); upstream's package.json version is Orca's.
 const version = process.env.APIMES_VERSION
 const homepage = 'https://apimes.com'
-const description =
-  'APIMes Studio brings AI coding agents, terminals and Git worktrees into one desktop workspace.'
+const description = `${DISPLAY_NAME} brings AI coding agents, terminals and Git worktrees into one desktop workspace.`
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -80,7 +79,7 @@ module.exports = {
   linux: {
     ...upstream.linux,
     maintainer: 'APIMes Studio',
-    synopsis: 'APIMes Studio desktop IDE',
+    synopsis: `${DISPLAY_NAME} desktop IDE`,
     description,
     target: ['AppImage', 'deb']
   },

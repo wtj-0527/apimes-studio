@@ -58,9 +58,9 @@ export function getDevInstanceIdentity(
 ): DevInstanceIdentity {
   if (!isDev) {
     return {
-      // Menus show the short name; appName keeps the bundle name Electron already knows.
+      // macOS derives its Keychain identity from the bundle name.
       name: DISPLAY_APP_NAME,
-      appName: BASE_APP_NAME,
+      appName: process.platform === 'darwin' ? BASE_APP_NAME : DISPLAY_APP_NAME,
       isDev: false,
       devLabel: null,
       devBranch: null,

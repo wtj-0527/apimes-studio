@@ -1,5 +1,6 @@
 // The names an installed build goes by. APIMes Studio release builds are packaged by
 // config/apimes-builder.config.cjs; upstream's "Orca" identity stays for upstream's own suites.
+import { displayName } from './apimes-display-name.json'
 import { isApimesForkActive } from './apimes-fork-mode'
 
 export type PackagedProductIdentity = {
@@ -29,7 +30,7 @@ const UPSTREAM_PACKAGE_IDENTITY: PackagedProductIdentity = {
 
 // Keep in sync with config/apimes-builder.config.cjs (asserted by apimes-package-identity.test.ts).
 export const APIMES_PACKAGE_IDENTITY: PackagedProductIdentity = {
-  displayName: 'APIMes',
+  displayName,
   productName: 'APIMes Studio',
   bundleId: 'com.apimes.studio',
   linuxPackageName: 'apimes-studio',

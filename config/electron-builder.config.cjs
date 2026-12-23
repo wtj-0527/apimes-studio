@@ -7,6 +7,7 @@ const {
   rmSync,
   writeFileSync
 } = require('node:fs')
+const { displayName } = require('../src/shared/branding/apimes-display-name.json')
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
 const {
@@ -369,6 +370,7 @@ module.exports = {
   extraMetadata: {
     // Electron names the Linux window class (WM_CLASS) after the package name.
     name: 'apimes-studio',
+    displayName,
     desktopName: 'apimes-studio.desktop',
     ...extraMetadata
   },
@@ -991,9 +993,9 @@ module.exports = {
   },
   nsis: {
     artifactName: getWindowsInstallerArtifactName(),
-    shortcutName: '${productName}',
-    uninstallDisplayName: '${productName}',
-    createDesktopShortcut: 'always',
+    shortcutName: displayName,
+    uninstallDisplayName: displayName,
+    createDesktopShortcut: true,
     // One NSIS include hosts update-guarded daemon cleanup and additive markdown Open With registration.
     // Avoid fileAssociations: it would steal default .md ownership; see the include’s header.
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
@@ -1124,7 +1126,7 @@ module.exports = {
     icon: 'resources/build/icon.icns',
     desktop: {
       entry: {
-        Name: 'APIMes',
+        Name: displayName,
         // Why: Electron reports WM_CLASS=apimes-studio (extraMetadata.name) for the visible Linux
         // window; GNOME docks need an exact match to group it with apimes-studio.desktop.
         StartupWMClass: 'apimes-studio',

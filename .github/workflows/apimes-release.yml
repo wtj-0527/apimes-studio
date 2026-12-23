@@ -183,7 +183,7 @@ jobs:
         shell: bash
         run: node config/scripts/release/apimes/stage-bun-aot-runtime.mjs .build/bun-aot-runtime dist/runtime
 
-      - name: Check the deb installs as APIMes Studio
+      - name: Check Linux package identity and display name
         env:
           TEST_PACKAGE: ${{ inputs.test_package }}
         run: |
@@ -192,7 +192,7 @@ jobs:
           test "$(dpkg-deb -f "$deb" Package)" = apimes-studio
           test "$(dpkg-deb -f "$deb" Homepage)" = https://apimes.com
           test "$(dpkg-deb -f "$deb" Maintainer)" = "APIMes Studio"
-          [[ "$(dpkg-deb -f "$deb" Description)" == "APIMes Studio desktop IDE"* ]]
+          [[ "$(dpkg-deb -f "$deb" Description)" == "APIMes desktop IDE"* ]]
           node config/scripts/release/apimes/verify-package-brand.cjs dist/linux-unpacked
           if [ "$TEST_PACKAGE" = true ]; then
             version="$(dpkg-deb -f "$deb" Version)"
@@ -304,6 +304,12 @@ jobs:
           if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
             test -f "dist/apimes-studio-$APIMES_VERSION-windows-x64-setup.exe"
           fi
+
+      - name: Verify Windows branding and shortcut migration
+        shell: pwsh
+        env:
+          APIMES_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./config/scripts/release/apimes/verify-windows-brand.ps1
 
       - name: Stage Windows update files
         if: ${{ !inputs.test_package }}
