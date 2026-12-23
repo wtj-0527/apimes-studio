@@ -74,6 +74,62 @@ it('recovers release 51355310718 without replaying a successful publish', async 
   expect(target([job, publish], run, now + 6 * 3600000)).toBeUndefined()
   expect(target([{ ...job, run_attempt: 4 }, publish], { ...run, run_attempt: 4 })).toBeUndefined()
 })
+it('recovers only unassigned stapling in the latest unpublished notarization run', async () => {
+  const { releaseRetry } = await import('./mac-queue.mjs')
+  const run = {
+    id: 51381327661,
+    workflow_id: 42,
+    path: '.github/workflows/apimes-mac-notarize.yml',
+    event: 'workflow_dispatch',
+    head_branch: 'main',
+    head_sha: 'abc123',
+    status: 'completed',
+    conclusion: 'failure',
+    run_attempt: 1,
+    created_at: new Date().toISOString()
+  }
+  const staple = {
+    id: 158752048444,
+    name: 'staple (false, nightly, 0.0.4-nightly.302, ...)',
+    labels: ['macos-15'],
+    runner_name: '',
+    steps: [],
+    run_attempt: 1,
+    conclusion: 'cancelled'
+  }
+  const skipped = { name: 'promote-stapled', conclusion: 'skipped', run_attempt: 1 }
+  const decide = (
+    job = staple,
+    promotion = skipped,
+    latest = run,
+    message = 'The job was not acquired by Runner of type hosted'
+  ) => {
+    const jobs = [{ name: 'notarize', conclusion: 'success', run_attempt: 1 }, job, promotion]
+    return releaseRetry(run, (path) => {
+      if (path.includes('/jobs?')) {
+        return JSON.stringify({ jobs, total_count: jobs.length })
+      }
+      if (path.startsWith('check-runs/')) {
+        return JSON.stringify([{ message }])
+      }
+      if (path.startsWith('actions/workflows/')) {
+        return JSON.stringify({ workflow_runs: [latest] })
+      }
+      return JSON.stringify(run)
+    })?.target
+  }
+  expect(decide()).toBe('actions/jobs/158752048444/rerun')
+  expect(decide({ ...staple, conclusion: 'failure' })).toBeUndefined()
+  expect(decide({ ...staple, runner_name: 'hosted' })).toBeUndefined()
+  expect(decide(staple, skipped, run, 'Cancelled by user')).toBeUndefined()
+  expect(
+    decide(staple, { ...skipped, name: 'promote-stapled (nightly)', conclusion: 'success' })
+  ).toBeUndefined()
+  expect(
+    decide(staple, skipped, { ...run, id: 51381327662, event: 'schedule', status: 'queued' })
+  ).toBeUndefined()
+  expect(decide(staple, skipped, { ...run, run_attempt: 2 })).toBeUndefined()
+})
 it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', async () => {
   const { releaseRetry } = await import('./mac-queue.mjs')
   const run = {
