@@ -1,3 +1,5 @@
+// @orca-isolated-worker
+// Keep the macOS socket owner subprocess and its pipes out of the shared Bun worker.
 // A paired machine's own WSL host forwards its ports through that machine's relay, naming the host,
 // so the forward reaches the guest's loopback; its forwards live and die with the machine.
 import { connect, createServer, type Server } from 'node:net'

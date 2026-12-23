@@ -43,7 +43,6 @@ export function DesktopInviteCard({
           {visible ? <EyeOff /> : <Eye />}
         </Button>
         <Button
-          variant="outline"
           onClick={() =>
             void navigator.clipboard
               .writeText(invite.code)

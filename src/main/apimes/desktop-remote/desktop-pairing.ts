@@ -1,3 +1,4 @@
+import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { DesktopSession } from './desktop-session'
 import { randomUUID } from 'node:crypto'
@@ -25,11 +26,16 @@ async function registerHost(g: Grant) {
       desktop: { id, grantId: g.grantId, hostPublicKeyB64: g.hostPublicKeyB64 }
     })
     g.environmentId = env.id
-  } catch {
-    throw new Error('duplicate')
+  } catch (error) {
+    const code =
+      error instanceof RuntimeEnvironmentStoreError ? error.pairingFailure?.errorCode : undefined
+    if (code === 'nameTaken') throw new Error('name_taken')
+    if (code?.startsWith('alreadyPaired')) throw new Error('duplicate')
+    throw error
   }
 }
 export const errors = new Set([
+  'name_taken',
   'duplicate',
   'invalid_token',
   'account_inactive',

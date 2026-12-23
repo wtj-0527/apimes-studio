@@ -1,3 +1,7 @@
+import { CircleCheck, LoaderCircle } from 'lucide-react'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { APIMES_STUDIO_PLAN_URL } from '../../../../../shared/apimes/apimes/apimes-agent-routing'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useState } from 'react'
 import { DesktopInviteCard } from './desktop-invite'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -16,6 +20,7 @@ export function DesktopPanel({
   now,
   run,
   close,
+  another,
   copied
 }: {
   host: boolean
@@ -25,6 +30,7 @@ export function DesktopPanel({
   now: number
   run: (cmd: DesktopCommand) => Promise<void>
   close: () => void
+  another: () => void
   copied: (value: string) => void
 }) {
   const t = useTranslate()
@@ -38,7 +44,13 @@ export function DesktopPanel({
   const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
   const pending = state === 'pending' && claim && remaining > 0 ? claim : undefined
   const success = state === 'approved' && claim
-  const expired = !!(invite || state === 'pending') && !remaining
+  const account = useAppStoreKey(
+    'orcaProfileAuthStatus',
+    (s) => s?.cloud?.email || s?.cloud?.displayName
+  )
+  const renew = (view.error ?? access.error) === 'studio_plan_required'
+  const route = success ? access.devices?.find((d) => d.id === success.id)?.route : undefined
+  const expired = !success && !!(invite || state === 'pending') && !remaining
   const error = useDesktopFailure(view.error ?? access.error ?? (expired ? 'expired' : state))
   const device = access.devices?.find((d) => d.id === remove)
   const cancel = t('desktopAccess.cancel', 'Cancel')
@@ -48,7 +60,7 @@ export function DesktopPanel({
       <>
         <DialogHeader>
           <DialogTitle>{revoke}</DialogTitle>
-          <DialogDescription className="break-all">
+          <DialogDescription className="wrap-anywhere">
             {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
               name: device.name
             })}
@@ -79,16 +91,18 @@ export function DesktopPanel({
               : t('desktopAccess.via', 'Share via APIMes')
             : t('desktopAccess.join', 'Connect another computer')}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className={pending || success || busy || invite ? 'sr-only' : undefined}>
           {t(
             'desktopAccess.warning',
-            'Use the same APIMes account on both computers. The other computer can run commands and edit files on the host. P2P reveals your network address to the other computer.'
+            'Use the same APIMes account on both computers. The other computer can run commands and edit files on the host. When connected directly, the other computer can see this computer’s network address.'
           )}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-          <span>{t('desktopAccess.account', 'Account {{id}}', { id: access.account })}</span>
+          <span className="wrap-anywhere">
+            {t('desktopAccess.account', 'Account {{id}}', { id: account || access.account })}
+          </span>
           {access.planExpiresAt ? (
             <span>
               {t('desktopAccess.plan', 'Studio expires {{date}}', {
@@ -101,11 +115,13 @@ export function DesktopPanel({
           <p>{t('desktopAccess.trial', 'Generating a code starts your Studio trial.')}</p>
         ) : null}
         {success ? (
-          <p role="status" className="break-all font-medium">
+          <p role="status" className="flex items-center gap-2 wrap-anywhere font-medium">
+            <CircleCheck className="size-5 shrink-0" />
             {t('desktopAccess.success', 'Connected to {{name}}', { name: success.name })}
           </p>
         ) : null}
-        {invite && !expired ? (
+        {route ? <DesktopRouteLabel route={route} /> : null}
+        {invite && !success && !expired ? (
           <DesktopInviteCard
             key={invite.inviteId}
             invite={invite}
@@ -116,7 +132,7 @@ export function DesktopPanel({
         ) : null}
         {pending && !expired ? (
           <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-            <div className="break-all font-medium">{pending.name}</div>
+            <div className="wrap-anywhere font-medium">{pending.name}</div>
             <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
               <span>
                 {t('desktopAccess.key', 'Fingerprint {{key}}', { key: pending.fingerprint })}
@@ -138,7 +154,7 @@ export function DesktopPanel({
         ) : null}
         {!host && !pending && !success && !view.environmentId && !busy ? (
           <div className="space-y-2">
-            <label htmlFor="desktop-code">
+            <label className="block" htmlFor="desktop-code">
               {t('desktopAccess.code', 'One-time invitation code')}
             </label>
             <div className="flex gap-2">
@@ -167,7 +183,7 @@ export function DesktopPanel({
             </div>
           </div>
         ) : null}
-        {host && !pending
+        {host && !pending && !success
           ? access.devices
               ?.filter((d) => !d.environmentId)
               .map((d) => (
@@ -192,7 +208,8 @@ export function DesktopPanel({
               ))
           : null}
         {busy ? (
-          <p role="status" className="text-xs text-muted-foreground">
+          <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+            <LoaderCircle className="size-4 animate-spin" />
             {t('desktopAccess.connecting', 'Connecting…')}
           </p>
         ) : null}
@@ -203,7 +220,20 @@ export function DesktopPanel({
         ) : null}
       </div>
       <DialogFooter>
-        {host && pending && !expired ? (
+        {renew ? (
+          <Button onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}>
+            {t('desktopAccess.renew', 'Renew Studio')}
+          </Button>
+        ) : success ? (
+          <>
+            {host ? (
+              <Button variant="outline" onClick={another}>
+                {t('desktopAccess.another', 'Connect another computer')}
+              </Button>
+            ) : null}
+            <Button onClick={close}>{t('desktopAccess.done', 'Done')}</Button>
+          </>
+        ) : host && pending && !expired ? (
           <>
             <Button
               variant="outline"
@@ -222,14 +252,15 @@ export function DesktopPanel({
         ) : (
           <>
             <Button variant="outline" onClick={close}>
-              {success && !host
-                ? t('desktopAccess.done', 'Done')
-                : host && invite
-                  ? t('desktopAccess.stop', 'Stop sharing this code')
-                  : cancel}
+              {host && invite
+                ? t('desktopAccess.stop', 'Stop sharing')
+                : pending || busy
+                  ? cancel
+                  : t('desktopAccess.close', 'Close')}
             </Button>
             {host ? (
               <Button
+                variant={invite && !expired ? 'outline' : 'default'}
                 disabled={busy || !!access.error}
                 onClick={() => {
                   void run({ action: 'create' })

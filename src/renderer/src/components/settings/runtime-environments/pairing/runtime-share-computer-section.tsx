@@ -1,6 +1,12 @@
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Laptop } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '../../../ui/dropdown-menu'
+import { Laptop, Link2 } from 'lucide-react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -136,17 +142,32 @@ export function RuntimeShareComputerSection({
             )}
           </div>
           {desktop.enabled ? (
-            <Button size="xs" variant="outline" onClick={() => setDialog('shareDesktop')}>
-              {t('desktopAccess.via', 'Share via APIMes')}
-            </Button>
-          ) : null}
-          <DialogTrigger asChild>
-            <Button type="button" variant="outline" size="xs" className="shrink-0">
-              {activeLinkCount
-                ? t('auto.components.settings.serverList.manageShare', 'Manage')
-                : t('auto.components.settings.serverList.share', 'Share')}
-            </Button>
-          </DialogTrigger>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="xs" className="shrink-0">
+                  {t('auto.components.settings.serverList.share', 'Share')}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setDialog('shareDesktop')}>
+                  <Laptop />
+                  {t('desktopAccess.connectAccount', 'Connect with an APIMes account')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleOpenChange(true)}>
+                  <Link2 />
+                  {t('desktopAccess.link', 'Generate access link')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <DialogTrigger asChild>
+              <Button type="button" variant="outline" size="xs" className="shrink-0">
+                {activeLinkCount
+                  ? t('auto.components.settings.serverList.manageShare', 'Manage')
+                  : t('auto.components.settings.serverList.share', 'Share')}
+              </Button>
+            </DialogTrigger>
+          )}
         </div>
       </div>
       <DialogContent className="sm:max-w-xl" scrollable>

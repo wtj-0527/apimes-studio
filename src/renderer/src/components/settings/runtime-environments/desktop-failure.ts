@@ -11,8 +11,13 @@ export function useDesktopFailure(error?: string) {
       return t('desktopAccess.storage', 'Unlock secure storage and try again.')
     case 'denied':
       return t('desktopAccess.denied', 'The host declined the request. Ask for a new code.')
+    case 'name_taken':
+      return t(
+        'desktopAccess.nameTaken',
+        'A computer with this name already exists. Choose another name.'
+      )
     case 'duplicate':
-      return t('desktopAccess.duplicate', 'This host or its name is already in your list.')
+      return t('desktopAccess.duplicate', 'This computer has already been added.')
     case 'expired':
     case 'revoked':
     case 'invite_invalid':
@@ -25,12 +30,10 @@ export function useDesktopFailure(error?: string) {
     case 'studio_plan_required':
       return t('desktopAccess.subscription', 'An active Studio subscription is required.')
     case 'peer_offline':
-      return t('desktopAccess.offline', 'Host offline. Retrying automatically.')
+      return t('desktopAccess.offline', 'The other computer is offline. Turn it on and try again.')
     case 'rate_limited':
     case 'relay_daily_limit':
       return t('desktopAccess.limit', 'Limit reached. Try again later.')
-    case 'desktop_video_congested':
-      return t('desktopAccess.video', 'Relay bandwidth is too low to display the page.')
     default:
       return t('desktopAccess.network', 'Connection unavailable. Check your network and try again.')
   }
