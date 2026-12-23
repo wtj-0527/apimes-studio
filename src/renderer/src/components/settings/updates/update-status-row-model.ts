@@ -1,3 +1,4 @@
+import { canCheckForUpdates } from '../../../../../shared/updater/update-card'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { isDelayedUpdatePending } from '../../../../../shared/updater/update-delay'
 
@@ -92,7 +93,10 @@ export function getUpdateStatusRowModel(
     teamOff && TEAM_OFF_CHECKS.has(model.action.kind)
       ? { ...model, action: { ...model.action, disabled: true } }
       : model
-  const showSecondary = SECONDARY_CHECK_PRIMARIES.has(primary.action.kind) && !primary.action.busy
+  const showSecondary =
+    canCheckForUpdates(status) &&
+    SECONDARY_CHECK_PRIMARIES.has(primary.action.kind) &&
+    !primary.action.busy
   return {
     ...primary,
     secondaryCheck: showSecondary

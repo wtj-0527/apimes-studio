@@ -5,6 +5,7 @@ import type { ElectronAutoUpdater } from './electron-updater-loader'
 export type UpdaterHandlerContext = {
   autoUpdater: ElectronAutoUpdater
   clearBackgroundCheckLaunchPending: () => void
+  discardPreviousOffer: () => void
   clearAvailableUpdateContext: () => void
   consumeMissingManifestPrereleaseFallbackResult: () => { userInitiated: boolean } | null
   getPublishingWindowLastGoodCheck: () => { lastGoodTag: string } | null

@@ -3256,6 +3256,8 @@
       "title": "更新",
       "updateAll": "全部更新",
       "doneNote": "下次開啟此畫面時，已更新的項目會從清單中移除。",
+      "installingVersion": "正在安裝 {{version}}…",
+      "restartReconnect": "正在重新啟動電腦端，稍後自動重新連線…",
       "updatingTo": "正在更新至 {{version}}…",
       "hide": "隱藏",
       "version": "版本",
@@ -10394,7 +10396,18 @@
     "changed": "更新資訊已變更，請確認後重試。",
     "quit": "也可以在電腦上結束應用程式時安裝。",
     "mode": "自動更新",
-    "delay": "延遲 {{days}} 天後提供更新"
+    "noImpact": "重新啟動不會中斷正在執行的工作階段和終端機。",
+    "delayTitle": "更新延遲",
+    "immediate": "立即",
+    "days": "{{days}} 天",
+    "oneDay": "1 天",
+    "saving": "正在儲存…",
+    "saveFailed": "無法儲存設定，請再試一次。",
+    "managed": "由團隊管理",
+    "minimum": "團隊要求保持更新開啟。",
+    "modeAutoDescription": "下載符合條件的更新，並自動重新啟動以完成安裝。",
+    "modeNotifyDescription": "在背景檢查，並在更新就緒時通知你。",
+    "modeOffDescription": "不在背景檢查。你隨時可以手動檢查。"
   },
   "apimes": {
     "relayPlan": {

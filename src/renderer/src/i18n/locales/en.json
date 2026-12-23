@@ -2731,8 +2731,8 @@
       "title": "Update behavior",
       "description": "Check for updates in the background, install eligible updates automatically or turn updates off.",
       "modeOff": "Off",
-      "modeNotify": "Check",
-      "modeAuto": "Install",
+      "modeNotify": "Notify only",
+      "modeAuto": "Automatic",
       "modeOffDescription": "No background checks. Check manually anytime.",
       "modeNotifyDescription": "Checks in the background and notifies you when an update is ready.",
       "modeAutoDescription": "Downloads eligible updates and restarts to install them automatically.",
@@ -36233,6 +36233,7 @@
     "startAndRetry": "Start and retry"
   },
   "studioUpdate": {
+    "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "held": "Restart paused. Review the affected sessions and terminals.",
     "delayed": "{{version}} available on {{date}}",
     "impact": "Restarting is expected to interrupt {{chats}} sessions and {{terminals}} terminals.",

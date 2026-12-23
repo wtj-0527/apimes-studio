@@ -1,3 +1,5 @@
+import { app } from 'electron'
+import { requiredMinimumVersion } from '../releases/updater-release-policy'
 import {
   cardRestarts,
   updateCardActions,
@@ -41,6 +43,16 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
       ...(restartVersion ? { restartVersion } : {}),
       actions,
       mode: this.getEffectiveAutomaticUpdateMode(),
+      preferences: {
+        mode: this.isTeamUpdatesDisabled()
+          ? 'disabled'
+          : policy?.forceUpdates
+            ? 'forced'
+            : requiredMinimumVersion(policy, app.getVersion()) !== undefined
+              ? 'minimum'
+              : 'editable',
+        delayLocked: policy?.updateDelayDays !== undefined
+      },
       delayDays: policy?.updateDelayDays ?? this.getUpdateDelayDays?.() ?? 0,
       dismissed:
         status.state === 'available' && !!version && this.getDismissedVersion?.() === version

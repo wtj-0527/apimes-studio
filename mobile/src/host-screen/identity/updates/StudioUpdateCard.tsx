@@ -6,6 +6,7 @@ import {
   apimesUpdateChannel
 } from '../../../../../src/shared/apimes/apimes-studio-downloads'
 import {
+  canCheckForUpdates,
   cardRestarts,
   delayedUpdateText,
   heldRestartText,
@@ -16,6 +17,7 @@ import {
   type CardAction
 } from '../../../../../src/shared/updater/update-card'
 
+import { useStudioUpdatePreferences } from './use-studio-update-preferences'
 import { ListRow } from '../../../components/list/ListGroup'
 import { ConfirmModal } from '../../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -134,6 +136,7 @@ export function StudioUpdateCard({
   busy,
   snapshot,
   card,
+  preferencesSupported,
   checkOnOpen,
   updated
 }: {
@@ -143,6 +146,7 @@ export function StudioUpdateCard({
   busy: boolean
   snapshot: RemoteServerUpdaterSnapshot
   card: UpdateCardSnapshot
+  preferencesSupported: boolean
   checkOnOpen: boolean
   updated: boolean
 }) {
@@ -193,7 +197,7 @@ export function StudioUpdateCard({
   }
   const impact = updateImpactText(card.impact, t)
   const actions: (CardAction | 'check')[] = snapshot.support.automatic ? [...card.actions] : []
-  if (snapshot.support.automatic && (s.state === 'idle' || s.state === 'not-available')) {
+  if (snapshot.support.automatic && canCheckForUpdates(s, target)) {
     actions.push('check')
   }
   const notes = s.state === 'available' ? s.changelog?.release : null
@@ -201,12 +205,12 @@ export function StudioUpdateCard({
     'version' in s && s.version
       ? notes?.releaseNotesUrl || apimesStudioReleaseNotesUrl(s.version)
       : null
-  const mode =
-    card.mode === 'auto'
-      ? t('studioUpdate.auto', 'Automatic')
-      : card.mode === 'notify'
-        ? t('studioUpdate.notify', 'Notify only')
-        : t('studioUpdate.off', 'Off')
+  const preferences = useStudioUpdatePreferences({
+    supported: preferencesSupported,
+    card,
+    disabled: !online || busy,
+    save: (change) => sendStudioAction(connections, hostId, snapshot, change)
+  })
   const latest = s.state === 'not-available' && !s.delayedUpdate && !s.unsupportedSystemUpdate
   const [hiddenLatest, setHiddenLatest] = useState<string | null>(null)
   useEffect(() => {
@@ -247,13 +251,8 @@ export function StudioUpdateCard({
               : t('apimes.hostUpdate.channelStable', 'Stable')
           }
         />
-        <ListRow
-          title={t('studioUpdate.mode', 'Automatic updates')}
-          value={mode}
-          subtitle={t('studioUpdate.delay', 'Release delay in days — {{days}}', {
-            days: card.delayDays
-          })}
-        />
+        {preferences.modeRow}
+        {preferences.delayRow}
         {(s.state !== 'idle' && (!latest || hiddenLatest !== card.revision)) ||
         !online ||
         updated ||
@@ -294,7 +293,9 @@ export function StudioUpdateCard({
               key={action}
               title={labels[action]}
               accent
-              disabled={!online || busy}
+              disabled={
+                !online || busy || (action === 'check' && card.preferences?.mode === 'disabled')
+              }
               wrapTitle
               {...(restart ? { subtitle: impact, subtitleLines: 5 } : {})}
               onPress={() => {
@@ -308,6 +309,7 @@ export function StudioUpdateCard({
           )
         })}
       </SettingsSection>
+      {preferences.pickers}
       <ConfirmModal
         visible={!!pending}
         title={hostName}

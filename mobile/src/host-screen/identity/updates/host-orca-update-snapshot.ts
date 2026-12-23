@@ -35,7 +35,22 @@ export function withStudioSnapshot(
     (previous.runtimeId === snapshot.runtimeId
       ? !!update.cardUpdated
       : !!expected && hasReachedAppVersion(snapshot.appVersion, expected))
-  return { ...update, snapshot, cardUpdated }
+  const previousNotice = update.updateNotice
+  const failed = snapshot.status.state === 'error'
+  const target = failed
+    ? (previousNotice?.version ?? snapshot.card?.restartVersion)
+    : snapshot.card?.restartVersion
+  const sameAttempt =
+    previous?.runtimeId === snapshot.runtimeId &&
+    previousNotice?.version === target &&
+    (failed || previous?.status.state !== 'error')
+  const updateNotice =
+    !target || cardUpdated
+      ? undefined
+      : sameAttempt
+        ? previousNotice
+        : { version: target, dismissed: false }
+  return { ...update, snapshot, cardUpdated, updateNotice }
 }
 
 const delayed = (snapshot: RemoteServerUpdaterSnapshot): boolean =>

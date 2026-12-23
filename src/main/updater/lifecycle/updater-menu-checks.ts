@@ -65,6 +65,18 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     if (this.activeUpdateSource !== 'release' && this.currentStatus.state === 'checking') {
       return
     }
+    if (
+      this.currentStatus.state === 'available' &&
+      this.activeUpdateSource === 'release' &&
+      !this.isPinnedBuildActive &&
+      !options?.targetTag &&
+      !options?.channel &&
+      !options?.includePrerelease &&
+      !options?.includePerfPrerelease &&
+      options?.ignoreUpdateDelay === undefined
+    ) {
+      this.previousOffer = { status: this.currentStatus, releaseUrl: this.availableReleaseUrl }
+    }
     this.restoreReleaseUpdateSource()
 
     // APIMes: a target tag names an Orca GitHub release; APIMes checks its own feed instead.

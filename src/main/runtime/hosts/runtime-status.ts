@@ -128,6 +128,8 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       process.env.APIMES_STUDIO_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
     const durablePromptDelivery = supportsDurableTerminalPromptDelivery()
     const remoteUpdater = isRemoteServerUpdaterConfigured()
+    const updatePreferences =
+      remoteUpdater && !this.headlessServer && !!this.store?.updateSettingsAndFlush
     const hasUsageRateLimits = this.getUsageRateLimits() !== null
     const hostAccountSignIn = hostAccountSignInRunsOn(process.platform)
     const hasBrowserIdentity =
@@ -179,7 +181,8 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       (clientPagesTakeAnyProfile ? 1 << 23 : 0) |
       (floatingWorkspaceEnabled ? 1 << 24 : 0) |
       (supportsEngineScreencast ? 1 << 25 : 0) |
-      (localStreamSidecar ? 1 << 26 : 0)
+      (localStreamSidecar ? 1 << 26 : 0) |
+      (updatePreferences ? 1 << 30 : 0)
 
     let capabilities = this.cachedCapabilities
     if (capabilities === null || capabilitiesMask !== this.cachedCapabilitiesMask) {
@@ -216,6 +219,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
           (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY || hostAccountSignIn)
       )
       capabilities.push(
+        ...(updatePreferences ? [update.UPDATE_PREFERENCES_CAPABILITY] : []),
         ...(consent && autoUpdate ? ['agent-cli-receipts.v1'] : []),
         ...(consent ? [host.AGENT_CLI_CONSENT_CAPABILITY] : []),
         ...(autoUpdate ? [host.AGENT_CLI_AUTO_UPDATE_CAPABILITY] : []),

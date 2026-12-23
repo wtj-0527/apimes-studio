@@ -9,9 +9,22 @@ export type UpdateCardSnapshot = {
   restartVersion?: string
   impact: { chats: number; terminals: number } | null
   mode: AutomaticUpdateMode
+  preferences?: { mode: 'editable' | 'disabled' | 'forced' | 'minimum'; delayLocked: boolean }
   delayDays: number
   dismissed: boolean
   actions: CardAction[]
+}
+
+export function canCheckForUpdates(status: UpdateStatus, restartVersion?: string): boolean {
+  return (
+    !restartVersion &&
+    status.state !== 'checking' &&
+    status.state !== 'downloading' &&
+    !(
+      status.state === 'downloaded' &&
+      (status.installing || status.teamRestart?.phase === 'countdown')
+    )
+  )
 }
 
 export function updateCardActions(status: UpdateStatus, canSkipDelay: boolean): CardAction[] {
@@ -54,6 +67,12 @@ export function cardRestarts(status: UpdateStatus, action: CardAction | 'check')
 
 type Translate = (key: string, fallback: string, params?: Record<string, string | number>) => string
 export function updateImpactText(impact: UpdateCardSnapshot['impact'], t: Translate): string {
+  if (impact?.chats === 0 && impact.terminals === 0) {
+    return t(
+      'studioUpdate.noImpact',
+      'Restarting will not interrupt running sessions or terminals.'
+    )
+  }
   return impact
     ? t(
         'studioUpdate.impact',

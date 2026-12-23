@@ -20,9 +20,9 @@ export function getAutomaticUpdateModeLabel(
     case 'off':
       return t('settings.automaticUpdates.modeOff', 'Off')
     case 'notify':
-      return t('settings.automaticUpdates.modeNotify', 'Check')
+      return t('settings.automaticUpdates.modeNotify', 'Notify only')
     case 'auto':
-      return t('settings.automaticUpdates.modeAuto', 'Install')
+      return t('settings.automaticUpdates.modeAuto', 'Automatic')
   }
 }
 

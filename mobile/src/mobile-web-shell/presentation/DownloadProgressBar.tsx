@@ -39,12 +39,14 @@ function megabytes(bytes: number, locale: string): string {
 
 // Use the native driver so the bar moves while JS decodes; React still supplies caption and accessibility byte counts.
 export function DownloadProgressBar({
+  fullWidth,
   feed,
   receivedBytes,
   totalBytes,
   accessibilityLabel,
   testID
 }: {
+  fullWidth?: boolean
   feed: DownloadProgressFeed
   receivedBytes: number
   totalBytes: number
@@ -101,7 +103,7 @@ export function DownloadProgressBar({
   }, [feed, fill])
   return (
     <View
-      style={styles.track}
+      style={[styles.track, fullWidth && styles.fullWidth]}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{
@@ -117,6 +119,7 @@ export function DownloadProgressBar({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  fullWidth: { width: '100%' },
   track: {
     width: 180,
     height: 4,

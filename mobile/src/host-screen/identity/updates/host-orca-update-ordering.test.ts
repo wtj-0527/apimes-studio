@@ -1,3 +1,6 @@
+import { dismissHostUpdate, hostUpdateBanner } from './host-update-banner'
+import { read, write } from './host-update-state'
+import { withStudioSnapshot } from './host-orca-update-snapshot'
 import { UpdaterCheckParams } from '../../../../../src/shared/rpc-contract/updater/updater-params'
 import { sendStudioAction } from './studio-update-action'
 import { updateHostStudio } from './host-studio-install'
@@ -14,7 +17,7 @@ import {
   settleHostOrcaUpdate,
   subscribeHostOrcaUpdate
 } from './host-orca-update'
-import { hostOrcaUpdateKey } from './host-orca-update-transport'
+import { hostOrcaUpdateKey, readSnapshot } from './host-orca-update-transport'
 
 type FakeHost = {
   appVersion: string
@@ -22,6 +25,7 @@ type FakeHost = {
   status: {
     state: string
     version?: string
+    percent?: number
     failurePhase?: 'download' | 'install'
     message?: string
     delayedUpdate?: { version: string; releasedAt: string; availableAt: string; delayDays: number }
@@ -445,4 +449,95 @@ describe('Legacy Studio host without card support', () => {
       expect(readHostOrcaUpdateState(reason).busy).toBe(false)
     }
   )
+})
+
+it('keeps one notice through progress and restart, ending it on failure or verification', async () => {
+  const id = 'banner'
+  const { host, rpc } = computer(id)
+  const version = '2.0.0'
+  const card = {
+    revision: '517d061a-739e-4a50-a5d6-73d6584ec39f',
+    mode: 'notify',
+    delayDays: 0,
+    actions: [],
+    dismissed: false,
+    impact: null
+  }
+  host.card = { ...card, restartVersion: version }
+  const show = (offline = false) =>
+    hostUpdateBanner(read(id), offline, (_, fallback, options) =>
+      fallback.replace('{{version}}', String(options?.version))
+    )
+  const publish = async (status: FakeHost['status']) => {
+    host.status = status
+    const snapshot = await readSnapshot(rpc, 1000)
+    write(id, (current) => withStudioSnapshot(current, snapshot))
+    return show()
+  }
+  const download = { state: 'downloading', version }
+  expect(await publish(download)).toEqual({ message: 'Updating to 2.0.0…' })
+  const notice = read(id).updateNotice
+  expect(await publish({ ...download, percent: 41.9 })).toEqual({
+    message: 'Downloading 2.0.0',
+    percent: 42
+  })
+  expect((await publish({ ...download, percent: 81 }))?.percent).toBe(81)
+  expect(read(id).updateNotice).toBe(notice)
+  host.card = card
+  expect(await publish({ state: 'error', failurePhase: 'download' })).toEqual({
+    failed: true,
+    message: 'The download was interrupted.'
+  })
+  host.card = { ...card, restartVersion: version }
+  await publish({ ...download, percent: 0 })
+  dismissHostUpdate(id, read(id).updateNotice)
+  expect(await publish({ ...download, percent: 77 })).toBeNull()
+  expect(await publish({ state: 'downloaded', version })).toBeNull()
+  host.card = card
+  expect(await publish({ state: 'error', failurePhase: 'install' })).toBeNull()
+  host.card = { ...card, restartVersion: version }
+  expect(await publish({ state: 'downloaded', version })).toEqual({ message: 'Installing 2.0.0…' })
+  expect(show(true)).toEqual({ message: 'Restarting the desktop app. Reconnecting automatically…' })
+  host.runtimeId = 'r2'
+  host.appVersion = version
+  host.card = card
+  expect(await publish({ state: 'idle' })).toBeNull()
+})
+
+it('keeps older cards read only and receives settings and team restrictions on a later snapshot', async () => {
+  const { host, rpc, connections, goOffline } = computer('settings')
+  host.card = {
+    revision: '517d061a-739e-4a50-a5d6-73d6584ec39f',
+    mode: 'notify',
+    delayDays: 0,
+    actions: [],
+    dismissed: true,
+    impact: { chats: 0, terminals: 0 }
+  }
+  const legacy = await readSnapshot(rpc, 1000)
+  expect(legacy.card?.preferences).toBeUndefined()
+  host.card = {
+    ...host.card,
+    mode: 'auto',
+    delayDays: 7,
+    preferences: { mode: 'minimum', delayLocked: true }
+  }
+  expect((await readSnapshot(rpc, 1000)).card).toMatchObject({
+    mode: 'auto',
+    delayDays: 7,
+    preferences: { mode: 'minimum', delayLocked: true }
+  })
+  const current = await readSnapshot(rpc, 1000)
+  write('settings', (state) => withStudioSnapshot(state, current))
+  goOffline()
+  await expect(
+    sendStudioAction(connections, 'settings', current, { mode: 'notify' })
+  ).rejects.toThrow()
+  expect(read('settings')).toMatchObject({
+    busy: false,
+    snapshot: { card: { mode: 'auto', delayDays: 7 } }
+  })
+  const future = computer('future')
+  future.host.card = { ...host.card, preferences: { mode: 'future' } }
+  expect((await readSnapshot(future.rpc, 1000)).card?.preferences).toBeUndefined()
 })

@@ -134,7 +134,13 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
         : { state: 'idle' }
     case 'downloading':
       return version
-        ? { ...policy, state: 'downloading', version, percent: percent ?? 0 }
+        ? {
+            ...policy,
+            state: 'downloading',
+            version,
+            percent: percent ?? 0,
+            ...(percent === undefined ? { progressUnknown: true } : {})
+          }
         : { state: 'idle' }
     case 'downloaded':
       return version
@@ -198,6 +204,13 @@ const SnapshotSchema = z
         restartVersion: z.string().min(1).optional(),
         actions: z.array(z.enum(cardActions)),
         mode: z.enum(['auto', 'notify', 'off']),
+        preferences: z
+          .object({
+            mode: z.enum(['editable', 'disabled', 'forced', 'minimum']),
+            delayLocked: z.boolean()
+          })
+          .optional()
+          .catch(undefined),
         delayDays: z.number(),
         dismissed: z.boolean(),
         impact: z
@@ -261,6 +274,7 @@ function operation<Method extends RpcMethodName, Value>(method: Method, schema: 
 }
 
 export const updaterStatusRead = operation('updater.getStatus', SnapshotSchema)
+export const setPreference = operation('updater.setPreference', SnapshotSchema)
 export const updaterCheck = operation('updater.check', SnapshotSchema)
 export const updaterDownload = operation('updater.download', SnapshotSchema)
 export const updaterInstall = operation('updater.install', InstallSchema)

@@ -1,3 +1,4 @@
+import { read } from './host-update-state'
 import { useCallback, useSyncExternalStore } from 'react'
 import {
   readHostOrcaUpdateState,
@@ -6,16 +7,15 @@ import {
   type HostOrcaUpdate
 } from './host-orca-update'
 
-/** The version a restart the phone asked for is heading to, while the computer is away. */
-export function useHostOrcaRestartingTo(key: string): string | null {
-  const restartingTo = (): string | null => {
-    const { snapshot, entry } = readHostOrcaUpdateState(key)
-    if (snapshot?.card) {
-      return snapshot.card.restartVersion ?? null
+export function useHostUpdateNotice(key: string) {
+  const notice = () => {
+    const { snapshot, entry, updateNotice } = read(key)
+    if (snapshot?.card || updateNotice) {
+      return updateNotice
     }
-    return entry?.phase === 'restarting' ? entry.targetVersion : null
+    return entry?.phase === 'restarting' ? (entry.targetVersion ?? undefined) : undefined
   }
-  return useSyncExternalStore(useKeySubscription(key), restartingTo, restartingTo)
+  return useSyncExternalStore(useKeySubscription(key), notice, notice)
 }
 
 /** The keys among these whose update passes `due`, joined by newlines: a string, so only a change in
@@ -29,6 +29,10 @@ export function useDueHostOrcaUpdateKeys(
 }
 
 export function useHostOrcaUpdate(key: string): HostOrcaUpdate {
+  return useHostUpdateDetails(key)
+}
+
+export function useHostUpdateDetails(key: string) {
   const snapshot = (): HostOrcaUpdate => readHostOrcaUpdateState(key)
   return useSyncExternalStore(useKeySubscription(key), snapshot, snapshot)
 }

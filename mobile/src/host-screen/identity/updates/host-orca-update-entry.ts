@@ -53,6 +53,7 @@ export type HostOrcaUpdate = {
   /** The computer's updater as last read. */
   snapshot: RemoteServerUpdaterSnapshot | null
   cardUpdated?: boolean
+  updateNotice?: { version: string; dismissed: boolean }
   /** The update the phone is running or ran, from Download to back online. */
   entry: RemoteServerUpdateEntry | null
   impact: HostOrcaRestartImpact | null

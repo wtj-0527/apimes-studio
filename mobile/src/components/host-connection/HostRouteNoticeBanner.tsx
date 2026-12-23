@@ -19,8 +19,14 @@ export function HostRouteNoticeBanner({
   badgeAccessibilityLabel,
   action,
   onDismiss,
+  singleLine,
+  trailing,
+  bottom,
   leading
 }: {
+  singleLine?: boolean
+  trailing?: ReactNode
+  bottom?: ReactNode
   message: string
   /** A mark before the message, e.g. a status dot. */
   leading?: ReactNode
@@ -55,7 +61,9 @@ export function HostRouteNoticeBanner({
               <Text style={styles.badgeText}>{badge}</Text>
             </View>
           ) : null}
-          <Text style={styles.text}>{message}</Text>
+          <Text numberOfLines={singleLine ? 1 : undefined} style={styles.text}>
+            {message}
+          </Text>
         </View>
         {action ? (
           <Pressable
@@ -68,6 +76,7 @@ export function HostRouteNoticeBanner({
           </Pressable>
         ) : null}
       </View>
+      {trailing}
       {onDismiss ? (
         <Pressable
           onPress={onDismiss}
@@ -78,11 +87,13 @@ export function HostRouteNoticeBanner({
           <X size={DISMISS_GLYPH} color={colors.textMuted} />
         </Pressable>
       ) : null}
+      {bottom ? <View style={styles.bottom}>{bottom}</View> : null}
     </View>
   )
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  bottom: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
