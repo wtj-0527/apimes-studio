@@ -1,6 +1,6 @@
-import { verbatim } from '../../../../../shared/branding/apimes-brand'
 // @protected-copy scope=file
 // Why: authorship claims and publisher bylines.
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
 import { pluginDisplayText } from '../../../../../shared/plugins/plugin-display-text'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'

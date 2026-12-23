@@ -60,6 +60,9 @@ describe('terminal webview labels and media-picker fileName (P1b-2)', () => {
       onFailed: () => {},
       onError: (msg) => errors.push(msg)
     })
-    expect(errors).toEqual([named.message, unnamed.message])
+    expect(errors).toEqual([
+      'video.mov is over 18 MB. Pick a smaller file.',
+      'That file is over 18 MB. Pick a smaller file.'
+    ])
   })
 })

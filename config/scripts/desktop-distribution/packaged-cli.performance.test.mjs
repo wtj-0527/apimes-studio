@@ -1,13 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
@@ -19,11 +11,11 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       const home = realpathSync(mkdtempSync(join(tmpdir(), 'orca-cli-')))
       onTestFinished(() => rmSync(home, { recursive: true, force: true }))
       const mac = platform === 'darwin'
-      const app = join(home, 'Orca.app', 'Contents')
+      const app = join(home, 'APIMes Studio.app', 'Contents')
       const resources = join(app, mac ? 'Resources' : 'resources')
       const name = mac ? 'orca' : 'orca-ide'
-      const launcher = join(resources, 'bin', name)
-      const electron = join(app, mac ? 'MacOS/Orca' : 'orca-ide')
+      const launcher = join(resources, 'bin', 'apimes-studio')
+      const electron = join(app, mac ? 'MacOS/APIMes Studio' : 'apimes-studio')
       const metadata = join(resources, 'app.asar.unpacked/out/package.json')
       for (const file of [launcher, electron, metadata]) {
         mkdirSync(dirname(file), { recursive: true })
@@ -60,13 +52,15 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       const runtime = join(profile, 'runtime/bun-aot/1.2.3')
       mkdirSync(runtime, { recursive: true })
       writeFileSync(join(runtime, '.cli-enabled'), '1\n')
-      writeFileSync(join(runtime, 'orca-runtime'), `#!/bin/sh\necho "${output}"\n`, { mode: 0o755 })
+      writeFileSync(join(runtime, 'apimes-studio-runtime'), `#!/bin/sh\necho "${output}"\n`, {
+        mode: 0o755
+      })
     }
 
-    it('reads the version once and falls back to the capital-Orca runtime', () => {
+    it('reads the version once and falls back to the Studio runtime', () => {
       const { custom, config, run } = fixture()
       mkdirSync(join(custom, 'runtime/bun-aot'), { recursive: true })
-      install(join(config, 'Orca'), '$@')
+      install(join(config, 'apimes-studio'), '$@')
       const { stdout, stderr, status } = run()
       expect(status).toBe(0)
       expect(stdout.trim()).toBe('--apimes-studio-internal-child cli status')
@@ -88,19 +82,16 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       expect(run().stdout.trim()).toBe(join(resources, 'app.asar.unpacked'))
     })
 
-    it('keeps platform precedence when the default profiles are distinct', ({ skip }) => {
+    it('chooses the Studio profile before a co-installed upstream application', () => {
       const { config, run } = fixture()
-      install(join(config, 'orca'), 'lower')
-      if (existsSync(join(config, 'Orca'))) {
-        skip()
-      }
-      install(join(config, 'Orca'), 'upper')
-      expect(run().stdout.trim()).toBe(platform === 'darwin' ? 'upper' : 'lower')
+      install(join(config, 'orca'), 'other')
+      install(join(config, 'apimes-studio'), 'studio')
+      expect(run().stdout.trim()).toBe('studio')
     })
 
     it('prefers the bundled runtime over a downloaded copy when .cli-enabled is present', () => {
       const { resources, custom, run } = fixture()
-      const bundled = join(resources, 'runtime/bun-aot/orca-runtime')
+      const bundled = join(resources, 'runtime/bun-aot/apimes-studio-runtime')
       mkdirSync(dirname(bundled), { recursive: true })
       writeFileSync(bundled, '#!/bin/sh\necho "bundled"\n', { mode: 0o755 })
       // Without .cli-enabled, bundled runtime must stay dormant on Electron.
@@ -110,7 +101,7 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       writeFileSync(join(markerDir, '.cli-enabled'), '1\n')
       expect(run().stdout.trim()).toBe('bundled')
       // Even when a downloaded binary also exists, prefer the bundled signed copy.
-      writeFileSync(join(markerDir, 'orca-runtime'), '#!/bin/sh\necho "downloaded"\n', {
+      writeFileSync(join(markerDir, 'apimes-studio-runtime'), '#!/bin/sh\necho "downloaded"\n', {
         mode: 0o755
       })
       expect(run().stdout.trim()).toBe('bundled')

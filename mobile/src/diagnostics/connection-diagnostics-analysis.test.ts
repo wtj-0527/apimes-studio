@@ -67,7 +67,8 @@ describe('connection diagnostics localization', () => {
     expect(diagnoseConnection(staleOfflineArgs, enT)).toEqual({
       likelyCause:
         'Before the last network change: Relay answered, but the desktop is not connected to it (close code 4404, host offline).',
-      nextStep: 'Check the desktop is awake, Orca is running, and it is signed in to Orca Cloud.',
+      nextStep:
+        'Check the desktop is awake, APIMes is running, and it is signed in to APIMes Cloud.',
       reportability: 'none'
     })
     expect(diagnoseConnection(staleOfflineArgs, taggedTranslate)).toEqual({

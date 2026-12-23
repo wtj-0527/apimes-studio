@@ -13,6 +13,7 @@ import { largeAgentListInput, LARGE_LIST_NOW } from './test-support/large-agent-
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { MobileHomeAgentsTab } from '../home/tabs/MobileHomeAgentsTab'
 
+vi.mock('../home/scope/HomeComputerChrome', () => ({ useHomeScopeHostId: () => null }))
 vi.mock('../home/workspaces/MobileHomeWorkspaces', () => ({ MobileHomeWorkspaces: () => null }))
 vi.mock('../components/controls/MobileSegmentedControl', () => ({
   MobileSegmentedControl: () => null
@@ -105,6 +106,7 @@ vi.mock('./agent-list-row-text', async (importOriginal) => {
 
 // The tab's chrome and each row's leaf widgets are outside what this contract counts.
 vi.mock('../home/tabs/MobileHomeTabHeader', () => ({
+  MobileHomeTabTitle: () => null,
   useMobileHomeTabTitle: () => ({ scrollProps: {} }),
   MobileHomeTabHeader: () => null
 }))
