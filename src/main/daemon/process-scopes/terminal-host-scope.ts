@@ -5,13 +5,13 @@ import { join } from 'node:path'
 import { removeChromiumDisabledSessionBus } from '../../pty/shell-startup/chromium-session-bus-env'
 import {
   DAEMON_SCOPE_UNIT_PREFIX,
+  TERMINAL_HOST_SCOPE_UNIT_PREFIX,
   cgroupPathFromProc,
   scopeUnitFromCgroupPath
 } from './daemon-cgroup-scope'
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { systemctlEnv } from './daemon-scope-death-watch'
 
-export const TERMINAL_HOST_SCOPE_UNIT_PREFIX = orcaFileName('orca-terminal-host-')
+export { TERMINAL_HOST_SCOPE_UNIT_PREFIX }
 export const TERMINAL_HOST_OWNER_FILE_NAME = 'pty-host-v2.owner'
 // Two TimeoutStopSec=5s phases (the host's terminal slice, then the host scope) plus headroom.
 const ORPHANED_HOST_STOP_TIMEOUT_MS = 12_000

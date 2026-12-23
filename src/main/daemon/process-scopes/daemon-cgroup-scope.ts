@@ -10,6 +10,7 @@ import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const SYSTEMD_RUN_BINARY = 'systemd-run'
 export const DAEMON_SCOPE_UNIT_PREFIX = orcaFileName('orca-daemon-')
+export const TERMINAL_HOST_SCOPE_UNIT_PREFIX = orcaFileName('orca-terminal-host-')
 export const SYSTEMD_BOOT_PATH = '/run/systemd/system'
 export const SYSTEMD_SCOPE_MIGRATION_TIMEOUT_MS = 5_000
 const LEGACY_SCOPE_PREFIX = 'app-orca-'

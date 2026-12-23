@@ -1,13 +1,4 @@
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { resolveRemoteServerReleaseTarget } from './remote-server-release-policy'
-
-export const resolveBuildRemoteServerReleaseTarget: typeof resolveRemoteServerReleaseTarget = (
-  ...args
-) =>
-  isApimesForkActive() && !isLinuxHeadlessServerTarget(args[0])
-    ? Promise.resolve({ kind: 'not-available', delayedUpdate: null })
-    : resolveRemoteServerReleaseTarget(...args)
-
 import {
   normalizeTagToVersion,
   publishesServerBuild
@@ -22,6 +13,7 @@ import {
 import { isTeamUpdatesDisabled, managesUpdates } from './updater-release-policy'
 import {
   effectiveTeamPolicyForServer,
+  resolveRemoteServerReleaseTarget,
   serverReleaseSelection,
   type RemoteServerPolicyContext,
   type RemoteServerReleaseDeps,
@@ -29,6 +21,13 @@ import {
   type RemoteServerTargetInfo,
   type ServerCheckOptions
 } from './remote-server-release-policy'
+
+export const resolveBuildRemoteServerReleaseTarget: typeof resolveRemoteServerReleaseTarget = (
+  ...args
+) =>
+  isApimesForkActive() && !isLinuxHeadlessServerTarget(args[0])
+    ? Promise.resolve({ kind: 'not-available', delayedUpdate: null })
+    : resolveRemoteServerReleaseTarget(...args)
 
 export type RemoteServerTargetValidation =
   | RemoteServerReleaseResolution

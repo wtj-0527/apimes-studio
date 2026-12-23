@@ -1,7 +1,7 @@
 import { spawnProcess } from '@orca/process-host'
 import type { ChildProcess } from 'node:child_process'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
-import { TERMINAL_HOST_SCOPE_UNIT_PREFIX } from './terminal-host-scope'
+import { TERMINAL_HOST_SCOPE_UNIT_PREFIX } from './daemon-cgroup-scope'
 
 // The pipe closes even on SIGKILL; a live/reused owner PID always vetoes cleanup.
 export const SCOPE_DEATH_WATCH_SCRIPT = `
