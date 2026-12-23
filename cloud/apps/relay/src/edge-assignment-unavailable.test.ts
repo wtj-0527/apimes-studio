@@ -79,24 +79,24 @@ async function createDirectorHarness(options: {
     .setProtectedHeader({ alg: 'ES256', kid: 'test-k1' })
     .setIssuer('https://auth.orca.test')
     .setSubject(USER_ID)
-    .setAudience('orca-relay')
+    .setAudience('apimes-studio-relay')
     .setExpirationTime('5m')
     .sign(pair.privateKey)
 
   const config = loadRelayConfig({
-    ORCA_RELAY_ROLE: 'director',
-    ORCA_RELAY_CELL_ID: 'director',
-    ORCA_RELAY_CELL_URL: 'https://relay.orca.test',
-    ORCA_RELAY_PUBLIC_URL: 'https://relay.orca.test',
-    ORCA_RELAY_AUTH_ISSUER: 'https://auth.orca.test',
-    ORCA_RELAY_JWKS_URL: 'https://auth.orca.test/.well-known/jwks.json',
-    ORCA_RELAY_ADMIN_AUDIENCE: 'https://relay.orca.test/admin',
-    ORCA_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@orca.test.iam.gserviceaccount.com',
-    ORCA_RELAY_CELLS_JSON: JSON.stringify([
+    APIMES_STUDIO_RELAY_ROLE: 'director',
+    APIMES_STUDIO_RELAY_CELL_ID: 'director',
+    APIMES_STUDIO_RELAY_CELL_URL: 'https://relay.orca.test',
+    APIMES_STUDIO_RELAY_PUBLIC_URL: 'https://relay.orca.test',
+    APIMES_STUDIO_RELAY_AUTH_ISSUER: 'https://auth.orca.test',
+    APIMES_STUDIO_RELAY_JWKS_URL: 'https://auth.orca.test/.well-known/jwks.json',
+    APIMES_STUDIO_RELAY_ADMIN_AUDIENCE: 'https://relay.orca.test/admin',
+    APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@orca.test.iam.gserviceaccount.com',
+    APIMES_STUDIO_RELAY_CELLS_JSON: JSON.stringify([
       { id: 'cell-1', url: 'https://cell-1.orca.test', region: 'us-central1', capacityRequests: 100 }
     ]),
-    ORCA_RELAY_ASSIGNMENT_SIGNING_KEY: 's'.repeat(40),
-    ORCA_RELAY_PUBLIC_ASSIGNMENTS_ENABLED: 'true'
+    APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: 's'.repeat(40),
+    APIMES_STUDIO_RELAY_PUBLIC_ASSIGNMENTS_ENABLED: 'true'
   })
 
   const flushed: Record<string, unknown>[] = []
