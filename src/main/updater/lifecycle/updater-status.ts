@@ -9,6 +9,10 @@ import { UpdaterState as BaseUpdaterState } from './updater-state'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
 
 export abstract class UpdaterStatus extends BaseUpdaterState {
+  protected previousOffer?: {
+    status: Extract<UpdateStatus, { state: 'available' }>
+    releaseUrl: string | null
+  }
   protected isTeamUpdatesDisabled(): boolean {
     return isTeamUpdatesDisabled(this.getTeamUpdatePolicy?.(), app.getVersion())
   }
@@ -198,6 +202,22 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
 
   /** `force` re-delivers a status the renderer must not miss even when it repeats the current one. */
   protected sendStatus(status: UpdateStatus, options?: { force?: boolean }): void {
+    if (this.previousOffer && status.state !== 'checking') {
+      const previous = this.previousOffer
+      this.previousOffer = undefined
+      if (
+        (status.state === 'error' ||
+          (status.state === 'not-available' &&
+            !this.delayedUpdate &&
+            !status.delayedUpdate &&
+            !status.unsupportedSystemUpdate)) &&
+        !this.isTeamUpdatesDisabled()
+      ) {
+        status = previous.status
+        this.availableVersion = status.version
+        this.availableReleaseUrl = previous.releaseUrl
+      }
+    }
     if (status.state !== 'downloading' && status.state !== 'downloaded') {
       this.consent.cancel()
     }

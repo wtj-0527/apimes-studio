@@ -8,6 +8,7 @@ export const MOBILE_HOST_UPDATE_RPC_METHODS = [
   // phone's confirm naming what restartImpact says will stop.
   'updater.getStatus',
   'updater.check',
+  'updater.setPreference',
   'updater.download',
   'updater.install',
   'updater.restartImpact'

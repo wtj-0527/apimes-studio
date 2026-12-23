@@ -1,4 +1,5 @@
-import { updaterCheck } from './host-orca-update-operations'
+import type { UpdatePreference } from '../../../../../src/shared/rpc-contract/updater/updater-params'
+import { updaterCheck, setPreference } from './host-orca-update-operations'
 import type { CardAction } from '../../../../../src/shared/updater/update-card'
 import type { RemoteServerUpdaterSnapshot } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import type { RpcClientContextValue } from '../../../transport/connection/rpc-client-context-contract'
@@ -8,7 +9,7 @@ export async function sendStudioAction(
   connections: RpcClientContextValue,
   hostId: string,
   snapshot: RemoteServerUpdaterSnapshot,
-  action: CardAction | 'check'
+  action: CardAction | 'check' | UpdatePreference
 ): Promise<void> {
   const card = snapshot.card
   if (
@@ -20,6 +21,12 @@ export async function sendStudioAction(
   }
   await runHostOrcaUpdaterStage(connections, hostId, async () => {
     const client = connectedClient(connections, hostId)
+    if (typeof action === 'object') {
+      if (!card.preferences) {
+        throw new Error('update_settings_unavailable')
+      }
+      return setPreference.interpret(await setPreference.request(client, action))
+    }
     const params =
       action === 'check'
         ? {}

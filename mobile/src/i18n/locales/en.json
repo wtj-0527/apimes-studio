@@ -10415,6 +10415,7 @@
     }
   },
   "studioUpdate": {
+    "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "impact": "Restarting is expected to interrupt {{chats}} sessions and {{terminals}} terminals.",
     "unknown": "Could not determine which sessions and terminals will be interrupted.",
     "restart": "Update and restart",
@@ -10446,7 +10447,17 @@
     "changed": "Update details changed. Review and try again.",
     "quit": "This update can also install when you quit on the computer.",
     "mode": "Automatic updates",
-    "delay": "Release delay in days — {{days}}"
+    "delayTitle": "Update delay",
+    "immediate": "Immediately",
+    "days": "{{days}} days",
+    "oneDay": "1 day",
+    "saving": "Saving…",
+    "saveFailed": "Could not save this setting. Try again.",
+    "managed": "Set by your team",
+    "minimum": "Your team requires updates to stay enabled.",
+    "modeAutoDescription": "Downloads eligible updates and restarts to install them automatically.",
+    "modeNotifyDescription": "Checks in the background and notifies you when an update is ready.",
+    "modeOffDescription": "No background checks. Check manually anytime."
   },
   "apimes": {
     "partError": {

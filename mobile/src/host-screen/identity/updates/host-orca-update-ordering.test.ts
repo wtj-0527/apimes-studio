@@ -503,3 +503,41 @@ it('keeps one notice through progress and restart, ending it on failure or verif
   host.card = card
   expect(await publish({ state: 'idle' })).toBeNull()
 })
+
+it('keeps older cards read only and receives settings and team restrictions on a later snapshot', async () => {
+  const { host, rpc, connections, goOffline } = computer('settings')
+  host.card = {
+    revision: '517d061a-739e-4a50-a5d6-73d6584ec39f',
+    mode: 'notify',
+    delayDays: 0,
+    actions: [],
+    dismissed: true,
+    impact: { chats: 0, terminals: 0 }
+  }
+  const legacy = await readSnapshot(rpc, 1000)
+  expect(legacy.card?.preferences).toBeUndefined()
+  host.card = {
+    ...host.card,
+    mode: 'auto',
+    delayDays: 7,
+    preferences: { mode: 'minimum', delayLocked: true }
+  }
+  expect((await readSnapshot(rpc, 1000)).card).toMatchObject({
+    mode: 'auto',
+    delayDays: 7,
+    preferences: { mode: 'minimum', delayLocked: true }
+  })
+  const current = await readSnapshot(rpc, 1000)
+  write('settings', (state) => withStudioSnapshot(state, current))
+  goOffline()
+  await expect(
+    sendStudioAction(connections, 'settings', current, { mode: 'notify' })
+  ).rejects.toThrow()
+  expect(read('settings')).toMatchObject({
+    busy: false,
+    snapshot: { card: { mode: 'auto', delayDays: 7 } }
+  })
+  const future = computer('future')
+  future.host.card = { ...host.card, preferences: { mode: 'future' } }
+  expect((await readSnapshot(future.rpc, 1000)).card?.preferences).toBeUndefined()
+})

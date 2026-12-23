@@ -4,6 +4,7 @@ import type { UpdateStatus } from '../../updater/update-status-types'
 export const REMOTE_SERVER_UPDATE_CAPABILITY = 'updater.remote-control.v1' as const
 // The host lets phones call updater.*; older hosts refuse phones them. Automatic installs still need both.
 export const REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY = 'updater.mobile.v1' as const
+export const UPDATE_PREFERENCES_CAPABILITY = 'updater.preferences.v1' as const
 // The host accepts targetTag on updater.check and verifies expectedVersion atomically on updater.install.
 export const REMOTE_SERVER_UPDATE_PINNED_CAPABILITY = 'updater.pinned-version.v1' as const
 

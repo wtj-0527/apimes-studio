@@ -57,8 +57,8 @@ export const getAutomaticUpdatesSearchEntry = createLocalizedCatalog((): Setting
     ...translateSearchKeyword('auto.components.settings.agents.search.60393e1b17', 'disable'),
     ...translateSearchKeyword('settings.automaticUpdates.modeOff', 'Off'),
     ...translateSearchKeyword('components.settings.workspaceCleanup.search.manual', 'manual'),
-    ...translateSearchKeyword('settings.automaticUpdates.modeNotify', 'Check'),
-    ...translateSearchKeyword('settings.automaticUpdates.modeAuto', 'Install')
+    ...translateSearchKeyword('settings.automaticUpdates.modeNotify', 'Notify only'),
+    ...translateSearchKeyword('settings.automaticUpdates.modeAuto', 'Automatic')
   ]
 }))
 

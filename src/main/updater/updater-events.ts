@@ -23,6 +23,7 @@ const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
 export function registerAutoUpdaterHandlers({
   autoUpdater,
   clearBackgroundCheckLaunchPending,
+  discardPreviousOffer,
   clearAvailableUpdateContext,
   consumeMissingManifestPrereleaseFallbackResult,
   getPublishingWindowLastGoodCheck,
@@ -103,6 +104,8 @@ export function registerAutoUpdaterHandlers({
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
     setUserInitiatedCheck(false)
 
+    // The native updater has replaced its download target even if this manifest is rejected.
+    discardPreviousOffer()
     // Local builds check live daemon protocols before their feed starts.
     const daemonProtocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
     if (daemonProtocolError && isPinnedBuildCheck()) {

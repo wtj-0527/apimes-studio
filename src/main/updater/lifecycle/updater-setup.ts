@@ -237,6 +237,9 @@ export class UpdaterSetup extends UpdaterCard {
     registerAutoUpdaterHandlers({
       autoUpdater,
       clearBackgroundCheckLaunchPending: () => this.clearBackgroundCheckLaunchPending(),
+      discardPreviousOffer: () => {
+        this.previousOffer = undefined
+      },
       clearAvailableUpdateContext: () => this.clearAvailableUpdateContext(),
       consumeMissingManifestPrereleaseFallbackResult: () =>
         this.consumeMissingManifestPrereleaseFallbackResult(),

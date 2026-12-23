@@ -1666,8 +1666,8 @@
       "description": "在后台检查更新、自动安装符合条件的更新，或关闭更新。",
       "saveFailed": "无法保存自动更新设置",
       "modeOff": "关闭",
-      "modeNotify": "检查",
-      "modeAuto": "安装",
+      "modeNotify": "仅通知",
+      "modeAuto": "自动",
       "modeOffDescription": "不在后台检查。可随时手动检查。",
       "modeNotifyDescription": "在后台检查，并在更新就绪时通知你。",
       "modeAutoDescription": "下载符合条件的更新，并自动重启以完成安装。",
@@ -36133,6 +36133,7 @@
     "startAndRetry": "启动并重试"
   },
   "studioUpdate": {
+    "noImpact": "重启不会中断正在运行的会话和终端。",
     "held": "重启已暂停，请核对受影响的会话和终端。",
     "delayed": "{{version}} 将于 {{date}} 可用",
     "impact": "重启预计会中断 {{chats}} 个会话和 {{terminals}} 个终端。",

@@ -19,6 +19,7 @@ export type PickerOption<T extends string = string> = {
   value: T
   label: string
   subtitle?: string
+  subtitleLines?: number
   disabled?: boolean
   renderIcon?: (selected: boolean) => ReactNode
   /** Options sharing a section are grouped under its header, in the order they appear. */
@@ -118,6 +119,7 @@ function PickerModalContent<T extends string = string>({
                   key={opt.value}
                   title={opt.label}
                   subtitle={opt.subtitle}
+                  subtitleLines={opt.subtitleLines}
                   leading={opt.renderIcon?.(isSelected)}
                   selected={isSelected}
                   disabled={opt.disabled}

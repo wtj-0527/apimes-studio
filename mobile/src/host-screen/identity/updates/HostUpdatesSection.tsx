@@ -1,3 +1,4 @@
+import { UPDATE_PREFERENCES_CAPABILITY } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import { StudioUpdateCard } from './StudioUpdateCard'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
@@ -162,6 +163,7 @@ export function HostUpdatesSection(props: {
       hostId={hostId}
       hostName={props.hostName}
       snapshot={orca.snapshot}
+      preferencesSupported={hostCapabilities.includes(UPDATE_PREFERENCES_CAPABILITY)}
       card={orca.snapshot.card}
       updated={!!orca.cardUpdated}
       online={online}

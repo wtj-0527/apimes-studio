@@ -1205,7 +1205,11 @@ import {
   TerminalUnsubscribe,
   TerminalUpdateViewport
 } from './terminal/terminal-viewport-schemas-params'
-import { UpdaterCheckParams, UpdaterInstallParams } from './updater/updater-params'
+import {
+  UpdaterCheckParams,
+  UpdaterInstallParams,
+  UpdaterPreferencesParams
+} from './updater/updater-params'
 import {
   WebhookCallShow,
   WebhookCalls,
@@ -2622,6 +2626,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'updater.getStatus': null,
   'updater.install': UpdaterInstallParams,
   'updater.restartImpact': null,
+  'updater.setPreference': UpdaterPreferencesParams,
   'usage.call': UsageCallParams,
   'webhooks.call': WebhookCallShow,
   'webhooks.calls': WebhookCalls,

@@ -1,3 +1,4 @@
+import { updatePreferencePatch } from './update-preference-patch'
 import { defineMethod } from '../../core'
 import {
   runRemoteUpdateCard,
@@ -7,6 +8,7 @@ import {
   installRemoteServerUpdater
 } from '../../../hosts/management/remote-server-updater'
 import {
+  UpdaterPreferencesParams,
   UpdaterCheckParams,
   UpdaterInstallParams
 } from '../../../../../shared/rpc-contract/updater/updater-params'
@@ -29,6 +31,24 @@ export const UPDATER_METHODS = [
       params.card
         ? runRemoteUpdateCard(runtime.getRuntimeId(), params.card)
         : checkRemoteServerUpdater(runtime.getRuntimeId(), params)
+  }),
+  defineMethod({
+    name: 'updater.setPreference',
+    permission: 'host-admin',
+    share: 'not-shared',
+    params: UpdaterPreferencesParams,
+    handler: async (params, { runtime }) => {
+      const id = runtime.getRuntimeId()
+      const { card } = await getRemoteServerUpdaterSnapshot(id)
+      const store = runtime.requireStore()
+      if (!store.updateSettingsAndFlush) {
+        throw new Error('update_settings_unavailable')
+      }
+      await store.updateSettingsAndFlush(updatePreferencePatch(card?.preferences, params), {
+        notifyListeners: true
+      })
+      return getRemoteServerUpdaterSnapshot(id)
+    }
   }),
   defineMethod({
     name: 'updater.download',

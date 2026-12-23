@@ -2568,8 +2568,8 @@
       "description": "在背景檢查更新、自動安裝符合條件的更新，或關閉更新。",
       "saveFailed": "無法儲存自動更新設定。",
       "modeOff": "關閉",
-      "modeNotify": "檢查",
-      "modeAuto": "安裝",
+      "modeNotify": "僅通知",
+      "modeAuto": "自動",
       "modeOffDescription": "不在背景檢查。你隨時可以手動檢查。",
       "modeNotifyDescription": "在背景檢查，並在更新就緒時通知你。",
       "modeAutoDescription": "下載符合條件的更新，並自動重新啟動以完成安裝。",
@@ -36104,6 +36104,7 @@
     "startAndRetry": "啟動並重試"
   },
   "studioUpdate": {
+    "noImpact": "重新啟動不會中斷正在執行的工作階段和終端機。",
     "held": "重新啟動已暫停，請確認受影響的工作階段和終端機。",
     "delayed": "{{version}} 將於 {{date}} 可用",
     "impact": "重新啟動預計會中斷 {{chats}} 個工作階段和 {{terminals}} 個終端機。",

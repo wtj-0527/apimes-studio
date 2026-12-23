@@ -1346,6 +1346,7 @@
     "updater.getStatus",
     "updater.install",
     "updater.restartImpact",
+    "updater.setPreference",
     "usage.call",
     "webhooks.call",
     "window.claim",

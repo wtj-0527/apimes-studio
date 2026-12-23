@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouteHandoff } from '../../../navigation/route-handoff'
 import { useHostClient } from '../../../transport/connection/host-client-hooks'
 import { TransientToast, useTransientToast } from '../../../components/feedback/TransientToast'
+import { subscribeSharedClientEvents } from '../../../transport/connection/shared-client-events'
 import { useFocusEffect } from 'expo-router'
 import {
   REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY,
@@ -12,7 +13,7 @@ import {
 import { useOptionalHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
 import { ListRow } from '../../../components/list/ListGroup'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { useRpcClientContext } from '../../../transport/connection/client-context'
+import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { readHostOrcaUpdate } from './host-orca-update'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import { studioStatus } from './StudioUpdateCard'
@@ -20,9 +21,10 @@ import { studioStatus } from './StudioUpdateCard'
 function useStudioSync(
   hostId: string,
   enabled: boolean,
-  snapshot: RemoteServerUpdaterSnapshot | null
+  snapshot: RemoteServerUpdaterSnapshot | null,
+  client: RpcClient | null
 ) {
-  const connections = useRpcClientContext()
+  const preferences = !!snapshot?.card?.preferences
   const active = useAppActive()
   const state = snapshot?.status.state
   const delay = !snapshot?.card
@@ -34,7 +36,7 @@ function useStudioSync(
         : 1000
   useFocusEffect(
     useCallback(() => {
-      if (!enabled || !active) {
+      if (!enabled || !active || !client) {
         return
       }
       let stopped = false
@@ -43,20 +45,35 @@ function useStudioSync(
         if (stopped) {
           return
         }
-        const client = connections.getAllClients().find((entry) => entry.hostId === hostId)?.client
-        if (client) {
-          await readHostOrcaUpdate(client, hostId)
-        }
+        clearTimeout(timer)
+        await readHostOrcaUpdate(client, hostId)
         if (!stopped) {
+          clearTimeout(timer)
           timer = setTimeout(() => void poll(), delay)
         }
       }
+      const unsubscribe = preferences
+        ? subscribeSharedClientEvents(client, (event) => {
+            if (
+              event.type === 'settingsChanged' &&
+              event.keys.some(
+                (key) =>
+                  key === 'automaticUpdateMode' ||
+                  key === 'automaticUpdates' ||
+                  key === 'updateDelayDays'
+              )
+            ) {
+              void poll()
+            }
+          })
+        : undefined
       void poll()
       return () => {
+        unsubscribe?.()
         stopped = true
         clearTimeout(timer)
       }
-    }, [enabled, active, connections, hostId, delay])
+    }, [enabled, active, client, hostId, delay, preferences])
   )
 }
 
@@ -100,7 +117,7 @@ export function StudioUpdateDiscovery({ hostId, notify }: { hostId: string; noti
   const enabled =
     state === 'connected' &&
     !!gates?.hostCapabilities.includes(REMOTE_SERVER_UPDATE_MOBILE_CAPABILITY)
-  useStudioSync(hostId, enabled, snapshot)
+  useStudioSync(hostId, enabled, snapshot, client)
   const target = snapshot?.card?.restartVersion
   useEffect(() => {
     if (target && (state === 'disconnected' || state === 'reconnecting')) {

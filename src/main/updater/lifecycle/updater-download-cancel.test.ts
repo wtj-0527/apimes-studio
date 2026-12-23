@@ -139,6 +139,29 @@ describe('cancelling an update download', () => {
     expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps a cancelled offer through empty and failed checks until a new release replaces it', async () => {
+    const updater = await startDownload()
+    updater.cancelDownload(false)
+    await vi.advanceTimersByTimeAsync(0)
+    autoUpdater.checkForUpdates
+      .mockImplementationOnce(async () => {
+        autoUpdater.emit('checking-for-update')
+        autoUpdater.emit('update-not-available', { version: '1.0.0' })
+      })
+      .mockRejectedValueOnce(new Error('check failed'))
+      .mockImplementationOnce(async () => {
+        autoUpdater.emit('checking-for-update')
+        autoUpdater.emit('update-available', { version: '1.2.0' })
+      })
+    for (const version of ['1.1.0', '1.1.0', '1.2.0']) {
+      updater.checkForRemoteServerUpdate('desktop', {})
+      await vi.advanceTimersByTimeAsync(0)
+      expect(updater.getUpdateStatus()).toMatchObject({ state: 'available', version })
+    }
+    updater.downloadRemoteServerUpdate('desktop')
+    expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloading', version: '1.2.0' })
+  })
+
   it('Retry starts the download over', async () => {
     const updater = await startDownload()
     updater.cancelDownload(true)
