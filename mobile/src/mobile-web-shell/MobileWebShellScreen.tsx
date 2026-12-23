@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { type ReactElement, useEffect, useLayoutEffect } from 'react'
 import { Alert, Linking, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
@@ -78,6 +78,7 @@ export type MobileWebShellScreenProps = {
   runtime?: MobileWebShellRuntime
   // A native line above the page for what the page itself may be too old to say.
   notice?: string
+  updateBanner?: ReactElement
 }
 
 // Key the native view by session id so reducer-requested remounts rebuild the WebView and reinstall every fence; the view has no independent reload.
@@ -89,6 +90,7 @@ export function MobileWebShellScreen({
   onPageLocation,
   onOverlayLoad,
   runtime,
+  updateBanner,
   notice
 }: MobileWebShellScreenProps) {
   const styles = useThemedStyles(stylesSheet)
@@ -135,7 +137,8 @@ export function MobileWebShellScreen({
   useReportedHostAreaServing(ownsHostArea && state.kind !== 'checking')
   // One slot for the failed-update and route notices; the banner and the page's top inset read the same value.
   const [banner, dismissBanner] = useShellBanner(noticeSlot, UPDATE_NOTICE_MESSAGE, notice)
-  const noticeShown = banner !== null
+  const hostBanner = noticeSlot && !noticeSlot.update ? updateBanner : null
+  const noticeShown = banner !== null || !!hostBanner
   // Edge-to-edge disables adjustResize and zeroes WebView IME insets, so visualViewport never shrinks; publish native keyboard height to the page.
   const keyboardInset = Math.max(0, useKeyboardOcclusion())
   const pageFold = usePageFoldDivision()
@@ -379,6 +382,7 @@ export function MobileWebShellScreen({
       testID="mobile-web-shell-ready"
     >
       {/* Keep the notice above the working page so dismissal leaves its document intact. */}
+      {hostBanner}
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
       <ApimesMobileWebShellView
         key={state.sessionId}

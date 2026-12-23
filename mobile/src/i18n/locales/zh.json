@@ -3264,6 +3264,8 @@
       "title": "更新",
       "updateAll": "全部更新",
       "doneNote": "已更新的项会在下次打开此页面时从列表中移除",
+      "installingVersion": "正在安装 {{version}}…",
+      "restartReconnect": "正在重启电脑端，稍后自动重连…",
       "updatingTo": "正在更新到 {{version}}…",
       "hide": "隐藏",
       "version": "版本",

@@ -134,7 +134,13 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
         : { state: 'idle' }
     case 'downloading':
       return version
-        ? { ...policy, state: 'downloading', version, percent: percent ?? 0 }
+        ? {
+            ...policy,
+            state: 'downloading',
+            version,
+            percent: percent ?? 0,
+            ...(percent === undefined ? { progressUnknown: true } : {})
+          }
         : { state: 'idle' }
     case 'downloaded':
       return version

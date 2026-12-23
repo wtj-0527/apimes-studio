@@ -5,7 +5,8 @@ import { shellScreenRoute } from '../../../src/mobile-web-shell/routing/shell-sc
 import { PageRouteUnavailableScreen } from '../../../src/mobile-web-shell/presentation/PageRouteUnavailableScreen'
 import { useBotLinkNotice } from '../../../src/bots/use-bot-link-notice'
 import { useHostDocumentOpenTarget } from '../../../src/mobile-web-shell/routing/use-host-document-open-target'
-import { useHostOrcaRestartingTo } from '../../../src/host-screen/identity/updates/use-host-orca-update'
+import { HostUpdateBanner } from '../../../src/host-screen/identity/updates/HostUpdateBanner'
+import { useHostUpdateNotice } from '../../../src/host-screen/identity/updates/use-host-orca-update'
 import { useMobileTranslation } from '../../../src/i18n/use-mobile-translation'
 
 // Encode decoded hostId so ?, # and whitespace cannot form a pathname the page refuses; shell gates unsupported bundles.
@@ -19,10 +20,13 @@ function HostListScreen() {
   const t = useMobileTranslation()
   const linkNotice = useBotLinkNotice(hostId, firstParam(params.linkNotice))
   // A restart the phone asked for must not read as a failure while the computer reconnects.
-  const restartingTo = useHostOrcaRestartingTo(hostId)
-  const notice = restartingTo
-    ? t('host.updates.updatingTo', 'Updating to {{version}}…', { version: restartingTo })
-    : linkNotice
+  const restartingTo = useHostUpdateNotice(hostId)
+  const notice =
+    typeof restartingTo === 'string'
+      ? t('host.updates.updatingTo', 'Updating to {{version}}…', { version: restartingTo })
+      : restartingTo
+        ? undefined
+        : linkNotice
   const { routeParams, onRouteParamClear, onPageLocation } = useHostDocumentOpenTarget(hostId)
 
   // Validate through bridge schema: encoding cannot make dot/dot-dot host ids valid.
@@ -43,6 +47,11 @@ function HostListScreen() {
       hostId={hostId}
       route={route}
       notice={notice}
+      updateBanner={
+        typeof restartingTo === 'object' && !restartingTo.dismissed ? (
+          <HostUpdateBanner hostId={hostId} />
+        ) : undefined
+      }
       onRouteParamClear={onRouteParamClear}
       onPageLocation={onPageLocation}
     />
