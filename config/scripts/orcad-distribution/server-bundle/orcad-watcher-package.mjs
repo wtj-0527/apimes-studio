@@ -50,7 +50,7 @@ export async function materializeWatcherPackage(target) {
   const { version } = require('@parcel/watcher/package.json')
   const lockfile = parseWatcherLockfile(await readFile(join(root, 'pnpm-lock.yaml'), 'utf8'))
   const { integrity, url } = watcherPackageIdentity(target, version, lockfile)
-  const cache = join(root, 'out', '.orcad-watchers', version, target)
+  const cache = join(root, 'out', '.apimes-studiod-watchers', version, target)
   const archivePath = join(cache, 'package.tgz')
   await mkdir(cache, { recursive: true })
   let bytes

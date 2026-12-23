@@ -87,7 +87,7 @@ export function orcadLaunchSshAuthSockParts(prepared?: PreparedLaunchSshAuthSock
   const scriptQ = quotePosixShell(prepared.scriptPath)
   return {
     sync: [
-      `apimes_studio_auth_sock_env=; _ad="/tmp/orca-ssh-$(id -u)"; _ash=${scriptQ}; if [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && [ -f "$_ash" ] && [ ! -L "$_ash" ] && [ -O "$_ash" ]; then . "$_ash"; rm -f "$_ash" 2>/dev/null || :; fi;`
+      `apimes_studio_auth_sock_env=; _ad="/tmp/apimes-studio-ssh-$(id -u)"; _ash=${scriptQ}; if [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && [ -f "$_ash" ] && [ ! -L "$_ash" ] && [ -O "$_ash" ]; then . "$_ash"; rm -f "$_ash" 2>/dev/null || :; fi;`
     ],
     exportEnv: [
       '{ [ -z "$apimes_studio_auth_sock_env" ] || export SSH_AUTH_SOCK="$apimes_studio_auth_sock_env"; } &&'
@@ -100,8 +100,8 @@ export function parsePreparedLaunchSshAuthSock(
   userDataDir: string
 ): PreparedLaunchSshAuthSock | null {
   const hash = userDataDirHash(userDataDir)
-  const sockRe = new RegExp(`^/tmp/orca-ssh-\\d+/a-${hash}(?:-[0-9a-f]{8})?\\.sock$`)
-  const scriptRe = new RegExp(`^/tmp/orca-ssh-\\d+/a-${hash}-[0-9a-f]{8}\\.sh$`)
+  const sockRe = new RegExp(`^/tmp/apimes-studio-ssh-\\d+/a-${hash}(?:-[0-9a-f]{8})?\\.sock$`)
+  const scriptRe = new RegExp(`^/tmp/apimes-studio-ssh-\\d+/a-${hash}-[0-9a-f]{8}\\.sh$`)
   for (const rawLine of output.split(/\r?\n/u)) {
     const line = rawLine.trim()
     if (!line.startsWith(APIMES_STUDIO_SSH_AUTH_PREPARE_MARKER)) {
@@ -148,8 +148,12 @@ export function posixOrcadSshAuthSockSyncSnippet(
   const ownerId = quotePosixShell(ownerIdRaw)
   const ownerSeq = String(options.ownerSeq ?? ++nextSshAuthOwnerSeq)
 
-  const dirSetup =
-    '_ad="/tmp/orca-ssh-$(id -u)"; { [ -d "$_ad" ] || mkdir -m 700 "$_ad" 2>/dev/null || [ -d "$_ad" ]; } && [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && chmod 700 "$_ad" 2>/dev/null'
+  // Refresh an existing old daemon's socket in place. Launch always allocates in the new directory.
+  const legacyDir =
+    options.mode === 'launch'
+      ? ''
+      : `_old="/tmp/orca-ssh-$(id -u)"; if [ -d "$_old" ] && [ ! -L "$_old" ] && [ -O "$_old" ] && ! [ -L "$_ad/a-${hash}.sock" ] && [ -L "$_old/a-${hash}.sock" ]; then _ad="$_old"; fi; `
+  const dirSetup = `_ad="/tmp/apimes-studio-ssh-$(id -u)"; ${legacyDir}{ [ -d "$_ad" ] || mkdir -m 700 "$_ad" 2>/dev/null || [ -d "$_ad" ]; } && [ -d "$_ad" ] && [ ! -L "$_ad" ] && [ -O "$_ad" ] && chmod 700 "$_ad" 2>/dev/null`
   const canReplace =
     '{ { [ ! -e "$_as" ] && [ ! -L "$_as" ]; } || { [ -L "$_as" ] && [ ! -d "$_as" ]; }; }'
   const fnWriteOwner =

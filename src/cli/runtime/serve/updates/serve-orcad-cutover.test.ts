@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
 import { acquireProfileStateRuntimeAdmission } from '../../../../main/persistence/profile-state/access/profile-state-access'
 import type { OrcadHostTransport } from '../../../../main/managed-server/install/orcad-host-transport'
-import type * as UpdateRuntime from '../../../../main/managed-server/orcad-serve-update-runtime'
+import type * as UpdateRuntime from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import { SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE } from '../../../../shared/app-lifecycle/launch/single-instance-exit-code'
 import {
   requestSupervisedServeStop,
@@ -37,7 +37,7 @@ const identityRead = vi.hoisted(() => ({
   hold: Promise.resolve(),
   done: (): void => {}
 }))
-vi.mock('../../../../main/managed-server/orcad-serve-update-runtime', async (original) => {
+vi.mock('../../../../main/managed-server/apimes-studiod-serve-update-runtime', async (original) => {
   const real = await original<typeof UpdateRuntime>()
   return {
     ...real,

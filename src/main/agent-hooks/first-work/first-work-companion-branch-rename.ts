@@ -1,3 +1,4 @@
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import path from 'node:path'
 import type { TaskFolderMemberCheckout } from '../../../shared/project/task-folder/task-folder-types'
 import { withCheckoutLock } from '../../git/worktrees/checkout/branch-switch'
@@ -92,10 +93,14 @@ async function recordTaskFolderBranch(
   try {
     const identity = await assertRealTaskFolderRoot(taskFolder.root)
     if (identity) {
-      await patchRealManifestFile(identity, path.join(taskFolder.root, '.orca-task-folder.json'), {
-        branchName: newBranch,
-        members
-      })
+      await patchRealManifestFile(
+        identity,
+        path.join(taskFolder.root, orcaFileName('.orca-task-folder.json')),
+        {
+          branchName: newBranch,
+          members
+        }
+      )
     }
   } catch (error) {
     console.warn('[auto-branch-rename] task folder record kept the old branch:', error)

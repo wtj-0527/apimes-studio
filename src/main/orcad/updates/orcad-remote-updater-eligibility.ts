@@ -102,7 +102,7 @@ export async function classifyStandaloneOrcadInstall(
   const remoteRoot = resolve(join(userDataPath, APIMES_DAEMON_REMOTE_DIRNAME))
   // The server resolves its own install root through links; the data root keeps its configured spelling.
   const real = (path: string): Promise<string> => realpath(path).catch(() => path)
-  // The package's serve unpacks its server to <data>/orcad-artifacts/<target>/<build>.
+  // The package's serve unpacks its server to <data>/apimes-studiod-artifacts/<target>/<build>.
   if (
     (await real(dirname(parentDir))) ===
     (await real(resolve(join(userDataPath, 'apimes-studiod-artifacts'))))

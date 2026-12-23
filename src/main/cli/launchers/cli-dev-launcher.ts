@@ -75,7 +75,7 @@ export function buildUnixCliLauncher(
 set -eu
 export APIMES_STUDIO_USER_DATA_PATH=${quotePosixShellDoubleQuotedApostrophe(userDataPath)}
 unset BUN_BE_BUN BUN_OPTIONS NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
-exec ${quotePosixShellDoubleQuotedApostrophe(execPathValue)} --orca-internal-child cli "$@"
+exec ${quotePosixShellDoubleQuotedApostrophe(execPathValue)} --apimes-studio-internal-child cli "$@"
 `
   }
   if (runtime === 'node' || runtime === 'bun-compiled') {

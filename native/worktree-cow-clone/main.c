@@ -474,7 +474,7 @@ static int linux_open_probe_file(const char *dir_path, int dirfd, const char *su
   unsigned long long nonce =
       ((unsigned long long)getpid() << 32) ^ (unsigned long long)(uintptr_t)&name ^
       (unsigned long long)time(NULL);
-  int n = snprintf(name, sizeof(name), ".orca-cow-probe.%s.%llx", suffix, nonce);
+  int n = snprintf(name, sizeof(name), ".apimes-studio-cow-probe.%s.%llx", suffix, nonce);
   if (n <= 0 || (size_t)n >= sizeof(name)) {
     return -1;
   }

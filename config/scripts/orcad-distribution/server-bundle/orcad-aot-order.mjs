@@ -60,10 +60,10 @@ export function recordOrcadAotOrderProfile({
   rootPackageVersion
 }) {
   const tempBase = resolve(tmpdir())
-  const stageDir = mkdtempSync(join(tempBase, 'orcad-bun-aot-order-stage-'))
-  const isolatedCwd = mkdtempSync(join(tempBase, 'orcad-bun-aot-order-probes-'))
+  const stageDir = mkdtempSync(join(tempBase, 'apimes-studiod-bun-aot-order-stage-'))
+  const isolatedCwd = mkdtempSync(join(tempBase, 'apimes-studiod-bun-aot-order-probes-'))
   const orderOutDir = join(stageDir, 'aot-order')
-  const stageBinPath = join(stageDir, 'orcad')
+  const stageBinPath = join(stageDir, 'apimes-studiod')
   try {
     mkdirSync(orderOutDir, { recursive: true })
     const compileArgs = [...baseBunArgs, '--aot-record-order', '--outfile', stageBinPath]
@@ -74,20 +74,20 @@ export function recordOrcadAotOrderProfile({
       )
     }
     const probes = [
-      { name: 'loadcheck', args: ['--orcad-smoke-load-check'], extraEnv: {} },
+      { name: 'loadcheck', args: ['--apimes-studiod-smoke-load-check'], extraEnv: {} },
       {
         name: 'daemon',
-        args: ['--orca-internal-child', 'daemon-entry'],
+        args: ['--apimes-studio-internal-child', 'daemon-entry'],
         extraEnv: { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
       },
       {
         name: 'relay',
-        args: ['--orca-internal-child', 'daemon-relay-entry'],
+        args: ['--apimes-studio-internal-child', 'daemon-relay-entry'],
         extraEnv: { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }
       },
       {
         name: 'cli',
-        args: ['--orca-internal-child', 'cli', '--version'],
+        args: ['--apimes-studio-internal-child', 'cli', '--version'],
         extraEnv: {},
         expectedStdout: rootPackageVersion
       },

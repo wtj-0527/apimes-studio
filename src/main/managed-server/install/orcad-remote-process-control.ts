@@ -78,7 +78,7 @@ export function stopOrcadCommand(
     'while IFS= read -r apimes_studio_rl || [ -n "$apimes_studio_rl" ]; do',
     // Leading "(" keeps bash 3.2 (macOS /bin/sh) from closing $( at the case pattern's ")".
     `case "$apimes_studio_rl" in (*'{'*'"type":"orca_server_ready"'* | *'{'*'"type": "orca_server_ready"'*)`,
-    'printf "%s\\n" "$apimes_studio_rl" | "$apimes_studio_runtime" --orca-internal-child read-readiness-pid /dev/stdin 2>/dev/null && exit 0;;',
+    'printf "%s\\n" "$apimes_studio_rl" | "$apimes_studio_runtime" --apimes-studio-internal-child read-readiness-pid /dev/stdin 2>/dev/null && exit 0;;',
     'esac; done; exit 1; }'
   ].join(' ')
   const slotIdentitySetup = [
@@ -115,7 +115,7 @@ export function stopOrcadCommand(
           `runtime_answer=$(cd ${quotePosixShell(remoteInstallDir)} >/dev/null 2>&1 || exit 1; unset BUN_OPTIONS BUN_BE_BUN; ` +
             '[ -n "$apimes_studio_runtime" ] || exit 1; ' +
             `if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then ` +
-            `"$apimes_studio_runtime" --orca-internal-child read-readiness-pid ${readiness} 2>/dev/null || { ${aotReadinessFallback}; } || { [ -n "$apimes_studio_legacy_rt" ] && [ -x "$apimes_studio_legacy_rt" ] && "$apimes_studio_legacy_rt" -e ${quotePosixShell(readRuntimePid)} ${readiness} 2>/dev/null; }; ` +
+            `"$apimes_studio_runtime" --apimes-studio-internal-child read-readiness-pid ${readiness} 2>/dev/null || { ${aotReadinessFallback}; } || { [ -n "$apimes_studio_legacy_rt" ] && [ -x "$apimes_studio_legacy_rt" ] && "$apimes_studio_legacy_rt" -e ${quotePosixShell(readRuntimePid)} ${readiness} 2>/dev/null; }; ` +
             `else BUN_BE_BUN=1 "$apimes_studio_runtime" -e ${quotePosixShell(readRuntimePid)} ${readiness} 2>/dev/null; fi) || { echo UNKNOWN; exit 0; };`,
           '[ "$pid" = "${runtime_answer%%:*}" ] || { echo UNKNOWN; exit 0; };',
           'stop_mode=${runtime_answer#*:};'

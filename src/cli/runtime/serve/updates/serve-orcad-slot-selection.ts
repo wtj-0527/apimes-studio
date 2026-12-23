@@ -21,7 +21,7 @@ import {
   readRemoteOrcadBuildHash,
   recoverInterruptedOrcadActivation,
   rollBackUnchangedOrcadActivation
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import type { RemoteHostPlatform } from '../../../../main/ssh/remote-host/ssh-remote-platform'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import { isFile, resolveOrcadSlotRuntime } from './serve-orcad-pinned-runtime'

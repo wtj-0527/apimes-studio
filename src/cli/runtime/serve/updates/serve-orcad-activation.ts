@@ -20,7 +20,7 @@ import {
   withOrcadActivationLock,
   withOrcadActivationSnapshot,
   writeOrcadActivationTransaction
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import type { RemoteHostPlatform } from '../../../../main/ssh/remote-host/ssh-remote-platform'
 import { orcadServeProcessSpec } from '../startup/serve-orcad-launch'
 import { supervisedStopSignal } from '../supervision/serve-supervised-stop'

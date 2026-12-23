@@ -177,11 +177,11 @@ function setsidLaunchTail(
     ...hostEnv.map(launchEnvAssignment),
     'sh -c \'apimes_studio_detach() { if setsid -f true >/dev/null 2>&1; then setsid -f "$@"; ' +
       'else setsid "$@" & fi; }; apimes_studio_detach "$@"\' orcad-detach',
-    // Detached child writes its PID, finalizes .orcad-pid-boot while still holding FD 9, then closes FD 9 before exec.
+    // Detached child writes its PID, finalizes .apimes-studiod-pid-boot while still holding FD 9, then closes FD 9 before exec.
     'sh -c \'[ -e "$3" ] || exit 1; echo $$ > "$1.tmp" && mv -f "$1.tmp" "$1" && [ -e "$3" ] && ' +
       '{ [ -z "$4" ] || [ "$6" != flock ] || { printf "%s\\n%s\\n" "$4" "$5" > "$7.tmp.$$" 2>/dev/null && command mv -f "$7.tmp.$$" "$7" 2>/dev/null || { rm -f "$7.tmp.$$" 2>/dev/null; false; }; }; } && ' +
       'exec 9>&- && umask "$2" && shift 7 && ' +
-      `${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' orcad-launch "$apimes_studio_spid"`,
+      `${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' apimes-studiod-launch "$apimes_studio_spid"`,
     '"$apimes_studio_login_umask" "$apimes_studio_ticket" "$apimes_studio_lboot" "$apimes_studio_lmid" "$apimes_studio_flk" "$apimes_studio_pid-boot" "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
     `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)} > ${readiness} 2>> ${log} < /dev/null && { printf "%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER};`,
     'apimes_studio_send=$(($(date +%s) + 5)); while [ ! -s "$apimes_studio_spid" ] && [ "$(date +%s)" -lt "$apimes_studio_send" ]; do apimes_studio_wstep; done; ' +

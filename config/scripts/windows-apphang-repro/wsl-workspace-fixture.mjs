@@ -38,7 +38,7 @@ function linuxPathToWslUnc(distro, linuxPath) {
 export function createWslFixture(distro) {
   const script = String.raw`
 set -euo pipefail
-base="$(mktemp -d /tmp/orca-apphang-repro.XXXXXX)"
+base="$(mktemp -d /tmp/apimes-studio-apphang-repro.XXXXXX)"
 repo="$base/repo"
 mkdir -p "$repo"
 cd "$repo"

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Compile the shared Desktop multi-dispatch `apimes-studio-runtime` Bun AOT binary covering:
-// - `orca` CLI (default mode + `--orca-internal-child cli`)
+// - `orca` CLI (default mode + `--apimes-studio-internal-child cli`)
 // - `daemon-entry` & `daemon-relay-entry`
 // - `session-scanner-service-entry`
 // - `computer-sidecar`
 import { spawn, spawnSync } from 'node:child_process'
+const childFlag = '--apimes-studio-internal-child'
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -242,31 +243,30 @@ try {
           `orca-runtime --version mismatch: expected ${cliVersion}, got ${directVer.res.stdout.trim()}`
         )
       }
-      const cliVer = runProbe('apimes-studio-runtime --orca-internal-child cli --version', [
-        '--orca-internal-child',
-        'cli',
-        '--version'
-      ])
+      const cliVer = runProbe(
+        'apimes-studio-runtime --apimes-studio-internal-child cli --version',
+        [childFlag, 'cli', '--version']
+      )
       if (cliVer.res.stdout.trim() !== cliVersion) {
         throw new Error(
           `internal cli --version mismatch: expected ${cliVersion}, got ${cliVer.res.stdout.trim()}`
         )
       }
       const daemonCheck = runProbe(
-        'apimes-studio-runtime --orca-internal-child daemon-entry (load-check)',
-        ['--orca-internal-child', 'daemon-entry'],
+        'apimes-studio-runtime --apimes-studio-internal-child daemon-entry (load-check)',
+        [childFlag, 'daemon-entry'],
         { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1', ...orderEnv('daemon') }
       )
       const relayCheck = runProbe(
-        'apimes-studio-runtime --orca-internal-child daemon-relay-entry (load-check)',
-        ['--orca-internal-child', 'daemon-relay-entry'],
+        'apimes-studio-runtime --apimes-studio-internal-child daemon-relay-entry (load-check)',
+        [childFlag, 'daemon-relay-entry'],
         { APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1', ...orderEnv('relay') }
       )
       const backendStart = performance.now()
       const backendUserData = join(isolatedCwd, 'backend-user-data')
       mkdirSync(backendUserData, { recursive: true })
       await new Promise((resolveBackend, rejectBackend) => {
-        const child = spawn(buildBinPath, ['--orca-internal-child', 'backend-entry'], {
+        const child = spawn(buildBinPath, [childFlag, 'backend-entry'], {
           cwd: isolatedCwd,
           stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
           env: { ...process.env, ...orderEnv('backend') }
@@ -357,7 +357,7 @@ try {
         smokeDb.close()
       }
       await new Promise((resolveUtility, rejectUtility) => {
-        const child = spawn(buildBinPath, ['--orca-internal-child', 'utility-worker-host-entry'], {
+        const child = spawn(buildBinPath, [childFlag, 'utility-worker-host-entry'], {
           cwd: isolatedCwd,
           stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
           env: { ...process.env, ...orderEnv('utility') }
@@ -463,15 +463,11 @@ try {
       const scannerStart = performance.now()
       const fixture = await createScannerSmokeFixture(isolatedCwd, recordOrder)
       await new Promise((resolveScanner, rejectScanner) => {
-        const child = spawn(
-          buildBinPath,
-          ['--orca-internal-child', 'session-scanner-service-entry'],
-          {
-            cwd: isolatedCwd,
-            stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-            env: { ...fixture.env, ...orderEnv('scanner') }
-          }
-        )
+        const child = spawn(buildBinPath, [childFlag, 'session-scanner-service-entry'], {
+          cwd: isolatedCwd,
+          stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+          env: { ...fixture.env, ...orderEnv('scanner') }
+        })
         let stderr = ''
         let settled = false
         let querySent = false

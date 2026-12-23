@@ -18,7 +18,7 @@ export const repo: Repo = {
 export const worktree: Worktree = {
   id: 'wt-1',
   repoId: repo.id,
-  path: '/tmp/orca-feature',
+  path: '/tmp/apimes-studio-feature',
   branch: 'refs/heads/feature/super-critical',
   head: 'abc123',
   isBare: false,

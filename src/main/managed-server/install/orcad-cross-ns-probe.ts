@@ -102,9 +102,9 @@ export function posixCrossNamespaceDeadProbeCommand(
   const slotProbe =
     `{ unset BUN_OPTIONS BUN_BE_BUN; ${selectRt} && ` +
     'if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then ' +
-    '"$apimes_studio_runtime" --orca-internal-child cross-ns-socket-probe "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r" || ' +
+    '"$apimes_studio_runtime" --apimes-studio-internal-child cross-ns-socket-probe "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r" || ' +
     '{ apimes_studio_np_f="${apimes_studio_llock:-$(dirname "$apimes_studio_np_m")/.apimes-studiod-probe}.p.$$.cjs"; trap \'rm -f "$apimes_studio_np_f" 2>/dev/null\' EXIT; printf "%s" "$apimes_studio_np_js" > "$apimes_studio_np_f" 2>/dev/null && ' +
-    '"$apimes_studio_runtime" --orca-internal-child run-script "$apimes_studio_np_f" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; }; ' +
+    '"$apimes_studio_runtime" --apimes-studio-internal-child run-script "$apimes_studio_np_f" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; }; ' +
     'else BUN_BE_BUN=1 "$apimes_studio_runtime" -e "$apimes_studio_np_js" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; fi; }'
   return (
     `apimes_studio_np_m=${metaPath}; apimes_studio_np_l=${lockPath}; apimes_studio_np_r=${readinessPath}; ` +

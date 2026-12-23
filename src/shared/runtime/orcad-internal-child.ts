@@ -1,6 +1,11 @@
 import { basename } from 'node:path'
 
-export const APIMES_STUDIO_INTERNAL_CHILD_FLAG = '--orca-internal-child'
+export const APIMES_STUDIO_INTERNAL_CHILD_FLAG = '--apimes-studio-internal-child'
+
+// Already installed 0.0.3 launchers can still invoke an upgraded runtime.
+export function isInternalChildFlag(arg: string | undefined): boolean {
+  return arg === APIMES_STUDIO_INTERNAL_CHILD_FLAG || arg === '--orca-internal-child'
+}
 
 export const APIMES_STUDIO_INTERNAL_CHILD_NAMES = [
   'cli',

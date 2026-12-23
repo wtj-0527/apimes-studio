@@ -102,7 +102,7 @@ fn main() {
         env::set_var("APIMES_STUDIO_APP_RESOURCES_PATH", resources_directory);
         run_cli_with_prefix(
             &bun_aot_path,
-            &[OsString::from("--orca-internal-child")],
+            &[OsString::from("--apimes-studio-internal-child")],
             Path::new("cli"),
         );
     }
@@ -238,7 +238,7 @@ fn run_server_cli(config_path: &Path) -> ! {
         env::remove_var("BUN_BE_BUN");
         run_cli_with_prefix(
             &node_path,
-            &[OsString::from("--orca-internal-child")],
+            &[OsString::from("--apimes-studio-internal-child")],
             Path::new("cli"),
         )
     } else if runtime_kind == Some("bun-compiled") {

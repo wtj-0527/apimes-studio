@@ -107,7 +107,7 @@ export function posixSlotLivePidShellFunction(): string {
     '{ [ "$apimes_studio_sp" = "$$" ] || [ "$apimes_studio_sp" = "$PPID" ] || [ "$apimes_studio_spp" = "$$" ]; } && continue; ' +
     'if apimes_studio_matches_args "$apimes_studio_sa"; then ' +
     'apimes_studio_pid_state "$apimes_studio_sp"; case $? in (0) printf "PID:%s\\n" "$apimes_studio_sp"; apimes_studio_ps_hit=1; break;; (2) printf "EPERM\\n"; apimes_studio_ps_hit=1; break;; esac; fi; ' +
-    'case "$apimes_studio_sa" in (\\[?*) if [ -e "/proc/$apimes_studio_sp" ] && [ ! -r "/proc/$apimes_studio_sp/cmdline" ] && apimes_studio_proc_own "$apimes_studio_sp"; then printf "UNK\\n"; apimes_studio_ps_hit=1; break; fi ;; (*"apimes-studiod.js"* | *"apimes-studiod-server.js"* | *"/orcad --"*) ' +
+    'case "$apimes_studio_sa" in (\\[?*) if [ -e "/proc/$apimes_studio_sp" ] && [ ! -r "/proc/$apimes_studio_sp/cmdline" ] && apimes_studio_proc_own "$apimes_studio_sp"; then printf "UNK\\n"; apimes_studio_ps_hit=1; break; fi ;; (*"apimes-studiod.js"* | *"apimes-studiod-server.js"* | *"/apimes-studiod --"* | *"/orcad --"*) ' +
     'if [ -r "/proc/$apimes_studio_sp/cmdline" ]; then ' +
     'if apimes_studio_raw=$(tr "\\000" " " 2>/dev/null < "/proc/$apimes_studio_sp/cmdline"); then ' +
     'if apimes_studio_matches_args "$apimes_studio_raw"; then apimes_studio_pid_state "$apimes_studio_sp"; case $? in (0) printf "PID:%s\\n" "$apimes_studio_sp"; apimes_studio_ps_hit=1; break;; (2) printf "EPERM\\n"; apimes_studio_ps_hit=1; break;; esac; fi; ' +
@@ -310,7 +310,7 @@ export function posixSlotLaunchGuardCommands(args: {
     // Defer .apimes-studiod-pid repair until the caller validates runtime metadata ownership so stale readiness is never promoted to LIVE.
     `if [ "$apimes_studio_scan_st" -eq 0 ] && [ -n "$apimes_studio_live_pid" ]; then printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_REUSED_MARKER} "$apimes_studio_live_pid"; exit 0; fi;`,
     'case "$apimes_studio_scan_st" in 2) apimes_studio_guard_abort S1 ;; 3) apimes_studio_guard_abort S2 ;; esac;',
-    // Unmarked slots, legacy .orcad-pid-machine, or Linux hosts without PID-ns ID lack namespace identity; probe the data root before replacing markers.
+    // Unmarked slots, legacy .apimes-studiod-pid-machine, or Linux hosts without PID-ns ID lack namespace identity; probe the data root before replacing markers.
     'if { [ -z "$apimes_studio_pb" ] || { [ -r /proc/self/cmdline ] && [ -z "$apimes_studio_pns" ]; }; } && [ -z "$apimes_studio_need_reboot_check" ]; then ' +
       'apimes_studio_leg_probe=$(apimes_studio_ns_probe_fn); ' +
       'case "$apimes_studio_leg_probe" in CLEAN | REFUSED | MISSING_SOCK) ' +
@@ -334,7 +334,7 @@ export function posixWaitForSlotExecCommand(pidExpr: string): string {
     `else apimes_studio_ea=$(apimes_studio_args ${pidExpr} 2>/dev/null); ` +
     'while :; do case "$apimes_studio_ea" in " "* | "\t"*) apimes_studio_ea=${apimes_studio_ea#?} ;; *) break ;; esac; done; ' +
     'case "$apimes_studio_ea" in sh\\ * | */sh\\ * | bash\\ * | */bash\\ * | dash\\ * | */dash\\ * | zsh\\ * | */zsh\\ * | ash\\ * | */ash\\ * | ksh\\ * | */ksh\\ *) ' +
-    `case "$apimes_studio_ea" in *"apimes_studio_matches_slot()"* | *"orcad-launch"*) kill ${pidExpr} 2>/dev/null || :; rm -f "$apimes_studio_pid" 2>/dev/null || :;; esac;; esac; ` +
+    `case "$apimes_studio_ea" in *"apimes_studio_matches_slot()"* | *"apimes-studiod-launch"* | *"orcad-launch"*) kill ${pidExpr} 2>/dev/null || :; rm -f "$apimes_studio_pid" 2>/dev/null || :;; esac;; esac; ` +
     'exit 1; fi;'
   )
 }

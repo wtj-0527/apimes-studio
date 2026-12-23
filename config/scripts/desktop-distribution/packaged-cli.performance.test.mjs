@@ -69,7 +69,7 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       install(join(config, 'Orca'), '$@')
       const { stdout, stderr, status } = run()
       expect(status).toBe(0)
-      expect(stdout.trim()).toBe('--orca-internal-child cli status')
+      expect(stdout.trim()).toBe('--apimes-studio-internal-child cli status')
       expect(stderr.match(/read_packaged_version /g)).toHaveLength(1)
     })
 

@@ -135,7 +135,7 @@ function buildSmokeEnv(env) {
 }
 
 function runCliVersionProbe(stagedPath, { platform, arch, env, extraEnv }) {
-  const result = spawnSync(stagedPath, ['--orca-internal-child', 'cli', '--version'], {
+  const result = spawnSync(stagedPath, ['--apimes-studio-internal-child', 'cli', '--version'], {
     encoding: 'utf8',
     timeout: 15_000,
     env: { ...buildSmokeEnv(env), ...extraEnv }

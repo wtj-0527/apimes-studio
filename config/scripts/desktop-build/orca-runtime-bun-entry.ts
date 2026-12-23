@@ -1,7 +1,7 @@
 import process from 'node:process'
 import {
   isOrcaInternalChildName,
-  APIMES_STUDIO_INTERNAL_CHILD_FLAG
+  isInternalChildFlag
 } from '../../../src/shared/runtime/orcad-internal-child'
 import { enableZodJitlessForBunAot } from '../../../src/shared/schema/lazy-zod-schema'
 
@@ -25,7 +25,7 @@ async function runCli(args: readonly string[]): Promise<void> {
 }
 
 async function bootDesktopBunAotRuntime(): Promise<void> {
-  if (process.argv[2] === APIMES_STUDIO_INTERNAL_CHILD_FLAG) {
+  if (isInternalChildFlag(process.argv[2])) {
     const childName = process.argv[3] ?? ''
     const remainingArgs = process.argv.slice(4)
     if (!isOrcaInternalChildName(childName)) {

@@ -598,8 +598,8 @@ jobs:
         shell: bash
         run: |
           node -e "if (process.versions.node.split('.')[0] !== '18') throw new Error('Expected Node 18, got ' + process.version)"
-          node out/orcad/apimes-studiod.js --orcad-smoke-load-check
-          node out/orcad/apimes-studiod.js --orcad-profile-state-preflight 00000000-0000-4000-8000-000000000018 | tee "$RUNNER_TEMP/preflight.json"
+          node out/orcad/apimes-studiod.js --apimes-studiod-smoke-load-check
+          node out/orcad/apimes-studiod.js --apimes-studiod-profile-state-preflight 00000000-0000-4000-8000-000000000018 | tee "$RUNNER_TEMP/preflight.json"
           node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(r.runtime!=='node'||!/^24\./.test(r.runtimeVersion))process.exit(1)" "$RUNNER_TEMP/preflight.json"
       - name: Save the freshly qualified Windows server prebuild
         if: >-
@@ -938,23 +938,23 @@ jobs:
           bun config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --target "linux-${arch}-musl" --out-dir out/orcad-bun-musl
           docker exec -i orcad-alpine sh -s <<'ALPINE_BUN_SMOKE'
           set -eu
-          rm -rf /tmp/orcad-alpine-cwd /tmp/orcad-alpine-ud
-          mkdir -p /tmp/orcad-alpine-cwd /tmp/orcad-alpine-ud
-          cd /tmp/orcad-alpine-cwd
+          rm -rf /tmp/apimes-studiod-alpine-cwd /tmp/apimes-studiod-alpine-ud
+          mkdir -p /tmp/apimes-studiod-alpine-cwd /tmp/apimes-studiod-alpine-ud
+          cd /tmp/apimes-studiod-alpine-cwd
           expected_version="$(tr -d '\r\n' < /work/out/orcad-bun-musl/.version)"
           expected_hash="$(tr -d '\r\n' < /work/out/orcad-bun-musl/.build-hash)"
-          actual_version="$(/work/out/orcad-bun-musl/orcad --version | tr -d '\r\n')"
+          actual_version="$(/work/out/orcad-bun-musl/apimes-studiod --version | tr -d '\r\n')"
           if [ "$actual_version" != "$expected_version" ]; then
             echo "Alpine --version mismatch: got '$actual_version', expected '$expected_version'"
             exit 1
           fi
-          /work/out/orcad-bun-musl/orcad --orcad-native-preflight | grep -q '"status":"ok"'
-          /work/out/orcad-bun-musl/orcad --orcad-smoke-load-check
-          APIMES_STUDIO_USER_DATA=/tmp/orcad-alpine-ud /work/out/orcad-bun-musl/orcad --port 0 --json --no-pairing > /tmp/orcad-alpine-ready.log 2>/tmp/orcad-alpine-err.log &
+          /work/out/orcad-bun-musl/apimes-studiod --apimes-studiod-native-preflight | grep -q '"status":"ok"'
+          /work/out/orcad-bun-musl/apimes-studiod --apimes-studiod-smoke-load-check
+          APIMES_STUDIO_USER_DATA=/tmp/apimes-studiod-alpine-ud /work/out/orcad-bun-musl/apimes-studiod --port 0 --json --no-pairing > /tmp/apimes-studiod-alpine-ready.log 2>/tmp/apimes-studiod-alpine-err.log &
           pid=$!
           ok=0
           for _ in $(seq 1 60); do
-            if grep -q '"orca_server_ready"' /tmp/orcad-alpine-ready.log 2>/dev/null; then
+            if grep -q '"orca_server_ready"' /tmp/apimes-studiod-alpine-ready.log 2>/dev/null; then
               ok=1
               break
             fi
@@ -964,12 +964,12 @@ jobs:
           wait "$pid" 2>/dev/null || true
           if [ "$ok" != "1" ]; then
             echo "Alpine standalone Bun orcad did not become ready:"
-            cat /tmp/orcad-alpine-ready.log /tmp/orcad-alpine-err.log
+            cat /tmp/apimes-studiod-alpine-ready.log /tmp/apimes-studiod-alpine-err.log
             exit 1
           fi
           EXPECTED_HASH="$expected_hash" node -e '
             const fs = require("node:fs");
-            const lines = fs.readFileSync("/tmp/orcad-alpine-ready.log", "utf8").trim().split(/\r?\n/);
+            const lines = fs.readFileSync("/tmp/apimes-studiod-alpine-ready.log", "utf8").trim().split(/\r?\n/);
             const ready = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((o) => o && o.type === "orca_server_ready");
             if (!ready) throw new Error("missing orca_server_ready JSON");
             if (ready.health?.terminalDaemon?.state !== "live") throw new Error("expected terminalDaemon.state=live, got " + JSON.stringify(ready.health?.terminalDaemon));

@@ -110,7 +110,7 @@ const restoreSecretFile = (filePath: string, previous: Buffer | null) =>
 export const writeGuestSecretFile = (distro: string, linuxPath: string, contents: string) =>
   runWslClaudeStagingScript(
     distro,
-    'umask 077 && tmp=$(mktemp -- "$1.orca-reauth.XXXXXX") && { cat > "$tmp" && chmod 600 -- "$tmp" && mv -f -- "$tmp" "$1" || { rm -f -- "$tmp"; exit 1; }; }',
+    'umask 077 && tmp=$(mktemp -- "$1.apimes-studio-reauth.XXXXXX") && { cat > "$tmp" && chmod 600 -- "$tmp" && mv -f -- "$tmp" "$1" || { rm -f -- "$tmp"; exit 1; }; }',
     [linuxPath],
     contents
   )

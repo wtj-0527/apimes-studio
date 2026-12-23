@@ -1,3 +1,4 @@
+import { runtimeNameFindings } from './audit-runtime-names.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
@@ -464,6 +465,10 @@ function audit() {
       continue
     }
     const source = data.toString()
+    for (const [line, name] of runtimeNameFindings(file, source)) {
+      findings++
+      console.error(file, line, name)
+    }
     if (
       /^(?:src|mobile|native|config)\//.test(file) &&
       ![

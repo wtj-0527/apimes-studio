@@ -53,7 +53,7 @@ import glibcVerification from '../../native-build/linux/verify-linux-glibc-floor
 
 const root = resolve(import.meta.dirname, '../../../..')
 const outputDir = join(root, 'out', 'apimes-studiod-template')
-const buildDir = join(root, 'out', '.orcad-template-build')
+const buildDir = join(root, 'out', '.apimes-studiod-template-build')
 
 function copy(source, destination, executable = false) {
   mkdirSync(dirname(destination), { recursive: true })

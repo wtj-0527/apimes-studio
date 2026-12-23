@@ -19,7 +19,7 @@ import {
   withOrcadActivationSnapshot,
   writeOrcadActivationRecord,
   writeOrcadActivationTransaction
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import { acquireProfileStateRuntimeAdmission } from '../../../../main/persistence/profile-state/access/profile-state-access'
 import {
   reserveSupervisedProfileState,

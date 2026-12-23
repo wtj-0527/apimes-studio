@@ -19,7 +19,7 @@ import {
   withOrcadActivationCandidateReady,
   writeOrcadActivationRecord,
   writeOrcadActivationTransaction
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import { baseOutranksActiveSlot } from './serve-orcad-slot-selection'
 import { readSupervisedOrcadBase } from './serve-orcad-supervised-base'
 import { supervisedOrcadRecoveryOptions } from './serve-orcad-recovery-options'

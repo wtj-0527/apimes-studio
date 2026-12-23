@@ -44,7 +44,7 @@ const PLAIN_NODE_ENTRY_NAMES: readonly string[] = [
   'session-scanner-service-entry',
   'computer-sidecar',
   'wsl-transcript-fs-process-entry',
-  'orcad/orcad-local-serve-selection-entry',
+  'apimes-studiod/local-serve-selection-entry',
   // ELECTRON_RUN_AS_NODE plugin worker host; it now bundles sucrase for TypeScript workers.
   'plugin-host-entry',
   ...CLI_MAIN_ENTRY_NAMES

@@ -10,7 +10,7 @@ import type { OrcadActivationExpectation } from '../../../../main/managed-server
 import {
   evaluateOrcadActivation,
   APIMES_DAEMON_SHUTDOWN_DEADLINE_MS
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import {
   supervisedStopSignal,
   trackServeChild,

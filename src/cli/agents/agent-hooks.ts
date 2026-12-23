@@ -97,7 +97,7 @@ async function updateAdmittedEnabledOnDisk(enabled: boolean): Promise<{
     // Validate retained recovery evidence and source bytes before creating the index.
     readAgentHookSettingsFromProfileState(legacy)
     const { ensureActiveOrcaProfile } =
-      await import('../../main/orca-profiles/profile-index-store.js')
+      await import('../../main/apimes-profiles/profile-index-store.js')
     const profile = ensureActiveOrcaProfile(getDefaultUserDataPath())
     location = {
       dataFile: profile.dataFile,

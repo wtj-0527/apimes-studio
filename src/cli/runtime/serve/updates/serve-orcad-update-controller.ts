@@ -8,7 +8,7 @@ import type { ProcessSpec } from '@orca/process-host/process-spec'
 import {
   createLocalOrcadHostTransport,
   getRemoteHostPlatform
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import { redactingSpawn, shouldRedactSupervisedStdout } from '../startup/serve-pairing-redaction'
 import { serveSignalExitError } from '../startup/serve-signal-exit-diagnostic'
 import { supervisedStopSignal } from '../supervision/serve-supervised-stop'

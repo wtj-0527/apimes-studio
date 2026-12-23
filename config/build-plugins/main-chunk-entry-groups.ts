@@ -41,7 +41,7 @@ export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
   'browser-extension-native-host-supervisor-entry',
   'computer-sidecar',
   'parcel-watcher-process-entry',
-  'orcad/orcad-local-serve-selection-entry'
+  'apimes-studiod/local-serve-selection-entry'
 ] as const
 
 export const UNPACKED_MAIN_ENTRY_NAMES = [

@@ -88,7 +88,7 @@ export function initialOrcadActivationAdmissionCommand(
   return (
     `(cd ${quotePosixShell(remoteInstallDir)} >/dev/null 2>&1 || exit 1; unset BUN_OPTIONS BUN_BE_BUN; ` +
     `${selectOrcadSlotRuntimeCommand(host, remoteInstallDir, legacyNodePath)}; ` +
-    `if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then "$apimes_studio_runtime" --orca-internal-child owner-admission ${ownersArg}; ` +
+    `if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then "$apimes_studio_runtime" --apimes-studio-internal-child owner-admission ${ownersArg}; ` +
     `else BUN_BE_BUN=1 "$apimes_studio_runtime" -e ${quotePosixShell(script)} ${ownersArg}; fi)`
   )
 }

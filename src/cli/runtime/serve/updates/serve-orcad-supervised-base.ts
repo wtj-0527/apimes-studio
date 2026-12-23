@@ -5,7 +5,7 @@ import { APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME } from '../../../../shared/rem
 import {
   APIMES_DAEMON_ACTIVATION_FILENAME,
   APIMES_DAEMON_ACTIVATION_TRANSACTION_DIRNAME
-} from '../../../../main/managed-server/orcad-serve-update-runtime'
+} from '../../../../main/managed-server/apimes-studiod-serve-update-runtime'
 import { SERVE_RUNTIME_ENV } from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import {
   APIMES_DAEMON_REMOTE_DIRNAME,

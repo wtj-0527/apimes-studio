@@ -270,10 +270,14 @@ if (sharedJavaScript) {
 async function checkNodeEntries() {
   // Smoke plain-Node resolution beyond Electron-name scans: dynamic requires/natives/top-level throws can still fail.
   // Assert exit code: minified crash reports echo the whole bundle line, falsely matching any expected message.
-  const smoke = spawnSync(process.execPath, [SERVER_OUT_FILE, '--orcad-smoke-load-check'], {
-    encoding: 'utf8',
-    timeout: 60_000
-  })
+  const smoke = spawnSync(
+    process.execPath,
+    [SERVER_OUT_FILE, '--apimes-studiod-smoke-load-check'],
+    {
+      encoding: 'utf8',
+      timeout: 60_000
+    }
+  )
   const smokeOutput = `${smoke.stdout ?? ''}${smoke.stderr ?? ''}`
   if (smoke.error || smoke.signal || smoke.status !== 0) {
     console.error(
@@ -286,7 +290,7 @@ async function checkNodeEntries() {
   }
   const providerSmoke = runProcessSync({
     program: process.execPath,
-    args: [SERVER_OUT_FILE, '--orcad-structured-provider-load-check'],
+    args: [SERVER_OUT_FILE, '--apimes-studiod-structured-provider-load-check'],
     timeoutMs: 60_000
   })
   if (providerSmoke.code !== 0 || providerSmoke.timedOut || providerSmoke.outputTruncated) {

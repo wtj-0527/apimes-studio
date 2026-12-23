@@ -37,6 +37,7 @@ async function looseFiles(root: string, taskRoot: string): Promise<string[]> {
     const names = new Set(entries.map((entry) => entry.name.toLowerCase()))
     if (
       names.has('.git') ||
+      names.has('.apimes-studio-task-folder.json') ||
       names.has('.orca-task-folder.json') ||
       (names.has('head') && names.has('refs') && names.has('objects'))
     ) {
@@ -44,7 +45,7 @@ async function looseFiles(root: string, taskRoot: string): Promise<string[]> {
     }
     for (const entry of entries) {
       const file = path.join(dir, entry.name)
-      if (entry.isDirectory() && entry.name.toLowerCase() !== '.orca') {
+      if (entry.isDirectory() && !['.apimes-studio', '.orca'].includes(entry.name.toLowerCase())) {
         pending.push(file)
       } else if (entry.isFile()) {
         files.push(file)
@@ -92,7 +93,12 @@ export async function linkLooseFiles(
       if (
         memberPaths.has(relativePath) ||
         parents.has(relativePath) ||
-        ['.orca-task-folder.json', '.orca'].includes(entry.name.toLowerCase())
+        [
+          '.apimes-studio-task-folder.json',
+          '.apimes-studio',
+          '.orca-task-folder.json',
+          '.orca'
+        ].includes(entry.name.toLowerCase())
       ) {
         continue
       }

@@ -1,8 +1,8 @@
 import { once } from 'node:events'
 import { MOBILE_WEB_PAGE_ROUTES } from '../../build/mobile-web-app/mobile-web-page-routes.mjs'
 
-const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/manta-1'
-const FORKED_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/forks'
+const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/manta-1'
+const FORKED_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/forks'
 
 const encodedDefaultWorktree = encodeURIComponent(DEFAULT_WORKTREE_ID)
 const encodedForkedWorktree = encodeURIComponent(FORKED_WORKTREE_ID)

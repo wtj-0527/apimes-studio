@@ -137,7 +137,7 @@ if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME:
 					export APIMES_STUDIO_CLI_APP_ROOT="$RESOURCES_DIR/app.asar.unpacked"
 					export APIMES_STUDIO_APP_RESOURCES_PATH="$RESOURCES_DIR"
 					unset ELECTRON_RUN_AS_NODE BUN_BE_BUN BUN_OPTIONS
-					exec "$AOT_EXEC" --orca-internal-child cli "$@"
+					exec "$AOT_EXEC" --apimes-studio-internal-child cli "$@"
 				fi
 			fi
 		done

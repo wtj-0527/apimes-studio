@@ -14,7 +14,7 @@ remove_state_dir_on_exit=${APIMES_STUDIO_STARTUP_STATE_DIR_CLEANUP:-0}
 if [[ -n "${APIMES_STUDIO_STARTUP_STATE_DIR:-}" ]]; then
   state_dir=$APIMES_STUDIO_STARTUP_STATE_DIR
 else
-  if ! state_dir=$(mktemp -d /tmp/orca-appimage-startup.XXXXXX); then
+  if ! state_dir=$(mktemp -d /tmp/apimes-studio-appimage-startup.XXXXXX); then
     echo 'FAIL: unable to create the AppImage startup state directory' >&2
     exit 1
   fi
@@ -133,7 +133,7 @@ dump_logs() {
 
 cleanup_state_dir() {
   [[ "$remove_state_dir_on_exit" == 1 ]] || return 0
-  [[ "$state_dir" =~ ^/tmp/orca-appimage-startup\.[^/]+$ ]] || return 0
+  [[ "$state_dir" =~ ^/tmp/apimes-studio-appimage-startup\.[^/]+$ ]] || return 0
   [[ -d "$state_dir" && ! -L "$state_dir" && -O "$state_dir" ]] || return 0
   rm -rf -- "$state_dir"
 }

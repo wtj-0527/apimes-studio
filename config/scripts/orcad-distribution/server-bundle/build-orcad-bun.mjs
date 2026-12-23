@@ -464,11 +464,15 @@ if (shouldSmoke) {
         `Version check failed (expected ${fullVersion}): status=${versionCheck.status} signal=${versionCheck.signal} error=${versionCheck.error?.message ?? 'none'} stdout=${versionCheck.stdout} stderr=${versionCheck.stderr}`
       )
     }
-    const cliVersionCheck = spawnSync(orcadBinPath, ['--orca-internal-child', 'cli', '--version'], {
-      cwd: isolatedCwd,
-      encoding: 'utf8',
-      timeout: SMOKE_PROBE_TIMEOUT_MS
-    })
+    const cliVersionCheck = spawnSync(
+      orcadBinPath,
+      ['--apimes-studio-internal-child', 'cli', '--version'],
+      {
+        cwd: isolatedCwd,
+        encoding: 'utf8',
+        timeout: SMOKE_PROBE_TIMEOUT_MS
+      }
+    )
     if (
       cliVersionCheck.error ||
       cliVersionCheck.status !== 0 ||
@@ -480,7 +484,7 @@ if (shouldSmoke) {
     }
     const ownerAdmissionCheck = spawnSync(
       orcadBinPath,
-      ['--orca-internal-child', 'owner-admission', '[]'],
+      ['--apimes-studio-internal-child', 'owner-admission', '[]'],
       {
         cwd: isolatedCwd,
         encoding: 'utf8',
@@ -496,7 +500,7 @@ if (shouldSmoke) {
         `Internal owner-admission check failed: status=${ownerAdmissionCheck.status} stdout=${ownerAdmissionCheck.stdout} stderr=${ownerAdmissionCheck.stderr}`
       )
     }
-    const preflight = spawnSync(orcadBinPath, ['--orcad-native-preflight'], {
+    const preflight = spawnSync(orcadBinPath, ['--apimes-studiod-native-preflight'], {
       cwd: isolatedCwd,
       encoding: 'utf8',
       timeout: SMOKE_PROBE_TIMEOUT_MS
@@ -506,7 +510,7 @@ if (shouldSmoke) {
         `Native preflight failed (status=${preflight.status} signal=${preflight.signal} error=${preflight.error?.message ?? 'none'}): ${preflight.stdout} ${preflight.stderr}`
       )
     }
-    const loadCheck = spawnSync(orcadBinPath, ['--orcad-smoke-load-check'], {
+    const loadCheck = spawnSync(orcadBinPath, ['--apimes-studiod-smoke-load-check'], {
       cwd: isolatedCwd,
       encoding: 'utf8',
       timeout: SMOKE_PROBE_TIMEOUT_MS
