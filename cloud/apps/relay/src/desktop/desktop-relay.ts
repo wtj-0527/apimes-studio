@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { JWTVerifyGetKey } from 'jose'
 import { WebSocketServer, type WebSocket } from 'ws'
+import type { RelayAccountMeter } from '../accounts/relay-account-meter.js'
 import type { RelayConfig } from '../config.js'
 import { verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
@@ -23,7 +24,11 @@ function send(ws: WebSocket, data: object) {
     ws.send(JSON.stringify(data))
   }
 }
-export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
+export function desktopRelay(
+  config: RelayConfig,
+  jwks: JWTVerifyGetKey,
+  meter: RelayAccountMeter
+) {
   const limits = config.desktop,
     api = config.accountReport
   if (!limits || !api || config.role !== 'combined') {
@@ -173,11 +178,11 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey) {
         let current = pairs.get(id.grantId)
         if (!current) {
           const live = [...pairs.values()]
-          if (
-            live.length >= limits!.sessions ||
-            live.some((p) => p.id.hostId === id.hostId) ||
-            live.filter((p) => p.id.sub === id.sub).length >= 2
-          ) {
+          if (live.filter((p) => p.id.sub === id.sub).length >= meter.maxDesktopLinksPerAccount) {
+            ws.close(4005, 'desktop_account_limit')
+            return
+          }
+          if (live.length >= limits!.sessions || live.some((p) => p.id.hostId === id.hostId)) {
             throw new Error('busy')
           }
           current = { id }

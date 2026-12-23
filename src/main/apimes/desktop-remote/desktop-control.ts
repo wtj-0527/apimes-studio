@@ -9,6 +9,7 @@ type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expires
 export class DesktopControl {
   readonly lifetime = new AbortController()
   readonly signal = this.lifetime.signal
+  failure?: 'desktop_account_limit'
   networkFailure = false
   private disconnected = () => {
     this.networkFailure = !this.signal.aborted && performance.now() < this.deadline
@@ -20,7 +21,6 @@ export class DesktopControl {
   private ws?: WebSocket
   private authenticated = false
   private nonce = ''
-
   private lanes: PeerSocket[] = []
   private pending: Buffer[] = []
   private background: Buffer[] = []
@@ -135,12 +135,8 @@ export class DesktopControl {
         for (let start = 0; start < bytes.length; start += 10240) {
           const data = bytes.subarray(start, start + 10240)
           const queue = index === 0 ? this.background : this.pending
-          queue.push(
-            Buffer.concat([
-              Buffer.from([index, start + data.length === bytes.length ? 1 : 0]),
-              data
-            ])
-          )
+          const last = start + data.length === bytes.length
+          queue.push(Buffer.concat([Buffer.from([index, last ? 1 : 0]), data]))
         }
         socket.receive(`ack:${frame.length}`)
         if (!this.drain) {
@@ -175,20 +171,23 @@ export class DesktopControl {
         'abort',
         () => {
           clearTimeout(timeout)
-          reject(new Error('closed'))
+          reject(new Error(this.failure ?? 'closed'))
         },
         { once: true }
       )
       ws.on('error', this.disconnected)
       ws.on('close', (code) => {
-        this.networkFailure =
-          code !== 4004 && !this.signal.aborted && performance.now() < this.deadline
-        this.close()
-        if (code === 4003) {
-          this.offline?.()
+        if (code === 4005 && !this.signal.aborted) {
+          this.failure = 'desktop_account_limit'
+          return this.close()
         }
         if (code === 4004) {
-          this.revoked?.()
+          this.close()
+          return this.revoked?.()
+        }
+        this.disconnected()
+        if (code === 4003) {
+          this.offline?.()
         }
       })
       const heartbeat = () => {

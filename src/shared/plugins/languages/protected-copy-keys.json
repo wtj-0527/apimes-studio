@@ -2038,6 +2038,7 @@
     "components.workspace.delete.unsavedEdits.discarded",
     "components.workspace.delete.unsavedEdits.line",
     "components.workspace.delete.unsavedEdits.moreFiles",
+    "desktopAccess.accountLimit",
     "desktopAccess.cancel",
     "desktopAccess.confirm",
     "desktopAccess.denied",

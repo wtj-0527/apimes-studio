@@ -14,6 +14,7 @@
     "expired": "This pairing code is invalid or expired. Copy a new one.",
     "identity": "Sign in to the same APIMes account on both computers.",
     "subscription": "An active Studio subscription is required.",
+    "accountLimit": "You’ve reached the limit for connected computers. Disconnect one first.",
     "offline": "The other computer is offline. Turn it on and try again.",
     "limit": "Limit reached. Try again later.",
     "video": "The network is too slow to display the page right now.",

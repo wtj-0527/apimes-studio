@@ -25,10 +25,17 @@ async function refresh(id: number) {
   }
   timer = setTimeout(() => void refresh(id), next.enabled ? 2000 : 10000)
 }
+export async function refreshDesktopAccess() {
+  if (listeners.size) {
+    clearTimeout(timer)
+    await refresh(++generation)
+  }
+  return access
+}
 function subscribe(listener: () => void) {
   listeners.add(listener)
   if (listeners.size === 1) {
-    void refresh(++generation)
+    void refreshDesktopAccess()
   }
   return () => {
     listeners.delete(listener)

@@ -175,7 +175,10 @@ export function desktopOpener(
         stats.finish(control.networkFailure)
         if (!stopped) {
           events.onClosed(
-            new RemoteRuntimeClientError('unavailable', 'Desktop connection closed'),
+            new RemoteRuntimeClientError(
+              'unavailable',
+              control.failure ?? 'Desktop connection closed'
+            ),
             'socket_close'
           )
         }

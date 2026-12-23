@@ -1,4 +1,6 @@
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
+import { useDesktopFailure } from '../desktop-failure'
+import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { DesktopRouteTag } from '../desktop-route-tag'
 import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
 import { useRef, useState } from 'react'
@@ -125,6 +127,10 @@ export function RuntimeServerRow({
   const [sshDialogOpen, setSshDialogOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const row = useRuntimeServerRowState(environment, details)
+  const { desktop } = useRuntimeServersPage()
+  const desktopFailure = useDesktopFailure(
+    desktop.devices?.find((d) => d.environmentId === environment.id)?.error
+  )
   const actionBusy = connecting || switching || disconnecting || removing
   const repairable = row.repairRoute === 'access-link'
   // Revoked access-link tokens fail every Connect; only Re-pair can restore access.
@@ -145,7 +151,7 @@ export function RuntimeServerRow({
       : row.accessRevoked && repairable
         ? 'repair'
         : // Do not race the unanswered initial probe with Connect.
-          !row.isReachable && canConnect && row.connectionState !== 'checking'
+          desktopFailure || (!row.isReachable && canConnect && row.connectionState !== 'checking')
           ? 'connect'
           : needsRecheck && onRecheck
             ? 'recheck'
@@ -175,21 +181,23 @@ export function RuntimeServerRow({
   const address = endpoint?.startsWith(DESKTOP_ENDPOINT)
     ? null
     : formatRuntimeEndpointAddress(endpoint ?? undefined)
-  const problemLine = getRuntimeServerProblemLine(
-    {
-      environment,
-      row,
-      remoteUpdate,
-      managedStatusError:
-        row.connectionState === 'disconnected' ? null : (managed?.statusError ?? null),
-      managedSummary: managed ? getManagedServerSummary(managed, t) : null,
-      managedUpdateAvailable: Boolean(managed?.status?.availableUpdate),
-      address,
-      duplicateOfNames
-    },
-    t,
-    intlLocale
-  )
+  const problemLine = desktopFailure
+    ? { text: desktopFailure, destructive: true }
+    : getRuntimeServerProblemLine(
+        {
+          environment,
+          row,
+          remoteUpdate,
+          managedStatusError:
+            row.connectionState === 'disconnected' ? null : (managed?.statusError ?? null),
+          managedSummary: managed ? getManagedServerSummary(managed, t) : null,
+          managedUpdateAvailable: Boolean(managed?.status?.availableUpdate),
+          address,
+          duplicateOfNames
+        },
+        t,
+        intlLocale
+      )
 
   const versionText = getRuntimeServerVersionText(
     remoteUpdate,
@@ -260,7 +268,7 @@ export function RuntimeServerRow({
         variant="ghost"
         size="xs"
         onClick={() => onConnect(environment)}
-        disabled={actionBusy || row.connectionState === 'checking'}
+        disabled={actionBusy || (!desktopFailure && row.connectionState === 'checking')}
       >
         {connecting ? <LoadingSpinner className="size-3" /> : null}
         {t('auto.components.settings.RuntimeEnvironmentsPane.connect', 'Connect')}
@@ -285,7 +293,7 @@ export function RuntimeServerRow({
             endpoint={endpoint?.startsWith(DESKTOP_ENDPOINT) ? null : endpoint}
             details={row.effectiveDetails}
             remoteUpdate={remoteUpdate}
-            problem={row.problem ?? problemLine?.text ?? null}
+            problem={desktopFailure || (row.problem ?? problemLine?.text ?? null)}
             sshRoute={sshRoute}
             unreachable={row.probeFailed}
           >
