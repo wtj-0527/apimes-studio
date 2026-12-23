@@ -35,6 +35,21 @@ describe('describeDeviceOs', () => {
     ).toBe('macOS 26.1')
   })
 
+  it('includes product versions in feedback even with an incomplete NT version', () => {
+    expect(
+      describeDeviceOs(
+        { ...base, platform: 'win32', systemVersion: '10.0', kernelRelease: '10.0.22000' },
+        true
+      )
+    ).toBe('Windows 11 (10.0.22000)')
+    expect(describeDeviceOs({ ...base, osRelease: 'NAME=Ubuntu\nVERSION_ID="24.04"' }, true)).toBe(
+      'Ubuntu 24.04'
+    )
+    expect(describeDeviceOs({ ...base, platform: 'darwin', systemVersion: '27.3.0' }, true)).toBe(
+      'macOS 27.3'
+    )
+  })
+
   it('tells Windows 11 from Windows 10 by build', () => {
     expect(
       describeDeviceOs({

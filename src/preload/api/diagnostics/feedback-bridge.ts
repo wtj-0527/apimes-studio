@@ -6,6 +6,7 @@ import type {
 } from '../../../shared/feedback/feedback-submit-contract'
 
 export const feedbackApi = {
+  systemVersion: (): Promise<string> => ipcRenderer.invoke('feedback:systemVersion'),
   submit: (args: FeedbackSubmitArgs): Promise<FeedbackSubmitResult> =>
     ipcRenderer.invoke('feedback:submit', args)
 } satisfies PreloadApi['feedback']

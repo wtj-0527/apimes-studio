@@ -3053,8 +3053,7 @@
         "copyFailed": "Could not copy details.",
         "downloadingPercent": "Downloading {{percent}}",
         "browserBlockGuidance": "End the browser process (PID {{pids}}), then retry. Its server keeps running.",
-        "browserBlockGuidanceMany": "End the browser processes (PIDs {{pids}}), then retry. Their servers keep running.",
-        "copied": "Copied"
+        "browserBlockGuidanceMany": "End the browser processes (PIDs {{pids}}), then retry. Their servers keep running."
       }
     },
     "linkedAccounts": {
@@ -36308,8 +36307,6 @@
       "dailyLimitBody": "It resets tomorrow. LAN pairing on the same Wi‑Fi still works."
     },
     "feedback": {
-      "appVersion": "App version",
-      "osVersion": "OS version",
       "privateEnvironment": "Private environment details",
       "issueType": "Issue type",
       "accountNote": "Signed out? We’ll copy your feedback and open the ticket page.",
@@ -36323,9 +36320,9 @@
       "privateHint": "Only you and the APIMes team can see it. Use it for billing, account issues or logs. Find replies in Tickets on apimes.com.",
       "publicHint": "Visible to everyone. For feature ideas and public issues. Requires a GitHub account.",
       "submitTicket": "Submit ticket",
-      "submitPublic": "Continue to GitHub",
-      "warning": "This will be public. Remove sensitive details before opening GitHub. Copy screenshots here and add them again on GitHub.",
-      "longText": "Too long for a link. We’ll copy the full text for you to paste on GitHub.",
+      "submitPublic": "Fill out on GitHub",
+      "warning": "Your issue will be public. Remove sensitive information before posting.",
+      "autoInclude": "Automatically included: APIMes Studio {{version}} · {{os}}",
       "feature": "Feature request",
       "bug": "Bug report",
       "question": "Question"

@@ -138,11 +138,6 @@
     }
   },
   "settings": {
-    "about": {
-      "status": {
-        "copied": "已复制"
-      }
-    },
     "appearance": {
       "statusBar": {
         "mistralVibeToggleDescription": "Vibe CLI 的每月预算。"

@@ -33,7 +33,7 @@ export const BITBUCKET_IPC_CHANNELS = [
 ] as const
 
 export const EXPORT_IPC_CHANNELS = ['export:html-to-pdf'] as const
-export const FEEDBACK_IPC_CHANNELS = ['feedback:submit'] as const
+export const FEEDBACK_IPC_CHANNELS = ['feedback:submit', 'feedback:systemVersion'] as const
 export const LINK_PREVIEW_IPC_CHANNELS = ['linkPreview:get'] as const
 
 export function registerLazyRareIpcHandlers(store: Store): void {

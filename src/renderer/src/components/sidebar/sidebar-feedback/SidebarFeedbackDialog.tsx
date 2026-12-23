@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useFieldError, useSubmitAttempt } from '@/components/ui/field-error'
 import React, { useRef, useState } from 'react'
@@ -46,28 +47,9 @@ import {
 import { FeedbackContactLinks } from './feedback-contact-links'
 import { appStoreActions } from '@/store/actions'
 
-type SubmitIdentity = {
-  githubLogin: string | null
-  githubEmail: string | null
-}
-
 type SidebarFeedbackDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-}
-
-function getSubmitIdentity(viewer: GitHubViewer | null, anonymous: boolean): SubmitIdentity {
-  if (anonymous || !viewer) {
-    return {
-      githubLogin: null,
-      githubEmail: null
-    }
-  }
-
-  return {
-    githubLogin: viewer.login,
-    githubEmail: viewer.email
-  }
 }
 
 export function SidebarFeedbackDialog({
@@ -87,8 +69,8 @@ export function SidebarFeedbackDialog({
   const [viewer, setViewer] = useState<GitHubViewer | null>(null)
   const [isViewerLoading, setIsViewerLoading] = useState(false)
   const apimes = isApimesForkActive()
-  const draft = useApimesFeedback(apimes && open, feedback)
-  const { github, setGithub, template, setTemplate, footer, issue } = draft
+  const draft = useApimesFeedback(apimes && open)
+  const { github, setGithub, template, setTemplate, footer } = draft
   const mountedRef = useMountedRef()
   const feedbackTextareaRef = useRef<HTMLTextAreaElement>(null)
   const {
@@ -102,7 +84,7 @@ export function SidebarFeedbackDialog({
     clearImages,
     hasPendingImageReads,
     getReservedImageCapacity
-  } = useSidebarFeedbackImages({ open, isSubmitting, mountedRef })
+  } = useSidebarFeedbackImages({ open: open && !github, isSubmitting, mountedRef })
 
   // Read committed text at call time so late prefill cannot overwrite typing.
   const setFeedback = React.useCallback(
@@ -154,13 +136,15 @@ export function SidebarFeedbackDialog({
   }, [open, apimes])
 
   const handleSubmit = async (options?: { skipUpdatePrompt?: boolean }): Promise<void> => {
+    if (github) {
+      if ((await draft.openIssue()) && mountedRef.current) {
+        onOpenChange(false)
+      }
+      return
+    }
     setUpdatePromptOpen(false)
     takeFeedbackTextSavedForRestart()
     if (isSubmitting || hasPendingImageReads()) {
-      return
-    }
-    if (issue) {
-      await draft.openIssue()
       return
     }
     const trimmed = apimes
@@ -194,13 +178,13 @@ export function SidebarFeedbackDialog({
     await runWithFinally(
       async () => {
         try {
-          const identity = getSubmitIdentity(viewer, submitAnonymously)
+          const identity = submitAnonymously ? null : viewer
           // Main-process IPC avoids packaged file-renderer CORS restrictions during submission.
           const result = await window.api.feedback.submit({
             feedback: trimmed,
             submitAnonymously,
-            githubLogin: identity.githubLogin,
-            githubEmail: identity.githubEmail,
+            githubLogin: identity?.login ?? null,
+            githubEmail: identity?.email ?? null,
             images: images.map((image) => ({ contentType: image.contentType, data: image.data }))
           })
           if (!result.ok) {
@@ -275,11 +259,17 @@ export function SidebarFeedbackDialog({
         ref={contentRef}
         className="max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-sleek sm:max-w-lg"
         onOpenAutoFocus={(event) => {
+          if (github) {
+            return
+          }
           event.preventDefault()
           feedbackTextareaRef.current?.focus()
         }}
         // Handle image paste across the dialog even without a textarea caret.
         onPaste={(event) => {
+          if (github) {
+            return
+          }
           const pasted = extractImageFilesFromDataTransfer(event.clipboardData)
           if (
             pasted.length === 0 ||
@@ -295,7 +285,7 @@ export function SidebarFeedbackDialog({
           handleAddFiles(pasted)
         }}
         // Nested drag events need depth tracking so highlights persist until the pointer leaves the dialog.
-        {...dragHandlers}
+        {...(github ? {} : dragHandlers)}
       >
         <DialogHeader>
           <DialogTitle className="text-sm">
@@ -315,35 +305,42 @@ export function SidebarFeedbackDialog({
           <FeedbackContactLinks />
         )}
 
-        {github && <FeedbackTemplate value={template} onChange={setTemplate} />}
-        <textarea
-          aria-label={t(
-            'auto.components.sidebar.SidebarFeedbackDialog.0eb643f07f',
-            'Send Feedback'
-          )}
-          ref={feedbackTextareaRef}
-          {...feedbackError.props}
-          value={feedback}
-          onChange={(event) => setFeedbackDraft({ feedback: event.target.value })}
-          placeholder={t(
-            'auto.components.sidebar.SidebarFeedbackDialog.d46ddd66fc',
-            'What could we improve?'
-          )}
-          rows={apimes ? 4 : 7}
-          className="aria-invalid:border-destructive aria-invalid:ring-destructive/20 min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        />
+        {github ? (
+          <>
+            <FeedbackTemplate value={template} onChange={setTemplate} />
+            <FeedbackEnvironment {...draft} />
+          </>
+        ) : (
+          <>
+            <textarea
+              aria-label={t(
+                'auto.components.sidebar.SidebarFeedbackDialog.0eb643f07f',
+                'Send Feedback'
+              )}
+              ref={feedbackTextareaRef}
+              {...feedbackError.props}
+              value={feedback}
+              onChange={(event) => setFeedbackDraft({ feedback: event.target.value })}
+              placeholder={t(
+                'auto.components.sidebar.SidebarFeedbackDialog.d46ddd66fc',
+                'What could we improve?'
+              )}
+              rows={apimes ? 4 : 7}
+              className="aria-invalid:border-destructive aria-invalid:ring-destructive/20 min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
 
-        {apimes && <FeedbackEnvironment {...draft} />}
-        {feedbackError.hint}
-        <SidebarFeedbackImageAttachments
-          allowCopy={github}
-          images={images}
-          pendingCount={pendingImageReadCount}
-          disabled={isSubmitting}
-          isDragActive={isDragActive}
-          onAddFiles={handleAddFiles}
-          onRemove={handleRemoveImage}
-        />
+            {apimes && <FeedbackEnvironment {...draft} />}
+            {feedbackError.hint}
+            <SidebarFeedbackImageAttachments
+              images={images}
+              pendingCount={pendingImageReadCount}
+              disabled={isSubmitting}
+              isDragActive={isDragActive}
+              onAddFiles={handleAddFiles}
+              onRemove={handleRemoveImage}
+            />
+          </>
+        )}
 
         {isApimesForkActive() ? (
           <FeedbackNotice {...draft} />
@@ -400,12 +397,13 @@ export function SidebarFeedbackDialog({
           <Button
             aria-describedby={apimes ? 'feedback-notice' : undefined}
             onClick={() => void handleSubmit()}
-            disabled={isSubmitting || pendingImageReadCount > 0}
+            disabled={!github && (isSubmitting || pendingImageReadCount > 0)}
           >
+            {github && <ExternalLink />}
             {isSubmitting
               ? t('auto.components.sidebar.SidebarFeedbackDialog.69969ba364', 'Sending…')
               : github
-                ? t('apimes.feedback.submitPublic', 'Continue to GitHub')
+                ? t('apimes.feedback.submitPublic', 'Fill out on GitHub')
                 : apimes
                   ? t('apimes.feedback.submitTicket', 'Submit ticket')
                   : t('auto.components.sidebar.SidebarFeedbackDialog.f2e42e1307', 'Send')}

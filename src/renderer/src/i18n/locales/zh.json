@@ -8146,7 +8146,7 @@
           "26108d3699": "加入 Discord",
           "d245c4ef6c": "GitHub 议题",
           "9b33530b3d": "其他联系我们的方式",
-          "a828fa4aee": "分享什么是有效的、什么是有问题的，或者 Orca 接下来应该做什么",
+          "a828fa4aee": "告诉我们哪里好用、哪里有问题，或希望增加什么功能",
           "0eb643f07f": "发送反馈",
           "60b721e857": "提交反馈失败，请再试一次",
           "7a46c228b8": "感谢你的反馈",
@@ -36208,8 +36208,6 @@
       "dailyLimitBody": "明天自动恢复；同一 Wi‑Fi 下的局域网配对不受影响。"
     },
     "feedback": {
-      "appVersion": "应用版本",
-      "osVersion": "系统版本",
       "privateEnvironment": "私密环境信息",
       "issueType": "议题类型",
       "accountNote": "未登录时会复制反馈内容并打开工单页。",
@@ -36223,9 +36221,9 @@
       "privateHint": "只有您和 APIMes 团队能看到，适合付费、账号和带日志的问题，回复在 apimes.com 工单里。",
       "publicHint": "所有人可见，适合功能建议和公开的问题，需要 GitHub 账号。",
       "submitTicket": "提交工单",
-      "submitPublic": "去 GitHub 提交",
-      "warning": "内容将公开，请先移除敏感信息。截图无法随文字带过去，请在这里复制后到 GitHub 重新添加。",
-      "longText": "内容过长，无法放入链接。将复制全文，请到 GitHub 粘贴。",
+      "submitPublic": "去 GitHub 填写",
+      "warning": "内容将公开，请在发布前移除敏感信息。",
+      "autoInclude": "会自动带上：APIMes Studio {{version}} · {{os}}",
       "feature": "功能建议",
       "bug": "报告错误",
       "question": "提问"
