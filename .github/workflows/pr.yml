@@ -32,7 +32,9 @@ env:
     /src/shared/node-runtime/
     /src/shared/remote-runtime/orcad-distribution/
   APIMES_STUDIO_COMPAT_OLD_RELEASE: '1.4.304'
-  APIMES_STUDIO_COMPAT_OLD_RELEASE_SHA512: 'GNKISpvfZtbN1Wu8F5V5NeJxEbJAypSKS/nDnoIk+0pybkJBxKDYPYJ3lVMvlZupdbzZJlciAAxTTtUmwH5J4g=='
+  # The wire samples above use the upstream schema. Desktop E2E needs our released pairing and profile formats.
+  APIMES_STUDIO_E2E_OLD_RELEASE: '0.0.3'
+  APIMES_STUDIO_E2E_OLD_RELEASE_SHA512: 'n3nuOqyWDSR7q0fEnFR9enLAdP2WzTy7/5Cao+SB1DIj28WYW5myyWJ+haLBtdN1aM2ygqdf2yIP0gQTkUlBBg=='
 
 jobs:
   branding:
@@ -201,8 +203,8 @@ jobs:
           echo "build_orcad=$BUILD_ORCAD" >> "$GITHUB_OUTPUT"
           NEEDS_OLD_RELEASE="$(printf '%s\n' "$CHANGED" | node config/scripts/workflow/source-routing/pr-e2e-source-routing.mjs --needs-old-release "${E2E_SCOPE_ARGS[@]}")"
           if [ "$NEEDS_OLD_RELEASE" = true ]; then
-            echo "old_release=$APIMES_STUDIO_COMPAT_OLD_RELEASE" >> "$GITHUB_OUTPUT"
-            echo "old_release_sha512=$APIMES_STUDIO_COMPAT_OLD_RELEASE_SHA512" >> "$GITHUB_OUTPUT"
+            echo "old_release=$APIMES_STUDIO_E2E_OLD_RELEASE" >> "$GITHUB_OUTPUT"
+            echo "old_release_sha512=$APIMES_STUDIO_E2E_OLD_RELEASE_SHA512" >> "$GITHUB_OUTPUT"
           else
             echo "old_release=" >> "$GITHUB_OUTPUT"
             echo "old_release_sha512=" >> "$GITHUB_OUTPUT"
